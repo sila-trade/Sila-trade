@@ -2086,6 +2086,13 @@ showed; each is now traced to the rule beneath it and fixed there:
 - R5-2: the packing list's correction form asked a tariff code on each lot of a line packed in two: the form took the
   invoice's rule (a code on every line once the document lists more lines than the file has goods). A packing list never
   states the code, its lines placed by their goods and counts: its form asks none (entry-rules.ts asksLineCode).
+- The forms audit that followed (the owner, 11 December: "each document's boxes require only what is mandatory and
+  necessary on that document"): the cause was that boxes were added per feature and never held to what the document must
+  state. Now a tariff code is asked only on the export declaration (entry-rules.ts statesLineCode): the file's codes are
+  recorded at its opening, so the commercial invoice and the certificate of origin no longer ask them. A proforma's bank
+  is asked, not required (an advance is not always paid by bank transfer); an open-account invoice's stays required. Every
+  required box names why the document must state it (doc-fields.ts Row.why), and server/test/form-needs.test.ts fails a
+  required box without one.
 - The owner's answers (11 December): R2-6, an open account's payment stays outside Sila for now; R3-3, no reminder to
   endorse a bill to the seller's own order; R4-5 is the law's to answer, from the primary sources.
 - R5-4: the duty-free claim's state was worked out again by each reader. The claim's own state is read by the duty,

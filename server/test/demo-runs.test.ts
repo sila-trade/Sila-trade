@@ -14,7 +14,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { ACTS, STAGES, stepOfAct, type ActNow } from "@core/workflow/acts";
 import { stepOfEvent } from "@core/process";
 import { shownRows, stillNeeded } from "@core/doc-fields";
-import { asksLineCode } from "@core/entry-rules";
+import { asksLineCode, entryMissing } from "@core/entry-rules";
 import type { Shipment } from "@core/types";
 import { originalsWhat } from "@core/originals";
 import { billsReachedWords, recordReceivedWords } from "@core/file-words";
@@ -268,11 +268,22 @@ describe("how a bill is made out, one answer for every reader (R1-7, the owner, 
   });
 });
 
-describe("a packing list's form never asks a tariff code (run 5, R5-2; the owner, 11 December)", () => {
-  it("not on a line packed in two lots, nor anywhere; an invoice still asks the code of a line the file doesn't have", () => {
+describe("a document's form asks a tariff code only where the document states one by what it is (R5-2; the owner, 11 December)", () => {
+  it("never a packing list, an invoice or a certificate of origin: the file's codes are recorded at its opening", () => {
     const cheese = "040630000000";
-    for (const type of ["PL", "WEIGHT"] as const)
+    for (const type of ["PL", "WEIGHT", "INV", "COO", "PROFORMA"] as const)
       expect([0, 1].map((i) => asksLineCode(type, [cheese], [{ hs: "" }, { hs: "" }], i))).toEqual([false, false]);
-    expect(asksLineCode("INV", [cheese], [{ hs: cheese }, { hs: "" }], 1)).toBe(true);
+    // (an export declaration, filed under the exporting country's tariff, still asks a line the file has no code for)
+    expect(asksLineCode("EXPORTDECL", [cheese], [{ hs: cheese }, { hs: "" }], 1)).toBe(true);
+  });
+  it("an invoice line with no code signs; a certificate of origin's too", () => {
+    const line = { desc: { en: "Cheddar cheese", ar: "" }, hs: "", qty: 10, unit: "kg", value: 100, unitPrice: 10, origin: "IE" };
+    for (const type of ["INV", "COO"] as const)
+      expect(entryMissing(type, { lines: [line] } as never, ["040630000000"]).filter((k) => k.endsWith(".hs"))).toEqual([]);
+  });
+  it("the seller's bank is required on an invoice paid on open account, never on a proforma", () => {
+    const keys = (type: "INV" | "PROFORMA", payment: "open" | "advance" | "lc") => stillNeeded({ type, payment, value: {} as never }).map((x) => x.key);
+    expect(keys("INV", "open").some((k) => /bank|swift|account/i.test(k))).toBe(true);
+    for (const payment of ["advance", "lc"] as const) expect(keys("PROFORMA", payment).some((k) => /bank|swift|account/i.test(k))).toBe(false);
   });
 });

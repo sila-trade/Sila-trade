@@ -610,13 +610,14 @@ describe("a document good to add is asked of each supplier whose goods call for 
   });
 });
 
-describe("the invoice form asks every line's code alike once it lists more lines than the file has codes (D543, M8 F80)", () => {
+describe("the export declaration's form asks every line's code alike once it lists more lines than the file has codes (D543, M8 F80)", () => {
   it("two lines under the file's one code: both ask it; one line under its own code: none", () => {
     const sinks = "691010000000";
-    expect([0, 1].map((i) => asksLineCode("INV", [sinks], [{ hs: sinks }, { hs: sinks }], i))).toEqual([true, true]);
-    expect(asksLineCode("INV", [sinks], [{ hs: sinks }], 0)).toBe(false);
-    // (a different heading from the file's still asks; a proforma lists bare lines, never codes)
-    expect(asksLineCode("INV", [sinks], [{ hs: "690722000000" }], 0)).toBe(true);
+    expect([0, 1].map((i) => asksLineCode("EXPORTDECL", [sinks], [{ hs: sinks }, { hs: sinks }], i))).toEqual([true, true]);
+    expect(asksLineCode("EXPORTDECL", [sinks], [{ hs: sinks }], 0)).toBe(false);
+    // (a different heading from the file's still asks; a proforma lists bare lines, and an invoice none: the owner, 11 December)
+    expect(asksLineCode("EXPORTDECL", [sinks], [{ hs: "690722000000" }], 0)).toBe(true);
+    expect(asksLineCode("INV", [sinks], [{ hs: "690722000000" }], 0)).toBe(false);
     expect(asksLineCode("PROFORMA", [], [{ hs: "" }], 0)).toBe(false);
   });
 });

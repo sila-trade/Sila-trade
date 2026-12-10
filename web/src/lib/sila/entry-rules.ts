@@ -42,16 +42,21 @@ export const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) 
 /** A proforma's line asks what the offer is: the goods, how many, at what price; their code and origin are the commercial invoice's. */
 export const bareLine = (type: DocType) => type === "PROFORMA";
 /**
- * Whether a document's form asks a line's code: where the file gives that line none, where the sender's differs from the
- * file's in its first six digits, and on every line once the document lists more lines than the file has codes, the
- * file's codes then going by place and each line being its sender's to name (manual run M8 F80: line 1 hid its code
- * where line 2, of the same code, showed it).
+ * The documents that state each line's tariff code by what they are: an export declaration, filed under the exporting
+ * country's tariff. Nowhere else: the file's goods are coded at its opening, and a goods line it gains later (a further
+ * invoice) is coded on the file by the importer's side, which classifies; the supplier's invoice, its packing list and a
+ * certificate of origin are never asked it (the owner, 11 December: "HS code is recorded at shipment opening, at the
+ * commercial invoice it's redundant"; R5-2, a packing list's correction form asked it). Where a document prints a code,
+ * the reader still reads it and the checks compare it.
+ */
+export const statesLineCode = (type: DocType) => type === "EXPORTDECL";
+/**
+ * Whether such a document's form asks a line's code: where the file gives that line none, where the sender's differs
+ * from the file's in its first six digits, and on every line once the document lists more lines than the file has codes
+ * (manual run M8 F80: line 1 hid its code where line 2, of the same code, showed it).
  */
 export const asksLineCode = (type: DocType, codes: string[], lines: { hs: string }[], i: number) =>
-  // (never a packing list's: it states the packages, their marks, contents and weights, never the tariff code, and its
-  // lines are placed on the invoice's by their goods and counts (engine.ts lotsAnswering); its correction form asked a
-  // code on each lot of a line packed in two, demo run 5, R5-2)
-  kindOf(type) !== "packing" && !bareLine(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6)));
+  statesLineCode(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6)));
 export const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
 
 /**
@@ -174,8 +179,8 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     if (!lines.length) return tx("Add the goods lines the document lists.", "أضيفوا بنود البضاعة الواردة في المستند.");
     // a line of the file's goods has the file's code (picked from Kuwait's tariff): one is checked only where the
     // document gives it, and asked only for a line the file doesn't have
-    const bad = lines.findIndex((l, i) => !l.desc.en.trim() || (!bareLine(type) && badCode(k, l.hs, codes[i])));
-    if (bad >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(bad + 1) }, needs: { key: bareLine(type) ? "desc" : codes[bad] || k === "packing" ? "codeIfGiven" : "code" } }));
+    const bad = lines.findIndex((l, i) => !l.desc.en.trim() || (statesLineCode(type) && badCode(l.hs, codes[i])));
+    if (bad >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(bad + 1) }, needs: { key: !statesLineCode(type) ? "desc" : codes[bad] ? "codeIfGiven" : "code" } }));
     // a certificate of origin states where each line's goods come from; the commercial invoice does unless a certificate
     // of origin states it (Customs Instruction 43/2024: one is then asked of its sender, engine.ts reorigin); a proforma
     // isn't asked it
@@ -204,7 +209,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   return null;
 }
 /** A goods line's code is wrong when given and not 6 to 12 digits, or missing where neither the file nor a packing list has one. */
-export const badCode = (k: Kind, hs: string, file?: string) => (hs ? !/^\d{6,12}$/.test(hs) : k !== "packing" && !file);
+export const badCode = (hs: string, file?: string) => (hs ? !/^\d{6,12}$/.test(hs) : !file);
 /** The codes of the file's goods, line by line: a document's line at the same place is that line. */
 export const fileCodes = (s?: Pick<Shipment, "lines">) => s?.lines.map((l) => l.hs) ?? [];
 
@@ -216,7 +221,7 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = [], pa
   const k = kindOf(type);
   if (k) (e.lines ?? []).forEach((l, i) => {
     if (!l.desc.en.trim()) out.push(`lines.${i}.desc`);
-    if (!bareLine(type) && badCode(k, l.hs, codes[i])) out.push(`lines.${i}.hs`);
+    if (statesLineCode(type) && badCode(l.hs, codes[i])) out.push(`lines.${i}.hs`);
     if (k !== "packing" && type !== "INV" && !bareLine(type) && !l.origin) out.push(`lines.${i}.origin`);
     if (k === "invoice") { if (!(l.qty > 0)) out.push(`lines.${i}.qty`); if (!(l.value > 0)) out.push(`lines.${i}.value`); }
     if (weighsOnly(type)) { if (!(l.grossKg > 0) && !(l.netKg > 0)) out.push(`lines.${i}.netKg`); }
