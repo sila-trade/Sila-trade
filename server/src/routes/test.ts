@@ -18,6 +18,8 @@ import { OPERATOR } from "@core/gov";
 import { execute, systemCaller } from "../core/execute";
 import { changeOf } from "../http/refresh";
 import { makeBriefs } from "../ops/briefs";
+import { remindInPages } from "../ops/round";
+import { kwDay } from "../../../web/src/lib/format";
 /** The append-only evidence: its guards refuse a truncate, a delete or a change; a test reset lifts them for its own database. */
 const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures", "charges"];
 
@@ -101,6 +103,15 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   // each post's integrity brief for the month just ended, made now as the daily round makes it on the first of the month
   // (main.ts round): a reset clears the briefs, and the round makes them again only at its next turn
   app.post("/api/test/briefs", async () => ({ made: await makeBriefs(pool, { publicUrl: config.PUBLIC_URL, seal: null }, (c) => bus.publish(c)) }));
+  // the daily round's reminders and the day's e-mail, run now as main.ts round runs them from 07:00 in Kuwait: a live suite
+  // that runs before that hour (CI's runs at night) still sees them (FUN-016: CUS-009, WEB-010, AUT-004; release run 433)
+  app.post("/api/test/round", async () => {
+    const day = kwDay(Date.now()), ctx = { publicUrl: config.PUBLIC_URL };
+    const r = await remindInPages(pool, day, ctx);
+    const out = await execute(pool, systemCaller("system"), "sendDigests", [], `round:sendDigests:${day}`, ctx);
+    bus.publish({ orgs: ["*"], shipments: [], quiet: true });
+    return { reminded: r.shipments.length, digests: !!out.changed };
+  });
   app.post("/api/test/desks", async (req) => {
     const b = z.object({ desks: z.record(z.string().regex(/^[a-z0-9-]{1,20}$/), z.enum(["act", "preview"])).nullable() }).strict().parse(req.body ?? {});
     setEnv({ agencyDesks: b.desks ?? desksAtStart });

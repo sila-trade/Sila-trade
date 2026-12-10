@@ -178,5 +178,8 @@ let t;
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1500); await acceptOrder(sp);
   ok(/You confirmed .* payment arrived, on /.test(await sp.locator("#payment").innerText().catch(() => "")), "the supplier's payment card closes to one line, with the day");
 
+  // ---- Sila's daily round (its reminders and the day's e-mail), run now whatever the hour in Kuwait: FUN-016's proof
+  ok((await fetch(`${B}/api/test/round`, { method: "POST" })).ok, "Sila's daily round runs: the day's reminders and e-mail");
+
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

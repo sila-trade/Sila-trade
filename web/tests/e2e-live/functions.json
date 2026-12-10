@@ -738,13 +738,12 @@
   "id": "F1-SIL-011",
   "party": "sila",
   "function": "Platform health and alerts",
-  "acts": [
-   "opsAlert"
-  ],
+  "acts": [],
   "routes": [
    "/admin/health"
   ],
-  "suite": "advance-paper"
+  "suite": "crawl",
+  "note": "An alert is raised only when a health check changes (ops/alerts.ts): proved by the health page Sila's team reads"
  },
  {
   "id": "F1-SIL-012",

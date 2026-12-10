@@ -3648,6 +3648,16 @@
    ]
   },
   {
+   "en": "Also asked under the letter of credit: Certificate of origin · {file}",
+   "ar": "مطلوب أيضاً بموجب الاعتماد: شهادة المنشأ · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
    "en": "Also needed: Certificate of origin · {file}",
    "ar": "مطلوب أيضاً: شهادة المنشأ · {file}",
    "to": [

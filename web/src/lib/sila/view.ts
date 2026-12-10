@@ -792,10 +792,6 @@ function releasedTo(st: State, org: string, now = clock()): State {
       // (the other suppliers' places on the file left empty, so their names never reach its screen; to a further
       // supplier, the first supplier's order is that supplier's)
       ...(apart.length && !only ? strangersLeft(s, apart) : {}),
-      // (paid in advance, a further supplier's own deal: to that supplier in full, to the sale's parties as it is, to the
-      // rest only whether its money arrived; to customs and the agencies, and to the other suppliers, nothing: SCN-007)
-      ...(s.advances ? { advances: gov || only ? undefined : Object.fromEntries(Object.entries(s.advances).filter(([o]) => !apart.includes(o))
-        .map(([o, d]) => [o, o === org || !outside ? d : { part: d.part, ...(d.received ? { received: { on: "", at: "", by: "" } } : {}) }])) } : {}),
     };
   });
   // company papers: the viewer's own, a broker's clients', and any other only where the viewer sees it on a file

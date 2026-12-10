@@ -75,11 +75,16 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
       closes it; a file closed after filing without a release reads "Closed, not cleared by customs", derived, not
       chosen. What happens to the goods (re-export, destruction, abandonment) is customs' and the broker's, in customs'
       system: not recorded. recordAfterFiling's "reexport" and "destroy" (off behind afterFiling) are removed.
-   2. SCN-007 (done, 9 December): paid in advance, a further supplier has its own deal (Shipment.advances): its proforma
-      row and the importer's transfer row under its invoice's part, its documents held until it confirms its own money
-      arrived, the importer's "I have paid" and its "payment arrived" on their cards, its transfer checked against its
-      own proforma's account, and its wait on the importer's list. Its order is the importer's adding it; its proforma
-      answers it. The act table's payment steps stay the first supplier's (second-supplier-advance.test.ts).
+   2. SCN-007: a second supplier under advance payment gets its own order, proforma and payment. **Built on 9 December,
+      taken out of the release on 10 December** (CI release run 433): the walks of a second supplier paid in advance
+      found the act table never carried its deal. Its documents were asked before its proforma (its proforma step was
+      hidden from its own screen as a money step, and no act held its invoice for its payment); its proforma counted as
+      the first supplier's ("in:PROFORMA") and opened the first supplier's payment steps; the importer's transfer to it
+      had no act (the first supplier's "advance.pay" makes every SETTLE row); and no act lets it confirm its money
+      arrived. To do: its own acts for the transfer and the confirmation, its proforma and transfer kept out of the
+      first supplier's events, its documents waiting on its own payment, its own steps always on its screen; then the
+      turn "two-suppliers" under advance in every walk. Until then a further supplier is asked for its documents at
+      once, as before.
    3. RUN-004 (done): any document of the library added to the file under its name.
    4. ACT-006 (done, 9 December): the walks and signing tests move from endorseEbl to transferEbl (test/endorse.ts),
       recordIndustry's to recordDutyExempt with "industry"; both commands leave the API. renamePersonAt stays as it is,

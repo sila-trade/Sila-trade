@@ -12,7 +12,7 @@ import { type Actor, anotherBankFor, canAnswerFinancing, canAskFinancing, canMar
 import type { Shipment, State } from "./types";
 import { financeable } from "./types";
 import { newerIn, offChecklist, questionOpen, rowAskedAt, rowDoc } from "./rows";
-import { advanceReceivedOf, advanceSentOf, financingAnswer, furtherSellers, financingGranted, financingOf } from "./money";
+import { advanceReceivedOf, advanceSentOf, financingAnswer, financingGranted, financingOf } from "./money";
 
 // The own file's other cards (file-view.tsx and its parts), as one reader on the importer's side sees them: each one's
 // words, said where the card says them. The screens lay them out with their forms and decide nothing; the walks read
@@ -23,14 +23,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** Paid in advance, the importer's "I have paid" (advance-payment.tsx): only where the file's next step isn't already
  * the payment (`inStep`), and until it has said so. */
 export function advanceCard(st: State, s: Shipment, a: Actor, inStep: boolean) {
-  if (s.payment !== "advance" || a.org !== s.importer) return undefined;
-  // (the first supplier's, where the next step isn't already it; else a further supplier's under its own deal, which no
-  // step says: audit SCN-007)
-  const first = !advanceReceivedOf(s) && !advanceSentOf(s) && canMarkPaid(st, s, a) && !inStep;
-  const seller = first ? s.exporter : furtherSellers(s).find((o) => canMarkPaid(st, s, a, o));
-  if (!seller) return undefined;
-  const w = advanceWords(st, s, seller);
-  return { data: { seller: seller === s.exporter ? undefined : seller }, title: b("Your payment", "دفعتكم"), line: w.paid, ask: w.askPaid };
+  if (s.payment !== "advance" || a.org !== s.importer || advanceReceivedOf(s) || advanceSentOf(s) || !canMarkPaid(st, s, a) || inStep) return undefined;
+  const w = advanceWords(st, s);
+  return { title: b("Your payment", "دفعتكم"), line: w.paid, ask: w.askPaid };
 }
 export type AdvanceCard = NonNullable<ReturnType<typeof advanceCard>>;
 

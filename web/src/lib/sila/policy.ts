@@ -1,6 +1,6 @@
 import { agencyScope, deskActsFor, forAgency, previewDesk } from "./agency";
 import { isHome } from "./home";
-import { lastDayOf, advancePending, adviceDue, dealRow, ownDeal, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { lastDayOf, advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
@@ -1114,7 +1114,7 @@ export const canCancelGuarantee = (st: St & Pick<State, "requests"> & Partial<Pi
 /** Paid in advance: the seller confirms the importer's payment reached its account, once, while the file waits for it
  * (whether the transfer confirmation is in or not: the money in its account is what it ships on). */
 export const canConfirmPayment = (st: St, s: Shipment, a: Actor) =>
-  (a.org === s.exporter || !!ownDeal(s, a.org)) && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s, a.org);
+  a.org === s.exporter && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s);
 /**
  * Paid in advance: the importer says it has paid, once, while the seller still waits for it — its own word, with the
  * day, and no document. It pays at its bank, outside Sila; the bank's transfer confirmation is worth having and Sila
@@ -1128,15 +1128,11 @@ export const canOpenAsked = (st: St, s: Shipment, a: Actor, key: string) =>
  * proforma flags them (engine.ts proformaCheck), on a file still being worked. */
 export const canConfirmPriceChange = (st: St, s: Shipment, a: Actor) =>
   a.org === s.importer && !!person(st, a) && !isClosed(s) && !isCancelled(s) && !!priceDecision(s);
-export const canMarkPaid = (st: St, s: Shipment, a: Actor, seller = s.exporter) => {
-  if (a.org !== s.importer || !person(st, a) || isClosed(s) || s.payment !== "advance" || (seller !== s.exporter && !ownDeal(s, seller))) return false;
-  // (to each seller its own: the first supplier, or a further one under its own deal, SCN-007)
-  const pf = dealRow(s, seller, "P-PROFORMA"), tr = dealRow(s, seller, "P-SETTLE");
-  return advancePending(s, seller) && !advanceSentOf(s, seller)
-    // (it pays against the proforma: until that is in there is nothing to have paid against)
-    && !(pf && !docIn(pf))
-    && !!tr && stillToCome(tr);
-};
+export const canMarkPaid = (st: St, s: Shipment, a: Actor) =>
+  a.org === s.importer && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s) && !advanceSentOf(s)
+  // (it pays against the proforma: until that is in there is nothing to have paid against)
+  && !s.checklist.some((i) => i.rule === "P-PROFORMA" && !docIn(i))
+  && s.checklist.some((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && stillToCome(i));
 /** A collection that ended unpaid with the documents back (or the accepted draft dishonoured and returned): goods consigned
  * to its bank stay at the bank's disposal, released where the seller instructs (URC 522 Art. 10). */
 export const unpaidEnded = (st: Pick<State, "bankSets">, s: Shipment, bank: string) => {

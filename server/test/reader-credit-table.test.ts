@@ -2,23 +2,21 @@
 // manual-run packs 51 and 52 print them (scripts/packs/vas-48-52.cjs): read field by field by its tag, as the message
 // itself is (rules.ts swiftTable). Audit FD-02: the reader missed the credit's expiry, latest day to ship, days to
 // present and the documents it calls for, and the amendment (a new version of the credit) gave only its date.
-import { describe, it, expect, beforeAll } from "vitest";
-import { execFileSync } from "node:child_process";
+import { describe, it, expect } from "vitest";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { readWithRules } from "../src/reader/rules";
 
-const ROOT = path.resolve(__dirname, "../..");
-let out = "";
-const pdf = (dir: string, name: string) => fs.readFileSync(path.join(out, dir, name));
+// (the pack's PDFs as scripts/packs/vas-48-52.cjs prints them, kept as fixtures: the pack is drawn in a browser, which
+// the server's CI jobs don't install; release run 433)
+const FIX: Record<string, string> = {
+  "51-tableware-sea-credit-broker/02 Letter of credit.pdf": "lc-table-51.pdf",
+  "52-luggage-air-credit-amendment/02 Letter of credit.pdf": "lc-table-52.pdf",
+  "52-luggage-air-credit-amendment/03 Amendment no. 1 to the letter of credit.pdf": "lc-table-52-amendment.pdf",
+};
+const pdf = (dir: string, name: string) => fs.readFileSync(path.join(__dirname, "fixtures/pdf", FIX[`${dir}/${name}`]));
 
 describe("a credit printed as a table of its fields, as Sila's own pack credits print it", () => {
-  beforeAll(() => {
-    out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fd02-")), "pack");
-    execFileSync("node", [path.join(ROOT, "scripts/packs/vas-48-52.cjs"), out], { cwd: ROOT, stdio: "ignore" });
-  }, 120_000);
-
   it("51: the credit's expiry, latest day to ship, period for presentation and documents called for", async () => {
     const { reading: r } = await readWithRules("LC", pdf("51-tableware-sea-credit-broker", "02 Letter of credit.pdf"));
     expect(String(r.number?.value)).toBe("STB-ILC-26-1251"); 

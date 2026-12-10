@@ -1,5 +1,5 @@
 import { msg, inLang } from "./msg";
-import { collectionDue, dealRow, instructionWhat, maturityOf, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { collectionDue, instructionWhat, maturityOf, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { fmtWhen, kwDay } from "../format";
 import { customsAt } from "./catalog";
 import { tenorOff } from "./bank-words";
@@ -17,7 +17,7 @@ import { pageNames, pageSeen, pageThings } from "./page";
 import { leftToSay } from "./workflow/text-props";
 import { amendmentAsked, askedByBank, brokerAskOpen, brokerRequest, askingBank, docIn, refusingBank, rowAskedAt, rowAskedBy, rowDoc, rowDocId, rowReason, sentBack, sentBackAt, toSend } from "./rows";
 import { brokerAskedOn, brokerAwaited, isCancelled, openedShipped, orderChange } from "./stage";
-import { actsOf, lastAct as lastActOf, advanceReceivedOf, advanceSentOf, financingAnswer, financingKind, furtherSellers, financingOf, maturityAnswer, presentedOn, replacementOf } from "./money";
+import { actsOf, lastAct as lastActOf, advanceReceivedOf, advanceSentOf, financingAnswer, financingKind, financingOf, maturityAnswer, presentedOn, replacementOf } from "./money";
 import { flagsFor } from "./open";
 import { flagLine } from "./flag-words";
 import { actPlan } from "./workflow/act-plan";
@@ -318,14 +318,6 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     else if (mt && s.payment === "advance" && !advanceReceivedOf(s)) add(mt.at, paidWait,
         `${differs}${inLang(tx, msg("lead.asksOf.32", { part2: { code: `${mt.number ? ` ${mt.number}` : ""}` } }))}`,
         on(mt.at, "sent", "أُرسل"), s.exporter, seenPaid);
-    // (and each further supplier's under its own deal, until it confirms its money arrived: audit SCN-007)
-    for (const o of furtherSellers(s)) {
-      const got = advanceReceivedOf(s, o), said = advanceSentOf(s, o);
-      if (got) continue;
-      const tr = dealRow(s, o, "P-SETTLE"), its = tr && docIn(tr) ? rowDoc(st, tr) : undefined, wait = inLang(tx, msg("lead.asksOf.30", { name: { org: o } }), { st });
-      if (said) add(said.at, wait, inLang(tx, msg("lead.asksOf.31", { on: { date: said.on } })), on(said.at, "marked paid", "عُلّم مدفوعاً"), o, seenPaid);
-      else if (its) add(its.at, wait, inLang(tx, msg("lead.asksOf.32", { part2: { code: `${its.number ? ` ${its.number}` : ""}` } })), on(its.at, "sent", "أُرسل"), o, seenPaid);
-    }
   }
   // a change to the order, made after the supplier accepted it, until the supplier answers it
   const ch = orderChange(s);

@@ -59,16 +59,10 @@ export const collectionAnsweredBy = (s: Pick<Shipment, "collecting">, bank: stri
 export const collectionDeclinedBy = (s: Pick<Shipment, "collecting">, bank: string | undefined) => !!bank && s.collecting?.org === bank && s.collecting.answer === "declined";
 
 // -- the advance
-/** Under advance payment: the importer's word that it paid, on the day it says (to `seller`: a further supplier's own
- * deal, SCN-007; else the first supplier's). */
-export const advanceSentOf = (s: (Pick<Shipment, "advanceSent"> & Partial<Pick<Shipment, "exporter" | "advances">>) | undefined, seller?: string) =>
-  (seller && seller !== s?.exporter ? s?.advances?.[seller]?.sent : s?.advanceSent);
-/** Under advance payment: the seller's confirmation the payment reached its account (`seller` as for advanceSentOf). */
-export const advanceReceivedOf = (s: (Pick<Shipment, "advanceReceived"> & Partial<Pick<Shipment, "exporter" | "advances">>) | undefined, seller?: string) =>
-  (seller && seller !== s?.exporter ? s?.advances?.[seller]?.received : s?.advanceReceived);
-
-/** Paid in advance, the further suppliers with a deal of their own on the file (audit SCN-007). */
-export const furtherSellers = (s: Partial<Pick<Shipment, "advances">> | undefined) => Object.keys(s?.advances ?? {});
+/** Under advance payment: the importer's word that it paid, on the day it says. */
+export const advanceSentOf = (s: Pick<Shipment, "advanceSent"> | undefined) => s?.advanceSent;
+/** Under advance payment: the seller's confirmation the payment reached its account. */
+export const advanceReceivedOf = (s: Pick<Shipment, "advanceReceived"> | undefined) => s?.advanceReceived;
 
 // -- a set presented to a bank
 /** When the set was presented to the bank (none: still a draft). */

@@ -745,7 +745,7 @@ for the file's particulars.
 | Sea waybill: an amended copy is asked · {file} | مستند الشحن البحري: مطلوب نسخة معدّلة · {file} | correction |
 | The goods changed: revise the draft eBL · {file} | تغيّرت البضاعة: عدّلوا مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 
-## To the supplier (160)
+## To the supplier (161)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -830,6 +830,7 @@ for the file's particulars.
 | {name}: proceeds remitted to you · {file} | {name}: حُوّلت الحصيلة إليكم · {file} | update |
 | {name}: released on your instruction · {file} | {name}: أُفرج عنها بتعليماتكم · {file} | update |
 | {name}'s bank: {name} · {file} | بنك {name}: {name} · {file} | update |
+| Also asked under the letter of credit: Certificate of origin · {file} | مطلوب أيضاً بموجب الاعتماد: شهادة المنشأ · {file} | documents_asked |
 | Also needed: Certificate of origin · {file} | مطلوب أيضاً: شهادة المنشأ · {file} | documents_asked |
 | Also needed: Health certificate · {file} | مطلوب أيضاً: الشهادة الصحية · {file} | documents_asked |
 | Also needed: Inspection certificate · {file} | مطلوب أيضاً: شهادة الفحص · {file} | documents_asked |

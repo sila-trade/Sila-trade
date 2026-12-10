@@ -43,8 +43,7 @@ export const ACT_RULES: Record<string, Rule> = {
   "broker.appoint": (st, s, a) => actsAsImporter(st, s, a) && !isCancelled(s) && !isDeclared(s),
   "broker.name": (_st, s, a) => canNameBroker(s, a),
   "advance.pay": (st, s, a) => canMarkPaid(st, s, a),
-  // (the first supplier's: a further one under its own deal confirms from its card, audit SCN-007)
-  "advance.confirm": (st, s, a) => a.org === s.exporter && canConfirmPayment(st, s, a),
+  "advance.confirm": (st, s, a) => canConfirmPayment(st, s, a),
   "collection.bank": (st, s, a) => canNameBank(st, s, a),
   "collection.take": (st, s, a) => canAnswerCollection(st, s, a),
   "collection.instruct": (st, s, a) => canSetCollectionTerms(st, s, a),
