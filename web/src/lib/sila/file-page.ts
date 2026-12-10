@@ -2,7 +2,7 @@ import { msg, renderBi, fragment } from "./msg";
 import { listBi, type Bi } from "../i18n";
 import { pageOpens } from "./page-opens";
 import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, orderAnswerCard, orderChangeCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
-import { creditConfirmed, creditOf, heldBack, heldOn } from "./bank";
+import { creditConfirmed, creditOf, heldBack, heldOn, ownDeal } from "./bank";
 import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
 import { fileSteps } from "./workflow/act-plan";
@@ -132,7 +132,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     eblBlock(st, s, org, a, now),
     card("its verification refused", !own && !!o?.kyb?.refused, () => verifyCard(st, a)),
     amendmentBlock(st, s, org, a),
-    only("the advance payment", !own && (org === s.exporter || org === s.importer), () => partyAdvanceCard(st, s, a, !!lead?.pays)),
+    only("the advance payment", !own && (org === s.exporter || org === s.importer || !!ownDeal(s, org)), () => partyAdvanceCard(st, s, a, !!lead?.pays)),
     ...(first ? [present] : []),
     card("the financing", !own && bank && org === s.bank && !!financingOf(s), () => financingWords(st, s, org)),
     handOverBlock(st, s, org, a),

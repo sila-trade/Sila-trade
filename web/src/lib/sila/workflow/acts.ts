@@ -3,7 +3,7 @@ import type { Bi } from "../../i18n";
 import { PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type DocType, type Payment, type Shipment, type State } from "../types";
 import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
-import { advanceFirst, BEFORE_PAYMENT, eucp, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
+import { advanceFirst, BEFORE_PAYMENT, ownDeal, rowDeal, eucp, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
 import { brokerAwaited, clearanceOf, clearanceParty, openedShipped, orderAnswer } from "../stage";
 import { byDue, isApproval, permitsFirst, stepOfEvent, stepOfRow, type StepKey } from "../process";
 import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
@@ -79,6 +79,9 @@ export type Act = {
   mail?: MailKind;
   /** Who asks for it, where the trade has someone ask (the consignee's side asks the carrier's agent for the delivery order). */
   asks?: Role;
+  /** Paid in advance, the further supplier whose own deal with the importer it is (audit SCN-007): the first supplier's
+   * act, done for that supplier's deal. Its asker is the deal's other side, never the first supplier. */
+  deal?: string;
   /** Its doer's alone, off Sila too: never taken over by whoever asked for it (a brokerage registers itself). */
   stays?: true;
   /** While its asker waits on it, where that is narrower than the act's own life (the broker on the documents sent on to it). */
@@ -465,6 +468,20 @@ export function orgIn(s: Shipment, role: Role): string | undefined {
   }
 }
 
+/** The company that asks for an act on this file: by its role, or a further supplier's deal's other side (the supplier
+ * is paid, the importer told its money arrived). */
+export const askerOf = (s: Shipment, act: Act) => act.deal ? (act.by === "importer" ? act.deal : s.importer) : act.asks ? orgIn(s, act.asks) : undefined;
+
+/** Paid in advance, each further supplier's own deal (audit SCN-007): the importer pays it against its proforma, and it
+ * confirms its money arrived; the first supplier's two acts, done for its deal. */
+export function dealActs(s: Pick<Shipment, "payment" | "exporter" | "advances" | "importer">): Act[] {
+  const pay = ACTS.find((a) => a.id === "advance.pay")!, confirm = ACTS.find((a) => a.id === "advance.confirm")!;
+  return Object.keys(s.advances ?? {}).filter((o) => !!ownDeal(s, o)).flatMap((o) => [
+    { ...pay, deal: o, done: `deal:paid@${o}`, due: [`deal:proforma@${o}`], when: undefined, if: undefined },
+    { ...confirm, deal: o, who: () => o, done: `deal:received@${o}`, due: [`deal:paid@${o}`], when: undefined, if: undefined },
+  ]);
+}
+
 /** The file's eBL issued in Sila: an eBL file whose eBL didn't come from elsewhere (another platform, the carrier's own
  * system, attached), where Sila's own issuing has no part. */
 const issuingInSila = (st: Pick<State, "docs">, s: Shipment) => eblInSila(s) && (!!draftBill(s) || !eblDocsOf(st, s).length);
@@ -473,6 +490,9 @@ const amendmentCycle = (st: Pick<State, "docs">, s: Shipment) => s.checklist.som
 
 /** The events a checklist row's sending is held to in the trade's order: its own, and those of the set it belongs to. */
 function rowEvents(s: Shipment, i: ChecklistItem): string[] {
+  // (a further supplier's proforma, or the importer's transfer to it: its own deal's, outside the first supplier's order)
+  const deal = rowDeal(s, i);
+  if (deal) return [`deal:${i.type === "PROFORMA" ? "proforma" : "paid"}@${deal}`];
   const transport = CARRIAGE_TYPES.includes(i.type as never);
   const seller = i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport;
   return [`in:${i.type}`, ...(seller ? ["in:seller-docs", "asked:seller-docs"] : []), ...(transport ? ["in:transport", "asked:transport@forwarder"] : [])];
@@ -517,6 +537,9 @@ export function docActs(s: Shipment): Act[] {
  * once its shipper approved the draft.
  */
 function rowDue(s: Shipment, i: ChecklistItem): string[] {
+  // (paid in advance, a further supplier makes and ships once its own money arrived: all but what comes before its
+  // payment; audit SCN-007)
+  if (ownDeal(s, i.owner) && !BEFORE_PAYMENT.includes(i.type) && !rowDeal(s, i)) return [`deal:received@${i.owner}`];
   if (i.type === "FREIGHT") return ["in:transport"];
   // (the draft is drawn last, on the shipping documents' figures and date: asked once the transport document is in;
   // manual run 24, 1 December: "Send your bill of exchange" while the bill of lading was still to come from the line)
@@ -644,7 +667,7 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
   const plan = ACTS.filter((a) => (!a.when || holds({ id: a.id, step: "", does: a.done, after: [], when: a.when, why: "", rule: "" }, c)) && (!a.onSila || acting(a.onSila)) && (!a.if || a.if(st, s)));
   // (a checklist row for a document one of these acts produces is that act, not a second one: the credit's row is its issue)
   const made = new Set(plan.map((a) => a.doc).filter(Boolean));
-  const list: ActNow[] = [...plan, ...docActs(s).filter((a) => !made.has(a.doc))].map((act) => {
+  const list: ActNow[] = [...plan, ...(advanceFirst(s) ? dealActs(s) : []), ...docActs(s).filter((a) => !made.has(a.doc))].map((act) => {
     const row = rows.get(act.id);
     const after = [...beforeAct(row ? rowEvents(s, row) : act.entry ?? act.done.split("|")), ...(act.due ?? [])];
     const on = after.filter((e) => !has(ev, e));
@@ -659,7 +682,7 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
     const askedOf = row ? st.requests.find((r) => r.shipment === s.id && requestOpen(r) && r.keys.includes(row.key) && r.to !== row.owner
       && (r.from === row.owner || (row.owner === s.importer && r.from === s.broker)))?.to : undefined;
     const by = row ? askedOf ?? rowSender(s, row) : act.who?.(st, s) ?? orgIn(s, act.by), off = !!by && !!st.orgs[by] && !reachableOn(st, by, s);
-    const asker = act.asks ? orgIn(s, act.asks) : undefined;
+    const asker = askerOf(s, act);
     // (a document sent back is corrected whenever its sender can: what came before it in the order was passed when it was
     // first sent; owner-answers 9. Not a paper bill whose originals were out: its correction waits for the full set to
     // come back, its own due, rowDue)
@@ -683,7 +706,7 @@ export function actsSeenBy(st: Pick<State, "requests" | "notices" | "bankSets" |
   // (what a view carries is the file's own records alone, the same read whole or a file at a time: never an event worked
   // out from the viewer's own notices, which a file read alone doesn't load; no act waits on it. CI release run 399, the
   // broker's file merged against its whole read)
-  return { events: [...acts.events ?? []].filter((e) => !VIEWER_EVENTS.includes(e)), acts: acts.map((a) => ({ id: a.act.id, ...(a.row ? { row: a.row } : {}), ...(a.org && knows(a.org, a.act) ? { org: a.org } : {}), state: a.state, on: a.on, ...(a.offline ? { offline: true as const } : {}) })) };
+  return { events: [...acts.events ?? []].filter((e) => !VIEWER_EVENTS.includes(e)), acts: acts.map((a) => ({ id: a.act.id, ...(a.act.deal ? { deal: a.act.deal } : {}), ...(a.row ? { row: a.row } : {}), ...(a.org && knows(a.org, a.act) ? { org: a.org } : {}), state: a.state, on: a.on, ...(a.offline ? { offline: true as const } : {}) })) };
 }
 /** Events worked out from what a viewer's own lists hold (its notices), not the file's records. */
 const VIEWER_EVENTS = ["told:ready"];
@@ -693,7 +716,8 @@ export const MONEY_STAGES: StepKey[] = ["credit", "advance", "payment"];
 /** The acts a view carries, each with its row of the table. */
 function fromSeen(s: Shipment, seen: ActsSeen): Acts {
   const table = new Map([...ACTS, ...docActs(s)].map((a) => [a.id, a]));
-  const list: ActNow[] = seen.acts.flatMap((x) => { const act = table.get(x.id); return act ? [{ act, ...(x.org ? { org: x.org } : {}), ...(x.row ? { row: x.row } : {}), state: x.state, on: x.on, ...(x.offline ? { offline: true as const } : {}) }] : []; });
+  const deals = dealActs(s);
+  const list: ActNow[] = seen.acts.flatMap((x) => { const act = x.deal ? deals.find((a) => a.id === x.id && a.deal === x.deal) : table.get(x.id); return act ? [{ act, ...(x.org ? { org: x.org } : {}), ...(x.row ? { row: x.row } : {}), state: x.state, on: x.on, ...(x.offline ? { offline: true as const } : {}) }] : []; });
   return Object.assign(list, { events: new Set(seen.events) });
 }
 
@@ -709,7 +733,7 @@ export function producers(s: Shipment, acts: ActNow[], e: string): ActNow[] {
   const rows = pending.filter((a) => !!a.row).map((a) => ({ a, i: s.checklist.find((x) => x.key === a.row) })).filter((x): x is { a: ActNow; i: ChecklistItem } => !!x.i);
   const transport = (t: string) => CARRIAGE_TYPES.includes(t as never);
   const seller = (i: ChecklistItem) => i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport(i.type);
-  return rows.filter(({ i }) => e.split("|").some((x) => x === `in:${i.type}` || (x === "in:seller-docs" && seller(i)) || (x === "in:transport" && transport(i.type))
+  return rows.filter(({ i }) => e.split("|").some((x) => x === `in:${i.type}` || (x.startsWith("deal:") && rowEvents(s, i).includes(x)) || (x === "in:seller-docs" && seller(i)) || (x === "in:transport" && transport(i.type))
     || (x === "docs:ready" && i.type !== "DO") || (x === "in:approvals" && approvalBefore(i))
     // (the documents for the bank, each still to come or to correct; those the declaration is made from, one back with its
     // sender for correction: what it waits on)
@@ -795,7 +819,7 @@ export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!fixes(x)) - Number(!fixes(y)) || Number(timed(x)) - Number(timed(y)) || Number(!!x.offline) - Number(!!y.offline) || due(x).localeCompare(due(y)) || rowOrder(x, y))[0];
   // (what it asked for: by its role, or an exception it asked for itself, which it waits on first)
   const own = (a: ActNow) => !!a.act.askedBy && a.act.askedBy(st, s) === org;
-  const asks = (a: ActNow) => !!a.act.asks && orgIn(s, a.act.asks) === org && (!a.act.asksWhile || a.act.asksWhile(st, s));
+  const asks = (a: ActNow) => !!askerOf(s, a.act) && askerOf(s, a.act) === org && (!a.act.asksWhile || a.act.asksWhile(st, s));
   // (another's act that brings what its own act brings is that act seen from the other side, never a wait of its own: the
   // agent issuing the delivery order the broker collects at its counter; prepare-before-arrival)
   const same = (a: ActNow) => mine.some((m) => m.act.done === a.act.done);

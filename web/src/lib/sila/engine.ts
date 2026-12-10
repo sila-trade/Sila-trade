@@ -2054,11 +2054,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     hold. How much is owed, and when, are the sale's terms: Sila holds no figure for them and checks none (the
   //     owner, 1 November). The seller's word that the money reached its account is what the file waits on
   {
-    const pf = docOf(st, s, "PROFORMA");
+    const first = docOf(st, s, "PROFORMA");
     const transferOf = (it?: ChecklistItem) => (it?.doc ? st.docs[it.doc] : undefined);
-    const deposit = transferOf(s.checklist.find((i) => i.type === "SETTLE" && !i.question && !!i.doc));
+    const deposit = transferOf(s.checklist.find((i) => i.type === "SETTLE" && !i.question && !i.part && !!i.doc));
     const acct = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
-    const check = (key: string, tf: Doc, label: Bi) => {
+    const check = (key: string, tf: Doc, label: Bi, pf = first) => {
       if (!pf || (tf.total === undefined && !tf.payAccount)) return;
       const cur = (pf.currency ?? "").toUpperCase(), sent = (tf.currency ?? cur).toUpperCase();
       const bad: Bi[] = [];
@@ -2070,6 +2070,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         docs: [tf.id, pf.id] });
     };
     if (s.payment === "advance" && deposit) check("transfer", deposit, b("Transfer went to the proforma's account", "التحويل ذهب إلى حساب الفاتورة المبدئية"));
+    // (a further supplier's, under its own deal, against its own proforma: audit SCN-007)
+    if (s.payment === "advance") for (const [seller, d] of Object.entries(s.advances ?? {})) {
+      const tf = transferOf(s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && i.part === d.part && !!i.doc));
+      const own = transferOf(s.checklist.find((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && i.part === d.part && !!i.doc));
+      if (tf && own) check(`transfer-${d.part}`, tf, renderBi(msg("engine.transfer.toSeller", { seller: { org: seller } }), { st }), own);
+    }
   }
   // (whether a payment goes to the seller's own account is the importer's and its bank's to check, never Sila's: the
   // owner, 6 November. The seller's verified accounts stay on its company and on its collection instruction)

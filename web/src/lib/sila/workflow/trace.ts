@@ -1,6 +1,6 @@
 import { kwDay, kwDays } from "../../format";
 import { arrivalCome, departureCome } from "../arrival";
-import { BEFORE_PAYMENT, callsOnFile, shortAsked, shortIn, shortSentOf, docsWithBank, eucp, nextActs, readyForBank, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
+import { BEFORE_PAYMENT, callsOnFile, rowDeal, shortAsked, shortIn, shortSentOf, docsWithBank, eucp, nextActs, readyForBank, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { CARRIAGE_TYPES } from "../catalog";
 import { certsToBank, lateCerts, originalsOwed, paperOnly } from "../originals";
 import { eblReady } from "../kyb";
@@ -14,7 +14,7 @@ import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIss
 import { amendmentAsked, askingBank, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
 import { billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
 import { brokerAsked, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
-import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
+import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, furtherSellers, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -30,7 +30,9 @@ import { financingAnswer, financingGranted, financingKind, financingOf, financin
  *   credit calls for, its transport document aside; `in:permits-first`: the
  *   permits the goods need before they ship
  * - `bank:named`, `bank:taken` (the collecting bank took the collection on), `credit:asked`, `credit:in`,
- *   `advance:received`, `terms:given` (the seller's collection instruction)
+ *   `advance:received`, `terms:given` (the seller's collection instruction); paid in advance, a further supplier's own
+ *   deal: `deal:proforma@<company>` (its proforma in), `deal:paid@<company>` (the importer's transfer to it in, or its
+ *   word that it paid), `deal:received@<company>` (that supplier confirmed its money arrived)
  * - `set:sent` (the documents went to the importer's bank) and `bank:<act>` for what that bank recorded on them;
  *   `importer:honoured`: the importer paid, accepted the draft, or settled with its bank, as it answered the presentation
  *   (a bank not on Sila: the importer's record of its release stands for these, as the release follows them)
@@ -80,11 +82,18 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
       if (shipping.includes(i)) e.add("asked:seller-docs");
       if (transport(i.type)) e.add(`asked:transport@${role(i.owner)}`);
     }
-    if (rowDocId(i)) e.add(`in:${i.type}`);
+    // (a further supplier's own deal, paid in advance: its proforma and the importer's transfer to it are that deal's,
+    // never the first supplier's; audit SCN-007)
+    const deal = rowDeal(s, i);
+    if (rowDocId(i)) e.add(deal ? `deal:${i.type === "PROFORMA" ? "proforma" : "paid"}@${deal}` : `in:${i.type}`);
+  }
+  for (const org of furtherSellers(s)) {
+    if (advanceSentOf(s, org)) e.add(`deal:paid@${org}`);
+    if (advanceReceivedOf(s, org)) e.add(`deal:received@${org}`);
   }
   // (a file its checklist asks no proforma of, its order accepted: nothing waits for one; before then the proforma
   // follows the order's acceptance, flows.ts proforma-after-order)
-  if (e.has("order:accepted") && !s.checklist.some((i) => i.type === "PROFORMA")) e.add("in:PROFORMA");
+  if (e.has("order:accepted") && !s.checklist.some((i) => i.type === "PROFORMA" && !rowDeal(s, i))) e.add("in:PROFORMA");
   if (shipping.length && shipping.every((i) => docIn(i))) e.add("in:seller-docs");
   // the documents a credit calls for, the transport document aside: a presentation waits for them, never for a document
   // of the seller's the credit doesn't call for (a regulatory paper that comes later; the walks after D526)
@@ -315,6 +324,8 @@ export function recorded(ev: string, types: string[]): boolean {
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
   if (k === "in") return ["seller-docs", "credit-docs", "bank-docs", "transport", "permits-first"].includes(v) || types.includes(v);
+  // (a further supplier's own deal, by its company: audit SCN-007)
+  if (k === "deal") { const [what, who] = v.split("@"); return ["proforma", "paid", "received"].includes(what) && !!who; }
   if (k === "bank") return ["named", "taken", "received", "paper"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
   return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:decided", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "goods:to-release", "refusal:returning", "refusal:instructions", "refusal:acted", "refusal:held", "waiver:answered", "credit:returned", "set:again", "customs:reviewed", "ebl:to-seller-bank", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }

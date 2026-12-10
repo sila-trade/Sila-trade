@@ -5,7 +5,7 @@ import { surrenderee } from "../parties";
 import type { Me, Shipment, State } from "../types";
 import { stepsOf, type Step } from "../process";
 import { isOpen, issuerOf, UNNAMED_AGENT } from "../engine";
-import { creditPending, unpaidInstructionKind } from "../bank";
+import { creditPending, dealRow, rowDeal, unpaidInstructionKind } from "../bank";
 import type { Action, Plan, Words } from "../plan";
 import { bankSetHref, correctable, reachable } from "../plan";
 import { bankSpace } from "../view";
@@ -16,7 +16,7 @@ import { eblHeldDoc, eblOf, guaranteeBank, handOverBy, lastEblStep } from "../bi
 import { brokerAwaited } from "../stage";
 import { advanceSentOf, holdInstruction, holdingBank } from "../money";
 import { setAtBank } from "./act-rules";
-import { bankToLink, leadAct, orgIn, stepsNow, type ActNow } from "./acts";
+import { askerOf, bankToLink, leadAct, stepsNow, type ActNow } from "./acts";
 import { leadWords } from "./act-words";
 
 /** The collecting bank's step on its collection's list (bank-card.ts collectionStepList) that each of its acts is. */
@@ -96,7 +96,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
       : { tone: "do", title: label(msg("lead.planOf.509")), body: label(msg("lead.planOf.510", { part2: { org: me.org.id } })), primary: { kind: "link", href: "/broker/team/", label: label(msg("lead.planOf.511")) } };
   }
   if (l.tone === "do") {
-    const at = placeOf(s, me, l.act, label, message, words, !!w.held), asker = l.act.act.asks ? orgIn(s, l.act.act.asks) : undefined;
+    const at = placeOf(s, me, l.act, label, message, words, !!w.held), asker = askerOf(s, l.act.act);
     const second = at.secondary ?? message(asker);
     return { ...base, ...(at.primary ? { primary: at.primary } : {}), ...(second && second.kind !== at.primary?.kind ? { secondary: second } : {}), ...(at.step ? { step: at.step } : {}) };
   }
@@ -172,9 +172,11 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "credit.apply": case "collection.bank": return { primary: { kind: "bank", label: label(msg("lead.planOf.531")) } };
     case "credit.issue": { const lc = s.checklist.find((i) => i.type === "LC"); return lc ? { primary: { kind: "submit", key: lc.key, label: label(msg("lead.planOf.637")) }, secondary: { kind: "sheet", key: lc.key, label: label(msg("lead.planOf.665")) } } : {}; }
     // (paid at its bank: its transfer confirmation sent, or its word that it paid)
-    case "advance.pay": { const proof = s.checklist.find((i) => i.type === "SETTLE"); const paid: Action = { kind: "payment", act: "paid", label: label(msg("lead.planOf.681")) };
+    // (to the first supplier, or a further one under its own deal against its own proforma: audit SCN-007)
+    case "advance.pay": { const seller = a.act.deal, proof = seller ? dealRow(s, seller, "P-SETTLE") : s.checklist.find((i) => i.type === "SETTLE" && !rowDeal(s, i));
+      const paid: Action = { kind: "payment", act: "paid", ...(seller ? { seller } : {}), label: label(msg("lead.planOf.681")) };
       return proof ? { primary: { kind: "submit", key: proof.key, label: label(msg("lead.planOf.637")) }, secondary: paid } : { primary: paid }; }
-    case "advance.confirm": return { primary: { kind: "payment", act: "arrived", label: label(msg("lead.planOf.604")) } };
+    case "advance.confirm": return { primary: { kind: "payment", act: "arrived", ...(a.act.deal ? { seller: a.act.deal } : {}), label: label(msg("lead.planOf.604")) } };
     case "collection.take": return { step, ...(space ? { primary: { kind: "link", href: `/request/?t=${space.token}#steps`, label: label(msg("lead.planOf.15")) } } : {}) };
     case "collection.instruct": return { primary: { kind: "link", href: "#collection", label: label(msg("lead.planOf.746")) } };
     // (and what the collecting bank advised missing, sent the same way; URC 522 Art. 12(a))

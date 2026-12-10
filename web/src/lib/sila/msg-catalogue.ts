@@ -2889,6 +2889,7 @@ export const MESSAGES = {
   "goods.carryingOn": { en: "Carrying on with the shipment you started: {chosen}.", ar: "متابعة الشحنة التي بدأتموها: {chosen}.", p: { chosen: "list" } },
   "engine.health.pass": { en: "{number}{has, select, yes {: batches {batches}} other {}}{left, select, yes {; issued before the goods left} other {}}", ar: "{number}{has, select, yes {: التشغيلات {batches}} other {}}{left, select, yes {؛ صدرت قبل خروج البضاعة} other {}}", p: { number: "code", has: "key", batches: "list", left: "key" } },
   "engine.batches": { en: "Batches {batches}", ar: "التشغيلات {batches}", p: { batches: "list" } },
+  "engine.transfer.toSeller": { en: "Transfer to {seller} went to its proforma's account", ar: "التحويل إلى {seller} ذهب إلى حساب فاتورته المبدئية", p: { seller: "org" } },
   "engine.transfer.sent": { en: "{cur} {total}{account, select, none {} other { to {account}}}", ar: "{cur} {total}{account, select, none {} other { إلى {account}}}", p: { cur: "code", total: "code", account: "code" } },
   "engine.maker.gaps": { en: "The Ministry of Health releases medical, health and cosmetic products on an invoice that gives {gaps}", ar: "تُفرج وزارة الصحة عن المنتجات الطبية والصحية ومستحضرات التجميل على فاتورة تذكر {gaps}", p: { gaps: "list" } },
   "engine.maker.batches": { en: "{maker}; batches {batches}", ar: "{maker}؛ التشغيلات {batches}", p: { maker: "code", batches: "list" } },

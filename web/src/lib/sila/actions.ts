@@ -27,7 +27,7 @@ import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
 import { handChecks, highOn, registrationNumberOk, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
-import { actName, actTo, advancePending, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionWhat, heldBack, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortList, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
+import { actName, actTo, advanceFirst, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionWhat, heldBack, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortList, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
@@ -212,9 +212,9 @@ function changingRules<T>(st: State, change: () => T): T {
  */
 function paymentDates(st: State, s: Shipment) {
   if (s.payment === "advance") {
-    const pf = s.checklist.find((i) => i.rule === "P-PROFORMA" && !!i.doc);
-    const valid = pf?.doc ? st.docs[pf.doc]?.validUntil : undefined;
-    for (const it of s.checklist.filter((i) => (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") && isOpen(i))) it.dueAt = it.rule === "P-SETTLE" ? valid : undefined;
+    // (each transfer by its own seller's proforma: a further supplier's carry its part, audit SCN-007)
+    const validFor = (part?: number) => { const pf = s.checklist.find((i) => i.rule === "P-PROFORMA" && i.part === part && !!i.doc); return pf?.doc ? st.docs[pf.doc]?.validUntil : undefined; };
+    for (const it of s.checklist.filter((i) => (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") && isOpen(i))) it.dueAt = it.rule === "P-SETTLE" ? validFor(it.part) : undefined;
     return;
   }
   if (s.payment !== "lc") return;
@@ -408,6 +408,16 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   // (with its own certificate of origin, where the file asks one: a chamber certifies each invoice)
   // (its packing list only where owed whatever its invoice gives: else the invoice decides it once in, repack)
   const added = [next(inv!), ...(packingKept(st, s) ? [next(pl!)] : []), ...(coo ? [next(coo)] : [])];
+  // paid in advance in practice's order, another supplier has its own deal with the importer: its proforma, then the
+  // importer's transfer to it, then its documents, as the first's (TRADE-FLOWS S3; audit SCN-007)
+  const deal = other && !!sup && sup !== s.exporter && advanceFirst(s) && !ownDeal(s, sup) && !isDeclared(s) && !s.shippedAtOpening;
+  if (deal) for (const id of ["P-PROFORMA", "P-SETTLE"]) {
+    const r = rulesAt(st).find((x) => x.id === id);
+    if (!r) continue;
+    const it = itemFor(r, s);
+    added.push({ ...it, key: `${it.key}-${n}`, owner: id === "P-PROFORMA" ? sup! : s.importer, state: "to_submit", part: n });
+  }
+  if (deal) s.advances = { ...s.advances, [sup!]: { part: n } };
   const before = new Map(s.checklist.map((i) => [i.key, i.owner]));
   s.checklist.push(...added);
   if (sup) {
@@ -422,10 +432,13 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
     }
     // the certificates its goods call for are its own to send (goodsSender), with its invoice
     const certs = goodsSender(st, s, s.checklist);
-    const mine = [...added, ...s.checklist.filter((i) => i.owner === sup && !added.includes(i) && stillToCome(i))];
+    // (paid in advance, only what it sends before its money: the rest once the money reached it, confirmPayment; the
+    // importer's transfer to it is the importer's own row)
+    const mine = [...added, ...s.checklist.filter((i) => i.owner === sup && !added.includes(i) && stillToCome(i))].filter((i) => i.owner === sup && !heldForAdvance(s, i));
     // (asked of it now: nothing of it was due before, though the first supplier's may be late)
     for (const i of mine) if (before.get(i.key) !== sup) owedFrom(i, now());
-    // the other supplier is asked at once: its own deal with the importer is outside the file's terms
+    // the other supplier is asked at once: its own deal with the importer is outside the file's terms (paid in advance,
+    // its proforma first, the rest once its money arrived: confirmPayment)
     requestOf(st, s, sup, s.importer, mine.map((i) => i.key));
     // (another further supplier whose goods call for one too, where the file has three or more: told it is also needed)
     for (const o of new Set(certs.map((i) => i.owner).filter((x) => x !== sup && x !== s.exporter))) {
@@ -1731,8 +1744,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (type === "PROFORMA" && dealPending && !proformaPending(s)) askAfterProforma(st, s);
   // paid in advance: the importer's transfer confirmation goes to the seller it paid, which traces the payment with it
   // and confirms here once the money is in its account
-  if (type === "SETTLE" && s.payment === "advance" && a.org === s.importer && advancePending(s) && st.orgs[s.exporter])
-    tell(st, "advance.transferSent", { s, by: a.org, number: doc.number ? ` ${doc.number}` : "", off: s.checks.some((c) => c.key === "transfer" && c.state !== "pass") });
+  // (a further supplier's transfer, to that supplier under its own deal: audit SCN-007)
+  const paidTo = type === "SETTLE" ? dealSeller(s, it) : s.exporter;
+  if (type === "SETTLE" && s.payment === "advance" && a.org === s.importer && advancePending(s, paidTo) && st.orgs[paidTo])
+    tell(st, "advance.transferSent", { s, to: paidTo, by: a.org, number: doc.number ? ` ${doc.number}` : "", off: s.checks.some((c) => c.key === (paidTo === s.exporter ? "transfer" : `transfer-${it.part}`) && c.state !== "pass") });
   // the owner's request closes once everything on it is in, whoever added the last of it
   const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
   if (req && !req.until && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
@@ -4919,16 +4934,20 @@ export function confirmPriceChange(st: State, a: Actor, shipId: string) {
   recheck(st, s);
 }
 
-export function markPaid(st: State, a: Actor, shipId: string) {
+export function markPaid(st: State, a: Actor, shipId: string, seller?: string) {
   const s = ship(st, shipId);
-  need(canMarkPaid(st, s, a), "not_now",
+  // (to the first supplier, or to a further one under its own deal: audit SCN-007)
+  const to = seller || s.exporter;
+  need(canMarkPaid(st, s, a, to), "not_now",
     "Only the buyer says it has paid, once, while the seller still waits for it and its transfer confirmation is not in",
     "لا يذكر أنه دفع إلا المشتري، مرة واحدة، ما دام البائع بانتظار الدفعة ولم يصل تأكيد التحويل");
   const t = now();
   const day = t;
-  s.advanceSent = { on: day, at: t, by: a.person };
-  addEvent(s, t, renderBi(msg("history.markPaid.1", { imp: { org: s.importer }, seller: { org: s.exporter }, pro: { docType: "PROFORMA" }, day: { date: day } }), { st }), nameOf(st, a), "banks");
-  // (the seller hears it from the act table: advance.confirm)
+  const own = ownDeal(s, to);
+  if (own) own.sent = { on: day, at: t, by: a.person };
+  else s.advanceSent = { on: day, at: t, by: a.person };
+  addEvent(s, t, renderBi(msg("history.markPaid.1", { imp: { org: s.importer }, seller: { org: to }, pro: { docType: "PROFORMA" }, day: { date: day } }), { st }), nameOf(st, a), "banks");
+  // (the seller hears it from the act table: advance.confirm, the first supplier's or the further one's deal)
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.markPaid.1", { id: { code: `${s.id}` } })));
 }
 
@@ -4946,23 +4965,28 @@ export function confirmPayment(st: State, a: Actor, shipId: string) {
   need(canConfirmPayment(st, s, a), "not_now", "Only the seller confirms the payment reached it, once, while the file waits for it", "لا يؤكّد وصول الدفعة إلا البائع، مرة واحدة، ما دام الملف بانتظارها");
   const t = now();
   const day = t;
-  s.advanceReceived = { on: day, at: t, by: a.person };
+  // (the first supplier, or a further one under its own deal: audit SCN-007)
+  const own = ownDeal(s, a.org), seller = own ? a.org : s.exporter;
+  if (own) own.received = { on: day, at: t, by: a.person };
+  else s.advanceReceived = { on: day, at: t, by: a.person };
   const sila = b("Sila", "صلة");
-  const settle = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE");
+  const settle = dealRow(s, seller, "P-SETTLE");
   const ref = settle?.doc ? st.docs[settle.doc]?.number : undefined;
-  addEvent(s, t, renderBi(ref ? msg("history.confirmPayment.reachedRef", { seller: { org: s.exporter }, imp: { org: s.importer, owns: true }, ref: { code: ref }, day: { date: day } }) : msg("history.confirmPayment.reached", { seller: { org: s.exporter }, imp: { org: s.importer, owns: true }, day: { date: day } }), { st }), nameOf(st, a), "banks");
-  const gone = s.checklist.filter((i) => (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") && stillToCome(i));
+  addEvent(s, t, renderBi(ref ? msg("history.confirmPayment.reachedRef", { seller: { org: seller }, imp: { org: s.importer, owns: true }, ref: { code: ref }, day: { date: day } }) : msg("history.confirmPayment.reached", { seller: { org: seller }, imp: { org: s.importer, owns: true }, day: { date: day } }), { st }), nameOf(st, a), "banks");
+  const gone = [dealRow(s, seller, "P-PROFORMA"), settle].filter((i): i is ChecklistItem => !!i && stillToCome(i));
   if (gone.length) {
     s.checklist = s.checklist.filter((i) => !gone.includes(i));
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !gone.some((i) => i.key === k));
     addEvent(s, t, renderBi(msg("history.confirmPayment.1", { gone: { list: gone.map((i) => ({ text: i.label, noun: true as const })), join: "bare" as const } })), sila, "banks");
   }
   // the seller makes and ships now: asked for all it owes (it acted itself, so its request is enough)
-  const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).map((i) => i.key);
-  askOwner(st, s, s.exporter, owed, s.importer);
-  // the importer's forwarder books the carriage now, and issues its transport document (its freight invoice follows the loading)
-  askForwarder(st, s);
-  // (the importer hears it from the act table: advance.confirm)
+  const owed = s.checklist.filter((i) => i.owner === seller && isOpen(i));
+  if (own) for (const i of owed) if (!i.owedSince) owedFrom(i, t);
+  askOwner(st, s, seller, owed.map((i) => i.key), s.importer);
+  // the importer's forwarder books the carriage now, and issues its transport document (its freight invoice follows the
+  // loading): once the first supplier is paid, as the carriage is booked for the file
+  if (!own) askForwarder(st, s);
+  // (the importer hears it from the act table: advance.confirm, the first supplier's or the further one's deal)
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.confirmPayment.1", { id: { code: `${s.id}` } })));
 }
 

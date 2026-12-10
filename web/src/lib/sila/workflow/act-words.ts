@@ -5,7 +5,7 @@ import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType, billType } from "../catalog";
-import { actName, actTo, eucp, goodsInstructionWhat, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered } from "../bank";
+import { actName, actTo, dealView, eucp, goodsInstructionWhat, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered } from "../bank";
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, creditRequestGoes, heldNext, releaseHow, tenorOff } from "../bank-words";
 import { fileTitle } from "../titles";
@@ -14,7 +14,7 @@ import { actsOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAcc
 import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
-import { bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
+import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, releasePlan, seesDoc, usersOf } from "../view";
 import { previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
@@ -45,7 +45,9 @@ type St = Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs" | "m
 /** The supplier's own documents, issued by it: "your proforma invoice". */
 const SUPPLIER_OWN: string[] = ["PROFORMA", "INV", "PL", "BOE"];
 
-export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "yours" | "next", st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs" | "papers">>): Msg {
+export function actMsg(file: Shipment, a: ActNow, form: "do" | "other" | "done" | "yours" | "next", st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs" | "papers">>): Msg {
+  // (a further supplier's own deal is said as its deal reads: audit SCN-007)
+  const s = a.act.deal ? dealView(file, a.act.deal) : file;
   // (what customs or an agency asked for: by whom, as the party asked reads it; manual run E4)
   const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined;
   if (row && fromQuestion(row)) return msg("plan.asked", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, by: { text: askerOf(s, row, st) }, doc: { text: askedName(row) } });
@@ -960,7 +962,10 @@ function guaranteeWords(st: St, s: Shipment, org: string, l: ReturnType<typeof l
   return undefined;
 }
 
-function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnType<typeof leadAct>): LeadWords {
+function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: ReturnType<typeof leadAct>): LeadWords {
+  // (its act, or what it waits on, a further supplier's own deal: said as that deal reads, audit SCN-007)
+  const deal = l.tone === "done" ? undefined : l.act.act.deal ?? (l.tone === "wait" && l.on && !("time" in l.on) ? l.on.act.deal : undefined);
+  const s = deal ? dealView(file, deal) : file;
   // (a file cancelled: the day it was, as every party reads it)
   const cancelled = cancellationOf(s);
   if (cancelled) return { tone: "done", title: msg("link.linkClosedWords.2", { at: { date: cancelled.at } }) };
@@ -1647,7 +1652,9 @@ function opensMail(s: Shipment, a: ActNow): Pick<ActNotice, "mail" | "asks"> {
   return { mail: a.act.mail ?? "update" };
 }
 
-export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before: Acts, after: Acts, by?: string, now?: number, only?: (actId: string) => boolean): ActNotice[] {
+export function actNotices(st: St & Pick<State, "mandates">, file: Shipment, before: Acts, after: Acts, by?: string, now?: number, only?: (actId: string) => boolean): ActNotice[] {
+  // (each act said as the file reads for it: a further supplier's own deal as that deal reads, audit SCN-007)
+  let s = file;
   // (an act that opens is said to its doer as its own page says it, where that is the act itself: title and line)
   const opened = (a: ActNow): (Pick<ActNotice, "title" | "body" | "href" | "lines"> & { mail?: MailKind }) | undefined => {
     const w = now !== undefined && a.org ? leadWordsOf(st, s, now, a.org, { tone: "do", act: a }) : undefined;
@@ -1657,7 +1664,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
     if (form && "title" in form) return { title: form.title, ...(form.body ? { body: form.body } : {}), ...(form.mail ? { mail: form.mail } : {}), ...(form.href ? { href: form.href } : {}), ...(form.lines ? { lines: form.lines } : {}) };
     return { title: form ?? actMsg(s, a, "do", st), ...(parts.length ? { body: joined(parts) } : {}) };
   };
-  const key = (a: ActNow) => `${a.act.id}|${a.row ?? ""}`;
+  const key = (a: ActNow) => `${a.act.id}|${a.row ?? ""}${a.act.deal ? `|${a.act.deal}` : ""}`;
   const was = new Map(before.map((a) => [key(a), a]));
   // (the clock alone tells no one: each company reads its own step, and its morning e-mail what falls due that day)
   const fresh = [...(after.events ?? [])].filter((e) => !before.events?.has(e));
@@ -1671,6 +1678,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
   const rowOf = (a: ActNow) => (a.row ? s.checklist.find((i) => i.key === a.row) : undefined);
   const sent = new Set(after.filter((a) => (!!a.row || !!a.act.doc) && a.state === "done" && was.get(key(a))?.state !== "done").map((a) => was.get(key(a))?.org).filter(Boolean));
   for (const a of after) {
+    s = a.act.deal ? dealView(file, a.act.deal) : file;
     const w = was.get(key(a));
     if (a.state === "done" && w && w.state !== "done") {
       // (who asked for it, and every company whose own act was waiting on it: told once each)
@@ -1681,7 +1689,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
       // (an act Sila doesn't see done, or a step inside others' dealings: only those waiting on it)
       const quiet = (!!a.act.outside && !a.act.recorded) || !!a.act.inner;
       // (and the importer, whose file it is, of every act it asked for or not; a document only to those who see it)
-      const asker = a.act.asks && !quiet ? orgIn(s, a.act.asks) : undefined;
+      const asker = !quiet ? actAsker(s, a.act) : undefined;
       const row = rowOf(a), doc = row ? rowDocId(row) : undefined;
       // (those who follow it, and for a document every party on the file that sees it)
       const tells = quiet ? [] : (a.act.tells ?? []).map((r) => (r === "customs" ? (atCustoms(s) ? CUSTOMS : undefined) : orgIn(s, r))).filter((x): x is string => !!x);
@@ -1721,6 +1729,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
       for (const to of [s.importer, s.broker, ...(TRANSPORT_ITEMS.includes(named.type) ? [s.exporter] : [])])
         if (to && to !== a.org && !acted.has(to)) told.push({ to, title: msg("title.askLine.2", { billOn: { text: named.label }, id: { org: a.org } }), act: key(a), mail: "update", named: true });
   }
+  s = file;
   for (const [to, rows] of asked) {
     // (who asks: the company whose open request names them, else the importer, whose file it is)
     const keys = rows.map((a) => a.row!), from = st.requests.find((r) => r.shipment === s.id && r.to === to && keys.some((k) => r.keys.includes(k)))?.from ?? s.importer;

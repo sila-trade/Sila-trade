@@ -4,7 +4,7 @@ import { COUNTRY, DOC, orderedAs, paymentOf, termsWords } from "./catalog";
 import { dotted, lineName, lineOf } from "./tariff";
 import { UI } from "./ui-words";
 import { advanceWords } from "./acts-words";
-import { creditOf } from "./bank";
+import { creditOf, dealRow, ownDeal } from "./bank";
 import { collectionTermsWords } from "./bank-words";
 import { isOpen, shipped, verifyAsk } from "./engine";
 import { carriageWords } from "./mode-words";
@@ -28,14 +28,16 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export function partyAdvanceCard(st: State, s: Shipment, a: Actor, inStep: boolean): { title?: Bi; line: Bi; ask?: Bi } | undefined {
   if (s.payment !== "advance") return undefined;
   if (a.org === s.importer) return advanceCard(st, s, a, inStep);
-  if (a.org !== s.exporter) return undefined;
-  const w = advanceWords(st, s);
+  // (the first supplier, or a further one under its own deal, whose payment no step says: audit SCN-007)
+  const own = !!ownDeal(s, a.org);
+  if (a.org !== s.exporter && !own) return undefined;
+  const w = advanceWords(st, s, a.org);
   // (once confirmed, one line)
-  if (advanceReceivedOf(s)) return { line: w.confirmed! };
-  if (!canConfirmPayment(st, s, a) || inStep) return undefined;
-  const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && docIn(i));
+  if (advanceReceivedOf(s, a.org)) return { line: w.confirmed! };
+  if (!canConfirmPayment(st, s, a) || (inStep && !own)) return undefined;
+  const tr = dealRow(s, a.org, "P-SETTLE"), pf = dealRow(s, a.org, "P-PROFORMA");
   // (the importer pays against the proforma: until it is in, that is what the seller sends first)
-  if (!sent && s.checklist.some((i) => i.rule === "P-PROFORMA" && !docIn(i))) return undefined;
+  if (!(tr && docIn(tr)) && pf && !docIn(pf)) return undefined;
   return { title: w.title, line: w.where, ask: w.askReceived };
 }
 export type PartyAdvanceCard = NonNullable<ReturnType<typeof partyAdvanceCard>>;

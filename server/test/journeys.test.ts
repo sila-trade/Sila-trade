@@ -1351,7 +1351,7 @@ function actRuleFaults(where: string): string[] {
     const row = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, rule = x.act.id in ACT_RULES ? ACT_RULES[x.act.id] : undefined;
     // (taken by someone at the company: any of its people still there, as a licensed broker approves)
     const people = Object.values(st.people).filter((p) => p.org === x.org && !p.left).map((p) => ({ org: x.org!, person: p.id }));
-    const who = people[0] ?? actor(x.org!), take = (a: typeof who) => row ? sendRule(st, s, a, row) : rule!(st, s, a, now);
+    const who = people[0] ?? actor(x.org!), take = (a: typeof who) => row ? sendRule(st, s, a, row) : rule!(st, s, a, now, x.act.deal);
     const ok = row || rule ? (people.length ? people : [who]).some(take) : undefined;
     const name = x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id;
     if (ok === undefined) out.push(`the open act ${name} has no rule (workflow/act-rules.ts)`);
@@ -1419,11 +1419,11 @@ function screens(where: string, notices: State["notices"]) {
     // (the other way: a rule letting a company take a required act the engine still has waiting, logged as "early")
     for (const x of actsNow(st, s, now).filter((x) => x.state === "waiting" && !x.offline && !x.act.optional && !!x.org && !!person(x.org!))) {
       const row = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, rule = ACT_RULES[x.act.id];
-      if (row ? sendRule(st, s, actor(x.org!), row) : rule?.(st, s, actor(x.org!), now)) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: "early", on: x.on }) + "\n");
+      if (row ? sendRule(st, s, actor(x.org!), row) : rule?.(st, s, actor(x.org!), now, x.act.deal)) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: "early", on: x.on }) + "\n");
     }
     for (const x of actsNow(st, s, now).filter((x) => x.state === "open" && !x.offline && !!x.org && !!person(x.org!))) {
       const row = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, rule = ACT_RULES[x.act.id];
-      const ok = row ? sendRule(st, s, actor(x.org!), row) : rule ? rule(st, s, actor(x.org!), now) : undefined;
+      const ok = row ? sendRule(st, s, actor(x.org!), row) : rule ? rule(st, s, actor(x.org!), now, x.act.deal) : undefined;
       const why = ok === false && x.act.id === "declaration.approve" ? refusals(approveBlockers(st, s, licensed(x.org!))).map((b) => b.code) : undefined;
       if (ok !== true) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: ok ?? "unmapped", why }) + "\n");
     }

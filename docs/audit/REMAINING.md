@@ -75,16 +75,14 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
       closes it; a file closed after filing without a release reads "Closed, not cleared by customs", derived, not
       chosen. What happens to the goods (re-export, destruction, abandonment) is customs' and the broker's, in customs'
       system: not recorded. recordAfterFiling's "reexport" and "destroy" (off behind afterFiling) are removed.
-   2. SCN-007: a second supplier under advance payment gets its own order, proforma and payment. **Built on 9 December,
-      taken out of the release on 10 December** (CI release run 433): the walks of a second supplier paid in advance
-      found the act table never carried its deal. Its documents were asked before its proforma (its proforma step was
-      hidden from its own screen as a money step, and no act held its invoice for its payment); its proforma counted as
-      the first supplier's ("in:PROFORMA") and opened the first supplier's payment steps; the importer's transfer to it
-      had no act (the first supplier's "advance.pay" makes every SETTLE row); and no act lets it confirm its money
-      arrived. To do: its own acts for the transfer and the confirmation, its proforma and transfer kept out of the
-      first supplier's events, its documents waiting on its own payment, its own steps always on its screen; then the
-      turn "two-suppliers" under advance in every walk. Until then a further supplier is asked for its documents at
-      once, as before.
+   2. SCN-007 (done, 10 December, at the act table): paid in advance, a further supplier has its own deal
+      (Shipment.advances). Its proforma and the importer's transfer to it are its deal's events (`deal:proforma@`,
+      `deal:paid@`, `deal:received@`), never the first supplier's; the act table carries the importer's payment to it and
+      its confirmation as the first supplier's two acts done for its deal (acts.ts dealActs), said as its deal reads
+      (bank.ts dealView); its other documents wait on its own confirmation (rowDue); its proforma is asked first, by its
+      name; its own acts are always on its own screen, and a company that doesn't know it sees nothing of its deal. The
+      turn "two-suppliers" under advance walks it to the end. Built on 9 December and taken out of release run 433, where
+      the walks found the act table never carried the deal.
    3. RUN-004 (done): any document of the library added to the file under its name.
    4. ACT-006 (done, 9 December): the walks and signing tests move from endorseEbl to transferEbl (test/endorse.ts),
       recordIndustry's to recordDutyExempt with "industry"; both commands leave the API. renamePersonAt stays as it is,

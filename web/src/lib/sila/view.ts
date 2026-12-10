@@ -438,7 +438,11 @@ function withActs(full: State, v: State, org: string, now = clock()): State {
     // (every company the file names, as one list gives them: file-companies.ts)
     const known = new Set([org, ...fileCompanies(s)]);
     const money = banking(full, whole, org);
-    return { ...s, actsSeen: actsSeenBy(full, whole, now, (o, a) => known.has(o) && (money || !MONEY_STAGES.includes(a.stage))) };
+    // (a further supplier's own deal, paid in advance: to that supplier, who it is with; to whoever knows that supplier,
+    // that it runs; to the rest, the first supplier above all, nothing: audit SCN-007)
+    // (and its own acts, always: a further supplier's proforma is its own to send, in the advance's step)
+    const seen = actsSeenBy(full, whole, now, (o, a) => o === org || (known.has(o) && (money || !MONEY_STAGES.includes(a.stage) || a.deal === org)));
+    return { ...s, actsSeen: { ...seen, acts: seen.acts.filter((x) => !x.deal || known.has(x.deal)) } };
   }) };
 }
 
@@ -806,6 +810,10 @@ function releasedTo(st: State, org: string, now = clock()): State {
       // (the other suppliers' places on the file left empty, so their names never reach its screen; to a further
       // supplier, the first supplier's order is that supplier's)
       ...(apart.length && !only ? strangersLeft(s, apart) : {}),
+      // (paid in advance, a further supplier's own deal: to that supplier in full, to the sale's parties as it is, to the
+      // rest only whether its money arrived; to customs and the agencies, and to the other suppliers, nothing: SCN-007)
+      ...(s.advances ? { advances: gov || only ? undefined : Object.fromEntries(Object.entries(s.advances).filter(([o]) => !apart.includes(o))
+        .map(([o, d]) => [o, o === org || !outside ? d : { part: d.part, ...(d.received ? { received: { on: "", at: "", by: "" } } : {}) }])) } : {}),
     };
   });
   // company papers: the viewer's own, a broker's clients', and any other only where the viewer sees it on a file

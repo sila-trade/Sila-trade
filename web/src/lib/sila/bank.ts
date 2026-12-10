@@ -152,11 +152,45 @@ export const BEFORE_PAYMENT: DocType[] = ["PROFORMA", "GTEC", "SDS"];
 /** Paid in advance in the order practice runs it: the proforma first, then the importer's transfer against it (a file
  * opened before that order came first runs as it did, with no payment step: advance.test.ts). */
 export const advanceFirst = (s: Pick<Shipment, "payment" | "checklist" | "advanceReceived">) =>
-  s.payment === "advance" && (s.checklist.some((i) => i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") || !!advanceReceivedOf(s));
-export const advancePending = (s: Shipment) => s.advancePending
-  ?? (s.payment === "advance" && !s.advanceReceived && !isDeclared(s) && !s.shippedAtOpening && s.checklist.some((x) => x.rule === "P-PROFORMA"));
+  s.payment === "advance" && (s.checklist.some((i) => (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") && !i.part) || !!advanceReceivedOf(s));
+/** Paid in advance, a further supplier's own deal with the importer, where it has one (audit SCN-007). */
+export const ownDeal = (s: Pick<Shipment, "payment" | "exporter" | "advances">, org: string) =>
+  (s.payment === "advance" && org && org !== s.exporter ? s.advances?.[org] : undefined);
+/** A seller's proforma row or the importer's transfer row to it: the first supplier's carry no part, a further one's
+ * its invoice's. */
+export const dealRow = (s: Shipment, seller: string, rule: "P-PROFORMA" | "P-SETTLE") => {
+  const own = ownDeal(s, seller);
+  return s.checklist.find((i) => i.rule === rule && (own ? i.part === own.part : !i.part));
+};
+/** The further supplier a proforma or transfer row is the deal of, under its own deal (none: the first supplier's, or
+ * not a deal's row). Its rows are its deal's events, never the first supplier's (audit SCN-007). */
+export const rowDeal = (s: Pick<Shipment, "advances">, i: Pick<ChecklistItem, "part" | "rule">) =>
+  (i.part && (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") ? Object.entries(s.advances ?? {}).find(([, d]) => d.part === i.part)?.[0] : undefined);
+/** The file as a further supplier's own deal reads, paid in advance (audit SCN-007): that supplier the seller, its proforma
+ * and the importer's transfer to it the deal's rows, its payment said and confirmed the deal's. What is said of the first
+ * supplier's advance (its words, its acts' notices) is said of that deal by the same rules. */
+export function dealView(s: Shipment, seller: string): Shipment {
+  const d = ownDeal(s, seller);
+  if (!d) return s;
+  const pay = (i: ChecklistItem) => i.rule === "P-PROFORMA" || i.rule === "P-SETTLE";
+  return { ...s, exporter: seller, advanceSent: d.sent, advanceReceived: d.received, advancePending: undefined, advances: undefined,
+    checklist: s.checklist.filter((i) => !pay(i) || rowDeal(s, i) === seller).map((i) => (pay(i) ? { ...i, part: undefined } : i)) };
+}
+/** The seller a transfer or proforma row is with: a further supplier by its part, else the first. */
+export const dealSeller = (s: Shipment, i: Pick<ChecklistItem, "part">) =>
+  (i.part ? Object.entries(s.advances ?? {}).find(([, d]) => d.part === i.part)?.[0] : undefined) ?? s.exporter;
+/** Paid in advance, whether `seller` (the first supplier, unless named) still waits for its money before it ships. */
+export const advancePending = (s: Shipment, seller?: string) => {
+  const own = seller ? ownDeal(s, seller) : undefined;
+  if (own) return !own.received && !isDeclared(s) && !s.shippedAtOpening;
+  if (seller && seller !== s.exporter) return false;
+  return s.advancePending ?? (s.payment === "advance" && !s.advanceReceived && !isDeclared(s) && !s.shippedAtOpening && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.part));
+};
+/** What waits for the payment: the first supplier's documents (but those it sends before it), its forwarder's and the
+ * buyer's carriage, and a further supplier's own while its payment waits. */
 export const heldForAdvance = (s: Shipment, i: { owner: string; type: string }) =>
-  ((i.owner === s.exporter && !BEFORE_PAYMENT.includes(i.type as DocType)) || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder) || buyersCarriage(s, i)) && advancePending(s);
+  (((i.owner === s.exporter && !BEFORE_PAYMENT.includes(i.type as DocType)) || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder) || buyersCarriage(s, i)) && advancePending(s))
+  || (!BEFORE_PAYMENT.includes(i.type as DocType) && !!ownDeal(s, i.owner) && advancePending(s, i.owner));
 /**
  * By collection or on open account, the deal comes first too (TRADE-FLOWS S3): the seller's proforma states the goods,
  * the price, the Incoterm and the payment term (under a collection, the importer's bank that collects). Until it is in,

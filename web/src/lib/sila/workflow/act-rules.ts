@@ -22,7 +22,8 @@ import {
  * due, the rules who may take them, and the two are held to each other (docs/build/PROCESS-MODEL.md, "The rules stay the
  * guard"). An act open in the engine is one its doer's rule lets it take; an act with no rule here is listed by the walks.
  */
-type Rule = (st: State, s: Shipment, a: Actor, now: number) => boolean;
+/** `deal`: a further supplier's own deal the act is done for, paid in advance (workflow/acts.ts dealActs). */
+type Rule = (st: State, s: Shipment, a: Actor, now: number, deal?: string) => boolean;
 
 /** The documents at the importer's bank: the latest set presented to it, not one replaced by another. */
 export const setAtBank = (st: Pick<State, "bankSets">, s: Shipment): BankSet | undefined =>
@@ -42,8 +43,9 @@ export const ACT_RULES: Record<string, Rule> = {
   "broker.accept": (st, s, a) => canAnswerShipment(st, a, s) || (brokerAwaited(s) === a.org && !s.broker && canAnswerAppointment(st, a, s.importer)),
   "broker.appoint": (st, s, a) => actsAsImporter(st, s, a) && !isCancelled(s) && !isDeclared(s),
   "broker.name": (_st, s, a) => canNameBroker(s, a),
-  "advance.pay": (st, s, a) => canMarkPaid(st, s, a),
-  "advance.confirm": (st, s, a) => canConfirmPayment(st, s, a),
+  "advance.pay": (st, s, a, _now, deal) => canMarkPaid(st, s, a, deal),
+  // (the first supplier's, or a further one's for its own deal: audit SCN-007)
+  "advance.confirm": (st, s, a, _now, deal) => a.org === (deal ?? s.exporter) && canConfirmPayment(st, s, a),
   "collection.bank": (st, s, a) => canNameBank(st, s, a),
   "collection.take": (st, s, a) => canAnswerCollection(st, s, a),
   "collection.instruct": (st, s, a) => canSetCollectionTerms(st, s, a),

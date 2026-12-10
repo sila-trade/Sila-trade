@@ -67,6 +67,8 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const [sharing, setSharing] = useState(false);
   // paid in advance: the act said here, once confirmed (no day to give: the day it is said is the day recorded)
   const [paying, setPaying] = useState<"" | "paid" | "arrived">("");
+  // (and to whom: a further supplier under its own deal, else the first; audit SCN-007)
+  const [payTo, setPayTo] = useState<string | undefined>();
   // the seller's instruction to the bank its goods are consigned to
   const [instructing, setInstructing] = useState(false);
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
@@ -93,7 +95,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "supplier") setSupplying(true);
     else if (a.kind === "nameBroker") setBrokering(true);
     else if (a.kind === "share") setSharing(!sharing);
-    else if (a.kind === "payment") setPaying(a.act);
+    else if (a.kind === "payment") { setPaying(a.act); setPayTo(a.seller); }
     else if (a.kind === "goodsInstruction") setInstructing(true);
     else if (a.kind === "close") onCloseFile?.();
   };
@@ -135,10 +137,10 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       </div>
       {paying ? (<>
         {/* (the confirm says what it confirms and what follows: acts-words.ts advanceWords) */}
-        <p className="mt-3 text-[13px] text-fg sm:mt-0 sm:basis-full">{say(paying === "paid" ? advanceWords(me.st, s).askPaid : advanceWords(me.st, s).askReceived)}</p>
+        <p className="mt-3 text-[13px] text-fg sm:mt-0 sm:basis-full">{say(paying === "paid" ? advanceWords(me.st, s, payTo).askPaid : advanceWords(me.st, s, payTo).askReceived)}</p>
         <div id="payment" className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:ms-auto sm:shrink-0 sm:flex-row">
           <button onClick={() => setPaying("")} className={cx(btn.ghost, "w-full justify-center sm:w-auto")}>{say(UI.cancel)}</button>
-          <button onClick={async () => { if (await (paying === "paid" ? markPaid(me.actor, s.id) : confirmPayment(me.actor, s.id))) setPaying(""); }}
+          <button onClick={async () => { if (await (paying === "paid" ? markPaid(me.actor, s.id, payTo) : confirmPayment(me.actor, s.id))) setPaying(""); }}
             className={cx(btn.primary, "w-full justify-center sm:w-auto")}><Check className="size-4" />{say(T_NEXT_STEP_UI.confirm)}</button>
         </div>
       </>) : (plan.primary || plan.secondary) && (

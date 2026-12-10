@@ -368,8 +368,9 @@ export const EVENTS = {
       body: msg("notice.presentSet.2", { file: { code: x.set.id }, part2: counted("document", x.set.docs.length) }), href: "", file: x.s.id, mail: "update" }],
   /** A further supplier's invoice added to the file: its supplier is asked for its documents (its invoice alone, or
    * how many), the e-mail listing them. */
+  // (the one document by its row's name: its proforma first, paid in advance under its own deal; audit SCN-007)
   "invoice.supplierAsked": (_st: unknown, x: { s: Shipment; to: string; keys: string[] }): EventNotice[] =>
-    [{ to: x.to, title: x.keys.length === 1 ? msg("notice.askFreight.1", { importer: { org: x.s.importer }, label: { text: docOn(x.s, "INV"), noun: true } }) : msg("notice.nameForwarder.1", { org: { org: x.s.importer, role: true }, count: counted("document", x.keys.length, "obj") }),
+    [{ to: x.to, title: x.keys.length === 1 ? msg("notice.askFreight.1", { importer: { org: x.s.importer }, label: { text: x.s.checklist.find((i) => i.key === x.keys[0])?.label ?? docOn(x.s, "INV"), noun: true } }) : msg("notice.nameForwarder.1", { org: { org: x.s.importer, role: true }, count: counted("document", x.keys.length, "obj") }),
       body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
   /** The importer's side added an invoice the supplier is asked for: the supplier hears which, and what goes with it. */
   "invoice.added": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; n: string; with: "both" | "coo" | "pl" | "none"; cooName: Bi }): EventNotice[] =>
@@ -708,8 +709,8 @@ export const EVENTS = {
       href: "", file: x.s.id, mail: "bank_act", act: "goods.instruct" }],
   /** Paid in advance: the importer's transfer confirmation goes to the seller it paid, which traces the payment with it
    * and confirms here once the money is in its account (sent again while its act is open, by its own words). */
-  "advance.transferSent": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; by: string; number: string; off: boolean }): EventNotice[] =>
-    [{ to: x.s.exporter, title: msg("notice.submitDocument.4", { proforma: { docType: "PROFORMA" }, org: { org: x.by, role: true } }),
+  "advance.transferSent": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; to?: string; by: string; number: string; off: boolean }): EventNotice[] =>
+    [{ to: x.to ?? x.s.exporter, title: msg("notice.submitDocument.4", { proforma: { docType: "PROFORMA" }, org: { org: x.by, role: true } }),
       body: x.off ? msg("notice.submitDocument.5off", { part2: { code: x.number }, proforma: { docType: "PROFORMA" } }) : msg("notice.submitDocument.5", { part2: { code: x.number } }),
       href: "", file: x.s.id, mail: "paid", act: "advance.confirm" }],
   /** Paper originals asked of the eBL's carrier in its place. */

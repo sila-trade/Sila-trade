@@ -53,11 +53,11 @@ export function AdvancePayment({ s, me, card }: { s: Shipment; me: Me; card?: un
       <Card id="payment" className="mb-5 px-5 py-4">
         <h2 className="text-[15px] font-semibold">{say(m.title)}</h2>
         <p className="mt-1 text-[13px] text-muted">{say(m.line)}</p>
-        {ask(() => markPaid(me.actor, s.id), ADVANCE_UI.iHavePaid, m.ask)}
+        {ask(() => markPaid(me.actor, s.id, m.data?.seller), ADVANCE_UI.iHavePaid, m.ask)}
       </Card>
     );
   }
-  if (me.org.id !== s.exporter) return null;
+  // (the first supplier, or a further one under its own deal, SCN-007: the card model says which, partyAdvanceCard)
   // (the seller's card as the page model has it: party-cards.ts partyAdvanceCard; once confirmed, one line)
   const m = (card as PartyAdvanceCard | undefined) ?? partyAdvanceCard(st, s, me.actor, inStep());
   if (!m) return null;
