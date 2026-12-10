@@ -1710,7 +1710,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     digit is the first seven's remainder by seven) and each container's (ISO 6346); one that fails was mistyped or
   //     misprinted, and won't match the carrier's manifest
   if (tr) {
-    const awb = tr.type === "AWB" ? (tr.number ?? "").replace(/\D/g, "") : "";
+    // (a house air waybill, one that names the master it is carried under, is numbered by its forwarder in its own way:
+    // neither the airline's prefix and serial nor its check digit are its to hold; demo run 4, "WAF-HAWB-26-30417")
+    const house = tr.type === "AWB" && !!tr.masterNo?.trim();
+    const awb = tr.type === "AWB" && !house ? (tr.number ?? "").replace(/\D/g, "") : "";
     const serial = awb.length === 11 ? awb.slice(3) : "";
     const badAwb = !!serial && Number(serial.slice(0, 7)) % 7 !== Number(serial[7]);
     // (and the master air waybill a house waybill is carried under, by the same rule: the number the sheet declares,
@@ -1722,7 +1725,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const typed = LADING_DOCS.includes(tr.type) ? containerList(s.refs.container) : [];
     const boxes = typed.filter((c) => /^[A-Z]{3}[UJZ]\d{7}$/.test(c)), odd = typed.filter((c) => !boxes.includes(c));
     const badBoxes = boxes.filter((c) => !containerOk(c));
-    const awbOdd = tr.type === "AWB" && /\d/.test(tr.number ?? "") && awb.length !== 11;
+    const awbOdd = tr.type === "AWB" && !house && /\d/.test(tr.number ?? "") && awb.length !== 11;
     if (serial || masterSerial || typed.length || awbOdd) {
       const name = docOn(s, tr.type, "short");
       const bad = [...(badAwb ? [fragment(msg("engine.runChecks.3", { number: { text: docRef(name, tr.number) }, slice: { code: `${Number(serial.slice(0, 7)) % 7}` } }))] : []),

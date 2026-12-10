@@ -13,7 +13,7 @@ import { isLicensed } from "../roles";
 import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, surrenderFor, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, askingBank, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
 import { billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
-import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
+import { brokerAsked, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
 import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
 
 /**
@@ -61,7 +61,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (financingSold(s)) e.add("financing:sold");
   if (!(financingKind(s) === "murabaha" && financingGranted(s) && !financingSold(s))) e.add("financing:clear");
   // (the brokerage asked: the shipment put to it, or its first appointment signed and waiting for its answer)
-  if (awaited && awaited !== s.broker && (!!brokerAskedOn(s) || (st.mandates ?? []).some((m) => m.importer === s.importer && m.broker === awaited && m.state === "requested"))) e.add("broker:asked");
+  if (brokerAsked(st, s)) e.add("broker:asked");
   // (the brokerage is the importer's to appoint: nobody else names it, or the party it left the clearance to named it)
   if (!clearanceOf(s) || !!clearanceNaming(s) || !!s.broker || !!awaited) e.add("broker:named");
   // (and a brokerage it invited by e-mail is on Sila to be appointed)

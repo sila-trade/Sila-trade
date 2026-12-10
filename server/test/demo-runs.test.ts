@@ -5,6 +5,10 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { guideBy, guideSteps } from "@core/file-page";
 import { viewFor } from "@core/view";
+import { planFor } from "@core/plan";
+import { brokerAsked } from "@core/stage";
+import { runChecks } from "@core/engine";
+import { FORM } from "./form";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { ACTS } from "@core/workflow/acts";
 import { shownRows, stillNeeded } from "@core/doc-fields";
@@ -79,5 +83,49 @@ describe("a number field keeps only what can make a number (run 3, R3-1)", () =>
     // an Arabic keyboard's digits and separators stay (audit DAT-12)
     expect(parseAmount(numberTyped("١٣٬٦٠٠٫٥ كغ"))).toBe(13600.5);
     expect(numberTyped("-1,250.75")).toBe("-1,250.75");
+  });
+});
+
+describe("a brokerage named by the arranger isn't waited on before the importer signs its appointment (run 4, R4-1)", () => {
+  it("the importer's file says nothing of waiting for the brokerage to accept until it has signed", () => {
+    installServerEnv(); loadTariffFile(tariffPath(process.env.TARIFF_FILE));
+    resetEnv(); const AT = "2026-12-10T09:00:00.000Z", now = Date.parse(AT); setEnv({ now: () => now } as never);
+    const st = seed(AT); setEnv({ fabricate: false });
+    const gulf = { org: "gulf", person: "p-fatima" };
+    const id = COMMANDS.createShipment(st, gulf, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR",
+      codes: ["940330100000"], billKind: "swb", payment: "open", share: false, clearance: { as: "forwarder", org: "wafra" } } as never) as string;
+    COMMANDS.answerOrder(st, { org: "ningbo", person: "p-chen" }, id, true);
+    // (Bahar: a brokerage Gulf Horizon hasn't appointed, so naming it leaves the importer to sign)
+    COMMANDS.nameBroker(st, { org: "wafra", person: "p-bader" }, id, "bahar");
+    const said = () => {
+      const v = viewFor(st, "gulf") as never as typeof st, me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: gulf, admin: true, licensed: true, st: v };
+      return JSON.stringify(planFor(v.shipments.find((x) => x.id === id)!, me as never, now, { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never));
+    };
+    // (its own step leads: to sign the appointment)
+    expect(brokerAsked(st, st.shipments.find((x) => x.id === id)!)).toBe(false);
+    expect(said()).not.toMatch(/Waiting for Al-Bahar Clearing to accept the file/);
+    expect(said()).toMatch(/"title":"Appoint your customs broker"/);
+    // signed, the brokerage is asked, and from then on waited on
+    COMMANDS.appointBroker(st, gulf, "bahar", true, id);
+    expect(brokerAsked(st, st.shipments.find((x) => x.id === id)!)).toBe(true);
+  });
+});
+
+describe("a house air waybill is numbered by its forwarder (run 4, R4-4)", () => {
+  it("\"WAF-HAWB-26-30417\" under master 157-48213362 isn't told it lacks the airline's prefix and serial", () => {
+    installServerEnv(); loadTariffFile(tariffPath(process.env.TARIFF_FILE));
+    resetEnv(); const st = seed("2026-10-01T09:00:00.000Z");
+    const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "air", country: "CN", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "CPT Kuwait Airport", payment: "open", share: true,
+      etd: "2026-10-10T06:00:00.000Z", eta: "2026-11-02T06:00:00.000Z", codes: ["940542000000"] } as never) as string;
+    const f = () => st.shipments.find((x) => x.id === id)!;
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, f().checklist.find((i) => i.type === "AWB")!.key, { name: "AWB.pdf", size: 1000 }, "link", undefined,
+      { number: "WAF-HAWB-26-30417", masterNo: "157-48213362", consignee: "gulf" });
+    const refs = runChecks(st, f()).find((c) => c.key === "references");
+    expect(refs?.state).toBe("pass");
+    expect(refs?.detail.en ?? "").not.toMatch(/three-digit prefix/);
+    // (the master still holds its own check digit: 157-48213365 is said)
+    const awb = Object.values(st.docs).find((d) => d.type === "AWB" && d.shipment === id)!;
+    awb.masterNo = "157-48213365";
+    expect(runChecks(st, f()).find((c) => c.key === "references")?.detail.en).toMatch(/48213365/);
   });
 });

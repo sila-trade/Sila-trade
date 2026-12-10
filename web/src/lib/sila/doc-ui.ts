@@ -116,6 +116,7 @@ export const PAPER_UI = {
   origin: b("Origin", "المنشأ"),
   packages: b("Packages", "الطرود"),
   packagesGross: b("Packages · gross", "الطرود · القائم"),
+  shippingMarks: b("Shipping marks", "علامات الشحن"),
   qty: b("Qty", "الكمية"),
   sendToTheIssuer: b("Send to the issuer", "أرسلوا إلى المُصدِر"),
   shipper: b("Shipper", "الشاحن"),

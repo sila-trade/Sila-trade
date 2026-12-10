@@ -16,7 +16,7 @@ import { underLead } from "./file-page";
 import { pageNames, pageSeen, pageThings } from "./page";
 import { leftToSay } from "./workflow/text-props";
 import { amendmentAsked, askedByBank, brokerAskOpen, brokerRequest, askingBank, docIn, refusingBank, rowAskedAt, rowAskedBy, rowDoc, rowDocId, rowReason, sentBack, sentBackAt, toSend } from "./rows";
-import { brokerAskedOn, brokerAwaited, isCancelled, openedShipped, orderChange } from "./stage";
+import { brokerAsked, brokerAskedOn, brokerAwaited, isCancelled, openedShipped, orderChange } from "./stage";
 import { actsOf, lastAct as lastActOf, advanceReceivedOf, advanceSentOf, financingAnswer, financingKind, financingOf, maturityAnswer, presentedOn, replacementOf } from "./money";
 import { flagsFor } from "./open";
 import { flagLine } from "./flag-words";
@@ -271,8 +271,10 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
         inLang(tx, msg("lead.asksOf.22")),
         "", s.bank, (t) => /handle the collection|للتحصيل|التحصيل/i.test(t));
     }
-    // the brokerage it named for the file, not on Sila yet or yet to answer
-    const b = brokerAwaited(s) && !s.broker ? brokerAwaited(s) : "";
+    // the brokerage it named for the file, not on Sila yet or yet to answer: once it is asked. One the arranger named, new
+    // to the importer, waits on the importer's signature first, its own step (demo run 4: the importer's file read
+    // "Waiting for Al-Mirqab Brokerage to accept the file" while the brokerage's requests said it waited for that signature)
+    const b = brokerAwaited(s) && !s.broker && brokerAsked(st, s) ? brokerAwaited(s) : "";
     if (b) {
       const joined = !!st.orgs[b]?.member;
       add(brokerAskedOn(s), brokerWait(tx, st, b, joined),
