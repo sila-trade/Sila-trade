@@ -15,9 +15,11 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** The bill's consignee box as the bill writes it: a bill to order "To the order of" the party named, or "To order" blank
  * (as on the draft the shipper approved, bill.tsx); a straight bill the consignee itself (R22b). */
-export function consigneeBox(st: Pick<State, "orgs">, doc: Pick<Doc, "consignee" | "ebl">): Bi | undefined {
+export function consigneeBox(st: Pick<State, "orgs">, doc: Pick<Doc, "consignee" | "ebl" | "madeOut">): Bi | undefined {
   const o = doc.consignee ? st.orgs[doc.consignee]?.name ?? b(doc.consignee, doc.consignee) : undefined;
-  if (eblOf(doc)?.form === "to_order") return o ? renderBi(msg("ebl.consigneeBox.1", { o: { text: o } })) : b("To order", "لأمر");
+  // (a paper bill made out to order reads so as much as an eBL does: the bank's set read "Consignee Qibla Bank" for a bill
+  // "to the order of" it, manual run of 10 December, run 1)
+  if ((eblOf(doc)?.form ?? doc.madeOut) === "to_order") return o ? renderBi(msg("ebl.consigneeBox.1", { o: { text: o } })) : b("To order", "لأمر");
   return o;
 }
 

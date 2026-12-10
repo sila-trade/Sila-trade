@@ -283,7 +283,7 @@ export const ACTS: Act[] = [
     // or an agency: those alone are no wait of its)
     by: "importer", asks: "broker", asksWhile: (st, s) => { const to = releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.to;
       return s.checklist.some((i) => i.held && i.state !== "needs_correction") || !to?.length || to.some((o) => !isGov(st, o)); },
-    stage: "papers", done: "docs:sent-on", entry: [], if: (st, s) => !!st.orgs && !!releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.plan.length },
+    stage: "declaration", done: "docs:sent-on", entry: [], if: (st, s) => !!st.orgs && !!releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.plan.length },
   { id: "documents.release", fromRow: true, quietOpen: true, name: b("Release the documents", "الإفراج عن المستندات"), source: "UCP 600 Art. 16; URC 522 Art. 7",
     by: "bank", asks: "importer", tells: ["supplier"], stage: "payment", done: "bank:released|bank:accepted", due: ["financing:clear"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS }, if: (st, s) => !eblOnFile(st, s) && !eblInSila(s) },
   // (refused: the documents unpaid, the draft not accepted, or the accepted draft unpaid at maturity, the bank records it

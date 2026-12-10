@@ -284,6 +284,9 @@ describe("an eBL to order says so in its consignee box, as the draft the shipper
     expect(consigneeBox(st, doc("to_order"))?.en).toBe("To order");
     expect(consigneeBox(st, doc("straight", "gulf"))?.en).toBe("Gulf Horizon Trading Co. W.L.L.");
     expect(consigneeBox(st, doc("straight"))).toBeUndefined();
+    // a paper bill made out to the bank's order reads the same (manual run of 10 December, run 1: "Consignee Qibla Bank")
+    expect(consigneeBox(st, { consignee: "qibla", madeOut: "to_order" } as never)?.en).toBe("To the order of Qibla Bank K.S.C.P.");
+    expect(consigneeBox(st, { consignee: "gulf", madeOut: "straight" } as never)?.en).toBe("Gulf Horizon Trading Co. W.L.L.");
   });
 });
 
