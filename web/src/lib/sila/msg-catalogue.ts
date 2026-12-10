@@ -970,7 +970,9 @@ export const MESSAGES = {
   // handing it)
   "lead.originals.why.agent": { en: "{agent} issues the {order} against one of them", ar: "يُصدر {agent} {order} مقابل أحدها", p: { agent: "text", order: "docType" } },
   "lead.originals.why.land": { en: "the goods are delivered against one of them", ar: "تُسلَّم البضاعة مقابل أحدها" },
-  "lead.originals.why.cert": { en: "customs accepts {n, plural, one {it only as an original} other {them only as originals}}", ar: "لا تقبل الجمارك {n, plural, =0 {المستندات إلا أصولاً} one {المستند إلا أصلاً} two {المستندين إلا أصلين} few {المستندات إلا أصولاً} many {المستندات إلا أصولاً} other {المستندات إلا أصولاً}}", p: { n: "n" } },
+  // (the certificates are the agency's to take as originals, as the importer is told; the supplier read "customs accepts
+  // it only as an original", manual run of 10 December, run 2)
+  "lead.originals.why.cert": { en: "the agency accepts {n, plural, one {it only as an original} other {them only as originals}}", ar: "لا تقبل الجهة المختصة {n, plural, =0 {المستندات إلا أصولاً} one {المستند إلا أصلاً} two {المستندين إلا أصلين} few {المستندات إلا أصولاً} many {المستندات إلا أصولاً} other {المستندات إلا أصولاً}}", p: { n: "n" } },
   "lead.planOf.746": { en: "Give the instruction", ar: "أعطوا التعليمات" },
   "lead.planOf.748": { en: "They go to the bank once {name} has the credit amended. Or present them as they are, and the bank decides whether to take them up.", ar: "تُرسل إلى البنك بعد أن يعدّل المستورد {name} الاعتماد. أو قدّموها كما هي، ويقرّر البنك قبولها.", p: { name: "org" } },
   "lead.planOf.749": { en: "Correct the documents you can, and ask {name} to have the credit amended for the rest. They then go to the bank. Or present them as they are, and the bank decides whether to take them up.", ar: "صحّحوا ما يمكن تصحيحه من المستندات، واطلبوا من المستورد {name} تعديل الاعتماد في الباقي، ثم تُرسل إلى البنك. أو قدّموها كما هي، ويقرّر البنك قبولها.", p: { name: "org" } },
@@ -1966,6 +1968,9 @@ export const MESSAGES = {
   "fileWords.now": { en: "Now: {step}", ar: "الآن: {step}", p: { step: "text" } },
   "fileWords.held": { en: "Held: {steps}", ar: "محتجزة: {steps}", p: { steps: "list" } },
   "fileWords.billsReached": { en: "{what}{courier, select, none {} other {, sent by {courier}{ref, select, none {} other { ({ref})}}}}, reached you from {from}.", ar: "وصلتكم {what}{courier, select, none {} other {، المرسلة عبر {courier}{ref, select, none {} other { ({ref})}}}}، من {from}.", p: { what: "text", courier: "code", ref: "code", from: "code" } },
+  // (the importer records the originals received, whatever they are: a waybill file's original health certificate read
+  // "Record the original bills of lading received", manual run of 10 December, run 2)
+  "fileWords.recordReceived": { en: "Record {what} received", ar: "سجّلوا استلام {what}", p: { what: "text" } },
   "fileWords.containersAsOn": { en: "Container numbers, as on the {bill}", ar: "أرقام الحاويات كما في {bill}", p: { bill: "text" } },
   "link.cancelled.sub": { en: "{buyer} cancelled this shipment on {at}: {reason}. Nothing more is needed from you for it.", ar: "ألغى {buyer} هذه الشحنة في {at}: {reason}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.", p: { buyer: "text", at: "date", reason: "text" } },
   "link.cancelled.closed": { en: "{buyer} cancelled this shipment: {why}. Nothing more is needed from you for it.", ar: "ألغى المستورد {buyer} هذه الشحنة: {why}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.", p: { buyer: "org", why: "text" } },

@@ -434,7 +434,9 @@ function withActs(full: State, v: State, org: string, now = clock()): State {
     const whole = byId.get(s.id);
     if (!whole) return s;
     // (the companies its view names, and itself; a bank's dealings with the parties to the sale, only to those who read them)
-    const known = new Set([org, s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.bank, s.sellerBank, s.line, ...(s.suppliers ?? [])].filter((o): o is string => !!o));
+    // (the brokerage the file waits for, as the view names it: the importer that appointed it read "The customs broker · By
+    // you" while it was the brokerage's to accept; manual run of 10 December, run 2)
+    const known = new Set([org, s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.awaitingBroker, s.bank, s.sellerBank, s.line, ...(s.suppliers ?? [])].filter((o): o is string => !!o));
     const money = banking(full, whole, org);
     return { ...s, actsSeen: actsSeenBy(full, whole, now, (o, a) => known.has(o) && (money || !MONEY_STAGES.includes(a.stage))) };
   }) };

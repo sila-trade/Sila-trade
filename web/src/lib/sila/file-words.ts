@@ -300,6 +300,8 @@ export const routeArrivalWords = (s: Shipment, eta: string, rel: Bi): Bi =>
 /** Original bills that reached the reader: what, by which courier and reference, from whom. */
 export const billsReachedWords = (what: Bi, from: string, sent?: { courier?: string; ref?: string }): Bi =>
   renderBi(msg("fileWords.billsReached", { what: { text: { en: upperFirst(what.en), ar: what.ar } }, courier: { code: sent?.courier ?? "" }, ref: { code: sent?.courier ? sent.ref ?? "" : "" }, from: { code: from } }));
+/** The importer's record of the originals received, named for what they are (bills-in.tsx). */
+export const recordReceivedWords = (what: Bi): Bi => renderBi(msg("fileWords.recordReceived", { what: { text: what } }));
 /** A question about a document of the file. */
 export const aboutDocWords = (doc: Bi): Bi => renderBi(msg("fileWords.declarationCardWords.2", { doc: { text: doc, noun: true } }));
 /** The container numbers, as the bill states them. */

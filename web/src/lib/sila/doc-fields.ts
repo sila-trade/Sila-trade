@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { financedBy } from "./bank";
-import { COUNTRY, DOC_GROUPS, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, originGroup, POSTS } from "./catalog";
+import { billForm, COUNTRY, DOC_GROUPS, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, originGroup, POSTS } from "./catalog";
 import { amendmentWaiting, asksBank } from "./engine";
 import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
@@ -171,9 +171,12 @@ export function docFields(type: DocType): Row[] {
       day("onBoard", ui(ENTRY_UI.onBoardNotationDated), { start: () => "",
         need: (c) => (c.value.boarding === "received" ? b("A bill received for shipment is shipped on the day of its on-board notation: enter that date.", "سند الشحن المستلم برسم الشحن يُشحن في يوم تأشيرة الشحن على متن السفينة: أدخلوا ذلك التاريخ.") : undefined) }));
     if (NEGOTIABLE_BILLS.includes(type) && type !== "EBL") add(
+      // (a file whose bill is agreed as a sea waybill keeps its row as the bill's, named for the waybill (catalog.ts
+      // billForm): a waybill names its consignee and is never to order, so it isn't asked; manual run of 10 December, run 2)
       { key: "madeOut", widget: "choice", label: ui(ENTRY_UI.toOrderOrStraight), unpicked: ENTRY_UI.notStated, put: (v) => ({ madeOut: (v || undefined) as Entered["madeOut"] }),
+        show: (c) => !c.s || billForm(c.s, type) !== "SWB",
         options: () => [{ value: "to_order", label: ENTRY_UI.toOrder }, { value: "straight", label: ENTRY_UI.straightToTheConsignee }],
-        need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? b("Say whether the bill is made out to order or straight to the consignee.", "حدّدوا هل سند الشحن صادر لأمر أم باسم المرسل إليه.") : undefined) });
+        need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) && (!c.s || billForm(c.s, type) !== "SWB") ? b("Say whether the bill is made out to order or straight to the consignee.", "حدّدوا هل سند الشحن صادر لأمر أم باسم المرسل إليه.") : undefined) });
     add({ key: "freight", widget: "choice", label: ui(ENTRY_UI.freightAsStated), unpicked: ENTRY_UI.notStated, put: (v) => ({ freight: (v || undefined) as Entered["freight"] }),
       options: () => [{ value: "prepaid", label: ENTRY_UI.freightPrepaid }, { value: "collect", label: ENTRY_UI.freightCollect }] });
     if (AIR.includes(type)) add(text("flight", () => craftField("air"), { ltr: true, start: () => "" }));

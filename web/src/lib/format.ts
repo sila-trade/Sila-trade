@@ -225,6 +225,10 @@ export function sentences(lines: string[]): string {
  * digits read as 0-9, the Arabic decimal separator (٫) as the full stop, and thousands separators (٬, the comma, spaces)
  * dropped. "١٣٬٦٠٠٫٥٠٠" reads "13600.500". */
 export const amountText = (typed: string) => latinDigits(typed.normalize("NFKC")).replace(/٫/g, ".").replace(/[٬,\s]/g, "");
+/** What a number field keeps of what was typed: digits in any script, the decimal and thousands separators, spaces and
+ * the minus sign. A word typed beside the figure ("80 bundles") comes off as it is typed, so the field never shows text it
+ * then reads as no number at all (demo run 3: an invoice's packages read 0 and the packing list stayed asked). */
+export const numberTyped = (typed: string) => typed.replace(/[^\p{Nd}.,٫٬\s-]/gu, "");
 /** An amount as typed, as a number: none when empty or not a number. */
 export function parseAmount(typed: string): number | undefined {
   const t = amountText(typed);

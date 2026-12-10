@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { amountText, parseAmount } from "@/lib/format";
+import { amountText, numberTyped, parseAmount } from "@/lib/format";
 
 /**
  * An amount or count field that takes what an Arabic keyboard types (audit DAT-12): Arabic-Indic and Persian digits,
@@ -18,5 +18,5 @@ export function NumberField({ value, onValue, integer, ...rest }: { value: numbe
   const [was, setWas] = useState(shown);
   if (shown !== was) { setWas(shown); if (parseAmount(text) !== parseAmount(shown)) setText(shown); }
   return <input {...rest} type="text" inputMode={integer ? "numeric" : "decimal"} dir="ltr" value={text}
-    onChange={(e) => { setText(e.target.value); onValue(parseAmount(e.target.value), amountText(e.target.value)); }} />;
+    onChange={(e) => { const t = numberTyped(e.target.value); setText(t); onValue(parseAmount(t), amountText(t)); }} />;
 }

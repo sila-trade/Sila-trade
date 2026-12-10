@@ -6,7 +6,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Modal } from "../ui";
 import { useSay } from "./bits";
-import { billsReachedWords } from "@/lib/sila/file-words";
+import { billsReachedWords, recordReceivedWords } from "@/lib/sila/file-words";
 import { BILLS_IN_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { originalsSending } from "@/lib/sila/bills";
@@ -22,7 +22,7 @@ export function ReceiveBills({ s, me, open, onClose }: { s: Shipment; me: Me; op
   if (!owed) return null;
   const what = originalsWhat(s, owed), sent = originalsSending(s);
   return (
-    <Modal open={open} onClose={onClose} title={say(BILLS_IN_UI.recordTheOriginalBillsOf)}
+    <Modal open={open} onClose={onClose} title={say(recordReceivedWords(what))}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
         <button onClick={async () => { if (await receiveBills(me.actor, s.id)) { onClose(); } }} className={btn.primary}>{say(BILLS_IN_UI.recordThemReceived)}</button>
