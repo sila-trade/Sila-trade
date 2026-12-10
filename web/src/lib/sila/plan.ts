@@ -281,6 +281,10 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
         joined ? inLang(tx, msg("lead.asksOf.23")) : brokerInvited(tx),
         on(brokerAskedOn(s), "asked", "طُلب"), b, has(name(b)));
     }
+    // (registered and not asked yet: its appointment is the importer's to sign, said by name under whatever leads; the full
+    // walks of 10 December: once the waiting line went, nothing on the importer's file named it)
+    const signing = brokerAwaited(s) && !s.broker && !b && st.orgs[brokerAwaited(s)!]?.member ? brokerAwaited(s)! : "";
+    if (signing) add(undefined, inLang(tx, msg("fileWords.brokerLineWords.2", { awaited: { org: signing } }), { st }), "", "", signing, has(name(signing)));
     // the draft it accepted under a collection against acceptance, until it falls due and is paid: what it still owes,
     // under whatever leads (run C by hand on Test, 10 November: once customs released the goods, "Released by customs"
     // led alone, and the draft due on 9 January was nowhere on the importer's file)

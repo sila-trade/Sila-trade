@@ -5,7 +5,7 @@ import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
 import { advanceFirst, BEFORE_PAYMENT, eucp, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
 import { brokerAwaited, clearanceOf, clearanceParty, openedShipped, orderAnswer } from "../stage";
-import { byDue, isApproval, permitsFirst, stepOfRow, type StepKey } from "../process";
+import { byDue, isApproval, permitsFirst, stepOfEvent, stepOfRow, type StepKey } from "../process";
 import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
 import { requestOpen } from "../rows";
 import { releasePlan } from "../view";
@@ -101,6 +101,11 @@ export type Act = {
   exit?: string[];
   /** One that corrects what went wrong (a refusal): its doer is told to fix it, not merely to do it. */
   fix?: true;
+  /** One that changes what its step had finished, once a party asks for it (the credit amended or cancelled, paper
+   * originals in place of the eBL, the order put to another supplier, the shipment given to another broker): that step is
+   * under way again, with what follows from it (the paper originals to receive). No other act comes in a step the file has finished: an
+   * act's step is its event's (stepOfAct), and the walks hold every finished step to it (journeys.test.ts stepReopens). */
+  reopens?: true;
   /** One a party may take and is never waited on for (CMMN's discretionary item): the broker's working draft. */
   optional?: true;
   /** One taken up before the time it waits for: the transport document is booked and drafted before the goods are on board. */
@@ -172,22 +177,22 @@ const shortAdvised = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => (st.
  * Names as the trade and its rules name them: UCP 600, URC 522, Incoterms 2020, the carriers' and Kuwait customs' own.
  */
 export const ACTS: Act[] = [
-  { id: "order.accept", tells: ["broker"], name: b("Accept the purchase order", "قبول أمر الشراء"), source: "TRADE-FLOWS S2–S3", by: "supplier", asks: "importer", fromRow: true, mail: "order",
+  { id: "order.accept", reopens: true, tells: ["broker"], name: b("Accept the purchase order", "قبول أمر الشراء"), source: "TRADE-FLOWS S2–S3", by: "supplier", asks: "importer", fromRow: true, mail: "order",
     // (a file drawn under an earlier credit is still an order its supplier accepts: policy.ts canAcceptOrder)
     // (declined: no longer the supplier's to accept, the importer decides what comes of the file, its step open; ACT-003)
     stage: "order", done: "order:accepted", due: ["order:open"], when: { late: false } },
   // (exceptions the importer's side asks for, each an act only once asked: the credit amended, the credit cancelled with
   // its beneficiary's agreement; UCP 600 Art. 10)
-  { id: "credit.amend", fromRow: true, openByCommand: true, source: "UCP 600 Art. 10(a); SWIFT MT707",
+  { id: "credit.amend", reopens: true, fromRow: true, openByCommand: true, source: "UCP 600 Art. 10(a); SWIFT MT707",
     // (asked by the applicant itself: what it waits on first, before what Sila's checks sent back)
     by: "bank", asks: "importer", askedBy: (_st, s) => s.importer, stage: "credit", doc: "LC", done: "amend:issued", due: ["amend:asked"], when: { payment: ["lc"] }, if: (st, s) => amendmentCycle(st, s) },
-  { id: "amendment.answer", fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(c), (f)",
+  { id: "amendment.answer", reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(c), (f)",
     by: "supplier", asks: "bank", stage: "credit", done: "amend:answered", due: ["amend:issued"], when: { payment: ["lc"] }, if: (st, s) => amendmentCycle(st, s) },
-  { id: "cancel.send", fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a); SWIFT MT707 (cancellation)",
+  { id: "cancel.send", reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a); SWIFT MT707 (cancellation)",
     by: "bank", asks: "importer", stage: "credit", done: "cancel:sent", due: ["cancel:asked"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
-  { id: "cancel.answer", fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a) (the beneficiary's agreement)",
+  { id: "cancel.answer", reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a) (the beneficiary's agreement)",
     by: "supplier", asks: "bank", stage: "credit", done: "cancel:answered", due: ["cancel:sent"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
-  { id: "cancel.record", fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a)",
+  { id: "cancel.record", reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a)",
     by: "bank", asks: "importer", stage: "credit", done: "cancel:recorded", due: ["cancel:answered"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
   // (the broker's appointment: the importer's to sign, with the brokerage it chooses or the one the party it left the
   // clearance to names; the brokerage answers it, and takes the shipment. Kuwait Customs Law 10/2003 Art. 129 (licensed
@@ -200,7 +205,7 @@ export const ACTS: Act[] = [
     by: "broker", who: (_st, s) => brokerAwaited(s), stays: true, asks: "importer", askedBy: (_st, s) => s.importer, stage: "papers", done: "broker:joined", fromRow: true, quietOpen: true, if: (_st, s) => !!brokerAwaited(s) && !s.broker },
   { id: "broker.appoint", name: b("Appoint the customs broker", "تفويض المخلّص الجمركي"), source: "Kuwait Customs Law 10/2003 Art. 129 (the owner's authorisation); TRADE-FLOWS S1",
     by: "importer", doc: "MANDATE", stage: "papers", done: "broker:asked|broker:in", due: ["broker:named", "broker:joined"], fromRow: true, quietOpen: true, if: (_st, s) => s.checklist.some((i) => i.type === "MANDATE") },
-  { id: "broker.accept", name: b("Accept or decline the shipment", "قبول الشحنة أو الاعتذار عنها"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S2",
+  { id: "broker.accept", reopens: true, name: b("Accept or decline the shipment", "قبول الشحنة أو الاعتذار عنها"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S2",
     // (only the brokerage answers for itself: the importer waits on it, never takes it over)
     by: "awaited", stays: true, asks: "importer", stage: "papers", done: "broker:in", due: ["broker:asked"], fromRow: true },
   { id: "credit.apply", fromRow: true, openByCommand: true, name: b("Apply for the letter of credit", "طلب فتح الاعتماد المستندي"), source: "UCP 600 Art. 2 (applicant); TRADE-FLOWS P4.2",
@@ -306,7 +311,7 @@ export const ACTS: Act[] = [
     by: "supplier", stage: "shipping", done: "goods:free", entry: [], fix: true, outside: true, when: { payment: ["cad"] }, if: (_st, s) => !!strayHold(s) },
   { id: "goods.instruct", fromRow: true, quietOpen: true, name: b("Instruct the bank on the goods consigned to it", "إعطاء البنك التعليمات بشأن البضاعة المرسلة إليه"), source: "URC 522 Art. 10",
     by: "supplier", asks: "bank", stage: "payment", done: "goods:instructed|goods:free", entry: [], due: ["goods:kept"], when: { payment: ["cad"] }, if: (st, s) => !!bankHoldOf(s) && overOn(st, s) },
-  { id: "ebl.issuePaper", fromRow: true, openByCommand: true, name: b("Issue paper originals in place of the eBL", "إصدار أصول ورقية بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
+  { id: "ebl.issuePaper", reopens: true, fromRow: true, openByCommand: true, name: b("Issue paper originals in place of the eBL", "إصدار أصول ورقية بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
     by: "line", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.to, askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.by,
     stage: "shipping", done: "ebl:paper|ebl:none", entry: [], due: ["ebl:paper-asked"],
     if: (st, s) => eblDocsOf(st, s).some((d) => surrenderAsk(d)?.why === "paper") },
@@ -539,7 +544,25 @@ function rowDue(s: Shipment, i: ChecklistItem): string[] {
 export const STAGES: StepKey[] = ["order", "proforma", "credit", "advance", "supplier", "asked", "approvals", "shipping", "payment", "arrival", "papers", "declaration"];
 export const stagesOf = (s: Shipment): StepKey[] => permitsFirst(s).length ? ["order", "proforma", "approvals", ...STAGES.filter((k) => !["order", "proforma", "approvals"].includes(k))] : STAGES;
 const at = (s: Shipment, k: StepKey) => stagesOf(s).indexOf(k);
-const byStage = (s: Shipment) => (x: ActNow, y: ActNow) => at(s, x.act.stage) - at(s, y.act.stage);
+const byStage = (s: Shipment, acts: ActNow[]) => (x: ActNow, y: ActNow) => at(s, stepOfAct(acts, x)) - at(s, stepOfAct(acts, y));
+
+const placed = new WeakMap<ActNow[], Map<ActNow, StepKey>>();
+/**
+ * The step an act falls in on this file: the step its done event falls in by the rule that places every event and orders
+ * the steps (process.ts stepOfEvent), among the file's own steps; the act's own step only where that rule places none.
+ * One rule, so an act can't come in a step the file has already finished: the bank's link, sent once the bank is named,
+ * fell in the order's step by the act's own and opened it again once the credit was asked (demo runs, 10 December); the
+ * documents sent on fell in the broker's (R1-12).
+ */
+export function stepOfAct(acts: ActNow[], a: ActNow): StepKey {
+  let m = placed.get(acts);
+  if (!m) {
+    const steps = [...new Set(acts.map((x) => x.act.stage))].map((key) => ({ key, items: [] }));
+    m = new Map(acts.map((x) => [x, x.act.done.split("|").map((e) => stepOfEvent(e, steps)).find((k): k is StepKey => !!k) ?? x.act.stage]));
+    placed.set(acts, m);
+  }
+  return m.get(a) ?? a.act.stage;
+}
 
 
 /** The events that come with time, and the step each comes in: the goods loaded, arrived, an accepted draft falling due
@@ -690,7 +713,7 @@ export function producers(s: Shipment, acts: ActNow[], e: string): ActNow[] {
     || (x === "docs:ready" && i.type !== "DO") || (x === "in:approvals" && approvalBefore(i))
     // (the documents for the bank, each still to come or to correct; those the declaration is made from, one back with its
     // sender for correction: what it waits on)
-    || (x === "in:bank-docs" && (seller(i) || transport(i.type))) || (x === "sheet:clear" && sentBack(i) && SHEET_TYPES.includes(i.type)))).map(({ a }) => a).sort(byStage(s));
+    || (x === "in:bank-docs" && (seller(i) || transport(i.type))) || (x === "sheet:clear" && sentBack(i) && SHEET_TYPES.includes(i.type)))).map(({ a }) => a).sort(byStage(s, acts));
 }
 
 /** An approval the declaration needs: one due before the goods are released is the release's, after it. */
@@ -698,7 +721,7 @@ export const approvalBefore = (i: ChecklistItem) => isApproval(i.type) && i.due 
 
 /** Where a blocker stands in the file's order: an act by its stage, a time by the stage it comes in. */
 // (a time ranks after the acts of its step: someone acting comes before the date it waits for)
-const rank = (s: Shipment, x: ActNow | { time: string } | undefined) => !x ? 99 : "time" in x ? at(s, TIMES[x.time]) + 0.5 : at(s, x.act.stage);
+const rank = (s: Shipment, acts: ActNow[], x: ActNow | { time: string } | undefined) => !x ? 99 : "time" in x ? at(s, TIMES[x.time]) + 0.5 : at(s, stepOfAct(acts, x));
 
 /**
  * What a waiting act waits on first: of everything it waits for, the open act (or the time) the file reaches first, by
@@ -731,7 +754,7 @@ export function waitsOn(s: Shipment, acts: Acts, a: ActNow, seen = new Set<strin
     const deeper = before(s, [e]).filter((x) => !seen.has(x) && !happened(x));
     if (deeper.length) { const r = waitsOn(s, acts, { ...a, state: "waiting", on: deeper }, seen, true); if (r) found.push(r); }
   }
-  return found.sort((x, y) => rank(s, x) - rank(s, y))[0] ?? (unseen && a.org ? { ...a, unseen } : undefined);
+  return found.sort((x, y) => rank(s, acts, x) - rank(s, acts, y))[0] ?? (unseen && a.org ? { ...a, unseen } : undefined);
 }
 
 /** The act a waiting act waits on directly: what produces the first thing it lacks (the delivery order, for approving). */
@@ -750,7 +773,7 @@ export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   const acts = actsNow(st, s, now);
   // (a file cancelled: nothing more is asked of anyone on it)
   if (acts.events?.has("cancelled")) return { tone: "done", finished: true };
-  const mine = acts.filter((a) => a.org === org && a.state !== "done" && !a.act.optional).sort(byStage(s));
+  const mine = acts.filter((a) => a.org === org && a.state !== "done" && !a.act.optional).sort(byStage(s, acts));
   // (of its open acts, one taken in Sila before one taken outside it: the draft eBL before the booking it runs beside;
   // then by urgency, as a worklist orders its items (Pega's urgency, by SLA): what is asked of it now before a document
   // due later, documents by their due day; the draft eBL to check before the insurance certificate due after loading)
@@ -788,7 +811,7 @@ export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   const back = (w: { a: ActNow }) => w.a.org !== org && !!w.a.row && sentBack(s.checklist.find((i) => i.key === w.a.row));
   const outside = (w: { a: ActNow }) => !!w.a.offline && w.a.org === org && w.a.state === "waiting" && w.a.on.some((e) => !!TIMES[e])
     && mine.some((m) => m !== w.a && !m.offline && w.a.act.done.split("|").some((d) => m.on.includes(d)));
-  const waits = () => [...mine.filter((a) => a !== open), ...asked].map((a) => ({ a, on: waitsOn(s, acts, a) })).sort((x, y) => Number(own(y.a)) - Number(own(x.a)) || Number(back(x)) - Number(back(y)) || Number(outside(x)) - Number(outside(y)) || Number(later(x)) - Number(later(y)) || rank(s, x.on ?? x.a) - rank(s, y.on ?? y.a) || byStage(s)(x.a, y.a));
+  const waits = () => [...mine.filter((a) => a !== open), ...asked].map((a) => ({ a, on: waitsOn(s, acts, a) })).sort((x, y) => Number(own(y.a)) - Number(own(x.a)) || Number(back(x)) - Number(back(y)) || Number(outside(x)) - Number(outside(y)) || Number(later(x)) - Number(later(y)) || rank(s, acts, x.on ?? x.a) - rank(s, acts, y.on ?? y.a) || byStage(s, acts)(x.a, y.a));
   // (its own act only due once a time comes, the delivery order once the goods arrive, while another acts now on what it
   // waits for: that wait leads, the act it takes up later follows; the broker waits on the importer sending the documents
   // on before the goods arrive, card-names, manual run 1)
@@ -812,7 +835,7 @@ export type StepNow = { key: StepKey; state: "done" | "now" | "upcoming"; acts: 
 export function stepsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number): StepNow[] {
   // (an act a party may take, never waited on, puts its step under way when it is open, and never holds it)
   const all = actsNow(st, s, now), acts = all.filter((a) => !a.act.optional);
-  return stagesOf(s).map((key) => ({ key, acts: acts.filter((a) => a.act.stage === key), may: all.filter((a) => a.act.optional && a.act.stage === key) })).filter((x) => x.acts.length)
+  return stagesOf(s).map((key) => ({ key, acts: acts.filter((a) => stepOfAct(all, a) === key), may: all.filter((a) => a.act.optional && stepOfAct(all, a) === key) })).filter((x) => x.acts.length)
     // (a step is under way from its first act open or done until its last is done, as a stage in Pega's case life cycle)
     .map(({ key, acts: xs, may }) => ({ key, acts: xs, state: xs.every((a) => a.state === "done") ? "done" as const
       // (an order the supplier declined: under way, the importer's to settle with another supplier; its act waits, ACT-003)

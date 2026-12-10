@@ -2056,3 +2056,33 @@ its test (server/test/demo-runs.test.ts). Test ran 9a5469ea throughout; the fixe
 
 Run artefacts, not defects: Test's clock can't move, so documents are dated the day they were sent, and in run 5 the
 broker moved the truck's arrival to the same day. On Test, run 5's packing list was re-sent on one line to go on.
+
+Root causes (the owner, 11 December: "root cause it, fix at the root"). The first fixes above were patched where each
+showed; each is now traced to the rule beneath it and fixed there:
+- R1-7 and the bill's form: three readers each worked out how a bill was made out (to order or straight) from a different
+  field, the eBL's form, the paper bill as stated, the draft made in Sila. One reader now (engine.ts madeOutOf, orderBill),
+  read by the checks, the bank's set, the consignee box and the delivery's release. It also found a paper bill stated
+  straight that the checks held as negotiable.
+- R1-12: each act carried its step typed by hand in the act table, beside the rule that places every event in a step
+  and orders the steps (process.ts stepOfEvent), with nothing holding the two together: ten acts disagreed. An act's step
+  is now its event's (workflow/acts.ts stepOfAct); the event rule was corrected where the table was right (the collecting
+  bank named at the deal, the original bill the loading's). It also found the bank's link opening the finished order
+  step again once the importer asked its bank for a credit: the link now comes in the credit's step. The walks hold
+  every finished step to it (journeys.test.ts stepReopens): it opens again only for a document of its own to send
+  again, or an act marked as changing what it finished (the credit amended or cancelled, paper in place of an eBL).
+- R2-2: four copies of "the companies on a file" each missed some (the brokerage awaited, the forwarder, the bank
+  holding the goods, the guarantor). One list now (file-companies.ts), read by the view, the messages and the leak
+  check, which so checks every company on a file. By road, the broker now reads "Waiting for Qibla Bank to release the
+  goods" where it read "Not ready to sign yet": its view showed the bank, the list didn't.
+- R2-3: the form for a sea waybill was patched field by field. The form is now the document the bill's row stands for
+  on the file (doc-fields.ts formType: a waybill's own fields), on screen, in the reader and at signing.
+- R3-1 (the owner's question): the rule is right, an invoice that states no packages needs a packing list; the defect was
+  the box showing "80 bundles" and saving 0 without a word. It was the only number box typed freely; it takes numbers only.
+- R3-2: the paper printed packages, weights and marks only for a packing list. It prints whatever the document states.
+- R4-1, after the full walks: once the importer no longer read "Waiting for … to accept" before signing, nothing on its
+  file named the brokerage awaiting its signature. It reads "… , registered: sign its appointment".
+- R5-1: the line reader matched descriptions by first words. It reads codes by their digits in any format, goods by
+  their words (numbers, batches and plurals aside, Arabic where no English), and lots by their count.
+- R5-4: the duty-free claim's state was worked out again by each reader. The claim's own state is read by the duty,
+  the customs card and the signals.
+

@@ -76,9 +76,12 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
   const elsewhere = !!eblOf(doc)?.dcsa?.td && !isSilaBill(ship, doc.id);
   const n = (x: number) => fmtNum(x, lang), say = useSay(), dw = docDetailsWords(st, doc, elsewhere);
   // packages and weights, each figure kept on one line when they wrap
-  // (an invoice that gives its lines' packages and weights stands for the packing list, Customs Instruction 43/2024: its
-  // copy shows them, as the packing list's would; demo run 3)
-  const weighed = doc.type === "INV" && (doc.lines ?? []).some((l) => l.packages > 0 || l.netKg > 0 || l.grossKg > 0);
+  // (the copy prints what the document states, never what its type is expected to: lines giving their packages and
+  // weights show them, whatever the document. Until 11 December only a packing list's did, so an invoice standing for the
+  // packing list (Customs Instruction 43/2024) printed without the very figures it stood in with; demo run 3, R3-2)
+  const weighed = lines.some((l) => l.packages > 0 || l.netKg > 0 || l.grossKg > 0);
+  // (the totals as the document states them, else its lines' sum)
+  const sum = (k: "packages" | "netKg" | "grossKg") => doc[k] ?? lines.reduce((m, l) => m + (l[k] || 0), 0);
   const weights = (pk: number, net: number, gross: number) => weightsWords(pk, net, gross).map(say)
     .map((x, i) => <span key={i} className="whitespace-nowrap">{i > 0 && "· "}{x}</span>);
 
@@ -108,9 +111,8 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           {doc.type === "INV" && <>{/* (an invoice that states no delivery terms says so: it read "Terms: USD", the currency alone; audit of 15 November) */}<Box label={say(PAPER_UI.terms)}>{[doc.incoterm || say(PAPER_UI.notStated), doc.currency].filter(Boolean).join(" · ")}</Box><Box label={say(PAPER_UI.transport)}>{ship ? <>{L(leavesFrom(ship))} <span className="inline-block rtl:-scale-x-100">→</span> {L(POSTS[ship.post].name)}</> : "—"}</Box></>}
           {doc.type === "COO" && <><Box label={say(PAPER_UI.countryOfOrigin)}>{ship ? L(COUNTRY[ship.origin.country] ?? { en: ship.origin.country, ar: ship.origin.country }) : "—"}</Box>
             {doc.legalised !== undefined && <Box label={say(PAPER_UI.legalisation)}>{doc.legalised ? say(PAPER_UI.stampsPresent) : <span className="text-bad">{say(PAPER_UI.legalisationStampMissing)}</span>}</Box>}</>}
-          {/* the marks printed on the packages, as the invoice or the packing list states them: with each line's packages and
-              weights the invoice stands for the packing list (Customs Instruction 43/2024), so its copy shows them (demo run 3) */}
-          {(doc.type === "INV" || doc.type === "PL") && doc.marks?.trim() && <Box label={say(PAPER_UI.shippingMarks)}><span className="ltr font-mono text-[12px]">{doc.marks}</span></Box>}
+          {/* the marks printed on the packages, as the document states them (whatever it is) */}
+          {doc.marks?.trim() && <Box label={say(PAPER_UI.shippingMarks)}><span className="ltr font-mono text-[12px]">{doc.marks}</span></Box>}
           {doc.type === "PL" && <><Box label={say(PAPER_UI.invoiceReference)}><span className="ltr font-mono">{ship?.refs.invoice}</span></Box><Box label={say(PAPER_UI.packagesGross)}>{doc.packages !== undefined ? n(doc.packages) : "—"} · {doc.grossKg !== undefined ? kgIn(n(doc.grossKg), lang) : "—"}</Box></>}
         </>}
         {isTransport && <>
@@ -151,40 +153,40 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
                 <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11.5px] text-muted">
                   <span className="ltr font-mono">{l.hs}</span>
                   {doc.type === "INV" && <span className="ltr tabular-nums">{n(l.qty)} {l.unit} × {fmtPrice(l.unitPrice, doc.currency ?? "", lang)}</span>}
-                  {(doc.type === "PL" || weighed) && <span className="flex flex-wrap gap-x-1 tabular-nums">{weights(l.packages, l.netKg, l.grossKg)}</span>}
+                  {weighed && <span className="flex flex-wrap gap-x-1 tabular-nums">{weights(l.packages, l.netKg, l.grossKg)}</span>}
                   {doc.type === "COO" && <span>{say(originWords(l.origin))}</span>}
                 </div>
               </li>
             ))}
           </ul>
           {doc.type === "INV" && <div className="flex justify-between gap-3 border-t-2 border-line-strong px-3 py-2.5 font-semibold"><span>{say(PAPER_UI.total)} · {doc.incoterm}</span><span className="tabular-nums">{doc.currency} {n(doc.total ?? 0)}</span></div>}
-          {doc.type === "PL" && <div className="border-t-2 border-line-strong px-3 py-2.5 font-semibold"><div>{say(PAPER_UI.total)}</div><div className="mt-0.5 flex flex-wrap gap-x-1 tabular-nums">{weights(doc.packages ?? 0, doc.netKg ?? 0, doc.grossKg ?? 0)}</div></div>}
+          {weighed && <div className="border-t-2 border-line-strong px-3 py-2.5 font-semibold"><div>{say(PAPER_UI.total)}</div><div className="mt-0.5 flex flex-wrap gap-x-1 tabular-nums">{weights(sum("packages"), sum("netKg"), sum("grossKg"))}</div></div>}
         </div>
       )}
       {isGoods && lines.length > 0 && (
         <div className="mx-7 hidden overflow-x-auto border-x border-b border-line-strong @xl:block">
-          <table className="w-full min-w-[500px] text-[12px]">
+          <table className={cx("w-full text-[12px]", weighed && doc.type === "INV" ? "min-w-[720px]" : "min-w-[500px]")}>
             <thead className="bg-ice-50"><tr className="text-faint">
               <th className="subhead border-b border-line-strong px-3 py-2.5 text-start font-medium">{say(PAPER_UI.description)}</th>
               <th className="subhead border-b border-line-strong px-3 py-2.5 text-start font-medium">{say(PAPER_UI.hsCode)}</th>
               {doc.type === "INV" && <><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{say(PAPER_UI.qty)}</th><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{say(PAPER_UI.unitPrice)}</th><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{say(PAPER_UI.amount)}</th></>}
-              {doc.type === "PL" && <><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{say(PAPER_UI.packages)}</th><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{say(PAPER_UI.netKg)}</th><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{say(PAPER_UI.grossKg)}</th></>}
+              {weighed && <><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{say(PAPER_UI.packages)}</th><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{say(PAPER_UI.netKg)}</th><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{say(PAPER_UI.grossKg)}</th></>}
               {doc.type === "COO" && <th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{say(PAPER_UI.origin)}</th>}
             </tr></thead>
             <tbody className="divide-y divide-line">
               {lines.map((l, i) => (
                 <tr key={i}>
-                  <td className="px-3 py-2.5">{L(l.desc)}{weighed && <div className="mt-0.5 flex flex-wrap gap-x-1 text-[11.5px] tabular-nums text-muted">{weights(l.packages, l.netKg, l.grossKg)}</div>}</td>
+                  <td className="px-3 py-2.5">{L(l.desc)}</td>
                   {/* the code as the document states it: a foreign issuer's six or eight digits, never Kuwait's twelve (the checks compare them) */}
                   <td className="ltr px-3 py-2.5 text-start font-mono text-[11.5px]">{l.hs}</td>
                   {doc.type === "INV" && <><td className="px-3 py-2.5 text-end tabular-nums"><span className="ltr">{n(l.qty)} {l.unit}</span></td><td className="px-3 py-2.5 text-end tabular-nums">{fmtPrice(l.unitPrice, doc.currency ?? "", lang)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.value)}</td></>}
-                  {doc.type === "PL" && <><td className="px-3 py-2.5 text-end tabular-nums">{n(l.packages)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.netKg)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.grossKg)}</td></>}
+                  {weighed && <><td className="px-3 py-2.5 text-end tabular-nums">{n(l.packages)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.netKg)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.grossKg)}</td></>}
                   {doc.type === "COO" && <td className="px-3 py-2.5 text-end">{l.origin}</td>}
                 </tr>
               ))}
             </tbody>
-            {doc.type === "INV" && <tfoot className="border-t-2 border-line-strong font-semibold"><tr><td className="px-3 py-2.5" colSpan={4}>{say(PAPER_UI.total)} · {doc.incoterm}</td><td className="px-3 py-2.5 text-end tabular-nums">{doc.currency} {n(doc.total ?? 0)}</td></tr></tfoot>}
-            {doc.type === "PL" && <tfoot className="border-t-2 border-line-strong font-semibold"><tr><td className="px-3 py-2.5" colSpan={2}>{say(PAPER_UI.total)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(doc.packages ?? 0)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(doc.netKg ?? 0)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(doc.grossKg ?? 0)}</td></tr></tfoot>}
+            {doc.type === "INV" && <tfoot className="border-t-2 border-line-strong font-semibold"><tr><td className="px-3 py-2.5" colSpan={4}>{say(PAPER_UI.total)} · {doc.incoterm}</td><td className="px-3 py-2.5 text-end tabular-nums">{doc.currency} {n(doc.total ?? 0)}</td>{weighed && <><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("packages"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("netKg"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("grossKg"))}</td></>}</tr></tfoot>}
+            {weighed && doc.type !== "INV" && <tfoot className="border-t-2 border-line-strong font-semibold"><tr><td className="px-3 py-2.5" colSpan={2}>{say(PAPER_UI.total)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("packages"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("netKg"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("grossKg"))}</td>{doc.type === "COO" && <td />}</tr></tfoot>}
           </table>
         </div>
       )}

@@ -1076,8 +1076,18 @@ const fmt = (n: number) => n.toLocaleString("en-GB");
  * or as the multimodal bill from origin (catalog TITLE_BILLS, the set originals.ts sends). A sea waybill (or a bill the
  * parties chose as one), an air waybill and a road or rail consignment note don't.
  */
-export const orderBill = (tr: Pick<Doc, "type" | "ebl">, s: Pick<Shipment, "billKind">) =>
-  TITLE_BILLS.includes(tr.type) && s.billKind !== "swb" && (!tr.ebl || tr.ebl.form === "to_order");
+export const orderBill = (tr: Pick<Doc, "id" | "type" | "ebl" | "madeOut">, s: Pick<Shipment, "billKind"> & Partial<Pick<Shipment, "bl">>) =>
+  TITLE_BILLS.includes(tr.type) && s.billKind !== "swb" && madeOutOf(tr, s) !== "straight";
+
+/**
+ * How a bill is made out, to order or straight: the one answer every reader takes. An eBL's record says it; a bill
+ * drafted in Sila, its form; one uploaded, what its sender stated; none is assumed (audit DCT-03). Until 11 December each
+ * reader read its own part of the three, so a paper bill stated "to the order of" the issuing bank printed as
+ * "Consignee <bank>" in the bank's set, and a paper bill stated straight counted as one passing by endorsement (demo
+ * run 1 on Test, R1-7).
+ */
+export const madeOutOf = (tr: Pick<Doc, "id" | "ebl" | "madeOut">, s?: Partial<Pick<Shipment, "bl">>): "to_order" | "straight" | undefined =>
+  tr.ebl ? tr.ebl.form : s?.bl && tr.id && s.bl.doc === tr.id ? (s.bl.toOrder === false ? "straight" : "to_order") : tr.madeOut;
 
 /** The bank behind the file's letter of credit: the bank that sent the credit into the file. */
 /**
@@ -1183,29 +1193,52 @@ export function healthCover(st: Pick<State, "docs"> & Partial<Pick<State, "paper
 }
 
 /** A goods description's words, as two documents' lines are matched on them: lower case, letters and digits only. */
-const goodsWords = (d?: Pick<Bi, "en">) => new Set((d?.en ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 1));
-/** How alike two descriptions are: the share of their words they have in common (0 to 1). */
+const goodsWords = (d?: Pick<Bi, "en"> & Partial<Pick<Bi, "ar">>) => {
+  const words = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/)
+    // (a word, not a figure: a batch number, a date or a weight says nothing of what the goods are)
+    .filter((w) => w.length > 1 && !/\d/.test(w)).map((w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
+  const en = words(d?.en ?? "");
+  return new Set(en.length ? en : words(d?.ar ?? ""));
+};
+/**
+ * How alike two descriptions are, 0 to 1: the share of the shorter's words the longer has too (a packing list line adds
+ * its batch, its dates and its packing to the invoice's words for the goods), held to two words in common where both say
+ * more than one. Until 11 December the share of all their words together, which a lot's added words drowned (demo run 5).
+ */
 const wordsAlike = (x: Set<string>, y: Set<string>) => {
   if (!x.size || !y.size) return 0;
   let n = 0;
   for (const w of x) if (y.has(w)) n++;
-  return n / (x.size + y.size - n);
+  return n < 2 && Math.min(x.size, y.size) > 1 ? n / (x.size + y.size - n) : n / Math.min(x.size, y.size);
 };
+/** A tariff code's digits, however it is written ("0406.30.00", "0406 30 00 00 10"). */
+const codeDigits = (hs?: string) => (hs ?? "").replace(/\D/g, "");
+/**
+ * How far two lines' codes agree, by their digits: 3 alike as far as both go (eight digits or more), 2 the same
+ * subheading (six), 1 the same heading (four), 0 where either states none, -1 different headings. Until 11 December the
+ * codes were compared as written, so "0406.30" and "040630" read as two goods.
+ */
+function codesAgree(a?: string, b?: string): number {
+  const x = codeDigits(a), y = codeDigits(b), n = Math.min(x.length, y.length);
+  if (n < 4) return 0;
+  if (x.slice(0, 4) !== y.slice(0, 4)) return -1;
+  return n >= 8 && x.slice(0, n) === y.slice(0, n) ? 3 : x.slice(0, 6) === y.slice(0, 6) ? 2 : 1;
+}
 
 /**
  * Which of another document's lines answers each of the file's goods lines (audit DCT-01: a packing list listing the
- * goods in another order took the invoice's codes, and gave the declaration its weights, by place). The line with the
- * same twelve digits, then the same six, then the most alike description (half its words or more in common), each line
- * once, the nearer place first where two are as alike; then, of what is left, one line on each side is paired. By place
- * only where the other document names neither a code nor goods on any line.
+ * goods in another order took the invoice's codes, and gave the declaration its weights, by place). By the codes as far as
+ * they agree, then by the goods the descriptions name (English, else Arabic), each line once, the nearer place first
+ * where two are as alike; then, of what is left, one line on each side is paired. A line whose code differs from the
+ * goods line it describes is still paired with it, so the codes' check says they differ. By place only where the other
+ * document names neither a code nor goods on any line.
  */
 export function linesAnswering(lines: Pick<Line, "hs" | "desc">[], other: Pick<Line, "hs" | "desc">[]): (number | undefined)[] {
-  if (other.every((x) => !x.hs && !goodsWords(x.desc).size)) return lines.map((_, i) => (i < other.length ? i : undefined));
+  if (other.every((x) => !codeDigits(x.hs) && !goodsWords(x.desc).size)) return lines.map((_, i) => (i < other.length ? i : undefined));
   const pairs: { i: number; j: number; score: number }[] = [];
   lines.forEach((l, i) => other.forEach((x, j) => {
-    const alike = wordsAlike(goodsWords(l.desc), goodsWords(x.desc));
-    const code = l.hs && x.hs ? (l.hs === x.hs ? 3 : l.hs.slice(0, 6) === x.hs.slice(0, 6) ? 2 : 0) : 0;
-    if (code || alike >= 0.5) pairs.push({ i, j, score: code + alike });
+    const alike = wordsAlike(goodsWords(l.desc), goodsWords(x.desc)), code = codesAgree(l.hs, x.hs);
+    if (code >= 2 || alike >= 0.5 || (code === 1 && alike >= 0.34)) pairs.push({ i, j, score: Math.max(code, 0) + alike });
   }));
   pairs.sort((a, b) => b.score - a.score || Math.abs(a.i - a.j) - Math.abs(b.i - b.j));
   const out: (number | undefined)[] = lines.map(() => undefined), used = new Set<number>();
@@ -1215,37 +1248,46 @@ export function linesAnswering(lines: Pick<Line, "hs" | "desc">[], other: Pick<L
   return out;
 }
 
+type Counted = Pick<Line, "hs" | "desc"> & Partial<Pick<Line, "qty" | "packages">>;
 /**
  * Which of the file's goods lines each line of a packing list answers, a goods line packed in several lots each on its
  * own line, with its batch and dates (PAFN Resolution 6/2023 Art. 15; demo run 5, 10 December: a packing list giving one
  * invoice line of cheese in two batches went back as "the file declares 1 line; the packing list has 2"). First one to one
- * (linesAnswering); then each line left over is a further lot of the goods line it answers by code or goods, or of a lot
- * it describes as alike, or of the file's only goods line where its code says nothing else. Undefined: goods the file
- * doesn't declare.
+ * (linesAnswering); then each line left over is a further lot of the goods line it answers: by its code or its goods
+ * (against the goods line, or a lot of it already placed), and by the count, where its packages or quantity make up what
+ * the goods line still lacks; else of the one goods line still short, or of the file's only goods line, where its code
+ * says nothing else. A lot of another heading is never one. Undefined: goods the file doesn't declare.
  */
-export function lotsAnswering(lines: Pick<Line, "hs" | "desc">[], other: Pick<Line, "hs" | "desc">[]): (number | undefined)[] {
+export function lotsAnswering(lines: Counted[], other: Counted[]): (number | undefined)[] {
   const one = linesAnswering(lines, other);
   const out = other.map((_, j): number | undefined => { const i = one.indexOf(j); return i >= 0 ? i : undefined; });
-  const six = (hs?: string) => (hs ?? "").replace(/\D/g, "").slice(0, 6);
+  // (what each goods line still lacks of its packages, or else of its quantity, once the lots placed are counted)
+  const short = (i: number, k: "packages" | "qty") => (lines[i][k] ?? 0) - other.reduce((m, y, j) => m + (out[j] === i ? y[k] ?? 0 : 0), 0);
+  const fills = (i: number, x: Counted) => (["packages", "qty"] as const).some((k) => (x[k] ?? 0) > 0 && (lines[i][k] ?? 0) > 0 && short(i, k) >= x[k]! - 1e-9);
+  const exact = (i: number, x: Counted) => (["packages", "qty"] as const).some((k) => (x[k] ?? 0) > 0 && Math.abs(short(i, k) - x[k]!) < 1e-9);
   other.forEach((x, j) => {
     if (out[j] !== undefined) return;
     const words = goodsWords(x.desc);
-    const code = (i: number) => !!x.hs && !!lines[i].hs && six(x.hs) === six(lines[i].hs);
-    const clash = (i: number) => !!x.hs && !!lines[i].hs && six(x.hs) !== six(lines[i].hs);
     let best: number | undefined, score = 0;
     lines.forEach((l, i) => {
-      if (clash(i)) return;
+      const code = codesAgree(x.hs, l.hs);
+      if (code < 0) return;
       const alike = Math.max(wordsAlike(words, goodsWords(l.desc)), ...other.map((y, k) => (k !== j && out[k] === i ? wordsAlike(words, goodsWords(y.desc)) : 0)));
-      const sc = (code(i) ? 2 : 0) + alike;
-      if ((code(i) || alike >= 0.5) && sc > score) { best = i; score = sc; }
+      const counted = fills(i, x) ? (exact(i, x) ? 1 : 0.5) : 0;
+      const sc = code + alike + counted;
+      if ((code >= 2 || alike >= 0.5 || (code === 1 && alike >= 0.34) || (exact(i, x) && code >= 0)) && sc > score) { best = i; score = sc; }
     });
-    out[j] = best ?? (lines.length === 1 && !clash(0) ? 0 : undefined);
+    if (best === undefined) {
+      const open = lines.map((_, i) => i).filter((i) => codesAgree(x.hs, lines[i].hs) >= 0 && fills(i, x));
+      best = open.length === 1 ? open[0] : lines.length === 1 && codesAgree(x.hs, lines[0].hs) >= 0 ? 0 : undefined;
+    }
+    out[j] = best;
   });
   return out;
 }
 
 /** Each of the file's goods lines with the packing list lines that pack it (lotsAnswering): one or several lots. */
-export function lotsOf(lines: Pick<Line, "hs" | "desc">[], other: Line[]): Line[][] {
+export function lotsOf(lines: Counted[], other: Line[]): Line[][] {
   const at = lotsAnswering(lines, other);
   return lines.map((_, i) => other.filter((_, j) => at[j] === i));
 }
@@ -1480,7 +1522,7 @@ export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">, you = fal
   // (Maritime Commercial Law, Art. 178(1), 185)
   // (the bill by the name the file gives it: a charter party bill of lading on a bulk file; release run 304)
   const named = { docType: bl?.type ?? "BL" };
-  if (s.bl?.state === "issued" && !s.bl.toOrder) return fragment(msg("engine.deliveredAgainst.4", { named }), { s });
+  if (bl ? madeOutOf(bl, s) === "straight" : s.bl?.state === "issued" && !s.bl.toOrder) return fragment(msg("engine.deliveredAgainst.4", { named }), { s });
   return fragment(msg("engine.deliveredAgainst.5", { named }), { s });
 }
 
@@ -1866,7 +1908,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       // only a bill of lading to order passes by endorsement: a sea waybill, an air waybill or a road consignment note
       // delivers to the consignee it names (UCP 600, Art. 21, 23, 24; Montreal Convention, Art. 13)
       const negotiable = orderBill(tr, s);
-      const toShipper = negotiable && tr.consignee === s.exporter && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.toOrder !== false);
+      const toShipper = negotiable && tr.consignee === s.exporter;
       const reached = !!tr.ebl && (tr.ebl.holder === s.importer || tr.ebl.steps.some((x) => x.to === s.importer));
       const viaBanks = toShipper && throughBanks(s);
       // (an eBL to order that reached the importer makes it the holder entitled to the goods, whoever it was made out to)
@@ -2852,10 +2894,11 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const said = (p: OriginProof): Bi => (p.detail ? fragment(msg("check.place.same", { doc: { text: p.need, noun: true }, here: { text: p.detail } })) : p.need);
   return { country, group, lines, goods, stake, producer, proofs, rule,
     problems: bad.map(said), cautions: unsure.map(said),
-    // (a national invoice is the claim's proof, its producer named and no free zone in it (nationalInvoice): the claim
-    // stands on it, never waits for a certificate the file no longer asks; demo run 5, 10 December, the duty read "None
-    // once the certificate of origin backs the duty-free claim" on a file whose invoice had stood for it)
-    state: !coo && !national ? ("pending" as const) : bad.length ? ("fail" as const) : unsure.length ? ("warn" as const) : ("pass" as const) };
+    // (the claim stands as its proofs do, and on nothing else: it waits while the proof of its form is missing, whatever
+    // stands for the certificate. Until 11 December it waited on a certificate alone, beside the proofs, so a national
+    // invoice that stood for it (Customs Instruction 58/2015) left the duty reading "None once the certificate of origin
+    // backs the duty-free claim"; demo run 5, R5-4)
+    state: proofs.find((p) => p.key === "form")?.state === "missing" ? ("pending" as const) : bad.length ? ("fail" as const) : unsure.length ? ("warn" as const) : ("pass" as const) };
 }
 
 /** A chamber of commerce by its name ("Qassim Chamber of Commerce", "غرفة الشرقية"): never the government agency a GCC

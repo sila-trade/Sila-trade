@@ -1,4 +1,5 @@
 "use client";
+import { formType } from "@/lib/sila/doc-fields";
 import { useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
 import { fmtDate, fmtMoney } from "@/lib/format";
@@ -59,7 +60,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
   const heading = "text-[13px] font-semibold text-fg";
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entry && entered ? lawRequires(me.st, s, entry.type, entered) : [];
-  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(entry.type, entered, tx, fileCodes(s), me.org.id === s.exporter, s.payment, !!s.bulk) ?? (lawMissing(entered, law).length ? say(ADD_DOC_UI.fillTheFieldsMarkedRed) : null) : null) : null;
+  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(formType(s, entry.type), entered, tx, fileCodes(s), me.org.id === s.exporter, s.payment, !!s.bulk) ?? (lawMissing(entered, law).length ? say(ADD_DOC_UI.fillTheFieldsMarkedRed) : null) : null) : null;
 
   return (
     <>

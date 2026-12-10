@@ -23,7 +23,7 @@ import { arFem, arFor, listIn, lowerFirst, upperFirst } from "../../i18n";
 import { versionChanges } from "../doc-words";
 import { modeTerms } from "../mode-words";
 import { originalsOwed, originalsWhat, sentSet } from "../originals";
-import { brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
+import { brokerAwaited, brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
@@ -1026,7 +1026,13 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
         const why = no.reason ? msg("lead.planOf.830", { reason: { code: sentences([no.reason]) } }) : undefined, next = named ? msg("lead.planOf.72", { name: { org: s.importer } }) : msg("lead.planOf.685");
         return { tone: "do", title: msg(named ? "notice.brokerTurnedDown.1" : "notice.declineShipment.1", { org: { org: no.org, ...(named ? {} : { role: true }) }, file: { code: s.id } }),
           body: why ?? next, ...(why ? { also: [next] } : {}) };
-      } }
+      }
+      // (the brokerage the file waits for, registered and not asked yet: the importer signs its appointment, and is told
+      // whose; the file no longer said it waits for it to accept before the importer signed, demo run 4, and named it
+      // nowhere: the full walks, 10 December)
+      const awaited = brokerAwaited(s);
+      if (appoint && org === s.importer && l.act.state === "open" && awaited && awaited !== s.broker && st.orgs?.[awaited]?.member)
+        return { tone: "do", title: actMsg(s, l.act, "do", st), body: msg("fileWords.brokerLineWords.2", { awaited: { org: awaited } }) }; }
     // (its last surrender refused, its charges unpaid or a hold: who refused it and why lead, then the surrender again, to
     // the same company once put right; R22e)
     if (l.act.act.id === "ebl.surrender") { const last = lastEblStep(eblHeldDoc(st, s, org), "surrendered");

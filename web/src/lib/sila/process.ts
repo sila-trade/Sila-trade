@@ -253,8 +253,16 @@ export function stepOfEvent(ev: string, steps: Pick<Step, "key" | "items">[]): S
   if (k === "in") return steps.find((x) => x.items.some((i) => i.type === v))?.key;
   if (ev === "credit:asked" || ev === "credit:in") return on("credit");
   if (ev === "advance:received") return on("advance");
+  // (the collecting bank named and taking on the collection: when the deal is made, URC 522 Art. 3; the importer's bank sent
+  // the link once it is named, with the credit where there is one: never the presentation's, where the bank's link opened
+  // the finished order step again, demo runs, 10 December)
+  if (ev === "bank:named" || ev === "bank:taken") return on("proforma");
+  if (ev === "bank:linked") return on("credit") ?? on("proforma");
   if (k === "set" || k === "bank" || k === "terms" || ev === "importer:honoured") return on("payment");
-  if (ev === "arrived" || ev === "guarantee" || ev === "bill:in") return on("arrival");
+  // (the original bill in the importer's hands is the bill's, the loading step's: "Loading and the bill of lading"; the
+  // delivery order it is handed in for is the arrival's, as a shipping guarantee standing in for it)
+  if (ev === "bill:in") return on("shipping");
+  if (ev === "arrived" || ev === "guarantee") return on("arrival");
   if (ev === "broker:in") return on("papers");
   if (k === "decl" || ev === "told:ready") return on("declaration");
   return undefined;

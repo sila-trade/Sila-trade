@@ -1,6 +1,7 @@
 import { CARRIAGE_TYPES } from "../catalog";
 import { authority } from "../law";
 import { CUSTOMS, docsOn, seesDoc } from "../view";
+import { fileCompanies } from "../file-companies";
 import type { DocType, Shipment, State } from "../types";
 import { fromQuestion, rowDocId } from "../rows";
 
@@ -52,7 +53,8 @@ export type Leak = { org: string; doc: string; type: DocType; role: Role; rule: 
 
 /** Every document on the file a party sees against the routing matrix's hard rules (not the party's own documents). */
 export function leaks(st: State, s: Shipment): Leak[] {
-  const orgs = [...new Set([s.importer, s.broker, s.exporter, s.bank, s.sellerBank, s.line, s.agent, CUSTOMS, ...Object.keys(s.agencies ?? {}),
+  // (every company the file names, as one list gives them: file-companies.ts; customs and every agency besides)
+  const orgs = [...new Set([...fileCompanies(s), CUSTOMS, ...Object.keys(s.agencies ?? {}),
     ...Object.values(st.orgs).filter((o) => o.kind === "agency").map((o) => o.id)].filter((x): x is string => !!x && !!st.orgs[x]))];
   const out: Leak[] = [];
   for (const id of docsOn(s)) {

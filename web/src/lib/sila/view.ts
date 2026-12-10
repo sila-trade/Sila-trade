@@ -14,6 +14,7 @@ import { goodsName, tariffLines } from "./tariff";
 import type { Asked, ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 import { wentAheadAudience } from "./went-ahead";
+import { fileCompanies } from "./file-companies";
 
 // Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
 // the importer releases it to them, unless the rules of the step give it to them (its sender, its issuer, an eBL's
@@ -434,9 +435,8 @@ function withActs(full: State, v: State, org: string, now = clock()): State {
     const whole = byId.get(s.id);
     if (!whole) return s;
     // (the companies its view names, and itself; a bank's dealings with the parties to the sale, only to those who read them)
-    // (the brokerage the file waits for, as the view names it: the importer that appointed it read "The customs broker · By
-    // you" while it was the brokerage's to accept; manual run of 10 December, run 2)
-    const known = new Set([org, s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.awaitingBroker, s.bank, s.sellerBank, s.line, ...(s.suppliers ?? [])].filter((o): o is string => !!o));
+    // (every company the file names, as one list gives them: file-companies.ts)
+    const known = new Set([org, ...fileCompanies(s)]);
     const money = banking(full, whole, org);
     return { ...s, actsSeen: actsSeenBy(full, whole, now, (o, a) => known.has(o) && (money || !MONEY_STAGES.includes(a.stage))) };
   }) };

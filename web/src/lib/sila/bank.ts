@@ -1,7 +1,7 @@
 import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, listBi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
+import { addDays, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
 import { closedOn, fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -482,7 +482,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     const bankName = nm(bank) ?? k.bank ?? b("the issuing bank", "البنك المصدر"), imp = nm(s.importer) ?? b("the applicant", "طالب فتح الاعتماد");
     // made out to order: an eBL's record says it, a bill drafted in Sila its form, an uploaded one what its sender stated
     // (none assumed: audit DCT-03)
-    const order = !orderBill(tr, s) ? false : tr.ebl ? tr.ebl.form === "to_order" : s.bl?.doc === tr.id ? s.bl.toOrder !== false : tr.madeOut ? tr.madeOut === "to_order" : undefined;
+    const made = madeOutOf(tr, s), order = !orderBill(tr, s) ? false : made ? made === "to_order" : undefined;
     const toOrder = k.consignee === "order_issuing_bank" || k.consignee === "order_shipper";
     const wanted = k.consignee === "order_issuing_bank" ? msg("bankRules.againstTerms.10", { bankName: { text: bankName } })
       : k.consignee === "issuing_bank" ? msg("bankRules.againstTerms.11", { bankName: { text: bankName } })

@@ -2,10 +2,9 @@ import { DOC, docOn } from "../catalog";
 import { lowerFirst } from "../../i18n";
 import { CUSTOMS, docsOn, seesDoc } from "../view";
 import type { Mail, Notice, Shipment, State } from "../types";
-import { billIssuer, eblConcerns, handedToParties } from "../bills";
+import { eblConcerns } from "../bills";
 import { isRequested, rowDocId } from "../rows";
-import { brokerAwaited, clearanceParty } from "../stage";
-import { holdingBank } from "../money";
+import { fileCompanies } from "../file-companies";
 import { agenciesOf } from "../agency";
 import { authority, numbersOf } from "../law";
 
@@ -24,7 +23,7 @@ export function partOf(st: Pick<State, "orgs" | "docs">, s: Shipment, org: strin
     const ns = o.agencies?.length ? o.agencies : numbersOf(authority(o));
     return agenciesOf(st, s).some((n) => ns.includes(n));
   }
-  return [s.importer, s.broker, brokerAwaited(s), s.exporter, ...(s.suppliers ?? []), s.forwarder, ...handedToParties(s), s.bank, s.sellerBank, holdingBank(s), s.line, s.agent, billIssuer(s), clearanceParty(s)].includes(org)
+  return fileCompanies(s).includes(org)
     || docsOn(s).some((d) => eblConcerns(st.docs[d], org))
     // (a company asked for a document on the file, named by its e-mail: on it by that)
     || s.checklist.some((i) => isRequested(i) && i.owner === org);

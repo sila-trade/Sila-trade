@@ -51,7 +51,7 @@ import { sellerCarries } from "@core/incoterms";
 import { agencyDecides, approveBlockers, flags, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { signalsOf } from "@core/signals";
 import type { DocType, Shipment, State, UnpaidInstruction } from "@core/types";
-import { stepsAfter, stepsOf } from "@core/process";
+import { stepOfRow, stepsAfter, stepsOf } from "@core/process";
 import { wcoDataset } from "@core/wco";
 import { seed } from "@core/seed";
 import { reportIdOf, sheetDuty } from "@core/filing";
@@ -67,7 +67,7 @@ import { changedToItself, dayRepeated, dayTwice, eblCalledBill, lowerStart, name
 import { flagsFor, flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
-import { actsNow, leadAct, stepsNow, type ActNow } from "@core/workflow/acts";
+import { actsNow, leadAct, stepOfAct, stepsNow, type ActNow } from "@core/workflow/acts";
 import { ACT_RULES, sendRule } from "@core/workflow/act-rules";
 import { actNotices, leadWords } from "@core/workflow/act-words";
 import { orderAnswered } from "@core/stage";
@@ -1360,7 +1360,36 @@ function actRuleFaults(where: string): string[] {
   if (process.env.RULES_OUT) for (const x of out) fs.appendFileSync(process.env.RULES_OUT, `${config} | ${where} | ${x}\n`);
   return process.env.RULES_OUT ? [] : out;
 }
+/**
+ * A finished step of the file never opens again, but for a document of its own to send again (sent back for correction,
+ * asked again or added to it): manual run of 10 December on Test, R1-12, the delivery order coming in reopened the
+ * finished "The customs broker" step for sending the documents on, an act the act table had put in that step by hand.
+ */
+let lastSteps: { st: State; id: string; states: Map<string, string>; changes: string[] } | undefined;
+function stepReopens(where: string) {
+  const s = file();
+  const states = new Map(stepsNow(st, s, now).map((x) => [x.key as string, x.state as string]));
+  // (where the acts that change a finished step stand: one just taken opens its step again, with what follows from it)
+  const acts = actsNow(st, s, now), changes = acts.filter((a) => a.act.reopens).map((a) => `${stepOfAct(acts, a)}|${a.act.id}:${a.state}`);
+  // (the same walk's file: each walk starts its own state, its files numbered afresh)
+  const same = lastSteps?.st === st && lastSteps.id === s.id ? lastSteps : undefined, prev = same?.states;
+  lastSteps = { st, id: s.id, states, changes };
+  if (!prev || s.cancelled) return;
+  for (const [k, was] of prev) {
+    const is = states.get(k);
+    if (was !== "done" || is === undefined || is === "done") continue;
+    const its = s.checklist.filter((i) => stepOfRow(s, i) === k);
+    const why = its.filter((i) => i.state !== "checked").map((i) => `${i.type}:${i.state}`).join(",");
+    const opened = acts.filter((a) => stepOfAct(acts, a) === k && a.state !== "done").map((a) => `${a.act.id}:${a.state}`).join(",");
+    // (a document of its own to send again, or a change a party asked of what it finished: the credit amended or cancelled)
+    const again = its.some((i) => i.state !== "checked") || acts.some((a) => stepOfAct(acts, a) === k && a.state !== "done" && a.act.reopens) || changes.filter((c) => c.startsWith(`${k}|`)).join() !== (same?.changes ?? []).filter((c) => c.startsWith(`${k}|`)).join();
+    if (process.env.STEPS_OUT) { fs.appendFileSync(process.env.STEPS_OUT, `${again ? "ok " : "BAD"} | ${config} | ${where} | ${k} ${was}->${is} | ${why} | ${opened}\n`); continue; }
+    if (again) continue;
+    problems.push(`${where}: the finished step "${k}" opened again (${is}) with none of its documents to send again: ${opened}`);
+  }
+}
 function screens(where: string, notices: State["notices"]) {
+  stepReopens(where);
   if (OFFERED) offered(where);
   // (ACTS_OUT=<file>: every party's lead as the screens give it, beside the act table's (workflow/acts.ts), one JSON line
   // each: the comparison the switch-over is proved by, docs/build/PROCESS-MODEL.md step 4)
@@ -1487,7 +1516,7 @@ function screens(where: string, notices: State["notices"]) {
       const said = [p.title, typeof p.body === "string" ? p.body : "", ...(p.also ?? [])].join(" | ");
       const named = s.awaitingBroker && !s.broker && st.orgs[s.awaitingBroker]?.member ? nm(s.awaitingBroker) : "";
       // (it waits for it to accept the file, or signs a newly registered brokerage's appointment first: either way, named)
-      if (named && !said.includes(`Waiting for ${named} to accept the file`) && !(said.includes(named) && /appointment/.test(said))) problems.push(`${where}: the importer's file doesn't say it waits for ${named} to accept the file: "${said.slice(0, 240)}"`);
+      if (named && !said.includes(`Waiting for ${named} to accept the file`) && !said.includes(`Waiting for ${named} to accept the shipment`) && !(said.includes(named) && /appointment/.test(said))) problems.push(`${where}: the importer's file doesn't say it waits for ${named} to accept the file: "${said.slice(0, 240)}"`);
       if (s.payment === "cad" && s.bank && !collectingOf(s) && !said.includes(`Waiting for ${nm(s.bank)} to agree to handle the collection`) && !/handle the collection/.test(said))
         problems.push(`${where}: the importer's file doesn't say it waits for its bank's answer to the collection: "${said.slice(0, 240)}"`);
       const da = s.collection === "da" ? sets().find((x) => x.to === s.bank) : undefined;

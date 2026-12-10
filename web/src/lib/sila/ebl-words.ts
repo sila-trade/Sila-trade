@@ -6,6 +6,7 @@ import { byHand } from "./parties";
 import { modeTerms } from "./mode-words";
 import type { Doc, EblElsewhere, EblStep, OtherPlatformParty, Shipment, State } from "./types";
 import { billAmendAsked, billAmendText, billIssuedOnce, billShipper, billStage, eblHolderOf, eblOf, eblStage, eblSurrender } from "./bills";
+import { madeOutOf } from "./engine";
 
 // What an eBL's title says (paper.tsx EblTitle): who holds it, every step it passed through, and what its holder can do,
 // as functions of the eBL and of the file (the owner, 5 November: every sentence about a file is a function in the core,
@@ -15,11 +16,10 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** The bill's consignee box as the bill writes it: a bill to order "To the order of" the party named, or "To order" blank
  * (as on the draft the shipper approved, bill.tsx); a straight bill the consignee itself (R22b). */
-export function consigneeBox(st: Pick<State, "orgs">, doc: Pick<Doc, "consignee" | "ebl" | "madeOut">): Bi | undefined {
+export function consigneeBox(st: Pick<State, "orgs"> & Partial<Pick<State, "shipments">>, doc: Pick<Doc, "id" | "shipment" | "consignee" | "ebl" | "madeOut">): Bi | undefined {
   const o = doc.consignee ? st.orgs[doc.consignee]?.name ?? b(doc.consignee, doc.consignee) : undefined;
-  // (a paper bill made out to order reads so as much as an eBL does: the bank's set read "Consignee Qibla Bank" for a bill
-  // "to the order of" it, manual run of 10 December, run 1)
-  if ((eblOf(doc)?.form ?? doc.madeOut) === "to_order") return o ? renderBi(msg("ebl.consigneeBox.1", { o: { text: o } })) : b("To order", "لأمر");
+  // (how it is made out, as every reader takes it: engine.ts madeOutOf)
+  if (madeOutOf(doc, st.shipments?.find((x) => x.id === doc.shipment)) === "to_order") return o ? renderBi(msg("ebl.consigneeBox.1", { o: { text: o } })) : b("To order", "لأمر");
   return o;
 }
 

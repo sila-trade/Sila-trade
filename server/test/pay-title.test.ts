@@ -261,7 +261,9 @@ describe("payment and title, every combination", () => {
     // released the documents, which the licensed broker's step says as its sheet does: the test platform, 2 November)
     // (the goods held by the bank: nothing for the broker now, its approval next; the engine's lead says so as "nothing
     // needed from you right now", the approval named under it)
-    if (d.mode === "land") plan("mirqab", "all in", pay === "lc" || pay === "dp" || pay === "da" ? /^Not ready to sign yet$|^Nothing needed from you right now$/ : /^Approve and sign the declaration$|^Approve the customs declaration$/, pay === "lc" || pay === "dp" || pay === "da" ? undefined : "do");
+    // (the goods consigned to the bank, as the broker's view shows it: its signing waits on the bank releasing them, and the
+    // bank is named; one list of the file's companies, demo runs of 10 December, R2-2)
+    if (d.mode === "land") plan("mirqab", "all in", pay === "lc" || pay === "dp" || pay === "da" ? /^Not ready to sign yet$|^Nothing needed from you right now$|^Waiting for Qibla Bank to release the goods$/ : /^Approve and sign the declaration$|^Approve the customs declaration$/, pay === "lc" || pay === "dp" || pay === "da" ? undefined : "do");
     else plan("mirqab", "all in", /^Approve the (customs )?declaration once the delivery order arrives$|^Waiting for .+ to (issue the delivery order|surrender the eBL|send the original bills of lading)$|^Collect the delivery order from .+ once the goods arrive$/, "wait");
     if (refusals(prepareBlockers(st, file(), actor("mirqab"))).length) fail("all in", "the declaration can't be prepared");
     // preparing isn't declaring: by road the broker prepares while the bank still holds the goods

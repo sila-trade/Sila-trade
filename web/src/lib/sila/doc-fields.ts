@@ -171,12 +171,9 @@ export function docFields(type: DocType): Row[] {
       day("onBoard", ui(ENTRY_UI.onBoardNotationDated), { start: () => "",
         need: (c) => (c.value.boarding === "received" ? b("A bill received for shipment is shipped on the day of its on-board notation: enter that date.", "سند الشحن المستلم برسم الشحن يُشحن في يوم تأشيرة الشحن على متن السفينة: أدخلوا ذلك التاريخ.") : undefined) }));
     if (NEGOTIABLE_BILLS.includes(type) && type !== "EBL") add(
-      // (a file whose bill is agreed as a sea waybill keeps its row as the bill's, named for the waybill (catalog.ts
-      // billForm): a waybill names its consignee and is never to order, so it isn't asked; manual run of 10 December, run 2)
       { key: "madeOut", widget: "choice", label: ui(ENTRY_UI.toOrderOrStraight), unpicked: ENTRY_UI.notStated, put: (v) => ({ madeOut: (v || undefined) as Entered["madeOut"] }),
-        show: (c) => !c.s || billForm(c.s, type) !== "SWB",
         options: () => [{ value: "to_order", label: ENTRY_UI.toOrder }, { value: "straight", label: ENTRY_UI.straightToTheConsignee }],
-        need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) && (!c.s || billForm(c.s, type) !== "SWB") ? b("Say whether the bill is made out to order or straight to the consignee.", "حدّدوا هل سند الشحن صادر لأمر أم باسم المرسل إليه.") : undefined) });
+        need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? b("Say whether the bill is made out to order or straight to the consignee.", "حدّدوا هل سند الشحن صادر لأمر أم باسم المرسل إليه.") : undefined) });
     add({ key: "freight", widget: "choice", label: ui(ENTRY_UI.freightAsStated), unpicked: ENTRY_UI.notStated, put: (v) => ({ freight: (v || undefined) as Entered["freight"] }),
       options: () => [{ value: "prepaid", label: ENTRY_UI.freightPrepaid }, { value: "collect", label: ENTRY_UI.freightCollect }] });
     if (AIR.includes(type)) add(text("flight", () => craftField("air"), { ltr: true, start: () => "" }));
@@ -338,13 +335,20 @@ export function docFields(type: DocType): Row[] {
   return rows;
 }
 
+/**
+ * The document a form is for: the one its row takes on this file, never the row's own name (catalog.ts billForm). A file
+ * whose bill is agreed as a sea waybill keeps the bill's row, named for the waybill; its form asked the bill's questions
+ * ("to order or straight", needed under a bank) of a waybill until 11 December (demo run 2 on Test, R2-3). Every reader
+ * of a form's rows takes it from here, on the screen and on the server alike.
+ */
+export const formType = (s: Pick<Shipment, "mode" | "billKind"> | undefined, type: DocType): DocType => (s ? billForm(s, type) : type);
 /** The rows the form shows now, as its file and its own fields have it. */
-export const shownRows = (c: FieldCtx) => docFields(c.type).filter((r) => !r.confirmed && !r.kept && (!r.show || r.show(c)));
+export const shownRows = (c: FieldCtx) => docFields(formType(c.s, c.type)).filter((r) => !r.confirmed && !r.kept && (!r.show || r.show(c)));
 
 /** What signing still needs, field by field, in the form's order: each row needed and empty, with what its sender is told. */
 export function stillNeeded(c: FieldCtx): { key: string; say: Bi }[] {
   const out: { key: string; say: Bi }[] = [];
-  for (const r of docFields(c.type)) {
+  for (const r of docFields(formType(c.s, c.type))) {
     const say = r.need?.(c);
     if (say && (r.empty ?? blankish)(valueAt(c.value, r.key))) out.push({ key: r.key, say });
   }
@@ -368,9 +372,10 @@ export const formKey = (type: DocType, read: string): string => {
 /** The blank form: each row's starting value. */
 export function blankFields(c: FieldCtx): Partial<Entered> {
   const out: Record<string, unknown> = {};
-  for (const r of docFields(c.type)) if (r.start && !r.key.includes(".")) out[r.key] = r.start(c);
-  const covers = docFields(c.type).filter((r) => r.place === "covers");
+  const rows = docFields(formType(c.s, c.type));
+  for (const r of rows) if (r.start && !r.key.includes(".")) out[r.key] = r.start(c);
+  const covers = rows.filter((r) => r.place === "covers");
   if (covers.length) out.covers = Object.fromEntries(covers.filter((r) => r.start).map((r) => [r.key.split(".")[1], r.start!(c)]));
-  if (docFields(c.type).some((r) => r.key.startsWith("ter."))) out.ter = { number: "", tested: "" };
+  if (rows.some((r) => r.key.startsWith("ter."))) out.ter = { number: "", tested: "" };
   return out as Partial<Entered>;
 }

@@ -7,11 +7,12 @@ import { guideBy, guideSteps } from "@core/file-page";
 import { viewFor } from "@core/view";
 import { planFor } from "@core/plan";
 import { brokerAsked } from "@core/stage";
-import { originClaim, runChecks } from "@core/engine";
+import { linesAnswering, lotsAnswering, madeOutOf, orderBill, originClaim, runChecks } from "@core/engine";
 import { dutySaid, packedLines } from "@core/filing";
 import { FORM } from "./form";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
-import { ACTS } from "@core/workflow/acts";
+import { ACTS, STAGES, stepOfAct, type ActNow } from "@core/workflow/acts";
+import { stepOfEvent } from "@core/process";
 import { shownRows, stillNeeded } from "@core/doc-fields";
 import type { Shipment } from "@core/types";
 import { originalsWhat } from "@core/originals";
@@ -20,12 +21,25 @@ import { fragment, msg, renderBi } from "@core/msg";
 
 // Fixes from the by-hand runs on Test with the demo account (the owner, 10 December), each held here.
 
-describe("sending the documents on is the declaration's, not the broker's appointment (run 1, R1-12)", () => {
-  it("documents.sendOn sits in the declaration step", () => {
-    // (in the "papers" step, the delivery order coming in reopened the finished step "The customs broker": the importer and
-    // its broker read it "17 Dec 2026 · By you" with the appointment's words, for sending the delivery order to customs)
-    const act = ACTS.find((x) => x.id === "documents.sendOn");
-    expect(act?.stage).toBe("declaration");
+describe("an act's step is its event's, by the one rule that also orders the steps (run 1, R1-12; the owner, 11 December)", () => {
+  // (each act carried its step typed by hand beside the rule that places its event, with nothing holding the two together:
+  // the documents sent on sat in "The customs broker" and reopened it once the delivery order came in; the bank's link
+  // sat in the order's step and reopened it once the importer asked its bank for the credit)
+  const steps = STAGES.map((key) => ({ key, items: [] }));
+  const now = (id: string): ActNow => ({ act: ACTS.find((x) => x.id === id)!, state: "open", on: [] });
+  it("no act is typed in a step its event falls outside, but the bank's link, whose step is the file's", () => {
+    const off = ACTS.filter((a) => { const k = a.done.split("|").map((e) => stepOfEvent(e, steps)).find(Boolean); return !!k && k !== a.stage; });
+    expect(off.map((a) => a.id)).toEqual(["bank.link"]);
+    expect(ACTS.find((x) => x.id === "documents.sendOn")?.stage).toBe("declaration");
+  });
+  it("the bank's link comes with the credit where there is one, with the order under a collection", () => {
+    const credit = [now("credit.apply"), now("bank.link")], collection = [now("collection.bank"), now("bank.link")];
+    expect(stepOfAct(credit, credit[1])).toBe("credit");
+    expect(stepOfAct(collection, collection[1])).toBe("proforma");
+    // (the collecting bank named and taking on the collection: the deal's, URC 522 Art. 3; the original bill: the loading's)
+    expect(stepOfAct(collection, collection[0])).toBe("proforma");
+    const bills = [now("originals.send"), now("originals.receive")];
+    expect(bills.map((a) => stepOfAct(bills, a))).toEqual(["shipping", "shipping"]);
   });
 });
 
@@ -220,5 +234,35 @@ describe("an agency's desk is told who records its decision as the MVP has it (r
     setEnv({ afterFiling: true } as never);
     expect(decisionRecordWords(st, s).en).toMatch(/The broker records your decision here/);
     resetEnv();
+  });
+});
+
+describe("the line reader: codes by their digits, goods by their words, lots by their count (the owner, 11 December)", () => {
+  const L = (en: string, hs = "", packages = 0, qty = 0, ar = "") => ({ desc: { en, ar }, hs, packages, qty });
+  it("reads a code however it is written, and a description through a lot's batch and dates", () => {
+    expect(linesAnswering([L("Processed cheese slices 200 g", "040630000010")], [L("Slices, batch NFI-B26-1201, best before 2027-06-30", "0406.30.00")])).toEqual([0]);
+    expect(linesAnswering([L("Processed cheese slices 200 g")], [L("Processed cheese slices, batch NFI-B26-1201, best before 2027-06-30")])).toEqual([0]);
+  });
+  it("reads the Arabic description where no English is given", () => {
+    expect(linesAnswering([L("", "", 0, 0, "جبن مطبوخ شرائح")], [L("", "", 0, 0, "شرائح جبن مطبوخ دفعة ٢")])).toEqual([0]);
+  });
+  it("places lots that name only their batch by their count: two lots making up the line's cartons are that line", () => {
+    const goods = [L("UHT milk 1 L", "040110", 2000), L("Butter 200 g", "040510", 500)];
+    const pl = [L("UHT milk 1 L", "040110", 1200), L("Lot B", "", 800), L("Butter 200 g", "040510", 500)];
+    expect(lotsAnswering(goods, pl)).toEqual([0, 0, 1]);
+  });
+  it("never takes a lot of another heading, and leaves goods the file doesn't declare unplaced", () => {
+    const goods = [L("UHT milk 1 L", "040110", 2000)];
+    expect(lotsAnswering(goods, [L("UHT milk 1 L", "040110", 1200), L("Rice 5 kg", "100630", 800)])).toEqual([0, undefined]);
+  });
+});
+
+describe("how a bill is made out, one answer for every reader (R1-7, the owner, 11 December)", () => {
+  const s = { billKind: "paper", bl: undefined } as never;
+  it("a paper bill stated straight is no bill to order, and passes by no endorsement", () => {
+    const bl = { id: "D1", type: "BL", madeOut: "straight" } as never;
+    expect(madeOutOf(bl, s)).toBe("straight");
+    expect(orderBill(bl, s)).toBe(false);
+    expect(orderBill({ id: "D2", type: "BL", madeOut: "to_order" } as never, s)).toBe(true);
   });
 });
