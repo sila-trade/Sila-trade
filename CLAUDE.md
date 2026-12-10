@@ -3,7 +3,7 @@
 A Kuwaiti trade-document and customs platform, modelled on a study of CargoX (`research/`).
 
 ## Main goal (the north star — read `research/05_NORTH_STAR.md`)
-Become **Kuwait's consolidated trade and customs platform** by the ~2030 decision on the MicroClear customs contract: the national trade single window, with customs processing inside it or directly behind it. What that product is, part by part (who decides, what each part does, where Sila stands): `research/30_CONSOLIDATED_PRODUCT.md`. Grow inward from the edges nobody owns: **documents → data → flow → core**.
+Become **Kuwait's consolidated trade and customs platform** by the ~2030 decision on the MicroClear customs contract: the national trade single window, with customs processing inside it or directly behind it. Grow inward from the edges nobody owns: **documents → data → flow → core**.
 
 1. **Documents:** shipment files with Kuwait's submission checklist, where importers, exporters, forwarders and brokers send their documents **through Sila** (never WhatsApp; e-mail only carries notifications and request links). Free for brokers, covering all modes and origins; brokers still file in MicroClear from Sila's declaration sheet. The platform is `research/07_PLATFORM.md`. Alongside it, **Sila for Customs**: free, zero-integration tools for officers (document verification by number, check report inside the declaration, shipment look-up, heads-up notices, monthly integrity brief).
 2. **Data:** a customs pre-arrival screening and verification pilot. The decision stays in MicroClear.
