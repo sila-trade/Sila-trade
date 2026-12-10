@@ -1,7 +1,7 @@
 import { msg, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { kwDayOf } from "../format";
-import { agencyChecks, agencyScope, BOOKING, checkSummary, deskActsFor, finalFor, outcomeName, pathName, releaseOf, suggestPath } from "./agency";
+import { agencyChecks, agencyScope, BOOKING, checkSummary, deskActsFor, finalFor, outcomeName, pathName, releaseOf, sideSharedFor, suggestPath } from "./agency";
 import { agencyStatusWords, arrivesAfterWords, checkedCountWords, docProblemsWords, pathShort, termsOfSaleWords, yoursToCheckWords } from "./agency-words";
 import { AG_SCREEN_UI } from "./agency-ui";
 import { authority } from "./law";
@@ -66,11 +66,11 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
   const plan: PageStep | undefined = !plans ? undefined
     : side?.plan && !planning ? { key: "plan", ...PLAN, state: "done", form: before ? true : undefined,
       meta: { status: pathName(org, side.plan.path), who: who(side.plan.by),
-        // (the appointment as the agency's system made it; with agencies acting on Sila, the importer and broker see it)
+        // (the appointment as the agency's system made it; the importer and broker see it only where the agency's work is shared)
         extra: listBi([...(booked ? [fragment(msg("agency.agencyStatusWords.1", { n: { text: BOOKING[booked.kind] }, at: { date: booked.on }, ref: { text: booked.place } })),
           ...(booked.ref ? [fragment(msg("deskWork.booking", { ref: { code: booked.ref } }))] : []), ...(booked.units?.length ? [listBi(booked.units.map((u) => b(u, u)), { and: false })] : []),
           ...(booked.inspector ? [fragment(msg("deskWork.inspector", { who: { person: booked.inspector } }), { st })] : []), ...(booked.cold ? [b("Cold storage", "تخزين مبرّد")] : []), ...(booked.until ? [fragment(msg("deskWork.until", { on: { date: booked.until } }))] : [])] : []),
-          ...(deskActsFor(org) ? [b("the importer and broker see it", "يراه المستورد والمخلّص")] : [])], { and: false }) },
+          ...(sideSharedFor(org) ? [b("the importer and broker see it", "يراه المستورد والمخلّص")] : [])], { and: false }) },
       // the arrival moved past the day planned: the goods aren't there on it
       warn: before && booked && s.eta && kwDayOf(booked.on) < kwDayOf(s.eta) ? arrivesAfterWords(s.eta) : undefined }
     : before && (side?.checked || planning || !ahead) ? { key: "plan", ...PLAN, state: "current", form: true }

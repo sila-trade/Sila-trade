@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtNum, homeAt, kwDayOf } from "@/lib/format";
 import { containerList } from "@/lib/sila/engine";
-import { decisionOf, goodsFor, agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeDetail, outcomeName, outcomeLaw, measureLaw, pathName, PLAN_RULES, planMeaning, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { decisionOf, goodsFor, agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeDetail, outcomeName, outcomeLaw, measureLaw, pathName, PLAN_RULES, planMeaning, refusals, RISK, sideSharedFor, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
 import { hasArrived } from "@/lib/sila/engine";
@@ -633,11 +633,13 @@ export function AgenciesCard({ s, me, card }: { s: Shipment; me: Me; card?: Agen
       <CardHeader title={say(AG_SCREEN_UI.agencies)} count={sides.length + off.length} sub={customs ? say(AG_SCREEN_UI.theirReleaseComesBeforeCustoms) : undefined} />
       <ul className="divide-y divide-line">
         {sides.map(({ o, side, ms }) => {
-          const release = agencyItems(s, o).approvals[0], dec = decided(o);
+          // (an agency's own work on the file stays on its desk unless it is shared: env.ts sideShared; its decision
+          // shows here as the broker or the importer recorded it from its notice)
+          const release = agencyItems(s, o).approvals[0], dec = decided(o), shared = sideSharedFor(o);
           const status = dec ? <Badge tone={isRefusal(dec.kind) ? "bad" : dec.kind === "released" ? "ok" : "warn"}>{L(outcomeShort(o, dec.kind))}</Badge>
             : side.plan ? <Badge tone="neutral">{say(AG_SCREEN_UI.planned)}</Badge>
               // a body without a plan step here: nothing to badge until it decides
-              : agencyScope(o)?.paths.length ? <Badge tone="warn">{say(AG_SCREEN_UI.notPlannedYet)}</Badge> : null;
+              : shared && agencyScope(o)?.paths.length ? <Badge tone="warn">{say(AG_SCREEN_UI.notPlannedYet)}</Badge> : null;
           return (
             <li key={o.id} className="space-y-1.5 px-5 py-3.5 text-[12.5px]">
               <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">{L(govName(o))}{release && <span className="font-normal text-muted"> · {L(release.label)}</span>}</span>{status}</div>
@@ -648,7 +650,8 @@ export function AgenciesCard({ s, me, card }: { s: Shipment; me: Me; card?: Agen
                 {dec.from === "record" && <> · {say(recordedByWords(me.st, dec.by, dec.org))}</>}</p>}
               {!dec && side.plan && <p><span className="font-medium">{L(pathName(o, side.plan.path))}</span>{side.booked && <> · {L(BOOKING[side.booked.kind])} {say(AG_SCREEN_UI.on)} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
               {!dec && side.plan && !customs && <p className="text-muted">{L(planMeaning(o, side.plan.path))}</p>}
-              {!dec && <p className="text-muted">{side.checked ? say(AG_SCREEN_UI.checkedTheDocuments) : say(AG_SCREEN_UI.hasnTCheckedTheDocuments)}</p>}
+              {!dec && (shared ? <p className="text-muted">{side.checked ? say(AG_SCREEN_UI.checkedTheDocuments) : say(AG_SCREEN_UI.hasnTCheckedTheDocuments)}</p>
+                : <p className="text-muted">{say(AG_SCREEN_UI.decidesOnTheDeclarationIn)}</p>)}
             </li>
           );
         })}

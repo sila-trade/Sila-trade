@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment, counted } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
-import { agenciesOn, clock, deskActs, deskOn, deskPreview } from "./env";
+import { agenciesOn, clock, deskActs, deskOn, deskPreview, sideShared } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
 import { docOf, fileContainers, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, shipped, CHECK, wholeBan } from "./engine";
 import { PERIODS } from "./periods";
@@ -109,6 +109,8 @@ export function agenciesOf(st: Pick<State, "docs">, s: Shipment): number[] {
 export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) => !!o && deskOn(authority(o)) && agencyGoods(st, s, o);
 /** This agency acts on Sila (checks, plans, asks, records): its desk's own setting, or the switch (env.ts). */
 export const deskActsFor = (o?: Pick<Org, "id" | "agencies">) => !!o && deskActs(authority(o));
+/** The agency's own work on a file reaches the other parties (env.ts sideShared); otherwise it stays on its desk. */
+export const sideSharedFor = (o?: Pick<Org, "id" | "agencies">) => !!o && sideShared(authority(o));
 export { itemOnSila } from "./gov";
 /** The file's goods are the agency's, whether or not agencies are on Sila: one of its goods lines, or an approval on its checklist. */
 export const agencyGoods = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>

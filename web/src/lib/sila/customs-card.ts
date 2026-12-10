@@ -2,7 +2,7 @@ import { msg, renderBi, fragment } from "./msg";
 import { type Bi, lowerFirst } from "../i18n";
 import { docAs, POSTS, termsWords } from "./catalog";
 import { fmtDate, relDays } from "../format";
-import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf } from "./agency";
+import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf, sideSharedFor } from "./agency";
 import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, noSignalsWords, noticeDaysWords, packWords, remitAskedWords, signalsStakeWords, signalStakeWords } from "./customs-words";
 import { testsOwed } from "./conformity";
 import { agenciesOn, afterFilingOn } from "./env";
@@ -32,7 +32,8 @@ export function agencyNotes(st: State, s: Shipment): Bi[] {
     // its decision as the file holds it: from its desk, or as the broker or the importer recorded it from its notice
     const body = bodies.find((d) => d.org?.id === o.id), dec = body ? decisionOf(st, s, body) : undefined;
     // an agency without paths of its own to plan checks the documents and decides in its system
-    const what = dec ? outcomeName(o, dec.kind) : side?.plan ? pathName(o, side.plan.path)
+    // (its own work stays on its desk unless shared, env.ts sideShared: then only its decision as recorded from its notice)
+    const what = dec ? outcomeName(o, dec.kind) : !sideSharedFor(o) ? b("decides in its own system", "تبتّ في نظامها") : side?.plan ? pathName(o, side.plan.path)
       : Object.keys(regimeOf(o)?.paths ?? {}).length ? b("not planned yet", "لم يُخطط بعد")
       : side?.checked ? b("documents checked", "دقّقت المستندات") : b("documents not checked yet", "لم تُدقّق المستندات بعد");
     const first = (x: string) => x.split(/[;:]/)[0];

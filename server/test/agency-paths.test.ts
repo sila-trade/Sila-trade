@@ -22,7 +22,8 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 // (the agencies' own acts, built for when they act on Sila: env.ts agenciesAct; the MVP has them view only)
 beforeEach(() => { resetEnv(); setEnv({ agenciesAct: true }); st = seed(AT); });
 // agencies on Sila and what follows the filing: built for a later stage, off in the MVP (env.ts)
-beforeEach(() => { setEnv({ agencies: true, afterFiling: true }); });
+// (the agencies' work shared with the parties, as it will be once they work through Sila: env.ts sideShared)
+beforeEach(() => { setEnv({ agencies: true, afterFiling: true, agencySideShared: true }); });
 
 describe("PAFN: the food's risk (Resolution 6/2023 Art. 1, 6)", () => {
   const SPICES = "SF-26-0398";

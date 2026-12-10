@@ -53,7 +53,8 @@ beforeAll(async () => {
   ({ pool, close } = await freshDb());
   installServerEnv();
   // (the agencies on Sila and their own acts, and what follows the filing: built for later, off in the MVP: env.ts)
-  setEnv({ agenciesAct: true, agencies: true, afterFiling: true });
+  // (the agencies' work shared with the parties, as it will be once they work through Sila: env.ts sideShared)
+  setEnv({ agenciesAct: true, agencies: true, afterFiling: true, agencySideShared: true });
   loadTariffFile(tariffPath());
   await loadScenario(pool, "demo");
   const one = async (org: string) => (await pool.query<{ id: string }>(`select id from people where org = $1 and not "left" order by id limit 1`, [org])).rows[0].id;

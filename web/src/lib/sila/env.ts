@@ -57,6 +57,14 @@ export type Env = {
    */
   agencyPreview?: boolean;
   /**
+   * An agency's own work on a file (its document check, its plan and booking, its samples, its results and its decision)
+   * reaches the trade, the broker and customs only when this is on, for a desk that acts on Sila. Off: it stays on that
+   * agency's desk alone, in every mode, while the agencies don't schedule and communicate their tests through Sila (the
+   * owner, 10 December). What the law asks of the goods (the documents, and which goods face which tests on arrival)
+   * every party reads all the same.
+   */
+  agencySideShared?: boolean;
+  /**
    * Each agency desk's own setting, by its body (law.ts authority: pafn, pai; the server's AGENCY_DESKS): "act", its files
    * reach it and it acts on Sila; "preview", it sees its files, view only. A desk not named follows the switches above. A real agency is set
    * to act only with its written agreement to a pilot (audit ROADMAP R8).
@@ -129,6 +137,9 @@ export const deskOpen = (body?: string) => deskOn(body) || deskPreview(body);
 /** The desks the server named, for the browser to hold as the server does (routes/api.ts state). */
 export const agencyDesksSet = () => env.agencyDesks;
 export const deskPreview = (body?: string) => (deskOf(body) ? deskOf(body) === "preview" : !!env.agencyPreview && !env.agenciesAct);
+/** One agency's own work on a file reaches the other parties: its desk acts on Sila and the owner shares the agencies'
+ * sides (env.agencySideShared); otherwise it stays on that agency's desk alone. */
+export const sideShared = (body?: string) => deskActs(body) && !!env.agencySideShared;
 export const afterFilingOn = () => !!env.afterFiling;
 export const helpOn = () => env.help !== false;
 export const billingSet = () => env.billing;

@@ -19,7 +19,8 @@ import { dbState } from "./state";
 // from Saudi Arabia reaches PAFN with the documents the importer sends it; PAFN checks them, plans sampling with the
 // day, the place and its own booking's reference, draws a sample, records the laboratory's results, and notes the
 // release it gave in its own system with its reference. At each step every party's screen is brought up to date from
-// what changed (delta.ts), the importer and its broker read PAFN's steps, and the agencies still off Sila see nothing.
+// what changed (delta.ts). PAFN's work stays on its own desk (the owner, 10 December: env.ts sideShared): the importer,
+// its broker and customs read none of it and are told nothing of it, and the agencies still off Sila see nothing.
 
 let pool: Pool, close: () => Promise<void>;
 const seat = (ws: Ws, org: string, person: string): Caller =>
@@ -85,19 +86,21 @@ describe("PAFN's desk, the only one acting", () => {
     expect((await reads(PAI)).map((s) => s.id)).not.toContain(FILE);
   });
 
-  it("PAFN checks the documents and plans sampling; the importer and broker read both", async () => {
+  it("PAFN checks the documents and plans sampling, on its own desk alone", async () => {
     const before = (await told("dhow", /PAFN/)).length;
     await run(PAFN, "markAgencyChecked", [FILE]);
-    expect((await told("dhow", /PAFN/)).length).toBe(before + 1);
+    expect((await told("dhow", /PAFN/)).length).toBe(before);
     await run(PAFN, "planAgency", [FILE, "sample", { on: day(3), place: { en: "Nuwaiseeb border inspection yard", ar: "ساحة المعاينة في منفذ النويصيب" }, ref: "PAFN-BK-26-5521", inspector: "p-dana" }]);
     const side = (await file()).agencies?.pafn;
     expect(side?.checked?.by).toBe("p-dana");
     expect(side?.plan?.path).toBe("sample");
     expect(side?.booked).toMatchObject({ kind: "sample", ref: "PAFN-BK-26-5521" });
-    // the importer's and its broker's own reads carry PAFN's side, with the booking
-    for (const v of viewers.slice(0, 2)) expect((await reads(v)).find((s) => s.id === FILE)?.agencies?.pafn?.booked?.ref, JSON.stringify(v)).toBe("PAFN-BK-26-5521");
-    // PAFN's steps are the government side's, read by the importer: not kept to its desk as in the preview
-    expect((await file()).events.filter((e) => e.by === "pafn" || /PAFN/.test(e.actor.en)).every((e) => e.audience !== "desk")).toBe(true);
+    // PAFN reads its own side, with the booking; the importer, its broker and customs none of it
+    expect((await reads(viewers[2])).find((s) => s.id === FILE)?.agencies?.pafn?.booked?.ref).toBe("PAFN-BK-26-5521");
+    for (const v of [viewers[0], viewers[1], viewers[3]]) expect((await reads(v)).find((s) => s.id === FILE)?.agencies?.pafn, JSON.stringify(v)).toBeUndefined();
+    // PAFN's steps are kept to its desk
+    expect((await file()).events.filter((e) => e.by === "pafn").length).toBeGreaterThan(0);
+    expect((await file()).events.filter((e) => e.by === "pafn" || /PAFN/.test(e.actor.en)).every((e) => e.audience === "desk")).toBe(true);
   });
 
   it("the truck arrives; PAFN draws a sample and records the laboratory's results, never ahead of their day", async () => {
@@ -111,7 +114,7 @@ describe("PAFN's desk, the only one acting", () => {
     expect((await file()).agencies?.pafn?.results?.every((r) => r.pass && r.report === "PAFN-LAB-26-9031")).toBe(true);
   });
 
-  it("filed in MicroClear, PAFN notes the release it gave in its own system; the importer is told, and the record is in order", async () => {
+  it("filed in MicroClear, PAFN notes the release it gave in its own system on its desk alone, and the record is in order", async () => {
     await run(CLERK, "prepareDeclaration", [FILE]);
     await run(LICENSED, "approveDeclaration", [FILE]);
     await run(CLERK, "recordFiled", [FILE, "TD-26-418-91"]);
@@ -119,7 +122,11 @@ describe("PAFN's desk, the only one acting", () => {
     const before = (await told("dhow", /PAFN/)).length;
     await run(PAFN, "recordOutcome", [FILE, "released", "PAFN-REL-26-0412"]);
     expect((await file()).agencies?.pafn?.outcome).toMatchObject({ kind: "released", ref: "PAFN-REL-26-0412", by: "p-dana" });
-    expect((await told("dhow", /PAFN/)).length).toBe(before + 1);
+    expect((await told("dhow", /PAFN/)).length).toBe(before);
+    // (its release stays on its desk: the importer records the agency's release as it does today)
+    const st = await dbState(pool);
+    expect(Object.values(st.docs).filter((d) => d.shipment === FILE && d.issuer === "pafn")).toEqual([]);
+    for (const v of [viewers[0], viewers[1], viewers[3]]) expect((await reads(v)).find((s) => s.id === FILE)?.agencies, JSON.stringify(v)).toBeUndefined();
     expect((await file()).wentAhead ?? []).toEqual([]);
     expect(outOfOrder(await dbState(pool)).filter((x) => x.shipment === FILE)).toEqual([]);
   });

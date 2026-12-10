@@ -9,7 +9,7 @@ import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
 import { KUCAS_GROUP_III } from "./regulation/lists";
 import { lineOf } from "./tariff";
-import { clock, deskOn } from "./env";
+import { clock } from "./env";
 import type { AgencyResult, DocType, Line, Org, Shipment, State } from "./types";
 import { modeTerms } from "./mode-words";
 
@@ -251,31 +251,38 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   return { consignment, groups };
 }
 
-/** The importer's and its broker's card of the agencies: the tests one still makes in Kuwait (testsOwed; OD-56). */
+/** The importer's and its broker's card of the agencies: the tests the law has the agencies make in Kuwait (testsOwed; OD-56). */
 export type AgencyTestsCard = { tests: Bi[] };
+/** The goods a line is said of, by their names: three at most, then how many more. */
+function goodsNamed(lines: Line[]) {
+  const names = [...new Map(lines.map((l) => [l.desc.en, l.desc])).values()], shown = names.slice(0, 3), more = names.length - shown.length;
+  return msg("said.itemsMore", { items: { list: shown.map((x) => ({ text: x })), join: "semi" }, more: { code: more ? `${more}` : "" } });
+}
 /**
- * For each agency without its desk on Sila, the tests it still makes in Kuwait on these goods that no document
- * on the file answers, for customs as one short line each (the owner, 2 November): PAFN's sampling or inspection of food
- * on arrival; PAI's inspection at the port, or its test of a sample, where the KUCAS report isn't on the file; another
- * body's tests before release where the documents its law asks aren't. A test a document on the file covers isn't one.
+ * Which goods on the file face which tests on arrival, by each agency's rules, where no document on the file answers
+ * them: one short line each, naming the goods, for every party to the file, customs included, for its information (the
+ * owner, 2 November and 10 December): PAFN's sampling or inspection of food on arrival; PAI's inspection at the port, or
+ * its test of a sample, where the KUCAS report isn't on the file; another body's tests before release where the
+ * documents its law asks aren't. A test a document on the file covers isn't one. What the law asks, never what an agency
+ * did on its desk: that stays with the agency (env.ts sideShared).
  */
 export function testsOwed(st: State, s: Shipment): Bi[] {
   const out: Bi[] = [];
   for (const [id, numbers] of Object.entries(DESKS)) {
-    // (a body with its desk on Sila says its own plan for the goods there, once it planned: AgenciesCard; until then the
-    // importer and its broker read the line the rules give, audit AG-05)
-    if (deskOn(id) && Object.entries(s.agencies ?? {}).some(([o, x]) => authority(st.orgs[o] ?? { id: o }) === id && !!x.plan)) continue;
     const body = id as BodyId, who = bodyShort(body);
     const o = { id, kind: "agency", name: bodyName(body), short: who, agencies: numbers, country: "KW", city: { en: "", ar: "" } } as unknown as Org;
-    if (!agencyLines(st, s, o).length) continue;
+    const all = agencyLines(st, s, o);
+    if (!all.length) continue;
     const { consignment, groups } = standingOf(st, s, o);
-    if (consignment?.missing) out.push(spelled(fragment(msg("conformity.testsOwed.1", { who: { text: who }, arrivalAt: { text: modeTerms(s.mode).arrivalAt } }))));
+    const at = { text: modeTerms(s.mode).arrivalAt };
+    if (consignment?.missing) out.push(spelled(fragment(msg("conformity.testsOwed.1", { goods: { msg: goodsNamed(all) }, who: { text: who }, arrivalAt: at }))));
     for (const g of groups) {
-      if (g.local) out.push(spelled(fragment(msg("conformity.testsOwed.6", { who: { text: who }, arrivalAt: { text: modeTerms(s.mode).arrivalAt } }))));
-      else if (g.group.scheme === "food") out.push(g.held ? spelled(fragment(msg("conformity.testsOwed.2", { who: { text: who } })))
-        : spelled(fragment(msg("conformity.testsOwed.3", { who: { text: who } }))));
-      else if ((g.group.scheme === "kucas" || g.group.scheme === "gcc") && g.tests === "needed") out.push(spelled(fragment(msg("conformity.testsOwed.4", { who: { text: who } }))));
-      else if (g.group.scheme === "law" && g.group.tests.length && g.missing.length) out.push(spelled(fragment(msg("conformity.testsOwed.5", { who: { text: who } }))));
+      const goods = { msg: goodsNamed(g.lines.length ? g.lines : all) };
+      if (g.local) out.push(spelled(fragment(msg("conformity.testsOwed.6", { goods, who: { text: who }, arrivalAt: at }))));
+      else if (g.group.scheme === "food") out.push(g.held ? spelled(fragment(msg("conformity.testsOwed.2", { goods, who: { text: who } })))
+        : spelled(fragment(msg("conformity.testsOwed.3", { goods, who: { text: who } }))));
+      else if ((g.group.scheme === "kucas" || g.group.scheme === "gcc") && g.tests === "needed") out.push(spelled(fragment(msg("conformity.testsOwed.4", { goods, who: { text: who } }))));
+      else if (g.group.scheme === "law" && g.group.tests.length && g.missing.length) out.push(spelled(fragment(msg("conformity.testsOwed.5", { goods, who: { text: who } }))));
     }
   }
   return [...new Map(out.map((x) => [x.en, x])).values()];

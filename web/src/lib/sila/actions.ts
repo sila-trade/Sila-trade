@@ -16,7 +16,7 @@ import { codesLeft, codesMeet, regionsLeft, regionsMeet } from "./regulation/sco
 import { placeCheck, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
 import { chargeFile, fileFee, payerOf, topUp } from "./billing";
-import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
+import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState, sideShared } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDue, agencyScope, itemOnSila, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
@@ -679,8 +679,10 @@ const nameOf = (st: State, a: Actor): Bi & { org: string } => ({ ...((st.people[
  */
 function goneAhead(st: State, s: Shipment, a: Actor, step: string, open: readonly Blocker[], type?: DocType) {
   if (!open.length) return;
-  // (who reads it, and its history line, is its kind's: went-ahead.ts WENT_AHEAD)
-  const audience = wentAheadAudience(step);
+  // (who reads it, and its history line, is its kind's: went-ahead.ts WENT_AHEAD; an agency's decision that stays on its
+  // desk, its own: env.ts sideShared)
+  const desk = step.startsWith("outcome:") && !sideShared(authority(st.orgs[a.org] ?? { id: a.org }));
+  const audience = desk ? "desk" : wentAheadAudience(step);
   // (what was open as the file keeps it, for anyone who reads it: its record, never the words said to the one going ahead)
   const kept = open.map(({ code, reason, record }) => ({ code, reason: record ?? reason }));
   (s.wentAhead ??= []).push({ step, at: now(), org: a.org, by: a.person, open: kept, ...(type ? { type } : {}) });
@@ -7711,9 +7713,10 @@ export function viewAgencyFile(st: State, a: Actor, shipId: string) {
   audit(st, a, "agency", renderBi(msg("audit.viewAgencyFile.1", { id: { code: `${s.id}` } })));
 }
 
-/** An agency's step on its desk: under its name, for everyone who reads the government side, or in the preview its own. */
-const deskActor = (o: Org): Bi & { org?: string } => (deskActs(authority(o)) ? o.short : { ...o.short, org: o.id });
-const deskAudience = (o: Org): "gov" | "desk" => (deskActs(authority(o)) ? "gov" : "desk");
+/** An agency's step on its desk: its own alone, unless its work is shared (env.ts sideShared), then under its name for
+ * everyone who reads the government side. */
+const deskActor = (o: Org): Bi & { org?: string } => (sideShared(authority(o)) ? o.short : { ...o.short, org: o.id });
+const deskAudience = (o: Org): "gov" | "desk" => (sideShared(authority(o)) ? "gov" : "desk");
 /** The agency checked the documents before arrival. Not a release: that is given in the agency's own system. */
 export function markAgencyChecked(st: State, a: Actor, shipId: string) {
   viewOnly(st, a);
@@ -7723,7 +7726,7 @@ export function markAgencyChecked(st: State, a: Actor, shipId: string) {
   need(!decided || !finalFor(o, decided.kind), "already_decided", "The outcome on the goods is recorded: there is nothing left to check or plan", "سُجّلت النتيجة على البضاعة: لم يبق ما يُراجع أو يُخطط له");
   sideOf(s, a.org).checked = { by: a.person, at: now() };
   addEvent(s, now(), renderBi(msg("history.markAgencyChecked.1", { short: { org: o.id } }), { st }), deskActor(o), deskAudience(o));
-  if (deskActs(authority(o))) tellImporter(st, s, fileTitle(s, renderBi(msg("title.markAgencyChecked.1", { o: { org: o.id } }), { st })), b("Checked before arrival.", "رُوجعت قبل الوصول."));
+  if (sideShared(authority(o))) tellImporter(st, s, fileTitle(s, renderBi(msg("title.markAgencyChecked.1", { o: { org: o.id } }), { st })), b("Checked before arrival.", "رُوجعت قبل الوصول."));
   audit(st, a, "agency", renderBi(msg("audit.markAgencyChecked.1", { id: { code: `${s.id}` } })));
 }
 
@@ -7755,7 +7758,7 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
     ...(ref ? { ref } : {}), ...(units?.length ? { units } : {}), ...(inspector ? { inspector } : {}), ...(booking.cold ? { cold: true } : {}), ...(until ? { until } : {}) } : undefined;
   const planned = msg("act.planAgency.1", { o: { org: o.id }, path: { text: pathName(o, path), noun: true }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }), what = fragment(planned, { st });
   addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { msg: planned } }), { st }) : what, deskActor(o), deskAudience(o));
-  if (deskActs(authority(o))) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
+  if (sideShared(authority(o))) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
   audit(st, a, "agency", what);
 }
 
@@ -7834,9 +7837,10 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
   const side = sideOf(s, a.org);
   side.outcome = { kind, ref: ref.trim(), by: a.person, at: now(), note: note || undefined };
   // a release is the agency's approval on the file (its food release, its conformity clearance), with its reference
-  // (in the preview the release stays on the agency's desk: the trade records the agency's release as it does today)
-  const acts = deskActs(authority(o));
-  if (kind === "released" && acts) for (const it of s.checklist) {
+  // (while its work stays on its desk, the release does too: the trade records the agency's release as it does today;
+  // env.ts sideShared)
+  const acts = deskActs(authority(o)), shared = sideShared(authority(o));
+  if (kind === "released" && shared) for (const it of s.checklist) {
     if (RELEASED_BY[it.type] !== bodyOf(st.orgs[a.org]) || !isOpen(it)) continue;
     const id = uid("DOC"), t = now();
     st.docs[id] = { id, type: it.type, number: ref.trim(), shipment: s.id, issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: digest(`${id}|${it.type}|${ref.trim()}`), source: "member", date: t, issuingBody: o.name };
@@ -7851,12 +7855,12 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
     exp.refused = [...(exp.refused ?? []).filter((r) => r.file !== s.id || r.org !== o.id), { org: o.id, at: now(), ref: ref.trim(), outcome: kind, goods: s.goods, file: s.id }];
   }
   // a refusal, a re-test or a release under undertaking changes what the importer and its broker do: told at once
-  if (acts) tellImporter(st, s, fileTitle(s, renderBi(msg("check.place.same", { doc: { text: o.short }, here: { text: outcomeName(o, kind) } }))), what, isRefusal(kind) || !finalFor(o, kind) ? "decision" : "update");
+  if (shared) tellImporter(st, s, fileTitle(s, renderBi(msg("check.place.same", { doc: { text: o.short }, here: { text: outcomeName(o, kind) } }))), what, isRefusal(kind) || !finalFor(o, kind) ? "decision" : "update");
   // customs releases the goods after the agencies: it hears of the decision at the post, without an e-mail, until its own
   // release (the permission to circulate that follows it is the importer's business, not the post's)
-  if (acts && atCustoms(s) && !s.declaration.release) tell(st, "post.toldOutcome", { s, agency: o.id, outcome: outcomeName(o, kind), what });
+  if (shared && atCustoms(s) && !s.declaration.release) tell(st, "post.toldOutcome", { s, agency: o.id, outcome: outcomeName(o, kind), what });
   audit(st, a, "agency", what);
-  if (acts) tellIfFree(st, s, wasFree);
+  if (shared) tellIfFree(st, s, wasFree);
 }
 
 /**

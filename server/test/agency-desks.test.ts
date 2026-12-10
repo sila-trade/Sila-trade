@@ -53,27 +53,50 @@ describe("each agency desk by its own setting", () => {
   it("the acting desk acts; the desk in preview is refused, with where its decision is made", () => {
     expect(code(() => COMMANDS.markAgencyChecked(st, seat("pafn"), FILE))).toBe("ok");
     expect(file().agencies?.pafn?.checked).toBeTruthy();
-    // (its step is the government side's: the importer reads it)
+    // (its step stays on its desk, the owner, 10 December; the government side's once its work is shared: env.ts sideShared)
+    expect(file().events.at(-1)?.audience).toBe("desk");
+    setEnv({ agencySideShared: true });
+    expect(code(() => COMMANDS.markAgencyChecked(st, seat("pafn"), FILE))).toBe("ok");
     expect(file().events.at(-1)?.audience).toBe("gov");
+    setEnv({ agencySideShared: false });
     const head = Object.values(st.people).find((p) => p.org === "pafn" && p.admin && !p.left)!;
     expect(canSetBackstop(st, { org: "pafn", person: head.id })).toBe(true);
     expect(code(() => COMMANDS.markAgencyChecked(st, seat("pai"), FILE))).not.toBe("ok");
     expect(canSetBackstop(st, seat("pai"))).toBe(false);
   });
 
-  it("the importer reads the acting desk's side of the file, never a desk's in preview", () => {
+  it("the importer reads no desk's side of the file; the acting desk's only once its work is shared, never a desk's in preview", () => {
+    // (a side on a file is left out whatever else is kept from the importer; pafn-desk-run.test.ts catches it on the
+    // server's reads, where nothing else on the file is)
+    file().agencies = { pafn: { views: [{ by: "p-dana", at: AT }] } };
+    expect(viewFor(st, file().importer).shipments.find((s) => s.id === FILE)?.agencies).toBeUndefined();
     COMMANDS.markAgencyChecked(st, seat("pafn"), FILE);
     file().agencies = { ...file().agencies, pai: { views: [] } };
-    const theirs = viewFor(st, file().importer).shipments.find((s) => s.id === FILE)!;
-    expect(Object.keys(theirs.agencies ?? {})).toEqual(["pafn"]);
+    const theirs = () => viewFor(st, file().importer).shipments.find((s) => s.id === FILE)!;
+    expect(theirs().agencies).toBeUndefined();
+    expect(theirs().events.some((e) => e.by === "pafn")).toBe(false);
+    // (PAFN reads its own)
+    expect(viewFor(st, "pafn").shipments.find((s) => s.id === FILE)?.agencies?.pafn?.checked).toBeTruthy();
+    setEnv({ agencySideShared: true });
+    expect(Object.keys(theirs().agencies ?? {})).toEqual(["pafn"]);
   });
 
-  it("the tests owed name the bodies still off Sila, and an acting desk's until it planned (audit AG-05)", () => {
+  it("a supplier's refusals are the refusing agency's record: no other party reads them while its work stays on its desk", () => {
+    const exp = file().exporter;
+    st.orgs[exp] = { ...st.orgs[exp], refused: [{ org: "pafn", at: AT, ref: "PAFN-REF-1", outcome: "refused", goods: { en: "Dates", ar: "تمور" }, file: FILE }] };
+    expect(viewFor(st, "pafn").orgs[exp]?.refused?.length).toBe(1);
+    expect(viewFor(st, file().importer).orgs[exp]).toBeDefined();
+    for (const org of [file().importer, file().broker!, "pai"]) expect(viewFor(st, org).orgs[exp]?.refused, org).toBeUndefined();
+  });
+
+  it("the tests owed say what each body's rules ask of which goods, whatever its desk did (the owner, 10 December)", () => {
     const owed = (desks: Record<string, "act" | "preview">) => { setEnv({ agencyDesks: desks }); return testsOwed(st, file()).map((x) => x.en).join(" | "); };
     expect(owed({ pai: "preview" })).toMatch(/PAFN/);
     expect(owed({ pafn: "act" })).toMatch(/PAFN/);
     file().agencies = { ...file().agencies, pafn: { ...(file().agencies?.pafn ?? { views: [] }), plan: { path: "sample", by: "p-dana", at: new Date().toISOString() } } } as never;
-    expect(owed({ pafn: "act" })).not.toMatch(/PAFN/);
+    expect(owed({ pafn: "act" })).toMatch(/PAFN/);
+    // (each line names the goods it is of)
+    for (const l of testsOwed(st, file())) expect(file().lines.some((x) => l.en.startsWith(x.desc.en)), l.en).toBe(true);
   });
 
   it("an agency's checked mark comes off when a document it was made on is corrected (audit M7-C-07)", () => {

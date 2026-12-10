@@ -6,7 +6,7 @@ import { authority } from "./law";
 import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOnly, fileParties, fromFiling, gateOf, importersAsk, inAsk, isAsk, isDeclared, isOpen, isReleased, issuerOf, owedBy, partiesOf, RELEASED_BY, strangersOn, UNNAMED_AGENT } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
-import { clock, deskOn, deskPreview } from "./env";
+import { clock, deskPreview, sideShared } from "./env";
 import { actsKept, actsNow, actsOnce, actsSeenBy, actsWith, MONEY_STAGES, stepsNow } from "./workflow/acts";
 import { sellerCarries } from "./incoterms";
 import { advancePending, bankSetDefault, creditConfirmed, creditOf, creditPending, docsWithBank, notForBank, proformaPending } from "./bank";
@@ -456,10 +456,18 @@ function ownWorkers(st: State, org: string): State {
  * Sila's reviewer sending a company's application back is between Sila and that company: to everyone else it is still
  * being verified, and why it went back is never theirs to read (the owner, 6 November).
  */
+// (and a supplier's consignments an agency refused are that agency's record, which its own risk rules read: never another
+// party's, while its work stays on its desk; env.ts sideShared, the owner, 10 December)
 function withoutRefusals(st: State, org: string): State {
-  if (!Object.values(st.orgs).some((o) => o.id !== org && o.kyb?.refused)) return st;
+  const theirs = (r: { org: string }) => r.org === org || (!!st.orgs[r.org] && sideShared(authority(st.orgs[r.org])));
+  if (!Object.values(st.orgs).some((o) => (o.id !== org && o.kyb?.refused) || o.refused?.some((r) => !theirs(r)))) return st;
   const orgs = { ...st.orgs };
-  for (const o of Object.values(orgs)) if (o.id !== org && o.kyb?.refused) { const kyb = { ...o.kyb }; delete kyb.refused; orgs[o.id] = { ...o, kyb }; }
+  for (const o of Object.values(orgs)) {
+    let x = o;
+    if (o.id !== org && o.kyb?.refused) { const kyb = { ...o.kyb }; delete kyb.refused; x = { ...x, kyb }; }
+    if (o.refused?.some((r) => !theirs(r))) { const kept = o.refused.filter(theirs); x = { ...x, refused: kept.length ? kept : undefined }; }
+    orgs[o.id] = x;
+  }
   return { ...st, orgs };
 }
 
@@ -547,20 +555,23 @@ export const sentFromFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) 
   !!s.releases?.some((r) => r.to.length > 0 && r.docs.some((d) => !!st.docs[d] && st.docs[d].type !== "MANDATE" && st.docs[d].source !== "papers"))
   || (st.bankSets ?? []).some((x) => x.shipment === s.id && !!x.to);
 
-/** The agencies' side of a file others read: only the desks on Sila (env.ts deskOn); none while none is. A desk in preview
- * keeps its side to itself. */
+/** The agencies' side of a file others read: only the desks whose work is shared (env.ts sideShared); none while none is.
+ * Every other desk, acting or in preview, keeps its side to itself (the owner, 10 December). */
 function onSilaSides(st: Pick<State, "orgs">, s: Shipment): Shipment["agencies"] {
   if (!s.agencies) return undefined;
-  const kept = Object.entries(s.agencies).filter(([id]) => !!st.orgs[id] && deskOn(authority(st.orgs[id])));
+  const kept = Object.entries(s.agencies).filter(([id]) => !!st.orgs[id] && sideShared(authority(st.orgs[id])));
   return kept.length === Object.keys(s.agencies).length ? s.agencies : kept.length ? Object.fromEntries(kept) : undefined;
 }
 
 /** The file without the steps agencies took on their own desks in the preview (env.ts agencyPreview): each agency's
  * alone; the next step another party sees carries the left-out step's fingerprint, so its history still checks. */
-function withoutDeskSteps(s: Shipment, org: string): Shipment {
+// (and the steps it took past something open in recording its decision: actions.ts recordOutcome)
+function withoutDeskSteps(st: Pick<State, "orgs">, s: Shipment, org: string): Shipment {
   const shown = (e: LedgerEvent) => e.audience !== "desk" || e.by === org;
-  if (s.events.every(shown)) return s;
-  return { ...s, events: s.events.flatMap((e, n) => !shown(e) ? [] : n > 0 && !shown(s.events[n - 1]) ? [{ ...e, prev: s.events[n - 1].hash }] : [e]) };
+  const went = (w: { step: string }) => !w.step.startsWith("outcome:") || w.step === `outcome:${org}` || (!!st.orgs[w.step.slice(8)] && sideShared(authority(st.orgs[w.step.slice(8)])));
+  const wentAhead = s.wentAhead?.every(went) ? s.wentAhead : s.wentAhead?.filter(went);
+  if (s.events.every(shown) && wentAhead === s.wentAhead) return s;
+  return { ...s, wentAhead, events: s.events.every(shown) ? s.events : s.events.flatMap((e, n) => !shown(e) ? [] : n > 0 && !shown(s.events[n - 1]) ? [{ ...e, prev: s.events[n - 1].hash }] : [e]) };
 }
 
 function releasedTo(st: State, org: string, now = clock()): State {
@@ -568,7 +579,7 @@ function releasedTo(st: State, org: string, now = clock()): State {
   const agencyOrgs = Object.values(st.orgs).filter((o) => o.kind === "agency");
   let changed = false;
   const shipments = st.shipments.map((whole) => {
-    const s = withoutDeskSteps(whole, org);
+    const s = withoutDeskSteps(st, whole, org);
     if (s !== whole) changed = true;
     // the importer sees the whole file, but what another company asked of a third and was sent for it: theirs alone
     // (engine.ts isAsk)
@@ -577,7 +588,8 @@ function releasedTo(st: State, org: string, now = clock()): State {
       for (const id of docsOn(s)) (theirs.has(id) ? hidden : seen).add(id);
       // (the agencies' side of a file: the importer's once agencies are on Sila, as for the others below)
       const sides = onSilaSides(st, s);
-      if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) return sides === s.agencies ? s : { ...s, agencies: sides };
+      // (a side left out is a change too: else, with nothing else changed, the whole state went out with it)
+      if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) { if (sides === s.agencies) return s; changed = true; return { ...s, agencies: sides }; }
       hiddenOn.set(s.id, theirs);
       changed = true;
       return { ...s, agencies: sides, stepOrder: s.stepOrder ?? stepOrderOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs, new Map(stepsNow(st, s, now).map((x) => [x.key, x.state]))), docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
