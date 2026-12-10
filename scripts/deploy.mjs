@@ -50,7 +50,11 @@ for (;;) {
   const { c, runs } = judged(sha);
   // the latest run of each job on that commit (a job a push's quick checks left out doesn't count as run)
   const last = new Map();
-  for (const r of runs.filter((x) => x.conclusion !== "skipped")) if (!last.has(r.name) || last.get(r.name).started_at < r.started_at) last.set(r.name, r);
+  // (a run CI cancelled because a later run of the same job replaced it, as a release run started by hand cancels the
+  // push's quick checks, doesn't count either: its parts can carry other names, "live (${{ matrix.group }})")
+  const jobOf = (r) => jobs.find((j) => ofJob(r.name, j));
+  const replaced = (r) => r.conclusion === "cancelled" && runs.some((x) => x !== r && jobOf(x) === jobOf(r) && x.conclusion !== "cancelled" && x.started_at > r.started_at);
+  for (const r of runs.filter((x) => x.conclusion !== "skipped" && !replaced(x))) if (!last.has(r.name) || last.get(r.name).started_at < r.started_at) last.set(r.name, r);
   const missing = jobs.filter((j) => ![...last.keys()].some((n) => ofJob(n, j)));
   const going = [...last.values()].filter((r) => r.status !== "completed");
   const failed = [...last.values()].filter((r) => r.status === "completed" && r.conclusion !== "success");
