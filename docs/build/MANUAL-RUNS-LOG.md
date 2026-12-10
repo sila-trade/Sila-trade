@@ -2016,3 +2016,43 @@ switch run is the off case only.
     weight-certificate rule drops the packing list from open files (RUN-011). Outside a sandbox `/admin/reset` still
     offers "Clear every file" (W1-014, CR3-006).
 11. W3-PUB-01 EICAR in a PDF kept with no antivirus; the security page says uploads are screened (SEC-A007).
+
+## Demo runs on Test, 10 December 2026 (the demo account)
+
+The owner asked (10 December) for an account "demo" on Test holding every seat, each with its person, as if registered,
+then by-hand runs so that each party is in the others' quick picks and the manual runs have several suppliers to choose
+from. Five runs, every party's window read at each step, each defect traced to its root and fixed on the work branch with
+its test (server/test/demo-runs.test.ts). Test ran 9a5469ea throughout; the fixes go out with the next release.
+
+- Run 1, SF-26-01278: Ningbo Everbright to Gulf Horizon, LED lamps, letter of credit through Qibla Bank, CIF Shuwaikh,
+  paper bill to the bank's order. Fixed: the bank's set printed that bill as "Consignee Qibla Bank" (now "To the order
+  of"); the delivery order coming in reopened the finished step "The customs broker" (sending the documents on is the
+  declaration step's). For the owner: R1-6, the credit calls for an invoice stating packages, weights and marks, and the
+  invoice form signs without them.
+- Run 2, SF-26-01279: Mumbai Spice to Al-Dhow, black pepper, open account, sea waybill, CFR Shuaiba, a brokerage new to
+  the importer, appointed by e-mail. Fixed: "The customs broker · By you" while the brokerage was asked (R2-2); a sea
+  waybill asked "To order or straight" (R2-3); the certificate's "original only" reason named customs, not the agency
+  (R2-4); the record of an original health certificate was titled for the bills of lading (R2-5). For the owner: R2-1,
+  "black pepper" finds no pepper in the tariff search; R2-6, nothing on an open account reminds the importer to pay or
+  records it paid.
+- Run 3, SF-26-01280: Izmir Steel to Sahara, rebar, documentary collection (D/P) through Qibla, paper bill to the
+  shipper's order. Fixed: a number field took "80 bundles", showed it and saved none (R3-1); the invoice standing in for
+  the packing list printed no packages, weights or marks (R3-2). For the owner: R3-3, nothing reminds the seller to
+  endorse a bill to its own order before the originals go; R3-4, the bank's set lists "Commercial invoice v2".
+- Run 4, SF-26-01281: Siam Tyre to Kuwait Auto Parts, car tyres, air, FCA Suvarnabhumi, advance payment, the forwarder
+  Al-Wafra arranging the clearance and naming Al-Mirqab. Fixed: the importer read "Waiting for Al-Mirqab to accept"
+  before it had signed Al-Mirqab's appointment (R4-1); a house air waybill was held to the airline's prefix and check
+  digit (R4-4). For the owner (law): R4-5, decree KUCAS goods (tyres, rebar) get no PAI release item, where agency-5
+  goods do; it needs the primary source.
+- Run 5, SF-26-01282: Najd Food Industries to Gulf Horizon, processed cheese slices, land through Nuwaiseeb, DAP, open
+  account, the standing broker Al-Mirqab; PAFN's desk and customs at Nuwaiseeb read it. Fixed: a packing list giving one
+  invoice line in two batches went back as "the file declares 1 line; the packing list has 2", and its second batch
+  escaped the shelf-life check (R5-1: engine.ts lotsAnswering, a goods line packed in lots, read by the checks and the
+  declaration sheet); the duty read "None once the certificate of origin backs the claim" where the national invoice
+  stood for the certificate (R5-4: originClaim passes on it); "the original health certificate travels with the truck"
+  began lower case (R5-3); "sent the original certificates" of one (R5-5); "The original health certificate, reached
+  you from" (R5-6); PAFN's desk was told the broker records its decision, which the MVP doesn't do (R5-8). For the
+  owner: R5-2, the packing list's correction form shows an HS code field the first form doesn't.
+
+Run artefacts, not defects: Test's clock can't move, so documents are dated the day they were sent, and in run 5 the
+broker moved the truck's arrival to the same day. On Test, run 5's packing list was re-sent on one line to go on.

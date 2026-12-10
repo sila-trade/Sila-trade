@@ -3,6 +3,7 @@ import { type Bi, listBi } from "../i18n";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
 import { againName, DOC, POSTS, reissuedByIssuer } from "./catalog";
 import { hasArrived, isOpen } from "./engine";
+import { afterFilingOn } from "./env";
 import { agencyDecides, outcomeBlockers } from "./procedure";
 import type { AgencyPath, AgencySample, AgencySide, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 
@@ -136,6 +137,9 @@ export function agencyViewWords(s: Shipment, now: number | string): Bi {
 }
 /** Who records the agency's decision: the broker or the importer, from its notice; once recorded, who did. */
 export function decisionRecordWords(st: Pick<State, "orgs">, s: Shipment, rec?: { org?: string }): Bi {
+  // (with nothing recorded after the filing, the MVP's file ends with the declaration filed: no one records the decision
+  // here, the importer marks the goods released; demo run 5, 10 December, PAFN's desk was told the broker would)
+  if (!rec && !afterFilingOn()) return b("You decide in your own system; Sila doesn't record your decision. The importer marks the goods released once customs releases them.", "تبتّون في نظامكم، ولا تسجّل صلة قراركم. ويؤشّر المستورد على الإفراج عن البضاعة بعد أن تفرج عنها الجمارك.");
   if (!rec) return b("You decide in your own system. The broker records your decision here, with its reference, from your notice.", "تبتّون في نظامكم، ويسجّل المخلّص قراركم هنا بمرجعه من إشعاركم.");
   return renderBi(msg("agency.recordedBy", { who: { org: rec.org ?? "", role: true } }), { st: { ...st, docs: {} }, s });
 }

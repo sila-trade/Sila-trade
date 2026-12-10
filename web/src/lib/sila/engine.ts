@@ -1160,8 +1160,9 @@ export function healthCover(st: Pick<State, "docs"> & Partial<Pick<State, "paper
   const hc = docOf(st, s, "HEALTH");
   if (!hc) return undefined;
   const goods = goodsLines(st, s), pl = docOf(st, s, "PL");
-  const at = pl?.lines?.length ? linesAnswering(goods, pl.lines) : [];
-  const need = goods.map((l, i) => ({ l, p: at[i] === undefined ? undefined : pl!.lines![at[i]!] })).filter(({ l }) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? []));
+  // (a goods line packed in several lots, their packages and weights together: lotsOf)
+  const lots = pl?.lines?.length ? lotsOf(goods, pl.lines) : [];
+  const need = goods.map((l, i) => ({ l, p: lotsTotal(lots[i] ?? []) })).filter(({ l }) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? []));
   if (!need.length) return undefined;
   const pk = need.reduce((t, { l, p }) => t + (p?.packages || l.packages || 0), 0), kg = need.reduce((t, { l, p }) => t + (p?.netKg || l.netKg || 0), 0);
   const gross = need.reduce((t, { l, p }) => t + (p?.grossKg || l.grossKg || 0), 0);
@@ -1212,6 +1213,49 @@ export function linesAnswering(lines: Pick<Line, "hs" | "desc">[], other: Pick<L
   const left = lines.map((_, i) => i).filter((i) => out[i] === undefined), free = other.map((_, j) => j).filter((j) => !used.has(j));
   if (left.length === 1 && free.length === 1) out[left[0]] = free[0];
   return out;
+}
+
+/**
+ * Which of the file's goods lines each line of a packing list answers, a goods line packed in several lots each on its
+ * own line, with its batch and dates (PAFN Resolution 6/2023 Art. 15; demo run 5, 10 December: a packing list giving one
+ * invoice line of cheese in two batches went back as "the file declares 1 line; the packing list has 2"). First one to one
+ * (linesAnswering); then each line left over is a further lot of the goods line it answers by code or goods, or of a lot
+ * it describes as alike, or of the file's only goods line where its code says nothing else. Undefined: goods the file
+ * doesn't declare.
+ */
+export function lotsAnswering(lines: Pick<Line, "hs" | "desc">[], other: Pick<Line, "hs" | "desc">[]): (number | undefined)[] {
+  const one = linesAnswering(lines, other);
+  const out = other.map((_, j): number | undefined => { const i = one.indexOf(j); return i >= 0 ? i : undefined; });
+  const six = (hs?: string) => (hs ?? "").replace(/\D/g, "").slice(0, 6);
+  other.forEach((x, j) => {
+    if (out[j] !== undefined) return;
+    const words = goodsWords(x.desc);
+    const code = (i: number) => !!x.hs && !!lines[i].hs && six(x.hs) === six(lines[i].hs);
+    const clash = (i: number) => !!x.hs && !!lines[i].hs && six(x.hs) !== six(lines[i].hs);
+    let best: number | undefined, score = 0;
+    lines.forEach((l, i) => {
+      if (clash(i)) return;
+      const alike = Math.max(wordsAlike(words, goodsWords(l.desc)), ...other.map((y, k) => (k !== j && out[k] === i ? wordsAlike(words, goodsWords(y.desc)) : 0)));
+      const sc = (code(i) ? 2 : 0) + alike;
+      if ((code(i) || alike >= 0.5) && sc > score) { best = i; score = sc; }
+    });
+    out[j] = best ?? (lines.length === 1 && !clash(0) ? 0 : undefined);
+  });
+  return out;
+}
+
+/** Each of the file's goods lines with the packing list lines that pack it (lotsAnswering): one or several lots. */
+export function lotsOf(lines: Pick<Line, "hs" | "desc">[], other: Line[]): Line[][] {
+  const at = lotsAnswering(lines, other);
+  return lines.map((_, i) => other.filter((_, j) => at[j] === i));
+}
+
+/** Lots of one goods line read as the one line they pack: their quantities, packages and weights added up. */
+export function lotsTotal(lots: Line[]): Line | undefined {
+  if (lots.length < 2) return lots[0];
+  const add = (k: "qty" | "packages" | "netKg" | "grossKg") => lots.some((l) => !l[k]) ? 0 : lots.reduce((t, l) => t + (l[k] || 0), 0);
+  const kinds = new Set(lots.map((l) => l.kind ?? ""));
+  return { ...lots[0], hs: lots.find((l) => l.hs)?.hs ?? lots[0].hs, qty: add("qty"), packages: add("packages"), netKg: add("netKg"), grossKg: add("grossKg"), kind: kinds.size === 1 ? lots[0].kind : undefined };
 }
 
 /** Each invoice (or packing list) on the file in sent order: the first, then each further part, as sent last. */
@@ -1889,7 +1933,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const halal = docOf(st, s, "HALAL"), left = s.etd ?? tr?.date;
     if (halal?.date) {
-      const goods = goodsLines(st, s), answers = batched.lines.length ? linesAnswering(batched.lines, goods) : [];
+      const goods = goodsLines(st, s), answers = batched.lines.length ? lotsAnswering(goods, batched.lines) : [];
       const meat = batched.lines.filter((l, i) => { const g = answers[i] !== undefined ? goods[answers[i]!] : undefined; const hs = g?.hs || l.hs; return !!hs && onList(MEAT_HS, hs); });
       const first = meat.map((l) => l.produced).filter((x): x is string => !!x).sort()[0];
       const late = !!left && kwDay(halal.date) > kwDay(left), early = !!first && kwDay(halal.date) < kwDay(first);
@@ -2015,7 +2059,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const goods = goodsLines(st, s);
     // (each packing list line read as the file's line it answers, by code and goods, never by its place in the list:
     // audit CR12-003)
-    const answers = pl?.lines?.length ? linesAnswering(pl.lines, goods) : [];
+    // (every lot of a goods line too, each with its own expiry date: lotsAnswering)
+    const answers = pl?.lines?.length ? lotsAnswering(goods, pl.lines) : [];
     const foods = (pl?.lines ?? []).filter((l, i) => { const g = answers[i] !== undefined ? goods[answers[i]!] : undefined; const hs = g?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); });
     const food = foods.filter((l) => !!l.expires), undated = foods.filter((l) => !l.expires);
     if (pl && foods.length) {
@@ -2155,14 +2200,18 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         // (the origin check says which goods no certificate covers)
         const own = d.id === coo?.id && (d.form === "gcc" || d.form === "arab") ? cooLines(d, s.lines) : undefined;
         const mine = own ? s.lines.filter((l, i) => own[i] || originGroup(l.origin) === d.form).length : s.lines.length;
+        // (a packing list may pack a goods line in several lots, each its batch: its lines are read as the lines they
+        // pack, and the count differs only where goods are left unpacked or packed that the file doesn't declare)
+        const lots = d.type === "PL" ? lotsOf(s.lines, d.lines!) : undefined;
+        const lotted = !!lots && lots.every((x) => x.length > 0) && lots.reduce((t, x) => t + x.length, 0) === d.lines!.length;
         if (own && own.filter(Boolean).length < d.lines!.length) diffs.push({ doc: d.id, text: renderBi(msg("engine.declared.notDeclared", { on }), { st, s }) });
-        else if (d.lines!.length !== mine) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: fragment(msg("engine.declared.lineCount", { lines: { text: { en: countOf("tariffLine", mine).en, ar: `${mine}` } }, origin: { key: own ? d.form ?? "other" : "other" }, on, n: { n: d.lines!.length } }), { st, s }) });
+        else if (d.lines!.length !== mine && !lotted) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: fragment(msg("engine.declared.lineCount", { lines: { text: { en: countOf("tariffLine", mine).en, ar: `${mine}` } }, origin: { key: own ? d.form ?? "other" : "other" }, on, n: { n: d.lines!.length } }), { st, s }) });
         // (the invoice's lines are the file's, in its order; any other document's are matched to them by code and goods,
         // never by place: audit DCT-01, a packing list's lines in reverse order passed as agreeing)
         const at = own || d.id === inv.id ? undefined : linesAnswering(s.lines, d.lines!);
         s.lines.forEach((l, i) => {
           const j = at ? at[i] : i;
-          const x = own ? own[i] : j === undefined ? undefined : d.lines![j];
+          const x = own ? own[i] : lotted ? lotsTotal(lots![i]) : j === undefined ? undefined : d.lines![j];
           if (!x) return;
           // (the goods line named where the file has several: one alone is the file's goods, named beside it already)
           const g = b(noStop(l.desc.en), noStop(l.desc.ar)), many = s.lines.length > 1;
@@ -2803,7 +2852,10 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const said = (p: OriginProof): Bi => (p.detail ? fragment(msg("check.place.same", { doc: { text: p.need, noun: true }, here: { text: p.detail } })) : p.need);
   return { country, group, lines, goods, stake, producer, proofs, rule,
     problems: bad.map(said), cautions: unsure.map(said),
-    state: !coo ? ("pending" as const) : bad.length ? ("fail" as const) : unsure.length ? ("warn" as const) : ("pass" as const) };
+    // (a national invoice is the claim's proof, its producer named and no free zone in it (nationalInvoice): the claim
+    // stands on it, never waits for a certificate the file no longer asks; demo run 5, 10 December, the duty read "None
+    // once the certificate of origin backs the duty-free claim" on a file whose invoice had stood for it)
+    state: !coo && !national ? ("pending" as const) : bad.length ? ("fail" as const) : unsure.length ? ("warn" as const) : ("pass" as const) };
 }
 
 /** A chamber of commerce by its name ("Qassim Chamber of Commerce", "غرفة الشرقية"): never the government agency a GCC

@@ -5,7 +5,7 @@ import { withVersion } from "./doc-words";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, PACKAGE_KINDS, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, linesAnswering, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
+import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, lotsOf, lotsTotal, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
@@ -425,9 +425,10 @@ export function packedLines(st: Pick<State, "docs"> & Partial<Pick<State, "paper
   const tr = s.bulk && !pl ? TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean) : undefined;
   // (each item's packing list line by its code and goods, never by place: audit DCT-01, a list in another order gave
   // one item the other's weights)
-  const at = pl?.lines ? linesAnswering(lines, pl.lines) : [];
+  // (a line packed in several lots, each with its batch, as their total: engine.ts lotsOf)
+  const lots = pl?.lines ? lotsOf(lines, pl.lines) : [];
   const out = lines.map((l, i): Packed => {
-    const p = at[i] === undefined ? undefined : pl?.lines?.[at[i]!];
+    const p = lotsTotal(lots[i] ?? []);
     if (p) return { packages: p.packages || l.packages || 0, kind: p.kind, netKg: p.netKg ?? l.netKg ?? 0, grossKg: p.grossKg ?? l.grossKg ?? 0 };
     if (!s.bulk) return { packages: l.packages || 0, netKg: l.netKg || 0, grossKg: l.grossKg || 0 };
     const w = weight?.lines?.[i], one = lines.length === 1;

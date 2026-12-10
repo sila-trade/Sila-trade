@@ -7,15 +7,16 @@ import { guideBy, guideSteps } from "@core/file-page";
 import { viewFor } from "@core/view";
 import { planFor } from "@core/plan";
 import { brokerAsked } from "@core/stage";
-import { runChecks } from "@core/engine";
+import { originClaim, runChecks } from "@core/engine";
+import { dutySaid, packedLines } from "@core/filing";
 import { FORM } from "./form";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { ACTS } from "@core/workflow/acts";
 import { shownRows, stillNeeded } from "@core/doc-fields";
 import type { Shipment } from "@core/types";
 import { originalsWhat } from "@core/originals";
-import { recordReceivedWords } from "@core/file-words";
-import { msg, renderBi } from "@core/msg";
+import { billsReachedWords, recordReceivedWords } from "@core/file-words";
+import { fragment, msg, renderBi } from "@core/msg";
 
 // Fixes from the by-hand runs on Test with the demo account (the owner, 10 December), each held here.
 
@@ -127,5 +128,97 @@ describe("a house air waybill is numbered by its forwarder (run 4, R4-4)", () =>
     const awb = Object.values(st.docs).find((d) => d.type === "AWB" && d.shipment === id)!;
     awb.masterNo = "157-48213365";
     expect(runChecks(st, f()).find((c) => c.key === "references")?.detail.en).toMatch(/48213365/);
+  });
+});
+
+describe("a packing list may pack one goods line in several batches (run 5, R5-1)", () => {
+  it("two lots of the cheese invoiced on one line agree with it, their weights added, each lot's expiry read", () => {
+    installServerEnv(); loadTariffFile(tariffPath(process.env.TARIFF_FILE));
+    resetEnv(); const AT = "2026-12-10T09:00:00.000Z", now = Date.parse(AT); setEnv({ now: () => now } as never);
+    const st = seed(AT); setEnv({ fabricate: false });
+    const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "land", country: "SA", post: "nuwaiseeb", exporter: "najd", currency: "SAR", incoterm: "DAP",
+      payment: "open", share: true, etd: "2026-12-13T06:00:00.000Z", eta: "2026-12-15T06:00:00.000Z", codes: ["040630000010"] } as never) as string;
+    const f = () => st.shipments.find((x) => x.id === id)!;
+    const najd = { org: "najd", person: "p-qahtani" };
+    const send = (type: string, entered: Record<string, unknown>) => FORM.submitDocument(st, najd, id, f().checklist.find((i) => i.type === type)!.key, { name: `${type}.pdf`, size: 1000 }, "link", undefined, entered as never);
+    const line = { hs: "040630000010", desc: { en: "Processed cheese slices, 200 g packs", ar: "Processed cheese slices, 200 g packs" }, qty: 3600, unit: "ctn", unitPrice: 24, value: 86400, origin: "SA", packages: 3600, netKg: 17280, grossKg: 18720 };
+    send("INV", { number: "NFI-CI-26-0431", date: "2026-12-10", currency: "SAR", incoterm: "DAP Shuwaikh Industrial, Kuwait", total: 86400, producerName: "Najd Food Industries", lines: [line] });
+    const lot = (n: number, packages: number, netKg: number, grossKg: number, expires: string) => ({ desc: { en: `Processed cheese slices 200 g, batch ${n}`, ar: `Processed cheese slices 200 g, batch ${n}` }, hs: "", qty: 0, unit: "", unitPrice: 0, value: 0, origin: "",
+      packages, kind: "CT", netKg, grossKg, batch: `NFI-B26-120${n}`, produced: "2026-12-01", expires });
+    send("PL", { number: "NFI-PL-26-0431", date: "2026-12-10", lines: [lot(1, 2000, 9600, 10400, "2027-06-01"), lot(2, 1600, 7680, 8320, "2027-06-03")] });
+    const declared = runChecks(st, f()).find((c) => c.key === "declared");
+    expect(declared?.state, declared?.detail.en).toBe("pass");
+    // (the declaration sheet's packages and weights for the line are the two lots' together)
+    expect(packedLines(st, f(), f().lines).lines[0]).toMatchObject({ packages: 3600, netKg: 17280, grossKg: 18720, kind: "CT" });
+    // (a second lot that runs out before the goods arrive is read as food too, and said)
+    const pl = Object.values(st.docs).find((d) => d.type === "PL" && d.shipment === id)!;
+    pl.lines![1].expires = "2026-12-14";
+    expect(runChecks(st, f()).find((c) => c.key === "shelf-life")?.state).toBe("fail");
+    // (lots that don't add up to the invoice's line are still said)
+    pl.lines![1].expires = "2027-06-03"; pl.lines![1].packages = 1500;
+    expect(runChecks(st, f()).find((c) => c.key === "declared")?.detail.en).toMatch(/3,?600/);
+  });
+});
+
+describe("the originals that go with the truck are asked as a sentence (run 5, R5-3)", () => {
+  it("\"Send the original health certificate with the truck.\", never a sentence starting \"the original…\"", () => {
+    // (the act's line is drawn as a fragment under the lead "Send the originals to …", so it never had its first letter raised)
+    const what = { text: { en: "the original health certificate", ar: "أصل الشهادة الصحية" } };
+    const line = fragment(msg("lead.planOf.875", { length: { key: "yes" }, what }));
+    expect(line.en).toBe("Send the original health certificate with the truck. Record it once it is on board.");
+    expect(line.ar.startsWith("أرسلوا")).toBe(true);
+  });
+});
+
+describe("a national invoice bears out the duty-free claim it stands in for (run 5, R5-4)", () => {
+  it("Saudi cheese invoiced by its Saudi producer: the claim passes and the duty reads none, never \"once the certificate of origin backs it\"", () => {
+    installServerEnv(); loadTariffFile(tariffPath(process.env.TARIFF_FILE));
+    resetEnv(); const AT = "2026-12-10T09:00:00.000Z", now = Date.parse(AT); setEnv({ now: () => now } as never);
+    const st = seed(AT); setEnv({ fabricate: false });
+    const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "land", country: "SA", post: "nuwaiseeb", exporter: "najd", currency: "SAR", incoterm: "DAP", origin: "SA",
+      payment: "open", share: true, etd: "2026-12-10T06:00:00.000Z", eta: "2026-12-11T06:00:00.000Z", codes: ["040630000010"] } as never) as string;
+    const f = () => st.shipments.find((x) => x.id === id)!;
+    const line = { hs: "040630000010", desc: { en: "Processed cheese slices", ar: "Processed cheese slices" }, qty: 3600, unit: "ctn", unitPrice: 24, value: 86400, origin: "SA", packages: 3600, netKg: 17280, grossKg: 18720 };
+    FORM.submitDocument(st, { org: "najd", person: "p-qahtani" }, id, f().checklist.find((i) => i.type === "INV")!.key, { name: "INV.pdf", size: 1000 }, "link", undefined,
+      { number: "NFI-CI-26-0431", date: "2026-12-10", currency: "SAR", incoterm: "DAP Shuwaikh Industrial, Kuwait", total: 86400, producerName: "Najd Food Industries", lines: [line] } as never);
+    // (the invoice stood for the GCC certificate: its row went)
+    expect(f().gccInvoice).toBe(true);
+    expect(f().checklist.some((i) => i.type === "COO")).toBe(false);
+    expect(originClaim(st, f())?.state).toBe("pass");
+    const duty = dutySaid(st, f(), { L: (x) => x.en, tx: (en) => en, lang: "en" });
+    expect(duty).toMatch(/^None, as the goods are of GCC origin/);
+    expect(duty).not.toMatch(/certificate of origin/);
+  });
+});
+
+describe("the original certificate on its way is named, and counted (run 5, R5-5)", () => {
+  it("\"Najd … sent the original health certificate on …\", never \"the original certificates\" of one", () => {
+    installServerEnv(); resetEnv(); const st = seed("2026-12-10T09:00:00.000Z");
+    const one = renderBi(msg("plan.originals.receiveCerts.body", { name: { org: "najd" }, what: { text: { en: "the original health certificate", ar: "أصل الشهادة الصحية" } }, n: { n: 1 }, courier: { code: "none" }, day: { date: "2026-12-10T09:00:00.000Z" }, ref: { code: "none" } }), { st });
+    expect(one.en).toMatch(/sent the original health certificate on 10 Dec 2026\. Once it reaches you, record it: the agency takes it as an original\.$/);
+    expect(one.ar).toMatch(/أصلاً\.$/);
+    const two = renderBi(msg("plan.originals.receiveCerts.body", { name: { org: "najd" }, what: { text: { en: "the original health certificate and the original halal certificate", ar: "x" } }, n: { n: 2 }, courier: { code: "DHL" }, day: { date: "2026-12-10T09:00:00.000Z" }, ref: { code: "1Z9" } }), { st });
+    expect(two.en).toMatch(/by DHL on 10 Dec 2026, tracking number 1Z9\. Once they reach you, record them: the agency takes them as originals\.$/);
+  });
+});
+
+describe("an original that came without a courier reached the importer in one clause (run 5, R5-6)", () => {
+  it("\"The original health certificate reached you from Najd Food Industries.\", no comma before the verb", () => {
+    const w = billsReachedWords({ en: "the original health certificate", ar: "أصل الشهادة الصحية" }, "Najd Food Industries", { courier: "", ref: "" } as never);
+    expect(w.en).toBe("The original health certificate reached you from Najd Food Industries.");
+    expect(w.ar).toBe("وصلتكم أصل الشهادة الصحية من Najd Food Industries.");
+  });
+});
+
+describe("an agency's desk is told who records its decision as the MVP has it (run 5, R5-8)", () => {
+  it("with nothing recorded after the filing, never \"The broker records your decision here\"", async () => {
+    const { decisionRecordWords } = await import("@core/agency-words");
+    installServerEnv(); resetEnv(); const st = seed("2026-12-10T09:00:00.000Z");
+    const s = st.shipments[0];
+    setEnv({ afterFiling: false } as never);
+    expect(decisionRecordWords(st, s).en).toBe("You decide in your own system; Sila doesn't record your decision. The importer marks the goods released once customs releases them.");
+    setEnv({ afterFiling: true } as never);
+    expect(decisionRecordWords(st, s).en).toMatch(/The broker records your decision here/);
+    resetEnv();
   });
 });

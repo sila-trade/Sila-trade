@@ -254,7 +254,10 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     if (!g || !s.agent || !deliveredOnGuarantee(s)) { const sent = originalsSending(s), from = originalsOwed(st, s)?.from ?? s.exporter;
       if (!sent || throughBanks(s)) return undefined;
       // (original certificates alone: what reaches it, and why it records them; OD-83)
-      if (!originalsOwed(st, s)?.bills) return msg("plan.originals.receiveCerts.body", { name: { org: from, role: true }, courier: { code: sent.courier?.trim() || "none" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" } });
+      // (what they are, by name, and as many as they are: "sent the original health certificate", never "the original
+      // certificates" of one; demo run 5, 10 December)
+      const owed = originalsOwed(st, s);
+      if (owed && !owed.bills) return msg("plan.originals.receiveCerts.body", { name: { org: from, role: true }, what: { text: originalsWhat(s, owed) }, n: { n: owed.certs.length }, courier: { code: sent.courier?.trim() || "none" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" } });
       return msg("plan.originals.receive.body", { name: { org: from, role: true }, courier: { code: sent.courier?.trim() || "none" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" },
         broker: { org: s.broker ?? s.importer, role: true }, order: { docType: "DO" }, agent: agentIs(st as never, s),
         // (by land, a multimodal bill's goods are delivered against an original: no agent, no delivery order; manual run
