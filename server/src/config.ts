@@ -160,9 +160,10 @@ const Schema = z.object({
    * launch); `off` takes the header's Help and Sila's Help page away */
   HELP: z.enum(["off", "on"]).default("on"),
   /** what importers pay Sila per shipment file (core billing.ts; OD-42, the owner: KD 25, the first 3 free, no refund),
-   * through the payment gateway: `tap`, with TAP_SECRET_KEY (a test key off Production, a live key on it). Off until the
-   * gateway's account is open: every file free, nothing recorded */
-  PAYMENTS: z.enum(["off", "tap"]).default("off"),
+   * through the payment gateway: `tap`, with TAP_SECRET_KEY (a test key off Production, a live key on it); `sim`, the
+   * payment simulation (pay/sim.ts), refused on Production. Off until the gateway's account is open: every file free,
+   * nothing recorded */
+  PAYMENTS: z.enum(["off", "tap", "sim"]).default("off"),
   /** the fee per file, in fils (KD 25: 25000) */
   PAYMENT_FEE_FILS: z.coerce.number().int().min(1000).max(1_000_000).default(25000),
   /** the files each company sets up free before the fee applies */
@@ -258,6 +259,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.TEST_SIGN_IN === "on" && c.SANDBOX !== "on") throw new Error("TEST_SIGN_IN needs SANDBOX=on: the sandbox's own sign-in is for test data only");
   if (c.TEST_SIGN_IN === "on" && onProduction(c)) throw new Error("TEST_SIGN_IN is refused on Production");
   if (c.PAYMENTS === "tap" && !c.TAP_SECRET_KEY) throw new Error("PAYMENTS=tap needs TAP_SECRET_KEY");
+  if (c.PAYMENTS === "sim" && onProduction(c)) throw new Error("PAYMENTS=sim: the payment simulation is refused on Production");
   if (c.PAYMENTS === "tap" && c.TAP_SECRET_KEY && (onProduction(c) ? c.TAP_SECRET_KEY.startsWith("sk_test_") : c.TAP_SECRET_KEY.startsWith("sk_live_")))
     throw new Error(onProduction(c) ? "TAP_SECRET_KEY: a test key is refused on Production" : "TAP_SECRET_KEY: a live key is refused off Production");
   // where the test routes read each e-mail as it is sent, nothing waits unless asked to

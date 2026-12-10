@@ -63,3 +63,12 @@ describe("a password as Keycloak keeps it", () => {
     expect(await keycloakPasswordMatches({ ...c, credential_data: c.credential_data.replace('"hashIterations":5', '"hashIterations":"5,p=9"') }, "fixture-password-2026")).toBe(false);
   });
 });
+
+describe("the payment simulation (the owner, 10 December)", () => {
+  const SIM = { ...process.env, PAYMENTS: "sim", PUBLIC_URL: "https://sila-iyj8.onrender.com", DATABASE_URL: "postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/sila?sslmode=require" };
+  it("is taken on Test and refused on Production's address or database", () => {
+    expect(loadConfig(SIM).PAYMENTS).toBe("sim");
+    expect(() => loadConfig({ ...SIM, PUBLIC_URL: "https://sila-trading.com" })).toThrow(/refused on Production/);
+    expect(() => loadConfig({ ...SIM, DB_NAME: "sila_production" })).toThrow(/refused on Production/);
+  });
+});

@@ -10,7 +10,7 @@ import { sendError, who } from "../http/caller";
 import { changeOf } from "../http/refresh";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { type Payment, paymentId } from "../pay/gateway";
-import { gateway } from "../pay/setup";
+import { gateway, simulated } from "../pay/setup";
 
 // Importers pay through the payment gateway (audit R7; pay/gateway.ts): a payment started from the company's billing or
 // from setting up a file, the payer sent to the gateway's page, and back. Whichever comes first, the payer's return or
@@ -67,6 +67,31 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const ok = await credit(p);
     const back = p.back && /^\/[A-Za-z0-9/_-]{0,200}$/.test(p.back) ? p.back : "/trade/settings/";
     return reply.redirect(`${back}?payment=${ok ? "paid" : p.state}`, 303);
+  });
+
+  // the payment simulation's page (pay/sim.ts; web /pay/simulated): the payment its payer started, and the payer's
+  // answer, paid or failed; then back through the return, as from the gateway
+  const simOf = async (req: FastifyRequest) => {
+    const s = simulated();
+    if (!s) throw new HttpError(404, "not_found");
+    const w = await who(pool, config, req, { write: req.method === "POST", link: false });
+    if (w.kind !== "seat" || w.key) throw new HttpError(403, "not_yours");
+    const id = paymentId((req.params as { id?: unknown }).id);
+    if (!id) throw new HttpError(422, "invalid");
+    return { s, id, person: w.person.id };
+  };
+  route("GET", "/api/pay/simulated/:id", async (req) => {
+    const { s, id, person } = await simOf(req);
+    const p = s.peek(id, person);
+    if (!p) throw new HttpError(404, "not_found");
+    return { amount: p.amount, method: p.method };
+  });
+  route("POST", "/api/pay/simulated/:id", async (req) => {
+    const { s, id, person } = await simOf(req);
+    const q = z.object({ paid: z.boolean() }).strict().safeParse(req.body);
+    if (!q.success) throw new HttpError(422, "invalid");
+    if (!s.end(id, person, q.data.paid)) throw new HttpError(404, "not_found");
+    return { url: `/api/pay/return?tap_id=${id}` };
   });
 
   // the gateway's notice of a payment: only its id is taken from it; the payment itself is read from the gateway

@@ -1,7 +1,7 @@
 // Paying Sila for shipment files (audit R7; OD-42): an importer tops up its balance from Billing, by KNET, through the
 // payment gateway's page and back; the payment added once, however often the gateway reports it; the statement shows it.
-// Against the running local server, with a stand-in for Tap's API on this machine (the test routes switch charging on
-// against it; every reset switches it off again).
+// Against the running local server, with a stand-in for Tap's API on this machine, then the payment simulation Test runs
+// (the test routes switch charging on; every reset switches it off again).
 const fs = require("fs"); const path = require("path"); const http = require("http"); const { chromium } = require("playwright");
 const { keycloak } = require("./lib.cjs");
 
@@ -78,6 +78,33 @@ const tap = http.createServer((req, res) => {
   await post("/api/pay/notify", { id: unpaid });
   await p.reload(); await p.waitForTimeout(1500);
   ok(/Balance: KWD\s?30\.000/.test(await card.innerText()), "a payment not made adds nothing");
+
+  // ---- the payment simulation (Test, before the gateway's account is open): Sila's own page in place of the gateway's;
+  // a payment that fails adds nothing, one that goes through is added, said as Sila's test payment
+  ok((await post("/api/test/payments", { on: true, sim: true, fee: 25000, free: 0 })).ok, "the payment simulation is on");
+  const simulate = async (button) => {
+    await p.goto(`${B}/trade/settings/`); await p.waitForTimeout(1500);
+    await p.locator("#pay-amount").fill("25");
+    await p.getByRole("button", { name: /Pay KWD\s?25\.000/ }).click();
+    await p.waitForURL(/\/pay\/simulated\/\?id=SIM_/, { timeout: 15000 });
+    await p.getByRole("button", { name: button }).waitFor({ timeout: 10000 });
+    return p.locator("main").innerText();
+  };
+  const page1 = await simulate("The payment fails");
+  ok(/Test payment/.test(page1) && /no money moves/.test(page1) && /KWD\s?25\.000/.test(page1) && /KNET/.test(page1), "the payer is sent to Sila's test payment page: the amount, KNET, and that no money moves");
+  await p.screenshot({ path: path.join(OUT, "payments-3-simulated.png"), fullPage: true });
+  await p.getByRole("button", { name: "The payment fails" }).click();
+  await p.waitForURL(/\/trade\/settings\/\?payment=failed/, { timeout: 15000 }); await p.waitForTimeout(1500);
+  ok(/didn't go through/.test(await card.innerText()) && /Balance: KWD\s?30\.000/.test(await card.innerText()), "a test payment that fails: nothing added");
+  await simulate("The payment goes through");
+  await p.getByRole("button", { name: "The payment goes through" }).click();
+  await p.waitForURL(/\/trade\/settings\/\?payment=paid/, { timeout: 15000 }); await p.waitForTimeout(1500);
+  { const x = await card.innerText();
+    ok(/Your payment is received/.test(x) && /Balance: KWD\s?55\.000/.test(x) && /Paid by KNET \(SIM_/.test(x), "a test payment that goes through is added, its reference Sila's test payment's"); }
+  // (the page answers only the payment's own payer, and only once)
+  const used = (await card.innerText()).match(/SIM_[0-9a-f]+/)?.[0];
+  await p.goto(`${B}/pay/simulated/?id=${used}`); await p.waitForTimeout(1500);
+  ok(/no longer open/.test(await p.locator("main").innerText()), "a test payment already answered can't be answered again");
 
   ok((await post("/api/test/payments", { on: false })).ok, "charging is off again");
   ok(!errs.length, `no page errors${errs.length ? `: ${errs.join(" | ")}` : ""}`);

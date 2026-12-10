@@ -5,6 +5,7 @@ import { accountOf, fileFee, freeLeft } from "@core/billing";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { simGateway } from "../src/pay/sim";
 
 // What an importer pays Sila (audit R7; OD-42, the owner: KD 25 per shipment file, the first 3 free, no refund): each
 // file charged once as it is set up, from the company's balance; a payment through the gateway added to it once, however
@@ -54,5 +55,28 @@ describe("billing per shipment file (audit R7)", () => {
     expect(accountOf(st.orgs.gulf).balance).toBe(25000);
     expect(st.charges!.filter((c) => c.id === "PAY-chg_TS03cccc")).toHaveLength(1);
     expect(() => pay("chg_TS04dddd", 0)).toThrow(expect.objectContaining({ code: "bad_amount" }));
+  });
+
+  it("a payment made in the simulation recorded as the simulation's, never as Tap's", () => {
+    setEnv({ billing: { fee: 25000, free: 3 } });
+    pay("SIM_0a1b2c3d4e5f6a7b8c", 25000);
+    expect(st.charges![0].pay).toMatchObject({ gateway: "sim", ref: "SIM_0a1b2c3d4e5f6a7b8c" });
+  });
+});
+
+describe("the payment simulation (the owner, 10 December)", () => {
+  it("ends once, only for the person who started it, and is read back as it ended", async () => {
+    const g = simGateway();
+    const { id, url } = await g.start({ amount: 25000, org: "gulf", person: "p-fatima", method: "knet", back: "/trade/settings/",
+      payer: { name: "Fatima Al-Mutawa", email: "fatima@gulfhorizon.example.com" }, lang: "en", description: "Sila balance" }, { redirect: "", notify: "" });
+    expect(url).toBe(`/pay/simulated/?id=${id}`);
+    expect(g.peek(id, "p-yousef")).toBeUndefined();
+    expect(g.peek(id, "p-fatima")).toEqual({ amount: 25000, method: "knet", back: "/trade/settings/" });
+    expect((await g.read(id)).state).toBe("pending");
+    expect(g.end(id, "p-yousef", true)).toBe(false);
+    expect(g.end(id, "p-fatima", true)).toBe(true);
+    expect(g.end(id, "p-fatima", false)).toBe(false);
+    expect(await g.read(id)).toMatchObject({ state: "paid", amount: 25000, org: "gulf", person: "p-fatima", receipt: "SIMULATED" });
+    expect((await g.read("SIM_unknown")).state).toBe("failed");
   });
 });

@@ -42,13 +42,14 @@ export function chargeFile(st: State, payer: string, file: string, at: string, b
   addCharge(st, { id: `FEE-${file}`, org: payer, at, kind: f.kind === "fee" ? "file" : "free", amount, balance, shipment: file, ...(by ? { by } : {}) });
 }
 
-/** A payment received through the gateway, added to the company's balance; once per payment (its reference). */
+/** A payment received through the gateway, added to the company's balance; once per payment (its reference). A payment
+ *  made in the payment simulation (Test only; its reference `SIM_…`) is recorded as the simulation's, never as Tap's. */
 export function topUp(st: State, org: string, p: { ref: string; amount: number; method: "knet" | "card"; receipt?: string; by?: string }, at: string) {
   const id = `PAY-${p.ref}`;
   if ((st.charges ?? []).some((c) => c.id === id)) return false;
   const o = st.orgs[org], acc = accountOf(o), balance = acc.balance + p.amount;
   st.orgs[org] = { ...o, billing: { files: acc.files, balance } };
-  addCharge(st, { id, org, at, kind: "topup", amount: p.amount, balance, pay: { gateway: "tap", ref: p.ref, method: p.method, ...(p.receipt ? { receipt: p.receipt } : {}) }, ...(p.by ? { by: p.by } : {}) });
+  addCharge(st, { id, org, at, kind: "topup", amount: p.amount, balance, pay: { gateway: p.ref.startsWith("SIM_") ? "sim" : "tap", ref: p.ref, method: p.method, ...(p.receipt ? { receipt: p.receipt } : {}) }, ...(p.by ? { by: p.by } : {}) });
   return true;
 }
 

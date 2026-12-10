@@ -1515,8 +1515,9 @@ export type Charge = {
   amount: number;
   balance: number;
   shipment?: string;
-  /** the payment, as the gateway gave it: its reference, KNET or a card, and the receipt the payer was shown */
-  pay?: { gateway: "tap"; ref: string; method: "knet" | "card"; receipt?: string };
+  /** the payment, as the gateway gave it: its reference, KNET or a card, and the receipt the payer was shown; `sim`: the
+   *  payment simulation on Test, where no money moved */
+  pay?: { gateway: "tap" | "sim"; ref: string; method: "knet" | "card"; receipt?: string };
   by?: string;
 };
 

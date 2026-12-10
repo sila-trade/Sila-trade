@@ -72,10 +72,11 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     bus.publish({ orgs: ["*"], shipments: [], quiet: true });
     return { ok: true };
   });
-  // charging per file switched on, against a stand-in for Tap's API on this machine (web/tests/e2e-live/payments.cjs), or off
+  // charging per file switched on, against a stand-in for Tap's API on this machine or the payment simulation
+  // (web/tests/e2e-live/payments.cjs), or off
   app.post("/api/test/payments", async (req) => {
-    const b = z.object({ on: z.boolean(), api: z.string().regex(/^http:\/\/127\.0\.0\.1:\d{2,5}(\/.*)?$/).optional(), fee: z.number().int().min(1000).default(25000), free: z.number().int().min(0).default(3) }).strict().parse(req.body ?? {});
-    paymentsForTests(b.on && b.api ? { api: b.api, fee: b.fee, free: b.free } : null);
+    const b = z.object({ on: z.boolean(), api: z.string().regex(/^http:\/\/127\.0\.0\.1:\d{2,5}(\/.*)?$/).optional(), sim: z.boolean().optional(), fee: z.number().int().min(1000).default(25000), free: z.number().int().min(0).default(3) }).strict().parse(req.body ?? {});
+    paymentsForTests(!b.on ? null : b.sim ? { sim: true, fee: b.fee, free: b.free } : b.api ? { api: b.api, fee: b.fee, free: b.free } : null);
     bus.publish({ orgs: ["*"], shipments: [], quiet: true });
     return { ok: true };
   });

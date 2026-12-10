@@ -2,24 +2,29 @@ import { setEnv } from "@core/env";
 import { type Config, onProduction } from "../config";
 import type { Gateway } from "./gateway";
 import { tapGateway } from "./tap";
+import { simGateway, type SimGateway } from "./sim";
 
 // The payment gateway Sila takes importers' payments through (audit R7; OD-42), as the deployment sets it: PAYMENTS=tap
-// with Tap's secret key, the fee per file and the free files. Off by default: every file is free and nothing is recorded.
+// with Tap's secret key, or PAYMENTS=sim for the simulation off Production; the fee per file and the free files. Off by default: every file is free and nothing is recorded.
 // A test key is refused on Production, and a live key anywhere else (config.ts).
 
 let current: Gateway | null = null;
 /** The gateway in use, if any (routes/pay.ts reads it per request: the test routes may switch it). */
 export const gateway = () => current;
 
+/** The simulation, where it is the gateway in use (pay/sim.ts). */
+export const simulated = () => (current?.name === "sim" ? (current as SimGateway) : null);
+
 export function usePayments(config: Config) {
-  if (config.PAYMENTS !== "tap" || !config.TAP_SECRET_KEY) return;
-  current = tapGateway({ key: config.TAP_SECRET_KEY, api: config.TAP_API, merchant: config.TAP_MERCHANT_ID });
+  if (config.PAYMENTS === "sim") current = simGateway();
+  else if (config.PAYMENTS === "tap" && config.TAP_SECRET_KEY) current = tapGateway({ key: config.TAP_SECRET_KEY, api: config.TAP_API, merchant: config.TAP_MERCHANT_ID });
+  else return;
   setEnv({ billing: { fee: config.PAYMENT_FEE_FILS, free: config.PAYMENT_FREE } });
 }
 
 /** The test routes' switch: charging on against a stand-in for Tap's API on this machine, or off again (routes/test.ts). */
-export function paymentsForTests(on: { api: string; fee: number; free: number } | null) {
-  current = on ? tapGateway({ key: "sk_test_stand_in", api: on.api }) : null;
+export function paymentsForTests(on: { api: string; fee: number; free: number } | { sim: true; fee: number; free: number } | null) {
+  current = !on ? null : "sim" in on ? simGateway() : tapGateway({ key: "sk_test_stand_in", api: on.api });
   setEnv({ billing: on ? { fee: on.fee, free: on.free } : undefined });
 }
 

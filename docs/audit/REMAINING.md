@@ -137,6 +137,12 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    reference. The statement is its own append-only table (`charges`, 0045). Tested: `server/test/billing.test.ts`, and
    the live suite `payments.cjs` against a stand-in for Tap's API. Left: a test key for Tap's sandbox to try the real
    pages (asked for when the owner wants it), and the merchant account for live payments.
+   **The payment simulation, 10 December (the owner: "I want a simulation").** `PAYMENTS=sim` sends the payer to Sila's
+   own "Test payment" page in place of Tap's: the amount and KNET or card, no money moving and no card or KNET details
+   asked, and two answers, the payment goes through or fails. Everything after it is the real path (read back, added
+   once, the statement), and the statement records it as the simulation's (`SIM_…`), never as Tap's. Refused on
+   Production (config.ts). Tested: `billing.test.ts`, `sandbox-sign-in-config.test.ts`, `payments.cjs`. On Test once
+   `PAYMENTS=sim` is set on the Test service (the owner's word).
 8. **Hosted security settings (S), R6's settings.** On Test first, then on Production on the owner's word each time:
    the app's own database login that can only add to the audit (SEC-A005), its own files key (SEC-A006), virus scanning
    (SEC-A007, OD-28), backups kept apart from the provider with a restore drill (SEC-A009). The mail records SPF, DKIM
