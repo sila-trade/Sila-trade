@@ -28,12 +28,13 @@ export function testSignInRoutes(app: FastifyInstance, pool: Pool, config: Confi
 
   app.post("/api/auth/test-sign-in", async (req, reply) => {
     try {
-      const b = z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(200) }).strict().safeParse(req.body ?? {});
+      // (the e-mail, or the username a test account has instead: the demo account, scripts/demo-account.ts)
+      const b = z.object({ email: z.string().trim().min(1).max(254), password: z.string().min(1).max(200) }).strict().safeParse(req.body ?? {});
       if (!b.success) throw new HttpError(422, "invalid_request");
       // (tries per address and per account: Keycloak's own brute-force protection isn't in the way here)
       if (!(await hit(pool, LIMITS.testSignIn(req.ip))) || !(await hit(pool, LIMITS.testSignInAccount(b.data.email.toLowerCase())))) throw new HttpError(429, "too_many_attempts");
       const user = (await pool.query<{ id: string; email: string; kc_id: string | null; disabled_at: string | null; email_verified_at: string | null }>(
-        "select id, email, kc_id, disabled_at, email_verified_at from users where lower(email) = lower($1)", [b.data.email])).rows[0];
+        "select id, email, kc_id, disabled_at, email_verified_at from users where lower(email) = lower($1) or username = lower($1)", [b.data.email])).rows[0];
       const cred = user?.kc_id ? await keycloakCredential(pool, config.TEST_SIGN_IN_SCHEMA, user.kc_id) : null;
       // (a wrong password and an address with no account read the same, as Keycloak's own form says them)
       if (!user || !cred || !(await keycloakPasswordMatches(cred, b.data.password))) {

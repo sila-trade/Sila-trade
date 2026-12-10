@@ -185,7 +185,8 @@ export const A_AUTH_UI = {
   newToSilaRegister: b("New to Sila? Register your company", "لا حساب لكم في صلة؟ سجّلوا شركتكم"),
   newToSilaTalk: b("New to Sila? Talk to us", "جديد على صلة؟ تواصل معنا"),
   // the test platform's own sign-in (server routes/test-sign-in.ts), where its Keycloak is asleep or off
-  testPlatformSignIn: b("Test platform: sign in with your e-mail and your Sila password.", "منصة الاختبار: سجّلوا الدخول ببريدكم الإلكتروني وكلمة مروركم في صلة."),
+  testPlatformSignIn: b("Test platform: sign in with your e-mail or username and your Sila password.", "منصة الاختبار: سجّلوا الدخول ببريدكم الإلكتروني أو اسم المستخدم وكلمة مروركم في صلة."),
+  yourEMailOrUsername: b("Your e-mail or username", "بريدكم الإلكتروني أو اسم المستخدم"),
   thatEmailOrPasswordIsn: b("That e-mail or password isn't right.", "البريد الإلكتروني أو كلمة المرور غير صحيحة."),
   signInOnTheUsualPage: b("Sign in on the usual page instead", "الدخول من الصفحة المعتادة بدلاً من ذلك"),
   sendTheLinkAgain: b("Send the link again", "أرسلوا الرابط مجدداً"),

@@ -177,8 +177,8 @@ function SandboxSignIn() {
     }}>
       <p className="text-[12.5px] text-muted">{say(A_AUTH_UI.testPlatformSignIn)}</p>
       <Problem text={problem} />
-      <div><label htmlFor="sandbox-email" className={label}>{say(A_AUTH_UI.yourEMailAddress)}</label>
-        <input id="sandbox-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={cx(field, "ltr")} /></div>
+      <div><label htmlFor="sandbox-email" className={label}>{say(A_AUTH_UI.yourEMailOrUsername)}</label>
+        <input id="sandbox-email" type="text" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" required className={cx(field, "ltr")} /></div>
       <div><label htmlFor="sandbox-password" className={label}>{say(A_REGISTER_UI.yourPassword)}</label>
         <input id="sandbox-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className={cx(field, "ltr")} /></div>
       <button type="submit" disabled={busy} className={cx(btn.primary, "group w-full py-2.5")}>

@@ -75,6 +75,15 @@ describe("the sandbox's own sign-in", () => {
     expect((await pool.query("select method from signatures where id = $1", [begun.id])).rows[0].method).toBe("sandbox");
   });
 
+  it("signs in with an account's username in place of its e-mail (the demo account)", async () => {
+    await pool.query("update users set username = 'fatima' where email = 'fatima@gulfhorizon.example.com'");
+    const r = await new On().call("POST", "/api/auth/test-sign-in", { email: "Fatima", password: PW });
+    expect(r.statusCode).toBe(200);
+    const wrong = await new On().call("POST", "/api/auth/test-sign-in", { email: "fatima", password: `${PW}x` });
+    expect([wrong.statusCode, wrong.json().error]).toEqual([401, "wrong_password"]);
+    await pool.query("update users set username = null where email = 'fatima@gulfhorizon.example.com'");
+  });
+
   it("opens nothing for a person Keycloak has switched off", async () => {
     await pool.query(`update ${SCHEMA}.user_entity set enabled = false`);
     const r = await new On().call("POST", "/api/auth/test-sign-in", { email: "fatima@gulfhorizon.example.com", password: PW });
