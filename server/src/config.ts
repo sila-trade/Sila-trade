@@ -159,13 +159,13 @@ const Schema = z.object({
   /** help inside the product: a company or a brokerage asks Sila's team from the header (core env.ts helpOn; OD-24, on at
    * launch); `off` takes the header's Help and Sila's Help page away */
   HELP: z.enum(["off", "on"]).default("on"),
-  /** what importers pay Sila per shipment file (core billing.ts; OD-42, the owner: KD 25, the first 3 free, no refund),
+  /** what importers pay Sila per shipment file (core billing.ts; OD-42, the owner: KD 10 from 10 December, the first 3 free, no refund),
    * through the payment gateway: `tap`, with TAP_SECRET_KEY (a test key off Production, a live key on it); `sim`, the
    * payment simulation (pay/sim.ts), refused on Production. Off until the gateway's account is open: every file free,
    * nothing recorded */
   PAYMENTS: z.enum(["off", "tap", "sim"]).default("off"),
-  /** the fee per file, in fils (KD 25: 25000) */
-  PAYMENT_FEE_FILS: z.coerce.number().int().min(1000).max(1_000_000).default(25000),
+  /** the fee per file, in fils (the owner, 10 December: KD 10, 10000) */
+  PAYMENT_FEE_FILS: z.coerce.number().int().min(1000).max(1_000_000).default(10000),
   /** the files each company sets up free before the fee applies */
   PAYMENT_FREE: z.coerce.number().int().min(0).max(100).default(3),
   TAP_SECRET_KEY: z.string().regex(/^sk_(test|live)_[A-Za-z0-9]{8,}$/, "TAP_SECRET_KEY is Tap's secret key, sk_test_… or sk_live_…").optional(),

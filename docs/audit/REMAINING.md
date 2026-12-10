@@ -125,7 +125,7 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    **Done on the work branch, 9 December** (audit 3's BACKLOG.md items 11 and 12), SEC-A021 (a desk's read
    made into JSON once, each person's part joined to it) and PST-015's server lint included, but the mailbox's second
    approver (M10, the owner's).
-7. **Payments (M), R7.** The payment adapter on Tap's sandbox: KD 25 per file charged once at set-up, the first 3 free,
+7. **Payments (M), R7.** The payment adapter on Tap's sandbox: KD 10 per file (the owner, 10 December; KD 25 before) charged once at set-up, the first 3 free,
    no refund; a company balance with top-ups and a one-off KNET or card payment; receipts and the importer's statement.
    Live once the company has Tap's merchant account.
    **Built on the work branch, 9 December; off until switched on.** `PAYMENTS=tap` with Tap's secret key (a test key

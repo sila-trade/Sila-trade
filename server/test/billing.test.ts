@@ -7,7 +7,7 @@ import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { simGateway } from "../src/pay/sim";
 
-// What an importer pays Sila (audit R7; OD-42, the owner: KD 25 per shipment file, the first 3 free, no refund): each
+// What an importer pays Sila (audit R7; OD-42, the owner: KD 10 per shipment file from 10 December, the first 3 free, no refund): each
 // file charged once as it is set up, from the company's balance; a payment through the gateway added to it once, however
 // often it is reported; nothing at all while the deployment doesn't charge.
 

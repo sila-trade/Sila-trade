@@ -237,3 +237,7 @@ review before any fix starts.
 4. GCC measures Kuwait hasn't instructed: "investigate, this is practice": found and decided, REMAINING.md 2.5.
 5. Step 4: "check out in Mihak repo the reader research": placed under DOC-012 (REMAINING.md step 4).
 
+## 10 December: answers
+
+1. OD-42, the fee: **KD 10 per shipment file** to start (the first 3 free, no refund), in place of KD 25 (batch 7).
+2. Payments: **a simulation** until Tap's merchant account is open ("I want a simulation"): on Test, with KD 10.
