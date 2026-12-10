@@ -65,7 +65,7 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    WRD-024, WRD-025, WRD-035.
 6. **The server under strain (S).** CR11-009 to CR11-011, CR11-013 to CR11-015, CR4-008, CR4-010, SEC-A021; the
    coverage gaps G6 to G9 (PST-013, W1-018); PST-015.
-7. **Payments (M), R7.** The payment adapter on Tap's sandbox: KD 25 per file charged once at set-up, the first 3 free,
+7. **Payments (M), R7.** The payment adapter on Tap's sandbox: KD 10 per file charged once at set-up, the first 3 free,
    no refund; a company balance with top-ups and a one-off KNET or card payment; receipts and the importer's statement.
    Live once the company has Tap's merchant account.
 8. **Hosted security settings (S), R6's settings.** On Test first, then on Production on the owner's word each time:

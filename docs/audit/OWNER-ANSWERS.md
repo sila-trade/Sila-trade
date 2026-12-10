@@ -204,7 +204,7 @@ Each can be overturned by the owner; until then it is the plan.
 
 ## Batch 7 (6 December): answers
 
-1. OD-42: **KD 25 per shipment file** (the first 3 free, no refund).
+1. OD-42: **KD 25 per shipment file** (the first 3 free, no refund). Changed to **KD 10 per shipment file** (the owner, 10 December 2026); the rest stands.
 2. The owner proposed Stripe. Checked (December 2026): Stripe signs up businesses in the UAE only in the Gulf, not
    Kuwait, and takes no KNET (cards, Apple Pay, Google Pay only); a Kuwaiti company would need a UAE entity, and its
    KNET payers would be left out. Proposed instead: a gateway licensed by the Central Bank of Kuwait (Tap: KNET, cards,
@@ -224,3 +224,8 @@ review before any fix starts.
    the person see." Done: a field read below the threshold is left empty and flagged on the sender's form; the review
    after signing (its command, its seeded rows, its screens) is removed.
 2. The four statements on the site and legal pages (WRD-002, WRD-003, WRD-037, WRD-026): **left as they are** for now.
+
+## 10 December: answers
+
+1. OD-42, the price: **KD 10 per shipment file**, in place of KD 25. Charged once at set-up, the first 3 files free,
+   no refund, as before.

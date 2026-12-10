@@ -85,7 +85,7 @@ CR11-009 to CR11-011, CR11-013 to CR11-015, CR4-008, CR4-010, SEC-A021, the cove
 W1-018), PST-015. Cards in `findings/CR11.md`, `CR4.md`, `SEC.md`, `PST.md`, `W1.md`.
 
 ### Steps 7 to 11 (bigger, later)
-7 payments on Tap's sandbox (KD 25 per file at set-up, first 3 free, no refund; balance, top-ups, KNET/card, receipts);
+7 payments on Tap's sandbox (KD 10 per file at set-up, first 3 free, no refund; balance, top-ups, KNET/card, receipts);
 8 hosted security settings (on Test first; Production only on the owner's word each time); 9 the Central Bank's rate
 (DT-05); 10 a live-suite step for each of the 91 functions no suite runs (FUN-016); 11 the next agency desks.
 

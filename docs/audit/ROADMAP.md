@@ -37,7 +37,7 @@ The first product is done when each of these holds, each checked by the test or 
    separate app database login that can only add to the audit (SEC-A005); a files key (A006); virus scanning (A007);
    mail from an authenticated domain (A008, A020); the rest of SEC's mediums. MFA stays optional, and the privacy
    notice says so. Checked by the M10 routes matrix rerun and a penetration test by an outside firm.
-8. **Importers pay:** KD 25 per shipment file, the first 3 free, no refund; a top-up balance on the company's profile
+8. **Importers pay:** KD 10 per shipment file, the first 3 free, no refund; a top-up balance on the company's profile
    or a one-off KNET or card payment when the shipment is set up; through Tap. Checked by a payment test in Tap's
    sandbox.
 9. **Every function the first product lists runs end to end as its party in a live suite** (FUN-016). Checked by the
@@ -128,7 +128,7 @@ screening as they run (OD-29, OD-30).
 ### R7. Payments (M, once the company is incorporated)
 
 The payment adapter and Tap (KNET, cards, Apple Pay): the company balance with top-ups, the one-off payment at
-shipment set-up, KD 25 per file charged once at set-up, the first 3 files free, no refund, receipts and the
+shipment set-up, KD 10 per file charged once at set-up, the first 3 files free, no refund, receipts and the
 importer's statement. Tap's sandbox first; live with the merchant account.
 
 ### R8. The agencies (L, started now beside R1 to R5)
