@@ -269,10 +269,12 @@ describe("how a bill is made out, one answer for every reader (R1-7, the owner, 
 });
 
 describe("a document's form asks a tariff code only where the document states one by what it is (R5-2; the owner, 11 December)", () => {
-  it("never a packing list, an invoice or a certificate of origin: the file's codes are recorded at its opening", () => {
+  it("never a packing list or a certificate of origin, nor an invoice's line the file codes: the file's codes are recorded at its opening", () => {
     const cheese = "040630000000";
-    for (const type of ["PL", "WEIGHT", "INV", "COO", "PROFORMA"] as const)
+    for (const type of ["PL", "WEIGHT", "COO", "PROFORMA"] as const)
       expect([0, 1].map((i) => asksLineCode(type, [cheese], [{ hs: "" }, { hs: "" }], i))).toEqual([false, false]);
+    // (an invoice's lines are the declaration's goods lines: a line beyond the file's codes is coded on it, release run 442)
+    expect([0, 1].map((i) => asksLineCode("INV", [cheese], [{ hs: "" }, { hs: "" }], i))).toEqual([false, true]);
     // (an export declaration, filed under the exporting country's tariff, still asks a line the file has no code for)
     expect(asksLineCode("EXPORTDECL", [cheese], [{ hs: cheese }, { hs: "" }], 1)).toBe(true);
   });

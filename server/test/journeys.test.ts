@@ -1372,7 +1372,10 @@ function stepReopens(where: string) {
   // (where the acts that change a finished step stand: one just taken opens its step again, with what follows from it)
   const acts = actsNow(st, s, now), changes = [...acts.filter((a) => a.act.reopens).map((a) => `${stepOfAct(acts, a)}|${a.act.id}:${a.state}`),
     // (and what they brought about, though asked and taken in one go: the paper originals the line issued for the eBL)
-    ...ACT_TABLE.filter((x) => x.reopens).flatMap((x) => x.done.split("|").filter((e) => acts.events?.has(e)).map((e) => `${x.stage}|${e}`))];
+    ...ACT_TABLE.filter((x) => x.reopens).flatMap((x) => x.done.split("|").filter((e) => acts.events?.has(e)).map((e) => `${x.stage}|${e}`)),
+    // (and an act ended undone by what another party did, come back once that no longer holds: the eBL sent to another
+    // platform and refused there, back with its holder to give again; CI release run 442)
+    ...ACT_TABLE.filter((x) => x.exit).flatMap((x) => x.exit!.filter((e) => acts.events?.has(e)).map((e) => `${x.stage}|exit:${e}`))];
   // (the same walk's file: each walk starts its own state, its files numbered afresh)
   const same = lastSteps?.st === st && lastSteps.id === s.id ? lastSteps : undefined, prev = same?.states;
   lastSteps = { st, id: s.id, states, changes };

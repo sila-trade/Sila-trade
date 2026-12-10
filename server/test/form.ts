@@ -11,7 +11,7 @@ import { creditCallsOnFile } from "@core/bank";
 import { clock, fabricating } from "@core/env";
 import { DATED } from "@core/doc-fields";
 import { kwDay } from "../../web/src/lib/format";
-import { AIR, badCode, bareLine, kindOf, SEA as SEA_TYPES, STATES_AMOUNT, statesLineCode, TRANSPORT, weighsOnly } from "@core/entry-rules";
+import { AIR, badCode, bareLine, kindOf, SEA as SEA_TYPES, STATES_AMOUNT, codedOn, TRANSPORT, weighsOnly } from "@core/entry-rules";
 import { POSTS } from "@core/catalog";
 import type { Actor } from "@core/policy";
 import type { DocType, Line, Shipment, State } from "@core/types";
@@ -68,7 +68,7 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
     lines.forEach((l, i) => {
       const f = file[i] ?? file[0];
       if (!l.desc?.en?.trim()) l.desc = f.desc;
-      if (statesLineCode(type) && badCode(l.hs, codes[i])) l.hs = f.hs;
+      if (codedOn(type, codes, i) && badCode(l.hs, codes[i])) l.hs = f.hs;
       if (k !== "packing" && type !== "INV" && !bareLine(type) && !l.origin) l.origin = f.origin;
       // (a line's value is its quantity at its unit price, as the invoice's own arithmetic has it: Sila checks it)
       if (k === "invoice") {

@@ -375,8 +375,10 @@ export const ACTS: Act[] = [
     by: "shipper", asks: "issuer", stage: "shipping", done: "bill:approved", due: ["bill:checking"], inner: true, fromRow: true, if: (_st, s) => !!draftBill(s) },
   // (the eBL issued once the goods are on board, from its approved draft: DCSA's ISSUED)
   // (its holder asked the issuer to amend the bill issued, the bank having refused it: the issuer amends and reissues it,
-  // the holder keeping it; DCSA eBL 3.0 (amendment). An exception item: there while the amendment is asked)
-  { id: "bl.amend", fromRow: true, openByCommand: true, source: "DCSA eBL 3.0 (amendment to an issued eBL); Maritime Commercial Law Art. 176(3); Hague Rules Art. III(3)",
+  // the holder keeping it; DCSA eBL 3.0 (amendment). An exception item: there while the amendment is asked. A change a
+  // party asked of the bill its step finished, as paper in its place is: CI release run 442, the importer sending the eBL
+  // back for correction)
+  { id: "bl.amend", reopens: true, fromRow: true, openByCommand: true, source: "DCSA eBL 3.0 (amendment to an issued eBL); Maritime Commercial Law Art. 176(3); Hague Rules Art. III(3)",
     by: "issuer", asks: "supplier", stage: "shipping", done: "ebl:amended", entry: [], if: (_st, s) => billAmendAsked(s) },
   // (a credit's eBL refused and returned: its holder, the seller, asks its issuer to amend it before presenting again; the
   // eBL rulebook 11.3, the bank no longer holding it)
