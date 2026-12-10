@@ -33,6 +33,7 @@ try {
   await tx(pool, async (q) => {
     const orgs = new Set((await q.query<{ id: string }>("select id from orgs")).rows.map((r) => r.id));
     const people = new Set((await q.query<{ id: string }>("select id from people")).rows.map((r) => r.id));
+    const papers = new Set((await q.query<{ doc: string }>("select data->>'doc' as doc from papers")).rows.map((r) => r.doc));
     const mandates = new Set((await q.query<{ id: string }>("select id from mandates")).rows.map((r) => r.id));
     const st = emptyState(cast.seededAt);
     st.v = cast.v;
@@ -45,6 +46,10 @@ try {
     }
     const at = new Set([...orgs].filter((id) => cast.orgs[id]).concat(Object.keys(st.orgs)));
     for (const p of Object.values(cast.people)) if (!p.left && at.has(p.org) && !people.has(p.id)) st.people[p.id] = p;
+    // each company's papers as given at registration (its commercial registration, licence, signature authentication,
+    // chamber membership), with the documents they were given as
+    st.papers = cast.papers.filter((x) => at.has(x.org) && !papers.has(x.doc));
+    for (const x of st.papers) if (cast.docs[x.doc]) st.docs[x.doc] = cast.docs[x.doc];
     // a brokerage's standing appointment by an importer, signed before the runs (a file can name it at its opening)
     st.mandates = cast.mandates.filter((m) => !mandates.has(m.id) && at.has(m.importer) && at.has(m.broker));
     const slice = new Slice(q);
@@ -58,7 +63,7 @@ try {
     if (!user) user = (await createAccount(q, config, { email: EMAIL, name: "Demo", username: USERNAME, passwordHash: await hashPassword(PASSWORD), emailVerified: true })).id;
     const ids = Object.values(cast.people).filter((p) => !p.left && at.has(p.org)).map((p) => p.id);
     const linked = await q.query("update people set user_id = $1 where id = any($2) and (user_id is null or user_id = $1)", [user, ids]);
-    console.log(`demo-account: ${Object.keys(st.orgs).length} companies and ${Object.keys(st.people).length} people added; ${linked.rowCount} seats held by ${USERNAME}`);
+    console.log(`demo-account: ${Object.keys(st.orgs).length} companies, ${Object.keys(st.people).length} people and ${st.papers.length} papers added; ${linked.rowCount} seats held by ${USERNAME}`);
   });
 } finally {
   await close();
