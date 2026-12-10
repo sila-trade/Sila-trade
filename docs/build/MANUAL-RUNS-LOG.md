@@ -2094,7 +2094,8 @@ showed; each is now traced to the rule beneath it and fixed there:
   required box names why the document must state it (doc-fields.ts Row.why), and server/test/form-needs.test.ts fails a
   required box without one.
 - The owner's answers (11 December): R2-6, an open account's payment stays outside Sila for now; R3-3, no reminder to
-  endorse a bill to the seller's own order; R4-5 is the law's to answer, from the primary sources.
+  endorse a bill to the seller's own order; R4-5 is not done: "we don't do authority decisions in the platform"
+  (the owner, 11 December). Decree KUCAS goods get no PAI release item; PAI's release stays in PAI's own system.
 - R5-4: the duty-free claim's state was worked out again by each reader. The claim's own state is read by the duty,
   the customs card and the signals.
 
