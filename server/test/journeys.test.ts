@@ -67,7 +67,7 @@ import { changedToItself, dayRepeated, dayTwice, eblCalledBill, lowerStart, name
 import { flagsFor, flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
-import { actsNow, leadAct, stepOfAct, stepsNow, type ActNow } from "@core/workflow/acts";
+import { ACTS as ACT_TABLE, actsNow, leadAct, stepOfAct, stepsNow, type ActNow } from "@core/workflow/acts";
 import { ACT_RULES, sendRule } from "@core/workflow/act-rules";
 import { actNotices, leadWords } from "@core/workflow/act-words";
 import { orderAnswered } from "@core/stage";
@@ -1370,7 +1370,9 @@ function stepReopens(where: string) {
   const s = file();
   const states = new Map(stepsNow(st, s, now).map((x) => [x.key as string, x.state as string]));
   // (where the acts that change a finished step stand: one just taken opens its step again, with what follows from it)
-  const acts = actsNow(st, s, now), changes = acts.filter((a) => a.act.reopens).map((a) => `${stepOfAct(acts, a)}|${a.act.id}:${a.state}`);
+  const acts = actsNow(st, s, now), changes = [...acts.filter((a) => a.act.reopens).map((a) => `${stepOfAct(acts, a)}|${a.act.id}:${a.state}`),
+    // (and what they brought about, though asked and taken in one go: the paper originals the line issued for the eBL)
+    ...ACT_TABLE.filter((x) => x.reopens).flatMap((x) => x.done.split("|").filter((e) => acts.events?.has(e)).map((e) => `${x.stage}|${e}`))];
   // (the same walk's file: each walk starts its own state, its files numbered afresh)
   const same = lastSteps?.st === st && lastSteps.id === s.id ? lastSteps : undefined, prev = same?.states;
   lastSteps = { st, id: s.id, states, changes };

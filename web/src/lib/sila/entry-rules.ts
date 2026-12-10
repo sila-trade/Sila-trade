@@ -48,7 +48,10 @@ export const bareLine = (type: DocType) => type === "PROFORMA";
  * where line 2, of the same code, showed it).
  */
 export const asksLineCode = (type: DocType, codes: string[], lines: { hs: string }[], i: number) =>
-  !bareLine(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6)));
+  // (never a packing list's: it states the packages, their marks, contents and weights, never the tariff code, and its
+  // lines are placed on the invoice's by their goods and counts (engine.ts lotsAnswering); its correction form asked a
+  // code on each lot of a line packed in two, demo run 5, R5-2)
+  kindOf(type) !== "packing" && !bareLine(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6)));
 export const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
 
 /**

@@ -2083,6 +2083,11 @@ showed; each is now traced to the rule beneath it and fixed there:
   file named the brokerage awaiting its signature. It reads "… , registered: sign its appointment".
 - R5-1: the line reader matched descriptions by first words. It reads codes by their digits in any format, goods by
   their words (numbers, batches and plurals aside, Arabic where no English), and lots by their count.
+- R5-2: the packing list's correction form asked a tariff code on each lot of a line packed in two: the form took the
+  invoice's rule (a code on every line once the document lists more lines than the file has goods). A packing list never
+  states the code, its lines placed by their goods and counts: its form asks none (entry-rules.ts asksLineCode).
+- The owner's answers (11 December): R2-6, an open account's payment stays outside Sila for now; R3-3, no reminder to
+  endorse a bill to the seller's own order; R4-5 is the law's to answer, from the primary sources.
 - R5-4: the duty-free claim's state was worked out again by each reader. The claim's own state is read by the duty,
   the customs card and the signals.
 

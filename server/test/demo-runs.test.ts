@@ -14,6 +14,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { ACTS, STAGES, stepOfAct, type ActNow } from "@core/workflow/acts";
 import { stepOfEvent } from "@core/process";
 import { shownRows, stillNeeded } from "@core/doc-fields";
+import { asksLineCode } from "@core/entry-rules";
 import type { Shipment } from "@core/types";
 import { originalsWhat } from "@core/originals";
 import { billsReachedWords, recordReceivedWords } from "@core/file-words";
@@ -264,5 +265,14 @@ describe("how a bill is made out, one answer for every reader (R1-7, the owner, 
     expect(madeOutOf(bl, s)).toBe("straight");
     expect(orderBill(bl, s)).toBe(false);
     expect(orderBill({ id: "D2", type: "BL", madeOut: "to_order" } as never, s)).toBe(true);
+  });
+});
+
+describe("a packing list's form never asks a tariff code (run 5, R5-2; the owner, 11 December)", () => {
+  it("not on a line packed in two lots, nor anywhere; an invoice still asks the code of a line the file doesn't have", () => {
+    const cheese = "040630000000";
+    for (const type of ["PL", "WEIGHT"] as const)
+      expect([0, 1].map((i) => asksLineCode(type, [cheese], [{ hs: "" }, { hs: "" }], i))).toEqual([false, false]);
+    expect(asksLineCode("INV", [cheese], [{ hs: cheese }, { hs: "" }], 1)).toBe(true);
   });
 });
