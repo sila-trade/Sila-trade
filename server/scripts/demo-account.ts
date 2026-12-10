@@ -42,7 +42,10 @@ try {
     for (const o of Object.values(cast.orgs)) {
       const own = o.kind === "customs" || o.kind === "agency" || o.kind === "operator";
       if (own && !orgs.has(o.id)) console.log(`skipped ${o.id}: not on this platform`);
-      if (!own && !orgs.has(o.id)) st.orgs[o.id] = o;
+      // (registered and verified, as every company with a seat here is: the cast keeps its bank reached by links only
+      // and one supplier still being checked, which the demo's own story needs and the runs here don't)
+      const seats = Object.values(cast.people).some((p) => p.org === o.id && !p.left);
+      if (!own && !orgs.has(o.id)) st.orgs[o.id] = seats ? { ...o, member: true, verified: "verified" } : o;
     }
     const at = new Set([...orgs].filter((id) => cast.orgs[id]).concat(Object.keys(st.orgs)));
     for (const p of Object.values(cast.people)) if (!p.left && at.has(p.org) && !people.has(p.id)) st.people[p.id] = p;
