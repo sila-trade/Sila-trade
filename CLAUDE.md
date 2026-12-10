@@ -34,6 +34,10 @@ Every product, design and engineering decision should move us toward that goal. 
   (`web/tests/e2e`, `--e2e`): the demo is retired; screens are checked by the live suites (`web/tests/e2e-live`) in CI's release run.
   Never run every suite, and never chase a failure in a suite the change doesn't reach: name it in the report and move
   on. One server lane alone: `node server/scripts/test.mjs core|db`. Don't rerun what already passed on the same code.
+- **No example tests for a fix** (the owner, 11 December: "I want our formulas that produce shit to be solid, not test
+  random results 15000 ways"). A defect is fixed at its rule, so every case the rule covers is right; no test that checks
+  one example's output is added for it. A guard that holds a rule over every case (every required box names its reason)
+  is the only kind added. Existing tests a change breaks are brought to the rule, not the rule to them.
 - **What runs where:** `docs/build/RELEASES.md` says what Production and Test run and what waits; update it with every
   release. `main` moves only through its gate: CI's release run passed on that commit, it is live on Test, the owner saw
   it there, and the owner said to ship it.

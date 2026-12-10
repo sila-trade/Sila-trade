@@ -77,9 +77,6 @@ export const MESSAGES = {
     en: "v{n}", ar: "الإصدار {n}", p: { n: "code" },
     note: "Never Latin \"v2\" inside Arabic (manual run 5, M76).",
   },
-  "doc.withVersion": {
-    en: "{name} v{n}", ar: "{name} (الإصدار {n})", p: { name: "text", n: "code" },
-  },
   "pl.needed": {
     en: "Needed: {why, select, food {for food it gives each item's batch and expiry date} credit {the {credit} calls for it} other {in a partial shipment it shows which of the invoice's goods this shipment carries}}",
     ar: "تلزم: {why, select, food {تذكر للأغذية تشغيلة كل صنف وتاريخ انتهائه} credit {يطلبها {credit}} other {في الشحنة الجزئية تبيّن أيّ بضاعة الفاتورة تحملها هذه الشحنة}}",

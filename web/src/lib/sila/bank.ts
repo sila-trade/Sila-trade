@@ -56,6 +56,17 @@ export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>,
     ...(d.availableBy ? { availableBy: d.availableBy } : {}), ...(d.usanceDays ? { usance: { days: d.usanceDays, from: d.usanceFrom ?? "sight" } } : {}) };
 }
 /**
+ * What a credit asks the commercial invoice itself to state: each line's origin where it calls for no certificate of
+ * origin, and each line's packages and weights with the shipping marks where it calls for no packing list or weight
+ * certificate. The credit Sila drafts words its invoice so (credit.ts creditDetails), and the invoice's form requires
+ * the same before it signs (agency.ts formRequires): an invoice short of what the credit calls for is a discrepancy the
+ * bank refuses (UCP 600 Art. 14(a); demo run 1, R1-6: the invoice signed without them).
+ */
+export function invoiceStatesUnderCredit(st: Pick<State, "docs">, s: Shipment): { origin: boolean; packing: boolean } {
+  const calls = creditOf(st, s)?.calls ?? creditCallsFor(st, s);
+  return { origin: !calls.includes("COO"), packing: !calls.some((t) => t === "PL" || t === "WEIGHT") };
+}
+/**
  * The credit's bank pays at a maturity, not on sight: available by deferred payment or by acceptance (UCP 600 Art.
  * 2, "honour" (b), (c)). Honouring it, the bank records the day it pays, as it does an accepted draft under D/A.
  */

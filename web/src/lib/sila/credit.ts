@@ -3,7 +3,7 @@ import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { type Bi, arFem, listBi, listIn, lowerFirst, unitIn } from "../i18n";
 import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
-import { BANK_TYPES } from "./bank";
+import { BANK_TYPES, invoiceStatesUnderCredit } from "./bank";
 import { incotermOf, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
 import { financingKind } from "./money";
@@ -100,8 +100,8 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     // the commercial invoice giving what stands for the certificate of origin and the packing list at customs (Customs
     // Instruction 43/2024), but what the credit calls for itself
     if (d === "INV") {
-      const own = draftCalls(st, s), what = [...(own.includes("COO") ? [] : [b("each line's origin", "منشأ كل بند")]),
-        ...(own.includes("PL") || own.includes("WEIGHT") ? [] : [b("each line's packages, net and gross weight, and the shipping marks", "طرود كل بند ووزنه الصافي والقائم، وعلامات الشحن")])];
+      const states = invoiceStatesUnderCredit(st, s), what = [...(states.origin ? [b("each line's origin", "منشأ كل بند")] : []),
+        ...(states.packing ? [b("each line's packages, net and gross weight, and the shipping marks", "طرود كل بند ووزنه الصافي والقائم، وعلامات الشحن")] : [])];
       return what.length ? fragment(msg("credit.stating", { doc: { text: name }, fem: { key: arFem(name.ar) ? "yes" : "no" }, what: { list: what.map((x) => ({ text: x })) } })) : name;
     }
     return name;

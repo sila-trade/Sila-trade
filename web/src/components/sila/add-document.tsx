@@ -20,7 +20,7 @@ import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryOut, entryProblem, fileCodes, lawMissing, startEntry } from "./entry";
-import { lawRequires } from "@/lib/sila/agency";
+import { formRequires } from "@/lib/sila/agency";
 import { sharedWithWords } from "@/lib/sila/file-words";
 import { ADD_DOC_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
@@ -59,7 +59,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
   const back = replace || send ? close : reset;
   const heading = "text-[13px] font-semibold text-fg";
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
-  const law = LIVE && entry && entered ? lawRequires(me.st, s, entry.type, entered) : [];
+  const law = LIVE && entry && entered ? formRequires(me.st, s, entry.type, entered) : [];
   const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(formType(s, entry.type), entered, tx, fileCodes(s), me.org.id === s.exporter, s.payment, !!s.bulk) ?? (lawMissing(entered, law).length ? say(ADD_DOC_UI.fillTheFieldsMarkedRed) : null) : null) : null;
 
   return (

@@ -63,7 +63,8 @@ describe("a credit's documents go to the bank, whatever it calls for (R22a)", ()
     send(id, actor(bank), "LC", { number: "LC-1", date: "2026-11-02", currency: "USD", total: 312000, latestShipment: "2026-12-15", validUntil: "2027-01-31",
       availableWith: "Issuing bank", presentationDays: 21, calls: ["INV", "BL", "GTEC"], consigneeAsked: "order_issuing_bank" });
     send(id, sup, "INV", { number: "INV-1", date: "2026-11-04", currency: "USD", incoterm: "CFR", total: 312000, lines, creditRef: "LC-1", payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "6201 0122 0000 1234" });
-    send(id, sup, "PL", { number: "PL-1", date: "2026-11-04", lines });
+    // (the credit calls for no packing list: its invoice states each line's packages, weights and marks, and so stands for
+    // it at customs, R1-6; no packing list is asked)
     send(id, sup, "GTEC", { number: "GCTS-1", date: "2026-03-10", validUntil: "2029-03-09", issuingBody: "A GSO notified body", covers: { models: ["DW-50"] } });
     expect((st.bankSets ?? []).filter((x) => x.shipment === id)).toEqual([]);
     send(id, sup, "BL", { number: "BL-1", date: "2026-11-05", vessel: "GULF PEARL", voyage: "1", container: "MSCU1234565", packages: 1200, grossKg: 24000, pol: "Ningbo", polCode: "CNNGB", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: bank }, { etd: "2026-11-05", eta: "2026-11-25" });

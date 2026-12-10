@@ -1,7 +1,6 @@
 import { counted, fragment, msg, renderBi, inLang } from "./msg";
 import { fmtAmount, fmtDate, fmtFils, fmtNum, kwDay, roundTo } from "../format";
 import { HOME } from "./home";
-import { withVersion } from "./doc-words";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, PACKAGE_KINDS, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
@@ -32,8 +31,7 @@ export const sheetSource = (s: Pick<Shipment, "checklist">, r: Pick<SheetRow, "k
   // (several suppliers' documents read together: all of them, never the first one's version)
   const many = (r.from.parts ?? 1) > 1 ? SOURCES[r.from.type] : undefined;
   const name = many ?? docOn(s as Shipment, r.from.type, "short");
-  // (its version as each language says it: "Invoice v2", "الفاتورة (الإصدار 2)", M76)
-  return L(name).toLowerCase() === r.k.toLowerCase() ? undefined : L(many ? name : withVersion(name, r.from.version));
+  return L(name).toLowerCase() === r.k.toLowerCase() ? undefined : L(name);
 };
 const SOURCES: Partial<Record<DocType, Bi>> = { INV: { en: "Invoices", ar: "الفواتير" }, PL: { en: "Packing lists", ar: "قوائم التعبئة" } };
 

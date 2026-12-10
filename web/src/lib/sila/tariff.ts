@@ -228,6 +228,7 @@ const COOKING_OIL = ["151219", "150790", "151190", "151529", "1512", "1507", "15
 const TABLEWARE = ["691110", "6912", "392410", "7013"];
 const CHICKEN = ["020711", "020712", "020713", "020714", "010511", "010594"];
 const TRADE_NAMES: Record<string, string[]> = {
+  peppercorn: ["090411"], peppercorns: ["090411"],
   basmati: ["100630"], sella: ["100630"], jasmine: ["100630"], parboiled: ["100630"],
   smartphone: ["851713"], smartphones: ["851713"], mobile: ["851713"], iphone: ["851713"],
   laptop: ["847130"], laptops: ["847130"], notebook: ["847130"],
@@ -433,9 +434,13 @@ let hay: { of: Source; lines: Hay[]; words: string[] } | null = null;
 function hays(src: Source) {
   if (hay?.of === src) return hay;
   const all = new Set<string>();
-  const lines = src.d.lines.map(([code, en, ar]) => {
+  const lines = src.d.lines.map(([code, en, ar], i) => {
     const h = src.d.headings[code.slice(0, 4)] ?? ["", ""];
-    const own = new Set(tokens(`${en} ${ar}`));
+    // a line's own words are those it is named by (lineName): where its own say little ("Neither crushed nor ground"),
+    // the level above that names its goods ("Pepper of the genus Piper"), as every screen names it (demo run 2, R2-1:
+    // "black pepper" found no pepper)
+    const nm = lineName(lineAt(src, i));
+    const own = new Set(tokens(`${en} ${ar} ${nm.en} ${nm.ar}`));
     // the subheading, group and the GCC tariff's whole description name the line's own kind ("Fungicides" over
     // "Other"); the heading, its family
     const full = src.d.names?.[code] ?? ["", ""];
@@ -513,10 +518,18 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
     }
     if (matched) scored.push({ i, score, matched });
   }
-  // the lines matching every word; when none does, those matching the most
+  // the lines matching every word; when none does, those matching the most, and among them first those that match the
+  // goods the query names: its head word, the last in English ("black pepper" is pepper), the first in Arabic ("فلفل
+  // أسود"), never a word that only qualifies it (R2-1: "black" found pomfret and tea)
   const most = Math.max(0, ...scored.map((x) => x.matched));
   const keep = scored.filter((x) => x.matched === most);
-  keep.sort((a, b) => b.score - a.score || full!.d.lines[a.i][0].localeCompare(full!.d.lines[b.i][0]));
+  const headWord = isArabic(words[0]) ? words[0] : words[words.length - 1], head = means[words.indexOf(headWord)];
+  const hasHead = (i: number) => !!head && known.includes(head) && (() => {
+    const { own, sub, ctx } = h.lines[i], code = full!.d.lines[i][0];
+    return [...head.exact, ...head.prefix, ...head.fuzzy].some((t) => own.has(t) || sub.has(t) || ctx.has(t)) || head.named.some((c) => code.startsWith(c));
+  })();
+  const headFirst = words.length > 1 && keep.some((x) => x.matched < words.length);
+  keep.sort((a, b) => (headFirst ? Number(hasHead(b.i)) - Number(hasHead(a.i)) : 0) || b.score - a.score || full!.d.lines[a.i][0].localeCompare(full!.d.lines[b.i][0]));
   return keep.slice(0, limit).map((x) => lineAt(full!, x.i));
 }
 

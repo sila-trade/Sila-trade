@@ -257,7 +257,8 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
   // or added by its sender); a pro-forma, an offer made before anything is packed, never
   const stated = lines.some((l) => l.packages > 0 || l.netKg > 0 || l.grossKg > 0);
   const [weighed, setWeighed] = useState(false);
-  const weights = kind === "packing" || (kind === "invoice" && type !== "PROFORMA" && (stated || weighed));
+  // (and where the file requires them of this document: a credit calling for no packing list asks them of the invoice, R1-6)
+  const weights = kind === "packing" || (kind === "invoice" && type !== "PROFORMA" && (stated || weighed || law.some((x) => /^lines\.\d+\.(packages|netKg|grossKg)$/.test(x.key))));
   const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => {
     if (j !== i) return l;
     const n = { ...l, ...p };

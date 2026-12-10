@@ -57,12 +57,15 @@ describe("the certificate of origin where the credit calls for one", () => {
   });
 
   it("asked because the invoice doesn't give each line's origin, it stays once a credit calls for it, the invoice corrected or not", () => {
+    // (an invoice that gives no line's origin signs under a credit only while the credit calls for a certificate of origin:
+    // one calling for none asks the invoice to state it, R1-6; so the credit drops it, then calls for it again)
     const id = open({ payment: "lc" });
-    credit(id, ["INV", "PL", "BL"]);
+    credit(id, ["INV", "PL", "BL", "COO"]);
     invoice(id, false);
+    credit(id, ["INV", "PL", "BL"], "1");
     expect(coos(id).map((i) => i.rule)).toEqual(["O-COO-INV"]);
     // the credit amended to call for a certificate of origin (UCP 600 Art. 14: what it calls for is presented)
-    credit(id, ["INV", "PL", "BL", "COO"], "1");
+    credit(id, ["INV", "PL", "BL", "COO"], "2");
     correct(id, true);
     expect(coos(id)).toHaveLength(1);
   });

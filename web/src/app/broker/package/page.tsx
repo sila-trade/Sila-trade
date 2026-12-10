@@ -27,7 +27,6 @@ import { antiDumpingEstWords, attachmentOfWords, cifEstWords, dutyEstWords, pack
 import { declarationOf } from "@/lib/sila/declared";
 import { boxesSaid } from "@/lib/sila/declaration-form";
 import { BROKER_PACKAGE_UI } from "@/lib/sila/broker-ui";
-import { withVersion } from "@/lib/sila/doc-words";
 
 /** One printed page of the package: a white A4 sheet on screen, a page of its own on paper. */
 function Page({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -153,7 +152,7 @@ function Inner() {
                 {docs.map((doc, i) => (
                   <tr key={doc.id}>
                     <td className="py-1 pe-3 tabular-nums text-muted">{i + 1}</td>
-                    <td className="py-1 pe-3">{L(withVersion(docOn(s, doc.type), doc.version))}</td>
+                    <td className="py-1 pe-3">{L(docOn(s, doc.type))}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{doc.number}</td>
                     <td className="py-1 pe-3">{doc.issuingBody?.en ? L(doc.issuingBody) : L(st.orgs[doc.issuer]?.short ?? { en: "—", ar: "—" })}</td>
                     <td className="ltr py-1 text-start font-mono text-muted">{short(doc.fingerprint)}</td>

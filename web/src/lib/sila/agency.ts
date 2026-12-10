@@ -13,6 +13,7 @@ import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
 import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, decisionLaw, INSTRUMENTS, isFoodBy } from "./law";
 import { dotted, goodsName, lineOf, type KwLine } from "./tariff";
+import { invoiceStatesUnderCredit } from "./bank";
 import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
 
 
@@ -647,6 +648,22 @@ export function checkSummary(checks: AgencyCheck[]) {
  * the form marks them required and won't sign without them, saying why. Fixed rules (research/21_AI_SCOPE.md). `key`
  * is the form's (a goods line's as `lines.<i>.<field>`), every one that applies, filled or not.
  */
+/**
+ * What this file requires a document to state beyond its own form: what the law asks of these goods (lawRequires), and
+ * what the credit asks the invoice to state (bank.ts invoiceStatesUnderCredit). The form marks the same fields and won't
+ * sign without them, and the server holds a document sent any other way to them (actions.ts lawStated).
+ */
+export function formRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType, e: { lines?: Line[] }): { key: string; why: Bi }[] {
+  if (type !== "INV" || s.payment !== "lc") return lawRequires(st, s, type, e);
+  const states = invoiceStatesUnderCredit(st, s), lines = e.lines ?? [];
+  const why = b("The credit calls for an invoice stating them: the bank examines the invoice against the credit (UCP 600 Art. 14(a))", "يطلب الاعتماد فاتورة تذكرها: يفحص البنك الفاتورة وفق الاعتماد (UCP 600، المادة 14(أ))");
+  const credit = [
+    ...(states.origin ? lines.map((_, i) => ({ key: `lines.${i}.origin`, why })) : []),
+    ...(states.packing ? lines.flatMap((_, i) => [...(s.bulk ? [] : [`lines.${i}.packages`]), `lines.${i}.netKg`, `lines.${i}.grossKg`].map((key) => ({ key, why }))) : []),
+    ...(states.packing && !s.bulk ? [{ key: "marks", why }] : []),
+  ];
+  return [...lawRequires(st, s, type, e), ...credit];
+}
 export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType, e: { lines?: Line[] }): { key: string; why: Bi }[] {
   const out: { key: string; why: Bi }[] = [];
   // a vehicle's year of manufacture, on the invoice: by the file's code for its line, or the invoice's own

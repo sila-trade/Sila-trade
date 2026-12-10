@@ -31,7 +31,6 @@ import { bankSetPage, setMakerPage } from "@/lib/sila/set-page";
 import type { PageBlock } from "@/lib/sila/page";
 import { BlockHeader } from "./page-block";
 import { BANK_SET_UI } from "@/lib/sila/bank-ui";
-import { withVersion } from "@/lib/sila/doc-words";
 import { newerIn } from "@/lib/sila/rows";
 import { actsOf } from "@/lib/sila/money";
 export { bankSetHref };
@@ -283,7 +282,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
               <li key={d.id} className="flex gap-3 py-2">
                 <span className="w-4 shrink-0 tabular-nums text-muted">{i + 2}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{L(withVersion(docAs(s, d), d.version))}</span>
+                  <span className="block font-medium">{L(docAs(s, d))}</span>
                   <span className="block text-muted"><span className="ltr font-mono">{d.number}</span> · {fmtDate(d.date, lang)}</span>
                   {replaced(d, i) && <span className="block text-warn">{say(replaced(d, i)!)}</span>}
                 </span>
@@ -304,7 +303,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                 {docs.map((d, i) => (
                   <tr key={d.id}>
                     <td className="py-1 pe-3 tabular-nums text-muted">{i + 2}</td>
-                    <td className="py-1 pe-3">{L(withVersion(docAs(s, d), d.version))}{replaced(d, i) && <span className="block text-warn print:hidden">{say(replaced(d, i)!)}</span>}</td>
+                    <td className="py-1 pe-3">{L(docAs(s, d))}{replaced(d, i) && <span className="block text-warn print:hidden">{say(replaced(d, i)!)}</span>}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{d.number}</td>
                     <td className="py-1 pe-3 whitespace-nowrap">{fmtDate(d.date, lang)}</td>
                     {/* a certificate is issued by its chamber or authority; the company that sent it is on its page */}

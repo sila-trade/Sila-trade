@@ -291,12 +291,14 @@ describe("the importer's own papers for the goods are its permits' step, never t
 });
 
 describe("a document's version reads in each language's words, never Latin \"v2\" inside Arabic (D674, manual run 5 M76)", () => {
-  it("the declaration sheet names its source \"Invoice v2\" and \"الفاتورة (الإصدار 2)\"", async () => {
+  // (the declaration sheet names its source by the library's name alone: a version is Sila's own record, never the
+  // customs' or the bank's, demo run 3, R3-4)
+  it("the declaration sheet names its source \"Invoice\" and \"الفاتورة\", whatever its version", async () => {
     const { sheetSource } = await import("@core/filing");
     const { versionWords } = await import("@core/doc-words");
     const s = { checklist: [] } as never, from = { type: "INV", version: 2 } as never;
-    expect(sheetSource(s, { k: "Exporter", from }, (x) => x.en)).toBe("Invoice v2");
-    expect(sheetSource(s, { k: "المصدّر", from }, (x) => x.ar)).toBe("الفاتورة (الإصدار 2)");
+    expect(sheetSource(s, { k: "Exporter", from }, (x) => x.en)).toBe("Invoice");
+    expect(sheetSource(s, { k: "المصدّر", from }, (x) => x.ar)).toBe("الفاتورة");
     expect(versionWords(3).ar).not.toMatch(/[A-Za-z]/);
   });
 });

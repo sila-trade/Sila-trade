@@ -17,8 +17,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** A document's version as the trade says it: "v2" in English, "الإصدار 2" in Arabic, never Latin "v2" inside Arabic
  * (manual run 5, M76: the declaration sheet's Arabic named its source "الفاتورة v2"). */
 export const versionWords = (n: number): Bi => fragment(msg("doc.version", { n: { code: String(n) } }));
-/** A document's name with its version, where it has had more than one: "Invoice v2", "الفاتورة (الإصدار 2)". */
-export const withVersion = (name: Bi, n: number): Bi => (n > 1 ? renderBi(msg("doc.withVersion", { name: { text: name }, n: { code: String(n) } })) : name);
+// (A document handed on, in a bank's set, the broker's filing package or as the declaration's source, is named by the
+// library's name and told apart by its own number and date: a version is Sila's record of its corrections, which the
+// bank and customs never see. Demo run 3, R3-4: the bank's set listed "Commercial invoice v2".)
 
 /** Who sent a document, beside its number in a list of them: nothing where the one reading sent it, as its own name never
  * reads in the third person on its own screen (manual run 11, M144: the importer's "Send documents" listed its own air

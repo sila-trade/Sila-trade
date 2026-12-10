@@ -2096,6 +2096,16 @@ showed; each is now traced to the rule beneath it and fixed there:
 - The owner's answers (11 December): R2-6, an open account's payment stays outside Sila for now; R3-3, no reminder to
   endorse a bill to the seller's own order; R4-5 is not done: "we don't do authority decisions in the platform"
   (the owner, 11 December). Decree KUCAS goods get no PAI release item; PAI's release stays in PAI's own system.
+- R2-1, R3-4, R1-6 fixed at their rules (11 December):
+  - R2-1: the tariff search matched a line by its own words, but every screen names a line by the level above where its
+    own say little ("Neither crushed nor ground" is "Pepper of the genus Piper"); the search now reads a line by the name
+    it is shown by, and ranks first the lines that match the query's head word (the last in English, the first in Arabic).
+  - R3-4: a document handed on (the bank's set, the broker's package, the declaration's source) carried Sila's version
+    count; it is named by the library's name and told apart by its own number and date.
+  - R1-6: the credit Sila drafts asks the invoice to state each line's origin and packing where it calls for no
+    certificate of origin or packing list, but the invoice form didn't require them. One rule now says what the credit
+    asks the invoice to state (bank.ts invoiceStatesUnderCredit); the credit's wording, the invoice form and the server
+    all read it (agency.ts formRequires).
 - R5-4: the duty-free claim's state was worked out again by each reader. The claim's own state is read by the duty,
   the customs card and the signals.
 

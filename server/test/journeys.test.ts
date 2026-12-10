@@ -5,7 +5,7 @@ import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipme
 import { formOf } from "./form";
 import { endorse } from "./endorse";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
-import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, setFooter, setTransport, titleNextNow, unpaidInstruction } from "@core/bank";
+import { invoiceStatesUnderCredit, creditPending, actName, docsWithBank, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, setFooter, setTransport, titleNextNow, unpaidInstruction } from "@core/bank";
 import { collectionStepList } from "@core/bank-card";
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
@@ -1992,14 +1992,18 @@ function entered(type: string, part?: number): Entered {
   }
   // (the invoice gives each line's origin, which its sender's signature certifies, and stands for the certificate of
   // origin; or, the turn, a line leaves it out, or it gives no line's packages and weights: Customs Instruction 43/2024)
-  if (type === "INV" && (pace === "origin-uncertified" || pace === "invoice-undetailed")) turned = true;
+  // (a credit calling for no certificate of origin or no packing list asks the invoice to state them: its sender can't
+  // leave them out, the form won't sign, R1-6; the turn doesn't happen there)
+  const credited = type === "INV" && s.payment === "lc" ? invoiceStatesUnderCredit(st, s) : undefined;
+  const bareOrigin = pace === "origin-uncertified" && !credited?.origin, barePacking = pace === "invoice-undetailed" && !credited?.packing;
+  if (type === "INV" && (bareOrigin || barePacking)) turned = true;
   // (goods in bulk are weighed, not packed: their invoice states no packages or weights, the weight certificate does;
   // the walks' documents as real ones come, 13 November: D507)
-  const given = type === "INV" && (pace === "invoice-undetailed" || s.bulk) ? stated.map((l) => ({ ...l, packages: 0, grossKg: 0, netKg: 0 }))
-    : type === "INV" && pace === "origin-uncertified" ? stated.map((l, i) => (i ? l : { ...l, origin: "" })) : stated;
+  const given = type === "INV" && (barePacking || s.bulk) ? stated.map((l) => ({ ...l, packages: 0, grossKg: 0, netKg: 0 }))
+    : type === "INV" && bareOrigin ? stated.map((l, i) => (i ? l : { ...l, origin: "" })) : stated;
   // (the invoice states the marks on the packages, as a detailed invoice does: with each line's packages and weights, it
   // stands for the packing list; the turn's invoice without its packages and weights doesn't state them either)
-  const marks = type === "INV" && pace !== "invoice-undetailed" ? { marks: `${st.orgs[s.importer]?.short.en.toUpperCase() ?? "IMPORTER"} / KUWAIT / ${s.id}` } : {};
+  const marks = type === "INV" && !barePacking ? { marks: `${st.orgs[s.importer]?.short.en.toUpperCase() ?? "IMPORTER"} / KUWAIT / ${s.id}` } : {};
   if (type === "INV" || type === "PROFORMA") return { ...base, ...marks, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0),
     // (the turn: the account the proforma names, which the importer's transfer then misses)
     ...(type === "PROFORMA" && pace === "transfer-account" ? { payAccount: SELLER_ACCT } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
@@ -3549,7 +3553,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // an eBL ends surrendered to the carrier's side, the delivery order issued on it
   const e = s.docs.map((d) => st.docs[d]).find((d) => !!d?.ebl);
   if (s.billKind === "ebl" && !s.cancelled && (!e?.ebl || e.ebl.state !== "surrendered")) problems.push(`the eBL ended ${e?.ebl ? `${e.ebl.state}, held by ${nm(e.ebl.holder)}` : "never issued"}`);
-  if (pace !== "as-told" && (TURNS.includes(pace) || MORE_TURNS.includes(pace)) && !turned) problems.push(`the walk never took its turn (${pace})`);
+  // (an invoice can't leave out what the file's credit asks it to state, R1-6: there that turn can't be taken)
+  const creditBars = s.payment === "lc" && ((pace === "origin-uncertified" && invoiceStatesUnderCredit(st, s).origin) || (pace === "invoice-undetailed" && invoiceStatesUnderCredit(st, s).packing));
+  if (pace !== "as-told" && (TURNS.includes(pace) || MORE_TURNS.includes(pace)) && !turned && !creditBars) problems.push(`the walk never took its turn (${pace})`);
   // (the invoice that differed from the file: sent back by Sila's check, and in as the file declares by the end)
   // (the exceptions, docs/build/FACTS-PLAN.md step 5: what the importer settled is settled by the end; the documents sent
   // back are back in)
@@ -3631,8 +3637,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     const sentOn = importersAsk(st, s, i.doc!) ? usersOf(st, s, i.type, i.doc!) : [];
     for (const o of fileParties(s).filter((x) => x !== i.asker && x !== i.owner && !i.sharedWith?.includes(x) && !sentOn.includes(x))) if (seesDoc(st, s, o, i.doc!)) problems.push(`${nm(o)} sees the ${i.label.en}, asked by ${nm(i.asker ?? "")} of ${nm(i.owner)}`);
   }
-  if (pace === "origin-uncertified" && !s.cancelled && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "COO" && i.owner === s.exporter && !!i.doc)) problems.push("the invoice didn't give each line's origin, and no certificate of origin came in from the supplier");
-  if (pace === "invoice-undetailed" && !s.cancelled && !s.bulk && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "PL" && !!i.doc)) problems.push("the invoice gave no line's packages and weights, and no packing list came in");
+  if (pace === "origin-uncertified" && !s.cancelled && docOf(st, s, "INV")?.lines?.some((l) => !l.origin) && !s.checklist.some((i) => i.type === "COO" && i.owner === s.exporter && !!i.doc)) problems.push("the invoice didn't give each line's origin, and no certificate of origin came in from the supplier");
+  if (pace === "invoice-undetailed" && !s.cancelled && !s.bulk && docOf(st, s, "INV")?.lines?.every((l) => !(l.packages > 0)) && !s.checklist.some((i) => i.type === "PL" && !!i.doc)) problems.push("the invoice gave no line's packages and weights, and no packing list came in");
   if (pace === "drawn-under-credit" || (pace === "draws-later" && turned)) {
     const row = againstTerms(st, s).find((r) => r.label.en === "Amount");
     if (!s.drawnUnder || s.checklist.some((i) => i.type === "PROFORMA")) problems.push("the file wasn't opened under the earlier credit");

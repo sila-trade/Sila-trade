@@ -5,7 +5,7 @@
 // What the test gives always stands; nothing is invented that the form doesn't require. A test that means to send a
 // document the form would refuse calls COMMANDS itself.
 import { COMMANDS, type Entered } from "@core/actions";
-import { lawRequires } from "@core/agency";
+import { formRequires } from "@core/agency";
 import { asksBank, codesAt, partStart } from "@core/engine";
 import { creditCallsOnFile } from "@core/bank";
 import { clock, fabricating } from "@core/env";
@@ -81,12 +81,16 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
       else if (k === "packing") { if (!(l.packages > 0)) l.packages = f.packages || 1; if (!(l.grossKg > 0)) l.grossKg = f.grossKg || 10; }
     });
     e.lines = lines;
-    // and on lines it typed itself, what the law asks of these goods (agency.ts lawRequires: a vehicle's year, food's
-    // batch and dates), as the form marks them; a test that gives its own lines gives these itself
-    if (typed) for (const r of lawRequires(st, s, type, { lines })) {
-      const m = /^lines\.(\d+)\.(\w+)$/.exec(r.key), l = m ? (lines[Number(m[1])] as Line & Record<string, unknown>) : undefined;
-      if (!l || (l[m![2]] !== undefined && l[m![2]] !== "")) continue;
-      l[m![2]] = m![2] === "year" ? 2024 : m![2] === "batch" ? batchOnFile(st, s) : m![2] === "produced" ? addDays(AT(), -60) : addDays(AT(), 365);
+    // and on lines it typed itself, what the file asks this document to state (agency.ts formRequires: the law's, a
+    // vehicle's year, food's batch and dates; the credit's, an invoice's origin, packages, weights and marks), as the form
+    // marks them; a test that gives its own lines gives these itself
+    if (typed) for (const r of formRequires(st, s, type, { lines })) {
+      if (r.key === "marks") { if (!e.marks?.trim()) e.marks = `${s.id} / KUWAIT`; continue; }
+      const m = /^lines\.(\d+)\.(\w+)$/.exec(r.key), at = m ? Number(m[1]) : -1, l = m ? (lines[at] as Line & Record<string, unknown>) : undefined;
+      if (!l || (l[m![2]] !== undefined && l[m![2]] !== "" && l[m![2]] !== 0)) continue;
+      const f = (file[at] ?? file[0]) as Line & Record<string, unknown>;
+      l[m![2]] = m![2] === "year" ? 2024 : m![2] === "batch" ? batchOnFile(st, s) : m![2] === "produced" ? addDays(AT(), -60) : m![2] === "expires" ? addDays(AT(), 365)
+        : m![2] === "origin" ? f.origin || s.origin.country : m![2] === "packages" ? (f.packages || 1) : m![2] === "netKg" ? (f.netKg || 900) : m![2] === "grossKg" ? (f.grossKg || 1000) : f[m![2]];
     }
   }
   // (the date printed on it, where the form requires one: the day it is sent, as a sender's own paper of that day reads)
@@ -129,12 +133,14 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
     if (!e.payBic?.trim()) e.payBic = SELLER_PAY.payBic;
     if (!e.payAccount?.trim()) e.payAccount = verified || SELLER_PAY.payAccount;
   }
-  if (type === "HEALTH" && !e.verifyRef?.trim() && lawRequires(st, s, type, {}).some((r) => r.key === "verifyRef")) e.verifyRef = `HC-${s.id}`;
+  if (type === "HEALTH" && !e.verifyRef?.trim() && formRequires(st, s, type, {}).some((r) => r.key === "verifyRef")) e.verifyRef = `HC-${s.id}`;
   // (and the law's fields on the document itself, as its sender would type them: the maker an invoice names for the
   // Ministry of Health, the seller where it makes its own goods, Resolution 340/2025 Art. 3)
   const seller = s.checklist.find((i) => i.type === type && (part === undefined || i.part === part))?.owner ?? s.exporter;
-  for (const r of lawRequires(st, s, type, { lines: e.lines })) {
+  for (const r of formRequires(st, s, type, { lines: e.lines })) {
     if (r.key === "producerName" && !e.producerName?.trim()) e.producerName = st.orgs[seller]?.name.en ?? "Maker";
+    // (the marks a credit asks the invoice to state where it calls for no packing list, R1-6)
+    if (r.key === "marks" && !e.marks?.trim()) e.marks = `${s.id} / KUWAIT`;
   }
   if (type === "ENTRYDECL" && e.dutyPaid === undefined) e.dutyPaid = true;
   if (type === "KTIR" && !e.body?.trim()) e.body = "SGS";

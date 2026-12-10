@@ -19,7 +19,7 @@ import { entryProblem } from "./entry-rules";
 import { chargeFile, fileFee, payerOf, topUp } from "./billing";
 import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState, sideShared } from "./env";
 import { agencyOf, permitsFirst } from "./process";
-import { agencyDue, agencyScope, itemOnSila, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
+import { agencyDue, agencyScope, itemOnSila, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, formRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
@@ -2835,7 +2835,7 @@ function formStated(type: DocType, e: Entered | undefined, codes: string[] = [],
   need(!en, "incomplete", en ?? "", say(true) ?? "");
 }
 /**
- * What the law requires a document to state on these goods (agency.ts lawRequires): the sender's form marks the same
+ * What the law and the credit require a document to state on this file (agency.ts formRequires): the sender's form marks the same
  * fields and won't sign without them, and a document sent any other way (the API) is held to them too.
  */
 function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
@@ -2844,9 +2844,10 @@ function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
     const v = key.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), e);
     return v !== undefined && v !== null && String(v).trim() !== "";
   };
-  const missing = lawRequires(st, s, type, { lines: e?.lines }).filter((r) => !has(r.key));
+  const missing = formRequires(st, s, type, { lines: e?.lines }).filter((r) => !has(r.key));
   if (!missing.length) return;
-  const field = (k: string): Bi => k.endsWith(".year") ? b("year of manufacture", "سنة الصنع") : k.endsWith(".batch") ? b("batch", "رقم التشغيلة") : k.endsWith(".produced") ? b("production date", "تاريخ الإنتاج") : k.endsWith(".expires") ? b("expiry date", "تاريخ الانتهاء") : k === "verifyRef" ? b("reference to verify it with its issuer", "مرجع التحقق منها لدى مصدرها") : b(k, k);
+  const field = (k: string): Bi => k.endsWith(".year") ? b("year of manufacture", "سنة الصنع") : k.endsWith(".batch") ? b("batch", "رقم التشغيلة") : k.endsWith(".produced") ? b("production date", "تاريخ الإنتاج") : k.endsWith(".expires") ? b("expiry date", "تاريخ الانتهاء") : k === "verifyRef" ? b("reference to verify it with its issuer", "مرجع التحقق منها لدى مصدرها")
+    : k.endsWith(".origin") ? b("origin", "المنشأ") : k.endsWith(".packages") ? b("packages", "عدد الطرود") : k.endsWith(".netKg") ? b("net weight", "الوزن الصافي") : k.endsWith(".grossKg") ? b("gross weight", "الوزن القائم") : k === "marks" ? b("shipping marks", "علامات الشحن") : b(k, k);
   const lines = [...new Set(missing.map((r) => r.key.match(/^lines\.(\d+)\./)?.[1]).filter((x): x is string => !!x))].map((i) => Number(i) + 1);
   const what = [...new Map(missing.map((r) => [field(r.key).en, field(r.key)])).values()];
   const why = [...new Map(missing.map((r) => [r.why.en, r.why])).values()];
