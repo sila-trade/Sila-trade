@@ -4,12 +4,12 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (11 December, Production at batch W, Test at batch OO)
+## Now (11 December, Production at batch W, Test at batch PP)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
-| **Test** | `sila-redesign` (at f46395bb, batch OO) | f46395bb (app, 11 Dec, release run 447 passed); sign-in 00b210df (unchanged) | Batches A–OO, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
+| **Test** | `sila-redesign` (at 4ec21b59, batch PP) | 4ec21b59 (app, 11 Dec, release run 449 passed); sign-in 00b210df (unchanged) | Batches A–PP, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
 | **Work branch** | `claude/pensive-noether-7pxfae` | (at Test) | Nothing waiting |
 
 ## Batches, in order (nothing waits for Production)
@@ -80,6 +80,7 @@ updated with every release.
 | MM | 9a5469ea | The demo account on Test (the owner, 10 December): demo / demo holds every seat of the cast, each company registered and verified with its papers as given at registration, so no seat asks to finish registering (server/scripts/demo-account.ts, refused off a sandbox and on Production) | run 440 passed | 10 Dec | |
 | NN | c3ed7316 | The fixes from the five demo runs on Test (MANUAL-RUNS-LOG.md, "Demo runs on Test, 10 December 2026") and the root causes beneath them; an agency's own work on a file stays on its desk (switch `agencySideShared`, off), every party reads which goods face which tests on arrival; forms require only what the document must state, each required box naming its reason; tariff search by a line's shown name; a further supplier paid in advance has its own proforma, payment and confirmation (SCN-007); an invoice line the file holds no code for is coded on the invoice (release run 442) | run 444 passed (442 failed: fixed in c3ed7316) | 10 Dec | |
 | OO | f46395bb | The owner's roadmap of 11 December (docs/build/PRODUCT-ROADMAP.md, imports only): the rule fixes (a food line's package size, a credit's transhipment term, a car's model year against its tariff line, a certificate per origin group, MOH's narcotics and precursors permit, a bank's reference on every bank act, Abdali's place code, the delivery order held while the bank holds the goods); a multimodal bill into a Kuwaiti seaport or the airport; bulk on a sea waybill or an eBL; a shared container under C and D terms; a broker's admin assigns each client to team members; a failed e-mail shown to its company and its sender; a file's record as one PDF; a warning before the free days run out; Sila's analytics across files for its admins; customs' monthly brief by product; a function proved only when every one of its acts is done on screen, with screen tests for the goods MOH, EPA, PAAF, MOI and CITRA approve and for Arab origin; after refusing the documents, the importer may still pay while the seller has the bank hold them (URC 522 Art. 26(c)(iii)); the crawl in both languages at phone width | run 447 passed (445 cancelled by its push run) | 11 Dec | |
+| PP | 4ec21b59 | The owner's review of batch OO (11 December): a food packing list's package size asked, not required (PAFN Resolution 6/2023 Art. 54 holds a consignment for a missing packing list, not for one without it); in bulk, the summary names the bill agreed, and "In containers" the line's own sea waybill, eBL or bill of lading; headings over the opening's follow-up questions on the transport document; the file's record as one PDF from the file's header; the brief by product says each chapter's files and how many were flagged; Sila's analytics says a month's duty is not recorded yet in place of KWD 0 | run 449 passed (448, its push run, cancelled) | 11 Dec | |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
