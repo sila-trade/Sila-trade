@@ -122,21 +122,21 @@ days, L a week or more.
 | | Delivery order held while the bank holds the goods | F3 | S | built |
 | | The six live suites in the release run, within about a minute | P1 | S | built |
 | 2. Carriage | A multimodal bill into a Kuwaiti seaport or the airport: the forwarder's agent there takes the goods from the last carrier and issues the delivery order against it, as under a house bill | F7 | S | built |
-| | Bulk on a sea waybill or an eBL | 1.3 | S | |
-| | A forwarder's shared container (LCL) under C and D terms too | 1.3 | M | |
-| | Goods sold at sea: the bill endorsed to a new buyer | 1.3 | M | |
-| 3. Team and messages | A broker's admin assigns each client to team members | | M | |
-| | A failed e-mail shown to its recipient's company and its sender | | S | |
-| | One download of a file's full record (documents, history, checks) | | M | |
-| 4. Demurrage | A warning before the free days on the delivery order run out | | S | |
-| 5. Analytics | Sila's admin analytics across files (duty per month, files per supplier, time to clear), kept so it can feed the ministries later | | M | |
-| 6. Data checks | Import licence activities against the goods | | M | |
-| | Value per kilo against other files at the post | | M | |
-| | The integrity brief by product and tariff line | | M | |
-| | Dated tariff versions | | M | |
-| 7. Proof | A function proved only when every one of its acts is done on screen | P2 | M | |
-| | Phone width in the release run for every party that acts, in both languages | P3 | M | |
-| | Screen tests for MOH, EPA, PAAF, MOI, vehicles, media and Arab origin | P4 | M | |
+| | Bulk on a sea waybill or an eBL | 1.3 | S | built |
+| | A forwarder's shared container (LCL) under C and D terms too | 1.3 | M | built |
+| | Goods sold at sea: the bill endorsed to a new buyer | 1.3 | M | dropped (the owner, 11 December: not for now) |
+| 3. Team and messages | A broker's admin assigns each client to team members | | M | built |
+| | A failed e-mail shown to its recipient's company and its sender | | S | built |
+| | One download of a file's full record (documents, history, checks) | | M | built |
+| 4. Demurrage | A warning before the free days on the delivery order run out | | S | built |
+| 5. Analytics | Sila's admin analytics across files (duty per month, files per supplier, time to clear), kept so it can feed the ministries later | | M | built |
+| 6. Data checks | Import licence activities against the goods | | M | waits: the official source mapping licence activities to tariff lines |
+| | Value per kilo against other files at the post | | M | dropped (the owner, 11 December: the price benchmarks cover it) |
+| | The integrity brief by product and tariff line | | M | built |
+| | Dated tariff versions | | M | waits: the official tariff with its effective dates |
+| 7. Proof | A function proved only when every one of its acts is done on screen | P2 | M | built (one act unproved: the seller instructing the bank on goods consigned to it after an unpaid collection) |
+| | Phone width in the release run for every party that acts, in both languages | P3 | M | partly: the crawl opens every party's screens in both languages at laptop and phone width; acting at phone width is not tried yet |
+| | Screen tests for MOH, EPA, PAAF, MOI, vehicles, media and Arab origin | P4 | M | built (vehicles and cinema film left to the walks: the agency decides at the port, no checklist document) |
 | 8. Release | Local check, preflight, release run, Test; the owner looks | | | |
 
 ### Customs regimes beyond the import: not now
