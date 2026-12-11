@@ -16,6 +16,8 @@ const files = (n: number) => countOf("file", n, "of");
 /** The files sent in this week, under the eight weeks' count. */
 export const thisWeekWords = (n: number): Bi => fragment(msg("brief.thisWeekWords.1", { n: { n: n } }));
 /** The current files customs reviewed before arrival, of all of them. */
+/** A chapter's row in the brief by product: its files, and how many of them were flagged. */
+export const productRowWords = (n: number, flagged: number): Bi => fragment(msg("brief.productRow", { n: { n }, flagged: { n: flagged } }));
 export const reviewedOfWords = (reviewed: number, of: number): Bi => fragment(msg("brief.reviewedOf", { reviewed: { n: reviewed }, of: { n: of } }));
 /** On how many files the duty at stake rests, and from what. */
 export const stakeOnWords = (staked: number): Bi => fragment(msg("brief.stakeOnWords.1", { staked: { text: files(staked) } }));

@@ -105,7 +105,7 @@ export function ShareRows({ rows, suffix = "%" }: { rows: ShareRow[]; suffix?: s
             {r.lead}
             <span className="min-w-0 flex-1 truncate">{r.label}</span>
             {r.sub && <span className="shrink-0 text-[12px] text-muted">{r.sub}</span>}
-            <span className="w-14 shrink-0 text-end font-medium tabular-nums text-fg">{r.value ?? `${r.share}${suffix}`}</span>
+            <span className={cx(r.value ? "min-w-14 whitespace-nowrap" : "w-14", "shrink-0 text-end font-medium tabular-nums text-fg")}>{r.value ?? `${r.share}${suffix}`}</span>
           </div>
           <div className="h-1.5 rounded-full bg-sea-200/35">
             <div className="h-1.5 rounded-full bg-sea-500" style={{ width: `${Math.max(1.5, (r.share / max) * 100)}%` }} />

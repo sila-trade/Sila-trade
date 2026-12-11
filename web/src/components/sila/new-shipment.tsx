@@ -418,8 +418,9 @@ function Wizard() {
                   </div>
                   {/* the goods in containers under the line's bill, or in bulk on a chartered vessel (UCP 600 Art. 22: on whatever
                       bill was agreed); on paper, or under one multimodal bill from origin for every leg to the port (Art. 19) */}
-                  {f.bill && <div className="mt-3 flex flex-wrap gap-2">
-                    {([["line", say(WIZARD_UI.inContainers), say(WIZARD_UI.theShippingLineSBill)],
+                  {f.bill && <h3 className="mt-4 text-[13px] font-semibold text-muted">{say(WIZARD_UI.howTheGoodsAreCarried)}</h3>}
+                  {f.bill && <div className="mt-2 flex flex-wrap gap-2">
+                    {([["line", say(WIZARD_UI.inContainers), say(wizardWords.lineBill(f.bill))],
                       ["bulk", say(BULK_CARGO), say(WIZARD_UI.grainCementSteelACharter)],
                       ...(f.bill === "paper" ? [["multimodal", say(WIZARD_UI.multimodalBillOfLading), say(WIZARD_UI.oneBillFromOriginToThePort)]] as const : [])] as const).map(([k, n, h]) => (
                       <button key={k} onClick={() => set({ bulk: k === "bulk", multimodal: k === "multimodal" })} aria-pressed={(bulk ? "bulk" : multimodal ? "multimodal" : "line") === k}
@@ -429,7 +430,8 @@ function Wizard() {
                     ))}
                   </div>}
                   {/* a paper bill no bank holds title through: its originals couriered, or surrendered at origin as agreed */}
-                  {f.bill === "paper" && !banks && <div className="mt-3 flex flex-wrap gap-2">
+                  {f.bill === "paper" && !banks && <h3 className="mt-4 text-[13px] font-semibold text-muted">{say(WIZARD_UI.howTheOriginalsReachYou)}</h3>}
+                  {f.bill === "paper" && !banks && <div className="mt-2 flex flex-wrap gap-2">
                     {([[false, say(WIZARD_UI.originalsByCourier), say(WIZARD_UI.theSupplierSendsYouThe)],
                       [true, say(DOC.TELEX.name), say(WIZARD_UI.theSupplierSurrendersTheOriginals)]] as const).map(([k, n, h]) => (
                       <button key={String(k)} onClick={() => set({ telex: k })} aria-pressed={!!f.telex === k} className={cx(choice(!!f.telex === k), "flex-1 basis-56")}>

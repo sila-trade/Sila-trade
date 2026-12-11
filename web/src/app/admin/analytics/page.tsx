@@ -13,7 +13,7 @@ import { useMe } from "@/lib/sila/me";
 import { AD_ANALYTICS_UI, AD_HEALTH_UI } from "@/lib/sila/admin-ui";
 
 type Figures = {
-  duty: { month: string; files: number; amount: number }[];
+  duty: { month: string; files: number; amount: number | null }[];
   suppliers: { org: string; files: number; released: number }[];
   clearance: { month: string; files: number; filed: number | null; arrival: number | null }[];
 };
@@ -38,12 +38,12 @@ export default function Analytics() {
           <Card>
             <CardHeader title={say(AD_ANALYTICS_UI.dutyByMonth)} sub={say(AD_ANALYTICS_UI.byTheMonthEachDeclaration)} />
             {f.duty.length ? <>{head([say(AD_ANALYTICS_UI.month), say(AD_ANALYTICS_UI.files), say(AD_ANALYTICS_UI.duty), ""])}
-              <ul className="divide-y divide-line border-t border-line">{f.duty.map((r) => row(r.month, [monthName(r.month, lang), fmtNum(r.files, lang), fmtMoney(r.amount, HOME.currency.code, lang), ""]))}</ul></> : none}
+              <ul className="divide-y divide-line border-t border-line">{f.duty.map((r) => row(r.month, [monthName(r.month, lang), fmtNum(r.files, lang), r.amount === null ? say(AD_ANALYTICS_UI.notRecordedYet) : fmtMoney(r.amount, HOME.currency.code, lang), ""]))}</ul></> : none}
           </Card>
           <Card>
             <CardHeader title={say(AD_ANALYTICS_UI.clearanceTime)} sub={say(AD_ANALYTICS_UI.onAverageToTheRelease)} />
             {f.clearance.length ? <>{head([say(AD_ANALYTICS_UI.month), say(AD_ANALYTICS_UI.files), say(AD_ANALYTICS_UI.fromFiling), say(AD_ANALYTICS_UI.fromArrival)])}
-              <ul className="divide-y divide-line border-t border-line">{f.clearance.map((r) => row(r.month, [monthName(r.month, lang), fmtNum(r.files, lang), days(r.filed), days(r.arrival)]))}</ul></> : none}
+              <ul className="divide-y divide-line border-t border-line">{f.clearance.map((r) => row(r.month, [monthName(r.month, lang), fmtNum(r.files, lang), days(r.filed), days(r.arrival)]))}</ul></> : <p className="px-5 py-4 text-[12.5px] text-muted">{say(AD_ANALYTICS_UI.noReleaseYet)}</p>}
           </Card>
           <Card>
             <CardHeader title={say(AD_ANALYTICS_UI.filesBySupplier)} count={f.suppliers.length || undefined} />

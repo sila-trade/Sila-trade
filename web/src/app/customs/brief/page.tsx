@@ -15,7 +15,7 @@ import { useMe } from "@/lib/sila/me";
 import type { Brief as Kept } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { TermHelp } from "@/components/sila/explain";
-import { monthBriefWords } from "@/lib/sila/brief-words";
+import { monthBriefWords, productRowWords } from "@/lib/sila/brief-words";
 import { BRIEF_UI } from "@/lib/sila/customs-ui";
 import { weeksAgoWords } from "@/lib/sila/ui-words";
 
@@ -93,7 +93,7 @@ export default function Brief() {
         </Card>
         {!!g.products?.length && <Card>
           <CardHeader title={say(BRIEF_UI.byProduct)} sub={say(BRIEF_UI.filesInEachChapterAnd)} />
-          <div className="px-5 py-5"><ShareRows rows={g.products.map(([ch, n, flagged]) => ({ key: ch, label: L(HS_CHAPTERS[ch] ?? { en: ch, ar: ch }), share: Math.round((n / Math.max(1, g.files)) * 100), value: String(flagged) }))} /></div>
+          <div className="px-5 py-5"><ShareRows rows={g.products.map(([ch, n, flagged]) => ({ key: ch, label: L(HS_CHAPTERS[ch] ?? { en: ch, ar: ch }), share: Math.round((n / Math.max(1, g.files)) * 100), value: say(productRowWords(n, flagged)) }))} /></div>
         </Card>}
       </section>
       <section className={cx("grid gap-6 xl:grid-cols-2", tab !== "problems" && "hidden print:mt-6 print:grid")}>

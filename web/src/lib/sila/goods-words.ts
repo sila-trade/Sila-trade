@@ -4,6 +4,7 @@ import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types"
 import { financeable, throughBanks } from "./types";
 import { buyerCarries } from "./incoterms";
 import { BULK_CARGO } from "./mode-words";
+import { billForm } from "./catalog";
 import { dueOf } from "./engine";
 import { codesConfirmed, keptByImporter, sentBack } from "./rows";
 
@@ -171,7 +172,10 @@ export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; co
     "يغطي سند شحن متعدد الوسائط واحد من بلد المنشأ كل مراحل النقل حتى الكويت، ويفرج وكيل الشحن حيث تصل البضاعة عنها مقابله. وتصل أصوله بالبريد السريع أو عبر البنوك."));
   if (d.mode === "land" && d.multimodal) out.push(b("One multimodal bill of lading from origin covers the sea leg to the GCC port and the road leg to the border. Its originals come by courier or through the banks, not with the truck.",
     "يغطي سند شحن متعدد الوسائط واحد من بلد المنشأ الرحلة البحرية إلى الميناء الخليجي والرحلة البرية حتى المنفذ، وتصل أصوله بالبريد السريع أو عبر البنوك لا مع الشاحنة."));
-  if (d.bulk) out.push(renderBi(msg("goods.deal.bulk", { bulk: { text: BULK_CARGO }, supplier: { text: sup }, cp: { docType: "CHARTER" }, bl: { docType: "BL" }, weight: { docType: "WEIGHT" }, pl: { docType: "PL" } })));
+  // (in bulk, the bill the parties agreed: a charter party bill on paper, or the sea waybill or eBL, with no containers on it)
+  if (d.bulk) out.push(d.bill === "swb" || d.bill === "ebl"
+    ? renderBi(msg("goods.deal.bulkOn", { bulk: { text: BULK_CARGO }, doc: { docType: billForm({ mode: "sea", billKind: d.bill }, "BL") }, supplier: { text: sup }, weight: { docType: "WEIGHT" }, pl: { docType: "PL" } }))
+    : renderBi(msg("goods.deal.bulk", { bulk: { text: BULK_CARGO }, supplier: { text: sup }, cp: { docType: "CHARTER" }, bl: { docType: "BL" }, weight: { docType: "WEIGHT" }, pl: { docType: "PL" } })));
   return out;
 }
 
@@ -244,4 +248,6 @@ export const wizardWords = {
   howPay: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return renderBi(msg("goods.dealMeansWords.19", { sup: { text: sup } })); },
   underCredit: (ref: string): Bi => renderBi(msg("goods.dealMeansWords.20", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` } })),
   creditDrawn: (file: string): Bi => renderBi(msg("goods.dealMeansWords.21", { file: { code: `${file}` } })),
+  /** In containers, the line's own bill: the one agreed (a sea waybill or an eBL), else its bill of lading. */
+  lineBill: (bill?: BlKind | ""): Bi => renderBi(msg("goods.lineBill", { doc: { docType: billForm({ mode: "sea", billKind: bill || undefined }, "BL") } })),
   asAgreed: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return renderBi(msg("goods.dealMeansWords.22", { sup: { text: sup } })); } };

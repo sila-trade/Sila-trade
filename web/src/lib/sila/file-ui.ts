@@ -61,7 +61,7 @@ export const FILE_UI = {
   eGOrderCancelledBy: b("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب"),
   eachDocumentGoesToThe: b("Each document goes to the parties that use it as soon as it comes in.", "يذهب كل مستند إلى الأطراف التي تستخدمه فور وصوله."),
   enterItsEMailAnd: b("Enter its e-mail and sign its appointment. If it is on Sila, the appointment reaches it at once. If not, Sila invites it, and this shipment waits until it registers and accepts.", "أدخلوا بريده ووقّعوا تفويضه. إن كان في صلة يصله التفويض فوراً، وإلا تدعوه صلة وتنتظر هذه الشحنة حتى يسجّل ويقبل."),
-  downloadTheFileSRecord: b("Download the file's record", "حمّلوا سجل الملف"),
+  recordPdf: b("Record (PDF)", "سجل الملف (PDF)"),
   everyStepInOrderNothing: b("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك."),
   financing: b("Financing", "التمويل"),
   forwarder: b("Forwarder", "وكيل الشحن"),

@@ -822,8 +822,6 @@ function HistoryModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boo
       <p className="mb-4 text-[12.5px] text-muted">{say(FILE_UI.everyStepInOrderNothing)}</p>
       <LedgerTimeline events={s.events} history={`file:${s.id}`} />
       <div className="mt-6"><OnChain s={s} st={me.st} /></div>
-      {/* the whole record as one PDF: the file, its parties, the documents with their fingerprints and every step */}
-      <button onClick={() => void download(`/api/files/${encodeURIComponent(s.id)}/record`, `${s.id}-record.pdf`).catch(() => undefined)} className={cx(btn.secondary, "mt-4 px-3 py-1.5 text-[12.5px]")}><Download className="size-4" />{say(FILE_UI.downloadTheFileSRecord)}</button>
     </Modal>
   );
 }
@@ -958,6 +956,9 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         {actions}
         <RequestDocument s={s} me={me} />
         <button onClick={() => setShowHistory(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><History className="size-4" />{say(FILE_UI.history)}</button>
+        {/* the whole record as one PDF: the file, its parties, the documents with their fingerprints and every step
+            (in the header beside the history, where it is found: the owner's review of 11 December) */}
+        <button onClick={() => void download(`/api/files/${encodeURIComponent(s.id)}/record`, `${s.id}-record.pdf`).catch(() => undefined)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><Download className="size-4" />{say(FILE_UI.recordPdf)}</button>
         <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{say(FILE_UI.messages)}
           {unreadMsgs > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{unreadMsgs}</span>}</Link>
       </>} />

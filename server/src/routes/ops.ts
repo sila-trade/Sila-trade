@@ -80,7 +80,8 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
        group by 1 order by 1 desc`)).rows;
     const n = (x: string | null) => (x === null ? null : Number(x));
     return {
-      duty: duty.map((r) => ({ month: r.month, files: Number(r.files), amount: n(r.amount) ?? 0 })),
+      // (no duty recorded in a month: none of its files has customs' payment request yet, which isn't a duty of nothing)
+      duty: duty.map((r) => ({ month: r.month, files: Number(r.files), amount: n(r.amount) })),
       suppliers: suppliers.map((r) => ({ org: r.org, files: Number(r.files), released: Number(r.released) })),
       clearance: clearance.map((r) => ({ month: r.month, files: Number(r.files), filed: n(r.filed), arrival: n(r.arrival) })),
     };
