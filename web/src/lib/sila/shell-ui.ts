@@ -76,6 +76,7 @@ export const BITS_UI = {
 
 export const SHELL_NAV_UI = {
   allFiles: b("All files", "كل الملفات"),
+  analytics: b("Analytics", "التحليلات"),
   auditLog: b("Audit log", "سجل التدقيق"),
   autofill: b("Autofill", "التعبئة التلقائية"),
   companyAndTeam: b("Company and team", "الشركة والفريق"),

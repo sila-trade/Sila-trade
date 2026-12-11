@@ -7332,6 +7332,16 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
       }
     }
   }
+  // the carrier's free time running out on goods not released yet: the importer and its broker three days ahead and the
+  // day before, since every day after it costs demurrage and storage (the owner, 11 December: "Yes"). Once released the
+  // goods are the importer's to collect, which Sila doesn't see
+  for (const s of files) {
+    if (isClosed(s) || !s.freeUntil || isReleased(s) || !st.orgs[s.importer]) continue;
+    const left = kwDays(s.freeUntil, at), key = `${kwDay(s.freeUntil)}:${left}`;
+    if ((left !== 3 && left !== 1) || s.freeWarned === key) continue;
+    tell(st, "reminder.freeTime", { s, until: s.freeUntil });
+    s.freeWarned = key;
+  }
   // a desk whose head's days before arrival came, on a file not shipped and its documents not all in: what it uses goes
   // to it now on a file sending automatically (on any other, the importer's release offers it)
   for (const s of files) {

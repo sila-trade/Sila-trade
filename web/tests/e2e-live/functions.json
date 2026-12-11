@@ -746,6 +746,17 @@
   "note": "An alert is raised only when a health check changes (ops/alerts.ts): proved by the health page Sila's team reads"
  },
  {
+  "id": "F1-SIL-025",
+  "party": "sila",
+  "function": "Analytics across every file: duty by month, files by supplier, clearance time",
+  "acts": [],
+  "routes": [
+   "/admin/analytics"
+  ],
+  "suite": "crawl",
+  "note": "The owner, 11 December: for Sila's admins now, data for the ministries later"
+ },
+ {
   "id": "F1-SIL-012",
   "party": "sila",
   "function": "Overview: queues and adoption (files per day, documents sent by the parties abroad)",

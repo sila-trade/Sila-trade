@@ -132,6 +132,7 @@ const NAV: Record<Ws, Group[]> = {
       ...(LIVE ? [{ href: "/admin/suggestions", label: SHELL_NAV_UI.suggestions, icon: Lightbulb, show: (me: Me) => staffCan(me.st, me.actor, "ops") }] : []),
     ] },
     { title: SHELL_NAV_UI.platform, items: [
+      ...(LIVE ? [{ href: "/admin/analytics", label: SHELL_NAV_UI.analytics, icon: BarChart3, show: (me: Me) => staffCan(me.st, me.actor, "ops") }] : []),
       ...(LIVE ? [{ href: "/admin/health", label: SHELL_NAV_UI.platformHealth, icon: Activity, show: (me: Me) => staffCan(me.st, me.actor, "ops") }] : []),
       { href: "/admin/rules", label: SHELL_NAV_UI.documentRules, icon: Files, count: (me) => (me.st.regChanges ?? []).filter((c) => c.state === "open").length },
       // how well Sila reads each type of document onto senders' forms

@@ -5,6 +5,24 @@ import type { Bi } from "../i18n";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
+export const AD_ANALYTICS_UI = {
+  acrossEveryFile: b("Across every file on Sila, the last twelve months.", "عبر كل ملف في صلة، خلال الاثني عشر شهراً الأخيرة."),
+  analytics: b("Analytics", "التحليلات"),
+  byTheMonthEachDeclaration: b("By the month each declaration was filed.", "حسب شهر تقديم كل بيان."),
+  clearanceTime: b("Clearance time", "مدة التخليص"),
+  duty: b("Duty", "الرسوم"),
+  dutyByMonth: b("Duty by month", "الرسوم حسب الشهر"),
+  files: b("Files", "الملفات"),
+  filesBySupplier: b("Files by supplier", "الملفات حسب المورد"),
+  fromArrival: b("From arrival", "من الوصول"),
+  fromFiling: b("From filing", "من التقديم"),
+  month: b("Month", "الشهر"),
+  noFilesYet: b("No files yet.", "لا ملفات بعد."),
+  onAverageToTheRelease: b("On average, to the release customs gave, by the month of the release.", "في المتوسط، حتى الإفراج الذي أعطته الجمارك، حسب شهر الإفراج."),
+  released: b("Released", "أُفرج عنها"),
+  supplier: b("Supplier", "المورد"),
+} as const;
+
 export const AD_AUDIT_UI = {
   agencies: b("Agencies", "الجهات الرقابية"),
   all: b("All", "الكل"),

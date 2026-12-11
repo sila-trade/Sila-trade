@@ -984,6 +984,8 @@ export type Shipment = {
   /** the last day of the carrier's free time, as this shipment's delivery order states it: the documents the declaration
    * needs are due by it, the day the goods start to cost demurrage, detention and storage */
   freeUntil?: string;
+  /** the warning that the free time ends, last sent: the day it was for and the days that were left (actions.ts remindDue) */
+  freeWarned?: string;
   payment?: Payment;
   /** a documentary collection's terms (URC 522): documents against payment, or against acceptance of the draft */
   collection?: Collection;

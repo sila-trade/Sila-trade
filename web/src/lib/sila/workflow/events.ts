@@ -113,6 +113,10 @@ export const EVENTS = {
   /** ...and the bank on the day it may return them (URC 522 Art. 26(c)(iii)). */
   "reminder.unpaidReturn": (_st: unknown, x: { s: Shipment; set: BankSet & { to: string } }): EventNotice[] =>
     [{ to: x.set.to, title: msg("notice.remindDue.7", { file: { code: x.s.id } }), body: msg("notice.remindDue.8", { exporter: { org: x.s.exporter } }), href: "", file: x.s.id, set: x.set.id, mail: "bank_act" }],
+  /** The carrier's free time ends in three days, or tomorrow, on goods not released: the importer and its broker. */
+  "reminder.freeTime": (_st: unknown, x: { s: Shipment; until: string }): EventNotice[] =>
+    [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to, title: msg("notice.freeTime.1", { on: { date: x.until }, file: { code: x.s.id } }),
+      body: msg("notice.freeTime.2", { do: { docType: "DO" } }), href: "", file: x.s.id, mail: "reminder" as const })),
   /** Documents due within two days, or overdue: whoever sends them, each by its full name (the goods said once). */
   "reminder.documentsDue": (_st: unknown, x: { s: Shipment; org: string; items: ChecklistItem[]; late: number }): EventNotice[] =>
     [{ to: x.org, title: x.late ? msg("act.overdueOn", { late: { n: x.late }, file: { code: x.s.id } }) : msg("act.remindDue.1", { id: { code: x.s.id } }),

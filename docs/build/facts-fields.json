@@ -65,6 +65,7 @@
         "lines": "recorded",
         "refs": "recorded",
         "freeUntil": "recorded",
+        "freeWarned": "recorded",
         "payment": "recorded",
         "collection": "recorded",
         "billKind": "recorded",

@@ -56,6 +56,36 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
     return opsStatus(pool, config, jobs);
   });
 
+  // Sila's own figures across every file, for its staff (the owner, 11 December: "for now to sila admins windows as
+  // analytics, later it will be data for ministries"): the duty customs asked for, by the month the declaration was
+  // filed; the files of each supplier; and how long the goods took from filing, and from arrival, to their release.
+  // Counts and sums only, the last twelve months
+  route("GET", "/api/admin/analytics", async (req) => {
+    await admin(req, "ops");
+    const duty = (await pool.query<{ month: string; files: string; amount: string | null }>(
+      `select to_char((data->'declaration'->>'filedAt')::timestamptz at time zone 'Asia/Kuwait', 'YYYY-MM') as month, count(*) as files,
+        sum((data->'declaration'->'duty'->>'amount')::numeric) as amount
+       from shipments where not cancelled and data->'declaration'->>'filedAt' is not null
+         and (data->'declaration'->>'filedAt')::timestamptz > now() - interval '12 months'
+       group by 1 order by 1 desc`)).rows;
+    const suppliers = (await pool.query<{ org: string; files: string; released: string }>(
+      `select exporter as org, count(*) as files, count(*) filter (where decl_state = 'released' or data->'declaration'->'release' is not null) as released
+       from shipments where not cancelled and created_at > now() - interval '12 months' group by exporter order by count(*) desc, exporter limit 25`)).rows;
+    const clearance = (await pool.query<{ month: string; files: string; filed: string | null; arrival: string | null }>(
+      `select to_char((data->'declaration'->'release'->>'on')::date, 'YYYY-MM') as month, count(*) as files,
+        avg((data->'declaration'->'release'->>'on')::date - ((data->'declaration'->>'filedAt')::timestamptz at time zone 'Asia/Kuwait')::date) as filed,
+        avg((data->'declaration'->'release'->>'on')::date - (data->>'eta')::date) filter (where data->>'eta' is not null) as arrival
+       from shipments where not cancelled and data->'declaration'->'release'->>'on' is not null
+         and (data->'declaration'->'release'->>'on')::date > (now() - interval '12 months')::date
+       group by 1 order by 1 desc`)).rows;
+    const n = (x: string | null) => (x === null ? null : Number(x));
+    return {
+      duty: duty.map((r) => ({ month: r.month, files: Number(r.files), amount: n(r.amount) ?? 0 })),
+      suppliers: suppliers.map((r) => ({ org: r.org, files: Number(r.files), released: Number(r.released) })),
+      clearance: clearance.map((r) => ({ month: r.month, files: Number(r.files), filed: n(r.filed), arrival: n(r.arrival) })),
+    };
+  });
+
   // how Sila's e-mail goes out: the transport, the account it sends from, where replies go, what is waiting or failing
   route("GET", "/api/admin/mail", async (req) => {
     await admin(req, "mail");

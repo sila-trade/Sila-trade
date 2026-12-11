@@ -2251,6 +2251,8 @@ export const MESSAGES = {
   "refuse.beforeMaturity": { en: "The draft matures on {on}: it is dishonoured only if unpaid then", ar: "تستحق الكمبيالة في {on}: لا تُعدّ غير مدفوعة إلا إذا لم تُدفع حينها", p: { on: "date" } },
   "refuse.endorseEbl": { en: "With an eBL, endorsing it to {to} releases the documents and the goods", ar: "مع سند الشحن الإلكتروني، يُفرج تظهيره إلى {to} عن المستندات والبضاعة", p: { to: "org" } },
   "refuse.bankSaleFirst": { en: "Record {bank} Murabaha sale of the goods to you first: it releases them once sold", ar: "سجّلوا أولاً بيع {bank} البضاعة إليكم مرابحةً: يُفرج عنها بعد بيعها", p: { bank: "org" } },
+  "notice.freeTime.1": { en: "The free time for the goods ends on {on}: {file}", ar: "تنتهي المهلة المجانية للبضاعة في {on}: {file}", p: { on: "date", file: "code" } },
+  "notice.freeTime.2": { en: "The goods aren't released yet. After that day, charges for every further day apply until they are collected, as the {do} states.", ar: "لم يُفرج عن البضاعة بعد. بعد ذلك اليوم تُستحق رسوم عن كل يوم إضافي حتى استلامها، كما يذكر {do}." , p: { do: "docType" } },
   "notice.creditMatures.1": { en: "The credit falls due for payment on {on}: {file}", ar: "يستحق السداد بموجب الاعتماد في {on}: {file}", p: { on: "date", file: "code" } },
   "notice.creditMatures.2": { en: "{to} pays the seller under the {credit} on that day, and you reimburse it as your agreement with it provides.", ar: "يسدّد {to} للمورد بموجب {credit} في ذلك اليوم، وتسدّدون له وفق اتفاقكم معه.", p: { to: "org", credit: "docType" } },
   "refuse.datesFarBack": { en: "That day is more than a year before the file was opened on {opened}: check the year", ar: "هذا اليوم قبل فتح الملف في {opened} بأكثر من سنة: راجعوا السنة", p: { opened: "date" } },
