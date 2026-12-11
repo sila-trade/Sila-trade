@@ -274,9 +274,12 @@ async function provedFunctions(ok, seen = new Set(), held = []) {
   const acts = Array.isArray(now) ? [...held, ...now] : now;
   if (!Array.isArray(acts)) return mine.length ? ok(false, `the acts this run did can't be read (${suite})`) : undefined;
   fs.writeFileSync(path.join(OUT, `acts-${suite}.json`), JSON.stringify(acts, null, 1));
+  // every act the function names is done through the screens (an act is "name", by the function's party, or
+  // "name@party", by another party, its other side; "a|b": either does it)
+  const did = (alt, party) => { const [name, by] = alt.split("@"); return acts.some((x) => x.name === name && x.party === (by || party)); };
   for (const f of mine) {
-    const done = f.acts.filter((a) => acts.some((x) => x.name === a && x.party === f.party));
-    ok(done.length > 0, `${f.id}: ${f.function}, done by the ${f.party} through the screens (${done.join(", ") || `none of ${f.acts.join(", ")}`})`);
+    const missed = f.acts.filter((a) => !a.split("|").some((alt) => did(alt, f.party)));
+    ok(missed.length === 0, `${f.id}: ${f.function}, done by the ${f.party} through the screens${missed.length ? ` (not done: ${missed.join(", ")})` : ""}`);
   }
 }
 

@@ -74,6 +74,21 @@ let t;
     await imp.keyboard.press("Escape"); await imp.waitForTimeout(300);
   }
   ok(sent, "the importer sends a document on to another company on its file");
+  // and asks a company on one of its files still collecting documents for one the file doesn't list yet
+  let asking = false;
+  for (const f of (await t.state(imp)).shipments.filter((x) => !x.cancelled).slice(0, 12)) {
+    await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${f.id}`); await imp.waitForTimeout(1500);
+    if (!(await imp.getByRole("button", { name: "Request a document" }).count())) continue;
+    await imp.getByRole("button", { name: "Request a document" }).click(); await imp.waitForTimeout(300);
+    await imp.fill("#ask-title", "Fumigation certificate");
+    const from = await imp.locator("#ask-from option").evaluateAll((xs) => xs.map((x) => x.value).filter((v) => v && v !== "__new"));
+    if (from.length) await imp.selectOption("#ask-from", from[0]);
+    const reqIt = imp.getByRole("button", { name: "Request it" });
+    if (!(await reqIt.isEnabled())) { await imp.keyboard.press("Escape"); continue; }
+    await reqIt.click(); await imp.waitForTimeout(800); asking = true; break;
+  }
+  ok(asking, "the importer finds a file of its own to ask a document on");
+  ok(await wait("askDocument", "importer"), "the importer asks a company on its file for a document");
 
   // ---- the forwarder declines a booking it can't take, with its reason
   const fwd = await page("forwarder");

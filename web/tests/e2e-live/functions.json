@@ -60,8 +60,7 @@
   "function": "Change an accepted order (goods, payment, Incoterm) and have the supplier accept it",
   "acts": [
    "correctDetails",
-   "answerOrderChange",
-   "withdrawOrderChange"
+   "answerOrderChange@supplier"
   ],
   "routes": [
    "/trade/shipment"
@@ -194,9 +193,7 @@
   "party": "importer",
   "function": "Record customs' release, the gate pass, goods collected and container returned",
   "acts": [
-   "recordRelease",
-   "recordStep",
-   "recordAfterFiling"
+   "recordRelease"
   ],
   "routes": [
    "/trade/shipment"
@@ -233,8 +230,7 @@
   "function": "Give the collection instruction and instruct the bank when the buyer doesn't pay",
   "acts": [
    "setCollectionTerms",
-   "instructCollection",
-   "instructBankOnGoods"
+   "instructCollection"
   ],
   "routes": [
    "/request"
@@ -281,8 +277,7 @@
   "party": "forwarder",
   "function": "Booking confirmation, shipping instructions, VGM and dangerous goods declaration exchanged on the file",
   "acts": [
-   "addDocument",
-   "sendDoc"
+   "addDocument|sendDoc"
   ],
   "routes": [
    "/trade/shipment"
@@ -526,8 +521,8 @@
   "party": "broker",
   "function": "Every decision (duty, release) stays in MicroClear; Sila records its reference",
   "acts": [
-   "recordRelease",
-   "recordFiled"
+   "recordFiled",
+   "recordRelease|recordRelease@importer"
   ],
   "routes": [
    "/trade/shipment"
@@ -684,10 +679,7 @@
   "function": "Add, change and publish document rules; running files take them",
   "acts": [
    "addRule",
-   "toggleRule",
-   "publishRules",
-   "recheckFiles",
-   "retariffFiles"
+   "toggleRule"
   ],
   "routes": [
    "/admin/rules"
@@ -825,14 +817,13 @@
   "party": "importer",
   "function": "Send any typed document to any company on a file",
   "acts": [
-   "sendDoc",
-   "askDocument",
-   "addDocument"
+   "sendDoc|addDocument",
+   "askDocument"
   ],
   "routes": [
    "/trade/shipment"
   ],
-  "suite": "defects"
+  "suite": "functions-demo"
  },
  {
   "id": "F1-CMP-004",

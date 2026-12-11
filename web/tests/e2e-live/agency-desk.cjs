@@ -83,7 +83,16 @@ let t;
     await q.fill("Please send the date of production of each lot of the dried dates.");
     await at(pafn).getByRole("button", { name: "Send", exact: true }).last().click();
   }
-  ok((await wait("askQuestion")) || (await acted("askDocuments")), "it asks the importer a question on the file");
+  ok(await wait("askQuestion"), "it asks the importer a question on the file");
+  // and asks it for a document, with what it needs of it
+  const q2 = at(pafn).locator("textarea").last();
+  if (await q2.count()) {
+    await q2.fill("Please send the certificate of origin for the second lot.");
+    const chip = at(pafn).locator("button[aria-pressed]").first();
+    if (await chip.count()) { await chip.click(); await pafn.waitForTimeout(200); }
+    await at(pafn).getByRole("button", { name: /^Ask for (this document|these)/ }).last().click();
+  }
+  ok(await wait("askDocuments"), "it asks the importer for a document on the file");
 
   // ---- its backstop: how many days before arrival the documents are due to it
   await pafn.goto(`${B}/agency/settings/`); await pafn.waitForTimeout(1500);

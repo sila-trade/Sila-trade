@@ -1,6 +1,6 @@
 import { msg, renderBi, fragment, counted } from "./msg";
 import { type Bi, upperFirst } from "../i18n";
-import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy } from "./bank";
+import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, unpaidInstructionKind } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
 import { availableFrom, customsQuestions, dueOf, isLater, isOpen } from "./engine";
@@ -129,7 +129,10 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     const da = s.collection === "da", said = last.drawee;
     if (said?.pay) return { text: (da ? undefined : financedWords(s, bank, said)) ?? renderBi(msg("guide.marked.presented", { da: { key: da ? "yes" : "no" }, on: { date: said.on ?? said.at }, bank: { text: opening(bank) } })) };
     if (!adviceOf(last) && act.kind === "presented") return { text: renderBi(msg("lead.planOf.164", { owns: { ...bankOrg, owns: true }, requestName: { docType: "BANKADV", short: true } }), { st, s }) };
-    if (act.kind === "unpaid") { const n = actTo(actName(s, act.kind), "importer"); return { text: fragment(msg("guide.paymentStepWords.9", { bank: bankOrg, n: { text: n }, ref: { code: act.ref?.trim() ?? "" } }), { st }) }; }
+    // (held on the seller's instruction while the importer may still pay, the bank's request opens from here: URC 522 Art.
+    // 26(c)(iii); run of 11 December, the file offered no way back to it)
+    if (act.kind === "unpaid") { const n = actTo(actName(s, act.kind), "importer"), text = fragment(msg("guide.paymentStepWords.9", { bank: bankOrg, n: { text: n }, ref: { code: act.ref?.trim() ?? "" } }), { st });
+      return unpaidInstructionKind(last) === "hold" ? { ask: last.id, text } : { text }; }
     if (said) return { text: da ? b("You refused to accept the draft", "رفضتم قبول الكمبيالة") : b("You refused the documents", "رفضتم المستندات") };
     // what the bank asks, and for how much, once: here unless the step at the top of the file says it
     const due = adviceOf(last) ? adviceTotal(adviceOf(last)!) : collectionDue(st, last);

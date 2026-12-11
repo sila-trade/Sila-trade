@@ -1,7 +1,8 @@
 // A letter of credit's own acts no other suite does (audit FUN-016, functions.json), from an empty database: on a first
 // file the importer's bank declines to issue the credit, with its reason; on a second it issues it, the importer then
 // cancels the file, the bank sends the cancellation to the seller, the seller agrees, and the bank records the credit
-// cancelled under its reference (UCP 600 Art. 10(a)). The bank and the seller work from their links; each act signed.
+// cancelled under its reference (UCP 600 Art. 10(a)). Before the cancellation, the importer asks an amendment its bank
+// declines, then one it sends and the seller accepts. The bank and the seller work from their links; each act signed.
 // BASE=http://localhost:8080 node tests/e2e-live/functions-credit.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
@@ -74,6 +75,49 @@ let t;
   ok(await t.giveChecklist(sp, `/request/?t=${sp.link}`, "Liang Wei", { registryNo: "91330212MA2H7Q8L4E", authority: "Ningbo Yinzhou Market Supervision Administration", issued: day(-120),
     signatory: "Liang Wei", title: "Export manager", iban: "6217 0050 0000 8120 4471", bank: "Bank of China, BKCHCNBJ92A" }), "the seller gives its registry extract, signatory and account from its link, signed");
   ok(await wait("kybCarried", "supplier"), "Sila carries where the seller stands to its other file");
+  // ---- the importer asks its bank to amend the credit, and the bank declines, signed; asked again, the bank sends the
+  // amendment and the seller accepts it, signed (amending is the bank's decision, binding once the beneficiary accepts:
+  // UCP 600 Art. 10)
+  const askAmendment = async (why) => {
+    await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${b}#documents`); await col.waitForTimeout(1800);
+    // (the documents others send are folded away under their group)
+    for (const g of await col.getByRole("button", { name: /^(Waiting on others|Done)/ }).all()) { await g.click().catch(() => {}); await col.waitForTimeout(300); }
+    const go = col.getByRole("button", { name: /^Ask for an amendment$/ });
+    if (!(await go.count())) return ok(false, `"Ask for an amendment" isn't offered: ${(await main(col)).split("\n").slice(0, 30).join(" / ")}`);
+    await go.first().click(); await col.waitForTimeout(300);
+    await col.getByRole("dialog").locator("textarea").fill(why);
+    await col.getByRole("dialog").getByRole("button").last().click(); await col.waitForTimeout(800);
+    return true;
+  };
+  if (await askAmendment("Extend the latest shipment date by 15 days")) {
+    await bk2.goto("about:blank"); await bk2.goto(`${B}/request/?t=${bk2.link}`); await bk2.waitForTimeout(1800);
+    const decline = bk2.getByRole("button", { name: /^Decline the amendment$/ });
+    if (ok(await decline.count() > 0, "the bank reads the amendment the importer asks, and may decline it")) {
+      await decline.first().click(); await bk2.waitForTimeout(300);
+      await bk2.fill("#da-ref", "BB-AMD-26-0031"); await bk2.fill("#da-why", "The credit line does not allow a later shipment date");
+      await bk2.getByRole("dialog").getByRole("button").last().click(); await bk2.waitForTimeout(400);
+      await signHere(bk2, "Hamad Al-Ghanim", /^Sign and send$/);
+      ok(await wait("declineAmendment", "bank"), "the bank declines the amendment, with its reference and reason, signed");
+    }
+  }
+  if (await askAmendment("Extend the latest shipment date by 10 days")) {
+    await bk2.goto("about:blank"); await bk2.goto(`${B}/request/?t=${bk2.link}`); await bk2.waitForTimeout(1800);
+    const amend = bk2.locator("li").filter({ hasText: "Letter of credit" }).getByRole("button", { name: /^(Send an amendment|Upload|Send a correction|Fix|Replace)$/ });
+    if (ok(await amend.count() > 0, `the bank may send the amendment asked (${(await main(bk2)).split("\n").slice(0, 30).join(" / ")})`)) {
+      await amend.first().click(); await bk2.waitForTimeout(500);
+      await bk2.locator("input[type=file]").first().setInputFiles(t.file("Letter of credit.pdf")); await bk2.waitForTimeout(1500);
+      if (await bk2.locator("#e-amendment").count()) await bk2.fill("#e-amendment", "1");
+      await bk2.fill("#e-latestShipment", day(50));
+      ok(await t.send(bk2, "Hamad Al-Ghanim", "the amendment"), "the bank sends amendment 1 to the credit, signed");
+      await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
+      const accept = sp.getByRole("button", { name: /^Accept$/ });
+      if (ok(await accept.count() > 0, "the seller reads the amendment on its link, to accept or reject")) {
+        await accept.first().click(); await sp.waitForTimeout(400);
+        await signHere(sp, "Liang Wei", /^Sign and send$/);
+        ok(await wait("answerAmendment", "supplier"), "the seller accepts the amendment, signed");
+      }
+    }
+  }
   await col.goto(`${B}/trade/shipment/?id=${b}`); await col.waitForTimeout(1800);
   await col.getByRole("button", { name: "Close this file" }).click(); await col.waitForTimeout(400);
   await col.fill("#cx-why", "The order is cancelled by agreement with the seller");

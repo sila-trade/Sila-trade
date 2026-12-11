@@ -170,6 +170,36 @@ let t;
     const set2 = await main(col);
     ok(/presented \d+ documents? to you/.test(set2) && /Commercial invoice/.test(set2), "the importer opens the documents presented to it");
     ok(/request for payment/i.test(set2) && /BB-P-1/.test(set2) && /USD 46,200/.test(set2) && /through Burgan/.test(set2) && !/IBAN|debit authorisation/i.test(set2), `the importer reads the bank's request for payment: its number and what it asks, paid through the bank (${set2.split("\n").filter((l) => /request|USD|through/i.test(l)).slice(0, 4).join(" / ")})`);
+    // first it refuses the documents, with its reason; the bank records them unpaid and holds them for the seller's
+    // instruction, and the seller, told, instructs it to hold them while the importer may still pay (URC 522 Art.
+    // 26(c)(iii)). The importer then pays after all
+    await col.getByRole("button", { name: /^Refuse the documents$/ }).click(); await col.waitForTimeout(300);
+    await col.locator("textarea[id^=why-]").first().fill("The air waybill states a gross weight other than the invoice's");
+    await col.getByRole("button", { name: /^Send to / }).click();
+    ok(!!(await until(col, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.drawee && !x.drawee.pay))), "the importer refuses the documents, with its reason, to its bank");
+    await openBankFile();
+    await bk.locator("label").filter({ hasText: /^Not paid by the importer$/ }).first().click();
+    await bk.locator("input[id^=ref-]").first().fill("BB-U-1");
+    await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
+    await signHere(bk, "Mona Al-Fadhli");
+    ok(!!(await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "unpaid" && a.ref === "BB-U-1")))), "the bank records the documents unpaid, under its reference");
+    await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+    // (the step leads the link, and opens the collection's card where the instruction is given)
+    { const open = sp.getByText(/^Instruct the bank$/); if (await open.count()) { await open.first().click(); await sp.waitForTimeout(1200); } }
+    const hold = sp.getByRole("button", { name: /^Hold the documents$/ });
+    if (ok(await hold.count() > 0, `the seller is asked for its instruction on the unpaid documents (${(await main(sp)).split("\n").slice(0, 20).join(" / ")})`)) {
+      await hold.first().click(); await sp.waitForTimeout(300);
+      await sp.getByRole("button", { name: /^Send the instruction$/ }).click(); await sp.waitForTimeout(400);
+      await signHere(sp, "Chen Hao", "Sign and send");
+      ok(!!(await until(col, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.instruction?.kind === "hold"))), "the seller instructs the bank to hold the documents while the importer may still pay, signed");
+    }
+    await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
+    // (held for it, the importer is offered the bank's request again on its file, in the payment's step: its permit,
+    // due first, leads the page)
+    for (const g of await col.getByRole("button", { name: /What happens/ }).all()) { await g.click().catch(() => {}); await col.waitForTimeout(150); }
+    const again = col.getByRole("link", { name: /^Open the request$|^Open the documents$|^Open$/ });
+    ok(await again.count() > 0, `the documents held for it, the importer's file offers the bank's request again (${(await main(col)).split("\n").filter((l) => /Payment|Burgan/.test(l)).join(" / ")})`);
+    await again.first().click(); await col.waitForTimeout(1800);
     // (it pays through the bank, outside Sila, and marks the advice paid here)
     await col.getByRole("button", { name: /^Mark it paid$/ }).click();
     await col.getByRole("button", { name: /^Confirm$/ }).click();
@@ -181,8 +211,10 @@ let t;
     ok(/marked your request as paid/.test(bt2) && /record the payment/i.test(bt2), "the bank sees the request marked paid, and its step is to confirm and release");
     // (the importer's word is not the bank's record: it confirms the funds in its own system and chooses what it records,
     // nothing chosen for it; manual run E6, F6)
-    ok(!(await bk.locator("input[name^=act-]:checked").count()), "the importer marked it paid: the bank's record still starts with nothing chosen for it");
-    await bk.locator("label").filter({ hasText: /^Paid, documents released to the importer$/ }).first().click();
+    // (held on the seller's instruction, releasing them is the one act left to it: recorded as it, nothing to choose)
+    ok(!(await bk.locator("input[name^=act-]:checked").count()) || !(await bk.locator("label").filter({ hasText: /^Paid, documents released to the importer$/ }).first().isVisible()),
+      "the importer marked it paid: the bank's record still starts with nothing chosen for it");
+    { const paidAct = bk.locator("label").filter({ hasText: /^Paid, documents released to the importer$/ }).first(); if (await paidAct.isVisible()) await paidAct.click(); }
     await bk.locator("input[id^=ref-]").first().fill("BB-R-1");
     await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
     await signHere(bk, "Mona Al-Fadhli");

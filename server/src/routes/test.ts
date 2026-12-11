@@ -5,6 +5,7 @@ import type { Config } from "../config";
 import { keycloakOn } from "../auth/accounts";
 import { allKcUsers, deleteKcUser } from "../auth/kc-admin";
 import { createStaff } from "../auth/staff";
+import { ensureOwner } from "../ops/owner";
 import { loadScenario, loadState } from "../core/fixtures";
 import { openRow } from "../core/sealed";
 import { connect } from "../db/client";
@@ -66,7 +67,8 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (keycloakOn(config)) for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
     if (b.state) await loadState(pool, b.state as unknown as State, { password: b.password, config, accounts: true });
     else await loadScenario(pool, b.scenario, { password: b.password, config });
-    if (b.staff) await createStaff(pool, config, b.staff);
+    // (its owner named, as a start names the first admin on a deployment: main.ts, ops/owner.ts)
+    if (b.staff) { await createStaff(pool, config, b.staff); await ensureOwner(pool); }
     // (charging off again, and the agency desks as the server started: a suite switches them for itself, below)
     paymentsForTests(null);
     setEnv({ agencyDesks: desksAtStart, sandbox: sandboxAtStart });

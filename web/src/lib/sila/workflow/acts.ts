@@ -275,8 +275,10 @@ export const ACTS: Act[] = [
     by: "importer", stage: "payment", done: "bank:released|bank:accepted|importer:honoured", entry: [], when: { payment: BANKS },
     // (once the seller's own documents are all in: the bank releases what was presented to it, nothing still owed)
     if: (st, s) => !!st.orgs && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i)) && bankSettlesOutside({ docs: st.docs, orgs: st.orgs, bankSets: st.bankSets }, s) },
+  // (refused, it ends; held on the seller's instruction while the importer may still pay, it is open again: URC 522 Art.
+  // 26(c)(iii). Run of 11 December: the file then offered no way back to the bank's request)
   { id: "importer.honour", fromRow: true, openByCommand: true, name: b("Pay or accept against the documents", "السداد أو القبول مقابل المستندات"), source: "UCP 600 Art. 7, 16; URC 522 Art. 10–11",
-    by: "importer", asks: "bank", stage: "payment", done: "importer:honoured", due: ["bank:advised"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS } },
+    by: "importer", asks: "bank", stage: "payment", done: "importer:honoured", due: ["bank:advised"], exit: ["documents:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS } },
   // (the importer's financing from its bank, asked with the file or later: the bank decides it under its own reference;
   // under Murabaha it buys the goods and sells them to the importer before it releases the documents; AAOIFI Shari'ah
   // Standard No. 8 (Murabaha), the sale after the bank owns the goods)

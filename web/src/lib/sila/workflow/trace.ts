@@ -327,7 +327,7 @@ export function recorded(ev: string, types: string[]): boolean {
   // (a further supplier's own deal, by its company: audit SCN-007)
   if (k === "deal") { const [what, who] = v.split("@"); return ["proforma", "paid", "received"].includes(what) && !!who; }
   if (k === "bank") return ["named", "taken", "received", "paper"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
-  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:decided", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "goods:to-release", "refusal:returning", "refusal:instructions", "refusal:acted", "refusal:held", "waiver:answered", "credit:returned", "set:again", "customs:reviewed", "ebl:to-seller-bank", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
+  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:decided", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "documents:refused", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "goods:to-release", "refusal:returning", "refusal:instructions", "refusal:acted", "refusal:held", "waiver:answered", "credit:returned", "set:again", "customs:reviewed", "ebl:to-seller-bank", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }
 
 /** The choices a file was opened with, as the orders read them (flows.ts, where the file's steps read them too). */
@@ -335,7 +335,7 @@ export { choicesOf } from "./flows";
 
 /** A collection's set refused, and where that stands (URC 522 Art. 26(c)): `importer:refused` (the documents unpaid or
  * the draft not accepted), `draft:refused` (the accepted draft unpaid at maturity, not held for the importer to pay),
- * `draft:held` (held so, not yet paid), `unpaid:advised` (the bank recorded the latest refusal), `unpaid:instructed` (the
+ * `documents:refused` (refused, and not held on the seller's instruction), `draft:held` (held so, not yet paid), `unpaid:advised` (the bank recorded the latest refusal), `unpaid:instructed` (the
  * seller's instruction since, other than to hold them; `unpaid:held` for that), `unpaid:paid` (the importer paid after all while they were held), `unpaid:to-act` (the bank has one to act on: the seller's, its collection instruction's,
  * or its own once 60 days passed without one), `unpaid:acted` (it did: presented them again, returned or released them). */
 export function unpaidEvents(s: Shipment, x: BankSet, all: BankSet[], now: number): string[] {
@@ -344,6 +344,8 @@ export function unpaidEvents(s: Shipment, x: BankSet, all: BankSet[], now: numbe
   const atMaturity = paysAtMaturity(x), pending = (x.drawee?.pay === false && last === "presented") || (atMaturity === false && last === "accepted");
   const held = unpaidInstructionKind(x) === "hold";
   if (x.drawee?.pay === false) e.push("importer:refused");
+  // (refused, and not held on the seller's instruction while the importer may still pay: its answer stands)
+  if (x.drawee?.pay === false && !held) e.push("documents:refused");
   // (unpaid at maturity: the drawee's answer, or the bank's record of it with no answer from the drawee)
   const unpaidAtMaturity = atMaturity === false || (atMaturity === undefined && acts.some((k) => k.kind === "dishonoured"));
   if (unpaidAtMaturity && !(adv?.kind === "dishonoured" && held)) e.push("draft:refused");

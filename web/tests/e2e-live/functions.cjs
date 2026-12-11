@@ -95,6 +95,17 @@ let t;
     ok(again.rules.find((r) => r.id === rule.id)?.active === before.get(rule.id), "and back");
   }
 
+  // ---- and a document rule added, with its note and its source (a goods rule on a tariff heading)
+  await adm.goto("about:blank"); await adm.goto(`${B}/admin/rules/`); await adm.waitForTimeout(1500);
+  const rulesBefore = (await t.state(adm)).rules.length;
+  await adm.getByRole("button", { name: "Add a rule" }).click(); await adm.waitForTimeout(300);
+  await adm.fill("#ru-hs", "0804");
+  await adm.fill("#ru-note", "A rule added in the test run, for dates");
+  await adm.fill("#ru-source", "The test run's own rule");
+  await adm.getByRole("dialog").getByRole("button").last().click();
+  const ruled = await until(adm, (st) => st.rules.length > rulesBefore);
+  ok(ruled.rules.length > rulesBefore, "Sila's staff add a document rule, with its note and source");
+
   // ---- Sila's own team: a seat added with one permission, given another, and removed
   await adm.goto(`${B}/admin/team/`); await adm.waitForTimeout(1500);
   await adm.getByRole("button", { name: "Add a seat" }).click(); await adm.waitForTimeout(300);
@@ -109,11 +120,36 @@ let t;
     await adm.locator(`#st-${hessa.id}-ops`).check();
     const given = await until(adm, (st) => (st.people[hessa.id]?.perms ?? []).includes("ops"));
     ok((given.people[hessa.id]?.perms ?? []).includes("ops"), "give the seat another permission");
+    // she accepts, and Sila's owner hands her the ownership; she hands it back (each a confirmed act of the owner's)
+    const hes = await t.accept("hessa@sila.example", "ops-seat-2026-h", /\/admin\//);
+    const hand = async (p, to) => {
+      await p.goto("about:blank"); await p.goto(`${B}/admin/team/`); await p.waitForTimeout(1500);
+      const go = p.locator("li").filter({ hasText: to }).getByRole("button", { name: "Make owner" });
+      if (!(await go.count())) return ok(false, `"Make owner" isn't offered for ${to}: ${(await t.main(p)).replace(/\n+/g, " / ").slice(0, 1500)}`);
+      await go.first().click(); await p.waitForTimeout(300);
+      await p.getByRole("dialog").getByRole("button", { name: "Make owner" }).click();
+    };
+    await hand(adm, "hessa@sila.example");
+    const owned = await until(adm, (st) => !!st.people[hessa.id]?.owner);
+    ok(!!owned.people[hessa.id]?.owner, "Sila's owner hands the ownership to another seat");
+    await hand(hes, "reviewer@sila.example");
+    const backHome = await until(adm, (st) => !st.people[hessa.id]?.owner);
+    ok(!backHome.people[hessa.id]?.owner, "who hands it back");
+    await hes.context().close();
+    await adm.goto("about:blank"); await adm.goto(`${B}/admin/team/`); await adm.waitForTimeout(1500);
     await adm.locator("li").filter({ hasText: "hessa@sila.example" }).getByRole("button", { name: "Remove" }).click(); await adm.waitForTimeout(300);
     await adm.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
     const gone = await until(adm, (st) => !seat(st));
     ok(!seat(gone), "and remove the seat");
   }
+
+  // ---- research records loaded for review: each decision in them waits as a change (MOCI's poultry decisions of 12
+  // February 2026, research/kuwait)
+  await adm.goto(`${B}/admin/rules/`); await adm.waitForTimeout(1500);
+  await adm.getByRole("tab", { name: /^Sources/ }).click(); await adm.waitForTimeout(500);
+  await adm.locator("input[type=file][accept*=json]").setInputFiles(require("path").resolve(__dirname, "../../../research/kuwait/T2-moci-poultry-2026.json"));
+  const researched = await until(adm, (st) => (st.regChanges ?? []).filter((c) => c.source === "research").length >= 4);
+  ok((researched.regChanges ?? []).filter((c) => c.source === "research").length >= 4, "Sila's staff load research records, each decision waiting for review");
 
   // ---- a body's circular: Sila's staff record the ban it orders, with its reference, then the circular that lifts it
   await adm.goto(`${B}/admin/rules/`); await adm.waitForTimeout(1500);
@@ -149,6 +185,13 @@ let t;
   await t.signHere(imp, PW.imp, /^Close the account$/);
   const closed = await until(adm, (st) => Object.values(st.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.removed));
   ok(Object.values(closed.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.removed?.reason === "Closed by the company"), "the importer's admin closes the company's account");
+
+  // ---- and Sila's staff remove a company from Sila, with the reason
+  await (await orgRow("Al-Waha Customs Clearance Co.")).getByRole("button", { name: "Remove" }).click(); await adm.waitForTimeout(300);
+  await adm.fill("#o-rm", "Registered twice; the brokerage works from its other account");
+  await adm.getByRole("dialog").getByRole("button").last().click();
+  const removed = await until(adm, (st) => !!st.orgs[brokerOrg.id]?.removed);
+  ok(!!removed.orgs[brokerOrg.id]?.removed, "Sila's staff remove a company, with the reason");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

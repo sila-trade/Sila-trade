@@ -415,6 +415,8 @@ jobs:
           : > live.log
           for t in ${{ matrix.suites }}; do
             s=$SECONDS
+            # (every page in both languages on a laptop and on a phone: crawl.cjs ALL)
+            if [ "$t" = crawl ]; then export ALL=1; else unset ALL; fi
             node tests/e2e-live/$t.cjs 2>&1 | tee -a live.log
             code=${PIPESTATUS[0]}
             echo "── $t: $((SECONDS - s))s"

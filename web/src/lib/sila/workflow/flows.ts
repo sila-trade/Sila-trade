@@ -226,6 +226,7 @@ export const EVENTS: Record<string, string> = {
   "bank:delivered": "the bank releases the documents to the party the seller names, on its instruction",
   "bank:remitted": "the bank remits the proceeds to the seller",
   "importer:refused": "the importer refuses to pay the collection, or to accept the draft",
+  "documents:refused": "the importer refused the documents, and the seller hasn't asked the bank to hold them while it may still pay",
   "draft:refused": "the importer won't pay the accepted draft at maturity (and the seller hasn't asked the bank to hold it)",
   "draft:held": "the accepted draft, unpaid at maturity, is held on the seller's instruction while the importer may still pay it",
   "unpaid:advised": "the bank recorded the documents unpaid, the draft not accepted, or the accepted draft unpaid at maturity",
