@@ -183,7 +183,7 @@ describe("the collecting bank", () => {
     expect(setStandingWords(st, file(id), set, desk.org).en).toMatch(/^Sent to you for collection on /);
     // working on the file from its link, it has joined it: Sila e-mails it the documents presented
     expect(st.mails.some((m) => m.to === desk.org && m.shipment === id)).toBe(true);
-    COMMANDS.receiveOriginals(st, desk, id, set.id);
+    COMMANDS.receiveOriginals(st, desk, id, set.id, "BK-REF-1");
     advise(desk, id, set.id, "STB-P-1");
     COMMANDS.recordBankAct(st, desk, id, set.id, "released", "STB-R-1");
     // paid and released: the proceeds go to the seller, and only then is its part done
@@ -280,7 +280,7 @@ describe("the collecting bank", () => {
     if (!(st.bankSets ?? []).some((x) => x.shipment === id && x.presentedAt)) COMMANDS.presentAsTheyAre(st, supplier, id);
     const set = sets(id)[0];
     expect(set?.to).toBe(desk.org);
-    COMMANDS.receiveOriginals(st, desk, id, set.id);
+    COMMANDS.receiveOriginals(st, desk, id, set.id, "BK-REF-1");
     advise(desk, id, set.id, "STB-P-2");
     COMMANDS.recordBankAct(st, desk, id, set.id, "accepted", "STB-A-2", "", [], { maturity: new Date(Date.parse(AT) + 60 * 86_400_000).toISOString() });
     setEnv({ now: () => Date.parse(AT) + 61 * 86_400_000 });
@@ -332,7 +332,7 @@ describe("the collecting bank", () => {
     COMMANDS.answerCollection(st, desk, id, true);
     const set = sets(id)[0];
     expect(canAnswerPresentation(st, file(id), imp, set)).toBe(false);
-    COMMANDS.receiveOriginals(st, desk, id, set.id);
+    COMMANDS.receiveOriginals(st, desk, id, set.id, "BK-REF-1");
     const mails = st.mails.length;
     advise(desk, id, set.id, "STB-P-4");
     // the importer is asked at once, with what it pays, for which documents, and where to open them
@@ -413,7 +413,7 @@ describe("the declaration, paid through the banks", () => {
     // all in, but the importer hasn't paid at its bank: not ready to declare, and the approval waits for the bank
     expect(ready()).toEqual([]);
     expect(approveBlockers(st, file(id), broker).map((b) => b.code)).toContain("bank_documents");
-    COMMANDS.receiveOriginals(st, desk, id, set.id);
+    COMMANDS.receiveOriginals(st, desk, id, set.id, "BK-REF-1");
     advise(desk, id, set.id, "STB-P-9");
     expect(ready()).toEqual([]);
     // paid and released: the broker hears it, naming the bank's release, and the approval no longer waits for it

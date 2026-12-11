@@ -92,9 +92,9 @@ export function applyTariff(st: State, s: Shipment, quiet?: string) {
 export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []) {
   const packed = repack(st, s), origin = reorigin(st, s);
   const sila = b("Sila", "صلة");
-  const off = (it: ChecklistItem, why: Bi) => {
+  const off = (it: ChecklistItem, why: Bi, said?: Bi) => {
     if (fresh.includes(it)) return;
-    addEvent(s, now(), renderBi(msg("history.applyInvoice.1", { label: { text: it.label }, why: { text: why } })), sila);
+    addEvent(s, now(), said ?? renderBi(msg("history.applyInvoice.1", { label: { text: it.label }, why: { text: why } })), sila);
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
   };
   const on = (it: ChecklistItem, why: Bi) => {
@@ -108,8 +108,10 @@ export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []
   for (const it of packed.dropped) off(it, b("the invoice gives each line's packages and gross and net weight, and the shipping marks", "تذكر الفاتورة طرود كل بند ووزنه القائم والصافي، وعلامات الشحن"));
   // (each its own invoice's reason: a further invoice's packing list, numbered as it is)
   for (const it of packed.added) on(it, packingListOwed(st, s, it.part) ?? b("", ""));
-  for (const it of origin.dropped) off(it, b("the invoice gives each line's origin", "تذكر الفاتورة منشأ كل بند"));
-  for (const it of origin.added) on(it, b("The invoice doesn't give each line's origin (Customs Instruction 43/2024)", "لا تذكر الفاتورة منشأ كل بند (التعليمات الجمركية 43/2024)"));
+  // (the other group's certificate on a file with goods of both: its goods' own reason)
+  const group = (it: ChecklistItem) => ({ group: { key: it.rule === "O-COO-GCC" ? "gcc" : "arab" } });
+  for (const it of origin.dropped) off(it, b("the invoice gives each line's origin", "تذكر الفاتورة منشأ كل بند"), origin.mixed.includes(it) ? renderBi(msg("history.origin.groupGone", { ...group(it), coo: { docType: "COO" } })) : undefined);
+  for (const it of origin.added) on(it, origin.mixed.includes(it) ? renderBi(msg("history.origin.groupOn", group(it))) : b("The invoice doesn't give each line's origin (Customs Instruction 43/2024)", "لا تذكر الفاتورة منشأ كل بند (التعليمات الجمركية 43/2024)"));
   return { added: [...packed.added, ...origin.added], dropped: [...packed.dropped, ...origin.dropped] };
 }
 
@@ -609,6 +611,7 @@ export function releaseGoods(st: State, a: Actor, shipId: string, ref: string, t
   needSaid(saleBeforeRelease(s), "sale_first", msg("refuse.saleFirst", { to: { org: s.importer }, ebl: { key: "no" } }), { st });
   need(!billNotHeld(st, s, a.org), "bill_not_held", "The original bills of lading aren't with you yet: you endorse the bill once you have recorded them received", "أصول سندات الشحن ليست لديكم بعد: تظهّرون السند بعد تسجيل استلامها");
   need(canReleaseGoods(st, s, a), "not_the_bank", "Only the bank the goods are consigned to releases them, once", "لا يفرج عن البضاعة إلا البنك المرسلة إليه، مرة واحدة");
+  ref = bankRef(ref);
   // to another party only once the collection ended unpaid, where the seller instructs (URC 522 Art. 10)
   const other = to.trim().slice(0, 200);
   need(!other || unpaidEnded(st, s, a.org), "not_ended", "The goods go to another party only once the collection ended unpaid", "لا يُفرج عن البضاعة لطرف آخر إلا بعد انتهاء التحصيل دون سداد");
@@ -776,6 +779,13 @@ function needPerm(st: State, a: Actor, perm: Perm) {
 /** A refusal said by a message of the catalogue, its values typed: rendered only when it refuses. */
 function needSaid(ok: unknown, code: string, m: Msg, ctx: MsgCtx = {}): asserts ok {
   if (!ok) throw new Refused(code, renderBi(m, ctx));
+}
+/** A bank's own act on Sila carries the bank's own reference, as its own messages and letters do (the owner, 11 December;
+ * the definition of the consolidated product, 7.5.9): what Sila records of it, the bank answers for under that reference. */
+function bankRef(ref: string) {
+  const r = (ref ?? "").trim().slice(0, 80);
+  needSaid(r, "no_bank_ref", msg("refuse.bankRef"));
+  return r;
 }
 /** What a notice says, or, for one asking for documents, what it says of those asked of its reader (their count). */
 type Said = Words | ((asks: string[]) => Words);
@@ -1365,7 +1375,7 @@ export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "agentName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
-  | "payBank" | "payBic" | "payAccount" | "partials" | "consigneeAsked" | "charterParty" | "afterImport"
+  | "payBank" | "payBic" | "payAccount" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "charterParty" | "afterImport"
   | "onBoard" | "boarding" | "madeOut" | "freight" | "releases" | "masterNo" | "clauses">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
@@ -2861,7 +2871,7 @@ function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
   };
   const missing = formRequires(st, s, type, { lines: e?.lines }).filter((r) => !has(r.key));
   if (!missing.length) return;
-  const field = (k: string): Bi => k.endsWith(".year") ? b("year of manufacture", "سنة الصنع") : k.endsWith(".batch") ? b("batch", "رقم التشغيلة") : k.endsWith(".produced") ? b("production date", "تاريخ الإنتاج") : k.endsWith(".expires") ? b("expiry date", "تاريخ الانتهاء") : k === "verifyRef" ? b("reference to verify it with its issuer", "مرجع التحقق منها لدى مصدرها")
+  const field = (k: string): Bi => k.endsWith(".year") ? b("year of manufacture", "سنة الصنع") : k.endsWith(".batch") ? b("batch", "رقم التشغيلة") : k.endsWith(".packSize") ? b("package size", "حجم العبوة") : k.endsWith(".produced") ? b("production date", "تاريخ الإنتاج") : k.endsWith(".expires") ? b("expiry date", "تاريخ الانتهاء") : k === "verifyRef" ? b("reference to verify it with its issuer", "مرجع التحقق منها لدى مصدرها")
     : k.endsWith(".origin") ? b("origin", "المنشأ") : k.endsWith(".packages") ? b("packages", "عدد الطرود") : k.endsWith(".netKg") ? b("net weight", "الوزن الصافي") : k.endsWith(".grossKg") ? b("gross weight", "الوزن القائم") : k === "marks" ? b("shipping marks", "علامات الشحن") : b(k, k);
   const lines = [...new Set(missing.map((r) => r.key.match(/^lines\.(\d+)\./)?.[1]).filter((x): x is string => !!x))].map((i) => Number(i) + 1);
   const what = [...new Map(missing.map((r) => [field(r.key).en, field(r.key)])).values()];
@@ -3228,9 +3238,10 @@ function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, tol
 }
 
 /** The credit's bank sends the cancellation the applicant asked for to the beneficiary, under its reference (MT707, a cancellation request). */
-export function sendCreditCancel(st: State, a: Actor, shipId: string, ref = "") {
+export function sendCreditCancel(st: State, a: Actor, shipId: string, ref: string) {
   const s = ship(st, shipId);
   need(canSendCreditCancel(st, s, a), "not_now", "Only the credit's bank sends the cancellation it was asked for, once", "لا يرسل الإلغاء المطلوب إلا بنك الاعتماد، مرة واحدة");
+  ref = bankRef(ref);
   const k = creditOf(st, s)!, c = s.creditCancel!;
   c.sent = { at: now(), by: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}) };
   addEvent(s, now(), renderBi(msg("history.sendCreditCancel.1", { credit: { docType: "LC", short: true }, bank: { org: a.org }, ref: { code: `${k.ref}` }, seller: { org: s.exporter }, ref2: { code: `${refIn(ref)}` } }), { st, s }), nameOf(st, a), "banks");
@@ -3256,12 +3267,13 @@ export function answerCreditCancel(st: State, a: Actor, shipId: string, accept: 
  * beneficiary's agreement (given in Sila, or through its bank), and the file closes; or standing, and the file stays
  * open with the credit to its expiry.
  */
-export function recordCreditCancel(st: State, a: Actor, shipId: string, cancelled: boolean, ref = "") {
+export function recordCreditCancel(st: State, a: Actor, shipId: string, cancelled: boolean, ref: string) {
   const s = ship(st, shipId);
   const said = s.creditCancel?.answer?.accept;
   need(canRecordCreditCancel(st, s, a, cancelled), "not_now", said === !cancelled ? (cancelled ? "The beneficiary kept the credit: it isn't recorded cancelled" : "The beneficiary agreed to cancel the credit: it isn't recorded standing") : "Only the credit's bank records the outcome of the cancellation it sent",
     said === !cancelled ? (cancelled ? "أبقى المستفيد الاعتماد: لا يُسجّل ملغى" : "وافق المستفيد على إلغاء الاعتماد: لا يُسجّل قائماً") : "لا يسجّل نتيجة الإلغاء إلا بنك الاعتماد الذي أرسله");
   need(!(cancelled && bankHolds(st, s)), "bank_at_work", "Documents were presented to you under the credit: you settle them under it", "قُدّمت إليكم مستندات بموجب الاعتماد: تسوّونها بموجبه");
+  ref = bankRef(ref);
   const k = creditOf(st, s)!, c = s.creditCancel!;
   c.outcome = { cancelled, at: now(), by: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}) };
   addEvent(s, now(), renderBi(msg("act.creditCancelRecorded", { cancelled: { key: cancelled ? "yes" : "no" }, bank: { org: a.org }, lc: { docType: "LC", short: true }, k: { code: k.ref }, seller: { org: s.exporter, owns: true }, ref: { code: refIn(ref) } }), { st, s }), nameOf(st, a), "banks");
@@ -4594,6 +4606,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   need(canActOnSet(st, a, set), "not_the_bank", "Only the bank the set was presented to records what it did with it", "لا يسجّل ما تم بالمجموعة إلا البنك الذي قُدّمت إليه");
+  ref = bankRef(ref);
   need(nextActs(s, set, st.bankSets).includes(kind), "not_now", "That isn't the next step on these documents", "ليست هذه الخطوة التالية على هذه المستندات");
   // (the importer recorded the bank's release from its notice: the documents are no longer the bank's to refuse, leave
   // unpaid or return; audit FL-04)
@@ -4813,12 +4826,12 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
  * the instruction lists them, which the seller hears at once (URC 522 Art. 12(a)); then it records those received, once
  * the seller sent them.
  */
-export function receiveOriginals(st: State, a: Actor, shipId: string, setId: string, ref = "", short: { doc: string; how: Short; note?: string }[] = []) {
+export function receiveOriginals(st: State, a: Actor, shipId: string, setId: string, ref: string, short: { doc: string; how: Short; note?: string }[] = []) {
   const s = ship(st, shipId);
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   need(canReceiveOriginals(st, s, a, set), "not_now", "Only the bank the set went to records its originals received, once", "لا يسجّل استلام الأصول إلا البنك الذي أُرسلت إليه المجموعة، مرة واحدة");
-  const t = now(), bank = orgName(st, a.org), yours = ref.trim().slice(0, 80);
+  const t = now(), bank = orgName(st, a.org), yours = bankRef(ref);
   // the originals it advised missing or other than listed, sent since: received now
   if (shortDue(set)) {
     const list = shortList(st, s, set, false);
@@ -4999,6 +5012,7 @@ export function declineAmendment(st: State, a: Actor, shipId: string, key: strin
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
   need(it && canDeclineAmendment(st, s, a, it), "not_now", "Only the credit's bank declines an amendment asked of it", "لا يعتذر عن التعديل المطلوب إلا بنك الاعتماد");
+  ref = bankRef(ref);
   need(reason.trim(), "no_reason", "Give your reason", "أدخلوا سببكم");
   const asked = it.amendAsked!;
   it.amendAsked = undefined;
@@ -5239,6 +5253,7 @@ function answerPresentation(st: State, a: Actor, shipId: string, setId: string, 
 export function declineCredit(st: State, a: Actor, shipId: string, ref: string, reason: string) {
   const s = ship(st, shipId);
   need(canDeclineCredit(st, s, a), "not_now", "Only the bank asked for the credit declines it, while it is open", "لا يعتذر عن الاعتماد إلا البنك المطلوب منه، ما دام مفتوحاً");
+  ref = bankRef(ref);
   need(reason.trim(), "no_reason", "Say why", "اذكروا السبب");
   for (const i of s.checklist) if (i.type === "LC" && i.owner === a.org && isOpen(i)) i.owner = s.importer;
   // it is no longer the file's bank: its space closes, what was sent to it is no longer its to see, and the importer

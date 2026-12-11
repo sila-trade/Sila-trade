@@ -82,14 +82,14 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
     });
     e.lines = lines;
     // and on lines it typed itself, what the file asks this document to state (agency.ts formRequires: the law's, a
-    // vehicle's year, food's batch and dates; the credit's, an invoice's origin, packages, weights and marks), as the form
+    // vehicle's year, food's batch, dates and package size; the credit's, an invoice's origin, packages, weights and marks), as the form
     // marks them; a test that gives its own lines gives these itself
     if (typed) for (const r of formRequires(st, s, type, { lines })) {
       if (r.key === "marks") { if (!e.marks?.trim()) e.marks = `${s.id} / KUWAIT`; continue; }
       const m = /^lines\.(\d+)\.(\w+)$/.exec(r.key), at = m ? Number(m[1]) : -1, l = m ? (lines[at] as Line & Record<string, unknown>) : undefined;
       if (!l || (l[m![2]] !== undefined && l[m![2]] !== "" && l[m![2]] !== 0)) continue;
       const f = (file[at] ?? file[0]) as Line & Record<string, unknown>;
-      l[m![2]] = m![2] === "year" ? 2024 : m![2] === "batch" ? batchOnFile(st, s) : m![2] === "produced" ? addDays(AT(), -60) : m![2] === "expires" ? addDays(AT(), 365)
+      l[m![2]] = m![2] === "year" ? 2024 : m![2] === "batch" ? batchOnFile(st, s) : m![2] === "produced" ? addDays(AT(), -60) : m![2] === "expires" ? addDays(AT(), 365) : m![2] === "packSize" ? (f.packSize || "25 kg")
         : m![2] === "origin" ? f.origin || s.origin.country : m![2] === "packages" ? (f.packages || 1) : m![2] === "netKg" ? (f.netKg || 900) : m![2] === "grossKg" ? (f.grossKg || 1000) : f[m![2]];
     }
   }

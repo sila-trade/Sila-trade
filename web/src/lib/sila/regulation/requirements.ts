@@ -316,7 +316,13 @@ export const REQUIREMENTS: Requirement[] = [
   R("moh-controlled", "moh-drugs", { kgac: [29] }, "licence", b("A narcotic or psychotropic substance, or a chemical precursor, is released only on an import permit from the Ministry's Control of Licences for Narcotic and Psychotropic Substances and Preparations", "لا يُفرج عن المواد المخدرة أو المؤثرات العقلية أو السلائف الكيميائية إلا بإذن استيراد صادر من مراقبة تراخيص المواد والمستحضرات المخدرة والمؤثرات العقلية"),
     "before-import", [...cite("moh-340-2025", "3", "7"), ...cite("kw-dl-159-2025")], "text", { by: "importer",
       onList: b("The schedules of narcotics, psychotropics and precursors of Law 159/2025", "جداول المخدرات والمؤثرات العقلية والسلائف في القانون 159/2025"),
-      unmet: { what: b("Not released", "لا يُفرج عنها"), cite: cite("moh-340-2025", "3", "7") } }),
+      unmet: { what: b("Not released", "لا يُفرج عنها"), cite: cite("moh-340-2025", "3", "7") },
+      // (whether the goods are on the schedules is not in their tariff line: the importer answers it when opening the
+      // file, and the permit is then its item, before the goods ship; the owner, 11 December)
+      doc: "MOH", ask: { rule: "G-NARC", owner: "importer", due: "before_shipping", goods: ["medical"], issuer: "moh-drugs",
+        label: b("Import permit for narcotic and psychotropic substances and precursors", "إذن استيراد المواد المخدرة والمؤثرات العقلية والسلائف"),
+        note: b("The Ministry of Health's import permit from its Control of Licences for Narcotic and Psychotropic Substances, before the goods ship", "إذن الاستيراد من مراقبة تراخيص المواد المخدرة والمؤثرات العقلية بوزارة الصحة، قبل شحن البضاعة"),
+        optional: b("If the goods are a narcotic or psychotropic substance or a chemical precursor on the schedules of Law 159/2025: they are released only on the Ministry of Health's import permit", "إن كانت البضاعة مادة مخدرة أو مؤثراً عقلياً أو سليفة كيميائية مدرجة في جداول القانون 159/2025: لا يُفرج عنها إلا بإذن استيراد من وزارة الصحة") } }),
   R("moh-agent", "moh-drugs", { kgac: [29] }, "licence", b("Only the local agent, local distributor or company branch the Ministry of Health licenses obtains the release, and the invoice gives its details", "يحصل على الإفراج الوكيل أو الموزع المحلي أو فرع الشركة المرخص من وزارة الصحة، وتتضمن الفاتورة بياناته"),
     "before-import", cite("moh-340-2025", "3"), "text", { by: "importer" }),
   release("moh-rodent", [37], b("MOH's licence to import public-health pesticides", "ترخيص وزارة الصحة باستيراد مبيدات الصحة العامة"), cite("egov-moh-pesticides"), "service",

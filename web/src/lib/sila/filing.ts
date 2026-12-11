@@ -4,7 +4,7 @@ import { HOME } from "./home";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, PACKAGE_KINDS, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, lotsOf, lotsTotal, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
+import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
@@ -110,7 +110,7 @@ function lineMakers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number
 }
 
 /** The duty-free origin claim fails (the certificate doesn't bear it out): a GCC line says so beside its 0%, as the summary does. */
-export const gccClaimUnmet = (st: State, s: Shipment) => originClaim(st, s)?.state === "fail";
+export const gccClaimUnmet = (st: State, s: Shipment) => originClaims(st, s).some((c) => c.state === "fail");
 
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 function sheetDutyNow(st: State, s: Shipment) {
@@ -197,14 +197,15 @@ function dutySaidNow(st: State, s: Shipment, { tx, lang }: Words, part: "all" | 
   // (GCC goods, and Arab goods under GAFTA: the sheet reads either claim as the check does; OD-76)
   if (!est.each.every((x) => x.gcc || x.arab)) return !est.rated ? undefined : est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة") : fmtFils(est.kwd, lang);
   // GCC goods whose certificate bears the claim out owe none, whatever the invoice's currency: no rate needed to say so
-  const coo = docOf(st, s, "COO"), claim = originClaim(st, s), met = !claim || claim.state === "pass" || claim.state === "warn";
+  // (each group's claim on a file with goods of both: the duty is what the claims not borne out leave owed; engine.ts originClaims)
+  const coo = docOf(st, s, "COO"), claims = originClaims(st, s), claim = claims[0], unmet = claims.filter((c) => c.state !== "pass" && c.state !== "warn"), met = !unmet.length;
   if (!met && !est.rated) return undefined;
-  const owed = met ? 0 : claim!.stake;
+  const owed = unmet.reduce((a, c) => a + c.stake, 0);
   // (two suppliers' certificates read together carry both numbers: "under certificates A and B", never "certificate A, B";
   // audit of 15 November)
   const nums = (coo?.number ?? "").split(/\s*,\s*/).filter(Boolean);
   if (!owed) return renderBi(msg("filing.gccNone", { arab: { key: claim?.group === "arab" ? "yes" : "no" }, n: { n: nums.length }, nums: { list: nums.map((code) => ({ code })) } }))[lang];
-  return inLang(tx, msg("filing.duty.claim", { met: { key: claim!.state === "fail" ? "fail" : "unshown" }, duty: { money: owed, fils: true }, coo: { docType: "COO" } }), { s });
+  return inLang(tx, msg("filing.duty.claim", { met: { key: unmet.some((c) => c.state === "fail") ? "fail" : "unshown" }, duty: { money: owed, fils: true }, coo: { docType: "COO" } }), { s });
 }
 
 /** What the declaration sheet's certificates and permits never list besides the transport documents (catalog.ts

@@ -15,7 +15,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo"
   | "pol" | "pod" | "consigneeName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "clauses" | "onBoard" | "boarding" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
-  | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "consigneeAsked" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
+  | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "tranship" | "consigneeAsked" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -65,6 +65,7 @@ const F: Record<Scalar, Spec> = {
   usanceDays: { type: "number", about: "on a letter of credit paid later: the days of its tenor (fields 42C, 42P: \"90 DAYS AFTER B/L DATE\" is 90)" },
   usanceFrom: { type: "string", about: "on a letter of credit paid later: whether its tenor runs from sight or from the bill of lading's date (bl)" },
   partials: { type: "string", about: "on a letter of credit: whether it allows partial shipments (field 43P of an MT700), as \"allowed\" or \"not allowed\", only when it states it" },
+  tranship: { type: "string", about: "on a letter of credit: whether it allows transhipment (field 43T of an MT700), as \"allowed\" or \"not allowed\", only when it states it" },
   consigneeAsked: { type: "string", about: "on a letter of credit: who its documents-required clause (field 46A of an MT700) asks the bill of lading or other transport document to be made out to, as \"order_issuing_bank\" (to the order of the issuing bank), \"issuing_bank\" (consigned to the issuing bank) or \"applicant\" (consigned to, or to the order of, the applicant) or \"order_shipper\" (to the order of the shipper, or simply to order, endorsed in blank or to a bank), only when it states one of these" },
   cover: { type: "number", about: "the insurance cover the credit calls for, in % of the CIF or CIP value (110 for \"110 % of the CIF value\"), only when it states it" },
   eta: { type: "string", format: "date", about: "the expected date of arrival the transport document states (YYYY-MM-DD), only when it prints one" },
@@ -92,7 +93,7 @@ export const SCALARS: Record<EntryKind, Scalar[]> = {
   transit: ["number", "date", "issuingBody", "validUntil", "haulier", "plate", "seals", "pol", "pod", "packages", "grossKg"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "consigneeAsked"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "tranship", "consigneeAsked"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium", "clauses"],
 };
 /**

@@ -171,7 +171,7 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
     switched off and on now says which (`toggleRule`, the same switch twice within seconds was taken as one). The six
     left are the owner's: the steps after filing are off in the MVP (IMP-097, BRK-023, BRK-026; OD-23), no file opened
     by a broker for its client (BRK-010), and a preparer and signatory at trading companies and the archive's retention
-    not built (CMP-003, CMP-005). The four new suites join CI's live matrix on the owner's word.
+    not built (CMP-003, CMP-005). The four new suites, and payments, run in CI's release run since 11 December (the owner: "in a minute max"), in the groups that ended early.
 11. **The agencies (L), R8's rest.** The next desks in the owner's order of 29 November; on for a real agency only with
     its written agreement to a pilot.
 

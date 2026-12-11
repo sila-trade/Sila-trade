@@ -294,24 +294,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # eight groups of about twelve minutes each, by the suites' times in release run 357 (the run under twenty
-          # minutes: the owner, 11 November); each suite's time is printed after it ("── <suite>: <s>s"), to keep them even
+          # eight groups, by the suites' times in release run 444; each suite's time is printed after it
+          # ("── <suite>: <s>s"), to keep them even. The five suites that prove a function as its party alone (functions,
+          # functions-demo, functions-credit, agency-desk, payments) fill the groups that ended early, so the live stage
+          # takes no longer than its slowest group, features (the owner, 11 December: "in a minute max")
           - group: features
             suites: live stale apikeys reader screening regulation empty credit-draws public
           - group: ebl
-            suites: everyone-ebl-credit everyone-ebl
+            suites: everyone-ebl-credit everyone-ebl functions-credit
           - group: imports-sea-air
             suites: everyone everyone-air clearance
           - group: imports-road-meat
-            suites: everyone-road everyone-meat consolidation
+            suites: everyone-road everyone-meat consolidation agency-desk
           - group: imports-plant
-            suites: plant crawl broker-quits account
+            suites: plant crawl broker-quits account payments
           - group: defects
             suites: defects defects-money choices
           - group: turns
-            suites: advance-paper sharing everyone-exceptions
+            suites: advance-paper sharing everyone-exceptions functions
           - group: documents
-            suites: exempt samples transport
+            suites: exempt samples transport functions-demo
     name: live (${{ matrix.group }})
     services:
       postgres:

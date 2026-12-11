@@ -63,14 +63,15 @@ const cancelled = (s: Shipment): Blocker[] => (isCancelled(s) ? [blocker("cancel
 const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
   if (!bankHoldOf(s) || !heldByBank(s)) return [];
   // by road there is no delivery order: the carrier hands the goods over on the bank's release
-  return [notes("bank_release", msg("decl.bank.releaseTo", { bank: { org: holdingBank(s) ?? "", or: msg("part.bank") }, land: { key: s.mode === "land" ? "yes" : "no" }, do: { docType: "DO" }, imp: { org: s.importer, or: msg("part.importer") } }), { st, s })];
+  return [holds("bank_release", msg("decl.bank.releaseTo", { bank: { org: holdingBank(s) ?? "", or: msg("part.bank") }, land: { key: s.mode === "land" ? "yes" : "no" }, do: { docType: "DO" }, imp: { org: s.importer, or: msg("part.importer") } }), { st, s })];
 };
 
 /**
  * A bill of lading to order, paid through the banks: the original bills reach the importer from its bank once it pays,
  * accepts the draft or settles (URC 522 Art. 7; UCP 600), and the shipping agent issues the delivery order against one
- * handed in to it (Maritime Commercial Law Art. 185). A flag: the agent may still deliver against the bank's shipping
- * guarantee, which the importer records (canRecordGuarantee): then nothing waits for the bill.
+ * handed in to it (Maritime Commercial Law Art. 185(1): the carrier delivers to the bill's lawful holder). It holds the
+ * delivery order (the owner, 11 December), unless the bank's shipping guarantee stands in for the bill, as the importer
+ * records it (canRecordGuarantee), or a telex release: then nothing waits for the bill.
  */
 export const billAtBank = (st: St, s: Shipment): Blocker[] => {
   // (issued against the bank's shipping guarantee instead, as the importer recorded)
@@ -84,9 +85,9 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
   // party the seller named, the original bills with them
   if (w.ended) {
     const seller = { org: s.exporter, or: msg("part.seller") };
-    return [notes("bill_at_bank", msg("decl.bank.billEnded", { ended: { key: w.ended }, bank, seller, sellerOf: { ...seller, owns: true }, do: { docType: "DO" } }), { st, s })];
+    return [holds("bill_at_bank", msg("decl.bank.billEnded", { ended: { key: w.ended }, bank, seller, sellerOf: { ...seller, owns: true }, do: { docType: "DO" } }), { st, s })];
   }
-  return [notes("bill_at_bank", msg("decl.bank.billHeld", { bank, imp, ask: { key: w.ask }, do: { docType: "DO" } }), { st, s })];
+  return [holds("bill_at_bank", msg("decl.bank.billHeld", { bank, imp, ask: { key: w.ask }, do: { docType: "DO" } }), { st, s })];
 };
 
 // ------------------------------------------------------------------ documents

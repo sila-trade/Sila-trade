@@ -12,7 +12,7 @@ import type { Trigger } from "./trigger";
 // requirement here asks it.
 
 /** The order the goods rules are listed in (the checklist keeps it): the long-standing rules first, then the newer. */
-export const GOODS_RULE_ORDER = ["G-HEALTH", "G-HALAL", "G-PHYTO", "G-VET", "G-COO-VET", "G-COO-FOOD", "G-PAAF", "G-KTIR", "G-GTEC", "G-TYPE", "G-CHEM", "G-SDS", "G-COA", "G-RELREQ", "G-CITES", "G-TEMP", "G-MASTER", "G-AGENCY", "G-VEHEX", "G-NODISPOSE"];
+export const GOODS_RULE_ORDER = ["G-HEALTH", "G-HALAL", "G-PHYTO", "G-VET", "G-COO-VET", "G-COO-FOOD", "G-PAAF", "G-KTIR", "G-GTEC", "G-TYPE", "G-CHEM", "G-SDS", "G-COA", "G-RELREQ", "G-NARC", "G-CITES", "G-TEMP", "G-MASTER", "G-AGENCY", "G-VEHEX", "G-NODISPOSE"];
 
 /**
  * A rule's note where the requirements behind it say different things (PAAF's permit for plants, animals, fish or a
@@ -30,7 +30,8 @@ const unique = (cs: Cite[]) => [...new Map(cs.map((c) => [`${c.law}|${c.art ?? "
 /** The requirements behind each goods rule, by the rule's id. */
 export function askedBy(reqs: Requirement[] = REQUIREMENTS): Map<string, Requirement[]> {
   const by = new Map<string, Requirement[]>();
-  for (const r of reqs) if (r.ask && r.doc && !r.onList) by.set(r.ask.rule, [...(by.get(r.ask.rule) ?? []), r]);
+  // (a requirement that turns on a list the tariff line doesn't give is asked only as a question at opening: optional)
+  for (const r of reqs) if (r.ask && r.doc && (!r.onList || r.ask.optional)) by.set(r.ask.rule, [...(by.get(r.ask.rule) ?? []), r]);
   return by;
 }
 

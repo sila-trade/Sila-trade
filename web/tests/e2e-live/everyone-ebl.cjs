@@ -125,7 +125,7 @@ let t;
   await docOnLink("Packing list", async () => {
     await sp.fill("#e-number", "DGE-PL-26-0388"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags");
     await sp.fill("#l0-packages", "1520"); await sp.fill("#l0-netKg", "38000"); await sp.fill("#l0-grossKg", "38456");
-    for (const [id, v] of [["#l0-batch", "DGE-B-2609-14"], ["#l0-produced", day(-20)], ["#l0-expires", day(700)]]) if (await sp.locator(id).count()) await sp.fill(id, v);
+    for (const [id, v] of [["#l0-batch", "DGE-B-2609-14"], ["#l0-produced", day(-20)], ["#l0-expires", day(700)], ["#l0-packSize", "25 kg bag"]]) if (await sp.locator(id).count()) await sp.fill(id, v);
   });
   await docOnLink("Certificate of origin", async () => {
     await sp.fill("#e-number", "FIEO-COO-26-0388"); if (await sp.locator("#e-date").count()) await sp.fill("#e-date", day(0));

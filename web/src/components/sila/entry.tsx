@@ -344,7 +344,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
                   {/* the size of its packages, and the container it is in where the goods fill more than one (PAFN
                       Resolution 6/2023 Art. 15, 18(6)) */}
                   {kind === "packing" && <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                    <div><label htmlFor={`l${i}-packSize`} className={label}>{say(ENTRY_UI.packSize)}</label><input id={`l${i}-packSize`} value={l.packSize ?? ""} onChange={(e) => put(i, { packSize: e.target.value || undefined })} className={cx(field, "ltr", mark(`lines.${i}.packSize`))} /><Check k={`lines.${i}.packSize`} /></div>
+                    <div><label htmlFor={`l${i}-packSize`} className={label}>{say(ENTRY_UI.packSize)}{star("packSize")}</label><input id={`l${i}-packSize`} value={l.packSize ?? ""} onChange={(e) => put(i, { packSize: e.target.value || undefined })} className={cx(field, "ltr", mark(`lines.${i}.packSize`))} /><Check k={`lines.${i}.packSize`} /></div>
                     {boxes > 1 && <div><label htmlFor={`l${i}-container`} className={label}>{say(ENTRY_UI.containerOfItem)}</label><input id={`l${i}-container`} value={l.container ?? ""} placeholder="MSKU1234565" onChange={(e) => put(i, { container: e.target.value.toUpperCase().replace(/\s+/g, "") || undefined })} className={cx(field, "ltr font-mono", mark(`lines.${i}.container`))} /><Check k={`lines.${i}.container`} /></div>}
                   </div>}
                   {why && <RequiredNote why={why} />}

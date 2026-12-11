@@ -130,6 +130,8 @@ export const ENTRY_UI = {
   packages: b("Packages", "الطرود"),
   partialShipment: b("Partial shipment", "شحنة جزئية"),
   partialShipmentsField43p: b("Partial shipments (field 43P)", "الشحن الجزئي (الحقل 43P)"),
+  transhipmentField43t: b("Transhipment (field 43T)", "إعادة الشحن (الحقل 43T)"),
+  portOfTranshipment: b("Port of transhipment", "ميناء إعادة الشحن"),
   place: b("Place", "المكان"),
   placeAsOnTheDocument: b("Place, as on the document", "المكان كما في المستند"),
   premiumPaidIfItStates: b("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"),

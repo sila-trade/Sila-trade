@@ -454,6 +454,12 @@ export type Doc = {
   /** a letter of credit: whether it allows partial shipments, as field 43P of the MT700 states it; where it doesn't say,
    * they are allowed (UCP 600 Art. 31 a) */
   partials?: "allowed" | "not allowed";
+  /** a letter of credit: whether it allows transhipment, as field 43T of the MT700 states it; where it doesn't say, it is
+   * allowed (UCP 600 Arts. 19-24 regulate it only where the credit prohibits it) */
+  tranship?: "allowed" | "not allowed";
+  /** a bill of lading or sea waybill: the port it states the goods are transhipped at, where it states one (UCP 600
+   * Arts. 20(b), 21(b): unloading from one vessel and reloading to another between the ports of loading and discharge) */
+  transhipAt?: string;
   /** a letter of credit: who its documents-required clause (field 46A of the MT700) asks the transport document to be
    * made out to: to the order of the issuing bank, the issuing bank, or the applicant (ISBP 821 E5, E6) */
   consigneeAsked?: "order_issuing_bank" | "issuing_bank" | "applicant" | "order_shipper";

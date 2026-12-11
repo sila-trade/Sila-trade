@@ -1269,6 +1269,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (days) put("presentationDays", Number(days[1]), "box", 1);
     const p43 = at("43P")?.split("\n")[0].trim().toUpperCase();
     if (p43) put("partials", /^(NOT ALLOWED|PROHIBITED)\b/.test(p43) ? "not allowed" : /^ALLOWED\b/.test(p43) ? "allowed" : undefined, "box", 1);
+    // transhipment (:43T:), read as partial shipments are
+    const t43 = at("43T")?.split("\n")[0].trim().toUpperCase();
+    if (t43) put("tranship", /^(NOT ALLOWED|PROHIBITED)\b/.test(t43) ? "not allowed" : /^ALLOWED\b/.test(t43) ? "allowed" : undefined, "box", 1);
     const tol = /^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/.exec(at("39A") ?? "");
     // how it is available (41a) and, paid later, its tenor (42C draft, 42P deferred payment): "BY ACCEPTANCE",
     // "AT 90 DAYS AFTER B/L DATE", "120 DAYS SIGHT" (audit INT-003)

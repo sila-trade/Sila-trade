@@ -19,6 +19,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("gcc-ccl", "27") },
   "vehicle-age": { rule: b("Each vehicle no more than ten years past its year of manufacture, counted to the year it arrives, unless the Ministry of Commerce and Industry exempts it.", "ألا يمضي على سنة صنع المركبة أكثر من عشر سنوات حتى سنة وصولها، ما لم تستثنها وزارة التجارة والصناعة."),
     cite: cite("moci-59-2010") },
+  "model-year": { rule: b("A car the tariff splits by model year is declared on the line for its year: the clearance year or the year after it, or the year before the clearance year or earlier.", "تُصرّح السيارة التي تفرّقها التعرفة بسنة الموديل على البند المطابق لسنتها: سنة التخليص أو السنة التي تليها، أو السنة التي تسبق سنة التخليص أو ما قبلها."),
+    cite: [...cite("kgac-instr-57-2024"), ...cite("kw-tariff")] },
   measures: { rule: b("No ban the deciding body put on the goods, in its own system or its circular, covers them from where they come.", "لا يشمل البضاعة من منشئها حظر أصدرته الجهة المختصة في نظامها أو تعميمها."),
     cite: cite("gcc-ccl", "24") },
   conditions: { rule: b("The bars the law sets on these goods that turn on what the file doesn't show; the body that applies each one decides.", "أوجه الحظر التي يفرضها القانون على هذه البضاعة ويتوقف تطبيقها على ما لا يظهر في الملف؛ وتقرر كل جهة فيما يخصها."),

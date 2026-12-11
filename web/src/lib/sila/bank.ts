@@ -33,6 +33,8 @@ export type Credit = { doc: string; ref: string; amount?: number; currency: stri
   tolerance: number;
   /** whether it allows partial shipments (field 43P); unstated, it does (UCP 600 Art. 31 a) */
   partials: boolean;
+  /** whether it allows transhipment (field 43T); unstated, it does */
+  tranship: boolean;
   /** the insurance cover it calls for, in % of the CIF or CIP value, where it says (else 110: UCP 600 Art. 28(f)(ii)) */
   cover?: number;
   /** who it asks the transport document to be made out to (field 46A), where it says */
@@ -52,7 +54,7 @@ export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>,
   const own = s.bank && d.submittedBy === s.bank ? st.orgs?.[s.bank]?.name : undefined;
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
     calls: d.calls?.length ? d.calls : undefined, bank: own ?? d.issuingBody, availableWith: d.availableWith, rules: d.rules?.trim() || undefined,
-    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, partials: d.partials !== "not allowed", ...(d.cover ? { cover: d.cover } : {}), ...(d.consigneeAsked ? { consignee: d.consigneeAsked } : {}),
+    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, partials: d.partials !== "not allowed", tranship: d.tranship !== "not allowed", ...(d.cover ? { cover: d.cover } : {}), ...(d.consigneeAsked ? { consignee: d.consigneeAsked } : {}),
     ...(d.availableBy ? { availableBy: d.availableBy } : {}), ...(d.usanceDays ? { usance: { days: d.usanceDays, from: d.usanceFrom ?? "sight" } } : {}) };
 }
 /**
@@ -458,6 +460,17 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     detail: k.partials ? renderBi(msg("bankRules.partials.allowed", { ref: { code: `${k.ref}` }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } }))
       : renderBi(msg("bankRules.partials.refused", { ref: { code: k.ref }, field: { code: "43P" }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } })),
     docs: [k.doc], credit: true });
+  // a credit that prohibits transhipment (field 43T), and a bill that states it: a bill of lading or sea waybill covering
+  // the whole carriage still complies where the goods are in containers (UCP 600 Arts. 20(c)(ii), 21(c)(ii)), and a
+  // multimodal document always (Art. 19(c)(ii)); goods out of containers transhipped where the credit prohibits it are
+  // a discrepancy the bank finds
+  const at = tr?.transhipAt?.trim();
+  if (lc && k && !k.tranship && tr && at) {
+    const passes = tr.type === "FBL" ? "multimodal" : tr.container?.trim() ? "containers" : undefined;
+    rows.push({ label: b("Transhipment", "إعادة الشحن"), ok: !!passes,
+      detail: renderBi(msg(passes ? "bankRules.tranship.passes" : "bankRules.tranship.refused", { ref: { code: k.ref }, field: { code: "43T" }, type: { docType: tr.type }, port: { code: at }, ...(passes ? { why: { key: passes } } : {}) }), { s }),
+      docs: [tr.id, k.doc], credit: true });
+  }
   if (lc && k?.latestShipment) rows.push(tr
     ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: renderBi(msg("bankRules.shipped.latest", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, latest: { date: k.latestShipment } }), { s }), docs: [tr.id], credit: true }
     : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: renderBi(msg("bankRules.shipped.waiting", { latest: { date: k.latestShipment } })), docs: [] });

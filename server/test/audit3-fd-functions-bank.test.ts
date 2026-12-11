@@ -104,7 +104,7 @@ describe("under a credit, the broker and the importer on a corrected document", 
   it("F1-BRK-019 and F1-IMP-074: the broker asks the importer; the importer asks the seller, which gets the point", () => {
     cooOff(st); cooIn(st);
     const first = (st.bankSets ?? []).filter((x) => x.shipment === FILE)[0];
-    COMMANDS.receiveOriginals(st, bank, FILE, first.id);
+    COMMANDS.receiveOriginals(st, bank, FILE, first.id, "BK-REF-1");
     COMMANDS.recordBankAct(st, bank, FILE, first.id, "discrepant", "QB-DISC-FD", "The invoice doesn't state the credit number", [itemOf("INV").doc!], { disposal: "holding" });
     const broker = actorOf(file().broker!), importer = actorOf(file().importer);
     COMMANDS.askImporter(st, broker, FILE, itemOf("INV").key, { en: "The marks differ from the packing list", ar: "العلامات تختلف عن قائمة التعبئة" });

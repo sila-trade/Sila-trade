@@ -122,7 +122,7 @@ describe("a set presented to the importer's bank, and the bank's own record of i
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "AE07 0331 2345", charges: "drawer", protest: false, onUnpaid: "hold" });
     COMMANDS.answerCollection(st, desk, FILE, true, "COLL-5530");
     const id = sets()[0].id;
-    COMMANDS.receiveOriginals(st, desk, FILE, id);
+    COMMANDS.receiveOriginals(st, desk, FILE, id, "BK-REF-1");
     expect(nextActs(file(), sets()[0])).toEqual(["presented"]);
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "complying", "C-1")).toThrow(expect.objectContaining({ code: "not_now" }));
     advise(desk, FILE, id, "COLL-5531");

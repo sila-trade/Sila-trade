@@ -320,9 +320,10 @@ export const POSTS: Record<string, { name: Bi; customs: Bi; mode: Mode; pilot: b
   airport: { name: b("Kuwait International Airport", "مطار الكويت الدولي"), customs: b("Customs at Kuwait International Airport", "جمارك مطار الكويت الدولي"), mode: "air", pilot: false, locode: "KWKWI" },
   nuwaiseeb: { name: b("Nuwaiseeb border", "منفذ النويصيب"), customs: b("Customs at Nuwaiseeb border", "جمارك منفذ النويصيب"), mode: "land", pilot: false, faces: "SA" },
   // the land borders: Saudi Arabia at Nuwaiseeb (coast road) and Salmi (inland), Iraq at Abdali; land goods are declared
-  // at the first customs office they reach (Common Customs Law, Art. 36)
+  // at the first customs office they reach (Common Customs Law, Art. 36). UN/LOCODE lists Abdali (KWABD, a road border crossing,
+  // public/data/locode/KW.json), not Nuwaiseeb or Salmi
   salmi: { name: b("Salmi border", "منفذ السالمي"), customs: b("Customs at Salmi border", "جمارك منفذ السالمي"), mode: "land", pilot: false, faces: "SA" },
-  abdali: { name: b("Abdali border", "منفذ العبدلي"), customs: b("Customs at Abdali border", "جمارك منفذ العبدلي"), mode: "land", pilot: false, faces: "IQ" },
+  abdali: { name: b("Abdali border", "منفذ العبدلي"), customs: b("Customs at Abdali border", "جمارك منفذ العبدلي"), mode: "land", pilot: false, faces: "IQ", locode: "KWABD" },
 };
 /** Whether goods by road from `from` can come in at `post` (a land border takes the trucks from the neighbour it faces):
  * a truck from the other GCC States (the UAE, Qatar, Oman, Bahrain) reaches Kuwait through Saudi Arabia, so at Nuwaiseeb

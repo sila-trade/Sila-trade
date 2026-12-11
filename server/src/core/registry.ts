@@ -75,7 +75,7 @@ const enteredFields = {
   // (a house air waybill: the master air waybill it travels under)
   masterNo: text(M.number).optional(),
   latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(L.calls).optional(), creditRef: text(M.creditRef).optional(), buyerName: text(M.buyerName).optional(), premium: money.optional(), effective: iso.optional(), cover: z.number().min(L.coverMin).max(L.coverMax).optional(), availableWith: text(M.availableWith).optional(), rules: text(M.rules).optional(), presentationDays: z.number().int().min(L.presentationMin).max(L.presentationMax).optional(), tolerance: z.number().min(0).max(L.toleranceMax).optional(), toleranceLess: z.number().min(0).max(L.toleranceMax).optional(),
-  availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation", "mixed"]).optional(), usanceDays: z.number().int().min(1).max(720).optional(), usanceFrom: z.enum(["sight", "bl"]).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), consigneeAsked: z.enum(["order_issuing_bank", "issuing_bank", "applicant", "order_shipper"]).optional(), charterParty: iso.optional(),
+  availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation", "mixed"]).optional(), usanceDays: z.number().int().min(1).max(720).optional(), usanceFrom: z.enum(["sight", "bl"]).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), transhipAt: z.string().max(120).optional(), consigneeAsked: z.enum(["order_issuing_bank", "issuing_bank", "applicant", "order_shipper"]).optional(), charterParty: iso.optional(),
   amendment: text(M.amendment).optional(),
   // (a D-term invoice: what its price includes after import, shown apart: value.ts afterImport)
   afterImport: money.optional(),
@@ -185,10 +185,10 @@ export const TYPED = {
   // the broker: actions.ts dropUnsigned)
   cancelShipment: spec(t(id, text(500)), (a, actor) => ({ files: [a[0] as string], ...unsignedOf(actor.org), filesWhere: [...unsignedOf(actor.org).filesWhere, ...goneWith(a[0] as string)] }), { ws: ["trade", "broker"] }),
   // the credit's cancellation (UCP 600 Art. 10(a)): its bank sends it and records the outcome, its beneficiary answers
-  sendCreditCancel: spec(t(id, text(80).optional()), onFile, { link: true }),
+  sendCreditCancel: spec(t(id, text(80)), onFile, { link: true }),
   answerCreditCancel: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
   // (a credit's cancellation can close its file: the files that go with it, as a cancelled file's)
-  recordCreditCancel: spec(t(id, z.boolean(), text(80).optional()), (a) => ({ files: [a[0] as string], filesWhere: goneWith(a[0] as string) }), { link: true }),
+  recordCreditCancel: spec(t(id, z.boolean(), text(80)), (a) => ({ files: [a[0] as string], filesWhere: goneWith(a[0] as string) }), { link: true }),
   recordExemption: spec(t(id, id, text(80), iso.optional()), onFile, { ws: ["trade", "broker"] }),
   // the file with everything on it, any file whose checks name it (checked again once it is gone), and its trail
   deleteShipment: spec(t(id), (a, actor) => ({ filesWhere: [{ where: "id = $1", params: [a[0]] }, ...goneWith(a[0] as string), ...unsignedOf(actor.org).filesWhere], mandatesOf: [actor.org], trailOf: a[0] as string }), { ws: ["trade", "broker"] }),
@@ -271,7 +271,7 @@ export const TYPED = {
   returnOriginals: spec(t(id, text(80), text(80).optional()), onFile),
   sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),
   // (a collection's documents found missing or other than listed, advised at once: URC 522 Art. 12(a))
-  receiveOriginals: spec(t(id, id, text(80).optional(), z.array(z.object({ doc: id, how: z.enum(SHORTS), note: text(200).optional() }).strict()).max(60).optional()), onFile, { link: true }),
+  receiveOriginals: spec(t(id, id, text(80), z.array(z.object({ doc: id, how: z.enum(SHORTS), note: text(200).optional() }).strict()).max(60).optional()), onFile, { link: true }),
   setCollectionTerms: spec(t(id, z.object({ account: text(80), remitting: text(120).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
     tenor: z.object({ days: z.number().int().min(1).max(360), from: z.enum(["sight", "bl"]) }).strict().optional(),
     interest: z.object({ rate: z.number().positive().max(50), from: z.enum(["presentation", "bl", "maturity"]), basis: z.union([z.literal(360), z.literal(365)]), noWaiver: z.boolean() }).strict().optional(),

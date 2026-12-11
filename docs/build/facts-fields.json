@@ -356,6 +356,8 @@
         "usanceDays": "recorded",
         "usanceFrom": "recorded",
         "partials": "recorded",
+        "tranship": "recorded",
+        "transhipAt": "recorded",
         "consigneeAsked": "recorded",
         "vessel": "recorded",
         "voyage": "recorded",

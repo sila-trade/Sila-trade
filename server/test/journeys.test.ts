@@ -2020,7 +2020,7 @@ function entered(type: string, part?: number): Entered {
   }
   // food's batch and expiry on the list, and the health certificate's reference to verify it: the law asks both
   // (flawed: the packing list states another gross weight than the invoice and the transport document)
-  if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10), ...(flaw ? planted({ grossKg: 125 }) : {}) })) };
+  if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", packSize: "25 kg", expires: iso(now + 365 * DAY).slice(0, 10), ...(flaw ? planted({ grossKg: 125 }) : {}) })) };
   // a certificate states how long it is in force, and a health certificate or a certificate of analysis the batches it is
   // for (flawed: one that has run out, for another batch than the packing list's)
   // (flawed: the certificate of origin gives another country of origin for the first line than the file and the invoice)
@@ -3873,7 +3873,7 @@ on("paths")("the paths that go wrong", () => {
     openFile("lc", "paper");
     upTo(() => creditStands(st, file()));
     COMMANDS.cancelShipment(st, actor("gulf"), id, "The order fell through");
-    COMMANDS.sendCreditCancel(st, actor("qibla"), id);
+    COMMANDS.sendCreditCancel(st, actor("qibla"), id, "BK-REF-1");
     COMMANDS.answerCreditCancel(st, actor("ningbo"), id, false, "The goods are made; we ship as agreed");
     // each reads the cancellation's card as it concerns it: its own company is "you" (B1)
     const card = (org: string) => creditCancelWords(st, file(), org)!.where.en;
@@ -3883,7 +3883,7 @@ on("paths")("the paths that go wrong", () => {
     // the seller that kept it ships and presents under it: its own documents lead, not the bank's record (B1)
     expect(planOf("ningbo")?.title).not.toMatch(/record the outcome/);
     // a beneficiary that kept the credit isn't recorded as agreeing
-    expect(() => COMMANDS.recordCreditCancel(st, actor("qibla"), id, true)).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(() => COMMANDS.recordCreditCancel(st, actor("qibla"), id, true, "BK-REF-1")).toThrow(expect.objectContaining({ code: "not_now" }));
     COMMANDS.recordCreditCancel(st, actor("qibla"), id, false, "QB-CX-3");
     expect(file().cancelled).toBeUndefined();
     expect(creditStands(st, file())).toBe(true);
@@ -4195,7 +4195,7 @@ on("paths")("the paths that go wrong", () => {
     COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id, "QB-IN-L");
     expect(file().wentAhead?.some((w) => w.step === "bank:received" && w.open.some((x) => x.code === "received_late"))).toBe(true);
     expect(nextActs(file(), sets()[0], st.bankSets)).toEqual(["complying", "discrepant"]);
-    expect(() => COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id)).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(() => COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id, "BK-REF-1")).toThrow(expect.objectContaining({ code: "not_now" }));
   });
 
   it("how long the bank takes to examine is its own to answer for: no day to examine by, no late mark (the owner, 6 November)", () => {

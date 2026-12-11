@@ -88,7 +88,7 @@ function refusedThenBrokerAsks(id: string, f: F, type: string, refusedDoc: strin
   if (!sets(id).some((x) => !x.replacedBy && x.to)) COMMANDS.presentAsTheyAre(st, sup, id);
   const set = sets(id).find((x) => !x.replacedBy && x.to)!;
   expect(set, `no set presented: ${asked(id)}`).toBeTruthy();
-  if (set.to && !set.received) COMMANDS.receiveOriginals(st, bank, id, set.id);
+  if (set.to && !set.received) COMMANDS.receiveOriginals(st, bank, id, set.id, "BK-REF-1");
   COMMANDS.recordBankAct(st, bank, id, set.id, "discrepant", f.refusal.ref, f.refusal.text, [refusedDoc], { disposal: "holding" });
   const row0 = file(id).checklist.find((i) => i.type === type)!;
   // the broker's view: the document as sent, its send back closed, its request to the importer open

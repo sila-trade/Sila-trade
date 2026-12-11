@@ -204,6 +204,9 @@ export function docFields(type: DocType): Row[] {
     // (a consolidation: the master air waybill the airline carries it under, which the declaration carries beside the
     // house one: the owner, OD-79)
     if (AIR.includes(type)) add(text("masterNo", ui(ENTRY_UI.masterAirWaybill), { ltr: true, placeholder: "176-12345675", start: () => "" }));
+    // (the port of transhipment, where the bill states one: a credit that prohibits transhipment is checked against it;
+    // a charter party bill has no such rule, UCP 600 Art. 22)
+    if (SEA.includes(type) && type !== "BIMCO") add(text("transhipAt", ui(ENTRY_UI.portOfTranshipment), { read: undefined, start: () => "" }));
     if (SEA.includes(type)) add(text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, placeholder: "MSKU1234565, MSKU7654321", start: () => "", show: (c) => !c.s?.bulk }));
     // (on a chartered vessel, the bags or other packages the charter party bill states, where it states any: OD-80)
     add(num("packages", ui(ENTRY_UI.packages), { empty: positive,
@@ -318,6 +321,8 @@ export function docFields(type: DocType): Row[] {
     num("tolerance", ui(ENTRY_UI.toleranceOnTheAmountEither)),
     num("toleranceLess", ui(ENTRY_UI.toleranceLess)),
     { key: "partials", widget: "choice", label: ui(ENTRY_UI.partialShipmentsField43p), read: "partials", unpicked: ENTRY_UI.notStatedAllowed, put: (v) => ({ partials: (v || undefined) as Entered["partials"] }),
+      options: () => [{ value: "allowed", label: ENTRY_UI.allowed }, { value: "not allowed", label: ENTRY_UI.notAllowed }] },
+    { key: "tranship", widget: "choice", label: ui(ENTRY_UI.transhipmentField43t), read: "tranship", unpicked: ENTRY_UI.notStatedAllowed, put: (v) => ({ tranship: (v || undefined) as Entered["tranship"] }),
       options: () => [{ value: "allowed", label: ENTRY_UI.allowed }, { value: "not allowed", label: ENTRY_UI.notAllowed }] },
     { key: "consigneeAsked", widget: "choice", label: ui(ENTRY_UI.consigneeTheCreditAsksFor), read: "consigneeAsked", id: "e-consignee-asked", unpicked: ENTRY_UI.notStated, put: (v) => ({ consigneeAsked: (v || undefined) as Entered["consigneeAsked"] }),
       options: () => [{ value: "order_issuing_bank", label: ENTRY_UI.toTheOrderOfThe }, { value: "issuing_bank", label: ENTRY_UI.theIssuingBank }, { value: "applicant", label: ENTRY_UI.theApplicantTheImporter }, { value: "order_shipper", label: ENTRY_UI.toTheShipperSOrder }] },

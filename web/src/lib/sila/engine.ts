@@ -7,7 +7,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd, kwFrom } from "./tariff";
+import { agencyName, agencyRef, barredBy, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd, kwFrom } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
@@ -776,7 +776,8 @@ export const uncertifiedInvoices = (st: Pick<State, "docs">, s: Shipment) =>
  * answers it already. Before the declaration only. Returns what changed.
  */
 export function reorigin(st: Pick<State, "docs" | "orgs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st)) {
-  const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
+  // (`mixed`: the other group's certificates among them, said for their own reason)
+  const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[], mixed: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
   const unsaid = uncertifiedInvoices(st, s);
   if (unsaid.length) s.invoiceUncertified = true; else delete s.invoiceUncertified;
@@ -791,6 +792,23 @@ export function reorigin(st: Pick<State, "docs" | "orgs" | "rules" | "posts">, s
     const add = itemFor(g, s);
     s.checklist.push(add);
     out.added.push(add);
+  }
+  // goods of the other group (a GCC State's and an Arab State's on one file): its own certificate, from the exporter,
+  // asked once a line of that origin is on the file and taken off while unsent once none is (GCC Common Customs Law
+  // Art. 25; the GCC Unified Economic Agreement Art. 3(2); GAFTA's rules of origin)
+  const home = originGroup(s.origin.country);
+  for (const [g, id] of [["gcc", "O-COO-GCC"], ["arab", "O-COO-ARAB"]] as const) {
+    if (g === home) continue;
+    const rule = rules.find((x) => x.id === id), it = s.checklist.find((i) => i.rule === id && !i.question && !isAsk(i));
+    const has = s.lines.some((l) => originGroup(l.origin) === g);
+    if (has && !it && rule?.active) {
+      const add = itemFor(rule, s);
+      s.checklist.push(add);
+      out.added.push(add); out.mixed.push(add);
+    } else if (!has && it && it.addedBy === "rules" && it.state === "to_submit" && !it.doc && !it.held) {
+      s.checklist = s.checklist.filter((i) => i !== it);
+      out.dropped.push(it); out.mixed.push(it);
+    }
   }
   const r = rules.find((x) => x.id === "O-COO-INV");
   for (const inv of s.checklist.filter((i) => i.type === "INV" && !i.question && !isAsk(i))) {
@@ -1613,6 +1631,36 @@ export function wholeBan(st: Pick<State, "docs">, s: Shipment, m: Measure): bool
 }
 
 /**
+ * The tariff splits some cars by their model year against the year of clearance, in its own words (kw-tariff.json:
+ * 8703.21.11 "Model of the clearance year or the year after it", 8703.21.12 "Model of the year before the clearance year
+ * or earlier", and the same under 8703.21.3 and 8703.22): each invoice line on such a line is held to the year the invoice
+ * gives. A line on the wrong one is the file's code, the importer's and its broker's to correct, so nothing goes back to
+ * the supplier for it (as the tariff check). The clearance year is the arrival's, as the vehicle-age check's.
+ */
+const MODEL_YEAR: Record<string, (year: number, by: number) => boolean> = {
+  "Model of the clearance year or the year after it": (y, by) => y === by || y === by + 1,
+  "Model of the year before the clearance year or earlier": (y, by) => y < by,
+};
+function modelYears(s: Shipment, inv?: Doc): Check[] {
+  if (!inv) return [];
+  const lines = (inv.lines ?? []).map((l, i) => ({ l, n: i + 1, k: lineOf(s.lines[i]?.hs || l.hs) }))
+    .filter((x): x is typeof x & { k: KwLine } => !!x.k && !!MODEL_YEAR[x.k.desc.en]);
+  if (!lines.length) return [];
+  const label = b("Model years match their tariff lines", "سنوات الموديل تطابق بنود التعرفة");
+  const by = Number(kwDay(s.eta ?? clock()).slice(0, 4));
+  const unknown = lines.filter((x) => !x.l.year), wrong = lines.filter((x) => !!x.l.year && !MODEL_YEAR[x.k.desc.en](x.l.year, by));
+  if (wrong.length) {
+    const each = wrong.slice(0, 2).map((x) => fragment(msg("engine.modelYear.wrong", { line: { code: `${x.n}` }, made: { code: `${x.l.year}` }, hs: { code: dotted(x.k.code) }, desc: { text: x.k.desc }, by: { code: `${by}` } })));
+    const more = wrong.length - each.length;
+    return [{ key: CHECK.modelYear, label, state: "fail", docs: [],
+      detail: renderBi(msg("engine.modelYear.correct", { items: { msg: msg("said.itemsMore", { items: { list: each.map((x) => ({ text: x })), join: "semi" }, more: { code: more ? `${more}` : "" } }) } })) }];
+  }
+  if (unknown.length) return [{ key: CHECK.modelYear, label, state: "pending", docs: [inv.id], detail: renderBi(msg("engine.lawBars.1", { unknown: { code: listIn(unknown.map((x) => x.n), "en", { and: false }) } })) }];
+  return [{ key: CHECK.modelYear, label, state: "pass", docs: [inv.id],
+    detail: renderBi(msg("engine.modelYear.fits", { made: { code: listIn([...new Set(lines.map((x) => x.l.year))], "en", { and: false }) }, hs: { list: [...new Set(lines.map((x) => dotted(x.k.code)))].map((code) => ({ code })) }, by: { code: `${by}` } })) }];
+}
+
+/**
  * The prohibitions the requirements set on a file's goods (regulation/requirements.ts, kind "prohibition") on the lines
  * the tariff doesn't already bar: one with an age limit, decided on the invoice's year of manufacture for each line
  * (MOCI Resolution 59/2010); the others turn on what the file doesn't say (the species, whether the goods are treated or
@@ -1676,7 +1724,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
  * a property of the check, set below where the checks are made, never a list of names in each reader (the owner, 9 Nov).
  */
-export const CHECK = { added: "added", deliveryOrder: "delivery-order", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { added: "added", deliveryOrder: "delivery-order", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -1763,6 +1811,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // 2b. what the law bars on these goods beyond the tariff's own marks: a vehicle's age, from the invoice's year of
   //     manufacture; a bar that turns on what Sila can't read from the file, as a condition every party sees
   checks.push(...lawBars(st, s, inv));
+  checks.push(...modelYears(s, inv));
   // 3. invoice arithmetic: each invoice adds up on its own (a transport document covering several invoices: each of them),
   //    to the currency's smallest unit: a line's quantity times its price rounds to its amount, and the amounts make the
   //    total (the owner, 28 October)
@@ -2828,15 +2877,38 @@ export function verifyAsk(st: Pick<State, "shipments" | "docs" | "orgs">, o: Org
   return kybNeed(st, o.id) || o.kyb.given || o.kyb.refused ? "needed" : "offered";
 }
 
-export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
+/**
+ * The file's certificate of origin in a group's form: of a file with goods of a GCC State and of an Arab State, each
+ * group's goods are claimed on their own agreement's certificate (GCC Common Customs Law Art. 25; the GCC Unified
+ * Economic Agreement Art. 3(2); GAFTA's rules of origin), so each group reads its own; a certificate in neither form
+ * stands for both, for the origin check to say it isn't theirs. Without a group, the file's certificate.
+ */
+export function cooIn(st: Pick<State, "docs">, s: Shipment, group?: "gcc" | "arab"): Doc | undefined {
+  const first = docOf(st, s, "COO");
+  if (!group || first?.form === group) return first;
+  const own = s.checklist.filter((i) => i.type === "COO" && i.doc && !i.question && !isAsk(i)).map((i) => st.docs[i.doc!])
+    .filter((d): d is Doc => d?.form === group).sort((a, c) => c.at.localeCompare(a.at))[0];
+  return own ?? (first && first.form !== "gcc" && first.form !== "arab" ? first : undefined);
+}
+
+/** Every duty-free origin claim the file makes: the file's own, then the other group's where it has goods of both. */
+export function originClaims(st: Pick<State, "docs" | "orgs">, s: Shipment) {
+  const first = originClaim(st, s);
+  if (!first) return [];
+  const other = originClaim(st, s, first.group === "gcc" ? "arab" : "gcc");
+  return other ? [first, other] : [first];
+}
+
+export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?: "gcc" | "arab") {
   // (of an invoice shipped in parts, the part this file carries)
-  const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO"), shippedLines = inv?.lines ? shippedInvoice(st, s)?.lines ?? [] : undefined;
+  const inv = docOf(st, s, "INV"), coo = cooIn(st, s, want), shippedLines = inv?.lines ? shippedInvoice(st, s)?.lines ?? [] : undefined;
   const free = (shippedLines ?? linesOf(s)).filter((l) => originGroup(l.origin) !== "other");
   if (!free.length) return undefined;
   // the claim the certificate makes (a GCC certificate for GCC goods), else the shipment's own origin's: goods of the
   // other group in a mixed consignment need their own certificate
-  const asked = coo?.form === "gcc" || coo?.form === "arab" ? coo.form : originGroup(s.origin.country);
+  const asked = want ?? (coo?.form === "gcc" || coo?.form === "arab" ? coo.form : originGroup(s.origin.country));
   const mine = free.filter((l) => originGroup(l.origin) === asked);
+  if (want && !mine.length) return undefined;
   const lines = mine.length ? mine : free.filter((l) => originGroup(l.origin) === originGroup(free[0].origin));
   const country = lines[0].origin, group = originGroup(country) as "gcc" | "arab";
   const cur = { currency: inv?.lines ? invoiceCurrency(st, s) : s.currency };
@@ -3052,10 +3124,13 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
       detail: renderBi(msg("engine.origin.unstated", { inv: { docType: "INV", short: true }, items: { list: unstated.slice(0, 2).map((l) => ({ text: { en: l.desc?.en ? lowerFirst(noStop(l.desc.en)) : l.hs, ar: l.desc?.ar ? noStop(l.desc.ar) : l.hs } })), join: "bare" }, more: { code: unstated.length > 2 ? `${unstated.length - 2}` : "" } }), { s }) };
     return originOpened(s, inv) ?? { key: "origin", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [...new Set(file.map((l) => l.origin))].map((cc) => ({ text: land(cc) })) } })) };
   }
-  const claim = originClaim(st, s);
-  // goods a GCC or Arab certificate leaves out, of another origin: no certificate on the file covers them
-  // (goods of other origins need none: their invoice states it, Customs Instruction 43/2024)
-  const left = coo.form === "gcc" || coo.form === "arab" ? file.filter((l, i) => !onCoo[i] && originGroup(l.origin) !== coo.form && originGroup(l.origin) !== "other") : [];
+  // (of a file with goods of both groups, the claim that falls short, else the file's own: cooIn)
+  const claims = originClaims(st, s), claim = claims.find((c) => c.state === "fail") ?? claims.find((c) => c.state === "warn") ?? claims[0];
+  // goods a GCC or Arab certificate leaves out, of another origin: no certificate on the file covers them, their own
+  // group's included (goods of other origins need none: their invoice states it, Customs Instruction 43/2024)
+  const ownCover = (g: string) => { const d = g === "gcc" || g === "arab" ? cooIn(st, s, g) : undefined; return d && d.id !== coo.id && d.form === g ? cooLines(d, file) : []; };
+  const covers = { gcc: ownCover("gcc"), arab: ownCover("arab") };
+  const left = coo.form === "gcc" || coo.form === "arab" ? file.filter((l, i) => { const g = originGroup(l.origin); return !onCoo[i] && g !== coo.form && g !== "other" && !covers[g][i]; }) : [];
   if (left.length) {
     const each = left.slice(0, 2).map((l) => {
       const arab = originGroup(l.origin) === "arab" && coo.form !== "arab";

@@ -686,7 +686,9 @@ export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type:
     // each food item: by the file's code for its line, or the list's own, or else by the file's goods
     const goods = linesOf(st, s), fileFood = goods.some((l) => isFood(l.hs));
     const why = b("Required for food in Kuwait: PAFN Resolution 6/2023, Art. 15", "مطلوب للأغذية في الكويت: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 15");
-    (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code ? isFood(code) : fileFood) out.push({ key: `lines.${i}.batch`, why }, { key: `lines.${i}.expires`, why }); });
+    // (Art. 15 lists each item's number of packages, package size, net weight, expiry and batch, and the gross weight:
+    // the packages and weights are every packing list's, the rest the food's)
+    (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code ? isFood(code) : fileFood) out.push({ key: `lines.${i}.batch`, why }, { key: `lines.${i}.expires`, why }, { key: `lines.${i}.packSize`, why }); });
   }
   if (type === "HEALTH") out.push({ key: "verifyRef", why: b("Required in Kuwait, to check the certificate with the authority that issued it: PAFN Resolution 6/2023, Art. 19", "مطلوب في الكويت للتحقق من الشهادة لدى الجهة التي أصدرتها: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 19") });
   return out;
