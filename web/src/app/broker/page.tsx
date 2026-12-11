@@ -168,7 +168,10 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
 function ClientCards({ me, clients }: { me: Me; clients: Client[] }) {
   const say = useSay();
   const [q, setQ] = useState("");
-  const listed = clients.filter((c) => { const o = me.st.orgs[c.id]; return found(q, o?.name.en, o?.name.ar, o?.short.en, o?.short.ar, o?.email, ...Object.values(o?.ids ?? {})); });
+  // (the clients the brokerage's admin gave this person come first: client page, "Handled by")
+  const mine = (c: Client) => (c.mandate?.team?.includes(me.actor.person) ? 0 : 1);
+  const listed = clients.filter((c) => { const o = me.st.orgs[c.id]; return found(q, o?.name.en, o?.name.ar, o?.short.en, o?.short.ar, o?.email, ...Object.values(o?.ids ?? {})); })
+    .map((c, i) => [c, i] as const).sort(([a, i], [b, j]) => mine(a) - mine(b) || i - j).map(([c]) => c);
   const { shown, top, pager } = usePages(listed, `${clients.length}|${q}`, true, 2);
   return (
     <>

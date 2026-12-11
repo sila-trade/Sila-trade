@@ -95,7 +95,8 @@ export function docOn(s: OnFile, t: DocType, form: "name" | "short" = "name"): B
   // bulk on a chartered vessel: the bill of lading is subject to the charter party (UCP 600 Art. 22)
   // under one bill from origin: whatever form the forwarder issues it on (FIATA's FBL, usually)
   if (s?.multimodal && t === "FBL") return form === "short" ? { en: "Multimodal B/L", ar: "سند الشحن متعدد الوسائط" } : { en: "Multimodal bill of lading", ar: "سند الشحن متعدد الوسائط" };
-  if (s?.mode === "sea" && s.bulk && t === "BL") return form === "short" ? { en: "Charter party B/L", ar: "سند الشحن بموجب المشارطة" } : { en: "Charter party bill of lading", ar: "سند الشحن بموجب مشارطة الإيجار" };
+  // (on paper: as an eBL or a sea waybill it keeps that name, stating the charter party on its face)
+  if (s?.mode === "sea" && s.bulk && t === "BL" && (s.billKind ?? "paper") === "paper") return form === "short" ? { en: "Charter party B/L", ar: "سند الشحن بموجب المشارطة" } : { en: "Charter party bill of lading", ar: "سند الشحن بموجب مشارطة الإيجار" };
   // the bank, having paid under its credit, sells the goods to the importer under the Murabaha it granted, or releases
   // them against its trust receipt: that is the document it sends (bank.ts requestName)
   // (as bank.ts financedBy: under a credit, or a collection against payment)

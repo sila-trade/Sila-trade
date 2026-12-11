@@ -165,7 +165,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const editable = issuesTheBill(s, actor) && billDraftOpen(s);
   // the approved draft as it will be issued: with the day on board the issuer states at issue
   const shown = !editable && !amending && boarded !== bl.onBoard ? { ...f, onBoard: boarded ?? f.onBoard } : f;
-  const ok = blComplete(f);
+  const ok = blComplete(f, !!s.bulk);
   const eblBlocked = say(bw.eblBlocked);
   const pay = paymentOf(s);
 

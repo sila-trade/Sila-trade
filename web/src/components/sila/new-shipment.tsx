@@ -416,12 +416,12 @@ function Wizard() {
                       </button>
                     ))}
                   </div>
-                  {/* a paper bill: the goods in containers under the line's bill, in bulk on a chartered vessel under a charter party
-                      bill (UCP 600 Art. 22), or under one multimodal bill from origin for every leg to the port (Art. 19) */}
-                  {f.bill === "paper" && <div className="mt-3 flex flex-wrap gap-2">
+                  {/* the goods in containers under the line's bill, or in bulk on a chartered vessel (UCP 600 Art. 22: on whatever
+                      bill was agreed); on paper, or under one multimodal bill from origin for every leg to the port (Art. 19) */}
+                  {f.bill && <div className="mt-3 flex flex-wrap gap-2">
                     {([["line", say(WIZARD_UI.inContainers), say(WIZARD_UI.theShippingLineSBill)],
                       ["bulk", say(BULK_CARGO), say(WIZARD_UI.grainCementSteelACharter)],
-                      ["multimodal", say(WIZARD_UI.multimodalBillOfLading), say(WIZARD_UI.oneBillFromOriginToThePort)]] as const).map(([k, n, h]) => (
+                      ...(f.bill === "paper" ? [["multimodal", say(WIZARD_UI.multimodalBillOfLading), say(WIZARD_UI.oneBillFromOriginToThePort)]] as const : [])] as const).map(([k, n, h]) => (
                       <button key={k} onClick={() => set({ bulk: k === "bulk", multimodal: k === "multimodal" })} aria-pressed={(bulk ? "bulk" : multimodal ? "multimodal" : "line") === k}
                         className={cx(choice((bulk ? "bulk" : multimodal ? "multimodal" : "line") === k), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>

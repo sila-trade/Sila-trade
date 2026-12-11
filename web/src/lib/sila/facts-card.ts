@@ -59,7 +59,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
     originals: ov.originals,
     // by sea, the form agreed until the bill is in, then its number
     // (a paper bill for bulk on a chartered vessel is the charter party bill of lading: named as the file names it)
-    bill: !sent(...BILLS) && s.mode === "sea" ? (s.bulk && s.billKind === "paper" ? docOn(s, "BL") : billAgreed?.name) : undefined,
+    bill: !sent(...BILLS) && s.mode === "sea" ? (s.bulk ? docOn(s, "BL") : billAgreed?.name) : undefined,
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
     declaration: importerSide && (declarationOf(s).tempNo || releaseOf(s)) ? { name: DOC.DECL.name, line: ov.declaration } : undefined,
     duty: gov && (est?.rated || said) ? said ?? (est!.kwd > 0 ? dutyAboutWords({ kwd: est!.kwd, inPrice: !!customsValue(st, s).dutyInPrice }) : undefined) : undefined,

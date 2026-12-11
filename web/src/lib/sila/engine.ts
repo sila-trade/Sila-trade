@@ -3469,12 +3469,13 @@ export const heldByBank = (s: Pick<Shipment, "bankHold" | "mode"> & Partial<Pick
 /**
  * A bill of lading ready to go to the shipper or to be issued: its number, booking, vessel, voyage, port of loading,
  * date, goods, and either its containers with their seals or the issuer's word that the goods share one (never assumed
- * from a gap). The port of loading is one of the particulars the bill must state (Maritime Commercial Law Art. 176(3)).
+ * from a gap); bulk in a chartered vessel's hold has none. The port of loading is one of the particulars the bill must
+ * state (Maritime Commercial Law Art. 176(3)).
  */
-export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "pol" | "onBoard" | "eta" | "goods" | "containers" | "shared">) =>
+export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "pol" | "onBoard" | "eta" | "goods" | "containers" | "shared">, bulk = false) =>
   !!f.number.trim() && (fabricating() || !!f.booking?.trim()) && !!f.vessel.trim() && !!f.voyage.trim() && !!f.pol?.trim() && !!f.onBoard && (fabricating() || !!f.eta)
   && f.goods.length > 0 && f.goods.every((g) => g.desc.trim() && g.packages > 0)
-  && (f.shared === true ? f.containers.length === 0 : f.containers.length > 0 && f.containers.every((c) => c.no.trim() && c.seal.trim()));
+  && (bulk || (f.shared === true ? f.containers.length === 0 : f.containers.length > 0 && f.containers.every((c) => c.no.trim() && c.seal.trim())));
 
 /**
  * How a bill is issued: as the buyer and seller agreed, when the importer recorded it on the file. A file without it

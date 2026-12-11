@@ -1,6 +1,6 @@
 {
  "note": "Message values still made in code, by message, value and what it is (server/scripts/check-values.mjs): each may only go, as it is typed; a new one fails.",
- "total": 132,
+ "total": 131,
  "values": {
   "account.papersNeededWords.1|r|words written in code": 1,
   "account.papersNeededWords.2|r|words written in code": 1,
@@ -46,7 +46,6 @@
   "engine.proformaCheck.2|ic2|an amount formatted by hand": 1,
   "engine.proformaCheck.2|ic4|an amount formatted by hand": 1,
   "fileWords.originals|where|words written in code": 1,
-  "goods.deal.bulk|supplier|words written in code": 1,
   "goods.dealMeansWords.19|sup|words written in code": 1,
   "goods.dealMeansWords.22|sup|words written in code": 1,
   "goods.dealMeansWords.9|w|words written in code": 1,

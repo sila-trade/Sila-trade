@@ -1320,6 +1320,9 @@ export type Mandate = {
   /** who signed it for the importer, and when: one signature covers every shipment given to the broker (the owner, 7
    * November); each file it covers holds a copy of it (attachAppointment) */
   signed?: { by: string; at: string };
+  /** the brokerage's people its admin assigned this client to (none: the whole team), on the brokerage's own lists; its
+   * billing of the client stays outside Sila (the owner, 11 December) */
+  team?: string[];
 };
 
 /** A shipment an importer asks a broker to clear, as the broker sees it before answering: what it is, from whom, when. */

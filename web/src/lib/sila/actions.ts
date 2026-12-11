@@ -1,7 +1,7 @@
 import { formType } from "./doc-fields";
 import { arrivalDayOf } from "./arrival";
 import { fmtDate, kwDay, kwDays, roundTo, sentences, validYearsFrom } from "../format";
-import { carriageName } from "./mode-words";
+import { BULK_SEA, carriageName } from "./mode-words";
 import { billAmending, billDraftOpen, eblActive, eblLive, titleWithImporter } from "./bills";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
@@ -33,7 +33,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain } from "./policy";
+import { canAssignClient, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -1166,7 +1166,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // one multimodal bill from origin, covering at least two modes of transport to the Kuwaiti port, the airport or the
   // border (UCP 600 Art. 19): the forwarder issues it on paper, for goods in containers or packages, not bulk
   need(!d.multimodal || (!d.bulk && (d.mode !== "sea" || (d.billKind ?? "paper") === "paper")), "multimodal_paper", MULTIMODAL_PAPER.en, MULTIMODAL_PAPER.ar);
-  need(!d.bulk || (d.mode === "sea" && (d.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بسند شحن ورقي صادر بموجب مشارطة إيجار");
+  // bulk on a chartered vessel goes by sea, on whatever bill the parties agreed: the charter party bill of lading, a sea
+  // waybill or an eBL (UCP 600 Art. 22: a bill "however named" subject to a charter party)
+  need(!d.bulk || d.mode === "sea", "bulk_sea", BULK_SEA.en, BULK_SEA.ar);
   // a telex release surrenders the originals at origin: for a paper bill no bank holds title through
   need(!d.telex || (d.mode === "sea" && (d.billKind ?? "paper") === "paper" && !throughBanks(d)), "telex_banks",
     "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لسند شحن ورقي لا يحمله بنك: لا بموجب اعتماد مستندي أو تحصيل");
@@ -2378,7 +2380,7 @@ export function sendBlForCheck(st: State, a: Actor, shipId: string) {
   needSaid(s.bl, "no_bill", msg("refuse.bill.notStarted", { bill: { docType: billType(s) } }), { s });
   need(issuesTheBill(s, a), "not_issuer", "Only the bill's issuer works on it", "لا يعمل على سند الشحن إلا مُصدِره");
   need(billDraftOpen(s), "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا يُعدّل سند الشحن إلا مسودةً أو عند طلب تعديل");
-  need(blComplete(s.bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
+  need(blComplete(s.bl, !!s.bulk), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   s.bl.state = "checking";
   // (its shipper hears it from the act table: bl.check)
   addEvent(s, now(), renderBi(msg("history.sendBlForCheck.1", { bill: { docType: billType(s) }, shipper: { org: s.bl.shipper } }), { st, s }), nameOf(st, a));
@@ -2485,7 +2487,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   }
   // (never a bill on board after its own arrival day: the file would arrive before it left, audit CR12-008)
   need(datesInOrder(bl!.onBoard, bl!.eta), "arrives_before_loading", "The goods arrive after they are loaded", "تصل البضاعة بعد شحنها");
-  need(fabricating() || blComplete(bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
+  need(fabricating() || blComplete(bl, !!s.bulk), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   const amending = billAmending(s);
   needSaid(amending || bl.state !== "issued", "already_issued", msg("refuse.bill.alreadyIssued", { bill: { docType: billType(s) } }), { s });
   // the form the buyer and seller agreed, as the importer recorded it: the issuer issues that one, or the importer changes it
@@ -3648,8 +3650,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.push(b("letter of credit", "الاعتماد المستندي"));
   }
   if (c.billKind && c.billKind !== s.billKind) {
-    // (bulk on a chartered vessel stays on its charter party bill of lading)
-    need(!s.bulk || c.billKind === "paper", "bulk_paper", "Bulk on a chartered vessel goes under a charter party bill of lading on paper", "تُنقل البضاعة السائبة بسند شحن ورقي صادر بموجب مشارطة إيجار");
+    // (one multimodal bill from origin is the forwarder's, on paper)
+    need(!s.multimodal || c.billKind === "paper", "multimodal_paper", MULTIMODAL_PAPER.en, MULTIMODAL_PAPER.ar);
     s.billKind = c.billKind;
     if (bill) bill.label = { ...DOC[transportDocType(s)].name };
     // a draft in the making follows: a sea waybill is straight to its consignee, never the shipper's order; a bill of
@@ -3831,7 +3833,7 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   need(mode === "sea" || s.clearance?.as !== "line", "line_by_sea", "A shipping line arranges the clearance of goods by sea", "يرتّب الخطُّ الملاحي تخليصَ البضاعة الواصلة بحراً");
   const bulk = c.bulk ?? (mode === "sea" && !!s.bulk), multimodal = c.multimodal ?? (mode === s.mode && !!s.multimodal);
   need(!multimodal || (!bulk && (mode !== "sea" || (s.billKind ?? "paper") === "paper")), "multimodal_paper", MULTIMODAL_PAPER.en, MULTIMODAL_PAPER.ar);
-  need(!bulk || (mode === "sea" && (s.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بسند شحن ورقي صادر بموجب مشارطة إيجار");
+  need(!bulk || mode === "sea", "bulk_sea", BULK_SEA.en, BULK_SEA.ar);
   const was = { mode: s.mode, post: s.post, bulk: !!s.bulk, multimodal: !!s.multimodal, way: carriageName(s) };
   if (mode === was.mode && post === was.post && bulk === was.bulk && multimodal === was.multimodal) return;
   if (mode !== s.mode) {
@@ -6567,6 +6569,21 @@ export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   return id;
 }
 
+/** A brokerage's admin assigns a client to people on its team (none: back to the whole team): its own work list, which
+ * changes nothing any other party sees or may do (the owner, 11 December: "assign clients to their team from admin
+ * rights accounts"). */
+export function assignClient(st: State, a: Actor, mandateId: string, people: string[]) {
+  const m = st.mandates.find((x) => x.id === mandateId);
+  need(m, "no_appointment", "There is no such appointment", "لا يوجد هذا التفويض");
+  need(canAssignClient(st, a, m), "not_admin", "Only an admin of the brokerage assigns its clients", "لا يُسند عملاءَ المكتب إلا مسؤولُه");
+  const team = [...new Set(people)];
+  need(team.every((p) => onTeam(st, a, p)), "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
+  if (team.length) m.team = team; else delete m.team;
+  audit(st, a, wsOf(st, a.org), team.length
+    ? renderBi(msg("audit.assignClient.to", { client: { org: m.importer }, people: { list: team.map((p) => ({ text: st.people[p].name })) } }), { st })
+    : renderBi(msg("audit.assignClient.all", { client: { org: m.importer } }), { st }));
+}
+
 /** Turning someone's admin or licence on or off. Admins change others, not themselves; customs heads are appointed. */
 export function setAccess(st: State, a: Actor, personId: string, change: { admin?: boolean; licence?: string | null }) {
   const p = st.people[personId];
@@ -8947,7 +8964,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, setAeo, toppedUp, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,

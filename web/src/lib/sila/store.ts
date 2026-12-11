@@ -383,6 +383,7 @@ export const openJoinLink = (a: Actor, ...args: Args<"openJoinLink">) => command
 export const closeJoinLink = (a: Actor, ...args: Args<"closeJoinLink">) => done("closeJoinLink", a, ...args);
 export const decideJoin = (a: Actor, ...args: Args<"decideJoin">) => done("decideJoin", a, ...args);
 export const setAccess = (a: Actor, ...args: Args<"setAccess">) => done("setAccess", a, ...args);
+export const assignClient = (a: Actor, ...args: Args<"assignClient">) => done("assignClient", a, ...args);
 export const setPerms = (a: Actor, ...args: Args<"setPerms">) => done("setPerms", a, ...args);
 export const handOwnership = (a: Actor, ...args: Args<"handOwnership">) => done("handOwnership", a, ...args);
 export const removeMember = (a: Actor, ...args: Args<"removeMember">) => done("removeMember", a, ...args);

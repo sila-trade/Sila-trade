@@ -174,7 +174,8 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
           {inp("bl-eta", say(BILL_UI.expectedArrival), f.eta ? kwDay(f.eta) : "", (v) => set({ eta: v ? onDay(f.eta || s.eta, v) : "" }), { type: "date" })}
         </div>
       ))}
-      {sec(say(BILL_UI.containersAndSeals), (
+      {/* (bulk in a chartered vessel's hold: no containers to state) */}
+      {!s.bulk && sec(say(BILL_UI.containersAndSeals), (
         <div className="space-y-2">
           <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={shared} onChange={(e) => set({ shared: e.target.checked, containers: e.target.checked ? [] : [{ no: "", seal: "" }] })} className="size-4 accent-sea-500" />{say(BILL_UI.partOfASharedContainer2)}</label>
           {!shared && f.containers.map((c, i) => (

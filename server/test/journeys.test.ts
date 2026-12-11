@@ -346,11 +346,15 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "pay"], (c) => c.pace !== "drawn-under-credit" || c.pay === "lc"],
   [["pace", "supplier"], (c) => c.pace !== "drawn-under-credit" || c.supplier === "account"],
   // bulk on a chartered vessel: rice, by sea on a charter party bill of lading (on paper)
-  [["pace", "carriage"], (c) => c.pace !== "bulk" || c.carriage === "sea-paper"],
+  // (bulk by sea, on whatever bill the parties agreed: UCP 600 Art. 22)
+  [["pace", "carriage"], (c) => c.pace !== "bulk" || c.carriage.startsWith("sea")],
   // the supplier on Sila hands its request to its forwarder at origin
   [["pace", "supplier"], (c) => (c.pace !== "seller-forwarder" && c.pace !== "hands-some") || c.supplier === "account"],
   // the importer's forwarder, which books the carriage, hands its documents to its agent at origin
-  [["pace", "term", "books"], (c) => (c.pace !== "forwarder-hands" && c.pace !== "shared-container") || (BUYER_BOOKS.includes(c.term) && c.books === "forwarder")],
+  [["pace", "term", "books"], (c) => c.pace !== "forwarder-hands" || (BUYER_BOOKS.includes(c.term) && c.books === "forwarder")],
+  // a forwarder consolidates the goods in a shared container, whoever books it: the importer's under E and F terms, the
+  // supplier's under C and D
+  [["pace", "books"], (c) => c.pace !== "shared-container" || c.books === "forwarder"],
   // (an eBL is issued in Sila by its carrier's side only: the forwarder hands a bill on paper, a waybill or an air waybill)
   [["pace", "carriage"], (c) => c.pace !== "forwarder-hands" || c.carriage !== "sea-ebl"],
   [["pace", "carriage"], (c) => c.pace !== "shared-container" || c.carriage.startsWith("sea")],
@@ -809,8 +813,9 @@ const SECOND_BANK = { name: "Burgan Bank", email: "tf@burgan.example", country: 
 /** the line the supplier names: the walk's own, or (once one declined) the other */
 const lineFor = () => ((how.line === "email") !== declined.has("line") ? EMAIL_LINE : "pearl");
 /** the agent at arrival the transport document names */
-// (a consolidator gives the delivery order for the goods it consolidated itself)
-const agentNamed = () => (pace === "shared-container" && file()?.forwarder ? file().forwarder! : how.agent === "link" ? LINK_AGENT : "gma");
+// (a consolidator in Kuwait gives the delivery order for the goods it consolidated itself; one abroad, its agent here)
+const consolidatorHere = () => pace === "shared-container" && !!file()?.forwarder && st.orgs[file().forwarder!]?.country === "KW";
+const agentNamed = () => (consolidatorHere() ? file().forwarder! : how.agent === "link" ? LINK_AGENT : "gma");
 /** customs and the agencies with someone at their desks */
 /** customs, as it reads a file shared with it: its view and the file in it (customs-card.ts), or nothing */
 const customsSeen = () => { const s = file(), a = actor(CUSTOMS); if (!st.orgs[CUSTOMS] || !rules.customsSees(st, a, s)) return undefined; const v = view(CUSTOMS), seen = v.shipments.find((x) => x.id === s.id); return seen ? { v, seen, a } : undefined; };
@@ -2158,8 +2163,8 @@ const BL_FORM = (s: ReturnType<typeof file>, k: number) => ({ number: `EBL-${k}`
   ...(how.details ? { polCode: "CNNBO" } : {}),
   // (under two invoices, the goods the file opened with: each invoice has half of them)
   goods: (pace === "two-invoices" ? s.opened ?? s.lines : s.lines).map((l) => ({ desc: l.desc?.en ?? "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: (l.hs ?? "940542").slice(0, 6) })),
-  // (consolidated in a shared container: none of their own)
-  ...(pace === "shared-container" ? { containers: [], shared: true } : { containers: [{ no: "TCLU1234568", seal: "SL0042" }] }) });
+  // (consolidated in a shared container: none of their own; in bulk in the hold, none at all)
+  ...(pace === "shared-container" ? { containers: [], shared: true } : s.bulk ? { containers: [] } : { containers: [{ no: "TCLU1234568", seal: "SL0042" }] }) });
 
 /**
  * The eBL, as the parties work it in Sila: the supplier names the line (where the bill is its own), the line or the
@@ -3623,7 +3628,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (pace === "shared-container" && turned && isDeclared(s)) {
     if (s.refs.container) problems.push(`a shared container lists containers of the goods' own: ${s.refs.container}`);
     const dlv = s.checklist.find((i) => i.type === "DO");
-    if (dlv?.doc && st.docs[dlv.doc]?.submittedBy !== s.forwarder) problems.push(`the delivery order came from ${nm(st.docs[dlv.doc]?.submittedBy ?? "")}, not the consolidator`);
+    const by = consolidatorHere() ? s.forwarder : s.agent;
+    if (dlv?.doc && by && st.docs[dlv.doc]?.submittedBy !== by) problems.push(`the delivery order came from ${nm(st.docs[dlv.doc]?.submittedBy ?? "")}, not ${consolidatorHere() ? "the consolidator" : "its agent here"}`);
   }
   // what was handed to another company was sent by it, for its owner
   if (["seller-forwarder", "hands-some", "forwarder-hands"].includes(pace) && turned && !s.cancelled && isDeclared(s)

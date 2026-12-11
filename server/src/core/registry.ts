@@ -416,6 +416,8 @@ export const TYPED = {
     z.object({ kind: z.literal("agency"), body: text(40), email }).strict(),
   ])), (a) => { const d = a[0] as { kind: string; email: string }; return d.kind === "carrier" || d.kind === "bank" ? { partyEmails: [{ email: d.email, kind: d.kind }] } : {}; }, { ws: ["admin"] }),
   addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
+  // a brokerage's admin assigns a client to people on its team (actions.ts assignClient)
+  assignClient: spec(t(id, z.array(id).max(100)), (a) => ({ mandates: [a[0] as string] }), { ws: ["broker"] }),
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
   // a seat at Sila: what it may do, set by someone holding "admins"; its ownership, handed by its owner (actions.ts)
   setPerms: spec(t(id, z.array(z.enum(PERMS)).max(PERMS.length)), () => ({}), { ws: ["admin"] }),

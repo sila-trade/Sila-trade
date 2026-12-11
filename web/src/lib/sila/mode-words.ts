@@ -137,6 +137,10 @@ export const SEA_BILL_FIELDS = {
 /** Sea cargo carried loose in a chartered ship's hold, as an option beside containers. */
 // (bagged cargo on a charter, break bulk, travels the same way: the owner, OD-80)
 export const BULK_CARGO = b("On a chartered vessel (in bulk or in bags)", "على سفينة مستأجرة (سائبة أو في أكياس)");
+/** Bulk on a chartered vessel travels by sea (the refusal of another mode for it: actions.ts). */
+export const BULK_SEA = b("Bulk on a chartered vessel goes by sea", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً");
+/** The opening's bulk choice, by sea on any bill (wizard-ui.ts). */
+export const BULK_CHOICE = b("Grain, cement, steel on a chartered vessel, with no containers.", "حبوب أو إسمنت أو حديد على سفينة مستأجرة، دون حاويات.");
 /** who issues a charter party bill for bulk, on its help sheet: the vessel's owners, or their agent for the master (UCP 600
  * Art. 22; link-words.ts issuerWords; manual run M10, F105) */
 export const CHARTER_BILL_ISSUER = b("The vessel's owners issue it, or their agent for the master.", "يصدره ملاك السفينة، أو وكيلهم عن الربّان.");

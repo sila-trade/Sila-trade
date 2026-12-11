@@ -43,7 +43,7 @@ export type WizardForm = {
   telex?: boolean;
   /** under a letter of credit: a further shipment under one already on another file (its file), or a new one ("") */
   credit?: string;
-  /** by sea on a paper bill: bulk on a chartered vessel, under a charter party bill of lading */
+  /** by sea: bulk on a chartered vessel, under a charter party bill of lading, a sea waybill or an eBL */
   bulk?: boolean;
   /** under one multimodal bill from origin (by road: by sea to a GCC port, then by truck; by sea or air: every leg to the
    * Kuwaiti port or the airport), not the carrier's own bill, air waybill or road consignment note */
@@ -173,7 +173,8 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const brokerOk = !!mandate || !!awaited || pick === "later" || !!signing || byEmail || (!!arranging && arrangeOk);
   // a telex release, for a paper bill no bank holds title through
   const telex = mode === "sea" && f.bill === "paper" && !!f.payment && !throughBanks(f) && !!f.telex;
-  const bulk = mode === "sea" && f.bill === "paper" && !!f.bulk;
+  // (bulk on whatever bill the parties agreed: UCP 600 Art. 22)
+  const bulk = mode === "sea" && !!f.bill && !!f.bulk;
   // one multimodal bill from origin, by any mode: by sea on paper, never in bulk (actions.ts createShipment)
   const multimodal = !!mode && !!f.multimodal && !bulk && (mode !== "sea" || f.bill === "paper");
   // the importer's credits to this supplier a further shipment may be drawn under, and the one picked

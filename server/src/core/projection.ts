@@ -246,7 +246,9 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
       : rows<T>(q, table, where, params, `order by at desc limit ${caps[table]}`);
   };
   if (v.kind === "seat") {
-    st.mandates = admin ? await rows(q, "mandates", "true", []) : await rows(q, "mandates", "importer = $1 or broker = $1", [v.org]);
+    st.mandates = admin ? await rows(q, "mandates", "true", []) : (await rows<State["mandates"][number]>(q, "mandates", "importer = $1 or broker = $1", [v.org]))
+      // (who in the brokerage handles a client is the brokerage's own business)
+      .map((m) => (m.broker === v.org ? m : { ...m, team: undefined }));
     st.verifications = admin ? await rows(q, "verifications", "org not in (select id from orgs where data->'removed' is not null)", []) : (await rows<State["verifications"][number]>(q, "verifications", "org = $1", [v.org])).map((x) => ({
       // (its own application shows that it was screened, never the result: a possible match is the reviewer's alone)
       ...x, evidence: x.evidence.map((e) => (e.label.en === "Sanctions lists" ? { ...e, ok: null, note: SCREENED, matches: undefined } : e)),

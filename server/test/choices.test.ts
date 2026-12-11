@@ -78,9 +78,12 @@ describe("how the goods travel, after opening", () => {
   it("under F terms the buyer charters: the seller can't say so; nobody changes it once the bill is in", () => {
     const id = open({ incoterm: "FOB Ningbo" });
     expect(refusal(() => COMMANDS.setCarriage(st, sup, id, { bulk: true }))).toBe("not_yours");
-    // a bulk cargo goes under a paper bill
+    // a bulk cargo goes on the bill the parties agreed, a sea waybill among them; never under one multimodal bill
     COMMANDS.correctDetails(st, imp, id, { billKind: "swb" });
-    expect(refusal(() => COMMANDS.setCarriage(st, imp, id, { bulk: true }))).toBe("bulk_paper");
+    COMMANDS.setCarriage(st, imp, id, { bulk: true });
+    expect(file(id).bulk).toBe(true);
+    expect(refusal(() => COMMANDS.setCarriage(st, imp, id, { multimodal: true }))).toBe("multimodal_paper");
+    COMMANDS.setCarriage(st, imp, id, { bulk: false });
     COMMANDS.correctDetails(st, imp, id, { billKind: "paper" });
     COMMANDS.setCarriage(st, imp, id, { bulk: true });
     const bl = item(id, "BL")!;

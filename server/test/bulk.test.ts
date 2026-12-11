@@ -43,12 +43,16 @@ describe("bulk on a chartered vessel", () => {
     expect(item(p, "WEIGHT")).toBeUndefined();
   });
 
-  it("goes by sea on paper only, and stays on its charter party bill", () => {
-    expect(() => open({ billKind: "swb" })).toThrow(expect.objectContaining({ code: "bulk_paper" }));
-    expect(() => open({ billKind: "ebl" })).toThrow(expect.objectContaining({ code: "bulk_paper" }));
-    expect(() => open({ mode: "air", billKind: undefined, post: "airport", incoterm: "CPT Kuwait" })).toThrow(expect.objectContaining({ code: "bulk_paper" }));
+  it("goes by sea, on the bill the parties agreed: a charter party bill, a sea waybill or an eBL (UCP 600 Art. 22)", () => {
+    for (const billKind of ["swb", "ebl"] as const) {
+      const x = open({ billKind });
+      expect(file(x).bulk).toBe(true);
+      expect(item(x, "WEIGHT")).toBeDefined();
+    }
+    expect(() => open({ mode: "air", billKind: undefined, post: "airport", incoterm: "CPT Kuwait" })).toThrow(expect.objectContaining({ code: "bulk_sea" }));
     const id = open();
-    expect(() => COMMANDS.correctDetails(st, imp, id, { billKind: "swb" })).toThrow(expect.objectContaining({ code: "bulk_paper" }));
+    COMMANDS.correctDetails(st, imp, id, { billKind: "swb" });
+    expect(file(id).bulk).toBe(true);
   });
 
   it("under a credit, the bill says it is subject to a charter party", () => {

@@ -187,6 +187,9 @@ export const invitesClients = (st: St, a: Actor) => kind(st, a) === "broker";
 export const canSetMandateSharing = (m: { importer: string }, a: Actor) => m.importer === a.org;
 /** Ends a standing appointment, or withdraws or declines one asked: either side of it. */
 export const canEndMandate = (m: { importer: string; broker: string }, a: Actor) => m.importer === a.org || m.broker === a.org;
+/** Assigns a client to people on the brokerage's team: an admin of the brokerage, for an appointment still standing. */
+export const canAssignClient = (st: St, a: Actor, m: { broker: string; state: string }) =>
+  kind(st, a) === "broker" && m.broker === a.org && isTeamAdmin(st, a) && (m.state === "active" || m.state === "pending");
 /** Shares a document asked of a company: whoever sends it, or whoever asked for it once it is in. */
 export const canShareAsk = (it: Pick<ChecklistItem, "owner" | "asker" | "doc">, a: Actor) => a.org === it.owner || (a.org === it.asker && docIn(it));
 /** Withdraws a document it asked of a company: whoever asked, while it isn't sent. */

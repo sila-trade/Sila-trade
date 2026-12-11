@@ -12,7 +12,9 @@ import { InvitationShare } from "@/components/sila/share-link";
 import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
-import { endMandate } from "@/lib/sila/store";
+import { assignClient, endMandate } from "@/lib/sila/store";
+import { canAssignClient } from "@/lib/sila/policy";
+import { listIn } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
 import { clientPage } from "@/lib/sila/client-page";
 import { dotted, useTariff } from "@/components/sila/tariff-codes";
@@ -29,12 +31,14 @@ function Profile() {
   const id = useSearchParams().get("id") ?? "";
   const router = useRouter();
   const me = useMe();
-  const { L } = useT();
+  const { L, lang } = useT();
   const say = useSay();
   const now = useNow();
   useTariff();
   const [sel, setSel] = useState<{ id: string; key: string } | null>(null);
   const [ending, setEnding] = useState(false);
+  // the people a brokerage admin is ticking for this client (null: not editing)
+  const [picking, setPicking] = useState<string[] | null>(null);
   // on a phone the files, the conversation and the client's details take turns
   const [view, setView] = useState<"files" | "messages" | "details">(() => (typeof window !== "undefined" && window.location.hash === "#messages" ? "messages" : "files"));
   // the clients themselves are on the desk; without a client, go there
@@ -102,6 +106,26 @@ function Profile() {
                 <div className="flex justify-between gap-3"><span className="text-muted">{say(BROKER_CLIENTS_UI.since)}</span><span>{page.appointed && say(page.appointed.since)}</span></div>
                 <div className="flex items-center gap-1.5 border-t border-line pt-2.5 text-muted">
                   {m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{say(BROKER_CLIENTS_UI.consentsToShareFilesWith)}</> : <><ShieldOff className="size-4 shrink-0" />{say(BROKER_CLIENTS_UI.noConsentToShareWith)}</>}
+                </div>
+                {/* who in the brokerage handles the client: its admin assigns it (no one named, the whole team) */}
+                <div className="border-t border-line pt-2.5">
+                  <div className="flex justify-between gap-3">
+                    <span className="text-muted">{say(BROKER_CLIENTS_UI.handledBy)}</span>
+                    <span className="text-end">{(m.team ?? []).length ? listIn((m.team ?? []).map((p) => L(st.people[p]?.name ?? { en: "", ar: "" })).filter(Boolean), lang, { and: true }) : say(BROKER_CLIENTS_UI.theWholeTeam)}</span>
+                  </div>
+                  {canAssignClient(st, me.actor, m) && (picking ? <div className="mt-2 space-y-2">
+                    <p className="text-muted">{say(BROKER_CLIENTS_UI.tickWhoHandlesThis)}</p>
+                    {Object.values(st.people).filter((p) => p.org === me.actor.org && !p.left).map((p) => (
+                      <label key={p.id} className="flex items-center gap-2">
+                        <input type="checkbox" checked={picking.includes(p.id)} onChange={(e) => setPicking(e.target.checked ? [...picking, p.id] : picking.filter((x) => x !== p.id))} />
+                        <span>{L(p.name)}</span>
+                      </label>
+                    ))}
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={async () => { if (await assignClient(me.actor, m.id, picking)) setPicking(null); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(BROKER_CLIENTS_UI.saveTheTeam)}</button>
+                      <button onClick={() => setPicking(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
+                    </div>
+                  </div> : <button onClick={() => setPicking(m.team ?? [])} className="mt-1 text-[12.5px] font-medium text-accent-text">{say(BROKER_CLIENTS_UI.changeWhoHandlesIt)}</button>)}
                 </div>
                 {/* the broker ends its appointment too (Civil Code, the agent's withdrawal): the files not declared go back to the client */}
                 {m.state === "active" && <div className="border-t border-line pt-2.5">

@@ -1308,6 +1308,8 @@ export const MESSAGES = {
   "audit.declineShipment.1": { en: "Declined shipment {id} from {importer}", ar: "اعتذر عن الشحنة {id} من {importer}", p: { id: "code", importer: "org" } },
   "audit.renewPaper.1": { en: "Renewed {name}", ar: "جدّد {name}", p: { name: "docType" } },
   "audit.addPaper.1": { en: "Added {name} {number}", ar: "أضاف {name} {number}", p: { name: "docType", number: "code" } },
+  "audit.assignClient.to": { en: "Assigned {client} to {people}", ar: "أسند العميل {client} إلى {people}", p: { client: "org", people: "list" } },
+  "audit.assignClient.all": { en: "Left {client} to the whole team", ar: "ترك العميل {client} للفريق كله", p: { client: "org" } },
   "audit.endMandate.1": { en: "Withdrew the unsigned appointment of {broker}", ar: "سحب التفويض غير الموقّع لـ{broker}", p: { broker: "org" } },
   "audit.endMandate.2": { en: "Ended {doc} {id}", ar: "أنهى {doc} {id}", p: { doc: "docType", id: "code" } },
   "history.brokerOff.asked": { en: "{broker} is no longer asked to clear the file: its appointment ended", ar: "لم يعد {broker} مطلوباً لتخليص الملف: انتهى تفويضه", p: { broker: "org" } },
