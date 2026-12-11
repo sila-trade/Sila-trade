@@ -48,7 +48,8 @@ export function carriageCard(st: State, s: Shipment) {
   const sea = s.mode === "sea" && (s.billKind ?? "paper") === "paper";
   if (shipped(s) || (s.payment === "lc" && creditOf(st, s)) || (!sea && s.mode !== "land")) return undefined;
   const w = carriageWords(sea, !!s.bulk, !!s.multimodal);
-  const next: { bulk?: boolean; multimodal?: boolean } = sea ? { bulk: !s.bulk } : { multimodal: !s.multimodal };
+  // (by sea under one multimodal bill, back to the line's own bill: bulk never goes under one)
+  const next: { bulk?: boolean; multimodal?: boolean } = sea ? (s.multimodal ? { multimodal: false } : { bulk: !s.bulk }) : { multimodal: !s.multimodal };
   return { data: { next }, now: w.now, ask: w.ask, then: w.then };
 }
 export type CarriageCard = NonNullable<ReturnType<typeof carriageCard>>;

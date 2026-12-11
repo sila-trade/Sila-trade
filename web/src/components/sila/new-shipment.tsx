@@ -84,7 +84,7 @@ function Wizard() {
 
   const importer = me.org.id;
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
-  const { keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, unnamedAgent, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery);
+  const { keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, unnamedAgent, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery);
   // (where Sila charges per file: billing.ts)
   const fee = fileFee(st, payerOf(st, importer, me.org.id));
   const at = keys[step];
@@ -130,7 +130,7 @@ function Wizard() {
       ...(drawing ? { credit: drawing.file } : {}),
       ...(f.financing && financeable(f) ? { financing: f.financing } : {}),
       ...(bulk ? { bulk: true } : {}),
-      ...(mode === "land" && f.multimodal ? { multimodal: true } : {}),
+      ...(multimodal ? { multimodal: true } : {}),
       ...(f.auto ? { autoRelease: true } : {}),
       ...(more.length ? { others: more } : {}),
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
@@ -184,7 +184,7 @@ function Wizard() {
 
   // what this deal means for the file: who books the transport, whether a bank is in it, how the originals travel (goods-words.ts)
   const supplierBi = f.exporter === "__new" ? { en: f.newName.trim(), ar: f.newName.trim() } : st.orgs[f.exporter]?.short;
-  const means = dealMeansWords({ incoterm, payment: f.payment as Payment | "", collection: f.collection, drawing, financing: f.financing || undefined, mode, bill: f.bill, telex, multimodal: f.multimodal, bulk }, supplierBi);
+  const means = dealMeansWords({ incoterm, payment: f.payment as Payment | "", collection: f.collection, drawing, financing: f.financing || undefined, mode, bill: f.bill, telex, multimodal, bulk }, supplierBi);
   // a bank holds title to the goods through the documents: under a credit or a collection
   const banks = throughBanks(f);
 
@@ -390,12 +390,13 @@ function Wizard() {
                     </div>
                   </div>}
                 </div>}
-                {/* by road, the truck's own consignment note, or one multimodal bill from origin (by sea to a GCC port, then by truck: UCP 600 Art. 19) */}
-                {mode === "land" && incoterm && f.payment && <div>
+                {/* by road, the truck's own consignment note, or one multimodal bill from origin (by sea to a GCC port, then by
+                    truck); by air, the airline's air waybill, or one multimodal bill for every leg to the airport (UCP 600 Art. 19) */}
+                {(mode === "land" || mode === "air") && incoterm && f.payment && <div>
                   <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.whichTransportDocument)}</h2>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {([[false, say(DOC.CMR.name), say(WIZARD_UI.theTruckSOwnDocument)],
-                      [true, say(WIZARD_UI.multimodalBillOfLading), say(WIZARD_UI.oneBillFromOriginBy)]] as const).map(([k, n, h]) => (
+                    {(mode === "land" ? [[false, say(DOC.CMR.name), say(WIZARD_UI.theTruckSOwnDocument)], [true, say(WIZARD_UI.multimodalBillOfLading), say(WIZARD_UI.oneBillFromOriginBy)]] as const
+                      : [[false, say(DOC.AWB.name), say(WIZARD_UI.theAirlineSAirWaybill)], [true, say(WIZARD_UI.multimodalBillOfLading), say(WIZARD_UI.oneBillFromOriginToTheAirport)]] as const).map(([k, n, h]) => (
                       <button key={String(k)} onClick={() => set({ multimodal: k })} aria-pressed={!!f.multimodal === k} className={choice(!!f.multimodal === k)}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
@@ -415,11 +416,14 @@ function Wizard() {
                       </button>
                     ))}
                   </div>
-                  {/* a paper bill: the goods in containers under the line's bill, or in bulk on a chartered vessel under a charter party bill (UCP 600 Art. 22) */}
+                  {/* a paper bill: the goods in containers under the line's bill, in bulk on a chartered vessel under a charter party
+                      bill (UCP 600 Art. 22), or under one multimodal bill from origin for every leg to the port (Art. 19) */}
                   {f.bill === "paper" && <div className="mt-3 flex flex-wrap gap-2">
-                    {([[false, say(WIZARD_UI.inContainers), say(WIZARD_UI.theShippingLineSBill)],
-                      [true, say(BULK_CARGO), say(WIZARD_UI.grainCementSteelACharter)]] as const).map(([k, n, h]) => (
-                      <button key={String(k)} onClick={() => set({ bulk: k })} aria-pressed={!!f.bulk === k} className={cx(choice(!!f.bulk === k), "flex-1 basis-56")}>
+                    {([["line", say(WIZARD_UI.inContainers), say(WIZARD_UI.theShippingLineSBill)],
+                      ["bulk", say(BULK_CARGO), say(WIZARD_UI.grainCementSteelACharter)],
+                      ["multimodal", say(WIZARD_UI.multimodalBillOfLading), say(WIZARD_UI.oneBillFromOriginToThePort)]] as const).map(([k, n, h]) => (
+                      <button key={k} onClick={() => set({ bulk: k === "bulk", multimodal: k === "multimodal" })} aria-pressed={(bulk ? "bulk" : multimodal ? "multimodal" : "line") === k}
+                        className={cx(choice((bulk ? "bulk" : multimodal ? "multimodal" : "line") === k), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}
@@ -449,7 +453,7 @@ function Wizard() {
               <div>
                 <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.whereTheGoodsArrive)}</h2>
                 <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{say(WIZARD_UI.arrivingAt)}</label><Select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{say(UI.choose)}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</Select></div>
-                <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }), buyerCarries(incoterm), supplierBi, !!f.forwarder))}</p>
+                <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal }), buyerCarries(incoterm), supplierBi, !!f.forwarder))}</p>
               </div>
               {buyerCarries(incoterm) && <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{say(WIZARD_UI.yourForwarderIfYouVe)}</label>

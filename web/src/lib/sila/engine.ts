@@ -796,11 +796,13 @@ export function reorigin(st: Pick<State, "docs" | "orgs" | "rules" | "posts">, s
   // goods of the other group (a GCC State's and an Arab State's on one file): its own certificate, from the exporter,
   // asked once a line of that origin is on the file and taken off while unsent once none is (GCC Common Customs Law
   // Art. 25; the GCC Unified Economic Agreement Art. 3(2); GAFTA's rules of origin)
-  const home = originGroup(s.origin.country);
+  // (only where the lines are of more than one group: lines all of one origin the file doesn't state are a difference
+  // the origin check shows, not a mixed consignment)
+  const home = originGroup(s.origin.country), groups = new Set(s.lines.map((l) => originGroup(l.origin ?? s.origin.country)));
   for (const [g, id] of [["gcc", "O-COO-GCC"], ["arab", "O-COO-ARAB"]] as const) {
     if (g === home) continue;
     const rule = rules.find((x) => x.id === id), it = s.checklist.find((i) => i.rule === id && !i.question && !isAsk(i));
-    const has = s.lines.some((l) => originGroup(l.origin) === g);
+    const has = groups.size > 1 && s.lines.some((l) => originGroup(l.origin) === g);
     if (has && !it && rule?.active) {
       const add = itemFor(rule, s);
       s.checklist.push(add);
@@ -3444,12 +3446,12 @@ export const originalsHandedIn = (s: Partial<Pick<Shipment, "guarantee">> & { ch
   !!s.guarantee?.back || (!s.guarantee && !!s.checklist?.some((i) => i.type === "DO" && !!i.doc));
 /**
  * Whether the file's bill travels as paper originals, a full set handed in to take delivery: a paper bill by sea (an eBL
- * switched to paper included), or one multimodal bill from origin by sea and land; never released by telex. One answer
+ * switched to paper included), or one multimodal bill from origin by any mode; never released by telex. One answer
  * for where the originals are (bills.ts originalsAt) and whether they are on their way (billsOut): manual run 8, M128
  * and M130, each had its own sea-only test.
  */
 export const paperBills = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "originals" | "multimodal">>) =>
-  (s.mode === "sea" || (s.mode === "land" && !!s.multimodal)) && (s.billKind ?? "paper") === "paper" && s.originals?.how !== "telex";
+  (s.mode === "sea" || !!s.multimodal) && (s.billKind ?? "paper") === "paper" && s.originals?.how !== "telex";
 /** Until they are in, there is none to hand in, unless the importer's bank's shipping guarantee stands in. */
 export const billsAwaited = (s: Parameters<typeof billsOut>[0] & Partial<Pick<Shipment, "guarantee">>) => billsOut(s) && !s.guarantee;
 /**
@@ -3562,12 +3564,15 @@ export { arrivalAhead, arrivalCome, datesInOrder, hasArrived } from "./arrival";
 /**
  * The goods travel under a forwarder's house bill (a house air waybill by air): the forwarder's agent at arrival takes
  * them from the carrier against the master bill and releases them to the consignee against the house bill, so the
- * delivery order is its to issue, not the carrier's agent's. Known once the bill is in, or drafted in Sila.
+ * delivery order is its to issue, not the carrier's agent's; so under a multimodal bill into a Kuwaiti port or the
+ * airport. Known once the bill is in, or drafted in Sila.
  */
 export function underHouseBill(st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist">): boolean {
   if (s.bl) return s.bl.house;
   const row = transportRow(s), d = row?.doc ? st.docs[row.doc] : undefined, by = d ? st.orgs[d.issuer] : undefined;
-  return !!d && (HOUSE_BILLS.includes(d.type) || (by?.kind === "trading" && by.profile === "forwarder"));
+  // (a multimodal bill is the forwarder's own, whoever sent it in: its agent at arrival takes the goods from the last
+  // carrier and releases them against it, UCP 600 Art. 19)
+  return !!d && (HOUSE_BILLS.includes(d.type) || d.type === "FBL" || (by?.kind === "trading" && by.profile === "forwarder"));
 }
 /**
  * The file's transport document will be a forwarder's house bill: it is under one already, or its row is the file's
@@ -3577,7 +3582,7 @@ export function underHouseBill(st: Pick<State, "docs" | "orgs">, s: Pick<Shipmen
 export function houseBillExpected(st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist"> & Partial<Pick<Shipment, "forwarder">>): boolean {
   if (underHouseBill(st, s)) return true;
   const row = transportRow(s), by = row ? st.orgs[row.owner] : undefined;
-  return !!row && !row.doc && !!s.forwarder && row.owner === s.forwarder && by?.kind === "trading" && by.profile === "forwarder";
+  return !!row && !row.doc && (row.type === "FBL" || (!!s.forwarder && row.owner === s.forwarder && by?.kind === "trading" && by.profile === "forwarder"));
 }
 /** Who issues the file's delivery order at arrival, by role (catalog.ts agentName). */
 // (a forwarder's own bill counts as one before it is in: the agent it names is told so as the bill comes in, run J)

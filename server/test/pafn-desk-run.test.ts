@@ -69,7 +69,7 @@ describe("PAFN's desk, the only one acting", () => {
     const send = async (type: string, entered: Record<string, unknown>) => run(supplier, "submitDocument", [FILE, (await item(type)).key, pdf(type.toLowerCase()), null, null, entered]);
     await send("INV", { number: "NFI-INV-26-4401", date: day(0), currency: "SAR", incoterm: "DAP Kuwait", total: 76800, lines: [MILK] });
     await send("PL", { date: day(0), number: "NFI-PL-26-4401", packages: 2000, grossKg: 26400, netKg: 24720,
-      lines: [{ ...MILK, hs: "", unitPrice: 0, value: 0, origin: "", batch: "NFI-B-4401", expires: day(180) }] });
+      lines: [{ ...MILK, hs: "", unitPrice: 0, value: 0, origin: "", packSize: "6 x 1 L", batch: "NFI-B-4401", expires: day(180) }] });
     await send("COO", { number: "GCC-SA-26-128830", form: "gcc", issuedIn: "SA", producer: "najd", issuingBody: "Ministry of Industry and Mineral Resources",
       lines: [{ ...MILK, unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0 }] });
     await send("HEALTH", { number: "SFDA-HC-26-87120", issuingBody: "Saudi Food and Drug Authority", date: day(-2), verifyRef: "SFDA-87120-QK" });

@@ -5,7 +5,7 @@ import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock } from "./env";
 import { actName, actTo, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
-import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
+import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { agentIs, isOpen, orderBill, transportDoc } from "./engine";
 import { orderAwaited } from "./stage";
 import { certsToBank } from "./originals";
@@ -61,7 +61,7 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
     : (() => {
       const fin = financingGranted(s) ? financingKind(s) : undefined;
       const once = s.payment === "lc" ? (fin === "trust_receipt" ? "trustReceipt" : fin === "murabaha" ? "murabaha" : "credit") : s.collection === "da" ? "da" : "paid";
-      return renderBi(msg("bank.release.usual", { imp: { text: imp }, once: { key: once }, endorse: { key: endorse ? "yes" : "no" }, bl: { docType: "BL" }, guar: { key: guar ? "yes" : "no" }, agent: agentIs(st, s), guarLine: { text: guar ?? b("", "") }, land: { key: s.mode === "land" ? "yes" : "no" }, do: { docType: "DO" } }), { st });
+      return renderBi(msg("bank.release.usual", { imp: { text: imp }, once: { key: once }, endorse: { key: endorse ? "yes" : "no" }, bl: { docType: billType(s) }, guar: { key: guar ? "yes" : "no" }, agent: agentIs(st, s), guarLine: { text: guar ?? b("", "") }, land: { key: s.mode === "land" ? "yes" : "no" }, do: { docType: "DO" } }), { st });
     })();
   return {
     ended, endorse,
@@ -71,7 +71,7 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
     released: holdReleased(s) ? ((to: Bi) => renderBi(msg("lead.planOf.293", { partyNamed: { text: to } })))(holdReleased(s)!.to ? partyNamed(st, holdReleased(s)!.to!) : imp0) : undefined,
     toImporter: renderBi(msg("fileWords.toParties", { names: { list: [{ text: imp0 }] } })),
     button: endorse ? renderBi(msg("bank.goodsAtBankWords.5", { imp: { text: imp } })) : renderBi(msg("bank.goodsAtBankWords.6", { imp: { text: imp } })),
-    signTitle: endorse ? renderBi(msg("bank.goodsAtBankWords.7", { bill: { docType: "BL" }, id: { code: `${s.id}` }, imp: { text: imp } }), { st, s }) : renderBi(msg("bank.goodsAtBankWords.8", { id: { code: `${s.id}` }, imp: { text: imp } })),
+    signTitle: endorse ? renderBi(msg("bank.goodsAtBankWords.7", { bill: { docType: billType(s) }, id: { code: `${s.id}` }, imp: { text: imp } }), { st, s }) : renderBi(msg("bank.goodsAtBankWords.8", { id: { code: `${s.id}` }, imp: { text: imp } })),
     releasedTo: imp,
   };
 }
@@ -1142,8 +1142,8 @@ const partyBi = (st: Pick<State, "orgs">, id: string): Bi & { org?: string } => 
 export function releaseHow(st: Pick<State, "orgs" | "docs">, s: Shipment, p?: string, other?: string): Bi {
   const imp = other ? b(other, other) : partyBi(st, s.importer), agent = s.agent ? partyBi(st, s.agent) : undefined, tr = transportDoc(st as never, s);
   const you = { key: !other && p === s.importer ? "yes" : "no" }, forI = msg("notice.release.for", { you, imp: { text: imp } });
-  return (tr ? orderBill(tr, s) : billOfTitle(s)) ? fragment(msg("notice.release.how", { endorsed: { key: "yes" }, bill: { docType: "BL" }, you, imp: { text: imp }, agentYou: { key: "no" }, agent: { text: b("", "") } }))
-    : agent ? fragment(msg("notice.release.how", { endorsed: { key: "no" }, bill: { docType: "BL" }, you, imp: { text: imp }, agentYou: { key: p === s.agent ? "yes" : "no" }, agent: { text: agent } })) : fragment(msg("act.bankReleased.2", { forI: { msg: forI } }));
+  return (tr ? orderBill(tr, s) : billOfTitle(s)) ? fragment(msg("notice.release.how", { endorsed: { key: "yes" }, bill: { docType: tr?.type ?? billType(s) }, you, imp: { text: imp }, agentYou: { key: "no" }, agent: { text: b("", "") } }), { st, s })
+    : agent ? fragment(msg("notice.release.how", { endorsed: { key: "no" }, bill: { docType: tr?.type ?? billType(s) }, you, imp: { text: imp }, agentYou: { key: p === s.agent ? "yes" : "no" }, agent: { text: agent } }), { st, s }) : fragment(msg("act.bankReleased.2", { forI: { msg: forI } }));
 }
 
 /** What the seller hears of the bank the importer named for its collection: what comes first, and what goes to it then

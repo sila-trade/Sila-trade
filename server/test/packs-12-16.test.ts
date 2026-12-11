@@ -30,7 +30,7 @@ const send = (id: string, a: typeof imp, t: string, e: Record<string, unknown>, 
 const lines = (f: Record<string, any>, keep: string[] = []) => f.lines.map((l: Record<string, any>) => ({
   desc: { en: l.desc, ar: l.desc }, hs: l.hs, qty: l.qty, unit: l.unit, unitPrice: l.price, value: Math.round(l.qty * l.price * 100) / 100,
   netKg: l.net, grossKg: l.gross, packages: l.packages, origin: l.origin, ...(keep.includes("model") ? { model: l.model } : {}),
-  ...(keep.includes("batch") ? { batch: l.batch, produced: l.produced, expires: l.expires } : {}) }));
+  ...(keep.includes("batch") ? { batch: l.batch, produced: l.produced, expires: l.expires, packSize: l.packSize ?? "10 kg carton" } : {}) }));
 const open = (f: Record<string, any>, more: Partial<NewShipment>) => COMMANDS.createShipment(st, imp, {
   country: f.lines[0].origin, from: f.lines[0].origin, exporter: "fawaz", currency: f.currency, incoterm: f.incoterm, codes: [...new Set(f.lines.map((l: { hs: string }) => l.hs))] as string[],
   value: Math.round(f.total), share: true, broker: "mirqab", autoRelease: true, ...more } as NewShipment) as string;
@@ -145,6 +145,8 @@ describe("packs 12 to 16 through Sila's rules", () => {
     log(`15 consignee ${check(id, "consignee")}`);
     expect(check(id, "consignee")[0]).toMatch(/^pass/);
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
+    // (consigned to the bank: the delivery order follows its release to the importer)
+    COMMANDS.releaseGoods(st, { org: bk.id, person: Object.values(st.people).find((p) => p.org === bk.id)!.id }, id, "QB-REL-15");
     send(id, imp, "DO", { number: "SMA-DO-26-8419", date: f.dates.do });
     all(id, "15 at the end");
     log(`15 open items: ${file(id).checklist.filter((i) => !i.doc).map((i) => i.type).join(", ")}`);

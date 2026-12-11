@@ -559,7 +559,7 @@ function rowDue(s: Shipment, i: ChecklistItem): string[] {
   if (from && s.checklist.some((x) => x.type === from)) return [`in:${from}`];
   // (under one multimodal bill, the declaration where the goods first enter the GCC follows them there; GCC Common
   // Customs Law Arts. 69-73)
-  if (i.type === "ENTRYDECL" && s.multimodal) return ["in:transport", "loaded"];
+  if (i.type === "ENTRYDECL" && s.multimodal && s.mode === "land") return ["in:transport", "loaded"];
   if (CARRIAGE_TYPES.includes(i.type as never) && draftBill(s)) return ["bill:approved"];
   return [];
 }

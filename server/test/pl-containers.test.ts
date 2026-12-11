@@ -20,7 +20,7 @@ const send = (id: string, t: string, e: Record<string, unknown>, tag = t, dates?
   COMMANDS.submitDocument(st, sup, id, item(id, t).key, pdf(`${id}-${tag}`), "member", dates ? { dates } : undefined, e as never);
 const line = (desc: string, hs: string, packages: number, netKg: number, x: Record<string, unknown> = {}) =>
   ({ desc: { en: desc, ar: desc }, hs, qty: netKg, unit: "kg", unitPrice: 10, value: netKg * 10, netKg, grossKg: netKg + 100, packages, origin: "BR", ...x });
-const FOOD = { batch: "B-1", produced: "2026-11-01", expires: "2027-10-01" };
+const FOOD = { batch: "B-1", produced: "2026-11-01", expires: "2027-10-01", packSize: "10 kg carton" };
 
 /** A file of frozen chicken in two containers, its packing list's lines as given. */
 function opened(lines: ReturnType<typeof line>[]) {

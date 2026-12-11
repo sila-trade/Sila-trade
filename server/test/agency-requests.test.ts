@@ -127,18 +127,18 @@ describe("documents an agency asks for again", () => {
 });
 
 describe("what the law asks a document to state", () => {
-  it("food on the file: each food line of the packing list needs its batch and expiry, the health certificate its reference", () => {
+  it("food on the file: each food line of the packing list needs its batch, expiry and package size, the health certificate its reference", () => {
     const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab" }) as string);
     const lines = [{ desc: { en: "Rice", ar: "أرز" }, hs: "100630000000", qty: 1, unit: "kg", unitPrice: 1, value: 1, netKg: 1, grossKg: 1, packages: 1, origin: "IN" }];
     const pl = lawRequires(st, file(id), "PL", { lines });
-    expect(pl.map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.expires"]);
+    expect(pl.map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.expires", "lines.0.packSize"]);
     expect(pl[0].why.en).toMatch(/Food and Nutrition \(PAFN\) Resolution 6\/2023, Art\. 15/);
     expect(lawRequires(st, file(id), "HEALTH", {}).map((f) => f.key)).toEqual(["verifyRef"]);
     // nothing on the invoice; a line is the file's line at its place (rice, whatever code the list prints), and a line
     // beyond the file's goods goes by its own code: one that isn't food asks nothing
     expect(lawRequires(st, file(id), "INV", { lines })).toEqual([]);
-    expect(lawRequires(st, file(id), "PL", { lines: [{ ...lines[0], hs: "" }] }).map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.expires"]);
-    expect(lawRequires(st, file(id), "PL", { lines: [lines[0], { ...lines[0], hs: "940542000000" }] }).map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.expires"]);
+    expect(lawRequires(st, file(id), "PL", { lines: [{ ...lines[0], hs: "" }] }).map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.expires", "lines.0.packSize"]);
+    expect(lawRequires(st, file(id), "PL", { lines: [lines[0], { ...lines[0], hs: "940542000000" }] }).map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.expires", "lines.0.packSize"]);
   });
 
   it("medical, health or cosmetic goods: the invoice gives each line's batch and dates, and their maker, before it is signed (MOH Resolution 340/2025 Art. 3; manual run 5, M62)", () => {

@@ -333,7 +333,8 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "supplier"], (c) => c.pace !== "draws-later" || c.supplier === "account"],
   [["pace", "broker"], (c) => c.pace !== "arranges-later" || c.broker === "later"],
   [["pace", "broker"], (c) => !["broker-after-docs", "broker-at-arrival", "broker-after-release"].includes(c.pace) || c.broker === "later"],
-  [["pace", "carriage", "seller"], (c) => c.pace !== "multimodal" || (c.carriage === "land" && c.seller === "ningbo")],
+  // (one multimodal bill: by road from China, by sea to a GCC port first; into the port on a paper bill, or the airport)
+  [["pace", "carriage", "seller"], (c) => c.pace !== "multimodal" || (c.carriage === "land" && c.seller === "ningbo") || c.carriage === "sea-paper" || c.carriage === "air"],
   [["seller", "supplier"], (c) => c.seller !== "basra" || c.supplier === "new"],
   // the line is named by the supplier that books, by sea; a forwarder booked with is named later only by the importer
   // that books; an eBL is issued in Sila by a line or a forwarder, never by the party itself
@@ -4039,8 +4040,8 @@ on("paths")("the paths that go wrong", () => {
     const set = sets()[0];
     COMMANDS.refuseCollection(st, actor("gulf"), id, set.id, "The goods arrived short");
     expect(titleOf("qibla")).toMatch(/Record the documents unpaid/);
-    // (the bank's reference is optional: nothing in the steps or the e-mails shows an empty one)
-    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "unpaid", "");
+    // (the bank records its own reference; nothing in the steps or the e-mails shows an empty one)
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "unpaid", "QB-UNP-1");
     for (const org of ["gulf", "ningbo", "qibla"]) expect(`${titleOf(org)} ${bodyOf(org)}`).not.toMatch(/\(\)|Reference \.|Reference ,|reference ·/);
     expect(st.mails.filter((m) => m.shipment === id).map((m) => `${m.subject.en} ${m.body?.en ?? ""}`).join("\n")).not.toMatch(/\(\)|Reference \.|Reference ,/);
     expect(st.mails.some((m) => m.to === "ningbo" && m.kind === "decision" && /arrived short/.test(m.body?.en ?? ""))).toBe(true);

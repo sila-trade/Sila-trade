@@ -76,8 +76,9 @@ describe("the registry builds the goods rules", () => {
     const elsewhere = new Set(RULES.filter((r) => r.layer !== "goods").map((r) => r.type));
     const unasked = REQUIREMENTS.filter((r) => r.doc && ["exporter", "importer", "carrier"].includes(r.by ?? "") && !r.onList && !r.ask && !elsewhere.has(r.doc));
     expect(unasked.map((r) => r.id)).toEqual([]);
-    // and a requirement Sila can't decide from the file is shown, never asked
-    for (const r of REQUIREMENTS.filter((x) => x.onList)) expect(goods.some((g) => g.law?.includes(r.id)), r.id).toBe(false);
+    // and a requirement Sila can't decide from the file is shown, never asked of everyone: at most a question at
+    // opening, its rule optional
+    for (const r of REQUIREMENTS.filter((x) => x.onList)) expect(goods.some((g) => g.law?.includes(r.id) && !g.optional), r.id).toBe(false);
   });
 
   it("a goods requirement reads the tariff, and every one cites its source", () => {

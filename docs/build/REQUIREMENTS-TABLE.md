@@ -22,6 +22,7 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 | G-SDS | Safety data sheet (SDS) | exporter | before_shipping | 2924 | 2924 | sds |
 | G-COA | Certificate of analysis | exporter | before_shipping | 885 | 885 | pafn-sudan, moh-analysis |
 | G-RELREQ | Release request letter (Ministry of Health) | importer | before_declaration | 884 | 884 | moh-release-letter |
+| G-NARC | Import permit for narcotic and psychotropic substances and precursors (optional) | importer | before_shipping | 884 | 884 | moh-controlled |
 | G-CITES | CITES permit | exporter | before_shipping | 1 | 1 | pafn-caviar |
 | G-TEMP | Temperature records | agent | before_declaration | 419 | 419 | pafn-temperature |
 | G-MASTER | Master's report on live animals | agent | before_declaration | 159 | 0 | vet-master |
@@ -45,6 +46,7 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 - **G-SDS**: 30 (1889), 29+30 (153), 30+88 (126), 30+52 (94), 30+38 (87), 30+81 (76), 2+30 (70), 15+30 (66), 26+30 (61), 32 (61), 31+32+52 (28), 30+37 (20), 26+32 (16), 4+29+30 (16), 2+29+30+52+88 (15), 29+30+88 (13), 29+30+37 (9), 30+31 (9), 26+30+81 (8), 28+32+52+72 (8), 32+99 (8), 2+29+30 (7), 29+30+81 (7), 14+30+31 (5), 15+30+52 (5), 30+32 (5), 30+38+88 (5), 30+51 (5), 4+29+30+52 (5), 2+26+30 (4), 27+32 (4), 4+30 (4), 4+30+52 (4), 1+4+26+29+30+37 (3), 15+26+30 (3), 4+26+30 (3), 4+30+37 (3), 2+32 (2), 29+30+99 (2), 1+29+30 (1), 1+4+29+30 (1), 14+30+81 (1), 2+29+30+99 (1), 2+30+52 (1), 2+4+29+30 (1), 2+4+29+30+52+88 (1), 26+29+30+37 (1), 26+30+37 (1), 26+30+52 (1), 29+30+31+52 (1), 29+30+31+52+88 (1), 29+30+37+88 (1), 30+31+32+52 (1), 4+26+30+37 (1)
 - **G-COA**: 4+29 (418), 29+30 (153), 29 (80), 4+29+38 (48), 2+4+29 (41), 4+29+30 (16), 2+26+29 (15), 2+29+30+52+88 (15), 29+52 (15), 29+30+88 (13), 2+29 (10), 29+30+37 (9), 2+29+30 (7), 29+30+81 (7), 4+29+30+52 (5), 29+38 (4), 1+4+26+29+30+37 (3), 4+27+29 (3), 4+29+38+52 (3), 4+29+99 (3), 29+30+99 (2), 1+29+30 (1), 1+4+29+30 (1), 14+29 (1), 2 (1), 2+29+30+99 (1), 2+4+29+30 (1), 2+4+29+30+52+88 (1), 26+29+30+37 (1), 29+30+31+52 (1), 29+30+31+52+88 (1), 29+30+37+88 (1), 4+24+29 (1), 4+26+29 (1), 4+29+52 (1), 4+29+88 (1)
 - **G-RELREQ**: 4+29 (418), 29+30 (153), 29 (80), 4+29+38 (48), 2+4+29 (41), 4+29+30 (16), 2+26+29 (15), 2+29+30+52+88 (15), 29+52 (15), 29+30+88 (13), 2+29 (10), 29+30+37 (9), 2+29+30 (7), 29+30+81 (7), 4+29+30+52 (5), 29+38 (4), 1+4+26+29+30+37 (3), 4+27+29 (3), 4+29+38+52 (3), 4+29+99 (3), 29+30+99 (2), 1+29+30 (1), 1+4+29+30 (1), 14+29 (1), 2+29+30+99 (1), 2+4+29+30 (1), 2+4+29+30+52+88 (1), 26+29+30+37 (1), 29+30+31+52 (1), 29+30+31+52+88 (1), 29+30+37+88 (1), 4+24+29 (1), 4+26+29 (1), 4+29+52 (1), 4+29+88 (1)
+- **G-NARC**: 4+29 (418), 29+30 (153), 29 (80), 4+29+38 (48), 2+4+29 (41), 4+29+30 (16), 2+26+29 (15), 2+29+30+52+88 (15), 29+52 (15), 29+30+88 (13), 2+29 (10), 29+30+37 (9), 2+29+30 (7), 29+30+81 (7), 4+29+30+52 (5), 29+38 (4), 1+4+26+29+30+37 (3), 4+27+29 (3), 4+29+38+52 (3), 4+29+99 (3), 29+30+99 (2), 1+29+30 (1), 1+4+29+30 (1), 14+29 (1), 2+29+30+99 (1), 2+4+29+30 (1), 2+4+29+30+52+88 (1), 26+29+30+37 (1), 29+30+31+52 (1), 29+30+31+52+88 (1), 29+30+37+88 (1), 4+24+29 (1), 4+26+29 (1), 4+29+52 (1), 4+29+88 (1)
 - **G-CITES**: 2 (1)
 - **G-TEMP**: 2 (379), 2+24 (27), 2+99 (12), 2+26 (1)
 - **G-MASTER**: 24 (142), 1 (14), 24+99 (3)
@@ -56,9 +58,9 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 
 | Agency | Lines | Documents asked (lines) |
 |---|---|---|
-| 1 PAAF | 20 | G-VET (14), G-COO-VET (14), G-PAAF (17), G-CHEM (5), G-SDS (5), G-COA (5), G-RELREQ (5), G-MASTER (14), G-AGENCY (3), G-NODISPOSE (5) |
-| 2 PAFN | 1921 | G-HEALTH (1921), G-HALAL (242), G-PHYTO (259), G-VET (76), G-COO-VET (76), G-COO-FOOD (1845), G-PAAF (533), G-KTIR (18), G-CHEM (102), G-SDS (102), G-COA (92), G-RELREQ (91), G-CITES (1), G-TEMP (419), G-AGENCY (16), G-NODISPOSE (100) |
-| 4 MOH | 653 | G-HEALTH (44), G-VET (1), G-COO-VET (1), G-COO-FOOD (44), G-PAAF (8), G-KTIR (73), G-GTEC (1), G-TYPE (1), G-CHEM (42), G-SDS (42), G-COA (547), G-RELREQ (547), G-AGENCY (110), G-NODISPOSE (42) |
+| 1 PAAF | 20 | G-VET (14), G-COO-VET (14), G-PAAF (17), G-CHEM (5), G-SDS (5), G-COA (5), G-RELREQ (5), G-NARC (5), G-MASTER (14), G-AGENCY (3), G-NODISPOSE (5) |
+| 2 PAFN | 1921 | G-HEALTH (1921), G-HALAL (242), G-PHYTO (259), G-VET (76), G-COO-VET (76), G-COO-FOOD (1845), G-PAAF (533), G-KTIR (18), G-CHEM (102), G-SDS (102), G-COA (92), G-RELREQ (91), G-NARC (91), G-CITES (1), G-TEMP (419), G-AGENCY (16), G-NODISPOSE (100) |
+| 4 MOH | 653 | G-HEALTH (44), G-VET (1), G-COO-VET (1), G-COO-FOOD (44), G-PAAF (8), G-KTIR (73), G-GTEC (1), G-TYPE (1), G-CHEM (42), G-SDS (42), G-COA (547), G-RELREQ (547), G-NARC (547), G-AGENCY (110), G-NODISPOSE (42) |
 | 5 PAI | 2 | G-HEALTH (1), G-COO-FOOD (1), G-KTIR (2) |
 | 7 Ministry of Information | 104 | none: the agency's release only |
 | 8 MOI | 9 | G-AGENCY (9) |
@@ -66,31 +68,31 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 | 11 Ministry of Communications | 19 | G-KTIR (9), G-TYPE (9), G-AGENCY (19) |
 | 12 Ministry of Defence | 3 | G-AGENCY (3) |
 | 13 DGCA | 83 | G-AGENCY (83) |
-| 14 KFF | 56 | G-KTIR (4), G-CHEM (6), G-SDS (6), G-COA (1), G-RELREQ (1), G-AGENCY (56), G-VEHEX (1), G-NODISPOSE (6) |
+| 14 KFF | 56 | G-KTIR (4), G-CHEM (6), G-SDS (6), G-COA (1), G-RELREQ (1), G-NARC (1), G-AGENCY (56), G-VEHEX (1), G-NODISPOSE (6) |
 | 15 KPC | 79 | G-KTIR (5), G-CHEM (74), G-SDS (74), G-AGENCY (79), G-NODISPOSE (74) |
 | 19 NCCAL | 5 | none: the agency's release only |
-| 24 PAAF, Animal Health Department | 367 | G-HEALTH (76), G-PHYTO (7), G-VET (367), G-COO-VET (367), G-PAAF (367), G-COA (1), G-RELREQ (1), G-TEMP (27), G-MASTER (145) |
-| 26 PAAF, Plant Resources Sector | 685 | G-HEALTH (259), G-PHYTO (606), G-VET (8), G-COO-VET (7), G-COO-FOOD (259), G-PAAF (620), G-KTIR (1), G-CHEM (102), G-SDS (102), G-COA (20), G-RELREQ (20), G-TEMP (1), G-AGENCY (20), G-NODISPOSE (86) |
-| 27 Ministry of Commerce and Industry, Precious Metals Department | 156 | G-KTIR (25), G-CHEM (4), G-SDS (4), G-COA (3), G-RELREQ (3), G-AGENCY (1) |
+| 24 PAAF, Animal Health Department | 367 | G-HEALTH (76), G-PHYTO (7), G-VET (367), G-COO-VET (367), G-PAAF (367), G-COA (1), G-RELREQ (1), G-NARC (1), G-TEMP (27), G-MASTER (145) |
+| 26 PAAF, Plant Resources Sector | 685 | G-HEALTH (259), G-PHYTO (606), G-VET (8), G-COO-VET (7), G-COO-FOOD (259), G-PAAF (620), G-KTIR (1), G-CHEM (102), G-SDS (102), G-COA (20), G-RELREQ (20), G-NARC (20), G-TEMP (1), G-AGENCY (20), G-NODISPOSE (86) |
+| 27 Ministry of Commerce and Industry, Precious Metals Department | 156 | G-KTIR (25), G-CHEM (4), G-SDS (4), G-COA (3), G-RELREQ (3), G-NARC (3), G-AGENCY (1) |
 | 28 CITRA | 184 | G-KTIR (133), G-TYPE (184), G-CHEM (8), G-SDS (8), G-AGENCY (70) |
-| 29 MOH, Drug and Medical Products Registration and Control Administration | 884 | G-HEALTH (91), G-PHYTO (15), G-VET (1), G-COO-VET (1), G-COO-FOOD (91), G-PAAF (20), G-KTIR (42), G-CHEM (239), G-SDS (239), G-COA (884), G-RELREQ (884), G-AGENCY (108), G-NODISPOSE (239) |
-| 30 EPA, Chemical Safety Department | 2797 | G-HEALTH (100), G-PHYTO (12), G-COO-FOOD (100), G-PAAF (22), G-KTIR (134), G-CHEM (2797), G-SDS (2797), G-COA (239), G-RELREQ (239), G-AGENCY (469), G-NODISPOSE (2797) |
-| 31 EPA, Air Quality Monitoring Department, Ozone Section | 178 | G-KTIR (87), G-GTEC (9), G-CHEM (178), G-SDS (45), G-COA (2), G-RELREQ (2), G-AGENCY (6), G-VEHEX (14), G-NODISPOSE (17) |
+| 29 MOH, Drug and Medical Products Registration and Control Administration | 884 | G-HEALTH (91), G-PHYTO (15), G-VET (1), G-COO-VET (1), G-COO-FOOD (91), G-PAAF (20), G-KTIR (42), G-CHEM (239), G-SDS (239), G-COA (884), G-RELREQ (884), G-NARC (884), G-AGENCY (108), G-NODISPOSE (239) |
+| 30 EPA, Chemical Safety Department | 2797 | G-HEALTH (100), G-PHYTO (12), G-COO-FOOD (100), G-PAAF (22), G-KTIR (134), G-CHEM (2797), G-SDS (2797), G-COA (239), G-RELREQ (239), G-NARC (239), G-AGENCY (469), G-NODISPOSE (2797) |
+| 31 EPA, Air Quality Monitoring Department, Ozone Section | 178 | G-KTIR (87), G-GTEC (9), G-CHEM (178), G-SDS (45), G-COA (2), G-RELREQ (2), G-NARC (2), G-AGENCY (6), G-VEHEX (14), G-NODISPOSE (17) |
 | 32 EPA, Waste Management Department | 133 | G-HEALTH (2), G-PHYTO (16), G-COO-FOOD (2), G-PAAF (16), G-KTIR (37), G-TYPE (8), G-CHEM (133), G-SDS (133), G-AGENCY (8), G-NODISPOSE (6) |
-| 37 MOH, Rodent Control Project | 65 | G-PAAF (6), G-KTIR (18), G-TYPE (15), G-CHEM (39), G-SDS (39), G-COA (14), G-RELREQ (14), G-AGENCY (65), G-NODISPOSE (39) |
-| 38 MOH, Radiation Protection Department | 316 | G-KTIR (62), G-GTEC (1), G-TYPE (6), G-CHEM (92), G-SDS (92), G-COA (55), G-RELREQ (55), G-AGENCY (316), G-VEHEX (1), G-NODISPOSE (92) |
+| 37 MOH, Rodent Control Project | 65 | G-PAAF (6), G-KTIR (18), G-TYPE (15), G-CHEM (39), G-SDS (39), G-COA (14), G-RELREQ (14), G-NARC (14), G-AGENCY (65), G-NODISPOSE (39) |
+| 38 MOH, Radiation Protection Department | 316 | G-KTIR (62), G-GTEC (1), G-TYPE (6), G-CHEM (92), G-SDS (92), G-COA (55), G-RELREQ (55), G-NARC (55), G-AGENCY (316), G-VEHEX (1), G-NODISPOSE (92) |
 | 51 PAI, Customer Service Department | 576 | G-KTIR (576), G-GTEC (3), G-TYPE (2), G-CHEM (12), G-SDS (5), G-AGENCY (34), G-NODISPOSE (5) |
-| 52 PAI, Standards and Metrology Department | 1396 | G-HEALTH (18), G-COO-FOOD (18), G-KTIR (1196), G-GTEC (59), G-TYPE (132), G-CHEM (235), G-SDS (165), G-COA (42), G-RELREQ (42), G-AGENCY (156), G-VEHEX (188), G-NODISPOSE (129) |
+| 52 PAI, Standards and Metrology Department | 1396 | G-HEALTH (18), G-COO-FOOD (18), G-KTIR (1196), G-GTEC (59), G-TYPE (132), G-CHEM (235), G-SDS (165), G-COA (42), G-RELREQ (42), G-NARC (42), G-AGENCY (156), G-VEHEX (188), G-NODISPOSE (129) |
 | 53 PAI, Quality Laboratories Department | 11 | G-KTIR (1) |
 | 71 Ministry of Information, Artistic Works Department | 19 | G-VET (1), G-COO-VET (1), G-PAAF (1), G-KTIR (1), G-TYPE (8) |
 | 72 Ministry of Information, Engineering Affairs Sector | 54 | G-KTIR (50), G-TYPE (46), G-CHEM (8), G-SDS (8), G-AGENCY (54) |
-| 81 MOI, Forensic Laboratories Department | 98 | G-CHEM (92), G-SDS (92), G-COA (7), G-RELREQ (7), G-AGENCY (98), G-NODISPOSE (92) |
+| 81 MOI, Forensic Laboratories Department | 98 | G-CHEM (92), G-SDS (92), G-COA (7), G-RELREQ (7), G-NARC (7), G-AGENCY (98), G-NODISPOSE (92) |
 | 82 MOI, Counterfeiting and Forgery Department | 5 | G-KTIR (4), G-TYPE (1), G-AGENCY (5) |
 | 83 MOI, General Department of Security Systems | 35 | G-KTIR (17), G-TYPE (1), G-AGENCY (35) |
 | 85 MOI, General Department of Weapons Investigations | 67 | G-KTIR (1), G-AGENCY (67) |
 | 86 MOI, General Traffic Department, Technical Inspection | 13 | none: the agency's release only |
-| 88 Ministry of Defence, National Committee for the Chemical Weapons Convention | 167 | G-HEALTH (16), G-COO-FOOD (16), G-KTIR (18), G-CHEM (162), G-SDS (162), G-COA (32), G-RELREQ (32), G-AGENCY (167), G-NODISPOSE (162) |
-| 99 Another government agency | 123 | G-HEALTH (67), G-HALAL (25), G-PHYTO (6), G-VET (7), G-COO-VET (7), G-COO-FOOD (67), G-PAAF (13), G-KTIR (5), G-TYPE (2), G-CHEM (11), G-SDS (11), G-COA (6), G-RELREQ (6), G-TEMP (12), G-MASTER (3), G-NODISPOSE (3) |
+| 88 Ministry of Defence, National Committee for the Chemical Weapons Convention | 167 | G-HEALTH (16), G-COO-FOOD (16), G-KTIR (18), G-CHEM (162), G-SDS (162), G-COA (32), G-RELREQ (32), G-NARC (32), G-AGENCY (167), G-NODISPOSE (162) |
+| 99 Another government agency | 123 | G-HEALTH (67), G-HALAL (25), G-PHYTO (6), G-VET (7), G-COO-VET (7), G-COO-FOOD (67), G-PAAF (13), G-KTIR (5), G-TYPE (2), G-CHEM (11), G-SDS (11), G-COA (6), G-RELREQ (6), G-NARC (6), G-TEMP (12), G-MASTER (3), G-NODISPOSE (3) |
 
 ## Requirements shown but not asked: the body applies them from a list it keeps
 

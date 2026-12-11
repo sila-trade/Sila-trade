@@ -1090,6 +1090,9 @@ function needPapers(st: State, org: string) {
 }
 
 /** Where eBLs are off (env.ts): a bill is on paper or a sea waybill. */
+/** A multimodal bill is the forwarder's, on paper, for goods in containers or packages (UCP 600 Art. 19). */
+const MULTIMODAL_PAPER = b("A multimodal bill of lading is issued on paper by the forwarder, for goods in containers or packages: not with bulk, a sea waybill or an eBL",
+  "يصدر وكيل الشحن سند الشحن متعدد الوسائط ورقياً لبضاعة في حاويات أو طرود: لا مع البضاعة السائبة ولا مع مستند الشحن البحري غير القابل للتداول أو سند الشحن الإلكتروني");
 const EBL_OFF = b("eBLs aren't issued in Sila yet: the bill is on paper or a sea waybill", "لا تصدر سندات الشحن الإلكترونية في صلة بعد: يكون مستند النقل سند شحن ورقياً أو مستند شحن بحرياً غير قابل للتداول");
 
 /** The order's delivery terms as the file opens: the rule and the place the importer named, or else the place Sila
@@ -1160,8 +1163,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.termsCode || placeCheck(d.termsCode) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختاروا مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
   need(!d.billKind || d.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا سند شحن إلا للشحن البحري");
   // bulk on a chartered vessel travels under a charter party bill of lading, on paper (UCP 600 Art. 22)
-  // one multimodal bill from origin: by sea to a GCC port, then by road (UCP 600 Art. 19)
-  need(!d.multimodal || d.mode === "land", "multimodal_road", "A multimodal bill of lading carries the goods by sea to a GCC port and on by road: the file arrives by road", "تنقل سند الشحن متعدد الوسائط البضاعة بحراً إلى ميناء خليجي ثم براً: يصل الملف براً");
+  // one multimodal bill from origin, covering at least two modes of transport to the Kuwaiti port, the airport or the
+  // border (UCP 600 Art. 19): the forwarder issues it on paper, for goods in containers or packages, not bulk
+  need(!d.multimodal || (!d.bulk && (d.mode !== "sea" || (d.billKind ?? "paper") === "paper")), "multimodal_paper", MULTIMODAL_PAPER.en, MULTIMODAL_PAPER.ar);
   need(!d.bulk || (d.mode === "sea" && (d.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بسند شحن ورقي صادر بموجب مشارطة إيجار");
   // a telex release surrenders the originals at origin: for a paper bill no bank holds title through
   need(!d.telex || (d.mode === "sea" && (d.billKind ?? "paper") === "paper" && !throughBanks(d)), "telex_banks",
@@ -1214,7 +1218,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...((d.etd && kwDay(d.etd) < kwDay(now())) || arrivalCome(d.eta, now()) ? { shippedAtOpening: true as const } : {}),
     ...(d.financing && importer === a.org && financeable(d) ? { financing: { kind: d.financing, at: now(), by: a.person } } : {}),
     ...(d.bulk && d.mode === "sea" ? { bulk: true as const } : {}),
-    ...(d.multimodal && d.mode === "land" ? { multimodal: true as const } : {}),
+    ...(d.multimodal ? { multimodal: true as const } : {}),
     // only documents that are optional and apply to these goods stay asked for
     ...(d.asked?.length ? { asked: [...new Set(d.asked)].filter((r) => st.rules.some((x) => x.id === r && x.optional)) } : {}),
     ...(arranger ? { clearance: { by: arranger, as: arranging!.as, at: now() } } : {}),
@@ -3825,8 +3829,8 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   need(!!at && at.mode === mode, "post_mode", "That post doesn't take goods arriving that way: pick one for how they travel", "لا يستقبل هذا المنفذ البضاعة الواصلة بهذه الطريقة: اختاروا منفذاً يناسب وسيلة النقل");
   need(postTakes(at, from), "post_border", "Goods by road from there come in at another border", "تدخل البضاعة براً من هناك من منفذ آخر");
   need(mode === "sea" || s.clearance?.as !== "line", "line_by_sea", "A shipping line arranges the clearance of goods by sea", "يرتّب الخطُّ الملاحي تخليصَ البضاعة الواصلة بحراً");
-  const bulk = c.bulk ?? (mode === "sea" && !!s.bulk), multimodal = c.multimodal ?? (mode === "land" && !!s.multimodal);
-  need(!c.multimodal || mode === "land", "multimodal_road", "A multimodal bill of lading carries the goods by sea to a GCC port and on by road: the file arrives by road", "تنقل سند الشحن متعدد الوسائط البضاعة بحراً إلى ميناء خليجي ثم براً: يصل الملف براً");
+  const bulk = c.bulk ?? (mode === "sea" && !!s.bulk), multimodal = c.multimodal ?? (mode === s.mode && !!s.multimodal);
+  need(!multimodal || (!bulk && (mode !== "sea" || (s.billKind ?? "paper") === "paper")), "multimodal_paper", MULTIMODAL_PAPER.en, MULTIMODAL_PAPER.ar);
   need(!bulk || (mode === "sea" && (s.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بسند شحن ورقي صادر بموجب مشارطة إيجار");
   const was = { mode: s.mode, post: s.post, bulk: !!s.bulk, multimodal: !!s.multimodal, way: carriageName(s) };
   if (mode === was.mode && post === was.post && bulk === was.bulk && multimodal === was.multimodal) return;

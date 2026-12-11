@@ -165,6 +165,10 @@ export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; co
         : d.telex ? b("The supplier surrenders the originals at origin (telex release): the shipping agent releases the goods to you without one.", "يسلّم المورد الأصول في بلد الشحن (إفراج برقي): يسلّم الوكيل الملاحي البضاعة إليكم دون أصل.")
         : b("The paper originals come to you by courier.", "تصلكم الأصول الورقية بالبريد السريع.")
       : b("No originals: the goods are released to you as named consignee.", "لا أصول: تُسلَّم إليكم البضاعة بصفتكم المرسل إليه المسمّى."));
+  // (into a Kuwaiti port or the airport, the forwarder's agent there takes the goods from the last carrier and releases
+  // them to the holder of this bill: engine.ts underHouseBill)
+  if (d.multimodal && d.mode !== "land") out.push(b("One multimodal bill of lading from origin covers every leg to Kuwait. The forwarder's agent where the goods arrive releases them against it. Its originals come by courier or through the banks.",
+    "يغطي سند شحن متعدد الوسائط واحد من بلد المنشأ كل مراحل النقل حتى الكويت، ويفرج وكيل الشحن حيث تصل البضاعة عنها مقابله. وتصل أصوله بالبريد السريع أو عبر البنوك."));
   if (d.mode === "land" && d.multimodal) out.push(b("One multimodal bill of lading from origin covers the sea leg to the GCC port and the road leg to the border. Its originals come by courier or through the banks, not with the truck.",
     "يغطي سند شحن متعدد الوسائط واحد من بلد المنشأ الرحلة البحرية إلى الميناء الخليجي والرحلة البرية حتى المنفذ، وتصل أصوله بالبريد السريع أو عبر البنوك لا مع الشاحنة."));
   if (d.bulk) out.push(renderBi(msg("goods.deal.bulk", { bulk: { text: BULK_CARGO }, supplier: { text: sup }, cp: { docType: "CHARTER" }, bl: { docType: "BL" }, weight: { docType: "WEIGHT" }, pl: { docType: "PL" } })));

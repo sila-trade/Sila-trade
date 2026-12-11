@@ -349,12 +349,13 @@ export const DESKS: DeskCard[] = [PAFN, PAAF, PAI, MOH, EPA, CITRA];
 
 /**
  * Each post, its mode, and the code the declaration names it by: its UN/LOCODE (UNECE, the code list's Kuwait entries).
- * The land posts have none ("As Salimiyah" is Salmiya, "Al 'Abdaliyah" the farm area in the south): Kuwait Customs' own
- * office codes are not published, and stay open.
+ * Nuwaiseeb and Salmi have none ("As Salimiyah" is Salmiya); Abdali is KWABD, which the list marks a road border crossing
+ * and gives "Abdali" as its other name (web/public/data/locode/KW.json). Kuwait Customs' own office codes are not
+ * published, and stay open.
  */
 export const POSTS: { id: string; mode: "sea" | "air" | "land"; code?: string }[] = [
   { id: "shuwaikh", mode: "sea", code: "KWSWK" }, { id: "shuaiba", mode: "sea", code: "KWSAA" }, { id: "doha", mode: "sea", code: "KWDOH" }, { id: "airport", mode: "air", code: "KWKWI" },
-  { id: "nuwaiseeb", mode: "land" }, { id: "salmi", mode: "land" }, { id: "abdali", mode: "land" },
+  { id: "nuwaiseeb", mode: "land" }, { id: "salmi", mode: "land" }, { id: "abdali", mode: "land", code: "KWABD" },
 ];
 
 export const CUSTOMS = {

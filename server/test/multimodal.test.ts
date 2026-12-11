@@ -42,8 +42,15 @@ describe("one multimodal bill from origin", () => {
     const r = open({ multimodal: false, country: "SA", exporter: "najd" });
     expect(item(r, "CMR")).toBeDefined();
     expect(item(r, "FBL")).toBeUndefined();
-    // and only a file arriving by road takes one
-    expect(() => open({ mode: "sea", post: "shuwaikh", billKind: "paper", incoterm: "CIF Shuwaikh" })).toThrow(expect.objectContaining({ code: "multimodal_road" }));
+    // into the port or the airport, it stands in place of the line's bill or the air waybill, the forwarder's agent there
+    // issuing the delivery order against it; by sea only on paper, never in bulk
+    for (const by of [{ mode: "sea" as const, post: "shuwaikh", billKind: "paper" as const, incoterm: "CIF Shuwaikh" }, { mode: "air" as const, post: "airport", incoterm: "CIP Kuwait" }]) {
+      const x = open(by);
+      expect(item(x, "FBL")).toBeDefined();
+      expect([item(x, "BL"), item(x, "AWB")]).toEqual([undefined, undefined]);
+      expect(billOfTitle(file(x))).toBe(true);
+    }
+    expect(() => open({ mode: "sea", post: "shuwaikh", billKind: "paper", bulk: true, incoterm: "CIF Shuwaikh" })).toThrow(expect.objectContaining({ code: "multimodal_paper" }));
   });
 
   it("is a document of title: its originals go by courier, or through the banks under a credit", () => {

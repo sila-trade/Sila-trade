@@ -95,9 +95,13 @@ describe("how the goods travel, after opening", () => {
     expect(file(id).multimodal).toBe(true);
     expect(item(id, "CMR")).toBeUndefined();
     expect(item(id, "FBL")).toMatchObject({ owner: "wafra" });
-    // (a sea file has no road leg)
+    // (by sea, on a paper bill: one multimodal bill for every leg to the port; never with bulk or an eBL)
     const sea = open();
-    expect(refusal(() => COMMANDS.setCarriage(st, imp, sea, { multimodal: true }))).toBe("multimodal_road");
+    COMMANDS.setCarriage(st, imp, sea, { multimodal: true });
+    expect(item(sea, "FBL")).toBeDefined();
+    expect(item(sea, "BL")).toBeUndefined();
+    expect(refusal(() => COMMANDS.setCarriage(st, imp, sea, { bulk: true }))).toBe("multimodal_paper");
+    expect(refusal(() => COMMANDS.setCarriage(st, imp, open({ billKind: "ebl" }), { multimodal: true }))).toBe("multimodal_paper");
     // the supplier under F terms doesn't book it
     expect(refusal(() => COMMANDS.setCarriage(st, sup, id, { multimodal: false }))).toBe("not_yours");
   });

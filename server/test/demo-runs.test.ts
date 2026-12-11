@@ -159,7 +159,7 @@ describe("a packing list may pack one goods line in several batches (run 5, R5-1
     const line = { hs: "040630000010", desc: { en: "Processed cheese slices, 200 g packs", ar: "Processed cheese slices, 200 g packs" }, qty: 3600, unit: "ctn", unitPrice: 24, value: 86400, origin: "SA", packages: 3600, netKg: 17280, grossKg: 18720 };
     send("INV", { number: "NFI-CI-26-0431", date: "2026-12-10", currency: "SAR", incoterm: "DAP Shuwaikh Industrial, Kuwait", total: 86400, producerName: "Najd Food Industries", lines: [line] });
     const lot = (n: number, packages: number, netKg: number, grossKg: number, expires: string) => ({ desc: { en: `Processed cheese slices 200 g, batch ${n}`, ar: `Processed cheese slices 200 g, batch ${n}` }, hs: "", qty: 0, unit: "", unitPrice: 0, value: 0, origin: "",
-      packages, kind: "CT", netKg, grossKg, batch: `NFI-B26-120${n}`, produced: "2026-12-01", expires });
+      packages, kind: "CT", netKg, grossKg, batch: `NFI-B26-120${n}`, produced: "2026-12-01", expires, packSize: "200 g" });
     send("PL", { number: "NFI-PL-26-0431", date: "2026-12-10", lines: [lot(1, 2000, 9600, 10400, "2027-06-01"), lot(2, 1600, 7680, 8320, "2027-06-03")] });
     const declared = runChecks(st, f()).find((c) => c.key === "declared");
     expect(declared?.state, declared?.detail.en).toBe("pass");

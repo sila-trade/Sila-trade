@@ -53,7 +53,7 @@ export function stepOfRow(s: Shipment, i: ChecklistItem): StepKey {
   if (i.type === "SETTLE") return "advance";
   // (the freight invoice is the carriage's, issued with the booking: it goes with the transport document; so does the
   // declaration at the first GCC port a multimodal bill's goods enter, on their way to the border)
-  if (CARRIAGE_TYPES.includes(i.type as never) || i.type === "FREIGHT" || (i.type === "ENTRYDECL" && !!s.multimodal)) return "shipping";
+  if (CARRIAGE_TYPES.includes(i.type as never) || i.type === "FREIGHT" || (i.type === "ENTRYDECL" && !!s.multimodal && s.mode === "land")) return "shipping";
   if (AGENT_ISSUES.includes(i.type)) return "arrival";
   if (isApproval(i.type) || (i.layer === "goods" && i.owner === s.importer)) return "approvals";
   if (isRequested(i) && i.owner !== s.exporter && !(s.suppliers ?? []).includes(i.owner)) return "asked";
@@ -422,11 +422,16 @@ const PROFORMA_ADVANCE = b("Once the supplier accepts the order, its proforma in
 const PROFORMA_DEAL = b("Once the supplier accepts the order, its proforma invoice comes first: the goods, the price, the Incoterm and the payment term. Its shipping documents follow it.", "بعد قبول المورد الطلب تأتي فاتورته المبدئية أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع، وتليها مستندات الشحن.");
 const PROFORMA_COLLECTION = b("Once the supplier accepts the order, its proforma invoice comes first: the goods, the price, the Incoterm and the payment term, documents through the importer's bank. Its shipping documents and its collection instruction follow it.", "بعد قبول المورد الطلب تأتي فاتورته المبدئية أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع، والمستندات عبر بنك المستورد، وتليها مستندات الشحن وتعليمات التحصيل.");
 /** Under a collection the banks pass the documents on against payment: no credit, no examination. */
-/** By road under one multimodal bill from origin: the forwarder carries the goods by sea to a GCC port and on by truck. */
+/** Under one multimodal bill from origin: by road, the forwarder carries the goods by sea to a GCC port and on by truck;
+ * by sea or air, every leg to the Kuwaiti port or the airport. */
 const MULTIMODAL = {
   title: b("Carriage and the multimodal bill of lading", "النقل وسند الشحن متعدد الوسائط"),
   detail: b("The forwarder takes the goods in charge at origin and issues one multimodal bill of lading, for the sea leg to a GCC port and the road leg to the border. The goods are declared at the first GCC port they enter, and the duty is paid there.",
     "يتسلّم وكيل الشحن البضاعة في بلد المنشأ ويصدر سند شحن متعدد الوسائط واحد، للرحلة البحرية إلى ميناء خليجي والرحلة البرية حتى المنفذ. وتُعلن البضاعة في أول منفذ خليجي تدخله، وتُسدَّد الرسوم فيه."),
+  // (into a Kuwaiti port or the airport: the forwarder's agent there takes the goods from the last carrier against its
+  // bill, and releases them against this one, as under a house bill: engine.ts underHouseBill)
+  arrives: b("The forwarder takes the goods in charge at origin and issues one multimodal bill of lading for every leg to Kuwait. Its agent where the goods arrive takes them from the last carrier and issues the delivery order against this bill.",
+    "يتسلّم وكيل الشحن البضاعة في بلد المنشأ ويصدر سند شحن متعدد الوسائط واحد لكل مراحل النقل حتى الكويت. ويستلم وكيله حيث تصل البضاعة من آخر ناقل ويصدر إذن التسليم مقابل هذا السند."),
 };
 const COLLECTION = {
   title: b("Payment under the documentary collection", "السداد بموجب التحصيل المستندي"),
@@ -469,7 +474,7 @@ export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment"> & P
 export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment"> & Partial<Pick<Shipment, "financing" | "clearance" | "shippedAtOpening" | "collection" | "multimodal">>, k: StepKey, agent?: Bi): Bi {
   const banks = throughBanks(s);
   const base = (k === "payment" && s.payment === "cad" && ((s.collection && COLLECTION[s.collection]) || COLLECTION.detail)) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (k === "proforma" && s.payment === "cad" && PROFORMA_COLLECTION) || (k === "proforma" && s.payment === "open" && PROFORMA_DEAL)
-    || (k === "papers" && clearanceOf(s) && PAPERS_ARRANGED[clearanceRole(s)!]) || (k === "shipping" && s.multimodal && MULTIMODAL.detail)
+    || (k === "papers" && clearanceOf(s) && PAPERS_ARRANGED[clearanceRole(s)!]) || (k === "shipping" && s.multimodal && (s.mode === "land" ? MULTIMODAL.detail : MULTIMODAL.arrives))
     || (k === "supplier" && openedShipped(s) && SUPPLIER_SHIPPED) || (k === "supplier" && s.payment === "lc" && SUPPLIER_CREDIT)
     || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (telexRelease(s) && STEP[k].telex) || (s.billKind === "paper" && (banks ? ARRIVAL_BANKS : ARRIVAL_COURIER)) || (s.billKind === "ebl" && STEP[k].ebl)))
     || STEP[k].detailBy?.[s.mode] || STEP[k].detail;

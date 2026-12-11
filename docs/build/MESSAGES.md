@@ -12,7 +12,7 @@ for the file's particulars.
 | Filed in the customs system · {file} | قُدّم في النظام الجمركي · {file} | update |
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 
-## To the agent (49)
+## To the agent (50)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -30,6 +30,7 @@ for the file's particulars.
 | {name} corrected the shipment's details · {file} | صحّح المستورد {name} تفاصيل الشحنة · {file} | update |
 | {name} declined the order · {file} | اعتذر المورد {name} عن الطلب · {file} | decision, declined |
 | {name} endorsed the bill of lading to {name} · {file} | {name} ظهّر سند الشحن إلى {name} · {file} | update |
+| {name} endorsed the multimodal bill of lading to {name} · {file} | {name} ظهّر سند الشحن متعدد الوسائط إلى {name} · {file} | update |
 | {name} gave its release to you for {name} · {file} | {name} أعطى إفراجه إليكم لصالح {name} · {file} | update |
 | {name} gave its release to you for Al Rawdah Foods, Kuwait · {file} | {name} أعطى إفراجه إليكم لصالح Al Rawdah Foods, Kuwait · {file} | update |
 | {name} had the bill of lading released by telex · {file} | طلب المورد {name} الإفراج البرقي عن سند الشحن · {file} | update |

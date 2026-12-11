@@ -93,8 +93,8 @@ export function docOn(s: OnFile, t: DocType, form: "name" | "short" = "name"): B
   if (asked) return asked;
   if (s?.mode === "sea" && s.billKind === "swb" && (t === "BL" || t === "EBL")) return DOC.SWB[form];
   // bulk on a chartered vessel: the bill of lading is subject to the charter party (UCP 600 Art. 22)
-  // by road under one bill from origin: whatever form the forwarder issues it on (FIATA's FBL, usually)
-  if (s?.mode === "land" && s.multimodal && t === "FBL") return form === "short" ? { en: "Multimodal B/L", ar: "سند الشحن متعدد الوسائط" } : { en: "Multimodal bill of lading", ar: "سند الشحن متعدد الوسائط" };
+  // under one bill from origin: whatever form the forwarder issues it on (FIATA's FBL, usually)
+  if (s?.multimodal && t === "FBL") return form === "short" ? { en: "Multimodal B/L", ar: "سند الشحن متعدد الوسائط" } : { en: "Multimodal bill of lading", ar: "سند الشحن متعدد الوسائط" };
   if (s?.mode === "sea" && s.bulk && t === "BL") return form === "short" ? { en: "Charter party B/L", ar: "سند الشحن بموجب المشارطة" } : { en: "Charter party bill of lading", ar: "سند الشحن بموجب مشارطة الإيجار" };
   // the bank, having paid under its credit, sells the goods to the importer under the Murabaha it granted, or releases
   // them against its trust receipt: that is the document it sends (bank.ts requestName)
@@ -150,7 +150,7 @@ export const questionTexts = (s: Pick<Shipment, "id" | "goods" | "refs" | "mode"
   ...(questionThread(q) ?? []).flatMap((m) => [m.text.en, m.text.ar]),
 ];
 /** The file's bill by its kind of document: under one bill from origin by road, whatever form the forwarder issues it on. */
-export const billType = (s: (Pick<Shipment, "mode"> & { multimodal?: true }) | null | undefined): DocType => (s?.mode === "land" && s.multimodal ? "FBL" : "BL");
+export const billType = (s: (Pick<Shipment, "mode"> & { multimodal?: true }) | null | undefined): DocType => (s?.multimodal ? "FBL" : "BL");
 /** The file's bill as a sentence names it (lower case in English, definite in Arabic), named as the file names it
  * (docOn): a sea waybill when that is what was agreed. */
 export const billOn = (s: OnFile): Bi => { const d = docOn(s, billType(s)); return { en: lowerFirst(d.en), ar: d.ar }; };
@@ -236,7 +236,9 @@ export const MODE: Record<Mode, Bi> = { sea: b("Sea", "بحري"), air: b("Air",
 /** How the goods travel, as a route says it: by sea to a GCC port and on by truck under one multimodal bill is "Sea and
  * land", never "Land" alone; the mode at the border, as the declaration states it, stays the file's (MODE). Manual run
  * 8, M119: the supplier's order read "Land from China to Salmi border". */
-export const travelsBy = (s: { mode: Mode; multimodal?: boolean }): Bi => (s.mode === "land" && s.multimodal ? b("Sea and land", "بحري وبري") : MODE[s.mode]);
+// (into a Kuwaiti port or the airport under one multimodal bill, the legs before the last are the forwarder's to choose:
+// "Multimodal", the port or the airport named after it)
+export const travelsBy = (s: { mode: Mode; multimodal?: boolean }): Bi => (!s.multimodal ? MODE[s.mode] : s.mode === "land" ? b("Sea and land", "بحري وبري") : b("Multimodal", "متعدد الوسائط"));
 /** How the goods travel, as a sentence says it ("by sea"). */
 export const MODE_WAY: Record<Mode, Bi> = { sea: b("by sea", "بحراً"), air: b("by air", "جواً"), land: b("by road", "براً") };
 /** Who issues the delivery order at arrival, by mode: the line's shipping agent at the port, the airline's cargo agent
@@ -535,9 +537,9 @@ export const RULES: Rule[] = [
     // (Jordan issues its certificates of origin electronically from 2 November 2025: Customs Circular 53/2025, research T9-004)
     note: b("Goods of Arab origin, for duty-free entry. Jordan's are issued electronically from 2 November 2025", "بضائع ذات منشأ عربي، للإعفاء من الرسوم. وتصدر شهادات المملكة الأردنية إلكترونياً اعتباراً من 2 نوفمبر 2025") },
   // transport mode
-  { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.bl,
+  { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"], multimodal: false }, active: true, source: S.bl,
     note: b("Shows the number of originals and the on-board note. The consignee is the Kuwaiti licence holder or, paid through the banks, as the credit or the collection says: to the bank's order, or to order and endorsed", "تبيّن عدد النسخ الأصلية وتأشيرة الشحن. المرسل إليه صاحب الرخصة الكويتي، أو في الدفع عبر البنوك كما يذكر الاعتماد أو التحصيل: لأمر البنك، أو لأمر تُظهَّر") },
-  { id: "M-AWB", layer: "mode", type: "AWB", owner: "forwarder", due: "before_arrival", when: { modes: ["air"] }, active: true, source: b("Air manifest on arrival (Common Customs Law Arts 38–39)", "بيان الحمولة الجوي عند الوصول (القانون الموحد، المادتان 38–39)"),
+  { id: "M-AWB", layer: "mode", type: "AWB", owner: "forwarder", due: "before_arrival", when: { modes: ["air"], multimodal: false }, active: true, source: b("Air manifest on arrival (Common Customs Law Arts 38–39)", "بيان الحمولة الجوي عند الوصول (القانون الموحد، المادتان 38–39)"),
     note: b("Master or house air waybill", "وثيقة الشحن الجوي الرئيسية أو الفرعية") },
   { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"], multimodal: false }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
@@ -545,9 +547,11 @@ export const RULES: Rule[] = [
   // collected the duty, a copy of its declaration travelling with them under seal; or they crossed in transit, duty
   // suspended, and are charged at the Kuwaiti border (GCC customs union; GCC Common Customs Law Arts. 69–73). At Abdali,
   // facing Iraq, Kuwait is the first point of entry
-  // (by sea to a GCC port, then by truck, under one multimodal bill from origin: the forwarder issues it, the truck's
-  // land manifest is the road carrier's to give at the border)
-  { id: "M-FBL", layer: "mode", type: "FBL", label: b("Multimodal bill of lading", "سند الشحن متعدد الوسائط"), owner: "forwarder", due: "before_arrival", when: { modes: ["land"], multimodal: true }, active: true,
+  // (under one multimodal bill from origin, by any mode into Kuwait: the forwarder issues it. By sea to a GCC port, then by
+  // truck, the truck's land manifest is the road carrier's to give at the border; into a Kuwaiti port or the airport, the
+  // forwarder's agent there takes the goods from the last carrier against its bill and releases them against this one,
+  // as under a house bill: engine.ts underHouseBill)
+  { id: "M-FBL", layer: "mode", type: "FBL", label: b("Multimodal bill of lading", "سند الشحن متعدد الوسائط"), owner: "forwarder", due: "before_arrival", when: { multimodal: true }, active: true,
     source: b("UCP 600 Art. 19: a transport document covering at least two modes of transport; the land manifest on arrival is the road carrier's (Art. 36)", "المادة 19 من UCP 600: مستند نقل يغطي وسيلتي نقل على الأقل؛ وبيان الحمولة البري عند الوصول على الناقل البري (المادة 36)"),
     note: b("Issued by the forwarder at origin, covering the sea and road legs to the border. The originals go by courier or through the banks", "يصدره وكيل الشحن في بلد المنشأ ويغطي الرحلتين البحرية والبرية حتى المنفذ. وتُرسل الأصول بالبريد السريع أو عبر البنوك") },
   { id: "M-ENTRY", layer: "mode", type: "ENTRYDECL", owner: "forwarder", due: "before_arrival", when: { modes: ["land"], posts: ["nuwaiseeb", "salmi"], origin: "non_gcc" }, active: true,
@@ -695,11 +699,11 @@ export const transportRow = <I extends { type: DocType; question?: string }>(s: 
   s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && !i.question);
 /** The type of that row, by the file's mode, before it is on the checklist or found. */
 export const transportRowType = (s: Pick<Shipment, "mode" | "multimodal">): DocType =>
-  s.mode === "air" ? "AWB" : s.mode === "land" ? (s.multimodal ? "FBL" : "CMR") : "BL";
+  s.multimodal ? "FBL" : s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL";
 /** The type of the transport document itself, as a bank's call or its name has it: the bill's row by sea is filled by a
  * sea waybill where the parties chose one. */
 export const transportDocType = (s: Pick<Shipment, "mode" | "multimodal" | "billKind">): DocType =>
-  s.mode === "sea" && s.billKind === "swb" ? "SWB" : transportRowType(s);
+  s.mode === "sea" && s.billKind === "swb" && !s.multimodal ? "SWB" : transportRowType(s);
 /** The bill of lading's row by sea, paper or eBL (a sea waybill sent for it fills the same row). */
 export const BILLS: DocType[] = ["BL", "EBL"];
 export const isBill = (t: DocType) => BILLS.includes(t);
@@ -719,7 +723,7 @@ export const LADING_DOCS: DocType[] = [...SEA_BILLS, "FBL"];
 export const ORIGINALS_BILLS: DocType[] = ["BL", "FBL"];
 /** The file's transport document passes title by endorsement (unless made out straight to a consignee): a bill of lading
  * by sea, not a sea waybill, or the multimodal bill from origin. Before it is in, by what the file asks. */
-export const billOfTitle = (s: Pick<Shipment, "mode" | "multimodal" | "billKind">) => (s.mode === "sea" && s.billKind !== "swb") || (s.mode === "land" && !!s.multimodal);
+export const billOfTitle = (s: Pick<Shipment, "mode" | "multimodal" | "billKind">) => (s.mode === "sea" && s.billKind !== "swb") || !!s.multimodal;
 /** A transport document issued in a set of originals on this file, its sender stating how many (UCP 600 Art. 20(a)(iv)):
  * a bill of title of a kind issued in originals (doc-fields.ts reads the count, submit.tsx asks it, actions.ts keeps
  * it). Before 18 November the reader read it on the paper and house bills, the sending step asked it on the paper bill

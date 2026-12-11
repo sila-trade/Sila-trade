@@ -40,7 +40,7 @@ type F = Record<string, any>;
 const lines = (f: F, { batch = false, model = false, year = false, hs = {} as Record<number, string>, prices = {} as Record<number, number>, origin = undefined as string | undefined } = {}) => f.lines.map((l: F, i: number) => {
   const price = prices[i] ?? l.price;
   return { desc: { en: l.desc, ar: l.desc }, hs: hs[i] ?? l.hs, qty: l.qty, unit: l.unit, unitPrice: price, value: Math.round(l.qty * price * 100) / 100,
-    netKg: l.net, grossKg: l.gross, packages: l.packages, origin: origin ?? l.origin, ...(batch ? { batch: l.batch, produced: l.produced, expires: l.expires } : {}),
+    netKg: l.net, grossKg: l.gross, packages: l.packages, origin: origin ?? l.origin, ...(batch ? { batch: l.batch, produced: l.produced, expires: l.expires, packSize: l.packSize ?? "10 kg carton" } : {}),
     ...(model ? { model: l.model } : {}), ...(year ? { year: l.year } : {}) };
 });
 const open = (f: F, more: Partial<NewShipment>) => COMMANDS.createShipment(st, imp, {
@@ -150,6 +150,8 @@ describe("packs 23 to 32 through Sila's rules", () => {
     send(id, sup, "BOE", { number: f.draft.number, date: f.dates.bl, currency: f.currency, total: f.total });
     COMMANDS.correctDetails(st, imp, id, { agent: LINE });
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
+    // (the original bills wait at the bank for the acceptance: the delivery order comes against its shipping guarantee)
+    COMMANDS.recordGuarantee(st, imp, id, "QB-SG-26");
     send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0226", date: f.dates.do });
     all(id, "26 at the end");
     log(`26 open: ${asked(id)}`);
@@ -228,7 +230,8 @@ describe("packs 23 to 32 through Sila's rules", () => {
     log(`29 bank rows: ${againstTerms(st, file(id)).map((r) => `${r.ok} ${r.label.en}: ${r.detail.en}`).join(" | ")}`);
     COMMANDS.correctDetails(st, imp, id, { agent: LINE });
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
-    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0229", date: f.dates.bl });
+    // (consigned to the bank, under a credit: the delivery order follows the bank's release once it has the original
+    // bills, which this pack doesn't carry, so it ends with the goods the bank's: procedure.ts bankHolds)
     all(id, "29 at the end");
     log(`29 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
@@ -256,6 +259,8 @@ describe("packs 23 to 32 through Sila's rules", () => {
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
     // (the temperature records come from the carrier's side: once the agent is named, it sends them from its link)
     send(id, actorOf(LINE), "TEMP", { number: "NSH-TR-26-0230", date: f.dates.temp });
+    // (the original bills wait at the bank for the payment: the delivery order comes against its shipping guarantee)
+    COMMANDS.recordGuarantee(st, imp, id, "QB-SG-30");
     send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0230", date: f.dates.bl });
     all(id, "30 at the end");
     log(`30 open: ${asked(id)}`);

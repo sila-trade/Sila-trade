@@ -51,7 +51,9 @@ export const modeTerms = (m?: Mode): ModeTerms => (m ? TERMS[m] : {
  * party's screens to it). Proper names ("Shuwaikh Port", "Kuwait International Airport") are capitalised and don't match. */
 export const OTHER_MODES_WORDS: Record<Mode, RegExp> = {
   sea: /\b(flight|airline|air waybill|airport of departure|arrival airport|border post|consignment note)\b/,
-  air: /\b(arrival port|port of (?:loading|discharge)|the port\b|at the port\b|vessel|sailing|shipping line|bill of lading|container|border post|truck)\b/,
+  // (into the airport under one multimodal bill from origin, the document keeps the name practice gives it: FIATA's
+  // multimodal transport bill of lading)
+  air: /\b(arrival port|port of (?:loading|discharge)|the port\b|at the port\b|vessel|sailing|shipping line|(?<![Mm]ultimodal )bill of lading|container|border post|truck)\b/,
   land: /\b(arrival port|port of (?:loading|discharge)|the port\b|at the port\b|vessel|sailing|shipping line|flight|airline|air waybill|airport)\b/,
 };
 
@@ -78,8 +80,9 @@ export const orderReleasesField = (m?: Mode): Bi => m === "air"
 /** How the goods travel, the supplier's to change before they ship (party-cards.ts carriageCard): by sea in containers
  * or in bulk on a chartered vessel, by road under the truck's consignment note or under one multimodal bill from
  * origin. Each: how they go now, the change offered, and what the change means. */
-export const carriageWords = (sea: boolean, bulk: boolean, multimodal: boolean): { now: Bi; ask: Bi; then?: Bi } => sea
-  ? bulk ? { now: b("On a chartered vessel (in bulk or in bags), under a charter party bill of lading.", "على سفينة مستأجرة (سائبة أو في أكياس)، بسند شحن صادر بموجب مشارطة إيجار."), ask: b("In containers after all?", "في حاويات بدلاً من ذلك؟") }
+export const carriageWords = (sea: boolean, bulk: boolean, multimodal: boolean): { now: Bi; ask: Bi; then?: Bi } => sea && multimodal
+  ? { now: b("Under one multimodal bill of lading from origin, to the port.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن حتى الميناء."), ask: b("The shipping line's bill of lading instead?", "سند شحن الخط الملاحي بدلاً منه؟") }
+  : sea ? bulk ? { now: b("On a chartered vessel (in bulk or in bags), under a charter party bill of lading.", "على سفينة مستأجرة (سائبة أو في أكياس)، بسند شحن صادر بموجب مشارطة إيجار."), ask: b("In containers after all?", "في حاويات بدلاً من ذلك؟") }
     : { now: b("In containers.", "في حاويات."), ask: b("On a chartered vessel (in bulk or in bags)?", "على سفينة مستأجرة (سائبة أو في أكياس)؟"), then: b("The transport document becomes a charter party bill of lading, with a weight certificate in place of the packing list.", "يصبح مستند النقل سند شحن بموجب مشارطة إيجار، مع شهادة وزن بدلاً من قائمة التعبئة.") }
   : multimodal ? { now: b("Under one multimodal bill of lading from origin.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن."), ask: b("The truck's consignment note instead?", "سند النقل البري للشاحنة بدلاً منه؟") }
     : { now: b("By road, under the truck's consignment note.", "براً، بموجب سند النقل البري للشاحنة."), ask: b("One multimodal bill of lading from origin?", "سند شحن واحد متعدد الوسائط من بلد الشحن؟"), then: b("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، بسند شحن واحد بدلاً من إشعار الشحن البري.") };
@@ -115,7 +118,9 @@ export const houseAgentName = (m: Mode): Bi => m === "air" ? b("the forwarder's 
   : m === "land" ? modeTerms(m).theAgent : b("the forwarder's agent at the port", "وكيل الشحن في ميناء الوصول");
 /** How the goods travel, in words: by sea in containers, in bulk on a chartered vessel, by air, by road under one
  * multimodal bill (the carriage changed, actions.ts setCarriage). */
-export const carriageName = (s: { mode: Mode; bulk?: boolean; multimodal?: boolean }): Bi => s.mode === "sea"
+export const carriageName = (s: { mode: Mode; bulk?: boolean; multimodal?: boolean }): Bi => s.multimodal && s.mode !== "land"
+  ? b("Under one multimodal bill of lading from origin", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن")
+  : s.mode === "sea"
   ? (s.bulk ? BULK_CARGO : b("By sea in containers", "بحراً في حاويات"))
   : s.mode === "air" ? b("By air", "جواً")
   : s.multimodal ? b("Under one multimodal bill of lading from origin", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن") : b("By road, under the truck's consignment note", "براً، بموجب إشعار شحن الشاحنة");

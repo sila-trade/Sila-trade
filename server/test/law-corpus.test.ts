@@ -165,8 +165,9 @@ describe("the registry's connections", () => {
     expect(iids.filter((id, i) => iids.indexOf(id) !== i)).toEqual([]);
     for (const r of REQUIREMENTS) {
       if (r.ask) expect(r.doc, r.id).toBeDefined();
-      // a document that depends on a list Sila can't read (the species, the substance) is not asked of everyone
-      expect(!!(r.onList && r.ask), r.id).toBe(false);
+      // a document that depends on a list Sila can't read (the species, the substance) is not asked of everyone: only as
+      // a question at opening, the importer's to answer (optional)
+      expect(!!(r.onList && r.ask && !r.ask.optional), r.id).toBe(false);
       if (r.maxAge !== undefined) expect(r.kind, r.id).toBe("prohibition");
       expect(arabic(r.what) && arabic(r.unmet?.what) && arabic(r.ask?.note) && arabic(r.onList), r.id).toBe(true);
     }

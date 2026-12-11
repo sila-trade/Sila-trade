@@ -103,68 +103,41 @@ UN/LOCODE lists Nuwaiseeb and Salmi; whether a GCC safeguard measure is in force
 
 ## 3. The roadmap
 
-Each step is one release (CLAUDE.md: one release at a time, on the owner's word). The order follows the north star
-(documents, then data, then flow) and how many real files each step reaches. Size: S under a day, M a few days, L a week
-or more.
+The owner's rulings of 11 December, after the findings: the seller's bank stays outside Sila for now (F1 dropped);
+several suppliers under one credit or collection is dropped (F6); downloads are not logged; brokers assign their clients
+to their team from an admin seat, and bill them outside Sila; reports across files are Sila's own analytics first,
+later the ministries' data; the holiday list will follow a calendar source later; just imports; the screens are proved
+next. **One release to Test once every step below is built** ("after all the fixes only"). Size: S under a day, M a few
+days, L a week or more.
 
-### Release OO (in progress): the small rule fixes and the missing suites
-
-| Item | Finding | Size | State |
-|---|---|---|---|
-| Food package size required on each food line | F4 | S | built |
-| Credit transhipment term (43T): read, on the form, checked against the bill | F2 | S | built |
-| Car model year checked against its tariff line | F5 | S | built |
-| Each origin group's certificate asked and its claim judged on its own | F8 | M | built |
-| MOH narcotics and precursors permit: one question at opening, then the importer's item | F10 | S | built |
-| Bank reference required on every bank act | F9 | S | built |
-| Abdali's UN/LOCODE KWABD | | S | built |
-| Delivery order held while the bank holds the goods | F3 | S | built |
-| The six live suites in the release run, within about a minute | P1 | S | built |
-
-Then: local check, release run, Test, the owner looks.
-
-### Release PP: proof that the screens work as each party (next, the owner, 11 December)
-
-| Item | Finding | Size |
-|---|---|---|
-| A function proved only when every one of its acts is done on screen | P2 | M |
-| Phone width in the release run for every party that acts (agency, bank, carrier included), in both languages | P3 | M |
-| Screen tests for MOH, EPA, PAAF, MOI, vehicles, media and Arab origin | P4 | M |
-| The never-walked open combinations added to the walks (C/F terms by air or road, LCL under C or D, credit opened after shipment) | 1.3 | S |
-
-### Release QQ: the seller's bank and the trade-finance breadth
-
-| Item | Finding | Size |
-|---|---|---|
-| The credit's confirmation (MT700 field 49) read; the advising, confirming and nominated bank's own acts, each with its reference | F1 | L |
-| Reimbursement between banks recorded | F1 | M |
-| Several suppliers under a credit or collection: one bank deal per supplier, as under advance payment | F6 | M |
-
-### Release RR: the other carriages
-
-| Item | Finding | Size |
-|---|---|---|
-| A multimodal bill into a Kuwaiti seaport or the airport | F7 | S |
-| Bulk on a sea waybill or an eBL | 1.3 | S |
-| A forwarder's LCL consolidation of several buyers | 1.3 | M |
-| Goods sold at sea: the bill endorsed to a new buyer | 1.3 | M |
-
-### Release SS: data checks (stage 2)
-
-| Item | Size |
-|---|---|
-| Import licence activities against the goods | M |
-| Value per kilo against other files at the post | M |
-| The integrity brief by product and tariff line | M |
-| Dated tariff versions | M |
-| Safeguard measures registered | S |
-
-### Release TT: the platform's own gaps
-
-Reports across files; broker assignment and client billing; downloads logged; evidence pack and archive per file; the
-verify page back with the signer named; a failed e-mail shown to its party; a company audit page; the arrival notice
-asked; container return and demurrage flag; Sila's own receipt; foreign bank calendars; the 2027 holidays; filters by
-post and supplier. Each S or M.
+| Step | Item | Finding | Size | State |
+|---|---|---|---|---|
+| 1. Rule fixes | Food package size required on each food line | F4 | S | built |
+| | Credit transhipment term (43T): read, on the form, checked against the bill | F2 | S | built |
+| | Car model year checked against its tariff line | F5 | S | built |
+| | Each origin group's certificate asked and its claim judged on its own | F8 | M | built |
+| | MOH narcotics and precursors permit: one question at opening, then the importer's approval item | F10 | S | built |
+| | Bank reference required on every bank act | F9 | S | built |
+| | Abdali's UN/LOCODE KWABD | | S | built |
+| | Delivery order held while the bank holds the goods | F3 | S | built |
+| | The six live suites in the release run, within about a minute | P1 | S | built |
+| 2. Carriage | A multimodal bill into a Kuwaiti seaport or the airport: the forwarder's agent there takes the goods from the last carrier and issues the delivery order against it, as under a house bill | F7 | S | built |
+| | Bulk on a sea waybill or an eBL | 1.3 | S | |
+| | A forwarder's shared container (LCL) under C and D terms too | 1.3 | M | |
+| | Goods sold at sea: the bill endorsed to a new buyer | 1.3 | M | |
+| 3. Team and messages | A broker's admin assigns each client to team members | | M | |
+| | A failed e-mail shown to its recipient's company and its sender | | S | |
+| | One download of a file's full record (documents, history, checks) | | M | |
+| 4. Demurrage | A warning before the free days on the delivery order run out | | S | |
+| 5. Analytics | Sila's admin analytics across files (duty per month, files per supplier, time to clear), kept so it can feed the ministries later | | M | |
+| 6. Data checks | Import licence activities against the goods | | M | |
+| | Value per kilo against other files at the post | | M | |
+| | The integrity brief by product and tariff line | | M | |
+| | Dated tariff versions | | M | |
+| 7. Proof | A function proved only when every one of its acts is done on screen | P2 | M | |
+| | Phone width in the release run for every party that acts, in both languages | P3 | M | |
+| | Screen tests for MOH, EPA, PAAF, MOI, vehicles, media and Arab origin | P4 | M | |
+| 8. Release | Local check, preflight, release run, Test; the owner looks | | | |
 
 ### Customs regimes beyond the import: not now
 

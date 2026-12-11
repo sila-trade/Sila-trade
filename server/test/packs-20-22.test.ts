@@ -38,7 +38,7 @@ const send = (id: string, a: A, t: string, e: Record<string, unknown>, tag = t, 
 type F = Record<string, any>;
 const lines = (f: F, { batch = false, amounts = {} as Record<number, number> } = {}) => f.lines.map((l: F, i: number) => ({
   desc: { en: l.desc, ar: l.desc }, hs: l.hs, qty: l.qty, unit: l.unit, unitPrice: l.price, value: amounts[i] ?? Math.round(l.qty * l.price * 100) / 100,
-  netKg: l.net, grossKg: l.gross, packages: l.packages, origin: l.origin, ...(batch ? { batch: l.batch, produced: l.produced, expires: l.expires } : {}) }));
+  netKg: l.net, grossKg: l.gross, packages: l.packages, origin: l.origin, ...(batch ? { batch: l.batch, produced: l.produced, expires: l.expires, packSize: l.packSize ?? "10 kg carton" } : {}) }));
 const open = (f: F, more: Partial<NewShipment>) => COMMANDS.createShipment(st, imp, {
   country: "SA", from: "SA", exporter: "fawaz", currency: f.currency, incoterm: f.incoterm, codes: [...new Set(f.lines.map((l: F) => l.hs))] as string[],
   value: Math.round(f.total), share: true, broker: "mirqab", autoRelease: true, mode: "sea", post: "shuwaikh", ...more } as NewShipment) as string;
@@ -103,6 +103,8 @@ describe("packs 20 to 22 through Sila's rules", () => {
     expect(check(id, "shelf-life")[0] ?? "pass").toMatch(/^pass/);
     COMMANDS.correctDetails(st, imp, id, { agent: LINE });
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
+    // (the original bills wait at the bank for the payment: the delivery order comes against its shipping guarantee)
+    COMMANDS.recordGuarantee(st, imp, id, "QB-SG-21");
     send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0221", date: f.dates.do });
     all(id, "21 at the end");
     expect(failing(id)).toEqual([]);

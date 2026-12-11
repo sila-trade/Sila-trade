@@ -105,7 +105,7 @@ describe("a food import by land, step by step", () => {
     await send("INV", { number: "NFI-INV-26-3301", date: day(0), currency: "SAR", incoterm: "DAP Kuwait", total: 76800,
       lines: [{ desc: { en: "UHT milk 1 L, full cream", ar: "حليب طويل الأجل 1 لتر كامل الدسم" }, hs: "040110910000", qty: 24000, unit: "L", unitPrice: 3.2, value: 76800, netKg: 24720, grossKg: 26400, packages: 2000, origin: "SA" }] });
     await send("PL", { date: day(0), number: "NFI-PL-26-3301", packages: 2000, grossKg: 26400, netKg: 24720,
-      lines: [{ desc: { en: "UHT milk 1 L, full cream", ar: "حليب طويل الأجل 1 لتر كامل الدسم" }, hs: "", qty: 24000, unit: "L", unitPrice: 0, value: 0, netKg: 24720, grossKg: 26400, packages: 2000, origin: "", batch: "NFI-B-3301", expires: day(180) }] });
+      lines: [{ desc: { en: "UHT milk 1 L, full cream", ar: "حليب طويل الأجل 1 لتر كامل الدسم" }, hs: "", qty: 24000, unit: "L", unitPrice: 0, value: 0, netKg: 24720, grossKg: 26400, packages: 2000, origin: "", packSize: "12 x 1 L", batch: "NFI-B-3301", expires: day(180) }] });
     await send("COO", { number: "GCC-SA-26-118830", form: "gcc", issuedIn: "SA", producer: "najd", issuingBody: "Ministry of Industry and Mineral Resources",
       lines: [{ desc: { en: "UHT milk 1 L, full cream", ar: "حليب طويل الأجل 1 لتر كامل الدسم" }, hs: "040110910000", qty: 24000, unit: "L", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "SA" }] });
     // (issued before the truck leaves, two days ago: the checks run again as the dates move, audit HRD-08)

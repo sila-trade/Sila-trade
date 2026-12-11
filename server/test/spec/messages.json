@@ -941,6 +941,16 @@
    ]
   },
   {
+   "en": "{name} endorsed the multimodal bill of lading to {name} · {file}",
+   "ar": "{name} ظهّر سند الشحن متعدد الوسائط إلى {name} · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} endorsed the bill of lading to you · {file}",
    "ar": "{name} ظهّر سند الشحن إليكم · {file}",
    "to": [
