@@ -254,6 +254,7 @@ export const A_TEAM_UI = {
   governmentEMail: b("Government e-mail", "البريد الحكومي"),
   invited: b("Invited", "مدعو"),
   inviteNotSent: b("The invitation e-mail didn't go.", "لم تُرسل رسالة الدعوة."),
+  mailNotSent: b("Sila's e-mails to this address didn't go.", "لم تُرسل رسائل صلة إلى هذا العنوان."),
   sendAgain: b("Send again", "أرسلوا مجدداً"),
   jobTitleIfYouLike: b("Job title, if you like", "المسمى الوظيفي (اختياري)"),
   licenceBeingChecked: b("Licence being checked", "الرخصة قيد التحقق"),

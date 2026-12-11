@@ -20,6 +20,8 @@ import type { Brief, Doc, Org, Person, Shipment, State } from "@core/types";
 import { latinDigits, typedDigits } from "@core/paper-number";
 import { blobStream, keepBytes, readBlob, storeBlob } from "../core/blobs";
 import { pdfBuilder } from "../pdf/build";
+import { recordPdf } from "../pdf/record";
+import { sealFrom } from "../pdf/seal";
 import { reportIdOf } from "@core/filing";
 import { liveLink, seatOpens, sendError, sessionOf, who, type Who } from "../http/caller";
 import { admissible } from "../lib/scan";
@@ -639,6 +641,25 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!pkg) return reply;
     const n = Number((req.query as { part?: string }).part ?? 1);
     return servePdf(reply, partOf(req, pkg)!, pkg!.parts ? `${report}-part-${n}.pdf` : `${report}.pdf`);
+  });
+
+  // a file's record as one PDF (server/src/pdf/record.ts): for whoever on Sila sees the file, made from what they see,
+  // when they ask; never kept (it follows the file)
+  const recordSeal = sealFrom(config);
+  route("GET", "/api/files/:id/record", async (req, reply) => {
+    const w = await who(pool, config, req);
+    const id = (req.params as { id: string }).id;
+    if (!/^[A-Za-z0-9-]{1,40}$/.test(id)) throw new HttpError(404, "not_found");
+    const v = w.viewer as Viewer;
+    if (v.kind !== "seat") throw new HttpError(404, "not_found");
+    const st = await projection(pool, v, { files: [id] });
+    const s = st.shipments.find((x) => x.id === id);
+    if (!s) throw new HttpError(404, "not_found");
+    if (!(await hit(pool, LIMITS.download(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    const { bytes } = await recordPdf(st, s, v.org, new Date(), recordSeal);
+    reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${id}-record.pdf"`).header("content-length", String(bytes.length))
+      .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff");
+    return reply.send(Buffer.from(bytes));
   });
 
   // a post's integrity brief for a month, kept by Sila (server/src/ops/briefs.ts): for those whose state carries it

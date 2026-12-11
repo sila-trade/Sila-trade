@@ -202,6 +202,9 @@ export type Person = { id: string; org: string; name: Bi; role: Bi; email: strin
   /** invited, and the invitation e-mail never went (past its time, held or failed): as the server's outbox has it, in
    * the team's own view, never stored (audit UI-06) */
   inviteMail?: "expired" | "held" | "failed";
+  /** Sila's newest e-mail to this person never went (refused, or past its time unsent): shown to their own company,
+   * whose admin corrects the address (projection.ts). */
+  mailFailed?: true;
   /** customs: the post's arrivals in the day's e-mail (counts and a link only) */
   digest?: boolean;
   /** the day's e-mail of what is new in their workspace: on unless false */
@@ -883,6 +886,9 @@ export type Request = {
   state: "open" | "done";
   /** Sila e-mailed the link; the link was first opened. */
   sent?: string;
+  /** The newest e-mail of the link that never went: refused by the mail service, or past its time unsent (projection.ts,
+   * for the two companies the link is between). */
+  mailNotSent?: "expired" | "held" | "failed";
   opened?: string;
   /** The last time a document was added to it (another asked on the same link): an e-mail or an opening from before
    * that wasn't of this ask (manual runs M5, M8: "it has been opened" seconds after customs' ask was passed on). */

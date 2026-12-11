@@ -109,6 +109,8 @@ export function TeamCard({ me }: { me: Me }) {
                   </span>
                   <span className="block truncate text-[12px] text-muted">{L(titleOf(me.ws, p))}</span>
                   <span className="ltr block truncate text-start text-[12px] text-faint">{p.email}{p.licence ? ` · ${p.licence}` : ""}</span>
+                  {/* (Sila's e-mails to them that never went: their address is the admin's to correct) */}
+                  {p.mailFailed && !p.inviteMail && <span className="mt-1 block text-[12px] text-warn">{say(A_TEAM_UI.mailNotSent)}</span>}
                   {/* (an invitation e-mail that never went: said, with a new one to send; audit UI-06) */}
                   {p.inviteMail && <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-warn">{say(A_TEAM_UI.inviteNotSent)}
                     {canInviteAgain(me.st, me.actor, p.id) && <button onClick={() => void inviteAgain(me.actor, p.id)} className={cx(btn.ghost, "px-2 py-0.5 text-[12px]")}>{say(A_TEAM_UI.sendAgain)}</button>}</span>}

@@ -334,10 +334,16 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   const notSent = new Map(invited.length ? (await q.query<{ to: string; status: string }>(
     `select distinct on (lower(payload->>'to')) lower(payload->>'to') as to, status from outbox where kind = 'account' and payload->>'template' = 'invite'
       and lower(payload->>'to') = any($1) order by lower(payload->>'to'), id desc`, [invited])).rows.filter((r) => ["expired", "held", "failed"].includes(r.status)).map((r) => [r.to, r.status as NonNullable<Person["inviteMail"]>]) : []);
+  // (the viewer's own people whose newest e-mail from Sila never went: their admin corrects the address)
+  const bounced = v.kind === "seat" ? new Set((await q.query<{ person: string; status: string }>(
+    `select distinct on (m.data->>'person') m.data->>'person' as person, o.status from mails m join outbox o on o.kind = 'mail' and o.ref = m.id
+      where m.to_org = $1 and m.data->>'person' is not null order by m.data->>'person', o.id desc`, [v.org])).rows
+    .filter((x) => x.status === "failed" || x.status === "expired").map((x) => x.person)) : new Set<string>();
   for (const p of people) {
     if (!govSide && shared(st.orgs[p.org]) && st.orgs[p.org]?.kind !== "operator") continue;
     const gone = p.org === v.org && p.invited ? notSent.get(p.email.trim().toLowerCase()) : undefined;
     if (gone) p.inviteMail = gone;
+    if (p.org === v.org && bounced.has(p.id)) p.mailFailed = true;
     st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: partners.has(p.org) ? p.email : "", digest: undefined, checking: undefined, invited: undefined };
   }
 
@@ -355,6 +361,16 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // a request link is between the company that sent it and the one it is for: nobody else on the file holds it, Sila's
   // staff neither (they support a party from the desk preview and the history, never by acting through its link: audit
   // SEC-03)
+  // the newest e-mail of a link that never went: said to both its companies, so the sender shares it another way and
+  // corrects the address (the owner, 11 December: a failed e-mail "should be" shown)
+  const ours = st.requests.filter((r) => (r.from === v.org || r.to === v.org) && r.token && r.sent);
+  if (ours.length) {
+    const failed = new Map((await q.query<{ token: string; status: string }>(
+      `select distinct on (m.data->>'token') m.data->>'token' as token, o.status from mails m join outbox o on o.kind = 'mail' and o.ref = m.id
+        where m.shipment = any($1) and m.data->>'token' = any($2) order by m.data->>'token', o.id desc`, [[...new Set(ours.map((r) => r.shipment))], ours.map((r) => r.token)])).rows
+      .filter((x) => ["expired", "held", "failed"].includes(x.status)).map((x) => [x.token, x.status as NonNullable<State["requests"][number]["mailNotSent"]>]));
+    st.requests = st.requests.map((r) => (failed.has(r.token) && (r.from === v.org || r.to === v.org) ? { ...r, mailNotSent: failed.get(r.token) } : r));
+  }
   st.requests = st.requests.map((r) => (r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));
   // UN Comtrade's benchmarks for the products and origins on the goods lines in view, and each product from every country:
   // customs' alone, so a trader never sees the reference prices its values are compared with

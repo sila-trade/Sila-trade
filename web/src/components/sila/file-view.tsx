@@ -15,7 +15,8 @@ import { HasOwnBack } from "../shell";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
+import { download } from "@/lib/live/api";
+import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Download, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
 import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, isBill, MODE, paymentOf, PAYMENTS, POSTS, postTakes } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -265,7 +266,7 @@ export function PartiesCard({ s, me, card: model }: { s: Shipment; me: Me; card?
                 <>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint">
                     {/* only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see */}
-                    <span>{say(row.link.emailed)}</span>
+                    <span className={cx(row.notSent && "text-warn")}>{say(row.notSent ?? row.link.emailed)}</span>
                     <Link href={`/request/?t=${r!.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{say(row.link.seesWhat)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
                   </div>
                   {/* the same link, sent however the party already talks */}
@@ -821,6 +822,8 @@ function HistoryModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boo
       <p className="mb-4 text-[12.5px] text-muted">{say(FILE_UI.everyStepInOrderNothing)}</p>
       <LedgerTimeline events={s.events} history={`file:${s.id}`} />
       <div className="mt-6"><OnChain s={s} st={me.st} /></div>
+      {/* the whole record as one PDF: the file, its parties, the documents with their fingerprints and every step */}
+      <button onClick={() => void download(`/api/files/${encodeURIComponent(s.id)}/record`, `${s.id}-record.pdf`).catch(() => undefined)} className={cx(btn.secondary, "mt-4 px-3 py-1.5 text-[12.5px]")}><Download className="size-4" />{say(FILE_UI.downloadTheFileSRecord)}</button>
     </Modal>
   );
 }

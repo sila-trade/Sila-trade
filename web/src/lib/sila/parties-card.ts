@@ -86,6 +86,8 @@ export function partiesCard(st: State, s: Shipment, org: string, a: Actor, ws: s
         owes: r ? partyOwesWords(st, s, o) : undefined,
         // (only for whoever holds its link: the company that sent it; nobody else on the file, Sila's staff included, does)
         link: link && requestOpen(r!) && !!r!.token ? { emailed: lw!.emailed, seesWhat: lw!.seesWhat } : undefined,
+        // (its e-mail never went: the sender shares the link another way, or corrects the address and sends it again)
+        notSent: link && requestOpen(r!) && !!r!.token && r!.mailNotSent ? b("The e-mail with the link didn't go. Check the address, or share the link another way.", "لم تُرسل رسالة البريد التي تحمل الرابط. تحققوا من العنوان، أو شاركوا الرابط بطريقة أخرى.") : undefined,
         // (as the documents' list: a party asked or reminded today isn't reminded again that day)
         remind: !keys.length ? undefined : today(requestReminded(r!)) ? b("Reminded today", "ذُكّر اليوم") : today(r!.at) ? b("Asked today", "طُلب اليوم") : undefined,
         canRemind: keys.length > 0 && !today(requestReminded(r!)) && !today(r!.at),
