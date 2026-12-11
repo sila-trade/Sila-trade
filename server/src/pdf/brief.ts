@@ -1,6 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import { type BriefFigures, monthName, PROBLEMS, type Problem, SIGNALS, type SignalKind } from "@core/brief";
 import { COUNTRY, POSTS } from "@core/catalog";
+import { HS_CHAPTERS } from "@core/hs-chapters";
 import { HOME } from "@core/home";
 import type { State } from "@core/types";
 import { A4, both, day, fontsOf, M, MUTED, stamp, two, writer } from "./kit";
@@ -70,6 +71,11 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
     w.space(8);
     w.text(w2("Where the goods come from", "من أين تأتي البضاعة"), { size: 12, font: f.b, gap: 2 });
     table(g.origins.map(([cc, n]) => [t2(COUNTRY[cc] ?? { en: cc, ar: cc }), w2(`${n} file${n === 1 ? "" : "s"}${pct(n, g.files)}`, `${filesAr(n)}${pct(n, g.files)}`)]));
+  }
+  if (g.products?.length) {
+    w.space(8);
+    w.text(w2("By product", "حسب المنتج"), { size: 12, font: f.b, gap: 2 });
+    table(g.products.map(([ch, n, flagged]) => [HS_CHAPTERS[ch] ? t2(HS_CHAPTERS[ch]) : ch, w2(`${n} file${n === 1 ? "" : "s"}, ${flagged} flagged`, `${filesAr(n)}، رُصد منها ${flagged}`)]));
   }
   w.space(8);
   w.text(w2("Where the files stand now", "أين تقف الملفات الآن"), { size: 12, font: f.b, gap: 2 });

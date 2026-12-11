@@ -313,7 +313,7 @@ jobs:
           - group: turns
             suites: advance-paper sharing everyone-exceptions functions
           - group: documents
-            suites: exempt samples transport functions-demo
+            suites: exempt samples transport functions-demo regulated
     name: live (${{ matrix.group }})
     services:
       postgres:

@@ -1,4 +1,5 @@
 "use client";
+import { HS_CHAPTERS } from "@/lib/sila/hs-chapters";
 import { useState } from "react";
 import { HOME } from "@/lib/sila/home";
 import { FileDown, Printer } from "lucide-react";
@@ -90,6 +91,10 @@ export default function Brief() {
           <CardHeader title={say(BRIEF_UI.whereTheFilesComeFrom)} />
           <div className="px-5 py-5"><ShareRows rows={g.origins.map(([cc, n]) => ({ key: cc, lead: <Flag cc={cc} />, label: L(COUNTRY[cc] ?? { en: cc, ar: cc }), share: Math.round((n / Math.max(1, live)) * 100) }))} /></div>
         </Card>
+        {!!g.products?.length && <Card>
+          <CardHeader title={say(BRIEF_UI.byProduct)} sub={say(BRIEF_UI.filesInEachChapterAnd)} />
+          <div className="px-5 py-5"><ShareRows rows={g.products.map(([ch, n, flagged]) => ({ key: ch, label: L(HS_CHAPTERS[ch] ?? { en: ch, ar: ch }), share: Math.round((n / Math.max(1, g.files)) * 100), value: String(flagged) }))} /></div>
+        </Card>}
       </section>
       <section className={cx("grid gap-6 xl:grid-cols-2", tab !== "problems" && "hidden print:mt-6 print:grid")}>
         <Card>

@@ -74,6 +74,8 @@ export const BRIEF_UI = {
   theBriefIsForThe: b("The brief is for the head of the post.", "التقرير مخصص لرئيس المركز."),
   thePdfCouldnTBe: b("The PDF couldn't be fetched. Try again.", "تعذّر جلب الملف. حاولوا مجدداً."),
   thisWeek: b("This week", "هذا الأسبوع"),
+  byProduct: b("By product", "حسب المنتج"),
+  filesInEachChapterAnd: b("Each chapter of the tariff: its share of the files, and how many of them were flagged.", "كل فصل من التعرفة: حصته من الملفات، وكم منها رُصد."),
   whereTheFilesComeFrom: b("Where the files come from", "مصادر الملفات"),
 } as const;
 

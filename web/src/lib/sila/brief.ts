@@ -1,6 +1,6 @@
 import { type Bi } from "../i18n";
 import { atCustoms } from "./policy";
-import { arrivalAhead, type CountStage, countStage, customsReview, customsSide, docOf, isDone, noticeDays, reachedCustomsAt } from "./engine";
+import { arrivalAhead, type CountStage, countStage, customsReview, customsSide, docOf, goodsLines, isDone, noticeDays, reachedCustomsAt } from "./engine";
 import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
 import type { Shipment, State } from "./types";
@@ -56,6 +56,9 @@ export type BriefFigures = {
   staked: number;
   /** files by country of origin, most first */
   origins: [string, number][];
+  /** files by product, the tariff's chapter of their goods (a file in each chapter it carries), most first, the ten
+   * most: [chapter, files, files a check or a signal flagged]. Absent on briefs made before (the owner, 11 December) */
+  products?: [string, number, number][];
   /** invoices on the files, and how many a verified exporter signed */
   invoices: number;
   signedByVerified: number;
@@ -78,6 +81,15 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
   const signals = Object.fromEntries(Object.keys(SIGNALS).map((k) => [k, kinds.filter((x) => x.includes(k)).length])) as Record<SignalKind, number>;
   const origins = Object.entries(files.reduce<Record<string, number>>((a, s) => ({ ...a, [s.origin.country]: (a[s.origin.country] ?? 0) + 1 }), {})).sort((a, c) => c[1] - a[1]);
   const invoices = files.map((s) => docOf(st, s, "INV")).filter((d) => !!d);
+  const byChapter = new Map<string, [number, number]>();
+  files.forEach((s, i) => {
+    const hit = all[i].length > 0 || Object.keys(PROBLEMS).some((k) => !!s.caught?.[k] || s.checks.some((c) => c.key === k && c.state === "fail"));
+    for (const ch of new Set(goodsLines(st, s).map((l) => l.hs.replace(/\D/g, "").slice(0, 2)).filter((c) => c.length === 2))) {
+      const [n, f] = byChapter.get(ch) ?? [0, 0];
+      byChapter.set(ch, [n + 1, f + (hit ? 1 : 0)]);
+    }
+  });
+  const products = [...byChapter].map(([ch, [n, f]]) => [ch, n, f] as [string, number, number]).sort((a, c) => c[1] - a[1] || a[0].localeCompare(c[0])).slice(0, 10);
   const count = (x: CountStage) => files.filter((s) => countStage(s) === x).length;
   return {
     files: files.length,
@@ -86,7 +98,7 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
     problems, caught: Object.values(problems).reduce((a, n) => a + n, 0),
     signals,
     stake: all.reduce((a, x) => a + dutyAtStake(x), 0), staked: all.filter((x) => dutyAtStake(x) > 0).length,
-    origins,
+    origins, products,
     invoices: invoices.length,
     // verified now: every check made and nothing found since (an exporter on hold doesn't count)
     signedByVerified: invoices.filter((d) => kybStatus(st.orgs[d.issuer]) === "verified").length,
