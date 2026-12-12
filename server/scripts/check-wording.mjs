@@ -1,6 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import ts from "typescript";
+import { createRequire } from "node:module";
+// (TypeScript's parser from whichever side is installed: CI's web job runs this with the web's packages only)
+const ts = (() => {
+  for (const at of ["../package.json", "../../web/package.json"]) { try { return createRequire(new URL(at, import.meta.url))("typescript"); } catch { /* the other side */ } }
+  throw new Error("TypeScript is installed in neither server/ nor web/: npm ci in one of them");
+})();
 
 // The working app's screens hold no text of their own (the owner's consolidation plan, 11 November, step 2's finish
 // line): every word a screen shows is a function or a word module in the rules core (web/src/lib/sila), which the walks
