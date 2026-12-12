@@ -1,0 +1,20 @@
+
+:root{--ink:#0f1c2e;--mut:#5b6b80;--line:#dbe4ee;--ice:#f4f8fc;--blue:#1d4ed8;--crit:#9f1239;--high:#c2410c;--med:#a16207;--low:#2563eb}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--ice)}
+main{max-width:1060px;margin:0 auto;padding:32px 20px 80px}h1{font-size:28px;margin:0 0 6px;font-weight:600}
+h2{font-size:21px;margin:42px 0 12px;font-weight:600;border-top:1px solid var(--line);padding-top:24px}h3{font-size:17px;margin:20px 0 8px;font-weight:600}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#eef3f9;font-weight:600}code{font:12.5px ui-monospace,Menlo,monospace;background:#eef3f9;padding:1px 4px;border-radius:4px;word-break:break-word}
+.sev{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
+.Critical{background:var(--crit)}.High{background:var(--high)}.Medium{background:var(--med)}.Low{background:var(--low)}
+.muted{color:var(--mut)}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}.kpi b{display:block;font-size:24px}
+#filters{position:sticky;top:0;background:var(--ice);padding:10px 0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+#filters input,#filters select{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0}
+.card dl{display:grid;grid-template-columns:190px 1fr;gap:6px 14px;margin:10px 0}.card dt{font-weight:600;color:var(--mut)}.card dd{margin:0}
+.card img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+details{margin:8px 0}summary{cursor:pointer;color:var(--blue)}a{color:var(--blue)}
+.hide{display:none}
+.good{color:#166534;font-size:14px;margin:4px 0}
