@@ -66,26 +66,20 @@ function ownPolicy(file: string) {
  */
 export const LOG_REDACT = { paths: ["to", "cc", "bcc", "email", "emails", "recipient", "*.to", "*.cc", "*.bcc", "*.email", "*.emails", "*.recipient"], censor: "-" };
 
-/** An e-mail address as it may sit in any text: a provider's error quoting the recipient, a message, a value. */
-const ADDRESS = /[^\s@<>()[\]"',;:]+@[^\s@<>()[\]"',;:]+/g;
-/** A logged value with every address inside it masked, however deep: strings, arrays, objects and errors. */
-export function maskAddresses(v: unknown, depth = 0): unknown {
-  if (typeof v === "string") return v.replace(ADDRESS, "-");
-  if (depth > 6 || v === null || typeof v !== "object") return v;
-  if (v instanceof Error) return { type: v.name, message: maskAddresses(v.message), stack: maskAddresses(v.stack), ...(maskAddresses({ ...v }, depth + 1) as object) };
-  if (Array.isArray(v)) return v.map((x) => maskAddresses(x, depth + 1));
-  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, maskAddresses(x, depth + 1)]));
-}
 /**
- * The logger's rules, for every line: the names above redacted, and an address masked in any string, under any name and
- * in the message itself. Audit 4 PS-18: a provider's error ("550 … fatima@example.com …") went to the log under `err`,
- * which no name reaches; the rule is the text's, not the key's.
+ * An e-mail address as it sits in a written log line (JSON text): never across a quote or a backslash, and never
+ * starting at an escape's letter ("\nfatima@…" masks "fatima@…"), so the line stays JSON.
  */
-export const LOG_RULES = {
-  redact: LOG_REDACT,
-  formatters: { log: (o: Record<string, unknown>) => maskAddresses(o) as Record<string, unknown> },
-  hooks: { logMethod(this: unknown, args: unknown[], method: (...a: unknown[]) => void) { method.apply(this, args.map((a) => (typeof a === "string" ? maskAddresses(a) : a))); } },
-};
+const ADDRESS = /(?<!\\)[^\s@<>()[\]"',;:\\]+@[^\s@<>()[\]"',;:\\]+/g;
+/**
+ * The logger's rules, for every line: the names above redacted, and then any address masked in the line as written,
+ * whatever its key, depth or place (the message included). Audit 4 PS-18: a provider's error ("550 … fatima@example.com
+ * …") went to the log under `err`, which no name reaches; the rule is the text's, not the key's. On the written line,
+ * after every serializer: masking the values before them rewrote Fastify's request object, and the request lines lost
+ * their method and address (release run 453).
+ */
+export const maskAddresses = (line: string) => line.replace(ADDRESS, "-");
+export const LOG_RULES = { redact: LOG_REDACT, hooks: { streamWrite: maskAddresses } };
 
 /** A request as the log keeps it: the query's values never written (links, invitations and resets carry tokens there). */
 export const logReq = (r: { method: string; url: string; ip?: string }) =>

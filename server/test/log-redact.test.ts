@@ -3,7 +3,7 @@ import path from "node:path";
 import { Writable } from "node:stream";
 import Fastify, { type FastifyBaseLogger } from "fastify";
 import { describe, expect, it } from "vitest";
-import { LOG_RULES } from "../src/app";
+import { LOG_RULES, logReq } from "../src/app";
 
 // The log never writes a person's e-mail address (app.ts LOG_REDACT, the server's one logger). Audit SEC-A008, PS-07: the
 // log transport wrote each recipient and the subject to the host's log, and the fix changed a health line instead; the
@@ -42,6 +42,22 @@ describe("the server's log", () => {
     expect(said).toMatch(/"msg":"deep"/);
     expect(said).toMatch(/"outbox":7/);
     expect(said).not.toContain("@");
+    // (and every line still JSON, an escape before an address included)
+    const escaped = lines((log) => log.warn({ err: "line one\nfatima@example.com\tsaid \"no\"" }, "x"));
+    for (const l of `${said}${escaped}`.trim().split("\n")) expect(() => JSON.parse(l)).not.toThrow();
+  });
+
+  // (masked on the written line, after the serializers: masking the values first emptied Fastify's request object, and
+  // every request line lost its method and path, release run 453)
+  it("keeps a request line's method and path", async () => {
+    const out: string[] = [];
+    const app = Fastify({ logger: { level: "info", ...LOG_RULES, serializers: { req: logReq }, stream: new Writable({ write(c, _e, cb) { out.push(String(c)); cb(); } }) } });
+    app.get("/api/x", async () => ({ ok: true }));
+    await app.inject({ method: "GET", url: "/api/x?to=fatima@example.com" });
+    await app.close();
+    const req = out.map((l) => JSON.parse(l)).find((l) => l.req)?.req;
+    expect(req).toMatchObject({ method: "GET", url: "/api/x?to=-" });
+    expect(out.join("")).not.toContain("@");
   });
 
   it("the log transport names the outbox row, never the address or the subject", () => {

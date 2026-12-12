@@ -574,6 +574,11 @@
   "branches": 91.4,
   "functions": 99.5
  },
+ "paper-bills.ts": {
+  "statements": 99.5,
+  "branches": 99.5,
+  "functions": 99.5
+ },
  "paper-number.ts": {
   "statements": 99.5,
   "branches": 99.5,
