@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
 | **Test** | `sila-redesign` (at 9a553fb2, batch QQ) | 9a553fb2 (app, 12 Dec, release run 456 passed); sign-in 00b210df (unchanged) | Batches A–QQ, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
-| **Work branch** | `claude/pensive-noether-7pxfae` | (not on Test) | After batch QQ: the deploy script judges a commit by its release run alone (a push's quick checks run beside it now and its one server job outlasted its 40 minutes, run 457); walk-commands.test.ts runs on the core lane's own recording when both lanes run, not a second core lane beside the first; the database parts' weights count what a file does while it is collected, written from release run 456. Waiting: a push run to show the server job in its time |
+| **Work branch** | `claude/pensive-noether-7pxfae` | (not on Test) | After batch QQ: the deploy script judges a commit by its release run alone (a push's quick checks run beside it now and its one server job outlasted its 40 minutes, run 457); walk-commands.test.ts runs on the core lane's own recording when both lanes run, not a second core lane beside the first; the database parts' weights count what a file does while it is collected, written from release run 456. The push run after it (d2c2c6c8): server 19 minutes, web 3, both passed |
 
 ## Batches, in order (nothing waits for Production)
 
