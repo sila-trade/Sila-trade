@@ -87,7 +87,8 @@ const tap = http.createServer((req, res) => {
     await p.locator("#pay-amount").fill("25");
     await p.getByRole("button", { name: /Pay KWD\s?25\.000/ }).click();
     await p.waitForURL(/\/pay\/simulated\/\?id=SIM_/, { timeout: 15000 });
-    await p.getByRole("button", { name: button }).waitFor({ timeout: 10000 });
+    // its buttons show at once, answerable only once the payment is read: wait for that, not for the button
+    await p.getByRole("button", { name: button, disabled: false }).waitFor({ timeout: 10000 });
     return p.locator("main").innerText();
   };
   const page1 = await simulate("The payment fails");
