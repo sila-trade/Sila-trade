@@ -42,8 +42,12 @@ const sha = git("rev-parse", `${commit}^{commit}`);
 /** The commit whose CI run decides this one's: itself, or the nearest before it when only skipped paths changed since. */
 function judged(start) {
   for (let c = start; ; c = git("rev-parse", `${c}^`)) {
-    const runs = gh(`repos/${repo}/commits/${c}/check-runs?per_page=100`).check_runs.filter((r) => r.app?.slug === "github-actions" && jobs.some((j) => ofJob(r.name, j)));
-    if (runs.length) return { c, runs };
+    const all = gh(`repos/${repo}/commits/${c}/check-runs?per_page=100`).check_runs.filter((r) => r.app?.slug === "github-actions" && jobs.some((j) => ofJob(r.name, j)));
+    // only the runs started by hand decide: a push's quick checks are a part of the release run's, run beside it (its
+    // own concurrency group, ci.yml), and its one server job, all the database tests at once, can outlast its time the
+    // release run's two parts don't (run 457 beside release run 456, both on 9a553fb)
+    const byHand = new Set(gh(`repos/${repo}/actions/runs?head_sha=${c}&event=workflow_dispatch&per_page=100`).workflow_runs.map((w) => w.check_suite_id));
+    if (all.length) return { c, runs: all.filter((r) => byHand.has(r.check_suite?.id)) };
     const changed = git("diff", "--name-only", `${c}^`, c).split("\n").filter(Boolean);
     if (!changed.every(skipped)) stop(`CI has not run on ${c.slice(0, 7)}: push it to a branch CI runs on (ci.yml) first`);
   }
@@ -53,8 +57,8 @@ for (;;) {
   const { c, runs } = judged(sha);
   // the latest run of each job on that commit (a job a push's quick checks left out doesn't count as run)
   const last = new Map();
-  // (a run CI cancelled because a later run replaced it, as a release run started by hand cancels the push's quick
-  // checks, doesn't count either: the same check, by its own name, run again in another run of the workflow. Never a
+  // (a run CI cancelled because a later run replaced it, as a release run started again cancels the one before it,
+  // doesn't count either: the same check, by its own name, run again in another run of the workflow. Never a
   // sibling part of the same run: the parts of one matrix start seconds apart, and a cancelled part's share never ran
   // (audit 4 PS-01: "walks (1 of 6)" cancelled was taken as replaced by "walks (3 of 6)", started a second later)
   const replaced = (r) => r.conclusion === "cancelled" && runs.some((x) => x !== r && x.name === r.name && x.check_suite?.id !== r.check_suite?.id && x.conclusion !== "cancelled" && x.started_at > r.started_at);

@@ -10,8 +10,9 @@
 // The database lane checks Postgres and Keycloak first and stops at once, saying which is down, rather than failing
 // forty files one by one.
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import path from "node:path";
 import net from "node:net";
 import { availableParallelism } from "node:os";
 
@@ -61,13 +62,20 @@ const run = (name, args, env = {}) => new Promise((done) => {
 });
 
 const lanes = [];
+// Both lanes, every core test on the quick walks: the core lane records the states walk-commands.test.ts runs every
+// command from (SILA_RECORD), and that file runs on them once the lanes end (SILA_RECORDED), instead of running the
+// whole core lane a second time beside the first while it is collected (a push's server job: the core lane 2098 seconds
+// with that second one beside it, run 457, and the job stopped at its 40 minutes)
+const WALK_COMMANDS = "test/walk-commands.test.ts";
+const recorded = lane === "both" && !part && !extra.length && (process.env.SILA_WALKS ?? "quick") === "quick" && db.includes(WALK_COMMANDS)
+  ? mkdtempSync(path.join(tmpdir(), "sila-recorded-")) : undefined;
 // (a part of CI's release run says which of its files took longest, so test/weights.json can be brought up to date: a
 // part runs its files side by side on its cores, so it ends with its longest file or its whole share over its cores;
 // release run 363 had two parts at 23 and 25 minutes, two at 12)
 const timings = part ? `${tmpdir()}/sila-part-${part[1]}.json` : undefined;
 if (lane !== "db") lanes.push(run(`core${process.env.SILA_WALKS === "full" ? ", every step's screens checked" : ""}${part ? `, part ${part[1]} of ${part[2]}` : ""}`,
   ["--fileParallelism", `--maxWorkers=${availableParallelism()}`, ...db.map((f) => `--exclude=${f}`), ...share,
-    ...(timings ? ["--reporter=default", "--reporter=json", `--outputFile.json=${timings}`] : [])], { SILA_WALKS: process.env.SILA_WALKS ?? "quick" })
+    ...(timings ? ["--reporter=default", "--reporter=json", `--outputFile.json=${timings}`] : [])], { SILA_WALKS: process.env.SILA_WALKS ?? "quick", ...(recorded ? { SILA_RECORD: recorded } : {}) })
   .then((code) => {
     if (timings && existsSync(timings)) {
       const r = JSON.parse(readFileSync(timings, "utf8")).testResults ?? [];
@@ -86,8 +94,17 @@ if (lane !== "core") {
     const dp = /^(\d+)\/(\d+)$/.exec(process.env.SILA_DB_PART ?? "");
     const mine = dp ? dealt(db, dp) : db;
     const dbTimings = dp ? `${tmpdir()}/sila-db-part-${dp[1]}.json` : undefined;
-    lanes.push(run(`db${dp ? `, part ${dp[1]} of ${dp[2]}` : ""}`, ["--no-file-parallelism", ...mine,
-      ...(dbTimings ? ["--reporter=default", "--reporter=json", `--outputFile.json=${dbTimings}`] : [])]));
+    const coreLane = lanes[0];
+    lanes.push(run(`db${dp ? `, part ${dp[1]} of ${dp[2]}` : ""}`, ["--no-file-parallelism", ...mine.filter((f) => !recorded || f !== WALK_COMMANDS),
+      ...(dbTimings ? ["--reporter=default", "--reporter=json", `--outputFile.json=${dbTimings}`] : [])])
+      // (then walk-commands on what the core lane recorded; on its own recording if the core lane failed part way)
+      .then(async (code) => {
+        if (!recorded) return code;
+        const ok = (await coreLane) === 0;
+        const last = await run(`db, ${WALK_COMMANDS} on the core lane's recording`, ["--no-file-parallelism", WALK_COMMANDS], ok ? { SILA_RECORDED: recorded } : {});
+        rmSync(recorded, { recursive: true, force: true });
+        return code || last;
+      }));
   }
 }
 const codes = await Promise.all(lanes);
