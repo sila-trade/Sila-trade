@@ -66,6 +66,8 @@ let t;
     if (await r.count()) { await r.click(); await bk.waitForTimeout(1800); }
   };
   await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
+  // (the bank's own reference for the collection, which every bank act carries: audit 4 FD-03)
+  await bk.fill("#col-ref", "COL-PLANT-0042");
   await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(1500);
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   if (await sp.locator("#ct-account").count()) {

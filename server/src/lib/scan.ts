@@ -35,8 +35,6 @@ const ACTIVE_NAMES = [...ACTIVE].map(([name, kind]) => ({ kind, re: new RegExp(n
 const SELF_RUNNING = "an action that runs by itself";
 const AA = new RegExp(nameSrc("AA"));
 const OPEN_ACTION = new RegExp(`${nameSrc("OpenAction")}\\s*(\\[|<<|(\\d+)\\s+(\\d+)\\s+R)`, "g");
-const GOTO_ONLY = new RegExp(`${nameSrc("S")}\\s*${nameSrc("GoTo")}`);
-const NEXT = new RegExp(nameSrc("Next"));
 /** A dictionary written inline from `at` (its opening "<<"), to its matching ">>". */
 const dictAt = (text: string, at: number) => {
   let depth = 0;
@@ -45,8 +43,76 @@ const dictAt = (text: string, at: number) => {
   }
   return text.slice(at);
 };
-/** An action run on opening that only shows a page of the document: a destination, or /GoTo with no action after it. */
-const onlyShowsAPage = (body: string) => /^\s*\[/.test(body) || (/^\s*<</.test(body) && GOTO_ONLY.test(body) && !NEXT.test(body));
+/** A PDF name as it spells itself, its #xx escapes read. */
+const nameOf = (raw: string) => raw.replace(/#([0-9A-Fa-f]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
+/**
+ * The entries of a dictionary written from its opening "<<", its own level only: each key (a name, escapes read) to its
+ * value's text. Strings, hex strings, arrays and nested dictionaries are skipped whole, so a word written inside one is
+ * never taken for an entry of the action (audit 4 PS-06: "/S /GoTo" inside the address of a /URI action, or in a
+ * dictionary nested in it, passed for a /GoTo). Undefined when the text isn't one dictionary.
+ */
+function entries(body: string): Map<string, string> | undefined {
+  const t = body.trimStart();
+  if (!t.startsWith("<<")) return undefined;
+  const out = new Map<string, string>();
+  let i = 2, key: string | undefined;
+  /** the end of the value (or key) starting at i */
+  const skip = (at: number): number => {
+    const c = t[at];
+    if (c === "(") { // a string: nested brackets and backslash escapes
+      let depth = 0;
+      for (let k = at; k < t.length; k++) {
+        if (t[k] === "\\") { k++; continue; }
+        if (t[k] === "(") depth++; else if (t[k] === ")" && !--depth) return k + 1;
+      }
+      return t.length;
+    }
+    if (c === "<" && t[at + 1] === "<") { // a nested dictionary
+      let depth = 0;
+      for (let k = at; k < t.length; k++) {
+        if (t[k] === "(") { k = skip(k) - 1; continue; }
+        if (t[k] === "<" && t[k + 1] === "<") { depth++; k++; } else if (t[k] === ">" && t[k + 1] === ">") { depth--; k++; if (!depth) return k + 1; }
+      }
+      return t.length;
+    }
+    if (c === "<") { const e = t.indexOf(">", at); return e < 0 ? t.length : e + 1; } // a hex string
+    if (c === "[") { // an array
+      let depth = 0;
+      for (let k = at; k < t.length; k++) {
+        if (t[k] === "(" || (t[k] === "<")) { k = skip(k) - 1; continue; }
+        if (t[k] === "[") depth++; else if (t[k] === "]" && !--depth) return k + 1;
+      }
+      return t.length;
+    }
+    if (c === "/") { let k = at + 1; while (k < t.length && !/[\s/<>[\]()%{}]/.test(t[k])) k++; return k; }
+    // a number, a boolean, null, or a reference "n g R" (read as one value)
+    const ref = /^\d+\s+\d+\s+R\b/.exec(t.slice(at));
+    if (ref) return at + ref[0].length;
+    let k = at; while (k < t.length && !/[\s/<>[\]()%]/.test(t[k])) k++; return Math.max(k, at + 1);
+  };
+  while (i < t.length) {
+    while (i < t.length && /\s/.test(t[i])) i++;
+    if (t.startsWith(">>", i)) return key === undefined ? out : undefined;
+    const end = skip(i);
+    const tok = t.slice(i, end);
+    if (key === undefined) {
+      if (!tok.startsWith("/")) return undefined;
+      key = nameOf(tok.slice(1));
+    } else { out.set(key, tok); key = undefined; }
+    i = end;
+  }
+  return undefined;
+}
+/**
+ * An action run on opening that only shows a page of the document: a destination (an array), or an action whose own
+ * type (its /S entry, read as a name) is /GoTo with no action after it (/Next). Anything else, or an action that can't
+ * be read as one dictionary, runs something.
+ */
+const onlyShowsAPage = (body: string) => {
+  if (/^\s*\[/.test(body)) return true;
+  const e = entries(body);
+  return !!e && nameOf(e.get("S") ?? "") === "/GoTo" && !e.has("Next");
+};
 /** The text of the object a reference names: written out in the file, or (kept in an object stream) as the parser reads it. */
 async function objectText(bytes: Buffer, parts: string[], n: string, g: string): Promise<string | undefined> {
   // (the last one written: a file updated in place writes the object again after the first, and readers take the last)

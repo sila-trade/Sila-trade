@@ -33,12 +33,12 @@ const core = files.map((f) => `test/${f}`).filter((f) => !db.includes(f)).sort()
 const weights = existsSync(`${here}test/weights.json`) ? JSON.parse(readFileSync(`${here}test/weights.json`, "utf8")) : {};
 const middle = Object.values(weights).sort((a, b) => a - b)[Math.floor(Object.keys(weights).length / 2)] ?? 1;
 const weigh = (f) => weights[f] ?? middle;
-const dealt = (xs) => {
-  const n = Number(part[2]), load = Array(n).fill(0), mine = [];
+const dealt = (xs, p = part) => {
+  const n = Number(p[2]), load = Array(n).fill(0), mine = [];
   for (const f of [...xs].sort((a, b) => weigh(b) - weigh(a) || a.localeCompare(b))) {
     const k = load.indexOf(Math.min(...load));
     load[k] += weigh(f);
-    if (k === Number(part[1]) - 1) mine.push(f);
+    if (k === Number(p[1]) - 1) mine.push(f);
   }
   return mine;
 };
@@ -80,11 +80,14 @@ if (lane !== "core") {
   const [pg, kc] = await Promise.all([up(5432), up(8180)]);
   if (!pg || !kc) { console.log(`\n── db: not run: ${[!pg && "Postgres (:5432)", !kc && "Keycloak (:8180)"].filter(Boolean).join(" and ")} not running`); lanes.push(Promise.resolve(1)); }
   // (SILA_DB_PART=k/n, CI's release run: its database tests in n jobs side by side, each with its own database, the
-  // files dealt in turn by name)
+  // files dealt by what each takes, as the walks are (test/weights.json, the parts' reports kept with the run). Dealt in
+  // turn by name, part 1 took 20.6 to 27.8 minutes and part 2 4.4 to 6.8: audit 4 PS-05)
   else {
     const dp = /^(\d+)\/(\d+)$/.exec(process.env.SILA_DB_PART ?? "");
-    const mine = dp ? [...db].sort().filter((_, i) => i % Number(dp[2]) === Number(dp[1]) - 1) : db;
-    lanes.push(run(`db${dp ? `, part ${dp[1]} of ${dp[2]}` : ""}`, ["--no-file-parallelism", ...mine]));
+    const mine = dp ? dealt(db, dp) : db;
+    const dbTimings = dp ? `${tmpdir()}/sila-db-part-${dp[1]}.json` : undefined;
+    lanes.push(run(`db${dp ? `, part ${dp[1]} of ${dp[2]}` : ""}`, ["--no-file-parallelism", ...mine,
+      ...(dbTimings ? ["--reporter=default", "--reporter=json", `--outputFile.json=${dbTimings}`] : [])]));
   }
 }
 const codes = await Promise.all(lanes);

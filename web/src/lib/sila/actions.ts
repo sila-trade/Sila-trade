@@ -1289,7 +1289,7 @@ const creditEntered = (k: Doc): Entered => ({
   ...(k.calls?.length ? { calls: k.calls } : {}), ...(k.availableWith ? { availableWith: k.availableWith } : {}), ...(k.rules ? { rules: k.rules } : {}),
   ...(k.presentationDays !== undefined ? { presentationDays: k.presentationDays } : {}), ...(k.tolerance !== undefined ? { tolerance: k.tolerance } : {}), ...(k.toleranceLess !== undefined ? { toleranceLess: k.toleranceLess } : {}),
   ...(k.availableBy ? { availableBy: k.availableBy } : {}), ...(k.usanceDays ? { usanceDays: k.usanceDays } : {}), ...(k.usanceFrom ? { usanceFrom: k.usanceFrom } : {}),
-  ...(k.cover !== undefined ? { cover: k.cover } : {}), ...(k.partials ? { partials: k.partials } : {}), ...(k.consigneeAsked ? { consigneeAsked: k.consigneeAsked } : {}) });
+  ...(k.cover !== undefined ? { cover: k.cover } : {}), ...(k.partials ? { partials: k.partials } : {}), ...(k.consigneeAsked ? { consigneeAsked: k.consigneeAsked } : {}), ...(k.invoiceStates ? { invoiceStates: k.invoiceStates } : {}) });
 
 /**
  * The supplier's request: under a letter of credit its proforma comes first (the importer applies for the credit with
@@ -1381,7 +1381,7 @@ export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "agentName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
-  | "payBank" | "payBic" | "payAccount" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "charterParty" | "afterImport"
+  | "payBank" | "payBic" | "payAccount" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "invoiceStates" | "charterParty" | "afterImport"
   | "onBoard" | "boarding" | "madeOut" | "freight" | "releases" | "masterNo" | "clauses">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
@@ -1602,7 +1602,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (type === "LC" && prev && !amends && fromBank(st, prev.id)) {
     const was = creditDoc(st, s) ?? prev;
     // (partial shipments too: field 43P is a term of the credit, B1)
-    const terms = (d: Doc) => JSON.stringify([d.total, d.currency?.trim().toUpperCase(), d.validUntil?.slice(0, 10), d.latestShipment?.slice(0, 10), d.tolerance ?? 0, d.toleranceLess ?? 0, d.presentationDays, [...(d.calls ?? [])].sort(), d.partials ?? ""]);
+    const terms = (d: Doc) => JSON.stringify([d.total, d.currency?.trim().toUpperCase(), d.validUntil?.slice(0, 10), d.latestShipment?.slice(0, 10), d.tolerance ?? 0, d.toleranceLess ?? 0, d.presentationDays, [...(d.calls ?? [])].sort(), d.partials ?? "", d.invoiceStates ?? ""]);
     need(terms(doc) === terms(was), "terms_changed", "This changes the credit's terms: send it as an amendment, with its number, for the beneficiary to accept", "هذا يغيّر شروط الاعتماد: أرسلوه تعديلاً برقمه ليقبله المستفيد");
   }
   // one amendment at a time: each is accepted or rejected on its own before the next (UCP 600, Art. 10(c), (e))
@@ -6354,6 +6354,9 @@ function seatEnds(st: State, p: Person, at = now()) {
   p.left = at;
   dropCheck(st, p);
   p.email = "";
+  // (off the clients its company assigned them, the whole team handling a client left with no one: audit 4 FD-10, a
+  // person who left stayed "handling" clients and every later save of that client's team was refused)
+  for (const m of st.mandates) if (m.team?.includes(p.id)) { m.team = m.team.filter((x) => x !== p.id); if (!m.team.length) delete m.team; }
 }
 
 /**
@@ -7337,8 +7340,10 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
   // goods are the importer's to collect, which Sila doesn't see
   for (const s of files) {
     if (isClosed(s) || !s.freeUntil || isReleased(s) || !st.orgs[s.importer]) continue;
-    const left = kwDays(s.freeUntil, at), key = `${kwDay(s.freeUntil)}:${left}`;
-    if ((left !== 3 && left !== 1) || s.freeWarned === key) continue;
+    // (once in each band, whatever day the round first finds the file in it: a delivery order coming with two days left,
+    // or on the last day, is warned too; audit 4 FD-06)
+    const left = kwDays(s.freeUntil, at), band = left < 0 ? "" : left <= 1 ? "last" : left <= 3 ? "soon" : "", key = `${kwDay(s.freeUntil)}:${band}`;
+    if (!band || s.freeWarned === key) continue;
     tell(st, "reminder.freeTime", { s, until: s.freeUntil });
     s.freeWarned = key;
   }
@@ -9014,6 +9019,32 @@ function meet(st: State, s: Shipment) {
   }
 }
 const watched = (s: Shipment) => !!s.autoRelease || banked(s);
+/**
+ * The commands that take an act's reference, each by where the reference stands among its arguments after the state
+ * (the actor first). A bank's own act carries the bank's own reference (bankRef): any of them a bank's person sends is
+ * refused without one, here, for every one of them at once, never by each command remembering to ask (audit 4 FD-03:
+ * the collection's answer and a financing declined went through without one). A command that takes a reference is on
+ * this table or on NOT_BANK_ACTS with why (server/test/bank-refs.test.ts holds both over every command).
+ */
+export const BANK_REF_AT: Partial<Record<keyof typeof RAW, number>> = {
+  releaseGoods: 2, sendCreditCancel: 2, recordCreditCancel: 3, answerFinancing: 3, recordMurabahaSale: 2, recordBankAct: 4,
+  receiveOriginals: 3, declineAmendment: 3, honourCollection: 4, recordBankRelease: 2, recordGuarantee: 2, declineCredit: 2, answerCollection: 3,
+};
+/** commands whose reference is not a bank's own for its act: a courier's tracking number, a carrier's, a body's own
+ * (customs', an agency's, a ministry's), or a step of title whose bank decision is recorded on its own */
+export const NOT_BANK_ACTS: Partial<Record<keyof typeof RAW, string>> = {
+  sendOriginals: "the courier's tracking number",
+  returnOriginals: "the courier's tracking number",
+  sendSetOriginals: "the courier's tracking number",
+  releaseByTelex: "the carrier's telex release number",
+  transferEbl: "a step of title: the bank's own decision on it (honoured, refused, released) is recorded under its reference by recordBankAct",
+  recordExemption: "the exempting body's reference, recorded by the importer or its broker",
+  setIndustry: "the industrial licence's reference, the importer's own paper",
+  recordDutyExempt: "the exempting body's reference, recorded by the broker",
+  recordOutcome: "customs' or an agency's reference for its decision",
+  publishBan: "the banning body's instrument",
+  liftBan: "the banning body's instrument",
+};
 export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) => [name, (st: State, ...rest: unknown[]) => {
   // an importer or a brokerage acts only once Sila has verified it
   // (its papers first: until they are in, that is what it is asked for)
@@ -9022,6 +9053,9 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
     needPapers(st, a.org);
     need(false, "not_verified", "Sila is verifying your company: you can act on shipments once it is verified", "تتحقق صلة من شركتكم: يمكنكم العمل على الشحنات بعد توثيقها");
   }
+  // a bank's act, with the bank's own reference (BANK_REF_AT)
+  const refAt = BANK_REF_AT[name as keyof typeof RAW];
+  if (refAt !== undefined && a?.org && st.orgs[a.org]?.kind === "bank") rest[refAt] = bankRef(String(rest[refAt] ?? ""));
   const before = new Map(st.shipments.filter(watched).map((s) => [s.id, { json: JSON.stringify(s), waiting: s.autoRelease ? autoSends(st, s) : undefined, due: banked(s) ? clearDue(st, s) : undefined }]));
   // (as plain text: a file the command didn't touch keeps its keys' order; one whose text moved is compared again by
   // content, as one read back from the database and only checked again reads the same)

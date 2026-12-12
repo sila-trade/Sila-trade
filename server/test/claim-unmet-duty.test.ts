@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { dutyOnFiling, dutySaid, gccClaimUnmet, sheetDuty } from "@core/filing";
+import { dutyOnFiling, claimsUnmet, dutySaid, sheetDuty } from "@core/filing";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { setRates } from "@core/tariff";
@@ -38,7 +38,7 @@ describe("the duty on goods whose duty-free origin claim isn't met", () => {
 
   it("out of a free zone, from a trader: estimated at the tariff's rate, and the importer told the claim isn't met", () => {
     const s = tiles();
-    expect(gccClaimUnmet(st, s)).toBe(true);
+    expect([...claimsUnmet(st, s)]).toEqual(["gcc"]);
     const est = sheetDuty(st, s);
     expect(est.each[0]).toMatchObject({ gcc: true, free: false, rate: 5 });
     expect(est.kwd).toBeGreaterThan(0);
@@ -49,7 +49,7 @@ describe("the duty on goods whose duty-free origin claim isn't met", () => {
   it("from a UAE manufacturer outside any free zone: duty-free, as before", () => {
     Object.assign(st.orgs.jebel, { activity: "maker", freeZone: undefined });
     const s = tiles();
-    expect(gccClaimUnmet(st, s)).toBe(false);
+    expect(claimsUnmet(st, s).size).toBe(0);
     const est = sheetDuty(st, s);
     expect(est.each[0]).toMatchObject({ gcc: true, free: true, rate: 0 });
     expect(est.kwd).toBe(0);
@@ -60,6 +60,6 @@ describe("the duty on goods whose duty-free origin claim isn't met", () => {
     Object.assign(st.orgs.jebel, { activity: "maker", freeZone: undefined });
     const s = tiles();
     s.origin = { ...s.origin, freeZone: true };
-    expect(gccClaimUnmet(st, s)).toBe(true);
+    expect([...claimsUnmet(st, s)]).toEqual(["gcc"]);
   });
 });

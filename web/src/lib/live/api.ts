@@ -1,6 +1,8 @@
 "use client";
 import type { Bi } from "../i18n";
 import { previewHeaders } from "./preview";
+import { reportProblem } from "../problems";
+import { LIVE_UI } from "../sila/live-ui";
 
 // The browser's side of Sila's API: same origin, the session cookie sent automatically, the CSRF header on writes,
 // and a request link's token when the page works from one.
@@ -37,7 +39,15 @@ const MAKING_MS = 10 * 60_000;
  * A file Sila serves, saved by the browser under `name` (with a request link's token where the page works from one).
  * A PDF Sila is still making is answered 202: it asks again when the server says, its button still preparing.
  */
-export async function download(path: string, name: string) {
+/**
+ * Save a file the server makes or keeps. A failure (refused, not found, the download limit, the connection) is said in
+ * the problem banner here, in the caller's words (`failed`), for every caller at once: a caller never catches it for
+ * display (audit 4 PS-07: "Record (PDF)" dropped it, and nothing happened on a click). Resolves whether it was saved.
+ */
+export async function download(path: string, name: string, failed: Bi = LIVE_UI.fileNotFetched): Promise<boolean> {
+  try { await save(path, name); return true; } catch { reportProblem(failed); return false; }
+}
+async function save(path: string, name: string) {
   const until = Date.now() + MAKING_MS;
   let res = await fetch(path, { headers: readHeaders(path), credentials: "same-origin", cache: "no-store" });
   while (res.status === 202 && Date.now() < until) {

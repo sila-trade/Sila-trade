@@ -31,7 +31,7 @@ export function OpenFile({ sha256, label }: { sha256: string; label: string }) {
 export function SaveFile({ sha256, name, label }: { sha256: string; name: string; label: string }) {
   const [busy, setBusy] = useState(false);
   return (
-    <button onClick={async () => { setBusy(true); await download(`/api/blobs/${sha256}`, name).catch(fileFailed); setBusy(false); }} disabled={busy} aria-label={label}
+    <button onClick={async () => { setBusy(true); await download(`/api/blobs/${sha256}`, name); setBusy(false); }} disabled={busy} aria-label={label}
       className="shrink-0 rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg">
       {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />}
     </button>

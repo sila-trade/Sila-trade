@@ -125,7 +125,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
             return (
               <div key={o} className="border-b border-line last:border-b-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-1 pt-3">
-                  <span className="text-[12.5px] font-medium text-muted"><OrgLine org={me.st.orgs[o]} /></span>
+                  <span className="min-w-0 max-w-full text-[12.5px] font-medium text-muted"><OrgLine org={me.st.orgs[o]} /></span>
                   {canRemind && soon && (askedRecently(me.st.requests, s, o, now) ? <span className="text-[12px] text-faint">{say(CHECKLIST_UI.askedToday)}</span> : reminded(o)
                     ? <span className="text-[12px] text-faint">{say(CHECKLIST_UI.remindedToday)}</span>
                     : <button onClick={() => onRemind!(o, chase.map((i) => i.key))} className={cx(btn.secondary, "px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{say(CHECKLIST_UI.remind)}</button>)}

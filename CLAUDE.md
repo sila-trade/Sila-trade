@@ -44,9 +44,9 @@ Every product, design and engineering decision should move us toward that goal. 
 - **One release at a time, on the owner's word; Actions minutes are paid for.** Changes collect as commits on a
   work-in-progress branch (pushed, which starts no CI), each with only the tests it touches; never push fixes one by one
   to `sila-redesign`. A push there runs CI's quick checks only (about 12 minutes). Once per release: the batch merges into
-  `sila-redesign`, then `scripts/preflight.sh` on the machine (about 30 minutes, free: check.sh --db and the first share
-  of every kind of walk with its screens and the text audit, where every failed release run's walks failed), then CI's
-  release run is started by hand on that commit (Run workflow, about 25 minutes: the walks (every pair of the opening's
+  `sila-redesign`, then `scripts/preflight.sh` on the machine (about 30 minutes, free: check.sh --db and every share
+  of every kind of walk, each value of every choice at least once, with its screens and the text audit), then CI's
+  release run is started by hand on that commit (Run workflow, 30 to 35 minutes and about 350 job-minutes (runs 433 to 449): the walks (every pair of the opening's
   choices, every turn under every payment and carriage) in six jobs, the database tests in two, the live suites in eight
   once the site's own checks passed, the contracts; every job with a timeout). The owner dropped running the whole
   release run on the machine first (1 November 2026); the preflight is its cheap part, added on the owner's word of 9

@@ -20,7 +20,7 @@ import { useSay } from "./bits";
 import { SendDoc } from "./send-doc";
 import { docDetailsWords, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
 import { consigneeBox, eblElsewhereWords, eblHolderWords, eblStepWords, eblTitleWords } from "@/lib/sila/ebl-words";
-import { OpenFile, fileFailed } from "../live/file";
+import { OpenFile } from "../live/file";
 import { Original } from "../live/original";
 import { download } from "@/lib/live/api";
 import { SendElsewhere, usePlatforms } from "./send-elsewhere";
@@ -403,7 +403,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           <div className="mt-4 flex flex-wrap gap-2">
             {doc.file?.sha256 && <OpenFile sha256={doc.file.sha256} label={say(PAPER_UI.openTheFile)} />}
             {/* the upload as it came, or Sila's layout of a document made in Sila */}
-            {original ? <button onClick={() => void download(`/api/blobs/${doc.file!.sha256}`, doc.file!.name || `${doc.number}.pdf`).catch(fileFailed)} className={btn.ghost}><FileDown className="size-4" />{say(PAPER_UI.download)}</button>
+            {original ? <button onClick={() => void download(`/api/blobs/${doc.file!.sha256}`, doc.file!.name || `${doc.number}.pdf`)} className={btn.ghost}><FileDown className="size-4" />{say(PAPER_UI.download)}</button>
               : <button onClick={() => setPrinting((n) => n + 1)} className={btn.ghost}><FileDown className="size-4" />{say(PAPER_UI.download)}</button>}
             {original && <button onClick={() => setReadOf(read ? null : docId)} className={btn.ghost}>{read ? say(PAPER_UI.showTheOriginal) : say(PAPER_UI.whatSilaReadFromIt)}</button>}
           </div>

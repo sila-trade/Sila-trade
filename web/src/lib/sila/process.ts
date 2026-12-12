@@ -5,6 +5,7 @@ import { triggerText } from "./regulation/words";
 import { AGENT_ISSUES, cmpDate, declarationOf, dueOf, fromFiling, orderOf } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { CARRIAGE_TYPES, GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
+import { paperBills } from "./paper-bills";
 import { modeTerms } from "./mode-words";
 import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
 import { throughBanks } from "./types";
@@ -476,7 +477,7 @@ export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" |
   const base = (k === "payment" && s.payment === "cad" && ((s.collection && COLLECTION[s.collection]) || COLLECTION.detail)) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (k === "proforma" && s.payment === "cad" && PROFORMA_COLLECTION) || (k === "proforma" && s.payment === "open" && PROFORMA_DEAL)
     || (k === "papers" && clearanceOf(s) && PAPERS_ARRANGED[clearanceRole(s)!]) || (k === "shipping" && s.multimodal && (s.mode === "land" ? MULTIMODAL.detail : MULTIMODAL.arrives))
     || (k === "supplier" && openedShipped(s) && SUPPLIER_SHIPPED) || (k === "supplier" && s.payment === "lc" && SUPPLIER_CREDIT)
-    || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (telexRelease(s) && STEP[k].telex) || (s.billKind === "paper" && (banks ? ARRIVAL_BANKS : ARRIVAL_COURIER)) || (s.billKind === "ebl" && STEP[k].ebl)))
+    || (k === "arrival" && ((s.mode === "sea" && s.billKind === "swb" && STEP[k].swb) || (telexRelease(s) && STEP[k].telex) || (paperBills(s) && (banks ? ARRIVAL_BANKS : ARRIVAL_COURIER)) || (s.mode === "sea" && s.billKind === "ebl" && STEP[k].ebl)))
     || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
   const financed = k === "payment" && financingOf(s) ? FINANCED[financingKind(s)!] : undefined;
   // (the agent that issues the delivery order as the file's bill makes it, where it isn't the carrier's: under a

@@ -62,8 +62,10 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
   // Counts and sums only, the last twelve months
   route("GET", "/api/admin/analytics", async (req) => {
     await admin(req, "ops");
-    const duty = (await pool.query<{ month: string; files: string; amount: string | null }>(
+    // (a month's sum is of the files with customs' payment request in, said beside how many those are: audit 4 PS-09)
+    const duty = (await pool.query<{ month: string; files: string; priced: string; amount: string | null }>(
       `select to_char((data->'declaration'->>'filedAt')::timestamptz at time zone 'Asia/Kuwait', 'YYYY-MM') as month, count(*) as files,
+        count(*) filter (where data->'declaration'->'duty'->>'amount' is not null) as priced,
         sum((data->'declaration'->'duty'->>'amount')::numeric) as amount
        from shipments where not cancelled and data->'declaration'->>'filedAt' is not null
          and (data->'declaration'->>'filedAt')::timestamptz > now() - interval '12 months'
@@ -81,7 +83,7 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
     const n = (x: string | null) => (x === null ? null : Number(x));
     return {
       // (no duty recorded in a month: none of its files has customs' payment request yet, which isn't a duty of nothing)
-      duty: duty.map((r) => ({ month: r.month, files: Number(r.files), amount: n(r.amount) })),
+      duty: duty.map((r) => ({ month: r.month, files: Number(r.files), priced: Number(r.priced), amount: n(r.amount) })),
       suppliers: suppliers.map((r) => ({ org: r.org, files: Number(r.files), released: Number(r.released) })),
       clearance: clearance.map((r) => ({ month: r.month, files: Number(r.files), filed: n(r.filed), arrival: n(r.arrival) })),
     };

@@ -6,6 +6,7 @@ import { clock } from "./env";
 import { actName, actTo, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
+import { paperBills } from "./paper-bills";
 import { agentIs, isOpen, orderBill, transportDoc } from "./engine";
 import { orderAwaited } from "./stage";
 import { certsToBank } from "./originals";
@@ -848,7 +849,7 @@ export function bankReleaseWords(st: Pick<State, "orgs">, s: Shipment) {
   const how = s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "pay";
   return {
     title: renderBi(msg("bank.bankReleaseWords.1", { bank: { org: s.bank ?? "" } }), { st }),
-    body: renderBi(msg("bank.bankReleaseWords.2", { bank: { org: s.bank ?? "" }, how: { key: how }, paper: { key: s.mode === "sea" && (s.billKind ?? "paper") === "paper" ? "yes" : "no" }, bl: { docType: "BL" } }), { st, s }),
+    body: renderBi(msg("bank.bankReleaseWords.2", { bank: { org: s.bank ?? "" }, how: { key: how }, paper: { key: paperBills(s) ? "yes" : "no" }, bl: { docType: "BL" } }), { st, s }),
     signTitle: renderBi(msg("bank.bankReleaseWords.3", { bank: { org: s.bank ?? "" } }), { st }),
   };
 }

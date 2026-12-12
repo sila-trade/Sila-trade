@@ -124,6 +124,8 @@ let t;
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     const asked = await main(bk);
     ok(/'s documentary collection/.test(asked) && /Handle the collection/.test(asked) && !/documents received/.test(asked), `named, the bank is asked on its link to take the collection on; nothing reaches it before (${asked.split("\n").slice(0, 4).join(" / ")})`);
+    // (the bank's own reference for the collection, which every bank act carries: audit 4 FD-03)
+    await bk.fill("#col-ref", "COL-AIR-0117");
     await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(1500);
     // the seller's documents go for collection with its collection instruction (URC 522 Art. 4), given on its link
     await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);

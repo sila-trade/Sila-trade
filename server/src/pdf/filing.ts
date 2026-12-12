@@ -2,7 +2,7 @@ import { PDFDocument } from "pdf-lib";
 import { valuesSaid } from "@core/value";
 import { COUNTRY, docNamed, MODE, POSTS } from "@core/catalog";
 import { declarationOf, docOf, goodsLines, shippedInvoice } from "@core/engine";
-import { filingChecks, filingDocs, filingLeftOut, gccClaimUnmet, packedLines, producerOf, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
+import { filingChecks, filingDocs, filingLeftOut, packedLines, producerOf, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
 import { boxesSaid, boxNumbers, type FormBox, ITEM_BOXES } from "@core/declaration-form";
 import type { Line, Org, Shipment, State } from "@core/types";
@@ -118,7 +118,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
     { t: num(packed.lines[i].netKg), x: ic[6].x, w: ic[6].w },
     { t: num(packed.lines[i].grossKg), x: ic[7].x, w: ic[7].w }, { t: cur ? num(l.value) : `${vs.currencyOf(l)} ${num(l.value)}`, x: ic[8].x, w: ic[8].w },
     { t: Number.isFinite(est.each[i]?.cifKwd) ? fils(est.each[i].cifKwd) : "-", x: ic[9].x, w: ic[9].w },
-    { t: est.each[i]?.gcc ? (gccClaimUnmet(st, s) ? w2("0% GCC: claim not met", "0% خليجي: المطالبة غير مستوفاة") : w2("0% GCC", "0% خليجي")) : `${est.each[i]?.rate ?? 0}%`, x: ic[10].x, w: ic[10].w, ...(est.each[i]?.gcc && gccClaimUnmet(st, s) ? { color: WARN } : {}) }, { t: fils(est.each[i]?.dutyKwd ?? 0), x: ic[11].x, w: ic[11].w },
+    { t: est.each[i]?.gcc && !est.each[i]?.claimFails ? w2("0% GCC", "0% خليجي") : est.each[i]?.claimFails ? w2(`${est.each[i].rate}%: claim not met`, `${est.each[i].rate}%: المطالبة غير مستوفاة`) : `${est.each[i]?.rate ?? 0}%`, x: ic[10].x, w: ic[10].w, ...(est.each[i]?.claimFails ? { color: WARN } : {}) }, { t: fils(est.each[i]?.dutyKwd ?? 0), x: ic[11].x, w: ic[11].w },
   ], 8);
     // (its producer on a line of its own beneath it, as the sheet gives it: audit DT-09)
     const p = producer(l, i);

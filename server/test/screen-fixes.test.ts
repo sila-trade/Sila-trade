@@ -30,7 +30,9 @@ describe("screens (audit 3, step 5)", () => {
     const why = { en: "The buyer cancelled the order.", ar: "ألغى المشتري الطلب." };
     expect(linkFailedWords("file_cancelled", why)).toEqual({ title: PARTY_UI.fail.cancelled, sub: why });
     expect(linkFailedWords("link_withdrawn")).toEqual(withdrawnWords());
-    expect(linkFailedWords("failed")).toBeNull();
+    // (any other failure the link met is said too, never a page left loading: audit 4 PS-10)
+    expect(linkFailedWords("failed")).toEqual({ title: PARTY_UI.fail.invalid, sub: PARTY_UI.fail.invalidSub });
+    expect(linkFailedWords(false)).toBeNull();
   });
 
   it("what an eBL still needs before it leaves is said in Arabic too, never the server's English (CR7-009)", () => {

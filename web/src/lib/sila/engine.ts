@@ -7,6 +7,8 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { paperBills } from "./paper-bills";
+export { paperBills };
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd, kwFrom } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
@@ -337,12 +339,28 @@ export function inReleaseOrder<T extends Pick<Rule, "id">>(rules: T[]): T[] {
   return [...rules].sort((a, b) => at(a) - at(b) || a.id.localeCompare(b.id));
 }
 
+/**
+ * The document a rule asks, told apart from every other document of its kind: by its form (the GCC certificate of origin
+ * is not the Arab one) or by the body that issues it (MOH's narcotics permit is not the approval of the bodies the
+ * goods' tariff line names). Two rules share one checklist item only when they ask the same document (one certificate
+ * of analysis answering two requirements), and the item's key is this, so no two items on a file share a key.
+ */
+export const askedDoc = (r: Pick<Rule, "type" | "form" | "issuer">): string => (r.form || r.issuer ? `${r.type}-${r.form ?? r.issuer}` : r.type);
+/** The document an item on the file stands for: its rule's (askedDoc), else its kind (a document a person added). */
+const itemDoc = (i: Pick<ChecklistItem, "type" | "rule">, rules: Pick<Rule, "id" | "type" | "form" | "issuer">[]): string => {
+  const r = i.rule ? rules.find((x) => x.id === i.rule) : undefined;
+  return r ? askedDoc(r) : i.type;
+};
+/** The item already asks the document the rule asks (askedDoc): the one place a checklist decides "the same document". */
+export const asksSame = (i: Pick<ChecklistItem, "type" | "rule">, r: Pick<Rule, "type" | "form" | "issuer">, rules: Pick<Rule, "id" | "type" | "form" | "issuer">[] = RULES): boolean =>
+  itemDoc(i, rules) === askedDoc(r);
+
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
   const kw = tariffLines(s.lines);
   // one item per document: the first rule that asks it names it (two requirements answered by one certificate of analysis, say)
   const out: ChecklistItem[] = [];
-  for (const r of rules) if (ruleApplies(r, s, kw) && wanted(r, s) && !out.some((i) => i.type === r.type)) out.push(itemFor(r, s, kw));
+  for (const r of rules) if (ruleApplies(r, s, kw) && wanted(r, s) && !out.some((i) => asksSame(i, r, rules))) out.push(itemFor(r, s, kw));
   return out;
 }
 
@@ -446,7 +464,7 @@ export function goodToAddFrom(st: Pick<State, "docs">, s: Shipment, r: Rule): st
   const by = r.owner === "exporter" ? goodsBySupplier(st, s) : undefined;
   const who = by && by.size > 1 ? [...by].filter(([, ls]) => goodsCallFor(r, s, ls)).map(([o]) => o) : [ownerOf(r.owner, s)].filter((o): o is string => !!o);
   const docs = [...new Set([...s.docs, ...s.checklist.map((i) => i.doc).filter((d): d is string => !!d)])].map((d) => st.docs[d]).filter((d): d is Doc => !!d);
-  return who.filter((o) => !docs.some((d) => d.type === r.type && d.submittedBy === o));
+  return who.filter((o) => !docs.some((d) => d.type === r.type && (!r.form || d.form === r.form) && d.submittedBy === o));
 }
 
 /** Each supplier's goods on a file of several: its invoices' lines, or the importer's lines standing in for them. */
@@ -482,13 +500,14 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   // goods call for is a licence, as the law names it (the Minister of Interior's licence for weapons, Decree-Law 13/1991
   // Art. 16), a licence
   const licence = r.type === "AGENCY" && agencies.length > 0 && !!kw && (() => { const qs = askedHere(r, s); return qs.length > 0 && qs.every((q) => q.kind === "licence"); })();
-  const name = r.type === "AGENCY" && agencies.length
+  // (a rule naming its own document keeps that name: MOH's narcotics permit is not "the approval of" the tariff's bodies)
+  const name = r.type === "AGENCY" && agencies.length && !r.label
     ? renderBi(msg("engine.agencyDoc", { licence: { key: licence ? "yes" : "no" }, il: { docType: "IL" }, agencies: { list: agencies.map((a) => ({ text: { en: agencyRef(a).en, ar: agencyName(a).ar } })) } }))
     // a sea waybill is not a bill of lading: the file calls it what the parties agreed (in bulk, a charter party bill)
     : (r.type === "BL" && (s.billKind === "swb" || s.bulk)) || (r.type === "INV" && s.payment === "ncv") ? docOn(s, r.type)
     : r.label ?? DOC[r.type].name;
   return {
-    key: r.type,
+    key: askedDoc(r),
     type: r.type,
     label: name,
     owner: ownerOf(r.owner, s),
@@ -583,7 +602,7 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   for (const r of want) {
     // (with several suppliers, a document of the same kind answers the rule only where its sender's goods call for it: a
     // GCC certificate of origin for one supplier's dates is none for another's Indian pepper, audit CR9-003)
-    const same = s.checklist.filter((i) => i.type === r.type);
+    const same = s.checklist.filter((i) => asksSame(i, r, rules));
     const it = s.checklist.find((i) => i.rule === r.id) ?? (by && by.size > 1 ? same.find((i) => !by.has(i.owner) || goodsCallFor(r, s, by.get(i.owner)!)) : same[0]);
     if (it) {
       // the agencies may be named now that the codes are known
@@ -853,7 +872,7 @@ export function recarry(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment
   const drop = (i: ChecklistItem) => i.addedBy === "rules" && !!i.layer && layers.includes(i.layer) && i.state === "to_submit" && !i.doc && !want.some((r) => r.id === i.rule);
   out.dropped = s.checklist.filter(drop);
   if (out.dropped.length) s.checklist = s.checklist.filter((i) => !drop(i));
-  for (const r of want) if (!s.checklist.some((i) => i.rule === r.id || i.type === r.type)) { const it = itemFor(r, s); s.checklist.push(it); out.added.push(it); }
+  for (const r of want) if (!s.checklist.some((i) => i.rule === r.id || asksSame(i, r, rules))) { const it = itemFor(r, s); s.checklist.push(it); out.added.push(it); }
   for (const i of s.checklist) {
     const r = !i.doc && i.addedBy === "rules" ? want.find((x) => x.id === i.rule) : undefined;
     if (r) i.label = itemFor(r, s).label;
@@ -891,7 +910,7 @@ export function rerule(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment,
   const was = asks(before), now = asks(after);
   const text = (r: Rule) => { const { active: _, ...x } = r; return canonRule(x); };
   // one item per document: the first rule that asks it names it, as when the file was opened
-  for (const r of now.values()) if (!was.has(r.id) && !s.checklist.some((i) => i.type === r.type)) { const it = itemFor(r, s, kw); s.checklist.push(it); out.added.push(it); }
+  for (const r of now.values()) if (!was.has(r.id) && !s.checklist.some((i) => asksSame(i, r, after))) { const it = itemFor(r, s, kw); s.checklist.push(it); out.added.push(it); }
   // an item whose own rule changed, was turned off or retired, while its document isn't in
   const prior = new Map(before.map((r) => [r.id, r])), later = new Map(after.map((r) => [r.id, r]));
   const moved = (id: string) => { const x = prior.get(id), y = later.get(id); return (!!x || !!y) && (!x || !y || x.active !== y.active || text(x) !== text(y)); };
@@ -1633,24 +1652,30 @@ export function wholeBan(st: Pick<State, "docs">, s: Shipment, m: Measure): bool
 }
 
 /**
- * The tariff splits some cars by their model year against the year of clearance, in its own words (kw-tariff.json:
- * 8703.21.11 "Model of the clearance year or the year after it", 8703.21.12 "Model of the year before the clearance year
- * or earlier", and the same under 8703.21.3 and 8703.22): each invoice line on such a line is held to the year the invoice
- * gives. A line on the wrong one is the file's code, the importer's and its broker's to correct, so nothing goes back to
- * the supplier for it (as the tariff check). The clearance year is the arrival's, as the vehicle-age check's.
+ * The tariff splits some cars by their model year against the year of clearance (8703.21 to 8703.24): each invoice line on
+ * such a line is held to the year the invoice gives. The split is read from the line's Arabic, its own name or the GCC
+ * tariff's whole name where its own says only "armoured cars" or "other cars" (kw-tariff.json): "موديل سنة التخليص أو
+ * السنة التي تليها", the clearance year or the next; "موديل السنة الأولى التي تسبق سنة التخليص أو أكثر", earlier. Never
+ * from the English: most of these lines' own English names don't say it, and two GCC English whole names say the
+ * opposite of their line (audit 4 RL-04). A line on the wrong one is the file's code, the importer's and its broker's to
+ * correct, so nothing goes back to the supplier for it (as the tariff check). The clearance year is the arrival's, as the
+ * vehicle-age check's.
  */
-const MODEL_YEAR: Record<string, (year: number, by: number) => boolean> = {
-  "Model of the clearance year or the year after it": (y, by) => y === by || y === by + 1,
-  "Model of the year before the clearance year or earlier": (y, by) => y < by,
-};
+const MODEL_YEAR: { said: RegExp; fits: (year: number, by: number) => boolean }[] = [
+  { said: /موديل\s+سنة\s+التخليص\s+أو\s+السنة\s+التي\s+تليها/, fits: (y, by) => y === by || y === by + 1 },
+  { said: /موديل\s+السنة\s+الأولى\s+الت[يى]\s+تسبق\s+سنة\s+التخليص/, fits: (y, by) => y < by },
+];
+/** the model years a tariff line takes, where its Arabic names a split (MODEL_YEAR) */
+export const modelYearOf = (k: Pick<KwLine, "desc" | "full">) => MODEL_YEAR.find((m) => m.said.test(k.desc.ar) || (!!k.full && m.said.test(k.full.ar)));
 function modelYears(s: Shipment, inv?: Doc): Check[] {
   if (!inv) return [];
   const lines = (inv.lines ?? []).map((l, i) => ({ l, n: i + 1, k: lineOf(s.lines[i]?.hs || l.hs) }))
-    .filter((x): x is typeof x & { k: KwLine } => !!x.k && !!MODEL_YEAR[x.k.desc.en]);
+    .map((x) => ({ ...x, m: x.k && modelYearOf(x.k) }))
+    .filter((x): x is typeof x & { k: KwLine; m: (typeof MODEL_YEAR)[number] } => !!x.k && !!x.m);
   if (!lines.length) return [];
   const label = b("Model years match their tariff lines", "سنوات الموديل تطابق بنود التعرفة");
   const by = Number(kwDay(s.eta ?? clock()).slice(0, 4));
-  const unknown = lines.filter((x) => !x.l.year), wrong = lines.filter((x) => !!x.l.year && !MODEL_YEAR[x.k.desc.en](x.l.year, by));
+  const unknown = lines.filter((x) => !x.l.year), wrong = lines.filter((x) => !!x.l.year && !x.m.fits(x.l.year, by));
   if (wrong.length) {
     const each = wrong.slice(0, 2).map((x) => fragment(msg("engine.modelYear.wrong", { line: { code: `${x.n}` }, made: { code: `${x.l.year}` }, hs: { code: dotted(x.k.code) }, desc: { text: x.k.desc }, by: { code: `${by}` } })));
     const more = wrong.length - each.length;
@@ -3444,14 +3469,6 @@ export const handedBy = (s: Pick<Shipment, "handedTo">, org: string) => !!s.hand
  */
 export const originalsHandedIn = (s: Partial<Pick<Shipment, "guarantee">> & { checklist?: ChecklistItem[] }) =>
   !!s.guarantee?.back || (!s.guarantee && !!s.checklist?.some((i) => i.type === "DO" && !!i.doc));
-/**
- * Whether the file's bill travels as paper originals, a full set handed in to take delivery: a paper bill by sea (an eBL
- * switched to paper included), or one multimodal bill from origin by any mode; never released by telex. One answer
- * for where the originals are (bills.ts originalsAt) and whether they are on their way (billsOut): manual run 8, M128
- * and M130, each had its own sea-only test.
- */
-export const paperBills = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "originals" | "multimodal">>) =>
-  (s.mode === "sea" || !!s.multimodal) && (s.billKind ?? "paper") === "paper" && s.originals?.how !== "telex";
 /** Until they are in, there is none to hand in, unless the importer's bank's shipping guarantee stands in. */
 export const billsAwaited = (s: Parameters<typeof billsOut>[0] & Partial<Pick<Shipment, "guarantee">>) => billsOut(s) && !s.guarantee;
 /**

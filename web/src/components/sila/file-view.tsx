@@ -126,7 +126,7 @@ export function DocumentsCard({ s, me, onView, onSubmit, card }: { s: Shipment; 
               <DocIcon className="shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium">{L(r.name)}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{r.data.versioned && <span className="font-normal text-faint"> · {L(versionWords(d.version))}</span>}{r.after && <span className="font-normal text-faint">{say(r.after)}</span>}</span>
-                <span className="block truncate text-[12px] text-muted"><OrgLine org={me.st.orgs[d.submittedBy]} /> · {fmtDate(d.at, lang)}</span>
+                <span className="block min-w-0 max-w-full truncate text-[12px] text-muted"><OrgLine org={me.st.orgs[d.submittedBy]} /> · {fmtDate(d.at, lang)}</span>
               </span>
               <Eye className="size-4 text-faint" />
             </button>
@@ -957,8 +957,9 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         <RequestDocument s={s} me={me} />
         <button onClick={() => setShowHistory(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><History className="size-4" />{say(FILE_UI.history)}</button>
         {/* the whole record as one PDF: the file, its parties, the documents with their fingerprints and every step
-            (in the header beside the history, where it is found: the owner's review of 11 December) */}
-        <button onClick={() => void download(`/api/files/${encodeURIComponent(s.id)}/record`, `${s.id}-record.pdf`).catch(() => undefined)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><Download className="size-4" />{say(FILE_UI.recordPdf)}</button>
+            (in the header beside the history, where it is found: the owner's review of 11 December); a party's record,
+            so not for Sila's staff, whom the route refuses (audit 4 PS-03) */}
+        {me.ws !== "admin" && <button onClick={() => void download(`/api/files/${encodeURIComponent(s.id)}/record`, `${s.id}-record.pdf`)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><Download className="size-4" />{say(FILE_UI.recordPdf)}</button>}
         <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{say(FILE_UI.messages)}
           {unreadMsgs > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{unreadMsgs}</span>}</Link>
       </>} />

@@ -15,7 +15,7 @@ import { declaredAt, declRates } from "./stage";
 import { keptParties } from "./declared";
 import { kgPer } from "./units";
 import type { Doc, DocType, Line, Org, Shipment, State } from "./types";
-import { atRates, dutyEstimate, FX_CBK, FX_CBK_MIRROR, hasRate, lineOf, ratesAsOf, toKwd, type Who } from "./tariff";
+import { atRates, dutyEstimate, FX_CBK, FX_CBK_MIRROR, hasRate, lineOf, ratesAsOf, toKwd, type ClaimGroup, type Who } from "./tariff";
 import { customsValue, type ValuePart, valueRestsOn, valueUplift } from "./value";
 import { draftBill, isSilaBill } from "./bills";
 import { docIn, fromQuestion, rowDoc, rowDocId } from "./rows";
@@ -109,8 +109,9 @@ function lineMakers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number
   };
 }
 
-/** The duty-free origin claim fails (the certificate doesn't bear it out): a GCC line says so beside its 0%, as the summary does. */
-export const gccClaimUnmet = (st: State, s: Shipment) => originClaims(st, s).some((c) => c.state === "fail");
+/** The groups whose duty-free origin claim fails (its certificate doesn't bear it out): each line of such a group is
+ * estimated at the tariff's rate and says so beside it (`claimFails`), as the summary does; a line of the other group keeps its 0%. */
+export const claimsUnmet = (st: State, s: Shipment): ReadonlySet<ClaimGroup> => new Set(originClaims(st, s).filter((c) => c.state === "fail").map((c) => c.group));
 
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 function sheetDutyNow(st: State, s: Shipment) {
@@ -123,7 +124,7 @@ function sheetDutyNow(st: State, s: Shipment) {
   // (box 28 once: the items' values add up to the value row's, audit DT-07; goods repaired abroad declare the whole value
   // and pay on a share of it, so their items keep their own)
   const v = customsValue(st, s);
-  const est = dutyEstimate(lines, { currency: cur }, up * share, ex && ex.basis !== "repaired" ? ex.codes : [], makers(st, s), gccClaimUnmet(st, s), share === 1 && v.rated && v.invoice ? v.kwd : undefined);
+  const est = dutyEstimate(lines, { currency: cur }, up * share, ex && ex.basis !== "repaired" ? ex.codes : [], makers(st, s), claimsUnmet(st, s), share === 1 && v.rated && v.invoice ? v.kwd : undefined);
   // (duty paid at the goods' first point of entry into the GCC: none here)
   const entry = !!paidAtEntry(st, s), fils = (x: number) => roundTo(HOME.currency.code, x);
   // each item as the customs declaration states it (declaration-form.ts): its value in dinars with the freight and
@@ -200,7 +201,9 @@ function dutySaidNow(st: State, s: Shipment, { tx, lang }: Words, part: "all" | 
   // (each group's claim on a file with goods of both: the duty is what the claims not borne out leave owed; engine.ts originClaims)
   const coo = docOf(st, s, "COO"), claims = originClaims(st, s), claim = claims[0], unmet = claims.filter((c) => c.state !== "pass" && c.state !== "warn"), met = !unmet.length;
   if (!met && !est.rated) return undefined;
-  const owed = unmet.reduce((a, c) => a + c.stake, 0);
+  // (a claim the certificate fails: the sheet's own estimate of its lines, one figure on the sheet and here, audit 4 RL-03;
+  // a claim not yet shown: what it would cost if it failed, the claim's stake)
+  const owed = est.each.reduce((a, x) => a + (x.claimFails ? x.kwd : 0), 0) + unmet.filter((c) => c.state !== "fail").reduce((a, c) => a + c.stake, 0);
   // (two suppliers' certificates read together carry both numbers: "under certificates A and B", never "certificate A, B";
   // audit of 15 November)
   const nums = (coo?.number ?? "").split(/\s*,\s*/).filter(Boolean);

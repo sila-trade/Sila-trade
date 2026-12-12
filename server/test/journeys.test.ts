@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
+import { BANK_REF_AT, COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
 import { formOf } from "./form";
 import { endorse } from "./endorse";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
@@ -666,7 +666,23 @@ const TEXT_HERE = SCREENS_ELSEWHERE ? undefined : TEXT;
  * keep that gate quick, a fixed fifth of them, or one walk for each value of `key` (each turn once). The pairs and the
  * requirements they meet are checked in full either way.
  */
-const sampled = <T,>(xs: T[], key?: (x: T) => string) => (!QUICK || TEXT || BANK_OUT || process.env.NOTICES_OUT ? xs : key ? xs.filter((x, i) => xs.findIndex((y) => key(y) === key(x)) === i) : xs.filter((_, i) => i % 5 === 0));
+const sampled = <T,>(xs: T[], key?: (x: T) => string) => (PREFLIGHT ? covering(xs) : !QUICK || TEXT || BANK_OUT || process.env.NOTICES_OUT ? xs : key ? xs.filter((x, i) => xs.findIndex((y) => key(y) === key(x)) === i) : xs.filter((_, i) => i % 5 === 0));
+/**
+ * The preflight's walks (scripts/preflight.sh, SILA_PREFLIGHT=1): from the whole list, before it is dealt into shares, each
+ * walk that brings a choice no walk before it had (every value of every choice, the turn and the term among them, at
+ * least once), so every share runs its part of them. Audit 4 PS-04: the preflight ran the first share of each kind, and
+ * the walks are dealt round-robin, so a turn or choice dealt to another share was never walked before the release run
+ * (1 of its 7 failures in two runs was within reach).
+ */
+const PREFLIGHT = !!process.env.SILA_PREFLIGHT;
+function covering<T>(xs: T[]): T[] {
+  const seen = new Set<string>();
+  return xs.filter((x) => {
+    const said = Object.entries(x as Record<string, unknown>).map(([k, v]) => `${k}=${String(v)}`).filter((kv) => !seen.has(kv));
+    for (const kv of said) seen.add(kv);
+    return said.length > 0;
+  });
+}
 let config = "";
 // the order things happened in (workflow/trace.ts), checked against the trade's (workflow/flows.ts)
 let trace: Trace = new Map();
@@ -741,7 +757,16 @@ const file = () => st.shipments.find((x) => x.id === id)!;
 const seenEvents = new Map<string, number>();
 let changes = 0, stepping = 0, viewsOf: { changes: number; now: number } = { changes: -1, now: -1 }, views = new Map<string, State>(), plans = new Map<string, Plan | undefined>(), pagesKept = new Map<string, unknown>();
 // (SILA_RECORD=<dir>: each command's first use is recorded for the server to run again, test/record-setup.ts)
-const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return (f as (...x: unknown[]) => unknown)(...a); } finally { changes++; } } : f; } });
+// (a bank's person acts as banks do: each act under the bank's own reference, as the screens ask it (BANK_REF_AT, audit 4
+// FD-03); a walk that leaves one out gives the bank's reference for the act, never an act without one)
+const withBankRef = (k: string | symbol, a: unknown[]) => {
+  const at = BANK_REF_AT[k as keyof typeof BANK_REF_AT], who = (a[1] as { org?: string } | undefined)?.org;
+  if (at === undefined || !who || (a[0] as State).orgs[who]?.kind !== "bank" || String(a[at + 1] ?? "").trim()) return a;
+  const b = [...a];
+  b[at + 1] = `${String(k).slice(0, 12).toUpperCase()}-${String(a[2] ?? "").slice(-6)}`;
+  return b;
+};
+const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return (f as (...x: unknown[]) => unknown)(...withBankRef(k, a)); } finally { changes++; } } : f; } });
 // (a sender sends a document through its form, which the walk counts like every other command: form.ts)
 const FORM = formOf(COMMANDS);
 /** The place a step's link names (its "#anchor") on a page of the party's own: its file's page (a bare anchor, its request
@@ -1699,6 +1724,15 @@ function snapshotOf(where: string) {
   for (const x of actRuleFaults(where)) problems.push(`${where}: ${x}`);
   // the importer's steps follow the order the trade runs this file's choices in, and run forward in time
   for (const x of stepOrderProblems(s)) problems.push(`${where}: ${x}`);
+  // one item per document, and each its own key: a document is sent to, read from and checked by its key, so two items
+  // under one key answer each other (the Arab certificate of origin landing on the GCC's; engine.ts askedDoc, audit 4 RL-02)
+  for (const k of new Set(s.checklist.map((i) => i.key))) {
+    const same = s.checklist.filter((i) => i.key === k);
+    if (same.length > 1) problems.push(`${where}: ${same.length} checklist items share the key ${k} (${same.map((i) => i.rule ?? i.type).join(", ")})`);
+  }
+  // a client assigned to people of its brokerage is assigned to people still on its team (actions.ts seatEnds; audit 4 FD-10)
+  for (const m of st.mandates) for (const p of m.team ?? []) if (st.people[p]?.org !== m.broker || st.people[p]?.left)
+    problems.push(`${where}: ${nm(m.broker)}'s client ${nm(m.importer)} is assigned to ${st.people[p]?.name.en ?? p}, who is not on its team`);
   // a declaration waiting for approval was prepared by the file's own broker: never one an earlier broker's people
   // prepared under an appointment that has ended (finding 48)
   const prepared = s.declaration.state === "draft" && s.declaration.preparedBy ? st.people[s.declaration.preparedBy]?.org : undefined;

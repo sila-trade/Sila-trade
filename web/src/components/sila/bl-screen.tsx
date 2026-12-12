@@ -1,6 +1,6 @@
 "use client";
 import { viewFor } from "@/lib/sila/view";
-import { declinedLinkWords, linkDoneWords, withdrawnWords } from "@/lib/sila/link-words";
+import { linkFailedWords } from "@/lib/sila/party-words";
 import { LIVE } from "@/lib/mode";
 import { Loading, useLinkState } from "@/components/live";
 import Link from "next/link";
@@ -50,7 +50,7 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   const all = useSila();
   const router = useRouter();
   const session = useSession();
-  const link = useLinkState(seat ? "" : token);
+  const link = useLinkState(seat ? null : token);
   const { lang } = useT();
   const say = useSay();
   const req0 = all.requests.find((r) => r.token === token);
@@ -85,12 +85,9 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   );
   if (LIVE && !link.ready && !link.failed) return <Loading />;
   if (mine) return <Loading />;
-  // a link that ended says why, as a party's own screen does
-  if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisShipmentWasCancelled)} sub={say(T_BL_SCREEN_UI.nothingMoreIsNeededFrom)} /></Card>);
-  if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={say(linkDoneWords().title)} sub={say(linkDoneWords().sub)} /></Card>);
-  if (link.failed === "link_withdrawn") { const w = withdrawnWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
-  if (link.failed === "link_declined") { const w = declinedLinkWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
-  if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkNoLongerWorks)} sub={say(T_BL_SCREEN_UI.youAreNoLongerOn)} /></Card>);
+  // a link that ended says why, from the one table every link page reads (party-words.ts linkFailedWords)
+  const failedWords = linkFailedWords(link.failed, link.why);
+  if (failedWords) return frame(<Card><Empty icon="inbox" title={say(failedWords.title)} sub={say(failedWords.sub)} /></Card>);
 
   if (!req || !s || !org || !person || !item || item.owner !== org.id && billIssuer(s) !== org.id) return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkIsNotValid)} sub={say(T_BL_SCREEN_UI.itMayHaveExpiredOr)} /></Card>);
   return frame(<>

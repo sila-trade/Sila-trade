@@ -19,6 +19,8 @@ export const AD_ANALYTICS_UI = {
   month: b("Month", "الشهر"),
   noFilesYet: b("No files yet.", "لا ملفات بعد."),
   noReleaseYet: b("No goods released yet.", "لم يُفرج عن بضاعة بعد."),
+  notYourPermission: b("Your seat's permissions don't include Sila's figures: an admin gives them.", "صلاحيات مقعدكم لا تشمل أرقام صلة: يمنحها المسؤول."),
+  withPaymentRequest: b("With customs' payment request", "بطلب الدفع من الجمارك"),
   notRecordedYet: b("Not recorded yet", "لم تُسجَّل بعد"),
   onAverageToTheRelease: b("On average, to the release customs gave, by the month of the release.", "في المتوسط، حتى الإفراج الذي أعطته الجمارك، حسب شهر الإفراج."),
   released: b("Released", "أُفرج عنها"),

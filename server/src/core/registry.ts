@@ -75,7 +75,7 @@ const enteredFields = {
   // (a house air waybill: the master air waybill it travels under)
   masterNo: text(M.number).optional(),
   latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(L.calls).optional(), creditRef: text(M.creditRef).optional(), buyerName: text(M.buyerName).optional(), premium: money.optional(), effective: iso.optional(), cover: z.number().min(L.coverMin).max(L.coverMax).optional(), availableWith: text(M.availableWith).optional(), rules: text(M.rules).optional(), presentationDays: z.number().int().min(L.presentationMin).max(L.presentationMax).optional(), tolerance: z.number().min(0).max(L.toleranceMax).optional(), toleranceLess: z.number().min(0).max(L.toleranceMax).optional(),
-  availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation", "mixed"]).optional(), usanceDays: z.number().int().min(1).max(720).optional(), usanceFrom: z.enum(["sight", "bl"]).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), transhipAt: z.string().max(120).optional(), consigneeAsked: z.enum(["order_issuing_bank", "issuing_bank", "applicant", "order_shipper"]).optional(), charterParty: iso.optional(),
+  availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation", "mixed"]).optional(), usanceDays: z.number().int().min(1).max(720).optional(), usanceFrom: z.enum(["sight", "bl"]).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), transhipAt: z.string().max(120).optional(), consigneeAsked: z.enum(["order_issuing_bank", "issuing_bank", "applicant", "order_shipper"]).optional(), invoiceStates: z.enum(["origin_packing", "origin", "packing", "neither"]).optional(), charterParty: iso.optional(),
   amendment: text(M.amendment).optional(),
   // (a D-term invoice: what its price includes after import, shown apart: value.ts afterImport)
   afterImport: money.optional(),
@@ -543,6 +543,9 @@ export const TYPED = {
     source: bi, note: bi, optional: bi.optional(),
     // a goods rule built from the requirements: the requirements it asks for, and the body that issues its permit
     law: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).min(1).max(20).optional(), issuer: z.string().regex(/^[a-z-]{2,30}$/).optional(),
+    // the certificate's own form where one document type has several (the GCC's or the Arab certificate of origin): what
+    // makes the item its own (engine.ts askedDoc, audit 4 RL-02)
+    form: z.enum(["gcc", "arab"]).optional(),
   }).strict()), () => running(), { ws: ["admin"] }),
   toggleRule: spec(t(id, z.boolean().optional()), () => running(), { ws: ["admin"] }),
   // ---- Sila's document rules as this release carries them, published by the server on start

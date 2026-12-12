@@ -190,6 +190,8 @@ const POL_PORT = /^(port of loading|loading port|pol|airport of departure|port d
 const POD_DELIVERY = /^(place of delivery|place designated for delivery|place of delivery of the goods|final place of delivery|مكان التسليم)$/;
 /** The types whose carriage ends at their place of delivery, the place their form asks (catalog.ts M-FBL: by land only). */
 const ENDS_AT_DELIVERY: DocType[] = ["FBL"];
+/** the bill's box for the port of transhipment, as bills of lading print it */
+const TRANSHIP = /^(port of trans{1,2}hipment|trans{1,2}hipment port|place of trans{1,2}hipment|ميناء المسافنة)$/;
 const VOYAGE: Record<"pol" | "pod", RegExp> = {
   pol: /^(from|voyage from|sailing from|shipped from|conveyance from|voyage at and from|at and from|place of loading|port of loading)$/,
   pod: /^(to|voyage to|destination|final destination|place of destination|port of discharge|port of destination)$/,
@@ -1299,6 +1301,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const o = whom(orderOf), c = whom(consigned), plain = /\b(?:ISSUING|OPENING) BANK\b|\bAPPLICANT\b/.test(orderOf ?? consigned ?? "");
     // (to the shipper's order, or plainly "to order", the shipper endorsing it on: in blank or to the bank, ISBP 821 E5)
     const toOrder = !orderOf && new RegExp(String.raw`\b(?:MADE OUT |ISSUED |CONSIGNED )?TO ORDER${end}`).test(made);
+    // what the clause asks the invoice itself to state, read from the invoice's own part of it (a fixed rule on its words,
+    // audit 4 FD-04): the goods' origin; their packages, weights or shipping marks
+    const inv = docs?.map((x) => x.toUpperCase()).find((x) => /\bINVOICE\b/.test(x) && !/^\W*\d*\W*(?:INSURANCE|PACKING|CERTIFICATE)\b/.test(x));
+    if (inv) { const origin = /\bORIGIN\b/.test(inv), packing = /\bPACKAGES?\b|\bPACKING\b|\b(?:NET|GROSS) WEIGHTS?\b|\bWEIGHTS\b|\bSHIPPING MARKS\b|\bMARKS\b/.test(inv);
+      put("invoiceStates", origin && packing ? "origin_packing" : origin ? "origin" : packing ? "packing" : "neither", "prose", 0.8); }
     put("consigneeAsked", o === "bank" ? "order_issuing_bank" : o === "shipper" || toOrder ? "order_shipper" : o === "applicant" || c === "applicant" ? "applicant" : c === "bank" ? "issuing_bank" : undefined, "prose", plain || o === "shipper" ? 0.9 : 0.8);
   }
 
@@ -1562,6 +1569,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (f) put(k, f.s.replace(/,?\s*(\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4})\s*$/, "").trim() || f.s, f.way, f.conf);
     else if (both) put(k, both[k], voyage!.way, Math.min(0.85, voyage!.conf));
     else { const m = new RegExp(`${k === "pol" ? "port of loading" : "port of discharge"}[:\\s]+([^.;\\n]{3,60})`, "i").exec(text); if (m) put(k, m[1].trim(), "prose", 0.8); }
+  }
+  // the port of transhipment, where the bill states one: a credit that prohibits transhipment is checked against it
+  // (field 43T; audit 4 FD-09: only a sender's typing ever gave it)
+  if (asked("transhipAt")) {
+    const f = labeled(rows, TRANSHIP, true);
+    if (f) put("transhipAt", f.s, f.way, f.conf);
+    else { const m = /\bport of trans{1,2}hipment[:\s]+([^.;\n]{3,60})/i.exec(text); if (m) put("transhipAt", m[1].trim(), "prose", 0.8); }
   }
   if (asked("consigneeName")) {
     let f = labeled(rows, LABEL.consigneeName!);

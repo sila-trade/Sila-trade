@@ -86,8 +86,8 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             </div>}
             {deciding === "decline" && <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1 basis-64"><label htmlFor="fin-why" className={label}>{say(FINANCING_UI.reason)}</label><input id="fin-why" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} className={field} /></div>
-              <div className="w-48"><label htmlFor="fin-ref2" className={label}>{say(FINANCING_UI.bankSReferenceOptional)}</label><input id="fin-ref2" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <button disabled={!why.trim()} onClick={async () => { if (await answerFinancing(me.actor, s.id, false, ref, undefined, why)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
+              <div className="w-48"><label htmlFor="fin-ref2" className={label}>{say(isBank ? FINANCING_UI.bankSReference : FINANCING_UI.bankSReferenceOptional)}</label><input id="fin-ref2" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
+              <button disabled={!why.trim() || (isBank && !ref.trim())} onClick={async () => { if (await answerFinancing(me.actor, s.id, false, ref, undefined, why)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
             </div>}
           </div>
         )}

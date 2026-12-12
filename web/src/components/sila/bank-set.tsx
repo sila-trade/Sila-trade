@@ -190,7 +190,6 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const transport = setTransport(docs);
   const to = set.to ?? (set.org === s.exporter ? s.bank : undefined);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
   // the page as its model has it (set-page.ts bankSetPage): its heading, where it stands at the bank, the checks against
   // the terms for the seller who made it, and the set as printed; each said once
   const page = bankSetPage(st, s, set, me.org.id, me.actor) ?? [];
@@ -224,7 +223,6 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           {/* to the importer, a collection's documents its bank presented to it, to pay for */}
           {b.title && <h1 className="title text-[22px] text-fg sm:text-[26px]">{say(b.title)}</h1>}
           <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span>{b.line && <> · {say(b.line)}</>}</p>
-          {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{say(BANK_SET_UI.thePdfCouldnTBe)}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <HasOwnBack /><Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
@@ -233,13 +231,13 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
               fingerprint; the demo prints the page */}
           <button disabled={saving} onClick={() => {
             if (!LIVE) { window.print(); return; }
-            setSaving(true); setFailed(false);
-            void download(`/api/bank-sets/${encodeURIComponent(set.id)}/pdf`, `${set.id}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false));
+            setSaving(true);
+            void download(`/api/bank-sets/${encodeURIComponent(set.id)}/pdf`, `${set.id}.pdf`, BANK_SET_UI.thePdfCouldnTBe).finally(() => setSaving(false));
           }} className={btn.primary}><FileDown className="size-4" />{saving ? say(BANK_SET_UI.preparing) : say(BANK_SET_UI.saveAsPdf)}</button>
           {/* made in numbered parts, its documents' files too large for one PDF: each part to save (audit SC-08) */}
           {LIVE && (set.pdf?.parts ?? []).slice(1).map((_p, i) => (
-            <button key={i} disabled={saving} onClick={() => { setSaving(true); setFailed(false);
-              void download(`/api/bank-sets/${encodeURIComponent(set.id)}/pdf?part=${i + 2}`, `${set.id}-part-${i + 2}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false)); }}
+            <button key={i} disabled={saving} onClick={() => { setSaving(true);
+              void download(`/api/bank-sets/${encodeURIComponent(set.id)}/pdf?part=${i + 2}`, `${set.id}-part-${i + 2}.pdf`, BANK_SET_UI.thePdfCouldnTBe).finally(() => setSaving(false)); }}
               className={btn.secondary}><FileDown className="size-4" />{say(partOfWords(i + 2, set.pdf!.parts!.length))}</button>))}
         </div>
       </div>

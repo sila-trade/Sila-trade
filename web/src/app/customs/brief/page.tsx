@@ -121,7 +121,7 @@ export default function Brief() {
 function MonthRow({ m }: { m: Kept }) {
   const { lang } = useT();
   const say = useSay();
-  const [saving, setSaving] = useState(false), [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
       <div className="min-w-0">
@@ -129,9 +129,8 @@ function MonthRow({ m }: { m: Kept }) {
         <div className="mt-0.5 text-[12.5px] text-muted">
           {say(monthBriefWords(m))}
         </div>
-        {failed && <p role="alert" className="mt-1 text-[12px] text-bad">{say(BRIEF_UI.thePdfCouldnTBe)}</p>}
       </div>
-      <button disabled={saving} onClick={() => { setSaving(true); setFailed(false); void download(`/api/briefs/${encodeURIComponent(m.id)}/pdf`, `${m.id}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false)); }}
+      <button disabled={saving} onClick={() => { setSaving(true); void download(`/api/briefs/${encodeURIComponent(m.id)}/pdf`, `${m.id}.pdf`, BRIEF_UI.thePdfCouldnTBe).finally(() => setSaving(false)); }}
         className={btn.secondary}><FileDown className="size-4" />{saving ? say(BRIEF_UI.preparing) : say(BRIEF_UI.saveAsPdf)}</button>
     </li>
   );

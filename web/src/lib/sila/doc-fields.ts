@@ -206,7 +206,7 @@ export function docFields(type: DocType): Row[] {
     if (AIR.includes(type)) add(text("masterNo", ui(ENTRY_UI.masterAirWaybill), { ltr: true, placeholder: "176-12345675", start: () => "" }));
     // (the port of transhipment, where the bill states one: a credit that prohibits transhipment is checked against it;
     // a charter party bill has no such rule, UCP 600 Art. 22)
-    if (SEA.includes(type) && type !== "BIMCO") add(text("transhipAt", ui(ENTRY_UI.portOfTranshipment), { read: undefined, start: () => "" }));
+    if (SEA.includes(type) && type !== "BIMCO") add(text("transhipAt", ui(ENTRY_UI.portOfTranshipment), { read: "transhipAt", start: () => "" }));
     if (SEA.includes(type)) add(text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, placeholder: "MSKU1234565, MSKU7654321", start: () => "", show: (c) => !c.s?.bulk }));
     // (on a chartered vessel, the bags or other packages the charter party bill states, where it states any: OD-80)
     add(num("packages", ui(ENTRY_UI.packages), { empty: positive,
@@ -326,6 +326,8 @@ export function docFields(type: DocType): Row[] {
       options: () => [{ value: "allowed", label: ENTRY_UI.allowed }, { value: "not allowed", label: ENTRY_UI.notAllowed }] },
     { key: "consigneeAsked", widget: "choice", label: ui(ENTRY_UI.consigneeTheCreditAsksFor), read: "consigneeAsked", id: "e-consignee-asked", unpicked: ENTRY_UI.notStated, put: (v) => ({ consigneeAsked: (v || undefined) as Entered["consigneeAsked"] }),
       options: () => [{ value: "order_issuing_bank", label: ENTRY_UI.toTheOrderOfThe }, { value: "issuing_bank", label: ENTRY_UI.theIssuingBank }, { value: "applicant", label: ENTRY_UI.theApplicantTheImporter }, { value: "order_shipper", label: ENTRY_UI.toTheShipperSOrder }] },
+    { key: "invoiceStates", widget: "choice", label: ui(ENTRY_UI.invoiceTheCreditAsks), read: "invoiceStates", unpicked: ENTRY_UI.notStated, put: (v) => ({ invoiceStates: (v || undefined) as Entered["invoiceStates"] }),
+      options: () => [{ value: "origin_packing", label: ENTRY_UI.invoiceStatesOriginPacking }, { value: "origin", label: ENTRY_UI.invoiceStatesOrigin }, { value: "packing", label: ENTRY_UI.invoiceStatesPacking }, { value: "neither", label: ENTRY_UI.invoiceStatesNeither }] },
     num("presentationDays", () => presentationDaysWords()),
     num("cover", ui(ENTRY_UI.insuranceCoverItCallsFor)),
     { key: "calls", widget: "calls", label: ui(ENTRY_UI.other), read: "calls", place: "calls", start: () => [], why: "Documents are examined against those the credit calls for (UCP 600 Art. 14(a)).", need: () => b("Tick the documents the credit calls for.", "حدّدوا المستندات التي يطلبها الاعتماد.") });

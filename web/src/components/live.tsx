@@ -47,8 +47,10 @@ export function LiveErrors() {
   );
 }
 
-/** Live mode on a request link's page: the link's one file, loaded as that party. True once it is here. */
-export function useLinkState(token: string) {
+/** Live mode on a request link's page: the link's one file, loaded as that party. True once it is here. `null`: the
+ * page is worked from a signed-in seat, no link; an empty token is a link cut short, said as such (audit 4 PS-10: the
+ * link pages stayed on "Loading…" for good when a mail client cut off the link's `?t=`). */
+export function useLinkState(token: string | null) {
   const ready = useLiveReady();
   // why the link opened nothing: the server's code (a link that ended, a cancelled shipment), or "failed"
   const [failed, setFailed] = useState<string | false>(false);
@@ -59,5 +61,5 @@ export function useLinkState(token: string) {
     setLink(token);
     void ensureState().catch((e: unknown) => { setFailed(e instanceof ApiError ? e.code : "failed"); setWhy(e instanceof ApiError ? e.reason : undefined); });
   }, [token]);
-  return { ready: !LIVE || ready, failed, why };
+  return { ready: !LIVE || ready, failed: LIVE && token === "" ? "link_incomplete" : failed, why };
 }

@@ -227,13 +227,15 @@ describe("financing by the importer's bank", () => {
     COMMANDS.recordMurabahaSale(st, imp, FILE, "QB-MRB-9-S");
     expect(file().financing?.sold?.recordedBy).toBe("kap");
     // once, under the bank's reference: no second decision
-    expect(code(() => COMMANDS.answerFinancing(st, bank, FILE, false, "", undefined, "No"))).toBe("not_now");
+    expect(code(() => COMMANDS.answerFinancing(st, bank, FILE, false, "QB-FIN-2", undefined, "No"))).toBe("not_now");
   });
 
   it("declined: the financing stays as chosen; the importer names another bank, which is asked afresh", () => {
     financed("murabaha");
-    expect(code(() => COMMANDS.answerFinancing(st, bank, FILE, false, ""))).toBe("no_reason");
-    COMMANDS.answerFinancing(st, bank, FILE, false, "", undefined, "The facility limit is used");
+    // (a bank's decision, granted or declined, under its own reference: audit 4 FD-03)
+    expect(code(() => COMMANDS.answerFinancing(st, bank, FILE, false, ""))).toBe("no_bank_ref");
+    expect(code(() => COMMANDS.answerFinancing(st, bank, FILE, false, "QB-FIN-3"))).toBe("no_reason");
+    COMMANDS.answerFinancing(st, bank, FILE, false, "QB-FIN-3", undefined, "The facility limit is used");
     expect(file().financing?.answer).toMatchObject({ granted: false, reason: "The facility limit is used" });
     // nothing to ask again or change on this file: it was chosen as the file opened (the owner, 3 November)
     expect(code(() => COMMANDS.askFinancing(st, imp, FILE, "trust_receipt"))).toBe("not_now");

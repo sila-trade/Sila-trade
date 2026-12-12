@@ -466,6 +466,9 @@ export type Doc = {
   /** a letter of credit: who its documents-required clause (field 46A of the MT700) asks the transport document to be
    * made out to: to the order of the issuing bank, the issuing bank, or the applicant (ISBP 821 E5, E6) */
   consigneeAsked?: "order_issuing_bank" | "issuing_bank" | "applicant" | "order_shipper";
+  /** on a credit: what its documents-required clause (field 46A) asks the commercial invoice itself to state: each line's
+   * origin, its packages, weights and marks, both or neither (bank.ts invoiceStatesUnderCredit); unstated, not known */
+  invoiceStates?: "origin_packing" | "origin" | "packing" | "neither";
   vessel?: string;
   voyage?: string;
   /** a bill of lading subject to a charter party: the charter party's date, as the bill states it ("freight payable as
@@ -1416,6 +1419,9 @@ export type Rule = {
   law?: string[];
   /** the Kuwaiti body (law.ts) that issues a permit or approval the rule asks for */
   issuer?: string;
+  /** the form of the document the rule asks, where its kind has several (a certificate of origin: the GCC's or the Arab
+   * one under GAFTA), as a document's own `form` says it */
+  form?: "gcc" | "arab";
   source: Bi;
   note: Bi;
   /**

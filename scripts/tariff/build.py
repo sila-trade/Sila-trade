@@ -146,6 +146,20 @@ def wco_text(x: str):
     return x.replace("g.v.w.", "gross vehicle weight").replace("G.v.w.", "Gross vehicle weight")
 
 
+# the GCC tariff's English slips against its own Arabic and its line's digits, set right (audit 4 RL-04): 8703.24.11
+# (the clearance year or the next) reads "any model that preceeds the model of the clearing year", the Arabic and the
+# split of 8703.24.1 the other way; and "preceeds" is "precedes" wherever it stands
+GCC_EN_SLIPS = {
+    "870324110001": ("any model that preceeds the model of the clearing year", "model of the clearing year or the year after it"),
+    "870324119999": ("any model that preceeds the model of the clearing year", "model of the clearing year or the year after it"),
+}
+
+
+def gcc_en(code: str, en: str):
+    wrong, right = GCC_EN_SLIPS.get(code, ("", ""))
+    return (en.replace(wrong, right) if wrong else en).replace("preceeds", "precedes")
+
+
 def build(d: dict, wco_dir: Path, gcc: dict):
     heads, groups, subs = wco.names(wco_dir)
     # one unit, one English name: the compile step's Arabic-only units in English, the two cubic metres merged
@@ -192,7 +206,7 @@ def build(d: dict, wco_dir: Path, gcc: dict):
         g = gcc.get(l[0])
         words = lambda x: re.sub(r"[^a-z0-9]+", " ", x.lower()).strip()
         if g and g["en"] and (l[0] in ADDED or says_little(l[1], l[2])) and words(g["en"]) not in ("other", "others", words(l[1])):
-            d["names"][l[0]] = [g["en"], g["ar"]]
+            d["names"][l[0]] = [gcc_en(l[0], g["en"]), g["ar"]]
     d["source"]["tariff"] = (
         "Kuwait's integrated customs tariff, 12-digit, as published on hscode-kw.com (retrieved 2 Oct 2026; HS 2022's "
         "six new headings 4 Oct 2026): duty, unit, and the agencies whose release each line needs, by KGAC agency number")

@@ -20,7 +20,7 @@ import { MetaLine, StepList } from "@/components/sila/steps";
 import { declarationSheetPage, declarationSteps } from "@/lib/sila/declaration-page";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { attachOnItsOwn, gccClaimUnmet, govChecks, packagesIn, packedLines, producerOf, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
+import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -122,11 +122,10 @@ function Inner() {
   const totalSaid = vs.one ? `${vs.one} ${n(shipped?.total ?? 0)}` : vs.totals.map((x) => `${x.currency} ${n(x.amount)}`).join(" + ");
   const header = sheetRows(st, s, me.org, { L, tx, lang });
   const est = sheetDuty(st, s), dumped = est.each.some((x) => x.antiDumping);
-  // (a line whose duty-free origin claim the certificate doesn't bear out: the tariff's rate the estimate takes, and that
-  // the claim isn't met, as the duty above says; audit ASG-05)
-  const unmet = gccClaimUnmet(st, s);
+  // (a line whose duty-free origin claim its group's certificate doesn't bear out: the tariff's rate the estimate takes,
+  // and that the claim isn't met, as the line's own estimate says; audit ASG-05, audit 4 RL-03)
   const gccRate = say(DECLARATION_UI.gccFree), notMet = say(DECLARATION_UI.claimNotMet);
-  const claimed = (e: { gcc: boolean; arab: boolean }) => (e.gcc || e.arab) && unmet;
+  const claimed = (e: { claimFails: boolean }) => e.claimFails;
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;
   // where the declaration stands, what holds the signing and what only flags, as this person reads it
@@ -293,7 +292,7 @@ function Inner() {
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.quantityNetGross)}{bx([...ITEM_BOXES.netKg, ...ITEM_BOXES.grossKg])}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine.netKg)} · {kgIn(n(plLine.grossKg), lang)}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.value)}{vs.one ? ` (${vs.one})` : ""}{bx(ITEM_BOXES.value)}</span><span className="flex items-center gap-1 tabular-nums">{val(l)}<CopyBtn value={String(l.value)} /></span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(cifEstWords())}{bx(ITEM_BOXES.cif)}</span><span className="flex items-center gap-1 tabular-nums">{fmtFilsNum(e.cifKwd, lang)}{Number.isFinite(e.cifKwd) && <CopyBtn value={String(e.cifKwd)} />}</span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.rateDutyEst)}{bx([...ITEM_BOXES.rate, ...ITEM_BOXES.duty])}</span><span className={cx("tabular-nums", ((!e.free && (!e.tariff || e.specific)) || claimed(e)) && "text-warn")}>{e.gcc && !unmet ? gccRate : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}${claimed(e) ? `, ${notMet}` : ""}`} · {fmtFils(e.dutyKwd, lang)}</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.rateDutyEst)}{bx([...ITEM_BOXES.rate, ...ITEM_BOXES.duty])}</span><span className={cx("tabular-nums", ((!e.free && (!e.tariff || e.specific)) || claimed(e)) && "text-warn")}>{e.gcc && !e.claimFails ? gccRate : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}${claimed(e) ? `, ${notMet}` : ""}`} · {fmtFils(e.dutyKwd, lang)}</span></div>
                   {e.antiDumping && <div className="flex items-start justify-between gap-2"><span className="text-muted">{say(antiDumpingEstWords())}{bx([...ITEM_BOXES.bulletin, ...ITEM_BOXES.antiDumping])}</span><span className="text-end tabular-nums"><span className="ltr font-mono">{e.bulletin ?? "—"}</span> · {e.antiDumping.rate}% · {fmtFils(e.antiDumpingKwd, lang)}{e.measure && <span className="block text-[12px] text-muted">{L(e.measure)}</span>}</span></div>}
                 </li>
               );
@@ -328,7 +327,7 @@ function Inner() {
                       <td className="px-3 py-3 text-end tabular-nums">{n(plLine.grossKg)}</td>
                       <td className="px-3 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{val(l)}<CopyBtn value={String(l.value)} /></div></td>
                       <td className="px-3 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{fmtFilsNum(est.each[i].cifKwd, lang)}{Number.isFinite(est.each[i].cifKwd) && <CopyBtn value={String(est.each[i].cifKwd)} />}</div></td>
-                      <td className={cx("px-3 py-3 text-end tabular-nums", ((!est.each[i].free && (!est.each[i].tariff || est.each[i].specific || est.each[i].postponed)) || claimed(est.each[i])) && "text-warn")}>{est.each[i].gcc && !unmet ? gccRate : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific || est.each[i].postponed ? "?" : ""}${claimed(est.each[i]) ? `, ${notMet}` : ""}`}</td>
+                      <td className={cx("px-3 py-3 text-end tabular-nums", ((!est.each[i].free && (!est.each[i].tariff || est.each[i].specific || est.each[i].postponed)) || claimed(est.each[i])) && "text-warn")}>{est.each[i].gcc && !est.each[i].claimFails ? gccRate : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific || est.each[i].postponed ? "?" : ""}${claimed(est.each[i]) ? `, ${notMet}` : ""}`}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{fmtFilsNum(est.each[i].dutyKwd, lang)}</td>
                       {dumped && <td className="px-3 py-3 text-end">{est.each[i].antiDumping ? <><span className="ltr font-mono">{est.each[i].bulletin ?? "—"}</span>{est.each[i].measure && <div className="text-[12px] text-muted">{L(est.each[i].measure!)}</div>}</> : "—"}</td>}
                       {dumped && <td className="px-3 py-3 text-end tabular-nums">{est.each[i].antiDumping ? <>{fmtFilsNum(est.each[i].antiDumpingKwd, lang)}<div className="text-[12px] text-muted">{est.each[i].antiDumping!.rate}%</div></> : "—"}</td>}

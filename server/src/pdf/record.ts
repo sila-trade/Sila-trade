@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { COUNTRY, docNamed, MODE } from "@core/catalog";
+import { CHECK_STATE, COUNTRY, docNamed, MODE } from "@core/catalog";
 import { roleOn } from "@core/parties-card";
 import { currentDocs } from "@core/view";
 import { HOME } from "@core/home";
@@ -8,8 +8,8 @@ import { A4, both, day, fontsOf, M, MUTED, stamp, two, writer } from "./kit";
 import { finish, type Seal } from "./seal";
 
 // A file's record as one PDF, for whoever sees the file, as they see it (the owner, 11 December: "one download of a
-// file's full record"): the file, its parties, the documents with their versions and fingerprints, and every step in
-// order. Made when asked, from the viewer's own projection, so it holds nothing the viewer's screen doesn't; the
+// file's full record"): the file, its parties, the documents with their versions and fingerprints, its checks with
+// their results, and every step in order. Made when asked, from the viewer's own projection, so it holds nothing the viewer's screen doesn't; the
 // documents themselves are each downloaded from the file. In Arabic and English, English first.
 
 const t2 = (b: { en: string; ar: string }) => two(b, "en");
@@ -56,6 +56,12 @@ export async function recordPdf(st: State, s: Shipment, viewer: string, when: Da
     ], 8);
   }
 
+  // the file's checks as its screen shows them to this viewer, each with its result (audit 4 FD-05: the record had none)
+  w.space(8);
+  w.text(w2("Checks", "الفحوص"), { size: 12, font: f.b, gap: 2 });
+  if (!s.checks.length) w.text(w2("No checks yet.", "لا فحوص بعد."), { color: MUTED });
+  for (const c of s.checks) w.row([{ t: t2(c.label), x: M, w: wide - 170 }, { t: t2(CHECK_STATE[c.state].label), x: M + wide - 160, w: 160, color: MUTED }], 8.5);
+
   w.space(8);
   w.text(w2("Every step, in order", "كل خطوة، بالترتيب"), { size: 12, font: f.b, gap: 2 });
   for (const e of s.events) {
@@ -67,7 +73,7 @@ export async function recordPdf(st: State, s: Shipment, viewer: string, when: Da
 
   w.rule(8);
   w.text(w2(`Made by Sila for ${st.orgs[viewer] ? st.orgs[viewer].name.en : viewer} on ${day(when.toISOString())}, from the file as it is shown to them. Each document's fingerprint (SHA-256) identifies its file.`,
-    `أعدّته صلة لـ${st.orgs[viewer] ? st.orgs[viewer].name.ar : viewer} في ${day(when.toISOString())}، من الملف كما يظهر لهم. تعرّف بصمة كل مستند (SHA-256) ملفَّه.`), { size: 7.5, color: MUTED });
+    `أعدّته صلة لـ${st.orgs[viewer] ? st.orgs[viewer].name.ar : viewer} في ${day(when.toISOString(), "ar")}، من الملف كما يظهر لهم. تعرّف بصمة كل مستند (SHA-256) ملفَّه.`), { size: 7.5, color: MUTED });
   const pages = stamp(out, f, s.id, "en");
   out.setTitle(`${s.id} · File record`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
   out.setSubject("File record"); out.setCreationDate(when); out.setModificationDate(when);

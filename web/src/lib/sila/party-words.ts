@@ -4,6 +4,7 @@ import type { Shipment } from "./types";
 import { VESSEL_VOYAGE } from "./mode-words";
 import { DOC } from "./catalog";
 import { CONTACT } from "./home";
+import { LIVE_UI } from "./live-ui";
 import { billIssuedOnce, billStage, draftBill } from "./bills";
 import { declinedLinkWords, linkDoneWords, takenBackWords, withdrawnWords } from "./link-words";
 
@@ -95,6 +96,8 @@ export function linkFailedWords(failed: string | false | undefined, why?: Bi): {
     case "link_declined": return declinedLinkWords();
     case "link_taken_back": return takenBackWords();
     case "link_closed": return { title: PARTY_UI.fail.closed, sub: PARTY_UI.fail.closedSub };
-    default: return null;
+    case "link_incomplete": return { title: PARTY_UI.fail.invalid, sub: LIVE_UI.linkIncomplete };
+    // (any other failure the link met: said too, never a page left loading)
+    default: return failed ? { title: PARTY_UI.fail.invalid, sub: PARTY_UI.fail.invalidSub } : null;
   }
 }

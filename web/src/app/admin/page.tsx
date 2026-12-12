@@ -14,7 +14,9 @@ import { openFindings } from "@/lib/sila/diligence";
 import { stage } from "@/lib/sila/engine";
 import { alertsOf } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
-import { atCustoms, canDecideAlert, canDecideVerification, canEditRules, reviewQueue } from "@/lib/sila/policy";
+import { atCustoms, canDecideAlert, canDecideVerification, canEditRules, reviewQueue, staffCan } from "@/lib/sila/policy";
+import { reportProblem } from "@/lib/problems";
+import { refusalWords } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
 import { jobsBehindWords, listedOrgs, screeningToDecideWords, sentToCustomsWords, sourceChangesWords, verifyQueueWords, waitingSinceWords } from "@/lib/sila/admin-words";
 import { AD_ADMIN_UI } from "@/lib/sila/admin-ui";
@@ -28,7 +30,9 @@ export default function AdminHome() {
   const say = useSay();
   // what Sila does by itself that is behind (the server's own checks; the platform health page lists them all)
   const [ops, setOps] = useState<Ops | null>(null);
-  useEffect(() => { if (LIVE) api<Ops>("GET", "/api/ops").then(setOps).catch(() => {}); }, []);
+  // (asked only of a seat its permissions let read them, and a refusal said: audit 4 PS-08)
+  const mayOps = !!me && staffCan(me.st, me.actor, "ops");
+  useEffect(() => { if (LIVE && mayOps) api<Ops>("GET", "/api/ops").then(setOps).catch((e: unknown) => reportProblem(refusalWords(e))); }, [mayOps]);
   if (!me) return null;
   const st = me.st;
   const queue = reviewQueue(st);

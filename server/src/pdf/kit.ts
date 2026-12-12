@@ -6,6 +6,7 @@ import type { Doc, State } from "@core/types";
 import { pdfTooComplex } from "../lib/scan";
 import { imagePageCount, imagePages } from "../lib/image";
 import { HOME } from "@core/home";
+import { fmtDate } from "../../../web/src/lib/format";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { embedType, type Face, rtl } from "./text";
 
@@ -66,7 +67,10 @@ export function wrap(f: Face, size: number, text: string, width: number): string
   return out;
 }
 
-export const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }) : "-");
+/** a day as its sentence's language writes it: an Arabic sentence takes the Arabic date (audit 4 FD-11; the guard
+ * server/test/pdf-dates.test.ts holds every Arabic line of the PDFs to it) */
+export const day = (iso?: string, lang: "en" | "ar" = "en") => (!iso ? "-" : lang === "ar" ? fmtDate(iso, "ar")
+  : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }));
 export const shortHash = (h?: string) => (h ? `${h.slice(0, 8)}...${h.slice(-6)}` : "-");
 
 /** A writer that flows text down pages, starting a new one when the space runs out. */

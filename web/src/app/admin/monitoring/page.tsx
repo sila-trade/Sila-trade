@@ -84,7 +84,7 @@ export default function MonitoringPage() {
                     const f = findingOf(c, o);
                     return (
                       <div className="min-w-0 flex-1 basis-72">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted"><span className="text-[13px] font-semibold text-fg"><OrgLine org={o} /></span><span>· {fmtDate(c.at, lang, true)}</span></div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted"><span className="min-w-0 max-w-full text-[13px] font-semibold text-fg"><OrgLine org={o} /></span><span>· {fmtDate(c.at, lang, true)}</span></div>
                         <p className="mt-1 text-[13px] font-medium">{L(f.title)}</p>
                         <ul className="mt-0.5 space-y-0.5 text-[12.5px]">{f.lines.map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
                         {c.key !== "papers" && c.items?.length ? <ul className="mt-1 space-y-0.5 text-[12px]">{c.items.slice(0, 5).map((i) => <li key={i.label}>{i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer" className={cx(tap, "text-accent-text hover:underline")}>{i.label}</a> : i.label}{i.detail && <span className="text-muted"> · {i.detail}</span>}</li>)}</ul> : null}
@@ -102,7 +102,7 @@ export default function MonitoringPage() {
                 <li key={a.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
                   {a.state === "open" ? <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />}
                   <div className="min-w-0 flex-1 basis-72">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted"><span className="text-[13px] font-semibold text-fg"><OrgLine org={o} /></span><span>· {L(ALERT_KIND[a.kind])} · {fmtDate(a.at, lang, true)}</span></div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted"><span className="min-w-0 max-w-full text-[13px] font-semibold text-fg"><OrgLine org={o} /></span><span>· {L(ALERT_KIND[a.kind])} · {fmtDate(a.at, lang, true)}</span></div>
                     <p className="mt-1 text-[13px]">{L(a.text)}</p>
                     <Matches a={a} />
                     {a.decided && <p className="mt-1 text-[12px] text-muted">{a.state === "cleared" ? say(AD_MONITORING_UI.cleared) : say(AD_MONITORING_UI.confirmedCompanySuspended)} · {L(st.people[a.decided.by]?.name ?? { en: "", ar: "" })} · {fmtDate(a.decided.at, lang)}{a.decided.note ? ` · ${a.decided.note}` : ""}</p>}

@@ -39,7 +39,7 @@ import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
 import { atCustoms, awaitsVerification, papersMissing, registersPapers, reviewQueue, staffCan } from "@/lib/sila/policy";
 import { seatWords } from "@/lib/sila/org-words";
-import { cx, tap, useFocusTrap } from "./ui";
+import { cx, iconTap, tap, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
 import { papersTurnedWords } from "@/lib/sila/org-words";
 import { SHELL_UI, unreadWords, viewingAsWords } from "@/lib/sila/shell-ui";
@@ -190,7 +190,7 @@ function Notifications({ me }: { me: Me }) {
           <button onClick={() => setFresh(null)} className="shrink-0 rounded p-0.5 text-faint hover:text-fg" aria-label={UI.close[lang]}><X className="size-4" /></button>
         </div>, document.body,
       )}
-      <button onClick={() => { setOpen(!open); if (!open && unread) setTimeout(() => markRead(me.ws, me.org.id, me.person.id), 1500); }} className="relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={SHELL_UI.notifications[lang]}>
+      <button onClick={() => { setOpen(!open); if (!open && unread) setTimeout(() => markRead(me.ws, me.org.id, me.person.id), 1500); }} className={cx(iconTap, "relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg")} aria-label={SHELL_UI.notifications[lang]}>
         <Bell className="size-[18px]" />
         {unread > 0 && <span className="absolute end-1 top-1 grid min-w-4 place-items-center rounded-full bg-sea-500 px-1 text-[10px] font-semibold text-white">{unread}</span>}
       </button>
@@ -248,7 +248,7 @@ function Back({ me, path }: { me: Me; path: string }) {
   if (!to) return null;
   const label = to === "/workspaces/" ? (SHELL_UI.chooseCompany[lang]) : UI.back[lang];
   return (
-    <Link href={to} aria-label={label} title={label} className="-ms-1 flex shrink-0 items-center gap-1.5 rounded-lg p-2 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg">
+    <Link href={to} aria-label={label} title={label} className={cx(iconTap, "-ms-1 flex shrink-0 items-center gap-1.5 rounded-lg p-2 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg")}>
       <ArrowLeft className="size-5 rtl:-scale-x-100" /><span className="hidden sm:inline">{label}</span>
     </Link>
   );
@@ -276,7 +276,7 @@ function Account({ me }: { me: Me }) {
   const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2";
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-lg py-1 ps-1 pe-1 hover:bg-surface-2 sm:pe-2" aria-label={say(SHELL_UI.account)} aria-expanded={open}>
+      <button onClick={() => setOpen(!open)} className={cx(iconTap, "flex items-center gap-2.5 rounded-lg py-1 ps-1 pe-1 hover:bg-surface-2 sm:pe-2")} aria-label={say(SHELL_UI.account)} aria-expanded={open}>
         <span className="grid size-8 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{initials}</span>
         <span className="hidden min-w-0 text-start md:block">
           <span className="block max-w-[180px] truncate text-[12.5px] font-semibold leading-tight">{L(me.person.name)}</span>
@@ -374,7 +374,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
       )}>
         <div className="flex h-[60px] items-center gap-3 px-5">
           <Logo lang={lang} size="sm" />
-          <button className="-me-2 ms-auto rounded-lg p-2.5 text-muted hover:bg-surface-2 lg:hidden" onClick={() => setOpen(false)} aria-label={SHELL_UI.closeMenu[lang]}><X className="size-5" /></button>
+          <button className={cx(iconTap, "-me-2 ms-auto rounded-lg p-2.5 text-muted hover:bg-surface-2 lg:hidden")} onClick={() => setOpen(false)} aria-label={SHELL_UI.closeMenu[lang]}><X className="size-5" /></button>
         </div>
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
           {NAV[me.ws].map((g, i) => {
@@ -415,7 +415,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
       <div className="lg:ps-[248px] print:ps-0">
         <header className="sticky top-0 z-20 print:hidden border-b border-line bg-white/70 backdrop-blur-xl">
           <div className="mx-auto flex h-[60px] max-w-[1320px] items-center gap-2 px-4 sm:px-8">
-            <button className="-ms-2.5 rounded-lg p-2.5 text-muted hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label={SHELL_UI.openMenu[lang]} aria-expanded={open}><Menu className="size-5" /></button>
+            <button className={cx(iconTap, "-ms-2.5 rounded-lg p-2.5 text-muted hover:bg-surface-2 lg:hidden")} onClick={() => setOpen(true)} aria-label={SHELL_UI.openMenu[lang]} aria-expanded={open}><Menu className="size-5" /></button>
             {!backSay && !viewing && <Back me={me} path={path} />}
             <span className="hidden truncate text-[13.5px] font-medium text-muted sm:block">{L(me.org.name)}</span>
             <div className="ms-auto flex items-center gap-0.5 sm:gap-1">

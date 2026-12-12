@@ -113,7 +113,8 @@ export function Stat({ label, value, hint, tone, href }: { label: React.ReactNod
     : <Card className="p-4 sm:p-5">{body}</Card>;
 }
 
-const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45";
+// (44 px tall on a touch screen, as `tap`: every button at once, audit 4 PS-11)
+const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11";
 export const btn = {
   primary: cx(base, "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(6_18_42/0.2)] hover:bg-accent-hover"),
   secondary: cx(base, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),
@@ -126,6 +127,9 @@ export const btn = {
  * tall, 44 px on a touch screen, with the room taken in the layout so that words stacked close don't overlap (WCAG 2.2
  * SC 2.5.8; audit SCR-014). Words inside a sentence are exempt and keep the sentence's line. */
 export const tap = "inline-flex min-h-6 items-center pointer-coarse:min-h-11";
+/** A control that is only an icon (close, menu, notifications, back): at least 44 px each way on a touch screen, as a
+ * button (audit 4 PS-11: the header's were 34 to 40 px). */
+export const iconTap = "pointer-coarse:min-h-11 pointer-coarse:min-w-11";
 
 /** Larger buttons for the public site's heroes and calls to action (44px+ tap targets on phones). */
 const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:min-h-12";

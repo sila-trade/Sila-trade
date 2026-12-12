@@ -1049,11 +1049,16 @@ export const POSTPONED: Record<string, string> = {
 };
 // `uplift`: the freight and insurance the price leaves out (dutyEstimate), applied before the duty is rounded to the fils,
 // once (audit DAT-14)
-export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false, who?: Who, unmet = false, uplift = 1, cifKwd?: number) {
+/** The duty-free origin claims a file makes: goods of GCC origin under the customs union, of Arab origin under GAFTA. */
+export type ClaimGroup = "gcc" | "arab";
+const NO_CLAIM_FAILS: ReadonlySet<ClaimGroup> = new Set();
+export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false, who?: Who, unmet: ReadonlySet<ClaimGroup> = NO_CLAIM_FAILS, uplift = 1, cifKwd?: number) {
   const t = lineOf(l.hs);
-  const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), free = (gcc || arab) && !unmet;
+  // (each line by its own group's claim: a failed Arab claim leaves a GCC line duty-free, audit 4 RL-03)
+  const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), group: ClaimGroup | undefined = gcc ? "gcc" : arab ? "arab" : undefined;
+  const claimFails = !!group && unmet.has(group), free = !!group && !claimFails;
   // goods of GCC origin are duty-free under the customs union, and of Arab origin under GAFTA with its certificate;
-  // a duty-free claim the file's certificate doesn't bear out (`unmet`, engine.ts originClaim) is estimated at the
+  // a duty-free claim its group's certificate doesn't bear out (`unmet`, engine.ts originClaims) is estimated at the
   // tariff's rate, as customs would charge it (GCC Common Customs Law Art. 85; audit ASG-05);
   // a specific duty, or a rate customs has postponed, is estimated at the general 5%
   const postponed = !free && !exempt && l.hs ? POSTPONED[l.hs] : undefined;
@@ -1070,7 +1075,7 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
   // (each duty from the item's value in dinars as box 28 states it, to the fils, each rounded half up: audit DT-06)
   const cif = cifKwd ?? roundTo(HOME.currency.code, toKwd(l.value, l.currency ?? s.currency) * uplift);
   return {
-    tariff: t, gcc, arab, free, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
+    tariff: t, gcc, arab, free, claimFails, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
     agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad, cifKwd: cif,
     uninstructed, uninstructedKwd: uninstructed ? roundTo(HOME.currency.code, cif * uninstructed.rate / 100) : 0,
     kwd: roundTo(HOME.currency.code, roundTo(HOME.currency.code, cif * rate / 100) + roundTo(HOME.currency.code, cif * (ad?.rate ?? 0) / 100)),
@@ -1092,9 +1097,10 @@ export type Who = { names: string[]; day: string; from?: string };
  * `exempt`: the codes PAI's industrial exemption for the shipment covers.
  * `who`: who made or sold the goods, and the day, for an anti-dumping duty in force (without it, none is added); each
  * line's own where the file's suppliers differ (filing.ts makers).
- * `unmet`: the file's duty-free origin claim fails (filing.ts gccClaimUnmet): its lines are estimated at the tariff's rate.
+ * `unmet`: the groups whose duty-free origin claim fails on the file (filing.ts claimsUnmet): their lines, and only
+ * theirs, are estimated at the tariff's rate.
  */
-export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who | ((l: Line, at: number) => Who), unmet = false, total?: number) {
+export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who | ((l: Line, at: number) => Who), unmet: ReadonlySet<ClaimGroup> = NO_CLAIM_FAILS, total?: number) {
   const cifs = total === undefined ? undefined : cifsTo(lines.map((l) => toKwd(l.value, l.currency ?? s.currency) * uplift), total);
   const each = lines.map((l, i) => dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), typeof who === "function" ? who(l, i) : who, unmet, uplift, cifs?.[i]));
   return { kwd: roundTo(HOME.currency.code, each.reduce((a, x) => a + x.kwd, 0)), unknown: each.filter((x) => !x.tariff).length, each, rated: lines.every((l) => hasRate(l.currency ?? s.currency)) && hasRate(s.currency) };

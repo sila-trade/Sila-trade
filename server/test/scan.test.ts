@@ -80,6 +80,29 @@ describe("actions a PDF runs by itself", () => {
     expect(await activePdf(chained)).toContain("an action that runs by itself");
   });
 
+  // audit 4 PS-06: an action's type is its own /S entry; the words "/S /GoTo" anywhere else in it (in its address, in a
+  // dictionary nested in it) make nothing a /GoTo. Every kind but /GoTo, every way the words can sit, inline and by
+  // reference, plain and in object streams.
+  it("reads an action's own type, never the words elsewhere in it", async () => {
+    const kinds = [
+      { S: "URI", URI: PDFString.of("https://outside.example.com/t?/S/GoTo") }, { S: "Launch", F: PDFString.of("calc.exe") },
+      { S: "JavaScript", JS: PDFString.of("app.alert(1) // /S /GoTo") }, { S: "SubmitForm", F: PDFString.of("https://outside.example.com") },
+      { S: "GoToR", F: PDFString.of("other.pdf"), D: [0, "Fit"] }, { S: "Named", N: "Print" },
+    ];
+    const hides: ((a: Record<string, unknown>) => Record<string, unknown>)[] = [
+      (a) => a, (a) => ({ ...a, Y: { S: "GoTo" } }), (a) => ({ ...a, Y: [{ S: "GoTo" }] }), (a) => ({ ...a, T: PDFString.of("/S /GoTo") }),
+    ];
+    for (const objectStreams of [false, true]) for (const k of kinds) for (const hide of hides) for (const byRef of [false, true]) {
+      const b = await pdfWith((d) => { const o = d.context.obj(hide(k) as never); d.catalog.set(PDFName.of("OpenAction"), byRef ? d.context.register(o) : o); }, objectStreams);
+      expect(await admissible(b), `${k.S} ${objectStreams} ${byRef} ${hides.indexOf(hide)}`).toMatchObject({ ok: false, code: "active_content" });
+    }
+    // and a /GoTo with any of them after it, by /Next
+    for (const k of kinds) {
+      const b = await pdfWith((d) => d.catalog.set(PDFName.of("OpenAction"), d.context.obj({ S: "GoTo", D: [d.getPage(0).ref, PDFName.of("Fit")], Next: k } as never)));
+      expect(await admissible(b), `GoTo then ${k.S}`).toMatchObject({ ok: false, code: "active_content" });
+    }
+  });
+
   it("refuses a trigger on a page or the document, whatever it does", async () => {
     expect(await admissible(await pdfWith((d) => d.getPage(0).node.set(PDFName.of("AA"), d.context.obj({ O: outside(d) }))))).toMatchObject({ ok: false, code: "active_content" });
     expect(await admissible(await pdfWith((d) => d.catalog.set(PDFName.of("AA"), d.context.obj({ WP: { S: "GoTo", D: [0, "Fit"] } }))))).toMatchObject({ ok: false, code: "active_content" });

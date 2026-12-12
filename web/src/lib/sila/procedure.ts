@@ -3,7 +3,7 @@ import { valuationUses } from "./value";
 import type { Bi } from "../i18n";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
-import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsReceived, originalsSending, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
+import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsReceived, originalsSending, originalsSentOut, originalsToReturn } from "./bills";
 import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
 import { bankJoined, inChain, isLicensedOn, licenceLapsed, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
@@ -12,6 +12,7 @@ import { throughBanks } from "./types";
 import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { eblBill, TRANSPORT_ITEMS, isBill } from "./catalog";
+import { paperBills } from "./paper-bills";
 import { CUSTOMS } from "./gov";
 import { customsQuestions } from "./declared";
 import { permitsFirst } from "./process";
@@ -76,7 +77,7 @@ const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
 export const billAtBank = (st: St, s: Shipment): Blocker[] => {
   // (issued against the bank's shipping guarantee instead, as the importer recorded)
   // (and consigned to the bank, which gives its release instead: bankHolds)
-  if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || telexRelease(s) || bankHoldOf(s) || guaranteeOf(s)) return [];
+  if (!paperBills(s) || bankHoldOf(s) || guaranteeOf(s)) return [];
   const w = docsWithBank(st, s);
   if (!w) return [];
   const imp = { org: s.importer, or: msg("part.importer") };

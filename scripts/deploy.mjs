@@ -5,7 +5,7 @@
 // the nearest commit before it that CI ran. GitHub is read with `gh api`; Render with RENDER_API_KEY, and RENDER_SERVICES names the services to deploy as
 // name=service-id pairs ("sila=srv-…,sanad=srv-…").
 //
-//   node scripts/deploy.mjs <commit> [--wait] [name…]
+//   node scripts/deploy.mjs <commit> [--wait] [--realm-applied] [name…]
 //
 // --wait waits for a CI run still going instead of refusing; names pick some of RENDER_SERVICES (all by default). The
 // sign-in service ("signin=srv-…") deploys only when infra/keycloak changed since the commit it runs.
@@ -14,9 +14,12 @@ import { readFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const wait = args.includes("--wait");
-const [commit, ...names] = args.filter((a) => a !== "--wait");
+// (--realm-applied: the sign-in's realm change shown below is made in its admin console; Keycloak reads realm-sila.json
+// on its first start only)
+const realmApplied = args.includes("--realm-applied");
+const [commit, ...names] = args.filter((a) => a !== "--wait" && a !== "--realm-applied");
 const stop = (m) => { console.error(m); process.exit(1); };
-if (!commit) stop("Usage: node scripts/deploy.mjs <commit> [--wait] [name…]");
+if (!commit) stop("Usage: node scripts/deploy.mjs <commit> [--wait] [--realm-applied] [name…]");
 
 const git = (...a) => execFileSync("git", a, { encoding: "utf8" }).trim();
 const gh = (path) => JSON.parse(execFileSync("gh", ["api", path], { encoding: "utf8", maxBuffer: 1 << 26 }));
@@ -50,10 +53,11 @@ for (;;) {
   const { c, runs } = judged(sha);
   // the latest run of each job on that commit (a job a push's quick checks left out doesn't count as run)
   const last = new Map();
-  // (a run CI cancelled because a later run of the same job replaced it, as a release run started by hand cancels the
-  // push's quick checks, doesn't count either: its parts can carry other names, "live (${{ matrix.group }})")
-  const jobOf = (r) => jobs.find((j) => ofJob(r.name, j));
-  const replaced = (r) => r.conclusion === "cancelled" && runs.some((x) => x !== r && jobOf(x) === jobOf(r) && x.conclusion !== "cancelled" && x.started_at > r.started_at);
+  // (a run CI cancelled because a later run replaced it, as a release run started by hand cancels the push's quick
+  // checks, doesn't count either: the same check, by its own name, run again in another run of the workflow. Never a
+  // sibling part of the same run: the parts of one matrix start seconds apart, and a cancelled part's share never ran
+  // (audit 4 PS-01: "walks (1 of 6)" cancelled was taken as replaced by "walks (3 of 6)", started a second later)
+  const replaced = (r) => r.conclusion === "cancelled" && runs.some((x) => x !== r && x.name === r.name && x.check_suite?.id !== r.check_suite?.id && x.conclusion !== "cancelled" && x.started_at > r.started_at);
   for (const r of runs.filter((x) => x.conclusion !== "skipped" && !replaced(x))) if (!last.has(r.name) || last.get(r.name).started_at < r.started_at) last.set(r.name, r);
   const missing = jobs.filter((j) => ![...last.keys()].some((n) => ofJob(n, j)));
   const going = [...last.values()].filter((r) => r.status !== "completed");
@@ -78,17 +82,29 @@ async function render(method, path, body) {
   return r.status === 204 ? {} : r.json();
 }
 
-// a service built from one folder (the sign-in service, Keycloak, from infra/keycloak) goes with a release only when its
-// folder changed since the commit it runs: a theme's wording or the realm reaches people with the release that carries
-// it, and the sign-in isn't restarted for nothing
-const FOLDER = { signin: "infra/keycloak" };
+// a service built from one folder (the sign-in service, Keycloak, from infra/keycloak) goes with a release only when what
+// it is built from changed since the commit it runs (a theme's wording reaches people with the release that carries it;
+// a note in the folder restarts nothing). The realm is not one of them: Keycloak imports realm-sila.json on its first
+// start only, so a realm change reaches people only when it is made in the sign-in's admin console; the script shows
+// it and refuses until --realm-applied says it was (audit 4 PS-19)
+const FOLDER = { signin: { dir: "infra/keycloak", realm: "infra/keycloak/realm-sila.json", notes: /(^|\/)README\.md$/ } };
 async function unchanged(n) {
-  const dir = FOLDER[n];
-  if (!dir) return false;
+  const f = FOLDER[n];
+  if (!f) return false;
   const live = (await render("GET", `/services/${services[n]}/deploys?limit=20`)).map((x) => x.deploy).find((d) => d.status === "live")?.commit?.id;
   if (!live) return false;
-  try { return git("diff", "--name-only", live, sha, "--", dir) === "" && (console.log(`${n}: ${dir} unchanged since ${live.slice(0, 7)}, not deployed`), true); }
+  let changed;
+  try { changed = git("diff", "--name-only", live, sha, "--", f.dir).split("\n").filter(Boolean); }
   catch { return false; } // (its commit isn't here: deployed)
+  if (changed.includes(f.realm) && !realmApplied) {
+    console.log(git("diff", live, sha, "--", f.realm));
+    stop(`${f.realm} changed since ${live.slice(0, 7)} (above). Keycloak reads it on its first start only: make the change in the sign-in's admin console, then run again with --realm-applied. Not deployed.`);
+  }
+  // (the realm once applied still goes: the image carries it for a sign-in started on an empty database)
+  const built = changed.filter((x) => !f.notes.test(x));
+  if (built.length) return false;
+  console.log(`${n}: nothing it is built from changed since ${live.slice(0, 7)}, not deployed`);
+  return true;
 }
 const started = {};
 for (const n of chosen) if (!(await unchanged(n))) started[n] = (await render("POST", `/services/${services[n]}/deploys`, { commitId: sha })).id;

@@ -651,7 +651,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const id = (req.params as { id: string }).id;
     if (!/^[A-Za-z0-9-]{1,40}$/.test(id)) throw new HttpError(404, "not_found");
     const v = w.viewer as Viewer;
-    if (v.kind !== "seat") throw new HttpError(404, "not_found");
+    // (a party's record, for the companies and bodies on the file: Sila's staff see every file, and support a party from
+    // the desk preview, which asks its permission and audits each viewing, never by taking a company's record; audit 4 PS-03)
+    if (v.kind !== "seat" || v.ws === "admin") throw new HttpError(404, "not_found");
     const st = await projection(pool, v, { files: [id] });
     const s = st.shipments.find((x) => x.id === id);
     if (!s) throw new HttpError(404, "not_found");

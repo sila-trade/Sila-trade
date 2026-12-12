@@ -952,11 +952,11 @@ function AnswerCollection({ s, me, onDeclined }: { s: Shipment; me: Me; onDeclin
       {declining && <div><label className={label} htmlFor="col-why">{say(w.why)}</label><textarea id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
       <div className="flex flex-wrap gap-2">
         {!declining ? <>
-          <button onClick={() => answerCollection(me.actor, s.id, true, ref.trim())} className={btn.primary}>{say(BANK_ACTS_UI.handleTheCollection)}</button>
+          <button disabled={!ref.trim()} onClick={() => answerCollection(me.actor, s.id, true, ref.trim())} className={btn.primary}>{say(BANK_ACTS_UI.handleTheCollection)}</button>
           <button onClick={() => setDeclining(true)} className={btn.secondary}>{say(UI.declineIt)}</button>
         </> : <>
           {/* (declined, the file is no longer its to see: back to its files, its answer kept in its activity; M9 F97) */}
-          <button disabled={!why.trim()} onClick={async () => { if (await answerCollection(me.actor, s.id, false, ref.trim(), why.trim())) { if (onDeclined) onDeclined(COLLECTION_DECLINED); else router.push("/trade/shipments/"); } }} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</button>
+          <button disabled={!why.trim() || !ref.trim()} onClick={async () => { if (await answerCollection(me.actor, s.id, false, ref.trim(), why.trim())) { if (onDeclined) onDeclined(COLLECTION_DECLINED); else router.push("/trade/shipments/"); } }} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</button>
           <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </>}
       </div>

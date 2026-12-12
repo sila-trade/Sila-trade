@@ -6,12 +6,38 @@
 export const onList = (list: readonly string[], hs: string) => { const code = hs.replace(/\D/g, ""); return list.some((p) => code.startsWith(p)); };
 
 /**
+ * Arms and related materiel as Kuwait's tariff names them: every line the bans on arms read (the UN's on Iran and on
+ * North Korea), one list, so a ban can never stop at the headings someone happened to think of. The class is the
+ * tariff's own: weapons and ammunition and their propellant, tanks and armoured fighting vehicles, and every line the
+ * tariff names as military, combat, war vessels or for arms. A guard holds it over the whole tariff
+ * (server/test/arms-list.test.ts): a line whose own name says so is here, or named there as not arms with its reason
+ * (audit 4 RL-05).
+ */
+export const ARMS = [
+  "93", // arms and ammunition, their parts and accessories
+  "360100000003", // propellent powders for firearms
+  "650610300000", // military helmets
+  "8710", // tanks and other armoured fighting vehicles, and their parts
+  "880100000001", "880100000005", "880100000007", // military balloons, dirigibles, gliders and aircraft without an engine
+  "880211000001", "880212000001", // helicopters for military purposes
+  "880220000001", "880230000001", "880240000001", // aeroplanes for military purposes
+  "880400000001", // parachutes for military purposes
+  "880521000001", "880521000002", // air combat simulators and their parts
+  "880529000001", "880529000002", // ground flying trainers for military purposes and their parts
+  "880710000001", "880720000001", // propellers, rotors and undercarriages for military purposes
+  "890610", // warships
+  "890690100000", // warboats and warcraft of all kinds
+  "890690900004", // submarines
+  "901310000001", // telescopic sights for fitting to arms
+] as const;
+
+/**
  * The goods the UN Security Council bars every Member State from procuring from North Korea, whether or not they
  * originate there (Chapter VII; binding on Kuwait by the UN Charter, Art. 25). Each code with the paragraph that bars it.
  */
 export const DPRK_BANNED = [
-  "93", // arms and related materiel (Res. 1718 (2006), para. 8(b); Res. 1874 (2009), para. 9: all arms and related materiel)
-  "8710", // tanks, armoured combat vehicles and their parts (Res. 1718 (2006), para. 8(a)(i), (b); audit RL-03)
+  // arms and related materiel (Res. 1718 (2006), para. 8(a)(i), (b); Res. 1874 (2009), para. 9: all arms and related materiel)
+  ...ARMS,
   "2701", "2601", "7201", "7203", "7205", "7206", // coal, iron ore, iron (Res. 2371 (2017), para. 8)
   "7108", "2614", "261590", "280530", "2846", // gold, titanium ore, vanadium ore, rare earth minerals (Res. 2270 (2016), para. 30)
   "2603", "74", "2604", "75", "261610", "7106", "2608", "79", // copper, nickel, silver, zinc (Res. 2321 (2016), para. 28)
@@ -25,10 +51,9 @@ export const DPRK_BANNED = [
 /**
  * Arms and related materiel the UN Security Council bars every Member State from procuring from Iran, whether or not
  * they originate there (Res. 1747 (2007), para. 5; back in force since 27 September 2025 under Res. 2231 (2015), paras.
- * 11-12; binding on Kuwait by the UN Charter, Art. 25; audit RL-02): weapons and ammunition (chapter 93), tanks and
- * armoured fighting vehicles and their parts (8710).
+ * 11-12; binding on Kuwait by the UN Charter, Art. 25; audit RL-02): the arms Kuwait's tariff names (ARMS).
  */
-export const IRAN_ARMS = ["93", "8710"] as const;
+export const IRAN_ARMS = ARMS;
 
 /** Meat of all kinds, poultry and birds and their products: a halal slaughter certificate (PAFN Resolution 6/2023 Art. 18.7, 23). */
 export const MEAT_HS = ["0201", "0202", "0204", "0205", "0206", "0207", "0208", "0209", "0210", "1601", "1602"];

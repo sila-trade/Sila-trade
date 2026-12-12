@@ -348,7 +348,6 @@ export const T_BL_SCREEN_UI = {
   issue: b("Issue", "أصدروا"),
   issuedAs: b("Issued as", "نوع الإصدار"),
   itMayHaveExpiredOr: b("It may have expired, or the bill of lading isn't yours to issue.", "ربما انتهت صلاحيته، أو أن سند الشحن هذا لا يصدر عنكم."),
-  nothingMoreIsNeededFrom: b("Nothing more is needed from you for it.", "لا شيء مطلوب منكم بعد الآن لهذه الشحنة."),
   number: b("Number", "الرقم"),
   reissue: b("Reissue", "أعيدوا الإصدار"),
   save: b("Save", "احفظوا"),
@@ -359,11 +358,8 @@ export const T_BL_SCREEN_UI = {
   suggested: b("suggested", "مقترحة"),
   theBillStandsAsIssued: b("The bill stands as issued. The holder reads your reason.", "يبقى السند كما صدر، ويقرأ الحامل سببكم."),
   thisLinkIsNotValid: b("This link is not valid", "هذا الرابط غير صالح"),
-  thisLinkNoLongerWorks: b("This link no longer works", "لم يعد هذا الرابط يعمل"),
-  thisShipmentWasCancelled: b("This shipment was cancelled", "أُلغيت هذه الشحنة"),
   to: b("To", "إلى"),
   whyYouDeclineIt: b("Why you decline it", "سبب الاعتذار"),
-  youAreNoLongerOn: b("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل."),
 } as const;
 
 export const T_TITLES_UI = {

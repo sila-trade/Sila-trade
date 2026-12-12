@@ -129,7 +129,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "haulier", "seals", "container", "issuedIn", "entitlement", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "producerName", "agentName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "masterNo", "clauses", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "tranship", "transhipAt", "consigneeAsked", "charterParty", "marks", "payBank", "payBic", "payAccount", "boarding", "madeOut", "freight", "releases"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "agentName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "masterNo", "clauses", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "tranship", "transhipAt", "consigneeAsked", "invoiceStates", "charterParty", "marks", "payBank", "payBic", "payAccount", "boarding", "madeOut", "freight", "releases"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -166,6 +166,37 @@ export function tooLong(e: Entered): { key: keyof typeof FIELD_NAMES; max: numbe
   }
 }
 
+/** A goods-line box a document's lines must fill before it is signed. */
+export type LineNeedKey = "desc" | "hs" | "origin" | "qty" | "value" | "weight" | "packages" | "grossKg";
+export type LineNeed = { key: LineNeedKey; box: keyof Line; why: string; missing: (l: Line) => boolean };
+/**
+ * What each goods line of a document must state before it is signed, each with why: one table that refusing the
+ * signature (entryProblem) and marking the boxes (entryMissing) both read, as the document's own fields have theirs
+ * (doc-fields.ts `why`; audit 4 FD-07: the line boxes were required in two places with no reason). `i`: the line's place,
+ * the file's goods line at the same place giving its code.
+ */
+export function lineNeeds(type: DocType, codes: string[], i: number): LineNeed[] {
+  const k = kindOf(type);
+  if (!k) return [];
+  const out: LineNeed[] = [{ key: "desc", box: "desc", why: "Each line's goods are declared by their description, and every check on the line reads it.", missing: (l) => !l.desc.en.trim() }];
+  // a line of the file's goods has the file's code (picked from Kuwait's tariff): one is checked only where the
+  // document gives it, and asked only for a line the file doesn't have
+  if (codedOn(type, codes, i)) out.push({ key: "hs", box: "hs", why: "The declaration classifies each line under the tariff: its duty and the agencies' releases follow the code.", missing: (l) => badCode(l.hs, codes[i]) });
+  // a certificate of origin states where each line's goods come from; the commercial invoice does unless a certificate
+  // of origin states it (Customs Instruction 43/2024: one is then asked of its sender, engine.ts reorigin); a proforma
+  // isn't asked it
+  if (k !== "packing" && type !== "INV" && !bareLine(type)) out.push({ key: "origin", box: "origin", why: "The document certifies each line's origin: the duty-free claims and the bans on an origin read it.", missing: (l) => !l.origin });
+  if (k === "invoice") out.push(
+    { key: "qty", box: "qty", why: "The invoice states each line's quantity: the price paid per unit, and the tariff's quantity, come from it.", missing: (l) => !(l.qty > 0) },
+    { key: "value", box: "value", why: "The customs value is the price paid or payable for the goods (WTO Customs Valuation Agreement Art. 1): each line's value.", missing: (l) => !(l.value > 0) });
+  // (a weight certificate weighs goods in bulk, which come in no packages: its weight, net as a draft survey gives it or gross)
+  if (weighsOnly(type)) out.push({ key: "weight", box: "netKg", why: "A weight certificate certifies the goods' weight: each line states it, net or gross.", missing: (l) => !(l.grossKg > 0) && !(l.netKg > 0) });
+  else if (k === "packing") out.push(
+    { key: "packages", box: "packages", why: "The packing list states each line's packages: the declaration's packages come from it.", missing: (l) => !(l.packages > 0) },
+    { key: "grossKg", box: "grossKg", why: "The packing list states each line's gross weight: the declaration's weight comes from it.", missing: (l) => !(l.grossKg > 0) });
+  return out;
+}
+
 export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false, payment?: Payment, bulk = false): string | null {
   // as the server holds them: a field that ran on (a reading of a whole routing as its flight) is shortened before signing
   const long = tooLong(e);
@@ -185,19 +216,15 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (k) {
     const lines = e.lines ?? [];
     if (!lines.length) return tx("Add the goods lines the document lists.", "أضيفوا بنود البضاعة الواردة في المستند.");
-    // a line of the file's goods has the file's code (picked from Kuwait's tariff): one is checked only where the
-    // document gives it, and asked only for a line the file doesn't have
-    const bad = lines.findIndex((l, i) => !l.desc.en.trim() || (codedOn(type, codes, i) && badCode(l.hs, codes[i])));
-    if (bad >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(bad + 1) }, needs: { key: !codedOn(type, codes, bad) ? "desc" : codes[bad] ? "codeIfGiven" : "code" } }));
-    // a certificate of origin states where each line's goods come from; the commercial invoice does unless a certificate
-    // of origin states it (Customs Instruction 43/2024: one is then asked of its sender, engine.ts reorigin); a proforma
-    // isn't asked it
-    const noOrigin = k === "packing" || type === "INV" || bareLine(type) ? -1 : lines.findIndex((l) => !l.origin);
+    // what each line still needs, as LINE_NEEDS has it, said by the first line short of it
+    const short = (keys: LineNeedKey[]) => lines.findIndex((l, i) => lineNeeds(type, codes, i).some((n) => keys.includes(n.key) && n.missing(l)));
+    const bad = short(["desc", "hs"]);
+    if (bad >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(bad + 1) }, needs: { key: !lines[bad].desc.en.trim() || !codedOn(type, codes, bad) ? "desc" : codes[bad] ? "codeIfGiven" : "code" } }));
+    const noOrigin = short(["origin"]);
     if (noOrigin >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(noOrigin + 1) }, needs: { key: "origin" } }));
-    if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
-    // (a weight certificate weighs goods in bulk, which come in no packages: its weight, net as a draft survey gives it or gross)
-    if (weighsOnly(type) && lines.some((l) => !(l.grossKg > 0) && !(l.netKg > 0))) return tx("Each line needs its weight.", "يحتاج كل بند إلى وزنه.");
-    if (k === "packing" && !weighsOnly(type) && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
+    if (short(["qty", "value"]) >= 0) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
+    if (short(["weight"]) >= 0) return tx("Each line needs its weight.", "يحتاج كل بند إلى وزنه.");
+    if (short(["packages", "grossKg"]) >= 0) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
     // the gross weight is the goods and their packing: never less than the net (manual run E1 again: a packing list read
     // as printed, 13,976 kg gross against 14,400 net on one line, was signed into the file)
     const light = lines.findIndex((l) => l.grossKg > 0 && l.netKg > 0 && l.grossKg < l.netKg);
@@ -227,14 +254,7 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = [], pa
   // (the goods lines first, each field of each line; then every field the document's table needs and is empty)
   const out: string[] = [];
   const k = kindOf(type);
-  if (k) (e.lines ?? []).forEach((l, i) => {
-    if (!l.desc.en.trim()) out.push(`lines.${i}.desc`);
-    if (codedOn(type, codes, i) && badCode(l.hs, codes[i])) out.push(`lines.${i}.hs`);
-    if (k !== "packing" && type !== "INV" && !bareLine(type) && !l.origin) out.push(`lines.${i}.origin`);
-    if (k === "invoice") { if (!(l.qty > 0)) out.push(`lines.${i}.qty`); if (!(l.value > 0)) out.push(`lines.${i}.value`); }
-    if (weighsOnly(type)) { if (!(l.grossKg > 0) && !(l.netKg > 0)) out.push(`lines.${i}.netKg`); }
-    else if (k === "packing") { if (!(l.packages > 0)) out.push(`lines.${i}.packages`); if (!(l.grossKg > 0)) out.push(`lines.${i}.grossKg`); }
-  });
+  if (k) (e.lines ?? []).forEach((l, i) => { for (const n of lineNeeds(type, codes, i)) if (n.missing(l)) out.push(`lines.${i}.${n.box}`); });
   return [...stillNeeded({ type, value: e, payment }).map((x) => x.key), ...out];
 }
 

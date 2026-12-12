@@ -329,7 +329,7 @@ describe("the collecting bank", () => {
     const desk = bankFor(id);
     sendListed(id);
     terms(id);
-    COMMANDS.answerCollection(st, desk, id, true);
+    COMMANDS.answerCollection(st, desk, id, true, "COL-26");
     const set = sets(id)[0];
     expect(canAnswerPresentation(st, file(id), imp, set)).toBe(false);
     COMMANDS.receiveOriginals(st, desk, id, set.id, "BK-REF-1");
@@ -431,7 +431,7 @@ describe("the declaration, paid through the banks", () => {
     const desk = bankFor(da);
     expect(docsWithBank(st, file(da))).toMatchObject({ bank: desk.org, ask: "accept" });
     // a bank that declines the collection holds nothing, but the documents still come through the bank named next
-    COMMANDS.answerCollection(st, desk, da, false, "", "Not a client of ours");
+    COMMANDS.answerCollection(st, desk, da, false, "COL-DECL-1", "Not a client of ours");
     expect(docsWithBank(st, file(da))).toEqual({ ask: "accept" });
     expect(docsWithBank(st, file(open()))).toBeUndefined();
     // returned unpaid, the documents never reach the importer: the approval says so

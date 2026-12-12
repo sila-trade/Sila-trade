@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
 | **Test** | `sila-redesign` (at 4ec21b59, batch PP) | 4ec21b59 (app, 11 Dec, release run 449 passed); sign-in 00b210df (unchanged) | Batches A–PP, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
-| **Work branch** | `claude/pensive-noether-7pxfae` | (at Test) | Nothing waiting |
+| **Work branch** | `claude/pensive-noether-7pxfae` | (not on Test) | Batch QQ, audit 4's fixes at their rules (12 Dec): a checklist item is what it asks (its document and the certificate's form), so a narcotics permit, a GCC and an Arab certificate of origin each stand on their own; duty charged per line only where that line's own preference claim fails; the arms list taken from the tariff's own military lines (aircraft, ships, parts) with a guard over every such line; the model year read from the Arabic tariff names; paper originals from the one fact `paperBills` everywhere (the delivery order, the bank's page, the steps); a broker closes an uncleared file only once filed; a bank's act needs its reference, held for every bank command by one table; what the credit asks the invoice to state read from 46A; free-time warnings by band, never missed; every check in the file record; one table of what each goods line needs, with its reason; a seat's end leaves no team behind; Arabic dates in the PDFs; failed mail read from the opened row; failed downloads and refused calls always said; a staff seat gets no company record; a PDF action's own type read; e-mail addresses masked in every log line; the deploy script judges cancelled parts by their own name and refuses an unapplied realm change; the preflight walks every choice across all shares; CI's push and release runs no longer cancel each other, and a failing server or web job stops the release run; the wording and boundary checks read code through the TypeScript parser; every rules file has a coverage floor. Waiting: the release run, on the owner's word |
 
 ## Batches, in order (nothing waits for Production)
 
@@ -94,14 +94,16 @@ runs a release. Every failure looked at was a real defect, not a flake, and ever
 So, once per release, on the merged commit:
 
 1. `scripts/preflight.sh` on the machine (`--no-db` when no server code or database changed): `check.sh --db`, then
-   the first share of every kind of walk with every step's screens checked, the text audit's gate and every problem
-   the walks found. About 30 minutes, free. A failure is fixed here, not found by the release run.
-2. CI's release run (Run workflow, on the owner's word), about 25 minutes: the walks in six jobs (the turns' walks in
+   every kind of walk, every share, each value of every choice at least once (SILA_PREFLIGHT), with every step's
+   screens checked, the text audit's gate and every problem the walks found. About 30 minutes, free. A failure is fixed here, not found by the release run.
+2. CI's release run (Run workflow, on the owner's word), 30 to 35 minutes and about 350 job-minutes (runs 433 to 449): the walks in six jobs (the turns' walks in
    eight files and the pairs' in six, so no single file holds a job up), the database tests in two, the coverage floor,
    the contracts, the live suites in eight jobs once the web job passed. Every job has a timeout (about twice its
-   usual time), so a hung suite costs that, not six hours.
+   usual time), so a hung suite costs that, not six hours. A failure in the server or web job cancels the rest of the
+   run; the push's quick checks are no longer cancelled by it (their own concurrency group).
 3. After a release run that passed, `test/weights.json` can be brought up to date from its `walks-1` … `walks-6`
-   artifacts (`node server/scripts/weights.mjs walks-*/sila-part-*.json`), so the six walks jobs stay even.
+   artifacts and the two server parts' (`node server/scripts/weights.mjs walks-*/sila-part-*.json server-*/sila-db-part-*.json`),
+   so the six walks jobs and the two database parts stay even.
 
 The live suites still run only in CI: they need the site's build, a local chain, Keycloak and the mirrors.
 

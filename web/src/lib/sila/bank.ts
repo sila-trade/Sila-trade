@@ -65,6 +65,9 @@ export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>,
  * bank refuses (UCP 600 Art. 14(a); demo run 1, R1-6: the invoice signed without them).
  */
 export function invoiceStatesUnderCredit(st: Pick<State, "docs">, s: Shipment): { origin: boolean; packing: boolean } {
+  // (the issued credit's own clause, where its sender stated it, audit 4 FD-04; else as Sila's draft words it, creditDetails)
+  const said = s.payment === "lc" ? creditDoc(st, s)?.invoiceStates : undefined;
+  if (said) return { origin: said === "origin" || said === "origin_packing", packing: said === "packing" || said === "origin_packing" };
   const calls = creditOf(st, s)?.calls ?? creditCallsFor(st, s);
   return { origin: !calls.includes("COO"), packing: !calls.some((t) => t === "PL" || t === "WEIGHT") };
 }

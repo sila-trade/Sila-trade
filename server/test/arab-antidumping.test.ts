@@ -28,7 +28,7 @@ describe("an anti-dumping duty on goods of Arab origin", () => {
   });
 
   it("Egyptian goods whose certificate doesn't bear the claim out: the tariff's duty and the anti-dumping duty", () => {
-    const x = dutyLine(line("EG"), { currency: "KWD" }, false, who, true);
+    const x = dutyLine(line("EG"), { currency: "KWD" }, false, who, new Set(["arab" as const]));
     expect(x.antiDumping?.rate).toBe(12);
     expect(x.kwd).toBe(Math.round(1000 * (x.rate + 12) * 10) / 1000);
   });

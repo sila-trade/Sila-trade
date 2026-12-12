@@ -365,10 +365,18 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // corrects the address (the owner, 11 December: a failed e-mail "should be" shown)
   const ours = st.requests.filter((r) => (r.from === v.org || r.to === v.org) && r.token && r.sent);
   if (ours.length) {
-    const failed = new Map((await q.query<{ token: string; status: string }>(
-      `select distinct on (m.data->>'token') m.data->>'token' as token, o.status from mails m join outbox o on o.kind = 'mail' and o.ref = m.id
-        where m.shipment = any($1) and m.data->>'token' = any($2) order by m.data->>'token', o.id desc`, [[...new Set(ours.map((r) => r.shipment))], ours.map((r) => r.token)])).rows
-      .filter((x) => ["expired", "held", "failed"].includes(x.status)).map((x) => [x.token, x.status as NonNullable<State["requests"][number]["mailNotSent"]>]));
+    // (each mail read as the rules read it, its token opened: the stored JSON holds it sealed, so a query on it never
+    // matched and no failed e-mail was ever said; audit 4 PS-02. The newest mail of each link decides.)
+    const want = new Set(ours.map((r) => r.token)), seen = new Set<string>();
+    const failed = new Map<string, NonNullable<State["requests"][number]["mailNotSent"]>>();
+    for (const x of (await q.query<{ data: Record<string, unknown>; status: string }>(
+      `select m.data, o.status from mails m join outbox o on o.kind = 'mail' and o.ref = m.id where m.shipment = any($1) order by o.id desc`,
+      [[...new Set(ours.map((r) => r.shipment))]])).rows) {
+      const token = openRow("mails", x.data).token;
+      if (typeof token !== "string" || !want.has(token) || seen.has(token)) continue;
+      seen.add(token);
+      if (["expired", "held", "failed"].includes(x.status)) failed.set(token, x.status as NonNullable<State["requests"][number]["mailNotSent"]>);
+    }
     st.requests = st.requests.map((r) => (failed.has(r.token) && (r.from === v.org || r.to === v.org) ? { ...r, mailNotSent: failed.get(r.token) } : r));
   }
   st.requests = st.requests.map((r) => (r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 
 // The working app's screens hold no text of their own (the owner's consolidation plan, 11 November, step 2's finish
 // line): every word a screen shows is a function or a word module in the rules core (web/src/lib/sila), which the walks
@@ -216,16 +217,37 @@ for (const [f, n] of overNotices) console.error(`${f}: ${n} notices sent by a co
 // a list's separator "؛ ", an option's label in a table at the top of the file: audit 3, CR3-002, 9 December). The
 // Arabic comes from the same word tables and catalogue as the English. The live client's state and the date words are
 // held to it too; the language switch names Arabic in Arabic, which is no translation.
-const ARABIC = /[\u0621-\u064A]/;
-const LITERAL = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
-const uncommented = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+// Read through the TypeScript parser, not a pattern over quotes (audit 4 PS-12: Arabic written as JSX text, `<p>تم الإرسال</p>`,
+// and the Arabic comma and semicolon alone, "، " and "؛ ", passed): every string, every part of a template and every JSX
+// text, comments never. The whole Arabic block counts, its punctuation included.
+const ARABIC = /[\u0600-\u06FF]/;
 const ARABIC_OK = /^web\/src\/components\/(lang-toggle|logo)\.tsx$/;
-const arabicOwn = [...SCREENS, "web/src/lib/live"].flatMap((d) => files(path.join(root, d))).concat([path.join(root, "web/src/lib/format.ts")])
-  .map((f) => path.relative(root, f)).filter((f) => !SITE.test(f) && !ARABIC_OK.test(f))
-  .map((f) => [f, [...uncommented(fs.readFileSync(path.join(root, f), "utf8")).matchAll(LITERAL)].map((m) => m[0]).filter((x) => ARABIC.test(x))])
-  .filter(([, t]) => t.length);
+/** the texts a file writes: [kind, text] for each string, template part and JSX text */
+const textsOf = (f) => {
+  const sf = ts.createSourceFile(f, fs.readFileSync(path.join(root, f), "utf8"), ts.ScriptTarget.Latest, true, f.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const out = [];
+  const visit = (n) => {
+    if (ts.isJsxText(n)) out.push(["jsx", n.text]);
+    else if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) out.push(["literal", n.text]);
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return out;
+};
+/**
+ * JSX text that is a screen's own words: any letter, once the marks a screen lays out itself are taken away (a
+ * separator, a non-breaking space, a unit's symbol, a code the trade writes as it is (HS, sha256, the ledger's root),
+ * and the API's own words in the account page's sample request)
+ */
+const JSX_MARKS = /&nbsp;|&lt;|&gt;|[·×—–]|\b(sha256|root|HS|GET|POST|Authorization|Bearer)\b|\bsila_…|m³|\/api\/[\w/<>&;]*|[:]/g;
+const ownJsx = (t) => /[A-Za-z\u0600-\u06FF]/.test(t.replace(JSX_MARKS, ""));
+const scanned = [...SCREENS, "web/src/lib/live"].flatMap((d) => files(path.join(root, d))).concat([path.join(root, "web/src/lib/format.ts")])
+  .map((f) => path.relative(root, f)).filter((f) => !SITE.test(f) && !ARABIC_OK.test(f)).map((f) => [f, textsOf(f)]);
+const arabicOwn = scanned.map(([f, t]) => [f, t.filter(([, x]) => ARABIC.test(x)).map(([, x]) => x)]).filter(([, t]) => t.length);
 for (const [f, t] of arabicOwn) console.error(`${f}: ${t.length} Arabic texts of its own (${t[0].slice(0, 60)}…): draw the Arabic from the word table or catalogue the English comes from`);
-if (arabicOwn.length || own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || overNotices.length || totalMoved > wasMoved) process.exit(1);
+const jsxOwn = scanned.map(([f, t]) => [f, t.filter(([k, x]) => k === "jsx" && ownJsx(x)).map(([, x]) => x.trim())]).filter(([, t]) => t.length);
+for (const [f, t] of jsxOwn) console.error(`${f}: ${t.length} words written into the page itself (${t[0].slice(0, 60)}…): say it from the word table or catalogue (say(…))`);
+if (arabicOwn.length || jsxOwn.length || own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || overNotices.length || totalMoved > wasMoved) process.exit(1);
 if (process.argv.includes("--update")) {
   const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
   fs.writeFileSync(BASELINE, `${JSON.stringify({

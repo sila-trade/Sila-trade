@@ -83,7 +83,7 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
 
   w.rule(8);
   w.text(w2(`Counted from the files shared with ${where} during ${monthName(month)}, as they stood on ${day(at.toISOString())}.`,
-    `أُحصيت من الملفات المشاركة مع ${place.ar} خلال ${monthName(month, "ar")}، كما كانت في ${day(at.toISOString())}.`), { size: 7.5, color: MUTED });
+    `أُحصيت من الملفات المشاركة مع ${place.ar} خلال ${monthName(month, "ar")}، كما كانت في ${day(at.toISOString(), "ar")}.`), { size: 7.5, color: MUTED });
   const pages = stamp(out, f, id, "ar");
   out.setTitle(`${id} · Integrity brief, ${where}, ${monthName(month)}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
   out.setSubject("Integrity brief"); out.setCreationDate(at); out.setModificationDate(at);

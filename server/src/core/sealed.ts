@@ -6,7 +6,10 @@ import type { Q } from "../db/q";
 // stored JSON holds it sealed under the app's secret, so a copy of the database opens no file through its links. The
 // token's hash stays a column for looking a link up (rows.ts).
 
-const IN = new Set(["requests", "mails"]);
+/** the tables whose rows keep a link's token sealed: read only through openRow, never by a query on the stored JSON
+ * (server/test/sealed-reads.test.ts holds every query to it) */
+export const SEALED_TABLES = ["requests", "mails"] as const;
+const IN = new Set<string>(SEALED_TABLES);
 let secret: string | null = null;
 /** the app's secret before this one, while a change of secret settles: what it sealed still opens (resealTokens moves it) */
 let previous: string | undefined;

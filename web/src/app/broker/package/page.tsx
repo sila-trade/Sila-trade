@@ -18,7 +18,6 @@ import { HasOwnBack } from "@/components/shell";
 import { fmtFilsNum, fmtNum, short } from "@/lib/format";
 import { DOC, docOn } from "@/lib/sila/catalog";
 import { docOf, goodsLines, shippedInvoice } from "@/lib/sila/engine";
-import { gccClaimUnmet } from "@/lib/sila/filing";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
 import { download } from "@/lib/live/api";
@@ -45,7 +44,6 @@ function Inner() {
   // the whole tariff, for each line's rate and unit
   useTariff();
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
@@ -60,7 +58,7 @@ function Inner() {
   const n = (x: number) => fmtNum(x, lang);
   // the goods the declaration states, as the sheet reads them: the file's lines (of an invoice shipped in parts, the part
   // this file carries), and the rate as the sheet gives it (audit CR7-003)
-  const carried = shippedInvoice(st, s) ?? inv, unmet = gccClaimUnmet(st, s);
+  const carried = shippedInvoice(st, s) ?? inv;
   const lines = inv?.lines?.length ? goodsLines(st, s) : [];
   // (the value in its one currency, or each item's beside it and the total by currency: audit DT-01)
   const vs = valuesSaid(st, s, lines);
@@ -79,7 +77,6 @@ function Inner() {
           <div className="mb-1 text-[13px] text-muted">{say(BROKER_PACKAGE_UI.shipmentFile)} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{say(BROKER_PACKAGE_UI.filingPackage)}</h1>
           <p className="mt-1.5 text-[13.5px] text-muted">{say(packageIntroWords(docs.length))}</p>
-          {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{say(BROKER_PACKAGE_UI.thePdfCouldnTBe)}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <HasOwnBack /><Link href={`/broker/declaration/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{say(BROKER_PACKAGE_UI.backToTheSheet)}</Link>
@@ -87,13 +84,13 @@ function Inner() {
               fingerprint; the demo prints the page */}
           <button disabled={saving} onClick={() => {
             if (!LIVE) { window.print(); return; }
-            setSaving(true); setFailed(false);
-            void download(`/api/files/${encodeURIComponent(s.id)}/package`, `${reportId}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false));
+            setSaving(true);
+            void download(`/api/files/${encodeURIComponent(s.id)}/package`, `${reportId}.pdf`, BROKER_PACKAGE_UI.thePdfCouldnTBe).finally(() => setSaving(false));
           }} className={btn.primary}><FileDown className="size-4" />{saving ? say(BROKER_PACKAGE_UI.preparing) : say(BROKER_PACKAGE_UI.saveAsPdf)}</button>
           {/* made in numbered parts, its documents' files too large for one PDF: each part to save (audit SC-08) */}
           {LIVE && declarationOf(s).package?.report === reportId && (declarationOf(s).package?.parts ?? []).slice(1).map((_p, i) => (
-            <button key={i} disabled={saving} onClick={() => { setSaving(true); setFailed(false);
-              void download(`/api/files/${encodeURIComponent(s.id)}/package?part=${i + 2}`, `${reportId}-part-${i + 2}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false)); }}
+            <button key={i} disabled={saving} onClick={() => { setSaving(true);
+              void download(`/api/files/${encodeURIComponent(s.id)}/package?part=${i + 2}`, `${reportId}-part-${i + 2}.pdf`, BROKER_PACKAGE_UI.thePdfCouldnTBe).finally(() => setSaving(false)); }}
               className={btn.secondary}><FileDown className="size-4" />{say(partOfWords(i + 2, declarationOf(s).package!.parts!.length))}</button>))}
         </div>
       </div>
@@ -199,7 +196,7 @@ function Inner() {
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].grossKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{vs.one ? n(l.value) : `${vs.currencyOf(l)} ${n(l.value)}`}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{fmtFilsNum(est.each[i]?.cifKwd ?? NaN, lang)}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{est.each[i]?.gcc && !unmet ? say(BROKER_PACKAGE_UI.n0Gcc) : `${est.each[i]?.rate ?? 0}%${(est.each[i]?.gcc || est.each[i]?.arab) && unmet ? `, ${say(BROKER_PACKAGE_UI.claimNotMet)}` : ""}`}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{est.each[i]?.gcc && !est.each[i]?.claimFails ? say(BROKER_PACKAGE_UI.n0Gcc) : `${est.each[i]?.rate ?? 0}%${est.each[i]?.claimFails ? `, ${say(BROKER_PACKAGE_UI.claimNotMet)}` : ""}`}</td>
                     <td className="py-1.5 text-end tabular-nums">{fmtNum(est.each[i]?.dutyKwd ?? 0, lang)}</td>
                     {dumped && <td className="py-1.5 ps-2 text-end tabular-nums">{est.each[i]?.antiDumping ? <>{fmtNum(est.each[i].antiDumpingKwd, lang)}<div className="text-muted">{est.each[i].antiDumping!.rate}% · <span className="ltr font-mono">{est.each[i].bulletin ?? "—"}</span></div></> : "—"}</td>}
                   </tr>

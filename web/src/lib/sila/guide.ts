@@ -2,7 +2,7 @@ import { fragment, msg, renderBi } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { BODY, type Cite, citeText } from "./law";
 import type { Bi } from "../i18n";
-import { billForm, COUNTRY, DOC_GROUPS, GCC, RULES, transportDocType } from "./catalog";
+import { billForm, billOfTitle, COUNTRY, DOC_GROUPS, GCC, RULES, transportDocType } from "./catalog";
 import { askedHere, creditBank, factsOf } from "./engine";
 import { fileMeets } from "./regulation/trigger";
 import { tariffLines } from "./tariff";
@@ -375,7 +375,7 @@ const CARRIAGE: readonly DocType[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...D
  */
 export function consigneeLine(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi {
   const bank = creditBank(st, s), bn = bank ? st.orgs[bank]?.short : undefined;
-  const bill = s.mode === "sea" && s.billKind !== "swb";
+  const bill = billOfTitle(s);
   if (s.payment === "lc") return bill
     ? renderBi(msg("guide.consignee", { order: { key: "yes" }, named: { key: bn ? "yes" : "no" }, bank: { org: bank ?? "" }, lc: { docType: "LC", short: true }, imp: { org: s.importer, or: msg("part.importer") } }), { st })
     : renderBi(msg("guide.consignee", { order: { key: "no" }, named: { key: bn ? "yes" : "no" }, bank: { org: bank ?? "" }, lc: { docType: "LC", short: true }, imp: { org: s.importer, or: msg("part.importer") } }), { st });

@@ -658,7 +658,9 @@ export const canClose = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: S
  * reads as not cleared by customs once the declaration was filed (catalog.ts stageName).
  */
 export const closesUncleared = (s: Shipment, a: Actor) =>
-  isDeclared(s) && !isReleased(s) && !isCancelled(s) && !!a.person && (a.org === s.importer || (!!s.broker && a.org === s.broker));
+  // (the broker only once it filed the declaration in customs' system: before that the importer alone closes a file,
+  // ruling 2; audit 4 FD-02)
+  isDeclared(s) && !isReleased(s) && !isCancelled(s) && !!a.person && (a.org === s.importer || (filedInCustoms(s) && !!s.broker && a.org === s.broker));
 /** The goods' documents went back to the seller, or to another party it named (a collection ended unpaid, a credit's
  * refused documents returned): the goods are the seller's to deal with. */
 const docsGoneBack = (st: Pick<State, "bankSets">, s: Shipment) => (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)

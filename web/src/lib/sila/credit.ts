@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { type Bi, arFem, listBi, listIn, lowerFirst, unitIn } from "../i18n";
-import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
+import { billOfTitle, COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
 import { BANK_TYPES, invoiceStatesUnderCredit } from "./bank";
 import { incotermOf, termsOf } from "./incoterms";
@@ -81,7 +81,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   // bank's form), each with its term: the transport document made out to the issuing bank, which so holds the goods
   // until paid; under CIF or CIP the insurance certificate for 110% (UCP 600, Art. 28). Not what the bank needs now.
   const bank = s.bank ? st.orgs[s.bank]?.short : undefined;
-  const bill = s.mode === "sea" && s.billKind !== "swb";
+  const bill = billOfTitle(s);
   const rule = incotermOf(term).rule;
   const call = (d: DocType, i: number): Bi => {
     const name = b(i ? lowerFirst(docOn(s, d).en) : docOn(s, d).en, docOn(s, d).ar);
