@@ -1,0 +1,1206 @@
+{
+ "commit": "4ec21b59",
+ "date": "12 December 2026",
+ "commit_note": "batch PP, live on Test since 11 December, release run 449 passed; 57 commits since the third audit's fbaa3707; Production still at batch W",
+ "card_edits": {},
+ "vf_overrides": {
+  "RL-01": {
+   "fields": {
+    "What's wrong": "Without the question asked, acetone (2914.11), sulphuric acid (2807.00.10) and ephedrine (2939.41) get \"Approval from the Ministry of Interior (MOI), Forensic Laboratories Department\". With it asked, the checklist keeps one item only: the MOH permit. The same holds for a medicine with a pistol (MOI weapons dropped), with a drone (DGCA and MOI security dropped) and with fireworks (MOI dropped). Six cases of six fail",
+    "What it threatens": "The importer may ship precursors, weapons or drones holding only MOH's permit; at the port customs may hold the goods for the missing MOI or DGCA approval (GCC CCL Art. 24). It is the exact case the question exists for: the more regulated the goods, the more the file leaves out"
+   }
+  },
+  "RL-03": {
+   "fields": {
+    "What it threatens": "Once RL-02 is fixed (today the Arab certificate cannot reach its own item, so this state is reached only with the keys set apart), the broker may copy into MicroClear a duty that overstates what customs charges; the importer may pay or dispute a figure Sila made up, and the sheet contradicts the file's own summary"
+   }
+  },
+  "RL-04": {
+   "fields": {
+    "The fix": "Read the split from the national subheading's digits (the 7th and 8th: 11 or 31 for the clearance year or the next, 12 or 32 for earlier) or from the line's Arabic own name, never from English names: the GCC English whole names of 870324110001 and 870324119999 say \"preceeds the model of the clearing year\", the opposite of the line, its Arabic and its digits; fix \"preceeds\" in the data (8 English whole names carry it)"
+   }
+  },
+  "RL-05": {
+   "fields": {
+    "Severity": "High",
+    "What it threatens": "A Kuwaiti importer may procure military aircraft, helicopters, warships or their parts from Iran (or military aircraft from North Korea) through Sila with no warning, against a Security Council measure binding on Kuwait (UN Charter Art. 25)",
+    "The guard": "Over the whole tariff: every line whose own name, English or Arabic, says military, combat, warship, war boat, submarine (the vessel), for arms or for military purposes is on ARMS, or is named in the guard's list of exclusions with its reason (helmets, tents, uniforms and braids where the list so chooses; 890690900002, ships for laying submarine cables, which the word \"submarine\" catches); the air combat simulators 880521000001 and 880521000002 (military training equipment), which none of the card's words catch, are on ARMS or named as an exclusion. A data guard over every line, not one file",
+    "Basis": "UNSC Res. 1747 (2007) para. 5 (all States shall prohibit the procurement of arms and related materiel from Iran, whether or not originating there), read in the UN's Russian text (a Bank of Russia copy of the official text); reapplied from 27 September 2025 under Res. 2231 (2015) paras. 11-12, as Sila's own rule says; Russia and China dispute the reapplication. UNSC Res. 1718 (2006) para. 8(a)(i) and (b) (combat aircraft, attack helicopters, warships, related materiel including spare parts; procurement prohibited), read at documents.un.org (official, French text), and Res. 1874 (2009) para. 9 (all arms and related materiel), read at documents.un.org (official, Russian text); in force on 12 Dec 2026"
+   }
+  },
+  "FD-01": {
+   "fields": {
+    "What it threatens": "Under D/P the goods may be released against a delivery order before the importer pays: the seller may lose the security the collection gives it, and the collecting bank its control of the documents. Money: High.",
+    "Basis": "The owner's decision of 11 December (docs/build/PRODUCT-ROADMAP.md F3, every credit or collection on a paper bill, built; F7 the multimodal bill). Kuwait Maritime Commercial Law (Decree-Law 28 of 1980) Art. 185(1): the carrier delivers the goods to the lawful holder of the bill of lading or of the delivery order (Sila's corpus, an unofficial naserlawyer copy). For the air leg there is no statutory bill of title: Montreal Convention 1999 Art. 13(1), read at EUR-Lex (the EU's official text), entitles the consignee to delivery on arrival; the hold rests on Sila's own rule that the multimodal bill is a bill of title in originals. URC 522 Art. 7 (ICC Publication 522, 1995 revision, in force): text not reached, uncertain."
+   }
+  },
+  "FD-02": {
+   "fields": {
+    "The fix": "In policy.ts, closesUncleared = (s, a) => isDeclared(s) && !isReleased(s) && !isCancelled(s) && !!a.person && (a.org === s.importer or (filedInCustoms(s) && !!s.broker && a.org === s.broker)); cancelShipment keeps its isDeclared branch. The card's first fix (branching on filedInCustoms, so an approved, unfiled file falls to needAmend) would refuse the importer too: needAmend refuses an approved declaration (actions.ts:3026, code \"declared\"), and no one could close the file. How it reads already follows filedInCustoms (catalog.ts).",
+    "The guard": "Over every declaration state (draft, approved, filed, audited, released) and every party: the importer may close at every state before release, the broker only once filedInCustoms; the file reads Cancelled before filing and \"Closed, not cleared by customs\" from filing. Extend close-uncleared.test.ts to loop the states."
+   }
+  },
+  "FD-03": {
+   "fields": {
+    "Basis": "The owner, 11 December: a bank's own reference on every bank act (docs/build/PRODUCT-ROADMAP.md F9, \"Bank reference required on every bank act\", built; the comment on actions.ts bankRef). The URC 522 citation is dropped: its text was not reached. answerCollection's own comment (\"with its own reference if it gives one\", actions.ts:5279) is older than F9 and is changed with the fix."
+   }
+  },
+  "FD-04": {
+   "fields": {
+    "Reopens": "NN-04 (its claim fails for a credit the bank issued: VF)",
+    "Confidence": "Checked (code and test: a credit the bank issued that calls INV, SWB, COO and INSCERT makes lines.0.packages, netKg, grossKg and marks required, with the credit as the reason)."
+   }
+  },
+  "FD-06": {
+   "fields": {
+    "Reopens": "OO-14 (a delivery order coming on the free time's last day is never warned: VF)",
+    "Severity": "Medium"
+   }
+  },
+  "FD-07": {
+   "fields": {
+    "Reopens": "NN-02 (each required box names its reason: not for the goods-line boxes)"
+   }
+  },
+  "FD-08": {
+   "fields": {
+    "Reopens": "CR3-014, merged into PS-07 (one cause, file-view.tsx:961; PS-07 keeps it)"
+   }
+  },
+  "FD-09": {
+   "fields": {
+    "What it threatens": "A bill showing transhipment of goods not in containers, on a transport document other than a multimodal one, under a credit that prohibits transhipment, may pass Sila's check unless the sender types the port; containers and multimodal documents already pass by rule (bank.ts:460-470, as UCP 600 allows).",
+    "Confidence": "Checked (code)."
+   }
+  },
+  "FD-10": {
+   "fields": {
+    "Reopens": "OO-11 (the admin can no longer assign a client whose team holds a person who left: VF)",
+    "Title": "A person removed from the brokerage stays on the clients assigned to them (\"Handled by\" still names them), and every later save of that client's team by the admin is refused",
+    "What's wrong": "m.team is written only by actions.ts:6581 assignClient; removing a person does not take them off any m.team, and app/broker/clients/page.tsx:114 lists them. The picker starts from m.team but draws no box for a person who left, so the admin cannot untick them, and every later save is refused not_colleague, with another person ticked or as it stands (VF-FD.test.ts: MDT-GULF-MIRQAB after p-mona left). The assignment's only effect is the desk's order (app/broker/page.tsx:172).",
+    "What it threatens": "A client shown as handled by someone who has gone, and a team the admin can no longer change.",
+    "How it should be": "Removing a person takes them off every client's team (back to the whole team when none is left); the admin's save takes whoever is ticked among the current team.",
+    "The fix": "In the person-removal command, filter m.team of the company's appointments and delete it when empty; the picker (app/broker/clients/page.tsx) starts from m.team filtered to the current team."
+   }
+  },
+  "FD-11": {
+   "fields": {
+    "Where": "Any party: Record (PDF), the footer's Arabic sentence. The customs monthly brief has the same (brief.ts:85-86). The Opened row, the bank set's and the filing sheet's dates are values beside two-language labels, not inside an Arabic sentence.",
+    "The fix": "day(iso, lang = \"en\") with an Arabic format, and the Arabic sentences that carry a day (record.ts footer, brief.ts footer) pass \"ar\".",
+    "For the developer": "kit.ts:69; record.ts:69-70; brief.ts:85-86."
+   }
+  },
+  "PS-01": {
+   "fields": {
+    "Severity": "Medium",
+    "What's wrong": "replaced(r) is true for any cancelled check run when some other check run of the same job (by jobOf, which maps \"walks (1 of 6)\" and \"walks (3 of 6)\" to the one job \"walks\") started later and was not cancelled. The parts of one matrix start seconds apart, so a cancelled part is \"replaced\" by a sibling that never ran its share. Replayed on 4ec21b59's real check runs: walks (1 of 6) cancelled: DEPLOYED (walks 3 started 1 s later); live (features) cancelled: DEPLOYED (live (ebl) started a second later); server (2 of 2) cancelled: DEPLOYED; walks (3 of 6) cancelled (no later sibling): refused; live (ebl) failed: refused.",
+    "How checked": "node docs/audit/4/repro/PS/deploy-replaced.mjs docs/audit/4/repro/PS/check-runs-4ec21b59.json: deploy.mjs's decision lines verbatim over the real check runs of 4ec21b59 (suites 132077868435 push and 132078033288 release), each case changed one field at a time. VF: docs/audit/4/repro/VF/VF-deploy-gate.mjs, the lines extracted from deploy.mjs at run time, agrees."
+   }
+  },
+  "PS-03": {
+   "fields": {
+    "The fix": "In the record route: if (v.ws === \"admin\") throw new HttpError(404, \"not_found\"); or, if Sila's staff are to keep it, require staffCan(…, \"preview\") (the desk preview's permission; PERMS holds no \"files\") and appendAudit the download, as previewOf audits each viewing.",
+    "Basis": "PROMPT-AUDIT-4 section 6, PS item 3: \"the file's PDF record only for its parties\". OWASP ASVS 5.0.0 (in force; OWASP's own text) V8.2.2 (data-specific access only for consumers with explicit permission) and V16.3.2 (authorization decisions logged, access to sensitive data included); the card's V8.2 and V4.1 are version 4.0.3's numbering."
+   }
+  },
+  "PS-05": {
+   "fields": {
+    "Title": "One concurrency group for push and release runs: every push run 430 to 448 was cancelled by a later run (its release run, or the next push), and the release run takes 30 to 35 minutes and 339 to 377 job-minutes, not the 25 and 250 claimed",
+    "What's wrong": "The owner's flow pushes the batch to sila-redesign and then starts the release run by hand on the same ref; with one group, a later run cancels the one in progress: push runs 430 to 448 were all cancelled, by their release run or (436) by the next push, and release run 438 was itself cancelled by push 439. In 433 the push run would have caught reader-credit-table (core) and in 442 commands.test.ts (db), both failures that cost a whole release run. Times across release runs 433 to 449: wall 29.6 to 35.0 min (claimed about 25); billed 339 to 377 job-minutes (claimed a failed run about 250); the walks comment says about 20 min a job, the parts took 15.9 to 35.0; server (1 of 2) 20.6 to 27.8 min against (2 of 2) 4.4 to 6.8 (the db parts are dealt alternately by name, and part 1 holds walk-commands.test.ts, which re-runs the core lane); coverage re-runs the core lane again (the job 12.9 to 23.4 min, its core step 12.4 to 22.7).",
+    "The fix": "ci.yml: the concurrency group includes the event (ci-${{ github.ref }}-${{ github.event_name }}), so a release run no longer cancels the push run; in the release run, the server and web jobs end with a step under if: failure() that cancels their own run (gh run cancel ${{ github.run_id }}, the job given permissions actions: write), so a cheap failure stops the rest without making walks wait (needs: [server, web] on walks would add the server job's 20 to 28 minutes to the wall time); test.mjs deals SILA_DB_PART by weights.json as the core lane does; coverage reuses walk-commands' core run; RELEASES.md and CLAUDE.md state 30 to 35 min and about 350 job-minutes."
+   }
+  },
+  "PS-06": {
+   "fields": {
+    "Basis": "OWASP ASVS 5.0.0 (in force; OWASP's own text) V5.2, File Upload and Content (5.2.2: an uploaded file's content matches what it claims to be); the card's V12.2 is version 4.0.3's numbering."
+   }
+  },
+  "PS-08": {
+   "fields": {
+    "Title": "admin/analytics catches its read with .catch(() => {}), and the overview asks /api/ops of every staff seat",
+    "What's wrong": "The server says why (403 no_permission with its words) but the Analytics page drops it: the rules editor sees the header \"Analytics, across every file on Sila\" and nothing else. The overview (app/admin/page.tsx:31) asks /api/ops of every staff seat and drops its refusal too; for the rules editor it answers 403 with a console error. /api/admin/analytics is asked by the Analytics page only."
+   }
+  },
+  "PS-14": {
+   "fields": {
+    "What's wrong": "Only actions, plan, policy, bank, procedure, agency, view, engine, parties, credit, originals and review are floored; the other 193 of the 205 files can lose every test unseen.",
+    "How checked": "Code; file count of web/src/lib/sila (205 .ts files, none of them tests)."
+   }
+  },
+  "PS-18": {
+   "fields": {
+    "Basis": "The privacy policy's retention (web/src/lib/legal.ts: the e-mails Sila sends are kept twelve months); OWASP ASVS 5.0.0 (in force; OWASP's own text) V16.2.5 (sensitive data in logs follows its protection level); the card's V7.1 is version 4.0.3's numbering.",
+    "Confidence": "Medium: for SMTP the mail library appends the receiving server's reply to the error message (nodemailer 10.2.1, smtp-connection _formatError, \"Can't send mail - all recipients were rejected: \" and the reply), and a refused recipient's reply commonly quotes the address; Brevo's and Gmail's wording not reproduced."
+   }
+  }
+ },
+ "drop": {},
+ "merge": {
+  "FD-08": "PS-07"
+ },
+ "section_of": {
+  "RL-01": 3,
+  "RL-02": 3,
+  "RL-05": 3,
+  "RL-03": 5,
+  "RL-04": 5,
+  "RL-06": 7,
+  "FD-01": 8,
+  "FD-03": 8,
+  "FD-02": 6,
+  "FD-06": 6,
+  "FD-10": 6,
+  "FD-04": 4,
+  "FD-05": 4,
+  "FD-07": 4,
+  "FD-09": 4,
+  "FD-11": 4,
+  "FD-08": 10,
+  "PS-02": 9,
+  "PS-17": 9,
+  "PS-03": 11,
+  "PS-06": 11,
+  "PS-09": 11,
+  "PS-18": 11,
+  "PS-07": 10,
+  "PS-08": 10,
+  "PS-10": 10,
+  "PS-11": 10,
+  "PS-15": 10,
+  "PS-16": 10,
+  "PS-01": 12,
+  "PS-04": 12,
+  "PS-05": 12,
+  "PS-12": 12,
+  "PS-13": 12,
+  "PS-14": 12,
+  "PS-19": 12
+ },
+ "fix_order": [
+  "FD-01",
+  "RL-01",
+  "RL-05",
+  "RL-02",
+  "RL-03",
+  "PS-02",
+  "PS-03",
+  "FD-06",
+  "FD-02",
+  "FD-03",
+  "FD-04",
+  "RL-04",
+  "FD-05",
+  "PS-01",
+  "PS-05",
+  "PS-04",
+  "PS-06",
+  "PS-18",
+  "FD-09",
+  "PS-10",
+  "PS-07",
+  "FD-08",
+  "PS-17",
+  "RL-06",
+  "FD-10",
+  "FD-07",
+  "PS-11",
+  "PS-16",
+  "PS-08",
+  "PS-09",
+  "FD-11",
+  "PS-15",
+  "PS-12",
+  "PS-13",
+  "PS-14",
+  "PS-19"
+ ],
+ "first": {
+  "FD-01": [
+   "On a file into the airport under one multimodal bill, paid through the bank, the delivery order can be issued while the bank still holds the original bill.",
+   "the seller may lose the security of its collection or credit: goods released before the importer pays."
+  ],
+  "RL-01": [
+   "When the importer says yes to the narcotics and precursors question, the file asks only MOH's permit and drops the other approval the same goods need (MOI's forensic laboratory, MOI weapons, civil aviation).",
+   "goods held at the port for the missing approval."
+  ],
+  "RL-05": [
+   "The UN arms bans on Iran and North Korea cover only weapons (chapter 93) and tanks (8710); military aircraft, helicopters, warships and their parts that Kuwait's own tariff names as military open with no warning.",
+   "an importer may procure what a Security Council measure binding on Kuwait bars."
+  ],
+  "RL-02": [
+   "A file with goods of GCC origin and goods of Arab origin asks two certificates of origin under the same key, so the Arab certificate lands on the GCC item.",
+   "the Arab claim can never be judged and the file never completes."
+  ],
+  "RL-03": [
+   "When the GCC claim is met but the Arab claim fails, the declaration sheet charges duty on the GCC line too (KWD 307.000 where about KWD 154 is owed); it shows once RL-02 is fixed.",
+   "the broker may key an overstated duty into MicroClear."
+  ],
+  "PS-02": [
+   "A request link's e-mail that failed is never shown to the importer: the server looks the mail up by a field the stored mail doesn't have.",
+   "a supplier or bank never gets the link while the importer thinks it was sent; documents late."
+  ],
+  "PS-03": [
+   "Any Sila staff seat, whatever its permission, can download any company's file record as a PDF, and nothing is written to the audit log.",
+   "a company's whole file leaves Sila outside its parties, unaudited."
+  ],
+  "FD-06": [
+   "The free-time warning fires only at exactly 3 or 1 days left: a delivery order arriving with 2 days skips the first warning, and one on the last day gets none.",
+   "demurrage and storage charges the importer was not warned of."
+  ],
+  "FD-02": [
+   "The broker can close a file whose declaration is approved but not yet filed; the owner's ruling keeps that for the importer.",
+   "the importer loses the decision on its own goods."
+  ],
+  "FD-03": [
+   "The bank's own reference is required on six bank acts but not when a bank takes on or declines a collection, nor when it declines financing.",
+   "the parties have no reference to quote to the bank."
+  ],
+  "FD-04": [
+   "Under a credit that calls for no packing list (or certificate of origin), the supplier's invoice form requires weights, marks (or origin) and says the credit asks for them, whatever the credit says.",
+   "extra work and a false reason given to the supplier."
+  ],
+  "RL-04": [
+   "The car's model-year check runs on 8 of the 24 tariff lines split by model year; most passenger cars (8703.23 and 8703.24) are never checked.",
+   "a car declared under the wrong tariff line (no duty difference today)."
+  ],
+  "FD-05": [
+   "The file's record PDF, marked built as 'documents, history, checks', holds no checks.",
+   "a party keeping the record as proof of what Sila checked has none."
+  ],
+  "PS-01": [
+   "The deploy script lets through a release run part that was cancelled, treating it as replaced by its own sibling in the same run.",
+   "a commit with part of its release run unproved may reach Test (Production still needs the owner's word)."
+  ],
+  "PS-05": [
+   "The release run cancels the cheap push run on the same branch, and it costs 30 to 35 minutes and 339 to 377 job-minutes, not the 25 minutes and 250 claimed.",
+   "failures a 12-minute run finds cost a full release run; planning on wrong figures."
+  ],
+  "PS-04": [
+   "The free preflight caught only 1 of the 7 failures of release runs 433 and 442: it samples walks by position, not by what they vary.",
+   "paid release runs keep failing on what a free run could find."
+  ],
+  "PS-06": [
+   "An uploaded PDF whose action opens an outside address passes the scan when the words '/S /GoTo' appear anywhere in its action.",
+   "a document that sends whoever opens it to an outside address reaches every party."
+  ],
+  "PS-18": [
+   "A failed e-mail's provider error, which often quotes the recipient's address, goes to the log unmasked.",
+   "addresses kept in logs outside the retention Sila states."
+  ],
+  "FD-09": [
+   "The credit's transhipment term is checked, but the reader never reads the port of transhipment off the bill.",
+   "a bill showing transhipment of goods not in containers passes unless the sender types the port."
+  ],
+  "PS-10": [
+   "Three request-link pages opened without their token stay on 'Loading' for ever.",
+   "a supplier, bank or line with a cut link waits and never asks for a new one."
+  ],
+  "PS-07": [
+   "The file's 'Record (PDF)' download fails silently (FD-08 is the same line).",
+   "the person waits for a file that never comes."
+  ],
+  "PS-17": [
+   "An e-mail that bounces after the provider accepted it is never recorded as failed.",
+   "the importer is not told a link went to a wrong address."
+  ],
+  "RL-06": [
+   "The narcotics permit item names the wrong MOH unit.",
+   "the importer may ask the wrong unit for the permit."
+  ],
+  "FD-10": [
+   "A person removed from the brokerage stays on the clients assigned to them, and the admin can then no longer change that client's team.",
+   "a client shown as handled by someone who left."
+  ],
+  "FD-07": [
+   "The goods-line boxes the forms require carry no reason, and the guard that checks every required box has a reason doesn't reach them.",
+   "a sender is not told why a line box is required."
+  ],
+  "PS-11": [
+   "On a touch phone the file's act buttons are 36 to 38 px, not the 44 px the earlier fix promised, and the phone check claimed in CI doesn't exist.",
+   "mis-taps on acts that send or decline."
+  ],
+  "PS-16": [
+   "Sila's monitoring page scrolls sideways on a phone when a company's name is long.",
+   "the act buttons off screen."
+  ],
+  "PS-08": [
+   "A rules editor sees an empty Analytics page with no reason; the overview asks a read the seat may not make.",
+   "staff read 'no data' where it is 'not yours'."
+  ],
+  "PS-09": [
+   "Analytics shows part of a month's duty as the whole month's.",
+   "a part read as the whole."
+  ],
+  "FD-11": [
+   "The record PDF's Arabic sentences carry English dates; the customs brief has the same.",
+   "a mixed-language line in an official record."
+  ],
+  "PS-15": [
+   "CI's screen crawl leaves out agency, bank, shipping line, shipping agent, forwarder and rules-editor seats.",
+   "a party's screen that breaks in Arabic or on a phone ships unseen."
+  ],
+  "PS-12": [
+   "The wording guard reads quoted strings only and misses text written between tags, and the Arabic comma and semicolon.",
+   "untranslated words ship with the guard reporting clean."
+  ],
+  "PS-13": [
+   "The core boundary guard misses single-quoted and side-effect imports.",
+   "the shared core may pick up a browser dependency unseen."
+  ],
+  "PS-14": [
+   "The coverage floor covers 12 of 205 rules files.",
+   "new rules ship with no coverage signal."
+  ],
+  "PS-19": [
+   "A sign-in realm change is redeployed but never applied, and the deploy says it reached people.",
+   "a release that needs a realm change runs without it, reported done."
+  ]
+ },
+ "tags": {
+  "RL-01": {
+   "document": [
+    "MOH narcotics and precursors permit",
+    "MOI and DGCA approvals"
+   ],
+   "agency": [
+    "MOH",
+    "MOI",
+    "DGCA"
+   ],
+   "party": [
+    "Importer"
+   ]
+  },
+  "RL-02": {
+   "document": [
+    "Certificate of origin"
+   ],
+   "party": [
+    "Supplier",
+    "Importer"
+   ]
+  },
+  "RL-03": {
+   "box": [
+    "Box 31 (duty per item)",
+    "The sheet's total duty"
+   ],
+   "party": [
+    "Broker"
+   ]
+  },
+  "RL-04": {
+   "box": [
+    "The tariff line (commodity code)"
+   ],
+   "agency": [
+    "Customs"
+   ]
+  },
+  "RL-05": {
+   "party": [
+    "Importer"
+   ]
+  },
+  "RL-06": {
+   "document": [
+    "MOH narcotics and precursors permit"
+   ],
+   "agency": [
+    "MOH"
+   ]
+  },
+  "FD-01": {
+   "document": [
+    "Multimodal bill of lading",
+    "Delivery order"
+   ],
+   "party": [
+    "Bank",
+    "Forwarder's agent"
+   ]
+  },
+  "FD-02": {
+   "party": [
+    "Broker",
+    "Importer"
+   ]
+  },
+  "FD-03": {
+   "party": [
+    "Bank"
+   ]
+  },
+  "FD-04": {
+   "document": [
+    "Commercial invoice"
+   ],
+   "party": [
+    "Supplier"
+   ]
+  },
+  "FD-05": {
+   "document": [
+    "The file's record (PDF)"
+   ]
+  },
+  "FD-06": {
+   "document": [
+    "Delivery order"
+   ],
+   "party": [
+    "Importer",
+    "Broker"
+   ]
+  },
+  "FD-07": {
+   "document": [
+    "Commercial invoice",
+    "Packing list"
+   ],
+   "party": [
+    "Supplier"
+   ]
+  },
+  "FD-09": {
+   "document": [
+    "Bill of lading"
+   ],
+   "party": [
+    "Bank"
+   ]
+  },
+  "FD-10": {
+   "party": [
+    "Broker"
+   ]
+  },
+  "FD-11": {
+   "document": [
+    "The file's record (PDF)",
+    "Customs' monthly brief"
+   ]
+  },
+  "PS-01": {
+   "release": [
+    "scripts/deploy.mjs"
+   ]
+  },
+  "PS-02": {
+   "party": [
+    "Importer",
+    "Supplier"
+   ]
+  },
+  "PS-03": {
+   "document": [
+    "The file's record (PDF)"
+   ],
+   "party": [
+    "Sila staff"
+   ]
+  },
+  "PS-04": {
+   "release": [
+    "scripts/preflight.sh"
+   ]
+  },
+  "PS-05": {
+   "release": [
+    ".github/workflows/ci.yml",
+    "CLAUDE.md's time claims"
+   ]
+  },
+  "PS-07": {
+   "document": [
+    "The file's record (PDF)"
+   ]
+  },
+  "PS-08": {
+   "party": [
+    "Sila staff"
+   ]
+  },
+  "PS-09": {
+   "party": [
+    "Sila staff"
+   ]
+  },
+  "PS-10": {
+   "party": [
+    "Supplier",
+    "Bank",
+    "Shipping line"
+   ]
+  },
+  "PS-12": {
+   "release": [
+    "check-wording"
+   ]
+  },
+  "PS-13": {
+   "release": [
+    "check-core-boundary"
+   ]
+  },
+  "PS-14": {
+   "release": [
+    "coverage-floor"
+   ]
+  },
+  "PS-15": {
+   "release": [
+    "The crawl (live suite)"
+   ]
+  },
+  "PS-16": {
+   "party": [
+    "Sila staff"
+   ]
+  },
+  "PS-19": {
+   "release": [
+    "scripts/deploy.mjs"
+   ]
+  }
+ },
+ "backlog": [
+  {
+   "what": "Hold the delivery order while the bank holds a multimodal bill into the airport",
+   "ids": [
+    "FD-01"
+   ],
+   "severity": "High",
+   "size": "S",
+   "rule": "procedure.ts billAtBank: gate on paperBills(s), not on mode",
+   "waits": "nothing"
+  },
+  {
+   "what": "Give MOH's narcotics permit its own document type so the goods' other approvals stay asked, and name its MOH unit",
+   "ids": [
+    "RL-01",
+    "RL-06"
+   ],
+   "severity": "High",
+   "size": "S",
+   "rule": "engine.ts buildChecklist one item per type; requirements.ts moh-controlled; itemFor ignores r.label",
+   "waits": "nothing"
+  },
+  {
+   "what": "One arms list for the UN bans on Iran and North Korea, covering the lines Kuwait's tariff names military",
+   "ids": [
+    "RL-05"
+   ],
+   "severity": "High",
+   "size": "S",
+   "rule": "regulation/lists.ts IRAN_ARMS and DPRK_BANNED's arms entries",
+   "waits": "nothing"
+  },
+  {
+   "what": "Key each origin group's certificate apart, then take the duty exemption line by line for the claim that failed",
+   "ids": [
+    "RL-02",
+    "RL-03"
+   ],
+   "severity": "High",
+   "size": "M",
+   "rule": "engine.ts reorigin and itemFor keys; filing.ts gccClaimUnmet and tariff.ts dutyLine",
+   "waits": "nothing"
+  },
+  {
+   "what": "Hosted security settings, Test first then Production: the app's own database login, files key, backups apart with a restore drill, the mail records",
+   "ids": [
+    "SEC-A005",
+    "SEC-A006",
+    "SEC-A009",
+    "SEC-A020"
+   ],
+   "severity": "High",
+   "size": "S",
+   "rule": "render.yaml and hosted settings",
+   "waits": "the owner's word for each change on Production; the mail records at Wix"
+  },
+  {
+   "what": "Launch gates outside the code: the company, the terms and data agreement with counsel, hosting in Kuwait",
+   "ids": [
+    "third audit backlog 18"
+   ],
+   "severity": "High",
+   "size": "L",
+   "rule": "outside the code",
+   "waits": "the company's incorporation, counsel and a Kuwaiti host"
+  },
+  {
+   "what": "Show a request link's failed e-mail by reading the opened token, and record bounces after the provider accepted",
+   "ids": [
+    "PS-02",
+    "PS-17"
+   ],
+   "severity": "Medium",
+   "size": "M",
+   "rule": "core/projection.ts mail lookup; outbox delivery status",
+   "waits": "nothing"
+  },
+  {
+   "what": "Serve the file's record only to its parties (or audited staff with the preview permission)",
+   "ids": [
+    "PS-03"
+   ],
+   "severity": "Medium",
+   "size": "S",
+   "rule": "routes/api.ts /api/files/:id/record",
+   "waits": "nothing"
+  },
+  {
+   "what": "Warn of free time by band (3 days or less, then the last day), not on exact days",
+   "ids": [
+    "FD-06"
+   ],
+   "severity": "Medium",
+   "size": "S",
+   "rule": "actions.ts remindDue free-time block",
+   "waits": "nothing"
+  },
+  {
+   "what": "Before filing only the importer closes; the broker closes once the declaration is filed",
+   "ids": [
+    "FD-02"
+   ],
+   "severity": "Medium",
+   "size": "S",
+   "rule": "policy.ts closesUncleared",
+   "waits": "nothing"
+  },
+  {
+   "what": "Require the bank's own reference on a collection's answer and a financing decline",
+   "ids": [
+    "FD-03"
+   ],
+   "severity": "Medium",
+   "size": "S",
+   "rule": "actions.ts answerCollection, answerFinancing",
+   "waits": "nothing"
+  },
+  {
+   "what": "Ask the invoice to state what the credit's 46A asks, not what its missing calls imply",
+   "ids": [
+    "FD-04"
+   ],
+   "severity": "Medium",
+   "size": "M",
+   "rule": "bank.ts invoiceStatesUnderCredit",
+   "waits": "nothing"
+  },
+  {
+   "what": "Read the model-year split from the national digits or the Arabic name for all 24 car lines",
+   "ids": [
+    "RL-04"
+   ],
+   "severity": "Medium",
+   "size": "S",
+   "rule": "engine.ts MODEL_YEAR, modelYears",
+   "waits": "nothing"
+  },
+  {
+   "what": "Put the file's checks in its record PDF",
+   "ids": [
+    "FD-05"
+   ],
+   "severity": "Medium",
+   "size": "S",
+   "rule": "server/src/pdf/record.ts recordPdf",
+   "waits": "nothing"
+  },
+  {
+   "what": "Count a cancelled release-run part as replaced only by a later run of the same check in another workflow run",
+   "ids": [
+    "PS-01"
+   ],
+   "severity": "Medium",
+   "size": "S",
+   "rule": "scripts/deploy.mjs replaced",
+   "waits": "nothing"
+  },
+  {
+   "what": "Keep the push run from being cancelled by the release run, balance the database split, and state the release run's real time and cost",
+   "ids": [
+    "PS-05"
+   ],
+   "severity": "Medium",
+   "size": "S",
+   "rule": ".github/workflows/ci.yml concurrency; server/scripts/test.mjs; CLAUDE.md",
+   "waits": "nothing"
+  },
+  {
+   "what": "Sample the preflight's walks by what they vary, across every share",
+   "ids": [
+    "PS-04"
+   ],
+   "severity": "Medium",
+   "size": "M",
+   "rule": "server/test/journeys.test.ts sampled; scripts/preflight.sh",
+   "waits": "nothing"
+  },
+  {
+   "what": "Test a PDF action's own /S type, following references and /Next",
+   "ids": [
+    "PS-06"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "server/src/files/scan.ts onlyShowsAPage",
+   "waits": "nothing"
+  },
+  {
+   "what": "Mask e-mail addresses in every logged string",
+   "ids": [
+    "PS-18"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "server/src/app.ts logger formatters",
+   "waits": "nothing"
+  },
+  {
+   "what": "Read the bill's port of transhipment",
+   "ids": [
+    "FD-09"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "doc-fields.ts transport rows; server/src/reader/fields.ts",
+   "waits": "nothing"
+  },
+  {
+   "what": "Link pages without their token say the link isn't complete",
+   "ids": [
+    "PS-10"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "useLinkState",
+   "waits": "nothing"
+  },
+  {
+   "what": "A failed download says so wherever it is started",
+   "ids": [
+    "PS-07",
+    "FD-08"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "web/src/lib/live/api.ts download()",
+   "waits": "nothing"
+  },
+  {
+   "what": "Take a removed person off the clients assigned to them",
+   "ids": [
+    "FD-10"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "actions.ts person removal; assignClient",
+   "waits": "nothing"
+  },
+  {
+   "what": "Give the goods-line boxes their reasons, inside the guard",
+   "ids": [
+    "FD-07"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "entry-rules.ts entryProblem, entryMissing",
+   "waits": "nothing"
+  },
+  {
+   "what": "One touch size for every standalone control on a phone, and the phone check CI is said to run",
+   "ids": [
+    "PS-11"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "web/src/components/ui.tsx base",
+   "waits": "nothing"
+  },
+  {
+   "what": "Long names never widen the monitoring page on a phone",
+   "ids": [
+    "PS-16"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "admin monitoring page OrgLine span",
+   "waits": "nothing"
+  },
+  {
+   "what": "A staff page asks only what the seat may read and says each refusal",
+   "ids": [
+    "PS-08"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "admin/analytics/page.tsx, admin/page.tsx",
+   "waits": "nothing"
+  },
+  {
+   "what": "Analytics says how many files a month's duty includes",
+   "ids": [
+    "PS-09"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "server/src/routes/ops.ts /api/admin/analytics",
+   "waits": "nothing"
+  },
+  {
+   "what": "Arabic dates in the Arabic sentences of the record, the brief and the other PDFs",
+   "ids": [
+    "FD-11"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "server/src/pdf/kit.ts day",
+   "waits": "nothing"
+  },
+  {
+   "what": "Derive the crawl's people from the seed: one per kind of company and staff permission",
+   "ids": [
+    "PS-15"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "web/tests/e2e-live/crawl.cjs people",
+   "waits": "nothing"
+  },
+  {
+   "what": "The wording guard reads text between tags and every Arabic character",
+   "ids": [
+    "PS-12"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "server/scripts/check-wording.mjs",
+   "waits": "nothing"
+  },
+  {
+   "what": "The core boundary guard reads every import form",
+   "ids": [
+    "PS-13"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "server/scripts/check-core-boundary.mjs",
+   "waits": "nothing"
+  },
+  {
+   "what": "The coverage floor covers every rules file it measures",
+   "ids": [
+    "PS-14"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "coverage-floor.mjs FILES",
+   "waits": "nothing"
+  },
+  {
+   "what": "The deploy refuses a realm change until it was applied in the sign-in's admin console",
+   "ids": [
+    "PS-19"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "scripts/deploy.mjs sign-in rule",
+   "waits": "nothing"
+  },
+  {
+   "what": "Phone width for every party that acts, in both languages, in the release run (P3); the one act still unproved on screen (the seller instructing the bank on goods consigned to it)",
+   "ids": [
+    "roadmap P3",
+    "roadmap P2"
+   ],
+   "severity": "Medium",
+   "size": "M",
+   "rule": "web/tests/e2e-live (crawl and functions)",
+   "waits": "nothing"
+  },
+  {
+   "what": "The owner's open scope questions: document types Sila lacks, switch and split bills, missing functions",
+   "ids": [
+    "DOC-015",
+    "FUN-006",
+    "FUN-007",
+    "FUN-015"
+   ],
+   "severity": "Medium",
+   "size": "M",
+   "rule": "see the third audit's backlog 14",
+   "waits": "the owner's word"
+  },
+  {
+   "what": "The mailbox's second approver",
+   "ids": [
+    "PST-015 (rest)"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "see CONSOLIDATED.csv",
+   "waits": "the owner's word"
+  },
+  {
+   "what": "Payments live through Tap",
+   "ids": [
+    "third audit backlog 24"
+   ],
+   "severity": "Medium",
+   "size": "L",
+   "rule": "server/src/pay",
+   "waits": "Tap's merchant account"
+  },
+  {
+   "what": "Import licence activities against the goods; dated tariff versions",
+   "ids": [
+    "roadmap 6"
+   ],
+   "severity": "Medium",
+   "size": "M",
+   "rule": "data checks",
+   "waits": "the official sources"
+  },
+  {
+   "what": "The agencies' instruments, PAI's energy list, the GCC AEO texts, the areas' Arabic names",
+   "ids": [
+    "AGT-010",
+    "AGT-021 (rest)"
+   ],
+   "severity": "Medium",
+   "size": "S",
+   "rule": "web/public/law",
+   "waits": "Fawaz's source PDFs"
+  },
+  {
+   "what": "The GCC anti-dumping law's other measure forms",
+   "ids": [
+    "LKW-004"
+   ],
+   "severity": "Medium",
+   "size": "S",
+   "rule": "tariff.ts measures",
+   "waits": "U-LKW-03"
+  },
+  {
+   "what": "Customs' own tariff file and circulars as sources of record; Kuwait's sanctions list; Kuwait's list of terms",
+   "ids": [
+    "PST-008",
+    "PST-009",
+    "WRD-032"
+   ],
+   "severity": "Medium",
+   "size": "M",
+   "rule": "reference data",
+   "waits": "a reader in Kuwait (the sites refuse the build machine)"
+  },
+  {
+   "what": "SPF, DKIM and DMARC for the mail domain",
+   "ids": [
+    "roadmap: waits"
+   ],
+   "severity": "Low",
+   "size": "S",
+   "rule": "DNS at Wix",
+   "waits": "the Wix key"
+  },
+  {
+   "what": "The next agency desks, in the owner's order of 29 November",
+   "ids": [
+    "third audit backlog 25"
+   ],
+   "severity": "Low",
+   "size": "L",
+   "rule": "agency desks",
+   "waits": "a real agency's written agreement to a pilot"
+  }
+ ],
+ "left_out": "The owner's rulings (prompt section 2) are not reported: no authority decisions in the platform; a file goods customs didn't clear closes; open account payment outside Sila; a food packing list's package size asked, not required; the reader leaves unsure values empty; payments simulated on Test; the demo account (only its refusal was tested, and it holds); FUN-008, FUN-013, FUN-014, the other customs regimes, RL-01 of the third audit, WRD-002/003/037/026, virus scanning and outside backup; and what waits on outside parties (AGT-010, AGT-021's rest, LKW-004, PST-008, PST-009). Not run: the document packs end to end (each is a five-party run by hand), a bank acting on a phone (the demo's bank has no open link), the server under a load burst (the machine was shared), `api.test.ts` (it wipes the sign-in's users). The 30-minute preflight was not rerun: it had passed on this same commit (BASELINE.md). Cards whose screen needs a file the demo stand doesn't hold (RL-01 to RL-05, FD-02, FD-03) are proved by core reproductions, without a screenshot.",
+ "in_short": [
+  "Of the 115 things marked done since the third audit, **91 hold at their rule and 24 do not**. The 24 that do not are almost all features of the 11 December roadmap that work for the case they were built for and stop short of the rule's other cases: the delivery order held at the bank (by sea, not into the airport), one certificate per origin group (not when two groups meet on one file), the narcotics permit (it pushes out the goods' other approval), the model-year check (8 of 24 lines), the failed e-mail (not for request links), the deploy gate (a cancelled part slips through).",
+  "The audit found **35 problems** (one more merged into another): 5 high, 11 medium, 19 low. None is critical. The five high ones: a delivery order that can be issued while the bank holds the bill into the airport (FD-01); the narcotics question that drops the goods' other approval (RL-01); the UN arms bans that leave out military aircraft, helicopters and warships (RL-05); two certificates of origin under one key (RL-02) and the duty it then gets wrong (RL-03).",
+  "The verifier reproduced every card from its own text: none refuted, 21 corrected (severity, fix or figures), one merged. Its corrections are in the cards.",
+  "The release system works but costs more and catches less than it says: the preflight caught 1 of the 7 failures of runs 433 and 442, the release run cancels the cheap push run, and a run takes 30 to 35 minutes and 339 to 377 job-minutes, not 25 and 250."
+ ],
+ "what_works": [
+  "The full bans (boycott, North Korea, Somali charcoal, heritage) on every path the third audit named; Iran's arms in chapter 93 and 8710 (`full-bans`, 27 tests).",
+  "Duty: an uninstructed GCC anti-dumping duty stays out of the duty and the totals; rounding to the fils once; the Central Bank of Kuwait's own rates read from its XML export (134 currencies).",
+  "Sila's fee: 3 free files, then KD 10.000 charged once at opening; three racing openings on KD 10 make one file; the simulation answers 404 where payments aren't `sim` and is refused on Production.",
+  "Access between companies through the API: another company's file and record are 404; customs sees only shared files; analytics refuses companies, customs and staff without the permission.",
+  "756 pages crawled for 19 parties in English on a laptop, Arabic on a phone and English on a phone: no page error, no stuck page, no English phrase or raw code on an Arabic page.",
+  "The reader: no value read sure and wrong over 81 measured documents; unsure values left empty and flagged.",
+  "SCN-007 (a further supplier paid in advance), the TIR carnet as a transit document, the broker's admin assigning clients, bulk on a sea waybill, the multimodal bill on screen in both languages and on a phone.",
+  "The demo account's script refuses off a sandbox and on Production; every CI job has a timeout; both test partitions are complete."
+ ],
+ "held_text": "Each claim was re-checked at the rule it changed, then by the verifier: **91 hold, 24 do not**. The 24 are listed in section 2, each with the card that carries it. The proof walk records each capability walked on a stand as its party, in English, Arabic and at phone width.",
+ "severity_meaning": {
+  "Critical": "A company may lose goods, break the law, or be left without the service",
+  "High": "Money, fines, goods held, a wrong document filed",
+  "Medium": "Extra work, confusion, an error in part of the cases",
+  "Low": "Small things and observations"
+ },
+ "empty_sections": {
+  "7": "No other problem with the agencies and customs: an agency's own work stays on its desk (ruling 1), and customs' monthly brief by product reads right in both languages and on a phone.",
+  "13": "The packs were not run end to end: each is a run by hand across five parties. Their documents were read by the reader's measurements (81 documents, no value read sure and wrong)."
+ },
+ "good_notes": {
+  "3": [
+   "the full bans on every path; the national invoice for GCC national goods; EERS by product group; exemptions per GCC CCL Arts. 98 to 105."
+  ],
+  "4": [
+   "seeded documents all carry a number (86 of 86); the TIR carnet as a transit document; the record holds every current document each party sees."
+  ],
+  "5": [
+   "box 28 once, kept rates, rounding to the fils once; an uninstructed anti-dumping duty kept out of boxes 37 and 48."
+  ],
+  "6": [
+   "closing an uncleared file after filing; SCN-007; the broker's admin assigning a client in both languages and on a phone."
+  ],
+  "8": [
+   "Sila's fee charged once, with no second charge on a replay; the importer may still pay while the seller has the bank hold the documents (URC 522 Art. 26)."
+  ],
+  "10": [
+   "every field walked has a name a screen reader says; nothing red before typing; the keyboard reaches a file's act with visible focus."
+  ],
+  "11": [
+   "another company's file and record are 404; a Sila admin on a request link off a sandbox gets the read-only page; the payment simulation is 404 where payments aren't sim."
+  ],
+  "12": [
+   "every CI job has a timeout and every matrix fail-fast false; both partitions complete; `deploy.mjs` walks to the parent only for skipped paths and resolves GH_REPO."
+  ]
+ },
+ "shots": {
+  "FD-01": [
+   "FD/FD-01-air-multimodal-means.png"
+  ],
+  "FD-05": [
+   "FD/FD-05-record-ends-after-steps.png"
+  ],
+  "FD-11": [
+   "FD/FD-11-record-arabic-english-date.png"
+  ],
+  "PS-02": [
+   "PS/PS-02-failed-mail-not-said-en-circled.png"
+  ],
+  "PS-08": [
+   "PS/PS-08-analytics-empty-for-editor-en.png"
+  ],
+  "PS-10": [
+   "PS/PS-10-request-without-token-ar-phone-circled.png"
+  ],
+  "PS-11": [
+   "PS/PS-11-act-38px-touch-ar-phone.png"
+  ],
+  "PS-16": [
+   "PS/PS-16-monitoring-long-name-ar-phone.png"
+  ]
+ },
+ "shot_caption": {
+  "FD/FD-01-air-multimodal-means.png": "FD's stand (localhost:8106): Importer, New shipment, the carriage step: the opening promises the agent releases against the bill",
+  "FD/FD-05-record-ends-after-steps.png": "FD's stand: Record (PDF) for SF-26-0412: it ends after the steps, with no checks",
+  "FD/FD-11-record-arabic-english-date.png": "FD's stand: the record's Arabic footer with an English date",
+  "PS/PS-02-failed-mail-not-said-en-circled.png": "PS's stand (localhost:8107): Importer, SF-26-0412: the step reads 'Sent on 11 Dec 2026' though the link's e-mail failed",
+  "PS/PS-08-analytics-empty-for-editor-en.png": "PS's stand: a rules editor on /admin/analytics/: an empty page, no reason",
+  "PS/PS-10-request-without-token-ar-phone-circled.png": "PS's stand: /request/ without its token, Arabic, phone: Loading for ever",
+  "PS/PS-11-act-38px-touch-ar-phone.png": "PS's stand: a file's act on a touch phone, 38 px tall",
+  "PS/PS-16-monitoring-long-name-ar-phone.png": "PS's stand: Sila's monitoring, Arabic, phone: a long name widens the page"
+ },
+ "no_shot": {
+  "RL-01": "the demo stand holds no file with such goods; proved by the core reproduction (repro/RL/RL-narc-permit.test.ts)",
+  "RL-02": "the demo stand holds no mixed GCC and Arab file; proved by repro/RL/RL-mixed-claim-duty.test.ts",
+  "RL-03": "it shows only once RL-02 is fixed; proved by repro/RL/RL-mixed-claim-duty.test.ts",
+  "RL-04": "proved by repro/RL/RL-model-year.test.ts over the tariff",
+  "RL-05": "proved by repro/RL/RL-arms-lines.test.ts over the tariff",
+  "RL-06": "proved by repro/RL/RL-narc-permit.test.ts",
+  "FD-02": "proved by repro/FD/FD-close-before-filing.test.ts",
+  "FD-03": "the demo's bank has no open link; proved by repro/FD/FD-bank-no-ref.test.ts",
+  "FD-06": "a reminder sent on a day; proved by repro/FD/FD-free-time.test.ts"
+ },
+ "glossary": [
+  [
+   "Delivery order",
+   "The carrier's or its agent's order to release the goods to the holder at the port or airport."
+  ],
+  [
+   "Multimodal bill of lading",
+   "One transport document covering every leg from origin to destination, often a FIATA FBL."
+  ],
+  [
+   "Documentary collection",
+   "The seller's bank sends the documents to the buyer's bank, which hands them over against payment (D/P) or acceptance (URC 522)."
+  ],
+  [
+   "Letter of credit",
+   "A bank's undertaking to pay the seller against documents that comply with the credit (UCP 600)."
+  ],
+  [
+   "46A",
+   "The field of a credit (SWIFT MT700) listing the documents it calls for."
+  ],
+  [
+   "43T",
+   "The field of a credit saying whether transhipment is allowed."
+  ],
+  [
+   "Certificate of origin",
+   "The document stating where the goods were made; for GCC and Arab goods it supports a duty exemption."
+  ],
+  [
+   "GCC",
+   "The Gulf Cooperation Council customs union: goods of GCC origin enter Kuwait free of duty."
+  ],
+  [
+   "GAFTA",
+   "The Greater Arab Free Trade Area: goods of Arab origin qualifying under its rules are exempt."
+  ],
+  [
+   "MicroClear",
+   "Kuwait customs' declaration system, where the broker keys the declaration."
+  ],
+  [
+   "Free time",
+   "The days the carrier lets the goods stay before demurrage and storage are charged."
+  ],
+  [
+   "Demurrage",
+   "The carrier's charge for a container kept past its free time."
+  ],
+  [
+   "Precursors",
+   "Chemicals usable to make narcotics (acetone, sulphuric acid, ephedrine), controlled under licence."
+  ],
+  [
+   "Preflight",
+   "The free check on the build machine before the paid release run."
+  ],
+  [
+   "Release run",
+   "CI's full run (walks, database tests, live suites) that must pass before a deploy."
+  ],
+  [
+   "Walks",
+   "Generated runs of a file through every combination of choices, checking every party's screen."
+  ],
+  [
+   "Guard",
+   "A test that holds a rule over every case it covers, never one example."
+  ],
+  [
+   "Sandbox",
+   "A deployment holding test data only (Test), where Sila's admins can open any seat."
+  ],
+  [
+   "OWASP ASVS",
+   "The Application Security Verification Standard, version 5.0.0."
+  ],
+  [
+   "Record (PDF)",
+   "The file's record as one PDF: its parties, documents and steps."
+  ]
+ ]
+}

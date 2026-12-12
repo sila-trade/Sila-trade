@@ -1,0 +1,9 @@
+jobs: server, coverage, walks, contracts, web, live
+DEPLOYED                                           as recorded
+DEPLOYED                                           walks (1 of 6) cancelled
+DEPLOYED                                           walks (6 of 6) cancelled
+DEPLOYED                                           server (2 of 2) cancelled
+DEPLOYED                                           live (turns) cancelled
+refused: walks (3 of 6) cancelled                  walks (3 of 6) cancelled (it started last of the walks)
+refused: coverage cancelled                        coverage cancelled (no sibling)
+refused: walks (1 of 6) timed_out                  walks (1 of 6) timed_out

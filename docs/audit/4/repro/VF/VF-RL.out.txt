@@ -1,0 +1,256 @@
+ RUN  v4.1.12 /home/user/audit4/server
+stdout | test/zz-audit4/VF/VF-RL.test.ts > RL-01 and RL-06: the narcotics permit asked at opening > RL-01: every approval item the goods have without the question is still there with it
+291411000000: lost G-AGENCY "Approval from the Ministry of Interior (MOI), Forensic Laboratories Department"; with the question: G-NARC "Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration"
+280700100000: lost G-AGENCY "Approval from the Ministry of Interior (MOI), Forensic Laboratories Department"; with the question: G-NARC "Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration"
+293941000000: lost G-AGENCY "Approval from the Ministry of Interior (MOI), Forensic Laboratories Department"; with the question: G-NARC "Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration"
+300490910001+930200000001: lost G-AGENCY "Import licence from the Ministry of Interior (MOI), General Department of Weapons Investigations"; with the question: G-NARC "Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration"
+300490910001+880621100000: lost G-AGENCY "Approval from the Directorate General of Civil Aviation (DGCA) and the Ministry of Interior (MOI), General Department of Security Systems"; with the question: G-NARC "Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration"
+300490910001+360410100000: lost G-AGENCY "Approval from the Ministry of Interior (MOI)"; with the question: G-NARC "Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration"
+stdout | test/zz-audit4/VF/VF-RL.test.ts > RL-01 and RL-06: the narcotics permit asked at opening > RL-06: the permit item reads the rule's own label
+[
+  {
+    rule: 'G-NARC',
+    key: 'AGENCY',
+    label: 'Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration'
+  }
+]
+stdout | test/zz-audit4/VF/VF-RL.test.ts > RL-02 and RL-03: GCC and Arab goods on one file > RL-02: two certificate items, each with its own key
+COO items [
+  'COO:O-COO-GCC:GCC certificate of origin',
+  'COO:O-COO-ARAB:Arab certificate of origin (GAFTA)'
+]
+stdout | test/zz-audit4/VF/VF-RL.test.ts > RL-02 and RL-03: GCC and Arab goods on one file > RL-02: today, as the supplier can send them (both to key COO): where each certificate lands, and the duty
+{
+  where: [ 'O-COO-GCC:checked:CAI-ARAB-1', 'O-COO-ARAB:to_submit:none' ],
+  claims: [ 'arab:pass', 'gcc:pending' ],
+  lines: [
+    { gcc: true, arab: false, free: true, kwd: 0 },
+    { gcc: false, arab: true, free: true, kwd: 0 }
+  ],
+  total: 0,
+  said: 'None once the certificate of origin backs the duty-free claim. About KWD 154.000 otherwise'
+}
+stdout | test/zz-audit4/VF/VF-RL.test.ts > RL-02 and RL-03: GCC and Arab goods on one file > RL-03: with the keys made apart, GCC claim met and Arab claim failed, the GCC line stays free
+{
+ "claims": [
+  "gcc:pass:154",
+  "arab:fail:154"
+ ],
+ "unmet": true,
+ "lines": [
+  {
+   "gcc": true,
+   "arab": false,
+   "free": false,
+   "rate": 5,
+   "kwd": 153.5
+  },
+  {
+   "gcc": false,
+   "arab": true,
+   "free": false,
+   "rate": 5,
+   "kwd": 153.5
+  }
+ ],
+ "total": 307,
+ "said": "About KWD 154.000: the duty-free claim isn't met"
+}
+stdout | test/zz-audit4/VF/VF-RL.test.ts > RL-04: the model year on every line the tariff splits by it > a car of the wrong model year fails the check on every one of them
+missed 16 of 24
+870323110001 current: no check
+870323119999 current: no check
+870323120001 earlier: no check
+870323129999 earlier: no check
+870323310001 current: no check
+870323319999 current: no check
+870323320001 earlier: no check
+870323329999 earlier: no check
+870324110001 current: no check
+870324119999 current: no check
+870324120001 earlier: no check
+870324129999 earlier: no check
+870324310001 current: no check
+870324319999 current: no check
+870324320001 earlier: no check
+870324329999 earlier: no check
+stdout | test/zz-audit4/VF/VF-RL.test.ts > RL-05: the card's 18 military lines from Iran and North Korea > each is refused when made in IR
+IR: control pistol refused:prohibited; opened 18 of 18: 880100000001 880100000005 880100000007 880211000001 880212000001 880220000001 880230000001 880240000001 880400000001 880529000001 880529000002 880710000001 880720000001 890610000000 890690100000 890690900004 650610300000 901310000001
+stdout | test/zz-audit4/VF/VF-RL.test.ts > RL-05: the card's 18 military lines from Iran and North Korea > each is refused when made in KP
+KP: control pistol refused:prohibited; opened 15 of 18: 880100000001 880100000005 880100000007 880211000001 880212000001 880220000001 880230000001 880240000001 880400000001 880529000001 880529000002 880710000001 880720000001 650610300000 901310000001
+ ❯ test/zz-audit4/VF/VF-RL.test.ts (9 tests | 8 failed) 715ms
+     × RL-01: every approval item the goods have without the question is still there with it 135ms
+     × RL-06: the permit item reads the rule's own label 25ms
+     × RL-02: two certificate items, each with its own key 46ms
+     × RL-02: today, as the supplier can send them (both to key COO): where each certificate lands, and the duty 47ms
+     × RL-03: with the keys made apart, GCC claim met and Arab claim failed, the GCC line stays free 44ms
+     × a car of the wrong model year fails the check on every one of them 200ms
+     × each is refused when made in IR 66ms
+     × each is refused when made in KP 53ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  test/zz-audit4/VF/VF-RL.test.ts > RL-01 and RL-06: the narcotics permit asked at opening > RL-01: every approval item the goods have without the question is still there with it
+AssertionError: expected [ …(6) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "291411000000: lost G-AGENCY \"Approval from the Ministry of Interior (MOI), Forensic Laboratories Department\"; with the question: G-NARC \"Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration\"",
++   "280700100000: lost G-AGENCY \"Approval from the Ministry of Interior (MOI), Forensic Laboratories Department\"; with the question: G-NARC \"Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration\"",
++   "293941000000: lost G-AGENCY \"Approval from the Ministry of Interior (MOI), Forensic Laboratories Department\"; with the question: G-NARC \"Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration\"",
++   "300490910001+930200000001: lost G-AGENCY \"Import licence from the Ministry of Interior (MOI), General Department of Weapons Investigations\"; with the question: G-NARC \"Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration\"",
++   "300490910001+880621100000: lost G-AGENCY \"Approval from the Directorate General of Civil Aviation (DGCA) and the Ministry of Interior (MOI), General Department of Security Systems\"; with the question: G-NARC \"Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration\"",
++   "300490910001+360410100000: lost G-AGENCY \"Approval from the Ministry of Interior (MOI)\"; with the question: G-NARC \"Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration\"",
++ ]
+ ❯ test/zz-audit4/VF/VF-RL.test.ts:40:18
+     38|     }
+     39|     console.log(lost.join("\n"));
+     40|     expect(lost).toEqual([]);
+       |                  ^
+     41|   });
+     42|   it("RL-06: the permit item reads the rule's own label", () => {
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+ FAIL  test/zz-audit4/VF/VF-RL.test.ts > RL-01 and RL-06: the narcotics permit asked at opening > RL-06: the permit item reads the rule's own label
+AssertionError: expected 'Import licence from the Ministry of H…' to be 'Import permit for narcotic and psycho…' // Object.is equality
+Expected: "Import permit for narcotic and psychotropic substances and precursors"
+Received: "Import licence from the Ministry of Health (MOH), Drug and Medical Products Registration and Control Administration"
+ ❯ test/zz-audit4/VF/VF-RL.test.ts:45:62
+     43|     const withNarc = agencyItems(["300490910001"], ["G-NARC"]);
+     44|     console.log(withNarc);
+     45|     expect(withNarc.find((i) => i.rule === "G-NARC")?.label).toBe("Imp…
+       |                                                              ^
+     46|   });
+     47| });
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+ FAIL  test/zz-audit4/VF/VF-RL.test.ts > RL-02 and RL-03: GCC and Arab goods on one file > RL-02: two certificate items, each with its own key
+AssertionError: expected 1 to be 2 // Object.is equality
+- Expected
++ Received
+- 2
++ 1
+ ❯ test/zz-audit4/VF/VF-RL.test.ts:71:51
+     69|     console.log("COO items", items.map((i) => `${i.key}:${i.rule}:${i.…
+     70|     expect(items.map((i) => i.rule).sort()).toEqual(["O-COO-ARAB", "O-…
+     71|     expect(new Set(items.map((i) => i.key)).size).toBe(2);
+       |                                                   ^
+     72|   });
+     73|   it("RL-02: today, as the supplier can send them (both to key COO): w…
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+ FAIL  test/zz-audit4/VF/VF-RL.test.ts > RL-02 and RL-03: GCC and Arab goods on one file > RL-02: today, as the supplier can send them (both to key COO): where each certificate lands, and the duty
+AssertionError: expected undefined to be truthy
+- Expected:
+true
++ Received:
+undefined
+ ❯ test/zz-audit4/VF/VF-RL.test.ts:79:61
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+ FAIL  test/zz-audit4/VF/VF-RL.test.ts > RL-02 and RL-03: GCC and Arab goods on one file > RL-03: with the keys made apart, GCC claim met and Arab claim failed, the GCC line stays free
+AssertionError: expected { tariff: { …(11) }, gcc: true, …(17) } to match object { free: true, kwd: +0 }
+(28 matching properties omitted from actual)
+- Expected
++ Received
+  {
+-   "free": true,
+-   "kwd": 0,
++   "free": false,
++   "kwd": 153.5,
+  }
+ ❯ test/zz-audit4/VF/VF-RL.test.ts:88:41
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+ FAIL  test/zz-audit4/VF/VF-RL.test.ts > RL-04: the model year on every line the tariff splits by it > a car of the wrong model year fails the check on every one of them
+AssertionError: expected [ …(16) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "870323110001 current: no check",
++   "870323119999 current: no check",
++   "870323120001 earlier: no check",
++   "870323129999 earlier: no check",
++   "870323310001 current: no check",
++   "870323319999 current: no check",
++   "870323320001 earlier: no check",
++   "870323329999 earlier: no check",
++   "870324110001 current: no check",
++   "870324119999 current: no check",
++   "870324120001 earlier: no check",
++   "870324129999 earlier: no check",
++   "870324310001 current: no check",
++   "870324319999 current: no check",
++   "870324320001 earlier: no check",
++   "870324329999 earlier: no check",
++ ]
+ ❯ test/zz-audit4/VF/VF-RL.test.ts:110:20
+    108|     }
+    109|     console.log(`missed ${missed.length} of ${split.length}\n${missed.…
+    110|     expect(missed).toEqual([]);
+       |                    ^
+    111|   });
+    112| });
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+ FAIL  test/zz-audit4/VF/VF-RL.test.ts > RL-05: the card's 18 military lines from Iran and North Korea > each is refused when made in IR
+AssertionError: expected [ '880100000001', …(17) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "880100000001",
++   "880100000005",
++   "880100000007",
++   "880211000001",
++   "880212000001",
++   "880220000001",
++   "880230000001",
++   "880240000001",
++   "880400000001",
++   "880529000001",
++   "880529000002",
++   "880710000001",
++   "880720000001",
++   "890610000000",
++   "890690100000",
++   "890690900004",
++   "650610300000",
++   "901310000001",
++ ]
+ ❯ test/zz-audit4/VF/VF-RL.test.ts:122:20
+    120|     console.log(`${country}: control pistol ${control}; opened ${opene…
+    121|     expect(control.startsWith("refused:prohibited")).toBe(true);
+    122|     expect(opened).toEqual([]);
+       |                    ^
+    123|   });
+    124| });
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+ FAIL  test/zz-audit4/VF/VF-RL.test.ts > RL-05: the card's 18 military lines from Iran and North Korea > each is refused when made in KP
+AssertionError: expected [ '880100000001', …(14) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   "880100000001",
++   "880100000005",
++   "880100000007",
++   "880211000001",
++   "880212000001",
++   "880220000001",
++   "880230000001",
++   "880240000001",
++   "880400000001",
++   "880529000001",
++   "880529000002",
++   "880710000001",
++   "880720000001",
++   "650610300000",
++   "901310000001",
++ ]
+ ❯ test/zz-audit4/VF/VF-RL.test.ts:122:20
+    120|     console.log(`${country}: control pistol ${control}; opened ${opene…
+    121|     expect(control.startsWith("refused:prohibited")).toBe(true);
+    122|     expect(opened).toEqual([]);
+       |                    ^
+    123|   });
+    124| });
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+ Test Files  1 failed (1)
+      Tests  8 failed | 1 passed (9)
+   Start at  03:48:30
+   Duration  2.71s (transform 1.54s, setup 0ms, import 1.88s, tests 715ms, environment 0ms)

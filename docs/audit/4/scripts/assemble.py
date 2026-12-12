@@ -130,9 +130,12 @@ for a in AGENTS:
         for r in csv.DictReader(open(p, encoding="utf-8")):
             r["_agent"] = a
             proof.append(r)
-ok = lambda s: (s or "").strip().lower().startswith(("pass", "proved", "yes", "ok", "holds"))
+def ok(s):
+    """walked on a stand and passed (not a release run's proof, not a server test, not a rule read)"""
+    s = (s or "").strip().lower()
+    return s.startswith(("pass", "walked: pass")) and "server test" not in s and "not walked" not in s
 proof_pass = [r for r in proof if ok(r.get("result"))]
-proof_phone = [r for r in proof_pass if ok(r.get("phone"))]
+proof_phone = [r for r in proof_pass if ok(r.get("phone")) or (r.get("phone") or "").strip().lower().startswith("yes")]
 proof_ar = [r for r in proof_pass if ok(r.get("arabic"))]
 
 # ---- the register -----------------------------------------------------------------------------------------------
@@ -263,15 +266,24 @@ for name, k in [("By document", "document"), ("By declaration box", "box"), ("By
 H.append("<div id='filters'><input id='q' placeholder='Search the report' aria-label='Search the report'>"
          "<select id='fsec' aria-label='Section'><option value=''>Every section</option>" + "".join(f"<option value='{i}'>{i}. {e(s)}</option>" for i, s in enumerate(SECTIONS, 1)) + "</select>"
          "<select id='fsev' aria-label='Severity'><option value=''>Every severity</option>" + "".join(f"<option>{s}</option>" for s in SEV) + "</select></div>")
+def shown(r):
+    return ("3:" if r["source"].startswith("3/REGISTER") else "") + r["id"]
+
+
 H.append("<h2 id='list'>The full list by section</h2>")
 H.append(f"<section data-sec='1' data-sev=''><h3>1. {e(SECTIONS[0])}</h3><p>{md(LEAD['held_text'])}</p>"
          "<details><summary>Every claim re-checked</summary><table><tr><th>ID</th><th>Claim</th><th>By</th><th>Result</th><th>Why</th><th>Verifier</th></tr>"
-         + "".join(f"<tr><td>{e(r['id'])}</td><td>{e(r['claim'])}</td><td>{e(r['checked_by'])}</td><td>{e(r['verdict'])}</td><td>{md(r['why'])}</td><td>{e(r['verifier'])}</td></tr>" for r in base)
+         + "".join(f"<tr><td>{e(shown(r))}</td><td>{e(r['claim'])}</td><td>{e(r['checked_by'])}</td><td>{e(r['verdict'])}</td><td>{md(r['why'])}</td><td>{e(r['verifier'])}</td></tr>" for r in base)
          + "</table></details>"
          "<details><summary>Every capability walked on screen</summary><table><tr><th>Capability</th><th>Party</th><th>Screen</th><th>English</th><th>Arabic</th><th>Phone</th><th>Result</th><th>Note</th></tr>"
          + "".join(f"<tr><td>{e(r.get('capability'))}</td><td>{e(r.get('party'))}</td><td><code>{e(r.get('screen_path'))}</code></td><td>{e(r.get('english'))}</td><td>{e(r.get('arabic'))}</td><td>{e(r.get('phone'))}</td><td>{e(r.get('result'))}</td><td>{e(r.get('note'))}</td></tr>" for r in proof)
          + "</table></details></section>")
-for i in range(2, 14):
+H.append(f"<section data-sec='2' data-sev=''><h3>2. {e(SECTIONS[1])}</h3><p>{len(not_held)} claims do not hold at their rule. Each is carried by the card that names it under Reopens (an id written 3:XX-NN is the third audit's own finding).</p>"
+         "<table><tr><th>Claim</th><th>What was claimed</th><th>Why it does not hold</th><th>Card</th></tr>"
+         + "".join(f"<tr><td>{e(shown(r))}</td><td>{e(r['claim'])}</td><td>{md(r['why'][:400])}</td><td>"
+                   + ", ".join(f"<a href='#{c['ID']}'>{c['ID']}</a>" for c in cards if re.search(r'(?<![\w-])' + re.escape(r['id']) + r'(?![\w-])', c.get('Reopens', '')))
+                   + "</td></tr>" for r in not_held) + "</table></section>")
+for i in range(3, 14):
     cs = [c for c in cards if c["_sec"] == i]
     H.append(f"<h3 data-sec='{i}' data-sev=''>{i}. {e(SECTIONS[i - 1])}</h3>")
     if not cs:

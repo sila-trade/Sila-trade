@@ -1,0 +1,20 @@
+FD-05 SF-26-0412: record 200; 9 checks in the importer's state ("Weights and packages agree" pending; "HS codes are in Kuwait's tariff" pending; "Invoice adds up" pending...); named in the PDF: 0; headings: undefined
+FD-11 SF-26-0412: Arabic lines with a Latin month: 
+FD-05 SF-26-0377: record 200; 13 checks in the importer's state ("Weights and packages agree" pass; "HS codes are in Kuwait's tariff" pass; "Invoice adds up" pass...); named in the PDF: 0; headings: Parties / Documents / Every step, in order
+FD-11 SF-26-0377: Arabic lines with a Latin month: 
+PS-02 REQ-0412 to ningbo: sent 2026-12-11T07:23:00.000Z, mailNotSent undefined
+FD-08/PS-07: record answered 500; lines new on the page after the click: none
+PS-03 mariam GET record SF-26-0412: 200 application/pdf
+PS-03 mariam GET record SF-26-0415: 200 application/pdf
+PS-03 omar GET record SF-26-0412: 200 application/pdf
+PS-03 omar GET record SF-26-0415: 200 application/pdf
+PS-03 audit rows before 10, after 10 (sign-ins may add rows too)
+PS-03 audit rows added: none
+PS-08 omar /admin/analytics: main text "Analytics Across every file on Sila, the last twelve months."; failed calls 403 /api/admin/analytics
+PS-08 omar /admin/: failed calls 403 /api/ops
+PS-10 /request/ without its token, after 12 s: "Loading…"
+PS-10 /request/bank-set/ without its token, after 12 s: "Loading…"
+PS-10 /request/bl/ without its token, after 12 s: "Loading…"
+PS-10 /verify-email/ without its token, after 12 s: "Sila English Confirming your e-mail This link isn't complete. Open it again from the e-mail, the whole link, or sign in."
+PS-11 touch phone, pointer coarse true: 17 buttons under 44 px: Open menu 40px; Suggestions 36px; Help 34px; Notifications 34px; EN 32px; FA 40px; Request a document 38px; History 38px; Record (PDF) 38px; Message Ningbo Everbright Ligh 36px; Ningbo Everbright Lighting 34px; Gulf Maritime Agencies 19px
+(VF note: FD-11's regex looked for '12 Dec 2026'; pdftotext gives the Arabic footer's date as 'Dec 2026 12' (في Dec 2026 12), seen by eye in out/SF-26-0412-importer.pdf's text.)

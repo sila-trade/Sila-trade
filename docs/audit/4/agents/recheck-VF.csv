@@ -1,0 +1,116 @@
+id,vf_verdict,note
+RL-02,not held,VF reproduced (VF-RL.test.ts RL-05 part): 18 of 18 military tariff lines open from IR; IRAN_ARMS is fixed at 93 and 8710. Card RL-05. Its test passes (full-bans) but does not reach the rule's failing cases.
+RL-03,not held,VF reproduced: 15 of 18 military lines open from KP; DPRK_BANNED's arms entries stop at 93 and 8710. Card RL-05. Its test passes (full-bans) but does not reach the rule's failing cases.
+FD-01,held,engine.ts exportDeclOf read: every EXPORTDECL reader goes through it. Passes on sila_test_vf: export-decl-version.
+RL-04,held,actions.ts createShipment resolves the place with placeOn by carriage; placeOf resolves no place. Passes on sila_test_vf: carrier-ports.
+B-03,held,"tariff.ts dutyLine (line 1069): a noInstruction measure goes to uninstructed only. Passes on sila_test_vf: antidumping-gcc, uninstructed-duty."
+B-14,held,engine.ts nationalInvoice and reorigin read. Passes on sila_test_vf: origin-packing.
+B-23,held,server/src/reference/fx.ts bankTable: refuses a table under BANK_TABLE_MIN; mirror only as fallback. Passes on sila_test_vf: audit3-dt-05.
+AGT-021,held,"regulation/requirements.ts EERS_GROUPS start dates 2019-08-05, 2025-03-01, 2026-08-01, 2026-11-01. Passes on sila_test_vf: regulation."
+LKW-005,held,same rule as B-14. Passes on sila_test_vf: origin-packing.
+LKW-014,held,rule read as named. Passes on sila_test_vf: declaration-boxes.
+W1-006,held,research data's Arabic area names; research-load.test.ts. Passes on sila_test_vf: research-load.
+WRD-023,held,guide.ts:199 and library.ts:260 name the Public Authority for Manpower or the Ministry of Social Affairs.
+DT-05,held,same rule as B-23. Passes on sila_test_vf: audit3-dt-05.
+NN-01,held,env.ts:142 sideShared = deskActs && agencySideShared.
+NN-03,held,rule read as named. Passes on sila_test_vf: tariff-search.
+OO-02,not held,VF reproduced (VF-RL.test.ts): 16 of 24 model-year lines get no check. Card RL-04.
+OO-03,not held,"VF reproduced: both certificates keyed COO, the Arab one lands on the GCC item; the sheet's one flag takes every group's exemption. Cards RL-02, RL-03."
+OO-04,not held,"VF reproduced: 6 of 6 cases lose G-AGENCY once G-NARC is asked. Cards RL-01, RL-06."
+OO-06,held,"catalog.ts:329 abdali locode KWABD; public/data/locode/KW.json lists ABD (road, border). Passes on sila_test_vf: places."
+OO-16,held,brief.ts briefOf read; FD's stand walk not repeated.
+PP-01,held,"agency.ts lawRequires read: batch and expiry, no package size."
+PS-03,held,engine.ts countStage read. Passes on sila_test_vf: count-stage.
+FD-02,held,server/src/reader/rules.ts swiftTable read. Passes on sila_test_vf: reader-credit-table.
+PS-01,held,rows.ts stillToCome read. Passes on sila_test_vf: still-to-come.
+B-13,held,ci.yml runs server/test/audit3-* in the core lane; the live groups named run in the release run.
+B-24,held,config.ts:262 refuses PAYMENTS=sim on Production; FD's stand walk not repeated.
+ACT-006,held,server/src/core/registry.ts has no endorseEbl or recordIndustry. Passes on sila_test_vf: audit3-g9-commands.
+CR7-007,held,bank-acts.tsx AnswerCollection onDeclined read.
+CR7-011,held,party-screen.tsx OriginalsCard releaseRef read.
+DOC-010,held,catalog.ts transit group holds TIR. Passes on sila_test_vf: tir-carnet.
+DOC-012,held,floors held by the reader tests (fixtures of measured answers).
+DOC-014,held,seed numbers every document. Passes on sila_test_vf: demo-numbers.
+DOC-016,held,catalog.ts billOfTitle and the forms agree. Passes on sila_test_vf: title-bill-forms.
+FUN-011,held,as ACT-006. Passes on sila_test_vf: audit3-g9-commands.
+FUN-012,held,"as ACT-006; renamePersonAt tested as its party. Passes on sila_test_vf: audit3-g9-commands, remove-companies."
+FUN-016,held,"functions.json and lib.cjs provedFunctions read; live suites not run (VF does not run e2e-live suites). Passes on sila_test_vf: audit3-ps-functions, audit3-rl-functions-rl."
+RUN-004,held,library.ts extrasFor read. Passes on sila_test_vf: add-from-library.
+SCN-003,not held,"VF reproduced (VF-FD.test.ts): the broker cancels an approved, unfiled declaration; reads Cancelled. Card FD-02 (fix corrected by VF). Its test passes (held-lead-close) but does not reach the rule's failing cases."
+SCN-007,held,bank.ts ownDeal and actions.ts addInvoice read. Passes on sila_test_vf: advance.
+LL-01,held,as FUN-016.
+NN-02,not held,"VF changed to not held: the claim says each required box names its reason; entry-rules.ts entryProblem and entryMissing require goods-line boxes with no reason (card FD-07, which reopens NN-02). Its test passes (form-needs) but does not reach the rule's failing cases."
+NN-04,not held,"VF changed to not held: the invoice statements are required from the credit's absent calls, not its terms, so for an issued credit they are required where it doesn't ask and, by code, missed where it asks and also calls a packing list (VF-FD.test.ts FD-04; card FD-04, which reopens NN-04)."
+NN-05,held,workflow/acts.ts rows read. Passes on sila_test_vf: advance.
+NN-06,held,workflow/acts.ts reopens read.
+NN-07,held,rules read as named. Passes on sila_test_vf: demo-runs.
+OO-01,held,"credit.ts reads 43T and bank.ts:460-470 checks the bill's transhipment as UCP 600 allows; that the reader doesn't read the port (FD-09) is the reader's coverage, the check holds on the confirmed field."
+OO-05,not held,VF reproduced (VF-FD.test.ts): collection accept and decline with ref blank and financing decline with no ref pass. Card FD-03.
+OO-07,not held,"VF reproduced (VF-FD.test.ts): air multimodal under cad/dp, cad/da and lc has no bill_at_bank. Card FD-01."
+OO-08,not held,"as OO-07: the multimodal bill opens, by air its delivery order isn't held. Card FD-01."
+OO-09,held,createShipment bulk_sea and billForm read. Passes on sila_test_vf: bulk.
+OO-10,held,rules read as named. Passes on sila_test_vf: choices.
+OO-11,not held,"VF changed to not held: once a team member leaves, the client's team keeps them and every later save by the admin is refused not_colleague, so the admin can no longer assign that client (VF-FD.test.ts FD-10; card FD-10, which reopens OO-11)."
+OO-13,held,record route and recordPdf read; holds for its claim. That Sila's staff get every company's record unaudited is PS-03.
+OO-14,not held,"VF changed to not held: remindDue warns only at exactly 3 and 1 days left; a delivery order arriving on the free time's last day is never warned (VF-FD.test.ts FD-06; card FD-06, which reopens OO-14)."
+OO-18,held,"rules read as named. Passes on sila_test_vf: bank-terms, order-and-collection."
+PS-05,not held,"VF reproduced (VF-PS06.test.ts): a /URI open action with a nested /S /GoTo, inline or by reference, is admitted. Card PS-06. Its test passes (scan) but does not reach the rule's failing cases."
+PS-07,held,outbox.ts log transport logs the outbox id; app.ts LOG_REDACT. The failure line is PS-18. Passes on sila_test_vf: log-redact.
+PS-06,held,account page acts read. Passes on sila_test_vf: account-acts.
+B-05,held,RELEASES.md and runs read; hosted Test not opened by VF.
+B-10,not held,"VF ran repro/PS/check-wording-jsx.sh: JSX text (Arabic, English) and lone Arabic comma and semicolon pass; ARABIC is U+0621 to U+064A. Card PS-12."
+B-11,held,dcsa/worker.ts MAX_ATTEMPTS=10; auth/ratelimit.ts windowStart.
+B-12,held,crawl.cjs read: ALL=1 runs four combos; Customs tab by hash.
+B-22,held,"legal.ts names a delivery provider, Google only where it is the sender."
+CR1-006,held,places.ts placesFailed read. Passes on sila_test_vf: places-retry.
+CR10-009,held,on-chain.tsx:51 reads again after 60 s.
+CR10-011,held,site/legal.tsx:52-54 lang=en on Russian pages.
+CR10-012,held,rules read as named.
+CR11-009,held,worker.ts MAX_ATTEMPTS=10. Passes on sila_test_vf: dcsa.
+CR11-010,held,rule read as named. Passes on sila_test_vf: files-encrypted.
+CR11-011,held,rule read as named. Passes on sila_test_vf: limit-windows.
+CR11-013,held,rule read as named. Passes on sila_test_vf: dcsa-onboarding.
+CR11-014,not held,VF ran repro/PS/check-core-boundary.sh: single-quoted and side-effect imports pass; the static pattern needs double quotes. Card PS-13.
+CR11-015,held,stress.ts read.
+CR3-002,not held,as B-10. Card PS-12.
+CR3-009,held,lib/live/state.ts:195 unknown code falls back to LIVE_UI.notSaved.
+CR3-013,held,"format.ts printInHomeZone used by paper.tsx:324. The customs brief printed by the browser keeps the viewer's zone (a page, not a document; noted). Passes on sila_test_vf: screen-fixes."
+CR3-014,not held,VF on the stand: the record route answering 500 adds no words to the page; file-view.tsx:961 catches into nothing. Card PS-07 (FD-08 merged into it).
+CR3-015,held,VF on the stand: /verify-email/ bare says the link isn't complete. The request links' Loading is PS-10.
+CR3-016,held,party-screen.tsx preview off a sandbox read; PS's off-sandbox walk not repeated.
+CR3-017,held,party-words.ts linkFailedWords on the bank-set page. Passes on sila_test_vf: screen-fixes.
+CR3-018,held,lib/live/wanted.ts MAX_WANTED=40. Passes on sila_test_vf: screen-fixes.
+CR3-019,held,"sila-team.tsx:94 Owner as muted text, no badge."
+CR4-008,held,kc-unavailable.test.ts stubs fetch; touches no Keycloak user. Passes on sila_test_vf: kc-unavailable.
+CR4-010,held,rules read as named. Passes on sila_test_vf: screening.
+CR7-009,held,ebl-words.ts EBL_NEEDS. Passes on sila_test_vf: screen-fixes.
+CR7-010,held,new-shipment.tsx carries aria-pressed (22).
+PST-013,held,"the four test files are top-level in server/test. Passes on sila_test_vf: audit3-g6-value-card, audit3-g7-checks-planted, audit3-g8-refusals, audit3-g9-commands."
+PST-015,held,form-limits passes; api.test.ts not run (it wipes Keycloak's users). Passes on sila_test_vf: form-limits.
+SCR-008,not held,VF on the stand: omar's /admin/analytics shows only its header (403 /api/admin/analytics swallowed); /admin/ asks /api/ops (403). Card PS-08 (corrected by VF).
+SCR-011,held,PS's stand walk not repeated; labels read in the components.
+SCR-014,not held,"VF on the stand, pointer coarse: 17 buttons under 44 px (Request a document 38, Record (PDF) 38, Help 34). Card PS-11."
+SCR-018,held,PS's walk not repeated.
+SEC-A021,held,rules read as named. Passes on sila_test_vf: kept-reads.
+W1-013,held,audit3-ps-02 passes. Passes on sila_test_vf: audit3-ps-02.
+W1-018,held,"as PST-013. Passes on sila_test_vf: audit3-g6-value-card, audit3-g7-checks-planted, audit3-g8-refusals, audit3-g9-commands."
+WRD-006,held,legal.ts: release (الإفراج) only for customs' release (line 313).
+WRD-015,held,no PACI or Kuwait Mobile ID in the sign drawer or the login.
+WRD-017,held,PS's grep accepted.
+WRD-018,held,PS's grep accepted.
+WRD-019,held,msg-catalogue.ts: Issue the paper bill to it.
+WRD-020,held,seed-addresses passes. Passes on sila_test_vf: seed-addresses.
+WRD-021,held,PS's grep accepted.
+WRD-022,held,every seeded address example.com. Passes on sila_test_vf: seed-addresses.
+WRD-024,held,msg-catalogue.ts:649 the Arabic names the company: سجّل {org} الإفراج.
+WRD-025,held,no clear-all wording found.
+WRD-031,held,as B-22.
+WRD-035,held,PS's grep accepted.
+LL-02,not held,"VF read runs 433 and 442's logs and preflight.sh:23-27: failures in walks the preflight's shares passed; timings off. Cards PS-04, PS-05."
+LL-03,not held,"VF replayed deploy.mjs's own lines on 4ec21b59's real check runs (VF-deploy-gate.mjs): walks 1/6, walks 6/6, server 2/2 or live (turns) cancelled each deploy. Card PS-01."
+MM-01,held,demo-account.ts refusals read; PS's runs not repeated.
+OO-12,not held,"VF on the stand: ML-01 set failed, REQ-0412 mailNotSent undefined; projection.ts looks up token, stored mails hold tokenSealed. Card PS-02."
+OO-15,not held,ops.ts sum(amount) over a month with some files' duty recorded reads as the month's. Card PS-09.
+OO-17,held,lib.cjs provedFunctions read.
+OO-19,held,crawl.cjs ALL=1 in ci.yml.
+PP-02,held,new-shipment.tsx headings read.

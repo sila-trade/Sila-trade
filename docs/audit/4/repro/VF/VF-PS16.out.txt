@@ -1,0 +1,5 @@
+PS-16 en /admin/monitoring/: 2 rows; sideways before 0px; with long names 249px button.inline-flex.shrink-0.items-center.gap-1.5 "Sanctions lists"
+PS-16 en /admin/monitoring/#cleared: 2 rows; sideways before 249px; with long names 694px button.inline-flex.shrink-0.items-center.gap-1.5 "Sanctions lists"
+PS-16 ar /admin/monitoring/: 2 rows; sideways before 0px; with long names 178px span.text-[13px].font-semibold.text-fg "🇦🇪 جبل علي للتوزيع Very Long Company N"
+PS-16 ar /admin/monitoring/#cleared: 2 rows; sideways before 178px; with long names 599px span.text-[13px].font-semibold.text-fg "🇦🇪 جبل علي للتوزيع Very Long Company N"
+(VF note: the #cleared lines are not a fresh page: a hash change doesn't reload, so the names were lengthened twice. Only the first line of each language counts.)

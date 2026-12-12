@@ -1,0 +1,28 @@
+FD-01 cad/dp: sea SF-26-0417 title true do_before_arrival,no_transport_doc,bill_at_bank | air SF-26-0413 title true do_before_arrival,no_transport_doc
+FD-01 cad/da: sea SF-26-0417 title true do_before_arrival,no_transport_doc,bill_at_bank | air SF-26-0985 title true do_before_arrival,no_transport_doc
+FD-01 lc/: sea SF-26-0417 title true do_before_arrival,no_transport_doc,bill_at_bank | air SF-26-0817 title true do_before_arrival,no_transport_doc
+FD-02 SF-26-0361 approved, filed false: importer none; broker none; cancelled true; reads "Cancelled"
+FD-03 collection accept with ref "  ": none; recorded {"org":"qibla","answer":"accepted","at":"2026-10-02T09:00:00.000Z","by":"p-dalal","ref":""}
+FD-03 collection decline with ref "  ": none; recorded {"org":"qibla","answer":"declined","at":"2026-10-02T09:00:00.000Z","by":"p-dalal","ref":"","reason":"Not our customer"}
+FD-03 financing decline with no ref: none; answer {"granted":false,"ref":"","at":"2026-10-01T09:00:00.000Z","by":"p-dalal","recordedBy":"qibla","reason":"Limit reached"}
+FD-04 issued credit calls INV,SWB,COO,INSCERT (no PL, no weight): states {"origin":false,"packing":true}; required lines.0.packages (The credit calls for an invoice stating them: the bank exami); lines.0.netKg (The credit calls for an invoice stating them: the bank exami); lines.0.grossKg (The credit calls for an invoice stating them: the bank exami); marks (The credit calls for an invoice stating them: the bank exami)
+FD-06 4 days left: warned false
+FD-06 3 days left: warned true
+FD-06 2 days left: warned false
+FD-06 1 days left: warned true
+FD-06 0 days left: warned false
+FD-10 MDT-GULF-MIRQAB: notices naming p-mona after assignment 0; team after p-mona left ["p-mona"] (left 2026-10-01T09:00:00.000Z); save with another ticked: not_colleague; save as it stands: not_colleague
+
+(vitest: a failing test is the defect shown; FD-04's test passes, which here is the defect: the boxes are required)
+     × cad/dp: by sea held, by air into the airport held as well 85ms
+     × cad/da: by sea held, by air into the airport held as well 34ms
+     × lc/: by sea held, by air into the airport held as well 21ms
+     × the broker is refused before filing; the importer may close 26ms
+     × the collecting bank takes on the collection with an empty reference 23ms
+     × the collecting bank declines the collection with an empty reference 16ms
+     × the bank declines the financing asked with an empty reference 24ms
+     × 2 days left 27ms
+     × 0 days left 24ms
+     × the left person stays on the team, and the admin's next save (the picker starts from the team) is refused 18ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  10 failed | 4 passed (14)
