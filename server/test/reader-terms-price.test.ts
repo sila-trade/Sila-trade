@@ -135,3 +135,21 @@ describe("a letterhead's name its own address spells (run C7, 14 December)", () 
   it("one word of the name is too little", () =>
     expect(readRows("charges", head("Kuwait City · info@gulf.example.com"), undefined, ["issuingBody"]).issuingBody?.confidence).toBe(0.7));
 });
+
+describe("a delivery order's issuer and what it is issued against (run C7, 14 December)", () => {
+  const order = (clause: string, addr = "ops@shuaibamaritime.example.com") => [line(786, [["SM", 40, 60], ["Shuaiba Maritime Agency W.L.L.", 70, 300]]),
+    { ...line(775, [[`Shuaiba Port, Kuwait · ${addr}`, 70, 360]]), words: [{ s: `Shuaiba Port, Kuwait · ${addr}`, x: 70, y: 775, w: 290, h: 7 }] },
+    line(736, [["Delivery Order", 46, 200]]), line(713, [["D/O no.", 46, 120], ["Date", 250, 280]]), line(702, [["SMA-SHB-DO-27-0031", 46, 160], ["27 Jan 2027", 250, 310]]),
+    line(600, [[clause, 46, 540]])];
+  const read = (clause: string, addr?: string) => readRows("transport", order(clause, addr), undefined, ["issuingBody", "against"]);
+  it("the agent its own address spells is the issuer, confirmed", () => expect(read("Please deliver the goods.").issuingBody).toMatchObject({ value: "Shuaiba Maritime Agency W.L.L.", confidence: 0.9 }));
+  it("so for a body the authorities' rule reads ('Agency'), its own address spelling it", () => {
+    const rows = [line(786, [["SM", 40, 60], ["Shuaiba Maritime Agency W.L.L.", 70, 300]]), { ...line(775, [["ops@shuaibamaritime.example.com", 70, 360]]), words: [{ s: "ops@shuaibamaritime.example.com", x: 70, y: 775, w: 290, h: 7 }] }, line(736, [["Delivery Order", 46, 200]])];
+    expect(readRows("certificate", rows, undefined, ["issuingBody"]).issuingBody).toMatchObject({ value: "Shuaiba Maritime Agency W.L.L.", confidence: 0.9 });
+  });
+  it("another address leaves it for the sender to check", () => expect(read("Please deliver the goods.", "ops@gulfagency.example.com").issuingBody?.confidence).toBe(0.85));
+  it("against an original bill surrendered", () => expect(read("Please deliver the above goods to the holder of this order against one original charter party bill of lading, duly endorsed, surrendered to us.").against).toMatchObject({ value: "original", confidence: 0.95 }));
+  it("against a bank's guarantee in place of the original", () => expect(read("Please deliver the goods against the bank's shipping guarantee in lieu of the original bill of lading.").against?.value).toBe("guarantee"));
+  it("against a telex release", () => expect(read("Released against telex release of the bill of lading at the port of loading.").against?.value).toBe("telex"));
+  it("an order that says nothing of it reads nothing", () => expect(read("Please deliver the goods to the consignee.").against).toBeUndefined());
+});

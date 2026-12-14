@@ -1,6 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Mode } from "./types";
 import { POSTS } from "./catalog";
+import { PLACE_AR } from "./place-names";
 
 // Where goods leave from: UN/LOCODE, the UN's code list of trade locations (web/public/data/locode, refreshed by
 // `npm run ref:locations`), one file per country, loaded when that country is picked. A place is its five-character
@@ -179,22 +180,7 @@ function asCarriersPrint(list: Place[], mode: Mode): Place[] {
 export const placeOn = (code: string, air: boolean): Place | null | undefined =>
   !air && CARRIER_PORTS[code] ? { code, name: CARRIER_PORTS[code], fn: "s" } : placeCheck(code);
 
-/**
- * The Arabic names of the trade's main ports, airports and cities by UN/LOCODE, which publishes Latin names only: a place
- * picked or read by its code is named in Arabic on Arabic screens, never in Latin letters among Arabic words (run C5,
- * 14 December: "Dubai، الإمارات"). A place not listed keeps its name as UNECE writes it.
- */
-export const PLACE_AR: Record<string, string> = {
-  AEDXB: "دبي", AEJEA: "جبل علي", AEAUH: "أبوظبي", AESHJ: "الشارقة", AEKLF: "خورفكان", AEAJM: "عجمان",
-  SAJED: "جدة", SADMM: "الدمام", SARUH: "الرياض", QADOH: "الدوحة", QAHMD: "ميناء حمد", OMSOH: "صحار", OMSLL: "صلالة", OMMCT: "مسقط",
-  IQUQR: "أم قصر", IQBSR: "البصرة", JOAQJ: "العقبة", JOAMM: "عمّان", EGALY: "الإسكندرية", EGPSD: "بورسعيد", EGCAI: "القاهرة", EGSOK: "العين السخنة",
-  TRIST: "إسطنبول", TRMER: "مرسين", TRIZM: "إزمير", INNSA: "نافا شيفا", INBOM: "مومباي", INMAA: "تشيناي", INMUN: "موندرا", INDEL: "دلهي", INCOK: "كوتشي",
-  PKKHI: "كراتشي", PKBQM: "بن قاسم", LKCMB: "كولومبو", CNSHA: "شنغهاي", CNNGB: "نينغبو", CNSZX: "شنتشن", CNYTN: "يانتيان", CNCAN: "قوانغتشو",
-  CNTAO: "تشينغداو", CNTSN: "تيانجين", CNXMN: "شيامن", CNDLC: "داليان", CNPEK: "بكين", HKHKG: "هونغ كونغ", SGSIN: "سنغافورة", MYPKG: "بورت كلانغ",
-  THLCH: "لايم تشابانغ", THBKK: "بانكوك", VNSGN: "هو تشي منه", KRPUS: "بوسان", JPTYO: "طوكيو", JPYOK: "يوكوهاما", DEHAM: "هامبورغ", DEFRA: "فرانكفورت",
-  NLRTM: "روتردام", NLAMS: "أمستردام", BEANR: "أنتويرب", GBLON: "لندن", GBFXT: "فيليكستو", FRMRS: "مرسيليا", FRPAR: "باريس", FRLEH: "لوهافر",
-  ITGOA: "جنوة", ITMIL: "ميلانو", ESVLC: "فالنسيا", ESBCN: "برشلونة", USNYC: "نيويورك", USHOU: "هيوستن", USLAX: "لوس أنجلوس",
-};
+export { PLACE_AR };
 const arabic = (x: string) => /[\u0600-\u06FF]/.test(x);
 /** A place by its name and code, in both languages: its Arabic name where the trade's list has one. */
 export const placeBi = (name: string, code?: string): Bi => ({ en: name, ar: (code && PLACE_AR[code]) || name });

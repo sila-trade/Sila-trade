@@ -40,7 +40,9 @@ export function declarationCard(st: State, s: Shipment) {
   return {
     data: { prepared: name(d.preparedBy), approved: name(d.approvedBy) },
     title: b("Declaration", "البيان الجمركي"),
-    label: w.label, by: b("Filed by the licensed broker in the customs system", "يقدّمه المخلّص المرخّص في النظام الجمركي"), note: w.note,
+    // (who files it, said until it is filed: then its state says it, "Filed in the customs system · Filed by the licensed
+    // broker in the customs system" said it twice; run C7)
+    label: w.label, by: d.filedAt ? undefined : b("Filed by the licensed broker in the customs system", "يقدّمه المخلّص المرخّص في النظام الجمركي"), note: w.note,
   };
 }
 export type DeclarationCardModel = ReturnType<typeof declarationCard>;

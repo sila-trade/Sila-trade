@@ -217,7 +217,7 @@ export function DeclarationCard({ s, me, card }: { s: Shipment; me: Me; card?: D
   const c = card ?? declarationCard(me.st, s);
   return (
     <Card>
-      <CardHeader title={L(c.title)} sub={<><span className="font-medium text-fg">{L(c.label)}</span> · {L(c.by)}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{say(FILE_UI.sheet)}</Link> : undefined} />
+      <CardHeader title={L(c.title)} sub={<><span className="font-medium text-fg">{L(c.label)}</span>{c.by && <> · {L(c.by)}</>}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{say(FILE_UI.sheet)}</Link> : undefined} />
       <dl className="divide-y divide-line text-[12.5px]">
         {c.data.prepared && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{say(FILE_UI.prepared)}</dt><dd>{L(c.data.prepared)}</dd></div>}
         {c.data.approved && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{say(FILE_UI.approved)}</dt><dd>{L(c.data.approved)}</dd></div>}

@@ -86,7 +86,7 @@ const ui = (x: Bi) => () => x;
 /** A delivery order's field for the transport document it releases the goods under, by the file's own (audit DCT-05). */
 export const releasesUnder = (c: Pick<FieldCtx, "s" | "type">): Bi => {
   const t = c.s?.checklist ? transportRow(c.s)?.type : undefined;
-  return t ? renderBi(msg("field.orderReleases", { t: { docType: t } })) : orderReleasesField(carried(c as FieldCtx));
+  return t ? renderBi(msg("field.orderReleases", { t: { docType: t } }), { s: c.s }) : orderReleasesField(carried(c as FieldCtx));
 };
 const carried = (c: FieldCtx): Mode => c.s?.mode ?? (SEA.includes(c.type) ? "sea" : AIR.includes(c.type) ? "air" : "land");
 
@@ -151,7 +151,7 @@ export function docFields(type: DocType): Row[] {
     // what the order was issued against, as its issuer states it: under a bill of title the line or its agent delivers
     // only against an original handed in (or its telex release, the eBL surrendered, a bank's guarantee in its place);
     // nothing recorded it (run C1, N15). A sea waybill is no document of title: nothing is handed in for it
-    { key: "against", widget: "choice", label: ui(ENTRY_UI.issuedAgainst), unpicked: ENTRY_UI.notStated, put: (v) => ({ against: (v || undefined) as Entered["against"] }),
+    { key: "against", widget: "choice", label: ui(ENTRY_UI.issuedAgainst), unpicked: ENTRY_UI.notStated, read: "against", put: (v) => ({ against: (v || undefined) as Entered["against"] }),
       show: (c) => carried(c) === "sea" && !!c.s && c.s.billKind !== "swb",
       options: () => [{ value: "original", label: ENTRY_UI.againstOriginal }, { value: "telex", label: ENTRY_UI.againstTelex }, { value: "ebl", label: ENTRY_UI.againstEbl }, { value: "guarantee", label: ENTRY_UI.againstGuarantee }],
       why: "Under a bill of title the carrier delivers only against an original surrendered, or what stands for it; the order says which (Hague-Visby Rules; the carriers' practice).",

@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLACE_AR, placeBi, placesIn, type CountryFile } from "@core/places";
 import { leavesFrom } from "@core/engine";
+import { termsWords } from "@core/catalog";
 import type { Shipment } from "@core/types";
 
 // A place picked or read by its UN/LOCODE is named in Arabic on Arabic screens where the trade's list has it: UN/LOCODE
@@ -21,5 +22,11 @@ describe("places named in Arabic", () => {
     expect(placeBi("Somewhere", "XXZZZ")).toEqual({ en: "Somewhere", ar: "Somewhere" });
     const s = { origin: { country: "FR", from: "AE", place: { en: "Dubai", ar: "Dubai" }, locode: "AEDXB" } } as Shipment;
     expect(leavesFrom(s).ar).toBe("دبي، الإمارات");
+  });
+  it("terms naming the file's own origin by its code read in Arabic; a place it can't name keeps them as written (run C7)", () => {
+    const origin = { place: { en: "Kwinana", ar: "Kwinana" }, locode: "AUKWI" };
+    expect(termsWords({ incoterm: "FOB Kwinana, Australia", origin })).toEqual({ en: "FOB Kwinana, Australia", ar: "FOB كوينانا، أستراليا" });
+    expect(termsWords({ incoterm: "FOB Kwinana Grain Terminal, Australia", origin }).ar).toBe("FOB Kwinana Grain Terminal, Australia");
+    expect(termsWords({ incoterm: "CFR Shuwaikh Port" }).ar).toBe("CFR ميناء الشويخ");
   });
 });

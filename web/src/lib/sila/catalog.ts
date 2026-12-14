@@ -3,6 +3,7 @@ import { spellOut } from "./spell";
 import { eblOn } from "./env";
 import { type Bi, lowerFirst, termsIn } from "../i18n";
 import { ISO_COUNTRIES } from "./countries";
+import { PLACE_AR } from "./place-names";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
@@ -369,11 +370,25 @@ export function openingPlace(terms: string, mode: Mode, post: string, importer?:
   return at && at.mode === mode ? { place: at.name, ...(at.locode ? { locode: at.locode } : {}) } : undefined;
 }
 /** The file's delivery terms as each reader reads them: a place Sila filled in both languages, any other as written. */
-export const termsWords = (s: { incoterm?: string; termsPlace?: Bi }): Bi => {
+export const termsWords = (s: { incoterm?: string; termsPlace?: Bi; origin?: { place?: Bi; locode?: string } }): Bi => {
   const t = s.incoterm ?? "", { rule, place } = incotermOf(t);
   // (the terms as the contract writes them: not spelt out as a sentence is)
-  return { en: t, ar: s.termsPlace && rule && place === s.termsPlace.en ? `${rule} ${s.termsPlace.ar}` : termsIn(t, "ar") };
+  if (s.termsPlace && rule && place === s.termsPlace.en) return { en: t, ar: `${rule} ${s.termsPlace.ar}` };
+  const ar = termsIn(t, "ar");
+  return { en: t, ar: ar !== t || !rule || !place ? ar : originTerms(rule, place, s.origin) ?? t };
 };
+/** Terms whose named place is the file's own origin, known by its code, in Arabic with its country: "FOB Kwinana,
+ *  Australia" is "FOB كوينانا، أستراليا" (run C7). All or nothing, as termsIn: a part it can't name keeps them as written. */
+function originTerms(rule: string, place: string, origin?: { place?: Bi; locode?: string }): string | undefined {
+  const bare = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const [first, ...rest] = place.split(/,\s*/), at = origin?.locode ? PLACE_AR[origin.locode] : undefined;
+  if (!at || !origin?.place || bare(first) !== bare(origin.place.en)) return undefined;
+  const more = rest.map((r) => Object.values(COUNTRY).find((c) => bare(c.en) === bare(r))?.ar);
+  // (each part in its place, the commas Arabic, as termsIn writes them)
+  const said = [at, ...more];
+  let k = 0;
+  return more.every(Boolean) ? `${rule} ${place.replace(/\s*([^,]+)/g, () => said[k++]!).replace(/,/g, "، ")}` : undefined;
+}
 
 /** Every country in ISO 3166-1, with the short names Sila uses for the ones it sees most. */
 export const COUNTRY: Record<string, Bi> = {
