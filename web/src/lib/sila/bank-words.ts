@@ -4,7 +4,7 @@ import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock } from "./env";
 import { actName, actTo, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
-import { billAmendingDoc, billIssuer, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
+import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { paperBills } from "./paper-bills";
 import { agentIs, isOpen, orderBill, transportDoc } from "./engine";
@@ -878,7 +878,7 @@ export function returnGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipme
   return org === s.agent ? { title: b("Record the original bill of lading taken", "سجّلوا تسلّم أصل سند الشحن"),
     body: renderBi(msg("bank.returnGuaranteeWords.3", { bill: { docType: "BL" }, imp: { org: s.importer, or: msg("part.importer") }, bank: { org: g.bank ?? "", or: msg("part.bank"), owns: true }, ref: { code: `${g.ref}` } }), { st, s }) }
     : { title: b("Record the original bill of lading handed in", "سجّلوا تسليم أصل سند الشحن"),
-      body: renderBi(msg("bank.returnGuaranteeWords.4", { bill: { docType: "BL" }, agent: agentIs(st, s), bank: { org: g.bank ?? "", or: msg("part.bank"), owns: true }, ref: { code: `${g.ref}` } }), { st, s }) };
+      body: renderBi(msg("bank.returnGuaranteeWords.4", { endorsed: { msg: endorsedMsg(st, s, true) }, bill: { docType: "BL" }, agent: agentIs(st, s), bank: { org: g.bank ?? "", or: msg("part.bank"), owns: true }, ref: { code: `${g.ref}` } }), { st, s }) };
 }
 
 /** Asking another bank for the credit, before one is issued (bank-space.tsx AnotherBank): the first bank's request is

@@ -71,11 +71,11 @@ export function doAgainstWords(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
   const r = readerOf(s, org), collector = s.broker ?? s.importer;
   if (r === "importer" && collector !== s.importer && at === "importer") {
     // (`named`: the company the line's heading already names, said "it" here)
-    return renderBi(msg("bills.doAgainst.give", { named: { key: named === collector ? "yes" : "no" }, c: { org: collector, or: msg("part.yourBroker") }, bl: { docType: "BL" }, do: { docType: "DO" } }), { st });
+    return renderBi(msg("bills.doAgainst.give", { endorsed: { msg: endorsedMsg(st, s, true) }, named: { key: named === collector ? "yes" : "no" }, c: { org: collector, or: msg("part.yourBroker") }, bl: { docType: "BL" }, do: { docType: "DO" } }), { st });
   }
   // (who issues it is the card's own title, by the name the file gives that agent: never renamed "the shipping agent"
   // here; and the importer that endorses the bill and holds the originals is named once, hosted run n3114, D500)
-  if (at === "importer" && r !== "importer") return renderBi(msg("bills.doAgainstWords.2", { doc: { docType: "BL" }, imp: { org: s.importer ?? "", or: msg("part.importer") }, endorsed: { msg: endorsedMsg(st, s) } }), { st, s });
+  if (at === "importer" && r !== "importer") return renderBi(msg("bills.doAgainstWords.2", { doc: { docType: "BL" }, imp: { org: s.importer ?? "", or: msg("part.importer") }, endorsed: { msg: endorsedMsg(st, s, "it") } }), { st, s });
   return renderBi(msg("bills.doAgainst.issued", { bl: { docType: "BL" }, endorsed: { msg: endorsedMsg(st, s, r === "importer") }, line: { text: line } }), { st, s });
 }
 
@@ -391,7 +391,7 @@ export function endorsementOf(st: Pick<State, "orgs" | "docs">, s: Shipment): { 
 }
 /** The endorsement the delivery order is collected against, as a clause after "an original bill" (endorsementOf); `you`:
  * said to the buyer itself. */
-export const endorsedMsg = (st: Pick<State, "orgs" | "docs">, s: Shipment, you = false): Msg => {
+export const endorsedMsg = (st: Pick<State, "orgs" | "docs">, s: Shipment, you: boolean | "it" = false): Msg => {
   const e = endorsementOf(st, s);
-  return msg("bills.endorsed", { kind: { key: e.kind }, by: { org: e.by ?? s.exporter }, buyer: { org: s.importer, or: msg("part.importer") }, you: { key: you ? "yes" : "no" } });
+  return msg("bills.endorsed", { kind: { key: e.kind }, by: { org: e.by ?? s.exporter }, buyer: { org: s.importer, or: msg("part.importer") }, you: { key: you === "it" ? "it" : you ? "yes" : "no" } });
 };

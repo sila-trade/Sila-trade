@@ -264,12 +264,12 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
         broker: { org: s.broker ?? s.importer, role: true }, order: { docType: "DO" }, agent: agentIs(st as never, s),
         // (by land, a multimodal bill's goods are delivered against an original: no agent, no delivery order; manual run
         // of 1 December, multimodal)
-        land: { key: s.mode === "land" ? "yes" : "no" } }); }
+        land: { key: s.mode === "land" ? "yes" : "no" }, endorsed: { msg: endorsedMsg(st, s, true) } }); }
     const from = originalsOwed(st, s)?.from ?? s.exporter, sent = originalsSending(s);
     const where = sent ? msg("lead.planOf.215", { name: { org: from, role: true }, courier: { code: sent.courier ?? "" }, day: { date: sent.at } }) : msg("lead.planOf.216", { name: { org: from, role: true } });
-    return msg("lead.planOf.219", { agent: { org: s.agent, role: true }, bank: { org: g.bank ?? s.bank ?? s.importer, owns: true }, ref: { code: g.ref }, where: { msg: where } }); },
+    return msg("lead.planOf.219", { agent: { org: s.agent, role: true }, bank: { org: g.bank ?? s.bank ?? s.importer, owns: true }, ref: { code: g.ref }, where: { msg: where }, endorsed: { msg: endorsedMsg(st, s, true) } }); },
   // (the goods delivered against the bank's guarantee and the original bills free: one handed in for it; bills.ts)
-  "guarantee.handIn": (_st, s) => msg("plan.guarantee.handIn.body", { ref: { code: guaranteeOf(s)?.ref ?? "" }, bank: { org: guaranteeBank(s) ?? s.bank ?? s.importer }, why: { key: originalsReceived(s) ? "in" : "released" } }),
+  "guarantee.handIn": (st, s) => msg("plan.guarantee.handIn.body", { endorsed: { msg: endorsedMsg(st, s, true) }, ref: { code: guaranteeOf(s)?.ref ?? "" }, bank: { org: guaranteeBank(s) ?? s.bank ?? s.importer }, why: { key: originalsReceived(s) ? "in" : "released" } }),
   "guarantee.toBank": (st, s) => { const line = guaranteeLine(st, s, s.importer); return [...(line ? [say(line)] : []), msg("lead.planOf.222")]; },
   "guarantee.cancel": (st, s) => { const bank = guaranteeBank(s), line = bank ? guaranteeLine(st, s, bank) : undefined; return [...(line ? [say(line)] : []), msg("lead.planOf.316")]; },
   // (what the bank does in its own system and what releases the documents, then the record of it here: the declaration
@@ -408,7 +408,7 @@ const paperBill = (st: St, s: Shipment) => { if (s.mode !== "sea" || s.billKind 
 const ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment) => Msg | undefined>> = {
   // (against the bank's shipping guarantee, in place of an original: bills.ts guaranteeStage)
   DO: (st, s) => guaranteeOf(s) && guaranteeStage(s) === "recorded" ? guaranteeDoLine(s, guaranteeOf(s)!.ref)
-    : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { docType: billType(s) } }) : undefined,
+    : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { docType: billType(s) }, endorsed: { msg: endorsedMsg(st, s) } }) : undefined,
 };
 /** The shipper sent the line's draft back with a change asked: the line's to make. */
 const changesAsked = (s: Shipment) => billStage(s) === "changes" && !billRevisedForGoods(s);
@@ -887,7 +887,7 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number, 
   // released the originals to it, where they came through the banks)
   "do.collect": (st, s, org) => { const collector = s.broker; if (org !== s.importer || !collector || !paperBill(st, s) || guaranteeOf(s)) return undefined;
     const viaBank = originalsRecord(s)?.how === "bank" && !!s.bank, gave = !!actsOf(setAtBank(st, s))?.some((k) => k.kind === "released") || originalsAt(st, s) === "importer";
-    return msg("lead.planOf.554", { named: { key: "yes" }, name: { org: collector, role: true }, anOriginal: { msg: anOriginal() }, gave: { key: gave ? "yes" : "no" }, via: { key: viaBank ? "bank" : "other" }, releasedBy: { org: s.bank ?? s.importer } }); },
+    return msg("lead.planOf.554", { endorsed: { msg: endorsedMsg(st, s, true) }, named: { key: "yes" }, name: { org: collector, role: true }, anOriginal: { msg: anOriginal() }, gave: { key: gave ? "yes" : "no" }, via: { key: viaBank ? "bank" : "other" }, releasedBy: { org: s.bank ?? s.importer } }); },
 
   // (the importer agreed the bank's Murabaha sale: the bank records it, then releases the documents)
   "murabaha.sell": (st, s, org) => { const said = org === s.importer ? setAtBank(st, s)?.drawee : undefined; if (!said?.pay) return undefined;
