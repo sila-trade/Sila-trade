@@ -19,7 +19,7 @@
     "web/src/lib/sila/originals.ts",
     "web/src/lib/sila/ending.ts",
     "web/src/lib/sila/bank.ts",
-    "web/src/lib/sila/arrival.ts",
+    "web/src/lib/sila/arrival.ts", "web/src/lib/sila/reach.ts",
     "web/src/lib/sila/workflow/acts.ts",
     "web/src/lib/sila/stage.ts"
   ],

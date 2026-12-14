@@ -19,7 +19,7 @@ let st: State;
 const beef = () => COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB", payment: "open",
   billKind: "paper", codes: ["020110000001"], share: false, broker: "mirqab", etd: "2026-11-10T09:00:00.000Z", eta: "2026-11-30T09:00:00.000Z" } as never) as string;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
-const sampling = /PAFN.*samples/;
+const sampling = /\(PAFN\): Samples for the lab/;
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); });

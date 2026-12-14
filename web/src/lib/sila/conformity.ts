@@ -2,15 +2,14 @@ import { msg, renderBi, fragment } from "./msg";
 import { spellOut, spelled } from "./spell";
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
-import { agencyLines, kucasClass, lineRisk, measuresFor, pathName, regimeOf, suggestPath } from "./agency";
+import { agencyLines, kucasClass, kucasLocal, lineRisk, measuresFor, needsBooking, pathName, regimeOf, suggestPath } from "./agency";
 import { authority, BODY, type BodyId, bodyName, bodyShort, citeText, DESKS, INSTRUMENT } from "./law";
 import { DOC, docRef, HALAL_HS, onList } from "./catalog";
 import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
-import { KUCAS_GROUP_III } from "./regulation/lists";
 import { lineOf } from "./tariff";
 import { clock } from "./env";
-import type { AgencyResult, DocType, Line, Org, Shipment, State } from "./types";
+import type { AgencyPath, AgencyResult, DocType, Line, Org, Shipment, State } from "./types";
 import { modeTerms } from "./mode-words";
 
 // Proof of conformity: for each kind of regulated goods on a file, the rule Kuwait applies, the proof it accepts in
@@ -115,11 +114,8 @@ export type Standing = { group: Group; lines: Line[]; missing: Proof[]; onFile: 
 /** The consignment as a whole (KUCAS: one technical inspection report per consignment), then each kind of goods. */
 export type Conformity = { consignment?: { missing?: Proof; onFile?: Proof }; groups: Standing[] };
 
-/** KUCAS Group III goods only (new tyres, motor vehicles): PAI clears them under its local procedure at the port, with
- * no technical inspection report from abroad (audit AGT-001); and weighing and measuring instruments, which only PAI's
- * Measurement and Calibration Laboratory releases (the tariff's 53 alone; Customs Instruction 95/2021, audit AGT-020). */
-const calibrationOnly = (l: Line) => { const a = lineOf(l.hs)?.agencies ?? []; return a.includes(53) && !a.some((x) => x === 5 || x === 51 || x === 52); };
-const localProcedure = (lines: Line[]) => lines.length > 0 && lines.every((l) => KUCAS_GROUP_III.some((p) => digits(l.hs).startsWith(p)) || calibrationOnly(l));
+// (KUCAS Group III goods and instruments PAI's laboratory alone releases: agency.ts kucasLocal, read by the desk's plan too)
+const localProcedure = kucasLocal;
 
 const yearsAfter = (iso: string, n: number) => { const d = new Date(iso); d.setUTCFullYear(d.getUTCFullYear() + n); return d.toISOString(); };
 
@@ -275,7 +271,11 @@ export function testsOwed(st: State, s: Shipment): Bi[] {
     const all = agencyLines(st, s, o);
     if (!all.length) continue;
     const call = suggestPath(st, s, o);
-    if (!call?.required || (call.path === "documents" && !call.alt)) continue;
+    // (only what no document answers: a plan that clears the goods on their documents without touching them, or leaves it to
+    // the desk's risk system with that as one way (a KUCAS report in order), owes no test yet; the desk's page still shows
+    // it. A food desk's "documents" path is a visual inspection at the port all the same: needsBooking)
+    const untouched = (p?: AgencyPath) => !!p && !needsBooking(o, p);
+    if (!call?.required || untouched(call.path) || (!call.set && untouched(call.alt))) continue;
     const goods = { msg: goodsNamed(all) };
     const alt = call.alt && call.altWhen ? { text: pathName(o, call.alt) } : undefined;
     out.push(spelled(fragment(msg("conformity.testsOwed.plan", { goods, who: { text: who }, what: { text: call.required }, alt: alt ?? { text: { en: "", ar: "" } },

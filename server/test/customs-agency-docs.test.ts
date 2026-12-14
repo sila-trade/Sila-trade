@@ -33,34 +33,37 @@ describe("customs, while the agencies aren't on Sila", () => {
 
   it("is told of the tests still to come, and only where no document answers them", () => {
     const dates = st.shipments.find((x) => x.id === "SF-26-0389")!;
-    expect(testsOwed(st, dates).map((x) => x.en).join(" ")).toMatch(/inspects the food on arrival|takes samples from this shipment/);
+    // (each desk's own plan for the file, as its desk reads it: the owner, 14 December)
+    expect(testsOwed(st, dates).map((x) => x.en).join(" ")).toMatch(/\(PAFN\): Samples for the lab|\(PAFN\): Visual inspection/);
     // tiles whose KUCAS report is on the file: nothing owed for them
     const tiles = st.shipments.find((x) => x.id === "SF-26-0353")!;
     expect(testsOwed(st, tiles)).toEqual([]);
     // lamps without the report: the port inspection and the sample test
     const lamps = st.shipments.find((x) => x.id === "SF-26-0412")!;
     expect(lamps.checklist.find((i) => i.type === "KTIR")?.doc).toBeUndefined();
-    expect(testsOwed(st, lamps).map((x) => x.en).join(" ")).toMatch(/without an inspection report on the file|without a lab test report on the file/);
+    expect(testsOwed(st, lamps).map((x) => x.en).join(" ")).toMatch(/\(PAI\): Technical inspection at the point of entry/);
   });
 
   it("new tyres and motor vehicles (KUCAS Group III): PAI inspects and tests them at the port under its local procedure, no report missing (audit AGT-001)", () => {
     const tyres = st.shipments.find((x) => x.id === "SF-26-0415")!;
     expect(tyres.checklist.some((i) => i.type === "KTIR")).toBe(false);
     // (named by the goods it is of: the owner, 10 December)
-    expect(testsOwed(st, tyres).map((x) => x.en)).toEqual([`${tyres.lines.map((l) => l.desc.en).filter((x, i, all) => all.indexOf(x) === i).slice(0, 3).join("; ")}: Public Authority for Industry (PAI) inspects and tests them at the arrival port, under its local procedure`]);
+    expect(testsOwed(st, tyres).map((x) => x.en)).toEqual([`${tyres.lines.map((l) => l.desc.en).filter((x, i, all) => all.indexOf(x) === i).slice(0, 3).join("; ")} (PAI): Inspected and tested at the arrival port, under the Public Authority for Industry's local procedure`]);
     // a car on the same file: still the local procedure; a lamp beside them: the report is the consignment's again
     // (the goods as the file's lines give them, with its invoice and packing list taken off)
     const goods = (...hs: string[]) => ({ ...tyres, checklist: tyres.checklist.filter((i) => i.type !== "INV" && i.type !== "PL"), lines: hs.map((h) => ({ ...tyres.lines[0], hs: h })) });
     expect(testsOwed(st, goods("401110100000", "870323110001")).map((x) => x.en)).toEqual(testsOwed(st, tyres).map((x) => x.en));
-    expect(testsOwed(st, goods("401110100000", "853952000001")).map((x) => x.en).join(" ")).toMatch(/without an inspection report on the file/);
+    expect(testsOwed(st, goods("401110100000", "853952000001")).map((x) => x.en).join(" ")).toMatch(/\(PAI\): Technical inspection at the point of entry/);
   });
 
   it("a food authority's measure sampling every consignment of the goods: customs reads that this shipment is sampled and held (R20 on Test)", () => {
     const dates = st.shipments.find((x) => x.id === "SF-26-0389")!;
-    expect(testsOwed(st, dates).map((x) => x.en).join(" ")).toMatch(/inspects the food on arrival/);
+    expect(testsOwed(st, dates).map((x) => x.en).join(" ")).toMatch(/\(PAFN\): Samples for the lab/);
     const l = dates.lines[0];
     st.measures = [...(st.measures ?? []).filter((m) => !(m.org === "pafn" && l.hs.replace(/\D/g, "").startsWith(m.hs))), { id: "PM-R20", org: "pafn", ref: "PAFN-M-2026-048", hs: l.hs.replace(/\D/g, "").slice(0, 6), country: l.origin || dates.origin.country,
       product: { en: "Dates", ar: "تمور" }, action: "test", hazard: { en: "lead chromate", ar: "كرومات الرصاص" }, since: AT, by: "p-mariam" }];
-    expect(testsOwed(st, dates).map((x) => x.en)).toContain(`${l.desc.en}: Public Authority for Food and Nutrition (PAFN) takes samples from this shipment for its laboratory and holds the food until the results`);
+    // (sampled under the measure: no other way offered)
+    const pafn = testsOwed(st, dates).map((x) => x.en).find((x) => x.includes("(PAFN)"))!;
+    expect(pafn).toMatch(/\(PAFN\): Samples for the lab after the visual inspection; the food held until the results$/);
   });
 });

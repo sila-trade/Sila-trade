@@ -471,8 +471,8 @@ function seedWorld(nowIso: string): State {
   const tiles = (id: string) => ({ models: ["60×60 matt"], qty: id === "SF-26-0353" ? 9600 : 7200 });
   for (const id of ["SF-26-0353", "SF-26-0416"]) for (const l of [...(doc(id, "INV")?.lines ?? []), ...(doc(id, "PL")?.lines ?? [])]) l.model = tiles(id).models[0];
   const r53 = doc("SF-26-0353", "KTIR"), r16 = doc("SF-26-0416", "KTIR");
-  if (r53) Object.assign(r53, { number: "BV-ES-26-1187", inspectedAt: at(-50, 10), covers: tiles("SF-26-0353"), ter: { number: "BV-TER-ES-25-2207", tested: at(-300) } });
-  if (r16 && r53) Object.assign(r16, { number: r53.number, inspectedAt: r53.inspectedAt, covers: r53.covers, ter: r53.ter });
+  if (r53) Object.assign(r53, { number: "BV-ES-26-1187", body: "Bureau Veritas", inspectedAt: at(-50, 10), covers: tiles("SF-26-0353"), ter: { number: "BV-TER-ES-25-2207", tested: at(-300) } });
+  if (r16 && r53) Object.assign(r16, { number: r53.number, body: r53.body, inspectedAt: r53.inspectedAt, covers: r53.covers, ter: r53.ter });
   for (const l of [...(doc("SF-26-0415", "INV")?.lines ?? []), ...(doc("SF-26-0415", "PL")?.lines ?? [])]) l.model = "205/55 R16";
 
   // the agencies' side: PAI checked the tyres' documents and plans an inspection at the port; PAFN planned samples of

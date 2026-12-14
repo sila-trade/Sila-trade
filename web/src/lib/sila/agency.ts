@@ -4,10 +4,10 @@ import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, clock, deskActs, deskOn, deskPreview, sideShared } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
 import { docOf, fileContainers, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
-import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
+import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, POSTS, RULES, VEHICLES } from "./catalog";
-import { LIVE_ANIMALS } from "./regulation/lists";
+import { KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
 import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, decisionLaw, INSTRUMENTS, isFoodBy } from "./law";
@@ -792,15 +792,19 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     };
   },
   // ---- PAI (KUCAS)
+  // Group III goods (new tyres, motor vehicles) and instruments only PAI's laboratory releases: its local procedure at the
+  // port, no report from abroad asked or missing (audit AGT-001; the owner, 14 December: customs and the desk read one plan)
+  "pai-local": (x) => (kucasLocal(x.lines) ? { path: "inspection", set: true, why: b("KUCAS Group III goods: PAI inspects and tests them at the port under its local procedure, with no inspection report from abroad", "سلع المجموعة الثالثة في KUCAS: تفحصها الهيئة وتختبرها في المنفذ وفق إجرائها المحلي، دون تقرير فحص من الخارج"),
+    basis: paiRule("pai-local").basis, cite: ks("1", "4"), required: PAI_LOCAL_TESTED, triggers: x.lines.map((l) => ({ text: lineAs(l, b("KUCAS Group III goods", "سلع المجموعة الثالثة في KUCAS")), cite: ks("1") })), always: x.d.always } : undefined),
   "pai-gmark": (x) => {
     const g = paiChecks(x.st, x.s, x.o).find((c) => c.key === CHECK.gmark);
-    return g && g.state !== "pass" ? { path: "inspection", set: true, why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها"), basis: PLAN_RULES.pai[0].basis, cite: cite("gso-lvd"),
+    return g && g.state !== "pass" ? { path: "inspection", set: true, why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها"), basis: paiRule("pai-gmark").basis, cite: cite("gso-lvd"),
       required: PAI_LOCAL, triggers: [{ text: fragment(msg("check.place.same", { doc: { text: g.label }, here: { text: g.detail, noun: true } })), cite: g.cite }], always: x.d.always } : undefined;
   },
   // a report that fails a check decides it, whatever is still to check on it
   "pai-fails": (x) => {
     const fails = paiChecks(x.st, x.s, x.o).filter((c) => c.state === "fail");
-    return fails.length ? { path: "sample", set: true, why: renderBi(msg("agencyRules.reportFails", { detail: { text: fails[0].detail, noun: true } })), basis: PLAN_RULES.pai[1].basis, cite: PLAN_RULES.pai[1].cite,
+    return fails.length ? { path: "sample", set: true, why: renderBi(msg("agencyRules.reportFails", { detail: { text: fails[0].detail, noun: true } })), basis: paiRule("pai-fails").basis, cite: paiRule("pai-fails").cite,
       required: b("Local procedures: technical inspection, and a sample tested in full in PAI's laboratory; where the test takes more than 4 days, a temporary clearance against the importer's undertaking not to dispose of the goods", "الإجراءات المحلية: فحص فني، وعينة تُختبر كاملة في مختبر الهيئة؛ وإذا تجاوز الاختبار 4 أيام، إفراج مؤقت مقابل تعهد المستورد بعدم التصرف في البضاعة"),
       // (the check by its name: what it found is said once, under the documents; PAI's desk read it twice, 30 November)
       triggers: fails.map((c) => ({ text: fragment(msg("agencyRules.checkNotMet", { label: { text: c.label } })), cite: c.cite })), always: x.d.always } : undefined;
@@ -808,7 +812,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // no report on the file and none asked for: the importer takes the goods through the local route; one not yet checkable
   "pai-no-report": (x) => {
     const { st, s, o } = x, tir = docOf(st, s, "KTIR");
-    const base = { path: "inspection" as const, set: true, basis: PLAN_RULES.pai[2].basis, cite: PLAN_RULES.pai[2].cite, required: PAI_LOCAL, always: x.d.always };
+    const base = { path: "inspection" as const, set: true, basis: paiRule("pai-no-report").basis, cite: paiRule("pai-no-report").cite, required: PAI_LOCAL, always: x.d.always };
     if (!reportAsked(s) && !tir) return { ...base, why: b("No inspection report from a PAI-approved body on the file: the local route applies", "لا تقرير فحص من جهة معتمدة لدى الهيئة في الملف: يُطبق المسار المحلي"), triggers: [] };
     const pending = paiChecks(st, s, o).filter((c) => c.state === "pending");
     if (!pending.length) return undefined;
@@ -821,15 +825,27 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     const select = { text: b("where PAI's risk assessment system selects the consignment for technical inspection and samples: frequently for process products, from time to time for others", "حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية للفحص الفني وأخذ العينات: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), cite: ks("3") };
     const triggers: Reason[] = (proc.length ? proc : x.lines).map((l) => ({ text: fragment(msg("agencyRules.lineAs.1", { desc: { text: l.desc }, hs: { code: `${dotted(l.hs)}` }, what: { text: CLASS[kucasClass(l.hs)], noun: true } })), cite: ks("1", "3") }));
     return proc.length
-      ? { path: "sample", alt: "documents", set: false, why: renderBi(msg("agencyRules.reportInOrder", { cls: { text: CLASS.process, noun: true } })), basis: PLAN_RULES.pai[3].basis, cite: PLAN_RULES.pai[3].cite,
+      ? { path: "sample", alt: "documents", set: false, why: renderBi(msg("agencyRules.reportInOrder", { cls: { text: CLASS.process, noun: true } })), basis: paiRule("pai-in-order").basis, cite: paiRule("pai-in-order").cite,
         required: b("Samples tested for the essential requirements, as process products are sampled frequently", "عينات تُختبر للمتطلبات الأساسية، إذ تُسحب عينات منتجات التصنيع على دفعات كثيراً"),
         altWhen: { text: b("where PAI's risk assessment system doesn't select the consignment for samples", "حيث لا يختار نظام تقييم المخاطر لدى الهيئة الإرسالية لأخذ العينات"), cite: ks("3", "4") }, triggers, always: x.d.always }
-      : { path: "documents", alt: "sample", set: false, why: renderBi(msg("agencyRules.reportInOrder", { cls: { text: CLASS.non_process, noun: true } })), basis: PLAN_RULES.pai[3].basis, cite: PLAN_RULES.pai[3].cite,
+      : { path: "documents", alt: "sample", set: false, why: renderBi(msg("agencyRules.reportInOrder", { cls: { text: CLASS.non_process, noun: true } })), basis: paiRule("pai-in-order").basis, cite: paiRule("pai-in-order").cite,
         required: b("Clearance Approval on the inspection report from the PAI-approved body", "موافقة إفراج على تقرير الفحص من الجهة المعتمدة لدى الهيئة"), altWhen: select, triggers, always: x.d.always };
   },
 };
 
+/** KUCAS Group III goods only (new tyres, motor vehicles): PAI clears them under its local procedure at the port, with
+ * no technical inspection report from abroad (audit AGT-001); and weighing and measuring instruments, which only PAI's
+ * Measurement and Calibration Laboratory releases (the tariff's 53 alone; Customs Instruction 95/2021, audit AGT-020).
+ * One rule for the desk's plan and for what customs reads of it (conformity.ts). */
+const calibrationOnly = (l: Line) => { const a = lineOf(l.hs)?.agencies ?? []; return a.includes(53) && !a.some((x) => x === 5 || x === 51 || x === 52); };
+export const kucasLocal = (lines: Line[]) => lines.length > 0 && lines.every((l) => KUCAS_GROUP_III.some((p) => l.hs.replace(/\D/g, "").startsWith(p)) || calibrationOnly(l));
+
+/** A PAI plan step's rule by its id, never by its place in the plan (desk.ts DESK.pai.plan). */
+const paiRule = (id: string) => DESK.pai.plan.find((x) => x.if === id)!.rule;
+
 /** The local route under KUCAS: the Conformity Unit's inspection at the port. */
+/** Group III goods under the local procedure: inspected and tested at the port. */
+const PAI_LOCAL_TESTED = b("Inspected and tested at the arrival port, under PAI's local procedure", "فحص واختبار في ميناء الوصول وفق الإجراء المحلي للهيئة");
 const PAI_LOCAL = b("Technical inspection at the point of entry by PAI's Conformity Unit, which issues the Certificate of Conformity or the Clearance Approval", "فحص فني في المنفذ من وحدة المطابقة بالهيئة، التي تصدر شهادة المطابقة أو موافقة الإفراج");
 
 /** What PAFN's steps share: the measures, what it does on every consignment, and the documents that are grounds to seize. */
