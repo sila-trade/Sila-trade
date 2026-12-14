@@ -192,7 +192,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
           {phase === "read" && (
             <div>
               {LIVE && entered ? <>
-                <div className="mb-3 flex items-center justify-between gap-3 text-[12.5px] text-muted"><span className="min-w-0 truncate">{file?.name}</span>
+                {/* (the file's name once, in the form's own line below, as every upload dialog has it: run C1, N2) */}
+                <div className="mb-3 flex justify-end text-[12.5px] text-muted">
                   <button onClick={restart} className={cx(btn.ghost, "shrink-0 px-2 py-1 text-[12.5px]")}><FileUp className="size-4" />{say(SUBMIT_UI.chooseAnotherFile)}</button></div>
                 <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} law={law} by={me.org.id} part={it.part} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
               </> : <>
