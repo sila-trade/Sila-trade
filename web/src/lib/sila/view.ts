@@ -311,6 +311,14 @@ export { invoiceIn, commercialSet, commercialIn } from "./reach";
 import { reachesBodies } from "./reach";
 
 /**
+ * The documents the broker uses that the importer keeps and hasn't sent it yet (sending them on by hand): until they go,
+ * the broker has nothing to prepare from, whatever is in on the file. One answer for the broker's step list and its
+ * lead (run C1, 14 December: the lead said every document was in and checked while the step said it waited for them).
+ */
+export const heldFromBroker = (st: St, s: Shipment) =>
+  s.broker ? s.checklist.filter((i) => !!i.held && i.state !== "needs_correction" && usersOf(st, s, i.type).includes(s.broker!)) : [];
+
+/**
  * Customs or an agency the file hasn't reached, and that doesn't get it yet. Every body gets it at one moment, with the
  * commercial set, which confirms the goods and their value (reach.ts reachesBodies; the owner, 14 December: agencies
  * the same trigger as customs). Once reached, what it uses and what it asked for go to it.

@@ -30,9 +30,9 @@ import type { ChecklistItem, Doc, Shipment, State } from "./types";
 import { creditAskedByWords, eblCardWords, eblGoesTo } from "./bank-words";
 import { creditDetails } from "./credit";
 import { bankSpace } from "./view";
-import { usersOf } from "./view";
+import { heldFromBroker } from "./view";
 import { leftToSay } from "./workflow/text-props";
-import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, keptByImporter, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack, stillToCome } from "./rows";
+import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack, stillToCome } from "./rows";
 import { openedShipped, orderChange } from "./stage";
 import { bankHoldOf, bankSettledAt, cancelOutcome, creditCancelOf, financingOf } from "./money";
 import { wentAheadBlock } from "./went-ahead";
@@ -450,7 +450,7 @@ function stepStatus(st: State, s: Shipment, org: string, a: Actor, x: Step, now:
   if (x.key === "arrival" && canRecordGuarantee(st, s, a)) return arrivedWords(st, s, org);
   if (x.key !== "declaration") return undefined;
   const isBroker = org === s.broker;
-  const held = s.checklist.filter((i) => keptByImporter(i) && !sentBack(i) && (!s.broker || usersOf(st, s, i.type).includes(s.broker)));
+  const held = heldFromBroker(st, s);
   const base = declStage(s) === "draft" ? (isBroker ? undefined : preparedWords)
     : declStage(s) === "approved" || isDeclared(s) ? undefined
     : x.state === "now" && isBroker && held.length ? brokerWaitsWords(st, s) : undefined;

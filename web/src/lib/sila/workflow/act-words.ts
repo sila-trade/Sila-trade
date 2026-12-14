@@ -15,7 +15,7 @@ import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
 import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
-import { hadEarlier, releasePlan, seesDoc, usersOf } from "../view";
+import { hadEarlier, heldFromBroker, releasePlan, seesDoc, usersOf } from "../view";
 import { previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
 import { dutyOnFiling } from "../filing";
@@ -1132,6 +1132,10 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   }
   // (the broker approves the declaration once the delivery order is in: by sea and air the customs system takes it only
   // against the order, which the carrier's agent issues once the goods arrive; prepare-before-arrival)
+  // (the documents are in on the file but the importer, sending them on by hand, hasn't sent the broker its own yet: it
+  // waits for them, never told they are in; run C1, 14 December)
+  if (mine && l.act.act.id === "declaration.approve" && heldFromBroker(st, s).length)
+    return { tone: "wait", title: msg("lead.brokerHeld", { imp: { org: s.importer, or: msg("part.importer") } }), body: msg("lead.brokerHeld.body", { n: { n: heldFromBroker(st, s).length } }) };
   if (mine && l.act.act.id === "declaration.approve" && l.act.on.length === 1 && l.act.on[0] === "in:DO") {
     const prepared = declStage(s) === "draft", came = !!actsNow(st, s, now).events?.has("arrived");
     const doWaits = msg("plan.do.waits", { arrived: { key: came ? "yes" : "no" }, against: { text: deliveredAgainst(s, st) }, eta: { date: s.eta } });
