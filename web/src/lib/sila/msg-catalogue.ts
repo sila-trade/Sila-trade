@@ -939,6 +939,8 @@ export const MESSAGES = {
   "lead.planOf.642": { en: "Under {incoterm} you contract the carriage, so book it with a carrier or a forwarder and give {sellers} {part2}, the cut-off and where to deliver the goods. Add the dates once booked, as the documents' deadlines count from them.", ar: "بموجب {incoterm} تتعاقدون أنتم على النقل، فاحجزوه لدى ناقل أو وكيل شحن وأعطوا {sellers} {part2} وموعد الإقفال ومكان تسليم البضاعة. وأضيفوا المواعيد بعد الحجز، فمنها تُحسب مواعيد المستندات.", p: { incoterm: "code", sellers: "list", part2: "text" }, moved: true },
   "lead.planOf.643": { en: "Name your forwarder", ar: "سمّوا وكيل الشحن" },
   "lead.bookCarriage.dates": { en: "Add the booking's dates", ar: "أضيفوا مواعيد الحجز" },
+  "lead.datesToGive": { en: "Give the dates the goods ship and arrive", ar: "حدّدوا موعدَي شحن البضاعة ووصولها" },
+  "lead.datesToGive.body": { en: "From your booking with the carrier: the documents' due dates count from them, and the importer, its broker and customs plan on them.", ar: "من حجزكم لدى الناقل: تُحسب منهما مواعيد استحقاق المستندات، وعليهما يخطط المستورد ومخلّصه والجمارك." },
   "lead.planOf.644": { en: "Tell {seller} when your carrier collects the goods", ar: "أبلغوا {seller} بموعد استلام ناقلكم للبضاعة", p: { seller: "org" } },
   "lead.planOf.645": { en: "Give {seller} the booking", ar: "أعطوا {seller} تفاصيل الحجز", p: { seller: "org" } },
   "lead.planOf.646": { en: "Your carrier collects the goods from it around {day} and issues you the {doc} then. Submit it when you have it.", ar: "يستلم ناقلكم البضاعة منه في حدود {day} ويصدر لكم {doc} حينها. قدّموا المستند عند استلامه.", p: { day: "date", doc: "docType" } },

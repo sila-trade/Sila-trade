@@ -31,7 +31,7 @@ import { permitsFirst } from "@/lib/sila/process";
 import { partyLabel } from "./release";
 import { HOME } from "@/lib/sila/home";
 import { packingAskedWords } from "@/lib/sila/doc-words";
-import { supplierClearsWords } from "@/lib/sila/file-words";
+import { customsSwitchWords, supplierClearsWords } from "@/lib/sila/file-words";
 import { WIZARD_UI } from "@/lib/sila/wizard-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 import { NewCompanyFields } from "./new-company";
@@ -167,7 +167,8 @@ function Wizard() {
     ...(f.exporter === "__new" ? stand("__new_supplier", f.newName.trim() || WIZARD_UI.yourSupplier.en, f.newName.trim() || WIZARD_UI.yourSupplier.ar, "trading") : {}),
     ...(fwdPick === "__new" ? stand("__new_forwarder", f.fwdName.trim() || WIZARD_UI.yourForwarder.en, f.fwdName.trim() || WIZARD_UI.yourForwarder.ar, "trading") : {}),
   } } as State;
-  const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...customsSide(draft), shared: willShare } };
+  // (the clearance left to another party shares by its own box, f.share, as the file opens with it)
+  const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...customsSide(draft), shared: arranging ? f.share : willShare } };
   // customs and the agencies are decided once, by letting customs see the file: they get what they use either way
   const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder].filter((o): o is string => !!o));
   const brokerName = signing ? L(st.orgs[signing]?.short ?? atMail?.short ?? { en: "", ar: "" }) : byEmail ? mail : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";
@@ -567,6 +568,9 @@ function Wizard() {
                     : broker ? say(openingWords.appointed(brokerName))
                     : !pick ? say(WIZARD_UI.chooseWhichOfYourBrokers)
                     : say(WIZARD_UI.noBrokerYetChooseOne)}</li>
+                  {/* whether customs sees the file before the goods arrive, as the file's own switch will say it (run C2, N23: with
+                      the broker chosen later the box went, and the summary said nothing) */}
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(customsSwitchWords(pst, pv, importer).state)}</li>
                   {/* paid by a credit: the bank's part comes from the file, through its own link */}
                   {/* a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */}
                   {f.payment === "lc" && drawing && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.creditCopy(drawing.ref, drawing.file))}</li>}

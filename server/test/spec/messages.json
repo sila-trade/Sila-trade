@@ -508,6 +508,24 @@
    ]
   },
   {
+   "en": "{name} asks you to issue the bill of lading in {name}",
+   "ar": "يطلب {name} إصدار سند الشحن في {name}",
+   "to": [
+    "line"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to issue the bill of lading in {name} · {file}",
+   "ar": "يطلب {name} إصدار سند الشحن في {name} · {file}",
+   "to": [
+    "line"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
    "en": "{name} asks you to issue the bill of lading in {name}; you also issue the delivery order once the goods arrive",
    "ar": "يطلب {name} إصدار سند الشحن في {name}، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة",
    "to": [

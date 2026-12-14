@@ -12,7 +12,7 @@ import { type Bi, lowerFirst, noStop, tidy, listIn } from "../i18n";
 import { type BankSet, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeOut, isEbl } from "./bills";
 import type { Term } from "./terms";
-import { underLead } from "./file-page";
+import { datesCard, underLead } from "./file-page";
 import { pageNames, pageSeen, pageThings } from "./page";
 import { leftToSay } from "./workflow/text-props";
 import { amendmentAsked, askedByBank, brokerAskOpen, brokerRequest, askingBank, docIn, refusingBank, rowAskedAt, rowAskedBy, rowDoc, rowDocId, rowReason, sentBack, sentBackAt, toSend } from "./rows";
@@ -400,6 +400,13 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
     const line = f.kind === "price" ? undefined : flagLine(f);
     if (line) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, line, { st: me.st, s }))] };
   }
+  // the dates the goods ship and arrive, the party's to give where it books the carriage (file-page.ts datesCard) and none
+  // is set: with nothing else to do, they lead, what it waits on under them (run C1, N5: under CFR the supplier read
+  // "There is nothing for you to do until then" with the dates blank, the documents' due dates counting from them)
+  const dated = datesCard(s, me.org.id, me.actor);
+  if (dated?.ship && !s.etd && p.tone === "wait" && !p.hold)
+    p = { tone: "do", title: inLang(words.tx, msg("lead.datesToGive"), { st: me.st, s }), body: inLang(words.tx, msg("lead.datesToGive.body"), { st: me.st, s }),
+      primary: { kind: "dates", label: inLang(words.tx, msg("lead.bookCarriage.dates"), { st: me.st, s }) }, also: [read(p.title), ...(p.also ?? [])] };
   // under Murabaha the importer took delivery against the bank's shipping guarantee as its agent: whatever it does next
   // (the delivery order to customs, the declaration), the goods are the bank's until it sells them (the owner, 3 November)
   if (me.org.id === s.importer && collectedForBank(s) && p.tone === "do" && !/Murabaha/.test(unnamed(me.st, s, en.title))) {
