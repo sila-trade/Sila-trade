@@ -598,12 +598,30 @@
    ]
   },
   {
+   "en": "{name} asks you to send the bill of lading",
+   "ar": "يطلب {name} إرسال سند الشحن",
+   "to": [
+    "line"
+   ],
+   "mail": []
+  },
+  {
    "en": "{name} asks you to send the bill of lading; you also issue the delivery order once the goods arrive",
    "ar": "يطلب {name} إرسال سند الشحن، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة",
    "to": [
     "agent"
    ],
    "mail": []
+  },
+  {
+   "en": "{name} asks you to send the bill of lading · {file}",
+   "ar": "يطلب {name} إرسال سند الشحن · {file}",
+   "to": [
+    "line"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
   },
   {
    "en": "{name} asks you to send the bill of lading; you also issue the delivery order once the goods arrive · {file}",
@@ -616,12 +634,30 @@
    ]
   },
   {
+   "en": "{name} asks you to send the charter party bill of lading",
+   "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار",
+   "to": [
+    "line"
+   ],
+   "mail": []
+  },
+  {
    "en": "{name} asks you to send the charter party bill of lading; you also issue the delivery order once the goods arrive",
    "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة",
    "to": [
     "agent"
    ],
    "mail": []
+  },
+  {
+   "en": "{name} asks you to send the charter party bill of lading · {file}",
+   "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار · {file}",
+   "to": [
+    "line"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
   },
   {
    "en": "{name} asks you to send the charter party bill of lading; you also issue the delivery order once the goods arrive · {file}",
@@ -634,12 +670,30 @@
    ]
   },
   {
+   "en": "{name} asks you to send the sea waybill",
+   "ar": "يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول",
+   "to": [
+    "line"
+   ],
+   "mail": []
+  },
+  {
    "en": "{name} asks you to send the sea waybill; you also issue the delivery order once the goods arrive",
    "ar": "يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة",
    "to": [
     "agent"
    ],
    "mail": []
+  },
+  {
+   "en": "{name} asks you to send the sea waybill · {file}",
+   "ar": "يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول · {file}",
+   "to": [
+    "line"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
   },
   {
    "en": "{name} asks you to send the sea waybill; you also issue the delivery order once the goods arrive · {file}",

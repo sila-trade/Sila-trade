@@ -269,7 +269,7 @@ describe("goods in bulk: the forms ask no containers, packages or marks (V22, V2
 describe("by land under a multimodal bill: no agent and no delivery order (M312)", () => {
   it("the importer recording the originals reads that the goods are delivered against one, not a delivery order", () => {
     const words = (land: "yes" | "no") => renderBi(msg("plan.originals.receive.body", { name: { org: "ningbo" }, courier: { code: "DHL Express" }, day: { date: AT }, ref: { code: "7741200931" },
-      broker: { org: "mirqab" }, order: { docType: "DO" }, agent: { org: "gma" }, land: { key: land } }), { st });
+      broker: { org: "mirqab" }, order: { docType: "DO" }, agent: { org: "gma" }, land: { key: land }, endorsed: { msg: msg("bills.endorsed", { kind: { key: "buyer" }, by: { org: "ningbo" }, buyer: { org: "gulf" }, you: { key: "yes" } }) } }), { st });
     expect(words("yes").en).toMatch(/so that the goods are delivered against one of them, endorsed by you\.$/);
     expect(words("yes").en).not.toMatch(/delivery order/);
     expect(words("no").en).toMatch(/can collect the delivery order from .+ against one of them, endorsed by you\.$/);

@@ -408,7 +408,7 @@ const paperBill = (st: St, s: Shipment) => { if (s.mode !== "sea" || s.billKind 
 const ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment) => Msg | undefined>> = {
   // (against the bank's shipping guarantee, in place of an original: bills.ts guaranteeStage)
   DO: (st, s) => guaranteeOf(s) && guaranteeStage(s) === "recorded" ? guaranteeDoLine(s, guaranteeOf(s)!.ref)
-    : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { docType: billType(s) }, endorsed: { msg: endorsedMsg(st, s) } }) : undefined,
+    : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { docType: billType(s) }, endorsed: { msg: endorsedMsg(st, s, "it") } }) : undefined,
 };
 /** The shipper sent the line's draft back with a change asked: the line's to make. */
 const changesAsked = (s: Shipment) => billStage(s) === "changes" && !billRevisedForGoods(s);
