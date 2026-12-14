@@ -15,7 +15,8 @@ export function GoodsName({ text, className }: { text: string; className?: strin
     const el = ref.current;
     if (el && !open) setLong(el.scrollHeight > el.clientHeight + 1);
   }, [text, open]);
-  const words = <span ref={ref} className={cx("block", !open && "line-clamp-2")}>{text}</span>;
+  // (line-clamp sets its own display: never "block" beside it, which undoes the clamp)
+  const words = <span ref={ref} className={open ? "block" : "line-clamp-2"}>{text}</span>;
   // (a tap unfolds it, and folds it again; the whole name is its accessible name either way)
   return long || open
     ? <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cx("block w-full cursor-pointer text-start", className)}>{words}</button>
