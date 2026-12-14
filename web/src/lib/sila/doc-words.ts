@@ -1,7 +1,7 @@
 import { CHECK } from "./engine";
 import { type Bi, unitIn, upperFirst } from "../i18n";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
-import { docOn } from "./catalog";
+import { DOC_GROUPS, docOn } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
@@ -140,8 +140,10 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined 
   return fragment(msg("said.bareMore", { items: { list: out.slice(0, 4).map((x) => ({ text: x })), join: "bare" }, more: { code: more > 0 ? `${more}` : "" } }));
 }
 
-/** The kinds of document one slot takes under its own names: a bill of lading or a sea waybill, an insurance certificate or policy. */
-const KIND: Partial<Record<DocType, string>> = { BL: "carriage", SWB: "carriage", FBL: "carriage", EBL: "carriage", INSCERT: "insurance", INSPOL: "insurance" };
+/** The kinds of document one slot takes under its own names: a bill of lading, a house bill or a sea waybill; a master or
+ * house air waybill (run C5, 14 December: a house air waybill sent as the air waybill was said to be another document);
+ * an insurance certificate or policy. A charter party bill stays its own: a credit must allow it (UCP 600 Art. 22). */
+const KIND: Partial<Record<DocType, string>> = { ...Object.fromEntries([...DOC_GROUPS.sea.filter((t) => t !== "BIMCO").map((t) => [t, "sea"]), ...DOC_GROUPS.air.map((t) => [t, "air"])]), INSCERT: "insurance", INSPOL: "insurance" };
 const kindOf = (t: DocType) => KIND[t] ?? t;
 /**
  * The file the sender chose names another document by its own title (server reader/rules.ts titleOf): said on the form

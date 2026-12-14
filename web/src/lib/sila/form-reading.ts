@@ -22,7 +22,12 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   // what Sila isn't sure it read: only these are flagged, each box left empty (DOC-011; the owner, 8 December: "we
   // autofill and let the person see"). A name read surely that is no company on the file is a fact, not a doubt: it
   // lands as printed, and the checks say whether it is right (run C2, 14 December: a producer filled and flagged unsure)
-  const doubt = [...new Set(r.doubt ?? [])];
+  // (a value read unsure that is what the sender already stated, on the version before or on the form as it opened, is
+  // theirs, confirmed: never blanked for them to type again; run C5, 14 December, a corrected air waybill's date and
+  // issuer cleared though read as the first copy stated them)
+  const plain = (x: unknown) => (typeof x === "string" || typeof x === "number" ? String(x).trim().toLowerCase() : "");
+  const confirmed = (k: string) => { const was = plain((start as Record<string, unknown>)[r.type ? formKey(r.type, k) : k]); return !!was && was === plain((r.entered as Record<string, unknown>)[k]); };
+  const doubt = [...new Set(r.doubt ?? [])].filter((k) => !confirmed(k));
   // only what the document's table reads lands on the form, each as its row puts it (doc-fields.ts): what the form has
   // no field for (a packing list's totals, its lines' own; an invoice's issuer, the seller on the file) stays off it
   const rows = r.type ? docFields(r.type) : [], on = r.type ? new Set(laidOver(r.type)) : undefined;

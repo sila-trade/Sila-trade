@@ -40,4 +40,14 @@ describe("DT-09 the producer of each item in the filing package", () => {
     const start = t.indexOf("\nItems\n"), items = t.slice(start, t.indexOf("Total", start));
     expect(items, "the items carry the producer").toContain(maker!);
   });
+  it("a trader's goods with no certificate naming the maker: the maker its invoice names (run C5, 14 December)", () => {
+    const hs = "330410000000";
+    const id = COMMANDS.createShipment(st, imp, { mode: "air", country: "FR", post: "airport", exporter: "jebel", currency: "USD", incoterm: "FCA Jebel Ali Free Zone",
+      codes: [hs], share: true, broker: "mirqab", payment: "open", etd: "2026-10-10", eta: "2026-10-10" } as NewShipment) as string;
+    FORM.submitDocument(st, { org: "jebel", person: "p-rashid" }, id, item(id, "INV")!.key, pdf(), "link", undefined, { number: `INV-${n}`, currency: "USD", incoterm: "FCA Jebel Ali Free Zone", total: 12000,
+      producerName: "Maison Lys Cosmétiques SAS, Grasse, France",
+      lines: [{ hs, desc: { en: "Lipstick", ar: "أحمر شفاه" }, qty: 6000, unit: "PCE", unitPrice: 2, value: 12000, origin: "FR", packages: 60, grossKg: 420, netKg: 360, batch: "ML-2611-12", produced: "2026-09-02", expires: "2029-09-01" }], agentName: "Gulf Horizon Trading" } as Entered);
+    const s = file(id);
+    expect(producerOf(st, s)(goodsLines(st, s)[0], 0)).toBe("Maison Lys Cosmétiques SAS, Grasse, France");
+  });
 });

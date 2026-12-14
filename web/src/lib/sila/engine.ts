@@ -26,6 +26,7 @@ import { sameCompany } from "./parties";
 import { filedInCustoms } from "./declared";
 import { LIBRARY } from "./library";
 import { offChecklist, stillToCome } from "./rows";
+import { placeInArabic } from "./places";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -2852,9 +2853,11 @@ export const land = (cc: string): Bi => COUNTRY[cc] ?? b(cc, cc);
  * ("Ningbo، الصين"), so the reader knows where it is (run C1, N20).
  */
 export const leavesFrom = (s: Shipment): Bi => {
-  const country = land(s.origin.from ?? s.origin.country), at = s.origin.place;
+  const country = land(s.origin.from ?? s.origin.country), at = s.origin.place && placeInArabic(s.origin.place, s.origin.locode);
   if (!at) return country;
-  return /[\u0600-\u06FF]/.test(at.ar) ? at : { en: at.en, ar: `${at.ar}، ${country.ar}` };
+  // (its Arabic name with the country, unless it already says it: "نينغبو-تشوشان، الصين"; one from the place list,
+  // "دبي", takes it: run C5)
+  return at.ar.includes(country.ar) ? at : { en: at.en, ar: `${at.ar}، ${country.ar}` };
 };
 /** A country inside a sentence: "the United Arab Emirates", "Spain". */
 export const landInMsg = (cc: string) => msg("word.landIn", { land: { text: land(cc) }, the: { key: ["AE", "GB", "US"].includes(cc) ? "yes" : "no" } });

@@ -9,6 +9,7 @@ import { BANK_ACTS, throughBanks, type BankSet, type Shipment, type State } from
 import { readyTitle } from "../titles";
 import { customsReview } from "../declared";
 import { SHEET_TYPES } from "../procedure";
+import { releasePlan } from "../view";
 import { isLicensed } from "../roles";
 import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, surrenderFor, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, askingBank, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
@@ -114,6 +115,10 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   { const team = Object.values(st.people ?? {}).filter((p) => p.org === s.broker && !p.left);
     if (!s.broker || !team.length || team.some((p) => isLicensed(p))) e.add("broker:licensed"); }
   if (!s.checklist.some((i) => holdsApproval(i) && SHEET_TYPES.includes(i.type) && !askingBank(i) && !isAsk(i) && !refusingBank(i))) e.add("sheet:clear");
+  // the broker has the documents: none in is still with the importer to send on to it (view.ts releasePlan). Its
+  // declaration is approved from them; run C5, 14 December, the broker was led to approve while six documents waited
+  // with the importer and its own sheet said signing waited for them
+  if (!s.broker || !st.orgs || !releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.to.includes(s.broker)) e.add("docs:with-broker");
   if (s.bank) e.add("bank:named");
   if (collectingAnswer(s) === "accepted") e.add("bank:taken");
   if (s.checklist.some((i) => i.type === "LC" && i.owner !== s.importer)) e.add("credit:asked");

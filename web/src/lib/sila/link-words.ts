@@ -16,6 +16,7 @@ import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
 import { creditCalls, fromQuestion, refusingBank, rowAskedAt, rowDoc, rowDocId, rowQuestion, sentBack, sentBackBy, toSend } from "./rows";
 import { cancellationOf, clearanceNaming, clearanceParty, isCancelled, namedBroker, openedShipped, orderAnswer } from "./stage";
 import { amendmentOf, financingGranted, financingKind } from "./money";
+import { placeInArabic } from "./places";
 
 // What a party's page on a file says (party-screen.tsx), as functions of the file and of the party reading it: the
 // screen lays these out and composes none of its own (the owner, 5 November). The walks call them for every party at
@@ -224,7 +225,7 @@ export function declinedWords(st: Pick<State, "orgs">, s: Shipment, as: "forward
  * supplier named wrongly declines), the order to read, a Murabaha purchase through the buyer's bank, the route. */
 export function orderAnswerWords(st: Pick<State, "orgs">, s: Shipment) {
   // (the place, and its country where the place doesn't already end in it; listed in the reader's language: audit SCR-006)
-  const from = (l: "en" | "ar") => { const place = s.origin.place ? s.origin.place[l] : "", c = COUNTRY[s.origin.from ?? s.origin.country]?.[l] ?? "";
+  const from = (l: "en" | "ar") => { const place = s.origin.place ? placeInArabic(s.origin.place, s.origin.locode)[l] : "", c = COUNTRY[s.origin.from ?? s.origin.country]?.[l] ?? "";
     return listIn([place, place.trim().endsWith(c) ? "" : c].filter(Boolean), l, { and: false }); };
   const made = (l: "en" | "ar") => (s.origin.from && s.origin.from !== s.origin.country && COUNTRY[s.origin.country] ? COUNTRY[s.origin.country][l] : "");
   const post = (l: "en" | "ar") => (POSTS[s.post] ? POSTS[s.post].name[l] : s.post);

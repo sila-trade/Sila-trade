@@ -4,6 +4,7 @@ import { Check, ChevronDown, Fingerprint, KeyRound, LoaderCircle, Mail, PenLine,
 import { type Bi, initialsOf } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
 import { beginSigning, finishSigning, holdSignature, type Begun, type Method } from "@/lib/live/sign";
+import { currentMe, signInHere } from "@/lib/live/session";
 import { LIVE } from "@/lib/mode";
 import { hash as fakeHash } from "@/lib/sila/engine";
 import { signKindWords } from "@/lib/sila/acts-words";
@@ -61,6 +62,8 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const [secret, setSecret] = useState("");
   const [mailed, setMailed] = useState("");
   const [error, setError] = useState("");
+  // signed out with the form filled: signed in again in a window of its own, the form kept (run C5, 14 December)
+  const [out, setOut] = useState(false);
   const [agree, setAgree] = useState(false);
   // (a document's sender certifies, by signing, that what it states is accurate: its origin, its goods, its figures)
   const certified = say(SIGN_UI.iCertifyThatWhatThis);
@@ -95,6 +98,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const methods: ("passkey" | "mobileid" | Method)[] = LIVE ? begun?.methods ?? [] : ["passkey"];
 
   const message = (e: unknown) => {
+    setOut(e instanceof ApiError && e.code === "signed_out");
     if (e instanceof ApiError) {
       if (e.code === "popup_blocked") return say(SIGN_UI.yourBrowserBlockedTheSigning);
       if (e.code === "cancelled" || e.code === "access_denied") return say(SIGN_UI.theSigningWindowClosedBefore);
@@ -113,15 +117,25 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   };
 
   // live: the statement is fixed (and hashed on the server) when the panel opens
+  const begin = (on: () => boolean = () => true) => beginSigning({ title, fields: [...fields.map(({ label, value }) => ({ label, value })), ...(certify ? [{ label: say(SIGN_UI.certified), value: certified }] : [])], act })
+    .then((b) => { if (on()) { setBegun(b); setMethod(b.methods[0]); } })
+    .catch((e) => { if (on()) setError(message(e)); });
   useEffect(() => {
     if (!LIVE) return;
     let on = true;
-    beginSigning({ title, fields: [...fields.map(({ label, value }) => ({ label, value })), ...(certify ? [{ label: say(SIGN_UI.certified), value: certified }] : [])], act })
-      .then((b) => { if (on) { setBegun(b); setMethod(b.methods[0]); } })
-      .catch((e) => { if (on) setError(message(e)); });
+    void begin(() => on);
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // back in the same seat, the statement made afresh under the new session
+  const signIn = async () => {
+    const was = currentMe();
+    try {
+      if (!(await signInHere({ hint: was?.user.email, lang, seat: was?.seat }))) return;
+      setError(""); setOut(false); setBegun(null);
+      await begin();
+    } catch (e) { setError(message(e)); }
+  };
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape" && phase === "idle") onClose(); };
@@ -264,6 +278,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                     onChange={(e) => setMailed(typedDigits(e.target.value).slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" className={cx(field, "ltr mt-2 font-mono tracking-widest")} />
                 )}
                 {error && <p role="alert" className="mt-2 text-[12.5px] text-bad">{error}</p>}
+                {LIVE && out && <button type="button" onClick={signIn} className={cx(btn.secondary, "mt-2")}>{say(SIGN_UI.methodIdp)}</button>}
               </div>
 
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-solid/50 p-3.5 text-[12.5px] leading-relaxed">

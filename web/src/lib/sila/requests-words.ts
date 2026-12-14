@@ -4,6 +4,7 @@ import { kwDay, relDays } from "../format";
 import { COUNTRY, POSTS, travelsBy } from "./catalog";
 import { agenciesOn, clock } from "./env";
 import type { Asked, State } from "./types";
+import { placeInArabic } from "./places";
 
 // What the broker's requests say (broker/requests/page.tsx): the shipments and appointments asked of it, its answer, and
 // what it reads of a shipment before it accepts, as functions of what was asked (the owner, 5 November: every sentence
@@ -48,7 +49,7 @@ export function askedLine(st: Pick<State, "orgs">, x: Asked, client: boolean, to
 /** What the broker reads of a shipment before it accepts: who, the route, the dates, and customs before arrival.
  * `today`: the Kuwait day. */
 export function askedBriefWords(st: Pick<State, "orgs">, x: Asked, today = kwDay(clock())) {
-  const from = (l: "en" | "ar") => (x.origin ? [x.origin.place ? x.origin.place[l] : "", COUNTRY[x.origin.from ?? x.origin.country] ? COUNTRY[x.origin.from ?? x.origin.country][l] : ""].filter(Boolean).join(l === "ar" ? "، " : ", ") : "");
+  const from = (l: "en" | "ar") => (x.origin ? [x.origin.place ? placeInArabic(x.origin.place, x.origin.locode)[l] : "", COUNTRY[x.origin.from ?? x.origin.country] ? COUNTRY[x.origin.from ?? x.origin.country][l] : ""].filter(Boolean).join(l === "ar" ? "، " : ", ") : "");
   const made = x.origin && x.origin.from && x.origin.from !== x.origin.country && COUNTRY[x.origin.country] ? COUNTRY[x.origin.country] : undefined;
   return {
     title: renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${x.id}` } })),

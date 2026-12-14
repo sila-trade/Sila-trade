@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r53";
+export const RULES_VERSION = "r55";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -158,6 +158,14 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   haulier: /^(holder|holder of the carnet|carnet holder|tir holder|name of holder|holder \(name, address\)|titulaire|titulaire du carnet|صاحب الدفتر)$/,
   seals: /^(seals|seals affixed|customs seals|number and identification marks of seals|seals or identification marks|seal no\.?|seals no\.?|scellements|الأختام|أختام الجمارك)$/,
   customsOffice: /^(customs office|customs post|port of entry|point of entry|المركز الجمركي|المنفذ الجمركي|منفذ الدخول)$/,
+  // (the transport document a delivery order releases the goods under, by its own number: "HAWB no.", "B/L no."; never
+  // the master's, which a house order prints beside it; run C5, 14 December)
+  releases: /^(b\/l|b\/l no\.?|bl no\.?|bill of lading( no\.?| number)?|hbl no\.?|house b\/l( no\.?)?|house bill( of lading)?( no\.?)?|sea waybill( no\.?)?|swb no\.?|hawb|hawb no\.?|house air ?waybill( no\.?)?|awb|awb no\.?|air ?waybill( no\.?| number)?|cmr( no\.?)?|consignment note( no\.?)?)$/,
+  // (a house air waybill's master, the airline's own waybill it travels under: IATA Resolution 600a; run C5, 14 December)
+  masterNo: /^(mawb|mawb no\.?|mawb number|m\/awb( no\.?)?|master awb( no\.?)?|master air ?waybill( no\.?| number)?|master waybill( no\.?)?)$/,
+  // (whether the carriage is paid: a bill's or air waybill's own box, "Freight: prepaid", "Charges: collect"; UCP 600
+  // Art. 26(c), ISBP 821 E26; run C5, 14 December)
+  freight: /^(freight|freight terms|freight payment|freight payable|freight and charges|charges|charges code|payment of freight|fret|fracht|flete|navlun|أجور الشحن|الشحن)$/,
   entitlement: /^(entitlement no\.?|entitlement number|رقم الاستحقاق)$/,
   validUntil: /^(valid until|valid to|valid thru|validity|expiry|expiry date|expires|date of expiry|expiration date|(31d:?\s*)?date and place of expiry)$/,
   issuedIn: /^(issued in|country of issue|place of issue)$/,
@@ -1360,8 +1368,15 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   const asked = (k: Scalar) => FIELDS[kind].includes(k) || extra.includes(k);
   if (asked("currency")) {
     const c = labeled(rows, LABEL.currency!);
+    // the code the amounts' own heading prints: "Amount KWD", "Unit price (USD)", one code in every such heading (run C5,
+    // 14 December: a freight invoice's "Amount KWD" read as the code printed most, unsure)
+    const heads = !c || (!CURRENCIES.has(c.s.trim().toUpperCase()) && !currencyNamed(c.s)) ? rows.flatMap((x) => x.cells)
+      .map((x) => ({ x, m: /^(?:amount|total|unit price|unit|price|value|rate|charges?|montant|prix|betrag|preis|importe|precio|tutar|fiyat|المبلغ|القيمة|السعر)(?!\p{L})[^\d]*?\(?(?<![A-Za-z])([A-Za-z]{3})\)?\s*$/iu.exec(x.s.trim()) }))
+      .filter((h) => h.m && h.m[1] === h.m[1].toUpperCase() && CURRENCIES.has(h.m[1]) && h.m[1] !== "ALL") : [];
+    const headed = [...new Set(heads.map((h) => h.m![1]))];
+    if (headed.length === 1) put("currency", headed[0], "box", Math.min(0.95, ...heads.map((h) => h.x.c)));
     // a code that is one is sure, unless the OCR wasn't sure it read it
-    if (c && CURRENCIES.has(c.s.trim().toUpperCase())) put("currency", c.s.trim().toUpperCase(), c.way, c.conf >= 0.92 ? 1 : c.conf);
+    else if (c && CURRENCIES.has(c.s.trim().toUpperCase())) put("currency", c.s.trim().toUpperCase(), c.way, c.conf >= 0.92 ? 1 : c.conf);
     else if (c && currencyNamed(c.s)) put("currency", currencyNamed(c.s)!, c.way, Math.min(0.95, c.conf));
     else {
       // the code the amounts are in, by how often it is printed
@@ -1481,7 +1496,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const iban = f && /^[A-Z]{2}\d{2}/i.test(f.s.trim());
     if (f) put("payAccount", f.s.trim(), iban && validIban(f.s) ? "checked" : f.way, iban ? (validIban(f.s) ? Math.max(0.95, f.conf) : Math.min(0.5, f.conf)) : f.conf);
   }
-  for (const k of ["vessel", "voyage", "flight", "plate", "haulier", "seals", "verifyRef", "issuingBody", "buyerName", "entitlement", "customsOffice"] as const) if (asked(k)) {
+  for (const k of ["vessel", "voyage", "flight", "plate", "haulier", "seals", "verifyRef", "issuingBody", "buyerName", "entitlement", "customsOffice", "masterNo"] as const) if (asked(k)) {
     // (a truck's plate has figures: "Truck Terminal, Exit 18" in an address is no plate; so has a voyage's number: "Port
     // of loading" under its label is none; a vehicle box that wraps runs on under it, the trailer's plate after the
     // truck's: "Truck DMM 7319 · trailer" over "DMM 7320", run L9, D459)
@@ -1540,6 +1555,23 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     else if (k === "plate") put(k, f.s.replace(/([,·]\s*)(?:[A-Za-z-]+\s+){1,2}((?:semi-)?trailer\b)/i, "$1$2")
       .replace(/\s*\(([^()\d]+)\)\s*$/, (all, c: string) => (Object.values(COUNTRY).some((x) => x.en.toLowerCase() === c.trim().toLowerCase()) ? "" : all)).trim(), f.way, f.conf);
     else put(k, f.s, f.way, f.conf);
+  }
+  if (asked("releases")) {
+    const f = labeled(rows, LABEL.releases!, false, (x) => /\d/.test(x) && x.trim().split(/\s+/).length <= 3);
+    if (f) put("releases", f.s.trim(), f.way, f.conf);
+    // and whom it releases them to, as the order names it: "Deliver to", "Release to" (on a delivery order only: a bill's
+    // "for delivery apply to" names the line's agent, never its consignee)
+    const to = !r.consigneeName && asked("consigneeName") ? labeled(rows, /^(deliver to|please deliver to|release to|released to|delivery to|deliver the goods to)$/, false, (x) => /\p{L}{3}/u.test(x)) : undefined;
+    if (to) put("consigneeName", to.s.trim(), to.way, to.conf);
+  }
+  // the freight as the document states it: prepaid or collect, in its box or in its words ("FREIGHT PREPAID" stamped on
+  // the bill), never a box that names neither (an amount, "as arranged"); run C5, 14 December
+  if (asked("freight")) {
+    const term = (x: string) => /\b(pre-?paid|freight paid|paid)\b/i.test(x) ? "prepaid" : /\b(collect|payable at destination|to collect)\b/i.test(x) ? "collect" : undefined;
+    const f = labeled(rows, LABEL.freight!, false, (x) => !!term(x) && x.trim().split(/\s+/).length <= 4);
+    const said = !f ? /\b(?:freight|charges)\s*:?\s*(pre-?paid|collect)\b/i.exec(text) : null;
+    if (f) put("freight", term(f.s), f.way, f.conf);
+    else if (said) put("freight", term(said[1]), "prose", sureOf(rows, said[0]));
   }
   // a certificate's code to check it with its issuer, in its text: "Verify with code TRACES-IT-26-118204"
   // the customs office a declaration was made at, where no box names it: its letterhead's line naming a port, airport or
@@ -1727,6 +1759,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (air && kind === "transport" && r.number) {
     const m = /^(\d{3})[-\s]?(\d{4})\s?(\d{4})$/.exec(String(r.number.value).trim());
     if (m) r.number = rv(`${m[1]}-${m[2]}${m[3]}`, awbOk(m[2] + m[3]) ? 1 : 0.8);
+  }
+  // (the master's by its own check digit too: one that fails it is read as printed and marked to check; run C5)
+  if (r.masterNo) {
+    const m = /^(\d{3})[-\s]?(\d{4})\s?(\d{4})$/.exec(String(r.masterNo.value).trim());
+    if (m) r.masterNo = rv(`${m[1]}-${m[2]}${m[3]}`, awbOk(m[2] + m[3]) ? 1 : Math.min(0.8, r.masterNo.confidence));
   }
 
   // amounts: the credit's or the charges' amount, the premium

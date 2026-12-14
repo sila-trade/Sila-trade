@@ -144,9 +144,9 @@ export function docFields(type: DocType): Row[] {
     // what it releases, to whom, and (by sea) which containers: checked against the file's transport document (audit DCT-05)
     // (named as the file's own transport document: a sea waybill's file reads "Number of the sea waybill …", never "Bill
     // of lading …"; run C3, 14 December)
-    text("releases", (c) => releasesUnder(c), { ltr: true, read: undefined, start: () => "",
+    text("releases", (c) => releasesUnder(c), { ltr: true, start: () => "",
       why: "A delivery order releases the goods under one transport document; Sila checks it is the file's (audit DCT-05).", need: () => b("Enter the number of the transport document the order releases the goods under.", "أدخلوا رقم مستند النقل الذي يُفرج الإذن بموجبه عن البضاعة.") }),
-    { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.releasedTo), wide: true, empty: (v) => v === undefined },
+    { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.releasedTo), wide: true, read: "consigneeName", empty: (v) => v === undefined },
     text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, read: undefined, start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }),
     // what the order was issued against, as its issuer states it: under a bill of title the line or its agent delivers
     // only against an original handed in (or its telex release, the eBL surrendered, a bank's guarantee in its place);
@@ -200,7 +200,7 @@ export function docFields(type: DocType): Row[] {
       { key: "madeOut", widget: "choice", label: ui(ENTRY_UI.toOrderOrStraight), unpicked: ENTRY_UI.notStated, put: (v) => ({ madeOut: (v || undefined) as Entered["madeOut"] }),
         options: () => [{ value: "to_order", label: ENTRY_UI.toOrder }, { value: "straight", label: ENTRY_UI.straightToTheConsignee }],
         why: "Under a bank, whether the bill is to order decides whether it passes by endorsement and so who can take the goods with it.", need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? b("Say whether the bill is made out to order or straight to the consignee.", "حدّدوا هل سند الشحن صادر لأمر أم باسم المرسل إليه.") : undefined) });
-    add({ key: "freight", widget: "choice", label: ui(ENTRY_UI.freightAsStated), unpicked: ENTRY_UI.notStated, put: (v) => ({ freight: (v || undefined) as Entered["freight"] }),
+    add({ key: "freight", widget: "choice", label: ui(ENTRY_UI.freightAsStated), read: "freight", unpicked: ENTRY_UI.notStated, put: (v) => ({ freight: (v || undefined) as Entered["freight"] }),
       options: () => [{ value: "prepaid", label: ENTRY_UI.freightPrepaid }, { value: "collect", label: ENTRY_UI.freightCollect }] });
     if (AIR.includes(type)) add(text("flight", () => craftField("air"), { ltr: true, start: () => "" }));
     // the date of shipment where it isn't the issue date: an air waybill's actual flight date (UCP 600 Art. 23(a)(iii)),

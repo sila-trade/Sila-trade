@@ -14,7 +14,7 @@ import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { decisionsOf, type ResearchRecord } from "./regulation/research";
 import { codesLeft, codesMeet, regionsLeft, regionsMeet } from "./regulation/scope";
-import { placeCheck, placeOn } from "./places";
+import { placeBi, placeCheck, placeInArabic, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
 import { chargeFile, fileFee, payerOf, topUp } from "./billing";
 import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState, sideShared } from "./env";
@@ -1204,7 +1204,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
   }
   const s: Shipment = {
-    id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: { en: at.name, ar: at.name }, locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}),
+    id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: placeBi(at.name, at.code), locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}),
       ...(d.from && d.from !== d.country && (d.freeZone || (!!d.exporter && !!st.orgs[d.exporter]?.freeZone && st.orgs[d.exporter].country === d.from)) ? { freeZone: true as const } : {}) }, post: d.post,
     ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
     importer, exporter: d.exporter ?? "", forwarder: d.forwarder, broker: asking ? undefined : d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, ...termsAtOpening(st, d, importer), payment: d.payment, ...(d.payment === "cad" ? { collection: d.collection ?? "dp" } : {}), ...(d.billKind ? { billKind: d.billKind } : {}),
@@ -1493,7 +1493,7 @@ function moveAgent(st: State, s: Shipment, next: string, from: string, by = from
  * what the file needs: foreign goods leaving from another GCC country entered the customs union there (M-ENTRY-GCC). */
 function loadedAt(st: State, s: Shipment, pol?: Bi, code?: string) {
   if (s.origin.place || !pol?.en.trim()) return;
-  s.origin.place = pol;
+  s.origin.place = placeInArabic(pol, code);
   const was = s.origin.from;
   if (code) {
     s.origin.locode = code;

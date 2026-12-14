@@ -57,3 +57,17 @@ describe("the goods lines' total is in the currency the document states, none wh
     }
   });
 });
+
+describe("a value read unsure that the sender already stated is theirs (run C5, 14 December)", () => {
+  it("a corrected copy keeps the date and issuer the first copy stated when the reading matches them; a different one is still left out", () => {
+    const start = { number: "AWF-1", date: "2027-01-08", issuingBody: "Al-Wafra Logistics", masterNo: "229-44130211" } as Entered;
+    const out = withReading(start, { mode: "prefill", type: "AWB", entered: { date: "2027-01-08", issuingBody: "AL-WAFRA LOGISTICS", masterNo: "229-44130214" } as Entered, doubt: ["date", "issuingBody", "masterNo"] }, [])!;
+    expect(out.entered.date).toBe("2027-01-08");
+    expect(out.entered.issuingBody).toBe("AL-WAFRA LOGISTICS");
+    expect(out.unsure).not.toContain("date");
+    expect(out.unsure).not.toContain("issuingBody");
+    // (read unsure and different from what was stated: left empty and flagged, never the old value kept)
+    expect(out.entered.masterNo).toBe("");
+    expect(out.unsure).toContain("masterNo");
+  });
+});

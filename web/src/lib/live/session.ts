@@ -68,6 +68,30 @@ export const withLang = (url: string, lang: string) =>
 /** One of Keycloak's own steps for the signed-in person: a new password, the authenticator, recovery codes, a passkey. */
 export const accountStepUrl = (step: "password" | "code" | "recovery" | "passkey" | "remove", lang?: string, credential?: string) =>
   `/api/auth/oidc/action?do=${step}${lang ? `&lang=${lang}` : ""}${credential ? `&credential=${encodeURIComponent(credential)}` : ""}`;
+/**
+ * Sign in again in a window of its own, where the page has work in it the person mustn't lose (a filled form being
+ * signed): back in the same seat, and the page told once it is (server routes/oidc.ts SIGNED_IN_RETURN). False when the
+ * window closed with nobody signed in.
+ */
+export function signInHere(o: { hint?: string; lang?: string; seat?: string | null } = {}): Promise<boolean> {
+  // opened before anything is awaited, so the browser counts it as the person's own click
+  const w = window.open(signInUrl({ to: "/api/auth/oidc/signed-in", hint: o.hint, lang: o.lang }), "sila-signin", "popup,width=480,height=720");
+  if (!w) return Promise.reject(new ApiError(0, "popup_blocked", "allow pop-ups for Sila"));
+  return new Promise<boolean>((resolve) => {
+    const done = (signed: boolean) => { window.removeEventListener("message", on); clearInterval(poll); resolve(signed); };
+    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === w && (e.data as { sila?: string })?.sila === "signedIn") done(true); };
+    // (a window closed without signing in leaves the page as it was: asking who is signed in then would find nobody, and
+    // the workspace would go to the sign-in page, the form with it; run C5, 14 December)
+    const poll = setInterval(() => { if (w.closed) done(false); }, 600);
+    window.addEventListener("message", on);
+  }).then(async (signed) => {
+    if (!signed) return false;
+    await refreshMe();
+    if (!me) return false;
+    if (o.seat && me.seat !== o.seat && me.seats.some((x) => x.person === o.seat)) await chooseSeat(o.seat);
+    return true;
+  });
+}
 export async function chooseSeat(person: string) {
   await api("POST", "/api/auth/seat", { person });
   await refreshMe();

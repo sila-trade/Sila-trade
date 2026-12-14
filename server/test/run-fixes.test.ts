@@ -695,6 +695,12 @@ describe("a file whose title names another document (owner, 7 Nov)", () => {
     const sea = { mode: "sea" as const, billKind: "paper" as const };
     expect(wrongTitleWords(sea, "BL", "PROFORMA")?.en).toBe(`This file is titled "Bill of lading", but this is for the proforma invoice. Check you chose the right file.`);
     expect(wrongTitleWords(sea, "SWB", "BL")).toBeUndefined();
+    // (a house air waybill is an air waybill, a house bill a bill of lading: run C5, 14 December; a charter party bill
+    // isn't, a credit must allow it)
+    expect(wrongTitleWords({ mode: "air" }, "HAWB", "AWB")).toBeUndefined();
+    expect(wrongTitleWords(sea, "HBL", "BL")).toBeUndefined();
+    expect(wrongTitleWords(sea, "BIMCO", "BL")).toBeDefined();
+    expect(wrongTitleWords({ mode: "air" }, "BL", "AWB")).toBeDefined();
     expect(wrongTitleWords(sea, "INV", "INV")).toBeUndefined();
     expect(wrongTitleWords(sea, undefined, "INV")).toBeUndefined();
   });

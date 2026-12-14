@@ -274,7 +274,16 @@ let t;
   const doIn = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked");
   ok(doIn.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the goods landed, the broker collects the delivery order at the cargo terminal");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
+  // the broker's session ends with the declaration open (run C5, 14 December): the signing panel says so and signs them
+  // in again in a window of its own, the page kept as it was; then the approval signs as ever
+  await brk.evaluate(async () => { const m = await (await fetch("/api/auth/me")).json(); await fetch("/api/auth/logout", { method: "POST", headers: { "x-sila-csrf": m.csrf } }); });
   await brk.getByRole("button", { name: /Approve and sign/ }).click();
+  { const again = brk.getByLabel("Review and sign").getByRole("button", { name: /^Sign in again$/ });
+    ok(await again.waitFor({ timeout: 10000 }).then(() => true, () => false), "signed out with the declaration open, the signing panel offers to sign in again");
+    const [win] = await Promise.all([brk.context().waitForEvent("page", { timeout: 15000 }), again.click()]);
+    await t.keycloak(win, null, PW.broker);
+    await win.waitForEvent("close", { timeout: 20000 }).catch(() => {});
+    ok(/\/broker\/declaration\//.test(brk.url()) && !(await again.count()), "signed in again, the declaration stays open and the panel signs"); }
   await signHere(brk, PW.broker, /Approve declaration/);
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);

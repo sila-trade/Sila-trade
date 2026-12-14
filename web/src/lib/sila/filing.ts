@@ -105,7 +105,11 @@ function lineMakers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number
     const seller = part ? invs.find((i) => i.part === part)?.owner ?? s.exporter : s.exporter;
     const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
     const coo = (row ? rowDoc(st, row) : undefined) ?? certs.find((d) => d.submittedBy === seller) ?? (one ? certs[0] : undefined);
-    return { producer: (coo?.producer ? name(coo.producer) : coo?.producerName) || undefined, seller, sellerName: name(seller), day };
+    // (else the maker the line's invoice names: the Ministry of Health's invoice states it, Resolution 340/2025 Art. 3;
+    // run C5, 14 December, "Producer not stated: ask the supplier" beside an invoice naming Maison Lys)
+    const invRow = s.checklist.find((i) => i.type === "INV" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
+    const inv = invRow ? rowDoc(st, invRow) : undefined;
+    return { producer: (coo?.producer ? name(coo.producer) : coo?.producerName) || (inv?.producer ? name(inv.producer) : inv?.producerName) || undefined, seller, sellerName: name(seller), day };
   };
 }
 

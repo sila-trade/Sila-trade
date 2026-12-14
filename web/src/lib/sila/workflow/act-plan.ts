@@ -273,7 +273,11 @@ export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
     // (a document of the step its issuer, the carrier's agent, is to send before the file names it: the step is that
     // agent's, as the file's brief says it; manual run 1, M3)
     const unnamed = rows.some((i) => isOpen(i) && issuerOf(s, i) === UNNAMED_AGENT);
-    const who = unnamed ? [UNNAMED_AGENT] : [...new Set((doing.length ? doing : x.acts.filter(inStep)).map((a) => a.org).filter((o): o is string => !!o))];
+    // (finished, an act done outside Sila that no one recorded, the delivery order collected at the agent's counter, names
+    // no one: Sila saw only the order come in, so the step is its issuer's; run C5, 14 December, "By you and Al-Wafra" to
+    // a broker that had done nothing in it)
+    const seen = x.acts.filter((a) => inStep(a) && !(a.act.outside && !a.act.recorded));
+    const who = unnamed ? [UNNAMED_AGENT] : [...new Set((doing.length ? doing : seen.length ? seen : x.acts.filter(inStep)).map((a) => a.org).filter((o): o is string => !!o))];
     return { key: x.key, state: x.state, who, items: rows, ...(was?.when ? { when: was.when } : {}), ...(was?.since ? { since: was.since } : {}), ...(was?.released ? { released: true as const } : {}) };
   });
 }
