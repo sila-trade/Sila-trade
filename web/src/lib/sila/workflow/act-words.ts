@@ -59,7 +59,7 @@ export function actMsg(file: Shipment, a: ActNow, form: "do" | "other" | "done" 
   // (a document another company sends for its owner, handed to it: "Send the commercial invoice for Ningbo Everbright
   // Lighting"; seller-forwarder)
   const forOwner = row && a.org && row.owner !== a.org && rowSender(s, row) === a.org ? row.owner : undefined;
-  if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: (form === "other" || form === "next" || form === "do") && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc }, owner: { org: forOwner ?? s.importer } });
+  if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: (form === "other" || form === "next" || form === "do") && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.doc === "DO" ? "collect" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc }, owner: { org: forOwner ?? s.importer } });
   // (the importer's answer to its bank: settling under a credit, paying or accepting under a collection)
   if (a.act.id === "importer.honour") { const adv = st ? adviceOf(setAtBank(st, s)) : undefined, fin = financedBy(s);
     // (financed by its bank: it agrees the bank's Murabaha sale, or signs its trust receipt for the amount)
@@ -235,8 +235,8 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   "originals.send": (st, s) => { const o = originalsOwed(st, s); if (!o) return undefined;
     const what = originalsWhat(s, o), one = !o.bills && o.certs.length === 1;
     return o.how === "truck" ? msg("lead.planOf.875", { length: { key: one ? "yes" : "no" }, what: { text: what } })
-      : msg("lead.planOf.742", { what: { text: what }, why: { msg: o.bills ? (s.mode === "land" ? msg("lead.originals.why.land")
-        : msg("lead.originals.why.agent", { agent: { text: (s.agent && st.orgs?.[s.agent]?.name) || agentOf(st as never, s) }, order: { docType: "DO" } })) : msg("lead.originals.why.cert", { n: { n: o.certs.length } }) } }); },
+      : msg("lead.planOf.742", { what: { text: what }, why: { msg: o.bills ? (s.mode === "land" ? msg("lead.originals.why.land", { certs: { key: o.certs.length ? "yes" : "no" } })
+        : msg("lead.originals.why.agent", { agent: { text: (s.agent && st.orgs?.[s.agent]?.name) || agentOf(st as never, s) }, order: { docType: "DO" }, certs: { key: o.certs.length ? "yes" : "no" } })) : msg("lead.originals.why.cert", { n: { n: o.certs.length } }) } }); },
   // (its bank's transfer confirmation in: the seller checks the money against it)
   "advance.confirm": (st, s) => { const mt = s.checklist.find((i) => i.type === "SETTLE" && docIn(i)), doc = rowDoc(st, mt);
     const said = advanceSentOf(s);
@@ -259,12 +259,12 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
       // (what they are, by name, and as many as they are: "sent the original health certificate", never "the original
       // certificates" of one; demo run 5, 10 December)
       const owed = originalsOwed(st, s);
-      if (owed && !owed.bills) return msg("plan.originals.receiveCerts.body", { name: { org: from, role: true }, what: { text: originalsWhat(s, owed) }, n: { n: owed.certs.length }, courier: { code: sent.courier?.trim() || "none" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" } });
-      return msg("plan.originals.receive.body", { name: { org: from, role: true }, courier: { code: sent.courier?.trim() || "none" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" },
+      if (owed && !owed.bills) return msg("plan.originals.receiveCerts.body", { name: { org: from, role: true }, what: { text: originalsWhat(s, owed) }, n: { n: owed.certs.length }, courier: { code: sent.courier?.trim() || "none" }, truck: { key: s.mode === "land" && !sent.courier?.trim() ? "yes" : "no" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" } });
+      return msg("plan.originals.receive.body", { name: { org: from, role: true }, courier: { code: sent.courier?.trim() || "none" }, truck: { key: s.mode === "land" && !sent.courier?.trim() ? "yes" : "no" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" },
         broker: { org: s.broker ?? s.importer, role: true }, order: { docType: "DO" }, agent: agentIs(st as never, s),
         // (by land, a multimodal bill's goods are delivered against an original: no agent, no delivery order; manual run
         // of 1 December, multimodal)
-        land: { key: s.mode === "land" ? "yes" : "no" }, endorsed: { msg: endorsedMsg(st, s, true) } }); }
+        land: { key: s.mode === "land" ? "yes" : "no" }, certs: { key: owed?.certs.length ? "yes" : "no" }, endorsed: { msg: endorsedMsg(st, s, true) } }); }
     const from = originalsOwed(st, s)?.from ?? s.exporter, sent = originalsSending(s);
     const where = sent ? msg("lead.planOf.215", { name: { org: from, role: true }, courier: { code: sent.courier ?? "" }, day: { date: sent.at } }) : msg("lead.planOf.216", { name: { org: from, role: true } });
     return msg("lead.planOf.219", { agent: { org: s.agent, role: true }, bank: { org: g.bank ?? s.bank ?? s.importer, owns: true }, ref: { code: g.ref }, where: { msg: where }, endorsed: { msg: endorsedMsg(st, s, true) } }); },

@@ -21,7 +21,7 @@ import { MetaLine, StepList } from "@/components/sila/steps";
 import { declarationSheetPage, declarationSteps } from "@/lib/sila/declaration-page";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
+import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -288,9 +288,9 @@ function Inner() {
                 <li key={i} className="space-y-1.5 px-5 py-3">
                   <div className="flex items-start justify-between gap-2"><span className="font-medium"><span className="text-faint">{i + 1}. </span>{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>
                   {kw && <div className="text-[12px] text-muted">{say(DECLARATION_UI.tariff)}: {L(lineName(kw))}</div>}
-                  {producer(l, i) ? <div className="text-[12px] text-muted">{say(DECLARATION_UI.producer)}: {producer(l, i)}</div> : <div className="text-[12px] text-warn">{say(DECLARATION_UI.producerNotStated)}</div>}
+                  {producer(l, i) ? <div className="text-[12px] text-muted">{say(DECLARATION_UI.producer)}: {producer(l, i)}</div> : producerOwed(s, plLine.packages) ? <div className="text-[12px] text-warn">{say(DECLARATION_UI.producerNotStated)}</div> : null}
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.hsCode)} · {L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}{bx([...ITEM_BOXES.hs, ...ITEM_BOXES.origin])}</span><span className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.packagesTariffQuantity)}{bx([...ITEM_BOXES.packages, ...ITEM_BOXES.tariffQty])}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(plLine.packages, plLine.kind, lang)} · {tq ? `${n(tq.qty)} ${L(tariffUnitWord(tq.qty, tq.unit))}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.packagesTariffQuantity)}{bx([...ITEM_BOXES.packages, ...ITEM_BOXES.tariffQty])}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(plLine.packages, plLine.kind, lang, s.bulk)} · {tq ? `${n(tq.qty)} ${L(tariffUnitWord(tq.qty, tq.unit))}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.quantityNetGross)}{bx([...ITEM_BOXES.netKg, ...ITEM_BOXES.grossKg])}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine.netKg)} · {kgIn(n(plLine.grossKg), lang)}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.value)}{vs.one ? ` (${vs.one})` : ""}{bx(ITEM_BOXES.value)}</span><span className="flex items-center gap-1 tabular-nums">{val(l)}<CopyBtn value={String(l.value)} /></span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(cifEstWords())}{bx(ITEM_BOXES.cif)}</span><span className="flex items-center gap-1 tabular-nums">{fmtFilsNum(e.cifKwd, lang)}{Number.isFinite(e.cifKwd) && <CopyBtn value={String(e.cifKwd)} />}</span></div>
@@ -319,10 +319,10 @@ function Inner() {
                   return (
                     <tr key={i}>
                       <td className="px-2 py-3 text-faint">{i + 1}</td>
-                      <td className="min-w-[160px] px-2 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>{kw && <div className="mt-0.5 text-[12px] text-muted">{say(DECLARATION_UI.tariff)}: {L(lineName(kw))}</div>}{producer(l, i) ? <div className="mt-0.5 text-[12px] text-muted">{say(DECLARATION_UI.producer)}: {producer(l, i)}</div> : <div className="mt-0.5 text-[12px] text-warn">{say(DECLARATION_UI.producerNotStated)}</div>}</td>
+                      <td className="min-w-[160px] px-2 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>{kw && <div className="mt-0.5 text-[12px] text-muted">{say(DECLARATION_UI.tariff)}: {L(lineName(kw))}</div>}{producer(l, i) ? <div className="mt-0.5 text-[12px] text-muted">{say(DECLARATION_UI.producer)}: {producer(l, i)}</div> : producerOwed(s, packed.lines[i]?.packages) ? <div className="mt-0.5 text-[12px] text-warn">{say(DECLARATION_UI.producerNotStated)}</div> : null}</td>
                       <td className="px-2 py-3"><div className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></div>{used > 0 && <div className="text-[12px] text-ok">{say(usedBeforeWords(used))}</div>}</td>
                       <td className="px-2 py-3">{L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</td>
-                      <td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{packagesIn(plLine.packages, plLine.kind, lang)}</td>
+                      <td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{packagesIn(plLine.packages, plLine.kind, lang, s.bulk)}</td>
                       <td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{n(l.qty)} {unitIn(l.unit, lang)}</td>
                       <td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{tq ? <div className="flex items-center justify-end gap-1">{n(tq.qty)} {L(tariffUnitWord(tq.qty, tq.unit))}<CopyBtn value={String(tq.qty)} /></div> : "—"}</td>
                       <td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{n(plLine.netKg)}</td>
@@ -339,7 +339,7 @@ function Inner() {
               </tbody>
               <tfoot className="border-t-2 border-line-strong font-semibold"><tr>
                 <td className="px-2 py-3" colSpan={4}>{say(DECLARATION_UI.total)}</td>
-                <td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{n(packed.total.packages)}</td>
+                <td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{packagesIn(packed.total.packages, undefined, lang, s.bulk)}</td>
                 <td colSpan={2} />
                 <td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{n(packed.total.netKg)}</td>
                 <td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{n(packed.total.grossKg)}</td>

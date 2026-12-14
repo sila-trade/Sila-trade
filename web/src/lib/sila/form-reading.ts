@@ -18,7 +18,7 @@ export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entere
  */
 export function withReading(start: Entered, r: ReadForForm, parties: { id: string; name: string }[], shipper?: string): { entered: Entered; unsure: string[] } | null {
   if (r.mode !== "prefill" || !r.entered) return null;
-  const { consigneeName, producerName, lines, ...read } = r.entered;
+  const { consigneeName, producerName, lines, covers, ...read } = r.entered;
   // what Sila isn't sure it read: only these are flagged, each box left empty (DOC-011; the owner, 8 December: "we
   // autofill and let the person see"). A name read surely that is no company on the file is a fact, not a doubt: it
   // lands as printed, and the checks say whether it is right (run C2, 14 December: a producer filled and flagged unsure)
@@ -51,6 +51,13 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   const blank = { hs: "", qty: 0, unit: "", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" };
   if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...blank, ...(start.lines?.[i] ?? {}), ...stated(l), desc: { en: l.desc.en, ar: l.desc.ar || l.desc.en }, origin: l.origin || start.lines?.[i]?.origin || "",
     ...(!l.unit && doubt.includes(`lines.${i}.unit`) ? { unit: "" } : {}) }) as Line);
+  // what a certificate covers (its packages, weights and batches), each where its form has a field for it: never left off
+  // the form, as it was before run C6 (14 December: a health certificate's 600 cartons and batch read and not shown)
+  if (covers) {
+    const has = (k: string) => rows.some((x) => x.key === `covers.${k}`);
+    const on = Object.fromEntries(Object.entries(covers).filter(([k, v]) => has(k) && v !== undefined && !(Array.isArray(v) && !v.length)));
+    if (Object.keys(on).length) entered.covers = { ...(start.covers ?? {}), ...on } as Entered["covers"];
+  }
   const party = (name: string) => {
     // (a bill "to the order of" a bank names that bank)
     const n = name.toLowerCase().replace(/^\s*to (the )?order of\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();

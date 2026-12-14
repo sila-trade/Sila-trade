@@ -62,3 +62,22 @@ describe("the broker approves its declaration once it has the documents (run C5,
     expect(approve()?.state).toBe("open");
   });
 });
+
+describe("the delivery order its consignee's side collects (run C7, 14 December)", () => {
+  it("no agent on Sila: the broker collects it at the agent's counter and adds it, never 'sends' it", async () => {
+    const { actMsg } = await import("@core/workflow/act-words");
+    const { msg, renderBi } = await import("@core/msg");
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-10-06", eta: "2026-10-21" }) as string;
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
+    const s = file(id), dlv = s.checklist.find((i) => i.type === "DO")!;
+    expect(dlv.owner).toBe("mirqab");
+    const act = actsNow(st, s, now).find((a) => a.act.id === `send.${dlv.key}`)!;
+    const said = (form: "do" | "next" | "other" | "done") => renderBi(actMsg(s, act, form, st), { st, s });
+    expect(renderBi(msg("plan.next", { act: { msg: actMsg(s, act, "next", st) } }), { st, s }).en).toBe("Next for you: collect the delivery order");
+    expect(said("do").en).toBe("Collect the delivery order and add it to the file");
+    expect(said("done").en).toMatch(/ collected the delivery order$/);
+    expect(renderBi(msg("plan.next", { act: { msg: actMsg(s, act, "next", st) } }), { st, s }).ar).toBe("التالي عليكم: استلام إذن التسليم");
+  });
+});

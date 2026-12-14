@@ -17,6 +17,7 @@ import { govShare, seesGovSide } from "./view";
 import { customsQuestions, sharedWithCustoms } from "./engine";
 import { isCancelled } from "./stage";
 import { wentAheadBlock } from "./went-ahead";
+import { openNow } from "./procedure";
 import { cancelOutcome, creditCancelOf } from "./money";
 import { creditCancelWords } from "./acts-words";
 
@@ -61,7 +62,7 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
     card("the checklist", true, checklistCard(st, s, org, now)),
     card("the checks", s.checks.length > 0, s.checks.length ? checksCard(s, side) : undefined),
     // (what was still open as someone on the file took a step: went-ahead.ts)
-    wentAheadBlock(st, s),
+    wentAheadBlock(st, s, (w) => openNow(st, s, w)),
     card("who is on the file", true, partiesCard(st, s, org, a, side, now)),
     (() => { const m = otherDocsCard(st, s, org, ws); return card("other documents", !!m, m); })(),
     card("its bank", true, importerBanksCard(st, s, org, a)),

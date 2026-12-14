@@ -72,6 +72,8 @@ export const ENTRY_UI = {
   issuedBy: b("Issued by", "الجهة المصدرة"),
   issuedByTheAirlineOr: b("Issued by (the airline or forwarder)", "الجهة المصدرة (شركة الطيران أو وكيل الشحن)"),
   issuedByTheCarrierOr: b("Issued by (the carrier or forwarder)", "الجهة المصدرة (الناقل أو وكيل الشحن)"),
+  // (a charter party bill is signed by the master, the owner or the charterer, or an agent for one: UCP 600 Art. 22(a)(i))
+  issuedByTheMasterOwner: b("Issued by (the master, owner or charterer)", "الجهة المصدرة (الربان أو المالك أو المستأجر)"),
   issuedByTheChamber: b("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"),
   issuedByTheChamberOrAuthority: b("Issued by (the chamber or authority)", "الجهة المصدرة (الغرفة أو الجهة المختصة)"),
   issuedByTheAgency: b("Issued by (the government agency)", "الجهة المصدرة (الجهة الحكومية)"),

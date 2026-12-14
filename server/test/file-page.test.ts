@@ -202,7 +202,7 @@ describe("the delivery order on a paper bill, the documents released through the
     expect(broker.body.en).toMatch(/It is issued against an original bill of lading held by [^,]+, endorsed by it\./);
     expect(importer.body.en).toMatch(/^.*Give .+ an original bill of lading endorsed by you: the delivery order is issued against it\./);
     expect(importer.body.en).not.toMatch(/nothing for you to do/);
-    expect(importer.body.ar).toMatch(/أصل سند شحن مظهّراً منكم/);
+    expect(importer.body.ar).toMatch(/أحد أصول سند الشحن مظهّراً منكم/);
   });
 });
 

@@ -29,6 +29,13 @@ describe("the bill's form", () => {
     expect(docFields("AWB").map((r) => r.key)).toContain("freight");
   });
 
+  it("names a charter party bill's issuer as UCP 600 Art. 22 does, and reads to order or straight from the bill (run C7)", () => {
+    const issuer = docFields("BL").find((r) => r.key === "issuingBody")!;
+    expect(issuer.label({ type: "BL", value: {}, bulk: true }).en).toBe("Issued by (the master, owner or charterer)");
+    expect(issuer.label({ type: "BL", value: {} }).en).toBe("Issued by (the carrier or forwarder)");
+    expect(docFields("BL").find((r) => r.key === "madeOut")?.read).toBe("madeOut");
+  });
+
   it("a received bill needs its on-board notation's date; under a credit or a collection, to order or straight", () => {
     const base = { number: "QB-BL-1", date: "2026-10-20", consignee: "qibla" };
     const needs = (value: object, payment?: "lc" | "cad" | "open") => stillNeeded({ type: "BL", value, payment }).map((x) => x.key);

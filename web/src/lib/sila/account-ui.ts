@@ -64,6 +64,10 @@ export const A_REGISTER_UI = {
   importLicenceMinistryOfCommerce: b("Import licence (Ministry of Commerce and Industry)", "رخصة الاستيراد (وزارة التجارة والصناعة)"),
   importLicenceNumber: b("Import licence number", "رقم رخصة الاستيراد"),
   legalNameAsOnThe: b("Legal name, as on the commercial registration", "الاسم القانوني كما في السجل التجاري"),
+  // (the registration's own name in Arabic, which Arabic screens show: run C6, 14 December, a brokerage registered with
+  // one name read in English among Arabic words)
+  legalNameInArabic: b("Legal name in Arabic, as on the commercial registration", "الاسم القانوني بالعربية كما في السجل التجاري"),
+  fullNameInArabic: b("Full name in Arabic", "الاسم الكامل بالعربية"),
   licensedBroker: b("Licensed broker", "مخلّص مرخّص"),
   nextYourCompanySPapers: b("Next: your company's papers", "التالي: أوراق شركتكم"),
   onceYouVeConfirmedYour: b("Once you've confirmed your e-mail and signed in, you add them before anything else. They stay on your account, and no shipment asks for them again.", "بعد تأكيد بريدكم وتسجيل الدخول تضيفونها قبل أي شيء آخر. تبقى في حسابكم ولا تطلبها أي شحنة مجدداً."),

@@ -1,6 +1,6 @@
 import { msg, renderBi, fragment } from "./msg";
 import { spellOut, spelled } from "./spell";
-import type { Bi } from "../i18n";
+import { lowerFirst, type Bi } from "../i18n";
 import { kwDay } from "../format";
 import { agencyLines, kucasClass, kucasLocal, lineRisk, measuresFor, needsBooking, pathName, regimeOf, suggestPath } from "./agency";
 import { authority, BODY, type BodyId, bodyName, bodyShort, citeText, DESKS, INSTRUMENT } from "./law";
@@ -277,7 +277,7 @@ export function testsOwed(st: State, s: Shipment): Bi[] {
     const untouched = (p?: AgencyPath) => !!p && !needsBooking(o, p);
     if (!call?.required || untouched(call.path) || (!call.set && untouched(call.alt))) continue;
     const goods = { msg: goodsNamed(all) };
-    const alt = call.alt && call.altWhen ? { text: pathName(o, call.alt) } : undefined;
+    const alt = call.alt && call.altWhen ? { text: ((n) => ({ ...n, en: lowerFirst(n.en) }))(pathName(o, call.alt)) } : undefined;
     out.push(spelled(fragment(msg("conformity.testsOwed.plan", { goods, who: { text: who }, what: { text: call.required }, alt: alt ?? { text: { en: "", ar: "" } },
       when: { text: call.altWhen?.text ?? { en: "", ar: "" } }, or: { key: alt ? "yes" : "no" } }))));
   }

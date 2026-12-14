@@ -12,7 +12,7 @@ export type ReadValue<T = unknown> = { value: T; confidence: number; page?: numb
 export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "packSize" | "container" | "produced" | "expires" | "model" | "year", ReadValue>>;
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "grossKg" | "batches" | "models", ReadValue>> };
 
-type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases"
+type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut"
   | "pol" | "pod" | "consigneeName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "clauses" | "onBoard" | "boarding" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
   | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "invoiceStates" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
@@ -41,6 +41,7 @@ const F: Record<Scalar, Spec> = {
   container: { type: "string", about: "the container numbers, comma separated, as printed" },
   masterNo: { type: "string", about: "on a house air waybill, the master air waybill number it names" },
   releases: { type: "string", about: "on a delivery order: the number of the transport document it releases the goods under (the bill of lading or air waybill it names), as printed" },
+  madeOut: { type: "string", about: "on a bill of lading: \"to_order\" when its consignee is to order (\"To order of …\"), \"straight\" when it names a consignee and no order" },
   freight: { type: "string", about: "on a transport document: whether it states the freight prepaid or collect, as \"prepaid\" or \"collect\", only when it states one" },
   pol: { type: "string", about: "the port or place of loading (on an insurance document: the place the voyage it covers is from)" },
   transhipAt: { type: "string", about: "on a bill of lading or sea waybill: the port of transhipment it states, where it states one" },
@@ -93,7 +94,7 @@ export const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "agentName", "payBank", "payBic", "payAccount", "marks"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
-  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "freight", "pol", "pod", "transhipAt", "packages", "grossKg", "consigneeName", "issuingBody", "eta", "onBoard", "boarding"],
+  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "freight", "madeOut", "pol", "pod", "transhipAt", "packages", "grossKg", "consigneeName", "issuingBody", "eta", "onBoard", "boarding"],
   transit: ["number", "date", "issuingBody", "validUntil", "haulier", "plate", "seals", "pol", "pod", "packages", "grossKg"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],

@@ -181,7 +181,7 @@ export function docFields(type: DocType): Row[] {
     text("payBic", ui(ENTRY_UI.swiftCodeBic), { ltr: true, placeholder: "HDFCINBBDEL", show: (c) => asksBank(c.type, c.payment ?? c.s?.payment), why: "On open account the importer pays into the account the invoice states (the owner, 11 December).", need: bankNeed }),
     text("payAccount", (c) => payBankLabels(c.s, c.by).account, { ltr: true, show: (c) => asksBank(c.type, c.payment ?? c.s?.payment), why: "On open account the importer pays into the account the invoice states (the owner, 11 December).", need: bankNeed }));
   if (TRANSPORT.includes(type)) {
-    add(text("issuingBody", (c) => AIR.includes(c.type) ? ENTRY_UI.issuedByTheAirlineOr : ENTRY_UI.issuedByTheCarrierOr, { wide: true }));
+    add(text("issuingBody", (c) => AIR.includes(c.type) ? ENTRY_UI.issuedByTheAirlineOr : c.type === "BL" && (c.bulk || c.s?.bulk) ? ENTRY_UI.issuedByTheMasterOwner : ENTRY_UI.issuedByTheCarrierOr, { wide: true }));
     if (SEA.includes(type)) add(text("vessel", ui(SEA_BILL_FIELDS.vessel), { ltr: true, start: () => "" }), text("voyage", ui(SEA_BILL_FIELDS.voyage), { ltr: true, start: () => "" }));
     // (bulk on a chartered vessel: the bill is subject to the charter party, of which date, UCP 600 Art. 22 a)
     if (type === "BL") add(day("charterParty", ui(ENTRY_UI.charterPartyDatedAsThe), { show: (c) => !!c.s?.bulk }));
@@ -197,7 +197,7 @@ export function docFields(type: DocType): Row[] {
       day("onBoard", ui(ENTRY_UI.onBoardNotationDated), { start: () => "",
         why: "A bill received for shipment is shipped on the date of its on-board notation (UCP 600 Art. 20(a)(ii)).", need: (c) => (c.value.boarding === "received" ? b("A bill received for shipment is shipped on the day of its on-board notation: enter that date.", "سند الشحن المستلم برسم الشحن يُشحن في يوم تأشيرة الشحن على متن السفينة: أدخلوا ذلك التاريخ.") : undefined) }));
     if (NEGOTIABLE_BILLS.includes(type) && type !== "EBL") add(
-      { key: "madeOut", widget: "choice", label: ui(ENTRY_UI.toOrderOrStraight), unpicked: ENTRY_UI.notStated, put: (v) => ({ madeOut: (v || undefined) as Entered["madeOut"] }),
+      { key: "madeOut", widget: "choice", label: ui(ENTRY_UI.toOrderOrStraight), unpicked: ENTRY_UI.notStated, read: "madeOut", put: (v) => ({ madeOut: (v || undefined) as Entered["madeOut"] }),
         options: () => [{ value: "to_order", label: ENTRY_UI.toOrder }, { value: "straight", label: ENTRY_UI.straightToTheConsignee }],
         why: "Under a bank, whether the bill is to order decides whether it passes by endorsement and so who can take the goods with it.", need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? b("Say whether the bill is made out to order or straight to the consignee.", "حدّدوا هل سند الشحن صادر لأمر أم باسم المرسل إليه.") : undefined) });
     add({ key: "freight", widget: "choice", label: ui(ENTRY_UI.freightAsStated), read: "freight", unpicked: ENTRY_UI.notStated, put: (v) => ({ freight: (v || undefined) as Entered["freight"] }),

@@ -90,8 +90,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     await limited(LIMITS.register(ipOf(req)));
     const b = body(z.object({
       kind: z.enum(["trading", "broker"]),
-      company: z.object({ name: z.string().trim().min(2).max(200), cr: z.string().trim().min(1).max(60), city: z.string().trim().min(2).max(200), email, licence: z.string().trim().max(60), customsCode: z.string().trim().max(40).optional() }),
-      person: z.object({ name: z.string().trim().min(2).max(200), role: z.string().trim().max(120), email }),
+      company: z.object({ name: z.string().trim().min(2).max(200), nameAr: z.string().trim().max(200).optional(), cr: z.string().trim().min(1).max(60), city: z.string().trim().min(2).max(200), email, licence: z.string().trim().max(60), customsCode: z.string().trim().max(40).optional() }),
+      person: z.object({ name: z.string().trim().min(2).max(200), nameAr: z.string().trim().max(200).optional(), role: z.string().trim().max(120), email }),
       password, invite: z.string().max(100).optional(), lang,
     }), req);
     // the licence the company works under: a brokerage's customs broker licence, an importer's import licence
@@ -128,7 +128,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       userId = existing.id;
     } else ({ id: userId, kcId } = await createAccount(pool as never, config, { email: b.person.email, name: b.person.name, password: b.password, emailVerified: false, lang: b.lang ?? "en" }));
     try {
-      const reg = { kind: b.kind, name: b.company.name, cr: b.company.cr, city: b.company.city, email: b.company.email, licence: b.company.licence, ...(b.kind === "trading" ? { customsCode: b.company.customsCode } : {}), person: { name: b.person.name, role: b.person.role, email: b.person.email } };
+      const reg = { kind: b.kind, name: b.company.name, ...(b.company.nameAr ? { nameAr: b.company.nameAr } : {}), cr: b.company.cr, city: b.company.city, email: b.company.email, licence: b.company.licence, ...(b.kind === "trading" ? { customsCode: b.company.customsCode } : {}), person: { name: b.person.name, ...(b.person.nameAr ? { nameAr: b.person.nameAr } : {}), role: b.person.role, email: b.person.email } };
       const parsed = parseArgs("registerCompany", [reg, inviteOrg], system);
       // each registration is its own: one that takes over an unconfirmed account makes a new company, not the earlier one again
       const out = heard(await execute(pool, system, parsed.name, parsed.args, `register:${userId}:${randomUUID()}`, { publicUrl: config.PUBLIC_URL }));

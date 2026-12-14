@@ -71,7 +71,7 @@ export function doAgainstWords(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
   const r = readerOf(s, org), collector = s.broker ?? s.importer;
   if (r === "importer" && collector !== s.importer && at === "importer") {
     // (`named`: the company the line's heading already names, said "it" here)
-    return renderBi(msg("bills.doAgainst.give", { endorsed: { msg: endorsedMsg(st, s, true) }, named: { key: named === collector ? "yes" : "no" }, c: { org: collector, or: msg("part.yourBroker") }, bl: { docType: "BL" }, do: { docType: "DO" } }), { st });
+    return renderBi(msg("bills.doAgainst.give", { endorsed: { msg: endorsedMsg(st, s, true) }, named: { key: named === collector ? "yes" : "no" }, c: { org: collector, or: msg("part.yourBroker") }, bl: { docType: "BL" }, do: { docType: "DO" } }), { st, s });
   }
   // (who issues it is the card's own title, by the name the file gives that agent: never renamed "the shipping agent"
   // here; and the importer that endorses the bill and holds the originals is named once, hosted run n3114, D500)

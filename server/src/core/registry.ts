@@ -152,8 +152,8 @@ export const TYPED = {
   // only from the e-mailed link that proves the company's mailbox (routes/auth.ts, invite/accept)
   claimAccount: spec(t(id, text(200)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string], requestsTo: [a[0] as string] }), { system: true }),
   registerCompany: spec(t(z.object({
-    kind: z.enum(["trading", "broker"]), name: text(200), cr: text(60), city: text(80), email, licence: text(60), customsCode: text(40).optional(),
-    person: z.object({ name: text(200), role: text(120), email }).strict(),
+    kind: z.enum(["trading", "broker"]), name: text(200), nameAr: text(200).optional(), cr: text(60), city: text(80), email, licence: text(60), customsCode: text(40).optional(),
+    person: z.object({ name: text(200), nameAr: text(200).optional(), role: text(120), email }).strict(),
   }).strict(), id.optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string], filesWhere: [{ where: "awaiting_broker = $1", params: [a[1] as string] }] } : {}), { system: true }),
 
   // ---- the importer's side opens and keeps the file

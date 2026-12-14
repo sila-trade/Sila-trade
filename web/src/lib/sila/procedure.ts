@@ -7,7 +7,7 @@ import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, i
 import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
 import { bankJoined, inChain, isLicensedOn, licenceLapsed, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
-import type { ChecklistItem, DocType, Shipment, State } from "./types";
+import type { ChecklistItem, DocType, Shipment, State, WentAhead } from "./types";
 import { throughBanks } from "./types";
 import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
@@ -125,6 +125,19 @@ const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
   if (isDeclared(s)) return false;
   return !(it.type === "BL" && originalsSentOut(s));
 };
+
+// (what a document sent early went past that a later step settles: what it is made from, the proforma, the permits, the
+// arrival; each comes in, or happens, on its own)
+const SETTLES = new Set(["made_from", "before_proforma", "no_permit", "before_arrival", "do_before_arrival"]);
+/** What a step taken past something open still has open: a document sent before what it is made from was in leaves it open
+ *  until that is in (run C7: a phytosanitary certificate sent before the import permit it is made from, the permit in
+ *  since, still listed as open). The file's history keeps what was open as it went ahead. */
+export function openNow(st: St, s: Shipment, w: WentAhead): WentAhead["open"] {
+  const it = w.step.startsWith("submit:") && w.type ? s.checklist.find((i) => i.type === w.type) : undefined;
+  if (!it || !w.open.some((o) => SETTLES.has(o.code))) return w.open;
+  const still = new Set(submitBlockers(st, s, { org: w.org, person: w.by }, it).map((x) => x.code));
+  return w.open.filter((o) => !SETTLES.has(o.code) || still.has(o.code));
+}
 
 /** What stands before a document can go into its checklist slot (its owner sending it, or one adding it for the owner). */
 export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem): Blocker[] {
@@ -377,7 +390,7 @@ function certsComing(s: Shipment): Blocker[] {
   const sent = originalsSending(s), certs = sent?.what?.certs ?? [];
   if (throughBanks(s) || !sent || !certs.length || originalsReceived(s)) return [];
   return [notes("originals_coming", msg("decl.certsComing", { certs: { list: certs.map((t) => ({ docType: t })) }, one: { key: certs.length === 1 ? "yes" : "no" }, imp: { org: s.importer, or: msg("part.importer") },
-    courier: { code: sent.courier?.trim() || "none" }, ref: { code: sent.ref?.trim() || "none" } }), { s })];
+    courier: { code: sent.courier?.trim() || "none" }, truck: { key: s.mode === "land" && !sent.courier?.trim() ? "yes" : "no" }, ref: { code: sent.ref?.trim() || "none" } }), { s })];
 }
 
 /**

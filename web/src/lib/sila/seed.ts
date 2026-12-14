@@ -74,6 +74,9 @@ const PEOPLE: Person[] = [
   { id: "p-khalid", org: "mirqab", name: b("Khalid Al-Mirqab", "خالد المرقاب"), role: b("Licensed broker", "مخلّص مرخّص"), admin: true, email: "khalid@almirqab.example.com", licence: "CB-2231-01" },
   { id: "p-mona", org: "mirqab", name: b("Mona Al-Kandari", "منى الكندري"), role: b("Declarations", "البيانات"), email: "mona@almirqab.example.com" },
   { id: "p-ravi", org: "mirqab", name: b("Ravi Menon", "رافي مينون"), role: b("Port representative", "مندوب الميناء"), email: "ravi@almirqab.example.com" },
+  // (a brokerage registered on Sila has the person who registered it, its papers under review or not: Al-Fanar had none,
+  // so a shipment named to it could never be accepted; run C6, 14 December)
+  { id: "p-nasser", org: "fanar", name: b("Nasser Al-Fanar", "ناصر الفنار"), role: b("Licensed broker", "مخلّص مرخّص"), admin: true, email: "nasser@alfanar-clear.example.com", licence: "CB-2417-01" },
   { id: "p-ali", org: "bahar", name: b("Ali Al-Bahar", "علي البحر"), role: b("Licensed broker", "مخلّص مرخّص"), admin: true, email: "ali@albaharclearing.example.com", licence: "CB-1874-01" },
   { id: "p-noura", org: "kgac", name: b("Noura Al-Mutairi", "نورة المطيري"), role: b("Officer · Pre-arrival desk, all posts", "موظفة جمركية · مكتب ما قبل الوصول، كل المراكز"), email: "n.almutairi@customs.example.com" },
   { id: "p-enezi", org: "kgac", name: b("Abdullah Al-Enezi", "عبدالله العنزي"), role: b("Officer · inspection, Shuwaikh", "موظف جمركي · المعاينة، الشويخ"), email: "a.alenezi@customs.example.com", post: "shuwaikh" },

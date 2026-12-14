@@ -6275,10 +6275,10 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
 
 /** A company registering itself: a trading company (importer) or a customs brokerage, with its signatory and papers. */
 export type Registration = {
-  kind: "trading" | "broker"; name: string; cr: string; city: string; email: string; licence: string;
+  kind: "trading" | "broker"; name: string; /** its name in Arabic, as its commercial registration gives it */ nameAr?: string; cr: string; city: string; email: string; licence: string;
   /** a trading company's code in Kuwait Customs' system (MicroClear) */
   customsCode?: string;
-  person: { name: string; role: string; email: string };
+  person: { name: string; nameAr?: string; role: string; email: string };
 };
 
 /**
@@ -6295,12 +6295,13 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
   const org = invited ?? newOrgId(8), person = `p-${org.slice(4)}`;
   {
     const t = now();
-    const name = { en: r.name.trim(), ar: r.name.trim() };
+    // (its name in Arabic as its registration gives it, where given: Arabic screens show it; run C6)
+    const name = { en: r.name.trim(), ar: r.nameAr?.trim() || r.name.trim() };
     st.orgs[org] = {
       id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: HOME.country, city: { en: r.city.trim() || HOME.city.en, ar: r.city.trim() || HOME.city.ar },
       verified: "pending", member: true, email: r.email.trim(),
       ids: r.kind === "trading" ? { cr: r.cr.trim(), importLicence: r.licence.trim() || undefined, customsCode: r.customsCode?.trim() || undefined } : { cr: r.cr.trim(), brokerLicence: r.licence.trim() } };
-    st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.name.trim() }, role: { en: r.person.role.trim() || "Signatory", ar: r.person.role.trim() || "مفوض بالتوقيع" }, admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
+    st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.nameAr?.trim() || r.person.name.trim() }, role: { en: r.person.role.trim() || "Signatory", ar: r.person.role.trim() || "مفوض بالتوقيع" }, admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
     // the numbers it registers with; the papers themselves are the registration's next step (addPaper), before it
     // opens a file or takes an appointment (papersMissing)
     st.verifications.unshift({ id: uid("KYB"), org, at: t, state: "pending_review", evidence: [

@@ -113,6 +113,10 @@ function lineMakers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number
   };
 }
 
+/** Whether a line's producer is asked for: goods made or packed by someone; a bulk commodity shipped loose (grain, ore)
+ *  has no maker to name (run C7: "Producer not stated: ask the supplier" beside bulk wheat). */
+export const producerOwed = (s: Pick<Shipment, "bulk">, packages?: number) => !(s.bulk && !packages);
+
 /** The groups whose duty-free origin claim fails (its certificate doesn't bear it out): each line of such a group is
  * estimated at the tariff's rate and says so beside it (`claimFails`), as the summary does; a line of the other group keeps its 0%. */
 export const claimsUnmet = (st: State, s: Shipment): ReadonlySet<ClaimGroup> => new Set(originClaims(st, s).filter((c) => c.state === "fail").map((c) => c.group));
@@ -418,7 +422,9 @@ export function tariffUnitNamed(text?: string): string | undefined {
  * "طرد واحد"), the kind named after it ("(cartons)"); the number alone where no kind is given. Manual run 29: the kind's
  * plural name after any number read "1 cartons", "1 كراتين".
  */
-export const packagesIn = (count: number, kind: string | undefined, lang: Lang): string => {
+// (`bulk`: the file's goods in bulk, a line with no packages said "In bulk", as the summary says it; run C7: "0")
+export const packagesIn = (count: number, kind: string | undefined, lang: Lang, bulk?: boolean): string => {
+  if (bulk && !count) return renderBi(msg("filing.inBulk"))[lang];
   const k = kind ? PACKAGE_KINDS[kind] : undefined;
   if (!k) return fmtNum(count, lang);
   return renderBi(msg("filing.packagesOfKind", { count: counted("package", count), kind: { text: { en: k.name.en.toLowerCase(), ar: k.name.ar } } }))[lang];

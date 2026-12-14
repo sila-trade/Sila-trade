@@ -71,3 +71,13 @@ describe("a value read unsure that the sender already stated is theirs (run C5, 
     expect(out.unsure).toContain("masterNo");
   });
 });
+
+describe("what a certificate covers lands on its form (run C6, 14 December)", () => {
+  it("a health certificate's packages and batches, read surely, fill their fields; its weight read unsure is left empty and flagged", () => {
+    const out = withReading({}, { mode: "prefill", type: "HEALTH", entered: { number: "SFDA-1", covers: { packages: 600, netKg: 6000, batches: ["NJ-CB-261220"] } } as Entered, doubt: ["covers.netKg"] }, [])!;
+    expect(out.entered.covers?.packages).toBe(600);
+    expect(out.entered.covers?.batches).toEqual(["NJ-CB-261220"]);
+    expect(out.entered.covers?.netKg).toBeUndefined();
+    expect(out.unsure).toContain("covers.netKg");
+  });
+});

@@ -21,7 +21,7 @@ import { creditNote, ownWarnings } from "./doc-words";
 import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handedRowWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
 import { releasedCard } from "./link-card";
 import { originalsFor, originalsSentBy } from "./originals";
-import { submitBlockers } from "./procedure";
+import { openNow, submitBlockers } from "./procedure";
 import { usuallyWords } from "./item-words";
 import { brokerAskWords } from "./checklist-words";
 import { correctable } from "./plan";
@@ -151,7 +151,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     card("its verification", !own && !o?.kyb?.refused, () => verifyCard(st, a)),
     ...releasedBlocks(st, s, org),
     // (what was still open as someone on the file took a step, as this party reads it: went-ahead.ts)
-    wentAheadBlock(st, s),
+    wentAheadBlock(st, s, (w) => openNow(st, s, w)),
     ...(first ? [] : [present]),
     card("its messages", !own, () => messagesCard(st, s, org, opts.from)),
     card("its own checks", !own && !!o?.member && kybStatus(o) === "verified", () => ownChecksCard(st, org)),

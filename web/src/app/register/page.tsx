@@ -65,7 +65,7 @@ function Inner() {
   const fixed: Kind | "" = inv ? (inv.kind === "broker" ? "broker" : "trading") : asked;
   const [kind, setKind] = useState<Kind | "">(fixed);
   // (a brokerage invited by its e-mail alone goes by it until it names itself here: no name filled in for it)
-  const [f, setF] = useState({ name: inv && inv.name.en !== inv.email ? inv.name.en : "", cr: "", city: "", email: inv?.email ?? "", licence: "", customsCode: "", person: "", role: "", personEmail: "" });
+  const [f, setF] = useState({ name: inv && inv.name.en !== inv.email ? inv.name.en : "", nameAr: "", personAr: "", cr: "", city: "", email: inv?.email ?? "", licence: "", customsCode: "", person: "", role: "", personEmail: "" });
   const [pw, setPw] = useState({ a: "", b: "" });
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -97,13 +97,13 @@ function Inner() {
   const submitLive = async () => {
     setPending(true); setProblem(null);
     try {
-      await api("POST", "/api/auth/register", { kind, company: { name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, ...(kind === "trading" ? { customsCode: f.customsCode } : {}) }, person: { name: f.person, role: f.role, email: f.personEmail }, password: pw.a, invite: invite || undefined, lang });
+      await api("POST", "/api/auth/register", { kind, company: { name: f.name, ...(f.nameAr.trim() ? { nameAr: f.nameAr } : {}), cr: f.cr, city: f.city, email: f.email, licence: f.licence, ...(kind === "trading" ? { customsCode: f.customsCode } : {}) }, person: { name: f.person, ...(f.personAr.trim() ? { nameAr: f.personAr } : {}), role: f.role, email: f.personEmail }, password: pw.a, invite: invite || undefined, lang });
       setSent(true);
     } catch (e) { setProblem(problemText(e, tx)); }
     setPending(false);
   };
   const submit = async () => {
-    const r = await registerCompany({ kind: kind as Kind, name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, ...(kind === "trading" ? { customsCode: f.customsCode } : {}), person: { name: f.person, role: f.role, email: f.personEmail } }, inv?.id);
+    const r = await registerCompany({ kind: kind as Kind, name: f.name, ...(f.nameAr.trim() ? { nameAr: f.nameAr } : {}), cr: f.cr, city: f.city, email: f.email, licence: f.licence, ...(kind === "trading" ? { customsCode: f.customsCode } : {}), person: { name: f.person, ...(f.personAr.trim() ? { nameAr: f.personAr } : {}), role: f.role, email: f.personEmail } }, inv?.id);
     const ws = kind === "broker" ? "broker" : "trade";
     if (!r) return;
     enterAs(ws, r.org, r.person);
@@ -168,6 +168,7 @@ function Inner() {
               <h2 className="text-[16px] font-semibold">{say(A_REGISTER_UI.theCompany)}</h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">{input("name", say(A_REGISTER_UI.legalNameAsOnThe))}</div>
+                <div className="sm:col-span-2">{input("nameAr", say(A_REGISTER_UI.legalNameInArabic))}</div>
                 {input("cr", say(A_REGISTER_UI.commercialRegistrationNumber), { ltr: true, placeholder: "CR 000000" })}
                 {input("licence", kind === "broker" ? say(A_REGISTER_UI.customsBrokerLicenceNumber) : say(A_REGISTER_UI.importLicenceNumber), { ltr: true })}
                 {kind === "trading" && input("customsCode", say(A_REGISTER_UI.customsCodeFromRegisteringWith), { ltr: true })}
@@ -180,6 +181,7 @@ function Inner() {
               <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? say(A_REGISTER_UI.theyApproveDeclarationsAndRun) : say(A_REGISTER_UI.theySignForTheCompany)}</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 {input("person", say(A_REGISTER_UI.fullName))}
+                {input("personAr", say(A_REGISTER_UI.fullNameInArabic))}
                 {input("role", say(A_REGISTER_UI.role), { placeholder: kind === "broker" ? say(A_REGISTER_UI.licensedBroker) : say(A_REGISTER_UI.generalManager) })}
                 {input("personEmail", say(A_REGISTER_UI.eMail), { ltr: true })}
               </div>

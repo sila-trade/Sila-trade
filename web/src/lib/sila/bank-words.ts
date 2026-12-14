@@ -52,9 +52,9 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
     : !can ? undefined
     // (the seller's instruction on the goods, once given: said with its day, the release form set to it; owner, 13 November)
     : ended && holdInstruction(s) ? (holdInstruction(s)!.kind === "release"
-      ? renderBi(msg("bank.release.instructed", { seller: { org: s.exporter }, at: { date: holdInstruction(s)!.at }, to: { code: holdInstruction(s)!.to ?? "" }, endorse: { key: endorse ? "yes" : "no" }, bl: { docType: "BL" } }), { st })
+      ? renderBi(msg("bank.release.instructed", { seller: { org: s.exporter }, at: { date: holdInstruction(s)!.at }, to: { code: holdInstruction(s)!.to ?? "" }, endorse: { key: endorse ? "yes" : "no" }, bl: { docType: "BL" } }), { st, s })
       : renderBi(msg("bank.goodsAtBankWords.2", { seller: { org: s.exporter }, at: { date: holdInstruction(s)!.at } }), { st }))
-    : ended ? renderBi(msg("bank.release.ended", { seller: { org: s.exporter }, imp: { org: s.importer }, endorse: { key: endorse ? "yes" : "no" }, bl: { docType: "BL" }, land: { key: s.mode === "land" ? "yes" : "no" }, do: { docType: "DO" } }), { st })
+    : ended ? renderBi(msg("bank.release.ended", { seller: { org: s.exporter }, imp: { org: s.importer }, endorse: { key: endorse ? "yes" : "no" }, bl: { docType: "BL" }, land: { key: s.mode === "land" ? "yes" : "no" }, do: { docType: "DO" } }), { st, s })
     // (under the credit or the collection, releasing the documents releases the goods in the same act: until then the
     // release is the bank's to give early if it chooses, never the screen's lead; when is the bank's call, usually once
     // the importer has settled, earlier against a trust receipt, say: the owner, 31 October, Sila makes no judgement for
@@ -62,7 +62,7 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
     : (() => {
       const fin = financingGranted(s) ? financingKind(s) : undefined;
       const once = s.payment === "lc" ? (fin === "trust_receipt" ? "trustReceipt" : fin === "murabaha" ? "murabaha" : "credit") : s.collection === "da" ? "da" : "paid";
-      return renderBi(msg("bank.release.usual", { imp: { text: imp }, once: { key: once }, endorse: { key: endorse ? "yes" : "no" }, bl: { docType: billType(s) }, guar: { key: guar ? "yes" : "no" }, agent: agentIs(st, s), guarLine: { text: guar ?? b("", "") }, land: { key: s.mode === "land" ? "yes" : "no" }, do: { docType: "DO" } }), { st });
+      return renderBi(msg("bank.release.usual", { imp: { text: imp }, once: { key: once }, endorse: { key: endorse ? "yes" : "no" }, bl: { docType: billType(s) }, guar: { key: guar ? "yes" : "no" }, agent: agentIs(st, s), guarLine: { text: guar ?? b("", "") }, land: { key: s.mode === "land" ? "yes" : "no" }, do: { docType: "DO" } }), { st, s });
     })();
   return {
     ended, endorse,
@@ -859,7 +859,7 @@ export function bankReleaseWords(st: Pick<State, "orgs">, s: Shipment) {
 export function recordGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
   const bank = (s.bank && st.orgs[s.bank]?.short) || b("your bank", "بنككم");
   return {
-    body: renderBi(msg("bank.guarantee.body", { bl: { docType: "BL" }, bank: { text: { en: upperFirst(owns(bank.en)), ar: bank.ar } }, agent: agentIs(st, s), named: { key: s.agent ? "yes" : "no" }, do: { docType: "DO" } }), { st }),
+    body: renderBi(msg("bank.guarantee.body", { bl: { docType: "BL" }, bank: { text: { en: upperFirst(owns(bank.en)), ar: bank.ar } }, agent: agentIs(st, s), named: { key: s.agent ? "yes" : "no" }, do: { docType: "DO" } }), { st, s }),
     signTitle: renderBi(msg("bank.recordGuaranteeWords.1", { bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
   };
 }
