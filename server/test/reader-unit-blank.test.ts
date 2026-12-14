@@ -15,7 +15,7 @@ describe("DR-11 a line read without its unit", () => {
     // the invoice form's start (entry-rules.ts startEntry: one blank line, its unit "pcs")
     const start: Entered = { number: "", currency: "", incoterm: "", lines: [{ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" }] };
     const read = withReading(start, { mode: "prefill", type: "INV", entered: p.entered, doubt: p.doubt }, [])!;
-    const marks = autofillMarks(start, read.entered, read.doubt);
+    const marks = autofillMarks(start, read.entered, read.unsure);
     const unit = read.entered.lines?.[0]?.unit;
 
     expect(!unit || marks.doubt.includes("lines.0.unit")).toBe(true);
@@ -27,7 +27,7 @@ describe("DR-11 a line read without its unit", () => {
     const p = prefill(reading, 0.9);
     const start: Entered = { number: "", currency: "", incoterm: "", lines: [{ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" }] };
     const read = withReading(start, { mode: "prefill", type: "INV", entered: p.entered, doubt: p.doubt }, [])!;
-    const marks = autofillMarks(start, read.entered, read.doubt, read.unsure);
+    const marks = autofillMarks(start, read.entered, read.unsure);
     expect(read.entered.number).toBe("INV-77");
     expect(read.entered.total).toBeUndefined();
     expect(read.entered.lines?.[0].qty).toBe(0);

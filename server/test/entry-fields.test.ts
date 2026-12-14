@@ -36,9 +36,9 @@ describe("a form's field names", () => {
   it("a corrected version marks to check only what Sila changed, not what its sender confirmed before (M66)", () => {
     const before = { number: "MLC-INV-26-0117", payBank: "BNP Paribas, Lyon Bellecour", payBic: "BNPAFRPPLYO", producerName: "" };
     const after = { ...before, producerName: "Maison Lumière Cosmétiques SAS" };
-    expect(autofillMarks(before, after, ["payBank", "payBic", "producerName"])).toEqual({ filled: ["producerName"], doubt: ["producerName"] });
-    // (a first upload: every field read is Sila's, and each it isn't sure of is marked)
-    expect(autofillMarks({}, before, ["payBank"]).doubt).toEqual(["payBank"]);
+    expect(autofillMarks(before, after, [])).toEqual({ filled: ["producerName"], doubt: [] });
+    // (a first upload: every field read is Sila's, and each it isn't sure of is marked, never tinted as filled)
+    expect(autofillMarks({}, before, ["payBank"])).toEqual({ filled: ["number", "payBic", "producerName"], doubt: ["payBank"] });
   });
 
   it("the maker lands as the type's form asks it: an invoice's as printed, a certificate of origin's as the company on the file (M67)", () => {

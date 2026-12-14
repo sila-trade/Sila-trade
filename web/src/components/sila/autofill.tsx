@@ -58,7 +58,7 @@ export function useAutofill() {
       if (transport && read.entered.calls) read.entered.calls = [...new Set(read.entered.calls.map((t) => CARRIAGE.includes(t) ? transport : t))];
       // a transport document's places, matched to Sila's lists (the country the goods leave from for the loading place)
       const placed = from !== undefined ? await withPlaces(read.entered, from, air).catch(() => read.entered) : read.entered;
-      const marks = autofillMarks(entered, placed, read.doubt, read.unsure);
+      const marks = autofillMarks(entered, placed, read.unsure);
       set(placed); setDoubt(marks.doubt); setFilled(marks.filled);
       setStated(r.mode === "prefill" && r.entered ? Object.values(r.entered).filter((v) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)).length : 0); setFill("done");
     },

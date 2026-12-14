@@ -24,7 +24,7 @@ import { isFoodBy } from "@/lib/sila/law";
 // the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
 // confirms every field.
 
-import { kindOf, asksLineCode, bareLine, blank, entryMissing, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
+import { kindOf, asksLineCode, bareLine, blank, entryMissing, linesCurrency, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
 import { ENTRY_UI } from "@/lib/sila/entry-ui";
 import { fieldId, shownRows, valueAt, type FieldCtx, type Row } from "@/lib/sila/doc-fields";
 import { NumberField } from "@/components/sila/number-field";
@@ -237,7 +237,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         <div className="mb-2 text-[13px] font-semibold">{say(ENTRY_UI.whatItCovers)}</div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{covers.map(draw)}</div>
       </div> : covers.length > 1 ? <div className="grid gap-3 sm:grid-cols-2">{covers.map(draw)}</div> : covers.map(draw)}
-      {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
+      {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={linesCurrency(rows.map((r) => r.key), value, s?.currency)}
         codes={codesAt(st, s, type, part)} fileCodes={s?.lines.map((l) => l.hs) ?? []} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} boxes={s ? fileContainers(s).length : 0} />}
       {/* (the marks printed on the packages: with each line's packages and weights the invoice stands for the packing list) */}
       {at("after").map((r) => <div key={r.key} className="mt-3">{draw(r)}</div>)}

@@ -336,13 +336,21 @@ export function changedFields(a: Entered, b: Entered): string[] {
 }
 
 /**
- * What Autofill marks on a form: the fields it filled (each tinted until the sender changes it), and of those, the ones
- * read with low confidence for the sender to check. A value the form already held, the one the sender signed on an
- * earlier version or the file's own, is no reading of Sila's to confirm: a corrected invoice no longer marks the bank
- * its sender confirmed before (manual run 5, M66).
+ * What Autofill marks on a form: the fields it filled (each tinted until the sender changes it), and the boxes it left
+ * empty because it wasn't sure what it read, for the sender to fill from the document (DOC-011). A box it filled is
+ * never also marked unsure: a reading is either put in, or left out and flagged (run C2, N25). A value the form already
+ * held, the one the sender signed on an earlier version or the file's own, is no reading of Sila's: a corrected invoice
+ * doesn't tint the bank its sender confirmed before (manual run 5, M66).
  */
-export function autofillMarks(before: Entered, after: Entered, doubt: string[], unsure: string[] = []): { filled: string[]; doubt: string[] } {
+export function autofillMarks(before: Entered, after: Entered, unsure: string[]): { filled: string[]; doubt: string[] } {
   const filled = changedFields(before, after).filter((k) => !unsure.includes(k));
-  // (a value Sila wasn't sure of stays off the form, its box flagged for the sender to fill: withReading)
-  return { filled, doubt: doubt.filter((k) => filled.includes(k) || unsure.includes(k)) };
+  return { filled, doubt: [...unsure] };
 }
+
+/**
+ * The currency a document's goods lines are totalled in: the one it states, and none while its box is empty (left so
+ * because Sila wasn't sure, or not yet picked). Never the file's: an empty currency beside "USD 48,000" shows the
+ * reading Sila left out (run C1, N1).
+ */
+export const linesCurrency = (rowKeys: string[], value: Entered, fileCurrency: string | undefined) =>
+  rowKeys.includes("currency") ? String(value.currency ?? "").trim().toUpperCase() : (fileCurrency ?? "");

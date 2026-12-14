@@ -16,10 +16,13 @@ export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entere
  * lines in place of the file's, and the consignee and producer it named matched to a party on the file by name (or marked
  * to check).
  */
-export function withReading(start: Entered, r: ReadForForm, parties: { id: string; name: string }[], shipper?: string): { entered: Entered; doubt: string[]; unsure: string[] } | null {
+export function withReading(start: Entered, r: ReadForForm, parties: { id: string; name: string }[], shipper?: string): { entered: Entered; unsure: string[] } | null {
   if (r.mode !== "prefill" || !r.entered) return null;
   const { consigneeName, producerName, lines, ...read } = r.entered;
-  const doubt = [...(r.doubt ?? [])];
+  // what Sila isn't sure it read: only these are flagged, each box left empty (DOC-011; the owner, 8 December: "we
+  // autofill and let the person see"). A name read surely that is no company on the file is a fact, not a doubt: it
+  // lands as printed, and the checks say whether it is right (run C2, 14 December: a producer filled and flagged unsure)
+  const doubt = [...new Set(r.doubt ?? [])];
   // only what the document's table reads lands on the form, each as its row puts it (doc-fields.ts): what the form has
   // no field for (a packing list's totals, its lines' own; an invoice's issuer, the seller on the file) stays off it
   const rows = r.type ? docFields(r.type) : [], on = r.type ? new Set(laidOver(r.type)) : undefined;
@@ -50,30 +53,24 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   };
   // "to order" (or to the shipper's order) is a bill to the shipper's own order, endorsed on
   if (consigneeName && shipper && /^to (the )?order( of (the )?shipper)?[.\s]*$/i.test(consigneeName.trim())) entered.consignee = shipper;
-  else if (consigneeName) {
-    // (a name that is no company on the file is someone else's, as printed: for the sender to confirm)
-    const hit = party(consigneeName);
-    entered.consignee = hit?.id ?? "";
-    if (!hit) doubt.push("consignee");
-  }
+  // (a name that is no company on the file is someone else's: the consignee check says whether that is right)
+  else if (consigneeName && !doubt.includes("consigneeName")) entered.consignee = party(consigneeName)?.id ?? "";
   // the maker, as the type's form asks it (doc-fields.ts): a certificate of origin's producer is a company on
   // the file where it names one (the supplier, when it made the goods); an invoice gives its maker's name as printed, the
   // supplier's own included (manual run 5, M67: the invoice's maker, the supplier, was taken for a party and dropped)
   if (producerName) {
-    const asParty = rows.some((x) => x.widget === "producer");
-    const hit = asParty ? party(producerName) : undefined;
-    if (hit) entered.producer = hit.id;
-    // a producer that isn't a party on the file: its name as the certificate prints it, for the sender to confirm
-    else { entered.producerName = producerName; if (asParty) doubt.push("producerName"); }
+    const hit = rows.some((x) => x.widget === "producer") ? party(producerName) : undefined;
+    // (a producer that isn't a party on the file, a maker the supplier buys from: its name as the certificate prints it)
+    if (hit) entered.producer = hit.id; else entered.producerName = producerName;
   }
-  // what Sila isn't sure it read is never put in a box: its box left empty, flagged for
-  // the sender to fill from the document (the owner, 8 December: "we autofill and let the person see")
-  const unsure = [...new Set(r.doubt ?? [])].filter((k) => k !== "consignee");
-  for (const k of unsure) clearRead(entered, r.type ? formKey(r.type, k) : k, k);
-  return { entered, doubt, unsure };
+  // what Sila isn't sure it read is never put in a box: its box left empty, flagged for the sender to fill
+  for (const k of doubt) clearRead(entered, r.type ? formKey(r.type, k) : k, k);
+  // (each under the key its box is marked by: its row's, the consignee's box for the consignee's name)
+  return { entered, unsure: doubt.map((k) => rows.find((x) => x.read === k)?.key ?? k) };
 }
 
-/** A value Sila read without being sure of it, taken off the form: its box left empty. */
+/** A value Sila read without being sure of it, taken off the form: its box left empty, as a form opens with it ("" for
+ * a text, a currency; never the file's own, which a missing key would fall back to: run C1, N1). */
 function clearRead(e: Entered, key: string, raw: string) {
   const line = /^lines\.(\d+)\.(\w+)$/.exec(raw), cover = /^covers\.(\w+)$/.exec(raw);
   if (line) {
@@ -84,5 +81,8 @@ function clearRead(e: Entered, key: string, raw: string) {
     else if (k === "hs" || k === "unit" || k === "origin") l[k] = "";
     else delete l[k];
   } else if (cover) delete (e.covers as Record<string, unknown> | undefined)?.[cover[1]];
-  else for (const k of new Set([key, raw])) delete (e as Record<string, unknown>)[k];
+  else for (const k of new Set([key, raw])) {
+    const o = e as Record<string, unknown>;
+    if (typeof o[k] === "string") o[k] = ""; else delete o[k];
+  }
 }
