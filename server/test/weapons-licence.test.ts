@@ -29,3 +29,11 @@ describe("weapons, under the Minister of Interior's licence", () => {
     expect(it.label.ar).toMatch(/^ترخيص استيراد من وزارة الداخلية/);
   });
 });
+
+// Run C10 (14 December): bearings and pumps the tariff lists under the Ministry of Health's Radiation Protection
+// Department read "Ministry of Health (MOH) approval before shipping"; the department licenses the import.
+describe("the radiation protection department's licence in the goods search", () => {
+  it("is named a licence", () => {
+    expect(permitsFor(lineOf("848280000000")!).map((x) => x.en)).toEqual(["Ministry of Health (MOH) licence before shipping"]);
+  });
+});

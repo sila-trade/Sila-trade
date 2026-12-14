@@ -385,3 +385,35 @@ describe("an authority to sign beside the extract (OD-78)", () => {
     expect(nb().kyb!.checks.signatory.source.en).toMatch(/to be checked against the extract$/);
   });
 });
+
+// Run C10: a supplier who registered from its request link signed its verification as "Supplier contact", the words that
+// only named the mailbox the link went to; named, the person has no title until the company gives the signatory's.
+describe("a supplier's person named from its link carries no placeholder title (run C10, 14 December)", () => {
+  it("registering clears it, and the signatory's title given in its verification becomes theirs", () => {
+    const fatima = { org: "gulf", person: "p-fatima" };
+    const id = COMMANDS.inviteOrg(st, fatima, "Pompe Adriatiche S.p.A.", "IT", "export@pompe.example", "exporter") as string;
+    const pa = { org: id, person: `p-${id}` };
+    expect(st.people[pa.person].role.en).toBe("Supplier contact");
+    COMMANDS.claimAccount(st, pa, id, "Marco Bellini");
+    expect(st.people[pa.person].role.en).toBe("");
+    COMMANDS.giveKyb(st, pa, { registryNo: "02284610421", authority: "Camera di Commercio delle Marche", signatory: "Marco  Bellini", title: "Procuratore speciale" }, pdf("visura.pdf"));
+    expect(st.people[pa.person].role.en).toBe("Procuratore speciale");
+  });
+  it("a person with a title keeps it", () => {
+    COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
+    expect(st.people["p-chen"].role.en).toBe("Export manager · signatory");
+  });
+});
+
+// Run C10: an extract printing its numbers in a table row ("AN-176442⇥02284610421⇥2 Mar 2027") was found not to carry
+// the registration number the company gave, as if the next cell's figures continued it.
+describe("a registration number in a table row of the extract (run C10, 14 December)", () => {
+  it("is printed there, the cells beside it no group of it", async () => {
+    const { readText } = await import("../src/diligence/extract");
+    const o = { name: { en: "Pompe Adriatiche S.p.A.", ar: "" }, kyb: { checks: UNCHECKED(), alerts: [], given: { at: AT, extract: "x", registryNo: "02284610421", authority: "Camera di Commercio delle Marche", signatory: "Marco Bellini" } } };
+    const lines = ["Numero REA\tCodice fiscale / Partita IVA\tData", "AN-176442\t02284610421\t2 Mar 2027", "Impresa (Company)", "Pompe Adriatiche S.p.A.", "Procuratore speciale\tMarco Bellini\tExport sales"];
+    expect(readText(lines, o as never)).toMatchObject({ read: true, number: true, name: true, signatory: true });
+    // a group of the same run of digits still isn't
+    expect(readText(["Tel: 0228 4610 421 9"], o as never).number).toBe(false);
+  });
+});

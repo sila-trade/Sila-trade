@@ -103,3 +103,126 @@ describe("an insurer's certificate under its own letterhead (run C9, 14 December
     expect(reading.clauses).toMatchObject({ value: "A", confidence: 0.95 });
   });
 });
+
+// Run C10: a foreign registry extract's number under its registry's own label ("Codice fiscale / Partita IVA", "SIREN",
+// "HRB"), never the chamber's second register ("Numero REA"); the box was left empty.
+describe("a registry extract's number under its registry's label (run C10, 14 December)", () => {
+  const visura = (cells: [number, string][], values: [number, string][]) => pdf([
+    { x: 40, y: 40, s: "Camera di Commercio delle Marche", size: 12 }, { x: 40, y: 90, s: "Visura ordinaria (Registry extract)", size: 14 },
+    ...row(120, cells), ...row(132, values),
+    { x: 40, y: 170, s: "Pompe Adriatiche S.p.A.", size: 11 },
+  ]);
+  it("reads the codice fiscale, not the REA number beside it", async () => {
+    const { reading } = await readWithRules("EXTRACT", await visura([[40, "Numero REA"], [220, "Codice fiscale / Partita IVA"], [420, "Data"]], [[40, "AN-176442"], [220, "02284610421"], [420, "2 Mar 2027"]]));
+    expect(prefill(reading, 0.9).entered.number).toBe("02284610421");
+  });
+  it("reads a German register number and a French SIREN", async () => {
+    for (const [label, no] of [["Handelsregisternummer", "HRB 104512"], ["SIREN", "552 100 554"]]) {
+      const { reading } = await readWithRules("EXTRACT", await visura([[40, label], [420, "Date"]], [[40, no], [420, "2 Mar 2027"]]));
+      expect(reading.number?.value).toBe(no);
+    }
+  });
+});
+
+// Run C10: an invoice of one line whose header boxes state the packages and weights ("Packages | 40 cartons", "Net weight
+// | 2,760 kg", "Gross weight | 2,920 kg") gives them to its line as sure as its labels read: the one line is the shipment.
+describe("a one-line invoice's header packages and weights are its line's, sure (run C10, 14 December)", () => {
+  it("fills the line's packages, kind and weights", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 40, s: "Pompe Adriatiche S.p.A.", size: 14 }, { x: 40, y: 90, s: "Commercial Invoice", size: 16 },
+      ...row(120, [[40, "Invoice no."], [200, "Date"], [360, "Terms"]]), ...row(132, [[40, "PA-INV-27-0311"], [200, "17 Apr 2027"], [360, "DAP Shuaiba Port, Kuwait"]]),
+      ...row(160, [[40, "Packages"], [200, "Net weight"], [360, "Gross weight"]]), ...row(172, [[40, "40 cartons"], [200, "2,760 kg"], [360, "2,920 kg"]]),
+      ...row(220, [[40, "Description"], [300, "HS"], [360, "Quantity"], [430, "Unit EUR"], [500, "Amount EUR"]]),
+      ...row(234, [[40, "Deep groove ball bearings 6205-2RS"], [300, "8482.10"], [360, "12,000 pcs"], [430, "1.85"], [500, "22,200.00"]]),
+      ...row(248, [[430, "Total"], [500, "22,200.00"]]),
+    ]);
+    const { reading } = await readWithRules("INV", bytes);
+    const { entered, doubt } = prefill(reading, 0.9);
+    expect(entered.lines?.[0]).toMatchObject({ packages: 40, kind: "CT", netKg: 2760, grossKg: 2920 });
+    expect(doubt.filter((k) => k.startsWith("lines.0"))).toEqual([]);
+  });
+});
+
+// Run C10: a delivery order's "Gross kg" heading printed on two lines ("Gross" over "kg", the row's other headings
+// between them) left its weight unread, and "The electronic bill of lading has been surrendered to us" read as issued
+// against nothing.
+describe("a delivery order's stacked heading and its surrendered eBL (run C10, 14 December)", () => {
+  const order = (cert: string) => pdf([
+    { x: 40, y: 40, s: "Gulf Maritime Agencies Co.", size: 14 }, { x: 40, y: 90, s: "Delivery Order", size: 16 },
+    ...row(120, [[40, "D/O no."], [200, "Date"], [360, "B/L no."]]), ...row(132, [[40, "GMA-SHB-DO-27-0233"], [200, "10 May 2027"], [360, "PGLU27ANC0144"]]),
+    { x: 500, y: 196, s: "Gross", size: 7 },
+    ...row(200, [[40, "Marks"], [150, "Container / seal"], [320, "Packages"], [370, "Description"]]).map((p) => ({ ...p, size: 7 })),
+    { x: 512, y: 204, s: "kg", size: 7 },
+    ...row(216, [[40, "GHT/SHB/01008/1-40"], [150, "PGLU4823014 / seal PGL0447812"], [320, "40 cartons"], [370, "Ball bearings"], [500, "2,920"]]),
+    { x: 40, y: 250, s: cert },
+  ]);
+  it("reads the weight under the heading printed on two lines", async () => {
+    const { reading } = await readWithRules("DO", await order("Please deliver the above container to the holder of this order."));
+    expect(reading.grossKg?.value).toBe(2920);
+  });
+  it("reads an eBL surrendered for delivery as what it is issued against", async () => {
+    const { reading } = await readWithRules("DO", await order("The electronic bill of lading has been surrendered to us for delivery. All charges paid."));
+    expect(reading.against).toMatchObject({ value: "ebl" });
+  });
+});
+
+// Run C11: a medicine's invoice. Its amounts' headings printed on two lines ("Unit" over "USD", "Amount" over "USD")
+// left the currency unsure; its batch dates by month ("mfd. Mar 2027, exp. Feb 2030") and its maker ("manufactured by
+// us", under its letterhead) were left for the supplier to type, though the Ministry of Health releases on them.
+describe("a medicine's invoice: currency over two lines, month-year batch dates, its maker (run C11, 14 December)", () => {
+  const inv = (cert: string) => pdf([
+    { x: 40, y: 40, s: "Deccan Remedies Pvt. Ltd.", size: 14 }, { x: 40, y: 58, s: "Plot 42, IDA Pashamylaram, Telangana, India", size: 8 },
+    { x: 40, y: 90, s: "Commercial Invoice", size: 16 },
+    ...row(120, [[40, "Invoice no."], [200, "Date"]]), ...row(132, [[40, "DR-INV-27-0207"], [200, "16 May 2027"]]),
+    ...row(196, [[480, "Unit"], [530, "Amount"]]).map((p) => ({ ...p, size: 7 })),
+    ...row(200, [[40, "Description"], [370, "HS"], [420, "Quantity"]]).map((p) => ({ ...p, size: 7 })),
+    ...row(204, [[480, "USD"], [530, "USD"]]).map((p) => ({ ...p, size: 7 })),
+    ...row(220, [[40, "Paracetamol 500 mg, batch PCM-2704, mfd. Mar 2027, exp. Feb 2030"], [370, "3004.90"], [420, "6,000 packs"], [480, "0.85"], [530, "5,100.00"]]).map((p) => ({ ...p, size: 7 })),
+    ...row(236, [[480, "Total"], [530, "5,100.00"]]),
+    { x: 40, y: 270, s: cert },
+  ]);
+  it("reads the currency, the batch's month-year dates and the maker", async () => {
+    const { reading } = await readWithRules("INV", await inv("We certify that the goods were manufactured by us at the above works."));
+    expect(reading.currency).toMatchObject({ value: "USD" });
+    expect(reading.currency!.confidence).toBeGreaterThanOrEqual(0.9);
+    expect(reading.lines?.[0]).toMatchObject({ batch: { value: "PCM-2704" }, produced: { value: "2027-03-01" }, expires: { value: "2030-02-28" } });
+    expect(reading.producerName).toMatchObject({ value: "Deccan Remedies Pvt. Ltd." });
+  });
+  it("names no maker where the invoice doesn't say it made the goods", async () => {
+    const { reading } = await readWithRules("INV", await inv("We certify that this invoice is true and correct."));
+    expect(reading.producerName).toBeUndefined();
+  });
+});
+
+// Run C11: the invoice's local agent wrapped as "Gulf Horizon Trading Co." over "W.L.L." was read without its second
+// legal form.
+describe("a name broken before its second legal form (run C11, 14 December)", () => {
+  it("reads the local agent whole", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 40, s: "Deccan Remedies Pvt. Ltd.", size: 14 }, { x: 40, y: 90, s: "Commercial Invoice", size: 16 },
+      ...row(120, [[40, "Invoice no."], [200, "Local agent"]]), ...row(132, [[40, "DR-INV-27-0207"], [200, "Gulf Horizon Trading Co."]]), ...row(144, [[200, "W.L.L."]]),
+    ]);
+    const { reading } = await readWithRules("INV", bytes);
+    expect(reading.agentName).toMatchObject({ value: "Gulf Horizon Trading Co. W.L.L." });
+    expect(reading.agentName!.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+});
+
+// Run C11: a house air waybill dated by the flight at its head (0.7) rather than where it was executed, "Hyderabad, 18
+// May 2027" at its signature; its issuer read from "For Al-Wafra Logistics" rather than its letterhead's whole name.
+describe("an air waybill's date of execution and its issuer (run C11, 14 December)", () => {
+  it("reads both sure", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 40, s: "Al-Wafra Logistics & Freight", size: 14 }, { x: 40, y: 58, s: "Kuwait City · air@alwafra.example.com", size: 8 },
+      { x: 40, y: 90, s: "House Air Waybill (not negotiable)", size: 16 },
+      ...row(120, [[40, "HAWB no."], [200, "MAWB no."], [360, "Flight"]]), ...row(132, [[40, "AWF-HYD-270518-03"], [200, "229-52771003"], [360, "KU 382, 16 May 2027"]]),
+      ...row(160, [[40, "Shipper"], [300, "Consignee"]]), ...row(172, [[40, "Deccan Remedies Pvt. Ltd."], [300, "Gulf Horizon Trading Co. W.L.L."]]),
+      { x: 360, y: 700, s: "For Al-Wafra Logistics" }, { x: 360, y: 712, s: "As agent for the carrier" }, { x: 360, y: 730, s: "Hyderabad, 18 May 2027" },
+    ]);
+    const { reading } = await readWithRules("HAWB", bytes);
+    expect(reading.date).toMatchObject({ value: "2027-05-18" });
+    expect(reading.date!.confidence).toBeGreaterThanOrEqual(0.9);
+    expect(reading.issuingBody).toMatchObject({ value: "Al-Wafra Logistics & Freight" });
+    expect(reading.issuingBody!.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+});

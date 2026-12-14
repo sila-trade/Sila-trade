@@ -7,7 +7,7 @@ const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { paperBills } from "./paper-bills";
 export { paperBills };
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd, kwFrom } from "./tariff";
@@ -388,16 +388,16 @@ export function askedHere(r: Pick<Rule, "law">, s: Pick<Shipment, "lines" | "mod
  * desk on Sila to show them. Each authority once.
  */
 export function permitsFor(l: KwLine): Bi[] {
-  const out = new Map<string, Bi>();
+  // (each authority once; a licence where the requirement or its department's note says one: the Ministry of Health's
+  // Radiation Protection Department licenses the import, never "MOH approval"; run C10, bearings and pumps the tariff
+  // lists under it)
+  const by = new Map<string, { name: Bi; licence: boolean }>();
   for (const q of REQUIREMENTS) {
     if (q.ask?.rule !== "G-AGENCY" || meets(q.when, l, {}) !== true) continue;
-    const auth = authorityOf(q.body) as BodyId, n = bodyName(BODY[auth] ? auth : q.body);
-    const was = out.get(auth);
-    out.set(auth, q.kind === "licence" || (was && /licence|ترخيص/.test(was.en))
-      ? fragment(msg("engine.permit.licence", { body: { text: n } }))
-      : fragment(msg("engine.permit.approval", { body: { text: n } })));
+    const auth = authorityOf(q.body) as BodyId, was = by.get(auth);
+    by.set(auth, { name: was?.name ?? bodyName(BODY[auth] ? auth : q.body), licence: !!was?.licence || q.kind === "licence" || /\blicen[cs]e\b/i.test(q.ask.note?.en ?? "") });
   }
-  return [...out.values()];
+  return [...by.values()].map((x) => fragment(msg(x.licence ? "engine.permit.licence" : "engine.permit.approval", { body: { text: x.name } })));
 }
 
 /** The proforma invoice, by how the goods are paid for: what the importer does against it. */
@@ -507,8 +507,9 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   // (a rule naming its own document keeps that name: MOH's narcotics permit is not "the approval of" the tariff's bodies)
   const name = r.type === "AGENCY" && agencies.length && !r.label
     ? renderBi(msg("engine.agencyDoc", { licence: { key: licence ? "yes" : "no" }, il: { docType: "IL" }, agencies: { list: agencies.map((a) => ({ text: { en: agencyRef(a).en, ar: agencyName(a).ar } })) } }))
-    // a sea waybill is not a bill of lading: the file calls it what the parties agreed (in bulk, a charter party bill)
-    : (r.type === "BL" && (s.billKind === "swb" || s.bulk)) || (r.type === "INV" && s.payment === "ncv") ? docOn(s, r.type)
+    // a sea waybill is not a bill of lading: the file calls it what the parties agreed (in bulk, a charter party bill; an
+    // eBL by its own name, run C10)
+    : (r.type === "BL" && (s.billKind === "swb" || s.billKind === "ebl" || s.bulk)) || (r.type === "INV" && s.payment === "ncv") ? docOn(s, r.type)
     : r.label ?? DOC[r.type].name;
   return {
     key: askedDoc(r),
@@ -585,18 +586,24 @@ export function nameItems(st: Pick<State, "rules" | "posts">, s: Shipment) {
   }
 }
 
+/**
+ * The delivery terms' named place, when the importer didn't name one (or has only the place Sila filled as the file
+ * opened, under a rule naming a place of destination), is the invoice's (a corrected invoice updates it); before the
+ * invoice, the proforma's the buyer pays against ("EXW Pashamylaram, Telangana": run C11, the order read "EXW" alone).
+ */
+export function termsPlaceFromInvoice(st: Pick<State, "docs">, s: Shipment) {
+  const inv = docOf(st, s, "INV") ?? docOf(st, s, "PROFORMA");
+  if (!inv?.incoterm) return;
+  const f = incotermOf(s.incoterm), i = incotermOf(inv.incoterm);
+  if (i.rule && i.rule === f.rule && i.place && invoiceNamesPlace(s, i.place) && i.place !== f.place) {
+    s.incoterm = `${f.rule} ${i.place}`; s.termsFrom = "invoice"; delete s.termsCode; delete s.termsPlace;
+  }
+}
+
 export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st)) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
-  const inv = docOf(st, s, "INV");
-  // the delivery terms' named place, when the importer didn't name one (or has only the place Sila filled as the file
-  // opened, under a rule naming a place of destination), is the invoice's (a corrected invoice updates it)
-  if (inv?.incoterm) {
-    const f = incotermOf(s.incoterm), i = incotermOf(inv.incoterm);
-    if (i.rule && i.rule === f.rule && i.place && invoiceNamesPlace(s, i.place) && i.place !== f.place) {
-      s.incoterm = `${f.rule} ${i.place}`; s.termsFrom = "invoice"; delete s.termsCode; delete s.termsPlace;
-    }
-  }
+  termsPlaceFromInvoice(st, s);
   const kw = tariffLines(goodsLines(st, s));
   if (!kw) return out;
   nameGoods(st, s);
@@ -3558,12 +3565,13 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
   const inv = own("INV")?.lines ?? [], pl = plDoc?.lines ?? [];
   const counted = inv.map((l, i) => {
     const p = pl.length === inv.length ? pl[i] : pl.find((x) => x.hs === l.hs && x.desc.en === l.desc.en);
-    return p ? { ...l, packages: l.packages || p.packages, grossKg: l.grossKg || p.grossKg } : l;
+    return p ? { ...l, packages: l.packages || p.packages, grossKg: l.grossKg || p.grossKg, kind: l.kind || p.kind } : l;
   });
   const lines = fabricating() ? (s.lines.length ? s.lines : pl) : counted.length ? counted : pl;
   const goods = lines.length
-    // the real product leaves the kind of package and the volume to the issuer: nothing guessed onto a bill
-    ? lines.map((l) => ({ desc: l.desc.en, packages: l.packages, kind: fabricating() ? "cartons" : "", grossKg: l.grossKg, cbm: fabricating() ? Math.round(l.grossKg / 18) / 10 : 0, hs: l.hs.slice(0, 6) }))
+    // the real product leaves the volume to the issuer, and the kind of package where the shipper's papers don't give it:
+    // nothing guessed onto a bill (the kind they give is the shipper's instruction: run C10, "40 cartons" left blank)
+    ? lines.map((l) => ({ desc: l.desc.en, packages: l.packages, kind: (l.kind && PACKAGE_KINDS[l.kind]?.name.en.toLowerCase()) || (fabricating() ? "cartons" : ""), grossKg: l.grossKg, cbm: fabricating() ? Math.round(l.grossKg / 18) / 10 : 0, hs: l.hs.slice(0, 6) }))
     : [{ desc: s.goods.en, packages: plDoc?.packages ?? 0, kind: fabricating() ? "packages" : "", grossKg: plDoc?.grossKg ?? 0, cbm: 0, hs: "" }];
   const boxes = containerList(readContainers(s));
   const kind = suggestKind(s, (b) => eblReady(st, b));

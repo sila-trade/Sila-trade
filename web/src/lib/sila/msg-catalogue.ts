@@ -967,11 +967,14 @@ export const MESSAGES = {
   "lead.planOf.685": { en: "Choose another broker for it: one you appointed, a brokerage on Sila, or invite yours.", ar: "اختاروا لها مخلّصاً آخر: مخلّصاً فوّضتموه، أو مكتب تخليص في صلة، أو ادعوا مخلّصكم." },
   "lead.planOf.687": { en: "Choose the broker", ar: "اختاروا المخلّص" },
   "lead.planOf.688": { en: "Surrender the eBL", ar: "سلّموا سند الشحن الإلكتروني" },
+  "lead.planOf.694exw": { en: "Tell {sellers} when your carrier collects the goods from its premises. Then submit the {doc} once the carrier issues it{etd, select, none {} other {, when the goods are collected around {etd}}}.", ar: "أبلغوا {sellers} بموعد استلام ناقلكم للبضاعة من مقره. ثم قدّموا {doc} حين يصدرها الناقل{etd, select, none {} other {، عند استلام البضاعة نحو {etd}}}.", p: { sellers: "list", doc: "docType", etd: "date" } },
   "lead.planOf.694": { en: "Give {sellers} {part2}, the cut-off and where to deliver the goods. Then submit the {doc} once the carrier issues it{etd, select, none {} other {, when the goods are loaded around {etd}}}.", ar: "أعطوا {sellers} {part2} وموعد الإقفال ومكان تسليم البضاعة. ثم قدّموا {doc} حين يصدرها الناقل{etd, select, none {} other {، عند تحميل البضاعة{etd, select, none {} other { نحو {etd}}}}}.", p: { sellers: "list", part2: "text", doc: "docType", etd: "date" }, moved: true },
   "lead.planOf.700": { en: "Add the {doc} from {givenBy}", ar: "أضيفوا {doc} من {givenBy}", p: { doc: "docType", givenBy: "msg" } },
   "lead.planOf.702": { en: "{part2} gives it once the goods have arrived. Collect it there and add it as you received it.", ar: "يقدّمه {part2} بعد وصول البضاعة. استلموه منه وأضيفوه كما استلمتموه.", p: { part2: "text" }, moved: true },
   "lead.planOf.712": { en: "Name the line that issues the eBL", ar: "سمّوا الخط الذي يصدر سند الشحن الإلكتروني" },
   "lead.planOf.714": { en: "Register on Sila to issue the eBL", ar: "سجّلوا في صلة لإصدار سند الشحن الإلكتروني" },
+  // (the shipper's: the carrier issues the eBL to it, run C10)
+  "lead.planOf.714b": { en: "Register on Sila to receive the eBL", ar: "سجّلوا في صلة لاستلام سند الشحن الإلكتروني" },
   "lead.planOf.717": { en: "Complete your verification on Sila", ar: "أكملوا توثيقكم في صلة" },
   "lead.planOf.722": { en: "Draft the eBL in Sila", ar: "أعدّوا سند الشحن الإلكتروني في صلة" },
   "lead.planOf.725": { en: "{asked, select, yes {\"{replace}.\" } other {}}Make it on the draft and send it back to check.", ar: "{asked, select, yes {«{replace}». } other {}}أجروه على المسودة وأعيدوها للمراجعة.", p: { replace: "code", asked: "key" } },
@@ -3815,7 +3818,7 @@ export const MESSAGES = {
   "filing.sheetRows.2": { en: "({source}, {date})", ar: "({source}، {date})", p: { source: "text", date: "date" } },
   "filing.rateOf": { en: "{cur}{rated, select, yes { · 1 {cur} = {rate} {home}} no { · no exchange rate loaded} other {}}", ar: "{cur}{rated, select, yes { · 1 {cur} = {rate} {home}} no { · لم يُحمَّل سعر الصرف} other {}}", p: { cur: "code", rated: "key", rate: "code", home: "text" },
     note: "A currency the invoice is in, at the rate customs converts it by (rated), with no rate loaded (no), or the home currency itself (home)." },
-  "filing.rateSource": { en: "{rates}{fx, select, yes { {source}{kept, select, yes {} other {: today's rate, kept once the declaration is approved}}} other { (indicative)}}", ar: "{rates}{fx, select, yes { {source}{kept, select, yes {} other {: سعر اليوم، ويُثبَّت عند اعتماد البيان}}} other { (تقريبي)}}", p: { rates: "list", fx: "key", source: "text", kept: "key" } },
+  "filing.rateSource": { en: "{rates}{fx, select, yes { {source}{kept, select, yes {} other {: the latest rate published, kept once the declaration is approved}}} other { (indicative)}}", ar: "{rates}{fx, select, yes { {source}{kept, select, yes {} other {: آخر سعر منشور، ويُثبَّت عند اعتماد البيان}}} other { (تقريبي)}}", p: { rates: "list", fx: "key", source: "text", kept: "key" } },
   "filing.sheetRows.3": { en: "certificate {cert}", ar: "الشهادة {cert}", p: { cert: "code" } },
   // a number of packages and their kind, as the packing list gives it: the count said by the catalogue, the kind after it
   // (manual run 29: "1 cartons", "1 كراتين")

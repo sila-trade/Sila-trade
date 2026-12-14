@@ -124,7 +124,7 @@ function verifyMsg(a: ActNow, form: "do" | "other" | "done" | "yours" | "next", 
   if (form !== "do" || !o) return msg("plan.verify", { form: { key: form }, org: { org: a.org ?? "", role: true } });
   const k = kybStatus(o);
   if (a.act.id === "holder.verify") return !o.member ? msg("lead.planOf.226") : k === "refused" ? msg("notice.supplierRejected.1") : k === "review" ? msg("lead.planOf.9") : msg("notice.askKyb.1");
-  return !o.member ? msg("lead.planOf.714") : !o.kyb ? (papersGiven(st, o.id) ? msg("lead.planOf.9") : msg("lead.planOf.717")) : k === "refused" ? msg("notice.supplierRejected.1")
+  return !o.member ? msg(a.act.id === "shipper.verify" ? "lead.planOf.714b" : "lead.planOf.714") : !o.kyb ? (papersGiven(st, o.id) ? msg("lead.planOf.9") : msg("lead.planOf.717")) : k === "refused" ? msg("notice.supplierRejected.1")
     : k === "review" ? msg("lead.planOf.9") : msg("notice.askKyb.1");
 }
 /** A company in Kuwait verified on its papers (policy.ts givesPapers) that has given every one: Sila's reviewer checks them. */
@@ -1062,7 +1062,10 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     // transport document the carrier issues it; D546)
     if (l.act.act.id === "carriage.book" && org === s.forwarder && org !== s.exporter) {
       const doc = s.checklist.find((i) => i.owner === org && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));
-      if (doc) return { tone: "do", offline: true, title: actMsg(s, l.act, "do", st), body: msg("lead.planOf.694", { sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, part2: { text: modeTerms(s.mode).booked }, doc: { docType: doc.type }, etd: { date: s.etd } }) };
+      // (under EXW its carrier collects the goods at the seller's premises: nothing is delivered to it, EXW A2; run C11)
+      const sellers = { list: suppliersOf(s).map((o) => ({ org: o })) }, d = doc && { docType: doc.type }, etd = { date: s.etd };
+      if (doc && d) return { tone: "do", offline: true, title: actMsg(s, l.act, "do", st), body: incotermOf(s.incoterm).rule === "EXW" ? msg("lead.planOf.694exw", { sellers, doc: d, etd })
+        : msg("lead.planOf.694", { sellers, part2: { text: modeTerms(s.mode).booked }, doc: d, etd }) };
     }
     if (l.act.act.id === "carriage.book" && s.etd && org !== s.forwarder) {
       const doc = s.checklist.find((i) => i.owner === org && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));

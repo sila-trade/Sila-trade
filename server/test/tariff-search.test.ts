@@ -59,6 +59,8 @@ describe("the tariff search", () => {
 
   it("knows the trade's names for medicines and chillies", () => {
     expect(codes("antibiotic tablets")[0]).toMatch(/^300420/);
+    // a medicine by its active ingredient: the other medicaments of 3004.90, never penicillin first (run C11)
+    for (const q of ["paracetamol tablets", "paracetamol", "ibuprofen 400 mg tablets", "metformin"]) expect(codes(q)[0], q).toMatch(/^300490/);
     expect(codes("ground red pepper").every((c) => c.startsWith("09042"))).toBe(true);
   });
 

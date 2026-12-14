@@ -118,3 +118,41 @@ describe("the agent at arrival", () => {
     expect(() => COMMANDS.correctDetails(st, imp, id, { agent: "gma" })).toThrow(expect.objectContaining({ code: "no_agent_by_land" }));
   });
 });
+
+// Run C10: the shipper's invoice gave "40 cartons" (confirmed by the supplier), and the line's draft eBL left the kind of
+// package blank; the shipper's papers are its shipping instructions, so their kind is the bill's.
+describe("a draft bill's kind of package (run C10, 14 December)", () => {
+  it("is the one the shipper's invoice gives, and blank where it gives none", () => {
+    const id = open();
+    const inv = { id: "DOC-C10", type: "INV", number: "PA-INV-27-0311", issuer: "ningbo", submittedBy: "ningbo", person: "p-chen", at: AT, version: 1, fingerprint: "f", source: "member", date: AT,
+      lines: [{ desc: { en: "Ball bearings", ar: "" }, hs: "848210", qty: 12000, unit: "pcs", unitPrice: 1.85, value: 22200, netKg: 2760, grossKg: 2920, packages: 40, kind: "CT", origin: "IT" }] };
+    st.docs[inv.id] = inv as never; file(id).docs.push(inv.id);
+    const it = file(id).checklist.find((i) => i.type === "INV"); if (it) it.doc = inv.id;
+    expect(blDraft(st, file(id), "wafra").goods[0]).toMatchObject({ packages: 40, kind: "cartons", grossKg: 2920 });
+    delete (inv.lines[0] as { kind?: string }).kind;
+    expect(blDraft(st, file(id), "wafra").goods[0].kind).toBe("");
+  });
+});
+
+// Run C10: the line typed "Ancona" as the bill's port of loading without picking the suggestion, and the bill read "Port
+// of loading —": a port picker keeps what is typed, as the entry form's does (its code once one is picked).
+describe("a port typed on the bill is kept (run C10, 14 December)", () => {
+  it("every port picker keeps typed text", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const dir = new URL("../../web/src/components/sila/", import.meta.url);
+    const uses = readdirSync(dir).filter((f) => f.endsWith(".tsx")).flatMap((f) => readFileSync(new URL(f, dir), "utf8").match(/<PortPicker\b[\s\S]*?\/>/g) ?? []);
+    expect(uses.length).toBeGreaterThan(1);
+    for (const u of uses) expect(u).toMatch(/onType=/);
+  });
+});
+
+// Run C10: the bill's total read "40 packages" under its one line of "40 cartons".
+describe("a bill's packages total names the kind its lines share (run C10, 14 December)", () => {
+  it("one kind: named after the count; several or none: the count alone", async () => {
+    const { packagesWords } = await import("@core/bl-words");
+    expect(packagesWords(40, ["cartons"])).toEqual({ en: "40 packages (cartons)", ar: expect.stringContaining("كراتين") });
+    expect(packagesWords(40, ["CTNS", "cartons"]).en).toBe("40 packages (cartons)");
+    expect(packagesWords(40, ["cartons", "pallets"]).en).toBe("40 packages");
+    expect(packagesWords(40, [""]).en).toBe("40 packages");
+  });
+});

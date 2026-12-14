@@ -240,6 +240,12 @@ const TRADE_NAMES: Record<string, string[]> = {
   vitrified: ["690721"],
   // medicines by their form and kind: in measured doses (3004), antibiotics among them (3004.20, 3003.20 in bulk)
   tablets: ["3004"], capsules: ["3004"], antibiotic: ["300420", "300320"], antibiotics: ["300420", "300320"],
+  medicine: ["3004"], medicines: ["3004"], medicament: ["3004"], medicaments: ["3004"],
+  // a medicine by its active ingredient, where that is no antibiotic, hormone, alkaloid or vitamin (each its own
+  // subheading): the other medicaments of 3004.90 (run C11: "paracetamol tablets" found penicillin first)
+  paracetamol: ["300490"], acetaminophen: ["300490"], ibuprofen: ["300490"], diclofenac: ["300490"], aspirin: ["300490"],
+  metformin: ["300490"], omeprazole: ["300490"], atorvastatin: ["300490"], amlodipine: ["300490"], losartan: ["300490"],
+  cetirizine: ["300490"], loratadine: ["300490"], analgesic: ["300490"], analgesics: ["300490"],
   // the capsicum fruits of 0904.2, by their trade names
   chilli: ["09042"], chili: ["09042"], chillies: ["09042"], paprika: ["09042"], cayenne: ["09042"],
   // swine's meat by its trade names (the tariff says "swine", and "pork" taken for a slip of "cork" finds stoppers)

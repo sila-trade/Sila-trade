@@ -8,7 +8,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, termsIn, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { addDays, addEvent, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -1636,6 +1636,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   }
   // the bill is uploaded as the line issued it: a draft started in Sila before, never issued, goes
   if (isBill(it.type) && s.bl && !s.bl.doc) delete s.bl;
+  // the proforma names the delivery terms' place before any invoice does (run C11)
+  if (type === "PROFORMA") termsPlaceFromInvoice(st, s);
   // the supplier's invoice fills in what the importer didn't have when it opened the file
   // (a partial shipment's goods are the part of the invoice its packing list lists: they come in with whichever is last)
   if (type === "INV" || (type === "PL" && inParts(st, s))) {
@@ -2386,6 +2388,9 @@ export function sendBlForCheck(st: State, a: Actor, shipId: string) {
   need(billDraftOpen(s), "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا يُعدّل سند الشحن إلا مسودةً أو عند طلب تعديل");
   need(blComplete(s.bl, !!s.bulk), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   s.bl.state = "checking";
+  // the dates its carrier's schedule gives are the file's where it has none yet: its shipper isn't asked them again (run
+  // C10: "Add the booking's dates" under a draft stating both); the bill as issued states them for good (issueBl)
+  if (!s.etd && !s.eta) billDates(s, s.bl);
   // (its shipper hears it from the act table: bl.check)
   addEvent(s, now(), renderBi(msg("history.sendBlForCheck.1", { bill: { docType: billType(s) }, shipper: { org: s.bl.shipper } }), { st, s }), nameOf(st, a));
 }
@@ -6272,7 +6277,9 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
   o.member = true;
   if (o.verified === "unverified") o.verified = "pending";
   const p = Object.values(st.people).find((x) => x.org === orgId);
-  if (p && contactName.trim()) { p.name = { en: contactName.trim(), ar: contactName.trim() }; delete p.unnamed; }
+  // (named, the person is no longer the mailbox the link went to: "Supplier contact" said only that, never their title;
+  // the one they sign for the company under is the title the company gives, giveKyb; run C10)
+  if (p && contactName.trim()) { p.name = { en: contactName.trim(), ar: contactName.trim() }; if (p.unnamed) p.role = b("", ""); delete p.unnamed; }
   audit(st, a, wsOf(st, orgId), b("Registered the company from a request link", "سجّل الشركة من رابط طلب"));
   // a foreign supplier's application is the checklist it gives (giveKyb); one it already gave is under review
   if (o.kyb) { if (o.kyb.given && !o.kyb.since) applicationOf(st, o); return; }
@@ -8518,6 +8525,9 @@ export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" 
   }
   const given: KybGiven = { at: now(), extract, ...(letter ? { letter } : {}), ...(auth ? { auth } : {}), registryNo: g.registryNo!.trim(), authority: g.authority!.trim(), issued: g.issued || undefined, signatory: g.signatory!.trim(), title: g.title?.trim() || undefined, ...(iban ? { iban, bank: g.bank?.trim() || undefined } : {}) };
   o.kyb.given = given;
+  // the person giving it, named as the signatory and of no title on Sila yet: theirs is the one the company gives (run C10)
+  const me = st.people[a.person];
+  if (me && given.title && !me.unnamed && !me.role?.en.trim() && me.name.en.replace(/\s+/g, " ").trim().toLowerCase() === (given.signatory ?? "").replace(/\s+/g, " ").toLowerCase()) me.role = { en: given.title, ar: given.title };
   // given again after Sila's reviewer refused it: a new application, the refusal kept on the one it decided
   const again = !!o.kyb.refused;
   delete o.kyb.refused;

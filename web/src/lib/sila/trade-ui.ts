@@ -64,7 +64,6 @@ export const T_TRADE_UI = {
   newShipment: b("New shipment", "شحنة جديدة"),
   yourFiles: b("Your files", "ملفاتكم"),
   yourShipments: b("Your shipments", "شحناتكم"),
-  yourShipmentsToKuwait: b("Your shipments to Kuwait", "شحناتكم إلى الكويت"),
 } as const;
 
 export const T_SHIPMENT_UI = {

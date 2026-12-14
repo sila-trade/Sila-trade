@@ -73,9 +73,10 @@ export function readText(lines: string[], o: Pick<Org, "name" | "kyb">): Extract
   const signs = sig.length > 0 && folded.some((l, i) => sig.every((w) => l.has(w) || !!folded[i + 1]?.has(w)));
   // (the number as a whole on one line, spaced or punctuated as printed, never digits run together from the figures around
   // it: audit CR4-003)
-  const spaced = [...no].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s\\-\u2013./]*");
-  // (nor a run that continues a group of digits printed before or after it: "Tel: 0574 8912 3456" carries no 89123456)
-  const whole = new RegExp(`(?<![A-Z0-9])(?<![0-9][\\s\\-\u2013./]+)${spaced}(?![A-Z0-9])(?![\\s\\-\u2013./]+[0-9])`);
+  const spaced = [...no].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[ \\-\u2013./]*");
+  // (nor a run that continues a group of digits printed before or after it: "Tel: 0574 8912 3456" carries no 89123456; a
+  // table's next cell, after its tab, is no group of the number: "AN-176442\u21e502284610421\u21e52 Mar 2027", run C10)
+  const whole = new RegExp(`(?<![A-Z0-9])(?<![0-9][ \\-\u2013./]+)${spaced}(?![A-Z0-9])(?![ \\-\u2013./]+[0-9])`);
   const number = no.length >= 4 && lines.some((l) => whole.test(latin(l).toUpperCase()));
   return { read: true, number, name: named(o.name.en) || (!!o.name.ar && /\p{Script=Arabic}/u.test(o.name.ar) && named(o.name.ar)), signatory: signs };
 }

@@ -51,7 +51,7 @@ describe("the bill of lading the buyer and seller agreed", () => {
   it("a sea waybill is called what it is on the file", () => {
     expect(bill(open({ billKind: "swb" })).label.en).toBe("Sea waybill");
     expect(bill(open({ billKind: "paper" })).label.en).toBe("Bill of lading");
-    expect(bill(open({ billKind: "ebl" })).label.en).toBe("Bill of lading");
+    expect(bill(open({ billKind: "ebl" })).label.en).toBe("Electronic bill of lading (eBL)");
   });
 
   it("the importer changes it until the bill is in; everyone on the file is told", () => {
@@ -83,5 +83,22 @@ describe("the bill of lading the buyer and seller agreed", () => {
     expect(st.docs[bill(id).doc!].ebl).toMatchObject({ holder: "ningbo" });
     expect(file(id).originals).toBeUndefined();
     expect(() => COMMANDS.correctDetails(st, imp, id, { billKind: "paper" })).toThrow(expect.objectContaining({ code: "bill_in" }));
+  });
+});
+
+// Run C10: the line's draft stated its on-board date and arrival, and once approved the supplier was asked to "Add the
+// booking's dates"; the carrier's schedule gives the file its dates where it has none, never over the ones it has.
+describe("a draft bill sent to its shipper dates the file (run C10, 14 December)", () => {
+  it("where the file has no dates", () => {
+    const id = open({ billKind: "ebl" });
+    expect(file(id).etd).toBeUndefined();
+    drafted(id);
+    expect(file(id)).toMatchObject({ etd: "2026-09-30T06:00:00.000Z", eta: "2026-10-20T06:00:00.000Z" });
+  });
+  it("never over dates it has", () => {
+    const id = open({ billKind: "ebl" });
+    file(id).etd = "2026-09-28T06:00:00.000Z"; file(id).eta = "2026-10-18T06:00:00.000Z";
+    drafted(id);
+    expect(file(id)).toMatchObject({ etd: "2026-09-28T06:00:00.000Z", eta: "2026-10-18T06:00:00.000Z" });
   });
 });

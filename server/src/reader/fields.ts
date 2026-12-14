@@ -49,7 +49,7 @@ const F: Record<Scalar, Spec> = {
   transhipAt: { type: "string", about: "on a bill of lading or sea waybill: the port of transhipment it states, where it states one" },
   pod: { type: "string", about: "the port or place of discharge (on an insurance document: the place the voyage it covers is to)" },
   consigneeName: { type: "string", about: "the consignee's name as printed, or 'TO ORDER' when the document is to order" },
-  producerName: { type: "string", about: "the producer's or manufacturer's name as a certificate of origin prints it" },
+  producerName: { type: "string", about: "the producer's or manufacturer's name as a certificate of origin prints it; on an invoice for medical, health or cosmetic products, the maker it names" },
   agentName: { type: "string", about: "on an invoice for medical, health or cosmetic products, the local agent or distributor it names" },
   issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority, the body or the bank), as printed" },
   validUntil: { type: "string", format: "date", about: "the date the document is valid until, or a credit's expiry (YYYY-MM-DD)" },
@@ -93,7 +93,7 @@ const F: Record<Scalar, Spec> = {
  *  any reader keeps of a type is its table's rows (web/src/lib/sila/doc-fields.ts readsOf, scalarsOf below), a type
  *  asking beyond its kind's being read where asked (reader-fields.test.ts holds the two together). */
 export const SCALARS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "agentName", "payBank", "payBic", "payAccount", "marks"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "producerName", "agentName", "payBank", "payBic", "payAccount", "marks"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "freight", "madeOut", "pol", "pod", "transhipAt", "packages", "grossKg", "consigneeName", "issuingBody", "eta", "onBoard", "boarding"],

@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r81";
+export const RULES_VERSION = "r89";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -245,6 +245,10 @@ const TYPE_NO: Partial<Record<DocType, RegExp>> = {
   // (a safety data sheet carries no number of its own: it is named by its revision, beside its date, as REACH Annex II
   // section 0 and GHS Annex 4 have it; run C9)
   SDS: /^((m?sds) (no|nr|number|#)\.?|revision( (no|nr|number))?\.?|rev\.?( no\.?)?|version( (no|nr|number))?\.?|رقم الإصدار|رقم المراجعة|الإصدار)$/,
+  // (a foreign company's registry extract: its number as its registry prints it, under the registry's own label; Italy's
+  // Registro delle Imprese numbers a company by its codice fiscale, never by the chamber's REA, which is a second
+  // register's: run C10)
+  EXTRACT: /^((licence|license|registration|certificate|membership|company|registry|register|commercial registration|cr) (no|nr|number)\.?|no\.?|number|company registration number|codice fiscale( \/ partita iva)?|partita iva( \/ codice fiscale)?|c\.?f\.?|numero (di )?iscrizione( al registro( delle)? imprese)?|n\.? iscrizione|handelsregister(nummer)?|registernummer|hr[ab]( nr\.?)?|siren|(n° |numéro )?siren|rcs|(n° |numéro )?rcs|numéro d'immatriculation|immatriculation|cif|nif|número de registro|kvk[- ]nummer|ticaret sicil (no|numarası)|mersis no|unified social credit code|cin|corporate identity number|رقم السجل التجاري|رقم القيد|الرقم)$/,
   EXPORTDECL: /^((export |customs |shipping )?(declaration|certificate|bill|entry|permit) (no|nr|num|number|#)\.?|declaration ref(erence)?\.?|shipping bill|رقم البيان|رقم بيان التصدير|رقم الشهادة)$/,
 };
 /** a table's total row, as it starts: "Total", "الإجمالي", "المجموع" */
@@ -363,13 +367,17 @@ const sureOf = (rows: Row[], phrase: string) => {
 /** a name's last line, run on from the line above: its legal form, with at most two capitalised words before it
  * ("Cosmétiques SAS" under "Maison Lumière") */
 const formLine = (x: string) => { const w = x.trim().split(/\s+/); return w.length <= 3 && endsInForm(x) && w.slice(0, -1).every((y) => /^\p{Lu}/u.test(y)); };
+/** what a run-on added is only a legal form ("W.L.L."): the name is as sure as the line it ran on from */
+const formOnly = (was: string, now: string) => { const more = now.trim().slice(was.trim().length).trim(); return !!more && !/\s/.test(more) && endsInForm(more); };
+// (a name that ends in a legal form takes a second one the line broke before: "Gulf Horizon Trading Co." over "W.L.L.",
+// as Kuwaiti names carry both; run C11)
 function formRunOn(rows: Row[], s: string): string {
-  if (endsInForm(s)) return s;
+  const formed = endsInForm(s);
   for (const [r, row] of rows.entries()) {
     const c = row.cells.find((x) => x.s.trim() === s.trim());
     if (!c) continue;
     const n = rows[r + 1]?.page === row.page ? rows[r + 1].cells.find((x) => Math.abs(x.x0 - c.x0) < 4) : undefined;
-    return n && formLine(n.s) ? `${s.trim()} ${n.s.trim()}` : s;
+    return n && (formed ? !/\s/.test(n.s.trim()) && endsInForm(n.s) : formLine(n.s)) ? `${s.trim()} ${n.s.trim()}` : s;
   }
   return s;
 }
@@ -430,6 +438,19 @@ const monthOf = (w: string) => { const t = w.toLowerCase().replace(/\.$/, ""); r
 /** A real calendar day only: "31/02/2026" or "29/02/2027" is no date (audit CR4-005). */
 const iso = (y: number, m: number, d: number) => (m >= 1 && m <= 12 && d >= 1 && new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : undefined);
 /** A date as printed, in the forms documents use: sure unless its day and month could be read either way. */
+/**
+ * A batch's date printed by its month alone ("Mar 2027", "03/2027", "2027-03"), as medicines print theirs: an expiry is
+ * the month's last day (the pharmacopoeias' rule for a month-year expiry), a manufacture its first; a full date is read
+ * as it is (run C11: "mfd. Mar 2027, exp. Feb 2030" left for the supplier to type).
+ */
+export function batchDateIn(text: string, end: boolean): Parsed | undefined {
+  const day = dateIn(text);
+  if (day) return day;
+  const at = (y: number, m: number) => (m >= 1 && m <= 12 ? iso(y, m, end ? new Date(Date.UTC(y, m, 0)).getUTCDate() : 1) : undefined);
+  const named = /(?<![\p{L}\d])([\p{L}]{3,10})\.?[\s,-]+(\d{4})\b/u.exec(text), num = /(?<![\d./-])(\d{1,2})[./-](\d{4})\b|\b(\d{4})-(\d{1,2})(?![\d./-])/.exec(text);
+  const v = named && monthOf(named[1]) ? at(+named[2], monthOf(named[1])!) : num ? (num[1] ? at(+num[2], +num[1]) : at(+num[3], +num[4])) : undefined;
+  return v ? { s: v, conf: 0.9 } : undefined;
+}
 export function dateIn(text: string): Parsed | undefined {
   const s = text.replace(/\s+,/g, ",");
   // (a Hijri date is no Gregorian day: a year before 1900, or one marked هـ, H or AH, is passed over for the next date
@@ -916,7 +937,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     // own field, as conformity certificates list models
     const d = l.desc && !l.model ? /(?:^|[\s·,;(–-])\s*model(?:\s+no\.?)?\s*[:#]?\s*([A-Z0-9][A-Z0-9./-]{2,}[A-Z0-9])\)?\s*$/i.exec(String(l.desc.value)) : null;
     if (d && l.desc && /\d/.test(d[1])) { l.model = rv(d[1], Math.min(0.9, l.desc.confidence)); l.desc.value = String(l.desc.value).slice(0, d.index).replace(/[\s·,;(–-]+$/, ""); }
-    for (const k of ["produced", "expires"] as const) { const d = r[k] && dateIn(r[k]!); if (d) l[k] = rv(d.s, Math.min(c(k), d.conf)); }
+    for (const k of ["produced", "expires"] as const) { const d = r[k] && batchDateIn(r[k]!, k === "expires"); if (d) l[k] = rv(d.s, Math.min(c(k), d.conf)); }
   }
   // a line's batch and its dates said in its description, where no column of its own gave them: "…, batch NJ-CB-261220,
   // produced 20 Dec 2026, expires 19 Dec 2027" (run C6, 14 December: a food packing list's batch and dates, which PAFN
@@ -926,10 +947,10 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     if (!desc) continue;
     const bt = !l.batch ? /\b(?:batch|lot)(?:\s*(?:no\.?|number|#))?\s*[:#]?\s*([A-Z0-9][A-Z0-9./-]{2,}[A-Z0-9])/i.exec(desc) : null;
     if (bt && /\d/.test(bt[1])) l.batch = rv(bt[1], sure);
-    const said = (re: RegExp) => { const m = re.exec(desc); return m ? dateIn(m[1]) : undefined; };
+    const said = (re: RegExp, end = false) => { const m = re.exec(desc); return m ? batchDateIn(m[1], end) : undefined; };
     const made = !l.produced ? said(/\b(?:produced|production date|date of production|manufactured|mfd\.?|mfg\.? date|slaughtered|packed)(?:\s+on)?\s*[:]?\s*(\d[^,;)]{5,18}|[A-Z][a-z]{2,8}\.? \d[^,;)]{3,14})/i) : undefined;
     if (made) l.produced = rv(made.s, Math.min(sure, made.conf));
-    const ends = !l.expires ? said(/\b(?:expires|expiry(?: date)?|exp\.?(?: date)?|best before|use by)(?:\s+on)?\s*[:]?\s*(\d[^,;)]{5,18}|[A-Z][a-z]{2,8}\.? \d[^,;)]{3,14})/i) : undefined;
+    const ends = !l.expires ? said(/\b(?:expires|expiry(?: date)?|exp\.?(?: date)?|best before|use by)(?:\s+on)?\s*[:]?\s*(\d[^,;)]{5,18}|[A-Z][a-z]{2,8}\.? \d[^,;)]{3,14})/i, true) : undefined;
     if (ends) l.expires = rv(ends.s, Math.min(sure, ends.conf));
   }
   return out.filter((l) => Object.keys(l).length >= 2);
@@ -1273,8 +1294,34 @@ function swiftTable(rows: Row[]): string[] {
   return out;
 }
 
+/**
+ * A table's heading printed on two lines beside headings on one ("Gross" over "kg", with "Marks", "Packages" set between
+ * them): read as one cell of the heading row, where the two lines together are a label Sila knows and nothing else of
+ * the row stands where they do (run C10: a delivery order's "Gross kg" read as no label, its weight left unread).
+ */
+function stackedHeadings(rows: Row[]): Row[] {
+  const out = rows.map((r) => ({ ...r, cells: [...r.cells] }));
+  // (an amount's heading naming its currency, "Unit" over "USD", "Amount" over "USD": run C11)
+  const amountHead = /^(?:amount|total|unit price|unit|price|value)\s+[A-Z]{3}$/i;
+  for (let i = 1; i < out.length - 1; i++) {
+    const up = out[i - 1], row = out[i], down = out[i + 1];
+    if (row.cells.length < 2 || !up.cells.length || !down.cells.length || up.page !== row.page || down.page !== row.page) continue;
+    const h = Math.max(row.h, up.h, down.h);
+    if (Math.abs(row.y - up.y) > 1.6 * h || Math.abs(down.y - row.y) > 1.6 * h) continue;
+    // each part above has its other part right under it, in a gap of the row
+    const pairs = up.cells.map((a) => [a, down.cells.find((z) => Math.min(a.x1, z.x1) > Math.max(a.x0, z.x0))] as const);
+    if (pairs.some(([, z]) => !z) || new Set(pairs.map(([, z]) => z)).size !== down.cells.length) continue;
+    const joined = pairs.map(([a, z]) => ({ s: `${a.s.trim()} ${z!.s.trim()}`, x0: Math.min(a.x0, z!.x0), x1: Math.max(a.x1, z!.x1), c: Math.min(a.c, z!.c) }));
+    if (joined.some((j) => row.cells.some((c) => c.x0 < j.x1 && c.x1 > j.x0) || !(ALL.some((re) => fits(re!, j.s)) || amountHead.test(j.s)))) continue;
+    row.cells = [...row.cells, ...joined].sort((p, q) => p.x0 - q.x0);
+    row.text = row.cells.map((c) => c.s).join("\t");
+    up.cells = []; up.text = ""; down.cells = []; down.text = "";
+  }
+  return out.filter((r) => r.cells.length > 0);
+}
+
 export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind], extra: Scalar[] = [], delivery = false, air = false): Reading {
-  const rows: Row[] = lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text }));
+  const rows: Row[] = stackedHeadings(lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text })));
   const text = lines.map((l) => l.text).join("\n");
   const r: Reading = {};
   const put = (k: Scalar, v: unknown, way: Way, conf: number) => { if (v !== undefined && v !== "" && !(k in r)) (r as Record<string, ReadValue>)[k] = rv(v, Math.min(WAY[way], conf)); };
@@ -1402,12 +1449,18 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // a certificate of origin is dated where it is certified: its certification box's date
     const certified = kind === "origin" ? certification(rows)?.date : undefined;
     // "Facture n° 562044387 du 02 Juillet 2015": the first date at the head of the first page, for the sender to check
-    const top = certified ? undefined : rows.slice(0, 12).map((x) => dateIn(x.text)).find(Boolean);
     // else the place and day it was signed, alone on a line under its signature ("Kuwait, 16 Nov 2026"): a delivery
     // order or a letter dated nowhere else (manual run 5, M71)
-    const signed = certified || top ? undefined : [...rows].reverse().map((x) => x.text.trim())
+    const placeDay = () => [...rows].reverse().map((x) => x.text.trim())
       .filter((t) => t.length <= 48 && /^\p{Lu}[\p{L} .'()-]{1,30},\s*\S/u.test(t)).map((t) => dateIn(t)).find(Boolean);
-    if (certified) put("date", certified.s, "place", Math.min(0.85, certified.conf));
+    // a transport document is dated where it was executed, its place and day at its signature (an air waybill's "executed
+    // on … at …", UCP 600 Art. 23(a)(iii)), never a flight's or a sailing's day at its head (run C11)
+    const executed = !certified && kind === "transport" ? placeDay() : undefined;
+    if (executed) put("date", executed.s, "checked", Math.min(0.9, executed.conf));
+    const top = certified || executed ? undefined : rows.slice(0, 12).map((x) => dateIn(x.text)).find(Boolean);
+    const signed = certified || top || executed ? undefined : placeDay();
+    if (executed) { /* dated above */ }
+    else if (certified) put("date", certified.s, "place", Math.min(0.85, certified.conf));
     else if (top) put("date", top.s, "place", Math.min(0.7, top.conf));
     else if (signed) put("date", signed.s, "place", Math.min(0.7, signed.conf));
   }
@@ -1624,7 +1677,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // (or the original said handed in: "One original bill of lading, signed by the consignee, has been surrendered to
     // us"; run C9)
     const clause = /\b(?:please )?(?:deliver|release)\b[^.]{0,200}?\bagainst\b([^.]{0,160})/i.exec(flat)?.[1] ?? /\b(?:issued|released) against\b([^.]{0,160})/i.exec(flat)?.[1]
-      ?? /\b((?:one|an|the) original (?:bills? of lading|B\/L)\b[^.]{0,80}?\b(?:has|have) been (?:surrendered|handed in|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1];
+      ?? /\b((?:one|an|the) original (?:bills? of lading|B\/L)\b[^.]{0,80}?\b(?:has|have) been (?:surrendered|handed in|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1]
+      // (or the eBL surrendered to it for delivery, as its register records: "The electronic bill of lading has been
+      // surrendered to us for delivery"; run C10)
+      ?? /\b((?:the|an|its) (?:electronic bill of lading|eB\/?L)\b[^.]{0,80}?\b(?:(?:has|have) been|was|were) (?:surrendered|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1];
     const said = clause === undefined ? undefined
       : /\b(?:bank(?:'s)? guarantee|shipping guarantee|letter of indemnity|LOI)\b/i.test(clause) ? "guarantee"
       : /\btelex(?:ed)? release|\bsurrendered at (?:origin|the port of loading)|\bexpress release\b/i.test(clause) ? "telex"
@@ -1728,12 +1784,19 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // (a name said in a sentence ends with it: "Producer: Najd Food Industries, Riyadh, Saudi Arabia. Batch NJ-…" is the
     // maker's name and place, never the batch after it; a legal form's dots, "Co. W.L.L.", are the name's own; run C6)
     const said = f?.s.replace(/\.\s+(?=\p{Lu}\p{Ll}+\s)[\s\S]*$/u, ""), name = f && formRunOn(rows, said!);
-    if (f && name) put("producerName", name, name !== said ? "runOn" : f.way, Math.min(0.9, f.conf));
+    if (f && name) put("producerName", name, name !== said && !formOnly(said!, name) ? "runOn" : f.way, Math.min(0.9, f.conf));
+    // an invoice whose seller certifies it made the goods ("manufactured by us at the above works"): the maker is the
+    // name on its letterhead (run C11: a medicine's invoice, which the Ministry of Health releases on its maker, left it
+    // for the supplier to type)
+    else if (kind === "invoice" && /\b(?:manufactured|produced|made)\s+by\s+us\b|\bwe\s+are\s+the\s+(?:manufacturers?|producers?)\b/i.test(text.replace(/\s+/g, " "))) {
+      const head = rows.slice(0, 4).flatMap((x) => x.cells).find((c) => endsInForm(c.s.trim()) && /\p{L}{3}/u.test(c.s) && !/[:：@·]/.test(c.s) && !known(c.s));
+      if (head) put("producerName", head.s.trim(), "checked", 0.9);
+    }
   }
   if (asked("agentName")) {
     const f = labeled(rows, LABEL.agentName!);
     const name = f && formRunOn(rows, f.s);
-    if (f && name) put("agentName", name, name !== f.s ? "runOn" : f.way, Math.min(0.9, f.conf));
+    if (f && name) put("agentName", name, name !== f.s && !formOnly(f.s, name) ? "runOn" : f.way, Math.min(0.9, f.conf));
   }
   if (asked("issuedIn")) {
     const f = labeled(rows, LABEL.issuedIn!), c = f && countryIn(f.s);
@@ -1765,7 +1828,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // (the name signed for, "For Najd Haulage Co.", that the letterhead prints too is the issuer, sure: run C6)
     const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}\d]+/gu, "") === b.toLowerCase().replace(/[^\p{L}\d]+/gu, "");
     const atHead = by && rows.slice(0, 2).flatMap((x) => x.cells).some((c) => same(c.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, ""), by.m![1].trim()));
-    if (by) put("issuingBody", by.m![1].trim(), atHead ? "checked" : "place", Math.min(atHead ? 0.95 : 0.8, by.c.c));
+    // (signed for by the short form of the letterhead's name, "For Al-Wafra Logistics" under "Al-Wafra Logistics &
+    // Freight": the letterhead's whole name, sure; run C11)
+    const squash = (a: string) => a.toLowerCase().replace(/[^\p{L}\d]+/gu, "");
+    const whole = by && !atHead ? rows.slice(0, 2).flatMap((x) => x.cells).map((c) => c.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, "").trim())
+      .find((h) => squash(by.m![1]).length >= 8 && squash(h).startsWith(squash(by.m![1])) && squash(h) !== squash(by.m![1]) && !/[:：@·]/.test(h)) : undefined;
+    if (whole) put("issuingBody", whole, "checked", Math.min(0.95, by!.c.c));
+    else if (by) put("issuingBody", by.m![1].trim(), atHead ? "checked" : "place", Math.min(atHead ? 0.95 : 0.8, by.c.c));
     // or the carrier whose letterhead it is: its first line, where it names a line, an airline or a forwarder, never the
     // address printed under it ("Shuwaikh Port, Administration Building 2" was read for "Arabian Sea Container Line",
     // 7 November)
@@ -2282,19 +2351,19 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   for (const k of ["packages", "grossKg", "netKg"] as const) if (asked(k) && !(k in r)) { const f = labeled(rows, LABEL[k]!, false, figureFirst), n = f && (k === "packages" ? countIn : kgIn)(f.s); if (n !== undefined) put(k, n, f!.way, Math.min(0.9, f!.conf)); }
   // an invoice of one line whose header states the shipment's packages and weights ("Packages: 240 cartons", "Gross / net
-  // weight: 8,160 kg / 7,200 kg"): that line's, for the sender to confirm (manual run M2 F30 left them to be typed, and the
-  // packing list asked for until they were)
+  // weight: 8,160 kg / 7,200 kg"): that line's, as sure as its label reads, the one line carrying the whole shipment (manual
+  // run M2 F30 left them to be typed, and the packing list asked for until they were; held below sure, run C10 still did)
   if (kind === "invoice" && r.lines?.length === 1) {
     const l = r.lines[0];
     if (!l.packages) {
       const f = labeled(rows, LABEL.packages!, false, figureFirst), n = f && countIn(f.s);
-      if (n) { l.packages = rv(n, Math.min(0.85, f!.conf)); const k = kindIn(f!.s) ?? kindIn(f!.label); if (k && !l.kind) l.kind = rv(k, 0.85); }
+      if (n) { l.packages = rv(n, Math.min(0.95, f!.conf)); const k = kindIn(f!.s) ?? kindIn(f!.label); if (k && !l.kind) l.kind = rv(k, Math.min(0.95, f!.conf)); }
     }
     const both = labeled(rows, /^(gross\s*\/\s*net weight|gross and net weight|gross\s*\/\s*net weight \(kgs?\)|g\.?\s?w\.?\s*\/\s*n\.?\s?w\.?)$/, false, (x) => /^\d[^/]*\/\s*\d/.test(x.trim()));
     const [g, n] = both ? both.s.split("/").map((x) => kgIn(/\d\s*(kgs?|t|mt|tonnes?)\b/i.test(x) ? x : `${x.trim()} kg`)) : [];
-    if (!l.grossKg && g) l.grossKg = rv(g, Math.min(0.85, both!.conf));
-    if (!l.netKg && n) l.netKg = rv(n, Math.min(0.85, both!.conf));
-    for (const k of ["grossKg", "netKg"] as const) if (!l[k]) { const f = labeled(rows, LABEL[k]!, false, figureFirst), w = f && kgIn(f.s); if (w) l[k] = rv(w, Math.min(0.85, f!.conf)); }
+    if (!l.grossKg && g) l.grossKg = rv(g, Math.min(0.95, both!.conf));
+    if (!l.netKg && n) l.netKg = rv(n, Math.min(0.95, both!.conf));
+    for (const k of ["grossKg", "netKg"] as const) if (!l[k]) { const f = labeled(rows, LABEL[k]!, false, figureFirst), w = f && kgIn(f.s); if (w) l[k] = rv(w, Math.min(0.95, f!.conf)); }
   }
   return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || asked(k as Scalar))) as Reading;
 }

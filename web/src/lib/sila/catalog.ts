@@ -93,6 +93,9 @@ export function docOn(s: OnFile, t: DocType, form: "name" | "short" = "name"): B
   const asked = askedName(s?.checklist, t);
   if (asked) return asked;
   if (s?.mode === "sea" && s.billKind === "swb" && (t === "BL" || t === "EBL")) return DOC.SWB[form];
+  // (and an eBL file's bill by its own name, as the order and the key facts name it: run C10, "Bill of lading" on the row
+  // of a file whose order read "electronic bill of lading (eBL)")
+  if (s?.mode === "sea" && s.billKind === "ebl" && !s.bulk && t === "BL") return DOC.EBL[form];
   // bulk on a chartered vessel: the bill of lading is subject to the charter party (UCP 600 Art. 22)
   // under one bill from origin: whatever form the forwarder issues it on (FIATA's FBL, usually)
   if (s?.multimodal && t === "FBL") return form === "short" ? { en: "Multimodal B/L", ar: "سند الشحن متعدد الوسائط" } : { en: "Multimodal bill of lading", ar: "سند الشحن متعدد الوسائط" };

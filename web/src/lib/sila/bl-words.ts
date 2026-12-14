@@ -1,7 +1,7 @@
 import { modeTerms } from "./mode-words";
-import { countOf, msg, renderBi, fragment } from "./msg";
+import { countOf, counted, msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
-import { billType } from "./catalog";
+import { billType, packageKindOf, PACKAGE_KINDS } from "./catalog";
 import { eblReady } from "./kyb";
 import { throughBanks, type BlKind, type Shipment, type State } from "./types";
 import { billAmendAsked, billAmending, billAmendText, billStage, billVersion, draftBill, eblHolderOf, eblStage, isEbl, issuedBillDoc } from "./bills";
@@ -67,7 +67,12 @@ const COUNT = { en: ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eig
 /** A bill's version, past the first. */
 export const billVersionWords = (v: number): Bi => renderBi(msg("notice.issueBl.2", { version: { code: `${v}` } }));
 /** The packages the bill covers, in total (the figure as the bill prints it). */
-export const packagesWords = (n: number): Bi => countOf("package", n);
+// (the kind the bill's lines all give, after the count as the filing sheet says it, "40 packages (cartons)": run C10, the
+// total read "40 packages" under a line of "40 cartons")
+export const packagesWords = (n: number, kinds: string[] = []): Bi => {
+  const codes = [...new Set(kinds.map((k) => packageKindOf(k) ?? ""))], k = codes.length === 1 && codes[0] ? PACKAGE_KINDS[codes[0]] : undefined;
+  return k ? renderBi(msg("filing.packagesOfKind", { count: counted("package", n), kind: { text: { en: k.name.en.toLowerCase(), ar: k.name.ar } } })) : countOf("package", n);
+};
 /** The originals of a paper bill, in words and figures as bills state them ("Three (3)"). */
 export const originalsWords = (n: number): Bi => fragment(msg("word.numbered", { goods: { text: { en: COUNT.en[n - 1] ?? String(n), ar: COUNT.ar[n - 1] ?? String(n) } }, n: { code: String(n) } }));
 /** The clause an eBL carries: issued in Sila under its rulebook, not valid on paper unless the carrier switches it. */

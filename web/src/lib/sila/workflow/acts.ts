@@ -369,7 +369,10 @@ export const ACTS: Act[] = [
   { id: "issuer.verify", fromRow: true, quietOpen: true, source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
     by: "issuer", stage: "shipping", done: "issuer:verified", due: ["bill:issuer"], inner: true, if: (st, s) => issuingInSila(st, s) },
   { id: "shipper.verify", fromRow: true, quietOpen: true, source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
-    by: "shipper", stage: "shipping", done: "shipper:verified", inner: true, if: (st, s) => issuingInSila(st, s) },
+    // (the shipper's once its shipping documents are asked: paid in advance, after the payment, never before the proforma
+    // the buyer pays against; run C10. Or once the draft it approved waits on it to be issued, whatever else is still open:
+    // the line is told it waits on that, D461)
+    by: "shipper", stage: "shipping", done: "shipper:verified", due: ["asked:seller-docs|bill:approved"], inner: true, if: (st, s) => issuingInSila(st, s) },
   // (drafted once the sale stands: the importer's forwarder is asked for it after the deal, as for an uploaded bill)
   { id: "bl.draft", source: "DCSA eBL 3.0 (draft); the carrier's practice: the draft goes to the shipper before issue",
     by: "issuer", asks: "shipper", stage: "shipping", done: "bill:checking", due: ["bill:issuer", "issuer:verified"], entry: ["bill:checking", "asked:transport@forwarder"], inner: true, fromRow: true, if: (st, s) => !!draftBill(s) || issuingInSila(st, s) },

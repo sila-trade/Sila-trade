@@ -18,3 +18,21 @@ describe("a sentence naming the file's bill knows the file", () => {
     expect(bad).toEqual([]);
   });
 });
+
+// Run C10 (14 December): an eBL file's bill row read "Bill of lading" where its order and key facts read "Electronic
+// bill of lading (eBL)". The file's bill is named as the file carries it.
+describe("an eBL file's bill", () => {
+  it("is named the eBL", async () => {
+    const { docOn } = await import("@core/catalog");
+    expect(docOn({ mode: "sea", billKind: "ebl" }, "BL").en).toBe("Electronic bill of lading (eBL)");
+    expect(docOn({ mode: "sea", billKind: "paper" }, "BL").en).toBe("Bill of lading");
+  });
+  it("its checklist row too, named as the file is made", async () => {
+    const { itemFor } = await import("@core/engine");
+    const { seed } = await import("@core/seed");
+    const st = seed("2026-10-01T09:00:00.000Z"), s = Object.values(st.shipments).find((x) => x.mode === "sea" && !x.bulk)!;
+    const bl = st.rules.find((r) => r.type === "BL" && !r.label)!;
+    expect(itemFor(bl, { ...s, billKind: "ebl" }).label.en).toBe("Electronic bill of lading (eBL)");
+    expect(itemFor(bl, { ...s, billKind: "paper" }).label.en).toBe("Bill of lading");
+  });
+});
