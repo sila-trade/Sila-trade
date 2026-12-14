@@ -161,7 +161,11 @@ describe("commands on a slice match the whole state", () => {
     const docs = s.checklist.filter((i) => i.doc && world.docs[i.doc].submittedBy === "ningbo").map((i) => i.doc!);
     expect(docs.length).toBeGreaterThan(0);
     await both(seat("trade", "gulf", "p-fatima"), "releaseDocuments", ["SF-26-0412", ["mirqab", "kgac"], docs]);
-    expect(world.shipments.find((x) => x.id === "SF-26-0412")!.releases?.at(-1)).toMatchObject({ to: ["mirqab", "kgac"], docs });
+    // (sent to customs, it goes to the desks the file reaches with it: the same moment, the same act; the owner, 14 December)
+    const after = world.shipments.find((x) => x.id === "SF-26-0412")!, desks = after.customs.agencies ?? [];
+    expect(after.releases?.at(-1)).toMatchObject({ docs });
+    for (const o of after.releases!.at(-1)!.to) expect(["mirqab", "kgac", ...desks]).toContain(o);
+    expect(after.releases!.at(-1)!.to).toEqual(expect.arrayContaining(["mirqab", "kgac"]));
   });
   it("bank set from the seller, of the documents it sees; none of them is refused", async () => {
     const s = world.shipments.find((x) => x.id === "SF-26-0415")!;

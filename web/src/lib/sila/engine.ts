@@ -2844,7 +2844,16 @@ function creditCheck(st: Pick<State, "docs" | "orgs" | "shipments">, s: Shipment
 /** A country by name, in both languages (its code when Sila doesn't name it). */
 export const land = (cc: string): Bi => COUNTRY[cc] ?? b(cc, cc);
 /** Where the goods leave from: the place, or the country they leave until the place is known. */
-export const leavesFrom = (s: Shipment): Bi => s.origin.place ?? land(s.origin.from ?? s.origin.country);
+/**
+ * Where the goods leave from: the place as UN/LOCODE names it, else the country. UNECE writes its places in Latin
+ * letters only, and Sila coins no Arabic name for one: in Arabic a place so written carries its country in Arabic
+ * ("Ningbo، الصين"), so the reader knows where it is (run C1, N20).
+ */
+export const leavesFrom = (s: Shipment): Bi => {
+  const country = land(s.origin.from ?? s.origin.country), at = s.origin.place;
+  if (!at) return country;
+  return /[\u0600-\u06FF]/.test(at.ar) ? at : { en: at.en, ar: `${at.ar}، ${country.ar}` };
+};
 /** A country inside a sentence: "the United Arab Emirates", "Spain". */
 export const landInMsg = (cc: string) => msg("word.landIn", { land: { text: land(cc) }, the: { key: ["AE", "GB", "US"].includes(cc) ? "yes" : "no" } });
 export const landIn = (cc: string): Bi => fragment(landInMsg(cc));
