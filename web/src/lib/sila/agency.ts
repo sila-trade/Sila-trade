@@ -794,7 +794,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // ---- PAI (KUCAS)
   // Group III goods (new tyres, motor vehicles) and instruments only PAI's laboratory releases: its local procedure at the
   // port, no report from abroad asked or missing (audit AGT-001; the owner, 14 December: customs and the desk read one plan)
-  "pai-local": (x) => (kucasLocal(x.lines) ? { path: "inspection", set: true, why: b("KUCAS Group III goods: PAI inspects and tests them at the port under its local procedure, with no inspection report from abroad", "سلع المجموعة الثالثة في KUCAS: تفحصها الهيئة وتختبرها في المنفذ وفق إجرائها المحلي، دون تقرير فحص من الخارج"),
+  "pai-local": (x) => (kucasLocal(x.lines) ? { path: "inspection", set: true, why: b("KUCAS Group III goods: PAI inspects and tests them at the point of entry under its local procedure, with no inspection report from abroad", "سلع المجموعة الثالثة في KUCAS: تفحصها الهيئة وتختبرها في المنفذ وفق إجرائها المحلي، دون تقرير فحص من الخارج"),
     basis: paiRule("pai-local").basis, cite: ks("1", "4"), required: PAI_LOCAL_TESTED, triggers: x.lines.map((l) => ({ text: lineAs(l, b("KUCAS Group III goods", "سلع المجموعة الثالثة في KUCAS")), cite: ks("1") })), always: x.d.always } : undefined),
   "pai-gmark": (x) => {
     const g = paiChecks(x.st, x.s, x.o).find((c) => c.key === CHECK.gmark);
@@ -845,7 +845,7 @@ const paiRule = (id: string) => DESK.pai.plan.find((x) => x.if === id)!.rule;
 
 /** The local route under KUCAS: the Conformity Unit's inspection at the port. */
 /** Group III goods under the local procedure: inspected and tested at the port. */
-const PAI_LOCAL_TESTED = b("Inspected and tested at the arrival port, under PAI's local procedure", "فحص واختبار في ميناء الوصول وفق الإجراء المحلي للهيئة");
+const PAI_LOCAL_TESTED = b("Inspected and tested at the point of entry, under PAI's local procedure", "فحص واختبار في المنفذ وفق الإجراء المحلي للهيئة");
 const PAI_LOCAL = b("Technical inspection at the point of entry by PAI's Conformity Unit, which issues the Certificate of Conformity or the Clearance Approval", "فحص فني في المنفذ من وحدة المطابقة بالهيئة، التي تصدر شهادة المطابقة أو موافقة الإفراج");
 
 /** What PAFN's steps share: the measures, what it does on every consignment, and the documents that are grounds to seize. */

@@ -48,7 +48,7 @@ describe("customs, while the agencies aren't on Sila", () => {
     const tyres = st.shipments.find((x) => x.id === "SF-26-0415")!;
     expect(tyres.checklist.some((i) => i.type === "KTIR")).toBe(false);
     // (named by the goods it is of: the owner, 10 December)
-    expect(testsOwed(st, tyres).map((x) => x.en)).toEqual([`${tyres.lines.map((l) => l.desc.en).filter((x, i, all) => all.indexOf(x) === i).slice(0, 3).join("; ")} (PAI): Inspected and tested at the arrival port, under the Public Authority for Industry's local procedure`]);
+    expect(testsOwed(st, tyres).map((x) => x.en)).toEqual([`${tyres.lines.map((l) => l.desc.en).filter((x, i, all) => all.indexOf(x) === i).slice(0, 3).join("; ")} (PAI): Inspected and tested at the point of entry, under the Public Authority for Industry's local procedure`]);
     // a car on the same file: still the local procedure; a lamp beside them: the report is the consignment's again
     // (the goods as the file's lines give them, with its invoice and packing list taken off)
     const goods = (...hs: string[]) => ({ ...tyres, checklist: tyres.checklist.filter((i) => i.type !== "INV" && i.type !== "PL"), lines: hs.map((h) => ({ ...tyres.lines[0], hs: h })) });
