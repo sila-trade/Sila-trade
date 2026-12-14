@@ -65,6 +65,8 @@ const uncodedInvoiceLine = (type: DocType, codes: string[], i: number) => type =
  */
 export const asksLineCode = (type: DocType, codes: string[], lines: { hs: string }[], i: number) =>
   (statesLineCode(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6)))) || uncodedInvoiceLine(type, codes, i);
+/** what each field of a goods line holds before anything is entered */
+export const LINE_START = { hs: "", qty: 0, unit: "", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" } as const;
 export const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
 
 /**
@@ -264,6 +266,9 @@ export function entryOut(e: Entered, type?: DocType, payment?: Payment): Entered
   // (the transfer confirmation names the account the money went to, which Sila holds against the proforma's: its own
   // field, kept)
   if (type && !asksBank(type, payment)) e = { ...e, payBank: undefined, payBic: undefined, ...(type === "SETTLE" ? {} : { payAccount: undefined }) };
+  // (a safety data sheet's bare revision, "4.2", is kept as it is cited, "Rev. 4.2": a line that names it shows what the
+  // figure is, REACH Annex II section 0; run C9)
+  if (type === "SDS" && /^\d+(\.\d+)*$/.test(e.number?.trim() ?? "")) e = { ...e, number: `Rev. ${e.number!.trim()}` };
   if (type === "PROFORMA") e = { ...e, validUntil: undefined, creditBy: undefined, lines: e.lines?.map((l) => ({ ...l, hs: "", origin: "", packages: 0, netKg: 0, grossKg: 0 })) };
   const out: Entered = {};
   const iso = (v: string) => homeAt(v.slice(0, 10), "09:00");
@@ -309,7 +314,9 @@ export function withoutFields(e: Entered, keys: string[]): Entered {
   const out = JSON.parse(JSON.stringify(e)) as Record<string, unknown> & Entered;
   for (const k of keys) {
     const [a, b, c] = k.split(".");
-    if (a === "lines" && c && out.lines?.[Number(b)]) delete (out.lines[Number(b)] as Record<string, unknown>)[c];
+    // (a goods line's field goes back to the empty value a line starts with, never missing: the line is still the
+    // line the server takes, its figures numbers; run C9)
+    if (a === "lines" && c && out.lines?.[Number(b)]) { const l = out.lines[Number(b)] as Record<string, unknown>; if (c in LINE_START) l[c] = LINE_START[c as keyof typeof LINE_START]; else delete l[c]; }
     else if (isPart(a) && b && out[a]) delete (out[a] as Record<string, unknown>)[b];
     else if (!b) delete out[a];
   }

@@ -49,6 +49,24 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ fabricate: false, sandbox: true, now: () => now }); st = seed(AT); });
 
 describe("advance payment, in the order practice runs it", () => {
+  it("the broker, withheld the importer's transfer, is shown no payment step it can see nothing of (run C9)", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    send(id, "SETTLE", imp, { number: "GB-TT-27-03311" });
+    COMMANDS.confirmPayment(st, seller, id);
+    const steps = (org: string) => { const v = viewFor(st, org); return fileSteps(v, v.shipments.find((x) => x.id === id)!, now).map((x) => x.key); };
+    expect(steps("gulf")).toContain("advance");
+    expect(steps("mirqab")).not.toContain("advance");
+  });
+  it("the seller asked to confirm the money sees what the transfer says was sent, and to which account (run C9)", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA", seller, { payAccount: "DE89370400440532013000" });
+    send(id, "SETTLE", imp, { number: "GB-TT-27-03311", currency: "USD", total: 48_000, payAccount: "DE89370400440532013000" });
+    const p = planOf("ningbo", id), all = `${p.title} ${p.body} ${p.also?.join(" ") ?? ""}`;
+    expect(all).toMatch(/transfer confirmation GB-TT-27-03311: USD 48,000 to account DE89370400440532013000\./);
+  });
   it("the importer that sent its transfer confirmation waits for the seller to confirm the money, even while its broker has yet to accept (W3)", () => {
     // (on Test, SF-26-01160: once the MT103 was in, the importer's file said only that it waited for the broker)
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",

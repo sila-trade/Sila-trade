@@ -135,6 +135,10 @@ export const ENTRY_UI = {
   freightCollect: b("Collect", "تُدفع عند الوصول"),
   notStatedAllowed: b("Not stated: allowed", "غير مذكور: جائز"),
   numberOnTheDocument: b("Number on the document", "الرقم على المستند"),
+  // (a safety data sheet's: it is named by its revision, REACH Annex II section 0)
+  revision: b("Revision", "رقم الإصدار"),
+  // (a bank transfer's: its field 20, as the SWIFT MT103 names it)
+  sendersReference: b("Sender's reference", "مرجع المرسِل"),
   orTheGccConformityCertificate: b("Or the GCC conformity certificate it rests on", "أو شهادة المطابقة الخليجية التي يستند إليها"),
   origin: b("Origin", "المنشأ"),
   other: b("Other", "أخرى"),

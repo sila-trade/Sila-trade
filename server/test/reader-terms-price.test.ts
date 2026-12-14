@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readRows } from "../src/reader/rules";
+import { countIn, readRows } from "../src/reader/rules";
 import type { TextLine } from "../src/reader/text";
 
 // Run C6 (14 December): a proforma's "Terms: DAP Shuwaikh Industrial, Kuwait (Incoterms 2020)" over two lines and its
@@ -197,5 +197,29 @@ describe("a GCC first point of entry's declaration (run C8, 14 December)", () =>
     const r = decl("Al-Batha border · goods from Spain", [[["The goods carried on in transit under seal to Kuwait.", 46, 400]]]);
     expect(r.dutyPaid?.value).toBe("transit");
     expect(r.issuedIn?.confidence ?? 0).toBeLessThan(0.9);
+  });
+});
+
+// Run C9: "800 bags on 40 pallets": the bill of lading and the declaration count the outer packages, 40 pallets; the
+// invoice's 800 was read against the bill's 40 and both were sent back for correction.
+describe("packages inside packages (run C9, 14 December)", () => {
+  it("the outer count and its kind", () => {
+    expect(countIn("800 bags on 40 pallets")).toBe(40);
+    expect(countIn("1,200 cartons packed on 24 pallets")).toBe(24);
+    expect(countIn("240 cartons")).toBe(240);
+    const r = readRows("invoice", [line(760, [["Commercial Invoice", 46, 160]]), line(700, [["Packages", 46, 100]]), line(689, [["800 bags on 40 pallets", 46, 160]]),
+      line(610, [["Description", 46, 100], ["Quantity", 300, 340], ["Unit EUR", 380, 420], ["Amount EUR", 460, 520]]),
+      line(592, [["Sodium hydroxide flakes", 46, 160], ["20,000 kg", 300, 340], ["0.62", 390, 420], ["12,400.00", 470, 520]])], undefined, []);
+    expect(r.lines?.[0]?.packages?.value).toBe(40);
+    expect(r.lines?.[0]?.kind?.value).toBe("PX");
+  });
+});
+
+// Run C9: the Environment Public Authority's import approval numbers itself "Approval no.": not read.
+describe("an approval's number (run C9, 14 December)", () => {
+  it("is read by its label", () => {
+    const r = readRows("certificate", [line(786, [["Environment Public Authority", 46, 300]]), line(736, [["Import Approval for Chemicals", 46, 300]]),
+      line(713, [["Approval no.", 46, 120], ["Date", 250, 280]]), line(702, [["EPA-CH-27-01192", 46, 150], ["16 Mar 2027", 250, 310]])]);
+    expect(r.number?.value).toBe("EPA-CH-27-01192");
   });
 });

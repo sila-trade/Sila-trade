@@ -129,7 +129,7 @@ export function docFields(type: DocType): Row[] {
   const rows: Row[] = [];
   const add = (...r: Row[]) => rows.push(...r);
   const inv = ofInvoice(type);
-  add(text("number", ui(ENTRY_UI.numberOnTheDocument), { ltr: true, why: "Every check, the declaration sheet and a bank's examination name a document by its number.", need: () => b("Enter the number on the document.", "أدخلوا الرقم الوارد في المستند."), start: () => "" }));
+  add(text("number", ui(type === "SDS" ? ENTRY_UI.revision : type === "SETTLE" ? ENTRY_UI.sendersReference : ENTRY_UI.numberOnTheDocument), { ltr: true, why: "Every check, the declaration sheet and a bank's examination name a document by its number.", need: () => (type === "SDS" ? b("Enter the revision the sheet states.", "أدخلوا رقم الإصدار الوارد في الصحيفة.") : b("Enter the number on the document.", "أدخلوا الرقم الوارد في المستند.")), start: () => "" }));
   // the date printed on the invoice, the packing list, the transport document and the delivery order: never the day it
   // was sent (audit DCT-02: the declaration prints the invoice's, and a credit's periods count from the bill's)
   add(day("date", ui(ENTRY_UI.dateOnTheDocument), DATED.includes(type) ? { why: "The declaration prints the invoice's date; a credit's periods count from the transport document's date of shipment (UCP 600 Arts. 14(c), 20(a)(ii)).", need: () => b("Enter the date printed on the document.", "أدخلوا التاريخ المطبوع على المستند.") } : {}));

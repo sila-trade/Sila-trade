@@ -1,5 +1,6 @@
 import type { Entered } from "./actions";
 import { docFields, formKey, laidOver } from "./doc-fields";
+import { LINE_START } from "./entry-rules";
 import type { DocType, Line } from "./types";
 
 // What Sila's reader read from an uploaded file, laid over the sender's form (server: reader/reader.ts; the request is
@@ -48,7 +49,7 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   // a line the file doesn't have yet (the document lists more goods) starts empty, as a line the sender adds does
   // (its unit empty: Sila never puts a unit the document doesn't give, and one read without its unit is left for the
   // sender to pick, never the form's "pcs"; audit DR-11)
-  const blank = { hs: "", qty: 0, unit: "", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" };
+  const blank = LINE_START;
   if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...blank, ...(start.lines?.[i] ?? {}), ...stated(l), desc: { en: l.desc.en, ar: l.desc.ar || l.desc.en }, origin: l.origin || start.lines?.[i]?.origin || "",
     ...(!l.unit && doubt.includes(`lines.${i}.unit`) ? { unit: "" } : {}) }) as Line);
   // what a certificate covers (its packages, weights and batches), each where its form has a field for it: never left off

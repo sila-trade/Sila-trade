@@ -53,3 +53,22 @@ describe("a safety data sheet's revision and its maker (run C9, 14 December)", (
     expect(reading.issuingBody?.confidence ?? 0).toBeLessThan(0.9);
   });
 });
+
+// Run C9: a bill signed "As carrier, Nordsee Container Line" under that letterhead names its carrier, as UCP 600 Art.
+// 20(a)(i) asks; its issuer was left for the sender to fill.
+describe("a bill signed as carrier under its own letterhead (run C9, 14 December)", () => {
+  const bl = (role: string) => pdf([
+    { x: 40, y: 40, s: "Nordsee Container Line", size: 14 }, { x: 40, y: 58, s: "Nordsee Container Line GmbH · Hamburg, Germany", size: 8 },
+    { x: 40, y: 110, s: "Bill of Lading", size: 16 }, { x: 40, y: 124, s: "For port to port shipment · Original", size: 8 },
+    ...row(150, [[40, "B/L no."], [200, "Shipped on board"]]), ...row(162, [[40, "NSCLHAM2703118"], [200, "14 Mar 2027"]]),
+    { x: 40, y: 700, s: "Jonas Petersen", size: 8 }, { x: 40, y: 712, s: role, size: 8 },
+  ]);
+  it("the carrier signed as is the issuer, sure", async () => {
+    const { reading } = await readWithRules("BL", await bl("As carrier, Nordsee Container Line"));
+    expect(reading.issuingBody).toMatchObject({ value: "Nordsee Container Line", confidence: 0.95 });
+  });
+  it("signed as another's agent, the letterhead stays for the sender to confirm", async () => {
+    const { reading } = await readWithRules("BL", await bl("As agent for the carrier"));
+    expect(reading.issuingBody?.confidence ?? 0).toBeLessThan(0.9);
+  });
+});

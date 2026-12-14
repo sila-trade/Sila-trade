@@ -5,7 +5,7 @@ import { SellerBankLine } from "@/components/sila/bank-space";
 import { VerifyCompany } from "@/components/sila/verify-company";
 import { AddDocument } from "@/components/sila/add-document";
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { linkClaimSent, linkMustRegister, refetch } from "@/lib/live/state";
@@ -29,7 +29,7 @@ import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { docOn, isBill, travelsBy } from "@/lib/sila/catalog";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { NewCompanyFields, newCompany, newCompanyOk } from "@/components/sila/new-company";
-import { isOpen, openedSinceAsked } from "@/lib/sila/engine";
+import { askingOf, isOpen, openedSinceAsked } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
 import { type Sheet } from "@/lib/sila/guide";
@@ -107,7 +107,10 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const preview = elsewhere && !inSandbox();
   // (opened, or opened again since another document was asked on it: the asker's step read "it hasn't been opened yet"
   // of a supplier at work on the link, since only the first opening was sent; audit of 15 November)
-  useEffect(() => { if (req && !openedSinceAsked(req) && session !== undefined && !elsewhere) openedLink(req.token); }, [req, session, elsewhere]);
+  // (once for each time it is asked: a reading that still says unopened after it was sent, a clock out of step, never
+  // sends it again and again; run C9, React #185)
+  const sent = useRef("");
+  useEffect(() => { const k = req ? askingOf(req) : ""; if (req && !openedSinceAsked(req) && session !== undefined && !elsewhere && sent.current !== k) { sent.current = k; openedLink(req.token); } }, [req, session, elsewhere]);
   // a supplier, forwarder, shipping line, shipping agent or bank with an account works in it: its link signs in there and
   // opens the file in the account, at its seat at the company (the request's e-mails since its account went to its
   // people, with the file's address)

@@ -12,7 +12,7 @@ import type { Config } from "../config";
 import { execute, HttpError, parseArgs, type Outcome } from "../core/execute";
 import { deleteAccount } from "../auth/account-deletion";
 import { isSigned, REGISTRY } from "../core/registry";
-import { agencyDesksSet, agencyPreview, billingSet, inSandbox } from "@core/env";
+import { agencyDesksSet, agencyPreview, billingSet, inSandbox, nowIso } from "@core/env";
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
 import { companyAt, foundOf } from "@core/actions";
 import { joinToken } from "../auth/join";
@@ -264,6 +264,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const { cursor, json } = await run;
     reply.header("cache-control", "no-store");
     const rest = {
+      // (the rules' time, which the screens date by: a browser whose clock is off by days read a link it had just opened
+      // as unopened and asked again without end; run C9, React #185)
+      now: nowIso(),
       viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }) }), sandbox: inSandbox() || undefined, ...(config.EBL === "off" ? { ebl: false } : {}), ...(config.HELP === "off" ? { help: false } : {}),
       // (the agencies' desks in preview, view only: the screens show their seats and desks, env.ts agencyPreview)
       ...(agencyPreview() ? { agencyPreview: true } : {}),

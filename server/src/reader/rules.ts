@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r75";
+export const RULES_VERSION = "r79";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -230,7 +230,7 @@ const NUMBER: Record<EntryKind, RegExp> = {
   origin: /^((certificate|reference) (no|number)\.?|no\.?|certificate no|رقم الشهادة)$/,
   transport: /^((b\/l|bl|bill of lading|house b\/l|house bill of lading|hb\/l|hbl|awb|air waybill|house air waybill|house awb|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb|fbl|mtd|multimodal (transport )?(bill of lading|document)) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن|رقم السند|رقم سند النقل)$/,
   transit: /^((tir )?carnet (no|nr|number)\.?|tir (no|number)\.?|no\.?|رقم الدفتر)$/,
-  certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number|رقم الشهادة|رقم التصريح|رقم الإذن|رقم التقرير|الرقم)$/,
+  certificate: /^((certificate|report|permit|licence|license|approval|authori[sz]ation|consent) (no|number)\.?|no\.?|number|رقم الشهادة|رقم التصريح|رقم الإذن|رقم التقرير|الرقم)$/,
   paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?|number|الرقم)$/,
   credit: /^((documentary )?credit (no|number)\.?|l\/c (no|number)\.?|lc (no|number)\.?)$/,
   charges: /^((invoice|policy|certificate|debit note) (no|number)\.?)$/,
@@ -511,7 +511,12 @@ export function amountIn(s: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 /** A count of packages, a whole number: "1.600" is a thousand six hundred, as much of Europe writes it. */
+/** a count of inner packages on outer ones, "800 bags on 40 pallets": the outer, which the bill of lading and the
+ * declaration count (run C9: the invoice's 800 read against the bill's 40 pallets) */
+const OUTER = /^\s*\d[\d.,]*\s+\p{L}[\p{L} -]{0,30}?\s+(?:on|in|packed (?:on|in)|loaded on|palleti[sz]ed on)\s+(\d[\d.,]*\s+(?:pallets?|skids?|crates?|wooden cases?|cases?|cartons?|drums?|bundles?))\b/iu;
 export function countIn(s: string): number | undefined {
+  const outer = OUTER.exec(s);
+  if (outer) return countIn(outer[1]);
   const n = amountIn(s);
   if (n === undefined || Number.isInteger(n)) return n;
   const t = /\d{1,3}(?:[.,]\d{3})+(?!\d)/.exec(s);
@@ -776,6 +781,7 @@ function batchOf(s: string, conf: number): ReadValue<string> | undefined {
 
 /** The kind of package words name ("900 CTNS", "No. of cartons"): not "packages" alone, which doesn't say what they are. */
 function kindIn(s?: string): string | undefined {
+  s = (s && OUTER.exec(s)?.[1]) || s;
   const k = s ? packageKindOf(s.replace(/\s*[([].*$/, "").replace(/^[\d.,\s]+/, "").replace(/^(total |no\.? of |number of )/i, "")) : undefined;
   return k === "PK" ? undefined : k;
 }
@@ -1157,7 +1163,7 @@ export function payByIn(text: string): Parsed | undefined {
 // no.", "Bill of entry no.", «رقم البيان»)
 /** first words many firms' names share, never alone a firm's own domain */
 const COMMON_FIRST = /^(global|trading|general|international|national|united|company|universal|premier|standard|central|eastern|western|northern|southern|oriental|continental|express|logistics|shipping|industries|industrial|services|holding|holdings|group|kuwait|gulf|arabian|emirates)$/;
-const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|certificate|licence|license|report|receipt|notice|letter|registration|bill of exchange|draft|(customs |import |export |exit )?declaration|bill of entry)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference|(our|sender's|transaction) (ref\.?|reference)|رقم الإذن|رقم إذن التسليم|رقم المرجع|المرجع|رقم البيان( الجمركي)?)$/;
+const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|approval|authori[sz]ation|certificate|licence|license|report|receipt|notice|letter|registration|bill of exchange|draft|(customs |import |export |exit )?declaration|bill of entry)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference|(our|sender's|transaction) (ref\.?|reference)|رقم الإذن|رقم إذن التسليم|رقم المرجع|المرجع|رقم البيان( الجمركي)?)$/;
 
 /** The rules on a document's lines. */
 
@@ -1747,7 +1753,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("issuingBody") && !r.issuingBody && kind === "transport") {
     const by = rows.flatMap((x) => x.cells).map((c) => ({ c, m: /^(?:for|signed for|on behalf of)\s+(?:and on behalf of\s+)?(.+?)(?:,?\s+as(?:\s+.*)?)?$/i.exec(c.s) }))// ("For the carrier, as agent" names a role, not the company: the letterhead says who; the capacity after "as", the
       // carrier's, the agent's, a multimodal transport operator's, wrapped or not, is no part of the name)
-      .find((x) => x.m && /\p{L}{3}/u.test(x.m[1]) && !/^(the\s+)?(carrier|master|shipper|agents?|consignor|delivery|release|cargo|goods)\b/i.test(x.m[1].trim()));
+      // (nor a bill's heading, "For combined transport or port to port shipment": what the form is for, no one signing;
+      // run C9 read it as the issuer)
+      .find((x) => x.m && /\p{L}{3}/u.test(x.m[1]) && !/^(the\s+)?(carrier|master|shipper|agents?|consignor|delivery|release|cargo|goods)\b/i.test(x.m[1].trim())
+        && !/\b(shipments?|transport|carriage|port to port)\b/i.test(x.m[1]));
     // (the name signed for, "For Najd Haulage Co.", that the letterhead prints too is the issuer, sure: run C6)
     const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}\d]+/gu, "") === b.toLowerCase().replace(/[^\p{L}\d]+/gu, "");
     const atHead = by && rows.slice(0, 2).flatMap((x) => x.cells).some((c) => same(c.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, ""), by.m![1].trim()));
@@ -1766,7 +1775,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // "ops@shuaibamaritime.example.com": run C7)
     const master = !!name && /^master of /i.test(name) && /\b(?:as agents?|for and on behalf of|on behalf of|for)\s+the master\b/i.test(text.replace(/\s+/g, " "));
     const spelt = !!name && !master && ownDomain(name);
-    if (head) put("issuingBody", name!, master || spelt ? "checked" : "place", Math.min(master ? 0.95 : spelt ? 0.9 : 0.85, head.c));
+    // (or where the signature signs as that carrier, "As carrier, Nordsee Container Line" or "Nordsee Container Line, as
+    // carrier", UCP 600 Art. 20(a)(i): run C9)
+    const flat = (x: string) => x.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim();
+    const asCarrier = !!name && !master && rows.flatMap((x) => x.cells).some((c) => { const t = flat(c.s), n = flat(name); return t === `as carrier ${n}` || t === `${n} as carrier`; });
+    if (head) put("issuingBody", name!, master || spelt || asCarrier ? "checked" : "place", Math.min(master || asCarrier ? 0.95 : spelt ? 0.9 : 0.85, head.c));
   }
   // a credit's issuer is the bank whose letterhead it is: never its applicant's or beneficiary's name
   if (asked("issuingBody") && !r.issuingBody && kind === "credit") {

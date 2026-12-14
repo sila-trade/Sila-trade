@@ -244,7 +244,9 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     // seller confirms what reached it; CI release run 399, defects-money)
     const part2 = { code: doc?.number ? ` ${doc.number}` : "" }, off = s.checks.find((c) => c.key === "transfer" && c.state !== "pass");
     const how = off ? msg("notice.applyRules.2", { note: { text: { en: upperFirst(off.detail.en.replace(/[.\s]+$/, "")), ar: off.detail.ar.replace(/[.\s]+$/, "") } } }) : undefined;
-    return mt ? (how ? [msg("lead.planOf.608", { part2 }), how] : msg("lead.planOf.608", { part2 })) : said ? msg("lead.planOf.606", { day: { date: said.on } }) : undefined; },
+    // (with what it says was sent, and to which account, which the seller looks for in its own: run C9)
+    const sent = doc?.total !== undefined && doc.currency ? msg("lead.planOf.608b", { part2, amount: { money: doc.total, currency: doc.currency }, acct: { code: doc.payAccount ?? "" } }) : msg("lead.planOf.608", { part2 });
+    return mt ? (how ? [sent, how] : sent) : said ? msg("lead.planOf.606", { day: { date: said.on } }) : undefined; },
   // (what the proforma asks before shipment, and by when where it states its validity: Sila names no figure)
   "advance.pay": (st, s, now) => { const pf = rowDoc(st, s.checklist.find((x) => x.type === "PROFORMA" && docIn(x)));
     return msg("lead.planOf.680", { valid: { key: pf?.validUntil ? "yes" : "no" }, validUntil: { date: pf?.validUntil ?? new Date(now).toISOString() } }); },

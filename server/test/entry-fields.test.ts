@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { autofillMarks, changedFields, withoutFields } from "@core/entry-rules";
+import { autofillMarks, changedFields, entryOut, withoutFields } from "@core/entry-rules";
 import { withReading } from "@core/form-reading";
 import { DOC } from "@core/catalog";
 import { docFields } from "@core/doc-fields";
@@ -88,5 +88,32 @@ describe("an invoice read onto its form", () => {
       expect(r.entered.issuingBody).toBeUndefined();
       expect(r.entered.total).toBe(100);
     }
+  });
+});
+
+// Run C9: a safety data sheet is named by its revision (REACH Annex II section 0, GHS Annex 4); its form asked for a
+// "Number on the document" it does not carry.
+describe("a safety data sheet's form", () => {
+  it("asks for its revision, where any other document's asks for its number", () => {
+    const label = (t: DocType) => docFields(t).find((r) => r.key === "number")!.label({} as never);
+    expect(label("SDS").en).toBe("Revision");
+    expect(label("COA").en).toBe("Number on the document");
+    expect(label("SETTLE").en).toBe("Sender's reference");
+  });
+  it("keeps a bare revision as it is cited, and a number as written", () => {
+    expect(entryOut({ number: " 4.2 " }, "SDS").number).toBe("Rev. 4.2");
+    expect(entryOut({ number: "Rev. 4.2" }, "SDS").number).toBe("Rev. 4.2");
+    expect(entryOut({ number: "4.2" }, "COA").number).toBe("4.2");
+  });
+});
+
+// Run C9: the reader read an invoice line's packages and weights unsure; dropped where the form showed no mark, the
+// line lost them and the server refused it ("Something entered isn't in the form Sila expects").
+describe("a goods line's unsure figure dropped", () => {
+  it("goes back to the empty value a line starts with, and the line stays one the server takes", () => {
+    const line = { desc: { en: "Sodium hydroxide", ar: "" }, hs: "281511", qty: 20000, unit: "kg", unitPrice: 0.62, value: 12400, netKg: 20000, grossKg: 20240, packages: 800, origin: "DE" };
+    const out = withoutFields({ lines: [line] } as never, ["lines.0.packages", "lines.0.netKg", "lines.0.grossKg"]);
+    expect(out.lines?.[0]).toMatchObject({ packages: 0, netKg: 0, grossKg: 0, qty: 20000 });
+    expect(readFileSync(new URL("../../web/src/components/sila/entry.tsx", import.meta.url), "utf8")).toMatch(/doubt\.some\(\(k\) => \/\^lines/);
   });
 });

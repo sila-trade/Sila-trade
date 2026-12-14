@@ -2,6 +2,7 @@
 import { BANK_DOCS } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
 import { refParts } from "@/lib/sila/bidi";
+import { clock } from "@/lib/sila/env";
 import Link from "next/link";
 import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
@@ -29,7 +30,9 @@ import { routeArrivalWords } from "@/lib/sila/file-words";
 import { DateField } from "@/components/date-field";
 
 // A clock that ticks once a minute, so renders stay pure (React compiler) and "overdue" stays current.
-const minute = () => Math.floor(Date.now() / 60_000) * 60_000;
+// (Sila's clock, which follows the server's, never the computer's own: one set months off counted a ship's arrival from
+// the wrong day; run C9)
+const minute = () => Math.floor(clock() / 60_000) * 60_000;
 let nowCache = minute();
 function subscribeNow(cb: () => void) {
   const t = setInterval(() => { nowCache = minute(); cb(); }, 30_000);
@@ -46,10 +49,11 @@ export function WithRefs({ text, numbered }: { text: string; numbered?: boolean 
 }
 
 export function useNow() {
-  return useSyncExternalStore(subscribeNow, () => nowCache, () => nowCache);
+  // (read again each time: the clock is set to the server's once the file is read, before the minute's tick)
+  return useSyncExternalStore(subscribeNow, () => (nowCache = minute()), () => nowCache);
 }
 /** The same minute clock, read once: for counts worked out outside a component (menu badges). */
-export const nowMinute = () => nowCache;
+export const nowMinute = () => minute();
 
 /** Not for now: it can't be sent yet, or it isn't asked yet (item-words.ts notYet). */
 export { notYet } from "@/lib/sila/item-words";
@@ -59,7 +63,7 @@ export { correctable, onlyArrivalDate, submitOpen, submitRefusal, submitWhy } fr
 export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land: Truck };
 
 /** "in 3 days", "2 days ago", "today" */
-export const rel = (iso: string | undefined, lang: Lang, now = nowCache) => relDays(iso, lang, now);
+export const rel = (iso: string | undefined, lang: Lang, now = minute()) => relDays(iso, lang, now);
 
 /**
  * What a company accepts in registering or opening its account, and where its people's data is said to go, before any
@@ -249,7 +253,9 @@ export function ShipSide({ s, st, side, self, extra, onParty }: { s: Shipment; s
   const o = st.orgs[side === "from" ? s.exporter || (self && s.suppliers?.includes(self) ? self : "") : s.importer];
   return (
     <div className="min-w-0 text-[12px]">
-      <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words"><PartyName o={o} self={self} onParty={onParty} /></span>{o?.id !== self && <TrustMark org={o} className="mt-0.5" />}</div>
+      {/* (a party shown nothing of the company on this side, an insurer asked for its certificate, reads the place alone,
+          never a dash for a name: run C9) */}
+      {o && <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words"><PartyName o={o} self={self} onParty={onParty} /></span>{o.id !== self && <TrustMark org={o} className="mt-0.5" />}</div>}
       <div className="mt-0.5 flex min-w-0 items-start gap-1.5 text-muted">
         {side === "from" ? <Flag cc={s.origin.from ?? s.origin.country} /> : <Icon className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} />}
         <span className="min-w-0 break-words">{side === "from" ? L(leavesFrom(s)) : L(POSTS[s.post].name)}</span>

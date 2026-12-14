@@ -255,7 +255,9 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
   const { L, lang } = useT();
   // packages and weights are the packing list's: an invoice line shows them only where the invoice states them (read,
   // or added by its sender); a pro-forma, an offer made before anything is packed, never
-  const stated = lines.some((l) => l.packages > 0 || l.netKg > 0 || l.grossKg > 0);
+  // (and wherever the reader read them, sure or not: an unsure figure is shown marked for its sender to confirm, never
+  // dropped for want of a field to mark it on; run C9, a refused invoice whose line had lost them)
+  const stated = lines.some((l) => l.packages > 0 || l.netKg > 0 || l.grossKg > 0) || doubt.some((k) => /^lines\.\d+\.(packages|netKg|grossKg)$/.test(k));
   const [weighed, setWeighed] = useState(false);
   // (and where the file requires them of this document: a credit calling for no packing list asks them of the invoice, R1-6)
   const weights = kind === "packing" || (kind === "invoice" && type !== "PROFORMA" && (stated || weighed || law.some((x) => /^lines\.\d+\.(packages|netKg|grossKg)$/.test(x.key))));

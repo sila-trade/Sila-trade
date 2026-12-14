@@ -279,7 +279,10 @@ export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
     const seen = x.acts.filter((a) => inStep(a) && !(a.act.outside && !a.act.recorded));
     const who = unnamed ? [UNNAMED_AGENT] : [...new Set((doing.length ? doing : seen.length ? seen : x.acts.filter(inStep)).map((a) => a.org).filter((o): o is string => !!o))];
     return { key: x.key, state: x.state, who, items: rows, ...(was?.when ? { when: was.when } : {}), ...(was?.since ? { since: was.since } : {}), ...(was?.released ? { released: true as const } : {}) };
-  });
+  })
+    // (a finished step a party is shown nothing of, no one, no document, no day, is off its list: the broker, withheld
+    // the importer's transfer, read "Payment in advance" with nothing under it; run C9)
+    .filter((x) => x.state !== "done" || x.who.length || x.items.length || x.when);
 }
 
 /** The file's steps, from the act table, each dated as stepsOf dates it. */

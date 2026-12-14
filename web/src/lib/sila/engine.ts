@@ -270,6 +270,8 @@ export function strangersOn(s: Pick<Shipment, "exporter"> & Partial<Pick<Shipmen
 /** Whether a request link was opened since a document was last asked on it (the line on the asker's step, plan.ts; and
  * an opening that counts again, actions.ts openedLink). */
 export const openedSinceAsked = (r: { opened?: string; lastAsked?: string }) => !!r.opened && (!r.lastAsked || r.opened >= r.lastAsked);
+/** One link's asking, which its opening answers once: the link and when it was last asked. */
+export const askingOf = (r: { token: string; lastAsked?: string }) => `${r.token}|${r.lastAsked ?? ""}`;
 export const fileParties = (s: Shipment) =>
   [...new Set([...namedParties(s),
     // (and a company asked for a document by a company on the file, named by its e-mail: on the file by what it is asked)
