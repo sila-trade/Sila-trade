@@ -820,19 +820,22 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
   );
 }
 
-/** The supplier's consignments this agency refused (its record, which raises the risk), as lines. */
+/**
+ * The supplier's consignments this agency refused (its record, which raises the risk), as lines; nothing where there is
+ * none. Only a desk that records its decisions on Sila has a record (the owner, 11 December: no authority decisions in
+ * the platform), so "none refused" would be a line that can never say anything else (run C1, 14 December).
+ */
 export function SupplierRecord({ s, me }: { s: Shipment; me: Me }) {
   const { lang } = useT();
   const say = useSay(), L = say;
   const rs = refusals(me.st, s.exporter, me.org.id);
+  if (!rs.length) return null;
   return (
     <div className="border-t border-line px-5 py-3 text-[12.5px]">
-      {rs.length ? <>
-        <div className="font-medium text-bad">{say(refusedTimesWords(rs.length))}</div>
-        <ul className="mt-1 space-y-0.5 text-muted">
-          {rs.map((r, i) => <li key={i}>{L(r.goods)} · {fmtDate(r.at, lang)} · {L(outcomeName(me.org, r.outcome))} · <span className="ltr whitespace-nowrap font-mono">{r.ref}</span></li>)}
-        </ul>
-      </> : <span className="text-muted">{say(AG_SCREEN_UI.noConsignmentRefusedByYou)}</span>}
+      <div className="font-medium text-bad">{say(refusedTimesWords(rs.length))}</div>
+      <ul className="mt-1 space-y-0.5 text-muted">
+        {rs.map((r, i) => <li key={i}>{L(r.goods)} · {fmtDate(r.at, lang)} · {L(outcomeName(me.org, r.outcome))} · <span className="ltr whitespace-nowrap font-mono">{r.ref}</span></li>)}
+      </ul>
     </div>
   );
 }

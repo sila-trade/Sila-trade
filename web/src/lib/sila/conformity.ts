@@ -2,7 +2,7 @@ import { msg, renderBi, fragment } from "./msg";
 import { spellOut, spelled } from "./spell";
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
-import { agencyLines, kucasClass, lineRisk, measuresFor, regimeOf } from "./agency";
+import { agencyLines, kucasClass, lineRisk, measuresFor, pathName, regimeOf, suggestPath } from "./agency";
 import { authority, BODY, type BodyId, bodyName, bodyShort, citeText, DESKS, INSTRUMENT } from "./law";
 import { DOC, docRef, HALAL_HS, onList } from "./catalog";
 import { docOf, factsOf } from "./engine";
@@ -212,7 +212,8 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
         detail: ter ? renderBi(msg("conformity.expiredOn", { fem: { key: "no" }, number: { code: `${ter.number}` }, on: { date: until } })) : undefined });
       const ok = !missing.length;
       return { group, lines, missing, onFile, tests: ok ? "if-sampled" as const : "needed" as const,
-        testing: ok ? sampled() : b("Test needed: PAI tests a sample on arrival.", "يلزم اختبار: تختبر هيئة الصناعة عينة عند الوصول.") };
+        // (what PAI does without it is its plan's, the one its desk and every party read: agency.ts suggestPath)
+        testing: ok ? sampled() : suggestPath(st, s, o)?.required ?? b("Test needed: PAI tests a sample on arrival.", "يلزم اختبار: تختبر هيئة الصناعة عينة عند الوصول.") };
     }
     // any other body: what its law asks of the goods; the tests, where its law sets them, are its own, in its system
     if (group.scheme === "law") {
@@ -259,12 +260,12 @@ function goodsNamed(lines: Line[]) {
   return msg("said.itemsMore", { items: { list: shown.map((x) => ({ text: x })), join: "semi" }, more: { code: more ? `${more}` : "" } });
 }
 /**
- * Which goods on the file face which tests on arrival, by each agency's rules, where no document on the file answers
- * them: one short line each, naming the goods, for every party to the file, customs included, for its information (the
- * owner, 2 November and 10 December): PAFN's sampling or inspection of food on arrival; PAI's inspection at the port, or
- * its test of a sample, where the KUCAS report isn't on the file; another body's tests before release where the
- * documents its law asks aren't. A test a document on the file covers isn't one. What the law asks, never what an agency
- * did on its desk: that stays with the agency (env.ts sideShared).
+ * Which goods on the file face what on arrival, by each agency's own plan for them (agency.ts suggestPath, the desk's
+ * plan with its law): one short line per agency, naming its goods, for every party to the file, customs included, for
+ * its information (the owner, 2 November and 10 December). The one plan the agency's own desk shows, so customs, the
+ * trade and the agency never read two different tests for the same goods (run C1, 14 December: customs read a PAI lab
+ * test the desk's plan didn't have). Released on the documents alone, nothing is said. What the law asks, never what an
+ * agency did on its desk: that stays with the agency (env.ts sideShared).
  */
 export function testsOwed(st: State, s: Shipment): Bi[] {
   const out: Bi[] = [];
@@ -273,17 +274,12 @@ export function testsOwed(st: State, s: Shipment): Bi[] {
     const o = { id, kind: "agency", name: bodyName(body), short: who, agencies: numbers, country: "KW", city: { en: "", ar: "" } } as unknown as Org;
     const all = agencyLines(st, s, o);
     if (!all.length) continue;
-    const { consignment, groups } = standingOf(st, s, o);
-    const at = { text: modeTerms(s.mode).arrivalAt };
-    if (consignment?.missing) out.push(spelled(fragment(msg("conformity.testsOwed.1", { goods: { msg: goodsNamed(all) }, who: { text: who }, arrivalAt: at }))));
-    for (const g of groups) {
-      const goods = { msg: goodsNamed(g.lines.length ? g.lines : all) };
-      if (g.local) out.push(spelled(fragment(msg("conformity.testsOwed.6", { goods, who: { text: who }, arrivalAt: at }))));
-      else if (g.group.scheme === "food") out.push(g.held ? spelled(fragment(msg("conformity.testsOwed.2", { goods, who: { text: who } })))
-        : spelled(fragment(msg("conformity.testsOwed.3", { goods, who: { text: who } }))));
-      else if ((g.group.scheme === "kucas" || g.group.scheme === "gcc") && g.tests === "needed") out.push(spelled(fragment(msg("conformity.testsOwed.4", { goods, who: { text: who } }))));
-      else if (g.group.scheme === "law" && g.group.tests.length && g.missing.length) out.push(spelled(fragment(msg("conformity.testsOwed.5", { goods, who: { text: who } }))));
-    }
+    const call = suggestPath(st, s, o);
+    if (!call?.required || (call.path === "documents" && !call.alt)) continue;
+    const goods = { msg: goodsNamed(all) };
+    const alt = call.alt && call.altWhen ? { text: pathName(o, call.alt) } : undefined;
+    out.push(spelled(fragment(msg("conformity.testsOwed.plan", { goods, who: { text: who }, what: { text: call.required }, alt: alt ?? { text: { en: "", ar: "" } },
+      when: { text: call.altWhen?.text ?? { en: "", ar: "" } }, or: { key: alt ? "yes" : "no" } }))));
   }
   return [...new Map(out.map((x) => [x.en, x])).values()];
 }

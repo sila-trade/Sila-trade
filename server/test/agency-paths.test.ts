@@ -41,6 +41,23 @@ describe("PAFN: the food's risk (Resolution 6/2023 Art. 1, 6)", () => {
     for (const [hs, desc, risk] of KINDS) expect(lineRisk(st, s, line(hs, desc), pafn()).risk, desc).toBe(risk);
   });
 
+  it("a file's own declaration and any later file never make its goods 'imported before', whichever way the history comes", () => {
+    const s = file(SPICES), rice = line("100630000000", "Rice"), later = new Date(Date.parse(s.createdAt) + 86_400_000).toISOString();
+    const earlier = new Date(Date.parse(s.createdAt) - 86_400_000).toISOString();
+    const first = () => lineRisk(st, s, rice, pafn()).reason.en.startsWith("first import");
+    // the history as an agency's projection lists it (server core/projection.ts), and as files the viewer sees
+    for (const [what, entry, counts] of [["this file", { file: s.id, at: s.createdAt }, false], ["a later file", { file: "SF-LATER", at: later }, false], ["an earlier file", { file: "SF-EARLIER", at: earlier }, true]] as const) {
+      st.orgs[s.importer].declaredFiles = [{ ...entry, hs: ["100630"] }];
+      expect(first(), `listed: ${what}`).toBe(!counts);
+      delete st.orgs[s.importer].declaredFiles;
+      const twin = { ...structuredClone(s), id: entry.file === s.id ? s.id : entry.file, createdAt: entry.at, lines: [rice], declaration: { ...s.declaration, state: "filed" } } as typeof s;
+      const kept = st.shipments;
+      st.shipments = entry.file === s.id ? kept.map((x) => (x.id === s.id ? twin : x)) : [...kept, twin];
+      expect(lineRisk(st, entry.file === s.id ? twin : s, rice, pafn()).reason.en.startsWith("first import"), `seen: ${what}`).toBe(!counts);
+      st.shipments = kept;
+    }
+  });
+
   it("high again where more than one consignment from the supplier was refused, the latest first", () => {
     const s = file(SPICES);
     // (no measure on the product: the record decides)

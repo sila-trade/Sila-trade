@@ -1384,7 +1384,6 @@ export const MESSAGES = {
   "history.answerQuestion.1": { en: "{by} question answered", ar: "أُجيب عن سؤال {by}", p: { by: "org" } },
   "audit.replyQuestion.1": { en: "Replied on a question on {id}", ar: "ردّ على سؤال في {id}", p: { id: "code" } },
   "audit.viewPack.1": { en: "Opened the pack for {id}", ar: "فتح ملف {id}", p: { id: "code" } },
-  "audit.setBackstop.1": { en: "Set files to reach the desk at the latest {count} before arrival", ar: "حدّد تسلّم الملفات في موعد أقصاه {count} قبل الوصول", p: { count: "msg" } },
   "audit.markReviewed.1": { en: "Marked {id} reviewed before arrival", ar: "علّم {id} مراجَعاً قبل الوصول", p: { id: "code" } },
   "audit.undoReview.1": { en: "Took back the review mark on {id}", ar: "سحب علامة المراجعة عن {id}", p: { id: "code" } },
   "audit.askQuestion.1": { en: "Asked a question on {id}", ar: "طرح سؤالاً على {id}", p: { id: "code" } },
@@ -2947,8 +2946,6 @@ export const MESSAGES = {
   "agency.refusalRecordWords.1": { en: "A refusal goes on {exp} record. Two refusals make its food high risk.", ar: "يُسجَّل الرفض في سجل {exp}. ورفضان يجعلان أغذيته عالية الخطورة.", p: { exp: "org" } },
   "agency.refusalRecordWords.2": { en: "A refusal goes on {exp} record, shown on its next files.", ar: "يُسجَّل الرفض في سجل {exp}، ويظهر في ملفاته التالية.", p: { exp: "org" } },
   "agency.liftedWords.1": { en: "lifted {at}", ar: "رُفع {at}", p: { at: "date" } },
-  "agency.backstopSetWords.1": { en: "Set to {days}. Clear it to go back to {dflt}.", ar: "محدَّد بـ{days}. امسحوه للعودة إلى {dflt}.", p: { days: "n", dflt: "n" } },
-  "agency.backstopDefaultWords.1": { en: "Not set: {count}.", ar: "غير محدَّد: {count}.", p: { count: "msg" } },
   "agency.termsOfSaleWords.1": { en: "Terms of sale: {terms}", ar: "شروط البيع: {terms}", p: { terms: "text" }, moved: true },
 
   // ---------------------------------------------------------------- checklist-words.ts, as it says each
@@ -3745,7 +3742,7 @@ export const MESSAGES = {
   "shellUi.SHELL_UI.1": { en: "Correct this and give your papers again, or write to {cONTACT}.", ar: "صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على {cONTACT}.", p: { cONTACT: "code" } },
 
   // ---------------------------------------------------------------- agency.ts, as it says each
-  "agencyRules.agencyWhen.1": { en: "{you, select, yes {You get each file} other {{o} gets the file}} when the goods ship, or once the documents {you, select, yes {you use} other {it uses}} are in and checked; at the latest {count} before arrival.", ar: "{you, select, yes {تتسلّمون كل ملف} other {تتسلّم {o} الملف}} عند شحن البضاعة، أو حين تكتمل المستندات التي {you, select, yes {تستخدمونها} other {تستخدمها}} وتجتاز الفحص؛ وفي موعد أقصاه {count} قبل الوصول.", p: { you: "key", o: "org", count: "msg" } },
+  "agencyRules.agencyWhen.2": { en: "{you, select, yes {You get each file} other {{o} gets the file}} when customs does: once the file is shared with customs and the supplier's commercial documents are in.", ar: "{you, select, yes {تتسلّمون كل ملف} other {يصل الملف إلى {o}}} مع الجمارك: حين يُشارَك الملف مع الجمارك وتصل مستندات المورد التجارية.", p: { you: "key", o: "org" } },
   "agencyRules.measureText.1": { en: "Imports of {p} from {from, select, exp {{exp}} land {{land}} other {any country}} are suspended: {hazard}{ex, select, yes {, except {exText}} other {}}", ar: "استيراد {p} من {from, select, exp {{exp}} land {{land}} other {أي بلد}} موقوف: {hazard}{ex, select, yes {، باستثناء {exText}} other {}}", p: { p: "text", from: "key", exp: "org", land: "text", hazard: "text", ex: "key", exText: "text" }, moved: true },
   "agencyRules.measureText.2": { en: "Every consignment of {p} from {from, select, exp {{exp}} land {{land}} other {any country}} is sampled for {hazard}", ar: "تُسحب عينات من كل شحنة {p} من {from, select, exp {{exp}} land {{land}} other {أي بلد}} لفحص {hazard}", p: { p: "text", from: "key", exp: "org", land: "text", hazard: "text" }, moved: true },
   "agencyRules.paiChecks.2": { en: "GCC conformity certificate {gcc}: no technical evaluation needed", ar: "شهادة مطابقة خليجية {gcc}: لا يلزم تقييم فني", p: { gcc: "code" } },
@@ -3763,13 +3760,8 @@ export const MESSAGES = {
   "conformity.standingOf.4": { en: "GCC certificate {gcc}", ar: "الشهادة الخليجية {gcc}", p: { gcc: "code" } },
   "conformity.standingOf.8": { en: "Lab analysis {number}", ar: "شهادة التحليل {number}", p: { number: "code" } },
   "conformity.standingOf.9": { en: "PAFN's system sets the path: samples for the lab after the visual inspection, or the visual inspection alone where PAFN's risk programme for the food provides for it.", ar: "يحدد نظام الهيئة المسار: عينات للمختبر بعد الفحص الظاهري، أو الاكتفاء بالفحص الظاهري حيث ينص على ذلك برنامج الهيئة لدرجة خطورة الغذاء." },
-  "conformity.testsOwed.1": { en: "{goods}: without an inspection report on the file, {who} inspects the shipment at {arrivalAt}", ar: "{goods}: من دون تقرير فحص في الملف، تفحص {who} الشحنة في {arrivalAt}", p: { goods: "msg", who: "text", arrivalAt: "text" }, moved: true },
-  "conformity.testsOwed.2": { en: "{goods}: {who} takes samples from this shipment for its laboratory and holds the food until the results", ar: "{goods}: تسحب {who} عينات من هذه الشحنة لمختبرها، ويُتحفّظ على الغذاء حتى ظهور النتائج", p: { goods: "msg", who: "text" } },
-  "conformity.testsOwed.3": { en: "{goods}: {who} inspects the food on arrival, with samples for its laboratory as the risk calls for", ar: "{goods}: تفحص {who} الغذاء عند الوصول، مع عينات لمختبرها بحسب درجة الخطورة", p: { goods: "msg", who: "text" } },
-  "conformity.testsOwed.4": { en: "{goods}: without a lab test report on the file, {who} tests a sample on arrival", ar: "{goods}: من دون تقرير اختبار في الملف، تختبر {who} عينة عند الوصول", p: { goods: "msg", who: "text" } },
-  "conformity.testsOwed.6": { en: "{goods}: {who} inspects and tests them at {arrivalAt}, under its local procedure", ar: "{goods}: تفحصها {who} وتختبرها في {arrivalAt} وفق إجرائها المحلي", p: { goods: "msg", who: "text", arrivalAt: "text" } },
+  "conformity.testsOwed.plan": { en: "{goods} ({who}): {what}{or, select, yes {; or {alt}, {when}} other {}}", ar: "{goods} ({who}): {what}{or, select, yes {؛ أو {alt}، {when}} other {}}", p: { goods: "msg", who: "text", what: "text", alt: "text", when: "text", or: "key" } },
   "conformity.localProcedure": { en: "No report from abroad: PAI inspects and tests them at {arrivalAt}, under its local procedure.", ar: "لا تقرير من بلد التصدير: تفحصها هيئة الصناعة وتختبرها في {arrivalAt} وفق إجرائها المحلي.", p: { arrivalAt: "text" } },
-  "conformity.testsOwed.5": { en: "{goods}: {who} tests them before release, as its law sets", ar: "{goods}: تختبرها {who} قبل الإفراج كما ينص قانونها", p: { goods: "msg", who: "text" } },
 
   // ---------------------------------------------------------------- guide.ts, as it says each
   "guideRules.SHEET.1": { en: "PAI standards and conformity services ({kSMSITE})", ar: "خدمات المواصفات والمطابقة لدى هيئة الصناعة ({kSMSITE})", p: { kSMSITE: "code" } },

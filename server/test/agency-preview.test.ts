@@ -74,7 +74,6 @@ describe("agency desks in preview: view only", () => {
 
   it("every act of the desk is refused: it views, and decides in its own system", () => {
     const id = sentIn();
-    const head = Object.values(st.people).find((p) => p.org === "pafn" && p.admin)?.id ?? pafn().person;
     const at = { on: "2026-10-20T09:00:00.000Z", place: { en: "Yard", ar: "ساحة" } };
     const acts: [string, () => unknown][] = [
       ["check", () => COMMANDS.markAgencyChecked(st, pafn(), id)],
@@ -84,7 +83,6 @@ describe("agency desks in preview: view only", () => {
       ["outcome", () => COMMANDS.recordOutcome(st, pafn(), id, "released", "PAFN-R-1")],
       ["ask a question", () => COMMANDS.askQuestion(st, pafn(), id, { en: "Which cold store?", ar: "أي مخزن مبرد؟" })],
       ["ask for documents", () => COMMANDS.askDocuments(st, pafn(), id, [{ type: "PL", text: { en: "A corrected one", ar: "نسخة مصحّحة" } }])],
-      ["set when files reach it", () => COMMANDS.setBackstop(st, { org: "pafn", person: head }, 10)],
     ];
     const before = JSON.stringify(file(id));
     for (const [what, act] of acts) expect(act, what).toThrow(expect.objectContaining({ code: "view_only" }));

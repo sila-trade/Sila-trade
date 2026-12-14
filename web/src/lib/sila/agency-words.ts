@@ -171,9 +171,6 @@ export const liftedWords = (lifted: NonNullable<Measure["lifted"]>): Bi => lifte
   ? fragment(msg("agency.liftedBy", { ref: { code: `${lifted.circular.ref}` }, at: { date: lifted.circular.issued ?? lifted.at } }))
   : fragment(msg("agency.liftedWords.1", { at: { date: lifted.at } }));
 
-/** The days the agency waits before its backstop: set, or the default. */
-export const backstopSetWords = (days: number, dflt: number): Bi => renderBi(msg("agency.backstopSetWords.1", { days: { n: days }, dflt: { n: dflt } }));
-export const backstopDefaultWords = (dflt: number): Bi => renderBi(msg("agency.backstopDefaultWords.1", { count: counted("day", dflt) }));
 /** The terms of sale, with their named place. */
 export const termsOfSaleWords = (terms: Bi): Bi => renderBi(msg("agency.termsOfSaleWords.1", { terms: { text: terms } }));
 

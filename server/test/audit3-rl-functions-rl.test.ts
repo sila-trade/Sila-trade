@@ -29,7 +29,7 @@ const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const P = (org: string, person: string) => ({ org, person });
 const imp = P("gulf", "p-fatima"), seller = P("ningbo", "p-chen"), broker = P("mirqab", "p-khalid");
 const officer = P("kgac", "p-enezi"), headShuwaikh = P("kgac", "p-fahad"), headShuaiba = P("kgac", "p-shuaiba");
-const pafnHead = P("pafn", "p-dana"), pafnInspector = P("pafn", "p-ahmad"), pai = P("pai", "p-sara");
+const pafnInspector = P("pafn", "p-ahmad"), pai = P("pai", "p-sara");
 const code = (fn: () => unknown) => { try { fn(); return "ok"; } catch (e) { return (e as { code?: string }).code ?? String(e); } };
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -234,11 +234,6 @@ describe("F1-AGY-001 to 007, 010 and AUT-003 an agency's desk as the agency (age
     expect(file(F).customs.questions.at(-1)?.org).toBe("pafn");
     expect(code(() => COMMANDS.askDocuments(st, pafnInspector, F, [{ type: "HEALTH", text: { en: "The stamp is unreadable", ar: "الختم غير مقروء" } }]))).toBe("ok");
     expect(code(() => COMMANDS.askQuestion(st, pai, "SF-26-0416", { en: "Which lot?", ar: "أي دفعة؟" }))).toBe("view_only");
-  });
-  it("AGY-007: the head of PAFN's desk sets the backstop days; an inspector can't", () => {
-    expect(code(() => COMMANDS.setBackstop(st, pafnInspector, 9))).toBe("not_head");
-    expect(code(() => COMMANDS.setBackstop(st, pafnHead, 9))).toBe("ok");
-    expect(st.orgs.pafn.backstop?.days).toBe(9);
   });
   it("AGY-010: the agency looks a number up among the files sent to it", () => {
     const s = file(F), visible = st.shipments.filter((x) => agencySees(st, pafnInspector, x));

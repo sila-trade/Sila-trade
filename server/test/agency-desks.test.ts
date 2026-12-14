@@ -3,7 +3,6 @@ import { COMMANDS } from "@core/actions";
 import { agencyGoods, deskActsFor, forAgency } from "@core/agency";
 import { deskWork, testsOwed } from "@core/conformity";
 import { deskActs, deskOpen, deskPreview, resetEnv, setEnv } from "@core/env";
-import { canSetBackstop } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
@@ -59,10 +58,7 @@ describe("each agency desk by its own setting", () => {
     expect(code(() => COMMANDS.markAgencyChecked(st, seat("pafn"), FILE))).toBe("ok");
     expect(file().events.at(-1)?.audience).toBe("gov");
     setEnv({ agencySideShared: false });
-    const head = Object.values(st.people).find((p) => p.org === "pafn" && p.admin && !p.left)!;
-    expect(canSetBackstop(st, { org: "pafn", person: head.id })).toBe(true);
     expect(code(() => COMMANDS.markAgencyChecked(st, seat("pai"), FILE))).not.toBe("ok");
-    expect(canSetBackstop(st, seat("pai"))).toBe(false);
   });
 
   it("the importer reads no desk's side of the file; the acting desk's only once its work is shared, never a desk's in preview", () => {

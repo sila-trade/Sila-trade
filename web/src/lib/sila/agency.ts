@@ -3,8 +3,7 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, clock, deskActs, deskOn, deskPreview, sideShared } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { docOf, fileContainers, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, shipped, CHECK, wholeBan } from "./engine";
-import { PERIODS } from "./periods";
+import { docOf, fileContainers, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, POSTS, RULES, VEHICLES } from "./catalog";
@@ -14,6 +13,7 @@ import { docsOf } from "./regulation";
 import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, decisionLaw, INSTRUMENTS, isFoodBy } from "./law";
 import { dotted, goodsName, lineOf, type KwLine } from "./tariff";
 import { invoiceStatesUnderCredit } from "./bank";
+import { reachesBodies } from "./reach";
 import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
 
 
@@ -208,28 +208,19 @@ export function agencyItems(s: Shipment, o: Org) {
   return { approvals, certificates };
 }
 
-/** How many days before arrival a desk gets a file at the latest: the number its head set, else the default. */
-export const backstopDays = (o: Pick<Org, "backstop">) => o.backstop?.days ?? PERIODS.agencyBackstopDays;
-
 /**
- * A desk gets the file at whichever comes first: the goods ship (a transport document is on the file), every document
- * it uses is in and has passed Sila's checks (the invoice, the packing list, its approvals and the certificates it
- * reads), or its head's number of days before arrival. Until then the documents are the trade's to put right.
+ * A desk gets a file when customs does (the owner, 14 December: "agencies see goods the same way customs does, same
+ * trigger"): the file shared with customs, once the commercial set is in (the supplier's invoice, and its packing list
+ * where the file asks one), which confirms the goods and their value (view.ts reachesBodies). One moment for every
+ * body, so customs and the agencies never look at a file at different stages (run C1: PAI's desk was promised the
+ * file when the goods shipped while its preview got it with customs).
  */
-export function agencyDue(s: Shipment, o: Org): boolean {
-  if (shipped(s)) return true;
-  const { approvals, certificates } = agencyItems(s, o);
-  const used = [...s.checklist.filter((i) => (i.type === "INV" || i.type === "PL") && !i.question), ...approvals, ...certificates];
-  if (used.length && used.every((i) => i.state === "checked")) return true;
-  return !!s.eta && kwDays(s.eta, clock()) <= backstopDays(o);
-}
+export const agencyDue = (s: Shipment, _o?: Org): boolean => reachesBodies(s);
 
-/** When the desk gets the file: in words for the importer and its broker, or to the desk itself (`own`: "You get each
+/** When the desk gets the file, in words for the importer and its broker, or to the desk itself (`own`: "You get each
  * file", never its own name in the third person, manual run of 30 November). */
-export const agencyWhen = (st: Pick<State, "orgs">, o: Org, own = false): Bi => {
-  const n = backstopDays(o);
-  return spelled(fragment(msg("agencyRules.agencyWhen.1", { you: { key: own ? "yes" : "no" }, o: { org: o.id }, count: counted("day", n) }), { st }));
-};
+export const agencyWhen = (st: Pick<State, "orgs">, o: Org, own = false): Bi =>
+  spelled(fragment(msg("agencyRules.agencyWhen.2", { you: { key: own ? "yes" : "no" }, o: { org: o.id } }), { st }));
 
 /** The agency's own approval on the file (food release, conformity certificate) already issued: nothing left to plan. */
 export function releaseOf(s: Shipment, o: Org) {
@@ -297,10 +288,17 @@ function riskByType(hs: string, desc?: string): { risk: Risk; kind: Bi } {
   return { risk: "unset", kind: b("a food Art. 1 names no risk class for", "غذاء لا تسمي له المادة 1 درجة خطورة") };
 }
 
-/** Whether the importer has brought this product (its 6-digit code) in before, on record. */
+/**
+ * Whether the importer has brought this product (its 6-digit code) in before, on record: its record from before Sila,
+ * and its files declared that were opened before this one (those the viewer sees, and those an agency's projection
+ * lists), never this file nor a later one.
+ */
 function importedBefore(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipment, l: Line) {
   const imp = st.orgs[s.importer];
-  return new Set([...(imp?.imported ?? []), ...st.shipments.filter((x) => x.importer === s.importer && x.id !== s.id && x.createdAt < s.createdAt && isDeclared(x)).flatMap((x) => linesOf(st, x).map((y) => hs6(y.hs)))]).has(hs6(l.hs));
+  const earlier = (x: { id: string; at: string }) => x.id !== s.id && x.at < s.createdAt;
+  return new Set([...(imp?.imported ?? []),
+    ...(imp?.declaredFiles ?? []).filter((x) => earlier({ id: x.file, at: x.at })).flatMap((x) => x.hs),
+    ...st.shipments.filter((x) => x.importer === s.importer && earlier({ id: x.id, at: x.createdAt }) && isDeclared(x)).flatMap((x) => linesOf(st, x).map((y) => hs6(y.hs)))]).has(hs6(l.hs));
 }
 
 /**

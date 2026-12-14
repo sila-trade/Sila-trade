@@ -66,8 +66,6 @@ export type Org = {
   removed?: { at: string; reason: string };
   /** A government agency: the agencies it answers for, by KGAC's numbers in Kuwait's tariff (PAFN 2; PAI 5, 51–53). */
   agencies?: number[];
-  /** An agency: how many days before arrival its desk gets a file at the latest, as its head set it (periods.ts otherwise). */
-  backstop?: { days: number; at: string; by: string };
   /** Customs: the links its people made for colleagues to ask to join, and the asks made from them, each waiting for a
    * head to approve or refuse it. Customs' own: no one else reads them; an officer who isn't a head reads only its own links. */
   joins?: { links: JoinLink[]; asks: JoinAsk[] };
@@ -82,6 +80,11 @@ export type Org = {
   dd?: Diligence;
   /** An importer: the products (6-digit HS codes) it has brought in before, from its earlier declarations. */
   imported?: string[];
+  /** An importer's declared files, as an agency's projection gives them for its first-import rule (server
+   * core/projection.ts): each file with when it was opened and its products (six-digit codes), never the file itself.
+   * The rule counts only files opened before the one it judges, never that one (run C2: a file's own declaration made
+   * its goods "imported before"). */
+  declaredFiles?: { file: string; at: string; hs: string[] }[];
   /** The companies it has worked with on files (its suppliers, forwarders, brokers, banks, lines and buyers), kept when
    * a file is deleted or cleared: its own to read. */
   partners?: string[];

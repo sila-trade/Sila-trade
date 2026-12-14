@@ -170,7 +170,6 @@ describe("what is set aside in the MVP answers no one (docs/build/MVP-PLAN.md §
     const desks = everyone().filter((a) => st.orgs[a.org].kind === "agency");
     expect(desks.length).toBeGreaterThan(0);
     for (const a of desks) {
-      refused("setBackstop", a, [5]);
       for (const id of files()) {
         for (const [name, args] of [["viewAgencyFile", [id]], ["markAgencyChecked", [id]], ["planAgency", [id, "inspection", { on: AT, place: { en: "Shuwaikh", ar: "الشويخ" } }]],
           ["recordOutcome", [id, "released", "REL-1"]], ["askQuestion", [id, { en: "Which lab?", ar: "أي مختبر؟" }]], ["askDocuments", [id, [{ type: "COO", text: { en: "Unsigned", ar: "غير موقّعة" } }]]]] as const)

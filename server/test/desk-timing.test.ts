@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { CUSTOMS } from "@core/gov";
 import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -9,13 +10,11 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // When customs and a desk get a file (docs/build/STAGE-B-PLAN.md §7.2). Customs gets it with the supplier's invoice and
 // packing list, and before the goods ship ranks it on risk alone: a document still being corrected is the trade's. A
-// desk gets it at whichever comes first: the goods ship, every document it uses is in and checked, or its head's
-// number of days before arrival (five unless set), which the daily round keeps.
+// desk gets it at the same moment (the owner, 14 December: agencies see goods the same way customs does, same trigger).
 
 const AT = "2026-10-01T09:00:00.000Z";
 const day = (n: number) => new Date(Date.parse(AT) + n * 86_400_000).toISOString();
 const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" };
-const system = { org: "system", person: "system" };
 let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const person = (org: string) => Object.values(st.people).find((p) => p.org === org && !p.left)!.id;
@@ -64,50 +63,29 @@ describe("customs gets the file with the commercial set", () => {
   });
 });
 
-describe("a desk gets the file at whichever comes first", () => {
-  it("the goods ship: the transport document is on the file", () => {
-    const id = open();
-    put(id, "INV"); put(id, "PL");
-    expect(atPafn(id)).toBe(false);
-    put(id, "BL");
-    expect(atPafn(id)).toBe(true);
-    expect(st.notices.some((n) => n.ws === "agency" && n.org === "pafn" && n.title.en.startsWith("New file for you"))).toBe(true);
-  });
-
-  it("every document it uses is in and has passed Sila's checks, before the goods ship", () => {
-    const id = open();
-    const uses = ["INV", "PL", "HEALTH", "HALAL", "COO", "TEMP"].filter((t) => file(id).checklist.some((i) => i.type === t));
-    for (const t of uses.slice(0, -1)) put(id, t);
-    expect(atPafn(id)).toBe(false);
-    put(id, uses.at(-1)!);
-    // the temperature records too, from whoever keeps them: every one is in and checked, and nothing has shipped
-    expect(file(id).checklist.filter((i) => uses.includes(i.type)).every((i) => i.state === "checked")).toBe(true);
-    expect(file(id).checklist.some((i) => i.type === "BL" && i.doc)).toBe(false);
-    expect(atPafn(id)).toBe(true);
-  });
-
-  it("its head's days before arrival: five unless set, kept by the daily round", () => {
-    const id = open({ etd: 1, eta: 8 });
-    put(id, "INV"); put(id, "PL");
-    COMMANDS.remindDue(st, system);
-    expect(atPafn(id)).toBe(false);
-    // the head of the desk moves it to ten days; an officer can't
-    const head = { org: "pafn", person: Object.values(st.people).find((p) => p.org === "pafn" && p.admin && !p.left)!.id };
-    const officer = Object.values(st.people).find((p) => p.org === "pafn" && !p.admin && !p.left);
-    if (officer) expect(() => COMMANDS.setBackstop(st, { org: "pafn", person: officer.id }, 10)).toThrow(expect.objectContaining({ code: "not_head" }));
-    COMMANDS.setBackstop(st, head, 10);
-    expect(st.orgs.pafn.backstop?.days).toBe(10);
-    COMMANDS.remindDue(st, system);
-    expect(atPafn(id)).toBe(true);
-    // 0 goes back to the default
-    COMMANDS.setBackstop(st, head, 0);
-    expect(st.orgs.pafn.backstop).toBeUndefined();
+describe("a desk gets the file when customs does (the owner, 14 December: the same trigger)", () => {
+  it("at every document, by hand or automatically, the desk has the file exactly when customs has it", () => {
+    for (const auto of [true, false]) {
+      const id = open({ auto });
+      const order = ["INV", "PL", "HEALTH", "HALAL", "COO", "TEMP", "BL"].filter((t) => file(id).checklist.some((i) => i.type === t && !i.question));
+      for (const t of order) {
+        put(id, t);
+        // (sent by hand: the importer sends what customs and the desk use; each gets it only once the file reaches them)
+        if (!auto) {
+          const docs = file(id).checklist.filter((i) => i.doc).map((i) => i.doc!);
+          // (to one body at a time, either first: whichever it is, the other gets the file in the same act)
+          for (const to of t === "PL" ? ["pafn", CUSTOMS] : [CUSTOMS, "pafn"]) try { COMMANDS.releaseDocuments(st, imp, id, [to], docs); } catch { /* not yet: the trigger, below */ }
+        }
+        expect({ auto, after: t, desk: atPafn(id) }).toEqual({ auto, after: t, desk: !!file(id).customs.reachedAt });
+      }
+      expect(atPafn(id)).toBe(true);
+    }
   });
 
   it("the importer sending by hand can't send it earlier, and is told when the desk gets it", () => {
     const id = open({ auto: false });
-    put(id, "INV"); put(id, "PL");
+    put(id, "INV");
     const inv = file(id).checklist.find((i) => i.type === "INV")!.doc!;
-    expect(() => COMMANDS.releaseDocuments(st, imp, id, ["pafn"], [inv])).toThrow(expect.objectContaining({ code: "not_yet", message: expect.stringContaining("when the goods ship") }));
+    expect(() => COMMANDS.releaseDocuments(st, imp, id, ["pafn"], [inv])).toThrow(expect.objectContaining({ code: "not_yet", message: expect.stringContaining("when customs does") }));
   });
 });

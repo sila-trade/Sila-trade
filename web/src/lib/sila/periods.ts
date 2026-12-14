@@ -14,8 +14,6 @@ export const PERIODS = {
   examinationBankingDays: 5,
   /** a bank's exchange space on a file, unless the bank issues the file's credit (it then runs as long as the credit) */
   bankSpaceDays: 30,
-  /** an agency's desk gets a file this many days before arrival at the latest, unless its head sets another number */
-  agencyBackstopDays: 5,
   /** documents due within this many days are reminded, at most once in this many hours */
   reminderWindowDays: 2,
   reminderGapHours: 20,

@@ -3,6 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { dutyOnFiling, claimsUnmet, dutySaid, sheetDuty } from "@core/filing";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
+import { signalsOf } from "@core/signals";
 import { setRates } from "@core/tariff";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -44,6 +45,25 @@ describe("the duty on goods whose duty-free origin claim isn't met", () => {
     expect(est.kwd).toBeGreaterThan(0);
     expect(dutyOnFiling(st, s).en).toBe("The duty payment request comes to you on Customs eServices.");
     expect(dutySaid(st, s, words as never)).toMatch(/^About KWD\s[\d,.]+: the duty-free claim isn't met$/);
+  });
+
+  it("customs' duty at stake is the sheet's own duty on the claim's lines, with or without the freight and insurance the price leaves out", () => {
+    for (const terms of ["CFR", "FOB", "EXW"]) {
+      st = seed(NOW);
+      const s = tiles();
+      s.incoterm = terms;
+      // (on the F and E terms the freight comes with its invoice: before it and after it, the stake follows the sheet)
+      for (const freight of [undefined, 1630]) {
+        if (freight) {
+          const it = s.checklist.find((i) => i.type === "FREIGHT");
+          if (it && !it.doc) FORM.submitDocument(st, { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner)!.id }, s.id, it.key, { name: "FREIGHT.pdf", size: 1000 }, "member", undefined,
+            { number: "FR-1", date: "2026-11-27", currency: "USD", total: freight, issuingBody: "Al-Wafra" });
+        }
+        const est = sheetDuty(st, s), stake = signalsOf(st, s).find((x) => x.key === "check-origin")?.stake;
+        const onClaim = est.each.filter((x) => x.claimFails).reduce((a, x) => a + x.kwd, 0);
+        expect({ terms, freight, stake }).toEqual({ terms, freight, stake: Math.round(onClaim) });
+      }
+    }
   });
 
   it("from a UAE manufacturer outside any free zone: duty-free, as before", () => {

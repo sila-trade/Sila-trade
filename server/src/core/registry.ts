@@ -361,7 +361,6 @@ export const TYPED = {
 
   // ---- agencies
   // the desk's own way of working: how many days before arrival it gets a file at the latest (0: the default)
-  setBackstop: spec(t(z.number().int().min(0).max(30)), () => ({}), { ws: ["agency"] }),
   viewAgencyFile: spec(t(id), onFile, { ws: ["agency"] }),
   markAgencyChecked: spec(t(id), onFile, { ws: ["agency"] }),
   planAgency: spec(t(id, z.enum(AGENCY_PATHS), z.object({ on: iso, place: bi, ref: text(80).optional(), units: z.array(text(20)).max(100).optional(), inspector: id.optional(), cold: z.boolean().optional(), until: iso.optional() }).strict().optional()), onFile, { ws: ["agency"] }),

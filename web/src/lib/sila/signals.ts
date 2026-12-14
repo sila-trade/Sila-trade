@@ -154,7 +154,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const claim = found?.state === "fail" || found?.state === "warn" ? found : undefined;
     const stake = claim ? claim.stake : c.key === CHECK.export ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
     // a duty-free claim the certificate doesn't back weighs as a failed check, though it only flags
-    const [level, why]: [Level, Bi] = claim?.state === "fail" ? ["high", b("Because the certificate does not back the duty-free claim: the duty is at stake", "لأن الشهادة لا تُثبت الإعفاء المطلوب: الرسوم معرّضة للخطر")]
+    const [level, why]: [Level, Bi] = claim?.state === "fail" ? ["high", b("Because the duty-free claim is not met: the duty is at stake", "لأن الإعفاء المطلوب غير مستوفى: الرسوم معرّضة للخطر")]
       : c.state === "warn" && claim ? ["medium", b("Because the claim is not shown yet, not disproved", "لأن الإعفاء لم يُثبت بعد، ولم يُنفَ")]
         // (without a certificate, the invoice states the origin: Customs Instruction 43/2024)
         : c.state === "warn" && c.key === CHECK.origin && !docOf(st, s, "COO") ? ["medium", b("Because the invoice doesn't state the goods' origin", "لأن الفاتورة لا تذكر منشأ البضاعة")]

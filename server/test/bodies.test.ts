@@ -96,17 +96,15 @@ for (const c of DESKS) {
       }
     });
 
-    part(`${c.body}:milestone`, `the file reaches it once the goods ship or its documents are in and checked, else ${MILESTONE.backstopDays} days before arrival`, () => {
+    part(`${c.body}:milestone`, "the file reaches it when it reaches customs, never before or after", () => {
+      expect(MILESTONE.withCustoms).toBe(true);
       const o = desk(c);
-      // the commercial set alone reaches customs, not the desk
       const a = open([c.reach[0].code]);
-      put(a, "INV"); put(a, "PL");
-      expect(file(a).customs.agencies ?? []).not.toContain(o.id);
-      // the backstop: arriving within the head's days, nothing shipped yet
-      const b = open([c.reach[0].code], { etd: 1, eta: MILESTONE.backstopDays - 1 });
-      put(b, "INV"); put(b, "PL");
-      COMMANDS.remindDue(st, { org: "system", person: "system" });
-      expect(file(b).customs.agencies ?? []).toContain(o.id);
+      put(a, "INV");
+      expect([!!file(a).customs.reachedAt, (file(a).customs.agencies ?? []).includes(o.id)]).toEqual([!!file(a).customs.reachedAt, !!file(a).customs.reachedAt]);
+      put(a, "PL");
+      expect(!!file(a).customs.reachedAt).toBe(true);
+      expect(file(a).customs.agencies ?? []).toContain(o.id);
     });
 
     part(`${c.body}:reads`, "it reads the documents its rules name, and never the sale's, the credit's or the banks'", () => {

@@ -1,3 +1,4 @@
+import { customsValue, valueUplift } from "./value";
 import { hasArrived } from "./arrival";
 import { countOf, counted, fragment, msg, renderBi } from "./msg";
 import { paperNumber } from "./paper-number";
@@ -2942,7 +2943,10 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
   // each line's duty if the claim failed: its value at the rate the file would pay (none under its exemption or on duty
   // paid at the first point of entry), the duty
   const rateOf = stakeRate(st, s);
-  const goods = lines.map((l) => { const rate = rateOf({ ...l, origin: "" }), c = l.currency ?? cur.currency; return { l, rate, kwd: Math.round(toKwd(l.value, c) * rate * 10) / 1000, value: Math.round(toKwd(l.value, c) * 1000) / 1000 }; });
+  // (on the customs value, as the declaration sheet charges it: the freight and insurance the price leaves out added
+  // once their documents are in, value.ts valueUplift; run C2, 14 December: the stake was the invoice's alone)
+  const cv = customsValue(st, s), uplift = cv.complete && cv.rated ? valueUplift(cv) : 1;
+  const goods = lines.map((l) => { const rate = rateOf({ ...l, origin: "" }), c = l.currency ?? cur.currency, kwd = toKwd(l.value, c) * uplift; return { l, rate, kwd: Math.round(kwd * rate * 10) / 1000, value: Math.round(toKwd(l.value, c) * 1000) / 1000 }; });
   const stake = Math.round(goods.reduce((a, g) => a + g.kwd, 0));
   const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
   const exp = st.orgs[s.exporter];
@@ -2989,7 +2993,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
       : { state: "fails" as const, detail: fragment(msg("engine.originClaim.2", { producer: { org: producer.id } }), { st }) }) });
   // not out of a free zone
   if (coo) proofs.push({ key: "zone", cite: ccl("85", "88"),
-    need: b("Not out of a free zone (goods from one count as foreign goods)", "لم تخرج من منطقة حرة (تُعامل البضائع الخارجة منها معاملة الأجنبية)"),
+    need: b("Shipped from outside a free zone (goods from one count as foreign goods)", "شُحنت من خارج المنطقة الحرة (تُعامل البضائع الخارجة منها معاملة الأجنبية)"),
     // (the file's own answer first: the goods leave from a free zone, whatever the companies' records say; OD-76, M18)
     ...(s.origin.freeZone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.fileFreeZone", { from: { text: landIn(s.origin.from ?? country) } })) }
       : zone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.freeZone", { who: { org: (producer?.freeZone ? producer : exp)?.id ?? "", or: msg("part.seller") }, zone: { text: zone } }), { st }) }

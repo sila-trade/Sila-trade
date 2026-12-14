@@ -38,13 +38,6 @@ export const AG_QUESTIONS_UI = {
   yourDeskShowsEachFile: b("Your desk shows each file. You ask the importer's side in your own system.", "يعرض مكتبكم كل ملف، وتطرحون أسئلتكم على جهة المستورد في نظامكم."),
 } as const;
 
-export const AG_SETTINGS_UI = {
-  daysBeforeArrivalAtThe: b("Days before arrival, at the latest", "عدد الأيام قبل الوصول، كحد أقصى"),
-  deskSettings: b("Desk settings", "إعدادات المكتب"),
-  forTheHeadOfThe: b("For the head of the desk.", "لرئيس المكتب."),
-  whenFilesReachTheDesk: b("When files reach the desk", "موعد تسلّم الملفات"),
-} as const;
-
 export const AG_AGENCY_UI = {
   allFiles: b("All files", "كل الملفات"),
   anyDate: b("Any date", "أي موعد"),
@@ -114,7 +107,6 @@ export const AG_SCREEN_UI = {
   markTheDocumentsChecked: b("Mark the documents checked", "علّموا المستندات مراجَعةً"),
   missing: b("Missing: ", "ناقص: "),
   groundsToDetain: b("Grounds to detain: the consignment may be held until they are put right", "أسباب الحجز: قد تُحجز الإرسالية حتى تُصحَّح"),
-  noConsignmentRefusedByYou: b("No consignment refused by you.", "لم ترفضوا أي شحنة له."),
   notNamed: b("Not named", "غير محدد"),
   notPlannedYet: b("Not planned yet", "لم يُخطط بعد"),
   notSentYet: b("Not sent yet: ", "لم تُرسل بعد: "),

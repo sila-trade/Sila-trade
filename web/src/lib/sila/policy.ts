@@ -125,7 +125,6 @@ export const canRecordStep = (st: St, a: Actor, s: Shipment) => afterFilingOn() 
 const isDeclaredState = (s: Shipment) => filedInCustoms(s);
 
 /** The head of an agency's desk: an admin of the agency. */
-export const canSetBackstop = (st: St, a: Actor) => kind(st, a) === "agency" && deskActsFor(st.orgs[a.org]) && isAdmin(person(st, a));
 
 /** Sila's own staff. */
 export const isSila = (st: St, a: Actor) => kind(st, a) === "operator" && !!person(st, a);

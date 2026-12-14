@@ -1,7 +1,7 @@
 import { msg, renderBi } from "./msg";
 import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { stepOrderOf } from "./process";
-import { agencyDue, bodyOf, forAgency, previewDesk } from "./agency";
+import { bodyOf, forAgency, previewDesk } from "./agency";
 import { authority } from "./law";
 import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOnly, fileParties, fromFiling, gateOf, importersAsk, inAsk, isAsk, isDeclared, isOpen, isReleased, issuerOf, owedBy, partiesOf, RELEASED_BY, strangersOn, UNNAMED_AGENT } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
@@ -307,28 +307,16 @@ export function hadEarlier(st: St, s: Shipment, id: string): string[] {
 }
 
 /** The importer's documents not sent yet, and to whom each goes: the parties that use it, and every party that had its earlier version. */
-/**
- * The supplier's invoices are in (every one, where the transport document covers several): until then the goods and
- * their value on the file are the importer's stand-ins. (One back for correction still states the supplier's goods;
- * what is sent on waits for its correction as any document does.)
- */
-export const invoiceIn = (s: Shipment) => { const xs = s.checklist.filter((i) => i.type === "INV" && !i.question); return xs.some((i) => !i.part) && xs.every((i) => !!i.doc || !!i.held); };
-/**
- * The commercial set, as the file asks it: the supplier's invoice, and its packing list where the file asks one (an
- * invoice giving each line's packages and weights stands for it, Customs Instruction 43/2024).
- */
-export const commercialSet = (s: Pick<Shipment, "checklist">) => s.checklist.some((i) => i.type === "PL" && !i.question)
-  ? { en: "the supplier's invoice and packing list", ar: "فاتورة المورد وقائمة التعبئة", many: true } : { en: "the supplier's invoice", ar: "فاتورة المورد", many: false };
-/** The commercial set is in: the supplier's invoice, and its packing list where the file asks one. */
-export const commercialIn = (s: Shipment) => invoiceIn(s) && s.checklist.filter((i) => i.type === "PL" && !i.question).every((i) => !!i.doc || !!i.held);
+export { invoiceIn, commercialSet, commercialIn } from "./reach";
+import { reachesBodies } from "./reach";
 
 /**
- * Customs or an agency the file hasn't reached, and that doesn't get it yet. Customs gets it with the commercial set,
- * which confirms the goods and their value; an agency when the goods ship, its documents are in and checked, or its
- * head's days before arrival come (agency.ts agencyDue). Once reached, what it uses and what it asked for go to it.
+ * Customs or an agency the file hasn't reached, and that doesn't get it yet. Every body gets it at one moment, with the
+ * commercial set, which confirms the goods and their value (reach.ts reachesBodies; the owner, 14 December: agencies
+ * the same trigger as customs). Once reached, what it uses and what it asked for go to it.
  */
 export const getsLater = (st: St, s: Shipment, o: string) =>
-  o === CUSTOMS ? !s.customs.reachedAt && !commercialIn(s) : st.orgs[o]?.kind === "agency" && !s.customs.agencies?.includes(o) && !agencyDue(s, st.orgs[o]);
+  o === CUSTOMS ? !reachesBodies(s) : st.orgs[o]?.kind === "agency" && !s.customs.agencies?.includes(o) && !reachesBodies(s);
 
 /** A company paper on the file only because it went with a request to the importer's bank (the import licence with a
  *  credit request): it goes nowhere else from the file. */

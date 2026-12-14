@@ -625,18 +625,6 @@
   "suite": "agency-desk"
  },
  {
-  "id": "F1-AGY-007",
-  "party": "agency",
-  "function": "Set the backstop days before arrival",
-  "acts": [
-   "setBackstop"
-  ],
-  "routes": [
-   "/agency/settings"
-  ],
-  "suite": "agency-desk"
- },
- {
   "id": "F1-AGY-010",
   "party": "agency",
   "function": "Look up and verify a document",

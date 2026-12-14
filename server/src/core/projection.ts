@@ -316,9 +316,12 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // an importer's earlier products, for the agencies' first-import rule, without showing them the files
   if (v.kind === "seat" && v.ws === "agency") {
     const imps = [...new Set(importers)];
-    const r = await q.query<{ importer: string; hs: string[] }>(
-      `select importer, array_agg(distinct substr(l->>'hs', 1, 6)) as hs from shipments, jsonb_array_elements(data->'lines') l where decl_state in ${DECLARED} and importer = any($1) group by importer`, [imps]);
-    for (const x of r.rows) if (st.orgs[x.importer]) st.orgs[x.importer] = { ...st.orgs[x.importer], imported: [...new Set([...(st.orgs[x.importer].imported ?? []), ...x.hs])] };
+    // (each file with when it was opened: the rule counts only files opened before the one it judges, never that one;
+    // run C2, 14 December: one list of everything declared made a file's own goods "imported before")
+    const r = await q.query<{ id: string; importer: string; at: string; hs: string[] }>(
+      `select id, importer, data->>'createdAt' as at, array_agg(distinct substr(l->>'hs', 1, 6)) as hs from shipments, jsonb_array_elements(data->'lines') l
+        where decl_state in ${DECLARED} and importer = any($1) group by id, importer, data->>'createdAt'`, [imps]);
+    for (const x of r.rows) if (st.orgs[x.importer]) st.orgs[x.importer] = { ...st.orgs[x.importer], declaredFiles: [...(st.orgs[x.importer].declaredFiles ?? []), { file: x.id, at: x.at, hs: x.hs }] };
   }
 
   const people = admin ? await rows<Person>(q, "people", "true", []) : await rows<Person>(q, "people", "org = any($1)", [Object.keys(st.orgs)]);
