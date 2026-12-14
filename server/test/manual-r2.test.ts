@@ -68,6 +68,8 @@ describe("run 1: the supplier's overdue reminder names the documents in full, th
 
 describe("run 1: the line's request names who asks what (R1-F3)", () => {
   it("the supplier asks for the bill; the delivery order is the line's own to issue, never asked by the supplier", () => {
+    // (a line in Kuwait, its own agent at the port; a line abroad is asked for the bill alone: run C1, N7)
+    st.orgs.pearl.country = "KW";
     const id = open();
     COMMANDS.answerOrder(st, actor("ningbo"), id, true);
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl");

@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { endorsedMsg, endorsementOf } from "@core/bills";
+import { fragment } from "@core/msg";
 import { FORM } from "./form";
 import { INCOTERMS, sellerCarries } from "@core/catalog";
 import { planFor } from "@core/plan";
@@ -48,5 +50,34 @@ describe("the dates the booking party gives (N5)", () => {
       if (p.primary?.kind === "dates") { expect(p.title, term).toMatch(/dates/); n++; }
     }
     expect(n).toBeGreaterThan(0);
+  });
+});
+
+// N8: the line read "collects the delivery order from you against one of them, endorsed by Gulf Horizon Trading" for a
+// bill to the shipper's order. Who endorses goes by the bill's consignee box (ISBP 821 E13; the P&I clubs' guides).
+describe("who endorses the bill the delivery order is collected against (N8)", () => {
+  it("every consignee box: the shipper's order, a bank's, the buyer's own, straight to the buyer; said to the buyer and to others", () => {
+    resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT);
+    const bank = Object.values(st.orgs).find((o) => o.kind === "bank")!;
+    const named = (id: string) => st.orgs[id].short.en;
+    const cases = [
+      { consignee: "ningbo", madeOut: "to_order", kind: "shipper", en: [`endorsed by ${named("ningbo")} and signed by you on taking delivery`, `endorsed by ${named("ningbo")} and signed by ${named("gulf")} on taking delivery`] },
+      { consignee: bank.id, madeOut: "to_order", kind: "bank", en: [`endorsed by ${named(bank.id)} to you, and signed by you on taking delivery`, `endorsed by ${named(bank.id)} to ${named("gulf")}, and signed by it on taking delivery`] },
+      { consignee: "gulf", madeOut: "to_order", kind: "buyer", en: ["endorsed by you", `endorsed by ${named("gulf")}`] },
+      { consignee: "gulf", madeOut: "straight", kind: "straight", en: ["presented by you, the consignee it names", `presented by ${named("gulf")}, the consignee it names`] },
+    ] as const;
+    for (const c of cases) {
+      st.docs["d-bl"] = { id: "d-bl", type: "BL", consignee: c.consignee, madeOut: c.madeOut } as never;
+      const s = { id: "SF-X", exporter: "ningbo", importer: "gulf", checklist: [{ key: "bl", type: "BL", doc: "d-bl" }] } as never;
+      expect(endorsementOf(st, s).kind, c.consignee).toBe(c.kind);
+      for (const you of [true, false]) {
+        const t = fragment(endorsedMsg(st, s, you), { st });
+        expect(t.en, `${c.kind} ${you}`).toBe(c.en[you ? 0 : 1]);
+        expect(t.ar, `${c.kind} ${you}`).toMatch(/[؀-ۿ]/);
+        expect(t.ar, `${c.kind} ${you}`).not.toMatch(/[{}]/);
+      }
+    }
+    // (before the bill states its consignee: the buyer's endorsement, as before)
+    expect(endorsementOf(st, { exporter: "ningbo", importer: "gulf", checklist: [] } as never).kind).toBe("buyer");
   });
 });

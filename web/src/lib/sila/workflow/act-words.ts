@@ -9,7 +9,7 @@ import { actName, actTo, dealView, eucp, goodsInstructionWhat, originalsLast, ty
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, creditRequestGoes, heldNext, releaseHow, tenorOff } from "../bank-words";
 import { fileTitle } from "../titles";
-import { billRevisedForGoods, doAgainstWords, eblOnFile, eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
+import { billRevisedForGoods, doAgainstWords, endorsedMsg, eblOnFile, eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
 import { actsOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAccepted, cancelOutcome, collectingAnswer, collectingOf, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, presentedOn, waiverOf, waives } from "../money";
 import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
@@ -308,7 +308,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (through the banks, the importer's bank releases the originals: by its name, or to a broker that isn't shown it, as
   // the importer's bank; D579, M3 F24)
   "do.collect": (st, s) => { if (!paperBill(st, s)) return guaranteeOf(s) ? undefined : msg("lead.planOf.551", { order: { docType: "DO" } });
-    const body = msg("plan.do.collect.body", { bill: { docType: billType(s) }, importer: { org: s.importer }, order: { docType: "DO" } });
+    const body = msg("plan.do.collect.body", { bill: { docType: billType(s) }, endorsed: { msg: endorsedMsg(st, s) }, order: { docType: "DO" } });
     if (originalsRecord(s)?.how !== "bank") return body;
     const x = setAtBank(st, s), gave = !!actsOf(x)?.some((k) => k.kind === "released") || originalsAt(st, s) === "importer" || !!originalsReceived(s);
     return [body, s.bank ? msg("plan.do.bankReleases", { bank: { org: s.bank }, gave: { key: gave ? "yes" : "no" }, importer: { org: s.importer } }) : msg("plan.do.importerBank", { gave: { key: gave ? "yes" : "no" } })]; },
@@ -1096,7 +1096,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     return { tone: "wait", title: msg("lead.planOf.453", { anOriginal: { msg: anOriginal() } }), ...(originalsLine(st, s, org) ? { body: msg("lead.planOf.756", { order: { docType: "DO" },
       where: { text: { en: upperFirst(originalsLine(st, s, org)!.en), ar: originalsLine(st, s, org)!.ar } },
       courier: { code: originalsSending(s)?.courier ?? "" },
-      name2: { org: s.broker ?? s.importer, role: true }, name3: { org: s.importer } }) } : {}) };
+      name2: { org: s.broker ?? s.importer, role: true }, endorsed: { msg: endorsedMsg(st, s) } }) } : {}) };
   // (the agent's delivery order its broker (or the importer) collects once the charges are settled: the title names the
   // agent that issues it, the body who collects it; card-names, run n3112 on Test)
   if (on && !("time" in on) && on.act.id === "do.collect" && on.org !== org && s.agent && !paperBill(st, s) && !guaranteeOf(s)
@@ -1595,7 +1595,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // (original certificates alone: the broker hears they are in; the agent has no bill to issue its order against, OD-83)
   "originals.receive": (s, st, to) => !originalsOwed(st, s)?.bills ? (to === s.broker ? { title: msg("notice.receiveCerts.1", { file: { code: s.id } }), body: msg("notice.receiveCerts.2", { imp: { org: s.importer } }) } : undefined)
     : to === s.broker ? { title: msg("notice.receiveBills.1", { file: { code: s.id } }), body: billsInLine(st, s) }
-    : to === s.agent ? (guaranteeOf(s) ? null : { title: msg("notice.receiveBills.1", { file: { code: s.id } }), body: msg("notice.receiveBills.2", { order: { docType: "DO" }, who: { org: s.broker ?? s.importer, role: true }, imp: { org: s.importer } }) })
+    : to === s.agent ? (guaranteeOf(s) ? null : { title: msg("notice.receiveBills.1", { file: { code: s.id } }), body: msg("notice.receiveBills.2", { order: { docType: "DO" }, who: { org: s.broker ?? s.importer, role: true }, endorsed: { msg: endorsedMsg(st, s) } }) })
     : undefined,
   // (who marked it: customs' desk by name, the broker with customs' reference where given)
   "release.record": (s, _st, to, by) => { const ref = releaseOf(s)?.ref;

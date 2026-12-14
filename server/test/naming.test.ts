@@ -61,13 +61,23 @@ describe("the delivery order", () => {
   const order = (id: string) => st.shipments.find((s) => s.id === id)!.checklist.find((i) => i.type === "DO")!;
   const asked = (id: string, org: string) => st.requests.filter((r) => r.shipment === id && r.to === org && r.state === "open").flatMap((r) => r.keys);
 
-  it("the line the supplier names for the bill is asked for the delivery order too, on the same request", () => {
-    const id = COMMANDS.createShipment(st, imp, OPEN) as string;
-    expect(order(id).owner).not.toBe("pearl");
-    COMMANDS.askLine(st, supplier, id, "pearl");
-    const s = st.shipments.find((x) => x.id === id)!;
-    expect([s.line, s.agent, order(id).owner]).toEqual(["pearl", "pearl", "pearl"]);
-    expect(asked(id, "pearl")).toContain(order(id).key);
+  it("a line in Kuwait the supplier names for the bill is asked for the delivery order too, on the same request; a line abroad isn't (run C1, N7)", () => {
+    // (the delivery order is the line's agent in Kuwait's, on the Ports Authority's list: a line abroad issues none)
+    for (const country of ["KW", "AE"]) {
+      st.orgs.pearl.country = country;
+      const id = COMMANDS.createShipment(st, imp, OPEN) as string;
+      expect(order(id).owner).not.toBe("pearl");
+      COMMANDS.askLine(st, supplier, id, "pearl");
+      const s = st.shipments.find((x) => x.id === id)!;
+      if (country === "KW") {
+        expect([s.line, s.agent, order(id).owner]).toEqual(["pearl", "pearl", "pearl"]);
+        expect(asked(id, "pearl")).toContain(order(id).key);
+      } else {
+        expect([s.line, s.agent]).toEqual(["pearl", undefined]);
+        expect(order(id).owner).not.toBe("pearl");
+        expect(asked(id, "pearl")).not.toContain(order(id).key);
+      }
+    }
   });
 
   it("the importer or its broker asks another agent for it; the line stops being asked; nobody else may", () => {

@@ -4587,6 +4587,8 @@ on("paths")("the eBL's paths that go wrong", () => {
 
   it("the line that issues the delivery order itself messages the eBL's holder it waits on, not its shipper (M57, manual run 4)", () => {
     openFile("open", "ebl");
+    // (a line in Kuwait, its own agent at the port: a line abroad issues no delivery order; run C1, N7)
+    st.orgs.pearl.country = "KW";
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl"); draft(); COMMANDS.answerBl(st, actor("ningbo"), id, true); now = ETD + DAY;
     COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, undefined, loadedOn(id));
     endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);

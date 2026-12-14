@@ -8,7 +8,7 @@ import { actTo } from "../bank";
 import { fileLine, fileTitle } from "../titles";
 import { isOpen, owedBy, partiesOf } from "../engine";
 import { atCustoms, byLink } from "../policy";
-import { billIssuer } from "../bills";
+import { billIssuer, endorsedMsg } from "../bills";
 import { agenciesReached } from "../declared";
 import { brokerAwaited, clearanceParty } from "../stage";
 
@@ -738,8 +738,8 @@ export const EVENTS = {
   "originals.sent": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; by: string; what: Bi; via: Bi }): EventNotice[] =>
     [{ to: x.to, title: msg("notice.sendOriginals.1", { from: { org: x.by, role: true }, file: { code: x.s.id } }), body: msg("notice.sendOriginals.2", { what: { text: x.what }, via: { text: x.via } }), href: "", file: x.s.id, mail: "update" }],
   /** The importer received the original bills: the agent that issues the delivery order on them. */
-  "bills.received": (_st: unknown, x: { s: Pick<Shipment, "id" | "broker">; agent: string; by: string }): EventNotice[] =>
-    [{ to: x.agent, title: msg("notice.receiveBills.1", { file: { code: x.s.id } }), body: msg("notice.receiveBills.2", { order: { docType: "DO" }, who: { org: x.s.broker ?? x.by, role: true }, imp: { org: x.by } }),
+  "bills.received": (st: Pick<State, "orgs" | "docs">, x: { s: Shipment; agent: string; by: string }): EventNotice[] =>
+    [{ to: x.agent, title: msg("notice.receiveBills.1", { file: { code: x.s.id } }), body: msg("notice.receiveBills.2", { order: { docType: "DO" }, who: { org: x.s.broker ?? x.by, role: true }, endorsed: { msg: endorsedMsg(st, x.s) } }),
       href: "", file: x.s.id, mail: "update", act: "originals.receive" }],
   /** The seller hears which bank collects (its collection instruction names it, its documents go to it: URC 522 Art. 4). */
   "collectingBank.named": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter" | "payment">; by: string; bank: string; line: Bi }): EventNotice[] =>

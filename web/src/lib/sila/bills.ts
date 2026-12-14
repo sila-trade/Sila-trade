@@ -3,6 +3,7 @@ import { type Bi } from "../i18n";
 import { docsWithBank } from "./bank";
 import { agentIs, billsOut, originalsHandedIn, paperBills } from "./engine";
 import { billOn, billRow, billType } from "./catalog";
+import type { Msg } from "./msg";
 import type { BankSet, Doc, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 
@@ -74,8 +75,8 @@ export function doAgainstWords(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
   }
   // (who issues it is the card's own title, by the name the file gives that agent: never renamed "the shipping agent"
   // here; and the importer that endorses the bill and holds the originals is named once, hosted run n3114, D500)
-  if (at === "importer" && r !== "importer") return renderBi(msg("bills.doAgainstWords.2", { doc: { docType: "BL" }, imp: { org: s.importer ?? "", or: msg("part.importer") } }), { st, s });
-  return renderBi(msg("bills.doAgainst.issued", { bl: { docType: "BL" }, imp: { org: s.importer ?? "", or: msg("part.importer") }, you: { key: r === "importer" ? "yes" : "no" }, line: { text: line } }), { st });
+  if (at === "importer" && r !== "importer") return renderBi(msg("bills.doAgainstWords.2", { doc: { docType: "BL" }, imp: { org: s.importer ?? "", or: msg("part.importer") }, endorsed: { msg: endorsedMsg(st, s) } }), { st, s });
+  return renderBi(msg("bills.doAgainst.issued", { bl: { docType: "BL" }, endorsed: { msg: endorsedMsg(st, s, r === "importer") }, line: { text: line } }), { st, s });
 }
 
 /** Where the originals are, as `org` reads it: a sentence's middle ("the original bills of lading are with your bank"). */
@@ -370,3 +371,27 @@ export const originalsToReturn = (s: Pick<Shipment, "originalsBack">) => (s.orig
 export const handOverBy = (s: Pick<Shipment, "handedTo">, org: string) => s.handedTo?.find((h) => h.from === org);
 /** In the view of a party that doesn't see the eBL until it is surrendered to it (the delivery order's issuer): who holds it. */
 export const eblHeldByView = (s: Pick<Shipment, "eblHeldBy">) => s.eblHeldBy;
+
+/**
+ * Who endorses the paper bill its holder takes delivery against, by its consignee box (ISBP 821 E13; the P&I clubs'
+ * guides): made out "to order" or to the shipper's order, the shipper endorses it (in blank, or to the buyer's order),
+ * and the buyer signs it as it takes delivery; to a bank's order, the bank endorses it to the buyer; to the buyer's own
+ * order, the buyer endorses it; straight to the buyer, nothing is endorsed and the buyer presents it as the consignee it
+ * names. Before the bill states it, its buyer's endorsement, as before (run C1, N8: a bill to the shipper's order read
+ * "endorsed by Gulf Horizon Trading").
+ */
+export function endorsementOf(st: Pick<State, "orgs" | "docs">, s: Shipment): { kind: "shipper" | "bank" | "buyer" | "straight"; by?: string } {
+  const row = billRow(s), bl: Doc | undefined = row?.doc ? st.docs[row.doc] : undefined;
+  const c = bl?.consignee;
+  if (!bl || !c) return { kind: "buyer" };
+  if (c === s.exporter) return { kind: "shipper", by: s.exporter };
+  if (st.orgs[c]?.kind === "bank") return { kind: "bank", by: c };
+  if (c === s.importer && bl.madeOut === "straight") return { kind: "straight" };
+  return { kind: "buyer" };
+}
+/** The endorsement the delivery order is collected against, as a clause after "an original bill" (endorsementOf); `you`:
+ * said to the buyer itself. */
+export const endorsedMsg = (st: Pick<State, "orgs" | "docs">, s: Shipment, you = false): Msg => {
+  const e = endorsementOf(st, s);
+  return msg("bills.endorsed", { kind: { key: e.kind }, by: { org: e.by ?? s.exporter }, buyer: { org: s.importer, or: msg("part.importer") }, you: { key: you ? "yes" : "no" } });
+};

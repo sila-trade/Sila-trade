@@ -117,7 +117,8 @@ function issueEbl(id: string, key: string, n: number) {
     goods: [{ desc: "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: s.lines[0]?.hs.slice(0, 6) ?? "940542" }], containers: [{ no: "TCLU1234568", seal: "S1" }] });
   COMMANDS.sendBlForCheck(st, by, id);
   COMMANDS.answerBl(st, actor(s.exporter), id, true);
-  COMMANDS.issueBl(st, by, id, "ebl", true, undefined, loadedOn(id));
+  // (naming the line's agent in Kuwait, which issues the delivery order: a line abroad issues none; run C1, N7)
+  COMMANDS.issueBl(st, by, id, "ebl", true, "gma", loadedOn(id));
 }
 
 /** The party that sends an item: its owner, on its link or in its workspace. */
