@@ -83,6 +83,8 @@ const arStops = (x: string) => x
   // "هوبز ( موزع)"; manual run 4, M59). Its "و" stays apart where the tariff prints it so (the owner, 10 November).
   // (letters only: the Arabic comma shares their block)
   .replace(/([\u0621-\u064A])\(/g, "$1 (")
+  // (and after one a word runs into, "(عربات تعليم المشي)كراسي أطفال" in 9401.80.19's GCC description; run C12)
+  .replace(/\)(?=[\u0621-\u064A])/g, ") ")
   .replace(/\(\s+(?=[\u0621-\u064A\w])/g, "(").replace(/([\u0621-\u064A\w])\s+\)/g, "$1)")
   .trimEnd();
 const tidy = (d: TariffData) => {

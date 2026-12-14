@@ -1028,7 +1028,9 @@ export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta"
 // import permit is applied for with it too)
 // (the exporting country's phytosanitary or veterinary certificate is issued to the conditions of PAAF's import permit,
 // which the goods need before they ship: GCC Common Agricultural Quarantine Law, Art. 15(2))
-export const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH", LC: "PROFORMA", SETTLE: "PROFORMA", PAAF: "PROFORMA", CHEM: "SDS", PHYTO: "PAAF", VET: "PAAF" };
+// (the agent's release request to the Ministry of Health lists the shipment's products, batches and quantities from its
+// commercial invoice: written once that is in, never the importer's first act on a file not yet accepted; run C13)
+export const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH", LC: "PROFORMA", SETTLE: "PROFORMA", PAAF: "PROFORMA", CHEM: "SDS", PHYTO: "PAAF", VET: "PAAF", RELREQ: "INV" };
 /** The item this one is made from, while that one isn't in yet. */
 export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }): ChecklistItem | undefined {
   const t = MADE_FROM[it.type];
@@ -3823,12 +3825,19 @@ export function linesOf(s: Shipment): Line[] {
  * Goods lines for codes the importer gave when it opened the file (or the usual line for the type of goods), with
  * quantities and weights to stand in for the supplier's; the value, when the importer gave one, spread across them.
  */
+/** A value spread over n lines in whole cents, the last taking what is left, so the lines add up to it exactly (run C13:
+ *  USD 45,400 over three lines read back as 45,399.99). */
+export function spread(value: number | undefined, n: number, i: number): number {
+  if (!value || n < 1) return 0;
+  const cents = Math.round(value * 100), each = Math.floor(cents / n);
+  return (i === n - 1 ? cents - each * (n - 1) : each) / 100;
+}
 export function standInLines(id: string, goods: Bi, origin: string, codes: string[], value?: number): Line[] {
   // the real product: only what the importer gave (the codes, the origin, the value spread across them)
   if (!fabricating()) return codes.map((hs, i) => ({
     // each line by its name in Kuwait's tariff; a code it doesn't hold, by the goods and its place
     desc: lineOf(hs) ? lineName(lineOf(hs)!) : codes.length > 1 ? fragment(msg("word.numbered", { goods: { text: goods }, n: { code: `${i + 1}` } })) : goods, hs, qty: 0, unit: "", unitPrice: 0,
-    value: value ? Math.round((value / codes.length) * 100) / 100 : 0, netKg: 0, grossKg: 0, packages: 0, origin, estimate: true as const,
+    value: spread(value, codes.length, i), netKg: 0, grossKg: 0, packages: 0, origin, estimate: true as const,
   }));
   return codes.map((hs, i) => {
     const h = parseInt(hash(i ? `${id}${i}` : id).slice(0, 6), 16);

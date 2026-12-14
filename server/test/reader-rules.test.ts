@@ -416,6 +416,41 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect((await readWithRules("BOE", prose)).reading).toMatchObject({ number: { value: "SKN-BOE-26-0621" }, total: { value: 45500 }, currency: { value: "USD" } });
   });
 
+  it("a credit printed as a table of its SWIFT fields, their names wrapped in a column of their own (run C13)", async () => {
+    const { swiftFields } = await import("../src/reader/rules");
+    const f = swiftFields([":27:\tSequence of total\t1/1", ":40A:\tForm of\tIRREVOCABLE", "documentary credit", ":20:\tDocumentary credit\tQB-ILC-27-0614", "number",
+      ":31D:\tDate and place of\t270815 INDIA", "expiry", ":32B:\tCurrency code, amount\tUSD45400,00", ":46A:\tDocuments required\t+PACKING LIST", "+HEALTH CERTIFICATE",
+      "Tag\tField\tContent", "+CERTIFICATE OF ANALYSIS"])!;
+    expect(f.get("20")).toBe("QB-ILC-27-0614");
+    expect(f.get("40A")).toBe("IRREVOCABLE");
+    expect(f.get("31D")).toBe("270815 INDIA");
+    expect(f.get("32B")).toBe("USD45400,00");
+    expect(f.get("46A")).toBe("+PACKING LIST\n+HEALTH CERTIFICATE\n+CERTIFICATE OF ANALYSIS");
+    // (a value printed in cells of words, with no name beside it, stays the value whole)
+    const v = swiftFields([":20:\tQB-1", ":40A:\tIRREVOCABLE", ":50:\tGULF HORIZON TRADING\tKUWAIT", "SHUWAIKH INDUSTRIAL"])!;
+    expect(v.get("50")).toBe("GULF HORIZON TRADING\tKUWAIT\nSHUWAIKH INDUSTRIAL");
+    expect(v.get("40A")).toBe("IRREVOCABLE");
+  });
+
+  it("a proforma's goods wrapped over two rows: the model kept in the description, the price's quantity in brackets under the count (run C13)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Proforma invoice", size: 14 },
+      ...row(100, [[48, "Proforma no."], [250, "Date"]]),
+      ...row(114, [[48, "KX-PI-27-0611"], [250, "2026-11-04"]]),
+      ...row(150, [[48, "Description"], [300, "HS"], [360, "Quantity"], [440, "Unit USD"], [500, "Amount USD"]]),
+      ...row(166, [[48, "Indian basmati rice, 1121 steam, long grain, wholly"], [300, "1006.30"], [360, "1,000 bags"], [440, "1.25"], [500, "25,000.00"]]),
+      ...row(178, [[48, "milled, in 20 kg bags"], [360, "(20,000 kg)"], [440, "/kg"]]),
+      ...row(194, [[48, "Electric kettle, stainless steel, 1.7 L, 2200 W, 230 V,"], [300, "8516.79"], [360, "1,200 pcs"], [440, "9.50"], [500, "11,400.00"]]),
+      ...row(206, [[48, "model KX-K17"]]),
+      ...row(230, [[440, "Total"], [500, "36,400.00"]]),
+    ]);
+    const lines = (await readWithRules("PROFORMA", bytes)).reading.lines!;
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatchObject({ qty: { value: 20000, confidence: 1 }, unit: { value: "kg" }, unitPrice: { value: 1.25 }, value: { value: 25000 } });
+    expect(String(lines[0].desc?.value)).toBe("Indian basmati rice, 1121 steam, long grain, wholly milled, in 20 kg bags");
+    expect(String(lines[1].desc?.value)).toBe("Electric kettle, stainless steel, 1.7 L, 2200 W, 230 V, model KX-K17");
+  });
+
   it("a proforma invoice's number under its own label (the run's \"Proforma no.\", \"PI No.\")", async () => {
     for (const label of ["Proforma no.", "PI No."]) {
       const bytes = await pdf([
@@ -1523,6 +1558,48 @@ describe("a scan, read through Sila's OCR", () => {
     expect(en).toMatchObject({ customsOffice: { value: "King Abdulaziz Port, Dammam" }, entitlement: { value: "4410098732" }, issuedIn: { value: "SA" } });
     const ar = readRows("paper", ocr([[60, 40, "المنفذ الجمركي: ميناء الملك عبدالعزيز بالدمام"], [80, 40, "رقم الاستحقاق: 4410098732"]]), undefined, extra);
     expect(ar).toMatchObject({ customsOffice: { value: "ميناء الملك عبدالعزيز بالدمام" }, entitlement: { value: "4410098732" } });
+  });
+
+  it("a road consignment note: its haulier signed for by a name of its trade, and who pays the carriage in its words (run C12)", () => {
+    const cmr = (freight: string) => readRows("transport", ocr([[30, 40, "AL"], [30, 70, "Al-Basra Land Transport Co."], [42, 40, "Shalamcheh Road, Basra, Iraq"],
+      [80, 40, "International Consignment Note (CMR)"], [100, 40, "CMR no."], [112, 40, "BLT-CMR-27-0907"], [300, 40, freight],
+      [400, 40, "For Al-Basra Land Transport Co."], [412, 40, "Carrier"]])) as { issuingBody?: { value: string; confidence: number }; freight?: { value: string } };
+    const r = cmr("Carriage subject to the CMR Convention. Freight paid by the sender.");
+    expect(r.issuingBody).toMatchObject({ value: "Al-Basra Land Transport Co." });
+    expect(r.issuingBody!.confidence).toBeGreaterThanOrEqual(0.9);
+    expect(r.freight).toMatchObject({ value: "prepaid" });
+    expect(cmr("Carriage charges to be paid by the consignee.").freight).toMatchObject({ value: "collect" });
+    const box = readRows("transport", ocr([[40, 40, "Freight:"], [40, 140, "Paid by consignee"]])) as { freight?: { value: string } };
+    expect(box.freight).toMatchObject({ value: "collect" });
+  });
+
+  it("an invoice under a credit: its buyer and local agent by their labels, its maker named in its text, the credit's number broken at a hyphen (run C13)", () => {
+    const r = readRows("invoice", ocr([[30, 40, "Konkan Exim Pvt. Ltd."], [60, 40, "Commercial Invoice"], [80, 40, "Invoice no."], [80, 300, "Payment"],
+      [92, 40, "KX-INV-27-0698"], [92, 300, "Letter of credit QB-ILC-27-"], [104, 300, "0614 of Qibla Bank"],
+      [140, 40, "Buyer / consignee"], [140, 300, "Local agent in Kuwait"], [152, 40, "Gulf Horizon Trading Co. W.L.L."], [152, 300, "Gulf Horizon Trading Co. W.L.L."],
+      [164, 40, "Shuwaikh Industrial, Kuwait · CR 412086"],
+      [400, 40, "Vitamin C tablets manufactured by Konkan Pharma Pvt. Ltd., Thane, India. Shipped from Nhava Sheva."]]),
+      undefined, ["buyerName", "agentName", "producerName", "creditRef"] as never) as Record<string, { value: string; confidence: number } | undefined>;
+    expect(r.buyerName).toMatchObject({ value: "Gulf Horizon Trading Co. W.L.L." });
+    expect(r.buyerName!.confidence).toBeGreaterThanOrEqual(0.9);
+    expect(r.agentName).toMatchObject({ value: "Gulf Horizon Trading Co. W.L.L." });
+    expect(r.producerName).toMatchObject({ value: "Konkan Pharma Pvt. Ltd." });
+    expect(r.creditRef).toMatchObject({ value: "QB-ILC-27-0614" });
+    // (made "by us": the letterhead's, never "us")
+    const us = readRows("invoice", ocr([[30, 40, "Konkan Exim Pvt. Ltd."], [400, 40, "Goods manufactured by us at our works."]]), undefined, ["producerName"] as never) as Record<string, { value: string } | undefined>;
+    expect(us.producerName?.value).not.toBe("us");
+  });
+
+  it("the country of issue is sure where the place it was signed in is the letterhead's city in that country, and the chamber is named without its address (run C12)", () => {
+    const rows = (signed: string) => ocr([[30, 40, "Federation of Iraqi Chambers of Commerce"], [42, 40, "Basra Chamber of Commerce · Al-Ashar, Basra, Iraq"],
+      [80, 40, "Certificate of Origin (Greater Arab Free Trade Area)"], [100, 40, "Certificate no. BCC-GAFTA-27-11842"], [400, 40, "Kareem Al-Asadi"], [412, 40, signed]]);
+    const sure = readRows("origin", rows("Basra, 25 May 2027")) as { issuedIn?: { value: string; confidence: number } };
+    expect(sure.issuedIn).toMatchObject({ value: "IQ" });
+    // (the chamber's name without its address after it on the line)
+    expect((sure as { issuingBody?: { value: string } }).issuingBody).toMatchObject({ value: "Basra Chamber of Commerce" });
+    expect(sure.issuedIn!.confidence).toBeGreaterThanOrEqual(0.9);
+    const elsewhere = readRows("origin", rows("Amman, 25 May 2027")) as { issuedIn?: { value: string; confidence: number } };
+    expect(elsewhere.issuedIn!.confidence).toBeLessThan(0.9);
   });
 
   it("a bank's name wrapped before \"Bank\", and an account whose last group is one figure, are read whole", () => {

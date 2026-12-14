@@ -296,6 +296,16 @@ describe("the importer's own papers for the goods are its permits' step, never t
     // (the supplier's step holds only what the supplier owes)
     expect(steps.find((x) => x.key === "supplier")!.items.every((i) => i.owner !== s.importer)).toBe(true);
   });
+  it("the release request letter waits for the commercial invoice it lists the products from, never the importer's first act (run C13)", async () => {
+    const { isActionable, waitsFor } = await import("@core/engine");
+    const id = open({ country: "IN", codes: ["300450000001"], currency: "USD", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    const rel = () => item(id, "RELREQ");
+    expect(waitsFor(rel(), file(id))?.type).toBe("INV");
+    expect(isActionable(rel(), file(id), Date.parse(AT))).toBe(false);
+    send(id, "INV", { lines: [{ hs: "300450000001", desc: "Vitamin C 1000 mg effervescent tablets", qty: 6000, unit: "pcs", unitPrice: 1.5, amount: 9000, origin: "IN", batch: "VC-2705", produced: "2027-03-01", expires: "2029-02-28" }], agentName: "Gulf Horizon Trading Co. W.L.L.", producerName: "Konkan Pharma" });
+    expect(waitsFor(rel(), file(id))).toBeUndefined();
+    expect(isActionable(rel(), file(id), Date.parse(AT))).toBe(true);
+  });
 });
 
 describe("a document's version reads in each language's words, never Latin \"v2\" inside Arabic (D674, manual run 5 M76)", () => {
@@ -494,6 +504,15 @@ describe("no duty is said with its reason, as the declaration sheet says it, on 
     const sheet = dutySaid(st, s, { L: (x) => x.en, tx: (en) => en, lang: "en" });
     expect(sheet).toMatch(/^None, as the goods are of GCC origin under certificate MIM-GCC-26-30518/);
     expect(duty?.en).toBe(sheet);
+  });
+});
+
+describe("no duty on Arab goods said once, with its certificate (run C12)", () => {
+  it("\"of Arab origin (GAFTA) under certificate …\", never \"under GAFTA under certificate\"", async () => {
+    const { msg, render } = await import("@core/msg");
+    const en = render(msg("filing.gccNone", { arab: { key: "yes" }, n: { n: 1 }, nums: { list: [{ code: "BCC-GAFTA-27-11842" }] } }), "en");
+    expect(en).toBe("None, as the goods are of Arab origin (GAFTA) under certificate BCC-GAFTA-27-11842");
+    expect(en.match(/\bunder\b/g)).toHaveLength(1);
   });
 });
 
@@ -915,5 +934,17 @@ describe("a transfer to another account than the proforma's (manual run 9, M132,
     for (const i of file(id).checklist.filter((x) => !x.doc && x.owner === "ningbo" && x.type !== "BL")) send(id, i.type, {});
     send(id, "BL", { number: "LCCL-9", date: "2026-09-30", vessel: "LEVANT STAR", voyage: "1", consignee: "gulf", originals: 3 });
     expect(planOf("ningbo", id).body).toMatch(/^Send the original bills of lading by courier: .+ issues the delivery order against one of them\. Record the courier and tracking number\.$/);
+  });
+});
+
+describe("the value the importer gives, spread over its goods, adds up to it (run C13)", () => {
+  it("USD 45,400 over three lines is 45,400, never 45,399.99", async () => {
+    const { spread } = await import("@core/engine");
+    const parts = [0, 1, 2].map((i) => spread(45400, 3, i));
+    expect(parts).toEqual([15133.33, 15133.33, 15133.34]);
+    expect(Math.round(parts.reduce((a, x) => a + x, 0) * 100)).toBe(4540000);
+    expect(spread(undefined, 3, 0)).toBe(0);
+    const id = open({ codes: ["100630000000", "300450000001", "851679909999"], value: 45400 });
+    expect(Math.round(file(id).lines.reduce((a, l) => a + l.value, 0) * 100)).toBe(4540000);
   });
 });

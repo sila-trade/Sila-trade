@@ -92,14 +92,16 @@ describe("the published Arabic's comma slips are read away once, as the tariff l
   it("fresh tomatoes read as Arabic writes them", () => {
     expect(ar("070200000000")).toBe("طماطم، طازجة أو مبردة");
   });
-  it("no Arabic sets a bracket against the word before it, or a space inside one against a word (M59, manual run 4)", () => {
+  it("no Arabic sets a bracket against the word before or after it, or a space inside one against a word (M59, manual run 4; run C12)", () => {
     const off: string[] = [];
     for (const [c] of JSON.parse(fs.readFileSync(tariffPath(), "utf8")).lines as [string][]) {
       const l = lineOf(c)!;
-      for (const x of [l.desc.ar, l.heading.ar, l.full?.ar ?? ""]) if (/[\u0621-\u064A]\(|\(\s+[\u0621-\u064A\w]|[\u0621-\u064A\w]\s+\)/.test(x)) off.push(`${c}: ${x}`);
+      for (const x of [l.desc.ar, l.heading.ar, l.full?.ar ?? ""]) if (/[\u0621-\u064A]\(|\)[\u0621-\u064A]|\(\s+[\u0621-\u064A\w]|[\u0621-\u064A\w]\s+\)/.test(x)) off.push(`${c}: ${x}`);
     }
     expect(off.slice(0, 10)).toEqual([]);
     // the routers' line, as the run's file showed it ("راوترز(موجه مسارات) و هوبز ( موزع)"), its "و" apart as printed
     expect(lineOf("851762200004")!.desc.ar).toMatch(/^راوترز \(موجه مسارات\) و هوبز \(موزع\)/);
+    // nor a word run into a closing bracket: the plastic seats' GCC description (run C12)
+    expect(lineOf("940180190000")!.full?.ar).toContain("(عربات تعليم المشي) كراسي أطفال");
   });
 });

@@ -117,3 +117,17 @@ describe("a goods line's unsure figure dropped", () => {
     expect(readFileSync(new URL("../../web/src/components/sila/entry.tsx", import.meta.url), "utf8")).toMatch(/doubt\.some\(\(k\) => \/\^lines/);
   });
 });
+
+// Run C12: an invoice line "Stacking garden chair, …, white, model RP-200" landed on the form as "…, white": the reader
+// reads a model apart, and only goods under a conformity decree have a model box. Elsewhere it stays in the description.
+describe("a line's model where the form has no box for it (run C12, 14 December)", () => {
+  it("stays in the description, and goes in its own box where the goods have one", async () => {
+    const { installServerEnv, loadTariffFile, tariffPath } = await import("../src/core/env");
+    installServerEnv(); loadTariffFile(tariffPath());
+    const line = (hs: string, desc: string) => ({ hs, desc: { en: desc, ar: "" }, qty: 800, unit: "pcs", unitPrice: 12, value: 9600, netKg: 0, grossKg: 0, origin: "IQ", model: "RP-200" });
+    const chairs = withReading({ lines: [line("940180190000", "") as never] }, { mode: "prefill", type: "INV", entered: { lines: [line("940180", "Stacking garden chair, white") as never] } }, [])!;
+    expect(chairs.entered.lines![0].desc.en).toBe("Stacking garden chair, white, model RP-200");
+    const bulbs = withReading({ lines: [line("853952000001", "") as never] }, { mode: "prefill", type: "INV", entered: { lines: [line("853952", "LED bulb 9 W") as never] } }, [])!;
+    expect(bulbs.entered.lines![0]).toMatchObject({ desc: { en: "LED bulb 9 W" }, model: "RP-200" });
+  });
+});

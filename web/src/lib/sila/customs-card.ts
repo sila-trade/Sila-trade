@@ -211,6 +211,18 @@ export function signalsCard(st: State, s: Shipment) {
 }
 
 /** Every customs post: every officer sees the files sent to any of them. */
+/**
+ * The post an officer last picked on this device, read under their own key: never another officer's pick at a desk
+ * computer shared by shifts (run C12: the pre-arrival officer's desk opened on the Shuaiba head's last pick and hid the
+ * Abdali file). "all", a post, or none (their own post then).
+ */
+export const LOCATION_KEY = "sila:customs-location";
+export function rememberedPost(who: string | undefined, read: (key: string) => string | null): string | null {
+  if (!who) return null;
+  let v: string | null = null;
+  try { v = read(`${LOCATION_KEY}:${who}`); } catch { /* none remembered */ }
+  return v && (v === "all" || POSTS[v as keyof typeof POSTS]) ? v : null;
+}
 export const ALL_POSTS = Object.keys(POSTS);
 /**
  * The posts an officer answers for: their own post, or every post for the pre-arrival desk (no post). Where their desk

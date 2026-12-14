@@ -322,7 +322,7 @@ export const MESSAGES = {
     p: { files: "n", caught: "n", stake: "text", post: "text", at: "date" },
   },
   "filing.gccNone": {
-    en: "None, as the goods are of {arab, select, yes {Arab origin under GAFTA} other {GCC origin}}{n, plural, =0 {} one { under certificate {nums}} other { under certificates {nums}}}",
+    en: "None, as the goods are of {arab, select, yes {Arab origin (GAFTA)} other {GCC origin}}{n, plural, =0 {} one { under certificate {nums}} other { under certificates {nums}}}",
     ar: "لا رسوم، فالبضاعة من منشأ {arab, select, yes {عربي وفق اتفاقية منطقة التجارة الحرة العربية الكبرى} other {خليجي}}{n, plural, =0 {} zero {} one { بموجب الشهادة {nums}} two { بموجب الشهادتين {nums}} few { بموجب الشهادات {nums}} many { بموجب الشهادات {nums}} other { بموجب الشهادات {nums}}}",
     p: { arab: "key", n: "n", nums: "list" }, note: "Two suppliers' certificates read together carry both numbers: \"under certificates A and B\" (audit of 15 November).",
   },

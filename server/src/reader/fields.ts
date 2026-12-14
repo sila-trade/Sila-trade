@@ -181,13 +181,14 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
 }
 
 /** The documents a credit's documents-required clause lists, as Sila's document types (the ones a credit calls for), in
- * the singular or the plural a credit prints them in ("full set of clean on board bills of lading"). */
+ * the singular or the plural a credit prints them in ("full set of clean on board bills of lading"). (A "phytosanitary
+ * certificate" is no sanitary one: run C13 read it as both, and the whole clause went to the bank to tick.) */
 const CALLED: [RegExp, DocType][] = [
   [/\bcommercial invoice|\binvoice/, "INV"], [/packing list/, "PL"], [/weight (list|certificate|note)/, "WEIGHT"],
   [/certificates? of origin|origin certificate/, "COO"], [/sea ?way ?bill/, "SWB"], [/house air ?way ?bill/, "HAWB"], [/air ?way ?bill/, "AWB"],
   [/house bills? of lading/, "HBL"], [/bills? of lading|\bb\/l\b/, "BL"], [/\bcmr\b|road consignment note/, "CMR"], [/\bcim\b|rail consignment note/, "CIM"],
   [/insurance policy/, "INSPOL"], [/insurance certificate|certificates? of insurance|\binsurance\b/, "INSCERT"],
-  [/phytosanitary/, "PHYTO"], [/veterinary/, "VET"], [/health certificate|sanitary certificate/, "HEALTH"], [/halal/, "HALAL"],
+  [/phytosanitary/, "PHYTO"], [/veterinary/, "VET"], [/health certificate|\bsanitary certificate/, "HEALTH"], [/halal/, "HALAL"],
   [/fumigation/, "FUMIGATION"], [/certificates? of analysis|analysis certificate/, "COA"], [/inspection (certificate|report)/, "INSPECTION"],
   [/free sale/, "FREESALE"], [/type[- ]?examination certificate|\bg[- ]?mark\b/, "GTEC"], [/certificates? of conformity|conformity certificate/, "COC"],
 ];

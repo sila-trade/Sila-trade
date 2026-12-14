@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { callsIn } from "../src/reader/fields";
+import { callsIn, callsInDoubt } from "../src/reader/fields";
 
 // Audit DR-03, its proof test moved here. What was wrong: in a credit's documents-required clause (MT700 field 46A), a document whose own clause mentions the invoice
 // ("for 110 pct of the invoice value", "stating the invoice number") is ticked as the invoice, and itself not at all.
@@ -13,5 +13,11 @@ describe("DR-03 the documents a credit calls for", () => {
     const c = callsIn("1. SIGNED COMMERCIAL INVOICE\n2. CERTIFICATE OF ORIGIN ISSUED BY THE CHAMBER OF COMMERCE STATING THE INVOICE NUMBER\n3. PACKING LIST SHOWING INVOICE NUMBER");
 
     expect(c).toEqual(expect.arrayContaining(["INV", "COO", "PL"]));
+  });
+  it("a phytosanitary certificate is no sanitary one: the clause naming both is in no doubt (run C13)", () => {
+    const t = "+PHYTOSANITARY CERTIFICATE; +HEALTH CERTIFICATE; +CERTIFICATE OF ANALYSIS FOR THE VITAMIN C TABLETS";
+    expect(callsIn(t)).toEqual(["PHYTO", "HEALTH", "COA"]);
+    expect(callsInDoubt(t)).toBe(false);
+    expect(callsIn("+SANITARY CERTIFICATE ISSUED BY THE COMPETENT AUTHORITY")).toEqual(["HEALTH"]);
   });
 });

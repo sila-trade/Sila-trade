@@ -28,25 +28,23 @@ import { postCounts, wantPosts } from "@/lib/live/state";
 
 // every customs post, and the posts an officer answers for (customs-card.ts)
 export { ALL_POSTS, ownPosts, postOf } from "@/lib/sila/customs-card";
-import { ALL_POSTS } from "@/lib/sila/customs-card";
+import { ALL_POSTS, LOCATION_KEY, rememberedPost } from "@/lib/sila/customs-card";
 import { CUSTOMS_UI } from "@/lib/sila/customs-ui";
 import { unitIn } from "@/lib/i18n";
 
 export { sharedAt };
 
-const LOCATION = "sila:customs-location";
 /**
  * The location an officer's desk shows: "all", or one post. It opens on their own post (every post for the pre-arrival
- * desk), and remembers the last one picked on this device.
+ * desk), and remembers the last one each officer picked on this device (rememberedPost).
  */
 export function useLocation(me: Me | null | undefined): [string, (post: string) => void] {
-  const home = me?.person.post ?? "all";
-  const [picked, setPicked] = useState<string | null>(() => {
-    try { const v = typeof window === "undefined" ? null : window.localStorage.getItem(LOCATION); return v && (v === "all" || POSTS[v]) ? v : null; } catch { return null; }
-  });
-  const set = (post: string) => { setPicked(post); try { window.localStorage.setItem(LOCATION, post); } catch { /* the choice lasts for this visit */ } };
+  const home = me?.person.post ?? "all", who = me?.person.id;
+  const [picked, setPicked] = useState<{ who: string; post: string } | null>(null);
+  const set = (post: string) => { if (!who) return; setPicked({ who, post }); try { window.localStorage.setItem(`${LOCATION_KEY}:${who}`, post); } catch { /* the choice lasts for this visit */ } };
+  const stored = typeof window === "undefined" ? null : rememberedPost(who, (k) => window.localStorage.getItem(k));
   // live, the files of the posts shown are read (the server reads the officer's own post's, unless asked for more)
-  const shown = picked ?? home, ready = !!me;
+  const shown = (picked && picked.who === who ? picked.post : stored) ?? home, ready = !!me;
   useEffect(() => { if (LIVE && ready) void wantPosts(shown).catch(() => {}); }, [shown, ready]);
   return [shown, set];
 }
