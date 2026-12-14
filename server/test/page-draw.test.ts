@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { onePage, type PageBlock } from "@core/page";
-import { seatsPage } from "@core/seats-page";
+import { MANY_SEATS, seatsPage } from "@core/seats-page";
 
 // The party's page is drawn from its model (the owner's plan, 11 November): the screen draws the model's blocks in their
 // order, and the builder says the page once. Two things hold that up: every block the model has, the screen has a card
@@ -337,7 +337,7 @@ describe("each working page draws from its model", () => {
     ["app/trade/settings/page.tsx", /settingsPage\(/],
     ["components/sila/kb.tsx", /lineCard\(r\)[\s\S]*circularRow\(x, subjects, !!title\)/],
     ["components/sila/new-shipment.tsx", /\} = wizardModel\(st, importer, f, supQuery\);/],
-    ["app/workspaces/page.tsx", /seatsPage\(me\.seats, me\.seat, invitations\)/],
+    ["app/workspaces/page.tsx", /seatsPage\(me\.seats, me\.seat, invitations, query\)/],
   ];
   it.each(PAGES)("%s", (path, model) => expect(web(path)).toMatch(model));
   it("the account page's cards take their titles and lines from account-page.ts", () => {
@@ -363,6 +363,17 @@ describe("where a person chooses to work (seats-page.ts)", () => {
   it("a seat's line doesn't say again what its company's name says (D492)", () => {
     const admin = seatsPage([{ person: "p-admin", ws: "admin" as never, post: null, name: b("Sila admin"), orgName: b("Sila", "صلة") }], null);
     expect(admin.companies[0].line).toEqual(b("Sila admin"));
+  });
+  it("many seats: every kind of seat, of every workspace and role, in exactly one group, each company once", () => {
+    const roles = [null, "importer", "broker", "exporter", "forwarder", "line", "nvocc", "agent", "bank"] as const;
+    const all = (["trade", "broker", "customs", "agency", "admin"] as const).flatMap((ws) => roles.map((role, i) => ({ person: `${ws}-${i}`, ws, role, post: null, name: b(`P${i}`), orgName: b(`${ws} co`) })));
+    const page = seatsPage(all as never, null);
+    expect(all.length).toBeGreaterThan(MANY_SEATS);
+    const placed = page.groups!.flatMap((g) => g.companies.flatMap((c) => c.seats.map((x) => x.data.person)));
+    expect([...placed].sort()).toEqual(all.map((x) => x.person).sort());
+    for (const g of page.groups!) expect(new Set(g.companies.map((c) => c.title.en)).size).toBe(g.companies.length);
+    // (a search leaves only the seats it answers, by the company's name or the person's)
+    expect(seatsPage(all as never, null, [], "P3").groups!.flatMap((g) => g.companies.flatMap((c) => c.seats)).every((x) => x.label.en === "P3")).toBe(true);
   });
   it("no company and no invitation: register one; an invitation is accepted, not opened", () => {
     expect(seatsPage([], null).none).toBeDefined();

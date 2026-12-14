@@ -11,7 +11,7 @@ import { clearPreview } from "./preview";
 // this through useSession() in lib/auth.ts.
 
 /** `role`: what the company is, for the companies that share the trade workspace (an importer, a supplier, a forwarder, a line, a ship agent, a bank). */
-export type Seat = { person: string; name: Bi; org: string; orgName: Bi; ws: Ws; role?: PartyRole | null; admin: boolean; post: string | null; invited: boolean };
+export type Seat = { person: string; name: Bi; org: string; orgName: Bi; ws: Ws; role?: PartyRole | null; /** the person's job there, as the company gave it */ title?: Bi | null; admin: boolean; post: string | null; invited: boolean };
 export type Me = {
   user: { id: string; email: string; name: string; lang: string };
   mfa: { enabled: boolean; done: boolean };
