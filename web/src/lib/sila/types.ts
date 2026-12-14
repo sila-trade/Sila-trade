@@ -483,6 +483,9 @@ export type Doc = {
   /** a delivery order: the number of the transport document it releases the goods under (the house bill's, under a
    * forwarder's; audit DCT-05) */
   releases?: string;
+  /** a delivery order by sea: what its issuer released the goods against, as it states it (an original bill of lading
+   * handed in, endorsed; the bill released by telex; the eBL surrendered; a bank's guarantee in its place): run C1, N15 */
+  against?: "original" | "telex" | "ebl" | "guarantee";
   /** an uploaded bill of title: made out to order, or straight to the consignee it names (ISBP 821 E5, E6) */
   madeOut?: "to_order" | "straight";
   /** the freight as the transport document states it: prepaid, or collect at destination */

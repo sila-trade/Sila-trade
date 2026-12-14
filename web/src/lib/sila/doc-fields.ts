@@ -140,6 +140,14 @@ export function docFields(type: DocType): Row[] {
       why: "A delivery order releases the goods under one transport document; Sila checks it is the file's (audit DCT-05).", need: () => b("Enter the number of the transport document the order releases the goods under.", "أدخلوا رقم مستند النقل الذي يُفرج الإذن بموجبه عن البضاعة.") }),
     { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.releasedTo), wide: true, empty: (v) => v === undefined },
     text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, read: undefined, start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }),
+    // what the order was issued against, as its issuer states it: under a bill of title the line or its agent delivers
+    // only against an original handed in (or its telex release, the eBL surrendered, a bank's guarantee in its place);
+    // nothing recorded it (run C1, N15). A sea waybill is no document of title: nothing is handed in for it
+    { key: "against", widget: "choice", label: ui(ENTRY_UI.issuedAgainst), unpicked: ENTRY_UI.notStated, put: (v) => ({ against: (v || undefined) as Entered["against"] }),
+      show: (c) => carried(c) === "sea" && !!c.s && c.s.billKind !== "swb",
+      options: () => [{ value: "original", label: ENTRY_UI.againstOriginal }, { value: "telex", label: ENTRY_UI.againstTelex }, { value: "ebl", label: ENTRY_UI.againstEbl }, { value: "guarantee", label: ENTRY_UI.againstGuarantee }],
+      why: "Under a bill of title the carrier delivers only against an original surrendered, or what stands for it; the order says which (Hague-Visby Rules; the carriers' practice).",
+      need: (c) => (c.s?.billKind === "paper" ? b("Say what the order is issued against.", "حدّدوا مقابل ماذا صدر الإذن.") : undefined) },
     // what landed: the packages and gross weight it releases, against the transport document's (a short or excess
     // landing, Common Customs Law Arts. 33-34; audit HRD-05). Where the order states them.
     num("packages", ui(ENTRY_UI.packagesItReleases), { show: (c) => !c.s?.bulk }), num("grossKg", ui(ENTRY_UI.grossWeightItReleases)));
