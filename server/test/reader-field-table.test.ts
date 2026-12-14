@@ -33,3 +33,23 @@ describe("DR-07 a value beside its label, the next label under it", () => {
     expect(entered.availableWith === undefined || entered.availableWith === "Any bank" || doubt.includes("availableWith")).toBe(true);
   });
 });
+
+// Run C9: a safety data sheet is named by its revision beside its date (REACH Annex II section 0, GHS Annex 4); its
+// maker, whose domain is its name's first word alone, sure.
+describe("a safety data sheet's revision and its maker (run C9, 14 December)", () => {
+  const sds = (maker: string, mail: string) => pdf([
+    { x: 40, y: 40, s: maker, size: 14 }, { x: 40, y: 58, s: `Industriestrasse 12, Ludwigshafen · ${mail}`, size: 8 },
+    { x: 40, y: 110, s: "Safety Data Sheet", size: 16 },
+    ...row(150, [[40, "Product"], [200, "Revision"], [320, "Date"]]),
+    ...row(162, [[40, "Sodium hydroxide flakes 99%"], [200, "4.2"], [320, "15 Jan 2027"]]),
+  ]);
+  it("the revision is the number, the first-word domain makes the maker sure", async () => {
+    const { reading } = await readWithRules("SDS", await sds("Rheinchem Handels GmbH", "sds@rheinchem.de"));
+    expect(reading.number?.value).toBe("4.2");
+    expect(reading.issuingBody).toMatchObject({ value: "Rheinchem Handels GmbH", confidence: 0.9 });
+  });
+  it("a first word many firms share is no domain of its own", async () => {
+    const { reading } = await readWithRules("SDS", await sds("Continental Chemicals GmbH", "info@continental.de"));
+    expect(reading.issuingBody?.confidence ?? 0).toBeLessThan(0.9);
+  });
+});

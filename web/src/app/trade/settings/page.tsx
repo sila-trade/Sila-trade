@@ -7,7 +7,7 @@ import { useSilaPlatform } from "@/components/sila/send-elsewhere";
 import { TeamCard } from "@/components/sila/team";
 import { CloseCompanyCard } from "@/components/sila/close-account";
 import { BillingCard } from "@/components/sila/billing";
-import { AeoLine, ContactLine, CustomsCodeLine, IndustryLine, PaperDetail } from "@/components/sila/change-email";
+import { AeoLine, ArabicNameLine, ContactLine, CustomsCodeLine, IndustryLine, PaperDetail } from "@/components/sila/change-email";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { useMe } from "@/lib/sila/me";
 import { type CompanyRow, settingsPage } from "@/lib/sila/settings-page";
@@ -23,8 +23,8 @@ export default function Settings() {
   const page = settingsPage(o, platform ?? undefined);
   const value = (r: CompanyRow): React.ReactNode => {
     switch (r.key) {
-      case "name": return <PaperDetail key="name" me={me} type="CR" value={L(r.value!)} />;
-      case "address": return <PaperDetail key="address" me={me} type="CR" value={L(r.value!)} />;
+      case "name": return <PaperDetail key="name" me={me} type="CR" value={L(r.value!)} own={false} />;
+      case "address": return <PaperDetail key="address" me={me} type="CR" value={L(r.value!)} own={false} />;
       case "cr": return <PaperDetail key="cr" me={me} type="CR" value={<span className="ltr">{o.ids.cr}</span>} />;
       case "il": return <PaperDetail key="il" me={me} type="IL" value={o.ids.importLicence && <span className="ltr">{o.ids.importLicence}</span>} />;
       case "customs": return <CustomsCodeLine key="customs" me={me} />;
@@ -32,6 +32,8 @@ export default function Settings() {
       case "industry": return <IndustryLine key="industry" me={me} />;
       case "kcci": return <PaperDetail key="kcci" me={me} type="KCCI" value={<span className="ltr">{o.ids.chamber}</span>} />;
       case "contact": return <ContactLine key="contact" me={me} />;
+      case "nameAr": return <ArabicNameLine key="name-ar" me={me} whose="company" />;
+      case "personAr": return <ArabicNameLine key="person-ar" me={me} whose="person" />;
       default: return r.value && L(r.value);
     }
   };

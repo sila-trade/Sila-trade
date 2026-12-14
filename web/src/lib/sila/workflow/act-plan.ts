@@ -100,7 +100,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
     const second = at.secondary ?? message(asker);
     return { ...base, ...(at.primary ? { primary: at.primary } : {}), ...(second && second.kind !== at.primary?.kind ? { secondary: second } : {}), ...(at.step ? { step: at.step } : {}) };
   }
-  const on = l.on && !("time" in l.on) ? l.on : undefined, by = on?.org ?? (l.act.org !== org ? l.act.org : undefined);
+  const on = l.on && !("time" in l.on) ? l.on : undefined, by = w.to ?? on?.org ?? (l.act.org !== org ? l.act.org : undefined);
   // (waiting on its bank, a bank on Sila holding the documents: the importer may record their release from the bank's
   // notice all the same, so the file never waits on a bank acting here; the goods in and the original bills still at the
   // bank: the bank's shipping guarantee recorded in their place)

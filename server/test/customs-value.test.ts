@@ -96,7 +96,7 @@ describe("the duty at stake, as the file pays duty", () => {
     const id = open({ mode: "land", post: "nuwaiseeb", incoterm: "CIP Nuwaiseeb" }); invoice(id, { incoterm: "CIP Nuwaiseeb" }); packing(id, 1000);
     // (without it, the gap carries the tariff's duty)
     expect(valuation(id)?.stake).toBe(399.1);
-    FORM.submitDocument(st, seller, id, itemOf(id, "ENTRYDECL").key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true });
+    FORM.submitDocument(st, seller, id, itemOf(id, "ENTRYDECL").key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true, entitlement: "4471029983" });
     expect(valuation(id)).toBeUndefined();
     expect(sheetDuty(st, file(id)).kwd).toBe(0);
     expect(ownDuty(st, file(id), words)).toBe("None, paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-778812");

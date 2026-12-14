@@ -9,7 +9,7 @@ import type { Org } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type CompanyRow = { key: "name" | "country" | "address" | "profile" | "cr" | "il" | "customs" | "aeo" | "industry" | "kcci" | "contact" | "platform"; label: Bi; value?: Bi };
+export type CompanyRow = { key: "name" | "nameAr" | "personAr" | "country" | "address" | "profile" | "cr" | "il" | "customs" | "aeo" | "industry" | "kcci" | "contact" | "platform"; label: Bi; value?: Bi };
 
 /** The company's details as its page shows them; `platform`: the eBL platform it is reached on, where it has one. */
 export function settingsPage(o: Org, platform?: string) {
@@ -27,7 +27,10 @@ export function settingsPage(o: Org, platform?: string) {
     // a licensed plant's inputs exempt from duty: PAI's certificate, each shipment's exemption drawn on it
     ...(home && o.profile !== "forwarder" ? [{ key: "industry" as const, label: b("Industrial exemption (PAI)", "الإعفاء الصناعي (الهيئة العامة للصناعة)") }] : []),
     ...(o.ids.chamber ? [{ key: "kcci" as const, label: DOC.KCCI.short }] : []),
+    // (the names Arabic screens give, where it registered with one: run C8)
+    { key: "nameAr", label: b("Name in Arabic", "الاسم بالعربية") },
     { key: "contact", label: b("Contact", "التواصل") },
+    { key: "personAr", label: b("Your name in Arabic", "اسمكم بالعربية") },
     // what a shipper or a bank on another eBL platform sends this company's eBLs to (DCSA PINT)
     ...(platform && o.kind === "trading" && o.verified === "verified" ? [{ key: "platform" as const, label: b("eBL platform and party code", "منصة سندات الشحن الإلكترونية ورمز الطرف"), value: fragment(msg("settingsPage.settingsPage.1", { platform: { code: `${platform}` }, id: { code: `${o.id}` } })) }] : []),
   ];

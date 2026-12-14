@@ -1,5 +1,9 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi } from "../i18n";
+import { paperOf } from "./engine";
+import { kwDay } from "../format";
+import { clock } from "./env";
+import type { DocType, State } from "./types";
 
 // What a person's own account page says (app/account/page.tsx): their company's papers, how they sign in, their API
 // keys, their e-mail and their time zone, as functions of what Sila holds for them (the owner, 5 November: every
@@ -14,6 +18,14 @@ export const companyPapersWords = (broker: boolean, org: string): Bi => broker
   : renderBi(msg("account.papersHeld", { org: { text: { en: org, ar: org }, owns: true }, il: { docType: "IL" } }));
 
 /** When an authenticator app was set up, or a passkey added. */
+/** A company paper's validity where it has one, beside it where the company keeps its papers: run out, it says so there,
+ *  where it is renewed (run C8: the broker's licence ran out on 2 March, said on the declaration sheet only). */
+export const paperValidityWords = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, org: string, type: DocType): { said: Bi; ran: boolean } | undefined => {
+  const d = paperOf(st, org, type);
+  if (!d?.validUntil) return undefined;
+  const ran = kwDay(d.validUntil) < kwDay(new Date(clock()).toISOString());
+  return { said: renderBi(msg("account.paperValidity", { ran: { key: ran ? "yes" : "no" }, date: { date: d.validUntil } })), ran };
+};
 export const setUpOnWords = (at: string): Bi => renderBi(msg("account.setUpOnWords.1", { at: { date: at } }));
 export const addedOnWords = (at: string): Bi => renderBi(msg("account.addedOnWords.1", { at: { date: at } }));
 /** Removing a passkey, by its name. */

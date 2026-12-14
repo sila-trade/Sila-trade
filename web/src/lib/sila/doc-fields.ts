@@ -253,9 +253,13 @@ export function docFields(type: DocType): Row[] {
       options: () => GCC.filter((c) => c !== "KW").map((c) => ({ value: c, label: COUNTRY[c] })) },
     // (its customs office is the body it was filed with, never the authority heading the page: read as customsOffice)
     text("issuingBody", ui(ENTRY_UI.customsOffice), { read: "customsOffice", start: () => "" }),
-    text("entitlement", ui(ENTRY_UI.entitlementNumberFromTheBarcode), { ltr: true }),
+    // (the duty paid there is credited against it: the broker enters it from the declaration's barcode, Customs
+    // Instruction 104/2017; asked of the sender wherever the declaration shows the duty paid; run C8)
+    text("entitlement", ui(ENTRY_UI.entitlementNumberFromTheBarcode), { ltr: true,
+      why: "The duty paid at the first point of entry is transferred to Kuwait against its entitlement number, which the broker enters from the declaration's barcode (Customs Instruction 104/2017).",
+      need: (c) => (c.value.dutyPaid ? b("Enter the entitlement number printed with the declaration's barcode.", "أدخلوا رقم الاستحقاق المطبوع مع باركود البيان.") : undefined) }),
     // (paid there, or carried on in transit under seal and paid in Kuwait: the sender picks, nothing preset)
-    { key: "dutyPaid", widget: "choice", label: ui(ENTRY_UI.dutyThere), empty: (v) => v === undefined,
+    { key: "dutyPaid", widget: "choice", label: ui(ENTRY_UI.dutyThere), read: "dutyPaid", empty: (v) => v === undefined,
       options: () => [{ value: "paid", label: ENTRY_UI.theDutyWasPaidThere }, { value: "transit", label: ENTRY_UI.inTransitThere }],
       get: (e) => (e.dutyPaid === undefined ? "" : e.dutyPaid ? "paid" : "transit"), put: (v) => ({ dutyPaid: v === "" ? undefined : v === "paid" }),
       why: "Goods entering through another GCC state either paid the duty there or passed in transit; Kuwait's declaration differs between the two.", need: () => b("Say whether the duty was paid there or the goods passed in transit.", "حدّدوا هل سُدّدت الرسوم هناك أم مرّت البضاعة عبوراً.") });

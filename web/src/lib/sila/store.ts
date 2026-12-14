@@ -376,6 +376,7 @@ export const inviteClient = (a: Actor, ...args: Args<"inviteClient">) => command
 export const inviteBroker = (a: Actor, ...args: Args<"inviteBroker">) => command("inviteBroker", a, ...args);
 export const changeEmail = (a: Actor, ...args: Args<"changeEmail">) => done("changeEmail", a, ...args);
 export const setContact = (a: Actor, ...args: Args<"setContact">) => done("setContact", a, ...args);
+export const setArabicName = (a: Actor, ...args: Args<"setArabicName">) => done("setArabicName", a, ...args);
 export const setCustomsCode = (a: Actor, ...args: Args<"setCustomsCode">) => done("setCustomsCode", a, ...args);
 export const setAeo = (a: Actor, ...args: Args<"setAeo">) => done("setAeo", a, ...args);
 export const addMember = (a: Actor, ...args: Args<"addMember">) => done("addMember", a, ...args);

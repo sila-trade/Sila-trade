@@ -221,6 +221,8 @@ export const A_AUTH_UI = {
 
 export const A_CHANGE_EMAIL_UI = {
   add: b("Add", "أضيفوا"),
+  nameInArabic: b("Name in Arabic", "الاسم بالعربية"),
+  yourNameInArabic: b("Your name in Arabic", "اسمكم بالعربية"),
   certificateNumber: b("Certificate number", "رقم الشهادة"),
   change: b("Change", "غيّروا"),
   changeEMail: b("Change e-mail", "غيّروا البريد"),

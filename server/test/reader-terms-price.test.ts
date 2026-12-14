@@ -153,3 +153,49 @@ describe("a delivery order's issuer and what it is issued against (run C7, 14 De
   it("against a telex release", () => expect(read("Released against telex release of the bill of lading at the port of loading.").against?.value).toBe("telex"));
   it("an order that says nothing of it reads nothing", () => expect(read("Please deliver the goods to the consignee.").against).toBeUndefined());
 });
+
+describe("an invoice's bank, marks and origin said its own way (run C8, 14 December)", () => {
+  const inv = (sentence: string, bank = "CaixaBank, Valencia") => readRows("invoice", [line(760, [["Commercial Invoice", 46, 160]]),
+    line(670, [["Bank", 46, 80], ["SWIFT", 250, 290]]), line(659, [[bank, 46, 160], ["CAIXESBBXXX", 250, 330]]),
+    line(610, [["Description", 46, 100], ["Quantity", 300, 340], ["Unit EUR", 380, 420], ["Amount EUR", 460, 520]]),
+    line(592, [["Office swivel chair", 46, 160], ["400 pcs", 300, 340], ["85.00", 390, 420], ["34,000.00", 470, 520]]),
+    line(573, [["Total 34,000.00", 440, 520]]), line(494, [[sentence, 46, 540]])], undefined, ["payBank", "marks"]);
+  const r = inv("Marks GHT/SAL/1-400. We certify that the goods described are of Spanish origin. Container MSCU4410023.");
+  it("a bank whose name ends in 'Bank' is a bank, read sure", () => expect(r.payBank).toMatchObject({ value: "CaixaBank, Valencia", confidence: 0.95 }));
+  it("the marks opening a sentence of the text", () => expect(r.marks).toMatchObject({ value: "GHT/SAL/1-400", confidence: 0.9 }));
+  it("the origin by its people's word", () => expect(r.lines?.[0]?.origin?.value).toBe("ES"));
+  it("'marks' inside a sentence about something else is no marks", () => expect(inv("The goods bear no marks of damage on arrival.").marks).toBeUndefined());
+  it("a word ending in 'bank' that names no bank is no bank", () => expect(inv("x", "Riverbank Trading, Valencia").payBank?.confidence ?? 0).toBeLessThan(0.9));
+});
+
+describe("a bill's consignee box headed 'Consigned to order of' (run C8, 14 December)", () => {
+  it("the bill is to order", () => {
+    const r = readRows("transport", [line(645, [["Consignor", 46, 100], ["Consigned to order of", 300, 420]]), line(633, [["Mobiliario Mediterráneo S.L.", 46, 200], ["Gulf Horizon Trading Co. W.L.L.", 300, 460]])], undefined, ["madeOut", "consigneeName"]);
+    expect(r.consigneeName?.value).toBe("Gulf Horizon Trading Co. W.L.L.");
+    expect(r.madeOut).toMatchObject({ value: "to_order", confidence: 0.95 });
+  });
+});
+
+describe("a vessel printed with its voyage after a slash (run C8, 14 December)", () => {
+  const read = (v: string) => readRows("transport", [line(681, [["Ocean vessel", 46, 120]]), line(670, [[v, 46, 200]])], undefined, ["vessel", "voyage"]);
+  it("'MSC Valeria / 607E' is the vessel and its voyage", () => { const r = read("MSC Valeria / 607E"); expect(r.vessel?.value).toBe("MSC Valeria"); expect(r.voyage?.value).toBe("607E"); });
+  it("a name with a slash and no voyage stays whole", () => expect(read("Al Rawdah / Al Safat").vessel?.value).toBe("Al Rawdah / Al Safat"));
+});
+
+describe("a GCC first point of entry's declaration (run C8, 14 December)", () => {
+  const decl = (sub: string, more: [string, number, number][][] = []) => readRows("paper", [line(786, [["ZT", 40, 60], ["Zakat, Tax and Customs Authority", 70, 300]]),
+    { ...line(775, [[sub, 70, 400]]), words: [{ s: sub, x: 70, y: 775, w: 330, h: 7 }] }, line(736, [["Customs Declaration (Import, GCC first point of entry)", 46, 400]]),
+    line(713, [["Declaration no.", 46, 120], ["Date", 250, 280]]), line(702, [["DMM-27-0118842", 46, 150], ["8 Mar 2027", 250, 310]]),
+    ...more.map((w, i) => line(600 - i * 20, w))], undefined, ["issuedIn", "customsOffice", "dutyPaid"]);
+  it("the state in the letterhead is the country, sure; the port under the authority its office, sure where named again; the duty paid as it says", () => {
+    const r = decl("Kingdom of Saudi Arabia · King Abdulaziz Port, Dammam", [[["Duty", 46, 80]], [["Paid", 46, 80]], [["King Abdulaziz Port customs", 46, 220]]]);
+    expect(r.issuedIn).toMatchObject({ value: "SA", confidence: 0.9 });
+    expect(r.customsOffice).toMatchObject({ value: "King Abdulaziz Port, Dammam", confidence: 0.9 });
+    expect(r.dutyPaid?.value).toBe("paid");
+  });
+  it("goods carried on in transit read as transit; a country only mentioned stays for the sender to check", () => {
+    const r = decl("Al-Batha border · goods from Spain", [[["The goods carried on in transit under seal to Kuwait.", 46, 400]]]);
+    expect(r.dutyPaid?.value).toBe("transit");
+    expect(r.issuedIn?.confidence ?? 0).toBeLessThan(0.9);
+  });
+});

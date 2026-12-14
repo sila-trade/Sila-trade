@@ -48,7 +48,7 @@ import { AGENCY_BODIES, authority } from "@core/law";
 import { handChecks, highOn, unscreened } from "@core/review";
 import { isLicensed } from "@core/roles";
 import { sellerCarries } from "@core/incoterms";
-import { agencyDecides, approveBlockers, flags, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
+import { agencyDecides, approveBlockers, flags, openNow, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { signalsOf } from "@core/signals";
 import type { DocType, Shipment, State, UnpaidInstruction } from "@core/types";
 import { stepOfRow, stepsAfter, stepsOf } from "@core/process";
@@ -1516,7 +1516,8 @@ function screens(where: string, notices: State["notices"]) {
         // (went-ahead.ts; docs/build/FACTS-PLAN.md step 3: eleven of the twelve kinds were kept and said in the history
         // alone, manual run E6, D877)
         { const all = pages.flatMap((pg) => pageWords(pg, "")).map((w) => w.words.en).join("\n");
-          for (const w of seen.wentAhead ?? []) if (!wentKind(w.step)?.withAct) for (const o of w.open)
+          // (what a later step settled since leaves the list, the history keeping it: procedure.ts openNow, run C7)
+          for (const w of seen.wentAhead ?? []) if (!wentKind(w.step)?.withAct) for (const o of openNow(v, seen, w))
             if (!all.includes(o.reason.en)) problems.push(`${where}: ${owns(nm(org))} pages don't say what was still open as it went ahead (${w.step}): "${o.reason.en}"`); }
         // every link the step leading it gives to a place on this same page lands on a block the page shows (D593): the
         // step's button takes the party to the act it names, never to a card that isn't there

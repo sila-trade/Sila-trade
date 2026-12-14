@@ -79,7 +79,9 @@ describe("the declaration at the first point of entry says nothing of the duty u
     expect(entryMissing("ENTRYDECL", e)).toContain("dutyPaid");
     // either answer signs: paid there, or carried on in transit under seal (Kuwait then collects it)
     expect(entryProblem("ENTRYDECL", { ...e, dutyPaid: false }, tx)).toBeNull();
-    expect(entryProblem("ENTRYDECL", { ...e, dutyPaid: true }, tx)).toBeNull();
+    expect(entryProblem("ENTRYDECL", { ...e, dutyPaid: true, entitlement: "4471029983" }, tx)).toBeNull();
+    // (paid there, its entitlement number is asked: the duty is transferred against it, Customs Instruction 104/2017; run C8)
+    expect(entryProblem("ENTRYDECL", { ...e, dutyPaid: true }, tx)).toMatch(/^Enter the entitlement number/);
     expect(entryMissing("ENTRYDECL", { ...e, dutyPaid: false })).not.toContain("dutyPaid");
   });
 });

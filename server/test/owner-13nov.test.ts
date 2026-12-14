@@ -27,7 +27,7 @@ describe("the first point of entry's declaration is named by what it states (own
     const s0 = file(id);
     if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, actor(s0.awaitingBroker), id);
     const send = (dutyPaid: boolean, n: string) => {
-      const e = { ...startEntry("ENTRYDECL", file(id), st), number: n, date: "2026-09-28", issuedIn: "SA", issuingBody: "King Abdulaziz Port customs, Dammam", dutyPaid };
+      const e = { ...startEntry("ENTRYDECL", file(id), st), number: n, date: "2026-09-28", issuedIn: "SA", issuingBody: "King Abdulaziz Port customs, Dammam", dutyPaid, ...(dutyPaid ? { entitlement: "4471029983" } : {}) };
       FORM.submitDocument(st, actor(item(id, "ENTRYDECL").owner), id, item(id, "ENTRYDECL").key, pdf(n), "link", undefined, e as never);
     };
     expect(docOn(file(id), "ENTRYDECL").en).toBe("Customs declaration at the first point of entry");

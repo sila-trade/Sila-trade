@@ -145,6 +145,8 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
     if (r.key === "marks" && !e.marks?.trim()) e.marks = `${s.id} / KUWAIT`;
   }
   if (type === "ENTRYDECL" && e.dutyPaid === undefined) e.dutyPaid = true;
+  // (the duty paid there is credited against its entitlement number, from the declaration's barcode: Customs Instruction 104/2017)
+  if (type === "ENTRYDECL" && e.dutyPaid && !e.entitlement?.trim()) e.entitlement = "4471029983";
   if (type === "KTIR" && !e.body?.trim()) e.body = "SGS";
   if (type === "KTIR" && !e.ter?.number?.trim() && !e.gcc?.trim()) e.ter = { number: `TER-${s.id}`, tested: addDays(AT(), -240) };
   if ((type === "KTIR" || type === "DOCONF") && e.ter?.number?.trim() && !e.ter.tested) e.ter = { ...e.ter, tested: addDays(AT(), -240) };

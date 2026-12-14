@@ -396,6 +396,7 @@ export const TYPED = {
   acceptShipment: spec(t(id), (a, actor) => ({ files: [a[0] as string], papersOf: [actor.org] }), { ws: ["broker"] }),
   declineShipment: spec(t(id, text(500).optional()), onFile, { ws: ["broker"] }),
   setContact: spec(t(email), () => ({}), { ws: ["trade", "broker"] }),
+  setArabicName: spec(t(text(200), z.enum(["company", "person"])), () => ({}), { ws: ["trade", "broker"] }),
   setCustomsCode: spec(t(text(40)), () => ({}), { ws: ["trade"] }),
   // (a payment the server read from the gateway as paid: routes/pay.ts; loaded with its line, if it was added already)
   toppedUp: spec(t(id, z.object({ ref: z.string().regex(/^[A-Za-z0-9_]{6,80}$/), amount: z.number().int().positive().max(5_000_000), method: z.enum(["knet", "card"]), receipt: text(80).optional(), by: id.optional() }).strict()),

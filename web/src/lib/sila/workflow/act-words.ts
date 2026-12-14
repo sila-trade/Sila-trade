@@ -517,6 +517,10 @@ function honouredWords(st: St, s: Shipment, org: string): LeadWords | undefined 
 
 /** A party's lead: what it does now, or what it waits on and who does it, and its own act that follows. */
 export type LeadWords = { tone: "do" | "fix" | "wait" | "done"; title: Msg; body?: Msg; also?: Msg[]; offline?: true; papers?: true; hold?: "ban" | "barred" | "bar"; held?: true;
+  /** the company a waiting lead's words name as waited on, where it isn't the act the table waits on: the lead's message
+   *  button writes to it (run C8: "Waiting for Gulf Horizon Trading to send you the documents" beside "Message
+   *  Mobiliario Mediterráneo") */
+  to?: string;
   /** a condition the importer (or the broker) settles in the file's details: another supplier or broker, a goods line's code;
    * or a document its company declined, asked again: another agent, the line or forwarder named, or it uploaded itself */
   fix?: "supplier" | "broker" | "details" | "codes" | "agent" | "carrier" | "forwarder" | "close"; row?: string;
@@ -1135,7 +1139,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   // (the documents are in on the file but the importer, sending them on by hand, hasn't sent the broker its own yet: it
   // waits for them, never told they are in; run C1, 14 December)
   if (mine && l.act.act.id === "declaration.approve" && heldFromBroker(st, s).length)
-    return { tone: "wait", title: msg("lead.brokerHeld", { imp: { org: s.importer, or: msg("part.importer") } }), body: msg("lead.brokerHeld.body", { n: { n: heldFromBroker(st, s).length } }) };
+    return { tone: "wait", title: msg("lead.brokerHeld", { imp: { org: s.importer, or: msg("part.importer") } }), body: msg("lead.brokerHeld.body", { n: { n: heldFromBroker(st, s).length } }), to: s.importer };
   if (mine && l.act.act.id === "declaration.approve" && l.act.on.length === 1 && l.act.on[0] === "in:DO") {
     const prepared = declStage(s) === "draft", came = !!actsNow(st, s, now).events?.has("arrived");
     const doWaits = msg("plan.do.waits", { arrived: { key: came ? "yes" : "no" }, against: { text: deliveredAgainst(s, st) }, eta: { date: s.eta } });

@@ -344,6 +344,12 @@ export function canChangeEmail(st: Pick<State, "orgs" | "mandates" | "shipments"
     && mandates.every((m) => m.importer === a.org || m.broker === a.org);
 }
 
+/** A company on Sila gives its name in Arabic, as its commercial registration states it: its admin (run C8: a brokerage
+ *  registered with one name read in English on every Arabic screen, with no way to give it afterwards). */
+export function canSetArabicName(st: Pick<State, "orgs" | "people">, a: Actor) {
+  return canSetContact(st, a) && !!st.people[a.person]?.admin;
+}
+
 /** A company on Sila sets the address it is contacted at: any of its own people. */
 export function canSetContact(st: Pick<State, "orgs" | "people">, a: Actor) {
   const o = st.orgs[a.org], p = st.people[a.person];

@@ -21,3 +21,22 @@ describe("registering in both languages", () => {
     expect(st.orgs[two.org].name.ar).toBe("Khaleej Clearing Co. W.L.L.");
   });
 });
+
+describe("a company registered with one name gives its Arabic name afterwards (run C8, 14 December)", () => {
+  it("its admin gives the company's; anyone their own; never in Latin letters, never another's company", () => {
+    resetEnv();
+    const st = seed("2026-10-01T09:00:00.000Z");
+    setEnv({ fabricate: false });
+    const org = Object.values(st.orgs).find((o) => o.kind === "broker" && o.member && Object.values(st.people).some((p) => p.org === o.id && p.admin && !p.left))!;
+    const admin = Object.values(st.people).find((p) => p.org === org.id && p.admin && !p.left)!;
+    org.name = { en: "Khaleej Clearing Co.", ar: "Khaleej Clearing Co." }; org.short = { en: "Khaleej", ar: "Khaleej" };
+    COMMANDS.setArabicName(st, { org: org.id, person: admin.id }, "شركة الخليج للتخليص", "company");
+    expect(st.orgs[org.id].name.ar).toBe("شركة الخليج للتخليص");
+    expect(st.orgs[org.id].short.ar).toBe("شركة الخليج للتخليص");
+    COMMANDS.setArabicName(st, { org: org.id, person: admin.id }, "يوسف العجمي", "person");
+    expect(st.people[admin.id].name.ar).toBe("يوسف العجمي");
+    expect(() => COMMANDS.setArabicName(st, { org: org.id, person: admin.id }, "Khaleej", "company")).toThrow();
+    const other = Object.values(st.people).find((p) => p.org === org.id && !p.admin && !p.left);
+    if (other) expect(() => COMMANDS.setArabicName(st, { org: org.id, person: other.id }, "اسم آخر", "company")).toThrow();
+  });
+});

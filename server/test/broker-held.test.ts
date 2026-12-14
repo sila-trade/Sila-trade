@@ -29,7 +29,7 @@ beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(
 
 describe("the broker's lead and the documents its client keeps", () => {
   it("held: the broker waits for them; never told they are in and checked", () => {
-    let seen = 0;
+    let seen = 0, seenImp = 0;
     for (const bill of ["paper", "swb", "ebl"] as const) for (const auto of [false, true]) for (const agent of [false, true]) {
       st = seed(AT);
       const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["853952000001"],
@@ -53,8 +53,11 @@ describe("the broker's lead and the documents its client keeps", () => {
         expect(/are in and checked/.test(`${p?.title ?? ""} ${p?.body ?? ""}`), `${at}: held, told in`).toBe(false);
         // (a wait: on the importer, or first on whoever still owes a document)
         expect(p?.title, at).toMatch(/^Waiting for /);
+        // (and writes to the company it names: the importer it waits on, never the supplier still owing another; run C8)
+        if (/^Waiting for Gulf Horizon/.test(p?.title ?? "")) { seenImp++; expect(p?.primary, `${at}: writes to the importer`).toMatchObject({ kind: "message", org: "gulf" }); }
       }
     }
     expect(seen, "the case is reached").toBeGreaterThan(0);
+    expect(seenImp, "the wait on the importer is reached").toBeGreaterThan(0);
   });
 });

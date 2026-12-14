@@ -4,10 +4,11 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, Select, tap } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { canChangeEmail, canKeepPapers, canSetContact, canSetCustomsCode, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
+import { canChangeEmail, canKeepPapers, canSetArabicName, canSetContact, canSetCustomsCode, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
 import type { DocType } from "@/lib/sila/types";
 import { PaperUpload } from "./paper-upload";
-import { changeEmail, inviteBroker, requestItems, setAeo, setContact, setCustomsCode, setIndustry } from "@/lib/sila/store";
+import { paperValidityWords } from "@/lib/sila/account-words";
+import { changeEmail, inviteBroker, requestItems, setAeo, setArabicName, setContact, setCustomsCode, setIndustry } from "@/lib/sila/store";
 import { COUNTRY, GCC, papersFor } from "@/lib/sila/catalog";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
@@ -50,15 +51,44 @@ export function ContactLine({ me }: { me: Me }) {
  * One of the company's details and the paper that shows it: Update gives the new paper, and the detail follows it
  * (a commercial registration also gives the legal name and address). Sila checks the paper and the change.
  */
-export function PaperDetail({ me, type, value }: { me: Me; type: DocType; value: React.ReactNode }) {
+// (`own`: the row is the paper's own number, where its validity is said; a detail it gives, the name or the address, says
+// none, as a status shows once)
+export function PaperDetail({ me, type, value, own = true }: { me: Me; type: DocType; value: React.ReactNode; own?: boolean }) {
   const say = useSay();
+  const { L } = useT();
   const [open, setOpen] = useState(false);
   const may = canKeepPapers(me.st, me.actor) && papersFor(me.org).includes(type);
+  const valid = own ? paperValidityWords(me.st, me.org.id, type) : undefined;
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="min-w-0 break-words">{value || "—"}</span>
+      {valid && <span className={cx("text-[12.5px]", valid.ran ? "font-medium text-bad" : "text-muted")}>{L(valid.said)}</span>}
       {may && <button type="button" onClick={() => setOpen(true)} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{say(UI.update)}</button>}
       {open && <PaperUpload me={me} type={type} onClose={() => setOpen(false)} />}
+    </span>
+  );
+}
+
+/** The company's name in Arabic, or the person's own, as Arabic screens give it: given where it registered with one name
+ *  (actions.ts setArabicName; run C8). */
+export function ArabicNameLine({ me, whose }: { me: Me; whose: "company" | "person" }) {
+  const say = useSay();
+  const [v, setV] = useState<string | null>(null);
+  const cur = whose === "company" ? me.org.name.ar : me.person.name.ar;
+  const now = /[\u0600-\u06FF]/.test(cur) ? cur : "";
+  const may = whose === "company" ? canSetArabicName(me.st, me.actor) : canSetContact(me.st, me.actor);
+  if (v === null) return (
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+      <span className="break-words" dir="rtl">{now || "—"}</span>
+      {may && <button type="button" onClick={() => setV(now)} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{now ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
+    </span>
+  );
+  const ok = /[\u0600-\u06FF]/.test(v) && !/[A-Za-z]/.test(v) && v.trim() !== now;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <input value={v} onChange={(e) => setV(e.target.value)} dir="rtl" autoFocus aria-label={say(whose === "company" ? A_CHANGE_EMAIL_UI.nameInArabic : A_CHANGE_EMAIL_UI.yourNameInArabic)} className={cx(field, "min-w-[220px] flex-1 py-1.5 text-[13px]")} />
+      <button type="button" disabled={!ok} onClick={async () => { if (await setArabicName(me.actor, v.trim(), whose)) { setV(null); } }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
+      <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
     </span>
   );
 }

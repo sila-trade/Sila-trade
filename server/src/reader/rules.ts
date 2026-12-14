@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r70";
+export const RULES_VERSION = "r75";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -28,7 +28,10 @@ type Row = { page: number; y: number; h: number; cells: Cell[]; text: string };
 /** A word only a bank's name carries ("Al Rajhi Bank", "Banque Misr", "Türkiye İş Bankası", "مصرف الراجحي"). */
 // (a bank's own name may say what it does: "Westpac Banking Corporation", "Hongkong and Shanghai Banking Corporation";
 // run C7, 14 December)
-const BANK_WORD = /(?<!\p{L})(bank|banking|banque|banca|banco|bancorp|banka|bankası|bankasi|sparkasse)(?!\p{L})|بنك|مصرف/iu;
+// (and a name written as one word with its "Bank" capitalised, "CaixaBank", or a bank known by one word, "Commerzbank":
+// never any word ending in "bank", "Riverbank Trading"; run C8)
+const BANK_WORDS = /(?<!\p{L})(bank|banking|banque|banca|banco|bancorp|banka|bankası|bankasi|sparkasse|commerzbank|rabobank|bankinter|kutxabank|unicaja|sabadell|santander|ziraat|halkbank|vakifbank|denizbank)(?!\p{L})|بنك|مصرف/iu;
+const BANK_WORD = { test: (x: string) => BANK_WORDS.test(x) || /(?<=\p{Ll})Bank(?!\p{L})/u.test(x) };
 /** a value found with its label; `rest`: the cells after it on the same line (a total row's other amounts) */
 /** words read as a value (a date, a day to pay by): how sure their reading is, before the way they were found */
 type Parsed = { s: string; conf: number };
@@ -239,6 +242,9 @@ const TYPE_NO: Partial<Record<DocType, RegExp>> = {
   // (the bank's request, or what it sends in its place where it finances the goods, as catalog.ts names it: its trust
   // receipt, its Murabaha contract; beside the labels any document prints its number under, GENERIC_NO)
   BANKADV: /^((trust receipt|murabaha contract|contract|advice|request|collection|bill) (no|nr|number|#)\.?)$/,
+  // (a safety data sheet carries no number of its own: it is named by its revision, beside its date, as REACH Annex II
+  // section 0 and GHS Annex 4 have it; run C9)
+  SDS: /^((m?sds) (no|nr|number|#)\.?|revision( (no|nr|number))?\.?|rev\.?( no\.?)?|version( (no|nr|number))?\.?|رقم الإصدار|رقم المراجعة|الإصدار)$/,
   EXPORTDECL: /^((export |customs |shipping )?(declaration|certificate|bill|entry|permit) (no|nr|num|number|#)\.?|declaration ref(erence)?\.?|shipping bill|رقم البيان|رقم بيان التصدير|رقم الشهادة)$/,
 };
 /** a table's total row, as it starts: "Total", "الإجمالي", "المجموع" */
@@ -540,6 +546,16 @@ export const awbOk = (serial: string) => /^\d{8}$/.test(serial) && Number(serial
 const COUNTRY_BY_NAME = new Map<string, string>([...Object.entries(COUNTRY).flatMap(([code, n]) => [[n.en.toLowerCase(), code], [n.ar, code]] as [string, string][]),
   ["turkey", "TR"], ["türkiye", "TR"], ["turkiye", "TR"], ["usa", "US"], ["united states of america", "US"], ["uk", "GB"], ["great britain", "GB"], ["uae", "AE"], ["prc", "CN"],
   ["people's republic of china", "CN"], ["korea", "KR"], ["south korea", "KR"], ["republic of korea", "KR"], ["viet nam", "VN"], ["holland", "NL"]]);
+/** A country by its people's word, as an invoice certifies its goods' origin: "of Spanish origin" (run C8). */
+const DEMONYM: Record<string, string> = {
+  spanish: "ES", chinese: "CN", indian: "IN", italian: "IT", german: "DE", french: "FR", turkish: "TR", egyptian: "EG", saudi: "SA", "saudi arabian": "SA",
+  emirati: "AE", japanese: "JP", korean: "KR", "south korean": "KR", american: "US", british: "GB", australian: "AU", brazilian: "BR", vietnamese: "VN",
+  thai: "TH", malaysian: "MY", indonesian: "ID", pakistani: "PK", dutch: "NL", belgian: "BE", portuguese: "PT", greek: "GR", polish: "PL", czech: "CZ",
+  swiss: "CH", austrian: "AT", swedish: "SE", danish: "DK", norwegian: "NO", finnish: "FI", irish: "IE", canadian: "CA", mexican: "MX", argentine: "AR",
+  argentinian: "AR", chilean: "CL", "south african": "ZA", kenyan: "KE", ethiopian: "ET", jordanian: "JO", lebanese: "LB", syrian: "SY", iraqi: "IQ",
+  iranian: "IR", omani: "OM", qatari: "QA", bahraini: "BH", kuwaiti: "KW", "sri lankan": "LK", bangladeshi: "BD", filipino: "PH", philippine: "PH",
+  taiwanese: "TW", singaporean: "SG", ukrainian: "UA", russian: "RU", romanian: "RO", moroccan: "MA", tunisian: "TN",
+};
 /** A country, as a name or its code. */
 export function countryIn(s: string): string | undefined {
   const t = s.trim().toLowerCase().replace(/[.,]$/, "");
@@ -1139,6 +1155,8 @@ export function payByIn(text: string): Parsed | undefined {
  * reference" (its request for payment) and an MT103's "Sender's reference" (field 20). */
 // (a customs declaration's own number, a GCC country's import or exit declaration at the first point of entry: "Declaration
 // no.", "Bill of entry no.", «رقم البيان»)
+/** first words many firms' names share, never alone a firm's own domain */
+const COMMON_FIRST = /^(global|trading|general|international|national|united|company|universal|premier|standard|central|eastern|western|northern|southern|oriental|continental|express|logistics|shipping|industries|industrial|services|holding|holdings|group|kuwait|gulf|arabian|emirates)$/;
 const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|certificate|licence|license|report|receipt|notice|letter|registration|bill of exchange|draft|(customs |import |export |exit )?declaration|bill of entry)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference|(our|sender's|transaction) (ref\.?|reference)|رقم الإذن|رقم إذن التسليم|رقم المرجع|المرجع|رقم البيان( الجمركي)?)$/;
 
 /** The rules on a document's lines. */
@@ -1542,7 +1560,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (k !== "plate" && /,$/.test(f.s.trim())) { const g = labeled(rows, LABEL[k]!, true, okK); if (g && g.s.startsWith(f.s.trim())) f = g; }
     // (a vessel's box that names its voyage in words: "MV SEA HARMONY, voyage SH-2611", "PEARL CANTON V.046W"; manual
     // run 7, M104 left the voyage empty and the vessel holding both)
-    const inWords = k === "vessel" ? VOYAGE_IN.exec(f.s.trim()) : null;
+    // (or after a slash, as the trade writes a vessel and its voyage: "MSC Valeria / 607E"; run C8)
+    const inWords = k === "vessel" ? VOYAGE_IN.exec(f.s.trim()) ?? /^(.*?\p{L}.*?)\s+\/\s+([A-Z0-9]*\d[A-Z0-9-]*)$/u.exec(f.s.trim()) : null;
     if (inWords && /\d/.test(inWords[2])) { put("vessel", inWords[1].trim(), f.way, f.conf); put("voyage", inWords[2], f.way, f.conf); }
     else if (k === "vessel" && /voy/i.test(f.label ?? "") && /^\S*\d\S*$/.test(f.s.trim()) && f.s.trim().length <= 8) {
       // "Vessel voy no. 52W": the figure is the voyage; the vessel's name is printed under the label
@@ -1619,6 +1638,22 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("customsOffice") && !r.customsOffice) {
     const c = rows.slice(0, 4).flatMap((x) => x.cells).find((x) => /\b(port|airport|border|post|customs house|centre|center)\b/i.test(x.s) && /\bcustoms\b/i.test(x.s) && !/\bauthority\b/i.test(x.s) && !/[:：]/.test(x.s));
     if (c) put("customsOffice", c.s.trim(), "place", Math.min(0.85, c.c));
+    // (or, under a customs authority's own name, the line naming its port, airport or border: "Kingdom of Saudi Arabia ·
+    // King Abdulaziz Port, Dammam" under the "Zakat, Tax and Customs Authority"; sure where the document names it again,
+    // its officer's "King Abdulaziz Port customs"; run C8)
+    const authority = !c && rows.slice(0, 2).some((x) => x.cells.some((y) => /\bcustoms\b/i.test(y.s) && /\b(authority|administration|department|service)\b/i.test(y.s)));
+    const part = authority ? rows.slice(0, 4).flatMap((x) => x.cells).flatMap((x) => x.s.split(/\s+·\s+/).map((s) => ({ s: s.trim(), c: x.c })))
+      .find((x) => /\b(port|airport|border|land port)\b/i.test(x.s) && !/\b(authority|kingdom|state of|republic)\b/i.test(x.s) && !/[:：]/.test(x.s)) : undefined;
+    const again = part && rows.slice(4).some((x) => x.text.toLowerCase().includes(part.s.split(",")[0].toLowerCase()));
+    if (part) put("customsOffice", part.s, again ? "checked" : "place", Math.min(again ? 0.9 : 0.85, part.c));
+  }
+  // whether a first point of entry's declaration shows the duty paid there or the goods carried on in transit, as it says
+  // it ("Duty: Paid"; "Duty collected at the first point of entry"; "in transit under seal"): run C8
+  if (asked("dutyPaid")) {
+    const f = labeled(rows, /^(duty|duties|customs duty|duty status|duty paid)$/, false, (x) => /\b(paid|collected|transit|suspended|deferred)\b/i.test(x));
+    const said = f?.s ?? /\b(duty (?:collected|paid)|(?:in|under) transit|transit declaration|duty suspended)\b/i.exec(text.replace(/\s+/g, " "))?.[1];
+    const v = said ? (/transit|suspended|deferred/i.test(said) ? "transit" : "paid") : undefined;
+    if (v) put("dutyPaid", v, f ? f.way : "prose", f ? f.conf : 0.85);
   }
   if (asked("verifyRef") && !("verifyRef" in r)) {
     // (a code the line broke at one of its hyphens is joined again: "SFDA-" over "81402-VK")
@@ -1672,7 +1707,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // and so whether the bill is to order: "To order (of …)" says it is, as sure as the box; a named consignee with no
     // order is a straight bill, filled for the sender to confirm unless the bill says it is not negotiable (run C7)
     if (f && asked("madeOut") && !nearOrder(f.s)) {
-      if (/^(to )?(the )?order\b/i.test(f.s.trim())) put("madeOut", "to_order", f.way, Math.min(0.95, f.conf));
+      // (or its box headed so: "Consigned to order of" over the name; run C8)
+      if (/^(to )?(the )?order\b/i.test(f.s.trim()) || /\border of$/i.test(f.label?.trim() ?? "")) put("madeOut", "to_order", f.way, Math.min(0.95, f.conf));
       else if (/\p{L}{3}/u.test(f.s)) put("madeOut", "straight", "prose", /\bnon[- ]?negotiable\b|\bstraight bill\b/i.test(text) ? Math.min(0.9, f.conf) : 0.85);
     }
   }
@@ -1693,7 +1729,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const inline = !c ? /\b(?:issued in|country of issue)[:\s]+([^.;\n\t]{2,40})/i.exec(text) : null, ci = inline && countryIn(inline[1]);
     if (c) put("issuedIn", c, f!.way, f!.conf);
     else if (ci) put("issuedIn", ci, "prose", Math.min(0.9, sureOf(rows, inline![0])));
-    else { const head = rows.slice(0, 4).map((x) => x.text).join(" "), at = countryIn(head); if (at) put("issuedIn", at, "place", 0.75); }
+    // (the state itself in the letterhead, "Kingdom of Saudi Arabia", "State of Kuwait": the country it was issued in, sure;
+    // a country named there otherwise, for the sender to check; run C8)
+    else { const head = rows.slice(0, 4).map((x) => x.text).join(" "), at = countryIn(head), state = /\b(?:kingdom|state|sultanate|republic|emirate|government) of ([\p{L} ]{3,30}?)(?=\s*[·,|]|\s*$)/iu.exec(head.replace(/\t/g, " · "));
+      if (at) put("issuedIn", at, state && countryIn(state[1]) === at ? "checked" : "place", state && countryIn(state[1]) === at ? 0.9 : 0.75); }
   }
   // who issued it, when no label says: the name at the head of the first page, for the sender to check
   // a letterhead's name its own e-mail or web address spells under it: "Gulf Bulk Chartering Co." over
@@ -1701,7 +1740,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   const ownDomain = (name: string) => {
     const words = name.toLowerCase().split(/[^\p{L}\d]+/u).filter(Boolean);
     const hosts = rows.slice(0, 6).flatMap((x) => x.cells).flatMap((c) => [...c.s.matchAll(/(?:@|\bwww\.)([a-z\d-]+)\./gi)].map((m) => m[1].toLowerCase().replace(/-/g, "")));
-    return hosts.some((h) => h.length >= 6 && words.some((_, k) => k >= 1 && words.slice(0, k + 1).join("") === h));
+    // (or its first word alone where that word is its own, "Rheinchem Handels GmbH" at rheinchem.de, never a word any
+    // firm's name might start with: run C9)
+    return hosts.some((h) => h.length >= 6 && words.some((_, k) => (k >= 1 || (h.length >= 7 && !COMMON_FIRST.test(h))) && words.slice(0, k + 1).join("") === h));
   };
   if (asked("issuingBody") && !r.issuingBody && kind === "transport") {
     const by = rows.flatMap((x) => x.cells).map((c) => ({ c, m: /^(?:for|signed for|on behalf of)\s+(?:and on behalf of\s+)?(.+?)(?:,?\s+as(?:\s+.*)?)?$/i.exec(c.s) }))// ("For the carrier, as agent" names a role, not the company: the letterhead says who; the capacity after "as", the
@@ -1920,7 +1961,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     for (const row of rows) { const m = /\boriginat(?:e|es|ing) in (?:the )?([^.;]{3,60})/i.exec(row.cells.map((c) => c.s).join(" ")); const c = m ? countryIn(m[1]) : undefined; if (c) return c; }
     // or said in its text, wherever the line breaks: "... Country of origin:" over "Saudi Arabia (national product)." (run C6)
     const said = /\b(?:country of origin|origin of (?:the )?goods|goods of|product of)\s*:?\s*([^.;:]{3,60})/i.exec(text.replace(/\s+/g, " "));
-    return said ? countryIn(said[1]) : undefined;
+    if (said && countryIn(said[1])) return countryIn(said[1]);
+    // or by its people's word: "the goods described are of Spanish origin" (run C8)
+    const of = /\b(?:are|is|be|being|goods|products?) of ([\p{L}]+(?: [\p{L}]+)?) origin\b/iu.exec(text.replace(/\s+/g, " "));
+    return of ? DEMONYM[of[1].toLowerCase()] ?? countryIn(of[1]) : undefined;
   })();
   const tb = table(rows);
   if (tb && (kind === "invoice" || kind === "packing" || kind === "origin")) {
@@ -1952,6 +1996,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const f = labeled(rows, LABEL.marks!, true, (x) => /[\p{L}\d]{2}/u.test(x));
     // (marks said in a sentence end with it, its full stop no part of them: "GHT/NUW/1-600. Kept at -18 °C."; run C6)
     if (f) put("marks", f.s.replace(/\.\s+(?=\p{Lu}\p{Ll})[\s\S]*$/u, "").replace(/\.$/, ""), f.way, Math.min(0.9, f.conf));
+    // or opening a sentence of the text: "Marks GHT/SAL/1-400. We certify …" (run C8)
+    const said = !f ? lines.map((l) => /(?:^|[.;]\s+)(?:shipping )?marks(?: (?:and|&) (?:nos?\.?|numbers))?\s*:?\s+([A-Z0-9][A-Z0-9/&.-]*[/-][A-Z0-9/&.-]*[A-Z0-9])(?=[.,;]?(?:\s|$))/i.exec(l.text.replace(/\s+/g, " "))).find(Boolean) : null;
+    if (said) put("marks", said[1], "box", 0.9);
   }
   // lines that don't say what their packages are, where the document's total does ("Total: 900 CARTONS")
   if (kind === "packing" && r.lines?.length && r.lines.every((l) => !l.kind)) {
