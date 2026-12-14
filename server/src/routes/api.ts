@@ -14,6 +14,7 @@ import { deleteAccount } from "../auth/account-deletion";
 import { isSigned, REGISTRY } from "../core/registry";
 import { agencyDesksSet, agencyPreview, billingSet, inSandbox } from "@core/env";
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
+import { companyAt, foundOf } from "@core/actions";
 import { joinToken } from "../auth/join";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment, State } from "@core/types";
@@ -295,6 +296,23 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     reply.header("cache-control", "no-store");
     return { files: await lookupFiles(pool, w.viewer, q.data.q) };
+  });
+
+  // the company on Sila at an e-mail, asked by a form before it names one by its e-mail (core actions.ts companyAt, the
+  // rule the act itself follows): its name, country and licence, so what the importer signs names the company, never an
+  // address (run C2, N21 and N28). Only a company on Sila is told, to a company's own seat, the exact address only.
+  route("GET", "/api/companies/at", async (req, reply) => {
+    const w = await who(pool, config, req);
+    if (w.viewer.kind !== "seat" || (w.viewer.ws !== "trade" && w.viewer.ws !== "broker")) throw new HttpError(404, "not_found");
+    const q = z.object({ email: z.string().trim().toLowerCase().email().max(254), role: z.enum(["exporter", "forwarder", "contact", "broker", "carrier", "bank"]) }).safeParse(req.query);
+    if (!q.success) throw new HttpError(422, "invalid");
+    if (!(await hit(pool, LIMITS.companyAt(w.viewer.org)))) throw new HttpError(429, "too_many_attempts");
+    reply.header("cache-control", "no-store");
+    const e = q.data.email;
+    const orgs = (await pool.query<{ data: Org }>(`select data from orgs where lower(email) = $1 or id in (select org from people where lower(email) = $1 and not "left")`, [e])).rows;
+    const people = (await pool.query<{ data: Person }>(`select data from people where lower(email) = $1 and not "left"`, [e])).rows;
+    const o = companyAt({ orgs: Object.fromEntries(orgs.map((r) => [r.data.id, r.data])), people: Object.fromEntries(people.map((r) => [r.data.id, r.data])) }, e, q.data.role);
+    return { company: o && o.id !== w.viewer.org ? foundOf(o) ?? null : null };
   });
 
   // what a caller may send (docs/API.md): each command's arguments as JSON Schema, whether a request link may send it,

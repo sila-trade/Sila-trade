@@ -9,6 +9,7 @@ import { openingWords, SUPPLIERS_SHOWN, supplierPickWords, wizardWords } from ".
 import type { BlKind, ChecklistItem, Financing, Goods, Layer, Mode, Payment, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 import { fromQuestion } from "./rows";
+import { companyAt, foundOf, type CompanyFound } from "./parties";
 
 // The new-file form (components/sila/new-shipment.tsx), as data: from the importer's answers so far, what each step
 // asks, whether it is answered, who takes the file, and the documents the file will need. The form lays the steps out
@@ -77,7 +78,7 @@ export const emptyForm = (): WizardForm => ({
 
 
 /** The form for `importer` with its answers `f` so far, and the supplier search typed (`supQuery`). */
-export function wizardModel(st: State, importer: string, f: WizardForm, supQuery: string) {
+export function wizardModel(st: State, importer: string, f: WizardForm, supQuery: string, atBroker?: CompanyFound) {
   const keys: Step[] = ["supplier", "goods", "deal", "transport", "broker"];
   const last = keys.length - 1;
 
@@ -110,8 +111,9 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   // a brokerage added by its e-mail that is on Sila already (its own address, or someone's working there): its
   // appointment is signed as the file opens, as for one picked from the list, and it is asked at once
   const mail = pick === "invite" && isEmail(f.ibEmail) ? f.ibEmail.trim().toLowerCase() : "";
-  const onSila = mail ? Object.values(st.orgs).find((o) => o.kind === "broker" && o.member && !o.removed && !o.suspended
-    && (o.email?.trim().toLowerCase() === mail || Object.values(st.people).some((x) => x.org === o.id && !x.left && x.email?.trim().toLowerCase() === mail)))?.id ?? "" : "";
+  // (the rule the act follows, companyAt; the server's look-up where the browser doesn't hold the brokerage: run C2, N28)
+  const atMail = mail ? (atBroker?.id ? atBroker : foundOf(companyAt(st, mail, "broker"))) : undefined;
+  const onSila = atMail && !atMail.suspended ? atMail.id : "";
   // (one the importer appointed already, by its e-mail: its appointment covers the file, nothing is signed)
   const mailedYours = !!onSila && brokers.some((m) => m.broker === onSila);
   const signing = pick.startsWith("sign:") && ownBrokers.some((m) => `sign:${m.broker}` === pick) ? pick.slice(5) : mailedYours ? "" : onSila;
@@ -255,6 +257,6 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     broker: brokerOk,
   };
   const valid = keys.map((k) => ok[k]);
-  return { keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, sections, fromSupplier, fwdAsk, ok, valid, found };
+  return { atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, sections, fromSupplier, fwdAsk, ok, valid, found };
 }
 export type WizardModel = ReturnType<typeof wizardModel>;

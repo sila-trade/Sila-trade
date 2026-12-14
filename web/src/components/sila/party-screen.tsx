@@ -962,7 +962,7 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
               <option value="__new">{L(issuer.other)}</option>
             </Select>
           )}
-          {named && <NewCompanyFields id={`who-${who}`} value={fresh} onChange={setFresh} nameLabel={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} className="sm:col-span-2" />}
+          {named && <NewCompanyFields id={`who-${who}`} role={who === "line" ? "carrier" : "forwarder"} value={fresh} onChange={setFresh} nameLabel={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} className="sm:col-span-2" />}
           <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{L(issuer.ask(who, s.billKind === "ebl"))}</button>
         </div>
       )}

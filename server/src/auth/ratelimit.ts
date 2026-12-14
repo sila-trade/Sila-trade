@@ -46,6 +46,8 @@ export const LIMITS = {
   join: (link: string): Limit => ({ key: `join:${link}`, max: 30, windowSeconds: 3600 }),
   /** a holder checking who a party code names on another platform, before sending an eBL there */
   receiver: (org: string): Limit => ({ key: `receiver:${org}`, max: 60, windowSeconds: 3600 }),
+  /** a company named by its e-mail looked up on Sila before it is named (routes/api.ts /api/companies/at), an hour */
+  companyAt: (org: string): Limit => ({ key: `companyat:${org}`, max: 120, windowSeconds: 3600 }),
   /** the sandbox's own sign-ins tried, per address (routes/test-sign-in.ts) */
   testSignIn: (ip: string): Limit => ({ key: `testsignin:${ip}`, max: 30, windowSeconds: 900 }),
   /** and per account, an hour */

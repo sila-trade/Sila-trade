@@ -16,7 +16,7 @@ import { found, SearchBox } from "@/components/sila/search";
 import type { Org } from "@/lib/sila/types";
 import type { Bi } from "@/lib/i18n";
 import { appointBroker, appointBrokerByEmail, endMandate, setMandateSharing } from "@/lib/sila/store";
-import { brokerageAt } from "@/lib/sila/actions";
+import { useCompanyAt } from "@/components/sila/company-at";
 import { hasDraft } from "@/lib/drafts";
 import { invitationEmailedWords, onSilaSignWords } from "@/lib/sila/org-words";
 import { partnersPage, type PartnersPage } from "@/lib/sila/partners-page";
@@ -37,6 +37,8 @@ export default function Partners() {
   // a broker added by its e-mail: appointed by it, signed (one not on Sila yet is invited, its appointment waiting)
   const [invite, setInvite] = useState<string | null>(null);
   const [byEmail, setByEmail] = useState("");
+  // (the brokerage on Sila at that address, asked of the server: what is signed names it, never the address; run C2, N28)
+  const found = useCompanyAt(me?.st, byEmail, "broker");
   // the brokerage just invited: its link, to send as well as Sila's e-mail
   const [sent, setSent] = useState("");
   // a new shipment started and left here (to invite or appoint the broker): back to it, where it was
@@ -121,13 +123,13 @@ export default function Partners() {
       </div>
       {(() => {
         // by e-mail: the brokerage on Sila at that address, if there is one (else it is named by its address until it registers)
-        const at = byEmail ? brokerageAt(st, byEmail) : undefined, to = byEmail ? (at?.member ? at : undefined) : st.orgs[pick];
+        const to = byEmail ? found && { name: found.name, licence: found.licence } : st.orgs[pick] && { name: st.orgs[pick].name, licence: st.orgs[pick].ids.brokerLicence };
         return (
           <SignDrawer open={sign} onClose={() => { setSign(false); setByEmail(""); }} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: pick }} title={say(DOC.MANDATE.name)}
-            fields={[{ label: say(T_PARTNERS_UI.broker), value: to ? L(to.name) : byEmail }, { label: say(T_PARTNERS_UI.licence), value: to?.ids.brokerLicence ?? (byEmail ? say(T_PARTNERS_UI.checkedBySilaAsIt) : "") }, { label: say(T_PARTNERS_UI.sendFilesToCustoms), value: share ? say(T_PARTNERS_UI.yes) : say(T_PARTNERS_UI.no) }]}
+            fields={[{ label: say(T_PARTNERS_UI.broker), value: to ? L(to.name) : byEmail }, { label: say(T_PARTNERS_UI.licence), value: to?.licence ?? (byEmail ? say(T_PARTNERS_UI.checkedBySilaAsIt) : "") }, { label: say(T_PARTNERS_UI.sendFilesToCustoms), value: share ? say(T_PARTNERS_UI.yes) : say(T_PARTNERS_UI.no) }]}
             confirmLabel={say(T_PARTNERS_UI.signAppointment)} onSigned={async () => {
               // (cleared only once Sila took it: a refusal keeps the address or the pick; audit DEF-007)
-              if (byEmail) { const r = await appointBrokerByEmail(me.actor, byEmail, share); if (!r) return; setInvite(null); setByEmail(""); if (!st.orgs[r.broker]?.member) setSent(r.broker); }
+              if (byEmail) { const r = await appointBrokerByEmail(me.actor, byEmail, share); if (!r) return; setInvite(null); setByEmail(""); if (!found) setSent(r.broker); }
               else if (await appointBroker(me.actor, pick, share)) setPick("");
             }} />
         );

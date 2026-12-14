@@ -32,6 +32,8 @@ export const UI = {
   company: b("Company", "الشركة"),
   email: b("E-mail", "البريد"),
   itsEmail: b("Its e-mail", "بريدها الإلكتروني"),
+  /** a company named by its e-mail that is on Sila: the form takes its own name and country (new-company.tsx) */
+  onSilaAs: b("On Sila", "على صلة"),
   country: b("Country", "الدولة"),
   signIn: b("Sign in", "تسجيل الدخول"),
   signOut: b("Sign out", "تسجيل الخروج"),

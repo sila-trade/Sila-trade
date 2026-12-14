@@ -23,7 +23,7 @@ import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, 
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
-import { brokerageAt } from "@/lib/sila/actions";
+import { useCompanyAt } from "./company-at";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
@@ -541,7 +541,8 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const signing = pick?.how === "sign" ? pick.id : "";
   // added by its e-mail: appointed by it, signed (one not on Sila yet is invited, and this shipment waits for it)
   const byEmail = pick?.how === "invite" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim()) ? invite.trim().toLowerCase() : "";
-  const at = byEmail ? brokerageAt(st, byEmail) : undefined;
+  // (the brokerage on Sila at that address, asked of the server: what is signed names it, never the address; run C2, N28)
+  const at = useCompanyAt(st, byEmail, "broker");
   const waitingNow = pick?.how === "wait" && pick.id === brokerAwaited(s);
   // (closed only once Sila took it: a refusal keeps the dialog and its pick; audit DEF-007)
   const go = async () => {
@@ -606,15 +607,15 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       </div>
       )}
       <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: signing }} title={say(FILE_UI.customsBrokerAppointment)}
-        fields={[{ label: say(FILE_UI.customsBroker), value: signing ? L(st.orgs[signing].name) : at?.member ? L(at.name) : byEmail },
-          { label: say(FILE_UI.licence), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at?.member ? at.ids.brokerLicence ?? "" : say(FILE_UI.checkedBySilaAsIt) },
+        fields={[{ label: say(FILE_UI.customsBroker), value: signing ? L(st.orgs[signing].name) : at ? L(at.name) : byEmail },
+          { label: say(FILE_UI.licence), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at ? at.licence ?? "" : say(FILE_UI.checkedBySilaAsIt) },
           { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(FILE_UI.thisShipment), value: `${s.id} · ${L(s.goods)}` }, ...(sharedWithCustoms(s) ? [] : [{ label: say(FILE_UI.sendToCustomsBeforeArrival), value: share ? say(FILE_UI.yes) : say(FILE_UI.no) }])]}
         confirmLabel={say(FILE_UI.signAppointment)} onSigned={async () => {
           if (!byEmail) { if (await appointBroker(me.actor, signing, share, s.id)) onClose(); return; }
           const r = await appointBrokerByEmail(me.actor, byEmail, share, s.id);
           if (!r) return;
           // not on Sila yet: Sila e-mailed the invitation; the link, to send as well
-          if (!at?.member) { setSign(false); setInvited(byEmail); setInvitedOrg(r.broker); } else onClose();
+          if (!at) { setSign(false); setInvited(byEmail); setInvitedOrg(r.broker); } else onClose();
         }} />
     </Modal>
   );
@@ -640,7 +641,7 @@ const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 type Fresh = Record<"sup" | "fwd", NewParty>;
 /** A company new to the importer, named on the file by its name, e-mail and country (as at opening): new-company.tsx. */
 function NewCompany({ id, k, what, fresh, setFresh, home }: { id: string; k: "sup" | "fwd"; what: string; fresh: Fresh; setFresh: (f: Fresh) => void; home: boolean }) {
-  return <NewCompanyFields id={id} value={fresh[k]} onChange={(v) => setFresh({ ...fresh, [k]: v })} nameLabel={what} except={home ? [] : [HOME.country]} className="sm:col-span-2" />;
+  return <NewCompanyFields id={id} role={k === "sup" ? "exporter" : "forwarder"} value={fresh[k]} onChange={(v) => setFresh({ ...fresh, [k]: v })} nameLabel={what} except={home ? [] : [HOME.country]} className="sm:col-span-2" />;
 }
 
 /** `only`: the one field the lead names (a forwarder that declined: "Name another forwarder", manual run M4 F42), alone. */

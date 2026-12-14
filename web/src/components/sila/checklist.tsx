@@ -228,7 +228,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
             <option value="__new">{say(CHECKLIST_UI.aNewSupplier)}</option>
           </Select>
           {sup === "__new" && <>
-            <NewCompanyFields id="inv" value={f} onChange={setF} nameLabel={say(CHECKLIST_UI.companyName)} except={[HOME.country]} className="sm:col-span-2" />
+            <NewCompanyFields id="inv" role="exporter" value={f} onChange={setF} nameLabel={say(CHECKLIST_UI.companyName)} except={[HOME.country]} className="sm:col-span-2" />
           </>}
           <Select aria-label={say(ow.madeIn)} value={origin} onChange={(e) => setOrigin(e.target.value)} className={cx(field, "sm:col-span-2")}>
             <option value="" disabled={!!home && originGroup(home) !== "other"}>{originGroup(home) === "other" ? say(ow.madeInOwn) : say(ow.madeIn)}</option>
@@ -294,7 +294,7 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
               {!askedOnly(s, me.org.id) && <option value="__new">{say(CHECKLIST_UI.anotherCompanyByItsE)}</option>}
             </Select>
           </div>
-          {other && <NewCompanyFields id="ask-new" value={fresh} onChange={setFresh} nameLabel={say(CHECKLIST_UI.companyName)} />}
+          {other && <NewCompanyFields id="ask-new" role="contact" value={fresh} onChange={setFresh} nameLabel={say(CHECKLIST_UI.companyName)} />}
           {no ? <p className="text-[12.5px] text-bad">{L(no)}.</p>
             : <p className="text-[12.5px] text-muted">{other
               ? say(CHECKLIST_UI.silaEMailsTheCompany)

@@ -35,6 +35,7 @@ import { supplierClearsWords } from "@/lib/sila/file-words";
 import { WIZARD_UI } from "@/lib/sila/wizard-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 import { NewCompanyFields } from "./new-company";
+import { useCompanyAt } from "./company-at";
 import { parseAmount } from "@/lib/format";
 
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
@@ -78,13 +79,15 @@ function Wizard() {
   // kept as it is answered, so leaving the form and coming back carries on
   useEffect(() => { if (org && (f.exporter || f.codes.length)) saveDraft(org, { f, step }); }, [org, f, step]);
 
+  // (the brokerage and the supplier on Sila at the addresses typed, asked of the server: run C2, N21 and N28)
+  const brokerAt = useCompanyAt(me?.st, f.ibEmail, "broker");
   const st = me?.st;
   if (!me || !st) return null;
   if (me.org.profile !== "importer") return <Card className="p-8 text-center text-muted">{say(WIZARD_UI.shipmentsAreOpenedByThe)}</Card>;
 
   const importer = me.org.id;
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
-  const { keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, unnamedAgent, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery);
+  const { atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, unnamedAgent, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery, brokerAt);
   // (where Sila charges per file: billing.ts)
   const fee = fileFee(st, payerOf(st, importer, me.org.id));
   const at = keys[step];
@@ -167,7 +170,7 @@ function Wizard() {
   const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...customsSide(draft), shared: willShare } };
   // customs and the agencies are decided once, by letting customs see the file: they get what they use either way
   const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder].filter((o): o is string => !!o));
-  const brokerName = signing ? L(st.orgs[signing]?.short ?? { en: "", ar: "" }) : byEmail ? mail : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";
+  const brokerName = signing ? L(st.orgs[signing]?.short ?? atMail?.short ?? { en: "", ar: "" }) : byEmail ? mail : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";
 
   // each way of paying on this deal: when the supplier is paid and how the original documents reach the importer. Under
   // EXW the importer's own forwarder issues the transport document, so a bank can't take it from the supplier.
@@ -276,7 +279,7 @@ function Wizard() {
                   ))}
                 </div>
                 {f.exporter === "__new" && (
-                  <NewCompanyFields id="new" className="mt-3" value={{ name: f.newName, email: f.newEmail, country: f.newCountry }} onChange={(v) => set({ newName: v.name, newEmail: v.email, newCountry: v.country })}
+                  <NewCompanyFields id="new" role="exporter" className="mt-3" value={{ name: f.newName, email: f.newEmail, country: f.newCountry }} onChange={(v) => set({ newName: v.name, newEmail: v.email, newCountry: v.country })}
                     nameLabel={say(WIZARD_UI.supplierSCompanyName)} except={[HOME.country]} />
                 )}
                 {f.exporter && originField}
@@ -307,7 +310,7 @@ function Wizard() {
                       <button onClick={() => set({ others: others.filter((_, j) => j !== k) })} className={cx(btn.ghost, "px-3 py-1.5")}>{say(ow.remove)}</button>
                     </div>
                     {o.exporter === "__new" && (
-                      <NewCompanyFields id={`other-${k}`} className="mt-2" value={{ name: o.newName, email: o.newEmail, country: o.newCountry }} onChange={(v) => setOther(k, { newName: v.name, newEmail: v.email, newCountry: v.country })}
+                      <NewCompanyFields id={`other-${k}`} role="exporter" className="mt-2" value={{ name: o.newName, email: o.newEmail, country: o.newCountry }} onChange={(v) => setOther(k, { newName: v.name, newEmail: v.email, newCountry: v.country })}
                         nameLabel={say(WIZARD_UI.companyName)} except={[HOME.country]} />
                     )}
                     <div className="mt-2 max-w-sm">
@@ -655,8 +658,8 @@ function Wizard() {
         </div>
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: mail } : { name: "appointBroker", subject: signs }} title={say(WIZARD_UI.customsBrokerAppointment)}
-        fields={[{ label: say(WIZARD_UI.customsBroker), value: signing || signs ? L(st.orgs[signing || signs]?.name ?? { en: "", ar: "" }) : mail },
-          { label: say(WIZARD_UI.licence), value: st.orgs[signing || signs]?.ids.brokerLicence ?? (byEmail ? say(WIZARD_UI.checkedBySilaAsIt) : "") },
+        fields={[{ label: say(WIZARD_UI.customsBroker), value: signing || signs ? L(st.orgs[signing || signs]?.name ?? atMail?.name ?? { en: "", ar: "" }) : mail },
+          { label: say(WIZARD_UI.licence), value: st.orgs[signing || signs]?.ids.brokerLicence ?? (atMail && atMail.id === (signing || signs) ? atMail.licence : undefined) ?? (byEmail ? say(WIZARD_UI.checkedBySilaAsIt) : "") },
           { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(WIZARD_UI.thisShipment), value: `${L(draft.goods)}${supplierName ? ` · ${supplierName}` : ""}` }, { label: say(WIZARD_UI.sendToCustomsBeforeArrival), value: (signing || byEmail ? f.shareNew : willShare) ? say(WIZARD_UI.yes) : say(WIZARD_UI.no) }]}
         confirmLabel={say(WIZARD_UI.signAppointment)} onSigned={() => open(byEmail ? { email: mail, share: f.shareNew } : { broker: signs, share: (signing ? f.shareNew : willShare) })} />
     </>

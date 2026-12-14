@@ -49,7 +49,7 @@ export function AgentPicker({ id, value, onChange, st, title, mode, s, issuer }:
         {agents.map((x) => <option key={x.org.id} value={x.org.id}>{L(x.label)}</option>)}
         <option value="__new">{say(T_SAILING_UI.someoneElse)}</option>
       </Select>
-      {other && <NewCompanyFields id={id} value={value} onChange={onChange} nameLabel={say(UI.company)} emailLabel={say(T_SAILING_UI.eMailForDeliveryOrders)} />}
+      {other && <NewCompanyFields id={id} role="carrier" value={value} onChange={onChange} nameLabel={say(UI.company)} emailLabel={say(T_SAILING_UI.eMailForDeliveryOrders)} />}
     </div>
   );
 }

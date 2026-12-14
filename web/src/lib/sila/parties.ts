@@ -341,3 +341,32 @@ export function partAr(s: Partial<Pick<Shipment, "mode" | "importer" | "exporter
 export const linesFor = (st: Pick<State, "orgs">, s: Pick<Shipment, "mode" | "turnedDown">): Org[] =>
   Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country) && (!o.modes || o.modes.includes(s.mode))
     && !turnedDownBy(s, o.id, "line"));
+
+/** A company on Sila as a form names it by its e-mail, the server's look-up answering (routes/api.ts /api/companies/at):
+ * its own name and country, and a brokerage's licence. */
+export type CompanyFound = { id: string; kind: string; profile?: string; name: Bi; short: Bi; country: string; verified: string; member: true; licence?: string; suspended?: true };
+/** The company at an e-mail as the look-up gives it: on Sila only. */
+export const foundOf = (o: Org | undefined): CompanyFound | undefined => (o?.member ? { id: o.id, kind: o.kind, ...(o.profile ? { profile: o.profile } : {}), name: o.name, short: o.short, country: o.country,
+  verified: o.verified, member: true, ...(o.kind === "broker" && o.ids.brokerLicence ? { licence: o.ids.brokerLicence } : {}), ...(o.suspended ? { suspended: true as const } : {}) } : undefined);
+
+/** What a company named by its e-mail is to the one naming it: a supplier, a forwarder, a brokerage, a carrier, a bank,
+ * or a company asked for a document of no profile yet. */
+export type CompanyRole = "exporter" | "forwarder" | "contact" | "broker" | "carrier" | "bank";
+/**
+ * The company at an e-mail, as each act that names one by its e-mail finds it (inviteOrg, inviteBroker, partyFor): its
+ * own address, or, on Sila, the address of someone working there. One rule, read by those acts and by the server's
+ * look-up the forms ask before anything is signed (run C2, N21 and N28: a registered supplier and a registered
+ * brokerage named by e-mail read as strangers, and the importer signed an appointment naming an address).
+ */
+export function companyAt(st: Pick<State, "orgs" | "people">, email: string, role: CompanyRole): Org | undefined {
+  const e = email.trim().toLowerCase();
+  if (!e) return undefined;
+  const fits = (o?: Org): o is Org => !!o && !o.removed && (role === "broker" || role === "carrier" || role === "bank" ? o.kind === role
+    : o.kind === "trading" && (o.profile ?? "contact") === role);
+  const own = Object.values(st.orgs).find((o) => fits(o) && o.email.trim().toLowerCase() === e);
+  if (own) return own;
+  // (a carrier's or a bank's desk is its own mailbox: Sila adds one by that address alone, partyFor)
+  if (role === "carrier" || role === "bank") return undefined;
+  const at = Object.values(st.people).find((p) => !p.left && p.email?.trim().toLowerCase() === e && fits(st.orgs[p.org]) && st.orgs[p.org].member);
+  return at ? st.orgs[at.org] : undefined;
+}

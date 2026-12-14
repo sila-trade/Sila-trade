@@ -62,7 +62,7 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
           ))}
         </div>
         {pick === "__new" && (
-          <NewCompanyFields id="ns" value={n} onChange={setN} nameLabel={say(T_NAME_SUPPLIER_UI.supplierSCompanyName)} except={[HOME.country]} />
+          <NewCompanyFields id="ns" role="exporter" value={n} onChange={setN} nameLabel={say(T_NAME_SUPPLIER_UI.supplierSCompanyName)} except={[HOME.country]} />
         )}
       </div>
     </Modal>
