@@ -1573,6 +1573,17 @@ describe("a scan, read through Sila's OCR", () => {
     expect(box.freight).toMatchObject({ value: "collect" });
   });
 
+  it("a certificate's country of issue where its letterhead puts a postcode after the city, and a health certificate's one line under \"Net kg\" (run C13)", () => {
+    const coo = readRows("origin", ocr([[30, 40, "Indian Merchants' Chamber"], [42, 40, "IMC Building, Churchgate, Mumbai 400020, India"],
+      [80, 40, "Certificate of Origin"], [100, 40, "Certificate no. IMC-CO-27-118402"], [400, 40, "S. Kulkarni"], [412, 40, "Mumbai, 8 Jun 2027"]])) as Record<string, { value: string; confidence: number }>;
+    expect(coo.issuedIn).toMatchObject({ value: "IN" });
+    expect(coo.issuedIn.confidence).toBeGreaterThanOrEqual(0.9);
+    const hc = readRows("certificate", ocr([[40, 40, "Health Certificate"], [60, 40, "Certificate no."], [72, 40, "EIA-MUM-HC-27-07712"],
+      [120, 40, "Product"], [120, 300, "Packages"], [120, 400, "Net kg"], [132, 40, "Indian basmati rice, wholly milled"], [132, 300, "1,000 bags"], [132, 400, "20,000"]])) as { covers?: { netKg?: { value: number; confidence: number } } };
+    expect(hc.covers?.netKg).toMatchObject({ value: 20000 });
+    expect(hc.covers!.netKg!.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+
   it("an invoice under a credit: its buyer and local agent by their labels, its maker named in its text, the credit's number broken at a hyphen (run C13)", () => {
     const r = readRows("invoice", ocr([[30, 40, "Konkan Exim Pvt. Ltd."], [60, 40, "Commercial Invoice"], [80, 40, "Invoice no."], [80, 300, "Payment"],
       [92, 40, "KX-INV-27-0698"], [92, 300, "Letter of credit QB-ILC-27-"], [104, 300, "0614 of Qibla Bank"],

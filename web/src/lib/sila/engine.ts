@@ -2133,7 +2133,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     // (each as last sent: a corrected one stands in place of the first, which stays on the record)
     const on = [...new Set([...s.docs, ...s.checklist.filter((i) => !isAsk(i)).map((i) => i.doc)])].filter((id): id is string => !!id);
     const coas = on.filter((id) => !on.some((o) => st.docs[o]?.supersedes === id)).map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.type === "COA");
-    const packed = [...new Set(batched.lines.map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
+    // (only the batches of the goods it is asked for: a file of rice and vitamin tablets asks the tablets' analysis, never
+    // the rice's; each line tested against the file's own analysis rules by its tariff line, run C13)
+    const coaRules = RULES.filter((r) => r.type === "COA" && s.checklist.some((i) => i.rule === r.id));
+    const at = linesAnswering(s.lines, batched.lines), fileOf = new Map<number, Line>();
+    at.forEach((j, i) => { if (j !== undefined) fileOf.set(j, s.lines[i]); });
+    const asked = (l: Line, j: number) => { const hs = fileOf.get(j)?.hs || l.hs, kw = hs ? lineOf(hs) : undefined; return !coaRules.length || !kw || coaRules.some((r) => ruleApplies(r, s, [kw])); };
+    const packed = [...new Set(batched.lines.filter(asked).map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
     const named = new Set(coas.flatMap((d) => (d.covers?.batches ?? []).map((x) => x.trim()).filter(Boolean)));
     if (coas.length && packed.length && named.size) {
       const without = packed.filter((x) => !named.has(x)), other = [...named].filter((x) => !packed.includes(x));
@@ -2344,8 +2350,17 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         const from = (i: number) => { let n = i; for (const p of parts) { const k = p.lines?.length ?? 0; if (n < k) return p.id; n -= k; } return d.id; };
         // a GCC or Arab certificate covers only the lines of its own origin: matched by goods, the others aren't its
         // (the origin check says which goods no certificate covers)
-        const own = d.id === coo?.id && (d.form === "gcc" || d.form === "arab") ? cooLines(d, s.lines) : undefined;
-        const mine = own ? s.lines.filter((l, i) => own[i] || originGroup(l.origin) === d.form).length : s.lines.length;
+        const pref = d.id === coo?.id && (d.form === "gcc" || d.form === "arab") ? cooLines(d, s.lines) : undefined;
+        // (so does any certificate of origin: a chamber certifies the goods of its own country, and goods of another
+        // origin, which their invoice states, are no line missing from it, Customs Instruction 43/2024; run C13, an Indian
+        // chamber's certificate for the rice and tablets was sent back for not listing the Chinese kettles)
+        const states = new Set((d.lines ?? []).map((l) => l.origin).filter(Boolean));
+        const general = !pref && d.id === coo?.id ? (() => {
+          const m = cooLines(d, s.lines), left = s.lines.filter((_, i) => !m[i]);
+          return m.filter(Boolean).length === d.lines!.length && left.length > 0 && left.every((l) => !!l.origin && !states.has(l.origin)) ? m : undefined;
+        })() : undefined;
+        const own = pref ?? general;
+        const mine = pref ? s.lines.filter((l, i) => pref[i] || originGroup(l.origin) === d.form).length : general ? s.lines.filter((l, i) => general[i] || states.has(l.origin)).length : s.lines.length;
         // (a packing list may pack a goods line in several lots, each its batch: its lines are read as the lines they
         // pack, and the count differs only where goods are left unpacked or packed that the file doesn't declare)
         const lots = d.type === "PL" ? lotsOf(s.lines, d.lines!) : undefined;

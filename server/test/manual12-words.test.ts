@@ -948,3 +948,43 @@ describe("the value the importer gives, spread over its goods, adds up to it (ru
     expect(Math.round(file(id).lines.reduce((a, l) => a + l.value, 0) * 100)).toBe(4540000);
   });
 });
+
+describe("a certificate of analysis is matched to the batches of the goods it is asked for (run C13)", () => {
+  it("rice and vitamin tablets: the tablets' batch has its analysis, the rice's needs none", async () => {
+    const { runChecks } = await import("@core/engine");
+    const id = open({ country: "IN", codes: ["100630000000", "300450000001"], currency: "USD", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    send(id, "INV", { lines: [
+      { hs: "100630000000", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", unitPrice: 1.25, amount: 25000, origin: "IN" },
+      { hs: "300450000001", desc: "Vitamin C 1000 mg effervescent tablets", qty: 6000, unit: "pcs", unitPrice: 1.5, amount: 9000, origin: "IN", batch: "VC-2705", produced: "2027-03-01", expires: "2029-02-28" }],
+      agentName: "Gulf Horizon Trading Co. W.L.L.", producerName: "Konkan Pharma" });
+    send(id, "PL", { lines: [
+      { hs: "100630", desc: "Basmati rice, in 20 kg bags", packages: 1000, netKg: 20000, grossKg: 20200, batch: "KX-BR-2704", produced: "2027-04-01", expires: "2029-03-31" },
+      { hs: "300450", desc: "Vitamin C 1000 mg effervescent tablets", packages: 60, netKg: 900, grossKg: 1020, batch: "VC-2705", produced: "2027-03-01", expires: "2029-02-28" }] });
+    send(id, "COA", { covers: { batches: ["VC-2705"] } });
+    const c = runChecks(st, file(id)).find((x) => x.key === "analysis-batches");
+    expect(c?.state, c?.detail?.en).toBe("pass");
+  });
+});
+
+describe("a certificate of origin covers the goods of its own country (run C13)", () => {
+  it("an Indian chamber's certificate for the Indian goods, the Chinese kettles' origin on the invoice: nothing to correct", async () => {
+    const { runChecks } = await import("@core/engine");
+    const id = open({ country: "IN", codes: ["100630000000", "851679909999"], currency: "USD", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    send(id, "INV", { lines: [
+      { hs: "100630000000", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", unitPrice: 1.25, amount: 25000, origin: "IN" },
+      { hs: "851679909999", desc: "Electric kettle, 1.7 L, model KX-K17", qty: 1200, unit: "pcs", unitPrice: 9.5, amount: 11400, origin: "CN" }] });
+    send(id, "COO", { number: "IMC-CO-27-118402", issuedIn: "IN", issuingBody: "Indian Merchants' Chamber", lines: [{ hs: "100630", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", origin: "IN" }] });
+    const checks = runChecks(st, file(id));
+    const declared = checks.find((x) => x.key === "declared");
+    expect(declared?.detail?.en ?? "").not.toMatch(/certificate of origin has 1/);
+    expect(item(id, "COO").state, "the certificate isn't sent back").not.toBe("needs_correction");
+    // (one that leaves out goods of its own country still differs)
+    const id2 = open({ country: "IN", codes: ["100630000000", "300450000001"], currency: "USD", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    send(id2, "INV", { lines: [
+      { hs: "100630000000", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", unitPrice: 1.25, amount: 25000, origin: "IN" },
+      { hs: "300450000001", desc: "Vitamin C tablets", qty: 6000, unit: "pcs", unitPrice: 1.5, amount: 9000, origin: "IN", batch: "VC-2705", produced: "2027-03-01", expires: "2029-02-28" }],
+      agentName: "Gulf Horizon Trading Co. W.L.L.", producerName: "Konkan Pharma" });
+    send(id2, "COO", { number: "IMC-CO-27-118403", issuedIn: "IN", issuingBody: "Indian Merchants' Chamber", lines: [{ hs: "100630", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", origin: "IN" }] });
+    expect(runChecks(st, file(id2)).find((x) => x.key === "declared")?.detail?.en ?? "").toMatch(/certificate of origin has 1/);
+  });
+});

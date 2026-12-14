@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r95";
+export const RULES_VERSION = "r96";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -1870,7 +1870,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       // the place it was signed in, "Basra, 25 May 2027", a city the letterhead places in that country, "Basra, Iraq": two
       // statements of the document agree on where it was issued, sure (run C12)
       const signed = rows.map((x) => /^\s*([\p{L}][\p{L} .'-]{2,30}?),\s*\d{1,2}\s+\p{L}+\s+\d{4}\s*$/u.exec(x.text)?.[1]).find(Boolean);
-      const placed = !!signed && head.split(/[·|\t]/).some((seg) => new RegExp(`\\b${signed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")},`, "i").test(seg) && countryIn(seg) === at);
+      // (its postcode between them, "Mumbai 400020, India", as letterheads print it: run C13)
+      const placed = !!signed && head.split(/[·|\t]/).some((seg) => new RegExp(`\\b${signed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s+[A-Z0-9][A-Z0-9 -]{2,8})?,`, "i").test(seg) && countryIn(seg) === at);
       const sure = (!!state && countryIn(state[1]) === at) || placed;
       if (at) put("issuedIn", at, sure ? "checked" : "place", sure ? 0.9 : 0.75); }
   }
@@ -2392,6 +2393,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (net) cov.netKg = rv(kgIn(`${fig} kg`) ?? 0, /^\d{1,3}\.\d{3}$/.test(fig) ? 0.6 : 0.85);
     if (grossW) cov.grossKg = rv(kgIn(`${gfig} kg`) ?? 0, /^\d{1,3}\.\d{3}$/.test(gfig) ? 0.6 : 0.85);
     else if (tn && tl.length > 1) cov.netKg = rv(tn, 0.85);
+    // (one line's own weight under the table's net heading, "Net kg  20,000", is as sure as a box: run C13 left a health
+    // certificate's for its sender; a quantity in kilograms stays the sender's, net most likely)
+    else if (tn && tl.length === 1 && tl[0].netKg) cov.netKg = rv(tn, Math.min(0.9, tl[0].netKg.confidence));
     else if (tn) cov.netKg = rv(tn, 0.85);
     else if (mass) cov.netKg = rv(kgIn(mass[0]) ?? 0, 0.6);
     if (Object.keys(cov).length) r.covers = cov;
