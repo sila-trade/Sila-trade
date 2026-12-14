@@ -2214,11 +2214,10 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   need(id, "no_line", "Name the shipping line", "سمّوا الخط الملاحي");
   s.line = id;
   it.owner = id;
-  // the line delivers the goods through its agent at the port: a line in Kuwait is asked for the delivery order too, on
-  // the same request, until the bill names that agent (and the importer or its broker can ask another: askForOrder); a
-  // line abroad issues none itself, as a forwarder abroad doesn't (correctDetails): the order waits for the agent the
-  // bill names, or the one the importer or its broker asks (run C1, N7: Pearl Gulf Line, in Dubai, was asked for it)
-  const order = s.mode === "sea" && !s.agent && isHome(st.orgs[id]?.country);
+  // the line delivers the goods through its agent at the port: it is asked for the delivery order too, on the same
+  // request, until the bill names that agent (and the importer or its broker can ask another: askForOrder)
+  // (run C1, N7 asks whether a line abroad should be: put to the owner, manual run 1's R1-F3 standing meanwhile)
+  const order = s.mode === "sea" && !s.agent;
   if (order) { s.agent = id; for (const i of s.checklist) if (stillToCome(i) && agentItem(st, i)) i.owner = id; }
   closeRequest(st, s, a.org);
   requestOf(st, s, id, a.org, s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key));
