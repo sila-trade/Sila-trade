@@ -27,7 +27,7 @@ import { AgenciesCard } from "@/components/sila/agency";
 import { Questions } from "@/components/sila/questions";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar, tap, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { customsQuestions, customsSide, isOpen } from "@/lib/sila/engine";
+import { customsQuestions, customsSide } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { markReviewed, undoReview, viewPack } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
@@ -72,12 +72,12 @@ function Inner() {
     pick(t);
     if (reveal && bar.current) window.scrollTo({ top: bar.current.getBoundingClientRect().top + window.scrollY - 61, behavior: "smooth" });
   };
-  const open = s.checklist.filter(isOpen).length;
   const fails = govChecks(s).filter((c) => c.state === "fail").length;
   const openQs = customsQuestions(s).filter((q) => questionOpen(q) && !q.org).length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: say(PACK_UI.review) },
-    { value: "documents", label: say(PACK_UI.documents), count: open || undefined },
+    // (no count: Key facts says how many are in, once on the screen; run C1, N13)
+    { value: "documents", label: say(PACK_UI.documents) },
     { value: "goods", label: say(PACK_UI.goodsAndValue) },
     { value: "checks", label: say(PACK_UI.checks), count: fails || undefined, tone: fails ? "bad" : undefined },
     { value: "questions", label: say(PACK_UI.questions), count: openQs || undefined, tone: openQs ? "mark" : undefined },
