@@ -169,6 +169,6 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
     if (holdsActiveEbl(doc, org)) add("the eBL's title", eblHolderWords(st, doc, s, { agent: surrenderee(st, s, eblOf(doc)!) }));
   }
   // when a document not due yet can be sent, on the importer's checklist and the broker's sheet (item-words.ts)
-  if (org === s.importer || org === s.broker) add("documents not due yet", s.checklist.filter((i) => notYet(st, s, i, now)).map((i) => [laterWords(i, s, st), laterWords(i, s, st, true)]));
+  if (org === s.importer || org === s.broker) add("documents not due yet", s.checklist.filter((i) => notYet(st, s, i, now)).map((i) => [laterWords(i, s, st, org), laterWords(i, s, st, org, true)]));
   return out;
 }

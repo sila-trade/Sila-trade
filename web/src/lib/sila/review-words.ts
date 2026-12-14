@@ -28,6 +28,7 @@ export const checkedWithIssuerWords = (st: Pick<State, "people">, done: { by: st
 export const checkPapersWords = (papers: Bi[]): Bi => renderBi(msg("review.checkPapers", { papers: { list: papers.map((p) => ({ text: p })), join: "bare" } }));
 /** Verifying over a high finding: the reviewer says why, on the record with their name. */
 export const highFindingsWords = (n: number): Bi => renderBi(msg("review.highFindings", { n: { n } }));
+export const unscreenedWords = (): Bi => renderBi(msg("review.unscreened"));
 
 /** Sila's checks on an application in one line: what weighs high, medium, is to check by hand, still coming, passed. */
 export function reviewLineWords(n: ReturnType<typeof reviewSummary>): Bi {

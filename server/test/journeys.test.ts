@@ -45,7 +45,7 @@ import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDecl
 import * as rules from "@core/policy";
 import { DOC, docAs, docOn, incotermOf, papersFor, paymentOf, POSTS, RULES, termsWords, TRANSPORT_ITEMS } from "@core/catalog";
 import { AGENCY_BODIES, authority } from "@core/law";
-import { handChecks, highOn } from "@core/review";
+import { handChecks, highOn, unscreened } from "@core/review";
 import { isLicensed } from "@core/roles";
 import { sellerCarries } from "@core/incoterms";
 import { agencyDecides, approveBlockers, flags, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
@@ -2410,6 +2410,8 @@ function verifyMove(): boolean {
     snapshot(`Sila's reviewer refuses ${owns(nm(o.id))} application`);
     return true;
   }
+  // (the server's screening has run on it by the time its papers are checked, nothing found: screening.ts screenDue)
+  if (unscreened(st, v)) COMMANDS.screened(st, null, o.id, { name: o.name.en, matches: [] });
   COMMANDS.decideVerification(st, sila, v.id, true, highOn(st, v) ? "Checked with its issuer" : "", o.kyb ? "maker" : undefined);
   snapshot(`Sila's reviewer verifies ${nm(o.id)}`);
   return true;

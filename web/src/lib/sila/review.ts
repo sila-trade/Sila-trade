@@ -161,6 +161,12 @@ export function highOn(st: State, v: Verification, today?: string) {
 }
 
 const SANCTIONS = b("Sanctions lists", "قوائم العقوبات");
+/**
+ * The sanctions screening of a company hasn't run yet: verified before it, it takes the reviewer's reason, on the record
+ * (Law 106/2013 and FATF Recommendations 6 and 10: a party is screened before the relationship starts; run C3, 14 December,
+ * a new brokerage could be verified while its screening was still to run).
+ */
+export const unscreened = (st: State, v: Verification, today?: string) => reviewOf(st, v, today).some((c) => c.key === "sanctions" && c.state === "waiting");
 
 /**
  * The sanctions screening of the company and the people who act for it (a supplier's signatory too): a possible match

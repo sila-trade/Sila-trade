@@ -41,7 +41,7 @@ export type Step = {
   path?: AgencyPath; alt?: AgencyPath; set?: boolean; required?: Bi; altWhen?: { text: Bi; cite: Cite[] };
 };
 /** A check Sila runs on one of the desk's documents for the trade: its kind (agency.ts), the document, and its law. */
-export type DeskCheck = { kind: "pafn" | "pai" | "in-force" | "before-shipping" | "lines-give" | "covers-batches" | "covers-models" | "on-file" | "entry"; doc?: DocType; label: Bi; cite: Cite[] };
+export type DeskCheck = { kind: "pafn" | "pai" | "in-force" | "before-shipping" | "after-permit" | "lines-give" | "covers-batches" | "covers-models" | "on-file" | "entry"; doc?: DocType; label: Bi; cite: Cite[] };
 
 export type Desk = {
   scheme: "food" | "conformity" | "quarantine" | "medicines" | "chemicals" | "telecom";
@@ -176,6 +176,9 @@ export const DESK: Record<string, Desk> = {
       { kind: "in-force", doc: "PAAF", label: b("Import permit in force when the goods arrive", "إذن الاستيراد ساري عند وصول البضاعة"), cite: [...vetReg("2"), ...agri("15")] },
       { kind: "before-shipping", doc: "VET", label: b("Veterinary health certificate issued before the goods shipped", "الشهادة الصحية البيطرية صادرة قبل شحن البضاعة"), cite: vet("5") },
       { kind: "before-shipping", doc: "PHYTO", label: b("Phytosanitary certificate issued before the goods shipped", "شهادة الصحة النباتية صادرة قبل شحن البضاعة"), cite: agri("15") },
+      // (made to meet the permit's conditions, so issued once the permit is: one dated before it can't meet them; run C3)
+      { kind: "after-permit", doc: "PHYTO", label: b("Phytosanitary certificate issued after the import permit", "شهادة الصحة النباتية صادرة بعد إذن الاستيراد"), cite: agri("15") },
+      { kind: "after-permit", doc: "VET", label: b("Veterinary health certificate issued after the import permit", "الشهادة الصحية البيطرية صادرة بعد إذن الاستيراد"), cite: [...vetReg("2"), ...vet("5")] },
       { kind: "entry", label: b("Live animals enter at a post with a veterinary quarantine", "الحيوانات الحية تدخل من منفذ فيه محجر بيطري"), cite: vetReg("5") },
     ],
     decides: (o) => renderBi(msg("desk.decidesAtEntry", { o: { text: called(o) } })),

@@ -15,7 +15,7 @@ import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Go
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
 import { dayStart, fmtAmount, fmtPrice, kwDay, kwDays, minorUnits, roundTo, validYearsFrom } from "../format";
-import { authority, authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, ISSUED_ONLY_BY, namesBody, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
+import { authority, authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, ISSUED_ONLY_BY, namesBody, type Cite, cite, citeText, goodsOfNumber, isFoodBy, noExpiry, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady, kybStatus } from "./kyb";
@@ -650,7 +650,7 @@ export function packingListOwed(st: Pick<State, "docs">, s: Shipment, part?: num
 }
 const CREDIT_KEPT: Bi = { en: "The letter of credit calls for it", ar: "يطلبها الاعتماد المستندي" };
 const keptWhy = (kept: ReturnType<typeof packingKept>): Bi | undefined => kept === "credit" ? CREDIT_KEPT
-  : kept === "food" ? { en: "The goods are food: it gives each item's batch and expiry", ar: "البضاعة غذائية: تذكر تشغيلة كل صنف وتاريخ انتهائه" } : undefined;
+  : kept === "food" || kept === "fresh" ? renderBi(msg("pl.keptFood", { dated: { key: kept } })) : undefined;
 
 /**
  * Whether only the letter of credit asks for a document of this kind on the file: its row is the credit's, and nothing
@@ -670,9 +670,10 @@ export function creditOnly(st: Pick<State, "docs">, s: Shipment, type: DocType):
  * Why the file needs a packing list whatever its invoice gives: a credit that calls for one, or food (each item's batch
  * and expiry, PAFN Resolution 6/2023 Arts. 15 and 54). What the invoice form tells its sender, too.
  */
-export function packingKept(st: Pick<State, "docs">, s: Shipment): "credit" | "food" | undefined {
+export function packingKept(st: Pick<State, "docs">, s: Shipment): "credit" | "food" | "fresh" | undefined {
   if (creditDoc(st, s)?.calls?.includes("PL")) return "credit";
-  if (foodOnFile(st, s)) return "food";
+  // (food that carries no expiry date gives its packing or harvest date instead: law.ts noExpiry)
+  if (foodOnFile(st, s)) { const kw = tariffLines(goodsLines(st, s)); return kw?.filter((l) => isFoodBy(l.agencies)).every((l) => noExpiry(l.code)) ? "fresh" : "food"; }
   return undefined;
 }
 /** The file's goods are food: by their lines in Kuwait's tariff, or by the type of goods until those are known. */
@@ -2186,7 +2187,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     // audit CR12-003)
     // (every lot of a goods line too, each with its own expiry date: lotsAnswering)
     const answers = pl?.lines?.length ? lotsAnswering(goods, pl.lines) : [];
-    const foods = (pl?.lines ?? []).filter((l, i) => { const g = answers[i] !== undefined ? goods[answers[i]!] : undefined; const hs = g?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); });
+    // (food dated by its packing or harvest, never by an expiry: fresh onions, rice; law.ts noExpiry)
+    const foods = (pl?.lines ?? []).filter((l, i) => { const g = answers[i] !== undefined ? goods[answers[i]!] : undefined; const hs = g?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []) && (!noExpiry(hs) || !!l.expires); });
     const food = foods.filter((l) => !!l.expires), undated = foods.filter((l) => !l.expires);
     if (pl && foods.length) {
       const by = kwDay(s.eta ?? clock());

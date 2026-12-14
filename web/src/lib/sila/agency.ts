@@ -3,14 +3,14 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, clock, deskActs, deskOn, deskPreview, sideShared } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { docOf, fileContainers, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
+import { docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, POSTS, RULES, VEHICLES } from "./catalog";
 import { KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
-import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, decisionLaw, INSTRUMENTS, isFoodBy } from "./law";
+import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, decisionLaw, INSTRUMENTS, isFoodBy, noExpiry } from "./law";
 import { dotted, goodsName, lineOf, type KwLine } from "./tariff";
 import { invoiceStatesUnderCredit } from "./bank";
 import { reachesBodies } from "./reach";
@@ -408,11 +408,15 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const fileFood = linesOf(st, s).some((l) => isFood(l.hs));
   const food = (pl?.lines ?? linesOf(st, s)).filter((l) => (l.hs ? isFood(l.hs) : fileFood));
   const out: AgencyCheck[] = [];
-  // the packing list gives each item's batch and expiry
-  const missing = food.filter((l) => !l.batch || !l.expires);
-  out.push({ key: "pl", doc: "PL", ...by(art6("15", "54.1")), label: b("Packing list gives each item's batch and expiry", "قائمة التعبئة تذكر تشغيلة كل صنف وتاريخ انتهائه"),
+  // the packing list gives each item's batch and expiry; food the Gulf standards date by its packing or harvest, that
+  // date instead (law.ts noExpiry: fresh onions, rice), by the file's goods for a line that gives no code
+  const fileFresh = fileFood && linesOf(st, s).filter((l) => isFood(l.hs)).every((l) => noExpiry(l.hs));
+  const fresh = (l: { hs?: string }) => (l.hs ? noExpiry(l.hs) : fileFresh);
+  const missing = food.filter((l) => !l.batch || !(fresh(l) ? l.produced || l.expires : l.expires));
+  const dated = (ls: { hs?: string }[]) => ({ key: ls.every(fresh) ? "fresh" : ls.some(fresh) ? "both" : "expiry" });
+  out.push({ key: "pl", doc: "PL", ...by([...art6("15", "54.1"), ...(food.some(fresh) ? cite("gso-150-2") : [])]), label: renderBi(msg("agencyRules.plDated", { pl: { docType: "PL" }, dated: dated(food) })),
     ...(!pl ? { state: "pending" as const, detail: waiting(b("Packing list", "قائمة التعبئة")) }
-      : missing.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.noBatchExpiry", { items: { list: missing.map((l) => ({ text: l.desc })) } }))) }
+      : missing.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.noBatchExpiry", { items: { list: missing.map((l) => ({ text: l.desc })) }, dated: dated(missing) }))) }
         : { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.itemsBatches", { count: counted("item", food.length), batches: { list: food.map((l) => l.batch ?? "").map((x) => ({ code: x })), join: "bare" } }))) }) });
   // where the goods fill more than one container, the packing list names the one each food item is in (Art. 18(6);
   // audit DOC-008): an item without one, or with one not on the file, is the packing list's to correct
@@ -473,14 +477,14 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     }
   }
   // shelf life left when the goods land
-  const dated = food.filter((l) => l.expires);
-  if (pl && dated.length) {
+  const expiring = food.filter((l) => l.expires);
+  if (pl && expiring.length) {
     // on arrival, or from today while the arrival date isn't known
-    const short = dated.map((l) => ({ l, left: kwDays(l.expires!, s.eta ?? new Date(clock()).toISOString()) })).sort((a, c) => a.left - c.left)[0];
+    const short = expiring.map((l) => ({ l, left: kwDays(l.expires!, s.eta ?? new Date(clock()).toISOString()) })).sort((a, c) => a.left - c.left)[0];
     out.push({ key: "shelf", doc: "PL", fixed: false, ...by(art6("17", "31")), label: b("Shelf life left on arrival", "مدة الصلاحية المتبقية عند الوصول"),
       state: short.left <= 0 ? "fail" : "pass",
       detail: short.left <= 0 ? renderBi(msg("agencyRules.expiresBefore", { goods: { text: short.l.desc }, on: { date: short.l.expires } }))
-        : renderBi(msg("agencyRules.shelfLeft", { goods: { text: short.l.desc }, n: { n: short.left }, more: { key: dated.length > 1 ? "yes" : "no" } })) });
+        : renderBi(msg("agencyRules.shelfLeft", { goods: { text: short.l.desc }, n: { n: short.left }, more: { key: expiring.length > 1 ? "yes" : "no" } })) });
   }
   // a precautionary measure on the goods: imports suspended, or every consignment sampled
   const ms = measuresFor(st, s, o.id);
@@ -588,6 +592,17 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
           : kwDay(d.date) > kwDay(s.etd) ? { state: "fail", detail: spelled(renderBi(msg("agencyRules.issuedAfterShipped", { at: { date: d.date }, etd: { date: s.etd } }))) }
             : { state: "pass", detail: spelled(renderBi(msg("agencyRules.issuedShipped", { number: { code: `${d.number}` }, at: { date: d.date }, etd: { date: s.etd } }))) })];
   },
+  // a certificate made to meet a permit's conditions, issued on or after the permit (engine.ts MADE_FROM: the
+  // phytosanitary or veterinary certificate after PAAF's import permit)
+  "after-permit": (st, s, _o, c) => {
+    const from = MADE_FROM[c.doc!];
+    if (!asked(s, c.doc) || !from || !asked(s, from)) return [];
+    const d = docOf(st, s, c.doc!), p = docOf(st, s, from), name = DOC[c.doc!].name;
+    return [check(c, !d || !p ? { state: "pending", detail: waiting(!p ? DOC[from].name : name) }
+      : !d.date || !p.date ? { state: "warn", detail: renderBi(msg("agencyRules.permitUndated", { doc: { docType: !d.date ? c.doc! : from } })) }
+        : kwDay(d.date) < kwDay(p.date) ? { state: "fail", detail: spelled(renderBi(msg("agencyRules.issuedBeforePermit", { at: { date: d.date }, permit: { docType: from }, number: { code: `${p.number}` }, on: { date: p.date } }))) }
+          : { state: "pass", detail: spelled(renderBi(msg("agencyRules.issuedAfterPermit", { number: { code: `${d.number}` }, at: { date: d.date }, permit: { code: `${p.number}` }, on: { date: p.date } }))) })];
+  },
   // the invoice gives each of the agency's lines its batch and its manufacturing and expiry dates
   "lines-give": (st, s, o, c) => {
     const inv = docOf(st, s, "INV"), lines = invLines(st, s, o);
@@ -688,7 +703,11 @@ export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type:
     // the packages and weights are every packing list's, the batch and expiry the food's. The package size is asked,
     // never required: it is usually part of the goods' description ("24 x 400 g"), and Art. 54 holds a consignment for
     // a missing packing list, not for one without it (the owner, 11 December))
-    (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code ? isFood(code) : fileFood) out.push({ key: `lines.${i}.batch`, why }, { key: `lines.${i}.expires`, why }); });
+    // (food the Gulf standards date by its packing or harvest gives that date, never an expiry: GSO 150-2 §4.5, law.ts
+    // noExpiry; run C3, 14 December, fresh onions)
+    const fileFresh = fileFood && goods.filter((l) => isFood(l.hs)).every((l) => noExpiry(l.hs));
+    const fresh = b("Required for food in Kuwait: PAFN Resolution 6/2023, Art. 15, with the production, packing or harvest date where GSO 150-2 sets no expiry", "مطلوب للأغذية في الكويت: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 15، بتاريخ الإنتاج أو التعبئة أو الحصاد حيث لا تحدد المواصفة الخليجية 150-2 تاريخ انتهاء");
+    (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code ? isFood(code) : fileFood) { const dateless = code ? noExpiry(code) : fileFresh; out.push({ key: `lines.${i}.batch`, why }, dateless ? { key: `lines.${i}.produced`, why: fresh } : { key: `lines.${i}.expires`, why }); } });
   }
   if (type === "HEALTH") out.push({ key: "verifyRef", why: b("Required in Kuwait, to check the certificate with the authority that issued it: PAFN Resolution 6/2023, Art. 19", "مطلوب في الكويت للتحقق من الشهادة لدى الجهة التي أصدرتها: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 19") });
   return out;

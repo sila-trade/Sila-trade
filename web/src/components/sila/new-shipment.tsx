@@ -570,7 +570,7 @@ function Wizard() {
                     : say(WIZARD_UI.noBrokerYetChooseOne)}</li>
                   {/* whether customs sees the file before the goods arrive, as the file's own switch will say it (run C2, N23: with
                       the broker chosen later the box went, and the summary said nothing) */}
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(customsSwitchWords(pst, pv, importer).state)}</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(customsSwitchWords(pst, pv, importer, false).state)}</li>
                   {/* paid by a credit: the bank's part comes from the file, through its own link */}
                   {/* a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */}
                   {f.payment === "lc" && drawing && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.creditCopy(drawing.ref, drawing.file))}</li>}

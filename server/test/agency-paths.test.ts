@@ -90,6 +90,21 @@ describe("PAFN: the food's risk (Resolution 6/2023 Art. 1, 6)", () => {
     const p = suggestPath(st, s, pafn())!;
     expect(p.seizure?.map((x) => x.text.en).join(" ")).toMatch(/the packing list is incomplete/);
   });
+
+  it("food the Gulf standards date by its packing or harvest gives that date, never an expiry (GSO 150-2 §4.5; run C3, fresh onions)", () => {
+    const s = file(SPICES);
+    const pl = Object.values(st.docs).find((d) => d.shipment === s.id && d.type === "PL")!;
+    const onions = (pl.lines ?? s.lines).map((l) => ({ ...l, hs: "070310110002", batch: "NAE-ON-1", produced: "2026-12-10", expires: undefined }));
+    pl.lines = onions;
+    const ok = agencyChecks(st, s, pafn()).find((c) => c.key === "pl")!;
+    expect(ok).toMatchObject({ state: "pass", label: { en: "Packing list gives each item's batch and production or packing date" } });
+    expect(ok.cite?.some((c) => c.law === "gso-150-2")).toBe(true);
+    pl.lines = onions.map((l) => ({ ...l, produced: undefined }));
+    expect(agencyChecks(st, s, pafn()).find((c) => c.key === "pl")).toMatchObject({ state: "fail", detail: { en: expect.stringMatching(/^No batch number or production or packing date for/) } });
+    // (an expiry given all the same stands for the date)
+    pl.lines = onions.map((l) => ({ ...l, produced: undefined, expires: "2027-02-01" }));
+    expect(agencyChecks(st, s, pafn()).find((c) => c.key === "pl")!.state).toBe("pass");
+  });
 });
 
 describe("PAI: the conformity route", () => {

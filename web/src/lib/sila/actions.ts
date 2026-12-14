@@ -25,7 +25,7 @@ import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SA
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
 import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
-import { handChecks, highOn, registrationNumberOk, reviewOf, reviewSummary } from "./review";
+import { handChecks, highOn, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
 import { PERIODS } from "./periods";
 import { actName, actTo, advanceFirst, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionWhat, heldBack, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortList, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
@@ -8568,6 +8568,8 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
   // verified despite what weighs high: the reviewer's reason goes on the record
   const high = highOn(st, v, now());
   need(!approve || !high || note.trim(), "no_reason", "Say why you verify it with what weighs high", "اذكروا سبب التوثيق مع وجود ما يرجّح عالياً");
+  // and before its sanctions screening has run (review.ts unscreened)
+  needSaid(!approve || !!note.trim() || !unscreened(st, v, now()), "not_screened", msg("review.unscreened"));
   v.state = approve ? "verified" : "rejected"; v.note = note; v.decidedAt = now(); v.decidedBy = a.person;
   if (approve) { delete v.auto; delete v.reasons; }
   // a sanctions match shown on the application is decided with it: verified with the reason given, it no longer holds

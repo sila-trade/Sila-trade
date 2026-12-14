@@ -63,7 +63,7 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
     : stage === "invited" ? renderBi(msg("checklist.checklistRowWords.4", { awaited }), { st })
     : stage === "sign" ? (isImporter ? fragment(msg("checklist.checklistRowWords.5", { awaited: { org: brokerAwaited(s) ?? "", or: msg("part.broker") } }), ctx) : renderBi(msg("checklist.checklistRowWords.6", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
     : stage === "asked" ? fragment(msg("checklist.checklistRowWords.7", { signedOn: { date: signedOn }, awaited: { org: brokerAwaited(s) ?? "", or: msg("part.broker") } }), ctx)
-    : later ? laterWords(it, s, st) : undefined;
+    : later ? laterWords(it, s, st, org) : undefined;
   const e = eblOf(doc), eStage = eblStage(doc), held = eblHolderOf(doc);
   const ebl = !e ? undefined : renderBi(msg("checklist.row.ebl", { stage: { key: eStage ?? "paper" }, holder: { org: held ?? "" }, platform: { code: e.dcsa?.to?.platform ?? "" } }), ctx);
   // who else sees it: the importer sends each document on to the parties, while the file is live (a finished or

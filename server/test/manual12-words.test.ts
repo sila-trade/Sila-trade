@@ -56,6 +56,14 @@ describe("customs alone sees the file: one body, \"sees\" (D565, M1 F4, M5 F46)"
     expect(one).toMatch(/^Customs at Shuwaikh Port sees it\b/);
     expect(one).toMatch(/the documents it uses\b/);
   });
+  it("said where there is no switch beside it (the new-shipment summary, run C3 N34), it never says to turn one off", () => {
+    const s = file(open());
+    s.customs.shared = true;
+    const on = customsSwitchWords(st, s, "gulf"), off = customsSwitchWords(st, s, "gulf", false);
+    expect(on.state!.en).toMatch(/Turn off/);
+    expect(off.state!.en).not.toMatch(/Turn off/);
+    expect(off.state!.ar).not.toBe(on.state!.ar);
+  });
 });
 
 describe("the duty on filing a file Sila puts none on: Sila's estimate, never customs' assessment (D566, M9 F118)", () => {
@@ -350,6 +358,9 @@ describe("the packing list's note on a file that keeps it says why, never \"not 
     expect(note.ar).toBe("الطرود والأوزان لكل بند، مختومة. تلزم: تذكر للأغذية تشغيلة كل صنف وتاريخ انتهائه.");
     const lamps = open();
     expect(ruleNote(rule, file(lamps), st).en).toMatch(/^Packages and weights per line, stamped\. Not needed where the invoice gives/);
+    // (fresh onions carry no expiry date, their packing or harvest date instead: GSO 150-2 §4.5; run C3)
+    const onions = open({ country: "IN", codes: ["070310110002"], incoterm: "CIF Doha" });
+    expect(ruleNote(rule, file(onions), st).en).toBe("Packages and weights per line, stamped. Needed: for food it gives each item's batch and packing or harvest date.");
   });
 });
 

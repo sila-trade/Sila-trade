@@ -48,7 +48,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const later = notYet(st, s, it, now), open = isOpen(it), from = availableFrom(it, s);
   // made from another document that isn't in yet (the KUCAS certificate from the inspection report), or an agency's
   // release that follows the declaration
-  const after = later && (waitsFor(it, s) || !from || !isLater(it, s, now)) ? laterWords(it, s, st, true) : undefined;
+  const after = later && (waitsFor(it, s) || !from || !isLater(it, s, now)) ? laterWords(it, s, st, org, true) : undefined;
   const doc = rowDoc(st, it);
   const day = (iso: string | undefined) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
 

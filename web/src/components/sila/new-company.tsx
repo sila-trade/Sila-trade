@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { CompanyRole, NewParty } from "@/lib/sila/actions";
 import { COUNTRY, countriesBy } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -33,8 +33,16 @@ export function NewCompanyFields({ id, value, onChange, nameLabel, emailLabel, e
   const found = useCompanyAt(role ? me?.st : undefined, role ? value.email : "", role ?? "contact");
   // (the company on Sila at that address: its own name and country, as the act names it)
   const own = found && { name: found.name.en, country: found.country };
+  // (what it filled from the company found, taken out again once the address names no company on Sila: another typed
+  // after it must never sign under the first one's name; run C3)
+  const filled = useRef<{ name: string; country: string } | undefined>(undefined);
   useEffect(() => {
-    if (own && (value.name !== own.name || value.country !== own.country)) onChange({ ...value, name: own.name, country: own.country });
+    if (own && (value.name !== own.name || value.country !== own.country)) { filled.current = own; onChange({ ...value, name: own.name, country: own.country }); }
+    else if (!own && filled.current) {
+      const was = filled.current;
+      filled.current = undefined;
+      if (value.name === was.name && value.country === was.country) onChange({ ...value, name: "", country: "" });
+    }
   }, [own?.name, own?.country]); // eslint-disable-line react-hooks/exhaustive-deps
   const email = <div className={found ? "sm:col-span-2" : undefined}><label className={label} htmlFor={`${id}-email`}>{emailLabel ?? say(UI.itsEmail)}</label><input id={`${id}-email`} type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} className={cx(field, "ltr")} /></div>;
   if (found) return (

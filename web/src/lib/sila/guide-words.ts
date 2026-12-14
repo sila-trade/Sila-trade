@@ -70,7 +70,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   // (the step's date is the row's unless it has its own)
   if (isOpen(it) && (wait || dueOf(it)) && !(!wait && dueOf(it) === step.when))
   {
-    const when = wait && from ? fragment(msg("regulation.triggerText.2", { from: { date: from } })) : wait ? laterWords(it, s, st, true) : fragment(msg("guide.guideItemLine.4", { dueAt: { date: dueOf(it) } }));
+    const when = wait && from ? fragment(msg("regulation.triggerText.2", { from: { date: from } })) : wait ? laterWords(it, s, st, org, true) : fragment(msg("guide.guideItemLine.4", { dueAt: { date: dueOf(it) } }));
     // (what the documents wait for, said under the first step that holds them: a later step's rows don't say it again;
     // "once the payment is confirmed" under two steps)
     if (!(wait && !from && said?.before.has(when.en))) parts.push(when);

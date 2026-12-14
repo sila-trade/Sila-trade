@@ -138,7 +138,7 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   const k = !d.link && MAIL[d.kind].seat ? MAIL[d.kind].seat! : MAIL[d.kind];
   const t = d.many ? { cta: k.cta } as { ask?: Bi; cta: Bi } : k;
   const order: ("en" | "ar")[] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
-  // (an invitation to a company Sila knows only by its e-mail names nobody: "Hello there," and "مرحباً،", never "مرحباً ،")
+  // (an invitation to a company Sila knows only by its e-mail names nobody: "Hello," and "مرحباً،", never "مرحباً ،")
   const hello = b(d.to.en.trim() ? `Hello ${d.to.en.trim()},` : "Hello,", d.to.ar.trim() ? `مرحباً ${d.to.ar.trim()}،` : "مرحباً،");
   // the event's heading, less the file's reference a notice title ends on ("… sends you an order · SF-26-01002"): the box
   // below opens with it (manual run 3, 15 November)

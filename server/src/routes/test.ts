@@ -87,6 +87,15 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   // agency desks switched for one suite (web/tests/e2e-live/agency-desk.cjs): "pafn=act" as AGENCY_DESKS reads it
   // a sandbox's own acts (clearing every file, actions.ts clearFiles) for a suite: the core's sandbox alone, as the
   // screens read it; who may act through another's link stays with the server's SANDBOX (auth/sandbox.ts)
+  // the rules' day moved on by whole days, for a manual run to reach a later step (a ship's arrival, a deadline) without
+  // waiting for it; 0 puts it back. Only the rules' clock: sign-in, sessions and the database keep the real time
+  app.post("/api/test/clock", async (req) => {
+    const b = z.object({ days: z.number().int().min(0).max(400) }).strict().parse(req.body ?? {});
+    const shift = b.days * 86_400_000;
+    setEnv({ now: () => Date.now() + shift });
+    bus.publish({ orgs: ["*"], shipments: [], quiet: true });
+    return { ok: true, now: new Date(Date.now() + shift).toISOString() };
+  });
   app.post("/api/test/sandbox", async (req) => {
     const b = z.object({ on: z.boolean().nullable() }).strict().parse(req.body ?? {});
     setEnv({ sandbox: b.on ?? sandboxAtStart });

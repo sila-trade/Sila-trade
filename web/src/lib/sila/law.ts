@@ -118,6 +118,17 @@ export const goodsOfNumber = (n: number): Goods | undefined => { const id = BODY
 /** A tariff line's agencies make it food: the food authority's approval (goods "food" in the corpus). */
 export const isFoodBy = (agencies: number[]) => agencies.some((n) => goodsOfNumber(n) === "food");
 /**
+ * Foods dated by their production, packing or harvest date, never by an expiry date (GSO 150-2:2013 §4.5, GSO 150-1:2013
+ * §4.4.4.1; Resolution 6/2023 Art. 17 takes the dates the Gulf standards set): fresh fruit and vegetables not peeled or
+ * cut, dried vegetables, dry legumes, dry cereals, honey, solid sugar, glucose, chewing gum, and the herbs and whole
+ * spices it names. By HS heading or subheading; what a code can't tell apart (loose or bagged tea, vinegar in glass or
+ * not, plain or fortified salt, bread eaten within the day) keeps its expiry date. Run C3, 14 December: fresh onions'
+ * packing list was asked for an expiry date.
+ */
+const NO_EXPIRY = ["0701", "0702", "0703", "0704", "0705", "0706", "0707", "0708", "0709", "080430", "080440", "080610", "0803", "0805", "0807", "0808", "0809", "0810",
+  "0712", "0713", "1001", "1002", "1003", "1004", "1005", "1006", "1007", "1008", "0409", "1701", "170230", "170410", "1211", "0907", "0909", "091020"];
+export const noExpiry = (hs: string) => { const d = hs.replace(/\D/g, ""); return NO_EXPIRY.some((p) => d.startsWith(p)); };
+/**
  * The documents only one of Kuwait's bodies issues: its own approval, permit or release (audit DOP-08). Each is the
  * body's document by its name in the library: CITRA's type approval, EPA's import approval, PAAF's import permit, PAFN's
  * food release, the Ministry of Health's clearance.
@@ -426,6 +437,7 @@ export const INSTRUMENTS: Instrument[] = [
     ["gso-1861", "1861", "Fish products: determination of histamine (reference method)", "منتجات الأسماك: تقدير الهستامين (طريقة مرجعية)", "https://www.gso.org.sa/store/standards/?lang=en"],
     ["gso-9", "9:2022", "Labelling of prepackaged foodstuffs", "بطاقات المواد الغذائية المعبأة", "https://www.gso.org.sa/store/standards/?lang=en"],
     ["gso-150-1", "150-1:2013", "Expiration dates for food products, part 1: mandatory expiration dates", "فترات صلاحية المنتجات الغذائية – الجزء الأول: فترات الصلاحية الإلزامية", "https://www.gso.org.sa/store/standards/?lang=en"],
+    ["gso-150-2", "150-2:2013", "Expiration dates for food products, part 2: voluntary expiration dates", "فترات صلاحية المنتجات الغذائية – الجزء الثاني: فترات الصلاحية الاختيارية", "https://www.gso.org.sa/store/standards/?lang=en"],
     ["gso-656", "656", "Prepackaged whole dates", "التمور المعبأة", "https://dgsm.gso.org.sa/store/standards/GSO:532029/GSO%20656:2010?lang=en"],
   ] as const).map(([id, no, en, ar, url]) => inst(id, "gso", "standard", b(`GSO ${no}, ${en}`, `المواصفة الخليجية ${no}، ${ar}`), b(`GSO ${no.split(":")[0]}`, `م.ق.خ ${no.split(":")[0]}`), url,
     { text: "reference", via: b("GSO catalogue; the text is sold by GSO", "فهرس هيئة التقييس الخليجية؛ النص تبيعه الهيئة") })),

@@ -65,7 +65,7 @@ export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
  * Customs reads a file sent later as sent late (signals.ts). */
 export const noticeAskedWords = (post: Bi, n: number): Bi => renderBi(msg("file.customsSeesBefore", { post: { text: post }, n: { n } }));
 
-export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s: Shipment, org: string) {
+export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s: Shipment, org: string, onSwitch = true) {
   // consented as the file opened, with its broker still to accept: it goes to customs as they do
   const pending = !sharedWithCustoms(s) && !!sharesOnAccept(s), arrived = hasArrived(s);
   const post = POSTS[s.post].name, agencies = agenciesFor(st, s).map(govName);
@@ -82,7 +82,7 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
     notice: days && !arrived && (sharedWithCustoms(s) || pending) ? noticeAskedWords(post, days) : undefined,
     state: sharedWithCustoms(s) || pending
       ? renderBi(msg("fileWords.share.state", { when: { key: sharedWithCustoms(s) ? "now" : "pending" }, gov: { text: who }, one: { key: one ? "yes" : "no" },
-        how: { key: sharedWithCustoms(s) && atCustoms(s) ? "seen" : s.autoRelease ? "invoice" : "send" } }))
+        how: { key: sharedWithCustoms(s) && atCustoms(s) ? "seen" : s.autoRelease ? "invoice" : "send" }, switch: { key: onSwitch ? "yes" : "no" } }))
       : renderBi(msg("fileWords.customsSwitchWords.1", { reader: { key: org === s.importer ? "importer" : org === s.broker ? "broker" : "other" } })),
     // (and, the goods not in yet, the review before they arrive goes with it)
     stop: renderBi(msg("fileWords.share.stop", { now: { key: pending || !atCustoms(s) ? "no" : "yes" }, gov: { text: who }, arrived: { key: arrived ? "yes" : "no" } })) };

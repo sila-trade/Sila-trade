@@ -89,7 +89,9 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
       const m = /^lines\.(\d+)\.(\w+)$/.exec(r.key), at = m ? Number(m[1]) : -1, l = m ? (lines[at] as Line & Record<string, unknown>) : undefined;
       if (!l || (l[m![2]] !== undefined && l[m![2]] !== "" && l[m![2]] !== 0)) continue;
       const f = (file[at] ?? file[0]) as Line & Record<string, unknown>;
-      l[m![2]] = m![2] === "year" ? 2024 : m![2] === "batch" ? batchOnFile(st, s) : m![2] === "produced" ? addDays(AT(), -60) : m![2] === "expires" ? addDays(AT(), 365) : m![2] === "packSize" ? (f.packSize || "25 kg")
+      // (food's dates by the file's own shipping day, never the machine's: made sixty days before the goods left, good a
+      // year after; a production date by the machine's day fell after a certificate the walk dated before shipping)
+      l[m![2]] = m![2] === "year" ? 2024 : m![2] === "batch" ? batchOnFile(st, s) : m![2] === "produced" ? addDays(s.etd ?? AT(), -60) : m![2] === "expires" ? addDays(s.etd ?? AT(), 365) : m![2] === "packSize" ? (f.packSize || "25 kg")
         : m![2] === "origin" ? f.origin || s.origin.country : m![2] === "packages" ? (f.packages || 1) : m![2] === "netKg" ? (f.netKg || 900) : m![2] === "grossKg" ? (f.grossKg || 1000) : f[m![2]];
     }
   }

@@ -7,6 +7,7 @@ import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
 import { afterImportField } from "./goods-words";
 import { BILL_UI } from "./bill-ui";
+import { msg, renderBi } from "./msg";
 import { ACTUAL_FLIGHT_DATE, BORDER_OF_ENTRY, craftField, orderIssuerField, orderReleasesField, SEA_BILL_FIELDS } from "./mode-words";
 import type { DocType, Mode, Payment, Shipment, State } from "./types";
 import { throughBanks } from "./types";
@@ -82,6 +83,11 @@ const text = (key: string, label: (c: FieldCtx) => Bi, more: Partial<Row> = {}):
 const num = (key: string, label: (c: FieldCtx) => Bi, more: Partial<Row> = {}): Row => ({ key, widget: "number", label, read: key, ...more });
 const day = (key: string, label: (c: FieldCtx) => Bi, more: Partial<Row> = {}): Row => ({ key, widget: "date", label, read: key, ...more });
 const ui = (x: Bi) => () => x;
+/** A delivery order's field for the transport document it releases the goods under, by the file's own (audit DCT-05). */
+export const releasesUnder = (c: Pick<FieldCtx, "s" | "type">): Bi => {
+  const t = c.s?.checklist?.find((i) => TRANSPORT.includes(i.type) && !i.question)?.type;
+  return t ? renderBi(msg("field.orderReleases", { t: { docType: t }, house: { key: ["BL", "EBL", "AWB"].includes(t) ? "yes" : "no" } })) : orderReleasesField(carried(c as FieldCtx));
+};
 const carried = (c: FieldCtx): Mode => c.s?.mode ?? (SEA.includes(c.type) ? "sea" : AIR.includes(c.type) ? "air" : "land");
 
 /** What a document whose form asks the amount it states, and its currency, is told while either is missing: a credit's
@@ -136,7 +142,9 @@ export function docFields(type: DocType): Row[] {
     // (uploaded by the importer's side as received, it names who issued it, the agent or the cargo terminal)
     text("issuingBody", (c) => orderIssuerField(carried(c)), { wide: true, start: () => "", show: (c) => c.st?.orgs[c.by ?? ""]?.kind !== "carrier" }),
     // what it releases, to whom, and (by sea) which containers: checked against the file's transport document (audit DCT-05)
-    text("releases", (c) => orderReleasesField(carried(c)), { ltr: true, read: undefined, start: () => "",
+    // (named as the file's own transport document: a sea waybill's file reads "Number of the sea waybill …", never "Bill
+    // of lading …"; run C3, 14 December)
+    text("releases", (c) => releasesUnder(c), { ltr: true, read: undefined, start: () => "",
       why: "A delivery order releases the goods under one transport document; Sila checks it is the file's (audit DCT-05).", need: () => b("Enter the number of the transport document the order releases the goods under.", "أدخلوا رقم مستند النقل الذي يُفرج الإذن بموجبه عن البضاعة.") }),
     { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.releasedTo), wide: true, empty: (v) => v === undefined },
     text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, read: undefined, start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }),

@@ -73,6 +73,8 @@ async function parties(t) {
   for (const name of ["Bayan Foods Trading", "Al-Waha Customs Clearance"]) {
     await require("./lib.cjs").onPages(adm, name);
     { const card = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last(); for (let i = 0; i < 12 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await adm.waitForTimeout(1200); } await card.getByRole("button", { name: "Verify" }).click(); } await adm.waitForTimeout(300);
+    // (a note on the record: verified before the sanctions screening's result, it takes one; review.ts unscreened)
+    await adm.getByRole("dialog").locator("textarea").fill("Papers confirmed with their issuers.");
     await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   }
   const v = await until(imp, (st) => ["Bayan Foods Trading", "Al-Waha Customs Clearance"].every((n) => Object.values(st.orgs).some((o) => o.name.en === n && o.verified === "verified")));

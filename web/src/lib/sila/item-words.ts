@@ -21,7 +21,8 @@ const onceIn = (m: Msg, short: boolean | undefined, s?: Shipment): Bi => (short 
  * When a document that can't be sent yet can be: after the report it is made from, when the goods arrive, or once they
  * are loaded. `short` for a line in a list ("once the goods are loaded"), otherwise a sentence start with the date.
  */
-export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs" | "docs">, short = false): Bi {
+/** (`viewer`: the company reading; its own documents read "your") */
+export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs" | "docs">, viewer: string | undefined, short = false): Bi {
   // not asked yet: under a credit, once it is in; paid in advance, once the seller has the money; by collection or on
   // open account, once the deal is (the proforma)
   if (isOpen(it) && heldBack(st, s, it)) return heldForCredit(st, s, it)
@@ -33,7 +34,7 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
   const pre = waitsFor(it, s);
   if (pre) {
     // (from the supplier, when the file doesn't name it yet)
-    return fragment(msg("item.laterWords.1", { v: { key: short ? "yes" : "no" }, who: { org: pre.owner, owns: true, or: msg("part.supplier") }, label: { row: pre.key } }), { st, s });
+    return fragment(msg("item.laterWords.1", { v: { key: short ? "yes" : "no" }, who: { org: pre.owner, owns: true, or: msg("part.supplier") }, label: { row: pre.key } }), { st, s, viewer });
   }
   // an agency's release, or a pre-clearance that follows the filing: given on the declaration, in the agency's own system
   if (gateOf(it) === "release") return short ? b("after the declaration", "بعد البيان الجمركي") : b("After the declaration, in the agency's own system", "بعد البيان الجمركي، في نظام الجهة");
@@ -65,7 +66,7 @@ export const notYet = (st: Pick<State, "orgs" | "docs">, s: Shipment, it: Checkl
  * what the procedure still has open before it. The file records what was open when it went. Undefined when nothing is.
  */
 export function usuallyWords(st: State, s: Shipment, a: Actor, it: ChecklistItem, now: number): Bi | undefined {
-  if (isLater(it, s, now)) { const from = availableFrom(it, s); return from ? renderBi(msg("item.usuallyWords.1", { from: { date: from } })) : laterWords(it, s, st); }
+  if (isLater(it, s, now)) { const from = availableFrom(it, s); return from ? renderBi(msg("item.usuallyWords.1", { from: { date: from } })) : laterWords(it, s, st, a.org); }
   // (what a bank asked the importer for and is still out is said once, at the top)
   return submitBlockers(st, s, a, it).find((x) => x.code !== "already_in" && x.flag && x.code !== "asks_open")?.reason;
 }
