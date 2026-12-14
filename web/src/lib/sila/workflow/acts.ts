@@ -6,7 +6,7 @@ import { sellerCarries } from "../incoterms";
 import { advanceFirst, BEFORE_PAYMENT, ownDeal, rowDeal, eucp, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
 import { brokerAwaited, clearanceOf, clearanceParty, openedShipped, orderAnswer } from "../stage";
 import { byDue, isApproval, permitsFirst, stepOfEvent, stepOfRow, type StepKey } from "../process";
-import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
+import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL, servedOut } from "../engine";
 import { requestOpen } from "../rows";
 import { releasePlan } from "../view";
 import { atCustoms, bankJoined, bankSettlesOutside } from "../policy";
@@ -525,7 +525,8 @@ export function docActs(s: Shipment): Act[] {
     : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.line ? "line" : org === s.bank ? "bank" : org === s.broker ? "broker" : undefined;
   // (what follows the declaration, an agency's release or a land pre-clearance, is done in other systems: never an act here)
   // (a company asked for a document that has no other part on the file, an inspection company: its row is its act too)
-  return s.checklist.filter((i) => gateOf(i) !== "release" && !fromFiling(i)).map((i) => ({
+  // (nor a document good to add whose use ended with the release: engine.ts servedOut)
+  return s.checklist.filter((i) => gateOf(i) !== "release" && !fromFiling(i) && !servedOut(i, s)).map((i) => ({
     id: `send.${i.key}`, source: "the file's checklist", by: roleOf(i.owner) ?? "other", doc: i.type as DocType,
     // (who asks for it: whoever asked for the row; the delivery order, the consignee's side, its broker where it has one)
     // (the transport document, whoever books the carriage: the seller under C and D terms, else the buyer; Incoterms 2020 A4/B4)

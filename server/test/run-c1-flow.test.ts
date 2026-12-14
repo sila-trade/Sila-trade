@@ -5,7 +5,7 @@ import { fragment } from "@core/msg";
 import { FORM } from "./form";
 import { INCOTERMS, sellerCarries } from "@core/catalog";
 import { planFor } from "@core/plan";
-import { viewFor } from "@core/view";
+import { seesDoc, viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -79,5 +79,9 @@ describe("who endorses the bill the delivery order is collected against (N8)", (
     }
     // (before the bill states its consignee: the buyer's endorsement, as before)
     expect(endorsementOf(st, { exporter: "ningbo", importer: "gulf", checklist: [] } as never).kind).toBe("buyer");
+    // (the carrier's agent at the arrival port reads the bill it delivers against, so its own words name the right
+    // endorsement: run C9, a straight bill's agent read "endorsed by it")
+    const withAgent = { id: "SF-X", exporter: "ningbo", importer: "gulf", agent: "gma", checklist: [{ key: "bl", type: "BL", doc: "d-bl" }] } as never;
+    expect(seesDoc(st, withAgent, "gma", "d-bl")).toBe(true);
   });
 });

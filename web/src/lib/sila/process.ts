@@ -56,6 +56,9 @@ export function stepOfRow(s: Shipment, i: ChecklistItem): StepKey {
   // declaration at the first GCC port a multimodal bill's goods enter, on their way to the border)
   if (CARRIAGE_TYPES.includes(i.type as never) || i.type === "FREIGHT" || (i.type === "ENTRYDECL" && !!s.multimodal && s.mode === "land")) return "shipping";
   if (AGENT_ISSUES.includes(i.type)) return "arrival";
+  // (the buyer's own insurance, where the terms leave it to the buyer: its cover, from its insurer, whose premium customs
+  // adds to the value; never the supplier's documents, which it reopened below the arrival; run C9)
+  if ((i.type === "INSCERT" || i.type === "INSPOL") && i.owner !== s.exporter && !(s.suppliers ?? []).includes(i.owner)) return "declaration";
   if (isApproval(i.type) || (i.layer === "goods" && i.owner === s.importer)) return "approvals";
   if (isRequested(i) && i.owner !== s.exporter && !(s.suppliers ?? []).includes(i.owner)) return "asked";
   return "supplier";

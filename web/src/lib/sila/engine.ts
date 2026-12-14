@@ -25,7 +25,7 @@ import { IMPORT_LAW_EXCLUDED, LIVE_ANIMALS } from "./regulation/lists";
 import { sameCompany } from "./parties";
 import { filedInCustoms } from "./declared";
 import { LIBRARY } from "./library";
-import { offChecklist, stillToCome } from "./rows";
+import { offChecklist, optionalAsked, stillToCome } from "./rows";
 import { placeInArabic } from "./places";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -1029,9 +1029,16 @@ export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }):
   return pre && isOpen(pre) ? pre : undefined;
 }
 type When = Pick<Shipment, "etd" | "eta" | "mode"> & Partial<Pick<Shipment, "bankRelease" | "originals" | "guarantee" | "billKind" | "payment" | "multimodal">> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"]; bankHold?: Shipment["bankHold"] };
+/** A document good to add that serves only the declaration (the buyer's own insurance, for the value), once customs has
+ * released the goods: nothing is left to use it for (run C9, the importer still asked for it after the release). */
+export const servedOut = (it: Pick<ChecklistItem, "rule" | "due" | "state" | "doc">, s: { declaration?: Shipment["declaration"]; asked?: string[] }) =>
+  !!s.declaration && isReleased({ declaration: s.declaration }) && optionalAsked(s, it.rule) && it.due === "before_declaration" && stillToCome(it);
 /** Open, and something can be done about it now (a correction always can). */
 export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
+  // a document good to add that serves only the declaration (the buyer's own insurance, for the value), once customs has
+  // released the goods: nothing is left to use it for; run C9, the importer still asked for it after the release
+  if (servedOut(it, s)) return false;
   if (it.state === "needs_correction") return true;
   if (waitsFor(it, s)) return false;
   // what the carrier gives with the goods comes once they've arrived: not before their arrival is known

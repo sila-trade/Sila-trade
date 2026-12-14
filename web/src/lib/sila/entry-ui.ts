@@ -124,7 +124,9 @@ export const ENTRY_UI = {
   onBoardNotationDated: b("On-board notation dated", "تاريخ تأشيرة الشحن على متن السفينة"),
   toOrderOrStraight: b("To order or straight", "لأمر أم باسم المرسل إليه"),
   issuedAgainst: b("Issued against", "صادر مقابل"),
-  againstOriginal: b("An original bill of lading handed in, endorsed", "نسخة أصلية من سند الشحن سُلّمت مظهّرة"),
+  // (handed in as its consignee box asks: endorsed if made out to order, signed by the consignee it names if straight;
+  // run C9, a straight bill's order read "endorsed")
+  againstOriginal: b("An original bill of lading handed in", "نسخة أصلية من سند الشحن سُلّمت"),
   againstTelex: b("The bill released by telex", "سند الشحن المُفرج عنه بالتلكس"),
   againstEbl: b("The eBL surrendered", "سند الشحن الإلكتروني بعد تسليمه"),
   againstGuarantee: b("A bank's guarantee in place of the bill", "ضمان مصرفي بدلاً من السند"),

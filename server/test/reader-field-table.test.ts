@@ -72,3 +72,34 @@ describe("a bill signed as carrier under its own letterhead (run C9, 14 December
     expect(reading.issuingBody?.confidence ?? 0).toBeLessThan(0.9);
   });
 });
+
+// Run C9: Al-Bahar Shipping Agencies' delivery order, "One original bill of lading, signed by the consignee, has been
+// surrendered to us", with its container in the table: neither was read.
+describe("a delivery order's original surrendered and its container (run C9, 14 December)", () => {
+  it("reads what it was issued against and the container it releases", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 40, s: "Al-Bahar Shipping Agencies Co. W.L.L.", size: 14 }, { x: 40, y: 110, s: "Delivery Order", size: 16 },
+      ...row(150, [[40, "D/O no."], [200, "Date"]]), ...row(162, [[40, "ABS-SWK-DO-27-0412"], [200, "8 Apr 2027"]]),
+      ...row(220, [[40, "Container / seal"], [260, "Packages"]]), ...row(232, [[40, "NSCU4820936 / 20GP / seal NS551873"], [260, "40 pallets"]]),
+      { x: 40, y: 300, s: "Please deliver the above container to the holder of this order. One original bill of lading, signed by the consignee, has been surrendered to us.", size: 8 },
+    ]);
+    const { reading } = await readWithRules("DO", bytes);
+    expect(reading.against?.value).toBe("original");
+    expect(reading.container?.value).toBe("NSCU4820936");
+  });
+});
+
+// Run C9: Al-Sour Insurance's certificate was read as issued by "Marine Cargo Department · Sharq, Kuwait City", the
+// department line under its name with its address after it; its "Institute Cargo Clauses (A)" was left unsure.
+describe("an insurer's certificate under its own letterhead (run C9, 14 December)", () => {
+  it("names the insurer above its department, sure by its own domain, and the clauses it names", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 40, s: "Al-Sour Insurance Co. K.S.C.", size: 14 }, { x: 40, y: 56, s: "Marine Cargo Department · Sharq, Kuwait City", size: 8 },
+      { x: 40, y: 66, s: "marine@alsour-insurance.example.com", size: 8 }, { x: 40, y: 110, s: "Marine Cargo Insurance Certificate", size: 16 },
+      ...row(150, [[40, "Certificate no."], [200, "Date"], [320, "Conditions"]]), ...row(162, [[40, "ASI-MC-27-00871"], [200, "12 Mar 2027"], [320, "Institute Cargo Clauses (A)"]]),
+    ]);
+    const { reading } = await readWithRules("INSCERT", bytes);
+    expect(reading.issuingBody).toMatchObject({ value: "Al-Sour Insurance Co. K.S.C.", confidence: 0.9 });
+    expect(reading.clauses).toMatchObject({ value: "A", confidence: 0.95 });
+  });
+});

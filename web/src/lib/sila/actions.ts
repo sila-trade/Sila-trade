@@ -8,7 +8,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, termsIn, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { addDays, addEvent, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { addDays, addEvent, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -6980,6 +6980,10 @@ export function recordFiled(st: State, a: Actor, shipId: string, typed: string, 
  * desks until then, and its story ends on it. The release is customs' decision, in MicroClear; Sila records who
  * marked it and when.
  */
+/** Released, a document good to add that served only the declaration and never came (the buyer's own insurance, for the
+ * value) leaves the checklist: nothing is left to use it for, and no list, count or reminder asks for it after (run C9:
+ * "Later, once the goods are loaded, around 14 Mar 2027" on a file released on 10 April). */
+function servedOutLeave(s: Shipment) { s.checklist = s.checklist.filter((i) => !servedOut(i, s)); }
 export function recordRelease(st: State, a: Actor, shipId: string, d: { on?: string; ref?: string } = {}) {
   const s = ship(st, shipId);
   // customs' release is its decision, recorded as made: a full ban standing on the goods is kept on the file with it (the
@@ -6992,6 +6996,7 @@ export function recordRelease(st: State, a: Actor, shipId: string, d: { on?: str
   needSaid(onOrAfterFiling(s, d.on), "before_filing", msg("refuse.releaseBeforeFiling"));
   need(!ref || /^[A-Z0-9][A-Z0-9/.-]{2,39}$/.test(ref), "bad_ref", "The customs reference is letters and numbers as the customs system shows it", "مرجع الجمارك حروف وأرقام كما يظهر في النظام الجمركي");
   s.declaration.release = { ...(ref ? { ref } : {}), on: d.on ?? t, by: a.person, org: a.org, at: t };
+  servedOutLeave(s);
   const what = renderBi(msg("act.recordRelease.1", { ref: { code: ref ?? "" } }));
   addEvent(s, t, what, nameOf(st, a), "gov");
   if (ban) goneAhead(st, s, a, "release", [flag("banned", ban.detail.en, ban.detail.ar)]);
@@ -7024,6 +7029,7 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
     need(!s.declaration.release, "not_now", "The goods are marked released already", "سُجّل الإفراج عن البضاعة بالفعل");
     need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the release reference the customs system shows", "أدخلوا مرجع الإفراج كما يظهر في النظام الجمركي");
     s.declaration.release = { ref: ref!, on, ...who };
+    servedOutLeave(s);
     what = renderBi(msg("act.recordAfterFiling.2", { ref: { code: `${ref}` } }));
   }
   addEvent(s, t, what, nameOf(st, a), "gov");
@@ -7678,6 +7684,18 @@ export function askDocument(st: State, a: Actor, shipId: string, type: DocType, 
   const from = onFile ?? inviteOrg(st, a, (to as NewParty).name.trim().slice(0, 200), (to as NewParty).country, email, null);
   // (the name as typed, its first letter a capital: "Inspection report", whoever typed "inspection report")
   const label = named ? b(upperFirst(named), upperFirst(named)) : { ...docOn(s, type) };
+  // a document the asker owes on the file itself, asked of the company that issues it (the importer's own insurance
+  // certificate, of its insurer): that row passes to it, never a second one beside it left for the asker to send; run C9
+  const insurance = (t: DocType) => t === "INSCERT" || t === "INSPOL";
+  const own = !named && from !== a.org ? s.checklist.find((i) => i.owner === a.org && !isAsk(i) && stillToCome(i) && (i.type === type || (insurance(i.type) && insurance(type)))) : undefined;
+  if (own) {
+    own.owner = from;
+    owedFrom(own, now());
+    addEvent(s, now(), renderBi(msg("history.askDocument.asked", { by: { org: a.org, role: true }, them: { org: from }, label: { row: own.key } }), { st, s }), nameOf(st, a));
+    audit(st, a, wsOf(st, a.org), renderBi(msg("audit.askDocument.1", { them: { org: from }, label: { row: own.key }, id: { code: `${s.id}` } }), { st, s }));
+    if (!heldBack(st, s, own)) { askOwner(st, s, from, [own.key], a.org); tell(st, "document.askedBy", { s, to: from, by: a.org, label: own.label, key: own.key }); }
+    return;
+  }
   addAsked(st, s, a, type, from, label);
 }
 /** A document asked on the file of `from`, by its name: on the checklist, in the history, and asked of it (unless it is

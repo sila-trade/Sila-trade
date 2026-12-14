@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r79";
+export const RULES_VERSION = "r81";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -1621,7 +1621,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // or a telex release named in them before an original they stand in for (run C7)
   if (asked("against")) {
     const flat = text.replace(/\s+/g, " ");
-    const clause = /\b(?:please )?(?:deliver|release)\b[^.]{0,200}?\bagainst\b([^.]{0,160})/i.exec(flat)?.[1] ?? /\b(?:issued|released) against\b([^.]{0,160})/i.exec(flat)?.[1];
+    // (or the original said handed in: "One original bill of lading, signed by the consignee, has been surrendered to
+    // us"; run C9)
+    const clause = /\b(?:please )?(?:deliver|release)\b[^.]{0,200}?\bagainst\b([^.]{0,160})/i.exec(flat)?.[1] ?? /\b(?:issued|released) against\b([^.]{0,160})/i.exec(flat)?.[1]
+      ?? /\b((?:one|an|the) original (?:bills? of lading|B\/L)\b[^.]{0,80}?\b(?:has|have) been (?:surrendered|handed in|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1];
     const said = clause === undefined ? undefined
       : /\b(?:bank(?:'s)? guarantee|shipping guarantee|letter of indemnity|LOI)\b/i.test(clause) ? "guarantee"
       : /\btelex(?:ed)? release|\bsurrendered at (?:origin|the port of loading)|\bexpress release\b/i.test(clause) ? "telex"
@@ -1680,7 +1683,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const f = port ?? labeled(rows, kind === "charges" ? VOYAGE[k] : LABEL[k]!, true, kind === "charges" ? (x) => !/^(the\s+)?order\b/i.test(x) : undefined);
     // (a CMR's "Place and date of taking over" holds the date after the place: the place alone, manual run M5 F54)
     if (f) put(k, f.s.replace(/,?\s*(\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4})\s*$/, "").trim() || f.s, f.way, f.conf);
-    else if (both) put(k, both[k], voyage!.way, Math.min(0.85, voyage!.conf));
+    // (a voyage of one leg, "Hamburg to Shuwaikh Port, Kuwait", says both ends plainly: sure; one in legs, or by a way,
+    // for the sender to confirm; run C9)
+    else if (both) put(k, both[k], voyage!.way, Math.min(/\s(?:by|via)\s/i.test(voyage!.s) || voyage!.s.split(/\s+to\s+/i).length > 2 ? 0.85 : 0.9, voyage!.conf));
     else { const m = new RegExp(`${k === "pol" ? "port of loading" : "port of discharge"}[:\\s]+([^.;\\n]{3,60})`, "i").exec(text); if (m) put(k, m[1].trim(), "prose", 0.8); }
   }
   // a road note's border post of entry, by its own box ("Border: Nuwaiseeb"): where the goods come in, before the place
@@ -1804,9 +1809,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const at = top.findIndex((x, i) => x.cells.some((c) => issuer(c, i)));
     // a department printed under the letterhead's name ("Mutual Marine Assurance" over "Marine Cargo Department") is
     // part of that company: the name above it is the issuer
-    const dept = (x: { s: string }) => /\b(department|division|section|unit|desk)$/i.test(x.s.trim());
+    // (its address after it on the same line, "Marine Cargo Department · Sharq, Kuwait City", is still a department: run C9)
+    const dept = (x: { s: string }) => /\b(department|division|section|unit|desk)(?:\s*[·|,–—-].*)?$/i.test(x.s.trim());
     const head = at > 0 && top[at].cells.some((x) => issuer(x, at) && dept(x)) ? top[0].cells.find((x) => nameLike(x.s) && !/[:：]/.test(x.s) && !known(x.s) && !dept(x)) : undefined;
-    if (head) put("issuingBody", head.s.trim(), "place", Math.min(0.85, head.c));
+    // (sure where its own e-mail or web address spells it: run C9)
+    if (head) put("issuingBody", head.s.trim(), ownDomain(head.s.trim()) ? "checked" : "place", Math.min(ownDomain(head.s.trim()) ? 0.9 : 0.85, head.c));
     else if (at >= 0) {
       const c = top[at].cells.find((x) => issuer(x, at))!;
       // (or broken at a hyphen: "Guangdong Sub-" over "Council", the one word on the line right under it, a mark
@@ -1961,7 +1968,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // risks" alone is (A) as the trade says it, for the sender to confirm (OD-49)
   if (asked("clauses")) {
     const flat = text.replace(/\s+/g, " "), m = /\b(?:institute cargo clauses|I\.?C\.?C\.?)\s*\(?\s*([ABC])\s*\)?(?![\w])/i.exec(flat);
-    if (m) put("clauses", m[1].toUpperCase(), "prose", 0.9);
+    // (named in full, "Institute Cargo Clauses (A)" or "ICC (A)", it is what the cover is: sure; run C9)
+    if (m) put("clauses", m[1].toUpperCase(), "box", 0.95);
     else if (/\ball risks\b/i.test(flat)) put("clauses", "A", "prose", 0.6);
   }
 

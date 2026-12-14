@@ -289,8 +289,14 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     // (a list of more than two kinds, named in the title where they all go to the same parties, ACT_VALUES below: said
     // here as "they", never the list again; one or two are named again with who they came from, as their rows read)
     const named = kinds.length > 2 && !!g && g.to.length > 0 && g.plan.every((x) => x.to.length === g.to.length);
-    const body = msg("plan.documents.sendOn.body", { named: { key: named ? "yes" : "no" }, what: { list: kinds.map((k) => { const n = docsNamed(s, k, docs.filter((d) => d.type === k).length); return { text: { en: lowerFirst(n.en), ar: n.ar } }; }) },
-      from: { list: [...new Set(docs.map((d) => d.submittedBy))].map((o) => ({ org: o })) }, many: { key: docs.length > 1 ? "yes" : "no" } });
+    const what = (k: string) => { const n = docsNamed(s, k as never, docs.filter((d) => d.type === k).length); return { en: lowerFirst(n.en), ar: n.ar }; };
+    const senders = [...new Set(docs.map((d) => d.submittedBy))];
+    // (from more than one company, each kind is said with the one it came from: "the delivery order from Al-Bahar … and the
+    // insurance certificate from Al-Sour …", never two lists side by side; run C9)
+    const paired = !named && senders.length > 1 && kinds.every((k) => new Set(docs.filter((d) => d.type === k).map((d) => d.submittedBy)).size === 1);
+    const body = msg("plan.documents.sendOn.body", { named: { key: named ? "yes" : paired ? "paired" : "no" }, what: { list: kinds.map((k) => ({ text: what(k) })) },
+      from: { list: senders.map((o) => ({ org: o })) }, many: { key: docs.length > 1 ? "yes" : "no" },
+      pairs: { list: kinds.map((k, i) => ({ msg: msg("plan.documents.sendOn.pair", { first: { key: i ? "no" : "yes" }, what: { text: what(k) }, from: { org: docs.find((d) => d.type === k)!.submittedBy } }) })) } });
     // (a new version of what they had: it replaces the version sent before; R21 on Test, D269)
     const had = (g?.to ?? []).some((o) => docs.every((d) => hadEarlier(st as never, s, d.id).includes(o)));
     return had ? [body, msg("lead.planOf.203", { many: { key: docs.length > 1 ? "yes" : "no" } })] : body; },

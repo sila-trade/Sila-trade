@@ -147,7 +147,7 @@ export function docFields(type: DocType): Row[] {
     text("releases", (c) => releasesUnder(c), { ltr: true, start: () => "",
       why: "A delivery order releases the goods under one transport document; Sila checks it is the file's (audit DCT-05).", need: () => b("Enter the number of the transport document the order releases the goods under.", "أدخلوا رقم مستند النقل الذي يُفرج الإذن بموجبه عن البضاعة.") }),
     { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.releasedTo), wide: true, read: "consigneeName", empty: (v) => v === undefined },
-    text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, read: undefined, start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }),
+    text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }),
     // what the order was issued against, as its issuer states it: under a bill of title the line or its agent delivers
     // only against an original handed in (or its telex release, the eBL surrendered, a bank's guarantee in its place);
     // nothing recorded it (run C1, N15). A sea waybill is no document of title: nothing is handed in for it
