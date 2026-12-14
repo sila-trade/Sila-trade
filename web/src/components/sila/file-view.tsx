@@ -1,4 +1,5 @@
 "use client";
+import { GoodsName } from "@/components/sila/goods-name";
 import { ownFilePage, type OwnTab } from "@/lib/sila/own-page";
 import { factsCard, type FactsCard } from "@/lib/sila/facts-card";
 import { declarationCard, otherDocsCard, type CreditRequestCard, type DeclarationCardModel, type EndingCardModel, type OtherDocsCard, type QuestionsCard, type AdvanceCard } from "@/lib/sila/own-cards";
@@ -91,7 +92,7 @@ export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; bac
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{say(FILE_UI.shipmentFile)} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
-          <h1 className="title text-[22px] text-fg sm:text-[26px]"><bdi>{L(me ? goodsFor(me.st, s, me.org, true) : s.goodsWhole ?? s.goods)}</bdi></h1>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]"><bdi><GoodsName text={L(me ? goodsFor(me.st, s, me.org, true) : s.goodsWhole ?? s.goods)} /></bdi></h1>
           {/* the trader's stage is the trader's: to an officer it would read as an instruction */}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">{!(me && isGov(me.st, me.org.id)) && <StageBadge s={s} />}<RouteLine s={s} compact /></div>
         </div>
@@ -566,7 +567,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         </div>
       ) : (
       <div className="space-y-2">
-        <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {say(FILE_UI.from)} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
+        <p className="mb-3 line-clamp-2 text-[12.5px] text-muted">{L(s.goods)} {say(FILE_UI.from)} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {choices.map((c) => card({ how: c.how, id: c.id }, say(c.note)))}
         {!changing && (
         <div className={choice(on({ how: "invite" }))}>

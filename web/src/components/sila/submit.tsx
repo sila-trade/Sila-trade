@@ -136,7 +136,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
         </> : undefined}>
         <div className="space-y-4">
           <div className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12.5px] text-muted">
-            <span className="ltr font-mono text-[12px] text-fg">{s.id}</span> · {L(s.goods)}
+            <div className="line-clamp-2"><span className="ltr font-mono text-[12px] text-fg">{s.id}</span> · {L(s.goods)}</div>
             {rule && <div className="mt-1 text-[12px]">{L(ruleNote(rule, s, me.st))}</div>}
             {reasonNow(it) && <div className="mt-1.5 text-[12px] font-medium text-bad">{L(reasonNow(it)!)}</div>}
             {/* another party's document, added because it won't send it in Sila: recorded as received from it outside Sila */}

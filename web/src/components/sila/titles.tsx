@@ -92,7 +92,7 @@ export function TitlesDesk({ me }: { me: Me }) {
             {toIssue.map(({ s, token }) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <div className="min-w-0 flex-1 basis-60">
-                  <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
+                  <div className="line-clamp-2 text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
                   <div className="mt-0.5 text-[12.5px] text-muted">{say(toIssueWords(st, s))}</div>
                 </div>
                 {/* (its act as the line's step on the file has it: a draft to make, or nothing while the shipper's

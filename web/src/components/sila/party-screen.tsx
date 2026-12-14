@@ -1,4 +1,5 @@
 "use client";
+import { GoodsName } from "@/components/sila/goods-name";
 import { OwnChecks } from "@/components/sila/kyb";
 import { SellerBankLine } from "@/components/sila/bank-space";
 import { VerifyCompany } from "@/components/sila/verify-company";
@@ -358,7 +359,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
             <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{sellerRef ? ` · ${sellerRef}` : ""}</div>
-            <div className="text-[15px] font-semibold">{L(s.goods)}</div>
+            <GoodsName text={L(s.goods)} className="text-[15px] font-semibold" />
             {/* (a further supplier: itself, where it is, as the sender; D249) */}
             <FromTo s={further ? { ...s, exporter: org.id, origin: { country: org.country } } : s} st={st} self={org.id} />
             {head.accepted && <div className="mt-1 text-[12.5px] text-muted">{say(head.accepted)}</div>}

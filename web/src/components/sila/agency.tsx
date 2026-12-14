@@ -59,7 +59,7 @@ export function AgencyRow({ s, st, inTodo }: { s: Shipment; st: State; inTodo?: 
   return (
     <Link href={`/agency/file/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 text-[13.5px] font-semibold leading-snug">{L(goodsFor(st, s, me.org))}</span>
+        <span className="line-clamp-2 min-w-0 text-[13.5px] font-semibold leading-snug">{L(goodsFor(st, s, me.org))}</span>
         <span className="shrink-0 text-[12.5px] font-medium">{fmtDate(s.eta, lang)}</span>
       </div>
       <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[12px] text-muted">

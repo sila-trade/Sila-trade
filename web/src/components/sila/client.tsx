@@ -58,7 +58,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
     <li className="px-5 py-4">
       <div className="flex items-start justify-between gap-3">
         <Link href={href} className="group min-w-0">
-          <div className="text-[14px] font-semibold leading-snug text-fg group-hover:underline">{L(s.goods)}</div>
+          <div className="line-clamp-2 text-[14px] font-semibold leading-snug text-fg group-hover:underline">{L(s.goods)}</div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
             <span className="ltr font-mono text-[12px]">{s.id}</span><span className="text-faint">·</span>
             <Icon className="size-3.5 text-faint" /><span>{L(leavesFrom(s))} <span className="inline-block text-faint rtl:-scale-x-100">→</span> {L(POSTS[s.post].name)}</span>

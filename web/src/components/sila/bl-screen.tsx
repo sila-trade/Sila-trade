@@ -174,7 +174,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
     switch (b.id) {
       case "the heading": return (<>
         {b.title && <h1 className="title text-[22px] sm:text-[26px]">{say(b.title)} <span className="ltr font-mono text-[15px] font-normal text-muted">{bl.number}</span></h1>}
-        <p className="mt-1 text-[13.5px] text-muted"><span className="ltr font-mono">{s.id}</span> · {L(s.goods)}</p>
+        <p className="mt-1 line-clamp-2 text-[13.5px] text-muted"><span className="ltr font-mono">{s.id}</span> · {L(s.goods)}</p>
       </>);
       case "where it stands": return (<>
         {b.line && <Card className={cx("px-5 py-4 text-[13.5px]", stage === "changes" ? "border-warn/40" : stage === "approved" ? "border-ok/40" : "")}>{tidy(say(b.line))}</Card>}
