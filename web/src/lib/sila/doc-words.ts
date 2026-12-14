@@ -193,6 +193,18 @@ export function ownWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<
 }
 
 /**
+ * The warnings on a document another company sent, said on its row to the importer or the broker that can send it back
+ * (run C4, 14 December: an insurance certificate on clauses (C) under CIP sat under "Done" as "Checked", the warning in
+ * the checks alone). Nothing is sent back by Sila; the reader decides. `back`: whether it can return it now.
+ */
+export function receivedWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<ChecklistItem, "doc" | "owner" | "state" | "reason">, org: string, back: boolean): Bi[] {
+  if (!docIn(it) || it.owner === org || sentBack(it)) return [];
+  const id = rowDocId(it)!;
+  return s.checks.filter((c) => c.state === "warn" && c.docs.includes(id) && !NOT_THE_SENDERS.includes(c.key))
+    .map((c) => renderBi(msg("doc.foundReturn", { detail: { text: b(c.detail.en.trim().replace(/\.$/, ""), c.detail.ar.trim().replace(/\.$/, "")) }, back: { key: back ? "yes" : "no" } })));
+}
+
+/**
  * Answering a question from customs or an agency with a document not on the file yet (the owner, 8 November: any
  * party sends any document): the answer uploads it, adds it to the file, and sends it with the answer.
  */

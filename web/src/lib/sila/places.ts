@@ -87,6 +87,7 @@ export const FN: Record<Mode, string> = { sea: "s", air: "a", land: "r" };
  * the border crossings' group and "" for the places with no region.
  */
 export function placeGroups(list: Place[], mode: Mode): { region?: string; border?: true; places: Place[] }[] {
+  list = asCarriersPrint(list, mode);
   const mine = list.filter((p) => p.fn.includes(FN[mode])).sort((a, b) => a.name.localeCompare(b.name));
   const border = mode === "land" ? mine.filter((p) => p.fn.includes("b")) : [];
   const rest = mine.filter((p) => !border.includes(p));
@@ -129,6 +130,7 @@ export function searchPlaces(list: Place[], q: string, mode: Mode, limit = 8): P
 }
 
 function searchPlace(list: Place[], q: string, mode: Mode, limit: number): Place[] {
+  list = asCarriersPrint(list, mode);
   const fold = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
   // a place as documents print it, its code in brackets ("Frankfurt (FRA)", "Kuwait (KWI)"): by its name or that code
   const coded = /\(([A-Za-z]{3})\)/.exec(q)?.[1]?.toLowerCase();
@@ -165,6 +167,13 @@ export const placeCheck = (code: string): Place | null | undefined => (isLocode(
 // (Qingdao, Xiamen, Dalian and Shenzhen alike, the owner, 8 November: carriers print CNTAO, CNXMN, CNDLC and CNSZX for
 // their ports, which UN/LOCODE lists under CNQDG, CNXMG, CNDAG and CNSZP)
 export const CARRIER_PORTS: Record<string, string> = { CNSHA: "Shanghai", CNNGB: "Ningbo", CNTAO: "Qingdao", CNXMN: "Xiamen", CNDLC: "Dalian", CNSZX: "Shenzhen" };
+/**
+ * A country's places as a document of this mode names them: by sea or road, a code carriers print for a port is that port
+ * (placeOn), so a picker offers "Ningbo" for CNNGB on a bill of lading, never Ningbo's airport (run C4, 14 December).
+ */
+function asCarriersPrint(list: Place[], mode: Mode): Place[] {
+  return mode === "air" ? list : list.map((p) => (CARRIER_PORTS[p.code] ? { ...p, name: CARRIER_PORTS[p.code], fn: p.fn.includes(FN.sea) ? p.fn : p.fn + FN.sea } : p));
+}
 /** The place a code names on a document: by air, UN/LOCODE's; otherwise a code its carrier prints for a port is that port. */
 export const placeOn = (code: string, air: boolean): Place | null | undefined =>
   !air && CARRIER_PORTS[code] ? { code, name: CARRIER_PORTS[code], fn: "s" } : placeCheck(code);

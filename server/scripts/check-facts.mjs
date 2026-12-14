@@ -173,7 +173,9 @@ const rules = {
     .map((l) => [...l.matchAll(/\$\{(?:orgName\([^)]*\)|[\w.?!]*\.short[\w?!]*)\.ar\} (?!تسلّم)[تي][\u0600-\u06FF\u064B-\u0652]{2,}|[\u0600-\u06FF\u064B-\u0652]{2,}[^ا\s]ت(?:كم|ه|ها)? \$\{(?:orgName\(|[\w.?!]*\.short)/g)].length).reduce((a, b) => a + b, 0),
   "first-picked": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? 0 : [...src.matchAll(/useState(?:<[^>]*>)?\([^)]*\[0\]/g)].length,
   "hand-selects": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) || f === "web/src/components/ui.tsx" ? 0 : [...src.matchAll(/<select\b/g)].length,
-  "new-company": (src, f) => f === "web/src/components/sila/new-company.tsx" ? 0 : [...src.matchAll(/\bname:\s*""\s*,\s*email:\s*""\s*,\s*country\b/g)].length,
+  "new-company": (src, f) => f === "web/src/components/sila/new-company.tsx" ? 0 : [...src.matchAll(/\bname:\s*""\s*,\s*email:\s*""\s*,\s*country\b/g)].length
+    // (and a company's name field and its e-mail input written by hand side by side: run C5, N47, the wizard's forwarder)
+    + (/\.tsx$/.test(f) ? [...src.matchAll(/CompanyName\)\}<\/label><input[^>]*>[\s\S]{0,400}?type="email"/g)].length : 0),
   "upload-why": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? 0 : [...src.matchAll(/uploadChosen\(/g)]
     .filter((m) => { const c = src.slice(m.index, m.index + 1200).match(/catch\s*(?:\(\w+\))?\s*\{([^}]*)\}/); return !c || !/uploadTrouble\(/.test(c[1]); }).length,
   "through-banks": (src, f) => f === TYPES ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))

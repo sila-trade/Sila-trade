@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { releasesUnder, TRANSPORT } from "@core/doc-fields";
+import { releasesUnder } from "@core/doc-fields";
+import { TRANSPORT_ITEMS as TRANSPORT } from "@core/catalog";
 import { DOC } from "@core/catalog";
 
 // A delivery order's field names the file's own transport document (run C3, 14 December: a sea waybill's file asked for

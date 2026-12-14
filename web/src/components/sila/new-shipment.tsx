@@ -168,7 +168,8 @@ function Wizard() {
     ...(fwdPick === "__new" ? stand("__new_forwarder", f.fwdName.trim() || WIZARD_UI.yourForwarder.en, f.fwdName.trim() || WIZARD_UI.yourForwarder.ar, "trading") : {}),
   } } as State;
   // (the clearance left to another party shares by its own box, f.share, as the file opens with it)
-  const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...customsSide(draft), shared: arranging ? f.share : willShare } };
+  // (with how documents go on, as the file opens with it: sent automatically, customs sees the file from the invoice; run C4)
+  const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...customsSide(draft), shared: arranging ? f.share : willShare }, ...(f.auto ? { autoRelease: { by: me.actor.person, at: "" } } : {}) };
   // customs and the agencies are decided once, by letting customs see the file: they get what they use either way
   const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder].filter((o): o is string => !!o));
   const brokerName = signing ? L(st.orgs[signing]?.short ?? atMail?.short ?? { en: "", ar: "" }) : byEmail ? mail : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";
@@ -465,11 +466,8 @@ function Wizard() {
                 <label className={label} htmlFor="forwarder">{say(WIZARD_UI.yourForwarderIfYouVe)}</label>
                 <Select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{say(WIZARD_UI.noneOrNotYet)}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{say(WIZARD_UI.aNewForwarder)}</option></Select>
                 {fwdAsk && <p className="mt-1 text-[12px] text-faint">{say(openingWords.ownRequest(fwdAsk))}</p>}
-                {f.forwarder === "__new" && <div className="mt-2 grid gap-2">
-                  <div><label className={label} htmlFor="fwd-name">{say(WIZARD_UI.forwarderSCompanyName)}</label><input id="fwd-name" autoComplete="off" value={f.fwdName} onChange={(e) => set({ fwdName: e.target.value })} className={field} /></div>
-                  <div><label className={label} htmlFor="fwd-email">{say(UI.itsEmail)}</label><input id="fwd-email" autoComplete="off" type="email" value={f.fwdEmail} onChange={(e) => set({ fwdEmail: e.target.value })} className={cx(field, "ltr")} placeholder="ops@forwarder.com" /></div>
-                  <div><label className={label} htmlFor="fwd-country">{say(WIZARD_UI.country)}</label><Select id="fwd-country" value={f.fwdCountry} onChange={(e) => set({ fwdCountry: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</Select></div>
-                </div>}
+                {/* (the shared fields: its e-mail looked up on Sila, a forwarder there named by its own name; run C5, N47) */}
+                {f.forwarder === "__new" && <NewCompanyFields id="fwd" role="forwarder" className="mt-2" nameLabel={say(WIZARD_UI.forwarderSCompanyName)} value={{ name: f.fwdName, email: f.fwdEmail, country: f.fwdCountry }} onChange={(v) => set({ fwdName: v.name, fwdEmail: v.email, fwdCountry: v.country })} />}
               </div>}
             </div>
           )}

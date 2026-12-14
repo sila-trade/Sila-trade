@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { financedBy } from "./bank";
-import { billForm, COUNTRY, DOC_GROUPS, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, originGroup, POSTS } from "./catalog";
+import { billForm, COUNTRY, DOC_GROUPS, transportRow, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, originGroup, POSTS } from "./catalog";
 import { amendmentWaiting, asksBank } from "./engine";
 import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
@@ -85,8 +85,8 @@ const day = (key: string, label: (c: FieldCtx) => Bi, more: Partial<Row> = {}): 
 const ui = (x: Bi) => () => x;
 /** A delivery order's field for the transport document it releases the goods under, by the file's own (audit DCT-05). */
 export const releasesUnder = (c: Pick<FieldCtx, "s" | "type">): Bi => {
-  const t = c.s?.checklist?.find((i) => TRANSPORT.includes(i.type) && !i.question)?.type;
-  return t ? renderBi(msg("field.orderReleases", { t: { docType: t }, house: { key: ["BL", "EBL", "AWB"].includes(t) ? "yes" : "no" } })) : orderReleasesField(carried(c as FieldCtx));
+  const t = c.s?.checklist ? transportRow(c.s)?.type : undefined;
+  return t ? renderBi(msg("field.orderReleases", { t: { docType: t } })) : orderReleasesField(carried(c as FieldCtx));
 };
 const carried = (c: FieldCtx): Mode => c.s?.mode ?? (SEA.includes(c.type) ? "sea" : AIR.includes(c.type) ? "air" : "land");
 

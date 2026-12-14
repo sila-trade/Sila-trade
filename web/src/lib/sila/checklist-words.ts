@@ -5,7 +5,8 @@ import { agentPartOf, isOpen, underHouseBill } from "./engine";
 import { laterWords } from "./item-words";
 import { bodyShort, type BodyId } from "./law";
 import { partyLabel } from "./plan";
-import { clearanceOpen, isLive, releaseTargets, type Actor } from "./policy";
+import { canReturn, clearanceOpen, isLive, releaseTargets, type Actor } from "./policy";
+import { receivedWarnings } from "./doc-words";
 import { agencyOf } from "./process";
 import { modeTerms } from "./mode-words";
 import { seesDoc } from "./view";
@@ -76,6 +77,8 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
     // while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for
     requiredBy: agencyOf(it) ? renderBi(msg("checklist.row.requiredBy", { agency: { text: agencyOf(it)! } })) : undefined,
     status,
+    // (what the checks flag on a document another company sent, to the importer or broker that can send it back)
+    warnings: isImporter || org === s.broker ? receivedWarnings(s, it, org, canReturn(st, a, s, it)) : [],
     ebl,
     seenBy: seen ? (seen.length ? renderBi(msg("fileWords.seenBy", { names: { list: seen.map((x) => ({ text: x })) } })) : b("Not sent on yet", "لم يُرسل بعد")) : undefined,
     // (the party that is the reader is "you", and its verb is yours: "You issue it next", "تصدرونه تالياً")
