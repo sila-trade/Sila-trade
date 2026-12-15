@@ -42,3 +42,15 @@ describe("a port typed by its name", () => {
     expect(src).toMatch(/onBlur=\{[^]*?placeNamed\(list, q, mode\)/);
   });
 });
+
+// A company paper the desk asks to renew, said as past once its day has gone (run C16, N193: "Expires 13 May 2027" read
+// on 17 Sept 2027).
+describe("a company paper's expiry on the desk", () => {
+  it("reads Expired once its day has gone, Expires before", async () => {
+    const { paperExpiresWords } = await import("@core/account-words");
+    const now = Date.parse("2027-09-17T09:00:00.000Z");
+    expect(paperExpiresWords("2027-05-13T06:00:00.000Z", now).en).toMatch(/^Expired 13 May 2027\. /);
+    expect(paperExpiresWords("2027-05-13T06:00:00.000Z", now).ar).toMatch(/^انتهت /);
+    expect(paperExpiresWords("2027-10-13T06:00:00.000Z", now).en).toMatch(/^Expires 13 Oct 2027\. /);
+  });
+});

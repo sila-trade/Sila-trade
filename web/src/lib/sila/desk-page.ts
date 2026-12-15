@@ -112,7 +112,7 @@ export function deskPage(me: Me, now: number): PageBlock[] {
   });
   // company papers about to expire also need the importer
   const papers: Row[] = carrier || broker ? [] : st.papers.filter((p) => p.org === org.id && p.validUntil && new Date(p.validUntil).getTime() - now < PERIODS.paperExpiryWarnDays * DAY)
-    .map((p) => ({ kind: "paper", key: p.doc, heading: renewPaperWords(DOC[p.type].name), line: paperExpiresWords(p.validUntil!) }));
+    .map((p) => ({ kind: "paper", key: p.doc, heading: renewPaperWords(DOC[p.type].name), line: paperExpiresWords(p.validUntil!, now) }));
   const mine: Row[] = files.filter((s) => plans.get(s.id)!.mine).sort((a, z) => cmpDate(a.eta, z.eta)).map((s) => {
     const p = plans.get(s.id)!.p;
     // a line that names its shipment says what it carries and from whom instead

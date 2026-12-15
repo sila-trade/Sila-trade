@@ -2042,6 +2042,7 @@ export const MESSAGES = {
   "engine.packingCodes": { en: "{pl} {number} gives no HS code for {n, plural, one {# item} other {# items}}: the codes shown are the file's, matched by the goods' description", ar: "لا تذكر {pl} {number} رمز النظام المنسق {n, plural, zero {لأي صنف} one {لصنف واحد} two {لصنفين} few {لـ# أصناف} many {لـ# صنفاً} other {لـ# صنف}}: الرموز المعروضة هي رموز الملف، مطابَقة بوصف البضاعة", p: { pl: "docType", number: "code", n: "n" } },
   "engine.orderReleases": { en: "{order} {number} names the {tr} {given}; the file's is {theirs}", ar: "يذكر {order} {number} {tr} {given}، والذي في الملف هو {theirs}", p: { order: "docType", number: "code", tr: "docType", given: "code", theirs: "code" } },
   "engine.orderTo": { en: "{order} {number} is made out to {to}, not to the importer or a party acting for it", ar: "{order} {number} صادر إلى {to}، لا إلى المستورد أو طرف يعمل عنه", p: { order: "docType", number: "code", to: "text" } },
+  "tariff.inCondition": { en: "{state, select, live {Live} chilled {Fresh or chilled} fresh {Fresh} frozen {Frozen} freshFrozen {Fresh, chilled or frozen} cured {Salted, in brine, dried or smoked} dried {Dried} other {}} {name}", ar: "{name}", p: { state: "key", name: "text" }, note: "A tariff line named with the condition its heading states, where another heading's line reads the same (\"Fresh or chilled Atlantic salmon …\", \"Frozen Atlantic salmon …\"). The Arabic is the government's own wording for the line (officialAr), never joined." },
   "engine.packingBoxes.off": { en: "{pl} {number} names {boxes}, not on the {tr}, which names {theirs}", ar: "تذكر {pl} {number} {boxes}، وليست في {tr} الذي يذكر {theirs}", p: { pl: "docType", number: "code", boxes: "list", tr: "docType", theirs: "list" } },
   "engine.packingBoxes.ok": { en: "{pl} {number} names {boxes}, as the {tr} does", ar: "تذكر {pl} {number} {boxes}، كما يذكرها {tr}", p: { pl: "docType", number: "code", boxes: "list", tr: "docType" } },
   "engine.orderBoxes": { en: "{order} {number} releases {boxes}, not on the {tr}", ar: "يُفرج {order} {number} عن {boxes}، وليست في {tr}", p: { order: "docType", number: "code", boxes: "list", tr: "docType" } },
@@ -3431,7 +3432,7 @@ export const MESSAGES = {
   "account.emailUntilWords.1": { en: "Until then Sila writes to {current}.", ar: "حتى ذلك الحين تراسلكم صلة على {current}.", p: { current: "code" } },
   "account.deviceZoneWords.1": { en: "Your device's{z}", ar: "منطقة جهازكم{z}", p: { z: "code" }, moved: true },
   "account.renewPaperWords.1": { en: "Renew your {doc}", ar: "جدّد {doc}", p: { doc: "text" } },
-  "account.paperExpiresWords.1": { en: "Expires {at}. Every new file uses it", ar: "تنتهي {at}، وتُستخدم في كل ملف جديد", p: { at: "date" } },
+  "account.paperExpiresWords.1": { en: "{gone, select, yes {Expired} other {Expires}} {at}. Every new file uses it", ar: "{gone, select, yes {انتهت} other {تنتهي}} {at}، وتُستخدم في كل ملف جديد", p: { at: "date", gone: "key" } },
   "account.papersNeededWords.1": { en: "{r}: add your company's papers.", ar: "{r}: أضيفوا أوراق شركتكم.", p: { r: "text" }, moved: true },
   "account.papersNeededWords.2": { en: "{r}. Sila is checking your papers.", ar: "{r}. تراجع صلة أوراقكم.", p: { r: "text" }, moved: true },
 

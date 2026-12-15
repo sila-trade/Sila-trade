@@ -652,7 +652,62 @@ export function officialAr(l: KwLine): string {
   return head && own ? `${head} - ${own}` : head || own;
 }
 
+/**
+ * The names lines under different headings share as their own words name them (ownName): fresh 0302.14 and frozen 0303.13
+ * are both "Atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)", only their headings telling them apart. Once
+ * per tariff (run C16, N194: a file of fresh salmon read as the frozen line's name).
+ */
+let shared: { of: Source; names: Map<string, Set<string>> } | null = null;
+const sameName = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "");
+function sharedNames(): Map<string, Set<string>> | undefined {
+  if (!full) return undefined;
+  if (shared?.of !== full) {
+    const src = full, names = new Map<string, Set<string>>();
+    src.d.lines.forEach(([code], i) => { const k = sameName(ownName(lineAt(src, i)).en); names.set(k, (names.get(k) ?? new Set()).add(code.slice(0, 4))); });
+    shared = { of: src, names };
+  }
+  return shared.names;
+}
+
+/**
+ * A line's name: its own words, or the levels' above it where its own say little (ownName); where another heading's line
+ * reads the same, its heading's words before it, as the search's list puts them (namesOf): "Fish, fresh or chilled:
+ * atlantic salmon …", never the frozen line's name for fresh salmon (run C16, N194). Under its heading (`underHeading`)
+ * the heading is said already.
+ */
 export function lineName(l: KwLine, underHeading = false, uncut = false): Bi {
+  const own = ownName(l, underHeading, uncut);
+  return underHeading ? own : { ...own, en: inCondition(l, own.en) };
+}
+
+/**
+ * The goods' condition its heading states, where the line's own words share a name with another heading's line and only
+ * the heading tells them apart: fresh or chilled 0302.14 and frozen 0303.13 salmon, fresh 0203 and cured 0210 hams. A
+ * heading that mixes them ("fresh, chilled, frozen or dried") or names one only to exclude it ("not frozen") says none.
+ */
+type Condition = "live" | "chilled" | "fresh" | "frozen" | "freshFrozen" | "cured" | "dried";
+function conditionOf(l: KwLine): Condition | undefined {
+  const h = l.heading.en.split(";")[0].replace(/,\s*(excluding|other than|except)\b.*$/i, "").toLowerCase();
+  if (/\bnot frozen\b/.test(h)) return undefined;
+  const has = (w: string) => new RegExp(`\\b${w}\\b`).test(h);
+  if (/^(other )?live\b/.test(h)) return "live";
+  if (has("salted") || has("in brine") || has("smoked")) return "cured";
+  if (has("dried")) return has("fresh") || has("frozen") ? undefined : "dried";
+  if (has("fresh") && has("frozen")) return "freshFrozen";
+  if (has("frozen")) return "frozen";
+  if (has("chilled")) return "chilled";
+  if (has("fresh")) return "fresh";
+  return undefined;
+}
+/** A line's English name with the condition its heading states, where another heading's line reads the same (conditionOf):
+ * "Fresh or chilled Atlantic salmon (Salmo salar)…", never the frozen line's name for fresh salmon (run C16, N194). */
+function inCondition(l: KwLine, en: string): string {
+  const headings = sharedNames()?.get(sameName(ownName(l).en)), state = headings && headings.size > 1 ? conditionOf(l) : undefined;
+  if (!state || /^(live|fresh|chilled|frozen|dried|salted|smoked)\b/i.test(en)) return en;
+  return fragment(msg("tariff.inCondition", { state: { key: state }, name: { text: { en: lowerFirst(en), ar: "" } } })).en;
+}
+
+function ownName(l: KwLine, underHeading = false, uncut = false): Bi {
   const vague = vagueWords;
   const letters = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "").replace(/s/g, ""); // "carcases" and "carcasses" alike
   // (`uncut`: no level cut short, for the goods' whole name, goodsName)
@@ -845,7 +900,7 @@ function nameOf(kw: KwLine[], whole = false): Bi {
   const partsOf = (l: KwLine, words = "Parts") => { const h = sentence(short(l.heading.en, 0, true)); return /^parts?\b/i.test(h) ? h : `${words} of ${lowerFirst(h)}`; };
   // a line's English name: lineName's, without what is only about the lines beside it ("Other", "other than …")
   const named = (l: KwLine): string => {
-    const n = lineName(l, false, whole);
+    const n = ownName(l, false, whole);
     // (the Arabic's "غيرها من …" tells a line that names its own goods after its "Other")
     const a = l.desc.ar.trim().replace(/ـ/g, "").replace(/^من\s+(?=\S{3,})/, "");
     const said = sentence(short(n.en));
@@ -873,8 +928,8 @@ function nameOf(kw: KwLine[], whole = false): Bi {
       ? sentence(short(d.replace(/^others?\s+(\p{L})/iu, (_, c: string) => c.toUpperCase()))) : undefined;
     const noun = (ownEn?.split(/\s+(?:of|for|with|containing|in|not|used|whether|weighing|having|exceeding)\b|[,(:…]/i)[0].trim().split(/\s+/).pop() ?? "").toLowerCase();
     if (ownEn && othersAr && noun && !/^(products?|articles?|goods|items?|materials?|things?|substances?|preparations?|others?)$/.test(noun) && (/^others?\b/i.test(said) || !bare(said).includes(bare(noun))))
-      return ownEn;
-    return en;
+      return inCondition(l, ownEn);
+    return inCondition(l, en);
   };
   const name = (l: KwLine): Bi => {
     let en = madeWhole(named(l));

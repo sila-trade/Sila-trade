@@ -54,7 +54,9 @@ export const deviceZoneWords = (device?: string | null): Bi => {
 
 /** A company paper about to expire: renew it, as every new file uses it. */
 export const renewPaperWords = (doc: Bi): Bi => renderBi(msg("account.renewPaperWords.1", { doc: { text: doc, noun: true } }));
-export const paperExpiresWords = (at: string): Bi => renderBi(msg("account.paperExpiresWords.1", { at: { date: at } }));
+/** A company paper's expiry on the desk's line to renew it: said as past once its day has gone (run C16, N193: "Expires
+ * 13 May 2027" read on 17 Sept 2027). */
+export const paperExpiresWords = (at: string, now: number): Bi => renderBi(msg("account.paperExpiresWords.1", { at: { date: at }, gone: { key: kwDay(at) < kwDay(new Date(now).toISOString()) ? "yes" : "no" } }));
 /** Why the company's papers are needed now, and whether they are missing or being checked. */
 export const papersNeededWords = (why: "ebl" | string, missing: boolean): Bi => {
   const r = why === "ebl" ? b("An electronic bill of lading passes only between verified companies", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة")

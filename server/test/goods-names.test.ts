@@ -14,9 +14,9 @@ describe("lines shown together read apart", () => {
     expect(fillets[0]).toMatch(/^Fresh or chilled fillets of other fish: /);
     expect(fillets[1]).toMatch(/^Frozen fillets of other fish: /);
     const whole = namesOf(["030214000000", "030313000000"].map((c) => lineOf(c)!)).map((n) => n.en);
-    expect(whole).toEqual(["Fish, fresh or chilled: atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)", "Fish, frozen: atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)"]);
-    // (one line alone keeps its own words)
-    expect(namesOf([lineOf("030214000000")!])[0].en).toBe("Atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)");
+    expect(whole).toEqual(["Fresh or chilled Atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)", "Frozen Atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)"]);
+    // (one line alone says its condition too: another heading's line reads the same without it, run C16, N194)
+    expect(namesOf([lineOf("030214000000")!])[0].en).toBe("Fresh or chilled Atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)");
   });
   it("a name the tariff repeats under one heading takes its subheading's words", () => {
     // (in the WCO's HS 2022 words; the line the copy names "Other" by the GCC tariff's description, without the brackets that
