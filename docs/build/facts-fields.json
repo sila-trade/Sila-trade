@@ -347,6 +347,7 @@
         "payBic": "recorded",
         "payAccount": "recorded",
         "premium": "recorded",
+        "premiumCurrency": "recorded",
         "effective": "recorded",
         "cover": "recorded",
         "availableWith": "recorded",

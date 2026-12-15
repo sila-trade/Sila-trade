@@ -1030,3 +1030,13 @@ describe("the bank's record of a set says each act once (run C14)", () => {
     expect(row).not.toMatch(/<Badge/);
   });
 });
+
+describe("the importer hands its broker the bill the bank released, in one plain sentence (run C14)", () => {
+  it("\"Give it an original …, the one Qibla Bank released to you, endorsed by … to you and signed by you on taking delivery. It settles …\"", async () => {
+    const { msg, renderBi } = await import("@core/msg");
+    const said = renderBi(msg("lead.planOf.554", { endorsed: { msg: msg("bills.endorsed", { kind: { key: "bank" }, by: { org: "qibla" }, buyer: { org: "gulf" }, you: { key: "yes" } }) },
+      named: { key: "yes" }, name: { org: "mirqab" }, anOriginal: { msg: msg("plan.anOriginal", { bill: { docType: "BL" } }) }, gave: { key: "yes" }, via: { key: "bank" }, releasedBy: { org: "qibla" } }), { st });
+    expect(said.en).toMatch(/^Give it an original bill of lading, the one Qibla Bank\S* [^,]*released to you, endorsed by Qibla Bank\S* [^,]*to you and signed by you on taking delivery\. It settles the charges and hands the bill in\.$/);
+    expect(said.en).not.toMatch(/, which /);
+  });
+});

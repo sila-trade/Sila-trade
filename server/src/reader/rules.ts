@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r99";
+export const RULES_VERSION = "r100";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -2095,7 +2095,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       if (row) put("total", amountIn(row.cells[row.cells.length - 1].s)!, "box", Math.min(0.9, row.cells[row.cells.length - 1].c));
     }
   }
-  if (asked("premium")) { const f = labeled(rows, LABEL.premium!), n = f && amountIn(f.s); if (n !== undefined) put("premium", n, f!.way, f!.conf); }
+  let premiumSaid: Found | undefined;
+  if (asked("premium")) {
+    const f = labeled(rows, LABEL.premium!), n = f && amountIn(f.s);
+    if (n !== undefined) put("premium", n, f!.way, f!.conf);
+    if (n !== undefined) premiumSaid = f;
+  }
   // the date of shipment where it isn't the issue date (UCP 600 Arts. 20(a)(ii), 23(a)(iii), 24(a)(ii); audit DOC-005): a
   // bill's own words, "shipped on board" or "received for shipment", and the date its on-board notation, an air
   // waybill's flight notation or a road note's taking over gives; read for the sender to confirm
@@ -2455,6 +2460,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (!l.netKg && n) l.netKg = rv(n, Math.min(0.95, both!.conf));
     for (const k of ["grossKg", "netKg"] as const) if (!l[k]) { const f = labeled(rows, LABEL[k]!, false, figureFirst), w = f && kgIn(f.s); if (w) l[k] = rv(w, Math.min(0.95, f!.conf)); }
   }
+  // the premium in its own currency where it prints another than the sum insured's, "Premium KWD 38.500" on cover in
+  // USD: customs converts it at its own rate (run C14)
+  const pc = premiumSaid && /\b([A-Z]{3})\b/.exec(premiumSaid.s)?.[1], dc = r.currency?.value;
+  if (pc && CURRENCIES.has(pc) && dc && pc !== dc && asked("premiumCurrency")) put("premiumCurrency", pc, premiumSaid!.way, premiumSaid!.conf);
   return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || asked(k as Scalar))) as Reading;
 }
 

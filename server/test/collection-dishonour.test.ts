@@ -203,7 +203,7 @@ describe("the importer's bill, released by the collecting bank against its accep
     COMMANDS.correctDetails(st, imp, FILE, { agent: "gma" });
     file().eta = new Date(now).toISOString();
     const p = planOf("kap");
-    expect(p?.body).toMatch(/endorsed by you, which Qibla Bank released to you/);
+    expect(p?.body).toMatch(/, the one Qibla Bank released to you, endorsed by you\./);
     expect(p?.body).not.toMatch(releases);
   });
 });

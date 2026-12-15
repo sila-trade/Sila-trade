@@ -184,3 +184,11 @@ describe("customs' request for proof of the price paid (60)", () => {
     expect(seen().customs.questions.filter((q) => q.type === "REMIT" && !q.org).map((q) => q.state)).toEqual(["answered"]);
   });
 });
+
+describe("an insurance premium in its own currency (run C14)", () => {
+  it("a Kuwaiti insurer's KWD premium on cover in USD is added at its own rate, never as dollars", () => {
+    const id = open({ incoterm: "FOB Ningbo" });
+    COMMANDS.addDocument(st, imp, id, "INSCERT", pdf(`INS-${id}`), { number: "GIG-MC-1", currency: "USD", total: 11000, premium: 38.5, premiumCurrency: "KWD" } as never);
+    expect(customsValue(st, file(id)).insurance).toMatchObject({ state: "in", amount: 38.5, currency: "KWD", kwd: 38.5 });
+  });
+});

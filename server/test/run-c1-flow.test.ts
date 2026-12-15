@@ -62,7 +62,7 @@ describe("who endorses the bill the delivery order is collected against (N8)", (
     const named = (id: string) => st.orgs[id].short.en;
     const cases = [
       { consignee: "ningbo", madeOut: "to_order", kind: "shipper", en: [`endorsed by ${named("ningbo")} and signed by you on taking delivery`, `endorsed by ${named("ningbo")} and signed by ${named("gulf")} on taking delivery`] },
-      { consignee: bank.id, madeOut: "to_order", kind: "bank", en: [`endorsed by ${named(bank.id)} to you, and signed by you on taking delivery`, `endorsed by ${named(bank.id)} to ${named("gulf")}, and signed by it on taking delivery`] },
+      { consignee: bank.id, madeOut: "to_order", kind: "bank", en: [`endorsed by ${named(bank.id)} to you and signed by you on taking delivery`, `endorsed by ${named(bank.id)} to ${named("gulf")} and signed by it on taking delivery`] },
       { consignee: "gulf", madeOut: "to_order", kind: "buyer", en: ["endorsed by you", `endorsed by ${named("gulf")}`] },
       { consignee: "gulf", madeOut: "straight", kind: "straight", en: ["signed by you, the consignee it names, on taking delivery", `signed by ${named("gulf")}, the consignee it names, on taking delivery`] },
     ] as const;

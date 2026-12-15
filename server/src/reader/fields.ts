@@ -13,7 +13,7 @@ export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPric
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "grossKg" | "batches" | "models", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut" | "against" | "dutyPaid"
-  | "pol" | "pod" | "consigneeName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "clauses" | "onBoard" | "boarding" | "marks"
+  | "pol" | "pod" | "consigneeName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "premiumCurrency" | "clauses" | "onBoard" | "boarding" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
   | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "invoiceStates" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
@@ -25,6 +25,7 @@ const F: Record<Scalar, Spec> = {
   incoterm: { type: "string", about: "the Incoterm and its place, as printed (e.g. FOB Ningbo)" },
   total: { type: "number", about: "the total amount the document states (an invoice's total, a credit's amount, on an amendment the credit's new amount and never the increase or decrease, a freight invoice's charges, an insurance certificate's sum insured)" },
   premium: { type: "number", about: "the insurance premium paid for the cover, when the document states it (not the insured amount)" },
+  premiumCurrency: { type: "string", about: "the premium's own ISO 4217 currency, only where the document states it in another currency than the sum insured" },
   clauses: { type: "string", about: "the Institute Cargo Clauses the insurance covers on: A, B, C, or other" },
   onBoard: { type: "string", format: "date", about: "the date of shipment where it isn't the issue date: a bill's on-board notation, an air waybill's actual flight date, a road note's date the goods were taken over" },
   boarding: { type: "string", about: "a bill's own words: shipped (on board) or received (for shipment)" },
@@ -101,7 +102,7 @@ export const SCALARS: Record<EntryKind, Scalar[]> = {
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
   credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "tranship", "consigneeAsked", "invoiceStates"],
-  charges: ["number", "date", "issuingBody", "currency", "total", "premium", "clauses"],
+  charges: ["number", "date", "issuingBody", "currency", "total", "premium", "premiumCurrency", "clauses"],
 };
 /**
  * A type whose form asks less than its kind's: a proforma, the offer, only what is done on it before shipment (the goods,

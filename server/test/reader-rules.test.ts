@@ -522,6 +522,17 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.covers!.netKg!.confidence).toBeLessThan(0.9);
   });
 
+  it("an insurance premium printed in another currency than the sum insured keeps its own (manual run C14)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Marine Cargo Insurance Certificate", size: 12 },
+      ...row(90, [[48, "Certificate no."], [250, "Date"], [420, "Sum insured"]]),
+      ...row(104, [[48, "GIG-MC-27-44120"], [250, "13 Jul 2027"], [420, "USD 50,900.00"]]),
+      ...row(140, [[48, "Conditions"], [250, "Institute Cargo Clauses (A)"]]),
+      ...row(154, [[48, "Premium"], [250, "KWD 38.500"]]),
+    ]);
+    expect((await readWithRules("INSCERT", bytes)).reading).toMatchObject({ currency: { value: "USD" }, total: { value: 50900 }, premium: { value: 38.5 }, premiumCurrency: { value: "KWD" } });
+  });
+
   it("a bank's request for payment under a credit: its total due, converted with the charges, never the honoured amount over it (manual run C13)", async () => {
     // the run's request: the documents honoured, USD 45,400.00, then the bank's charges, then "Total due, at 1 USD = 0.3061
     // KWD" over KWD 13,931.940, the amount it asks

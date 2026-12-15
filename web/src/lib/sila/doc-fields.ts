@@ -306,6 +306,8 @@ export function docFields(type: DocType): Row[] {
       num("total", ui(type === "FREIGHT" ? ENTRY_UI.freightToKuwait : ENTRY_UI.sumInsured), type === "FREIGHT" ? { need: amountNeed, why: AMOUNT_WHY, empty: positive } : {}));
     // (the voyage the insurance covers, and the day its cover takes effect: UCP 600 Art. 28(e), (f)(iii))
     if (type !== "FREIGHT") add(num("premium", ui(ENTRY_UI.premiumPaidIfItStates)),
+      // (its own currency where the document states it in another: a Kuwaiti insurer's premium in KWD; run C14)
+      { key: "premiumCurrency", widget: "currency", label: ui(ENTRY_UI.premiumCurrency), read: "premiumCurrency", start: () => "" },
       // (the risks covered, which CIF and CIP set a minimum for: Incoterms 2020 A5; OD-49)
       { key: "clauses", widget: "choice", label: ui(ENTRY_UI.instituteCargoClauses), unpicked: ENTRY_UI.notStated, read: "clauses", put: (v) => ({ clauses: (v || undefined) as Entered["clauses"] }),
         options: () => [{ value: "A", label: ENTRY_UI.clausesA }, { value: "B", label: ENTRY_UI.clausesB }, { value: "C", label: ENTRY_UI.clausesC }, { value: "other", label: ENTRY_UI.clausesOther }] },

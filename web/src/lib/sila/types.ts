@@ -431,6 +431,9 @@ export type Doc = {
   /** (a transfer confirmation names the account it paid in `payAccount`) */
   /** an insurance certificate or policy: the premium paid for the cover (in `currency`), which customs adds to the value */
   premium?: number;
+  /** the premium's own currency where it is paid in another than the sum insured's (a Kuwaiti insurer's KWD premium on
+   *  cover in USD): customs converts it at its own rate (run C14) */
+  premiumCurrency?: string;
   /** an insurance certificate or policy: the Institute Cargo Clauses it covers on, (A) the widest, or other cover
    * (Incoterms 2020 CIF A5, CIP A5; UCP 600 Art. 28(g); OD-49) */
   clauses?: "A" | "B" | "C" | "other";

@@ -153,6 +153,7 @@ export const ENTRY_UI = {
   place: b("Place", "المكان"),
   placeAsOnTheDocument: b("Place, as on the document", "المكان كما في المستند"),
   premiumPaidIfItStates: b("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"),
+  premiumCurrency: b("Premium's currency, if not the sum insured's", "عملة القسط، إن اختلفت عن عملة مبلغ التأمين"),
   pricePayableByIfIt: b("Price payable by, if it says", "سداد الثمن بحلول، إن ذكره"),
   produced: b("Produced", "تاريخ الإنتاج"),
   producerAsTheCertificateNames: b("Producer, as the certificate names it", "المنتِج كما تذكره الشهادة"),
