@@ -3,8 +3,8 @@ import { fmtAmount, fmtDate, fmtFils, fmtNum, kwDay, roundTo } from "../format";
 import { HOME } from "./home";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, PACKAGE_KINDS, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
+import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, originGroup, PACKAGE_KINDS, paymentOf, POSTS, RULES, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, partStart, ruleApplies, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
@@ -96,6 +96,8 @@ function lineMakers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number
   const asked = new Set(s.checklist.filter(isAsk).map((i) => rowDocId(i)));
   const certs = currentDocs(st, s).filter((id) => !asked.has(id)).map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "COO");
   const one = suppliersOf(s).length < 2;
+  const relreq = RULES.find((r) => r.id === "G-RELREQ"), medical = !!relreq && s.checklist.some((i) => i.rule === "G-RELREQ");
+  const medicalLine = (at: number) => { const hs = s.lines[at]?.hs, kw = hs ? lineOf(hs) : undefined; return !kw || ruleApplies(relreq!, s, [kw]); };
   // (a line's invoice: its part where it carries one, an importer's line standing in for an invoice not in yet; else by
   // its place among the invoices' lines, each further invoice's after the earlier ones', engine.ts partStart)
   const invs = s.checklist.filter((i) => i.type === "INV" && !!i.part && i.part > 1 && !fromQuestion(i)).sort((a, b) => a.part! - b.part!);
@@ -109,7 +111,10 @@ function lineMakers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number
     // run C5, 14 December, "Producer not stated: ask the supplier" beside an invoice naming Maison Lys)
     const invRow = s.checklist.find((i) => i.type === "INV" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
     const inv = invRow ? rowDoc(st, invRow) : undefined;
-    return { producer: (coo?.producer ? name(coo.producer) : coo?.producerName) || (inv?.producer ? name(inv.producer) : inv?.producerName) || undefined, seller, sellerName: name(seller), day };
+    // (the invoice's one maker box is asked for the Ministry of Health's goods: on a file of other goods beside them it
+    // names their maker, never the rice's or the kettles'; run C13. A GCC national product's maker stands for every line)
+    const maker = !medical || originGroup(s.origin.country) === "gcc" || at === undefined || medicalLine(at);
+    return { producer: (coo?.producer ? name(coo.producer) : coo?.producerName) || (maker ? (inv?.producer ? name(inv.producer) : inv?.producerName) : undefined) || undefined, seller, sellerName: name(seller), day };
   };
 }
 

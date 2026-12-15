@@ -508,6 +508,22 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "GB-IC-26-3640" }, total: { value: 45585 }, currency: { value: "USD" } });
   });
 
+  it("a bank's request for payment under a credit: its total due, converted with the charges, never the honoured amount over it (manual run C13)", async () => {
+    // the run's request: the documents honoured, USD 45,400.00, then the bank's charges, then "Total due, at 1 USD = 0.3061
+    // KWD" over KWD 13,931.940, the amount it asks
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Request for Payment under Import Letter of Credit", size: 12 },
+      ...row(90, [[48, "Our reference"], [250, "Date"], [420, "Credit no."]]),
+      ...row(104, [[48, "QB-RFP-27-0884"], [250, "20 Jun 2027"], [420, "QB-ILC-27-0614"]]),
+      ...row(140, [[48, "Item"], [420, "Amount"]]),
+      ...row(154, [[48, "Documents honoured under QB-ILC-27-0614, at sight"], [420, "USD 45,400.00"]]),
+      ...row(166, [[48, "Our charges"], [420, "KWD 35.000"]]),
+      ...row(180, [[48, "Total due, at 1 USD = 0.3061 KWD"], [420, "KWD 13,931.940"]]),
+      { x: 48, y: 210, s: "Please settle the amount due by 24 Jun 2027; the documents will be released to you on settlement.", size: 9 },
+    ]);
+    expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "QB-RFP-27-0884" }, total: { value: 13931.94 }, currency: { value: "KWD" } });
+  });
+
   it("a transfer printed as its SWIFT MT103: reference, value date, amount and the beneficiary's account (R10, 5 Nov)", async () => {
     const swift = ["{1:F01KITBKWKWAXXX0000000000}{2:O1031015261105BHBKDEBBXXXX}", ":20:KITB-MT103-26-1135", ":23B:CRED", ":32A:261105EUR13000,00", ":33B:EUR13000,00",
       ":50K:/KW81KITB0000000000001234567890", "HAWALLY TEST IMPORTS P102923", ":57A:BHBKDEBB", ":59:/DE89370400440532013000", "SCHREIBWAREN BERLIN R10", ":70:ADVANCE PAYMENT SB-PI-26-1135", ":71A:SHA"];

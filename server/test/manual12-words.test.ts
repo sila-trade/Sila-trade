@@ -988,3 +988,17 @@ describe("a certificate of origin covers the goods of its own country (run C13)"
     expect(runChecks(st, file(id2)).find((x) => x.key === "declared")?.detail?.en ?? "").toMatch(/certificate of origin has 1/);
   });
 });
+
+describe("the maker an invoice names for the Ministry of Health's goods stands for them alone (run C13)", () => {
+  it("rice and vitamin tablets: the tablets' producer is their maker, the rice's isn't", async () => {
+    const { producerOf } = await import("@core/filing");
+    const id = open({ country: "IN", codes: ["100630000000", "300450000001"], currency: "USD", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    send(id, "INV", { lines: [
+      { hs: "100630000000", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", unitPrice: 1.25, amount: 25000, origin: "IN" },
+      { hs: "300450000001", desc: "Vitamin C tablets", qty: 6000, unit: "pcs", unitPrice: 1.5, amount: 9000, origin: "IN", batch: "VC-2705", produced: "2027-03-01", expires: "2029-02-28" }],
+      agentName: "Gulf Horizon Trading Co. W.L.L.", producerName: "Konkan Pharma Pvt. Ltd." });
+    const s = file(id), of = producerOf(st, s);
+    expect(of(s.lines[1], 1)).toBe("Konkan Pharma Pvt. Ltd.");
+    expect(of(s.lines[0], 0)).not.toBe("Konkan Pharma Pvt. Ltd.");
+  });
+});

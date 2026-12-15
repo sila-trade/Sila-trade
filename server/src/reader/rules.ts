@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r96";
+export const RULES_VERSION = "r97";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -2066,7 +2066,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // amount and the charges for the drawee's account it adds, states that over the collection's "Amount" in its head:
     // manual run E6, F4)
     const toPay = bankForm ? labeled(rows, /^(to pay|to pay against (the )?release of (the )?documents|to pay against (the )?documents|amount to pay|amount payable against (the )?documents|المبلغ المطلوب)$/, false, isAmount) : undefined;
-    const f = toPay ?? labeled(rows, LABEL.total!, false, isAmount) ?? (bankForm ? labeled(rows, /^(amount|transfer amount|amount transferred|instructed amount|amount sent|collection amount|amount of (the )?collection|bill amount|amount claimed|المبلغ|مبلغ التحصيل)$/, false, (x) => amountIn(x) !== undefined) : undefined), n = f && amountIn(f.s);
+    // (a request for payment's last row states what it asks, the amount honoured with the bank's charges added and
+    // converted: "Total due, at 1 USD = 0.3061 KWD | KWD 13,931.940", its label qualified by the rate; never the
+    // honoured amount first under its "Amount" column: manual run C13)
+    const dueRow = bankForm ? [...rows].reverse().find((x) => x.cells.length >= 2 && /^(total|amount|balance|total amount|net amount) (due|payable)\b(?!\s+(by|on|before|within)\b)/i.test(x.cells[0].s.trim()) && isAmount(x.cells[x.cells.length - 1].s)) : undefined;
+    const due = dueRow && dueRow.cells[dueRow.cells.length - 1];
+    const f = toPay ?? (due ? { s: due.s.trim(), conf: Math.min(0.95, due.c), way: "box" as const } : undefined) ?? labeled(rows, LABEL.total!, false, isAmount) ?? (bankForm ? labeled(rows, /^(amount|transfer amount|amount transferred|instructed amount|amount sent|collection amount|amount of (the )?collection|bill amount|amount claimed|المبلغ|مبلغ التحصيل)$/, false, (x) => amountIn(x) !== undefined) : undefined), n = f && amountIn(f.s);
     if (n !== undefined) put("total", n, f!.way, f!.conf);
     const cur = f && /\b([A-Z]{3})\b/.exec(f.s)?.[1];
     if (cur && CURRENCIES.has(cur)) { delete r.currency; put("currency", cur, "checked", 1); }
