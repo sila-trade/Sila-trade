@@ -187,7 +187,7 @@ export function askedBrief(st: Pick<State, "docs" | "orgs">, s: Shipment): Asked
   for (const i of s.checklist) if (i.type !== "MANDATE" && !i.askedBy && brokerUses(st, s, i.type)) by.set(issuerOf(s, i), [...(by.get(issuerOf(s, i)) ?? []), i.label]);
   // (the goods as the file opened: the supplier's invoice isn't the brokerage's until the importer sends it on; D352)
   const seen = goodsSeen(s, false);
-  return { id: s.id, importer: s.importer, exporter: s.exporter, goods: seen.goods, mode: s.mode, ...(s.multimodal ? { multimodal: true as const } : {}), post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}),
+  return { id: s.id, importer: s.importer, exporter: s.exporter, goods: seen.goods, mode: s.mode, ...(s.bulk ? { bulk: true as const } : {}), ...(s.multimodal ? { multimodal: true as const } : {}), post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}),
     etd: s.etd, origin: s.origin, incoterm: s.incoterm, ...(s.termsPlace ? { termsPlace: s.termsPlace } : {}), lines: seen.lines.map((l) => ({ hs: l.hs, desc: l.desc })),
     docs: [...by].map(([owner, items]) => ({ owner, items, ...(owner === UNNAMED_AGENT ? { who: agentRoleOf(st, s) } : {}) })), customs: s.customs.shared || !!s.customs.shareOnAccept,
     ...(s.autoRelease ? {} : { sentOn: true as const }) };

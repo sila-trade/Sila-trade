@@ -29,28 +29,52 @@ export type ModeTerms = {
   booked: Bi;
   /** where the goods wait on arrival until they are let out, in a sentence: "the port" */
   terminal: Bi;
+  /** the carriage contracted for the goods, in a sentence: "the booking" with a carrier, "the charter" of a vessel */
+  booking: Bi;
 };
 
-const TERMS: Record<Mode, ModeTerms> = {
+/**
+ * How the goods are carried, the key every journey word is taken by: the mode, and by sea whether on a liner's booking in
+ * containers or on a vessel chartered for the cargo (bulk). The two sea trades have their own words: a chartered vessel
+ * has no line, no booking, no cut-off and no containers; it has owners, a master, a laycan and the ship's agent the owners
+ * appoint at the port (runs C18 and C19: the importer was asked for "the booking: the sailing, the cut-off" and told of
+ * "the shipping line's agent" on a chartered vessel; each was mended in its message, and the next message said it again).
+ */
+export type Carriage = Mode | "bulk";
+export type CarriedBy = { mode?: Mode; bulk?: boolean };
+/** A file, or its mode alone where no file is open yet: what every journey word is said by. */
+export type Carried = Mode | CarriedBy | undefined;
+const modeOf = (x: Carried): Mode | undefined => (typeof x === "string" ? x : x?.mode);
+export const carriageOf = (s: Mode | CarriedBy | undefined): Carriage | undefined => {
+  const c: CarriedBy | undefined = typeof s === "string" ? { mode: s } : s;
+  return c?.mode === "sea" && c.bulk ? "bulk" : c?.mode;
+};
+
+const TERMS: Record<Carriage, ModeTerms> = {
   sea: { journey: b("The sailing", "الإبحار"), departureDate: b("the sailing date", "تاريخ الإبحار"), loadedAt: b("the port of loading", "ميناء الشحن"), arrivalAt: b("the arrival port", "ميناء الوصول"),
-    agent: b("Shipping agent", "الوكيل الملاحي"), theAgent: b("the shipping agent", "الوكيل الملاحي"), agentField: b("The shipping agent at the arrival port (issues the delivery order)", "الوكيل الملاحي في ميناء الوصول (يصدر إذن التسليم)") , booked: b("the vessel", "السفينة") , terminal: b("the port", "الميناء") },
+    agent: b("Shipping agent", "الوكيل الملاحي"), theAgent: b("the shipping agent", "الوكيل الملاحي"), agentField: b("The shipping agent at the arrival port (issues the delivery order)", "الوكيل الملاحي في ميناء الوصول (يصدر إذن التسليم)") , booked: b("the vessel", "السفينة") , terminal: b("the port", "الميناء"), booking: b("the booking", "الحجز") },
   air: { journey: b("The flight", "الرحلة الجوية"), departureDate: b("the flight date", "تاريخ الرحلة"), loadedAt: b("the airport of departure", "مطار المغادرة"), arrivalAt: b("the arrival airport", "مطار الوصول"),
-    agent: b("Airline's cargo agent", "وكيل الشحن لشركة الطيران"), theAgent: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران"), agentField: b("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") , booked: b("the flight", "الرحلة"), terminal: b("the airport's cargo terminal", "مبنى الشحن في المطار") },
+    agent: b("Airline's cargo agent", "وكيل الشحن لشركة الطيران"), theAgent: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران"), agentField: b("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") , booked: b("the flight", "الرحلة"), terminal: b("the airport's cargo terminal", "مبنى الشحن في المطار"), booking: b("the booking", "الحجز") },
+  bulk: { journey: b("The voyage", "الرحلة البحرية"), departureDate: b("the sailing date", "تاريخ الإبحار"), loadedAt: b("the port of loading", "ميناء الشحن"), arrivalAt: b("the port of discharge", "ميناء التفريغ"),
+    agent: b("Ship's agent", "وكيل السفينة"), theAgent: b("the ship's agent", "وكيل السفينة"), agentField: b("The ship's agent at the port of discharge (issues the delivery order)", "وكيل السفينة في ميناء التفريغ (يصدر إذن التسليم)"), booked: b("the vessel", "السفينة"), terminal: b("the port", "الميناء"), booking: b("the charter", "استئجار السفينة") },
   land: { journey: b("The journey", "الرحلة البرية"), departureDate: b("the departure date", "تاريخ المغادرة"), loadedAt: b("the place of loading", "مكان التحميل"), arrivalAt: b("the border post", "منفذ الوصول"),
-    agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent at the border post (issues the delivery order)", "وكيل الناقل في منفذ الوصول (يصدر إذن التسليم)") , booked: b("the truck and pick-up date", "الشاحنة وموعد الاستلام"), terminal: b("the border post", "منفذ الوصول") },
+    agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent at the border post (issues the delivery order)", "وكيل الناقل في منفذ الوصول (يصدر إذن التسليم)") , booked: b("the truck and pick-up date", "الشاحنة وموعد الاستلام"), terminal: b("the border post", "منفذ الوصول"), booking: b("the booking", "الحجز") },
 };
 
 /** A mode's words; before the mode is chosen, words that hold for any ("where the goods leave from"). */
-export const modeTerms = (m?: Mode): ModeTerms => (m ? TERMS[m] : {
+export const modeTerms = (m?: Carried): ModeTerms => { const c = carriageOf(m); return c ? TERMS[c] : ANY; };
+const ANY: ModeTerms = {
   journey: b("The journey", "الرحلة"), departureDate: b("the departure date", "تاريخ المغادرة"), loadedAt: b("where the goods leave from", "مكان شحن البضاعة"), arrivalAt: b("where the goods arrive", "مكان وصول البضاعة"),
   agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent where the goods arrive (issues the delivery order)", "وكيل الناقل في مكان الوصول (يصدر إذن التسليم)"),
-  booked: b("the booking", "تفاصيل الحجز"), terminal: b("the place of arrival", "مكان الوصول"),
-});
+  booked: b("the booking", "تفاصيل الحجز"), terminal: b("the place of arrival", "مكان الوصول"), booking: b("the booking", "الحجز"),
+};
 
 /** The words that belong to one mode only: a screen of a file travelling another way never says them (the walks hold every
  * party's screens to it). Proper names ("Shuwaikh Port", "Kuwait International Airport") are capitalised and don't match. */
-export const OTHER_MODES_WORDS: Record<Mode, RegExp> = {
+export const OTHER_MODES_WORDS: Record<Carriage, RegExp> = {
   sea: /\b(flight|airline|air waybill|airport of departure|arrival airport|border post|consignment note)\b/,
+  // (a chartered vessel's trade: no line, no booking or cut-off, no containers; its owners, master and ship's agent)
+  bulk: /\b(flight|airline|air waybill|airport of departure|arrival airport|border post|consignment note|containers?|containeri[sz]ed|shipping line|liner|the line\b|the line's|cut-off|booking|TEU|FCL|LCL)\b/i,
   // (into the airport under one multimodal bill from origin, the document keeps the name practice gives it: FIATA's
   // multimodal transport bill of lading)
   air: /\b(arrival port|port of (?:loading|discharge)|the port\b|at the port\b|vessel|sailing|shipping line|(?<![Mm]ultimodal )bill of lading|container|border post|truck)\b/,
@@ -59,23 +83,24 @@ export const OTHER_MODES_WORDS: Record<Mode, RegExp> = {
 
 /** The form's field for the agent who issues the delivery order: the carrier's, or under a forwarder's house bill the
  * forwarder's own agent there (run J) */
-export const agentFieldFor = (m: Mode | undefined, house: boolean): Bi => house && (m === "sea" || m === "air")
+export const agentFieldFor = (c: Carried, house: boolean): Bi => { const m = carriageOf(c); return house && (m === "sea" || m === "air")
   ? (m === "air" ? b("The forwarder's agent at the arrival airport (issues the delivery order)", "وكيل الشحن في مطار الوصول (يصدر إذن التسليم)")
     : b("The forwarder's agent at the arrival port (issues the delivery order)", "وكيل الشحن في ميناء الوصول (يصدر إذن التسليم)"))
-  : modeTerms(m).agentField;
+  : modeTerms(c).agentField; };
 
 /** The delivery order form's "Issued by" field, in the file's mode's words: who issues one there, the forwarder's agent
  * under its house bill among them (run I: a sea file's form named the airline's handling agent) */
-export const orderIssuerField = (m?: Mode): Bi => m === "air"
+export const orderIssuerField = (c?: Carried): Bi => { const m = carriageOf(c); return m === "air"
   ? b("Issued by (the airline's handling agent or the cargo terminal, or the forwarder's agent under its house air waybill)", "الجهة المصدرة (وكيل المناولة لشركة الطيران أو محطة الشحن، أو وكيل الشحن بموجب وثيقة الشحن الجوي الفرعية)")
   : m === "sea" ? b("Issued by (the shipping agent, or the forwarder's agent under its house bill)", "الجهة المصدرة (الوكيل الملاحي، أو وكيل الشحن بموجب سند الشحن الفرعي)")
-  : b("Issued by (the carrier's agent, or the forwarder's agent under its house bill)", "الجهة المصدرة (وكيل الناقل، أو وكيل الشحن بموجب سند الشحن الفرعي)");
+  : m === "bulk" ? b("Issued by (the ship's agent)", "الجهة المصدرة (وكيل السفينة)")
+  : b("Issued by (the carrier's agent, or the forwarder's agent under its house bill)", "الجهة المصدرة (وكيل الناقل، أو وكيل الشحن بموجب سند الشحن الفرعي)"); };
 
 
 /** A delivery order's reference to the transport document it releases the goods under (audit DCT-05). */
-export const orderReleasesField = (m?: Mode): Bi => m === "air"
+export const orderReleasesField = (c?: Carried): Bi => { const m = modeOf(c); return m === "air"
   ? b("Air waybill it releases the goods under (the house air waybill, under a forwarder's)", "وثيقة الشحن الجوي التي يُفرج بموجبها عن البضاعة (الوثيقة الفرعية، عند وكيل الشحن)")
-  : b("Bill of lading it releases the goods under (the house bill, under a forwarder's)", "سند الشحن الذي يُفرج بموجبه عن البضاعة (السند الفرعي، عند وكيل الشحن)");
+  : b("Bill of lading it releases the goods under (the house bill, under a forwarder's)", "سند الشحن الذي يُفرج بموجبه عن البضاعة (السند الفرعي، عند وكيل الشحن)"); }
 
 /** How the goods travel, the supplier's to change before they ship (party-cards.ts carriageCard): by sea in containers
  * or in bulk on a chartered vessel, by road under the truck's consignment note or under one multimodal bill from
@@ -91,9 +116,9 @@ export const carriageWords = (sea: boolean, bulk: boolean, multimodal: boolean):
 /** What the importer's forwarder does when it arranges the clearance: by sea or air it collects the delivery order from
  * the carrier's agent too; by road there is none (manual run 27: a road file offered the forwarder "It collects the
  * delivery order"). */
-export const forwarderArrangesWords = (m?: Mode): Bi => m === "land"
+export const forwarderArrangesWords = (c?: Carried): Bi => { const m = modeOf(c); return m === "land"
   ? b("It has the goods cleared and delivered: it names the broker", "يتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص")
-  : b("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص");
+  : b("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص"); }
 
 /** The road consignment note's arrival field: the border post the truck enters Kuwait at. A CMR's "place of delivery"
  * (box 3) is the consignee's premises (manual run 27 read Al-Rai there and found it nowhere in the list). */
@@ -104,18 +129,18 @@ export const VESSEL_VOYAGE = b("Vessel and voyage", "السفينة والرحل
 export const ACTUAL_FLIGHT_DATE = b("Actual flight date, if not the issue date", "تاريخ الرحلة الفعلي، إن لم يكن تاريخ الإصدار");
 
 /** The declaration sheet's line for what carries the goods: the vessel and its voyage, the flight or the truck's plate. */
-export const sheetCraftField = (m?: Mode): Bi => m === "sea" || !m ? b("Vessel · voyage", "السفينة · الرحلة") : craftField(m);
+export const sheetCraftField = (c?: Carried): Bi => { const m = modeOf(c); return m === "sea" || !m ? b("Vessel · voyage", "السفينة · الرحلة") : craftField(m); }
 /** Where the goods are unloaded, as a field: the port of discharge, the airport of arrival or the place of delivery. */
-export const dischargedField = (m?: Mode): Bi => m === "air" ? b("Airport of arrival", "مطار الوصول") : m === "land" ? b("Place of delivery", "مكان التسليم") : b("Port of discharge", "ميناء التفريغ");
+export const dischargedField = (c?: Carried): Bi => { const m = modeOf(c); return m === "air" ? b("Airport of arrival", "مطار الوصول") : m === "land" ? b("Place of delivery", "مكان التسليم") : b("Port of discharge", "ميناء التفريغ"); }
 /** The customs declaration's own labels for its boxes that name a place or a journey (declaration-form.ts): the form
  * prints them whatever the mode, and they are held here with the other place words (check-wording.mjs). */
 export const FORM_PLACE_BOXES = { "14": b("Voyage / flight no.", "رقم الرحلة"), "18": b("Port of loading", "ميناء الشحن"), "20": b("Port of discharge", "ميناء التفريغ") } as const;
 /** Where the goods are loaded, as a field: the port of loading, the airport of departure or the place of loading. */
-export const loadedField = (m?: Mode): Bi => m === "air" ? b("Airport of departure", "مطار المغادرة") : m === "land" ? b("Place of loading", "مكان التحميل") : b("Port of loading", "ميناء الشحن");
+export const loadedField = (c?: Carried): Bi => { const m = modeOf(c); return m === "air" ? b("Airport of departure", "مطار المغادرة") : m === "land" ? b("Place of loading", "مكان التحميل") : b("Port of loading", "ميناء الشحن"); }
 /** The forwarder's own agent where the goods arrive, under its house bill, in a sentence; by road the carrier's agent
  * where the goods cross (catalog.ts agentName). */
-export const houseAgentName = (m: Mode): Bi => m === "air" ? b("the forwarder's agent at the airport", "وكيل الشحن في المطار")
-  : m === "land" ? modeTerms(m).theAgent : b("the forwarder's agent at the port", "وكيل الشحن في ميناء الوصول");
+export const houseAgentName = (c: Carried): Bi => { const m = modeOf(c); return m === "air" ? b("the forwarder's agent at the airport", "وكيل الشحن في المطار")
+  : m === "land" ? modeTerms(m).theAgent : b("the forwarder's agent at the port", "وكيل الشحن في ميناء الوصول"); }
 /** How the goods travel, in words: by sea in containers, in bulk on a chartered vessel, by air, by road under one
  * multimodal bill (the carriage changed, actions.ts setCarriage). */
 export const carriageName = (s: { mode: Mode; bulk?: boolean; multimodal?: boolean }): Bi => s.multimodal && s.mode !== "land"
@@ -126,7 +151,7 @@ export const carriageName = (s: { mode: Mode; bulk?: boolean; multimodal?: boole
   : s.multimodal ? b("Under one multimodal bill of lading from origin", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن") : b("By road, under the truck's consignment note", "براً، بموجب إشعار شحن الشاحنة");
 
 /** What carries the goods, as a paper document's field: the vessel, the flight or the truck's plate. */
-export const craftField = (m?: Mode): Bi => m === "air" ? b("Flight", "الرحلة الجوية") : m === "land" ? b("Truck plate", "لوحة الشاحنة") : b("Vessel", "السفينة");
+export const craftField = (c?: Carried): Bi => { const m = modeOf(c); return m === "air" ? b("Flight", "الرحلة الجوية") : m === "land" ? b("Truck plate", "لوحة الشاحنة") : b("Vessel", "السفينة"); }
 
 /** A bill of lading's own fields (sea only): the vessel, its voyage and the two ports. */
 export const SEA_BILL_FIELDS = {
@@ -146,7 +171,7 @@ export const BULK_CHOICE = b("Grain, cement, steel on a chartered vessel, with n
 export const CHARTER_BILL_ISSUER = b("The vessel's owners issue it, or their agent for the master.", "يصدره ملاك السفينة، أو وكيلهم عن الربّان.");
 
 /** The day the goods left, as a form's field, by mode. */
-export const departedField = (m?: Mode): Bi => m === "sea" ? b("Sailed on", "أبحرت في") : m === "air" ? b("Flight date", "تاريخ الرحلة") : b("Left on", "غادرت في");
+export const departedField = (c?: Carried): Bi => { const m = modeOf(c); return m === "sea" ? b("Sailed on", "أبحرت في") : m === "air" ? b("Flight date", "تاريخ الرحلة") : b("Left on", "غادرت في"); }
 
 /** The kinds of place a place list names beside each place. */
 export const PLACE_KINDS = { seaport: b("seaport", "ميناء بحري"), airport: b("airport", "مطار"), roadTerminal: b("road terminal", "محطة برية") } as const;

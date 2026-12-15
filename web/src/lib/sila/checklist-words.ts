@@ -128,7 +128,7 @@ export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipmen
 // (by the file's mode: a file by road read "the shipping line's agent at the port of discharge")
 // (a chartered vessel has no line: its agent at the port is the ship's, appointed for the call; run C18)
 export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist"> & Partial<Pick<Shipment, "bulk">>): Bi =>
-  renderBi(msg("checklist.agentAt", { house: { key: underHouseBill(st, s) ? "yes" : "no" }, mode: { key: s.mode === "sea" && s.bulk ? "bulk" : s.mode }, where: { text: modeTerms(s.mode).arrivalAt } }));
+  renderBi(msg("checklist.agentAt", { house: { key: underHouseBill(st, s) ? "yes" : "no" }, agent: { text: modeTerms(s).agent }, where: { text: modeTerms(s).arrivalAt } }));
 
 /**
  * Under a credit, the broker's request to the importer on a document presented to the bank (policy.ts canAskImporter):

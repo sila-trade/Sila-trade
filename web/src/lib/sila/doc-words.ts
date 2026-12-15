@@ -1,7 +1,7 @@
 import { CHECK } from "./engine";
 import { type Bi, unitIn, upperFirst } from "../i18n";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
-import { DOC_GROUPS, docOn } from "./catalog";
+import { DOC_GROUPS, docOn, termsWords } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
@@ -106,7 +106,8 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined 
   add("number", "الرقم", was.number ?? "", now.number ?? "");
   add("date", "التاريخ", day(was.date), day(now.date));
   add("currency", "العملة", (was.currency ?? "").toUpperCase(), (now.currency ?? "").toUpperCase());
-  add("delivery terms", "شرط التسليم", was.incoterm ?? "", now.incoterm ?? "");
+  // (the terms through termsWords, their place in Arabic where Sila can: "CIF الشويخ", never "CIF Shuwaikh" in an Arabic line)
+  add("delivery terms", "شرط التسليم", was.incoterm ? termsWords({ incoterm: was.incoterm }) : "", now.incoterm ? termsWords({ incoterm: now.incoterm }) : "");
   const wl = was.lines ?? [], nl = now.lines ?? [], many = Math.max(wl.length, nl.length) > 1;
   // (a line's amount where it changed on its own, not as its quantity times its price: "line 2 amount 16,300 →
   // 13,600", the figure the supplier corrected; and then no total that only sums the lines, "total 33,700 → 31,000",

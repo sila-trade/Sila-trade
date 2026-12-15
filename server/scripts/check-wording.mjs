@@ -41,7 +41,8 @@ const texts = (src) => [...src.matchAll(TEXT)].map((m) => m[1] ?? m[2]);
 const LANG_TEXT = /\blang\s*===\s*"(?:ar|en)"\s*\?\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g;
 const langTexts = (src) => [...src.matchAll(LANG_TEXT)].map((m) => m[1] ?? m[2]).filter((t) => /[A-Za-z\u0621-\u064a]/.test(t) && !/^(rtl|ltr|ar|en)$/.test(t));
 // (a post's own name, "Kuwait International Airport", is a name, not a mode word: customs at it is named after it)
-const PLACE = /\b(arrival port|port of (loading|discharge)|the port\b|at the port\b|vessel|sailing|flight|(?<!International )airport|border post)\b/i;
+// (and the liner trade's own words, which a chartered vessel has none of: they come from mode-words.ts too, run C18)
+const PLACE = /\b(arrival port|port of (loading|discharge)|the port\b|at the port\b|vessel|sailing|flight|(?<!International )airport|border post|booking|cut-off|containers?|shipping line)\b/i;
 
 // the screens: none of their own
 const own = SCREENS.flatMap((d) => files(path.join(root, d))).map((f) => path.relative(root, f)).filter((f) => !SITE.test(f))
@@ -103,6 +104,19 @@ const blind = files(path.join(root, "web/src")).filter((f) => !/msg-catalogue\.t
 });
 for (const x of blind) console.error(`${x} takes a company and is rendered without the state to read it from: give its render call { st } (it reads "—")`);
 if (blind.length) process.exit(1);
+// the core: delivery terms said through catalog.ts termsWords only, which names their place in Arabic where Sila can
+// (N86, and the credit request's "CIP Kuwait" on an Arabic screen, 15 December): never the file's terms as a raw value.
+// A document's own printed terms ("said": inv.incoterm) are quoted as printed.
+const rawTerms = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$/.test(f)).flatMap((f) => [...fs.readFileSync(f, "utf8").matchAll(/\{ (?:code|text): (?![^}]*termsWords)[^}]*\b(?:s|x|file|f|d)\??\.incoterm\b[^}]*\}|\{ (?:code|text): `\$\{incoterm\}`[^}]*\}/g)].map((m) => `${path.relative(root, f)}: ${m[0]}`));
+for (const x of rawTerms) console.error(`${x}: say the file's delivery terms with termsWords(s), which names the place in Arabic`);
+if (rawTerms.length) process.exit(1);
+// the core: goods named in a sentence by the goods value only (msg.ts RefOf goods: the tariff's words for the line), never
+// a line's description as typed, with its batch, dates and grade (runs C16, C17: N204, N218; docs/build/GENERATORS.md G3).
+// The proforma's goods as the credit application quotes them (field 45A) and a tariff line's own words are no sentence.
+const KEEPS_DESC = /credit\.goodsLine|\bx\.k\.desc\b/;
+const rawGoods = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$/.test(f)).flatMap((f) => fs.readFileSync(f, "utf8").split("\n").filter((line) => /\{ text: [\w.?!]*\.desc\b/.test(line) && !KEEPS_DESC.test(line)).map((line) => `${path.relative(root, f)}: ${line.trim().slice(0, 120)}`));
+for (const x of rawGoods) console.error(`${x}: name the goods with { goods: line } (the tariff's words), not the line as typed`);
+if (rawGoods.length) process.exit(1);
 // the core: its place words, mode-words.ts and tests aside
 // (the message catalogue's sentences too: a sentence moved into it keeps naming its place until it takes it from there)
 // (a value's name is no word of the message: "Issued by {issuer} · {vessel}" names no place itself)

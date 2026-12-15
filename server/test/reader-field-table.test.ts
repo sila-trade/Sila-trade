@@ -132,6 +132,13 @@ describe("a registry extract's number under its registry's label (run C10, 14 De
     const { reading } = await readWithRules("EXTRACT", await visura([[40, "Numero REA"], [220, "Codice fiscale / Partita IVA"], [420, "Data"]], [[40, "AN-176442"], [220, "02284610421"], [420, "2 Mar 2027"]]));
     expect(prefill(reading, 0.9).entered.number).toBe("02284610421");
   });
+  // (run C15, G5: an extract printing its certificate's own number beside the company's numbers read the certificate's,
+  // sure. Never the certificate's serial; and where two of the register's numbers stand (NIRE, CNPJ), the sender confirms)
+  it("reads the register's number, never the certificate's own, and holds it for the sender where two stand", async () => {
+    const { reading } = await readWithRules("EXTRACT", await visura([[40, "Certificate no."], [200, "Date"], [300, "NIRE"], [420, "CNPJ"]], [[40, "JUCEPAR-CS-27-4418210"], [200, "20 Jul 2027"], [300, "41300012345"], [420, "12.345.678/0001-90"]]));
+    expect(reading.number?.value).toBe("41300012345");
+    expect(prefill(reading, 0.9).doubt).toContain("number");
+  });
   it("reads a German register number and a French SIREN", async () => {
     for (const [label, no] of [["Handelsregisternummer", "HRB 104512"], ["SIREN", "552 100 554"]]) {
       const { reading } = await readWithRules("EXTRACT", await visura([[40, label], [420, "Date"]], [[40, no], [420, "2 Mar 2027"]]));

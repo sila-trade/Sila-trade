@@ -201,7 +201,7 @@ describe("a duty-free origin through a free zone", () => {
     recheck(st, s);
     expect(s.checks.find((x) => x.key === "declared")?.detail.en ?? "").not.toMatch(/declares/);
     const c = s.checks.find((x) => x.key === "origin")!;
-    expect(c).toMatchObject({ state: "warn", detail: { en: expect.stringMatching(/^Fresh tomatoes, grade 1, of Egypt, isn't on the GCC certificate: no certificate of origin on the file covers it \(duty-free under GAFTA needs an Arab certificate of origin\)/) } });
+    expect(c).toMatchObject({ state: "warn", detail: { en: expect.stringMatching(/^Tomatoes, fresh or chilled, of Egypt, isn't on the GCC certificate: no certificate of origin on the file covers it \(duty-free under GAFTA needs an Arab certificate of origin\)/) } });
     expect(s.checklist.find((i) => i.type === "COO")?.state).not.toBe("needs_correction");
     // the GCC claim is the GCC goods' only
     expect(originClaim(st, s)!.lines.map((l) => l.origin)).not.toContain("EG");

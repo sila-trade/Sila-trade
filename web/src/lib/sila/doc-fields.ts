@@ -86,9 +86,13 @@ const ui = (x: Bi) => () => x;
 /** A delivery order's field for the transport document it releases the goods under, by the file's own (audit DCT-05). */
 export const releasesUnder = (c: Pick<FieldCtx, "s" | "type">): Bi => {
   const t = c.s?.checklist ? transportRow(c.s)?.type : undefined;
-  return t ? renderBi(msg("field.orderReleases", { t: { docType: t } }), { s: c.s }) : orderReleasesField(carried(c as FieldCtx));
+  return t ? renderBi(msg("field.orderReleases", { t: { docType: t } }), { s: c.s }) : orderReleasesField(carriedBy(c as FieldCtx));
 };
+// (the file itself where there is one, so a chartered vessel's form says the ship's agent: run C18)
 const carried = (c: FieldCtx): Mode => c.s?.mode ?? (SEA.includes(c.type) ? "sea" : AIR.includes(c.type) ? "air" : "land");
+/** the file itself, where there is one, for the journey words to say by its carriage: a chartered vessel's form names the
+ * ship's agent (run C18); its mode by the document's type otherwise */
+const carriedBy = (c: FieldCtx): Mode | { mode: Mode; bulk?: boolean } => (c.s?.mode ? c.s : carried(c));
 
 /** What a document whose form asks the amount it states, and its currency, is told while either is missing: a credit's
  * (MT700 field 32B), the freight's, a bank's request's (what it asks), a bill of exchange's (a sum certain in money:
@@ -140,7 +144,7 @@ export function docFields(type: DocType): Row[] {
   if (inv) add(num("total", ui(ENTRY_UI.totalAsTheDocumentStates)));
   if (type === "DO") add(day("freeUntil", ui(ENTRY_UI.lastDayOfFreeTime), { start: () => "" }),
     // (uploaded by the importer's side as received, it names who issued it, the agent or the cargo terminal)
-    text("issuingBody", (c) => orderIssuerField(carried(c)), { wide: true, start: () => "", show: (c) => c.st?.orgs[c.by ?? ""]?.kind !== "carrier" }),
+    text("issuingBody", (c) => orderIssuerField(carriedBy(c)), { wide: true, start: () => "", show: (c) => c.st?.orgs[c.by ?? ""]?.kind !== "carrier" }),
     // what it releases, to whom, and (by sea) which containers: checked against the file's transport document (audit DCT-05)
     // (named as the file's own transport document: a sea waybill's file reads "Number of the sea waybill …", never "Bill
     // of lading …"; run C3, 14 December)

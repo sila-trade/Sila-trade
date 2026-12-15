@@ -1,3 +1,4 @@
+import type { Bi } from "../../i18n";
 import type { Shipment, State } from "../types";
 import { partOf } from "./messages";
 
@@ -386,4 +387,18 @@ export function strangersNamed(st: Pick<State, "orgs" | "docs">, s: Shipment, te
     }
   }
   return out;
+}
+
+/**
+ * The names an Arabic text says in Latin letters though Sila holds them in Arabic (N20, N59, N69, N86, N94, N206: a
+ * country, a place, a post, a company, the goods, each found on one screen and mended in its table, the next found on
+ * another). `named`: every such name the file can show, its English beside its Arabic. A name printed only in Latin (a
+ * foreign bank, a company with no Arabic name, a reference) is said as printed and is not among them.
+ */
+export function latinOnArabic(text: string, named: Bi[]): string[] {
+  if (!/[\u0600-\u06FF]/.test(text)) return [];
+  // (each run of Latin words standing alone among the Arabic, less a trade code before it, "CIF"; a name inside a longer
+  // run is part of another name printed in Latin, "Basra Date Packing Co", "Bank of Ningbo", "Al Rawdah Foods, Kuwait")
+  const runs = new Set((text.match(/[A-Za-z][A-Za-z'’.,\- ]*[A-Za-z.]/g) ?? []).map((r) => r.replace(/^[A-Z]{3} (?=[A-Z])/, "").replace(/\.$/, "").trim()));
+  return [...new Set(named.filter((n) => n.en.length >= 4 && n.ar !== n.en && /[\u0600-\u06FF]/.test(n.ar) && runs.has(n.en)).map((n) => n.en))];
 }

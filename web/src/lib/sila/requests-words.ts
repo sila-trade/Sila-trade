@@ -5,6 +5,7 @@ import { COUNTRY, POSTS, travelsBy } from "./catalog";
 import { agenciesOn, clock } from "./env";
 import type { Asked, State } from "./types";
 import { placeInArabic } from "./places";
+import { modeTerms } from "./mode-words";
 
 // What the broker's requests say (broker/requests/page.tsx): the shipments and appointments asked of it, its answer, and
 // what it reads of a shipment before it accepts, as functions of what was asked (the owner, 5 November: every sentence
@@ -59,7 +60,7 @@ export function askedBriefWords(st: Pick<State, "orgs">, x: Asked, today = kwDay
       const left = x.etd ? (reached(x.etd, today) ? renderBi(msg("requests.askedBriefWords.3", { etd: { date: x.etd } })) : renderBi(msg("requests.askedBriefWords.4", { etd: { date: x.etd } }))) : undefined;
       const at = x.eta ? arrivalWords(x.eta, today) : undefined;
       return b([left?.en ?? "", at?.en ?? ""].filter(Boolean).join(" · "), [left?.ar ?? "", at?.ar ?? ""].filter(Boolean).join(" · "));
-    })() : b("With the booking", "مع الحجز"),
+    })() : renderBi(msg("requests.withBooking", { booking: { text: modeTerms(x).booking } })),
     customs: x.customs === undefined ? undefined : x.customs ? (agenciesOn() ? fragment(msg("requests.askedBriefWords.5", { imp: { org: x.importer } }), { st })
       : fragment(msg("requests.askedBriefWords.6", { imp: { org: x.importer } }), { st })) : b("Not before arrival", "ليس قبل الوصول") };
 }

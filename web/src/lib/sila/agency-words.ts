@@ -185,7 +185,7 @@ export const termsOfSaleWords = (terms: Bi): Bi => renderBi(msg("agency.termsOfS
  * seal and the laboratory, joined as one value's parts. */
 export function sampleWords(x: { sample: AgencySample; line?: Line }): { title: Bi; line: Bi } {
   const v = x.sample;
-  return { title: fragment(msg("deskWork.sample", { no: { code: `${v.no}` }, goods: { text: x.line?.desc ?? NO_NAME } })),
+  return { title: fragment(msg("deskWork.sample", { no: { code: `${v.no}` }, goods: { goods: x.line ?? { desc: NO_NAME } } })),
     line: listBi([...(v.batch ? [fragment(msg("deskWork.batch", { v: { code: v.batch } }))] : []), b(v.qty, v.qty), fragment(msg("deskWork.seal", { v: { code: v.seal } })), b(v.lab, v.lab)], { and: false }) };
 }
 /** A result's report, as the desk lists it beside the test. */

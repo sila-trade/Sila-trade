@@ -4,7 +4,7 @@ import { counted, countOf, edged, fragment, msg, renderBi, type Msg, type Ref } 
 import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
-import { billForm, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType, billType } from "../catalog";
+import { billForm, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType, billType, termsWords } from "../catalog";
 import { actName, actTo, dealView, eucp, goodsInstructionWhat, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered } from "../bank";
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, creditRequestGoes, heldNext, releaseHow, tenorOff } from "../bank-words";
@@ -198,8 +198,8 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (its own carriage to book under E and F terms: with a carrier or a forwarder, the seller told when and where to hand
   // the goods over, and the dates added once booked; Incoterms 2020 B4, B10; manual run 11, M143)
   "carriage.book": (_st, s) => s.etd ? undefined : incotermOf(s.incoterm).rule === "EXW" ? msg("lead.planOf.641", { name: { org: s.exporter } })
-    : s.bulk ? msg("lead.planOf.642bulk", { incoterm: { code: s.incoterm ?? "" }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, at: { text: modeTerms(s.mode).loadedAt }, vessel: { text: modeTerms(s.mode).booked } })
-    : msg("lead.planOf.642", { incoterm: { code: s.incoterm ?? "" }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, part2: { text: modeTerms(s.mode).booked } }),
+    : s.bulk ? msg("lead.planOf.642bulk", { incoterm: { text: termsWords(s) }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, at: { text: modeTerms(s).loadedAt }, vessel: { text: modeTerms(s).booked } })
+    : msg("lead.planOf.642", { incoterm: { text: termsWords(s) }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, part2: { text: modeTerms(s).booked } }),
   // (what each agency decided on the goods from its own system, with its reference; a re-test keeps them held until the
   // results; agency-paths)
   // (and where the declaration stands first: approved, the broker files it in the customs system; CI release run 399, road)
@@ -622,9 +622,9 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
         return { tone: "do", fix: "agent", row: left.key, title: msg("plan.turnedDown", { org: { org: down.org }, doc: { docType: left.type } }),
           ...also(underHouseBill(st, s) ? msg("lead.planOf.625", { agentOf: { msg: agentPartOf(st, s) } }) : msg("lead.planOf.626", { agentOf: { text: { en: of.en.replace(/^the /, ""), ar: of.ar } } })) }; }
       if (org === s.exporter) return { tone: "do", fix: "carrier", row: left.key,
-        title: down.as === "line" ? msg("plan.turnedDown", { org: { org: down.org }, doc: { docType: left.type } }) : msg("plan.turnedDownBooking", { org: { org: down.org } }),
+        title: down.as === "line" ? msg("plan.turnedDown", { org: { org: down.org }, doc: { docType: left.type } }) : msg("plan.turnedDownBooking", { org: { org: down.org }, booking: { text: modeTerms(s).booking } }),
         ...also(msg(down.as === "line" ? "lead.planOf.630" : "lead.planOf.631")) };
-      return { tone: "do", fix: "forwarder", title: msg("plan.turnedDownBooking", { org: { org: down.org } }), ...also(msg("lead.planOf.633")) };
+      return { tone: "do", fix: "forwarder", title: msg("plan.turnedDownBooking", { org: { org: down.org }, booking: { text: modeTerms(s).booking } }), ...also(msg("lead.planOf.633")) };
     }
   }
   const answer = orderAnswer(s) === "declined" ? orderOf(s) : undefined;
@@ -632,7 +632,7 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
     const reason = answer.reason ? [line({ en: answer.reason, ar: answer.reason })] : [];
     if (org === s.exporter) return { tone: "done", title: msg("lead.planOf.51", { day: { date: answer.at } }), also: [...reason, msg("lead.planOf.52")] };
     if (importer) return { tone: "fix", fix: "supplier", title: msg("plan.declined", { org: { org: s.exporter } }), also: [...reason, msg("lead.planOf.54")] };
-    return { tone: "wait", title: msg("plan.declined", { org: { org: s.exporter } }), body: msg("plan.declinedWait", { org: { org: s.importer } }) };
+    return { tone: "wait", title: msg("plan.declined", { org: { org: s.exporter } }), body: msg("plan.declinedWait", { org: { org: s.importer }, booking: { text: modeTerms(s).booking } }) };
   }
   if (s.exporter && st.orgs[s.exporter]?.removed && org !== s.exporter)
     return importer ? { tone: "fix", fix: "supplier", title: msg("plan.removed", { org: { org: s.exporter, role: true } }), body: msg("lead.planOf.58") }
@@ -1071,18 +1071,18 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
       // (under EXW its carrier collects the goods at the seller's premises: nothing is delivered to it, EXW A2; run C11)
       const sellers = { list: suppliersOf(s).map((o) => ({ org: o })) }, d = doc && { docType: doc.type }, etd = { date: s.etd };
       if (doc && d) return { tone: "do", offline: true, title: actMsg(s, l.act, "do", st), body: incotermOf(s.incoterm).rule === "EXW" ? msg("lead.planOf.694exw", { sellers, doc: d, etd })
-        : s.bulk ? msg("lead.planOf.694bulk", { sellers, doc: d, etd, at: { text: modeTerms(s.mode).loadedAt }, vessel: { text: modeTerms(s.mode).booked } }) : msg("lead.planOf.694", { sellers, part2: { text: modeTerms(s.mode).booked }, doc: d, etd }) };
+        : s.bulk ? msg("lead.planOf.694bulk", { sellers, doc: d, etd, at: { text: modeTerms(s).loadedAt }, vessel: { text: modeTerms(s).booked } }) : msg("lead.planOf.694", { sellers, part2: { text: modeTerms(s).booked }, doc: d, etd }) };
     }
     if (l.act.act.id === "carriage.book" && s.etd && org !== s.forwarder) {
       const doc = s.checklist.find((i) => i.owner === org && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));
       // (booked, the transport document the seller's to send, as under a credit it presents it: the buyer gives the seller
       // the booking, Incoterms 2020 B10, and the carrier issues the seller the bill; run C14)
       const sellers = doc ? undefined : s.checklist.find((i) => i.owner === s.exporter && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));
-      if (sellers) return { tone: "do", offline: true, title: s.bulk ? msg("lead.planOf.645bulk", { seller: { org: s.exporter }, vessel: { text: modeTerms(s.mode).booked } }) : msg("lead.planOf.645", { seller: { org: s.exporter } }),
-        body: s.bulk ? msg("lead.planOf.647sellerBulk", { day: { date: s.etd }, doc: { docType: sellers.type }, at: { text: modeTerms(s.mode).loadedAt } }) : msg("lead.planOf.647seller", { journey: { text: { en: lowerFirst(modeTerms(s.mode).journey.en), ar: modeTerms(s.mode).journey.ar } }, day: { date: s.etd }, doc: { docType: sellers.type } }) };
+      if (sellers) return { tone: "do", offline: true, title: s.bulk ? msg("lead.planOf.645bulk", { seller: { org: s.exporter }, vessel: { text: modeTerms(s).booked } }) : msg("lead.planOf.645", { seller: { org: s.exporter } }),
+        body: s.bulk ? msg("lead.planOf.647sellerBulk", { day: { date: s.etd }, doc: { docType: sellers.type }, at: { text: modeTerms(s).loadedAt } }) : msg("lead.planOf.647seller", { journey: { text: { en: lowerFirst(modeTerms(s).journey.en), ar: modeTerms(s).journey.ar } }, day: { date: s.etd }, doc: { docType: sellers.type } }) };
       if (doc) { const exw = incotermOf(s.incoterm).rule === "EXW", seller = { org: s.exporter }, day = { date: s.etd }, d = { docType: doc.type };
-        return { tone: "do", offline: true, title: s.bulk && !exw ? msg("lead.planOf.645bulk", { seller, vessel: { text: modeTerms(s.mode).booked } }) : msg(exw ? "lead.planOf.644" : "lead.planOf.645", { seller }),
-          body: exw ? msg("lead.planOf.646", { day, doc: d }) : s.bulk ? msg("lead.planOf.647bulk", { day, doc: d, at: { text: modeTerms(s.mode).loadedAt } }) : msg("lead.planOf.647", { journey: { text: { en: lowerFirst(modeTerms(s.mode).journey.en), ar: modeTerms(s.mode).journey.ar } }, day, doc: d }) }; }
+        return { tone: "do", offline: true, title: s.bulk && !exw ? msg("lead.planOf.645bulk", { seller, vessel: { text: modeTerms(s).booked } }) : msg(exw ? "lead.planOf.644" : "lead.planOf.645", { seller }),
+          body: exw ? msg("lead.planOf.646", { day, doc: d }) : s.bulk ? msg("lead.planOf.647bulk", { day, doc: d, at: { text: modeTerms(s).loadedAt } }) : msg("lead.planOf.647", { journey: { text: { en: lowerFirst(modeTerms(s).journey.en), ar: modeTerms(s).journey.ar } }, day, doc: d }) }; }
     }
     // (a document it sends: by when, with what customs or an agency asked in its own words)
     const row = l.act.row ? s.checklist.find((i) => i.key === l.act.row) : undefined, why = row && fromQuestion(row) ? rowReason(row) : undefined;

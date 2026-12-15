@@ -127,7 +127,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       : s.billKind === "swb" || telexRelease(s) ? renderBi(msg("sheetWords.sheetWords.3", { doc: { docType: "DO" }, agentIs: agentV, against: { text: against } }), { st })
       : brokerIsMe ? renderBi(msg("sheetWords.sheetWords.4", { doc: { docType: "DO" }, agentIs: agentV }), { st }) : fragment(msg("sheetWords.sheetWords.5", { doc: { docType: "DO" }, brokerName: { org: s.broker ?? "", or: msg("part.broker") }, agentIs: agentV }), { st }),
     EBL: renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: agentV }), { st }),
-    DO: fragment(msg("sheetWords.sheetWords.7", { declares, arrivalAt: { text: modeTerms(s.mode).arrivalAt } }), { st }),
+    DO: fragment(msg("sheetWords.sheetWords.7", { declares, arrivalAt: { text: modeTerms(s).arrivalAt } }), { st }),
     CMR: b("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: b("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
     LC: b("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),

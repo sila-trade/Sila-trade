@@ -408,7 +408,7 @@ describe("the importer booking its own carriage is offered the booking's dates (
     expect(p.title).toBe("Book the carriage");
     expect(p.body).toMatch(/Add the dates once booked/);
     // the act its body names is its button: the booking's dates; a forwarder it booked with is named on its own
-    expect(p.primary).toEqual({ kind: "dates", label: "Add the booking's dates" });
+    expect(p.primary).toEqual({ kind: "dates", label: "Add the dates of the booking" });
     expect(p.secondary).toEqual({ kind: "details", label: "Name your forwarder", only: "forwarder" });
   });
 });

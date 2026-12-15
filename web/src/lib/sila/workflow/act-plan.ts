@@ -1,3 +1,4 @@
+import { modeTerms } from "../mode-words";
 import { capital, inLang, msg, type Msg } from "../msg";
 import { isLicensed, teamOf } from "../roles";
 import { owns } from "../../i18n";
@@ -162,7 +163,7 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
       if (s.etd && s.checklist.some((i) => i.owner === s.exporter && TRANSPORT_ITEMS.includes(i.type) && !docIn(i))) return { primary: message(s.exporter) };
       // (naming a forwarder is the importer's, booking it itself: the forwarder booking for it isn't asked to name one;
       // manual run of 1 December, air)
-      return { primary: { kind: "dates", label: label(msg("lead.bookCarriage.dates")) }, ...(me.org.id !== s.forwarder ? { secondary: { kind: "details", label: label(msg("lead.planOf.643")), only: "forwarder" } } : {}) }; }
+      return { primary: { kind: "dates", label: label(msg("lead.bookCarriage.dates", { booking: { text: modeTerms(s).booking } })) }, ...(me.org.id !== s.forwarder ? { secondary: { kind: "details", label: label(msg("lead.planOf.643")), only: "forwarder" } } : {}) }; }
     case "order.accept": return { primary: { kind: "link", href: "#order", label: label(msg("lead.planOf.653")) } };
     // (the link to a bank not on Sila: the importer sends it as it reaches that bank)
     case "bank.link": { const bank = bankToLink(st, s), r = bank ? st.requests.filter((x) => x.shipment === s.id && x.to === bank && requestOpen(x) && !!x.token).pop() : undefined;

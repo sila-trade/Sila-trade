@@ -487,6 +487,6 @@ export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" |
   const financed = k === "payment" && financingOf(s) ? FINANCED[financingKind(s)!] : undefined;
   // (the agent that issues the delivery order as the file's bill makes it, where it isn't the carrier's: under a
   // forwarder's house bill, the forwarder's agent at the port; run I, D388)
-  const by = modeTerms(s.mode).theAgent, said = agent && agent.en !== by.en ? { en: base.en.split(by.en).join(agent.en), ar: base.ar.split(by.ar).join(agent.ar) } : base;
+  const by = modeTerms(s).theAgent, said = agent && agent.en !== by.en ? { en: base.en.split(by.en).join(agent.en), ar: base.ar.split(by.ar).join(agent.ar) } : base;
   return financed ? fragment(msg("filePage.stepStatus.1", { base: { text: said }, ind: { text: financed } })) : said;
 }

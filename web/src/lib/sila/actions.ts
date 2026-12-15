@@ -1,7 +1,7 @@
 import { formType } from "./doc-fields";
 import { arrivalDayOf } from "./arrival";
 import { fmtDate, kwDay, kwDays, roundTo, sentences, validYearsFrom } from "../format";
-import { BULK_SEA, carriageName } from "./mode-words";
+import { BULK_SEA, carriageName, carriageOf, modeTerms } from "./mode-words";
 import { billAmending, billDraftOpen, eblActive, eblLive, titleWithImporter } from "./bills";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
@@ -1187,7 +1187,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // (unreachable likewise under O15, client_opens; arrangeClearance reaches it: audit HLD-004)
   need(!arranging || actsAsImporter(st, { importer }, a), "importer_arranges", "Only the importer leaves the clearance to another party", "لا يترك التخليصَ لطرف آخر إلا المستورد");
   need(!arranging || (!d.broker && !d.awaitingBroker), "has_broker", "The shipment has its broker: the clearance isn't left to another party", "للشحنة مخلّصها: لا يُترك التخليص لطرف آخر");
-  const arranger = arranging ? arrangerOf(st, a, arranging, { exporter: d.exporter, incoterm: d.incoterm, mode: d.mode }) : undefined;
+  const arranger = arranging ? arrangerOf(st, a, arranging, { exporter: d.exporter, incoterm: d.incoterm, mode: d.mode, bulk: !!d.bulk }) : undefined;
   // a further shipment under a letter of credit already on another of the importer's files, to this supplier, that
   // allows partial shipments and hasn't expired (UCP 600 Art. 31 a, 6 d)
   const drawn = d.credit ? creditsToDraw(st, importer, d.exporter ?? "").find((x) => x.file === d.credit) : undefined;
@@ -3166,7 +3166,7 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
   const back = moved.filter((i) => i.owner === s.exporter && !heldBack(st, s, i)).map((i) => i.key);
   if (back.length) askOwner(st, s, s.exporter, back, s.importer);
   (s.turnedDown ??= []).push({ org: a.org, as, at: t, by: a.person, reason: why });
-  const what = { msg: msg("act.declined.what", { as: { key: as }, bill: { docType: billType(s) }, do: { docType: "DO" } }) };
+  const what = { msg: msg("act.declined.what", { as: { key: as }, bill: { docType: billType(s) }, do: { docType: "DO" }, booking: { text: modeTerms(s).booking } }) };
   const next = as === "agent" ? renderBi(msg("lead.planOf.626", { agentOf: { text: lowerAgent(s.mode) } })) : renderBi(msg("notice.declineRequest.next", { as: { key: as } }));
   const title = fileTitle(s, renderBi(msg("title.declineRequest.1", { who: { text: b(who.en, subj) }, what }), { s }));
   addEvent(s, t, renderBi(msg("history.declineRequest.1", { who: { text: b(who.en, subj) }, what, why: { code: why } }), { s }), nameOf(st, a));
@@ -3847,8 +3847,9 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   const mode = c.mode ?? s.mode, post = c.post ?? (mode === s.mode ? s.post : ""), at = POSTS[post], from = s.origin.from ?? s.origin.country;
   need(!!at && at.mode === mode, "post_mode", "That post doesn't take goods arriving that way: pick one for how they travel", "لا يستقبل هذا المنفذ البضاعة الواصلة بهذه الطريقة: اختاروا منفذاً يناسب وسيلة النقل");
   need(postTakes(at, from), "post_border", "Goods by road from there come in at another border", "تدخل البضاعة براً من هناك من منفذ آخر");
-  need(mode === "sea" || s.clearance?.as !== "line", "line_by_sea", "A shipping line arranges the clearance of goods by sea", "يرتّب الخطُّ الملاحي تخليصَ البضاعة الواصلة بحراً");
   const bulk = c.bulk ?? (mode === "sea" && !!s.bulk), multimodal = c.multimodal ?? (mode === s.mode && !!s.multimodal);
+  // (a line arranges it as its door delivery, by sea in containers: a chartered vessel has no line, run C18)
+  need(carriageOf({ mode, bulk }) === "sea" || s.clearance?.as !== "line", "line_by_sea", "A shipping line arranges the clearance of goods by sea", "يرتّب الخطُّ الملاحي تخليصَ البضاعة الواصلة بحراً");
   need(!multimodal || (!bulk && (mode !== "sea" || (s.billKind ?? "paper") === "paper")), "multimodal_paper", MULTIMODAL_PAPER.en, MULTIMODAL_PAPER.ar);
   need(!bulk || mode === "sea", "bulk_sea", BULK_SEA.en, BULK_SEA.ar);
   const was = { mode: s.mode, post: s.post, bulk: !!s.bulk, multimodal: !!s.multimodal, way: carriageName(s) };
@@ -5464,9 +5465,9 @@ function appointmentAsked(st: State, importer: string, broker: string, asked: Sh
  * Who the importer leaves the customs clearance to: its forwarder, whatever the delivery terms; the shipping line or its
  * agent selling door delivery, by sea; or the supplier delivering under D terms. One on Sila, or named by its e-mail.
  */
-function arrangerOf(st: State, a: Actor, arranging: { as: ClearanceBy; org?: string | NewParty }, f: { exporter?: string; incoterm: string; mode: Mode }) {
+function arrangerOf(st: State, a: Actor, arranging: { as: ClearanceBy; org?: string | NewParty }, f: { exporter?: string; incoterm: string; mode: Mode; bulk?: boolean }) {
   need(arranging.as !== "supplier" || /^D/.test(incotermOf(f.incoterm).rule ?? ""), "supplier_delivers", "The supplier arranges the clearance under D terms, delivering to Kuwait", "يرتّب المورد التخليص بموجب شروط D، حين يسلّم البضاعة في الكويت");
-  need(arranging.as !== "line" || f.mode === "sea", "line_by_sea", "A shipping line arranges the clearance of goods by sea", "يرتّب الخطُّ الملاحي تخليصَ البضاعة الواصلة بحراً");
+  need(arranging.as !== "line" || carriageOf(f) === "sea", "line_by_sea", "A shipping line arranges the clearance of goods by sea", "يرتّب الخطُّ الملاحي تخليصَ البضاعة الواصلة بحراً");
   const arranger = arranging.as === "supplier" ? f.exporter
     : typeof arranging.org === "string" ? (nameable(st, arranging.org, arranging.as === "line" ? "carrier" : "forwarder") ? arranging.org : undefined)
     : !arranging.org?.name.trim() || !arranging.org.email.trim() ? undefined
@@ -5486,7 +5487,7 @@ export function arrangeClearance(st: State, a: Actor, shipId: string, arranging:
   need(actsAsImporter(st, s, a), "importer_arranges", "Only the importer leaves the clearance to another party", "لا يترك التخليصَ لطرف آخر إلا المستورد");
   need(!s.clearance, "arranged", "The clearance is already left to another party", "التخليص متروك بالفعل لطرف آخر");
   need(!s.broker && !s.awaitingBroker, "has_broker", "The shipment has its broker: the clearance isn't left to another party", "للشحنة مخلّصها: لا يُترك التخليص لطرف آخر");
-  const by = arrangerOf(st, a, arranging, { exporter: s.exporter, incoterm: s.incoterm, mode: s.mode });
+  const by = arrangerOf(st, a, arranging, { exporter: s.exporter, incoterm: s.incoterm, mode: s.mode, bulk: !!s.bulk });
   s.clearance = { by, as: arranging.as, at: now() };
   delete s.brokerAskedAt;
   clearanceAsked(st, s, a);
@@ -7906,7 +7907,7 @@ export function recordSample(st: State, a: Actor, shipId: string, x: { line: num
   need(!!x.on && kwDay(x.on) <= kwDay(now()), "sample_ahead", "Give the day the sample was drawn: today or before", "أدخلوا يوم سحب العينة: اليوم أو قبله");
   const no = (side.samples ?? []).reduce((m, y) => Math.max(m, y.no), 0) + 1;
   side.samples = [...(side.samples ?? []), { no, line: x.line, batch: x.batch?.trim() ?? "", qty: x.qty.trim(), seal: x.seal.trim(), drawnBy: x.drawnBy, on: x.on, lab: x.lab.trim(), by: a.person, at: now() }];
-  const what = fragment(msg("act.recordSample.1", { o: { org: o.id }, no: { code: `${no}` }, goods: { text: line.desc }, seal: { code: x.seal.trim() }, lab: { code: x.lab.trim() } }), { st });
+  const what = fragment(msg("act.recordSample.1", { o: { org: o.id }, no: { code: `${no}` }, goods: { goods: line }, seal: { code: x.seal.trim() }, lab: { code: x.lab.trim() } }), { st });
   addEvent(s, now(), what, deskActor(o), deskAudience(o));
   audit(st, a, "agency", what);
 }

@@ -64,7 +64,7 @@ export function SailingFields({ s, me, value, onChange, containers = true, issue
   const tx = useTx(), say = useSay();
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <div><label className={label} htmlFor="sail-etd">{say(departedField(s.mode))}</label><DateField id="sail-etd" value={value.etd} onChange={(v) => onChange({ ...value, etd: v })} className={cx(field, !value.etd && required)} />{!value.etd && <RequiredNote />}</div>
+      <div><label className={label} htmlFor="sail-etd">{say(departedField(s))}</label><DateField id="sail-etd" value={value.etd} onChange={(v) => onChange({ ...value, etd: v })} className={cx(field, !value.etd && required)} />{!value.etd && <RequiredNote />}</div>
       <div><label className={label} htmlFor="sail-eta">{s.mode === "land" ? say(T_SAILING_UI.expectedAtTheBorderCarrier) : say(T_SAILING_UI.expectedToArriveCarrierS)}</label><DateField id="sail-eta" min={value.etd} value={value.eta} onChange={(v) => onChange({ ...value, eta: v })} className={cx(field, !value.eta && required)} />{!value.eta && <RequiredNote />}</div>
       {s.mode === "sea" && containers && (
         <div className="sm:col-span-2">
@@ -75,7 +75,7 @@ export function SailingFields({ s, me, value, onChange, containers = true, issue
       )}
       {hasAgent(s.mode) && !s.agent && (
         <div className="sm:col-span-2">
-          <AgentPicker id="sail-agent" mode={s.mode} s={s} issuer={issuer} value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s.mode, houseBillExpected(me.st, s)))} />
+          <AgentPicker id="sail-agent" mode={s.mode} s={s} issuer={issuer} value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s, houseBillExpected(me.st, s)))} />
         </div>
       )}
     </div>

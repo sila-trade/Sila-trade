@@ -416,7 +416,7 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const dated = (ls: { hs?: string }[]) => ({ key: ls.every(fresh) ? "fresh" : ls.some(fresh) ? "both" : "expiry" });
   out.push({ key: "pl", doc: "PL", ...by([...art6("15", "54.1"), ...(food.some(fresh) ? cite("gso-150-2") : [])]), label: renderBi(msg("agencyRules.plDated", { pl: { docType: "PL" }, dated: dated(food) })),
     ...(!pl ? { state: "pending" as const, detail: waiting(b("Packing list", "قائمة التعبئة")) }
-      : missing.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.noBatchExpiry", { items: { list: missing.map((l) => ({ text: l.desc })) }, dated: dated(missing) }))) }
+      : missing.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.noBatchExpiry", { items: { list: missing.map((l) => ({ goods: l, n: (pl?.lines ?? linesOf(st, s)).indexOf(l) + 1 })) }, dated: dated(missing) }))) }
         : { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.itemsBatches", { count: counted("item", food.length), batches: { list: food.map((l) => l.batch ?? "").map((x) => ({ code: x })), join: "bare" } }))) }) });
   // where the goods fill more than one container, the packing list names the one each food item is in (Art. 18(6);
   // audit DOC-008): an item without one, or with one not on the file, is the packing list's to correct
@@ -424,7 +424,7 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   if (boxes.length > 1 && pl && food.length) {
     const off = food.filter((l) => !l.container || !boxes.includes(l.container.toUpperCase().replace(/[\s-]+/g, "")));
     out.push({ key: "pl-containers", doc: "PL", ...by(art6("18", "54.1")), label: b("Packing list gives the container of each item", "قائمة التعبئة تذكر حاوية كل صنف"),
-      ...(off.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.noContainer", { items: { list: off.map((l) => ({ text: l.desc })) }, boxes: { list: boxes.map((x) => ({ code: x })) } }))) }
+      ...(off.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.noContainer", { items: { list: off.map((l) => ({ goods: l, n: (pl?.lines ?? linesOf(st, s)).indexOf(l) + 1 })) }, boxes: { list: boxes.map((x) => ({ code: x })) } }))) }
         : { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.itemsContainers", { count: counted("item", food.length), boxes: { list: [...new Set(food.map((l) => l.container!.toUpperCase().replace(/[\s-]+/g, "")))].map((x) => ({ code: x })), join: "bare" } }))) }) });
   }
   // the health certificate covers the batches on the packing list
@@ -483,8 +483,8 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     const short = expiring.map((l) => ({ l, left: kwDays(l.expires!, s.eta ?? new Date(clock()).toISOString()) })).sort((a, c) => a.left - c.left)[0];
     out.push({ key: "shelf", doc: "PL", fixed: false, ...by(art6("17", "31")), label: b("Shelf life left on arrival", "مدة الصلاحية المتبقية عند الوصول"),
       state: short.left <= 0 ? "fail" : "pass",
-      detail: short.left <= 0 ? renderBi(msg("agencyRules.expiresBefore", { goods: { text: short.l.desc }, on: { date: short.l.expires } }))
-        : renderBi(msg("agencyRules.shelfLeft", { goods: { text: short.l.desc }, n: { n: short.left }, more: { key: expiring.length > 1 ? "yes" : "no" } })) });
+      detail: short.left <= 0 ? renderBi(msg("agencyRules.expiresBefore", { goods: { goods: short.l }, on: { date: short.l.expires } }))
+        : renderBi(msg("agencyRules.shelfLeft", { goods: { goods: short.l }, n: { n: short.left }, more: { key: expiring.length > 1 ? "yes" : "no" } })) });
   }
   // a precautionary measure on the goods: imports suspended, or every consignment sampled
   const ms = measuresFor(st, s, o.id);
@@ -608,7 +608,7 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
     const inv = docOf(st, s, "INV"), lines = invLines(st, s, o);
     const missing = lines.filter((l) => !l.batch || !l.produced || !l.expires);
     return [check(c, !inv ? { state: "pending", detail: waiting(b("Invoice", "الفاتورة")) }
-      : missing.length ? { state: "fail", detail: spelled(renderBi(msg("agencyRules.noBatchDates", { items: { list: missing.map((l) => ({ text: l.desc })) } }))) }
+      : missing.length ? { state: "fail", detail: spelled(renderBi(msg("agencyRules.noBatchDates", { items: { list: missing.map((l) => ({ goods: l, n: lines.indexOf(l) + 1 })) } }))) }
         : { state: "pass", detail: spelled(renderBi(msg("agencyRules.itemsBatches", { count: counted("item", lines.length), batches: { list: lines.map((l) => l.batch ?? "").map((x) => ({ code: x })), join: "bare" } }))) })];
   },
   // a certificate covers every batch the invoice gives
@@ -759,7 +759,7 @@ const stepCall = (x: Ctx, step: Step, triggers: Reason[]): PlanCall => ({
   path: step.path, alt: step.alt, set: !!step.set || !step.path, altWhen: step.altWhen,
   why: triggers[0]?.text ?? step.rule.when, basis: step.rule.basis, cite: step.rule.cite, required: step.required ?? step.rule.then, triggers, always: x.d.always,
 });
-const lineAs = (l: Line, what: Bi): Bi => spelled(fragment(msg("agencyRules.lineAs.1", { desc: { text: l.desc }, hs: { code: `${dotted(l.hs)}` }, what: { text: what, noun: true } })));
+const lineAs = (l: Line, what: Bi): Bi => spelled(fragment(msg("agencyRules.lineAs.1", { desc: { goods: l }, hs: { code: `${dotted(l.hs)}` }, what: { text: what, noun: true } })));
 const measureReason = (st: State, m: Measure, cs: Cite[]): Reason => ({ text: spelled(fragment(msg("notice.answerQuestion.1", { id: { code: `${m.ref}` }, text: { text: measureText(st, m) } }))), cite: cs });
 
 const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
@@ -773,7 +773,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // ---- the Ministry of Health: a repeat batch, and devices that may need no examination
   "repeat-batch": (x, step) => {
     if (!x.lines.every((l) => importedBefore(x.st, x.s, l))) return undefined;
-    return stepCall(x, step, x.lines.map((l) => ({ text: spelled(fragment(msg("agencyRules.STEPS.1", { desc: { text: l.desc }, hs: { code: `${dotted(l.hs)}` }, imp: { org: x.s.importer, or: msg("part.importer") } }), { st: x.st })), cite: step.rule.cite })));
+    return stepCall(x, step, x.lines.map((l) => ({ text: spelled(fragment(msg("agencyRules.STEPS.1", { desc: { goods: l }, hs: { code: `${dotted(l.hs)}` }, imp: { org: x.s.importer, or: msg("part.importer") } }), { st: x.st })), cite: step.rule.cite })));
   },
   devices: (x, step) => (x.lines.every((l) => onList(MEDICAL_DEVICES, l.hs)) ? stepCall(x, step, x.lines.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined),
   // ---- CITRA: no equipment without its type approval
@@ -845,7 +845,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   "pai-in-order": (x) => {
     const proc = x.lines.filter((l) => kucasClass(l.hs) === "process");
     const select = { text: b("where PAI's risk assessment system selects the consignment for technical inspection and samples: frequently for process products, from time to time for others", "حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية للفحص الفني وأخذ العينات: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), cite: ks("3") };
-    const triggers: Reason[] = (proc.length ? proc : x.lines).map((l) => ({ text: fragment(msg("agencyRules.lineAs.1", { desc: { text: l.desc }, hs: { code: `${dotted(l.hs)}` }, what: { text: CLASS[kucasClass(l.hs)], noun: true } })), cite: ks("1", "3") }));
+    const triggers: Reason[] = (proc.length ? proc : x.lines).map((l) => ({ text: fragment(msg("agencyRules.lineAs.1", { desc: { goods: l }, hs: { code: `${dotted(l.hs)}` }, what: { text: CLASS[kucasClass(l.hs)], noun: true } })), cite: ks("1", "3") }));
     return proc.length
       ? { path: "sample", alt: "documents", set: false, why: renderBi(msg("agencyRules.reportInOrder", { cls: { text: CLASS.process, noun: true } })), basis: paiRule("pai-in-order").basis, cite: paiRule("pai-in-order").cite,
         required: b("Samples tested for the essential requirements, as process products are sampled frequently", "عينات تُختبر للمتطلبات الأساسية، إذ تُسحب عينات منتجات التصنيع على دفعات كثيراً"),

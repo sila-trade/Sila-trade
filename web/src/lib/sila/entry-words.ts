@@ -1,5 +1,4 @@
-import type { Mode } from "./types";
-import { modeTerms } from "./mode-words";
+import { type Carried, modeTerms } from "./mode-words";
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { DOC, originGroup } from "./catalog";
@@ -100,10 +99,10 @@ export const formSeller = (s: Pick<Shipment, "exporter" | "suppliers">, by?: str
 // The new-shipment and document forms' asks, by the file's mode (mode-words.ts names each place and date; it can't say a
 // sentence of its own, as the catalog reads it while it loads)
 /** The form's ask for the day the goods leave: "Give the flight date." */
-export const departureDateAsk = (m?: Mode): Bi => renderBi(msg("entry.giveDeparture", { date: { text: modeTerms(m).departureDate } }));
+export const departureDateAsk = (m?: Carried): Bi => renderBi(msg("entry.giveDeparture", { date: { text: modeTerms(m).departureDate } }));
 /** The form's ask for the carrier's agent where the goods arrive: "Name the agent at the arrival airport, with an e-mail." */
-export const agentAsk = (m?: Mode): Bi => renderBi(msg("entry.nameAgent", { place: { text: modeTerms(m).arrivalAt } }));
+export const agentAsk = (m?: Carried): Bi => renderBi(msg("entry.nameAgent", { place: { text: modeTerms(m).arrivalAt } }));
 /** The new-shipment page's line on what comes later, by the mode chosen (or before one is). */
 // (before a mode is chosen, the place of loading: the country the goods ship from is asked on the form now, manual run of
 // 1 December)
-export const knownLaterWords = (m?: Mode): Bi => renderBi(msg("entry.knownLater", { loaded: { text: modeTerms(m).loadedAt }, moded: { key: m ? "yes" : "no" } }));
+export const knownLaterWords = (m?: Carried): Bi => renderBi(msg("entry.knownLater", { loaded: { text: modeTerms(m).loadedAt }, moded: { key: m ? "yes" : "no" }, booking: { text: modeTerms(m).booking } }));

@@ -3,7 +3,7 @@ import { type Bi, isolate, lowerFirst, listBi } from "../i18n";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { financeable, throughBanks } from "./types";
 import { buyerCarries } from "./incoterms";
-import { BULK_CARGO } from "./mode-words";
+import { BULK_CARGO, modeTerms } from "./mode-words";
 import { billForm } from "./catalog";
 import { dueOf } from "./engine";
 import { codesConfirmed, keptByImporter, sentBack } from "./rows";
@@ -204,9 +204,9 @@ export const openingWords = {
   },
   /** the sailing dates come with the booking, from whoever books: the importer's forwarder, the importer itself with
    * none (manual run 7, M101: "your forwarder adds them" with "None, or not yet" chosen), or the supplier's side */
-  bookingDates: (doc: Bi, youBook: boolean, supplier?: Bi, forwarder = true): Bi => {
+  bookingDates: (doc: Bi, youBook: boolean, supplier?: Bi, forwarder = true, carried?: { mode?: Mode; bulk?: boolean }): Bi => {
     const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد");
-    return renderBi(msg("wizard.bookingDates", { who: { key: !youBook ? "supplier" : forwarder ? "forwarder" : "you" }, sup: { text: sup }, doc: { text: doc } }));
+    return renderBi(msg("wizard.bookingDates", { who: { key: !youBook ? "supplier" : forwarder ? "forwarder" : "you" }, sup: { text: sup }, doc: { text: doc }, booking: { text: modeTerms(carried).booking } }));
   },
   /** what the importer needn't send: its company papers, from its account, and the broker's appointment, signed before
    * or signed now as the file opens (never "already signed" before it is: run K, 10 November) */

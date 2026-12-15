@@ -13,7 +13,7 @@ import { extrasFor } from "@core/library";
 import { kindOf } from "@core/entry-rules";
 import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, shippedOn as boardedOn } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
-import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
+import { lineOf, setTariff, tariffLines, tariffNamed, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
@@ -38,12 +38,13 @@ import { isOpenForCustoms, sharedAt } from "@core/brief";
 import { cardWords, pageSeen, pageWords, type PageBlock } from "@core/page";
 import { wentKind } from "@core/went-ahead";
 import { fmtDate, kwDay, kwStart } from "../../web/src/lib/format";
-import { OTHER_MODES_WORDS } from "@core/mode-words";
+import { carriageOf, OTHER_MODES_WORDS } from "@core/mode-words";
 import { creditCancelWords } from "@core/acts-words";
 import { agencyChecks, agencyFiles, agencyItems, agencyScope, checkSummary, finalFor, forAgency, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
-import { DOC, docAs, docOn, incotermOf, papersFor, paymentOf, POSTS, RULES, termsWords, TRANSPORT_ITEMS } from "@core/catalog";
+import { COUNTRY, DOC, docAs, docOn, incotermOf, papersFor, paymentOf, POSTS, RULES, termsWords, TRANSPORT_ITEMS } from "@core/catalog";
+import { placeInArabic } from "@core/places";
 import { AGENCY_BODIES, authority } from "@core/law";
 import { handChecks, highOn, unscreened } from "@core/review";
 import { isLicensed } from "@core/roles";
@@ -63,7 +64,7 @@ import { choicesOf, observe } from "@core/workflow/trace";
 import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
-import { changedToItself, dayRepeated, dayTwice, eblCalledBill, lowerStart, namedAgain, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { changedToItself, dayRepeated, dayTwice, eblCalledBill, latinOnArabic, lowerStart, namedAgain, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
 import { flagsFor, flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
@@ -928,6 +929,9 @@ function stepOrderProblems(s: Shipment): string[] {
     if (open.length && !open.some((a) => a.org === s.importer || (!!a.row && asked.has(a.row)) || row(a)?.state === "needs_correction" || ["do", "fix"].includes(planOf(a.org!)?.tone ?? "")))
       out.push(`the importer's steps show ${x.key} under way, but nobody on it has been asked yet`);
   }
+  // every finished step says when it finished: a step's day comes from the one function that dates it (stepsOf), so a step
+  // added without one reads with no day (run C18, N217: "Arrival at the border, by Qibla Bank" with none once released)
+  for (const x of steps) if (x.state === "done" && !x.when) out.push(`the importer's step ${x.key} is finished with no day`);
   const done = steps.filter((x) => x.state === "done" && x.when);
   for (let i = 0; i < done.length; i++) for (let j = i + 1; j < done.length; j++)
     if (Date.parse(done[i].when!) > Date.parse(done[j].when!) && !reach(done[i].key, done[j].key)) out.push(`the importer's steps list ${done[i].key} (finished ${done[i].when!.slice(0, 16)}) above ${done[j].key} (finished ${done[j].when!.slice(0, 16)})`);
@@ -1199,6 +1203,11 @@ function screenProps(where: string, who: string, words: { screen: string; words:
   const own = self ? [st.orgs[self]?.name.en, st.orgs[self]?.short.en].filter((x): x is string => !!x && x.length >= 4) : [];
   const opensWithSelf = (t: string) => t.split(/(?<=[.:!?])\s+/).find((x) => own.some((n) => x.startsWith(`${n} `) && /^[a-z]/.test(x.slice(n.length + 1))));
   const named = [...new Set([...fileParties(s), s.bank, s.agent, s.forwarder].filter((x): x is string => !!x))].map((id) => st.orgs[id]).filter((o) => !!o && /[\u0600-\u06FF]/.test(o.name.ar));
+  // (every name the file can show that Sila holds in Arabic: its companies, the countries, the posts, the file's own
+  // places and the goods by their tariff lines; latinOnArabic)
+  const arabicNamed: { en: string; ar: string }[] = [...named.flatMap((o) => [o.name, o.short]), ...Object.values(COUNTRY), ...Object.values(POSTS).flatMap((p) => [p.name, { en: p.name.en.replace(/ (Port|border|International Airport)$/i, ""), ar: p.name.ar.replace(/^(ميناء|منفذ|مطار) /, "").replace(/ الدولي$/, "") }]),
+    ...[s.origin.place && placeInArabic(s.origin.place, s.origin.locode), s.termsPlace].filter((x): x is { en: string; ar: string } => !!x),
+    ...s.lines.map((l) => tariffNamed(l))];
   const askedAs = [...new Set(s.checklist.map((i) => i.type))].map((t) => [t, { specific: docOn(s, t).en, plain: DOC[t]?.name.en ?? "" }] as const)
     .filter(([, n]) => n.plain && n.specific !== n.plain && n.specific.toLowerCase().endsWith(n.plain.toLowerCase()));
   const agencyRows = s.checklist.filter((i) => i.type === "AGENCY" && i.label);
@@ -1235,6 +1244,11 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     for (const x of strangersNamed(st, s, `${w.words.en}\n${w.words.ar}`, everParties)) problems.push(`${where}: ${at(w)} names ${x}, which has no part in the file: "${w.words.en.slice(0, 200)}"`);
     for (const o of named) for (const n of [o.name.en, o.short.en].filter((x) => x.length >= 6 && !/[\u0600-\u06FF]/.test(x)))
       if (w.words.ar.includes(n) && !w.words.ar.includes(o.name.ar) && !w.words.ar.includes(o.short.ar)) problems.push(`${where}: ${at(w)} names ${n} in English on its Arabic screen, where it has an Arabic name: "${w.words.ar.slice(0, 200)}"`);
+    // an Arabic screen says every word in Arabic: a Latin word on it is a name, place or term with no Arabic given
+    // (N20, N59, N69, N86, N94, N206: each found on one screen and mended in its table, the next found on another).
+    // Codes, references, figures, units and addresses stay as printed (latinOnArabic).
+    for (const x of latinOnArabic(w.words.ar, arabicNamed)) { const m = `${where}: ${at(w)} says "${x}" in Latin letters on its Arabic screen: "${w.words.ar.slice(0, 200)}"`;
+      if (process.env.LATIN_OUT) fs.appendFileSync(process.env.LATIN_OUT, `${m}\n`); else problems.push(m); }
     for (const lang of ["en", "ar"] as const) { const d = twice(w.words[lang]); if (d) problems.push(`${where}: ${at(w)} lists "${d}" twice running: "${w.words[lang].slice(0, 200)}"`); }
     // a change is said only where the value changed (docs/build/FACTS-PLAN.md step 4: "Goods: tiles → tiles" in the
     // importer's e-mail above a code's change, manual run E1, D803)
@@ -1256,8 +1270,10 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     // to the other ("Transport document: Bill of lading → Sea waybill")
     const bill = s.mode === "sea" && s.billKind === "swb" ? /\bbills? of lading\b|\bB\/L\b/i.exec(w.words.en.replace(/[^.:;]*\b(?:not|no|nor|instead of|rather than)\b[^.:;]*\bbills? of lading\b[^.:;]*|[^.:;\n]*\bbills? of lading\b[^.:;\n]*→[^.:;\n]*/gi, "")) : null;
     if (bill) problems.push(`${where}: ${at(w)} says "${bill[0]}" on a file under a sea waybill: "${w.words.en.slice(0, 200)}"`);
-    const other = OTHER_MODES_WORDS[s.mode]?.exec(w.words.en);
-    if (other) problems.push(`${where}: ${at(w)} says "${other[0]}" on a file by ${s.mode}: "${w.words.en.slice(0, 200)}"`);
+    // (the carriage card offers the other way of carrying: "In containers after all?" names it by design)
+    // (a change from the one to the other names both: "By sea in containers → on a chartered vessel")
+    const other = w.screen.endsWith("how the goods travel") || /^How the goods travel\b/.test(w.words.en) ? null : OTHER_MODES_WORDS[carriageOf(s)!]?.exec(w.words.en.replace(/[^\n]*→[^\n]*/g, ""));
+    if (other) problems.push(`${where}: ${at(w)} says "${other[0]}" on a file carried ${carriageOf(s)}: "${w.words.en.slice(0, 200)}"`);
     // (a record that names every party by name, the reader too: the eBL's chain of title, as printed with it)
     const selfLine = w.screen === "the eBL's chain of title" ? undefined : opensWithSelf(w.words.en);
     if (selfLine) problems.push(`${where}: ${at(w)} names its reader as someone else: "${selfLine.slice(0, 200)}"`);
@@ -2100,7 +2116,7 @@ function entered(type: string, part?: number): Entered {
   // consignee without its prior agreement, URC 522 Art. 10(a): the shipper's order.)
   const carried = both ? opening.length + 1 : lines.length;
   if (TRANSPORT.includes(type)) return { ...base, consignee: flaw ? planted("al-rawdah") : s.payment === "lc" || s.payment === "cad"
-    ? (s.billKind === "paper" ? (s.payment === "lc" && how.bank === "link" && s.bank ? s.bank : s.exporter) : s.bank ?? s.importer) : s.importer, grossKg: 110 * carried, pol: "Origin", pod: "Kuwait",
+    ? (s.billKind === "paper" ? (s.payment === "lc" && how.bank === "link" && s.bank ? s.bank : s.exporter) : s.bank ?? s.importer) : s.importer, grossKg: 110 * carried, pol: "Origin", pod: POSTS[s.post].name.en,
     // (bulk has no packages; its charter party bill says it is subject to the charter party)
     ...(s.bulk ? { charterParty: iso(AT - 20 * DAY).slice(0, 10) } : { packages: 10 * carried }),
     // (opened with its full details, the ports are picked from UN/LOCODE's list)
@@ -3579,7 +3595,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (TEXT_HERE) fs.writeFileSync(`${TEXT_HERE}/${config}.jsonl`, texts.join("\n"));
     if (SAME) fs.writeFileSync(`${SAME}/${config}.jsonl`, same.join("\n"));
     raised();
-    if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${config} | ${x}`).join("\n") + "\n");
+    if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${name} | ${x}`).join("\n") + "\n");
     if (!OUT) expect([...new Set(problems)]).toEqual([]);
     return;
   }
@@ -3721,7 +3737,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     sets: (st.bankSets ?? []).filter((x) => x.shipment === id && x.to).map((x) => ({ to: x.to === s.bank ? "bank" : x.to, acts: (x.acts ?? []).map((k) => `${k.kind}${k.disposal ? `(${k.disposal})` : ""}`),
       ...(x.waiver ? { waiver: x.waiver.waive } : {}), ...(x.instruction ? { instruction: x.instruction.kind } : {}), ...(x.replacedBy ? { replaced: true } : {}), ...(x.declined ? { declined: true } : {}) })) })}\n`);
   raised();
-  if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${config} | ${x}`).join("\n") + "\n");
+  if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${name} | ${x}`).join("\n") + "\n");
   if (!OUT) expect([...new Set(problems)]).toEqual([]);
 }
 

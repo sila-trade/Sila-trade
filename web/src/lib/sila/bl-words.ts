@@ -1,7 +1,7 @@
 import { modeTerms } from "./mode-words";
 import { countOf, counted, msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
-import { billType, packageKindOf, PACKAGE_KINDS } from "./catalog";
+import { billType, packageKindOf, PACKAGE_KINDS, termsWords } from "./catalog";
 import { eblReady } from "./kyb";
 import { throughBanks, type BlKind, type Shipment, type State } from "./types";
 import { billAmendAsked, billAmending, billAmendText, billStage, billVersion, draftBill, eblHolderOf, eblStage, isEbl, issuedBillDoc } from "./bills";
@@ -88,5 +88,5 @@ export const shipperOrderPath = (s: Pick<Shipment, "payment">): Bi =>
   renderBi(msg(throughBanks(s) ? "blWords.shipperOrderPath.1" : "blWords.shipperOrderPath.2"));
 /** Freight as the terms set it: prepaid where the seller pays the carriage, else as the terms say. */
 export const freightByTermsWords = (incoterm: string, sellerPays: boolean): Bi => sellerPays
-  ? renderBi(msg("blWords.freightByTermsWords.1", { incoterm: { code: `${incoterm}` } }))
-  : renderBi(msg("blWords.freightByTermsWords.2", { incoterm: { code: `${incoterm}` } }));
+  ? renderBi(msg("blWords.freightByTermsWords.1", { incoterm: { text: termsWords({ incoterm }) } }))
+  : renderBi(msg("blWords.freightByTermsWords.2", { incoterm: { text: termsWords({ incoterm }) } }));

@@ -45,6 +45,13 @@ types() {
   cat "$log/web-tsc" "$log/server-tsc"; grep -v "core boundary ok" "$log/boundary"; grep -E "error|✖" "$log/eslint" "$log/server-eslint"; sed 's/^/   /' "$log/wording" "$log/facts" "$log/runplan" "$log/reads" "$log/values" "$log/colours"; return $r
 }
 tests() { node server/scripts/test.mjs "$([ $db -eq 1 ] && echo both || echo core)"; }
+# the reader's reference set, where the reader changed since the last commit: no field it marks sure differs from the
+# document, over every document the runs sent (docs/build/GENERATORS.md G5; about 8 minutes, the OCR's)
+reference() {
+  [ -z "$( (git diff --name-only HEAD -- server/src/reader; git ls-files --others --exclude-standard server/src/reader) )" ] && { echo "   the reader is unchanged"; return 0; }
+  (cd server && SILA_REFERENCE=1 npx vitest run test/reader-reference.test.ts > "$log/reference" 2>&1); local c=$?
+  grep -E "reference set:|sure and wrong|^\+ " "$log/reference" | head -40; return $c
+}
 # CI's gates after the tests: the mechanics of what each party is told, and what the core tests reach in the rules core
 # (the core lane again, its walks quick, with coverage)
 audit() { node server/scripts/text-audit.mjs "$TEXT_OUT" --gate | tail -3; return "${PIPESTATUS[0]}"; }
@@ -61,6 +68,7 @@ browser() { NODE_PATH="$(npm root -g):$PWD/web/node_modules" bash web/tests/e2e/
 
 stage "types and lint" types
 stage "server tests" tests
+stage "reader reference set" reference
 [ $full -eq 1 ] && { stage "text audit" audit; stage "coverage floor" floor; }
 # (browser suites only as named: never all of them)
 if [ -n "$e2e" ]; then stage "web build" build && stage "browser suites" browser; elif [ $full -eq 1 ]; then stage "web build" build; fi

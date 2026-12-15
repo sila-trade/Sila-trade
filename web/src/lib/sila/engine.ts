@@ -7,7 +7,7 @@ const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS, termsWords } from "./catalog";
 import { paperBills } from "./paper-bills";
 export { paperBills };
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
@@ -2234,13 +2234,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const by = kwDay(s.eta ?? clock());
       const gone = food.filter((l) => kwDay(l.expires!) <= by);
       const soonest = [...food].sort((a, c) => a.expires!.localeCompare(c.expires!))[0];
-      const lapsed = gone.length ? fragment(msg("engine.food.lapsed", { items: { list: gone.map((l) => ({ text: fragment(msg("engine.food.runsOut", { goods: { text: l.desc }, date: { date: l.expires! } })) })), join: "semi" }, arrives: { key: s.eta ? "yes" : "no" }, eta: { date: s.eta } })) : undefined;
+      const lapsed = gone.length ? fragment(msg("engine.food.lapsed", { items: { list: gone.map((l) => ({ text: fragment(msg("engine.food.runsOut", { goods: { goods: l }, date: { date: l.expires! } })) })), join: "semi" }, arrives: { key: s.eta ? "yes" : "no" }, eta: { date: s.eta } })) : undefined;
       const art15 = citeText(cite("pafn-res-6-2023", "15"));
       const missing = undated.length ? fragment(msg("engine.food.undated", { pl: { docType: "PL" }, items: { text: { en: listIn(undated.map((l) => l.desc.en), "en"), ar: listIn(undated.map((l) => l.desc.ar), "ar", { and: false }) } }, art: { text: art15 } })) : undefined;
       const wrong = [lapsed, missing].filter((x): x is Bi => !!x);
       checks.push({ key: "shelf-life", label: b("Food in date when it arrives", "الأغذية صالحة عند وصولها"), state: wrong.length ? "fail" : "pass",
         detail: wrong.length ? fragment(msg("check.validity.pass", { certs: { list: wrong.map((x) => ({ text: x })), join: "stop" } }))
-          : renderBi(msg("engine.runChecks.11", { desc: { text: soonest.desc }, expires: { date: soonest.expires! } })),
+          : renderBi(msg("engine.runChecks.11", { desc: { goods: soonest }, expires: { date: soonest.expires! } })),
         docs: [pl.id] });
     }
   }
@@ -2559,7 +2559,7 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
       // (goods the proforma doesn't list are a difference as a price is: what was agreed is what is invoiced, audit
       // CR12-006)
       if (!p && pl.length) {
-        said.push(fragment(msg("engine.price.notListed", { many: { key: il.length > 1 ? "yes" : "no" }, line: { code: `${i + 1}` }, goods: { text: l.desc }, ic: { code: ic }, price: { code: price(l.unitPrice, ic) }, inv: { docType: "INV", short: true } }), { s }));
+        said.push(fragment(msg("engine.price.notListed", { many: { key: il.length > 1 ? "yes" : "no" }, line: { code: `${i + 1}` }, goods: { goods: l }, ic: { code: ic }, price: { code: price(l.unitPrice, ic) }, inv: { docType: "INV", short: true } }), { s }));
         keys.push(`unlisted ${l.hs ?? ""} ${l.desc.en} ${ic} ${l.unitPrice}`);
         return;
       }
@@ -2596,7 +2596,7 @@ function termsOfAll(s: Shipment, invs: Doc[]): Check {
   if (invs.length < 2) return termsCheck(s, invs[0]);
   const each = invs.map((d) => ({ d, c: termsCheck(s, d) }));
   const worst = each.find((x) => x.c.state === "fail") ?? each.find((x) => x.c.state === "warn");
-  if (!worst) return { ...each[0].c, docs: invs.map((d) => d.id), detail: fragment(msg("engine.termsOfAll.1", { incoterm: { code: `${s.incoterm}` }, length: { n: invs.length } })) };
+  if (!worst) return { ...each[0].c, docs: invs.map((d) => d.id), detail: fragment(msg("engine.termsOfAll.1", { incoterm: { text: termsWords(s) }, length: { n: invs.length } })) };
   // (the invoice that differs named in the sentence's own subject: termsCheck's `number`)
   return termsCheck(s, worst.d, worst.d.number);
 }
@@ -2609,12 +2609,12 @@ function termsCheck(s: Shipment, inv?: Doc, number?: string): Check {
   if (!inv) return { key: "terms", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
   const f = incotermOf(s.incoterm), i = incotermOf(inv.incoterm);
   if (!i.rule) return { key: "terms", label, state: "warn", docs: [inv.id],
-    detail: renderBi(msg("engine.termsCheck.1", { ...which, incoterm: { code: `${s.incoterm}` } })) };
+    detail: renderBi(msg("engine.termsCheck.1", { ...which, incoterm: { text: termsWords(s) } })) };
   if (f.rule && i.rule !== f.rule) return { key: "terms", label, state: "fail", docs: [inv.id],
-    detail: renderBi(msg("engine.incoterm.opened", { ...which, said: { code: inv.incoterm?.trim() ?? "" }, file: { code: s.incoterm } })) };
+    detail: renderBi(msg("engine.incoterm.opened", { ...which, said: { text: termsWords({ incoterm: inv.incoterm?.trim() ?? "" }) }, file: { text: termsWords(s) } })) };
   if (f.place && i.place && !invoiceNamesPlace(s, i.place) && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
-    detail: renderBi(msg("engine.incoterm.names", { ...which, said: { code: inv.incoterm?.trim() ?? "" }, file: { code: s.incoterm } })) };
-  return { key: "terms", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [{ code: s.incoterm }] } })) };
+    detail: renderBi(msg("engine.incoterm.names", { ...which, said: { text: termsWords({ incoterm: inv.incoterm?.trim() ?? "" }) }, file: { text: termsWords(s) } })) };
+  return { key: "terms", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [{ text: termsWords(s) }] } })) };
 }
 
 /**
@@ -3231,7 +3231,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     const each = left.slice(0, 2).map((l) => {
       const arab = originGroup(l.origin) === "arab" && coo.form !== "arab";
       const duty = Math.round(toKwd(l.value, l.currency ?? invoiceCurrency(st, s)) * stakeRate(st, s)({ ...l, origin: "" }) * 10) / 1000;
-      return fragment(msg("engine.origin.leftOut", { goods: { text: l.desc }, land: { text: landIn(l.origin) }, form: { key: coo.form === "gcc" ? "gcc" : "arab" }, coo: { docType: "COO" }, arab: { key: arab ? "yes" : "no" },
+      return fragment(msg("engine.origin.leftOut", { goods: { goods: l }, land: { text: landIn(l.origin) }, form: { key: coo.form === "gcc" ? "gcc" : "arab" }, coo: { docType: "COO" }, arab: { key: arab ? "yes" : "no" },
         priced: { key: duty ? "yes" : "no" }, due: { money: duty, digits: 0 } }));
     });
     const more = left.length - each.length;
@@ -3312,12 +3312,12 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
   const label = b("Invoice matches the export declaration", "الفاتورة تطابق بيان التصدير");
   const from = land(s.origin.from ?? s.origin.country);
   const diffs: Bi[] = [
-    ...g.qty.map((x) => fragment(msg("engine.exportCheck.1", { doc: { docType: "EXPORTDECL" }, desc: { text: x.desc }, exportQty: { code: `${fmt(x.exportQty)}` }, unit: { code: `${x.unit}` }, invoiceQty: { code: `${fmt(x.invoiceQty)}` } }))),
+    ...g.qty.map((x) => fragment(msg("engine.exportCheck.1", { doc: { docType: "EXPORTDECL" }, desc: { goods: x }, exportQty: { code: `${fmt(x.exportQty)}` }, unit: { code: `${x.unit}` }, invoiceQty: { code: `${fmt(x.invoiceQty)}` } }))),
     ...g.values.map((x) => {
-      if (!x.exportValue || !x.invoiceValue) return fragment(msg("engine.exportCheck.only", { desc: { text: x.desc }, on: { key: x.exportValue ? "export" : "invoice" }, from: { text: from },
+      if (!x.exportValue || !x.invoiceValue) return fragment(msg("engine.exportCheck.only", { desc: { goods: x }, on: { key: x.exportValue ? "export" : "invoice" }, from: { text: from },
         currency: { money: Math.round(x.exportValue || x.invoiceValue), currency: (x.exportValue ? g.doc.currency : g.inv.currency) ?? s.currency }, export: { code: `${g.rules.export}` }, invoice: { code: `${g.rules.invoice}` }, code: { code: `${x.hs.slice(0, 4)}.${x.hs.slice(4)}` } }));
       const pct = Math.round(Math.abs(x.invoiceValue / x.exportValue - 1) * 100), lower = x.invoiceValue < x.exportValue;
-      return fragment(msg("engine.exportCheck.5", { lower: { key: lower ? "yes" : "no" }, desc: { text: x.desc }, from: { text: from }, currency: { money: Math.round(x.exportValue), currency: g.doc.currency ?? s.currency }, export: { code: `${g.rules.export}` }, currency2: { money: Math.round(x.invoiceValue), currency: g.inv.currency ?? s.currency }, invoice: { code: `${g.rules.invoice}` }, pct: { code: `${pct}` } }));
+      return fragment(msg("engine.exportCheck.5", { lower: { key: lower ? "yes" : "no" }, desc: { goods: x }, from: { text: from }, currency: { money: Math.round(x.exportValue), currency: g.doc.currency ?? s.currency }, export: { code: `${g.rules.export}` }, currency2: { money: Math.round(x.invoiceValue), currency: g.inv.currency ?? s.currency }, invoice: { code: `${g.rules.invoice}` }, pct: { code: `${pct}` } }));
     }),
   ];
   if (diffs.length) return { key: "export", label, state: "fail", detail: b(diffs.map((d) => d.en).join(". "), diffs.map((d) => d.ar).join(". ")), docs: [g.doc.id, inv.id] };

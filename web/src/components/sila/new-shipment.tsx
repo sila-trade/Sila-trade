@@ -157,7 +157,7 @@ function Wizard() {
       <span className="ltr block font-medium text-fg">{t.k}</span><span className="mt-0.5 block text-[12px] text-muted">{L(t.hint)}</span>
     </button>
   );
-  const sub = tx(knownLaterWords(mode).en, knownLaterWords(mode).ar);
+  const sub = tx(knownLaterWords({ mode, bulk }).en, knownLaterWords({ mode, bulk }).ar);
   // where documents would go if they were sent on automatically: each party, with what it uses (the parties the file
   // will name stand in under their own ids, so a new supplier or forwarder, or a broker still to accept, shows by name)
   const willShare = f.share && (mandate ? !!mandate.shareWithCustoms : mailedYours ? !!brokers.find((m) => m.broker === onSila)?.shareWithCustoms : signing || byEmail ? f.shareNew : false);
@@ -460,7 +460,7 @@ function Wizard() {
               <div>
                 <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.whereTheGoodsArrive)}</h2>
                 <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{say(WIZARD_UI.arrivingAt)}</label><Select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{say(UI.choose)}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</Select></div>
-                <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal }), buyerCarries(incoterm), supplierBi, !!f.forwarder))}</p>
+                <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal }), buyerCarries(incoterm), supplierBi, !!f.forwarder, { mode, bulk }))}</p>
               </div>
               {buyerCarries(incoterm) && <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{say(WIZARD_UI.yourForwarderIfYouVe)}</label>
@@ -486,8 +486,8 @@ function Wizard() {
                 </div>
                 <h3 className="mt-5 text-[13px] font-semibold text-muted">{say(WIZARD_UI.orAnotherPartyArrangesIt)}</h3>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <button onClick={() => set({ broker: "arr:forwarder", clrOrg: "" })} aria-pressed={arranging === "forwarder"} className={choice(arranging === "forwarder")}><span className="block font-medium text-fg">{say(WIZARD_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(forwarderArrangesWords(mode))}</span></button>
-                  {mode === "sea" && <button onClick={() => set({ broker: "arr:line", clrOrg: "" })} aria-pressed={arranging === "line"} className={choice(arranging === "line")}><span className="block font-medium text-fg">{say(WIZARD_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.doorDeliveryTheLineHas)}</span></button>}
+                  <button onClick={() => set({ broker: "arr:forwarder", clrOrg: "" })} aria-pressed={arranging === "forwarder"} className={choice(arranging === "forwarder")}><span className="block font-medium text-fg">{say(WIZARD_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(forwarderArrangesWords({ mode, bulk }))}</span></button>
+                  {mode === "sea" && !bulk && <button onClick={() => set({ broker: "arr:line", clrOrg: "" })} aria-pressed={arranging === "line"} className={choice(arranging === "line")}><span className="block font-medium text-fg">{say(WIZARD_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.doorDeliveryTheLineHas)}</span></button>}
                   {/^D/.test(incoterm) && <button onClick={() => set({ broker: "arr:supplier" })} aria-pressed={arranging === "supplier"} className={choice(arranging === "supplier")}><span className="block font-medium text-fg">{say(WIZARD_UI.theSupplier)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(supplierClearsWords(incoterm))}</span></button>}
                 </div>
                 {(arranging === "forwarder" || arranging === "line") && (

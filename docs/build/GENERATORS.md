@@ -1,0 +1,41 @@
+# What produces the defects
+
+The runs found 229 defects (N1 to N229, `RUNS-2026-12.md`). Each was mended where it showed, with a test of that one
+case, so the mechanism that made it made the next one. This file sorts them by that mechanism. A mechanism is closed
+when its formula takes the fact it was missing and a check on every party's screen at every step of every walk
+(`server/test/journeys.test.ts`, `screens`) fails on the whole class, shown to fail on the old code.
+
+| # | Mechanism | Defects it made | Formula fix | Check on every walk screen |
+|---|---|---|---|---|
+| G1 | Journey words keyed by the mode alone, not the kind of carriage: a chartered bulk vessel got the liner's words (line, booking, cut-off, containers) | N72, N73, N80, N81, N84, N221, N224, and the bulk messages written one by one | `modeTerms` takes the file; `Carriage` = sea, bulk, air, land | `OTHER_MODES_WORDS` by carriage |
+| G2 | Names with no Arabic, set in Latin letters on Arabic screens | N20, N59, N69, N86, N94, N206 | Every place and company carries its Arabic name | Any Latin word on an Arabic screen that is no code, reference or figure fails |
+| G3 | Goods named in sentences from the typed description, with its batch, dates and grade | N20, N30, N139, N150, N164, N194, N204, N218 | One goods-name function, the only goods value a message takes | No batch, no date inside a goods name |
+| G4 | One fact computed in several places, each a little differently | Dues: N5, N112, N125, N166, N180 to N183, N186, N193. Steps: N217. Status and counts: N11, N13, N85, N103, N108, N172, N187, N189, N205, N207. Who acts and who issued: N7, N17, N56, N79, N90, N201, N223 | One function per fact; the copies removed | Every finished step dated; a status once per screen; one count per thing; a due day equals the due function's |
+| G5 | Reader confidence set per rule, so a guess by position could read as sure | N26, N62, N65, N71, N100, N101, N109, N151, N152, N161, N174, N212, N216 | Sure only from the field's own label, its shape, and for amounts the total that agrees | The reference document set: every run's PDFs with their right values; a sure wrong value fails |
+| G6 | The reader meets a wording no rule had | About 60 (boxes left empty for the sender) | Label words per field as data | Reading rate on the reference set: a figure, not a defect |
+| G7 | A sentence made without a fact it depends on (the bill's kind, who reads it, how the originals travel) | N8, N35, N66, N68, N76, N104, N106, N110, N115, N121, N173, N198, N228 | Words take the file, not loose values | The existing text checks, run by carriage and bill kind |
+| G8 | A check scoped to every line, not the lines its document covers | N156, N157, N160, N191 | Checks take the lines a document covers | |
+| G9 | A guard on a helper the screen does not call | N165/N178, N201, N64 | Guards run on the screen model, not the helper | |
+
+Progress is kept below as each closes.
+
+## Progress
+- **G1 closed (15 December).** `mode-words.ts` keys every journey word by `Carriage` (sea, bulk, air, land); every
+  journey-word function takes the file, not its mode; the line's door delivery is offered only on a liner file. The walks
+  check every screen against `OTHER_MODES_WORDS` by carriage (a change line "A → B" names both); the wording lint caps
+  the liner's words (booking, cut-off, containers, shipping line) in the core. Shown to bite: `generators.test.ts`, and the
+  walks found the forwarder's "Decline the booking" on bulk before the fix.
+- **G2 closed.** The walks check every Arabic screen for a name Sila holds in Arabic (its companies, the countries, the
+  posts, the file's places, the goods by tariff) said in Latin as a run of its own. Delivery terms are said through
+  `termsWords` only (the wording lint refuses a raw `incoterm` value): it found "CIP Kuwait" on the credit request and
+  "FOB Shuwaikh" in a corrected invoice's change line.
+- **G3 closed.** A message names goods with the `goods` value (`msg.ts`): the tariff's words, a document's item by its
+  place on it. The wording lint refuses a line's typed description in a sentence.
+- **G4, step days.** The walks check every finished step has its day.
+- **G5 closed.** The reference set (`server/test/fixtures/reference`, `reader-reference.test.ts`): the 152 documents the
+  runs sent, each with the values its sender confirmed. A field the reader marks sure that differs from the document
+  fails it; `scripts/check.sh` runs it whenever `server/src/reader` changed. On 15 December: 840 of 1,098 fields read sure
+  (77%), none wrong. It found one on the code before: the Brazilian extract's certificate number read sure as its number.
+  The rule mended: a number two of the type's labels give differently is held for the sender (r120); an extract is never
+  numbered by its certificate's serial.
+- **G6** is the reading rate above: a figure the reference set prints, not a defect.

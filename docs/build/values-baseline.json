@@ -1,6 +1,6 @@
 {
  "note": "Message values still made in code, by message, value and what it is (server/scripts/check-values.mjs): each may only go, as it is typed; a new one fails.",
- "total": 131,
+ "total": 130,
  "values": {
   "account.papersNeededWords.1|r|words written in code": 1,
   "account.papersNeededWords.2|r|words written in code": 1,
@@ -101,7 +101,6 @@
   "requests.askedDeskLine.1|goods|a day formatted by hand": 1,
   "review.registrationLines.10|who|words written in code": 1,
   "review.registrationLines.2|who|words written in code": 1,
-  "sheetWords.issueDeliveryWords.1|to|words written in code": 1,
   "signals.signalsOf.8|label|a row's label copied": 1,
   "signals.valueReview.3|at|a message rendered and passed as text": 1,
   "title.applyRules.notNeeded|label|a row's label copied": 2,

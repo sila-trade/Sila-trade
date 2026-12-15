@@ -1,0 +1,2221 @@
+{
+ "c10-01-proforma.pdf": {
+  "expected": {
+   "currency": "EUR",
+   "date": "2027-04-13T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "DAP Shuaiba Port, Kuwait",
+   "netKg": 0,
+   "number": "PA-PF-27-0144",
+   "packages": 0,
+   "payAccount": "IT60X0542811101000000123456",
+   "payBank": "Banca Adriatica di Credito",
+   "payBic": "BADCITAAXXX",
+   "total": 22200
+  },
+  "type": "PROFORMA"
+ },
+ "c10-02-mt103.pdf": {
+  "expected": {
+   "currency": "EUR",
+   "date": "2027-04-14T06:00:00.000Z",
+   "number": "GB-TT-27-04187",
+   "payAccount": "IT60X0542811101000000123456",
+   "total": 22200
+  },
+  "type": "SETTLE"
+ },
+ "c10-03-invoice.pdf": {
+  "expected": {
+   "currency": "EUR",
+   "date": "2027-04-17T06:00:00.000Z",
+   "grossKg": 2920,
+   "incoterm": "DAP Shuaiba Port, Kuwait",
+   "marks": "GHT/SHB/01008/1-40",
+   "netKg": 2760,
+   "number": "PA-INV-27-0311",
+   "packages": 40,
+   "total": 22200
+  },
+  "type": "INV"
+ },
+ "c10-04-visura.pdf": {
+  "expected": {
+   "date": "2027-03-02T00:00:00.000Z",
+   "issuingBody": {
+    "ar": "Camera di Commercio delle Marche",
+    "en": "Camera di Commercio delle Marche"
+   },
+   "number": "02284610421"
+  },
+  "type": "EXTRACT"
+ },
+ "c10-05-do.pdf": {
+  "expected": {
+   "against": "ebl",
+   "container": "PGLU4823014",
+   "date": "2027-05-10T06:00:00.000Z",
+   "freeUntil": "2027-05-16T06:00:00.000Z",
+   "grossKg": 2920,
+   "issuingBody": {
+    "ar": "Gulf Maritime Agencies Co.",
+    "en": "Gulf Maritime Agencies Co."
+   },
+   "number": "GMA-SHB-DO-27-0233",
+   "packages": 40,
+   "releases": "PGLU27ANC0144"
+  },
+  "type": "DO"
+ },
+ "c11-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-05-12T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "EXW Pashamylaram, Telangana",
+   "netKg": 0,
+   "number": "DR-PI-27-0091",
+   "packages": 0,
+   "payAccount": "39821045517",
+   "payBank": "State Bank of India, Hyderabad Main",
+   "payBic": "SBININBB208",
+   "total": 5100
+  },
+  "type": "PROFORMA"
+ },
+ "c11-02-mt103.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-05-13T06:00:00.000Z",
+   "number": "GB-TT-27-05211",
+   "payAccount": "39821045517",
+   "total": 5100
+  },
+  "type": "SETTLE"
+ },
+ "c11-03-invoice.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-05-16T06:00:00.000Z",
+   "grossKg": 612,
+   "incoterm": "EXW Pashamylaram, Telangana",
+   "marks": "GHT/KWI/C11/1-60",
+   "netKg": 540,
+   "number": "DR-INV-27-0207",
+   "packages": 60,
+   "producerName": "Deccan Remedies Pvt. Ltd.",
+   "total": 5100
+  },
+  "type": "INV"
+ },
+ "c11-03b-invoice.pdf": {
+  "expected": {
+   "agentName": "Gulf Horizon Trading Co. W.L.L.",
+   "currency": "USD",
+   "date": "2027-05-16T06:00:00.000Z",
+   "grossKg": 612,
+   "incoterm": "EXW Pashamylaram, Telangana",
+   "marks": "GHT/KWI/C11/1-60",
+   "netKg": 540,
+   "number": "DR-INV-27-0207",
+   "packages": 60,
+   "producerName": "Deccan Remedies Pvt. Ltd.",
+   "total": 5100
+  },
+  "type": "INV"
+ },
+ "c11-04-coa.pdf": {
+  "expected": {
+   "covers": {
+    "batches": [
+     "PCM-2704"
+    ]
+   },
+   "date": "2027-05-10T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Deccan Remedies Pvt. Ltd.",
+    "en": "Deccan Remedies Pvt. Ltd."
+   },
+   "number": "QC/COA/27/0614"
+  },
+  "type": "COA"
+ },
+ "c11-05-hawb.pdf": {
+  "expected": {
+   "date": "2027-05-18T06:00:00.000Z",
+   "flight": "KU 382",
+   "freight": "collect",
+   "grossKg": 612,
+   "issuingBody": {
+    "ar": "Al-Wafra Logistics & Freight",
+    "en": "Al-Wafra Logistics & Freight"
+   },
+   "masterNo": "229-52771003",
+   "number": "AWF-HYD-270518-03",
+   "packages": 60
+  },
+  "type": "AWB"
+ },
+ "c11-06-freight.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-05-18T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Al-Wafra Logistics & Freight",
+    "en": "Al-Wafra Logistics & Freight"
+   },
+   "number": "AWF-FI-27-0188",
+   "total": 1420
+  },
+  "type": "FREIGHT"
+ },
+ "c11-07-relreq.pdf": {
+  "expected": {
+   "date": "2027-05-18T06:00:00.000Z",
+   "number": "GHT/MOH/27/052"
+  },
+  "type": "RELREQ"
+ },
+ "c11-08-do.pdf": {
+  "expected": {
+   "date": "2027-05-19T06:00:00.000Z",
+   "grossKg": 612,
+   "issuingBody": {
+    "ar": "Al-Wafra Logistics & Freight",
+    "en": "Al-Wafra Logistics & Freight"
+   },
+   "number": "AWF-KWI-DO-27-0062",
+   "packages": 60,
+   "releases": "AWF-HYD-270518-03"
+  },
+  "type": "DO"
+ },
+ "c12-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-05-22T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CPT Abdali border, Kuwait",
+   "netKg": 0,
+   "number": "RP-PI-27-0318",
+   "packages": 0,
+   "payAccount": "IQ17TRIQ800000012345678",
+   "payBank": "Trade Bank of Iraq, Basra",
+   "payBic": "TRIQIQBA",
+   "total": 9600
+  },
+  "type": "PROFORMA"
+ },
+ "c12-02-mt103.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-05-23T06:00:00.000Z",
+   "number": "GB-TT-27-05398",
+   "payAccount": "IQ17TRIQ800000012345678",
+   "total": 9600
+  },
+  "type": "SETTLE"
+ },
+ "c12-03-invoice.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-05-25T06:00:00.000Z",
+   "grossKg": 2560,
+   "incoterm": "CPT Abdali border, Kuwait",
+   "marks": "GHT/ABD/C12/1-160",
+   "netKg": 2400,
+   "number": "RP-INV-27-0544",
+   "packages": 160,
+   "producerName": "Al-Rafidain Plastic Industries Co.",
+   "total": 9600
+  },
+  "type": "INV"
+ },
+ "c12-04-coo.pdf": {
+  "expected": {
+   "date": "2027-05-25T06:00:00.000Z",
+   "grossKg": 0,
+   "issuingBody": "Basra Chamber of Commerce",
+   "legalised": true,
+   "netKg": 0,
+   "number": "BCC-GAFTA-27-11842",
+   "packages": 0
+  },
+  "type": "COO"
+ },
+ "c12-05-cmr.pdf": {
+  "expected": {
+   "date": "2027-05-26T06:00:00.000Z",
+   "freight": "prepaid",
+   "grossKg": 2560,
+   "issuingBody": {
+    "ar": "Al-Basra Land Transport Co.",
+    "en": "Al-Basra Land Transport Co."
+   },
+   "number": "BLT-CMR-27-0907",
+   "packages": 160,
+   "plate": "Basra 41872 / trailer 22914"
+  },
+  "type": "CMR"
+ },
+ "c13-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-05-27T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CIF Shuwaikh Port, Kuwait",
+   "netKg": 0,
+   "number": "KX-PI-27-0611",
+   "packages": 0,
+   "payAccount": "30219874561",
+   "payBank": "State Bank of India, Overseas Branch, Mumbai",
+   "payBic": "SBININBB104",
+   "total": 45400
+  },
+  "type": "PROFORMA"
+ },
+ "c13-02-paaf-permit.pdf": {
+  "expected": {
+   "date": "2027-05-27T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Public Authority for Agriculture Affairs and Fish Resources",
+    "en": "Public Authority for Agriculture Affairs and Fish Resources"
+   },
+   "number": "PAAF/IP/2027/14562",
+   "validUntil": "2027-08-26T06:00:00.000Z"
+  },
+  "type": "PAAF"
+ },
+ "c13-03-lc.pdf": {
+  "expected": {
+   "availableBy": "sight",
+   "availableWith": "SBININBB104",
+   "calls": [
+    "INV",
+    "PL",
+    "BL",
+    "INSCERT",
+    "COO",
+    "PHYTO",
+    "HEALTH",
+    "COA"
+   ],
+   "consigneeAsked": "order_issuing_bank",
+   "cover": 110,
+   "currency": "USD",
+   "date": "2027-05-28T06:00:00.000Z",
+   "invoiceStates": "origin",
+   "issuingBody": {
+    "ar": "Qibla Bank K.S.C.P.",
+    "en": "Qibla Bank K.S.C.P."
+   },
+   "latestShipment": "2027-06-30T06:00:00.000Z",
+   "number": "QB-ILC-27-0614",
+   "partials": "not allowed",
+   "presentationDays": 21,
+   "rules": "UCP LATEST VERSION",
+   "total": 45400,
+   "tranship": "allowed",
+   "validUntil": "2027-08-15T06:00:00.000Z"
+  },
+  "type": "LC"
+ },
+ "c13-04-invoice.pdf": {
+  "expected": {
+   "agentName": "Gulf Horizon Trading Co. W.L.L.",
+   "buyerName": "Gulf Horizon Trading Co. W.L.L.",
+   "creditRef": "QB-ILC-27-0614",
+   "currency": "USD",
+   "date": "2027-06-08T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CIF Shuwaikh Port, Kuwait",
+   "marks": "GHT/SWK/C13/1-1260",
+   "netKg": 0,
+   "number": "KX-INV-27-0698",
+   "packages": 0,
+   "producerName": "Konkan Pharma Pvt. Ltd.",
+   "total": 45400
+  },
+  "type": "INV"
+ },
+ "c13-05-packing.pdf": {
+  "expected": {
+   "date": "2027-06-08T06:00:00.000Z",
+   "grossKg": 23020,
+   "marks": "GHT/SWK/C13/1-1260",
+   "netKg": 22400,
+   "number": "KX-PL-27-0698",
+   "packages": 1260
+  },
+  "type": "PL"
+ },
+ "c13-06-coo.pdf": {
+  "expected": {
+   "date": "2027-06-08T06:00:00.000Z",
+   "grossKg": 0,
+   "issuingBody": {
+    "ar": "Indian Merchants' Chamber",
+    "en": "Indian Merchants' Chamber"
+   },
+   "netKg": 0,
+   "number": "IMC-CO-27-118402",
+   "packages": 0
+  },
+  "type": "COO"
+ },
+ "c13-07-phyto.pdf": {
+  "expected": {
+   "covers": {
+    "netKg": 20000,
+    "packages": 1000
+   },
+   "date": "2027-06-07T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Directorate of Plant Protection, Quarantine and Storage",
+    "en": "Directorate of Plant Protection, Quarantine and Storage"
+   },
+   "number": "PQ-JNPT-27-0045871"
+  },
+  "type": "PHYTO"
+ },
+ "c13-08-health.pdf": {
+  "expected": {
+   "covers": {
+    "netKg": 20000,
+    "packages": 1000
+   },
+   "date": "2027-06-07T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Export Inspection Agency - Mumbai",
+    "en": "Export Inspection Agency - Mumbai"
+   },
+   "number": "EIA-MUM-HC-27-07712",
+   "produced": "2027-04-30T06:00:00.000Z",
+   "verifyRef": "EIA-MUM-HC-27-07712"
+  },
+  "type": "HEALTH"
+ },
+ "c13-09-coa.pdf": {
+  "expected": {
+   "covers": {
+    "batches": [
+     "VC-2705"
+    ]
+   },
+   "date": "2027-06-05T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Konkan Pharma Pvt. Ltd.",
+    "en": "Konkan Pharma Pvt. Ltd."
+   },
+   "number": "KPH-QC-COA-27-0391"
+  },
+  "type": "COA"
+ },
+ "c13-10-insurance.pdf": {
+  "expected": {
+   "clauses": "A",
+   "currency": "USD",
+   "date": "2027-06-09T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Indus General Insurance Co. Ltd.",
+    "en": "Indus General Insurance Co. Ltd."
+   },
+   "number": "IGI-MC-27-30318",
+   "total": 49940
+  },
+  "type": "INSCERT"
+ },
+ "c13-11-bl.pdf": {
+  "expected": {
+   "boarding": "shipped",
+   "container": "PGLU4021831",
+   "date": "2027-06-10T06:00:00.000Z",
+   "freight": "prepaid",
+   "grossKg": 23020,
+   "issuingBody": {
+    "ar": "Pearl Gulf Line",
+    "en": "Pearl Gulf Line"
+   },
+   "madeOut": "to_order",
+   "number": "PGLNSA2706018",
+   "packages": 1260,
+   "vessel": "PEARL NAVIGATOR",
+   "voyage": "618W"
+  },
+  "type": "BL"
+ },
+ "c13-12-relreq.pdf": {
+  "expected": {
+   "date": "2027-06-10T06:00:00.000Z",
+   "number": "GHT-MOH-27-0412"
+  },
+  "type": "RELREQ"
+ },
+ "c13-13-do.pdf": {
+  "expected": {
+   "against": "guarantee",
+   "container": "PGLU4021831",
+   "date": "2027-06-17T06:00:00.000Z",
+   "freeUntil": "2027-06-24T06:00:00.000Z",
+   "grossKg": 23020,
+   "issuingBody": {
+    "ar": "Gulf Maritime Agencies Co.",
+    "en": "Gulf Maritime Agencies Co."
+   },
+   "number": "GMA-SWK-DO-27-0418",
+   "packages": 1260,
+   "releases": "PGLNSA2706018"
+  },
+  "type": "DO"
+ },
+ "c13-14-payreq.pdf": {
+  "expected": {
+   "currency": "KWD",
+   "date": "2027-06-20T06:00:00.000Z",
+   "number": "QB-RFP-27-0884",
+   "total": 13931.94,
+   "validUntil": "2027-06-24T06:00:00.000Z"
+  },
+  "type": "BANKADV"
+ },
+ "c14-00-licence.pdf": {
+  "expected": {
+   "date": "2027-07-01T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Ministry of Commerce and Industry",
+    "en": "Ministry of Commerce and Industry"
+   },
+   "number": "IL-2026-118834",
+   "validUntil": "2028-06-30T06:00:00.000Z"
+  },
+  "type": "IL"
+ },
+ "c14-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-06-22T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "FOB Nhava Sheva, India",
+   "netKg": 0,
+   "number": "KX-PI-27-0702",
+   "packages": 0,
+   "payAccount": "30219874561",
+   "payBank": "State Bank of India, Overseas Branch, Mumbai",
+   "payBic": "SBININBB104",
+   "total": 43200
+  },
+  "type": "PROFORMA"
+ },
+ "c14-02-lc.pdf": {
+  "expected": {
+   "availableBy": "sight",
+   "availableWith": "SBININBB104",
+   "calls": [
+    "INV",
+    "PL",
+    "BL",
+    "COO",
+    "INSPECTION"
+   ],
+   "consigneeAsked": "order_issuing_bank",
+   "currency": "USD",
+   "date": "2027-06-23T06:00:00.000Z",
+   "invoiceStates": "neither",
+   "issuingBody": {
+    "ar": "Qibla Bank K.S.C.P.",
+    "en": "Qibla Bank K.S.C.P."
+   },
+   "latestShipment": "2027-07-25T06:00:00.000Z",
+   "number": "QB-ILC-27-0702",
+   "partials": "not allowed",
+   "presentationDays": 21,
+   "rules": "UCP LATEST VERSION",
+   "tolerance": 5,
+   "toleranceLess": 5,
+   "total": 43200,
+   "tranship": "not allowed",
+   "validUntil": "2027-08-31T06:00:00.000Z"
+  },
+  "type": "LC"
+ },
+ "c14-03-invoice.pdf": {
+  "expected": {
+   "buyerName": "Gulf Horizon Trading Co. W.L.L.",
+   "creditRef": "QB-ILC-27-0702",
+   "currency": "USD",
+   "date": "2027-07-12T06:00:00.000Z",
+   "grossKg": 18879,
+   "incoterm": "FOB Nhava Sheva, India",
+   "marks": "GHT/SWK/C14/1-465",
+   "netKg": 18600,
+   "number": "KX-INV-27-0744",
+   "packages": 465,
+   "total": 44640
+  },
+  "type": "INV"
+ },
+ "c14-04-packing.pdf": {
+  "expected": {
+   "date": "2027-07-12T06:00:00.000Z",
+   "grossKg": 18879,
+   "marks": "GHT/SWK/C14/1-465",
+   "netKg": 18600,
+   "number": "KX-PL-27-0744",
+   "packages": 465
+  },
+  "type": "PL"
+ },
+ "c14-05-coo.pdf": {
+  "expected": {
+   "date": "2027-07-12T06:00:00.000Z",
+   "grossKg": 0,
+   "issuingBody": {
+    "ar": "Indian Merchants' Chamber",
+    "en": "Indian Merchants' Chamber"
+   },
+   "netKg": 0,
+   "number": "IMC-CO-27-121977",
+   "packages": 0
+  },
+  "type": "COO"
+ },
+ "c14-06-inspection.pdf": {
+  "expected": {
+   "covers": {
+    "netKg": 18600,
+    "packages": 465
+   },
+   "date": "2027-07-11T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "SGS India Pvt. Ltd.",
+    "en": "SGS India Pvt. Ltd."
+   },
+   "number": "SGS-MUM-PSI-27-55810"
+  },
+  "type": "INSPECTION"
+ },
+ "c14-07-bl.pdf": {
+  "expected": {
+   "boarding": "shipped",
+   "container": "PGLU4027418",
+   "date": "2027-07-14T06:00:00.000Z",
+   "freight": "collect",
+   "grossKg": 18879,
+   "issuingBody": {
+    "ar": "Pearl Gulf Line",
+    "en": "Pearl Gulf Line"
+   },
+   "madeOut": "to_order",
+   "number": "PGLNSA2707044",
+   "packages": 465,
+   "vessel": "PEARL NAVIGATOR",
+   "voyage": "622W"
+  },
+  "type": "BL"
+ },
+ "c14-08-payreq.pdf": {
+  "expected": {
+   "currency": "KWD",
+   "date": "2027-07-17T06:00:00.000Z",
+   "number": "QB-RFP-27-0912",
+   "total": 13699.304,
+   "validUntil": "2027-07-21T06:00:00.000Z"
+  },
+  "type": "BANKADV"
+ },
+ "c14-09-freight.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-07-22T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Gulf Maritime Agencies Co.",
+    "en": "Gulf Maritime Agencies Co."
+   },
+   "number": "GMA-FI-27-2207",
+   "total": 1630
+  },
+  "type": "FREIGHT"
+ },
+ "c14-10-insurance.pdf": {
+  "expected": {
+   "clauses": "A",
+   "currency": "USD",
+   "date": "2027-07-13T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Gulf Insurance Group K.S.C.P.",
+    "en": "Gulf Insurance Group K.S.C.P."
+   },
+   "number": "GIG-MC-27-44120",
+   "premium": 38.5,
+   "premiumCurrency": "KWD",
+   "total": 50900
+  },
+  "type": "INSCERT"
+ },
+ "c14-11-do.pdf": {
+  "expected": {
+   "against": "original",
+   "container": "PGLU4027418",
+   "date": "2027-07-24T06:00:00.000Z",
+   "freeUntil": "2027-07-31T06:00:00.000Z",
+   "grossKg": 18879,
+   "issuingBody": {
+    "ar": "Gulf Maritime Agencies Co.",
+    "en": "Gulf Maritime Agencies Co."
+   },
+   "number": "GMA-SWK-DO-27-0471",
+   "packages": 465,
+   "releases": "PGLNSA2707044"
+  },
+  "type": "DO"
+ },
+ "c15-00-registry.pdf": {
+  "expected": {
+   "date": "2027-07-20T00:00:00.000Z",
+   "issuingBody": {
+    "ar": "Junta Comercial do Estado do Paraná",
+    "en": "Junta Comercial do Estado do Paraná"
+   },
+   "number": "41300012345"
+  },
+  "type": "EXTRACT"
+ },
+ "c15-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-07-26T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CFR Shuwaikh Port, Kuwait",
+   "netKg": 0,
+   "number": "SA-PI-27-1408",
+   "packages": 0,
+   "payAccount": "0412-7 / 88213-4",
+   "payBank": "Banco do Brasil S.A., Cascavel",
+   "payBic": "BRASBRRJCVL",
+   "total": 50700
+  },
+  "type": "PROFORMA"
+ },
+ "c15-02-lc.pdf": {
+  "expected": {
+   "availableBy": "sight",
+   "availableWith": "QIBLKWKW",
+   "calls": [
+    "INV",
+    "PL",
+    "BL",
+    "HEALTH",
+    "HALAL",
+    "COO"
+   ],
+   "consigneeAsked": "order_issuing_bank",
+   "currency": "USD",
+   "date": "2027-07-27T06:00:00.000Z",
+   "invoiceStates": "origin_packing",
+   "issuingBody": {
+    "ar": "Qibla Bank K.S.C.P.",
+    "en": "Qibla Bank K.S.C.P."
+   },
+   "latestShipment": "2027-08-25T06:00:00.000Z",
+   "number": "QB-ILC-27-0735",
+   "partials": "not allowed",
+   "presentationDays": 21,
+   "rules": "EUCP LATEST VERSION",
+   "total": 50700,
+   "tranship": "allowed",
+   "validUntil": "2027-09-30T06:00:00.000Z"
+  },
+  "type": "LC"
+ },
+ "c15-03-invoice.pdf": {
+  "expected": {
+   "buyerName": "Gulf Horizon Trading Co. W.L.L.",
+   "creditRef": "QB-ILC-27-0735",
+   "currency": "USD",
+   "date": "2027-08-12T06:00:00.000Z",
+   "grossKg": 27750,
+   "incoterm": "CFR Shuwaikh Port, Kuwait",
+   "marks": "GHT/SWK/C15/1-2500",
+   "netKg": 26000,
+   "number": "SA-INV-27-2216",
+   "packages": 2500,
+   "total": 50700
+  },
+  "type": "INV"
+ },
+ "c15-04-packing.pdf": {
+  "expected": {
+   "date": "2027-08-12T06:00:00.000Z",
+   "grossKg": 27750,
+   "marks": "GHT/SWK/C15/1-2500",
+   "netKg": 26000,
+   "number": "SA-PL-27-2216",
+   "packages": 2500
+  },
+  "type": "PL"
+ },
+ "c15-04b-packing.pdf": {
+  "expected": {
+   "date": "2027-08-19T06:00:00.000Z",
+   "grossKg": 27750,
+   "marks": "GHT/SWK/C15/1-2500",
+   "netKg": 26000,
+   "number": "SA-PL-27-2216-A",
+   "packages": 2500
+  },
+  "type": "PL"
+ },
+ "c15-05-health.pdf": {
+  "expected": {
+   "covers": {
+    "batches": [
+     "SA-2708"
+    ],
+    "netKg": 26000,
+    "packages": 2500
+   },
+   "date": "2027-08-13T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Ministério da Agricultura e Pecuária",
+    "en": "Ministério da Agricultura e Pecuária"
+   },
+   "number": "BR-SIF1001-27-084412",
+   "produced": "2027-08-02T06:00:00.000Z",
+   "verifyRef": "BR-SIF1001-27-084412"
+  },
+  "type": "HEALTH"
+ },
+ "c15-06-halal.pdf": {
+  "expected": {
+   "covers": {
+    "batches": [
+     "SA-2708"
+    ],
+    "netKg": 26000,
+    "packages": 2500
+   },
+   "date": "2027-08-13T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Centro de Divulgação do Islam para a América Latina",
+    "en": "Centro de Divulgação do Islam para a América Latina"
+   },
+   "number": "CDIAL-HC-27-55931"
+  },
+  "type": "HALAL"
+ },
+ "c15-07-coo.pdf": {
+  "expected": {
+   "date": "2027-08-13T06:00:00.000Z",
+   "grossKg": 0,
+   "issuingBody": {
+    "ar": "Associação Comercial do Paraná",
+    "en": "Associação Comercial do Paraná"
+   },
+   "netKg": 0,
+   "number": "ACP-CO-27-30871",
+   "packages": 0
+  },
+  "type": "COO"
+ },
+ "c15-08-payreq.pdf": {
+  "expected": {
+   "currency": "KWD",
+   "date": "2027-08-20T06:00:00.000Z",
+   "number": "QB-RFP-27-0951",
+   "total": 15569.55,
+   "validUntil": "2027-08-24T06:00:00.000Z"
+  },
+  "type": "BANKADV"
+ },
+ "c15-09-do.pdf": {
+  "expected": {
+   "against": "ebl",
+   "container": "PGRU5531209",
+   "date": "2027-09-15T06:00:00.000Z",
+   "freeUntil": "2027-09-22T06:00:00.000Z",
+   "grossKg": 27750,
+   "issuingBody": {
+    "ar": "Gulf Maritime Agencies Co.",
+    "en": "Gulf Maritime Agencies Co."
+   },
+   "number": "GMA-SWK-DO-27-0512",
+   "packages": 2500,
+   "releases": "PGLPNG2708015"
+  },
+  "type": "DO"
+ },
+ "c15-10-temp.pdf": {
+  "expected": {
+   "date": "2027-09-15T06:00:00.000Z",
+   "number": "GMA-TR-27-0512"
+  },
+  "type": "TEMP"
+ },
+ "c16-00-paaf.pdf": {
+  "expected": {
+   "covers": {
+    "netKg": 4500
+   },
+   "date": "2027-09-17T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Public Authority for Agriculture Affairs and Fish Resources",
+    "en": "Public Authority for Agriculture Affairs and Fish Resources"
+   },
+   "number": "PAAF-FIP-27-04412",
+   "validUntil": "2027-10-17T06:00:00.000Z"
+  },
+  "type": "PAAF"
+ },
+ "c16-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-09-17T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CPT Kuwait International Airport",
+   "netKg": 0,
+   "number": "NF-PI-27-0918",
+   "packages": 0,
+   "payAccount": "1503.24.11872",
+   "payBank": "DNB Bank ASA, Bergen",
+   "payBic": "DNBANOKK",
+   "total": 48600
+  },
+  "type": "PROFORMA"
+ },
+ "c16-02-lc.pdf": {
+  "expected": {
+   "availableBy": "sight",
+   "availableWith": "QIBLKWKW",
+   "calls": [
+    "INV",
+    "PL",
+    "AWB",
+    "HEALTH",
+    "COO"
+   ],
+   "consigneeAsked": "issuing_bank",
+   "currency": "USD",
+   "date": "2027-09-19T06:00:00.000Z",
+   "invoiceStates": "neither",
+   "issuingBody": {
+    "ar": "Qibla Bank K.S.C.P.",
+    "en": "Qibla Bank K.S.C.P."
+   },
+   "latestShipment": "2027-09-30T06:00:00.000Z",
+   "number": "QB-ILC-27-0812",
+   "partials": "not allowed",
+   "presentationDays": 7,
+   "rules": "UCP LATEST VERSION",
+   "total": 48600,
+   "tranship": "allowed",
+   "validUntil": "2027-10-15T06:00:00.000Z"
+  },
+  "type": "LC"
+ },
+ "c16-03-invoice.pdf": {
+  "expected": {
+   "buyerName": "Gulf Horizon Trading Co. W.L.L.",
+   "creditRef": "QB-ILC-27-0812",
+   "currency": "USD",
+   "date": "2027-09-22T06:00:00.000Z",
+   "grossKg": 5175,
+   "incoterm": "CPT Kuwait International Airport",
+   "marks": "GHT/KWI/C16/1-225",
+   "netKg": 4500,
+   "number": "NF-INV-27-3114",
+   "packages": 225,
+   "total": 48600
+  },
+  "type": "INV"
+ },
+ "c16-04-packing.pdf": {
+  "expected": {
+   "date": "2027-09-22T06:00:00.000Z",
+   "grossKg": 5175,
+   "marks": "GHT/KWI/C16/1-225",
+   "netKg": 4500,
+   "number": "NF-PL-27-3114",
+   "packages": 225
+  },
+  "type": "PL"
+ },
+ "c16-05-health.pdf": {
+  "expected": {
+   "covers": {
+    "batches": [
+     "NF-2209"
+    ],
+    "netKg": 4500,
+    "packages": 225
+   },
+   "date": "2027-09-22T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Norwegian Food Safety Authority (Mattilsynet)",
+    "en": "Norwegian Food Safety Authority (Mattilsynet)"
+   },
+   "number": "NO-MT-27-118204",
+   "verifyRef": "NO-MT-27-118204"
+  },
+  "type": "HEALTH"
+ },
+ "c16-06-coo.pdf": {
+  "expected": {
+   "date": "2027-09-22T06:00:00.000Z",
+   "grossKg": 0,
+   "issuingBody": {
+    "ar": "Bergen Chamber of Commerce and Industry",
+    "en": "Bergen Chamber of Commerce and Industry"
+   },
+   "netKg": 0,
+   "number": "BCCI-CO-27-08815",
+   "packages": 0
+  },
+  "type": "COO"
+ },
+ "c16-07-awb.pdf": {
+  "expected": {
+   "date": "2027-09-23T06:00:00.000Z",
+   "flight": "NG 712",
+   "freight": "prepaid",
+   "grossKg": 5175,
+   "issuingBody": {
+    "ar": "Nordic Gulf Air Cargo",
+    "en": "Nordic Gulf Air Cargo"
+   },
+   "number": "865-44027130",
+   "packages": 225
+  },
+  "type": "AWB"
+ },
+ "c16-08-payreq.pdf": {
+  "expected": {
+   "currency": "KWD",
+   "date": "2027-09-24T06:00:00.000Z",
+   "number": "QB-RFP-27-1004",
+   "total": 14911.46,
+   "validUntil": "2027-09-29T06:00:00.000Z"
+  },
+  "type": "BANKADV"
+ },
+ "c16-09-do.pdf": {
+  "expected": {
+   "date": "2027-09-24T06:00:00.000Z",
+   "grossKg": 5175,
+   "issuingBody": {
+    "ar": "Gulf Maritime Agencies Co.",
+    "en": "Gulf Maritime Agencies Co."
+   },
+   "number": "GMA-KWI-DO-27-0577",
+   "packages": 225,
+   "releases": "865-44027130"
+  },
+  "type": "DO"
+ },
+ "c16-10-temp.pdf": {
+  "expected": {
+   "date": "2027-09-24T06:00:00.000Z",
+   "number": "GMA-TR-27-0577"
+  },
+  "type": "TEMP"
+ },
+ "c16-11-cblicence.pdf": {
+  "expected": {
+   "date": "2027-09-24T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "General Administration of Customs",
+    "en": "General Administration of Customs"
+   },
+   "number": "CB-2231",
+   "validUntil": "2028-09-23T06:00:00.000Z"
+  },
+  "type": "CBL"
+ },
+ "c17-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-09-27T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "DAP Shuwaikh Industrial, Kuwait",
+   "netKg": 0,
+   "number": "NJ-PI-27-2207",
+   "packages": 0,
+   "payAccount": "SA37 2000 0002 4801 6730 0009",
+   "payBank": "Riyad Bank, Riyadh",
+   "payBic": "RIBLSARI",
+   "total": 15360
+  },
+  "type": "PROFORMA"
+ },
+ "c17-02-lc.pdf": {
+  "expected": {
+   "availableBy": "sight",
+   "availableWith": "QIBLKWKW",
+   "calls": [
+    "INV",
+    "PL",
+    "CMR",
+    "COO",
+    "HEALTH"
+   ],
+   "consigneeAsked": "issuing_bank",
+   "currency": "USD",
+   "date": "2027-09-28T06:00:00.000Z",
+   "invoiceStates": "origin",
+   "issuingBody": {
+    "ar": "Qibla Bank K.S.C.P.",
+    "en": "Qibla Bank K.S.C.P."
+   },
+   "latestShipment": "2027-10-12T06:00:00.000Z",
+   "number": "QB-ILC-27-0844",
+   "partials": "not allowed",
+   "presentationDays": 10,
+   "rules": "UCP LATEST VERSION",
+   "total": 15360,
+   "tranship": "not allowed",
+   "validUntil": "2027-10-31T06:00:00.000Z"
+  },
+  "type": "LC"
+ },
+ "c17-03-invoice.pdf": {
+  "expected": {
+   "buyerName": "Gulf Horizon Trading Co. W.L.L.",
+   "creditRef": "QB-ILC-27-0844",
+   "currency": "USD",
+   "date": "2027-10-02T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "DAP Shuwaikh Industrial, Kuwait",
+   "marks": "GHT/C17/1-1600",
+   "netKg": 0,
+   "number": "NJ-INV-27-5512",
+   "packages": 0,
+   "total": 15360
+  },
+  "type": "INV"
+ },
+ "c17-04-packing.pdf": {
+  "expected": {
+   "date": "2027-10-02T06:00:00.000Z",
+   "grossKg": 20480,
+   "marks": "GHT/C17/1-1600",
+   "netKg": 19776,
+   "number": "NJ-PL-27-5512",
+   "packages": 1600
+  },
+  "type": "PL"
+ },
+ "c17-05-coo.pdf": {
+  "expected": {
+   "date": "2027-10-02T06:00:00.000Z",
+   "grossKg": 0,
+   "issuingBody": {
+    "ar": "Riyadh Chamber",
+    "en": "Riyadh Chamber"
+   },
+   "netKg": 0,
+   "number": "RC-GCC-27-118433",
+   "packages": 0
+  },
+  "type": "COO"
+ },
+ "c17-06-health.pdf": {
+  "expected": {
+   "covers": {
+    "batches": [
+     "NJ-M-2709"
+    ],
+    "netKg": 19776,
+    "packages": 1600
+   },
+   "date": "2027-10-02T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Saudi Food and Drug Authority",
+    "en": "Saudi Food and Drug Authority"
+   },
+   "number": "SFDA-EXP-27-208815",
+   "verifyRef": "SFDA-EXP-27-208815"
+  },
+  "type": "HEALTH"
+ },
+ "c17-07-cmr.pdf": {
+  "expected": {
+   "date": "2027-10-03T06:00:00.000Z",
+   "freight": "prepaid",
+   "grossKg": 20480,
+   "issuingBody": {
+    "ar": "Al-Barq Land Transport Co.",
+    "en": "Al-Barq Land Transport Co."
+   },
+   "number": "BQ-CMR-27-04471",
+   "packages": 1600,
+   "plate": "8841 RSB, trailer 2203 KDS"
+  },
+  "type": "CMR"
+ },
+ "c17-08-payreq.pdf": {
+  "expected": {
+   "currency": "KWD",
+   "date": "2027-10-04T06:00:00.000Z",
+   "number": "QB-RFP-27-1031",
+   "total": 4740.056,
+   "validUntil": "2027-10-11T06:00:00.000Z"
+  },
+  "type": "BANKADV"
+ },
+ "c18-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-10-11T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "FOB Constanta, Romania",
+   "netKg": 0,
+   "number": "BSA-PI-27-0318",
+   "packages": 0,
+   "payAccount": "RO83 BTRL RONC RT02 9184 7301",
+   "payBank": "Banca Transilvania, Constanta",
+   "payBic": "BTRLRO22",
+   "total": 7140000
+  },
+  "type": "PROFORMA"
+ },
+ "c18-02-permit.pdf": {
+  "expected": {
+   "date": "2027-10-12T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Public Authority for Agriculture Affairs and Fish Resources",
+    "en": "Public Authority for Agriculture Affairs and Fish Resources"
+   },
+   "number": "PAAF-IP-27-05120",
+   "validUntil": "2028-01-11T06:00:00.000Z"
+  },
+  "type": "PAAF"
+ },
+ "c18-03-lc.pdf": {
+  "expected": {
+   "availableBy": "sight",
+   "availableWith": "QIBLKWKW",
+   "calls": [
+    "INV",
+    "BL",
+    "WEIGHT",
+    "PHYTO"
+   ],
+   "consigneeAsked": "order_issuing_bank",
+   "currency": "USD",
+   "date": "2027-10-13T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Qibla Bank K.S.C.P.",
+    "en": "Qibla Bank K.S.C.P."
+   },
+   "latestShipment": "2027-11-15T06:00:00.000Z",
+   "number": "QB-ILC-27-0871",
+   "partials": "not allowed",
+   "presentationDays": 21,
+   "rules": "UCP LATEST VERSION",
+   "tolerance": 5,
+   "toleranceLess": 5,
+   "total": 7140000,
+   "tranship": "not allowed",
+   "validUntil": "2027-12-05T06:00:00.000Z"
+  },
+  "type": "LC"
+ },
+ "c18-04-weight.pdf": {
+  "expected": {
+   "date": "2027-11-03T06:00:00.000Z",
+   "grossKg": 0,
+   "netKg": 30912640,
+   "number": "SGS-CND-27-04419",
+   "packages": 0
+  },
+  "type": "WEIGHT"
+ },
+ "c18-05-phyto.pdf": {
+  "expected": {
+   "covers": {
+    "netKg": 30912640
+   },
+   "date": "2027-11-03T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "National Phytosanitary Authority, Romania",
+    "en": "National Phytosanitary Authority, Romania"
+   },
+   "number": "RO/CT/2027/118204"
+  },
+  "type": "PHYTO"
+ },
+ "c18-06-cpbl.pdf": {
+  "expected": {
+   "boarding": "shipped",
+   "charterParty": "2027-10-20",
+   "date": "2027-11-03T06:00:00.000Z",
+   "grossKg": 30912640,
+   "issuingBody": {
+    "ar": "Capt. Nikos Papadakis, Master of MV Danube Pearl",
+    "en": "Capt. Nikos Papadakis, Master of MV Danube Pearl"
+   },
+   "madeOut": "to_order",
+   "number": "DPN-CND-01",
+   "vessel": "MV Danube Pearl"
+  },
+  "type": "BL"
+ },
+ "c18-07-invoice.pdf": {
+  "expected": {
+   "buyerName": "Gulf Horizon Trading Co. W.L.L.",
+   "creditRef": "QB-ILC-27-0871",
+   "currency": "USD",
+   "date": "2027-11-04T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "FOB Constanta, Romania",
+   "netKg": 0,
+   "number": "BSA-CI-27-0318",
+   "packages": 0,
+   "total": 7357208.32
+  },
+  "type": "INV"
+ },
+ "c18-08-payreq.pdf": {
+  "expected": {
+   "currency": "KWD",
+   "date": "2027-11-08T06:00:00.000Z",
+   "number": "QB-RFP-27-1108",
+   "total": 2259607.094,
+   "validUntil": "2027-11-15T06:00:00.000Z"
+  },
+  "type": "BANKADV"
+ },
+ "c18-09-freight.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-11-04T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Aegean Bulk Carriers Ltd",
+    "en": "Aegean Bulk Carriers Ltd"
+   },
+   "number": "ABC-FRT-27-2291",
+   "total": 973748.16
+  },
+  "type": "FREIGHT"
+ },
+ "c18-10-do.pdf": {
+  "expected": {
+   "against": "original",
+   "date": "2027-11-23T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Gulf Maritime Agencies Co. W.L.L.",
+    "en": "Gulf Maritime Agencies Co. W.L.L."
+   },
+   "number": "GMA-SAA-DO-27-0614",
+   "releases": "DPN-CND-01"
+  },
+  "type": "DO"
+ },
+ "c19a-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-11-30T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CFR Shuwaikh Port, Kuwait",
+   "netKg": 0,
+   "number": "NPM-PI-27-1144",
+   "packages": 0,
+   "payAccount": "123-00-4567890-1",
+   "payBank": "Bank Mandiri, Jakarta",
+   "payBic": "BMRIIDJA",
+   "total": 45360
+  },
+  "type": "PROFORMA"
+ },
+ "c19a-02-lc.pdf": {
+  "expected": {
+   "availableBy": "sight",
+   "availableWith": "QIBLKWKW",
+   "calls": [
+    "INV",
+    "PL",
+    "BL"
+   ],
+   "consigneeAsked": "order_issuing_bank",
+   "currency": "USD",
+   "date": "2027-12-01T06:00:00.000Z",
+   "invoiceStates": "origin",
+   "issuingBody": {
+    "ar": "Qibla Bank K.S.C.P.",
+    "en": "Qibla Bank K.S.C.P."
+   },
+   "latestShipment": "2027-12-31T06:00:00.000Z",
+   "number": "QB-ILC-27-0902",
+   "partials": "not allowed",
+   "presentationDays": 21,
+   "rules": "UCP LATEST VERSION",
+   "total": 45360,
+   "tranship": "allowed",
+   "validUntil": "2028-01-31T06:00:00.000Z"
+  },
+  "type": "LC"
+ },
+ "c19a-03-invoice.pdf": {
+  "expected": {
+   "buyerName": "Gulf Horizon Trading Co. W.L.L.",
+   "creditRef": "QB-ILC-27-0902",
+   "currency": "USD",
+   "date": "2027-12-20T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CFR Shuwaikh Port, Kuwait",
+   "marks": "GHT/C19A/1-2880",
+   "netKg": 0,
+   "number": "NPM-CI-27-1144",
+   "packages": 0,
+   "total": 45360
+  },
+  "type": "INV"
+ },
+ "c19a-04-packing.pdf": {
+  "expected": {
+   "date": "2027-12-20T06:00:00.000Z",
+   "grossKg": 67420,
+   "marks": "GHT/C19A/1-2880",
+   "netKg": 64800,
+   "number": "NPM-PL-27-1144",
+   "packages": 2880
+  },
+  "type": "PL"
+ },
+ "c19a-05-bl.pdf": {
+  "expected": {
+   "boarding": "shipped",
+   "date": "2027-12-20T06:00:00.000Z",
+   "freight": "prepaid",
+   "grossKg": 67420,
+   "issuingBody": {
+    "ar": "Pacific International Lines, as carrier",
+    "en": "Pacific International Lines, as carrier"
+   },
+   "madeOut": "to_order",
+   "number": "PILJKT27120344",
+   "packages": 2880,
+   "vessel": "Kota Hakim",
+   "voyage": "712W"
+  },
+  "type": "BL"
+ },
+ "c19a-06-murabaha.pdf": {
+  "expected": {
+   "currency": "KWD",
+   "date": "2027-12-24T06:00:00.000Z",
+   "number": "QB-MUR-27-0311-S",
+   "total": 14186.62,
+   "validUntil": "2028-05-31T06:00:00.000Z"
+  },
+  "type": "BANKADV"
+ },
+ "c19a-07-do.pdf": {
+  "expected": {
+   "against": "original",
+   "date": "2028-01-10T06:00:00.000Z",
+   "freeUntil": "2028-01-17T06:00:00.000Z",
+   "grossKg": 67420,
+   "issuingBody": {
+    "ar": "Gulf Maritime Agencies Co. W.L.L.",
+    "en": "Gulf Maritime Agencies Co. W.L.L."
+   },
+   "number": "GMA-SWK-DO-28-0021",
+   "packages": 2880,
+   "releases": "PILJKT27120344"
+  },
+  "type": "DO"
+ },
+ "c3-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2026-12-14T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CIF Doha Port, Kuwait",
+   "netKg": 0,
+   "number": "NAE/PI/26/0912",
+   "packages": 0,
+   "total": 23000
+  },
+  "type": "PROFORMA"
+ },
+ "c3-03-packing.pdf": {
+  "expected": {
+   "date": "2026-12-14T06:00:00.000Z",
+   "grossKg": 50600,
+   "marks": "GHT / DOHA / 1-2000",
+   "netKg": 50000,
+   "number": "NAE/PL/26/0912",
+   "packages": 2000
+  },
+  "type": "PL"
+ },
+ "c3-04-phyto.pdf": {
+  "expected": {
+   "covers": {
+    "netKg": 50000,
+    "packages": 2000
+   },
+   "date": "2026-12-15T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Plant Quarantine Station, Mumbai (Directorate of Plant Protection, Quarantine and Storage)",
+    "en": "Plant Quarantine Station, Mumbai (Directorate of Plant Protection, Quarantine and Storage)"
+   },
+   "number": "PSC/MUM/2026/118402"
+  },
+  "type": "PHYTO"
+ },
+ "c3-05-health.pdf": {
+  "expected": {
+   "covers": {
+    "batches": [
+     "NAE-ON-2612-07"
+    ],
+    "netKg": 50000,
+    "packages": 2000
+   },
+   "date": "2026-12-15T06:00:00.000Z",
+   "issuingBody": "Agricultural & Processed Food Products Export Development Authority",
+   "number": "APEDA/HC/MUM/26/40771",
+   "verifyRef": "APEDA/HC/MUM/26/40771"
+  },
+  "type": "HEALTH"
+ },
+ "c3-06-coo.pdf": {
+  "expected": {
+   "date": "2026-12-15T06:00:00.000Z",
+   "grossKg": 0,
+   "issuingBody": {
+    "ar": "Maharashtra Chamber of Commerce, Industry and Agriculture (MACCIA)",
+    "en": "Maharashtra Chamber of Commerce, Industry and Agriculture (MACCIA)"
+   },
+   "netKg": 0,
+   "number": "MACCIA/COO/26/77215",
+   "packages": 0
+  },
+  "type": "COO"
+ },
+ "c3-07-insurance.pdf": {
+  "expected": {
+   "clauses": "A",
+   "currency": "USD",
+   "date": "2026-12-14T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "The New India Assurance Co. Ltd",
+    "en": "The New India Assurance Co. Ltd"
+   },
+   "number": "NIA/MC/26/550912",
+   "total": 25300
+  },
+  "type": "INSCERT"
+ },
+ "c3-08-swb.pdf": {
+  "expected": {
+   "boarding": "shipped",
+   "container": "MSKU7710452",
+   "date": "2026-12-15T06:00:00.000Z",
+   "freight": "prepaid",
+   "grossKg": 50600,
+   "issuingBody": {
+    "ar": "MSC Mediterranean Shipping Company S.A.",
+    "en": "MSC Mediterranean Shipping Company S.A."
+   },
+   "number": "MEDUN8841207",
+   "onBoard": "2026-12-15",
+   "packages": 2000,
+   "vessel": "MSC Lorena",
+   "voyage": "NX651E"
+  },
+  "type": "SWB"
+ },
+ "c3-09-paaf-permit.pdf": {
+  "expected": {
+   "date": "2026-12-15T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Public Authority for Agriculture Affairs and Fish Resources",
+    "en": "Public Authority for Agriculture Affairs and Fish Resources"
+   },
+   "number": "PAAF/IP/2026/33817",
+   "validUntil": "2027-03-14T06:00:00.000Z"
+  },
+  "type": "PAAF"
+ },
+ "c3-10-do.pdf": {
+  "expected": {
+   "container": "MSKU7710452",
+   "date": "2026-12-24T06:00:00.000Z",
+   "freeUntil": "2026-12-31T06:00:00.000Z",
+   "grossKg": 50600,
+   "number": "GMA-DOH-DO-2612-0441",
+   "packages": 2000,
+   "releases": "MEDUN8841207"
+  },
+  "type": "DO"
+ },
+ "c3-p1-cr.pdf": {
+  "expected": {
+   "date": "2026-03-03T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Ministry of Commerce and Industry",
+    "en": "Ministry of Commerce and Industry"
+   },
+   "number": "428817",
+   "validUntil": "2027-03-02T06:00:00.000Z"
+  },
+  "type": "CR"
+ },
+ "c3-p2-cbl.pdf": {
+  "expected": {
+   "date": "2026-03-03T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "General Administration of Customs",
+    "en": "General Administration of Customs"
+   },
+   "number": "CB-2019-0412",
+   "validUntil": "2027-03-02T06:00:00.000Z"
+  },
+  "type": "CBL"
+ },
+ "c3-p3-sig.pdf": {
+  "expected": {
+   "date": "2026-03-03T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Public Authority for Manpower",
+    "en": "Public Authority for Manpower"
+   },
+   "number": "PAM/SIG/26/118204",
+   "validUntil": "2027-03-02T06:00:00.000Z"
+  },
+  "type": "SIG"
+ },
+ "c3-p4-kcci.pdf": {
+  "expected": {
+   "date": "2026-03-03T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Kuwait Chamber of Commerce and Industry",
+    "en": "Kuwait Chamber of Commerce and Industry"
+   },
+   "number": "KCCI-77105",
+   "validUntil": "2026-12-31T06:00:00.000Z"
+  },
+  "type": "KCCI"
+ },
+ "c4-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2026-12-24T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CIP Shuwaikh Port, Kuwait",
+   "netKg": 0,
+   "number": "EBL-PI-26-1224",
+   "packages": 0,
+   "total": 48000
+  },
+  "type": "PROFORMA"
+ },
+ "c4-02-invoice.pdf": {
+  "expected": {
+   "buyerName": "Gulf Horizon Trading Co. W.L.L.",
+   "currency": "USD",
+   "date": "2026-12-24T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CIP Shuwaikh Port, Kuwait",
+   "marks": "GHT/KWI/1-500",
+   "netKg": 0,
+   "number": "EBL-CI-26-1224",
+   "packages": 0,
+   "payAccount": "6222 0212 3456 7890",
+   "payBank": "Bank of Ningbo, Trade Finance",
+   "payBic": "BKNBCN2NXXX",
+   "total": 48000
+  },
+  "type": "INV"
+ },
+ "c4-03-insurance.pdf": {
+  "expected": {
+   "clauses": "C",
+   "currency": "USD",
+   "date": "2026-12-24T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "PICC Property and Casualty Co., Ltd.",
+    "en": "PICC Property and Casualty Co., Ltd."
+   },
+   "number": "PICC-NB-26-MC-77120",
+   "total": 52800
+  },
+  "type": "INSCERT"
+ },
+ "c4-04-packing.pdf": {
+  "expected": {
+   "date": "2026-12-24T06:00:00.000Z",
+   "grossKg": 3950,
+   "marks": "GHT/KWI/1-500.",
+   "netKg": 3400,
+   "number": "EBL-PL-26-1224",
+   "packages": 500
+  },
+  "type": "PL"
+ },
+ "c4-05-moi.pdf": {
+  "expected": {
+   "date": "2026-12-24T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Ministry of Information, Engineering Affairs Sector",
+    "en": "Ministry of Information, Engineering Affairs Sector"
+   },
+   "number": "MOI-EA-2026-04417",
+   "validUntil": "2027-06-23T06:00:00.000Z"
+  },
+  "type": "AGENCY"
+ },
+ "c4-06-citra.pdf": {
+  "expected": {
+   "covers": {
+    "models": [
+     "EB-AX3000"
+    ]
+   },
+   "date": "2026-11-10T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Communication and Information Technology Regulatory Authority (CITRA)",
+    "en": "Communication and Information Technology Regulatory Authority (CITRA)"
+   },
+   "number": "CITRA-TA-2026-11872",
+   "validUntil": "2029-11-09T06:00:00.000Z"
+  },
+  "type": "TYPE"
+ },
+ "c4-07-insurance-a.pdf": {
+  "expected": {
+   "clauses": "A",
+   "currency": "USD",
+   "date": "2026-12-24T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "PICC Property and Casualty Co., Ltd.",
+    "en": "PICC Property and Casualty Co., Ltd."
+   },
+   "number": "PICC-NB-26-MC-77120-A",
+   "total": 52800
+  },
+  "type": "INSCERT"
+ },
+ "c4-08-do.pdf": {
+  "expected": {
+   "against": "ebl",
+   "container": "PGLU4410258",
+   "date": "2027-01-08T06:00:00.000Z",
+   "freeUntil": "2027-01-15T06:00:00.000Z",
+   "grossKg": 3950,
+   "number": "GMA-SWK-DO-2701-0012",
+   "packages": 500,
+   "releases": "PGLNGB2612202"
+  },
+  "type": "DO"
+ },
+ "c5-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-01-08T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "FCA Jebel Ali Free Zone",
+   "netKg": 0,
+   "number": "JAD-PI-27-0103",
+   "packages": 0,
+   "total": 12000
+  },
+  "type": "PROFORMA"
+ },
+ "c5-02-invoice.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-01-08T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "FCA Jebel Ali Free Zone",
+   "marks": "GHT/KWI/C1-60",
+   "netKg": 0,
+   "number": "JAD-CI-27-0103",
+   "packages": 0,
+   "payAccount": "AE070331234567890123456",
+   "payBank": "Emirates NBD, Jebel Ali",
+   "payBic": "EBILAEADXXX",
+   "producerName": "Maison Lys Cosmétiques SAS, Grasse, France",
+   "total": 12000
+  },
+  "type": "INV"
+ },
+ "c5-03-coa.pdf": {
+  "expected": {
+   "covers": {
+    "batches": [
+     "ML-2611-12"
+    ]
+   },
+   "date": "2026-11-04T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Maison Lys Cosmétiques SAS, Quality Control",
+    "en": "Maison Lys Cosmétiques SAS, Quality Control"
+   },
+   "number": "ML-COA-2611-12"
+  },
+  "type": "COA"
+ },
+ "c5-04-hawb.pdf": {
+  "expected": {
+   "date": "2027-01-08T06:00:00.000Z",
+   "flight": "KU 676",
+   "freight": "collect",
+   "grossKg": 420,
+   "issuingBody": "Al-Wafra Logistics & Freight",
+   "masterNo": "229-44130211",
+   "number": "AWF-DXB-270108-01",
+   "packages": 60
+  },
+  "type": "AWB"
+ },
+ "c5-04b-hawb.pdf": {
+  "expected": {
+   "date": "2027-01-08T06:00:00.000Z",
+   "flight": "KU 676",
+   "freight": "collect",
+   "grossKg": 420,
+   "issuingBody": "Al-Wafra Logistics & Freight",
+   "masterNo": "229-44130214",
+   "number": "AWF-DXB-270108-01",
+   "packages": 60
+  },
+  "type": "AWB"
+ },
+ "c5-05-packing.pdf": {
+  "expected": {
+   "date": "2027-01-08T06:00:00.000Z",
+   "grossKg": 420,
+   "marks": "GHT/KWI/C1-60.",
+   "netKg": 360,
+   "number": "JAD-PL-27-0103",
+   "packages": 60
+  },
+  "type": "PL"
+ },
+ "c5-06-freight.pdf": {
+  "expected": {
+   "currency": "KWD",
+   "date": "2027-01-08T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Al-Wafra Logistics & Freight",
+    "en": "Al-Wafra Logistics & Freight"
+   },
+   "number": "AWF-FI-27-0041",
+   "total": 144
+  },
+  "type": "FREIGHT"
+ },
+ "c5-07-do.pdf": {
+  "expected": {
+   "date": "2027-01-08T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Al-Wafra Logistics & Freight",
+    "en": "Al-Wafra Logistics & Freight"
+   },
+   "number": "AWF-KWI-DO-27-0019",
+   "packages": 60,
+   "releases": "AWF-DXB-270108-01"
+  },
+  "type": "DO"
+ },
+ "c5-08-relreq.pdf": {
+  "expected": {
+   "date": "2027-01-08T06:00:00.000Z",
+   "number": "GHT-MOH-27-003"
+  },
+  "type": "RELREQ"
+ },
+ "c6-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-01-08T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "DAP Shuwaikh Industrial, Kuwait",
+   "netKg": 0,
+   "number": "NJ-PI-27-0007",
+   "packages": 0,
+   "total": 18000
+  },
+  "type": "PROFORMA"
+ },
+ "c6-02-invoice.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-01-08T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "DAP Shuwaikh Industrial, Kuwait",
+   "netKg": 0,
+   "number": "NJ-CI-27-0007",
+   "packages": 0,
+   "payAccount": "SA4210000001234567890123",
+   "payBank": "Saudi National Bank, Riyadh",
+   "payBic": "NCBKSAJE",
+   "producerName": "Najd Food Industries, Riyadh, Saudi Arabia",
+   "total": 18000
+  },
+  "type": "INV"
+ },
+ "c6-03-packing.pdf": {
+  "expected": {
+   "date": "2027-01-08T06:00:00.000Z",
+   "grossKg": 6300,
+   "marks": "GHT/NUW/1-600",
+   "netKg": 6000,
+   "number": "NJ-PL-27-0007",
+   "packages": 600
+  },
+  "type": "PL"
+ },
+ "c6-05-health.pdf": {
+  "expected": {
+   "covers": {
+    "batches": [
+     "NJ-CB-261220"
+    ],
+    "netKg": 6000,
+    "packages": 600
+   },
+   "date": "2027-01-08T06:00:00.000Z",
+   "issuingBody": "Saudi Food and Drug Authority — Veterinary Services",
+   "number": "SFDA-VHC-27-004127",
+   "verifyRef": "SFDA-V-8KQ2-4127"
+  },
+  "type": "HEALTH"
+ },
+ "c6-06-halal.pdf": {
+  "expected": {
+   "covers": {
+    "batches": [
+     "NJ-CB-261220"
+    ],
+    "netKg": 6000
+   },
+   "date": "2027-01-08T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Saudi Halal Center",
+    "en": "Saudi Halal Center"
+   },
+   "number": "SHC-27-00913"
+  },
+  "type": "HALAL"
+ },
+ "c6-07-cmr.pdf": {
+  "expected": {
+   "date": "2027-01-08T06:00:00.000Z",
+   "grossKg": 6300,
+   "issuingBody": {
+    "ar": "Najd Haulage Co.",
+    "en": "Najd Haulage Co."
+   },
+   "number": "NHC-CMR-27-00211",
+   "packages": 600,
+   "plate": "RYD 4471 KSA, trailer RYD 4472"
+  },
+  "type": "CMR"
+ },
+ "c7-01-proforma.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-01-02T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "FOB Kwinana, Australia",
+   "netKg": 0,
+   "number": "PGE-PI-27-0011",
+   "packages": 0,
+   "total": 7000000
+  },
+  "type": "PROFORMA"
+ },
+ "c7-02-invoice.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-01-07T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "FOB Kwinana, Australia",
+   "netKg": 0,
+   "number": "PGE-CI-27-0011",
+   "packages": 0,
+   "payAccount": "036-001 123456",
+   "payBank": "Westpac Banking Corporation, Perth",
+   "payBic": "WPACAU2S",
+   "total": 7003486
+  },
+  "type": "INV"
+ },
+ "c7-03-weight.pdf": {
+  "expected": {
+   "date": "2027-01-06T06:00:00.000Z",
+   "grossKg": 25012450,
+   "netKg": 25012450,
+   "number": "SGS-KWN-27-00118",
+   "packages": 0
+  },
+  "type": "WEIGHT"
+ },
+ "c7-04-phyto.pdf": {
+  "expected": {
+   "covers": {
+    "netKg": 25000000
+   },
+   "date": "2027-01-05T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Department of Agriculture, Fisheries and Forestry",
+    "en": "Department of Agriculture, Fisheries and Forestry"
+   },
+   "number": "AU-PC-2027-0044871"
+  },
+  "type": "PHYTO"
+ },
+ "c7-05-cpbl.pdf": {
+  "expected": {
+   "boarding": "shipped",
+   "charterParty": "2026-12-02",
+   "date": "2027-01-06T06:00:00.000Z",
+   "grossKg": 25012450,
+   "issuingBody": {
+    "ar": "Master of MV Southern Star",
+    "en": "Master of MV Southern Star"
+   },
+   "madeOut": "to_order",
+   "number": "KWN-SS-2701-01",
+   "vessel": "MV Southern Star"
+  },
+  "type": "BL"
+ },
+ "c7-06-permit.pdf": {
+  "expected": {
+   "date": "2026-12-20T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Public Authority for Agriculture Affairs and Fish Resources",
+    "en": "Public Authority for Agriculture Affairs and Fish Resources"
+   },
+   "number": "PAAF-IP-26-77812",
+   "validUntil": "2027-03-19T06:00:00.000Z"
+  },
+  "type": "PAAF"
+ },
+ "c7-07-freight.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2027-01-08T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Gulf Bulk Chartering Co.",
+    "en": "Gulf Bulk Chartering Co."
+   },
+   "number": "GBC-FI-27-0004",
+   "total": 950473.1
+  },
+  "type": "FREIGHT"
+ },
+ "c7-08-do.pdf": {
+  "expected": {
+   "against": "original",
+   "date": "2027-01-27T06:00:00.000Z",
+   "grossKg": 25012450,
+   "issuingBody": {
+    "ar": "Shuaiba Maritime Agency W.L.L.",
+    "en": "Shuaiba Maritime Agency W.L.L."
+   },
+   "number": "SMA-SHB-DO-27-0031",
+   "releases": "KWN-SS-2701-01"
+  },
+  "type": "DO"
+ },
+ "c8-01-proforma.pdf": {
+  "expected": {
+   "currency": "EUR",
+   "date": "2027-01-26T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CPT Salmi border, Kuwait",
+   "netKg": 0,
+   "number": "MM-PI-27-0042",
+   "packages": 0,
+   "total": 34000
+  },
+  "type": "PROFORMA"
+ },
+ "c8-02-invoice.pdf": {
+  "expected": {
+   "currency": "EUR",
+   "date": "2027-02-10T06:00:00.000Z",
+   "grossKg": 7200,
+   "incoterm": "CPT Salmi border, Kuwait",
+   "marks": "GHT/SAL/1-400",
+   "netKg": 6400,
+   "number": "MM-FV-27-0058",
+   "packages": 400,
+   "payAccount": "ES9121000418450200051332",
+   "payBank": "CaixaBank, Valencia",
+   "payBic": "CAIXESBBXXX",
+   "total": 34000
+  },
+  "type": "INV"
+ },
+ "c8-03-fbl.pdf": {
+  "expected": {
+   "boarding": "shipped",
+   "container": "MSCU4410020",
+   "date": "2027-02-12T06:00:00.000Z",
+   "freight": "prepaid",
+   "grossKg": 7200,
+   "issuingBody": {
+    "ar": "Transitarios Levante S.A.",
+    "en": "Transitarios Levante S.A."
+   },
+   "madeOut": "to_order",
+   "number": "TLV-FBL-27-0115",
+   "packages": 400,
+   "vessel": "MSC Valeria",
+   "voyage": "607E"
+  },
+  "type": "FBL"
+ },
+ "c8-04-entry.pdf": {
+  "expected": {
+   "date": "2027-03-08T06:00:00.000Z",
+   "dutyPaid": true,
+   "issuingBody": {
+    "ar": "King Abdulaziz Port, Dammam",
+    "en": "King Abdulaziz Port, Dammam"
+   },
+   "number": "DMM-27-0118842"
+  },
+  "type": "ENTRYDECL"
+ },
+ "c8-05-cbl.pdf": {
+  "expected": {
+   "date": "2027-03-05T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "General Administration of Customs",
+    "en": "General Administration of Customs"
+   },
+   "number": "CB-2019-0412",
+   "validUntil": "2029-03-04T06:00:00.000Z"
+  },
+  "type": "CBL"
+ },
+ "c9-01-proforma.pdf": {
+  "expected": {
+   "currency": "EUR",
+   "date": "2027-03-09T06:00:00.000Z",
+   "grossKg": 0,
+   "incoterm": "CFR Shuwaikh Port, Kuwait",
+   "netKg": 0,
+   "number": "RC-PI-27-0318",
+   "packages": 0,
+   "payAccount": "DE89370400440532013000",
+   "payBank": "Hamburger Sparkasse",
+   "payBic": "HASPDEHHXXX",
+   "total": 12400
+  },
+  "type": "PROFORMA"
+ },
+ "c9-02-undertaking.pdf": {
+  "expected": {
+   "date": "2027-03-10T06:00:00.000Z",
+   "number": "GHT-EPA-UND-27-004"
+  },
+  "type": "NODISPOSE"
+ },
+ "c9-03-sds.pdf": {
+  "expected": {
+   "date": "2027-01-15T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Rheinchem Handels GmbH",
+    "en": "Rheinchem Handels GmbH"
+   },
+   "number": "4.2"
+  },
+  "type": "SDS"
+ },
+ "c9-04-epa.pdf": {
+  "expected": {
+   "date": "2027-03-16T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Environment Public Authority",
+    "en": "Environment Public Authority"
+   },
+   "number": "EPA-CH-27-01192",
+   "validUntil": "2027-06-15T06:00:00.000Z"
+  },
+  "type": "CHEM"
+ },
+ "c9-05-mt103.pdf": {
+  "expected": {
+   "currency": "EUR",
+   "date": "2027-03-10T06:00:00.000Z",
+   "number": "GB-TT-27-03311",
+   "payAccount": "DE89370400440532013000",
+   "total": 12400
+  },
+  "type": "SETTLE"
+ },
+ "c9-06-invoice.pdf": {
+  "expected": {
+   "currency": "EUR",
+   "date": "2027-03-12T06:00:00.000Z",
+   "grossKg": 20240,
+   "incoterm": "CFR Shuwaikh Port, Kuwait",
+   "marks": "GHT/KWI/01007/1-40",
+   "netKg": 20000,
+   "number": "RC-INV-27-0412",
+   "packages": 40,
+   "total": 12400
+  },
+  "type": "INV"
+ },
+ "c9-07-bl.pdf": {
+  "expected": {
+   "boarding": "shipped",
+   "container": "NSCU4820936",
+   "date": "2027-03-14T06:00:00.000Z",
+   "freight": "prepaid",
+   "grossKg": 20240,
+   "issuingBody": {
+    "ar": "Nordsee Container Line",
+    "en": "Nordsee Container Line"
+   },
+   "madeOut": "straight",
+   "number": "NSCLHAM2703118",
+   "packages": 40,
+   "vessel": "NORDSEE TRADER",
+   "voyage": "711E"
+  },
+  "type": "BL"
+ },
+ "c9-08-do.pdf": {
+  "expected": {
+   "against": "original",
+   "container": "NSCU4820936",
+   "date": "2027-04-08T06:00:00.000Z",
+   "freeUntil": "2027-04-15T06:00:00.000Z",
+   "grossKg": 20240,
+   "issuingBody": {
+    "ar": "Al-Bahar Shipping Agencies Co. W.L.L.",
+    "en": "Al-Bahar Shipping Agencies Co. W.L.L."
+   },
+   "number": "ABS-SWK-DO-27-0412",
+   "packages": 40,
+   "releases": "NSCLHAM2703118"
+  },
+  "type": "DO"
+ },
+ "c9-09-inscert.pdf": {
+  "expected": {
+   "clauses": "A",
+   "currency": "EUR",
+   "date": "2027-03-12T06:00:00.000Z",
+   "issuingBody": {
+    "ar": "Al-Sour Insurance Co. K.S.C.",
+    "en": "Al-Sour Insurance Co. K.S.C."
+   },
+   "number": "ASI-MC-27-00871",
+   "premium": 68.2,
+   "total": 13640
+  },
+  "type": "INSCERT"
+ }
+}

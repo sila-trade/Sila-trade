@@ -320,6 +320,8 @@ describe("every count from the catalogue", () => {
     // day it was; a document sent, and a count sent; a field changed to a value, and a request to a buyer; a file, and
     // a day; the documents delivered to the parties)
     const TWO_MEANINGS = [
+      // ("with" the bank holding the originals, لدى; "with" the booking or charter the dates come with, مع)
+      ["bills.originalsWhere.2", "requests.withBooking"],
       ["check.issuers.addedBy", "upload.docForFileWords.1", "request.subject.credit"],
       ["row.fwdSent", "bank.setAtBankWords.5"],
       ["audit.closeFile.1", "fileWords.overviewWords.1"],
@@ -348,6 +350,9 @@ describe("every count from the catalogue", () => {
       ["notice.addDocument.1", "filePage.guideBy.1"],
     ];
     const TO_FOLD: string[][] = [
+      // (folds once title.declineRequest.1 takes the company that declined as { org }, its Arabic part kept: it is still
+      // moved as written, the part gone from the file by the time it is said)
+      ["title.declineRequest.1", "plan.turnedDownBooking"],
     ];
     const bare = (en: string) => { let t = en; for (let i = 0; i < 4; i++) t = t.replace(/\{[^{}]*\}/g, ""); return !/[A-Za-z]/.test(t); };
     const by = new Map<string, string[]>();

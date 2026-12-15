@@ -114,9 +114,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entered ? formRequires(me.st, s, it.type, entered) : [];
   const entryWrong = (LIVE ? (entered ? entryProblem(formType(s, it.type), entered, tx, codesAt(me.st, s, it.type, it.part), me.org.id === s.exporter, s.payment, !!s.bulk) ?? (lawMissing(entered, law).length ? say(SUBMIT_UI.fillTheFieldsMarkedRed) : null) : say(SUBMIT_UI.chooseTheFileFirst)) : null)
-    ?? (sailOk ? null : !sail.etd ? tx(departureDateAsk(s.mode).en, departureDateAsk(s.mode).ar)
+    ?? (sailOk ? null : !sail.etd ? tx(departureDateAsk(s).en, departureDateAsk(s).ar)
       : !sail.eta ? say(SUBMIT_UI.giveTheExpectedArrivalFrom)
-      : sail.eta < sail.etd ? say(SUBMIT_UI.theArrivalCanTBe) : tx(agentAsk(s.mode).en, agentAsk(s.mode).ar));
+      : sail.eta < sail.etd ? say(SUBMIT_UI.theArrivalCanTBe) : tx(agentAsk(s).en, agentAsk(s).ar));
   const rows: [string, string][] = [
     [say(SUBMIT_UI.number), preview.number],
     ...(preview.total !== undefined ? [[say(SUBMIT_UI.total), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),
@@ -208,7 +208,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               </dl></>}
               {transport && (
                 <div className="mt-4">
-                  <div className="mb-2 text-[13px] font-semibold">{tx(modeTerms(s.mode).journey.en, modeTerms(s.mode).journey.ar)}</div>
+                  <div className="mb-2 text-[13px] font-semibold">{tx(modeTerms(s).journey.en, modeTerms(s).journey.ar)}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} issuer={entered?.issuingBody} />
                   {paperBill && <div className="mt-3 grid gap-3 sm:grid-cols-2"><OriginalsCount id="sub-count" value={issued} onChange={setIssued} />
                     <div><div className={label}>{say(SUBMIT_UI.theOriginalBills)}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}

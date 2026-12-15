@@ -1,3 +1,4 @@
+import { modeTerms } from "../mode-words";
 import { type Bi, listIn } from "../../i18n";
 import { counted, edged, fragment, type Msg, msg, renderBi, type Words } from "../msg";
 import type { MailKind } from "../mail";
@@ -232,9 +233,9 @@ export const EVENTS = {
   ],
   /** The supplier declined the order: the forwarder and the agent already asked hold off until the importer names another
    * supplier or cancels. */
-  "order.declined": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "forwarder" | "agent">; by: string; title: Bi }): EventNotice[] =>
+  "order.declined": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "forwarder" | "agent" | "mode" | "bulk">; by: string; title: Bi }): EventNotice[] =>
     [...new Set([x.s.forwarder, x.s.agent])].filter((o): o is string => !!o && !!st.orgs[o] && o !== x.by).map((to) => ({ to, title: x.title,
-      body: msg("notice.answerOrder.1", { importer: { org: x.s.importer } }), href: "", file: x.s.id, mail: "decision" as const })),
+      body: msg("notice.answerOrder.1", { importer: { org: x.s.importer }, booking: { text: modeTerms(x.s).booking } }), href: "", file: x.s.id, mail: "decision" as const })),
   /** A change to the order put to the supplier: it hears each term from what to what; the order stands until it answers. */
   "orderChange.put": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; by: string; lines: Bi[] }): EventNotice[] =>
     [{ to: x.s.exporter, title: msg("notice.putOrderChange.1", { by: { org: x.by }, file: { code: x.s.id } }), body: msg("notice.putOrderChange.stands"), href: "", file: x.s.id, mail: "order_change", lines: x.lines }],

@@ -319,19 +319,19 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       // the ship's agent at the port: the one that issued the delivery order, where it names itself (the carrier's agent,
       // whoever booked the carriage: the owner, OD-77); else the agent on the file
       ...(dO?.issuingBody?.en?.trim() ? [((role) => ({ k: tx(role.en, role.ar), v: L(dO.issuingBody!), from: dO }))(agentRoleOf(st, s))]
-        : s.agent && st.orgs[s.agent] ? [((role) => ({ k: tx(role.en, role.ar), v: L(st.orgs[s.agent!].name) }))(s.agent === s.forwarder ? renderBi(msg("parties.forwarderAndAgent", { where: { text: modeTerms(s.mode).arrivalAt } })) : agentRoleOf(st, s))] : []),
+        : s.agent && st.orgs[s.agent] ? [((role) => ({ k: tx(role.en, role.ar), v: L(st.orgs[s.agent!].name) }))(s.agent === s.forwarder ? renderBi(msg("parties.forwarderAndAgent", { where: { text: modeTerms(s).arrivalAt } })) : agentRoleOf(st, s))] : []),
       // (the carrier: by road the transport document's issuer, by air the airline that issued the air waybill, box 11;
       // where the waybill doesn't name it, the box says why, NOT_ON_SHEET_BY_MODE; audit DT-11)
       ...((s.mode === "land" || s.mode === "air") && tr?.issuingBody?.en ? [{ k: tx("Carrier", "الناقل"), v: L(tr.issuingBody), from: tr, box: ["11"] as const }] : []),
     ],
     [
       { k: tx("Mode of transport", "وسيلة النقل"), v: L(MODE[s.mode]) },
-      { k: L(sheetCraftField(s.mode)), v: means || "—", from: tr, id: !!means, box: s.mode === "sea" ? ["11", "14"] : s.mode === "air" ? ["14"] : ["8"] },
+      { k: L(sheetCraftField(s)), v: means || "—", from: tr, id: !!means, box: s.mode === "sea" ? ["11", "14"] : s.mode === "air" ? ["14"] : ["8"] },
       { k: `${tx("Transport document", "مستند النقل")} (${L(MODE[s.mode])})`, v: tr?.number ?? "—", from: tr, id: true, box: ["17"] },
       // (a house air waybill's master, which the airline's manifest carries: the owner, OD-79)
       ...(tr?.masterNo?.trim() ? [{ k: tx("Master air waybill", "بوليصة الشحن الجوي الرئيسية"), v: tr.masterNo.trim(), from: tr, id: true }] : []),
-      { k: L(loadedField(s.mode)), v: place(tr?.pol ?? (tr && isSilaBill(s, tr.id) && draftBill(s)!.pol.trim() ? { en: draftBill(s)!.pol.trim(), ar: draftBill(s)!.pol.trim() } : undefined), tr?.polCode ?? (tr && isSilaBill(s, tr.id) ? draftBill(s)!.polCode : undefined)), from: tr, box: ["18"] },
-      { k: L(dischargedField(s.mode)), v: place(tr?.pod, tr?.podCode), from: tr, box: ["20"] },
+      { k: L(loadedField(s)), v: place(tr?.pol ?? (tr && isSilaBill(s, tr.id) && draftBill(s)!.pol.trim() ? { en: draftBill(s)!.pol.trim(), ar: draftBill(s)!.pol.trim() } : undefined), tr?.polCode ?? (tr && isSilaBill(s, tr.id) ? draftBill(s)!.polCode : undefined)), from: tr, box: ["18"] },
+      { k: L(dischargedField(s)), v: place(tr?.pod, tr?.podCode), from: tr, box: ["20"] },
       { k: tx("Country of export", "بلد التصدير"), v: country(s.origin.from ?? s.origin.country) },
       { k: tx("Departure", "المغادرة"), v: s.etd ? fmtDate(s.etd, lang) : tx("Not known yet", "غير معروف بعد"), from: tr },
       { k: tx("Arrival", "الوصول"), v: s.eta ? fmtDate(s.eta, lang) : tx("Not known yet", "غير معروف بعد") },

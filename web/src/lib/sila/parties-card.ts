@@ -34,7 +34,7 @@ export function roleOn(st: Pick<State, "orgs" | "docs">, s: Shipment, org: strin
   // (any of the file's suppliers: manual run M8 F82, "Request a document" listed the second without its part)
   if (org === s.exporter || !!s.suppliers?.includes(org)) return b("Supplier", "المورد");
   // (where the goods arrive, by the file's mode: a file by road read "at the port")
-  if (org === s.forwarder && org === s.agent) return renderBi(msg("parties.forwarderAndAgent", { where: { text: modeTerms(s.mode).arrivalAt } }));
+  if (org === s.forwarder && org === s.agent) return renderBi(msg("parties.forwarderAndAgent", { where: { text: modeTerms(s).arrivalAt } }));
   if (org === s.forwarder) return b("Forwarder", "وكيل الشحن");
   // the file's line is its line, also while it is asked for the delivery order until its agent at the port is named
   // (actions.ts askLine): a line in Oman read "Shipping agent" at Doha Port (manual run 3, 15 November)

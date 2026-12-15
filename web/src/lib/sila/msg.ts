@@ -3,6 +3,7 @@ import { type Bi, type Lang, arFem, listIn, lowerFirst, owns, tidy } from "../i1
 import { customsAt, docNamed, docOn, type OnFile } from "./catalog";
 import { HOME } from "./home";
 import { partAr } from "./parties";
+import { tariffNamed } from "./tariff";
 import { formatMessage, type MsgArg } from "./msg-format";
 import { type CountNoun, MESSAGES, type MsgEntry, type MsgId, type MsgKind } from "./msg-catalogue";
 import type { ChecklistItem, DocType, State } from "./types";
@@ -46,6 +47,11 @@ export type RefOf = {
    * whose thing it is ("the agency's"); `clause`: words that end a sentence of their own, placed inside another
    * without their full stop ("Not needed: the goods are under the threshold") */
   text: { text: Bi; noun?: true; owns?: true; clause?: true };
+  /** a line of goods, named in a sentence by the tariff's own words for its line, in both languages: never the line as
+   * typed, with its batch, its dates, its grade and its packing (runs C16 and C17; docs/build/GENERATORS.md G3). The
+   * line's own words only where the tariff hasn't its line. `n`: a document's item by its place on it ("item 2, frozen
+  * fowl cuts"), where two of its items may share a tariff line. */
+  goods: { goods: { hs?: string; desc: Bi }; n?: number };
   msg: { msg: Msg };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
    * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own; "dot": "A · B", the parts of a line) */
@@ -200,6 +206,11 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       const t = x.clause ? { en: x.text.en.trim().replace(/[.\s]+$/, ""), ar: x.text.ar.trim().replace(/[.\s]+$/, "") } : x.text;
       return x.noun ? docName(t, lang) : lang === "en" && x.owns ? owns(t.en) : t[lang];
     }
+    case "goods": {
+      const x = r as RefOf["goods"], name = tariffNamed(x.goods);
+      const n = x.n;
+      return n ? { text: (start: boolean) => render(msg("goods.item", { n: { n }, name: { text: name } }), lang, ctx, start) } : name[lang];
+    }
     case "msg": {
       const m = (r as RefOf["msg"]).msg;
       return { text: (start) => render(m, lang, ctx, start) };
@@ -219,6 +230,6 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
   }
 }
 /** an item of a list: its kind from its shape */
-const kindOf = (r: Ref): MsgKind => ("doc" in r ? "doc" : "docType" in r ? "docType" : "row" in r ? "row" : "org" in r ? "org" : "person" in r ? "person" : "money" in r ? "money" : "date" in r ? "date" : "n" in r ? "n"
+const kindOf = (r: Ref): MsgKind => ("goods" in r ? "goods" : "doc" in r ? "doc" : "docType" in r ? "docType" : "row" in r ? "row" : "org" in r ? "org" : "person" in r ? "person" : "money" in r ? "money" : "date" in r ? "date" : "n" in r ? "n"
   : "code" in r ? "code" : "key" in r ? "key" : "text" in r ? "text" : "msg" in r ? "msg" : "list");
 const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a));

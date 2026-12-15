@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { type Bi, arFem, listBi, listIn, lowerFirst, unitIn } from "../i18n";
-import { billOfTitle, COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
+import { billOfTitle, COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy, termsWords } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
 import { BANK_TYPES, invoiceStatesUnderCredit } from "./bank";
 import { incotermOf, termsOf } from "./incoterms";
@@ -58,7 +58,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
       origin: { key: o ? "yes" : "no" }, o: { text: o ?? b("", "") } })) });
   });
   const term = termOf(st, s);
-  if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: fragment(msg("credit.creditDetails.2", { term: { code: `${term}` } })) });
+  if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: fragment(msg("credit.creditDetails.2", { term: { text: termsWords({ ...s, incoterm: term }) } })) });
   const from = country(s.origin.from ?? s.origin.country), to = POSTS[s.post]?.name;
   // with the day the goods are planned to leave: the latest shipment date the applicant gives falls on or after it
   rows.push({ k: b("Shipment", "الشحن"), v: fragment(msg("credit.creditDetails.3", { travelsBy: { text: travelsBy(s) }, from: { text: from ?? { en: "", ar: "" } }, to: { text: to ?? { en: "", ar: "" } }, etd: { date: s.etd }, to2: { key: to ? "yes" : "no" }, from2: { key: from ? "yes" : "no" } })) });

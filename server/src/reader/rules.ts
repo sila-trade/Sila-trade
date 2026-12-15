@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r119";
+export const RULES_VERSION = "r120";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number; c?: number }[] }; // (ws: its words, where they stand, each as sure as it was read)
@@ -248,7 +248,8 @@ const TYPE_NO: Partial<Record<DocType, RegExp>> = {
   // (a foreign company's registry extract: its number as its registry prints it, under the registry's own label; Italy's
   // Registro delle Imprese numbers a company by its codice fiscale, never by the chamber's REA, which is a second
   // register's: run C10)
-  EXTRACT: /^((licence|license|registration|certificate|membership|company|registry|register|commercial registration|cr) (no|nr|number)\.?|no\.?|number|company registration number|codice fiscale( \/ partita iva)?|partita iva( \/ codice fiscale)?|c\.?f\.?|numero (di )?iscrizione( al registro( delle)? imprese)?|n\.? iscrizione|handelsregister(nummer)?|registernummer|hr[ab]( nr\.?)?|siren|(n° |numéro )?siren|rcs|(n° |numéro )?rcs|numéro d'immatriculation|immatriculation|cif|nif|número de registro|kvk[- ]nummer|ticaret sicil (no|numarası)|mersis no|unified social credit code|cin|corporate identity number|رقم السجل التجاري|رقم القيد|الرقم)$/,
+  // (never the extract's own certificate number, its serial: the company is numbered by its register, run C15)
+  EXTRACT: /^((licence|license|registration|membership|company|registry|register|commercial registration|cr) (no|nr|number)\.?|no\.?|number|company registration number|codice fiscale( \/ partita iva)?|partita iva( \/ codice fiscale)?|c\.?f\.?|numero (di )?iscrizione( al registro( delle)? imprese)?|n\.? iscrizione|handelsregister(nummer)?|registernummer|hr[ab]( nr\.?)?|siren|(n° |numéro )?siren|rcs|(n° |numéro )?rcs|numéro d'immatriculation|immatriculation|cif|nif|número de registro|kvk[- ]nummer|ticaret sicil (no|numarası)|mersis no|unified social credit code|cin|corporate identity number|nire|cnpj|رقم السجل التجاري|رقم القيد|الرقم)$/,
   EXPORTDECL: /^((export |customs |shipping )?(declaration|certificate|bill|entry|permit) (no|nr|num|number|#)\.?|declaration ref(erence)?\.?|shipping bill|رقم البيان|رقم بيان التصدير|رقم الشهادة)$/,
 };
 /** a table's total row, as it starts: "Total", "الإجمالي", "المجموع" */
@@ -1478,6 +1479,15 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   const refOrFirst = (x: string) => reference(x) || (/\d/.test(x.split(/\s+/)[0]) && reference(x.split(/\s+/)[0]));
   let no = labeled(rows, numberLabel, false, refOrFirst);
   if (no && !reference(no.s)) no = { ...no, s: no.s.split(/\s+/)[0] };
+  // (two of the type's number labels printed with different numbers, a registry extract's certificate number beside the
+  // company's registration number: which is the document's is no label's to say, so the sender confirms it. Sure only
+  // where every number label the document prints gives the same number: run C15, "JUCEPAR-CS-27-4418210" read sure
+  // for an extract numbered 41300012345; docs/build/GENERATORS.md G5)
+  if (no) {
+    const firstOf = (x: string) => (reference(x) ? x : x.split(/\s+/)[0]).trim();
+    const others = [...everyLabeled(rows, numberLabel, false, refOrFirst)].map((f) => firstOf(f.s)).filter((x) => x && x !== firstOf(no!.s));
+    if (others.length) no = { ...no, conf: Math.min(0.85, no.conf), way: "place" };
+  }
   // "Invoice INV/2023/03/0008": the document's own title with its reference, the whole of one cell
   if (!no && kind === "invoice") {
     const c = rows.slice(0, 15).flatMap((x) => x.cells).find((x) => /^(?:commercial |tax |proforma )?invoice\s+[A-Z0-9]*\d[\w/.-]*$/i.test(x.s));
