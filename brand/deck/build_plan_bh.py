@@ -1,1080 +1,727 @@
-"""Sila business plan for Bahrain: the Kuwait plan (build_plan.py) slide for slide, adjusted to Bahrain.
+"""Sila for Bahrain: the product and its economics, in English.
 
-The owner's terms (15 Dec 2026): the Kuwait plan's approach and structure; a customs decision makes Sila the mandatory
-pre-arrival system for imports from 2027; the Bahraini importer pays the filing fee; Sila earns from the filing fee and
-the declarations it files, while delivery orders and electronic bills of lading are free functions of the file. Bahrain
-contracted OFOQ2 in 2021, so the Kuwait plan's customs-system step and its two slides become Bahrain's open gaps: the
-delivery order and release (no port community system) and the electronic bill of lading (the 2018 law, no platform).
-Figures are sourced on each slide; the revenue is research/models/bahrain-financials/plan.py.
+The Kuwait deck of 30 November 2026 ("Sila for Kuwait: the product and its economics", 29 slides) slide for slide,
+adjusted to Bahrain (the owner, 15 Dec 2026: "literally identical approach to Kuwait"). Its layout is the Saudi deck's
+(build_plan_sa.py), whose helpers this file copies. The owner's terms for Bahrain: a customs decision makes Sila the
+mandatory pre-arrival system for imports from 2027; the Bahraini importer pays the filing fee; Sila earns from the filing
+fee and the declarations it files as a licensed clearing agent; the delivery order and the electronic bill of lading are
+free functions of the file. Bahrain contracted OFOQ2 in 2021, so the Kuwait deck's customs-system stream has no Bahraini
+counterpart. No AI wording (the owner, 6 December): documents are read by OCR, every check and flag is a fixed rule.
+
+Figures and sources are on each slide; the revenue: research/models/bahrain-financials/plan.py; the two product screens:
+screens_bh.cjs.
 
     python3 build_plan_bh.py && NODE_PATH=$(npm root -g) DECK=plan-bh node render.js --previews
 """
-import json, math, os, re
+import os
+import re
+import build_plan as P
+from build_plan import (at, title, bubble, item, tick, stat, tile, ic, mix, journey_col, journey_band, tl_point,
+                        NAVY, INK, BODY, MUTED, FAINT, SEA, SEA_SOFT, LINE, OK, OK_SOFT, BAD, BAD_SOFT, PALE, CARD_LINE, RULE_DARK, IMG)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-IMG = "assets/img"
-ICONS = json.load(open(os.path.join(HERE, "assets", "lucide.json"), encoding="utf-8"))
-AR = os.environ.get("DECK_LANG") == "ar"
-SVG_FONT = "PlexArabic, Inter" if AR else "Inter"
-
-NAVY, INK, BODY, MUTED, FAINT = "#0b1d3b", "#3b5275", "#2c4266", "#5d7090", "#8a9ab3"
-SEA, SEA_SOFT, LINE = "#2b5c9e", "#e6eef9", "#d9e4f2"
-OK, OK_SOFT, BAD, BAD_SOFT = "#1b7f6b", "#e3f2ee", "#b83a48", "#fbecee"
-PALE = "#9dbde6"
-SLIDE_BG = "#eef3fa"
-
-
-def mix(fg, a, bg=SLIDE_BG):
-    """fg laid over bg at opacity a, as one solid colour: the PDF then needs no transparency"""
-    f, b = ([int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in (fg, bg))
-    return "#" + "".join(f"{round(x * a + y * (1 - a)):02x}" for x, y in zip(f, b))
-
-
-CARD_LINE = "#d2deee"
-RULE_DARK = mix("#ffffff", .17, NAVY)
-
-CSS = """
-@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-400-static.ttf) format("truetype");font-weight:400}@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-500-static.ttf) format("truetype");font-weight:500}@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-600-static.ttf) format("truetype");font-weight:600}
-@font-face{font-family:"Inter Display";src:url(assets/fonts/inter-display-400-static.ttf) format("truetype");font-weight:400}@font-face{font-family:"Inter Display";src:url(assets/fonts/inter-display-500-static.ttf) format("truetype");font-weight:500}@font-face{font-family:"Inter Display";src:url(assets/fonts/inter-display-600-static.ttf) format("truetype");font-weight:600}
-*{box-sizing:border-box;margin:0;padding:0}
-@page{size:1920px 1080px;margin:0}
-body{background:#cfd8e6}
-.slide{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:Inter,sans-serif;color:%(NAVY)s;
-  background:linear-gradient(180deg,#f3f7fc 0%%,#eaf1fa 100%%);page-break-after:always;break-after:page}
-.hero{position:absolute;inset:0;width:100%%;height:100%%;object-fit:cover}
-.h1{position:absolute;left:120px;top:84px;width:1680px;font-size:50px;font-weight:600;line-height:1.14}
-.txt p{font-size:22px;line-height:1.5;color:%(BODY)s;margin:0 0 20px}
-.txt p:last-child{margin-bottom:0}
-.txt b{font-weight:600;color:%(NAVY)s}
-.h3{font-size:23px;font-weight:600;color:%(NAVY)s;line-height:1.3}
-.line{font-size:19px;line-height:1.45;color:%(BODY)s}
-.small{font-size:17px;line-height:1.45;color:%(MUTED)s}
-.num{font-weight:600;color:%(NAVY)s;line-height:1}
-.card{background:#fff;border:1px solid %(CARD_LINE)s;border-radius:20px}
-.dark{background:%(NAVY)s;border-color:%(NAVY)s}
-.foot{position:absolute;left:120px;right:120px;bottom:38px;display:flex;justify-content:space-between;gap:40px;
-  font-size:15px;line-height:1.4;color:%(FAINT)s}
-.row{display:flex;align-items:flex-start;gap:14px}
-table.t{border-collapse:collapse;width:100%%}
-table.t th{text-align:left;font-size:18px;font-weight:600;color:%(MUTED)s;padding:0 24px 14px 0;border-bottom:2px solid %(LINE)s}
-table.t td{vertical-align:top;font-size:19px;line-height:1.4;color:%(BODY)s;padding:17px 24px 17px 0;border-bottom:1px solid %(LINE)s}
-table.t td:first-child{font-weight:600;color:%(NAVY)s}
-""" % dict(NAVY=NAVY, BODY=BODY, MUTED=MUTED, FAINT=FAINT, LINE=LINE, CARD_LINE=CARD_LINE)
-if AR:
-    # Arabic set as the platform sets it (web/src/app/globals.css): IBM Plex Sans Arabic throughout, its own Latin for
-    # digits and names so they sit at the Arabic's size, Inter only for the signs Plex lacks (≈, ←); lines balanced, and
-    # more leading than English (see lead)
-    ARABIC = "U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF"
-    LATIN = ("U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,"
-             "U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD")
-    CSS += "".join(f'@font-face{{font-family:PlexArabic;src:url(assets/fonts/ibm-plex-sans-arabic-{sub}-{w}-normal.woff2) format("woff2");'
-                   f'font-weight:{w};unicode-range:{rng}}}' for w in (400, 500, 600) for sub, rng in (("arabic", ARABIC), ("latin", LATIN)))
-    CSS += ".slide{direction:rtl;font-family:PlexArabic,Inter,sans-serif}.h1{text-wrap:balance}.slide p,.slide div{text-wrap:pretty}"
-
-
-def ic(name, size=28, color=SEA, sw=1.75):
-    if AR:
-        name = {"arrow-right": "arrow-left", "undo-2": "redo-2"}.get(name, name)
-    parts = "".join("<{} {}/>".format(t, " ".join(f'{k}="{v}"' for k, v in a.items() if k != "key")) for t, a in ICONS[name])
-    return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="{sw}" '
-            f'stroke-linecap="round" stroke-linejoin="round" style="flex:none">{parts}</svg>')
-
-
-def at(x, y, w, inner, style=""):
-    return f'<div style="position:absolute;left:{x}px;top:{y}px;width:{w}px;{style}">{inner}</div>'
-
-
-def title(t):
-    return f'<div class="h1">{t}</div>'
-
-
-def bubble(name, size=64, color=SEA, bg=SEA_SOFT):
-    return (f'<div style="width:{size}px;height:{size}px;border-radius:50%;background:{bg};display:flex;align-items:center;'
-            f'justify-content:center;flex:none">{ic(name, int(size * .5), color)}</div>')
-
-
-def item(icon, head, line, color=SEA, bg=SEA_SOFT, size=52, hs=22, ls=19):
-    """an icon, a short head and one line beside it"""
-    return (f'<div class="row" style="gap:18px;align-items:flex-start">{bubble(icon, size, color, bg)}'
-            f'<div style="padding-top:{max(0, (size - hs * 1.3) / 2 - 2):.0f}px"><div style="font-size:{hs}px;font-weight:600;line-height:1.3;color:{NAVY}">{head}</div>'
-            f'<p style="font-size:{ls}px;line-height:1.45;color:{BODY};margin-top:4px">{line}</p></div></div>')
-
-
-def tick(text, color=OK, size=19, fg=BODY, mt=14, glyph="check"):
-    return f'<div class="row" style="margin-top:{mt}px;gap:12px">{ic(glyph, size + 3, color, 2.2)}<p style="font-size:{size}px;line-height:1.4;color:{fg}">{text}</p></div>'
-
-
-def mark(h=44):
-    return f'<img src="{IMG}/logo-emblem-mark.png" style="height:{h}px;width:auto" alt="">'
-
-
-def svg(inner, mirror=True):
-    """a drawing over the whole slide; in Arabic it is mirrored with the layout (text in it is placed by X instead)"""
-    if AR and mirror:
-        inner = f'<g transform="matrix(-1 0 0 1 1920 0)">{inner}</g>'
-    return f'<svg width="1920" height="1080" style="position:absolute;left:0;top:0;overflow:visible">{inner}</svg>'
-
-
-ARROW_DEFS = (f'<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
-              f'<path d="M0 0 L10 5 L0 10 z" fill="{FAINT}"/></marker>'
-              f'<marker id="ahs" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
-              f'<path d="M0 0 L10 5 L0 10 z" fill="{SEA}"/></marker>'
-              f'<marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
-              f'<path d="M0 0 L10 5 L0 10 z" fill="{BAD}"/></marker></defs>')
-
-
 SLIDES = []
+B = '<b style="font-weight:600">'
+FX = "Dollar amounts in dinars at BD 1 = USD 2.66."
 
 
 def slide(body, src="", hero=None):
     SLIDES.append((body, src, hero))
 
 
-# ================================================================================================= 1 cover
-COVER = os.environ.get("COVER", "film")
-COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">Business plan</div>'
-              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Trade and customs on one platform</p>'
-              f'<p style="margin-top:14px;font-size:27px;line-height:1.45;color:{INK};max-width:860px">The companies, clearing agents, banks, customs and agencies around every shipment, connected.</p>')
-if COVER == "film":
-    # the website's film: its glass letters stand on the sea below, so the words sit in the sky above them (in Arabic too:
-    # the sky is light only on the left, so the Arabic ends where the letters end instead of moving to the right)
-    slide(f"""
-{at(880, 64, 920, COVER_TEXT) if AR else at(120, 64, 1100, COVER_TEXT)}
-""", hero="cover-film.jpg")
-else:
-    slide(f"""
-{at(120, 110, 600, f'<div style="display:flex;align-items:center;gap:16px">{mark(52)}<span style="font-size:34px;font-weight:600;">Sila</span></div>')}
-{at(120, 380, 1000, COVER_TEXT)}
-""", hero="hero-emblem-right.jpg")
+def band(text, color=SEA, bg=SEA_SOFT, y=None, x=120, w=1680):
+    inner = (f'<div style="min-height:70px;border-radius:14px;background:{bg};border:1px solid {mix(color, .22, bg)};display:flex;'
+             f'align-items:center;gap:16px;padding:16px 26px"><span style="font-size:20px;line-height:1.45;color:{NAVY}">{text}</span></div>')
+    return at(x, y, w, inner)
 
-# ================================================================================================= 2 executive summary
+
+def divider(head, line, points):
+    """a section's opening: its name and promise, and what the section holds; light, with dark type"""
+    rows = "".join(f'<p style="font-size:27px;line-height:1.35;font-weight:500;color:{NAVY};margin-top:{0 if k == 0 else 26}px">{t}</p>'
+                   for k, t in enumerate(points))
+    slide(at(120, 0, 1680, f'<div style="height:1080px;display:grid;grid-template-columns:1fr 1fr;gap:120px;align-items:center">'
+                           f'<div><div style="font-size:84px;font-weight:600;line-height:1.08;color:{NAVY}">{head}</div>'
+                           f'<p style="margin-top:30px;font-size:30px;line-height:1.4;color:{BODY}">{line}</p></div>'
+                           f'<div style="border-left:3px solid {SEA};padding:8px 0 8px 56px">{rows}</div></div>'), hero="light")
+
+
+# ================================================================================================= 1 cover
+COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">The product and its economics</div>'
+              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY};max-width:1010px">A unified digital environment for foreign trade, for business and the state, built on verified data</p>')
+slide(f"""
+{at(120, 64, 1180, COVER_TEXT)}
+""", hero="cover-film.jpg")
+
+# ================================================================================================= 2 summary
 EXEC = [
-    ("Sila is a trade and customs platform.", "It puts everyone around a shipment into one ecosystem: importers, exporters, forwarders, shipping agents, clearing agents, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
-    ("The problem.", "Bahrain's BD 5.9bn of imports a year clear on documents passed around by e-mail, WhatsApp and courier, and attached to the declaration as photos. Nothing reaches Bahrain before the goods are loaded."),
-    ("The product works end to end,", "from a company's registration to the declaration. Everyone in Bahrain uses it free, so it is adopted quickly. Sila earns from the mandate and the declarations it files."),
-    ("The plan.", "Give customs and the agencies so much value that in 2027 a customs decision makes Sila the mandatory pre-arrival system for imports, as CargoX is in Egypt, and Sila, licensed as a clearing agent, files declarations itself: half of all import declarations by 2028. From 2028 the delivery order and the electronic bill of lading run in the same file, under Bahrain's 2018 law."),
+    ("Sila is a trade and customs platform.", "It puts everyone around a shipment into a unified digital environment: importers, exporters, forwarders, shipping agents, clearing agents, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
+    ("The problem.", "Bahrain imports about BD 5.9bn a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 60 hours of document work per import, against 3.4 in high-income OECD economies. Nothing reaches Bahrain before the goods are loaded. Customs sees the documents as photos attached to the declaration, which nobody verifies with their issuers: about BD 112m of duty a year, and 10% VAT, is assessed on them."),
+    ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; health and standards certificates in place before arrival, so no goods wait in port for a document; declarations right the first time."),
+    ("For clearing agents.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the clearing agent declares in OFOQ."),
+    ("For the state.", "Undervalued invoices and unbacked duty-free claims found before release, each with the duty and VAT at stake; the documents before loading, as Saudi Arabia and the UAE now require; delivery orders and electronic bills of lading in the same file, under Bahrain&#39;s 2018 law."),
+    ("The economics.", "Sila is free for everyone in Bahrain until 2027, when a customs decision makes it the mandatory pre-arrival system, as CargoX is in Egypt: a filing fee on every import, paid by the Bahraini importer. Sila, licensed as a clearing agent, files half of all import declarations from 2028, at today&#39;s published clearance fee. Revenue grows from BD 0.7m in 2027 to BD 4.6m in 2035."),
 ]
 
-
-def tile(big, text, color=NAVY):
-    return (f'<div class="card" style="padding:28px 30px;display:flex;flex-direction:column;justify-content:center">'
-            f'<div class="num" style="font-size:44px;color:{color}">{big}</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:14px">{text}</p></div>')
-
-
-PATH = [("Value", "Free for everyone in Bahrain, for quick adoption"),
-        ("Mandate, 2027", "Sila becomes the mandatory pre-arrival system"),
-        ("Clearing agent optional, 2027", "Sila files declarations itself"),
-        ("Port and title, 2028", "Delivery orders and electronic bills of lading in the file")]
-
-
-def path_strip(x, y, w, h=118):
-    gap = 44
-    bw = (w - gap * (len(PATH) - 1)) / len(PATH)
-    out = []
-    for i, (head, line) in enumerate(PATH):
-        last = i == len(PATH) - 1
-        bx = x + i * (bw + gap)
-        out.append(at(round(bx), y, round(bw), f'<div class="card{" dark" if last else ""}" style="height:{h}px;padding:20px 24px;display:flex;flex-direction:column;justify-content:center">'
-                                              f'<div style="font-size:21px;font-weight:600;color:{"#fff" if last else NAVY}">{head}</div>'
-                                              f'<p style="font-size:17px;line-height:1.4;color:{PALE if last else BODY};margin-top:6px">{line}</p></div>'))
-        if not last:
-            out.append(at(round(bx + bw + 8), y + h // 2 - 14, 28, ic("arrow-right", 28, SEA, 2.2)))
-    out.append(at(x, y + h + 16, w, f'<div style="height:48px;border-radius:14px;background:{SEA_SOFT};border:1px solid {mix(SEA, .2, SEA_SOFT)};display:flex;align-items:center;gap:12px;padding:0 22px">'
-                                    f'{ic("landmark", 22, SEA)}<span style="font-size:18px;color:{NAVY}"><b style="font-weight:600">In parallel, from launch:</b> government technology contracts, from customs to any government system</span></div>'))
-    return "".join(out)
-
-
 slide(f"""
-{title("Executive summary")}
-{at(120, 192, 880, '<div class="txt">' + "".join(f'<p style="font-size:21px"><b>{h}</b> {t}</p>' for h, t in EXEC) + '</div>')}
-<div style="position:absolute;left:1060px;top:196px;width:740px;height:510px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:22px">
- {tile("BD 5.9bn", "of imports a year, their documents passed around by e-mail, WhatsApp and courier")}
- {tile("≈ 200k", "import files a year, each through a licensed clearing agent")}
- {tile("At departure", "customs and the agencies see each import at or before departure for Bahrain", SEA)}
- {tile("≈ BD 4m", "a year of revenue by 2030 on the plan; about BD 4.6m by 2035")}
+{title("Summary")}
+{at(120, 188, 880, '<div class="txt">' + "".join(f'<p style="font-size:19px;line-height:1.5;margin-bottom:14px"><b>{h}</b> {t}</p>' for h, t in EXEC) + '</div>')}
+<div style="position:absolute;left:1060px;top:196px;width:740px;height:700px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:22px">
+ {tile("BD 5.9bn", "imports in 2024; non-oil imports up 9% in Q4 2025")}
+ {tile("≈ 200k", "import files a year, each a shipment Sila can check")}
+ {tile("Up to BD 15m", "more duty a year, at the 13% rise Egypt reported; each 1% is BD 1.1m", SEA)}
+ {tile("BD 4.6m", "Sila&#39;s revenue in 2035, from BD 0.7m in 2027")}
 </div>
-{path_strip(120, 780, 1680)}
-""", src="Imports: iGA, foreign trade 2024 (preliminary). Files: estimate (slide 3). OFOQ2: CrimsonLogic (Nov 2021). The 2018 law: UNCITRAL. Revenue: the plan&#39;s model (slide 22).")
+""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimated from the value of imports, as customs publishes no count by kind. Customs duty: 2025–26 state budget (Daily Tribune). Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Bahrain (2019 data). Revenue: slide 29.")
 
 # ================================================================================================= 3 market
-def stat(big, label, note, size=50):
-    return (f'<div class="card" style="padding:30px 32px"><div class="num" style="font-size:{size}px">{big}</div>'
-            f'<div style="font-size:20px;font-weight:600;margin-top:18px">{label}</div><p class="small" style="margin-top:6px">{note}</p></div>')
-
-
-MODES = [("Import files", 200, SEA, "package"), ("Exports, re-exports, transit and courier", 420, "#86a6d6", "ship")]
-mode_total = sum(m[1] for m in MODES)
-mode_bar = "".join(f'<div style="width:{v / mode_total * 100:.2f}%;height:140px;background:{c};display:flex;align-items:center;gap:12px;padding:0 24px;color:#fff;font-size:24px;font-weight:600">{ic(i, 26, "#fff")}{n} {v}k</div>' for n, v, c, i in MODES)
-WHO = [("users", "3,500", "active OFOQ users: clearing agents, customs and agencies"), ("anchor", "1", "container terminal: Khalifa Bin Salman Port, run by APM Terminals"),
-       ("landmark", "29", "retail banks licensed by the Central Bank of Bahrain"), ("flask-conical", "9", "kinds of restricted goods, each approved by its own authority")]
+FLOW = [("package", "The supplier", "e-mails or WhatsApps the invoice and packing list; its chamber of commerce issues the certificate of origin"),
+        ("ship", "The carrier", "issues the bill of lading to the shipper; under a credit the originals travel through the banks"),
+        ("landmark", "The importer", "sends copies on to its bank for a credit or a collection"),
+        ("file-check", "The clearing agent", "receives scans and attaches photos of them to the declaration in OFOQ")]
+WHO = [("users", "3,500", "active OFOQ users: clearing agents, customs and agencies"),
+       ("anchor", "1", "container terminal: Khalifa Bin Salman Port, run by APM Terminals"),
+       ("landmark", "29", "retail banks licensed by the Central Bank of Bahrain"),
+       ("flask-conical", "9", "kinds of restricted goods, each approved by its own authority")]
 
 slide(f"""
-{title("About 200,000 import files a year, with no shared place for their documents")}
+{title("Bahraini imports: BD 5.9bn a year without a unified digital environment")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
- {stat("BD 5.9bn", "Imports, 2024", "Non-oil imports up 9% in Q4 2025")}
- {stat("≈ 200k", "Import files a year", "Each with a full document set")}
- {stat("≈ 430k", "Containers (TEU) a year", "Khalifa Bin Salman Port, 2024")}
- {stat("405,217 t", "Air cargo, 2025", "Bahrain International Airport, transit included")}
+ {stat("BD 5.9bn", "Imports, 2024", "Non-oil imports up 9% in Q4 2025", 46)}
+ {stat("≈ 200k", "Import files a year", "Of about 1,700 declarations a day in OFOQ", 46)}
+ {stat("60 hours", "Of document work per import", "3.4 hours in high-income OECD economies", 46)}
+ {stat("BD 112m", "Customs duty a year", "2025–26 budget; plus 10% VAT on imports", 46)}
 </div>
-{at(120, 452, 1000, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column"><div class="h3">Declarations a year, by kind</div>'
-    f'<p class="small" style="margin-top:4px">Estimate: OFOQ files about 1,700 a day</p>'
-    f'<div style="display:flex;margin-top:30px;border-radius:14px;overflow:hidden">{mode_bar}</div>'
-    f'<div style="margin-top:auto">{tick("Each import is declared in OFOQ by a licensed clearing agent.", SEA, 19, BODY, 0)}'
-    f'{tick("Customs publishes no count by kind: the import files are estimated from the value of Bahrain&#39;s imports.", SEA, 19, BODY)}</div></div>')}
-{at(1160, 452, 640, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column;justify-content:space-between"><div class="h3">Who does the work</div>'
-    + "".join(f'<div class="row" style="align-items:center;gap:18px">{bubble(i, 52)}<div><span style="font-size:24px;font-weight:600;color:{NAVY}">{a}</span> <span style="font-size:19px;color:{BODY}">{b}</span></div></div>' for i, a, b in WHO)
+{at(120, 452, 1000, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column"><div class="h3">How a shipment&#39;s documents travel today</div>'
+    + "".join(f'<div class="row" style="align-items:center;gap:16px;margin-top:{22 if k == 0 else 16}px">{bubble(i, 44)}<p style="font-size:19.5px;line-height:1.4;color:{BODY}"><b style="font-weight:600;color:{NAVY}">{a}</b> {b}</p></div>' for k, (i, a, b) in enumerate(FLOW))
+    + f'<p style="font-size:20px;line-height:1.45;color:{NAVY};font-weight:600;margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Each party holds its own copy. Nobody checks the copies against each other or against their source.</p></div>')}
+{at(1160, 452, 640, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column;justify-content:space-between"><div class="h3">Who works with the documents</div>'
+    + "".join(f'<div class="row" style="align-items:center;gap:18px">{bubble(i, 52)}<div><span style="font-size:24px;font-weight:600;color:{NAVY}">{a}</span> <span style="font-size:18px;color:{BODY}">{b}</span></div></div>' for i, a, b in WHO)
     + '</div>')}
-""", src="iGA, foreign trade (2024 preliminary; Q4 2025); Ministry of Transportation and Telecommunications, monthly port figures (2024: about 36,000 TEU a month); Bahrain Airport Company (2025); Webb Fontaine, OFOQ; CBB via Zawya (Apr 2025); Bahrain Customs Affairs, restricted imports; research 09 §2.2.")
+""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimated from the value of imports; declarations: Webb Fontaine, OFOQ. Document work: World Bank, Doing Business 2020, Bahrain (2019 data). Customs duty: 2025–26 state budget (Daily Tribune). Terminal: APM Terminals Bahrain. Banks: CBB via Zawya (Apr 2025). Restricted goods: Bahrain Customs Affairs.")
 
-# ================================================================================================= 4 today's system
-# Slides 4 and 11 share one journey, so the second reads as the first transformed: what happens before the goods leave,
-# while they are at sea, and once they land.
-JX = [120, 660, 1260, 1800]
+# ================================================================================================= 4 today
+P.JX = [120, 660, 1260, 1800]
 
-
-def journey_axis(y=196, sea_label="At sea, for weeks", sea_color=FAINT):
-    pts = [("Order", JX[0], "left"), ("Departure", JX[1], "center"), ("Arrival", JX[2], "center"), ("Release", JX[3], "right")]
-    wave = "M{} {} ".format(JX[1] + 14, y) + " ".join(f"q 15 {-9 if k % 2 == 0 else 9} 30 0" for k in range((JX[2] - JX[1] - 28) // 30))
-    shapes = (f'<line x1="{JX[0]}" y1="{y}" x2="{JX[1]}" y2="{y}" stroke="{FAINT}" stroke-width="2"/>'
-              f'<path d="{wave}" fill="none" stroke="{sea_color}" stroke-width="2"/>'
-              f'<line x1="{JX[2]}" y1="{y}" x2="{JX[3]}" y2="{y}" stroke="{FAINT}" stroke-width="2"/>'
-              + "".join(f'<circle cx="{x}" cy="{y}" r="7" fill="#fff" stroke="{INK}" stroke-width="2.5"/>' for _, x, _a in pts))
-    out = [svg(shapes)]
-    for name, x, align in pts:
-        left = x if align == "left" else x - 200 if align == "right" else x - 100
-        out.append(at(left, y + 16, 200, f'<div style="font-size:18px;font-weight:600;color:{INK};text-align:{align}">{name}</div>'))
-    out.append(at((JX[1] + JX[2]) // 2 - 200, y - 40, 400, f'<div style="font-size:17px;font-weight:500;color:{sea_color};text-align:center">{sea_label}</div>'))
-    return "".join(out)
-
-
-def journey_col(x1, x2, head, events, color, bg, card="card", style=""):
-    rows = "".join(f'<div style="padding:18px 0;border-top:1px solid {LINE}">{item(i, h, t, color, bg, 44, 20, 17)}</div>' for i, h, t in events)
-    return at(x1, 268, x2 - x1, f'<div class="{card}" style="height:560px;padding:24px 28px;{style}"><div class="h3" style="font-size:22px;margin-bottom:6px">{head}</div>{rows}</div>')
-
-
-def journey_band(icon, text, color, bg):
-    return at(120, 856, 1680, f'<div style="min-height:72px;border-radius:14px;background:{bg};border:1px solid {mix(color, .22, bg)};display:flex;align-items:center;gap:16px;padding:14px 26px">'
-                              f'{ic(icon, 26, color)}<span style="font-size:20px;line-height:1.4;color:{NAVY}">{text}</span></div>')
-
-
-TODAY_BEFORE = [("mail", "Scans by e-mail and WhatsApp", "The supplier, forwarder and bank each send a piece; nobody holds the whole set."),
-                ("scan-line", "Nothing is checked", "Not against each other, Bahrain's rules or their source: a forged certificate looks genuine.")]
-TODAY_AFTER = [("pen-tool", "Retyped into OFOQ", "The clearing agent keys in the documents&#39; data and attaches photos of them; nobody checks them at their source."),
-               ("flask-conical", "The agencies plan only now", "Inspection at the port, samples to the lab; the goods wait for the results."),
-               ("file-x", "Problems surface now", "A missing or wrong certificate is fetched from abroad while the goods wait; food can be held for it.")]
-AT_SEA_EMPTY = (f'<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px">'
+TODAY_BEFORE = [("mail", "Documents travel by e-mail, WhatsApp and courier", "The supplier&#39;s invoice, the chamber&#39;s certificate of origin, the carrier&#39;s bill of lading, the bank&#39;s credit: each party has its own copy; nobody has the full set."),
+                ("scan-line", "Nobody checks them against each other", "A difference in weight, price or tariff code surfaces at customs, when fixing it costs the most.")]
+TODAY_AFTER = [("pen-tool", "The declaration is filled from scans", "The clearing agent keys the data into OFOQ from copies of the documents and attaches photos of them."),
+               ("flask-conical", "The agencies see the goods only now", "An authority first sees a shipment when its declaration reaches it; inspection at the port, samples to the lab, and the goods wait."),
+               ("file-x", "Value is checked on copies", "About BD 112m of duty a year, and 10% VAT, is assessed on those copies; GCC imports enter duty free on certificates nobody verifies with their issuer.")]
+AT_SEA_EMPTY = (f'<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 34px">'
                 f'{bubble("hourglass", 84, BAD, BAD_SOFT)}'
-                f'<div style="font-size:24px;font-weight:600;color:{NAVY};margin-top:26px">No document reaches Bahrain before loading</div>'
-                f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:12px">Customs and the agencies learn of the goods from the carrier&#39;s manifest. A clearing agent may declare before arrival, from photos of the documents.</p></div>')
+                f'<div style="font-size:24px;font-weight:600;color:{NAVY};margin-top:26px">Customs receives the declaration, not the documents</div>'
+                f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:12px">Carriers file their cargo manifest on arrival; nothing reaches Bahrain before loading. The invoice, the bill of lading and the certificates reach customs as photos attached by the clearing agent, not from the parties that issued them.</p></div>')
 
 slide(f"""
-{title("Today, nothing reaches Bahrain before the goods are loaded")}
-{journey_axis()}
-{journey_col(JX[0], JX[1] - 20, "Before departure", TODAY_BEFORE, BAD, BAD_SOFT)}
-{at(JX[1] + 20, 268, JX[2] - JX[1] - 40, f'<div style="height:560px;border-radius:20px;border:2px dashed {mix(BAD, .35)};background:{mix("#ffffff", .55)}">{AT_SEA_EMPTY}</div>')}
-{journey_col(JX[2] + 20, JX[3], "After arrival", TODAY_AFTER, BAD, BAD_SOFT)}
+{title("Control after arrival: duty at risk for the budget, costs for business")}
+{P.journey_axis()}
+{journey_col(P.JX[0], P.JX[1] - 20, "Before shipment", TODAY_BEFORE, BAD, BAD_SOFT)}
+{at(P.JX[1] + 20, 268, P.JX[2] - P.JX[1] - 40, f'<div style="height:560px;border-radius:20px;border:2px dashed {mix(BAD, .35)};background:{mix("#ffffff", .55)}">{AT_SEA_EMPTY}</div>')}
+{journey_col(P.JX[2] + 20, P.JX[3], "After arrival", TODAY_AFTER, BAD, BAD_SOFT)}
 {journey_band("hourglass", "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs from day 6: BD 10–20 a box a day.", BAD, BAD_SOFT)}
-""", src="Bahrain Customs Affairs: commercial import, pre-clearance and Decision No. 7 of 2018 (documents attached as photos); OFOQ; Maersk Bahrain import tariff (23 Mar 2022).")
+""", src="GCC Common Customs Law Art. 30, 36, 39 (cargo manifests on arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (documents attached as photos); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).")
 
-# ================================================================================================= 5 cost today
-TRADER = [("BD 10–20", "Demurrage per box per day after 5 free days; <span style=\"white-space:nowrap\">BD 40–80</span> from day 21"),
-          ("USD 100", "Per discrepant presentation at the bank, while the supplier's payment waits"),
-          ("BD 61", "The carrier's destination document and admin fees, per bill of lading"),
-          ("BD 20", "A published clearance fee per shipment; freight clearing agents quote their own")]
-STATE = [("BD 112m", "Customs duty a year in the 2025–26 budget, plus 10% VAT on every import, assessed on photos nobody verified at their source"),
-         ("≈ 20%", "Of imports from GCC states alone (UAE 13%, Saudi Arabia 7%), duty free only on a genuine certificate of origin"),
-         ("+13%", "Egypt&#39;s customs revenue once documents came before the goods, as its single-window operator reported"),
-         ("8 of 11", "FATF outcomes rated only moderate in Bahrain&#39;s 2018 evaluation; the next begins in November 2026")]
+# ================================================================================================= 5 costs
+TRADER = [("BD 20", "A clearance fee per shipment, by DHL Bahrain&#39;s published price; the data is keyed in from copies of the documents"),
+          ("BD 10–20", "Demurrage per box per day after 5 free days; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
+          ("USD 100", "Per discrepant presentation at the bank, while the supplier&#39;s payment waits"),
+          ("BD 61", "The carrier&#39;s destination document and admin fees, per bill of lading")]
+STATE = [("BD 112m", "Customs duty a year, assessed on declared values from invoices nobody verifies with the exporter; 10% VAT rides on the same values"),
+         ("≈ 20%", "Of imports from GCC states (UAE 13%, Saudi Arabia 7%), duty free on certificates nobody verifies with their issuer"),
+         ("Up to BD 15m", "More duty a year at the 13% rise Egypt&#39;s single-window operator reported once documents came before the goods"),
+         ("BD 1.1m", "A year for each 1% more customs duty collected")]
+
 
 def cost_rows(rows):
-    return "".join(f'<div style="display:grid;grid-template-columns:{280 if AR else 220}px 1fr;gap:24px;align-items:center;padding:14px 0;border-top:1px solid {LINE}"><div class="num" style="font-size:36px;color:{BAD}">{a}</div><p style="font-size:19px;line-height:1.45;color:{BODY}">{b}</p></div>' for a, b in rows)
+    return "".join(f'<div style="display:grid;grid-template-columns:250px 1fr;gap:24px;align-items:center;padding:14px 0;border-top:1px solid {LINE}"><div class="num" style="font-size:34px;color:{BAD}">{a}</div><p style="font-size:18.5px;line-height:1.45;color:{BODY}">{b}</p></div>' for a, b in rows)
 
 
 slide(f"""
-{title("The paperwork costs traders money and the state duty")}
+{title("Scattered documents cost business and the budget")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;height:770px;display:grid;grid-template-columns:1fr 1fr;gap:40px">
  <div class="card" style="padding:36px 40px;display:flex;flex-direction:column">
-  <div class="row" style="align-items:center;gap:16px">{bubble("banknote", 56, BAD, BAD_SOFT)}<div class="h3" style="font-size:26px">What traders pay</div></div>
-  <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">
-  {cost_rows(TRADER)}
-  </div>
-  <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">One container released ten days late pays BD 100–200 in demurrage alone.</p>
+  <div class="row" style="align-items:center;gap:16px">{bubble("banknote", 56, BAD, BAD_SOFT)}<div class="h3" style="font-size:26px">What business pays</div></div>
+  <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">{cost_rows(TRADER)}</div>
+  <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">The bank, the clearing agent, customs and the agencies each ask for the same set of documents, separately.</p>
  </div>
  <div class="card" style="padding:36px 40px;display:flex;flex-direction:column">
-  <div class="row" style="align-items:center;gap:16px">{bubble("landmark", 56, BAD, BAD_SOFT)}<div class="h3" style="font-size:26px">What the state loses</div></div>
-  <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">
-  {cost_rows(STATE)}
-  </div>
+  <div class="row" style="align-items:center;gap:16px">{bubble("landmark", 56, BAD, BAD_SOFT)}<div class="h3" style="font-size:26px">What the state misses</div></div>
+  <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">{cost_rows(STATE)}</div>
   <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">None of it is checked before the goods land.</p>
  </div>
 </div>
-""", src="Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; Hapag-Lloyd Bahrain local charges (Q3 2026); DHL Express Bahrain; 2025–26 state budget (Daily Tribune); iGA, imports by country (Q1 2026); Egypt: WCO News 99 (2022); FATF–MENAFATF evaluation of Bahrain (2018) and FATF calendar.")
+""", src="DHL Express Bahrain, customs services; Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; Hapag-Lloyd Bahrain local charges (Q3 2026); customs duty: 2025–26 state budget (Daily Tribune); imports by country: iGA (Q1 2026); Egypt: WCO News 99 (2022).")
 
-# ================================================================================================= 6 why now
-EVENTS = [("2018", "The first country to enact the UN law on electronic transferable records; no platform uses it", "Sila issues, transfers and surrenders electronic bills of lading in the file"),
-          ("Nov 2021", "Customs contracts OFOQ2, built to exchange data with the trade community&#39;s systems", "Sila delivers each file&#39;s checked data in the WCO Data Model"),
-          ("Apr 2025", "The transport ministry joins IPCSA, the port community systems body, to raise Bahrain&#39;s logistics ranking", "Sila carries the delivery order and the release in the shipment file"),
-          ("2025–26", "Saudi Arabia (Oct 2025) and the UAE (Oct 2026) make cargo data before loading mandatory", "Sila brings Bahrain the same view before loading, with the documents checked"),
-          ("Apr 2026", "Parliament approves moving import VAT from the border to the importer&#39;s VAT return", "Each import&#39;s checked value stays on record for the return and its audit"),
-          ("Today", "Bahrain has no layer that checks trade documents, sent by their issuers, before the goods leave", "Sila is that layer: one file per shipment, each document sent by its issuer and checked")]
+# ================================================================================================= 6 the platform and its analytics
+PLATFORM4 = [("users", "Every party in a unified environment", "Each sends its documents once; every party to the deal that needs them uses them."),
+             ("shield-check", "Checked before arrival", "Documents checked against each other, the rules and import prices while the goods are at sea."),
+             ("file-text", "Declaration and release", "The declaration is prepared from checked data; customs decides on release in OFOQ."),
+             ("landmark", "Banks and payments", "Letters of credit and collections on the same set; each payment matched with the import.")]
+DATA4 = [("gauge", "Trade analysis", "Prices, countries, routes and outliers for each deal and across all shipments in Sila."),
+         ("radar", "Risk signals", "Fixed rules flag reused documents, prices far from import prices and unproven preferences; customs decides what to act on."),
+         ("book-open", "Requirements by tariff code", "For each line, the approvals, bans and duty rate, each with its legal source."),
+         ("database", "Reports and dashboards", "For customs, the agencies, ministries, banks and importers, from each shipment&#39;s data.")]
 
 
-def event_rows(y0=200):
-    out = [at(120, y0, 1680, f'<div style="display:grid;grid-template-columns:190px 1fr 56px 1fr;gap:20px;font-size:17px;font-weight:600;color:{MUTED};padding-bottom:12px;border-bottom:2px solid {LINE}">'
-                             f'<div>When</div><div>What is happening</div><div></div><div>What Sila builds for it</div></div>')]
-    for i, (d, what, sila) in enumerate(EVENTS):
-        last = i == len(EVENTS) - 1
-        out.append(at(120, y0 + 50 + i * 120, 1680,
-                      f'<div class="{"card dark" if last else "card"}" style="display:grid;grid-template-columns:190px 1fr 56px 1fr;gap:20px;align-items:center;padding:0 28px;height:104px">'
-                      f'<div style="font-size:20px;font-weight:600;color:{PALE if last else SEA}">{d}</div>'
-                      f'<p style="font-size:20px;line-height:1.4;color:{"#fff" if last else BODY}">{what}</p>'
-                      f'<div>{ic("arrow-right", 28, PALE if last else SEA, 2.2)}</div>'
-                      f'<p style="font-size:20px;line-height:1.4;font-weight:600;color:{"#fff" if last else NAVY}">{sila}</p></div>'))
-    return "".join(out)
+def sol_card(head, rows, bg="#fff", border=CARD_LINE, dot=SEA_SOFT):
+    return (f'<div class="card" style="padding:34px 38px;height:560px;background:{bg};border-color:{border}"><div class="h3" style="font-size:27px">{head}</div>'
+            + "".join(f'<div style="margin-top:{28 if k == 0 else 24}px">{item(i, h, t, SEA, dot, size=50, hs=21, ls=18)}</div>' for k, (i, h, t) in enumerate(rows)) + '</div>')
 
 
 slide(f"""
-{title("Bahrain's trade agenda points where Sila is built to go")}
-{event_rows()}
-""", src="UNCITRAL, status of the Model Law on Electronic Transferable Records (Bahrain, Law 55 of 2018); CrimsonLogic (OFOQ2, Nov 2021); Ministry of Transportation and Telecommunications (IPCSA, Apr 2025); ZATCA advance cargo information (Oct 2025); MSC advisory, UAE advance cargo manifest (Feb 2026); Council of Representatives, import VAT (Apr 2026).")
-
-# ================================================================================================= 7 the platform
-HUB8 = [("building-complex", "Importers"), ("package", "Exporters"), ("ship", "Forwarders and carriers"), ("anchor", "Shipping agents"),
-        ("landmark", "Banks"), ("flask-conical", "Approving agencies"), ("shield-check", "Customs"), ("file-check", "Clearing agents")]
-
-
-def hub8(cx=520, cy=600, r=300):
-    lines, nodes = [], []
-    for i, (icon_name, name) in enumerate(HUB8):
-        a = -math.pi / 2 + i * 2 * math.pi / len(HUB8)
-        x, y = cx + r * math.cos(a), cy + r * math.sin(a)
-        lines.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.0f}" y2="{y:.0f}" stroke="{mix(SEA, .35)}" stroke-width="2"/>')
-        lab = f'<div style="font-size:19px;font-weight:600;color:{NAVY};line-height:1.25">{name}</div>'
-        bub = f'<div style="box-shadow:0 0 0 8px #f1f6fc;border-radius:50%;background:#fff">{bubble(icon_name, 76)}</div>'
-        if y < cy - 10:
-            nodes.append(at(x - 110, y - 74 - 26, 220, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">{lab}{bub}</div>'))
-        else:
-            nodes.append(at(x - 110, y - 38, 220, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">{bub}{lab}</div>'))
-    centre = at(cx - 120, cy - 120, 240, f'<div style="width:240px;height:240px;border-radius:50%;background:{NAVY};display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 0 14px {SEA_SOFT}">'
-                f'<div style="color:#fff;font-size:44px;font-weight:600">Sila</div><div style="color:{PALE};font-size:19px;margin-top:8px">one platform</div></div>')
-    return svg("".join(lines)) + "".join(nodes) + centre
-
-
-FACTS = [("file-check", "One file per shipment", "Every party works from the same file and sees what its role needs."),
-         ("badge-check", "Verified at the source", "Each party sends its own documents; rules check each one as it comes in."),
-         ("shield-check", "Customs and agencies early", "They see each import at or before departure; their decisions stay in their own systems."),
-         ("globe", "Any mode, any origin", "Sea, air and land, from any country; nothing to integrate."),
-         ("banknote", "Any payment terms", "Open account, collection or letter of credit; a bank joins only where one is involved.")]
-
-slide(f"""
-{title("Sila connects every party to a shipment on one platform")}
-{hub8()}
-{at(1120, 214, 680, "".join(f'<div style="margin-bottom:{0 if i == len(FACTS) - 1 else 34}px">{item(a, b, c, size=58, hs=24, ls=20)}</div>' for i, (a, b, c) in enumerate(FACTS)))}
-""", src="The Sila platform as deployed, October 2026, with live end-to-end runs by sea (credit and collection), air and land (research 07, 22; docs/build/STATUS.md).")
-
-# ================================================================================================= 8 checks
-CHECK3 = [("copy", "Do the documents agree?", ["Weights, packages and values across invoice, packing list and transport document",
-                                                "Parties, ports and dates against the file", "A credit's amounts, dates and the documents it calls for"]),
-          ("book-open", "Does the import follow the rules?", ["Tariff code, duty, approvals and prohibitions for every line",
-                                                              "Origin, and every duty-free claim backed by its certificate", "Values against Bahrain's own imports of the product"]),
-          ("search", "Is it genuine?", ["Invoices and numbers already used on other files", "The export declaration against the invoice",
-                                        "Every party screened against sanctions lists and registries"])]
-# the Arabic lines are shorter, so the cards keep the English height and the gap to the row below
-CHECK_H = ";min-height:355px" if AR else ""
-
-slide(f"""
-{title("Each document is checked against the others and the law")}
-<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
-{"".join(f'<div class="card" style="padding:34px 34px 30px{CHECK_H}"><div class="row" style="align-items:center;gap:16px">{bubble(i, 56)}<div class="h3" style="font-size:24px">{h}</div></div>'
-         + "".join(tick(t, OK, 20, BODY, 22) for t in lines) + '</div>' for i, h, lines in CHECK3)}
+{title("Sila brings business and the state into a unified digital environment")}
+<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
+{sol_card("A unified environment", PLATFORM4)}
+{sol_card("Analytics on checked data", DATA4, SEA_SOFT, mix(SEA, .2, SEA_SOFT), "#fff")}
 </div>
-{at(120, 610, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
-    f'<div style="padding:0 6px">{item(i, h, t, size=52, hs=21, ls=18)}</div>' for i, h, t in [
-        ("scale", "Fixed rules, written from the law", "Each rule cites the article it comes from; the same file always gets the same answer."),
-        ("shield-check", "Customs sees every result", "Customs and the agencies see the checks on each file shared with them, and the rule behind each, before arrival."),
-        ("refresh-cw", "Rules kept current", "Sila is built to read the government sources weekly; a change becomes a new version of the rule.")]) + '</div>')}
-{at(120, 770, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:20px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{ic("circle-check", 30, OK)}'
-    f'<p style="font-size:21px;color:{NAVY}">A failed check goes back to the document&#39;s sender with exactly what to correct, so it can be fixed before the goods leave.</p></div>')}
-""", src="research 15 (tariff checks), 18 §7–9 (value, origin, export declaration), 25 (regulatory corpus); the rules core in the platform.")
-
-# ================================================================================================= 9 evidence
-CHAIN = [("file-plus", "Sent", "By its issuer"), ("hash", "Fingerprinted", "On arrival"),
-         ("file-pen-line", "Signed", "Every binding act"), ("link", "Chained", "Events in order"),
-         ("blocks", "Sealed", "In batches, for a public chain"), ("badge-check", "Verified", "By anyone, by number or copy")]
+{band(B + "Decisions stay with people:</b> Sila checks and reports; customs, the agencies and the banks decide in their own systems. Every check rests on a rule and its legal source, and gives the same result for the same documents.", y=790)}
+""", src="The Sila platform in the form proposed for Bahrain.")
 
 
-def chain_strip(y=206):
-    w, gap, x0 = 252, 33, 120
-    arrows = svg(ARROW_DEFS + "".join(f'<line x1="{x0 + i * (w + gap) + w + 3}" y1="{y + 110}" x2="{x0 + (i + 1) * (w + gap) - 5}" y2="{y + 110}" stroke="{SEA}" stroke-width="2" marker-end="url(#ahs)"/>' for i in range(5)))
-    cards = "".join(at(x0 + i * (w + gap), y, w, f'<div class="card" style="padding:30px 20px;height:210px;text-align:center;display:flex;flex-direction:column;align-items:center">{bubble(i_, 64)}'
-                                                  f'<div style="font-size:22px;font-weight:600;margin-top:18px">{h}</div><p class="small" style="margin-top:6px;font-size:18px">{t}</p></div>')
-                    for i, (i_, h, t) in enumerate(CHAIN))
-    return arrows + cards
+def table(cols, rows, widths, x=120, y=196, w=1680, pad=15, fs=18):
+    """a plain table: a header row, then one line per row, the first column the row's name"""
+    grid = f"display:grid;grid-template-columns:{widths};gap:36px;align-items:center"
+    head = (f'<div style="{grid};padding:15px 32px 13px;font-size:16.5px;font-weight:600;color:{MUTED};background:{SEA_SOFT}">'
+            + "".join(f'<div>{c}</div>' for c in cols) + '</div>')
+    body = "".join(f'<div style="{grid};padding:{pad}px 32px;border-top:1px solid {LINE}">'
+                   f'<div style="font-size:{fs + 1}px;font-weight:600;color:{NAVY}">{r[0]}</div>'
+                   + "".join(f'<p style="font-size:{fs}px;line-height:1.4;color:{BODY if k == 0 else NAVY};font-weight:{400 if k == 0 else 500}">{c}</p>' for k, c in enumerate(r[1:]))
+                   + '</div>' for r in rows)
+    return at(x, y, w, f'<div class="card" style="padding:0;overflow:hidden">{head}{body}</div>')
 
 
-PROOF = [("shield-check", "For customs", "Verify a document from Sila by its number or the copy received: who sent it, and whether it has changed since."),
-         ("gavel", "For banks and courts", "Who signed what, and when, provable from the record itself."),
-         ("user-check", "For everyone", "Every party screened against sanctions lists, again whenever a list changes; importers verified before they act.")]
+# ================================================================================================= 7 modules
+MODULES = [("Shipment file", "Every party to the deal", "One set of documents per shipment; what is missing and who sends it"),
+           ("Document requests", "Any party", "A document asked of the party that issues it, by a link"),
+           ("Reading and checks", "The sender, then every party", "Data read from each upload; documents checked against each other, the rules and import prices"),
+           ("Declaration sheet", "Clearing agent", "The declaration prepared from checked data, and the filing package for OFOQ"),
+           ("Customs desk", "Customs Affairs", "Shipments before arrival ranked by risk; each post&#39;s monthly brief"),
+           ("Inspection plan", "Health, Standards and Metrology", "Inspection and sampling set while the goods are at sea"),
+           ("Bank set", "Banks", "Examination under a credit, presentation under a collection, on the same set"),
+           ("Electronic bill of lading", "Carrier, banks, importer", "Title handed over electronically under Law 55 of 2018; the delivery order against it"),
+           ("Analytics", "State bodies and business", "Prices, routes, parties and forecasts from real deals"),
+           ("Records and verification", "Customs, banks, courts", "Every act signed, chained and sealed; any document verified by its number")]
 
 slide(f"""
-{title("Every document and every act on Sila can be proven")}
-{chain_strip()}
-<div style="position:absolute;left:120px;top:500px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
-{"".join(f'<div class="card" style="padding:36px 36px;height:270px;display:flex;flex-direction:column">{bubble(i, 60)}<div class="h3" style="font-size:25px;margin-top:22px">{h}</div><p class="line" style="font-size:20px;margin-top:10px">{t}</p></div>' for i, h, t in PROOF)}
-</div>
-{at(120, 830, 1680, f'<p style="font-size:21px;line-height:1.5;color:{BODY}">A changed or deleted record shows, because each one is chained to those before it; once the batches go to a public chain, that holds against Sila too. The evidence outlives any one system, so it carries into OFOQ2 and whatever follows it.</p>')}
-""", src="The Sila platform as deployed: evidence ledger, Merkle batches and anchoring, open verifier, signatures and daily sanctions screening (docs/build/STATUS.md; ADR 0009, 0011, 0013).")
+{title("Ten modules on one set of shipment data")}
+{table(["Module", "Who uses it", "What it produces"], MODULES, "330px 330px 1fr", pad=19)}
+""", src="The Sila platform: the modules in service, October 2026, in the form proposed for Bahrain.")
 
-# ================================================================================================= 10 customs and agencies
-# Two screens from the platform as it runs (the local server on the sample scenario, 15 Oct 2026): customs' pre-arrival
-# desk, and the industry authority's plan for a shipment still at sea.
-GOV6 = [("eye", "Imports before they leave", "Ranked by what needs attention, at each post"),
-        ("coins", "Values and origin checked", "With the duty at stake on every file"),
-        ("flask-conical", "The agencies plan ahead", "Inspections and samples set before arrival"),
+# ================================================================================================= 8 where Sila fits
+FITS = [("Customs Affairs and OFOQ", "The single window for declarations, risk, payment and the agencies&#39; permits; clearing agents attach photos of the documents; OFOQ2 contracted to CrimsonLogic in 2021",
+         "The declaration prepared from checked data, with the documents from the parties that issued them; its data on the WCO Data Model, once customs agrees"),
+        ("The GCC links", "Declaration data between GCC customs administrations since 2 January 2026",
+         "The traders&#39; source documents behind that data, for every origin and mode"),
+        ("APM Terminals and the shipping agents", "Khalifa Bin Salman Port, about 430,000 TEU a year; the agents file the manifest and issue the delivery order",
+         "The bill of lading and delivery order of each shipment, checked against the file"),
+        ("Health, Standards and Metrology", "Permits and releases of regulated goods in OFOQ; Standards and Metrology checks regulated products at the port",
+         "The certificates in the shipment&#39;s set before arrival, checked against the goods"),
+        ("Clearing agents", "Licensed by customs (Resolution 1 of 2020); each keys the declaration into OFOQ",
+         "Checked data to file from, with nothing keyed in from scans"),
+        ("Banks", "29 retail banks; each examines credits and presents collections in its own system",
+         "The same checked set for examination or presentation")]
+
+slide(f"""
+{title("Sila works beside Bahrain&#39;s systems")}
+{table(["System", "What it does", "What Sila hands it"], FITS, "300px 1fr 560px", pad=13, fs=17)}
+{at(120, 706, 1680, f'<div class="card dark" style="padding:24px 36px;display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:center">'
+    f'<div style="font-size:24px;font-weight:600;color:#fff">Sila&#39;s place</div>'
+    f'<p style="font-size:19px;line-height:1.5;color:{PALE}">Sila brings a shipment&#39;s documents from the parties to the deal, checks them before arrival and hands each system what it needs. Each system keeps its work and its decisions.</p></div>')}
+""", src="Bahrain Customs Affairs (OFOQ, Decision No. 7 of 2018, Resolution No. 1 of 2020); Webb Fontaine; CrimsonLogic (OFOQ2, Nov 2021); GCC customs link (LexisNexis ME, 8 Jan 2026); Ministry of Transportation and Telecommunications, port figures (2024); US Commercial Service, Bahrain import requirements; CBB via Zawya (Apr 2025).")
+
+# ================================================================================================= 9 how Sila runs
+RUNS = [("server", "Bahrain&#39;s own rules", "Built to Decree-Law 54 of 2018 on electronic transactions and Law 55 of 2018 on transferable records; personal data under Law 30 of 2018; hosted in Bahrain."),
+        ("languages", "Arabic first", "Every screen, e-mail and document in Arabic and English."),
+        ("user-check", "Verified parties", "Each company is verified before it starts; each person signs in to their own account, with rights by role."),
+        ("blocks", "No change to other systems", "OFOQ, the authorities, APM Terminals and the banks keep their systems; Sila hands them checked documents and data."),
+        ("scale", "Fixed rules", "Uploads are read into fields by OCR; every check is a fixed rule with its legal source, and the sender confirms anything uncertain."),
+        ("landmark", "Decisions stay with their owners", "Customs, the agencies and the banks decide in their own systems; Sila records each decision with that body&#39;s reference.")]
+
+slide(f"""
+{title("How Sila runs")}
+<div style="position:absolute;left:120px;top:200px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px 28px">
+{"".join(f'<div class="card" style="padding:32px 34px;height:300px;display:flex;flex-direction:column">{bubble(i, 56)}<div class="h3" style="font-size:24px;margin-top:20px">{h}</div><p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:10px">{t}</p></div>' for i, h, t in RUNS)}
+</div>
+""", src="The Sila platform in the form proposed for Bahrain; Decree-Law No. 54 of 2018 (electronic communications and transactions); Law No. 55 of 2018 (electronic transferable records); Law No. 30 of 2018 (personal data protection).")
+
+# ================================================================================================= 10 FOR THE STATE
+divider("For the state", "More revenue, control before arrival and data for decisions",
+        ["The state&#39;s path and Sila&#39;s place in it", "What customs, the banks and the agencies get", "Analytics for the state&#39;s decisions",
+         "Revenue, planning and control"])
+
+# ================================================================================================= 11 the state's path
+P.EVENTS = [("2018", "Bahrain enacts Law 55 on electronic transferable records, the first country to adopt the UN model law", "Electronic bills of lading issued, transferred and surrendered in the shipment file"),
+            ("Nov 2021", "Customs contracts OFOQ2, built to exchange data with the trade community&#39;s systems", "Each file&#39;s checked data on the WCO Data Model"),
+            ("Apr 2025", "The transport ministry joins IPCSA, the port community systems body, to raise Bahrain&#39;s logistics ranking", "The delivery order and the release recorded in the shipment file"),
+            ("2025–26", "Saudi Arabia (Oct 2025) and the UAE (Oct 2026) make cargo data before loading mandatory", "The same view before loading for Bahrain, on documents checked at their source"),
+            ("Today", "Nobody verifies the documents with their issuers, so a forged invoice or certificate looks genuine", "Each document comes from the party responsible for it and is checked before the goods arrive")]
+
+slide(f"""
+{title("Sila continues the state&#39;s path to digital customs")}
+{P.event_rows()}
+""", src="UNCITRAL, status of the Model Law on Electronic Transferable Records (Bahrain, 2018); CrimsonLogic (OFOQ2, Nov 2021); Ministry of Transportation and Telecommunications (IPCSA, Apr 2025); ZATCA advance cargo information (Oct 2025); MSC advisory, UAE advance cargo manifest (Feb 2026).")
+
+# ================================================================================================= 12 what the state gets
+GOV_PAIRS = [("Customs: customs value", ("Value checked on copies, after arrival", "About BD 112m of duty a year, and 10% VAT, is assessed on photos of the documents; GCC imports enter duty free on certificates nobody verifies."),
+                                        ("Undervaluation seen before release", "The invoice is checked against the contract, the transport document and import prices of the same goods while they are at sea.")),
+             ("Customs: release", ("Cargo data only on arrival", "Carriers file their cargo manifest on arrival; nothing reaches Bahrain before loading, as its neighbours now require."),
+                                  ("Verified documents before loading", "Documents come from the parties to the deal and are checked before departure; the release decision stays with customs.")),
+             ("The banks", ("Invoices nobody can trace", "Bahrain&#39;s 2018 FATF evaluation rated 8 of 11 outcomes only moderate; invoices nobody can trace are a known laundering channel."),
+                           ("Every payment matched with the import", "The bank sees the invoice, the transport document and the declaration of the paid shipment in one set.")),
+             ("Health, Standards and Metrology", ("Approvals chased at the port", "A missing certificate is requested from abroad while the goods wait."),
+                                                 ("Control planned before arrival", "Documents are visible while the goods are at sea; inspection and sampling are set in advance; the decision stays with the agency."))]
+
+
+def gov_pairs(rh=132):
+    out = [title("From checks after arrival to control before arrival"),
+           at(120, 192, 830, f'<span style="font-size:22px;font-weight:600;color:{BAD}">Today</span>'),
+           at(1010, 192, 790, f'<span style="font-size:22px;font-weight:600;color:{OK}">With Sila</span>')]
+    y0, gap = 244, 16
+    for k, (who, (h1, l1), (h2, l2)) in enumerate(GOV_PAIRS):
+        y = y0 + k * (rh + gap)
+        out.append(at(120, y, 830, f'<div class="card" style="height:{rh}px;padding:0 28px;display:flex;flex-direction:column;justify-content:center">'
+                                   f'<div style="font-size:15px;font-weight:600;color:{MUTED}">{who}</div>'
+                                   f'<div style="font-size:21px;font-weight:600;color:{NAVY};margin-top:2px">{h1}</div><p style="font-size:17.5px;line-height:1.4;color:{BODY};margin-top:4px">{l1}</p></div>'))
+        out.append(at(965, y + rh // 2 - 15, 30, ic("arrow-right", 30, SEA, 2.2)))
+        out.append(at(1010, y, 790, f'<div class="card" style="height:{rh}px;padding:0 28px;display:flex;flex-direction:column;justify-content:center;border-color:{mix(OK, .3, "#ffffff")}">'
+                                    f'<div style="font-size:21px;font-weight:600;color:{NAVY}">{h2}</div><p style="font-size:17.5px;line-height:1.4;color:{BODY};margin-top:4px">{l2}</p></div>'))
+    out.append(band(B + "No system changes:</b> OFOQ and the agencies&#39; systems stay as they are; every decision stays with customs, the banks and the agencies.", OK, OK_SOFT, y=y0 + len(GOV_PAIRS) * (rh + gap) + 14))
+    return "\n".join(out)
+
+
+slide(gov_pairs(), src="GCC Common Customs Law Art. 30, 36, 39; Bahrain Customs Affairs, Decision No. 7 of 2018; customs duty: 2025–26 state budget; imports by country: iGA (Q1 2026); ZATCA (Oct 2025); MSC advisory, UAE (Feb 2026); FATF–MENAFATF mutual evaluation of Bahrain (2018).")
+
+# ================================================================================================= 13 customs' and the agencies' desks
+GOV6 = [("eye", "Imports before arrival", "Ranked by risk, at each post"),
+        ("coins", "Value and origin", "The duty and VAT at stake on each shipment"),
+        ("flask-conical", "Control planned", "Inspection and sampling set before arrival"),
         ("file-search", "Verify any document", "By its number or the copy received"),
-        ("chart-no-axes-column", "A monthly integrity brief", "For the head of each post"),
-        ("monitor", "Nothing to integrate", "Every decision stays in their own systems")]
-
-
-def screen(x, y, w, src, head, sub, ratio):
-    if AR:
-        src = src.replace(".jpg", "-ar.jpg")  # the same screen, taken with the platform in Arabic
-    return at(x, y, w, f'<div style="font-size:21px;font-weight:600;color:{NAVY}">{head}</div><p style="font-size:17px;color:{MUTED};margin-top:4px">{sub}</p>'
-                       f'<img src="{IMG}/{src}" style="display:block;width:{w}px;height:{round(w / ratio)}px;margin-top:14px;border-radius:12px;border:1px solid {CARD_LINE}" alt="">')
-
+        ("chart-no-axes-column", "A monthly brief", "For the head of each customs post"),
+        ("monitor", "No change to OFOQ", "Decisions stay in customs&#39; and the agencies&#39; systems")]
 
 slide(f"""
-{title("Customs and the agencies see imports before they leave")}
-{screen(120, 190, 975, "screen-customs-desk-bh.jpg", "Customs: every arriving import, ranked", "The pre-arrival desk: a reused invoice, a duty-free claim that fails, weights that disagree", 2310 / 1274)}
-{screen(1135, 190, 665, "screen-agency-plan-bh.jpg", "Standards and Metrology: the plan, before arrival", "Port inspection set for a shipment still at sea", 1540 / 1246)}
+{title("Customs and the agencies see each shipment in Sila and its risks in advance")}
+{P.screen(120, 190, 975, "screen-customs-desk-bh.jpg", "Customs: shipments ranked by risk", "A reused invoice, a duty-free claim that fails, weights that disagree", 2310 / 1274)}
+{P.screen(1135, 190, 665, "screen-agency-plan-bh.jpg", "Standards and Metrology: the inspection plan", "Port inspection set while the goods are at sea", 1540 / 1246)}
 <div style="position:absolute;left:120px;top:842px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);column-gap:28px;row-gap:22px">
 {"".join(item(i, h, t, size=40, hs=18, ls=16) for i, h, t in GOV6)}
 </div>
-""", src="The Sila platform as it runs, on its sample files, shown with Bahraini shipments (the companies invented); research 18 §3–§9; research 06; research 20 (the agency desks).")
+""", src="The Sila platform&#39;s pre-arrival desk and agency plan, shown on Bahraini sample shipments (companies invented).")
 
-# ================================================================================================= 11 the weeks at sea
-WITH_BEFORE = [("send", "Each party sends its own documents", "Into one file, checked by rules as they come in."),
-               ("undo-2", "Errors go back to their sender", "While the supplier can still fix them."),
-               ("ban", "Bans and suspensions show first", "Goods Bahrain won't admit are flagged before loading, not after the voyage.")]
-WITH_AT_SEA = [("shield-check", "Customs ranks every file", "Value and origin checked against the source documents."),
-               ("flask-conical", "The agencies plan ahead", "Inspection and samples set and dated in their own systems; a warehouse release decided."),
-               ("file-search", "What the plan needs comes from origin", "A missing certificate or a pre-shipment inspection report, not fetched while the goods wait."),
-               ("file-text", "The declaration is prepared", "From the checked data, ready to file.")]
-WITH_ARRIVAL = [("timer", "Ready to file", "The declaration is ready on arrival, with the inspection already planned."),
-                ("badge-check", "Problems fixed at sea", "The goods leave the port on the plan made before arrival.")]
-
-slide(f"""
-{title("With Sila, the weeks at sea become working time")}
-{journey_axis(sea_label="At sea: customs and the agencies at work", sea_color=SEA)}
-{journey_col(JX[0], JX[1] - 20, "Before departure", WITH_BEFORE, OK, OK_SOFT)}
-{journey_col(JX[1] + 20, JX[2] - 20, "At sea", WITH_AT_SEA, SEA, "#ffffff", style=f"background:{SEA_SOFT};border:2px solid {mix(SEA, .45, SEA_SOFT)}")}
-{journey_col(JX[2] + 20, JX[3], "On arrival", WITH_ARRIVAL, OK, OK_SOFT)}
-{journey_band("globe", "In Egypt a file sent in good time gets the green line and immediate release; one sent hours before arrival loses it. Release fell from 16–29 days to 3–9, its single-window operator reported in WCO News.", OK, OK_SOFT)}
-""", src="The agency and customs desks as deployed (research 20); Egypt: CargoX ACI help centre (note 04); WCO News 99 (2022).")
-
-# ================================================================================================= 12 one ecosystem
-SENDS = [("package", "Supplier abroad", "Invoice, packing list, certificate of origin"),
-         ("ship", "Forwarder or carrier", "Bill of lading or air waybill"),
-         ("badge-check", "Certificate issuers", "Health, halal and conformity certificates"),
-         ("landmark", "Bank", "The letter of credit"),
-         ("building-complex", "Importer", "Licence, terms and the goods, from the tariff")]
-USES = [("file-check", "Clearing agent", "The declaration sheet, ready before arrival"),
-        ("shield-check", "Customs", "Value and origin checked against the source"),
-        ("flask-conical", "The agencies", "Their plan, from the certificates"),
-        ("landmark", "Banks", "The presentation, checked against the credit, for their own examination"),
-        ("building-complex", "Importer", "One view of what is in and what is missing")]
-SYNERGY = [("pen-tool", "One set of data", "The clearing agent&#39;s sheet, the bank&#39;s check and customs&#39; review read the same data."),
-           ("undo-2", "Fixed once, at the source", "A correction comes from its sender, and every party works from it."),
-           ("users", "Each party adds to the others", "Every party that joins a file makes it more complete for the rest.")]
+# ================================================================================================= 14 duty at risk
+VALUE3 = [("Undervalued invoice", "The invoice price is compared with import prices of the same goods; the gap is shown with the duty and VAT at stake."),
+          ("Unproven preference", "A GCC or Greater Arab Free Trade Area preference without a valid certificate of origin shows before release."),
+          ("Reused documents", "An invoice or bill of lading already presented on another shipment shows at once.")]
+VALUE_GAIN = [("More duty collected", "Differences are found before release, not after it."),
+              ("Fewer disputes", "Each document comes from the party to the deal responsible for it; nobody asks for the original a year later."),
+              ("Customs decides", "The transaction value stays the basis of customs value (GCC Common Customs Law, WTO Valuation Agreement); the flag only points the officer to the shipment.")]
 
 
-def ecosystem(y0=244, rh=92, gap=12, lx=120, lw=560, cx=790, cw=340, rx=1240, rw=560):
-    out, lines = [], []
-    n = len(SENDS)
-    mid = y0 + (n * rh + (n - 1) * gap) / 2
-    for col, rows, x, w, head in ((0, SENDS, lx, lw, "Sent once, by its source"), (1, USES, rx, rw, "Used by every party that needs it")):
-        out.append(at(x, y0 - 46, w, f'<div style="font-size:18px;font-weight:600;color:{MUTED}">{head}</div>'))
-        for k, (i, who, what) in enumerate(rows):
-            y = y0 + k * (rh + gap)
-            out.append(at(x, y, w, f'<div class="card" style="height:{rh}px;padding:0 22px;display:flex;align-items:center;gap:16px">{bubble(i, 46)}'
-                                   f'<div><div style="font-size:20px;font-weight:600;color:{NAVY}">{who}</div><div style="font-size:17px;color:{BODY};margin-top:3px">{what}</div></div></div>'))
-            ry = y + rh / 2
-            if col == 0:
-                lines.append(f'<path d="M{x + w} {ry:.0f} C {x + w + 60} {ry:.0f}, {cx - 60} {mid:.0f}, {cx} {mid:.0f}" fill="none" stroke="{mix(SEA, .5)}" stroke-width="2"/>')
-            else:
-                lines.append(f'<path d="M{cx + cw} {mid:.0f} C {cx + cw + 60} {mid:.0f}, {x - 60} {ry:.0f}, {x - 6} {ry:.0f}" fill="none" stroke="{mix(SEA, .5)}" stroke-width="2" marker-end="url(#ahs)"/>')
-    out.insert(0, svg(ARROW_DEFS + "".join(lines)))
-    out.append(at(cx, round(mid - 120), cw, f'<div class="card dark" style="height:240px;padding:28px 30px;display:flex;flex-direction:column;justify-content:center;text-align:center">'
-                                           f'<div style="font-size:34px;font-weight:600;color:#fff">One file</div>'
-                                           f'<p style="font-size:18px;line-height:1.45;color:{PALE};margin-top:12px">Per shipment, checked as each document comes in; each party sees what its role needs</p></div>'))
-    return "".join(out)
+def flag_example():
+    """a value flag as the officer's desk shows it: duty and VAT on the declared value and at Bahrain's import price"""
+    bar = lambda label, v, w, color: (f'<div style="margin-top:14px"><div class="row" style="justify-content:space-between;font-size:17px;color:{BODY}">'
+                                      f'<span>{label}</span><span style="font-weight:600;color:{NAVY}">{v}</span></div>'
+                                      f'<div style="height:12px;border-radius:6px;background:{LINE};margin-top:6px"><div style="height:12px;border-radius:6px;width:{w}%;background:{color}"></div></div></div>')
+    chip = lambda t: f'<span style="font-size:15.5px;color:{NAVY};border:1px solid {CARD_LINE};border-radius:8px;padding:6px 12px;background:#fff">{t}</span>'
+    return (f'<p style="font-size:16px;color:{MUTED};margin-bottom:10px">Example: a shipment on the officer&#39;s desk</p>'
+            f'<div class="card" style="padding:28px 30px">'
+            f'<div style="font-size:15px;color:{MUTED};font-family:ui-monospace,monospace">SF-26-0412</div>'
+            f'<div style="font-size:22px;font-weight:600;color:{NAVY};margin-top:2px">LED lighting · China → Khalifa Bin Salman Port</div>'
+            f'<div style="font-size:16px;color:{MUTED};margin-top:2px">Arrives in 9 days</div>'
+            f'<div class="row" style="justify-content:space-between;align-items:center;margin-top:18px;padding:14px 16px;border-radius:12px;background:{BAD_SOFT}">'
+            f'<span style="font-size:18px;font-weight:600;color:{BAD}">Well below Bahrain&#39;s import price</span>'
+            f'<span style="font-size:18px;font-weight:600;color:{BAD}">BD 3,840 at stake</span></div>'
+            f'<p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:14px">The invoice prices these goods well below what Bahrain pays for the same product.</p>'
+            + bar("Duty and VAT on the declared value", "BD 2,760", 42, MUTED) + bar("Duty and VAT at Bahrain&#39;s import price", "BD 6,600", 100, BAD)
+            + f'<div class="row" style="gap:10px;margin-top:20px;flex-wrap:wrap">{chip("Checked before arrival")}{chip("Query to the importer")}{chip("Officer&#39;s decision")}</div>'
+            f'</div>')
 
 
 slide(f"""
-{title("One ecosystem: what one party sends, every party uses")}
-{ecosystem()}
-<div style="position:absolute;left:120px;top:832px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
-{"".join(f'<div class="card" style="padding:22px 26px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{item(i, h, t, SEA, "#fff", 44, 20, 17)}</div>' for i, h, t in SYNERGY)}
+{title("Duty shortfalls show before the goods are released")}
+{at(120, 200, 820, "".join(f'<div class="card" style="padding:22px 30px;margin-bottom:{0 if k == 2 else 14}px"><div class="h3" style="font-size:24px">{h}</div>'
+                          f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:8px">{t}</p></div>' for k, (h, t) in enumerate(VALUE3)))}
+{at(1000, 176, 800, flag_example())}
+{at(120, 708, 1680, f'<div class="card dark" style="padding:28px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
+    f'<div><div style="font-size:22px;font-weight:600;color:#fff">{h}</div><p style="font-size:18px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in VALUE_GAIN) + '</div>')}
+""", src="Common Customs Law of the GCC States, Art. 15, 25–27 (customs value by the WTO Agreement on Customs Valuation); VAT on imports at 10% (Decree-Law No. 48 of 2018). The shipment is an example: BD 17,800 declared against BD 42,600 at Bahrain&#39;s import price, duty at 5%.")
+
+# ================================================================================================= 15 analytics
+ANALYTICS6 = [("coins", "Deal prices", "Market prices for each product and country from real contracts; undervaluation, dumping and the effect of duties on prices.", "Customs Affairs, Ministry of Industry and Commerce"),
+              ("route", "Supply chains", "Country of origin, country of dispatch and route of each shipment; transshipment through third countries and duty evasion.", "Customs Affairs, Standards and Metrology"),
+              ("network", "Links between parties", "Importers, suppliers, carriers and banks across all their deals; front companies and repeated schemes.", "Customs Affairs, Ministry of Industry and Commerce, oversight bodies"),
+              ("calendar-check", "Forecasts", "Duty on shipments at sea weeks ahead; loads at ports, crossings and labs; supply of food and other critical goods.", "Ministry of Finance and National Economy, Ministry of Health, the ports"),
+              ("gauge", "Modelling measures", "How a new duty or requirement affects volumes, prices, countries and revenue; once in force, its effect shows on each shipment in Sila.", "Ministry of Finance and National Economy, iGA"),
+              ("landmark", "Payments for imports", "Currencies and terms of payment, advances with no import behind them, payments through banks by product and country.", "Central Bank of Bahrain")]
+HOW3 = [("Each deal&#39;s data", "The documents of each shipment in Sila, from the parties to the deal and checked before arrival."),
+        ("Fixed rules and statistics", "Price bands by product and origin, outliers and forecasts from the shipments&#39; data; every figure shows how it was reached."),
+        ("Access by mandate", "Each body sees the data its mandate covers; decisions stay with that body.")]
+
+
+def analytics_card(icon, head, text, who):
+    return (f'<div class="card" style="padding:24px 28px;height:252px;display:flex;flex-direction:column">'
+            f'<div class="row" style="align-items:center;gap:14px">{bubble(icon, 44)}<div style="font-size:21px;font-weight:600;color:{NAVY}">{head}</div></div>'
+            f'<p style="font-size:17.5px;line-height:1.42;color:{BODY};margin-top:12px">{text}</p>'
+            f'<p style="font-size:15.5px;line-height:1.35;color:{SEA};font-weight:600;margin-top:auto;padding-top:10px;border-top:1px solid {LINE}">{who}</p></div>')
+
+
+slide(f"""
+{title("Import analytics: from a deal&#39;s price to a measure&#39;s effect")}
+<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px 28px">
+{"".join(analytics_card(*a) for a in ANALYTICS6)}
 </div>
-""", src="The Sila platform as deployed: request links, release on consent and automatic distribution, the checks, the declaration sheet and the bank presentation (docs/build/STATUS.md; research 22).")
+{at(120, 754, 1680, f'<div class="card dark" style="padding:26px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
+    f'<div><div style="font-size:21px;font-weight:600;color:#fff">{h}</div><p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in HOW3) + '</div>')}
+""", src="Sila&#39;s analytics on the documents of the shipments in Sila; the bodies named by their mandates.")
 
-# ================================================================================================= 13 go-to-market
-FLY = [("file-check", "Clearing agents use the free Desk"), ("building-complex", "Their clients' files open on Sila"),
-       ("link", "Suppliers, agents and banks join by link"), ("shield-check", "Customs and agencies see files early"),
-       ("flag", "Customs backs Sila; more files follow")]
-
-
-def flywheel(cx=520, cy=620, r=300):
-    pts, out = [], []
-    for i in range(len(FLY)):
-        a = -math.pi / 2 + i * 2 * math.pi / len(FLY)
-        pts.append((cx + r * math.cos(a), cy + r * math.sin(a), a))
-    arcs = []
-    for i, (x, y, a) in enumerate(pts):
-        a2 = pts[(i + 1) % len(pts)][2] + (2 * math.pi if i == len(pts) - 1 else 0)
-        s, e = a + 0.40, a2 - 0.40
-        ra = r - 70
-        x1, y1, x2, y2 = cx + ra * math.cos(s), cy + ra * math.sin(s), cx + ra * math.cos(e), cy + ra * math.sin(e)
-        arcs.append(f'<path d="M{x1:.0f} {y1:.0f} A{ra} {ra} 0 0 1 {x2:.0f} {y2:.0f}" fill="none" stroke="{SEA}" stroke-width="2.5" marker-end="url(#ahs)"/>')
-    out.append(svg(ARROW_DEFS + "".join(arcs)))
-    nodes = []
-    for k, ((x, y, a), (i_, t)) in enumerate(zip(pts, FLY)):
-        lab = f'<div style="font-size:19px;font-weight:600;line-height:1.3;color:{NAVY}">{t}</div>'
-        bub = f'<div style="box-shadow:0 0 0 10px #f1f6fc;border-radius:50%;background:#fff">{bubble(i_, 80)}</div>'
-        if k == 0:
-            nodes.append((round(y), x, at(x - 140, y - 100, 280, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px">{lab}{bub}</div>')))
-        else:
-            nodes.append((round(y), x, at(x - 120, y - 40, 240, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">{bub}{lab}</div>')))
-    # in reading order (top to bottom, left to right), so text copied from the PDF follows it
-    out += [h for _, _, h in sorted(nodes)]
-    out.append(at(cx - 100, cy - 40, 200, f'<div style="text-align:center"><div class="num" style="font-size:28px;color:{NAVY}">More files</div><div style="font-size:17px;color:{MUTED};margin-top:8px;line-height:1.4">each one leaves verified data</div></div>'))
-    return "".join(out)
-
-
-GTM = [("file-check", "Clearing agents are the way in", "Licensed clearing agents file the import declarations in OFOQ. The Desk is free, so they can adopt it without anyone else changing anything."),
-       ("link", "Each file brings its parties", "Suppliers, forwarders, shipping agents and banks join through a link on the files they are part of."),
-       ("shield-check", "Customs sees the value", "Files reach customs and the agencies before the goods leave; that value is the case for the mandate."),
-       ("file-text", "Then Sila declares itself", "Once Sila is the mandatory pre-arrival system and holds a clearing agent&#39;s licence, it files declarations, and the clearing fees come to Sila.")]
+# ================================================================================================= 16 pre-clearance
+NOW = [("server", "Clearance today", "Carriers file their cargo manifest on arrival and the clearing agent declares from photos of the documents; land imports may be pre-cleared, on the same unverified copies."),
+       ("scale", "Control after arrival", "A wrong or missing certificate is fetched from abroad after arrival; storage and demurrage run meanwhile."),
+       ("hourglass", "What pre-clearance still needs", "Documents it can trust: from the parties to the deal and checked before loading. Customs may then extend pre-arrival filing to sea and air, as its neighbours have.")]
+BRINGS = [("users", "Every party to the deal", "Documents from the parties, in one set"),
+          ("shield-check", "Checked before arrival", "Value, origin, documents against each other"),
+          ("blocks", "Data for OFOQ&#39;s risk engine", "On the World Customs Organization&#39;s data model"),
+          ("lock", "Government grade", "Signed records under Decree-Law 54/2018, audit, Arabic first")]
 
 slide(f"""
-{title("Clearing agents bring the files; the files bring everyone else")}
-{flywheel()}
-{at(1100, 250, 700, "".join(f'<div style="margin-bottom:{0 if k == len(GTM) - 1 else 40}px">{item(a, b, c, size=58, hs=24, ls=20)}</div>' for k, (a, b, c) in enumerate(GTM)))}
-""", src="research 05 §2 (the start), §5 (brokers as distribution); research 09 §4.2 (adoption).")
-
-# ================================================================================================= 14 four steps
-STEP_WHEN = ["From launch", "2027", "2027", "2028"]
-STEP4 = [("Value", "Everyone in Bahrain uses Sila free, so it is adopted quickly: importers, clearing agents, banks, customs and the agencies.",
-          "Clearing agents on Sila and a customs pilot", "Nothing: free by design, for quick adoption"),
-         ("Mandate", "A customs decision makes Sila the mandatory pre-arrival system for imports, as CargoX is in Egypt; Saudi Arabia and the UAE already require data before loading.",
-          "Proven value to customs and the agencies", "A filing fee on every import, paid by the Bahraini importer; in full from 2028"),
-         ("Clearing agent optional", "Sila files declarations itself, half of all import declarations by 2028; importers no longer need a clearing agent.",
-          "A clearing agent&#39;s licence for Sila, under Resolution 1 of 2020", "The declaration fees clearing agents earn today"),
-         ("Port and title", "Delivery orders, release and electronic bills of lading run in the shipment file, under Bahrain&#39;s 2018 law.",
-          "Shipping agents and the terminal working from the file; banks taking electronic bills", "Nothing directly: free functions that keep every party on Sila")]
-
-
-
-# in Arabic the needs and earns run to one line in some steps and two in others: each keeps two, so the rules line up
-TWO_LINES = ";min-height:2lh" if AR else ""
-
-
-def step_card(i, name, what, needs, earns):
-    last = i == len(STEP4) - 1
-    fg, sub, rule, lab = ("#fff", "#dbe7f6", RULE_DARK, PALE) if last else (NAVY, BODY, LINE, MUTED)
-    return (f'<div class="card{" dark" if last else ""}" style="padding:32px 30px;height:570px;display:flex;flex-direction:column">'
-            f'<div style="font-size:18px;font-weight:600;color:{PALE if last else SEA}">{STEP_WHEN[i]}</div>'
-            f'<div style="font-size:30px;font-weight:600;line-height:1.2;color:{fg};margin-top:6px">{name}</div>'
-            f'<p style="font-size:20px;line-height:1.45;color:{sub};margin-top:14px">{what}</p>'
-            f'<div style="margin-top:auto;padding-top:18px;border-top:1px solid {rule}"><div style="font-size:16px;font-weight:600;color:{lab}">Needs</div><p style="font-size:19px;line-height:1.4;color:{fg};margin-top:4px{TWO_LINES}">{needs}</p></div>'
-            f'<div style="margin-top:16px;padding-top:16px;border-top:1px solid {rule}"><div style="font-size:16px;font-weight:600;color:{lab}">Earns</div><p style="font-size:19px;line-height:1.4;color:{fg};font-weight:600;margin-top:4px{TWO_LINES}">{earns}</p></div></div>')
-
-
-slide(f"""
-{title("Four steps to every Bahraini import on one file")}
-<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:44px">
-{"".join(step_card(i, *s) for i, s in enumerate(STEP4))}
-</div>
-{"".join(at(120 + (i + 1) * 431 - 38, 196 + 285 - 14, 32, ic("arrow-right", 30, SEA, 2.2)) for i in range(3))}
-{at(120, 800, 1680, f'<div style="height:64px;border-radius:14px;background:{SEA_SOFT};border:1px solid {mix(SEA, .2, SEA_SOFT)};display:flex;align-items:center;gap:14px;padding:0 26px">'
-    f'{ic("landmark", 26, SEA)}<span style="font-size:21px;color:{NAVY}"><b style="font-weight:600">In parallel, from launch:</b> government technology contracts, built from the same platform</span></div>')}
-""", src="research 05 §3 (stages), research 18 §4 (what customs gets, by level); Bahrain Customs Affairs: clearing agents licensed under Resolution No. 1 of 2020; ZATCA (Oct 2025); MSC advisory, UAE (Feb 2026); UNCITRAL (Bahrain, 2018).")
-
-# ================================================================================================= 15 government technology contracts
-# Imports put Sila inside customs and every authority that approves goods; each one runs other systems it buys, and each
-# connects to more. The roots show where Sila already is and where it spreads; the card says how a root becomes a contract.
-ROOT_BANDS = [("Through every import", "Customs and the authorities that approve imports", 14,
-               [(128, ["Customs", "Food", "Standards", "Health", "Commerce"]), (128, ["Agriculture", "Interior", "Environment", "Telecoms"])]),
-              ("Into their own systems", "What each one runs beyond imports", 22,
-               [(212, ["Licences and permits", "Inspections and labs", "Registries"]), (212, ["Signed records", "Tenders", "E-services"])]),
-              ("Then every ministry, and other governments", "Each body brings the ones it works with", 14,
-               [(128, ["Justice", "Municipality", "Labour", "Finance", "Education"]), (220, ["The GCC next door", "Further"])])]
-ROOT_STEPS = [("door-open", "In free, through every import", "Customs and the authorities see their shipments before arrival, at no cost to them."),
-              ("workflow", "Rooted in their daily work", "Their officers, rules and records run on Sila, hosted and audited to government grade."),
-              ("handshake", "Present before any tender", "Sila knows each body&#39;s work and people, and runs a working reference inside government."),
-              ("landmark", "Their next system is Sila&#39;s", "Licences, inspections, registries, e-services: built from what already runs there."),
-              ("share-2", "The roots keep spreading", "Each body brings the bodies it works with, in Bahrain and next door.")]
-
-
-def root_tree(cx=735, top=196, x0=380, x1=1090, band_y=(372, 576, 792)):
-    pills, shapes, centres = [], [], []
-    for b, (head, sub, gap, rows) in enumerate(ROOT_BANDS):
-        last = b == len(ROOT_BANDS) - 1
-        h = 44
-        row_c = []
-        for r, (w_r, names) in enumerate(rows):
-            total = len(names) * w_r + (len(names) - 1) * gap
-            left = (x0 + x1) / 2 - total / 2
-            y = band_y[b] + r * (h + 14)
-            for k, name in enumerate(names):
-                x = left + k * (w_r + gap)
-                style = (f"border:1.5px dashed {PALE};background:{mix('#ffffff', .6)};color:{INK}" if last
-                         else f"border:1.5px solid {SEA};background:#fff;color:{NAVY}" if b == 0
-                         else f"border:1.5px solid {mix(SEA, .45)};background:#fff;color:{NAVY}")
-                strong = b == 0 and name == "Customs"
-                if strong:
-                    style = f"border:1.5px solid {NAVY};background:{NAVY};color:#fff"
-                pills.append(at(round(x), y, w_r, f'<div style="height:{h}px;border-radius:22px;{style};display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600">{name}</div>'))
-                row_c.append((x + w_r / 2, y, y + h))
-        centres.append(row_c)
-        pills.append(at(120, band_y[b] - 6, 236, f'<div style="font-size:19px;font-weight:600;line-height:1.3;color:{NAVY}">{head}</div>'
-                                                  f'<div style="font-size:15.5px;line-height:1.4;color:{MUTED};margin-top:4px">{sub}</div>'))
-    # Sila at the top, its roots down into each band
-    sx, sy = cx, top + 76
-    for k, (x, y, _) in enumerate(centres[0]):
-        wdt = 6 if k == 0 else 3.5
-        shapes.append(f'<path d="M{sx} {sy} C {sx} {sy + 50}, {x:.0f} {y - 60}, {x:.0f} {y}" fill="none" stroke="{SEA if k else NAVY}" stroke-width="{wdt}" stroke-linecap="round"/>')
-    for k, (x, _, yb) in enumerate(centres[0]):
-        for j in {k % 6, (k * 2 + 1) % 6}:
-            tx, ty, _ = centres[1][j]
-            shapes.append(f'<path d="M{x:.0f} {yb} C {x:.0f} {yb + 50}, {tx:.0f} {ty - 50}, {tx:.0f} {ty}" fill="none" stroke="{mix(SEA, .5)}" stroke-width="2" stroke-linecap="round"/>')
-    for k, (x, _, yb) in enumerate(centres[1]):
-        for j in {k % 7, (k + 3) % 7, (k * 3 + 5) % 7}:
-            tx, ty, _ = centres[2][j]
-            shapes.append(f'<path d="M{x:.0f} {yb} C {x:.0f} {yb + 50}, {tx:.0f} {ty - 50}, {tx:.0f} {ty}" fill="none" stroke="{PALE}" stroke-width="1.6" stroke-dasharray="6 6" stroke-linecap="round"/>')
-    # and on past the last band: there is no last one
-    for x, _, yb in centres[2]:
-        for dx in (-26, 26):
-            shapes.append(f'<path d="M{x:.0f} {yb} q {dx / 3:.0f} 30 {dx} 56" fill="none" stroke="{PALE}" stroke-width="1.4" stroke-dasharray="5 6" stroke-linecap="round"/>')
-    sila = at(cx - 120, top, 240, f'<div style="height:76px;border-radius:38px;background:{NAVY};display:flex;align-items:center;justify-content:center;color:#fff;font-size:32px;font-weight:600">Sila</div>')
-    return svg("".join(shapes)) + sila + "".join(pills)
-
-
-def root_steps():
-    rows = []
-    for k, (i, h, t) in enumerate(ROOT_STEPS):
-        last = k == len(ROOT_STEPS) - 1
-        rail = "" if last else f'<div style="position:absolute;left:23px;top:52px;bottom:-14px;width:2px;background:{RULE_DARK}"></div>'
-        rows.append(f'<div style="position:relative;display:flex;gap:18px;padding-bottom:{0 if last else 40}px">{rail}'
-                    f'<div style="width:48px;height:48px;border-radius:50%;background:{mix("#ffffff", .1, NAVY)};display:flex;align-items:center;justify-content:center;flex:none">{ic(i, 24, PALE)}</div>'
-                    f'<div style="padding-top:2px"><div style="font-size:21px;font-weight:600;color:#fff;line-height:1.3">{h}</div>'
-                    f'<p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:5px">{t}</p></div></div>')
-    return at(1150, 196, 650, f'<div class="card dark" style="padding:30px 34px;height:768px;display:flex;flex-direction:column">'
-                              f'<div style="font-size:23px;font-weight:600;color:#fff">How a root becomes a contract</div>'
-                              f'<div style="margin-top:26px;flex:1">{"".join(rows)}</div>'
-                              f'<p style="font-size:18px;color:#fff;font-weight:500;padding-top:16px;border-top:1px solid {RULE_DARK}">Each award pays to build, then to run, for years.</p></div>')
-
-
-slide(f"""
-{title("Imports root Sila across government; any contract can follow")}
-{root_tree()}
-{root_steps()}
-""", src="Bahrain Customs Affairs: restricted imports and the authorities that approve them; US Commercial Service, Bahrain import requirements; the Sila platform as deployed (docs/build/STATUS.md; research 22).")
-
-# ================================================================================================= 16 the 2030 decision
-def tl_point(x, year, text, color=SEA, big=False):
-    return at(x - 230, 196, 460, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center">'
-              f'<div style="height:26px;display:flex;align-items:center"><div style="width:{26 if big else 18}px;height:{26 if big else 18}px;border-radius:50%;background:{color};box-shadow:0 0 0 7px {mix(color, .13)}"></div></div>'
-              f'<div class="num" style="font-size:38px;margin-top:16px;color:{color}">{year}</div>'
-              f'<p style="font-size:18px;line-height:1.4;margin-top:10px;color:{INK}">{text}</p></div>')
-
-
-NOW_2030 = [("ship", "How the port runs today", "Shipping agents issue delivery orders on paper or by e-mail; APM Terminals runs gate passes and its charges on its own portal; none of it is linked to the declaration in OFOQ."),
-            ("scale", "A law with no platform", "Law 55 of 2018 gives an electronic bill of lading the effect of paper. Bahrain was the first country to adopt the UN model law, and no electronic bill of lading is in use there yet."),
-            ("anchor", "A ministry that wants one", "The transport ministry joined the International Port Community Systems Association in April 2025 to raise Bahrain&#39;s logistics ranking, and set out a maritime strategy in October 2025.")]
-BRINGS = [("file-check", "The delivery order in the file", "Issued by the shipping agent into the shipment file"),
-          ("badge-check", "Release recorded", "With the terminal&#39;s and customs&#39; references"),
-          ("file-pen-line", "Electronic bills of lading", "Issued, transferred by signature and surrendered"),
-          ("landmark", "The bank set", "Credits and collections, from the same file")]
-
-slide(f"""
-{title("Bahrain&#39;s 2018 law and its port both wait for a platform")}
+{title("Pre-clearance for every mode needs reliable data")}
 <div style="position:absolute;left:320px;right:320px;top:208px;height:3px;background:linear-gradient(90deg,{LINE},{SEA})"></div>
-{tl_point(320, "2018", "The first country to enact the UN law on electronic transferable records")}
-{tl_point(960, "2021", "Customs contracts OFOQ2, built to exchange data with trade systems")}
-{tl_point(1600, "2025", "The transport ministry joins IPCSA to build a port community", NAVY, True)}
+{tl_point(320, "2012", "OFOQ, the single window for declarations, goes live")}
+{tl_point(960, "2018", "Clearing agents attach photos of the documents to the declaration (Decision 7/2018)")}
+{tl_point(1600, "2026", "Saudi Arabia and the UAE require cargo data before loading; Bahrain does not yet", NAVY, True)}
 <div style="position:absolute;left:120px;top:392px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
 {"".join(f'<div class="card" style="padding:28px 30px;height:256px"><div class="row" style="align-items:center;gap:14px">{bubble(i, 46)}<div class="h3" style="font-size:22px">{h}</div></div>'
-         f'<p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:14px">{t}</p></div>' for i, h, t in NOW_2030)}
+         f'<p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:14px">{t}</p></div>' for i, h, t in NOW)}
 </div>
-{at(120, 676, 1680, f'<div class="card dark" style="padding:30px 36px"><div style="font-size:23px;font-weight:600;color:#fff">The gap is open, and this is what Sila brings to it</div>'
+{at(120, 676, 1680, f'<div class="card dark" style="padding:30px 36px"><div style="font-size:23px;font-weight:600;color:#fff">What Sila gives pre-clearance</div>'
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:20px">'
     + "".join(f'<div>{ic(i, 30, PALE)}<div style="font-size:20px;font-weight:600;line-height:1.3;color:#fff;margin-top:14px">{h}</div><p style="font-size:17px;line-height:1.4;color:{PALE};margin-top:6px">{t}</p></div>' for i, h, t in BRINGS)
     + '</div></div>')}
-""", src="UNCITRAL, status of the Model Law on Electronic Transferable Records (Bahrain, 2018); CrimsonLogic (OFOQ2, Nov 2021); Ministry of Transportation and Telecommunications: IPCSA (Apr 2025), National Maritime Strategy (Oct 2025); APM Terminals Bahrain notices (2026); research 13, 26 (the eBL in Sila).")
+""", src="Webb Fontaine (OFOQ, 2012); Bahrain Customs Affairs: pre-clearance system and Decision No. 7 of 2018; GCC Common Customs Law Art. 30, 39; ZATCA (Oct 2025); MSC advisory, UAE (Feb 2026); WCO Data Model; Decree-Law No. 54 of 2018.")
 
-# ================================================================================================= 17 the transition
-# Why the state moves to its own system: each gain against what it has today, then how the transition runs. The state
-# contracts Sila to build the system (2028); Sila builds it (2029); it goes into service in 2030, maintained and supported
-# by Sila.
-GAINS = [("eye", "It sees imports before loading", "Every import&#39;s documents in before the goods leave, as Saudi Arabia and the UAE now require cargo data.",
-          "the carrier&#39;s manifest is the first notice"),
-         ("trending-up", "It collects more duty and VAT", "Values and origin checked against source documents before arrival. In Egypt, its single-window operator reported revenue up 13%.",
-          "5% duty and 10% VAT assessed on photos nobody verified"),
-         ("scale", "Its 2018 law comes into use", "Electronic bills of lading issued, transferred and surrendered under Law 55 of 2018.",
-          "the law in force since 2018, with no platform using it"),
-         ("anchor", "It gets a port community record", "Delivery orders and release in the shipment file every party uses.",
-          "delivery orders on paper and by e-mail"),
-         ("server", "OFOQ2 stays at the centre", "Sila delivers checked data in the WCO Data Model; the declaration stays in OFOQ2.",
-          "OFOQ2 receives what clearing agents upload"),
-         ("coins", "It pays nothing", "The importer pays the filing fee; customs and the agencies use Sila free.",
-          "any new system is a budget line")]
-SWITCH = [("From launch", "Free for every party; a customs pilot"),
-          ("2027", "The mandate: every import&#39;s documents on Sila before loading; Sila declares"),
-          ("2028", "Delivery orders, release and electronic bills of lading in the file"),
-          ("From 2029", "Every import&#39;s documents, checks, delivery order and title in one file")]
+# ================================================================================================= 17 other countries
+CASES = [("Egypt", "Documents filed before loading, mandatory for sea freight since October 2021", [("16–29 → 3–9 days", "Time to release, by the national single window&#39;s operator (WCO News 99)"), ("+13%", "Customs revenue, by the same operator"), ("26 agencies, 30 ports", "Linked to the single window, by CargoX")]),
+         ("Singapore", "TradeNet, one window for every permit, since 1989", [("2–4 days → minutes", "Permit approval after TradeNet&#39;s launch (UNESCAP case study)"), ("99%", "Of permit applications processed within 10 minutes today (Singapore Customs)")]),
+         ("Rwanda", "An electronic single window since 2012", [("11 days → 34 hours", "Import clearance time, 2012–2014 (ASYCUDA study)"), ("up to BD 6.8m", "Trade cost savings, by TradeMark Africa&#39;s estimate")])]
 
 
-def gain_card(icon_name, head, line, today):
-    return (f'<div class="card" style="padding:24px 28px;height:218px;display:flex;flex-direction:column">'
-            f'<div class="row" style="align-items:center;gap:14px">{bubble(icon_name, 46)}<div class="h3" style="font-size:22px">{head}</div></div>'
-            f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:12px">{line}</p>'
-            f'<p style="font-size:16px;line-height:1.4;color:{MUTED};margin-top:auto;padding-top:10px;border-top:1px solid {LINE}">Today: {today}</p></div>')
-
-
-def switch_strip(x=120, y=744, w=1680, h=118, gap=44):
-    bw = (w - gap * (len(SWITCH) - 1)) / len(SWITCH)
-    out = [at(x, y - 44, w, f'<div class="h3" style="font-size:23px">How it runs</div>')]
-    for i, (head, line) in enumerate(SWITCH):
-        last = i == len(SWITCH) - 1
-        bx = x + i * (bw + gap)
-        out.append(at(round(bx), y, round(bw), f'<div class="card{" dark" if last else ""}" style="height:{h}px;padding:18px 24px;display:flex;flex-direction:column;justify-content:center">'
-                                              f'<div style="font-size:20px;font-weight:600;color:{"#fff" if last else NAVY}">{head}</div>'
-                                              f'<p style="font-size:17px;line-height:1.4;color:{PALE if last else BODY};margin-top:6px">{line}</p></div>'))
-        if not last:
-            out.append(at(round(bx + bw + 8), y + h // 2 - 14, 28, ic("arrow-right", 28, SEA, 2.2)))
-    return "".join(out)
+def case_card(name, what, nums):
+    rows = "".join(f'<div style="padding:16px 0;border-top:1px solid {LINE}"><div class="num" style="font-size:30px;color:{OK}">{a}</div>'
+                   f'<p style="font-size:17px;line-height:1.4;color:{BODY};margin-top:6px">{b_}</p></div>' for a, b_ in nums)
+    return (f'<div class="card" style="padding:28px 30px;height:570px"><div class="h3" style="font-size:26px">{name}</div>'
+            f'<p style="font-size:17.5px;line-height:1.4;color:{MUTED};margin:6px 0 10px">{what}</p>{rows}</div>')
 
 
 slide(f"""
-{title("Bahrain sees imports before loading, collects more and pays nothing")}
-<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px">
-{"".join(gain_card(*g) for g in GAINS)}
+{title("Other countries: faster release and more customs revenue")}
+<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+{"".join(case_card(n, w, x) for n, w, x in CASES)}
 </div>
-{switch_strip()}
-""", src="Egypt: WCO News 99 (2022); UNCITRAL (Bahrain, 2018); ZATCA advance cargo information (Oct 2025); MSC advisory, UAE (Feb 2026); Ministry of Transportation and Telecommunications (Apr 2025); CrimsonLogic (OFOQ2).")
+{band(B + "In all three countries</b> the documents go to one window for every agency, and the release decision stays with customs.", y=806)}
+""", src="Egypt: WCO News 99 (2022), CargoX; Singapore: Singapore Customs, UNESCAP/UNNExT case study on TradeNet; Rwanda: ASYCUDA study, TradeMark Africa (USD 18m). " + FX)
 
-# ================================================================================================= 18 competition
-# Sila meets rivals at two decisions: the system the mandate makes compulsory, and the customs system contracted in 2028.
-# Everyone else around the trade is connected, not competed with.
-COMP = [("send", "For the mandate, 2027", [
-             ("CargoX", "The mandated channel in Egypt since 2021; certified in the UAE in 2025",
-              "Already in use when the mandate comes, with every party to the shipment and a working desk for officers and agencies"),
-             ("CrimsonLogic, OFOQ2&#39;s builder", "Could add a pre-arrival module, as Dubai Customs built its own in 2026",
-              "OFOQ2 sees declarations; Sila brings in the supplier, the carrier and the bank before loading, and hands OFOQ2 checked data")]),
-        ("ship", "For the delivery order and the bill of lading, 2028", [
-             ("APM Terminals&#39; portal", "Gate passes and terminal charges at Khalifa Bin Salman Port",
-              "Sila carries the delivery order and release in the file every party uses; the terminal keeps its own system"),
-             ("Electronic bill of lading networks", "Carriers&#39; and banks&#39; own networks, each for its members",
-              "The bill of lading sits in the same file as the documents, the checks, the bank set and customs")])]
+# ================================================================================================= 18 what the state gains
+VALUE6 = [("coins", "Revenue", "Up to BD 15m", "more duty a year at the 13% rise Egypt reported, on about BD 112m; each 1% is BD 1.1m", "Shortfalls found before release, with the amount at stake"),
+          ("gauge", "Analytics", "Each deal", "its contract prices, countries, routes and parties; fixed rules find outliers, each with its reason", "Decisions rest on data from real deals"),
+          ("calendar-check", "Planning", "Before arrival", "duty on the shipments in Sila known while they are at sea; loads at ports, crossings and labs visible ahead", "Revenue and resources planned on actual data"),
+          ("shield-check", "Control", "Before loading", "documents and values checked before the goods leave, as Saudi Arabia and the UAE now require", "Control before release without slowing it"),
+          ("trending-up", "Trade", "34th of 139", "Bahrain in the World Bank&#39;s logistics index 2023, second in the GCC and its most improved", "Faster release without weaker control"),
+          ("badge-check", "Trust", "8 of 11", "FATF outcomes rated only moderate in Bahrain&#39;s 2018 evaluation; Sila gives each importer a verified record", "Verified records for every party")]
 
 
-def comp_card(icon_name, contest, rows):
-    body = "".join(f'<div style="display:grid;grid-template-columns:620px 1fr;gap:40px;align-items:center;padding:18px 0;border-top:1px solid {LINE}">'
-                   f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">{who}</div><p style="font-size:18px;line-height:1.4;color:{MUTED};margin-top:4px">{has}</p></div>'
-                   f'<div class="row" style="gap:12px;align-items:flex-start">{ic("arrow-right", 22, SEA, 2.2)}<p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500">{why}</p></div></div>'
-                   for who, has, why in rows)
-    return (f'<div class="card" style="padding:24px 34px 8px"><div class="row" style="align-items:center;gap:14px;padding-bottom:16px">{bubble(icon_name, 48)}'
-            f'<div class="h3" style="font-size:23px">{contest}</div></div>{body}</div>')
+def value_card(icon, area, big, what, sila, h=318):
+    return (f'<div class="card" style="padding:26px 30px;height:{h}px;display:flex;flex-direction:column">'
+            f'<div class="row" style="align-items:center;gap:14px">{bubble(icon, 44)}<div style="font-size:20px;font-weight:600;color:{NAVY}">{area}</div></div>'
+            f'<div class="num" style="font-size:40px;color:{NAVY};margin-top:16px">{big}</div>'
+            f'<p style="font-size:17px;line-height:1.4;color:{BODY};margin-top:6px">{what}</p>'
+            f'<p style="font-size:17px;line-height:1.4;color:{NAVY};font-weight:500;margin-top:auto;padding-top:12px;border-top:1px solid {LINE}">{sila}</p></div>')
 
 
 slide(f"""
-{title("Where Sila competes, and why it starts ahead")}
-{at(120, 188, 1680, f'<div style="display:grid;grid-template-columns:654px 1fr;gap:40px;padding:0 34px;font-size:17px;font-weight:600;color:{MUTED}"><div>Who else, and what they have</div><div>Why Sila starts ahead</div></div>')}
-{at(120, 226, 1680, "".join(f'<div style="margin-bottom:22px">{comp_card(*c)}</div>' for c in COMP)
-    + f'<div style="border-radius:14px;background:{SEA_SOFT};border:1px solid {mix(SEA, .2, SEA_SOFT)};display:flex;align-items:center;gap:16px;padding:18px 26px">'
-    f'{ic("link", 26, SEA)}<span style="font-size:19px;line-height:1.45;color:{NAVY}"><b style="font-weight:600">Connected, not rivals:</b> the GCC customs links carry data on trade between GCC states; forwarders keep their own systems (CargoWise) and banks their own checks (Komgo).</span></div>')}
-""", src="research 18 §2–3 (what CargoX gives governments); CrimsonLogic (OFOQ2, Nov 2021); Dubai Customs Notice 19/2026 (maritime advance cargo information); APM Terminals Bahrain; research 26 (eBL parties).")
+{title("The state gains revenue, analytics and control over imports")}
+<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px">
+{"".join(value_card(*v) for v in VALUE6)}
+</div>
+{band(B + "Decisions stay with the state:</b> customs, the Central Bank of Bahrain, the agencies and the government decide in their own systems; Sila records each decision with its reference.", OK, OK_SOFT, y=880)}
+""", src="Customs duty: 2025–26 state budget (Daily Tribune); Egypt: WCO News 99 (2022); World Bank, Logistics Performance Index 2023 (GCC-Stat Weekly 241); ZATCA (Oct 2025); MSC advisory, UAE (Feb 2026); FATF–MENAFATF mutual evaluation of Bahrain (2018).")
 
-# ================================================================================================= 19 pricing
-PRICE3 = [("Free", "Until the mandate",
-           ["Free for everyone in Bahrain: importers, clearing agents, banks, customs and the agencies", "Free on purpose, so it is adopted quickly"],
-           "The costs it cuts", ["Bank discrepancy: USD 100 a presentation", "Demurrage: BD 10–20 a box a day", "Documents fixed after the goods land"]),
-          ("Mandatory", "From 2027",
-           ["A filing fee on every import", "Pricing power: every import pays, at a fee agreed with the state"],
-           "Who pays", ["The Bahraini importer, in dinars", "Rising through 2027 to the full fee from 2028"]),
-          ("Sila declares", "From 2027",
-           ["A declaration fee in place of the clearing agent&#39;s", "At or below today&#39;s published clearance fee"],
-           "Who pays", ["The importer, who no longer needs a clearing agent", "Clearance today: BD 20 a shipment, published"])]
+# ================================================================================================= 19 FOR BUSINESS
+divider("For importers and clearing agents", "Fast release, lower costs, no retyping and documents that customs and banks trust",
+        ["What importers get", "What clearing agents get", "A unified environment for every party to the deal", "Errors found before the goods arrive", "Records everyone can rely on", "Weeks at sea become working time"])
+
+# ================================================================================================= 20 what importers get
+BIZ6 = [("timer", "Fast release", "60 hours", "of document work per import today, by the World Bank&#39;s last measure; in Sila the documents and approvals are complete before arrival", "Less storage and demurrage at the port"),
+        ("banknote", "Filing cost", "BD 20", "a declaration, at today&#39;s published clearance fee; the data is already checked, nothing is keyed in", "The same fee, with the work done before arrival"),
+        ("shield-check", "Fewer amendments", "First time", "codes, values, origin and quantities checked against the source documents before filing: fewer amendments, refunds and disputes", "Fewer disputes and fines after release"),
+        ("gauge", "Analytics before the deal", "Before shipment", "requirements for the goods, the approvals to get and the rate of duty, and the supplier checked against registers and sanctions lists", "Supplier and price chosen on data"),
+        ("landmark", "Banks and payments", "One set", "the bank works from the same checked documents under a credit or a collection; nothing is sent again", "Faster settlement of the deal"),
+        ("calendar-check", "Approvals", "Before arrival", "the health and standards certificates are in the file before departure; today a missing one is found at the port", "No goods waiting in port for a document")]
+
+slide(f"""
+{title("Importers get fast release, lower costs and certainty")}
+<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px">
+{"".join(value_card(*v) for v in BIZ6)}
+</div>
+{band(B + "What Sila charges:</b> nothing until the mandate; then a filing fee of BD 12 on each import, paid by the importer, and BD 20 for a declaration Sila files.", OK, OK_SOFT, y=880)}
+""", src="World Bank, Doing Business 2020, Bahrain (2019 data); clearance fee: DHL Express Bahrain; Bahrain Customs Affairs, restricted imports; Sila&#39;s prices: slide 28.")
+
+# ================================================================================================= 21 what clearing agents get
+BROKER_TODAY = ["The clearing agent chases the supplier, the forwarder and the shipping agent for documents, on WhatsApp and e-mail.",
+                "The declaration is retyped into OFOQ from scans and photos.",
+                "Errors show up after filing, as requests from customs and the agencies.",
+                "Each client&#39;s papers sit across inboxes, chats and folders."]
+BROKER_WITH = ["Each party sends its own documents into the file. Sila asks them, and chases whoever is late.",
+               "The declaration&#39;s values come ready to copy, from documents their senders confirmed.",
+               "Each document is checked as it arrives. What is wrong goes back to whoever sent it, before the clearing agent declares.",
+               "Every client&#39;s files, papers and messages on one desk, for the whole team."]
 
 
-def price_steps(x0=120, base=960, gap=32, h=440, rise=120):
-    n = len(PRICE3)
-    w = (1680 - gap * (n - 1)) / n
-    out = []
-    for i, (name, when, lines, ref, refs) in enumerate(PRICE3):
-        last = i == len(PRICE3) - 1
-        fg, sub, rule, lab = ("#fff", "#dbe7f6", RULE_DARK, PALE) if last else (NAVY, BODY, LINE, MUTED)
-        # the same card, a step higher each time: a staircase
-        out.append(at(round(x0 + i * (w + gap)), base - h - i * rise, round(w),
-                      f'<div class="card{" dark" if last else ""}" style="height:{h}px;padding:28px 28px;display:flex;flex-direction:column">'
-                      f'<div style="font-size:17px;font-weight:600;color:{PALE if last else SEA}">{when}</div>'
-                      f'<div style="font-size:27px;font-weight:600;color:{fg};margin-top:8px">{name}</div>'
-                      + "".join(tick(t, PALE if last else OK, 18, sub, 14) for t in lines)
-                      + f'<div style="margin-top:auto;padding-top:18px;border-top:1px solid {rule}"><div style="font-size:16px;font-weight:600;color:{lab}">{ref}</div>'
-                      + "".join(f'<p style="font-size:17px;line-height:1.4;color:{fg};margin-top:6px">{r}</p>' for r in refs) + '</div></div>'))
-    # pricing power rises across the steps
-    k = n - 1
-    out.append(svg(ARROW_DEFS + f'<path d="M{x0 + 100} {base - h - 60} L{x0 + k * (w + gap) + 200:.0f} {base - h - k * rise - 60}" stroke="{SEA}" stroke-width="2.5" stroke-dasharray="8 8" fill="none" marker-end="url(#ahs)"/>'))
-    out.append(at(round(x0 + 100 + k * (w + gap) * .42), round(base - h - k * rise * .5 - 112), 380, f'<div style="font-size:21px;font-weight:600;color:{SEA};transform:rotate(-{math.degrees(math.atan2(k * rise, k * (w + gap) + 100)):.1f}deg);transform-origin:left">Pricing power</div>'))
-    return "".join(out)
+def before_after(y=196, row=126):
+    def col(head, lines, dark):
+        fg = NAVY if dark else BODY
+        rows = "".join(f'<div style="height:{row}px;display:flex;align-items:center;{"" if k == 0 else f"border-top:1px solid {LINE};"}">'
+                       f'<p style="font-size:22px;line-height:1.4;color:{fg}">{t}</p></div>' for k, t in enumerate(lines))
+        return (f'<div class="card{" dark" if dark else ""}" style="padding:26px 36px 8px">'
+                f'<div style="font-size:24px;font-weight:600;color:{OK if dark else BAD};padding-bottom:12px">{head}</div>{rows}</div>')
+    return at(120, y, 1680, f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">{col("Today", BROKER_TODAY, False)}{col("With Sila", BROKER_WITH, True)}</div>')
 
 
 slide(f"""
-{title("Free until mandatory, then pricing power at every step")}
-{price_steps()}
-""", src="Charges today: Maersk Bahrain import tariff, Arab Bank Bahrain corporate tariff, DHL Express Bahrain. Egypt: CargoX (R1 §2).")
+{title("Clearing agents stop chasing, retyping and correcting")}
+{before_after()}
+{band(B + "Free for clearing agents, for every client and every file.</b> The clearing agent files in OFOQ as today, and customs decides there.", y=880)}
+""", src="Sila for customs brokers: the broker&#39;s desk, the declaration sheet and the filing package, on the platform in service (October 2026), with OFOQ as the customs system.")
 
-# ================================================================================================= 20 Egypt
+# ================================================================================================= 22 one environment
+P.SENDS = [("package", "Supplier abroad", "Invoice, packing list, certificate of origin from its chamber"),
+           ("ship", "Carrier or forwarder", "Bill of lading, air waybill or CMR; the delivery order"),
+           ("landmark", "Bank", "The letter of credit; under a collection, presents the documents"),
+           ("building-complex", "Importer", "Order, tariff codes, its approvals, its clearing agent&#39;s appointment")]
+P.USES = [("file-check", "Clearing agent", "Prepares the declaration from checked documents before arrival"),
+          ("shield-check", "Customs", "Sees the shipment and its risk signs before arrival; decides in OFOQ"),
+          ("flask-conical", "Health, Standards and Metrology", "See the documents of regulated goods; plan control in advance"),
+          ("landmark", "Bank", "Examines the documents under a credit, presents them under a collection; the decision is the bank&#39;s"),
+          ("building-complex", "Importer", "Sees where each document is and what is missing")]
+SYNERGY = [("file-check", "One set per shipment", "The declaration, the bank&#39;s examination and customs&#39; control rest on the same data."),
+           ("globe", "Any mode, any country", "By sea, air and land, from any country."),
+           ("banknote", "Any terms of payment", "Advance, open account, collection, credit; the bank joins when it is part of the deal.")]
+
 slide(f"""
-{title("Egypt shows what a mandate is worth")}
+{title("Every party to the deal works in a unified environment")}
+{P.ecosystem()}
+<div style="position:absolute;left:120px;top:832px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+{"".join(f'<div class="card" style="padding:22px 26px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{item(i, h, t, SEA, "#fff", 44, 20, 17)}</div>' for i, h, t in SYNERGY)}
+</div>
+""", src="The Sila platform in service, October 2026: end-to-end deals by sea (credit and collection), air and road; requests for documents by link, release on consent, the declaration sheet and the bank&#39;s set.")
+
+# ================================================================================================= 23 checks
+CHECK3 = [("copy", "Documents against each other", ["Weight, packages and value in the invoice, packing list and transport document",
+                                                   "Parties, ports and dates across every document of the shipment", "Amount, dates and documents against the terms of the credit"]),
+          ("book-open", "Requirements for the goods", ["Tariff code, duty rate, bans and approvals for each line",
+                                                       "Country of origin and the right to a GCC or Greater Arab Free Trade Area preference", "Price against import prices of the same goods"]),
+          ("search", "Authenticity", ["An invoice or bill of lading already used on another shipment", "The export declaration of the country of dispatch against the invoice",
+                                      "Parties to the deal against sanctions lists"])]
+
+slide(f"""
+{title("Errors and violations show before the goods arrive")}
+<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+{"".join(f'<div class="card" style="padding:34px 34px 30px"><div class="row" style="align-items:center;gap:16px">{bubble(i, 56)}<div class="h3" style="font-size:24px">{h}</div></div>'
+         + "".join(tick(t, OK, 20, BODY, 22) for t in lines) + '</div>' for i, h, lines in CHECK3)}
+</div>
+{at(120, 640, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
+    f'<div style="padding:0 6px">{item(i, h, t, size=52, hs=21, ls=18)}</div>' for i, h, t in [
+        ("scan-search", "Each upload read into data", "OCR turns the documents into fields and the rules find what doesn&#39;t match; the sender confirms anything uncertain."),
+        ("scale", "Rules written from the law", "The same documents give the same result; customs sees the result and the rule behind it."),
+        ("refresh-cw", "Rules kept current", "Changes to the law and the tariff are tracked every week and become a new version of the rule.")]) + '</div>')}
+{at(120, 800, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:20px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{ic("circle-check", 30, OK)}'
+    f'<p style="font-size:21px;color:{NAVY}">The sender sees the difference at once and sends a corrected document before the goods arrive; whoever had the earlier version sees what changed.</p></div>')}
+""", src="Sila&#39;s rules: checks on the tariff, value, origin and the export declaration; for Bahrain, the GCC common customs tariff as Bahrain applies it, its import approvals and GCC and GAFTA origin rules.")
+
+# ================================================================================================= 24 records
+PROOF = [("shield-check", "For customs", "By a document&#39;s number or the copy received: who sent it, and whether it has changed since."),
+         ("gavel", "For banks and courts", "The record shows who signed what, and when; electronic signatures as Decree-Law 54 of 2018 on electronic transactions provides."),
+         ("user-check", "For every party", "Counterparties screened against sanctions lists whenever a list changes; the importer is verified before it starts.")]
+
+slide(f"""
+{title("Customs, banks and courts can rely on Sila&#39;s records")}
+{P.chain_strip()}
+<div style="position:absolute;left:120px;top:500px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+{"".join(f'<div class="card" style="padding:36px 36px;height:290px;display:flex;flex-direction:column">{bubble(i, 60)}<div class="h3" style="font-size:25px;margin-top:22px">{h}</div><p class="line" style="font-size:19px;margin-top:10px">{t}</p></div>' for i, h, t in PROOF)}
+</div>
+{at(120, 850, 1680, f'<p style="font-size:21px;line-height:1.5;color:{BODY}">No record can be changed or deleted unnoticed: each is chained to those before it, and sealing in a public blockchain protects them even from Sila. The evidence outlives any one system.</p>')}
+""", src="The Sila platform: evidence ledger, Merkle batches and their sealing, open verification, signatures and daily sanctions screening; Decree-Law No. 54 of 2018 on electronic communications and transactions.")
+
+# ================================================================================================= 25 weeks at sea
+WITH_BEFORE = [("list-checks", "Requirements known at order", "Bans, restrictions and approvals for each tariff code are known before shipment."),
+               ("send", "Documents from each party", "The supplier, carrier and bank send their documents to the shipment; each is checked as it arrives."),
+               ("undo-2", "Errors fixed by their sender", "It sees the difference at once and sends a corrected document.")]
+WITH_AT_SEA = [("shield-check", "Customs sees the shipment", "Documents, checks and risk signs; decisions in OFOQ."),
+               ("flask-conical", "The agencies plan control", "Inspection or sampling set while the goods are at sea."),
+               ("landmark", "The bank works from the same set", "Examination under a credit, presentation under a collection."),
+               ("file-search", "What is missing is asked for early", "A certificate not in the file is sent by the supplier before arrival.")]
+WITH_ARRIVAL = [("file-text", "The declaration is ready", "The clearing agent prepares it from checked documents, with no keying, and files it as the goods arrive."),
+                ("badge-check", "Customs decides", "Every requirement is met before arrival, so customs can clear with the goods, not the paperwork; the decision stays with customs.")]
+
+slide(f"""
+{title("With Sila, the weeks at sea become working time")}
+{P.journey_axis(sea_label="At sea: every party is already at work", sea_color=SEA)}
+{journey_col(P.JX[0], P.JX[1] - 20, "Before shipment", WITH_BEFORE, OK, OK_SOFT)}
+{journey_col(P.JX[1] + 20, P.JX[2] - 20, "At sea", WITH_AT_SEA, SEA, "#ffffff", style=f"background:{SEA_SOFT};border:2px solid {mix(SEA, .45, SEA_SOFT)}")}
+{journey_col(P.JX[2] + 20, P.JX[3], "On arrival", WITH_ARRIVAL, OK, OK_SOFT)}
+{journey_band("globe", "In Egypt a shipment whose documents were filed before loading can take the green lane with immediate release. Time to release fell from 16–29 days to 3–9, the national single window&#39;s operator reported in WCO News.", OK, OK_SOFT)}
+""", src="The Sila platform: the shipment, its checks, and the desks of customs, the agencies and banks; Egypt: CargoX ACI help centre; WCO News 99 (2022).")
+
+# ================================================================================================= 26 ECONOMICS
+divider("Economics", "What Sila charges and what it earns",
+        ["Egypt: the reference for the price", "Two revenue streams, from the mandate to the declarations", "Revenue and growth, 2027–2035"])
+
+# ================================================================================================= 27 Egypt
+EG_BH = [("Egypt, sea freight: paid filings a year", 425, "≈ 425k", NAVY, FAINT),
+         ("Bahrain, every mode: import files a year", 200, "≈ 200k", SEA, SEA)]
+eg_bars = "".join(f'<div style="margin-top:{24 if k else 30}px"><div style="font-size:19px;color:{BODY}">{lab}</div><div class="row" style="align-items:center;gap:18px;margin-top:8px">'
+                  f'<div style="width:{v / 425 * 560:.0f}px;height:46px;border-radius:10px;background:{c}"></div><span style="font-size:24px;font-weight:600;color:{tc}">{t}</span></div></div>'
+                  for k, (lab, v, t, tc, c) in enumerate(EG_BH))
+EG_PRICE = ["Each sea shipment&#39;s documents are filed and checked before loading; a filing costs BD 60–66, of which CargoX&#39;s share is BD 11.7–13.2.",
+            "Sila&#39;s filing fee is set at that share, BD 12, and paid by the Bahraini importer; the fee is agreed with the state.",
+            "Egypt&#39;s channel is linked to NAFEZA, its national single window: customs sees the shipment before it is loaded."]
+
+slide(f"""
+{title("Egypt: the reference for the price and its effect")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
- {stat("Oct 2021", "Pre-arrival filing made mandatory", "By sea; by air since 1 Jan 2026", 48)}
- {stat("≈ 425k", "Paid sea filings a year", "Estimated from CargoX&#39;s accounts", 48)}
- {stat("USD 31–35", "CargoX's share per filing", "Of USD 160–175 paid per filing", 48)}
- {stat("16–29 → 3–9", "Days to release", "Reported in WCO News, with revenue up 13%", 48)}
+ {stat("Oct 2021", "Filing before loading", "Sea; air from 1 January 2026", 48)}
+ {stat("≈ 425k", "Paid sea filings a year", "Estimate from CargoX&#39;s reporting", 48)}
+ {stat("BD 11.7–13.2", "CargoX&#39;s share of each filing", "Of BD 60–66 paid for a filing", 48)}
+ {stat("16–29 → 3–9", "Days to release", "WCO News; customs revenue +13%", 48)}
 </div>
-{at(120, 470, 980, f'<div class="card" style="padding:30px 38px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Egypt and Bahrain, like for like</div>'
-    + "".join(f'<div style="margin-top:{22 if k else 26}px"><div style="font-size:19px;color:{BODY}">{lab}</div><div class="row" style="align-items:center;gap:18px;margin-top:8px">'
-              f'<div style="display:flex;gap:2px">' + "".join(f'<div style="width:{v / 490 * 600:.0f}px;height:46px;background:{c};display:flex;align-items:center;padding-left:12px;font-size:16px;font-weight:600;color:{fc};{rad}">{t}</div>'
-                                                             for v, c, fc, t, rad in segs) + '</div>'
-              f'<span style="font-size:24px;font-weight:600;color:{tc}">{tot}</span></div></div>'
-              for k, (lab, segs, tot, tc) in enumerate([
-                  ("Egypt, by sea: paid filings a year", [(425, FAINT, "#fff", "", "border-radius:10px")], "≈ 425,000", NAVY),
-                  ("Bahrain, every mode: import files a year", [(200, SEA, "#fff", "", "border-radius:10px")], "≈ 200,000", SEA)]))
-    + f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Bahrain imports a sixth of Egypt&#39;s value: USD 15.6bn against USD 95bn in 2024. Bahrain&#39;s files count every mode; Egypt&#39;s channel began with sea.</p></div>')}
-{at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What made Egypt work</div>'
-    f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:20px">The law. Customs Law 207 requires the foreign exporter to send its documents through an approved channel before the goods leave, against a reference the national single window issues.</p>'
-    f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:14px">CargoX connected to NAFEZA, the state&#39;s single window, and became the channel every exporter uses.</p>'
-    f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:14px">The state sets the fee and the foreign exporter pays it; CargoX keeps about a fifth.</p>'
-    f'<p style="font-size:20px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">Sila goes further: the checks, the officers&#39; desk and every party to the shipment, not only the channel.</p></div>')}
-""", src="CargoX ACI and governments pages, price list, help centre (note 04 §4); WCO News 99 (2022); imports: UN Comtrade 2024; Bahrain files: slide 3; CargoX and MTS (NAFEZA), ELA award 2023; research 01 §9, 18 §2.")
+{at(120, 470, 980, f'<div class="card" style="padding:30px 38px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Egypt and Bahrain: the scale</div>{eg_bars}'
+    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Bahrain has about half as many import files, in every mode, as Egypt has paid sea filings.</p></div>')}
+{at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What the price covers</div>'
+    + "".join(f'<p style="font-size:19px;line-height:1.45;color:#dbe7f6;margin-top:{20 if k == 0 else 14}px">{t}</p>' for k, t in enumerate(EG_PRICE))
+    + f'<p style="font-size:19px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">At that price, the filing fee on Bahrain&#39;s imports from outside the GCC is BD 1.9–2.1m a year.</p></div>')}
+""", src="CargoX ACI, price list and help centre (USD 31–35 of USD 160–175); WCO News 99 (2022); Bahrain&#39;s import files: slide 3. " + FX)
 
-# ================================================================================================= 21 revenue streams
-# Each stream: who pays it, the step of the plan that opens it, and what that money is worth a year today (not Sila's
-# revenue, which the next slide models). Government contracts carry no figure.
-STREAMS = [("Filing fee", "Bahraini importers, on every import filed through Sila", "Mandate", "2027; in full from 2028", 1.9, 2.1, "At CargoX&#39;s take in Egypt"),
-           ("Declaration fees", "Importers, in place of a clearing agent&#39;s fee", "Clearing agent optional", "2027", 4.0, 4.0, "What clearing agents earn on imports today, estimated"),
-           ("Other government contracts", "Any government system, from customs outward", "In parallel", "From launch", None, None, "Not forecast: priced by each contract")]
+# ================================================================================================= 28 revenue streams
+STREAMS = [("Filing fee", "BD 12", "a filing",
+            "Paid by the Bahraini importer on every import from outside the GCC, once a customs decision makes Sila the mandatory pre-arrival system: 2027, in full from 2028.",
+            "CargoX&#39;s share of one Egyptian filing"),
+           ("Declaration", "BD 20", "a declaration",
+            "Prepared from checked data and filed by Sila, licensed as a clearing agent (2027): 5% of import declarations in 2027, half from 2028.",
+            "today&#39;s published clearance fee, BD 20 a shipment"),
+           ("Free", "BD 0", "",
+            "Until the mandate, for everyone in Bahrain: importers, clearing agents, banks, customs and the agencies. The delivery order and the electronic bill of lading in the file stay free.", "")]
+WORTH = [("Filing fee", "BD 1.9–2.1m", "a year, at CargoX&#39;s take in Egypt"),
+         ("Declarations", "≈ BD 4m", "a year: what clearing agents earn on imports today, estimated (about 200k import declarations at BD 20)")]
 
 
-def stream_rows(x0=120, y0=232, step=104, name_w=700, step_w=330, bar_w=430):
-    head = (f'<div style="display:grid;grid-template-columns:{name_w}px {step_w}px 1fr;gap:40px;font-size:17px;font-weight:600;color:{MUTED};padding-bottom:12px;border-bottom:2px solid {LINE}">'
-            f'<div>Stream and who pays</div><div>Opened by</div><div>What it is worth</div></div>')
-    out, scale = [at(x0, y0, 1680, head)], bar_w / 5
-    for i, (name, who, stp, when, lo, hi, note) in enumerate(STREAMS):
-        y = y0 + 52 + i * step
-        if lo is None:
-            worth = f'<div style="font-size:21px;font-weight:600;color:{NAVY}">{note}</div>'
-        else:
-            v = f"BD {lo:g}–{hi:g}m" if hi != lo else f"≈ BD {lo:g}m"
-            ext = f'<div style="width:{(hi - lo) * scale:.0f}px;height:34px;background:{mix(SEA, .35)};border-radius:0 10px 10px 0"></div>' if hi > lo else ""
-            worth = (f'<div class="row" style="align-items:center;gap:0"><div style="width:{lo * scale:.0f}px;height:34px;background:{SEA};border-radius:{"10px 0 0 10px" if hi > lo else "10px"}"></div>{ext}'
-                     f'<span style="font-size:21px;font-weight:600;color:{NAVY};margin-left:16px;white-space:nowrap">{v}</span></div>'
-                     f'<div style="font-size:16px;color:{MUTED};margin-top:4px">{note}</div>')
-        out.append(at(x0, y, 1680, f'<div style="display:grid;grid-template-columns:{name_w}px {step_w}px 1fr;gap:40px;align-items:center;height:{step}px;border-bottom:1px solid {LINE}">'
-                                   f'<div><div style="font-size:22px;font-weight:600;color:{NAVY}">{name}</div><p style="font-size:18px;line-height:1.4;color:{BODY};margin-top:4px">{who}</p></div>'
-                                   f'<div><div style="font-size:20px;font-weight:600;color:{NAVY}">{stp}</div><div style="font-size:17px;color:{SEA};font-weight:500;margin-top:2px">{when}</div></div>'
-                                   f'<div>{worth}</div></div>'))
-    return "".join(out)
+def stream_table(x=120, y=196, w=1040, h=560):
+    grid = "display:grid;grid-template-columns:190px 190px 1fr;gap:28px;align-items:center"
+    rows = "".join(f'<div style="{grid};padding:24px 32px;{"" if k == 0 else f"border-top:1px solid {LINE};"}">'
+                   f'<div style="font-size:22px;font-weight:600;color:{NAVY}">{name}</div>'
+                   f'<div><div class="num" style="font-size:40px;color:{NAVY}">{price}</div><div style="font-size:16px;color:{MUTED};margin-top:2px">{unit}</div></div>'
+                   f'<div><p style="font-size:18px;line-height:1.45;color:{BODY}">{what}</p>'
+                   + (f'<p style="font-size:16px;line-height:1.4;color:{MUTED};margin-top:6px">Reference: {ref}</p>' if ref else '') + '</div></div>'
+                   for k, (name, price, unit, what, ref) in enumerate(STREAMS))
+    foot = (f'<div style="margin-top:auto;padding:18px 32px;border-top:1px solid {LINE};background:{SEA_SOFT}">'
+            f'<p style="font-size:17px;line-height:1.45;color:{NAVY}">Other government contracts, from customs outward, are priced by each contract and not forecast. Delivery orders, port and terminal charges and demurrage belong to shipping agents, terminals and carriers, not Sila.</p></div>')
+    return at(x, y, w, f'<div class="card" style="padding:0;overflow:hidden;height:{h}px;display:flex;flex-direction:column">{rows}{foot}</div>')
+
+
+def worth_card(x=1200, y=196, w=600, h=560):
+    blocks = "".join(f'<div style="{"" if k == 0 else f"margin-top:28px;padding-top:26px;border-top:1px solid {RULE_DARK};"}">'
+                     f'<div style="font-size:19px;font-weight:600;color:#fff">{name}</div>'
+                     f'<div class="num" style="font-size:48px;color:#fff;margin-top:10px">{v}</div>'
+                     f'<p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:8px">{t}</p></div>' for k, (name, v, t) in enumerate(WORTH))
+    return at(x, y, w, f'<div class="card dark" style="height:{h}px;padding:34px 38px;display:flex;flex-direction:column">'
+                       f'<div style="font-size:24px;font-weight:600;color:#fff;margin-bottom:24px">What each stream is worth</div>{blocks}</div>')
 
 
 slide(f"""
-{title("Three revenue streams, each opened by a step of the plan")}
-{stream_rows(bar_w=380) if AR else stream_rows()}
-{at(120, 726, 1680, f'<div style="border-radius:14px;background:#fff;border:1px solid {CARD_LINE};display:flex;align-items:center;gap:16px;padding:18px 26px">'
-    f'{ic("users", 26, SEA)}<span style="font-size:19px;line-height:1.45;color:{NAVY}"><b style="font-weight:600">Free in Bahrain, for quick adoption:</b> importers, clearing agents, banks, customs and the agencies pay nothing.</span></div>')}
-{at(120, 828, 1680, f'<div class="card" style="padding:22px 30px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 50, SEA, "#fff")}'
-    f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">Not Sila&#39;s money</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:4px">Delivery orders, port and terminal charges and demurrage belong to shipping agents, terminals and carriers. Sila carries their documents and earns none of those fees; its delivery order and electronic bill of lading are free.</p></div></div>')}
-""", src="Filing fee: about 160k import files a year from outside the GCC at USD 31–35, CargoX&#39;s take (R1 §2); declarations: about 200k import declarations at BD 20 (DHL Express Bahrain). Exports not included.")
+{title("Two revenue streams, from the mandate to the declarations")}
+{stream_table()}
+{worth_card()}
+""", src="Egypt: CargoX ACI, price list and help centre; clearance fee: DHL Express Bahrain; import files: slide 3; GCC-origin share of imports: iGA (Q1 2026). " + FX)
 
-# ================================================================================================= 22 modelled revenue
+# ================================================================================================= 29 revenue and growth
 YEARS = list(range(2027, 2036))
-# research/models/bahrain-financials/plan.py prints these (BD m, revenue only): the plan by stream, and the other paths.
-PLAN = [("Filing fee", "The mandate, 2027; in full from 2028", "#5481c2", [0.55, 1.64, 1.78, 1.84, 1.89, 1.95, 2.01, 2.07, 2.13], 15.865),
-        ("Declarations", "Sila declares, 2027; half of import declarations from 2028", SEA, [0.18, 2.00, 2.06, 2.12, 2.19, 2.25, 2.32, 2.39, 2.46], 17.965)]
-PLAN_TOTAL = [0.73, 3.64, 3.84, 3.96, 4.08, 4.20, 4.33, 4.46, 4.59]   # the model's totals, unrounded before adding
-OTHERS = [("Mandate in 2030", "The same steps, three years later", 4.59, 22.4),
-          ("No mandate, Sila declares", "Licensed as a clearing agent; its share grows as in the Saudi plan", 0.76, 3.9),
-          ("No government decision", "Sila stays free, so it earns nothing", 0.00, 0.0)]
+# research/models/bahrain-financials/plan.py prints these (BD m a year, nominal, revenue only)
+FILING_R = [0.55, 1.64, 1.78, 1.84, 1.89, 1.95, 2.01, 2.07, 2.13]
+DECL_SHARE = [.05] + [.50] * 8
+DECL_R = [0.18, 2.00, 2.06, 2.12, 2.19, 2.25, 2.32, 2.39, 2.46]
+TOTAL_R = [0.73, 3.64, 3.84, 3.96, 4.08, 4.20, 4.33, 4.46, 4.59]   # the model's totals, unrounded before adding
+SUM_R = 33.829
+CAGR = (TOTAL_R[-1] / TOTAL_R[0]) ** (1 / (len(YEARS) - 1)) - 1
+C_FILE, C_DECL = "#5b8fd6", SEA
+f2 = lambda v: f"{v:.2f}"
 
 
-def stacked(x0=210, y0=236, w=820, h=560, vmax=5):
-    X = (lambda x: 1920 - x) if AR else (lambda x: x)
-    out, labels = [], []
-    label = labels.append if AR else out.append
-    for v in range(0, vmax + 1, 1):
-        y = y0 + h - v / vmax * h
-        out.append(f'<line x1="{x0}" y1="{y:.0f}" x2="{x0 + w}" y2="{y:.0f}" stroke="{LINE}" stroke-width="1"/>')
-        label(f'<text x="{X(x0 - 16)}" y="{y + 6:.0f}" text-anchor="end" font-family="{SVG_FONT}" font-size="17" fill="{MUTED}">{v}</text>')
-    slot = w / len(YEARS); bw = slot * 0.62
-    for i, yr in enumerate(YEARS):
-        cx = x0 + slot * (i + .5)
-        label(f'<text x="{X(cx):.0f}" y="{y0 + h + 32}" text-anchor="middle" font-family="{SVG_FONT}" font-size="17" fill="{MUTED}">{yr}</text>')
-        base = y0 + h
-        segs = [(c, vals[i]) for _, _, c, vals, _ in PLAN if vals[i] > 0]
-        for k, (c, v) in enumerate(segs):
-            hh = v / vmax * h
-            top = k == len(segs) - 1
-            # a 2px surface gap between segments; the top one rounded
-            gap = 2 if k else 0
-            y = base - hh
-            r = 4 if top else 0
-            out.append(f'<path d="M{cx - bw / 2:.1f} {base - gap:.1f} V{y + r:.1f} Q{cx - bw / 2:.1f} {y:.1f} {cx - bw / 2 + r:.1f} {y:.1f} H{cx + bw / 2 - r:.1f} Q{cx + bw / 2:.1f} {y:.1f} {cx + bw / 2:.1f} {y + r:.1f} V{base - gap:.1f} Z" fill="{c}"/>')
-            base = y
-        if yr in (2027, 2028, 2030, 2035):
-            label(f'<text x="{X(cx):.0f}" y="{base - 12:.0f}" text-anchor="middle" font-family="{SVG_FONT}" font-size="19" font-weight="600" fill="{NAVY}">{PLAN_TOTAL[i]:.1f}</text>')
-    label(f'<text x="{X(x0 - 16)}" y="{y0 - 26}" font-family="{SVG_FONT}" font-size="18" fill="{MUTED}" text-anchor="start">The plan, BD m a year</text>')
-    return svg("".join(out)) + (svg("".join(labels), mirror=False) if labels else "")
-
-
-def plan_legend(x=1110, y=196, w=690):
-    rows = "".join(f'<div style="display:grid;grid-template-columns:22px 1fr auto;gap:14px;align-items:center;padding:11px 0;border-top:1px solid {LINE}">'
-                   f'<div style="width:18px;height:18px;border-radius:4px;background:{c}"></div>'
-                   f'<div><div style="font-size:19px;font-weight:600;color:{NAVY}">{n}</div><div style="font-size:15px;color:{MUTED}">{when}</div></div>'
-                   f'<div style="text-align:right;font-size:15px;color:{MUTED}">{"2035:" if AR else "2035"} <b style="font-size:19px;color:{NAVY};font-weight:600">BD {vals[-1]:.2f}m</b><br>{tot:.1f} in 2027–35</div></div>'
-                   for n, when, c, vals, tot in reversed(PLAN))
-    card1 = (f'<div class="card" style="padding:20px 26px"><div class="row" style="justify-content:space-between;align-items:baseline"><div class="h3" style="font-size:21px">The plan</div>'
-             f'<div style="font-size:15px;color:{MUTED}">{"2035:" if AR else "2035"} <b style="font-size:21px;color:{NAVY};font-weight:600">BD {PLAN_TOTAL[-1]:.2f}m</b> · {sum(t for *_, t in PLAN):.1f} in 2027–35</div></div>'
-             f'<div style="margin-top:10px">{rows}</div></div>')
-    others = "".join(f'<div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid {LINE}">'
-                     f'<div><span style="font-size:17px;font-weight:600;color:{NAVY}">{n}</span> <span style="font-size:15px;color:{MUTED}">{t}</span></div>'
-                     f'<div style="text-align:right;font-size:15px;color:{MUTED};white-space:nowrap"><b style="font-size:16px;color:{NAVY};font-weight:600">BD {v:.2f}m</b> · {tot:.1f}</div></div>' for n, t, v, tot in OTHERS)
-    card2 = f'<div class="card" style="padding:16px 26px;margin-top:14px"><div style="font-size:17px;font-weight:600;color:{MUTED};padding-bottom:6px">Other paths: 2035 · 2027–35</div>{others}</div>'
-    return at(x, y, w, card1 + card2)
+def growth_chart(x=120, y=430, lab=330, bh=210):
+    cw = (1680 - lab) / len(YEARS)
+    grid = f"display:grid;grid-template-columns:{lab}px repeat({len(YEARS)},{cw:.1f}px);align-items:center"
+    vmax = max(TOTAL_R)
+    sw = lambda c: f'<span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:{c};margin-right:8px;vertical-align:-1px"></span>'
+    legend = (f'<div style="font-size:16px;color:{MUTED};align-self:end;padding-bottom:4px;line-height:1.9">Revenue, BD m a year<br>'
+              f'<span style="color:{BODY}">{sw(C_DECL)}Declarations</span><br><span style="color:{BODY}">{sw(C_FILE)}Filing fee</span></div>')
+    bars = (f'<div style="{grid};align-items:end;height:{bh + 44}px">{legend}'
+            + "".join(f'<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">'
+                      f'<div style="font-size:18px;font-weight:600;color:{NAVY};margin-bottom:6px">{t:.1f}</div>'
+                      f'<div style="width:56px;display:flex;flex-direction:column-reverse;gap:2px">'
+                      f'<div style="height:{fv / vmax * bh:.0f}px;background:{C_FILE}"></div>'
+                      f'<div style="height:{d / vmax * bh:.0f}px;background:{C_DECL};border-radius:4px 4px 0 0"></div></div></div>'
+                      for fv, d, t in zip(FILING_R, DECL_R, TOTAL_R)) + '</div>')
+    row = lambda name, cells, strong=False: (
+        f'<div style="{grid};height:42px;border-top:{2 if strong else 1}px solid {NAVY if strong else LINE}">'
+        f'<div style="font-size:{18 if strong else 17}px;font-weight:{600 if strong else 500};color:{NAVY}">{name}</div>'
+        + "".join(f'<div style="text-align:center;font-size:{18 if strong else 17}px;font-weight:{600 if strong else 400};color:{NAVY if strong else BODY}">{c}</div>' for c in cells) + '</div>')
+    head = f'<div style="{grid};height:34px"><div></div>' + "".join(f'<div style="text-align:center;font-size:17px;font-weight:600;color:{MUTED}">{yr}</div>' for yr in YEARS) + '</div>'
+    return at(x, y, 1680, bars + head
+              + row("Filing fee, BD m", [f2(v) for v in FILING_R])
+              + row("Filed by Sila, of import declarations", [f"{sh * 100:g}%" for sh in DECL_SHARE])
+              + row("Declarations, BD m", [f2(v) for v in DECL_R])
+              + row("Total, BD m", [f2(v) for v in TOTAL_R], strong=True))
 
 
 slide(f"""
-{title("Modelled revenue: about BD 4.6m a year by 2035 on the plan")}
-{stacked()}
-{plan_legend()}
-{at(120, 900, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue before costs. <b style="color:{NAVY};font-weight:600">Free in Bahrain:</b> no platform fees on importers, clearing agents, banks, customs or the agencies, for quick adoption. <b style="color:{NAVY};font-weight:600">Filing fee:</b> BD 12 an import (about USD 32), paid by the importer on imports from outside the GCC; it rises through 2027 and is charged in full from 2028, and the clearing agent who files keeps 10%. <b style="color:{NAVY};font-weight:600">Declarations:</b> 5% of import declarations in 2027 and half from 2028, at BD 20, filed automatically from the checked sheet. <b style="color:{NAVY};font-weight:600">Not included:</b> exports, the delivery order and the electronic bill of lading (free in the file), and the other government contracts.</p>')}
-""", src="Model: research/models/bahrain-financials/plan.py (the mandate at CargoX&#39;s take and Sila declaring, both from 2027); import files: slide 3; volume 0.90 of a normal year in 2027, then +3% a year. Nominal; BD 1 = USD 2.66.")
-
-# ================================================================================================= 23 roadmap
-COLS = ["First month", "2027", "2028", "2029–30"]
-TRACKS = [("users", "Clearing agents and traders", ["One friendly clearing agent and its client, in closed tests", "Their clients&#39; imports on Sila, then every import by mandate; Sila declares as a licensed clearing agent",
-                                                    "Half of all import declarations filed by Sila", "Sila continues as the mandatory pre-arrival system, filing half of all import declarations"]),
-          ("shield-check", "Customs and agencies", ["A customs official from our network reviews the documentation", "The approving agencies on Sila; a customs decision makes Sila mandatory",
-                                                   "Each file&#39;s checked data delivered to OFOQ2 in the WCO Data Model", "Customs and the agencies plan every import before arrival"]),
-          ("landmark", "Government contracts", ["Establish which contracts we can take, and who gives them out", "First contracts around customs and the agencies",
-                                               "Agency systems and systems for authorities beyond trade", "Contracts across government, in Bahrain and next door"]),
-          ("blocks", "Product", ["Live: documents, checks, pre-arrival analytics, the customs and agency desks", "Bahrain&#39;s tariff, rules and OFOQ&#39;s fields; hosted in Bahrain; direct declarations",
-                                 "Delivery orders, release and electronic bills of lading in the file", "Declarations filed automatically; every import&#39;s documents, delivery order and title in one file"])]
-
-
-def roadmap(x0=120, y0=200, lab=300, gap=8, rh=164):
-    n = len(COLS)
-    cw = (1680 - lab - gap * (n - 1)) / n
-    out = [at(round(x0 + lab + i * (cw + gap)), y0, round(cw), f'<div style="font-size:21px;font-weight:600;color:{NAVY if i == n - 1 else SEA};padding-left:4px">{c}</div>') for i, c in enumerate(COLS)]
-    out.append(f'<div style="position:absolute;left:{x0 + lab}px;top:{y0 + 40}px;width:{1680 - lab}px;height:3px;background:linear-gradient(90deg,{LINE},{SEA})"></div>')
-    for r, (icon_name, name, cells) in enumerate(TRACKS):
-        y = y0 + 64 + r * (rh + 12)
-        out.append(at(x0, y, lab - 24, f'<div style="height:{rh}px;display:flex;align-items:center;gap:14px">{bubble(icon_name, 48)}<div style="font-size:20px;font-weight:600;line-height:1.3">{name}</div></div>'))
-        for i, t in enumerate(cells):
-            last, first = i == n - 1, i == 0
-            style = "background:" + NAVY + ";border-color:" + NAVY if last else ("border:2px solid " + SEA if first else "")
-            out.append(at(round(x0 + lab + i * (cw + gap)), y, round(cw), f'<div class="card" style="height:{rh}px;padding:20px 20px;display:flex;align-items:center;{style}">'
-                                                        f'<p style="font-size:18px;line-height:1.4;color:{"#fff" if last else NAVY};font-weight:{600 if first or last else 400}">{t}</p></div>'))
-    return "".join(out)
-
-
-slide(f"""
-{title("Roadmap: from launch to every Bahraini import on Sila")}
-{roadmap()}
-""", src="")
+{title("Revenue grows from BD 0.7m in 2027 to BD 4.6m in 2035")}
+<div style="position:absolute;left:120px;top:190px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
+ {stat(f"BD {TOTAL_R[3]:.1f}m", "Revenue in 2030", "Filing fee and half of import declarations", 44)}
+ {stat(f"BD {TOTAL_R[-1]:.1f}m", "Revenue in 2035", f"Filing fee BD {FILING_R[-1]:.2f}m, declarations BD {DECL_R[-1]:.2f}m", 44)}
+ {stat(f"BD {SUM_R:.1f}m", "Revenue, 2027–2035", "Before costs, nominal", 44)}
+ {stat(f"{CAGR * 100:.0f}%", "Average growth a year", "2027 to 2035", 44)}
+</div>
+{growth_chart()}
+{at(120, 918, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Free in Bahrain until the mandate. Filing fee: BD 12 on each import from outside the GCC, paid by the importer; it rises through 2027 and is charged in full from 2028, and the clearing agent who files keeps 10%. Declarations: 5% of import declarations in 2027 and half from 2028, at BD 20. Volume: 0.90 of a normal year in 2027, then +3% a year. Not included: exports, the delivery order and the electronic bill of lading (free in the file), and the other government contracts.</p>')}
+""", src="Model: research/models/bahrain-financials/plan.py (the mandate at CargoX&#39;s share and Sila declaring, both from 2027); import files: slide 3. Nominal; BD 1 = USD 2.66.")
 
 # ================================================================================================= render
-def html(slides=None, title="Sila business plan, Bahrain"):
+EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
+
+
+def light(body):
+    """no white or pale type on dark anywhere (the owner's father, 11 Nov): the dark boxes become light emphasised ones
+    with dark type"""
+    body = body.replace('class="card dark"', 'class="card emph"')
+    body = re.sub(r'color:#fff(?![0-9a-fA-F])', f'color:{NAVY}', body)
+    body = re.sub(f'stroke="{PALE}" stroke-width="(1.75|2.2)"', lambda m: f'stroke="{SEA}" stroke-width="{m.group(1)}"', body)
+    for a, b_ in ((f"color:{PALE}", f"color:{BODY}"), ("color:#dbe7f6", f"color:{BODY}"), (RULE_DARK, LINE)):
+        body = body.replace(a, b_)
+    assert not re.search(r'class="[^"]*\bdark\b', body) and f"color:{PALE}" not in body and "color:#fff;" not in body, "white type left"
+    return body
+
+
+def html(title="Sila for Bahrain: the product and its economics"):
     out = []
-    for i, (body, src, hero) in enumerate(SLIDES if slides is None else slides, 1):
-        # "dark": a section's opening, deep navy instead of a picture
-        back = (f'<div class="hero" style="background:radial-gradient(140% 120% at 0% 0%, {mix("#ffffff", .1, NAVY)} 0%, {NAVY} 55%)"></div>' if hero == "dark"
+    for i, (body, src, hero) in enumerate(SLIDES, 1):
+        back = (f'<div class="hero" style="background:linear-gradient(135deg, #ffffff 0%, {SEA_SOFT} 100%)"></div>' if hero == "light"
                 else f'<img class="hero" src="{IMG}/{hero}" alt="">' if hero else "")
         foot = "" if hero else f'<div class="foot"><span>{"Source: " + src if src else ""}</span><span style="flex:none">{i}</span></div>'
-        out.append(f'<section class="slide">{back}{body}{foot}</section>')
+        out.append(f'<section class="slide">{back}{light(body)}{foot}</section>')
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title>'
-            f"<style>{CSS}</style></head><body>" + "\n".join(out) + ("" if AR else f"<script>{TYPESET}</script>") + "</body></html>")
-
-
-# The type, set as print sets Inter: its display cut from 28px up, spaced tighter, and its text cut below, spaced as
-# Inter's designer gives it for each size (half of it: slides are read from further away); typographic apostrophes and
-# quotes. The Arabic deck keeps IBM Plex Sans Arabic as it is (Arabic letters join, so they are never spaced apart): no script.
-TYPESET = """(() => {
-  if (document.documentElement.dir === "rtl") return;
-  for (const el of document.querySelectorAll(".slide, .slide *")) {
-    const size = parseFloat(getComputedStyle(el).fontSize);
-    // (large lines balanced, paragraphs without a last word alone on its line)
-    if (size >= 28) { el.style.fontFamily = '"Inter Display", Inter, sans-serif'; el.style.letterSpacing = "-0.018em"; el.style.textWrap = "balance"; }
-    else { el.style.letterSpacing = (0.5 * (-0.0223 + 0.185 * Math.exp(-0.1745 * size))).toFixed(4) + "em"; el.style.textWrap = "pretty"; }
-  }
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode())
-    n.data = n.data.replace(/(\\w)'/g, "$1\\u2019").replace(/'(\\w)/g, "\\u2018$1").replace(/"(\\S)/g, "\\u201c$1").replace(/(\\S)"/g, "$1\\u201d");
-})();"""
-
-
-def flip_css(css):
-    """a style mirrored right to left: sides, four-value boxes and corners, horizontal gradients and the one rotation"""
-    other = {"left": "right", "right": "left"}
-    side = lambda m: other[m[0]]
-    css = re.sub(r"(?<![\w-])(?:left|right)(?=\s*:)", side, css)            # left: 120px
-    css = re.sub(r"\b(margin|padding|border)-(left|right)\b", lambda m: m[1] + "-" + other[m[2]], css)
-    css = re.sub(r"(?<=:)(?:left|right)\b", side, css)                        # text-align:left, transform-origin:left
-    css = re.sub(r"border-radius:([\w.]+) ([\w.]+) ([\w.]+) ([\w.]+)", r"border-radius:\2 \1 \4 \3", css)
-    css = re.sub(r"(?<![\w-])(padding|margin):([\w.-]+) ([\w.-]+) ([\w.-]+) ([\w.-]+)", r"\1:\2 \5 \4 \3", css)
-    return css.replace("linear-gradient(90deg", "linear-gradient(270deg").replace("rotate(-", "rotate(")
-
-
-def lead(css):
-    """Arabic needs more space between lines than English (the platform sets 1.4 for headings, 1.8 for paragraphs)"""
-    return re.sub(r"line-height:([\d.]+)(?=[;}\s]|$)", lambda m: f"line-height:{min(1.85, round(float(m[1]) * 1.18, 2)):g}", css)
-
-
-def arabic(doc, tr=None, title="Sila business plan"):
-    """the English deck in Arabic: each text node from its translation module, plan_ar.py for this deck (the build stops
-    on any it lacks), the layout mirrored"""
-    import html as H
-    import plan_ar
-    tr = tr or plan_ar
-    head, body = doc.split("</head>", 1)
-    head = head.replace('<html lang="en">', '<html lang="ar" dir="rtl">').replace(f"<title>{title}</title>", f"<title>{tr.TITLE}</title>")
-    head = re.sub(r"<style>(.*)</style>", lambda m: "<style>" + lead(flip_css(m[1])) + "</style>", head, flags=re.S)
-    body = re.sub(r'style="([^"]*)"', lambda m: f'style="{lead(flip_css(m[1]))}"', body)
-    missing = []
-
-    def node(m):
-        raw = H.unescape(m[1])
-        core = " ".join(raw.split())
-        if not core:
-            return m[0]
-        text = tr.text(core)
-        if text is None:
-            if re.search(r"[A-Za-z]", core):
-                missing.append(core)
-                return m[0]
-            text = core
-        lead, trail = raw[:len(raw) - len(raw.lstrip())], raw[len(raw.rstrip()):]
-        return ">" + H.escape(lead + tr.bidi(text) + trail, quote=False) + "<"
-    body = re.sub(r">([^<]+)<", node, body)
-    if missing:
-        raise SystemExit(f"not in {tr.__name__}.py:\n" + "\n".join(sorted(set(missing))))
-    return head + "</head>" + body
+            f"<style>{P.CSS}{EMPH}</style></head><body>" + "\n".join(out) + f"<script>{P.TYPESET}</script></body></html>")
 
 
 if __name__ == "__main__":
-    if AR:
+    if P.AR:
         raise SystemExit("the Arabic Bahrain plan follows once the English is approved")
     with open(os.path.join(HERE, "plan-bh.html"), "w", encoding="utf-8") as f:
-        f.write(html(title="Sila business plan, Bahrain"))
-    print("slides", len(SLIDES))
+        f.write(html())
+    print(len(SLIDES), "slides")
