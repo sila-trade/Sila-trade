@@ -232,7 +232,9 @@ function paymentDates(st: State, s: Shipment) {
   // the transport document still takes the latest shipment date)
   const by = presentBy(st, s), calls = bankCalls(st, s), shipBy = creditOf(st, s)?.latestShipment;
   if (!by && !shipBy) return;
-  for (const it of s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && i.type !== "PROFORMA" && calls.includes(i.type))) {
+  // (the transport document whoever issues it: the line or forwarder the seller named issues it by the same day; run
+  // C15, N181: the eBL's row fell back to before arrival, 10 Sept, once the line was named, under a credit to ship by 25 Aug)
+  for (const it of s.checklist.filter((i) => (i.owner === s.exporter || CARRIAGE_TYPES.includes(i.type)) && isOpen(i) && i.type !== "PROFORMA" && calls.includes(i.type))) {
     const base = it.addedBy === "rules" ? dueAt(it.due, s) : it.dueAt;
     const customs = dueAt("before_arrival", s);
     const cap = CARRIAGE_TYPES.includes(it.type) && shipBy ? (by ? sooner(shipBy, by) : shipBy) : by;

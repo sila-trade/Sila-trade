@@ -2,7 +2,7 @@ import { type Bi, arFem, kgIn, listBi, lowerFirst, upperFirst, listIn } from "..
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
 import { fmtDate, kwDay, relDays } from "../format";
 import { counted, msg, renderBi, fragment, edged } from "./msg";
-import { COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy, billType } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy, billType } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";
@@ -178,12 +178,15 @@ export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: Checklis
   // (the seller presents it; a line or forwarder issuing it for the seller has it ready by then, never "Before arrival"
   // beside it: the line's bill row read "Before arrival · 21 Jan 2027" for goods arriving 2 Dec)
   const fem = arFem(it.label.ar);
+  // (a transport document under a credit is issued by the credit's latest shipment date, MT700 field 44C, said so: the
+  // eBL's row read "Before arrival · 25 Aug 2027" beside the credit's latest shipment date; run C15, N180)
+  const shipBy = CARRIAGE_TYPES.includes(it.type) ? creditOf(st, s)?.latestShipment : undefined;
   if (at && by && kwDay(at) === kwDay(by)) return renderBi(msg("link.due.by", { seller: { key: it.owner === s.exporter ? "yes" : "no" }, fem: { key: fem ? "yes" : "no" }, day: { text: { en: day("en"), ar: day("ar") } } }));
   // a milestone is said only beside a day not after its own: under a credit the seller's invoice is due by customs' day
   // before arrival (actions.ts creditDue), so it reads "Before arrival" there, never "Before shipping" beside a day after
   // the goods shipped (manual run 14, M153); a day after both is said alone
   const own = ruleDueAt(it, s), before = dueAt("before_arrival", s);
-  const m = !at || !own || kwDay(at) <= kwDay(own) ? rowDueWords(s, it, now) : before && kwDay(at) <= kwDay(before) ? MILESTONE.before_arrival.label : undefined;
+  const m = at && shipBy && kwDay(at) === kwDay(shipBy) ? renderBi(msg("link.due.shipBy")) : !at || !own || kwDay(at) <= kwDay(own) ? rowDueWords(s, it, now) : before && kwDay(at) <= kwDay(before) ? MILESTONE.before_arrival.label : undefined;
   const parts = (l: "en" | "ar") => [m?.[l] ?? "", day(l)].filter(Boolean).join(" · ");
   return m || at ? b(parts("en"), parts("ar")) : undefined;
 }

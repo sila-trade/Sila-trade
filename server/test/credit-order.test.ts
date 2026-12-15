@@ -15,6 +15,7 @@ import { seesDoc, viewFor } from "@core/view";
 import { planFor } from "@core/plan";
 import { prepareBlockers, submitBlockers } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { kwDay } from "../../web/src/lib/format";
 
 // Under a letter of credit the order is the trade's: the supplier's proforma first, the importer applies to its bank
 // with it, the bank issues the credit, and only then is the supplier asked for what it ships and presents under it. A
@@ -294,6 +295,20 @@ describe("a credit's exceptions, each where the parties read them (manual run E5
     // (it read "The goods are due to ship on 7 Oct 2026 …, so ask … for an amendment", the day planned, over the bill)
     expect(body).toContain("The goods shipped on 7 Oct 2026, after the credit's latest shipment date of 5 Oct 2026");
     expect(body).not.toMatch(/due to ship/);
+  });
+
+  it("the transport document stays due by the credit's latest shipment date once the line the seller named issues it (C15, N181)", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    COMMANDS.answerOrder(st, supplier, id, true);
+    const { bank, desk } = bankOn(id);
+    st.orgs[bank].verified = "verified";
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-11", currency: "USD", total: 30000, latestShipment: "2026-10-20T06:00:00.000Z", validUntil: "2026-11-30T06:00:00.000Z" });
+    COMMANDS.askLine(st, supplier, id, "pearl");
+    expect(item(id, "BL").owner).toBe("pearl");
+    // (the booking's dates given after: the row fell back to its milestone, before arrival, past the credit's day)
+    COMMANDS.updateDates(st, supplier, id, "2026-10-15T06:00:00.000Z", "2026-11-20T06:00:00.000Z");
+    expect(kwDay(item(id, "BL").dueAt!)).toBe(kwDay("2026-10-20T06:00:00.000Z"));
   });
 
   it("a cancellation the beneficiary agreed to isn't recorded standing, nor one it refused recorded cancelled; the outcome stays on the credit's row (F42, F33)", () => {

@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eblIssuerOf } from "@core/bills";
 import { resetEnv, setEnv } from "@core/env";
 import { askedDueWords, eblRegisterWords } from "@core/link-words";
-import { presentBy } from "@core/bank";
+import { creditOf, presentBy } from "@core/bank";
 import { deskStep } from "@core/desk-card";
 import { viewFor } from "@core/view";
 import { issueDeliveryWords } from "@core/sheet-words";
@@ -63,6 +63,12 @@ describe("run F", () => {
     // a line issuing the bill for the seller: needed by then, never "Before arrival" beside a day after the goods arrive
     const bl = { ...ins, key: "x-bl", type: "BL", label: { en: "Bill of lading", ar: "سند الشحن" }, owner: "line-x", due: "before_arrival" };
     expect(askedDueWords(st, s, bl as never, now)!.en).toMatch(/^Needed by \d{1,2} \w{3} \d{4} \(/);
+    // the bill due by the credit's latest shipment date (MT700 44C), said so: never "Before arrival" beside it (C15, N180)
+    const ship = new Date(Date.parse(by) - 20 * 86_400_000).toISOString();
+    st.docs[creditOf(st, s)!.doc].latestShipment = ship;
+    const shipped44 = askedDueWords(st, s, { ...bl, dueAt: ship } as never, now)!;
+    expect(shipped44.en).toMatch(/^Latest shipment date · \d{1,2} \w{3} \d{4} \(/);
+    expect(shipped44.ar).toMatch(/^آخر موعد للشحن · /);
     // a day that isn't the credit's: its milestone beside it only when the day isn't after the milestone's own (M153: the
     // invoice under a credit read "Before shipping · 13 Nov" for goods shipped on 30 October, due by customs' day)
     const at = (iso: string) => askedDueWords(st, s, { ...ins, dueAt: iso } as never, now)!;
