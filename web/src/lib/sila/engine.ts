@@ -1,5 +1,5 @@
 import { customsValue, valueUplift } from "./value";
-import { carriageOf } from "./mode-words";
+import { carriageOf, houseAgentRole } from "./mode-words";
 import { hasArrived } from "./arrival";
 import { countOf, counted, fragment, msg, renderBi } from "./msg";
 import { paperNumber } from "./paper-number";
@@ -3720,7 +3720,7 @@ export const issuerOf = (s: Pick<Shipment, "agent">, i: Pick<ChecklistItem, "typ
 /** The file's agent at arrival as a role, as the parties are listed: under a forwarder's house bill the forwarder's agent,
  * else the carrier's ("Airline's cargo agent", "Shipping agent"); run J, 10 November. */
 export const agentRoleOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder" | "bulk">>): Bi =>
-  s.mode !== "land" && houseBillExpected(st, s) ? b("Forwarder's agent", s.mode === "air" ? "وكيل الشحن في مطار الوصول" : "وكيل الشحن في ميناء الوصول") : agentRole(s);
+  s.mode !== "land" && houseBillExpected(st, s) ? houseAgentRole(s) : agentRole(s);
 
 export const uid = (p: string) => newId(p);
 

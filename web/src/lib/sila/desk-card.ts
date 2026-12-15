@@ -1,4 +1,5 @@
 import { msg, renderBi } from "./msg";
+import { modeTerms } from "./mode-words";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { kwDay, relDays } from "../format";
 import { heldBack } from "./bank";
@@ -28,7 +29,7 @@ export function whereNow(s: Shipment, now: number): Bi {
   // (in, whether this party sees the document or not: the journey bar reads it the same way, engine.ts shippedBy)
   const shipped = shippedBy(s, now);
   if (hasArrived(s, now)) return b("Arrived", "وصلت");
-  if (shipped) return s.mode === "sea" ? b("At sea", "في البحر") : s.mode === "air" ? b("In the air", "في الجو") : b("On the road", "على الطريق");
+  if (shipped) return modeTerms(s).underway;
   if (!s.etd) return bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد");
   return departurePassed(s.etd, now) ? b("Due to have shipped", "كان يُفترض أن تُشحن") : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }));
 }

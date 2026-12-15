@@ -1,4 +1,5 @@
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, lowerFirst, upperFirst } from "../i18n";
+import { modeTerms } from "./mode-words";
 import { COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
 import { creditsToDraw } from "./policy";
 import { agentAtOpening, agentRoleOf, buildChecklist, fullBanAt, forwarderAsks, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
@@ -235,7 +236,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     { key: "goods", title: b("For these goods", "لهذه البضاعة"),
       empty: kindKnown ? b("Nothing more for these goods.", "لا تحتاج هذه البضاعة إلى مستند آخر.") : b("Added when you pick the goods.", "تُضاف عند اختيار البضاعة.") },
     mode
-      ? { key: "mode", title: mode === "sea" ? b("By sea", "بحراً") : mode === "air" ? b("By air", "جواً") : b("By road", "براً") }
+      ? { key: "mode", title: ((w) => ({ en: upperFirst(w.en), ar: w.ar }))(modeTerms(mode).way) }
       : { key: "mode", title: b("Transport documents", "مستندات النقل"), empty: b("Added when you choose how the goods travel.", "تُضاف عند اختيار وسيلة النقل.") },
     { key: "terms", title: wizardWords.terms(incoterm) },
     { key: "payment", title: payBi ?? b("Payment", "الدفع") },

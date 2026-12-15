@@ -65,3 +65,9 @@ Progress is kept below as each closes.
   mode in the catalogue (by road it read "the shipping agent"), and the FAS and FOB hints said "the ship you book" on a
   chartered vessel. Both take the carriage's own term (`theAgent`, `youBook`); a chartered vessel's sheet shows no
   containers, and its reading invents none.
+- **G1, every mode word in one place (closed).** Words by mode were also held in tables and branches beside the
+  vocabulary: `MODE` and `MODE_WAY` (catalog), the Incoterms hints' tables, the version line's place names, the desk card's
+  "At sea", and the Arabic parts in `parties.ts partAr`, which named a truck's agent "الوكيل الملاحي" and a chartered
+  vessel's owner "الخط الملاحي". All are `ModeTerms` fields now (`name`, `way`, `freight`, `transport`, `underway`,
+  `handedTo`, `carrierPart`), and `check-facts.mjs mode-words` refuses a table by mode, or a text chosen by the mode,
+  anywhere else (one left: `process.ts STEP`'s per-mode step details).

@@ -17,20 +17,16 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  * transport: the importer under E and F terms, the supplier under C and D terms. A sea rule chosen for air or road
  * says so, and names the rule ICC gives for that transport; the contract still decides.
  */
-const CARRIAGE_NOUN: Record<Mode, Bi> = { sea: b("sea freight", "الشحن البحري"), air: b("air freight", "الشحن الجوي"), land: b("trucking", "النقل البري") };
-const BY: Record<Mode, Bi> = { sea: b("sea", "البحري"), air: b("air transport", "النقل الجوي"), land: b("road transport", "النقل البري") };
 /** a sea rule on a file by air or road: said to be one, with the rule for any transport in its place */
 const seaRule = (m: Mode, h: Bi, instead: string): Bi => m === "sea" ? h
-  : renderBi(msg("incoterm.seaRule", { h: { text: h }, instead: { code: instead }, by: { text: BY[m] } }));
+  : renderBi(msg("incoterm.seaRule", { h: { text: h }, instead: { code: instead }, by: { text: modeTerms(m).transport } }));
 // the supplier pays the main carriage to Kuwait (CFR, CPT), and the insurance too (CIF, CIP)
-const supplierPays = (m: Mode, insured: boolean): Bi => renderBi(msg("incoterm.supplierPays", { carriage: { text: CARRIAGE_NOUN[m] }, insured: { key: insured ? "yes" : "no" }, land: { text: landIn(HOME.country) } }));
+const supplierPays = (m: Mode, insured: boolean): Bi => renderBi(msg("incoterm.supplierPays", { carriage: { text: modeTerms(m).freight }, insured: { key: insured ? "yes" : "no" }, land: { text: landIn(HOME.country) } }));
 // (the F rules by sea name the vessel the buyer books, or charters for goods in bulk: run C18, where the buyer's
 // charter read as a booking; mode-words.ts carriageOf)
 const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode, bulk: boolean) => Bi> = {
   EXW: () => b("You collect the goods at the supplier's premises", "تستلمون البضاعة من مقر المورد"),
-  FCA: (m) => m === "sea" ? b("The supplier hands the goods to your forwarder in its country", "يسلّم المورد البضاعة لوكيل شحنكم في بلده")
-    : m === "air" ? b("The supplier hands the goods to your forwarder or airline", "يسلّم المورد البضاعة لوكيل شحنكم أو شركة الطيران")
-      : b("The supplier hands the goods to your trucking company", "يسلّم المورد البضاعة لشركة النقل التي تختارونها"),
+  FCA: (m) => renderBi(msg("incoterm.handed", { to: { text: modeTerms(m).handedTo } })),
   FAS: (m, bulk) => seaRule(m, renderBi(msg("incoterm.alongside", { craft: { text: modeTerms(m === "sea" ? { mode: m, bulk } : undefined).youBook } })), "FCA"),
   FOB: (m, bulk) => seaRule(m, renderBi(msg("incoterm.onBoard", { craft: { text: modeTerms(m === "sea" ? { mode: m, bulk } : undefined).youBook } })), "FCA"),
   CFR: (m) => seaRule(m, supplierPays(m, false), "CPT"),

@@ -237,15 +237,6 @@ export const DECL_STATE: Record<DeclState, { label: Bi; tone: Tone }> = {
   released: { label: b("Released", "تم الإفراج"), tone: "ok" },
 };
 
-export const MODE: Record<Mode, Bi> = { sea: b("Sea", "بحري"), air: b("Air", "جوي"), land: b("Land", "بري") };
-/** How the goods travel, as a route says it: by sea to a GCC port and on by truck under one multimodal bill is "Sea and
- * land", never "Land" alone; the mode at the border, as the declaration states it, stays the file's (MODE). Manual run
- * 8, M119: the supplier's order read "Land from China to Salmi border". */
-// (into a Kuwaiti port or the airport under one multimodal bill, the legs before the last are the forwarder's to choose:
-// "Multimodal", the port or the airport named after it)
-export const travelsBy = (s: { mode: Mode; multimodal?: boolean }): Bi => (!s.multimodal ? MODE[s.mode] : s.mode === "land" ? b("Sea and land", "بحري وبري") : b("Multimodal", "متعدد الوسائط"));
-/** How the goods travel, as a sentence says it ("by sea"). */
-export const MODE_WAY: Record<Mode, Bi> = { sea: b("by sea", "بحراً"), air: b("by air", "جواً"), land: b("by road", "براً") };
 /** Who issues the delivery order at arrival, by mode: the line's shipping agent at the port, the airline's cargo agent
  * at the airport; by land the truck delivers to the consignee, with no agent. */
 export const AGENT_NAME: Record<Exclude<Mode, "land">, Bi> = { sea: modeTerms("sea").theAgent, air: modeTerms("air").theAgent };

@@ -4,7 +4,7 @@ import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
 import { AGENT_ISSUES, cmpDate, declarationOf, dueOf, fromFiling, orderOf } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
-import { CARRIAGE_TYPES, GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, GOODS, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import { paperBills } from "./paper-bills";
 import { modeTerms } from "./mode-words";
 import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
@@ -110,14 +110,14 @@ export function whenOf(r: Rule): Bi {
   ].filter(Boolean);
   const before = w.goods?.length ? { en: w.goods.map((g) => GOODS[g].name.en).join(" / "), ar: w.goods.map((g) => GOODS[g].name.ar).join(" / ") } : undefined;
   const en = [
-    w.modes?.map((m) => MODE[m].en).join(" / "),
+    w.modes?.map((m) => modeTerms(m).name.en).join(" / "),
     w.origin === "gcc" ? "GCC origin" : w.origin === "non_gcc" ? "Non-GCC origin" : "",
     w.from === "gcc" ? "Leaving from a GCC country" : "",
     w.incoterms?.join(" / "),
     goodsEn.length ? `Goods ${listIn(goodsEn, "en", { or: true })}${before ? ` (before the codes are known: ${before.en})` : ""}` : before?.en,
   ].filter(Boolean).join(" · ");
   const ar = [
-    w.modes?.map((m) => MODE[m].ar).join(" / "),
+    w.modes?.map((m) => modeTerms(m).name.ar).join(" / "),
     w.origin === "gcc" ? "منشأ خليجي" : w.origin === "non_gcc" ? "منشأ غير خليجي" : "",
     w.from === "gcc" ? "مشحونة من دولة خليجية" : "",
     w.incoterms?.join(" / "),

@@ -1,7 +1,8 @@
+import { travelsBy } from "./mode-words";
 import { msg, renderBi, fragment } from "./msg";
 import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { type Bi, arFem, listBi, listIn, lowerFirst, unitIn } from "../i18n";
-import { billOfTitle, COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy, termsWords } from "./catalog";
+import { billOfTitle, COUNTRY, docOn, POSTS, CARRIAGE_TYPES, termsWords } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
 import { BANK_TYPES, invoiceStatesUnderCredit } from "./bank";
 import { incotermOf, termsOf } from "./incoterms";

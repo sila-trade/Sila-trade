@@ -3,7 +3,7 @@ import { fmtAmount, fmtDate, fmtFils, fmtNum, kwDay, roundTo } from "../format";
 import { HOME } from "./home";
 import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, originGroup, PACKAGE_KINDS, paymentOf, POSTS, RULES, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, originGroup, PACKAGE_KINDS, paymentOf, POSTS, RULES, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
 import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, partStart, lineUnder, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
@@ -325,9 +325,9 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       ...((s.mode === "land" || s.mode === "air") && tr?.issuingBody?.en ? [{ k: tx("Carrier", "الناقل"), v: L(tr.issuingBody), from: tr, box: ["11"] as const }] : []),
     ],
     [
-      { k: tx("Mode of transport", "وسيلة النقل"), v: L(MODE[s.mode]) },
+      { k: tx("Mode of transport", "وسيلة النقل"), v: L(modeTerms(s.mode).name) },
       { k: L(sheetCraftField(s)), v: means || "—", from: tr, id: !!means, box: s.mode === "sea" ? ["11", "14"] : s.mode === "air" ? ["14"] : ["8"] },
-      { k: `${tx("Transport document", "مستند النقل")} (${L(MODE[s.mode])})`, v: tr?.number ?? "—", from: tr, id: true, box: ["17"] },
+      { k: `${tx("Transport document", "مستند النقل")} (${L(modeTerms(s.mode).name)})`, v: tr?.number ?? "—", from: tr, id: true, box: ["17"] },
       // (a house air waybill's master, which the airline's manifest carries: the owner, OD-79)
       ...(tr?.masterNo?.trim() ? [{ k: tx("Master air waybill", "بوليصة الشحن الجوي الرئيسية"), v: tr.masterNo.trim(), from: tr, id: true }] : []),
       { k: L(loadedField(s)), v: place(tr?.pol ?? (tr && isSilaBill(s, tr.id) && draftBill(s)!.pol.trim() ? { en: draftBill(s)!.pol.trim(), ar: draftBill(s)!.pol.trim() } : undefined), tr?.polCode ?? (tr && isSilaBill(s, tr.id) ? draftBill(s)!.polCode : undefined)), from: tr, box: ["18"] },

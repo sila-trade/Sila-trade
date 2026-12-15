@@ -770,7 +770,7 @@ describe("a route by sea and on by truck under one multimodal bill says both (D7
   it("the supplier's order and the broker's brief: \"Sea and land from China to Salmi border\"; a plain truck stays \"Land\"", async () => {
     const { orderAnswerWords } = await import("@core/link-words");
     const { askedBriefWords } = await import("@core/requests-words");
-    const { travelsBy } = await import("@core/catalog");
+    const { travelsBy } = await import("@core/mode-words");
     expect(travelsBy({ mode: "land", multimodal: true }).ar).toBe("بحري وبري");
     const id = open({ mode: "land", post: "salmi", incoterm: "CPT Salmi border", country: "CN", billKind: undefined });
     expect(orderAnswerWords(st, file(id)).route.en).toBe("Land from China to Salmi border");

@@ -1,3 +1,4 @@
+import { modeTerms } from "./mode-words";
 import { nameWords } from "./legal-forms";
 import type { Bi } from "../i18n";
 import { HOME, isHome } from "./home";
@@ -321,15 +322,15 @@ export function surrenderee(st: Pick<State, "orgs">, s: Pick<Shipment, "agent">,
  * can't know its gender ("شركة نور" or "المرقاب"), so the sentence names the part it plays on the file first, a masculine
  * noun the verb agrees with ("أرسل المورد Levant Pharma"), and its name beside it.
  */
-export function partAr(s: Partial<Pick<Shipment, "mode" | "importer" | "exporter" | "broker" | "awaitingBroker" | "suppliers" | "forwarder" | "agent" | "line" | "bank" | "sellerBank">> | undefined, org: string | undefined, kind?: string): string {
+export function partAr(s: Partial<Pick<Shipment, "mode" | "bulk" | "importer" | "exporter" | "broker" | "awaitingBroker" | "suppliers" | "forwarder" | "agent" | "line" | "bank" | "sellerBank">> | undefined, org: string | undefined, kind?: string): string {
   if (s && org) {
     if (org === s.importer) return "المستورد";
     if (org === s.exporter || s.suppliers?.includes(org)) return "المورد";
     if (org === s.broker || org === brokerAwaited(s)) return "المخلّص";
     if (org === s.forwarder) return "وكيل الشحن";
     // (a line acting as its own agent at the port of discharge is the line: run L10, D463)
-    if (org === s.agent && org !== s.line) return s.mode === "air" ? "وكيل الشحن لشركة الطيران" : "الوكيل الملاحي";
-    if (org === s.line) return s.mode === "air" ? "الناقل الجوي" : s.mode === "land" ? "الناقل" : "الخط الملاحي";
+    if (org === s.agent && org !== s.line) return modeTerms(s).agent.ar;
+    if (org === s.line) return modeTerms(s).carrierPart.ar;
     if (org === s.bank || org === s.sellerBank) return "البنك";
   }
   return kind === "bank" ? "البنك" : kind === "broker" ? "المخلّص" : kind === "carrier" ? "الناقل" : "الطرف";

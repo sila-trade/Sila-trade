@@ -1,7 +1,8 @@
+import { modeTerms } from "./mode-words";
 import { msg, fragment, edged } from "./msg";
 import type { Bi } from "../i18n";
 import { fmtDate } from "../format";
-import { COUNTRY, MODE, POSTS } from "./catalog";
+import { COUNTRY, POSTS } from "./catalog";
 import { filingChecks, filingDocs, filingLeftOut, reportIdOf } from "./filing";
 import type { Org, Shipment, State } from "./types";
 import { declarationOf } from "./engine";
@@ -28,7 +29,7 @@ export function packagePage(st: State, s: Shipment, broker: Org) {
       { label: b("Shipment file", "ملف الشحنة"), value: b(s.id, s.id) },
       { label: b("Importer", "المستورد"), value: join(imp.name, cr ? edged(fragment(msg("packagePage.packagePage.1", { cr: { code: `${cr}` } })), " ", "") : b("", "")) },
       { label: b("Customs broker", "المخلّص الجمركي"), value: join(broker.name, broker.ids.brokerLicence ? edged(fragment(msg("packagePage.packagePage.1", { cr: { code: `${broker.ids.brokerLicence}` } })), " ", "") : b("", "")) },
-      { label: b("Customs post", "المركز الجمركي"), value: join(POSTS[s.post].name, b(" · ", " · "), MODE[s.mode]) },
+      { label: b("Customs post", "المركز الجمركي"), value: join(POSTS[s.post].name, b(" · ", " · "), modeTerms(s.mode).name) },
       { label: b("Goods", "البضاعة"), value: join(s.goods, b(" · ", " · "), COUNTRY[s.origin.country] ?? b(s.origin.country, s.origin.country)) },
       // (prepared and approved by the same licensed broker is one act: its approval, the owner's decision of 2 November)
       ...(d.approvedBy && d.preparedBy === d.approvedBy ? [] : [{ label: b("Prepared", "أُعدّ"), value: join(who(d.preparedBy), at(d.preparedAt)) }]),

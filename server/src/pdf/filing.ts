@@ -1,6 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import { valuesSaid } from "@core/value";
-import { COUNTRY, docNamed, MODE, POSTS } from "@core/catalog";
+import { COUNTRY, docNamed, POSTS } from "@core/catalog";
+import { modeTerms } from "@core/mode-words";
 import { declarationOf, docOf, goodsLines, shippedInvoice } from "@core/engine";
 import { filingChecks, filingDocs, filingLeftOut, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
@@ -42,7 +43,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
     [w2("Shipment file", "ملف الشحنة"), s.id],
     [w2("Importer", "المستورد"), named(imp, imp?.ids.cr)],
     [w2("Customs broker", "المخلّص الجمركي"), named(broker, broker.ids.brokerLicence)],
-    [w2("Customs post", "المركز الجمركي"), t2({ en: `${post.en} · ${MODE[s.mode].en}`, ar: `${post.ar} · ${MODE[s.mode].ar}` })],
+    [w2("Customs post", "المركز الجمركي"), t2({ en: `${post.en} · ${modeTerms(s.mode).name.en}`, ar: `${post.ar} · ${modeTerms(s.mode).name.ar}` })],
     [w2("Goods", "البضاعة"), t2({ en: `${s.goods.en} · ${from.en}`, ar: `${s.goods.ar} · ${from.ar}` })],
     // (prepared and approved by the same licensed broker is one act: its approval, the owner's decision of 2 November)
     ...(d.approvedBy && d.preparedBy === d.approvedBy ? [] : [[w2("Prepared", "أُعدّ"), `${who(d.preparedBy)}${d.preparedAt ? `\n${day(d.preparedAt)}` : ""}`] as [string, string]]),

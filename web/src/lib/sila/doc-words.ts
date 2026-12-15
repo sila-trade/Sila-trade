@@ -1,5 +1,6 @@
 import { CHECK } from "./engine";
-import { type Bi, unitIn, upperFirst } from "../i18n";
+import { type Bi, lowerFirst, unitIn, upperFirst } from "../i18n";
+import { dischargedField } from "./mode-words";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, termsWords } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
@@ -87,9 +88,6 @@ export function creditNote(st: Pick<State, "orgs" | "docs">, s: Pick<Shipment, "
  * ("unit price 0.58 → 0.85, total 13,920 → 20,400"): the details entered from the document, the first four, the rest
  * counted. `undefined` where nothing entered changed (a new file of the same document).
  */
-/** Where a transport document brings the goods in, as its form names it by the file's mode (entry.tsx): discharged at a
- *  port, arriving at an airport, delivered at a border post. */
-const POD_NAME: Record<Mode, [string, string]> = { sea: ["discharged at", "مكان التفريغ"], air: ["arrives at", "مطار الوصول"], land: ["place of delivery", "مكان التسليم"] };
 export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined {
   const out: Bi[] = [];
   // (counts as counted, money as the documents write it in their currency: "unit price USD 9.60 → USD 9.65")
@@ -133,8 +131,8 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined 
   add("loaded at", "مكان الشحن", was.pol ?? "", now.pol ?? "");
   // (and where it brings the goods in, as its form names it: manual run 8, M129, a bill corrected from Nuwaiseeb to Salmi
   // was told as "a new copy, the same details")
-  const [podEn, podAr] = POD_NAME[mode ?? "sea"];
-  add(podEn, podAr, was.pod ?? "", now.pod ?? "");
+  const pod = dischargedField(mode ?? "sea");
+  add(lowerFirst(pod.en), pod.ar, was.pod ?? "", now.pod ?? "");
   add("containers", "الحاويات", was.container ?? "", now.container ?? "");
   if (!out.length) return undefined;
   const more = out.length - 4;

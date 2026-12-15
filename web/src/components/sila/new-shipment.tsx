@@ -1,6 +1,6 @@
 "use client";
 import { agenciesOn } from "@/lib/sila/env";
-import { BULK_CARGO, forwarderArrangesWords } from "@/lib/sila/mode-words";
+import { BULK_CARGO, forwarderArrangesWords, modeTerms } from "@/lib/sila/mode-words";
 import { knownLaterWords } from "@/lib/sila/entry-words";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -11,7 +11,7 @@ import { autoSendWords, dealMeansWords, openingWords, wizardWords, orderGoesWord
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader, Select, tap } from "../ui";
 import { type Bi, lowerFirst, listBi } from "@/lib/i18n";
-import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, MODE, MODE_WAY, originGroup, PAYMENTS, RULES } from "@/lib/sila/catalog";
+import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, originGroup, PAYMENTS, RULES } from "@/lib/sila/catalog";
 import { customsSide, packingKept } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
 import { buyerCarries } from "@/lib/sila/incoterms";
@@ -39,7 +39,7 @@ import { useCompanyAt } from "./company-at";
 import { parseAmount } from "@/lib/format";
 
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
-  { k: "sea", icon: Ship, name: MODE.sea }, { k: "air", icon: Plane, name: MODE.air }, { k: "land", icon: Truck, name: MODE.land },
+  { k: "sea", icon: Ship, name: modeTerms("sea").name }, { k: "air", icon: Plane, name: modeTerms("air").name }, { k: "land", icon: Truck, name: modeTerms("land").name },
 ];
 
 /** A fresh form for each company (Sila's admin moves between parties), carrying on with that company's draft. */
@@ -239,7 +239,7 @@ function Wizard() {
       {resumed && (
         <p className="-mt-2 mb-4 text-[13px] text-muted">{(() => {
           // what is already chosen, so the draft picked up is the one meant
-          return say(wizardWords.carryingOn({ supplier: supplierBi, goods: f.codes.length ? goods : undefined, way: mode ? MODE_WAY[mode] : undefined, terms: incoterm || undefined, payment: payBi }));
+          return say(wizardWords.carryingOn({ supplier: supplierBi, goods: f.codes.length ? goods : undefined, way: mode ? modeTerms(mode).way : undefined, terms: incoterm || undefined, payment: payBi }));
         })()}{" "}
           <button onClick={() => { clearDraft(me.org.id); setF(emptyForm()); setStep(0); setResumed(false); }} className={cx(tap, "font-medium text-accent-text hover:underline")}>{say(WIZARD_UI.startOver)}</button></p>
       )}

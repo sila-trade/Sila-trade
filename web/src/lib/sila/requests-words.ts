@@ -1,11 +1,11 @@
 import { countOf, msg, renderBi, fragment, counted, edged } from "./msg";
 import type { Bi } from "../i18n";
 import { kwDay, relDays } from "../format";
-import { COUNTRY, POSTS, travelsBy } from "./catalog";
+import { COUNTRY, POSTS } from "./catalog";
 import { agenciesOn, clock } from "./env";
 import type { Asked, State } from "./types";
 import { placeInArabic } from "./places";
-import { modeTerms } from "./mode-words";
+import { modeTerms, travelsBy } from "./mode-words";
 
 // What the broker's requests say (broker/requests/page.tsx): the shipments and appointments asked of it, its answer, and
 // what it reads of a shipment before it accepts, as functions of what was asked (the owner, 5 November: every sentence

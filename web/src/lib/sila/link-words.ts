@@ -1,9 +1,9 @@
-import { modeTerms } from "./mode-words";
+import { modeTerms, travelsBy } from "./mode-words";
 import { type Bi, arFem, kgIn, listBi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
 import { fmtDate, kwDay, relDays } from "../format";
 import { counted, msg, renderBi, fragment, edged } from "./msg";
-import { COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy, billType } from "./catalog";
+import { COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, billType } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";

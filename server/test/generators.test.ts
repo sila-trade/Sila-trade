@@ -3,6 +3,7 @@ import { carriageOf, modeTerms, OTHER_MODES_WORDS, agentFieldFor, orderIssuerFie
 import { latinOnArabic } from "@core/workflow/text-props";
 import { COUNTRY, termsWords, agentName } from "@core/catalog";
 import { incotermChoices } from "@core/incoterm-words";
+import { partAr } from "@core/parties";
 
 // The mechanisms that made the runs' defects, each closed where it formed (docs/build/GENERATORS.md). The walks check
 // every party's screen at every step against them (journeys.test.ts screens); these show each check catches the class.
@@ -15,6 +16,11 @@ describe("G1: journey words by the kind of carriage, not the mode alone", () => 
     expect(fob("sea", true).en).toContain("the vessel you charter");
     expect(fob("sea").en).toContain("the ship you book");
     expect(OTHER_MODES_WORDS.bulk.test(fob("sea", true).en)).toBe(false);
+    // (the parts a sentence names in Arabic: a chartered vessel's agent and owner, a truck's agent)
+    expect(partAr({ mode: "sea", bulk: true, agent: "a", line: "l" }, "a")).toBe("وكيل السفينة");
+    expect(partAr({ mode: "sea", bulk: true, agent: "a", line: "l" }, "l")).toBe("مالك السفينة");
+    expect(partAr({ mode: "land", agent: "a", line: "l" }, "a")).toBe("وكيل الناقل");
+    expect(partAr({ mode: "air", agent: "a", line: "l" }, "l")).toBe("الناقل الجوي");
   });
   it("a chartered vessel is carried in bulk, a liner's sea file by sea", () => {
     expect(carriageOf(bulk)).toBe("bulk");

@@ -1,10 +1,11 @@
 "use client";
+import { modeTerms } from "@/lib/sila/mode-words";
 import { agencyDesksOn, deskActs } from "@/lib/sila/env";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Select, Tabs, Td, Th } from "@/components/ui";
 import { OrgLine, useSay, useTx } from "@/components/sila/bits";
-import { countriesBy, COUNTRY, DOC, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
+import { countriesBy, COUNTRY, DOC, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { api, ApiError } from "@/lib/live/api";
 import { problemText } from "@/components/live/auth";
@@ -275,7 +276,7 @@ function ModesField({ value, onChange }: { value: Mode[]; onChange: (v: Mode[]) 
         {MODES.map((m) => (
           <label key={m} className="flex items-center gap-2 text-[13px]">
             <input type="checkbox" checked={value.includes(m)} onChange={(e) => onChange(e.target.checked ? [...value, m] : value.filter((x) => x !== m))} />
-            {L(MODE[m])}
+            {L(modeTerms(m).name)}
           </label>
         ))}
       </div>
