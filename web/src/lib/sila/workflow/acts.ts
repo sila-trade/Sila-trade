@@ -1,6 +1,6 @@
 import type { MailKind } from "../mail";
 import type { Bi } from "../../i18n";
-import { PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type DocType, type Payment, type Shipment, type State } from "../types";
+import { OUTSIDE_BANKS, PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type DocType, type Payment, type Shipment, type State } from "../types";
 import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
 import { advanceFirst, BEFORE_PAYMENT, ownDeal, rowDeal, eucp, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
@@ -413,7 +413,7 @@ export const ACTS: Act[] = [
   { id: "ebl.release", fromRow: true, openByCommand: true, tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",
     by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned", "collection:over"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.give", tells: ["broker", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); the sale contract",
-    by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport", "holder:verified"], when: { payment: ["advance", "open", "ncv"] }, exit: ["ebl:paper", "ebl:away"], fromRow: true, quietOpen: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport", "holder:verified"], when: { payment: OUTSIDE_BANKS }, exit: ["ebl:paper", "ebl:away"], fromRow: true, quietOpen: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (never once the documents went back to the seller with the eBL: the buyer holds no title to surrender)
   { id: "ebl.surrender", tells: ["broker", "supplier", "issuer"], source: "DCSA eBL 3.0 (surrender for delivery)",
     by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], exit: ["ebl:paper", "credit:returned", "collection:over"], fromRow: true, quietOpen: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },

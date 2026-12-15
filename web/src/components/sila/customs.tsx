@@ -1,4 +1,5 @@
 "use client";
+import { riskTone } from "@/lib/sila/tones";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
@@ -101,7 +102,7 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
       </div>
       <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[12px]">
         {/* under its level's heading the row doesn't say the level again */}
-        {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? say(CUSTOMS_UI.lookClosely) : level === "medium" ? say(CUSTOMS_UI.worthACheck) : level === "low" ? say(CUSTOMS_UI.minorSignals) : say(CUSTOMS_UI.noSignals)}{m.count > 1 ? ` · ${m.count}` : ""}</Badge>}
+        {!ranked && <Badge tone={riskTone(level)}>{level === "high" ? say(CUSTOMS_UI.lookClosely) : level === "medium" ? say(CUSTOMS_UI.worthACheck) : level === "low" ? say(CUSTOMS_UI.minorSignals) : say(CUSTOMS_UI.noSignals)}{m.count > 1 ? ` · ${m.count}` : ""}</Badge>}
         {/* reviewed by a colleague: a tick, who and when, so nobody reviews it twice */}
         {customsReview(s) && <><Badge tone="ok"><Check className="size-3.5" />{say(CUSTOMS_UI.reviewed)}</Badge>
           <span className="shrink-0 text-faint">{reviewer ? `${L(reviewer.name)} · ` : ""}{rel(customsReview(s)!.at, lang, now)}</span></>}

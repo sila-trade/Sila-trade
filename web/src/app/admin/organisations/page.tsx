@@ -1,4 +1,5 @@
 "use client";
+import { verifiedTone } from "@/lib/sila/tones";
 import { modeTerms } from "@/lib/sila/mode-words";
 import { agencyDesksOn, deskActs } from "@/lib/sila/env";
 import { useState } from "react";
@@ -111,7 +112,7 @@ export default function Organisations() {
             <li key={o.id} data-row className="px-4 py-3">
               <div className="flex items-start justify-between gap-2">
                 <OrgLine org={o} className="min-w-0 font-medium" />
-                <span className="flex shrink-0 flex-wrap justify-end gap-1">{o.suspended ? <Badge tone="bad">{say(AD_ORGANISATIONS_UI.suspended)}</Badge> : o.verified !== "verified" && <Badge tone={o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "pending" ? say(AD_ORGANISATIONS_UI.pending) : say(AD_ORGANISATIONS_UI.notVerified)}</Badge>}</span>
+                <span className="flex shrink-0 flex-wrap justify-end gap-1">{o.suspended ? <Badge tone="bad">{say(AD_ORGANISATIONS_UI.suspended)}</Badge> : o.verified !== "verified" && <Badge tone={verifiedTone(o.verified)}>{o.verified === "pending" ? say(AD_ORGANISATIONS_UI.pending) : say(AD_ORGANISATIONS_UI.notVerified)}</Badge>}</span>
               </div>
               <div className="mt-0.5 text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""}{onFiles(o) ? say(orgCountsWords(files(o.id))) : ""}{staffed(o) ? say(orgCountsWords(undefined, people(o.id))) : ""}{!o.member ? say(AD_ORGANISATIONS_UI.requestLinkOnly) : ""}</div>
               {staffed(o) && <div className="mt-1 flex gap-4"><button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="font-medium text-accent-text">{say(AD_ORGANISATIONS_UI.addAPerson)}</button>
@@ -138,7 +139,7 @@ export default function Organisations() {
                   <Td className="text-[12.5px]">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}</Td>
                   <Td className="ltr text-start font-mono text-[12px] text-muted">{[o.ids.cr, o.ids.importLicence, o.ids.customsCode, o.ids.brokerLicence, o.ids.chamber].filter(Boolean).join(" · ") || "—"}</Td>
                   <Td className="tabular-nums">{onFiles(o) ? files(o.id) : "—"}</Td>
-                  <Td><div className="flex flex-wrap gap-1.5"><Badge tone={o.verified === "verified" ? "ok" : o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "verified" ? say(AD_ORGANISATIONS_UI.verified) : o.verified === "pending" ? say(AD_ORGANISATIONS_UI.pending) : say(AD_ORGANISATIONS_UI.notVerified)}</Badge>{!o.member && <Badge tone="neutral">{say(AD_ORGANISATIONS_UI.requestLinkOnly2)}</Badge>}{o.suspended && <Badge tone="bad">{say(AD_ORGANISATIONS_UI.suspended)}</Badge>}</div>{o.suspended && <div className="mt-1 text-[12px] text-muted">{o.suspended.reason}</div>}</Td>
+                  <Td><div className="flex flex-wrap gap-1.5"><Badge tone={verifiedTone(o.verified)}>{o.verified === "verified" ? say(AD_ORGANISATIONS_UI.verified) : o.verified === "pending" ? say(AD_ORGANISATIONS_UI.pending) : say(AD_ORGANISATIONS_UI.notVerified)}</Badge>{!o.member && <Badge tone="neutral">{say(AD_ORGANISATIONS_UI.requestLinkOnly2)}</Badge>}{o.suspended && <Badge tone="bad">{say(AD_ORGANISATIONS_UI.suspended)}</Badge>}</div>{o.suspended && <div className="mt-1 text-[12px] text-muted">{o.suspended.reason}</div>}</Td>
                   <Td className="whitespace-nowrap text-[12.5px]">{staffed(o) && <button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="me-3 font-medium text-accent-text">{say(AD_ORGANISATIONS_UI.addAPerson)}</button>}{staffed(o) && people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="me-3 font-medium text-fg hover:text-accent-text">{say(AD_ORGANISATIONS_UI.people)}</button>}{o.kind !== "operator" && o.kind !== "customs" && <div className="inline-flex gap-3">
                     {canEditOrg(st, me.actor) && <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{say(AD_ORGANISATIONS_UI.edit)}</button>}
                     {canSuspendOrg(st, me.actor) && (o.suspended

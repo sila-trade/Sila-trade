@@ -8,7 +8,7 @@ import { incotermChoices } from "./incoterm-words";
 import { goodsName, tariffLines } from "./tariff";
 import { openingWords, SUPPLIERS_SHOWN, supplierPickWords, wizardWords } from "./goods-words";
 import type { BlKind, ChecklistItem, Financing, Goods, Layer, Mode, Payment, Shipment, State } from "./types";
-import { throughBanks } from "./types";
+import { OUTSIDE_BANKS, throughBanks } from "./types";
 import { fromQuestion } from "./rows";
 import { companyAt, foundOf, type CompanyFound } from "./parties";
 
@@ -31,7 +31,7 @@ export const transportDoc = (m: Mode, bill?: string, kind: { bulk?: boolean; mul
 export type Step = "supplier" | "goods" | "deal" | "transport" | "broker";
 export const STEP_NAME: Record<Step, Bi> = { supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
 /** The payments a shipment from several suppliers goes under: no credit or collection (one beneficiary, one drawer). */
-export const SEVERAL: string[] = ["open", "advance", "ncv"];
+export const SEVERAL: string[] = OUTSIDE_BANKS;
 export const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
 /** The form's answers: kept in this browser until the file opens (lib/drafts.ts). */

@@ -1,6 +1,7 @@
+import { riskTone } from "./tones";
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi, lowerFirst } from "../i18n";
-import { docAs, POSTS, termsWords } from "./catalog";
+import { docAs, POSTS, termsWords, CHECK_STATE } from "./catalog";
 import { fmtDate, relDays } from "../format";
 import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf, sideSharedFor } from "./agency";
 import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, noSignalsWords, noticeDaysWords, packWords, remitAskedWords, signalsStakeWords, signalStakeWords } from "./customs-words";
@@ -81,7 +82,7 @@ export function originCard(st: State, s: Shipment) {
   const failing = !!claim && (claim.state === "fail" || claim.state === "warn") && !mismatch;
   return {
     data: { inv, coo, check, claim, file }, certified, mismatch,
-    badge: check && check.state !== "pending" ? { tone: check.state === "pass" ? "ok" as const : check.state === "warn" ? "warn" as const : "bad" as const,
+    badge: check && check.state !== "pending" ? { tone: CHECK_STATE[check.state].tone,
       words: check.state === "pass" ? b("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? b("Not backed", "غير مُثبت") : check.state === "warn" ? b("Worth a check", "يستحق التحقق") : b("Doesn't agree", "غير متطابق") } : undefined,
     // (a duty-free claim the file doesn't back says so below, proof by proof)
     status: failing ? undefined : check && check.state !== "pending" ? check.detail : originWaitWords(s, !inv, certified && !coo),
@@ -109,7 +110,7 @@ export function exportCard(st: State, s: Shipment, ws?: string) {
     data: { gaps: g },
     sub: g ? undefined : exportDeclWords(st, s, asked, passed),
     ask: ws === "customs" && !asked && atCustoms(s) && !g ? renderBi(msg("customs.askExportDecl", { decl: { docType: "EXPORTDECL" }, where: { text: where } }), { s }) : undefined,
-    badge: g && check ? { tone: check.state === "pass" ? "ok" as const : "bad" as const, words: check.state === "pass" ? b("Matches the invoice", "يطابق الفاتورة") : b("Differs from the invoice", "يختلف عن الفاتورة") } : undefined,
+    badge: g && check ? { tone: CHECK_STATE[check.state].tone, words: check.state === "pass" ? b("Matches the invoice", "يطابق الفاتورة") : b("Differs from the invoice", "يختلف عن الفاتورة") } : undefined,
     lines: g ? g.groups.map((x) => { const under = g.values.includes(x) || g.qty.includes(x); return { data: { x }, under, stake: under && x.stake > 0 ? lineAtStakeWords(x.stake) : undefined }; }) : [],
   };
 }
@@ -200,7 +201,7 @@ export function signalsCard(st: State, s: Shipment) {
     count: sig.length,
     stake: stake > 0 ? signalsStakeWords(stake) : undefined,
     rows: sig.map((x) => ({
-      data: { key: x.key }, tone: x.level === "high" ? "bad" as const : x.level === "medium" ? "warn" as const : "neutral" as const,
+      data: { key: x.key }, tone: riskTone(x.level),
       level: x.level === "high" ? b("Look closely", "يستحق التدقيق") : x.level === "medium" ? b("Worth a check", "يستحق التحقق") : b("Minor", "طفيف"),
       // the line, then what is behind it; the duty at stake is the card's, and a signal's own only beside others'
       text: x.text, stake: x.stake && staked > 1 ? signalStakeWords(x.stake) : undefined, more: x.more, why: x.why, go: where(x.key),

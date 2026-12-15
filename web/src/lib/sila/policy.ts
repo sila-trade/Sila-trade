@@ -13,8 +13,8 @@ import { eblReady } from "./kyb";
 import { certsToBank, originalsOwed } from "./originals";
 import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc, titleWithImporter } from "./bills";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
-import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Perm, Person, Shipment, State, Verification } from "./types";
-import { financeable, throughBanks } from "./types";
+import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Payment, Perm, Person, Shipment, State, Verification } from "./types";
+import { financeable, OUTSIDE_BANKS, throughBanks } from "./types";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
@@ -103,7 +103,7 @@ export const saleBeforeRelease = (s: Shipment) => !(financingKind(s) === "muraba
  * together. Not under a credit or a collection (one beneficiary, one drawer), and before the declaration is approved.
  */
 export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !isCancelled(s) && !isClosed(s) && beingPrepared(s)
-  && onImporterSide(s, a.org) && !!person(st, a) && !!s.exporter && ["open", "advance", "ncv"].includes(s.payment ?? "");
+  && onImporterSide(s, a.org) && !!person(st, a) && !!s.exporter && OUTSIDE_BANKS.includes(s.payment as Payment);
 /**
  * What the importer may have another supplier send: a certificate its goods need (a conformity, health or analysis
  * certificate, an inspection), or the weight certificate. Not an invoice's own papers, which each supplier sends with its

@@ -354,7 +354,6 @@ export const LEVEL_NAME: Record<DdLevel, Bi> = {
   standard: b("Standard diligence", "عناية قياسية"),
   enhanced: b("Enhanced diligence", "عناية معزّزة"),
 };
-export const riskTone = (r: Risk) => (r === "high" ? "bad" : r === "medium" ? "warn" : "ok") as "bad" | "warn" | "ok";
 
 const check = (o: Org, k: DdKey) => o.dd?.checks.find((c) => c.key === k);
 /** A finding the reviewer hasn't looked at, or found relevant. */

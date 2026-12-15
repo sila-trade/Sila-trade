@@ -1,4 +1,5 @@
 "use client";
+import { openTone } from "@/lib/sila/tones";
 import { canReplyQuestion } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
@@ -52,7 +53,7 @@ function Questions({ me }: { me: Me }) {
                     <Link href={`/broker/file/?id=${s.id}`} className={cx(tap, "ltr font-mono text-[12px] text-accent-text hover:underline")}>{s.id}</Link>
                     <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })}{say(BROKER_QUESTIONS_UI.text)}{row.asker && L(row.asker)} · {fmtDate(q.at, lang, true)}</span>
                     {row.about && <span className="text-faint">· {L(row.about)}</span>}
-                    {row.state && <Badge tone={row.data.open ? "warn" : "ok"} className="ms-auto">{say(row.state)}</Badge>}
+                    {row.state && <Badge tone={openTone(row.data.open)} className="ms-auto">{say(row.state)}</Badge>}
                   </div>
                   <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
                   {row.waiting && <p className="mt-1 text-[12px] text-muted">{say(row.waiting)}{row.due && <> · {say(row.due)}</>}</p>}

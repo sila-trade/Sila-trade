@@ -1,4 +1,5 @@
 "use client";
+import { decisionTone, passTone, riskTone } from "@/lib/sila/tones";
 import { agencyActs, atCustoms } from "@/lib/sila/policy";
 import { addProofText, agencyNoteWords, agencyViewWords, askAgainText, askAgainWords, askedFor, askedOnWords, byDocument, checkedCountWords, decisionRecordWords, docsStandWords, liftedWords, onFileWords, outcomeShort, reportWords, sampleWords, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, type About } from "@/lib/sila/agency-words";
 import Link from "next/link";
@@ -455,7 +456,7 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
                 <div className="mt-0.5 text-[12px] text-muted"><Flag cc={l.origin ?? s.origin.country} /> {fmtNum(l.qty, lang)} {unitIn(l.unit, lang)}{l.grossKg > 0 ? ` · ${kgIn(fmtNum(l.grossKg, lang), lang)}` : ""}{l.model ? ` · ${l.model}` : ""}{kw && kw.agencies.length ? ` · ${agencyNames(kw.agencies).map(L).join(say(AG_SCREEN_UI.text))}` : ""}</div>
                 {packed?.batch && <div className="text-[12px] text-muted">{say(AG_SCREEN_UI.batch)} <span className="ltr font-mono">{packed.batch}</span>{packed.produced ? ` · ${say(AG_SCREEN_UI.made)} ${fmtDate(packed.produced, lang)}` : ""}{packed.expires ? ` · ${say(AG_SCREEN_UI.expires)} ${fmtDate(packed.expires, lang)}` : ""}</div>}
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">{risk
-                  ? <><Badge tone={risk.risk === "high" ? "bad" : risk.risk === "medium" ? "warn" : "neutral"}>{L(RISK[risk.risk])}</Badge><span className="text-muted first-letter:uppercase">{L(risk.reason)}</span></>
+                  ? <><Badge tone={riskTone(risk.risk)}>{L(RISK[risk.risk])}</Badge><span className="text-muted first-letter:uppercase">{L(risk.reason)}</span></>
                   : regimeOf(me.org)?.scheme === "conformity" && <span className="text-muted">{L(CLASS[kucasClass(l.hs)])}</span>}</div>
               </li>
             );
@@ -636,7 +637,7 @@ export function AgenciesCard({ s, me, card }: { s: Shipment; me: Me; card?: Agen
           // (an agency's own work on the file stays on its desk unless it is shared: env.ts sideShared; its decision
           // shows here as the broker or the importer recorded it from its notice)
           const release = agencyItems(s, o).approvals[0], dec = decided(o), shared = sideSharedFor(o);
-          const status = dec ? <Badge tone={isRefusal(dec.kind) ? "bad" : dec.kind === "released" ? "ok" : "warn"}>{L(outcomeShort(o, dec.kind))}</Badge>
+          const status = dec ? <Badge tone={decisionTone(isRefusal(dec.kind), dec.kind === "released")}>{L(outcomeShort(o, dec.kind))}</Badge>
             : side.plan ? <Badge tone="neutral">{say(AG_SCREEN_UI.planned)}</Badge>
               // a body without a plan step here: nothing to badge until it decides
               : shared && agencyScope(o)?.paths.length ? <Badge tone="warn">{say(AG_SCREEN_UI.notPlannedYet)}</Badge> : null;
@@ -689,7 +690,7 @@ function TestList({ tests, open }: { tests: DeskTest[]; open?: boolean }) {
   const list = (
     <ul className="my-1.5 space-y-1 text-[12.5px]">
       {tests.map((t) => <li key={t.test.en} className="flex flex-wrap items-center gap-2">
-        {t.result ? <Badge tone={t.result.pass ? "ok" : "bad"}>{say(t.result.pass ? AG_SCREEN_UI.conforms : AG_SCREEN_UI.doesNotConform)}</Badge> : null}
+        {t.result ? <Badge tone={passTone(t.result.pass)}>{say(t.result.pass ? AG_SCREEN_UI.conforms : AG_SCREEN_UI.doesNotConform)}</Badge> : null}
         <span className="text-fg">{L(t.test)}</span>{t.result && <span className="ltr text-faint">{say(reportWords(t.result.report))}</span>}
       </li>)}
     </ul>

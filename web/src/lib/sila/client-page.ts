@@ -1,3 +1,4 @@
+import { mandateTone } from "./tones";
 import type { Bi } from "../i18n";
 import { fmtDate } from "../format";
 import { clientsOf, stillNeededDocsWords, youOweWords } from "./broker-words";
@@ -27,7 +28,7 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
   const owe = owedNow(c.open, me.org.id, now).length;
   return {
     data: { c, org, mandate: m },
-    appointed: m ? { tone: (m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral") as "ok" | "warn" | "neutral",
+    appointed: m ? { tone: mandateTone(m.state),
       label: m.state === "active" ? b("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? b("Waiting for the client's signature", "بانتظار توقيع العميل") : b("Invited", "مدعوّ")) : b("Appointment ended", "انتهى التفويض"),
       since: b(fmtDate(m.from, "en"), fmtDate(m.from, "ar")) } : undefined,
     invite: m?.state === "pending" && !org.member ? b("Not registered yet. Send it its invitation link:", "لم يسجّل بعد. أرسلوا إليه رابط دعوته:") : undefined,

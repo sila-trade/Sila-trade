@@ -141,7 +141,7 @@ export const KYB_STATUS: Record<KybStatus, Bi> = {
   none: b("Not verified", "غير موثّقة"),
   refused: b("Couldn't be verified", "تعذّر توثيقها"),
 };
-export const kybTone = (s: KybStatus) => (s === "verified" ? "ok" : s === "hold" || s === "refused" ? "bad" : s === "review" ? "warn" : "neutral") as "ok" | "bad" | "warn" | "neutral";
+export { kybTone } from "./tones";
 
 /** The open alerts Sila's reviewer hasn't decided yet, most recent first. */
 export const openAlerts = (o?: Org) => alertsOf(o).filter((a) => a.state === "open").sort((x, y) => y.at.localeCompare(x.at));

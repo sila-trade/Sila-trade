@@ -37,7 +37,7 @@ import { canAssignClient, canAnswerQuestion, closesUncleared, canReview, termsFi
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
-import { financeable, throughBanks, DUTY_BASES, MODES, PERMS, SHORTS } from "./types";
+import { financeable, OUTSIDE_BANKS, throughBanks, DUTY_BASES, MODES, PERMS, SHORTS } from "./types";
 import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
@@ -1150,7 +1150,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(datesInOrder(d.etd, d.eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
   // what the goods are is what Kuwait's tariff says about their lines: their name, their kind, the approvals they need
   const others = d.others ?? [];
-  need(!others.length || ["open", "advance", "ncv"].includes(d.payment ?? ""), "not_now", "Goods from several suppliers go on a file paid on open account, in advance or of no commercial value: under a credit or a collection, one supplier",
+  need(!others.length || OUTSIDE_BANKS.includes(d.payment as Payment), "not_now", "Goods from several suppliers go on a file paid on open account, in advance or of no commercial value: under a credit or a collection, one supplier",
     "تكون بضاعة عدة موردين في ملف يُدفع بالحساب المفتوح أو مقدماً أو دون قيمة تجارية: وفي الاعتماد أو التحصيل مورد واحد");
   need(others.every((o) => o.codes.length && !!o.exporter && o.exporter !== d.exporter && nameable(st, o.exporter, "exporter")) && new Set(others.map((o) => o.exporter)).size === others.length,
     "not_a_supplier", "Name each other supplier once, from your list or invited by its e-mail, with its goods", "سمّوا كل مورد آخر مرة واحدة، من قائمتكم أو بدعوته ببريده، مع بضاعته");

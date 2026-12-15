@@ -1,4 +1,5 @@
 "use client";
+import { openTone } from "@/lib/sila/tones";
 import { useState } from "react";
 import { Paperclip, Send, ShieldQuestion } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -95,7 +96,7 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
                 <ShieldQuestion className="size-4 text-mark" />
                 {row.asker && <span className="font-medium text-fg">{L(row.asker)}</span>}
                 {row.about && <span>{gov ? "" : "· "}{say(row.about)}</span>}
-                <Badge tone={questionOpen(q) ? "warn" : "ok"} className="ms-auto">{say(row.state)}</Badge>
+                <Badge tone={openTone(questionOpen(q))} className="ms-auto">{say(row.state)}</Badge>
               </div>
               <ol className="mt-2 space-y-1.5">
                 {said.map((m, i) => (

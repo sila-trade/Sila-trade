@@ -71,3 +71,15 @@ Progress is kept below as each closes.
   vessel's owner "الخط الملاحي". All are `ModeTerms` fields now (`name`, `way`, `freight`, `transport`, `underway`,
   `handedTo`, `carrierPart`), and `check-facts.mjs mode-words` refuses a table by mode, or a text chosen by the mode,
   anywhere else (one left: `process.ts STEP`'s per-mode step details).
+- **A payment no list allowed for (closed).** The API opens a file with no payment stated (the new-file form never
+  does). Every order of the trade gated on the payments outside the banks named them by a hand list, and an unstated
+  payment matched none: the eBL was issued to the seller and no step on any party told it to pass it on, while
+  `titleNext` (by `throughBanks`) sent it straight to the buyer. One list (`types.ts OUTSIDE_BANKS`) replaces the five
+  hand lists, and `workflow/flows.ts holds` takes an unstated payment as outside the banks for what holds for all of them.
+  The deals' walks open one such file by every carriage (shown to fail on the old rule). The walks' focus now refuses a
+  choice the walks don't know, where it had completed `"pay": "oa"` into a file with no payment unnoticed.
+- **A status's tone, one formula (closed).** A badge's colour was picked where it was drawn: a risk "low" was green on the
+  diligence card and grey on customs' list and the agency's line; a broker's appointment "requested" amber on the
+  partners page and grey on the client's; a check that only warns read "Differs from the invoice" in red. Every tone comes
+  from `tones.ts` (or a status table that holds its tone, `CHECK_STATE`), and `check-facts.mjs badge-tones` refuses a tone
+  chosen on the spot, on a screen or in a page model.

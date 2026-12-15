@@ -3816,6 +3816,10 @@ on("turns")("every turn a file can take, paired with every other choice", () => 
 
 on("focus")("the walks asked for", () => {
   for (const x of JSON.parse(FOCUS ?? "[]") as Combo[]) {
+    // (a choice the walks don't know is refused, never completed around: "pay": "oa" opened a file with no payment at all)
+    const known = (k: string): readonly string[] => [...new Set([...((DIMS as Record<string, readonly string[]>)[k] ?? []), ...((TURN_DIMS as Record<string, readonly string[]>)[k] ?? [])])];
+    const unknown = Object.entries(x).filter(([k, v]) => !known(k).includes(v as string));
+    if (unknown.length) { it(`opens ${JSON.stringify(x)}`, () => expect.fail(`no such choice: ${unknown.map(([k, v]) => `${k}=${v}`).join(", ")}; ${unknown.map(([k]) => `${k} is one of ${known(k).join(", ") || "nothing"}`).join("; ")}`)); continue; }
     const c = complete(USUAL, validCombo, x);
     if (c) it(label(c), () => walkCombo(c)); else it(`opens ${JSON.stringify(x)}`, () => expect.fail("no opening goes with these choices"));
   }
@@ -3831,6 +3835,12 @@ on("deals")("every deal a file can be opened on, walked", () => {
     expect(DEALS.filter((c) => c.pace === "multimodal").map((c) => c.term).sort()).toEqual(TERMS.filter((t) => !SEA_ONLY.includes(t)).sort());
   });
   for (const c of sampled(DEALS, (x) => x.term).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
+  // (a file the API opened with no payment stated, as it may: outside the banks, its title passes as open account's, by
+  // every carriage. The seller kept an eBL with no one told to pass it on, the focus of 15 December; workflow/flows.ts holds)
+  if (SHARE <= 1) for (const carriage of DIMS.carriage) {
+    const c = complete(USUAL, validCombo, { pay: "open", carriage });
+    if (c) it(`no payment stated, ${label(c)}`, () => { const [opening, setup] = openingOf(c); const { payment: _none, ...unstated } = opening; walk(`unstated-${label(c).replace(/, /g, "-").replace(/ /g, "_")}`, unstated, c.pace as Pace, setup); });
+  }
 });
 
 // ---- the paths that go wrong: a credit's refusal, waiver and return; a collection unpaid, instructed and returned; a

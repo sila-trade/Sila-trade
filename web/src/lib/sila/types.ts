@@ -309,6 +309,9 @@ export type Payment = (typeof PAYMENT_KINDS)[number];
  * and goods of no commercial value send them directly. The one test of it: every reader calls this.
  */
 export const throughBanks = (s: { payment?: string }) => s.payment === "lc" || s.payment === "cad";
+/** The payments that send the documents directly, outside the banks (throughBanks): every list of them is this one. A
+ *  file whose payment isn't stated is outside the banks too (workflow/flows.ts holds). */
+export const OUTSIDE_BANKS: Payment[] = PAYMENT_KINDS.filter((p) => !throughBanks({ payment: p }));
 /** A file its bank may finance: paid through a credit, or a collection against payment (FINANCING below). */
 export const financeable = (s: { payment?: string; collection?: string }) => s.payment === "lc" || (s.payment === "cad" && s.collection !== "da");
 /**

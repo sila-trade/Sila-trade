@@ -1,3 +1,4 @@
+import { decisionTone } from "./tones";
 import { msg, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { kwDayOf } from "../format";
@@ -147,7 +148,7 @@ export function agencyRowCard(st: State, s: Shipment, o: Org, inTodo = false) {
   const mark: { tone: "ok" | "bad" | "warn" | "plain" | "muted"; text: Bi; booked?: { kind: Bi; on: string } } | undefined =
     releaseOf(s, o) ? { tone: "ok", text: AG_SCREEN_UI.released }
     : side?.plan ? { tone: "plain", text: pathShort(o, side.plan.path), ...(side.booked ? { booked: { kind: BOOKING[side.booked.kind], on: side.booked.on } } : {}) }
-    : decided ? { tone: decided.kind === "refused" ? "bad" : "ok", text: decided.kind === "refused" ? AG_SCREEN_UI.refused : AG_SCREEN_UI.released }
+    : decided ? { tone: decisionTone(decided.kind === "refused", decided.kind !== "refused"), text: decided.kind === "refused" ? AG_SCREEN_UI.refused : AG_SCREEN_UI.released }
     : suggested && !deskActsFor(o) ? { tone: "muted", text: pathShort(o, suggested) }
     : suggested && !inTodo ? { tone: "warn", text: AG_SCREEN_UI.toPlan } : undefined;
   return { problems: open && c.fail > 0 ? docProblemsWords(c.fail) : undefined, mark,
