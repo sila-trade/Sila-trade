@@ -279,6 +279,9 @@ export const fileParties = (s: Shipment) =>
 /** The companies the file names in a part of its own (fileParties, but those on it only by a document asked of them). */
 export const namedParties = (s: Shipment) =>
   [...new Set([...partiesOf(s), ...[s.line, s.bl?.issuer, s.bank, s.sellerBank, s.bankHold?.bank, s.clearance?.by].filter((x): x is string => !!x)])];
+/** The files that name `org` in a part of its own (namedParties): as Sila's team counts a company's files, its banks'
+ * and line's included (run C15, N185: Qibla Bank, the issuing bank on two files, read "0" files). */
+export const filesNaming = (st: Pick<State, "shipments">, org: string) => st.shipments.filter((s) => namedParties(s).includes(org));
 /** `org` is on the file only by a document asked of it (an inspection company, an insurer, named by its e-mail). */
 export const askedOnly = (s: Shipment, org: string) => !namedParties(s).includes(org) && s.checklist.some((i) => i.addedBy === "asked" && i.owner === org);
 /** The companies that asked `org` for a document on the file. */

@@ -4679,6 +4679,9 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // bank's words; a document the seller didn't issue (the carrier's) it asks its issuer to amend, who sees only that an
   // amended copy is asked for (view.ts)
   for (const it of returned) { it.state = "needs_correction"; it.reason = fragment(msg("history.answerPresentation.reason", { said: { text: bank }, reason: { code: `${note.trim()}` } })); it.returnedBy = a.person; it.returnedAt = now(); it.bankReturn = a.org; }
+  // (open again, each is due as the credit has it: by the last day to present (UCP 600 Art. 14(c)), never the day it
+  // was first due; run C15, N186: the packing list read "Due 19 Aug 2027", the sailing day, beside "present by 9 Sept")
+  if (returned.length) paymentDates(st, s);
   // (its issuer is asked for an amended copy on its own request, in the seller's name: it doesn't see the bank's words.
   // An eBL is amended only at its holder's request: the seller asks once the bank has returned it, askAmendment)
   const eblIn = (i: ChecklistItem) => !!i.doc && st.docs[i.doc]?.ebl?.state === "active";

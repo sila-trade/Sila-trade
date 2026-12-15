@@ -181,11 +181,15 @@ export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: Checklis
   // (a transport document under a credit is issued by the credit's latest shipment date, MT700 field 44C, said so: the
   // eBL's row read "Before arrival · 25 Aug 2027" beside the credit's latest shipment date; run C15, N180)
   const shipBy = CARRIAGE_TYPES.includes(it.type) ? creditOf(st, s)?.latestShipment : undefined;
-  if (at && by && kwDay(at) === kwDay(by)) return renderBi(msg("link.due.by", { seller: { key: it.owner === s.exporter ? "yes" : "no" }, fem: { key: fem ? "yes" : "no" }, day: { text: { en: day("en"), ar: day("ar") } } }));
+  const own = ruleDueAt(it, s), before = dueAt("before_arrival", s);
+  // (a line or forwarder issuing it for the seller, asked for it before its milestone's own day: needed by then, its
+  // reason the seller's, never "Before arrival" beside the day the goods must be shipped by; it doesn't see the credit
+  // behind the day: run C15, N183, the line's eBL row read "Before arrival · 25 Aug 2027" for goods arriving 15 Sept)
+  const issuedEarly = !!at && !!own && it.owner !== s.exporter && CARRIAGE_TYPES.includes(it.type) && kwDay(at) < kwDay(own) && !(shipBy && kwDay(at) === kwDay(shipBy));
+  if (at && ((by && kwDay(at) === kwDay(by)) || issuedEarly)) return renderBi(msg("link.due.by", { seller: { key: it.owner === s.exporter ? "yes" : "no" }, fem: { key: fem ? "yes" : "no" }, day: { text: { en: day("en"), ar: day("ar") } } }));
   // a milestone is said only beside a day not after its own: under a credit the seller's invoice is due by customs' day
   // before arrival (actions.ts creditDue), so it reads "Before arrival" there, never "Before shipping" beside a day after
   // the goods shipped (manual run 14, M153); a day after both is said alone
-  const own = ruleDueAt(it, s), before = dueAt("before_arrival", s);
   const m = at && shipBy && kwDay(at) === kwDay(shipBy) ? renderBi(msg("link.due.shipBy")) : !at || !own || kwDay(at) <= kwDay(own) ? rowDueWords(s, it, now) : before && kwDay(at) <= kwDay(before) ? MILESTONE.before_arrival.label : undefined;
   const parts = (l: "en" | "ar") => [m?.[l] ?? "", day(l)].filter(Boolean).join(" · ");
   return m || at ? b(parts("en"), parts("ar")) : undefined;

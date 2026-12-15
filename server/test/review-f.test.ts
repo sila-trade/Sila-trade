@@ -69,6 +69,12 @@ describe("run F", () => {
     const shipped44 = askedDueWords(st, s, { ...bl, dueAt: ship } as never, now)!;
     expect(shipped44.en).toMatch(/^Latest shipment date · \d{1,2} \w{3} \d{4} \(/);
     expect(shipped44.ar).toMatch(/^آخر موعد للشحن · /);
+    // the line itself doesn't see the credit (view.ts: no payment terms, no credit): needed by the day, never "Before
+    // arrival" beside a day weeks before the goods arrive (C15, N183)
+    const asLine = { ...s, payment: undefined } as Shipment;
+    const lineSees = askedDueWords({ docs: {} }, asLine, { ...bl, dueAt: ship } as never, now)!;
+    expect(lineSees.en).toMatch(/^Needed by \d{1,2} \w{3} \d{4} \(/);
+    expect(lineSees.en).not.toMatch(/Before arrival/);
     // a day that isn't the credit's: its milestone beside it only when the day isn't after the milestone's own (M153: the
     // invoice under a credit read "Before shipping · 13 Nov" for goods shipped on 30 October, due by customs' day)
     const at = (iso: string) => askedDueWords(st, s, { ...ins, dueAt: iso } as never, now)!;

@@ -13,7 +13,7 @@ import { canAddOrg, canAddPersonAt, canDeleteAccount, canEditOrg, canRemoveOrg, 
 import { MODES, type CarrierProvider, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
 import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
-import { partiesOf } from "@/lib/sila/engine";
+import { filesNaming } from "@/lib/sila/engine";
 import { HOME, isHome } from "@/lib/sila/home";
 import { banksHere, kwBank } from "@/lib/sila/banks";
 import { AGENCY_BODIES, authority, bodyName } from "@/lib/sila/law";
@@ -70,7 +70,7 @@ export default function Organisations() {
   const people = (id: string) => Object.values(st.people).filter((p) => p.org === id && !p.left).length;
   // (Sila's own staff are made apart: admin:create)
   const staffed = (o: Org) => o.kind !== "operator" && canAddPersonAt(st, me.actor, o.id);
-  const files = (id: string) => st.shipments.filter((s) => s.line === id || partiesOf(s).includes(id)).length;
+  const files = (id: string) => filesNaming(st, id).length;
   // (customs, the agencies and Sila aren't parties to a file: their count would read as none)
   const onFiles = (o: Org) => o.kind !== "customs" && o.kind !== "agency" && o.kind !== "operator";
   // the bodies the tariff names for releases that aren't on Sila yet

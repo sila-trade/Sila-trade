@@ -45,13 +45,23 @@ export const departureAhead = (etd: string | undefined, now: number | string = c
 export const departurePassed = (etd: string | undefined, now: number | string = clock()) => !!etd && kwDay(etd) < kwDay(now);
 
 /**
- * The dates a change of the file's dates sends, as the dates card sets them: each day the form gives at the hour the file
- * had; a later sailing moves the arrival back by the same days unless the arrival was changed too, so a party that sees
- * only the sailing (a supplier under C or D terms) can move it past the old arrival (audit CR7-001).
+ * The arrival day a new sailing day moves the file's arrival to, by the same days: what the dates card shows in its arrival
+ * field once the sailing is moved, and sends where the party sees no arrival field (audit CR7-001). None known: the
+ * arrival as it is.
  */
-export function datesToSend(s: { etd?: string; eta?: string }, etd: string, eta: string): { etd?: string; eta?: string; ok: boolean } {
+export function movedArrival(s: { etd?: string; eta?: string }, etd: string): string {
+  return s.etd && s.eta && etd ? kwDay(new Date(Date.parse(s.eta) + kwDays(etd, s.etd) * 86_400_000).toISOString()) : s.eta ? kwDay(s.eta) : "";
+}
+
+/**
+ * The dates a change of the file's dates sends, as the dates card sets them: each day the form gives at the hour the file
+ * had. A party that sees only the sailing (a supplier under C or D terms) moves the arrival by the same days, so it can
+ * move the sailing past the old arrival (audit CR7-001); one that sees the arrival field sends the day the field shows,
+ * which moves with the sailing on screen (movedArrival): it sent 16 Sept while its field read 15 Sept (run C15, N182).
+ */
+export function datesToSend(s: { etd?: string; eta?: string }, etd: string, eta: string, arrivalShown = false): { etd?: string; eta?: string; ok: boolean } {
   const at = (iso: string | undefined, day: string) => (iso ? new Date(Date.parse(iso) + kwDays(day, iso) * 86_400_000).toISOString() : kwStart(day));
-  const shift = s.etd && s.eta && etd && eta === kwDay(s.eta) ? kwDays(etd, s.etd) : 0;
+  const shift = !arrivalShown && s.etd && s.eta && etd && eta === kwDay(s.eta) ? kwDays(etd, s.etd) : 0;
   const out = { etd: etd ? at(s.etd, etd) : undefined, eta: shift ? new Date(Date.parse(s.eta!) + shift * 86_400_000).toISOString() : eta ? at(s.eta, eta) : undefined };
   // (sendable: the arrival sent is not before the sailing sent)
   return { ...out, ok: !out.eta || !out.etd || kwDay(out.eta) >= kwDay(out.etd) };

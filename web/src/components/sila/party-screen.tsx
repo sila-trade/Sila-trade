@@ -35,7 +35,7 @@ import { FinancingCard } from "@/components/sila/financing";
 import { type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Org, Shipment } from "@/lib/sila/types";
-import { datesToSend } from "@/lib/sila/arrival";
+import { datesToSend, movedArrival } from "@/lib/sila/arrival";
 import { answerBl, answerOrder, answerOrderChange, askLine, claimAccount, declineRequest, nameForwarder, openAsked, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { TitlePass } from "@/components/sila/title-pass";
@@ -771,8 +771,10 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
   const [etd, setEtd] = useState(kwDayOf(s.etd));
   const [eta, setEta] = useState(kwDayOf(s.eta));
   const [saved, setSaved] = useState(false);
+  // (the arrival field moves with the sailing until the party sets the arrival itself: what it shows is what is sent)
+  const [etaSet, setEtaSet] = useState(false);
   const changed = etd !== kwDayOf(s.etd) || eta !== kwDayOf(s.eta);
-  const sent = datesToSend(s, etd, eta);
+  const sent = datesToSend(s, etd, eta, !!arrive);
   // the dates the file has, as they stand (none said while none is known): a day passed reads as done, as the header says it
   const today = kwDay(useNow()), say = useSay();
   return (
@@ -782,8 +784,8 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
           {wordsOf(block, { title: dates.title }).title && <h2 className="text-[13.5px] font-semibold">{say(wordsOf(block, { title: dates.title }).title!)}</h2>}
           {saved && <p className="mt-0.5 text-[12.5px] text-muted">{say(datesNowWords(saved))}</p>}
         </div>
-        {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><DateField id="d-ship" value={etd} onChange={(v) => { setEtd(v); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
-        {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><DateField id="d-arrive" min={etd} value={eta} onChange={(v) => { setEta(v); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
+        {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><DateField id="d-ship" value={etd} onChange={(v) => { setEtd(v); if (arrive && !etaSet) setEta(movedArrival(s, v)); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
+        {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><DateField id="d-arrive" min={etd} value={eta} onChange={(v) => { setEta(v); setEtaSet(true); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
         {/* (the arrival tested is the one the click sends: a later sailing moves it by the same days; audit CR7-001) */}
         <button disabled={!changed || !sent.ok} onClick={async () => {
           if (await updateDates(me.actor, s.id, sent.etd, sent.eta)) setSaved(true);
