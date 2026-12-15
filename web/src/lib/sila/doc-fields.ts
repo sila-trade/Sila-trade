@@ -162,6 +162,9 @@ export function docFields(type: DocType): Row[] {
   if (type === "EXPORTDECL") add(currencyRow(() => b("Pick the currency the document is in.", "اختاروا عملة المستند.")));
   // the marks printed on the packages: the declaration's "marks and numbers"
   if (PACKING.includes(type) && type !== "WEIGHT") add(text("marks", ui(ENTRY_UI.shippingMarksAsPrintedOn), { ltr: true, wide: true, placeholder: "AL-SANABEL / KUWAIT / 1-900", start: () => "" }));
+  // (by sea, the containers the packing list names, where it names them: checked against the transport document's, data
+  // that must not conflict (UCP 600 Art. 14(d)); run C15, N191, a container the bank's examiner found and Sila didn't)
+  if (type === "PL") add(text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, placeholder: "MSKU1234565, MSKU7654321", start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }));
   if (type === "WEIGHT") add(num("packages", ui(ENTRY_UI.packages), { kept: true }), num("grossKg", ui(ENTRY_UI.grossWeightKg), { kept: true }), num("netKg", ui(ENTRY_UI.netWeightKg), { kept: true }));
   if (type === "INV") add(
     text("creditRef", ui(ENTRY_UI.letterOfCreditNumberAs), { ltr: true, show: (c) => c.s?.payment === "lc" }),

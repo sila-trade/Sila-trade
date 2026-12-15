@@ -95,7 +95,7 @@ const F: Record<Scalar, Spec> = {
  *  asking beyond its kind's being read where asked (reader-fields.test.ts holds the two together). */
 export const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "producerName", "agentName", "payBank", "payBic", "payAccount", "marks"],
-  packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
+  packing: ["number", "date", "packages", "grossKg", "netKg", "marks", "container"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "freight", "madeOut", "pol", "pod", "transhipAt", "packages", "grossKg", "consigneeName", "issuingBody", "eta", "onBoard", "boarding"],
   transit: ["number", "date", "issuingBody", "validUntil", "haulier", "plate", "seals", "pol", "pod", "packages", "grossKg"],
