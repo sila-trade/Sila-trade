@@ -26,3 +26,19 @@ describe("a company's files, as Sila's team counts them", () => {
     expect(filesNaming({ shipments: [s] }, "other").length).toBe(0);
   });
 });
+
+// A port typed by its name and left, never picked from the list: the one place the name names in the country is it, with
+// its UN/LOCODE, so the file names it in Arabic (run C15, N190: the line typed "Paranaguá" and the file read
+// "Paranaguá، البرازيل" on Arabic screens). The picker takes it as it loses focus (place-picker.tsx).
+describe("a port typed by its name", () => {
+  it("is the one place the name names, with its code and Arabic name", async () => {
+    const fs = await import("node:fs");
+    const { placesIn, placeNamed, placeBi } = await import("@core/places");
+    const br = placesIn("BR", JSON.parse(fs.readFileSync(new URL("../../web/public/data/locode/BR.json", import.meta.url), "utf8")));
+    const p = placeNamed(br, "Paranaguá", "sea")!;
+    expect(p.code).toBe("BRPNG");
+    expect(placeBi(p.name, p.code).ar).toBe("باراناغوا");
+    const src = fs.readFileSync(new URL("../../web/src/components/sila/place-picker.tsx", import.meta.url), "utf8");
+    expect(src).toMatch(/onBlur=\{[^]*?placeNamed\(list, q, mode\)/);
+  });
+});

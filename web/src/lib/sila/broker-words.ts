@@ -7,6 +7,7 @@ import { docsWithBank } from "./bank";
 import type { Mandate, Me, Shipment, State } from "./types";
 import { sentBack } from "./rows";
 import { openFor } from "./policy";
+import { heldFromBroker } from "./view";
 
 // What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
 // what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
@@ -122,6 +123,10 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
   const mine = s.checklist.filter((i) => i.owner === me && isActionable(i, s, now));
   const others = s.checklist.filter((i) => i.owner !== me && isOpen(i));
   if (mine.length && !others.length) { const n = itemsNamed(s, mine, "short"); return { text: renderBi(msg("broker.youOwe", { docs: { list: n.map((x) => ({ text: x })), join: "bare" } })), tone: "warn" }; }
+  // (in on the file, kept by the client sending them on by hand: it waits for the client, as its file's lead says
+  // (act-words lead.brokerHeld); run C15, N189: the card read "Waiting for 0 documents from and 1 other")
+  if (!others.length && !mine.length && heldFromBroker(st, s).length)
+    return { text: renderBi(msg("lead.brokerHeld", { imp: { org: s.importer, or: msg("part.importer") } }), { st }), tone: "neutral" };
   const owners = [...new Set(others.map((i) => i.owner))];
   const first = st.orgs[owners[0]]?.short;
   const n = others.length, more = owners.length - 1;

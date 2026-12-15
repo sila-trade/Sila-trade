@@ -73,7 +73,6 @@ export const BANK_ACTS_UI = {
   recorded: b("Recorded", "المسجّل"),
   reject: b("Reject", "رفض"),
   releaseTo: b("Release to", "الإفراج إلى"),
-  released: b("Released", "أُفرج عنها"),
   releasedTo: b("Released to", "أُفرج عنها إلى"),
   releasedToNameAndWhere: b("Released to (name, and where)", "الإفراج إلى (الاسم والعنوان)"),
   returnForCorrection: b("Return for correction", "أعيدوها للتصحيح"),

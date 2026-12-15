@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r102";
+export const RULES_VERSION = "r103";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -1203,7 +1203,7 @@ export function payByIn(text: string): Parsed | undefined {
 // no.", "Bill of entry no.", «رقم البيان»)
 /** first words many firms' names share, never alone a firm's own domain */
 const COMMON_FIRST = /^(global|trading|general|international|national|united|company|universal|premier|standard|central|eastern|western|northern|southern|oriental|continental|express|logistics|shipping|industries|industrial|services|holding|holdings|group|kuwait|gulf|arabian|emirates)$/;
-const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|approval|authori[sz]ation|certificate|licence|license|report|receipt|notice|letter|registration|bill of exchange|draft|(customs |import |export |exit )?declaration|bill of entry)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference|(our|sender's|transaction) (ref\.?|reference)|رقم الإذن|رقم إذن التسليم|رقم المرجع|المرجع|رقم البيان( الجمركي)?)$/;
+const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|approval|authori[sz]ation|certificate|licence|license|report|record|receipt|notice|letter|registration|bill of exchange|draft|(customs |import |export |exit )?declaration|bill of entry)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference|(our|sender's|transaction) (ref\.?|reference)|رقم الإذن|رقم إذن التسليم|رقم المرجع|المرجع|رقم البيان( الجمركي)?)$/;
 
 /** The rules on a document's lines. */
 

@@ -1028,6 +1028,8 @@ describe("the bank's record of a set says each act once (run C14)", () => {
     const src = fs.readFileSync(new URL("../../web/src/components/sila/bank-acts.tsx", import.meta.url), "utf8");
     const row = src.slice(src.indexOf("{say(r.heading)}"), src.indexOf("{say(r.heading)}") + 300);
     expect(row).not.toMatch(/<Badge/);
+    // (nor the goods consigned to the bank, whose line reads "Released to … · its reference · its day": run C15, N187)
+    expect(src).not.toMatch(/<Badge[^>]*>\{say\(BANK_ACTS_UI\.(released|refused)\)\}/);
   });
 });
 

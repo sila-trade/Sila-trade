@@ -15,7 +15,7 @@ import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answer
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, tap } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, Select, tap } from "../ui";
 import { bankSetHref, planBi } from "@/lib/sila/plan";
 import { goodsAtBankCard, leftUnderLead, linksInStep } from "@/lib/sila/file-page";
 import { BlockHeader, wordsOf } from "./page-block";
@@ -697,7 +697,7 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
   const body = elsewhere && other.trim() ? w.body : said.line;
   return (
     <Card className="mt-6">
-      <BlockHeader title={said.title} sub={said.text?.[0]} action={holdReleased(s) ? <Badge tone="ok">{say(BANK_ACTS_UI.released)}</Badge> : undefined} />
+      <BlockHeader title={said.title} sub={said.text?.[0]} />
       {holdReleased(s) ? (
         <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{say(said.line ?? w.released!)} · {holdReleased(s)!.ref && <><span className="ltr whitespace-nowrap font-mono">{holdReleased(s)!.ref}</span> · </>}{fmtDate(holdReleased(s)!.at, lang)}</span></p>
       ) : !m.form ? (

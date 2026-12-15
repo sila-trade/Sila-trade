@@ -226,3 +226,16 @@ describe("an air waybill's date of execution and its issuer (run C11, 14 Decembe
     expect(reading.issuingBody!.confidence).toBeGreaterThanOrEqual(0.9);
   });
 });
+
+// Run C15: the carrier's reefer temperature record printed its number under "Record no.", as a data logger's download and
+// a survey's record do; the box was left empty (N188).
+describe("a record's number under \"Record no.\" (run C15, 15 December)", () => {
+  it("reads the temperature record's own number", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 40, s: "Gulf Maritime Agencies Co.", size: 14 }, { x: 40, y: 110, s: "Reefer Temperature Record", size: 16 },
+      ...row(150, [[40, "Record no."], [200, "Date"], [320, "Container"]]), ...row(162, [[40, "GMA-TR-27-0512"], [200, "15 Sept 2027"], [320, "PGRU5531209 (40RH)"]]),
+    ]);
+    const { reading } = await readWithRules("TEMP", bytes);
+    expect(reading.number?.value).toBe("GMA-TR-27-0512");
+  });
+});
