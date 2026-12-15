@@ -70,7 +70,7 @@ export default function Home() {
         <div className="mx-auto max-w-[1180px] px-5 pb-14 pt-12 sm:px-8 sm:pb-20 sm:pt-20">
           <div className="sm:text-center">
             <h1 className="hx-display mx-auto max-w-[52rem] text-fg">{tx("Your shipment's paperwork, ready before the goods arrive", "مستندات شحنتكم جاهزة قبل وصول البضاعة", "Документы вашей поставки готовы до прибытия товаров")}</h1>
-            <p className="mx-auto mt-5 max-w-[46rem] text-[16.5px] leading-relaxed text-fg/75 sm:mt-6 sm:text-[19px]">
+            <p className="mx-auto mt-5 max-w-[46rem] text-[16px] leading-relaxed text-fg/75 sm:mt-6 sm:text-[17px]">
               {tx("Sila collects every document for a shipment from the companies that issue it, checks them against each other, and gets them to your broker, your bank and customs while the goods are still at sea.",
                 "تجمع صلة كل مستندات الشحنة من الشركات التي تصدرها، وتطابقها مع بعضها، وتوصلها إلى المخلّص والبنك والجمارك والبضاعة لا تزال في الطريق.",
                 "Sila собирает все документы поставки у компаний, которые их выдают, сверяет их между собой и передаёт брокеру, банку и таможне, пока товар ещё в пути.")}
@@ -86,7 +86,7 @@ export default function Home() {
                   <s.icon className="size-[18px] sm:size-5" strokeWidth={1.75} />
                 </span>
                 <div className="text-caption font-semibold text-sea-600">{s.when}</div>
-                <h3 className="mt-1 text-[16.5px] font-semibold leading-snug text-fg sm:text-[18px]">{s.title}</h3>
+                <h3 className="mt-1 text-[15px] font-semibold leading-snug text-fg sm:text-[16px]">{s.title}</h3>
                 <p className="mt-1.5 text-small text-muted">{s.line}</p>
               </li>
             ))}
