@@ -1,4 +1,4 @@
-import { blankFields } from "@core/doc-fields";
+import { startEntry } from "@core/entry-rules";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
@@ -71,7 +71,8 @@ describe("the walkthrough's file", () => {
     COMMANDS.shareWithBank(st, imp, id, BANK, [], [lc.key]);
     const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
     // the credit's form starts with the bank the file asked for it, its issuer: a fact of the file (run C14)
-    expect(blankFields({ type: "LC", value: {}, s: file(id), st, by: bank.id }).issuingBody).toBe(bank.name.en);
+    expect(startEntry("LC", file(id), st, bank.id).issuingBody).toBe(bank.name.en);
+    expect(startEntry("LC", file(id), st, "gulf").issuingBody).toBe(bank.name.en);
     FORM.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
     expect(creditBank(st, file(id))).toBe(bank.id);
     // a credit from a bank Sila confirmed reaches its beneficiary with the supplier's request: it ships and presents under it

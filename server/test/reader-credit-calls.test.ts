@@ -20,4 +20,11 @@ describe("DR-03 the documents a credit calls for", () => {
     expect(callsInDoubt(t)).toBe(false);
     expect(callsIn("+SANITARY CERTIFICATE ISSUED BY THE COMPETENT AUTHORITY")).toEqual(["HEALTH"]);
   });
+  it("a document named with its other name in brackets is one document, the bracket's: no doubt (run C15)", () => {
+    const t = "+SIGNED COMMERCIAL INVOICE; +PACKING LIST; +INTERNATIONAL VETERINARY CERTIFICATE (HEALTH CERTIFICATE) ISSUED BY MAPA; +HALAL CERTIFICATE; +CERTIFICATE OF ORIGIN";
+    expect(callsIn(t)).toEqual(["INV", "PL", "HEALTH", "HALAL", "COO"]);
+    expect(callsInDoubt(t)).toBe(false);
+    // (a bracket naming no document is no other name: "Institute Cargo Clauses (A)")
+    expect(callsIn("+INSURANCE CERTIFICATE COVERING INSTITUTE CARGO CLAUSES (A)")).toEqual(["INSCERT"]);
+  });
 });

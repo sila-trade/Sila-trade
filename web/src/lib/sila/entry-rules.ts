@@ -4,7 +4,7 @@ import { countOf, inLang, msg, renderBi } from "./msg";
 import { homeAt, kwDay } from "../format";
 import type { Entered } from "./actions";
 import { DOC_GROUPS, incotermOf, isBill, POSTS, TRANSPORT_ITEMS } from "./catalog";
-import { asksBank } from "./engine";
+import { asksBank, creditBank } from "./engine";
 import { clock } from "./env";
 import { validIban } from "./parties";
 import { type Bi, lowerFirst } from "../i18n";
@@ -113,7 +113,10 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (type === "DOCONF") Object.assign(e, { body: "", ter: { number: "", tested: "" }, covers: { models: [] } });
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
   // a letter of credit states its own terms, its issuing bank among them
-  if (type === "LC") Object.assign(e, { issuingBody: "", currency: "", latestShipment: "", validUntil: "", availableWith: "", calls: [] });
+  // (the bank uploading it, or the one the file asked for it: a fact of the file, not a reading of its letterhead; runs
+  // C14 and C15 left it empty on the bank's own link)
+  if (type === "LC") { const bank = org && st.orgs[org]?.kind === "bank" ? org : creditBank(st, s);
+    Object.assign(e, { issuingBody: bank ? st.orgs[bank]?.name.en ?? "" : "", currency: "", latestShipment: "", validUntil: "", availableWith: "", calls: [] }); }
   // the bank's advice states what it asks and by when
   if (type === "BANKADV") Object.assign(e, { currency: "", validUntil: "" });
   if (STATES_AMOUNT[type]) e.currency ??= "";

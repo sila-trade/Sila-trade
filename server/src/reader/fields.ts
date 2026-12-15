@@ -208,6 +208,14 @@ const callParts = (text: string) => text.toLowerCase().split(/[;\n]+|\s(?=\d+\.\
 /** The documents a part of the clause names, the one it opens with first: "insurance certificate for 110 pct of invoice
  * value" is the insurance document, never the invoice (audit DR-03). At the same place, the table's order decides. */
 function calledIn(part: string): DocType[] {
+  // (a document named with its other name in brackets is one document, the bracket the credit's own word for it:
+  // "international veterinary certificate (health certificate)" is the health certificate; run C15 left the whole
+  // clause for the bank to tick)
+  const br = /\(([^)]+)\)/.exec(part);
+  if (br) { const inner = namedIn(br[1]), outer = namedIn(part.replace(br[0], " ")); if (inner.length === 1 && outer.length === 1 && inner[0] !== outer[0]) return inner; }
+  return namedIn(part);
+}
+function namedIn(part: string): DocType[] {
   const at = CALLED.flatMap(([re, t], i) => { const m = re.exec(part); return m ? [{ t, i, at: m.index, end: m.index + m[0].length }] : []; })
     // (a name inside a longer one is that one's: "air waybill" in "house air waybill", "insurance" in "insurance policy")
     .filter((x, _, all) => !all.some((y) => y !== x && y.at <= x.at && y.end >= x.end && y.end - y.at > x.end - x.at));
