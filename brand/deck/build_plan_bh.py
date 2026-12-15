@@ -490,7 +490,7 @@ slide(f"""
 {title("Clearing agents stop chasing, retyping and correcting")}
 {before_after()}
 {band(B + "Free for clearing agents, for every client and every file.</b> The clearing agent files in OFOQ as today, and customs decides there.", y=880)}
-""", src="Sila for customs brokers: the broker&#39;s desk, the declaration sheet and the filing package, on the platform in service (October 2026), with OFOQ as the customs system.")
+""", src="Sila for clearing agents: the clearing agent&#39;s desk, the declaration sheet and the filing package, on the platform in service (October 2026), with OFOQ as the customs system.")
 
 # ================================================================================================= 22 one environment
 P.SENDS = [("package", "Supplier abroad", "Invoice, packing list, certificate of origin from its chamber"),

@@ -1,6 +1,6 @@
 // The two product screens of the Bahrain business plan: the same screens as assets/img/screen-*.jpg (taken on the platform
 // in English), their shipments Bahraini: Khalifa Bin Salman Port and the King Fahd Causeway, Bahraini importers, the
-// Standards and Metrology Directorate at the port and the Ministry of Health, a GAFTA origin claim (no Kuwaiti window in a
+// Standards and Metrology Directorate at the port and the Ministry of Health, a GCC origin claim (no Kuwaiti window in a
 // country's plan, the owner, 18 November). Made from screens_sa.cjs; the companies are invented.
 //   NODE_PATH=$(npm root -g) node screens_bh.cjs   → assets/img/screen-customs-desk-bh.jpg, screen-agency-plan-bh.jpg
 const { chromium } = require("playwright"); const path = require("path");
@@ -28,12 +28,12 @@ const desk = `<div style="width:1155px;height:637px;overflow:hidden">
   <div>Look closely${pill(2, "#fde4e4", "#b42318")}</div><div>Worth a check${pill(1, "#fdf0d5", "#9a6700")}</div><div>No signals${pill(2)}</div><div>Reviewed${pill(0)}</div></div>
 <div style="height:24px"></div>
 ${group("Look closely", 2,
-  row("SF-26-0416", "Flags and paving, hearth or wall tiles", "🇨🇳", "Foshan Jinlong Ceramics → Al Manama Building Supplies · Khalifa Bin Salman Port", "17 Oct 2026", "in 2 days",
-    "Invoice FJ-2026-0871 and packing list FJ-2026-0871 are also on file SF-26-0353", "3 of 6 documents in") +
-  row("SF-26-0418", "Desks", "🇪🇬", "Delta Wood Industries → Gulf Office Furnishing · Khalifa Bin Salman Port", "18 Oct 2026", "in 3 days",
-    "Duty-free origin claim not met: no Greater Arab Free Trade Area certificate of origin", "4 of 5 documents in"))}
+  row("SF-26-0416", "Air conditioning machines", "🇨🇳", "Ningbo Coolair Electric → Al Manama Electrical Supplies · Khalifa Bin Salman Port", "17 Oct 2026", "in 2 days",
+    "Invoice NC-2026-0871 and packing list NC-2026-0871 are also on file SF-26-0353", "Standards and Metrology: not planned yet &nbsp;&nbsp; 3 of 6 documents in") +
+  row("SF-26-0418", "Desks", "🇦🇪", "Jebel Ali Distribution → Gulf Horizon Trading · Khalifa Bin Salman Port", "18 Oct 2026", "in 3 days",
+    "Duty-free origin claim not met: no GCC certificate of origin", "4 of 5 documents in"))}
 ${group("Worth a check", 1,
-  row("SF-26-0389", "Fresh tomatoes", "🇯🇴", "Jordan Valley Produce → Muharraq Fresh Foods · King Fahd Causeway", "15 Oct 2026", "today",
+  row("SF-26-0389", "Dates and date molasses", "🇸🇦", "Najd Food Industries → Muharraq Foodstuff · King Fahd Causeway", "15 Oct 2026", "today",
     "The road consignment note (CMR) says 23,140 kg and 3,300 packages; the commercial invoice and packing list say 21,900 kg and 3,300 packages. That is 1,240 kg more.", "Ministry of Health: not planned yet &nbsp;&nbsp; 4 of 5 documents in"))}
 </div>`;
 const tick = `<div style="width:21px;height:21px;border-radius:50%;background:#e4f3ec;display:flex;align-items:center;justify-content:center;flex:none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1a7f55" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></div>`;
@@ -51,7 +51,7 @@ const plan = `<div style="width:770px;height:623px;overflow:hidden;padding:14px 
 <div style="margin-top:16px;margin-right:-30px;width:744px;border:1px solid ${LINE};border-radius:12px;background:#fff;overflow:hidden">
 <div style="padding:13px 20px"><div style="font-size:16px;font-weight:600">Steps</div><div style="font-size:13.5px;color:${MUTED};margin-top:6px">Ready for arrival on 19 Oct 2026</div></div>
 ${step(tick, `<div style="font-size:14.5px;font-weight:600">Documents checked</div><div style="font-size:13.5px;color:${MUTED};margin-top:5px">Ali Al-Dosari · 12 Oct 2026, 10:46</div><div style="font-size:13.5px;color:${BLUE};margin-top:5px;font-weight:500">What Sila checked (4) ⌄</div>`)}
-${step(tick, `<div style="font-size:14.5px;font-weight:600">Planned</div><div style="font-size:14px;margin-top:5px;font-weight:500">Technical inspection at the port</div><div style="font-size:13.5px;color:${MUTED};margin-top:5px">expected 20 Oct 2026 · Inspection yard, Khalifa Bin Salman Port · Ali Al-Dosari · the importer and broker see it</div><div style="font-size:13.5px;color:${BLUE};margin-top:8px;font-weight:500">Change the plan</div>`)}
+${step(tick, `<div style="font-size:14.5px;font-weight:600">Planned</div><div style="font-size:14px;margin-top:5px;font-weight:500">Technical inspection at the port</div><div style="font-size:13.5px;color:${MUTED};margin-top:5px">expected 20 Oct 2026 · Inspection yard, Khalifa Bin Salman Port · Ali Al-Dosari · the importer and clearing agent see it</div><div style="font-size:13.5px;color:${BLUE};margin-top:8px;font-weight:500">Change the plan</div>`)}
 ${step(ring, `<div style="font-size:14.5px;font-weight:600;color:#55657c">Outcome</div><div style="font-size:13.5px;color:#8a97a8;margin-top:5px">The goods aren\'t here yet: they arrive on 19 Oct 2026</div><div style="display:inline-block;margin-top:11px;padding:8px 14px;border:1px solid #cfd8e4;border-radius:8px;font-size:14px;font-weight:500">Record it now</div>`)}
 </div></div>`;
 (async () => {
