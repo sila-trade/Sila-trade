@@ -87,6 +87,15 @@ describe("a delivery order's original surrendered and its container (run C9, 14 
     expect(reading.against?.value).toBe("original");
     expect(reading.container?.value).toBe("NSCU4820936");
   });
+  it("reads the original stamped received after a clause that names no document (run C18)", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 40, s: "Gulf Maritime Agencies Co. W.L.L.", size: 14 }, { x: 40, y: 110, s: "Delivery Order", size: 16 },
+      ...row(150, [[40, "D/O no."], [200, "Date"]]), ...row(162, [[40, "GMA-SAA-DO-27-0614"], [200, "23 Nov 2027"]]),
+      { x: 40, y: 300, s: "Please deliver the above cargo against this order. Original bill of lading DPN-CND-01 received, endorsed by Qibla Bank K.S.C.P. to the consignee and signed by it.", size: 8 },
+    ]);
+    const { reading } = await readWithRules("DO", bytes);
+    expect(reading.against?.value).toBe("original");
+  });
 });
 
 // Run C9: Al-Sour Insurance's certificate was read as issued by "Marine Cargo Department · Sharq, Kuwait City", the

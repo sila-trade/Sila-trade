@@ -781,6 +781,21 @@ export const replacedSince = (version: number): Bi => renderBi(msg("bank.setPage
 /** Who issued a transport document a party other than a carrier or a forwarder sent (the set's list). */
 export const sentByOrg = (st: Pick<State, "orgs">, org?: string): Bi => renderBi(msg("row.fwdSent", { name: { org: org ?? "" } }), { st });
 
+/** The documents a seller issues itself: on a set they are its own, by its name. */
+const SELLERS_OWN: DocType[] = ["INV", "PROFORMA", "PL"];
+/**
+ * Who issued a document in a set, as the set's list names it: the issuer the document states where its sender recorded
+ * one (a chamber, an authority, a surveyor, the carrier); the sender itself only for its own papers, the invoice and the
+ * packing list; any other document only as sent by whoever sent it, never as that company's own (run C18: SGS's
+ * certificate of weight listed as "Black Sea Agri Trading S.R.L.", where the credit asks for SGS's).
+ */
+export function setIssuerOf(st: Pick<State, "orgs">, d: Pick<Doc, "issuingBody" | "type" | "issuer">): Bi {
+  if (d.issuingBody?.en?.trim()) return d.issuingBody;
+  const org = st.orgs[d.issuer ?? ""];
+  const own = SELLERS_OWN.includes(d.type) || (CARRIAGE_TYPES.includes(d.type) && (org?.kind === "carrier" || org?.profile === "forwarder"));
+  return own ? org?.short ?? b("—", "—") : sentByOrg(st, d.issuer);
+}
+
 /** The set's printed pages: which document a page is, and its page number (the cover is page 1). */
 export const docOfSet = (i: number, n: number): Bi => renderBi(msg("bank.setPageWords.4", { i: { n: i }, n: { n: n } }));
 export const pageNo = (n: number): Bi => renderBi(msg("bank.setPageWords.5", { n: { n: n } }));

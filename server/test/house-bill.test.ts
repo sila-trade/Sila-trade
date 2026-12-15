@@ -47,6 +47,9 @@ describe("the delivery order under a forwarder's house bill", () => {
     expect(nameAgentWords(st, file(id)).en).toBe("Name the forwarder's agent at the port");
     // (where the goods arrive in the mode's own words, mode-words.ts arrivalAt: a file by road read "the port of discharge")
     expect(agentPickerWords(st, file(id)).en).toBe("The forwarder's agent at the arrival port");
+    // (a chartered vessel has no line: the ship's agent; run C18)
+    expect(agentPickerWords(st, { mode: "sea", bulk: true, bl: undefined, checklist: [] } as never)).toEqual({ en: "The ship's agent at the arrival port", ar: "وكيل السفينة في ميناء الوصول" });
+    expect(agentPickerWords(st, { mode: "sea", checklist: [] } as never).en).toBe("The shipping line's agent at the arrival port");
     expect(deliveryOrderFirstWords(st, file(id)).en).toContain("which the forwarder's agent at the port issues");
     // the forwarders here are offered beside the shipping agents, the consolidator abroad not among them
     const offered = agentsFor(st, "sea", file(id)).map((x) => x.org.id);

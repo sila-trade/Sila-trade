@@ -126,8 +126,9 @@ export const exemptionLine = (x: { label: Bi; body: string; on: string; ref: str
 export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => renderBi(msg("checklist.nameAgentWords.1", { as: { msg: agentPartOf(st, s) } }));
 /** The agent picker's heading on the delivery order's row: the carrier's agent, or the forwarder's under its house bill. */
 // (by the file's mode: a file by road read "the shipping line's agent at the port of discharge")
-export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi =>
-  renderBi(msg("checklist.agentAt", { house: { key: underHouseBill(st, s) ? "yes" : "no" }, mode: { key: s.mode }, where: { text: modeTerms(s.mode).arrivalAt } }));
+// (a chartered vessel has no line: its agent at the port is the ship's, appointed for the call; run C18)
+export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist"> & Partial<Pick<Shipment, "bulk">>): Bi =>
+  renderBi(msg("checklist.agentAt", { house: { key: underHouseBill(st, s) ? "yes" : "no" }, mode: { key: s.mode === "sea" && s.bulk ? "bulk" : s.mode }, where: { text: modeTerms(s.mode).arrivalAt } }));
 
 /**
  * Under a credit, the broker's request to the importer on a document presented to the bank (policy.ts canAskImporter):

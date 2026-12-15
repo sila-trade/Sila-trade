@@ -1670,6 +1670,10 @@ describe("a scan, read through Sila's OCR", () => {
     // only where the bill's form asks it: a sea waybill's isn't asked
     expect(readRows("transport", ocr([[60, 400, "Originals issued"], [72, 400, "3 (three)"]]))).not.toHaveProperty("originals");
     expect([originalsIn("3"), originalsIn("03"), originalsIn("Three originals"), originalsIn("10"), originalsIn("ثلاثة")]).toEqual([3, 3, 3, undefined, 3]);
+    // (a charter party bill's witness clause: "Three (3) original bills of lading, all of this tenor and date"; run C18)
+    const cp = readRows("transport", ocr([[40, 40, "Bill of lading"], [60, 40, "B/L no."], [72, 40, "DPN-CND-01"],
+      [300, 40, "Shipped on board. Freight payable as per charter party. Three (3) original bills of lading, all of this tenor and date, one of which being accomplished the others to stand void."]]), undefined, ["originals"]);
+    expect(cp).toMatchObject({ originals: { value: 3 } });
   });
 
   it("a bill to the shipper's order is read without the next box's label under it", () => {

@@ -29,7 +29,7 @@ let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t)!;
 const asked = (id: string) => st.requests.find((r) => r.shipment === id && r.to === "ningbo");
-const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.charCodeAt(0).toString(16).padStart(2, "0").repeat(32) });
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: Buffer.from(n).toString("hex").padEnd(64, "0").slice(0, 64) });
 const open = () => COMMANDS.createShipment(st, imp, {
   mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
   codes: ["100630000000"], share: true, broker: "mirqab", payment: "lc", billKind: "swb",
@@ -202,6 +202,21 @@ describe("under a letter of credit", () => {
     // on the bank's own row it reads as amended, not corrected
     const row = askedItemLine(st, file(id), item(id, "LC"), st.orgs[bank], { open: false, now: Date.parse(AT) });
     expect(row?.en).toMatch(/^Amended /);
+  });
+
+  it("the very credit already on the file, sent again to correct how it was keyed in, is a correction: its terms are its file's (run C18)", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    const { desk } = bankOn(id);
+    const lc = { number: "STB-ILC-6", currency: "USD", total: 37400, calls: ["INV", "BL"] as never };
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, lc);
+    // (the same file, the certificate of weight its 46A calls for now ticked: the record corrected, no amendment)
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { ...lc, calls: ["INV", "BL", "WEIGHT"] as never });
+    expect(st.docs[item(id, "LC").doc!].calls).toEqual(["INV", "BL", "WEIGHT"]);
+    expect(st.docs[item(id, "LC").doc!].amendment).toBeUndefined();
+    // (another file saying more is an amendment still)
+    expect(() => FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("xc3"), "link", undefined, { ...lc, calls: ["INV", "BL", "WEIGHT", "PHYTO"] as never }))
+      .toThrow(expect.objectContaining({ code: "terms_changed" }));
   });
 
   it("a credit its bank took up the documents under and released is used: nothing of it is amended after", () => {

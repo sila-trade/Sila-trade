@@ -20,7 +20,7 @@ import { Logo } from "../logo";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useSay } from "./bits";
-import { docOfSet, pageNo, pickedOf, replacedSince, sentByOrg, toBankLabel } from "@/lib/sila/bank-words";
+import { docOfSet, pageNo, pickedOf, replacedSince, setIssuerOf, toBankLabel } from "@/lib/sila/bank-words";
 import { Paper } from "./paper";
 import { Original } from "../live/original";
 import { SetAtBank } from "./bank-acts";
@@ -306,7 +306,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                     <td className="py-1 pe-3 whitespace-nowrap">{fmtDate(d.date, lang)}</td>
                     {/* a certificate is issued by its chamber or authority; the company that sent it is on its page */}
                     {/* (a transport document the shipper uploaded is the carrier's: it is named as sent, never as the shipper's own) */}
-                    <td className="py-1 pe-3">{d.issuingBody ? L(d.issuingBody) : CARRIAGE_TYPES.includes(d.type) && st.orgs[d.issuer ?? ""]?.kind !== "carrier" && st.orgs[d.issuer ?? ""]?.profile !== "forwarder" ? say(sentByOrg(st, d.issuer)) : short(d.issuer)}</td>
+                    <td className="py-1 pe-3">{say(setIssuerOf(st, d))}</td>
                     <td className="ltr py-1 text-start font-mono text-muted">{shortHash(d.fingerprint)}</td>
                   </tr>
                 ))}

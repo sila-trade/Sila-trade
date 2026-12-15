@@ -104,6 +104,8 @@ describe("PAFN: the food's risk (Resolution 6/2023 Art. 1, 6)", () => {
     // (every reason names the goods so: the high-risk one too; run C17, "Long-life whole milk …, batch NJ-M-2709 …: dairy")
     const all = (suggestPath(st, s, pafn())?.triggers ?? []).map((t) => `${t.text.en} ${t.text.ar}`).join(" | ");
     expect(all).not.toMatch(/NF-2209|best before|whole gutted/);
+    // (each reason a sentence of its own, its capital first: "Fresh or chilled Atlantic salmon … (0302.14): … high-risk food")
+    for (const t of suggestPath(st, s, pafn())?.triggers ?? []) expect(t.text.en, t.text.en).toMatch(/^\p{Lu}/u);
     // (and customs' and the trade's card of the tests owed: the same goods by the same name)
     const owed = testsOwed(st, s).map((t) => `${t.en} ${t.ar}`).join(" | ");
     expect(owed).toMatch(/Atlantic salmon/);

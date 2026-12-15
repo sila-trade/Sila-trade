@@ -390,3 +390,20 @@ describe("the importer's forwarder booking an EXW shipment (run C11, 14 December
     expect(body).not.toMatch(/where to deliver/);
   });
 });
+
+// Run C18: a buyer chartering a bulk vessel under FOB was told to give the seller "the booking: the sailing, the cut-off
+// and where to deliver the goods", a container line's words. On a chartered vessel the buyer nominates it to the seller:
+// its name, its laycan and its expected arrival at the port of loading; the master or the owners issue the bill.
+describe("the buyer's charter under FOB (run C18, 15 December)", () => {
+  it("nominates the vessel to the seller, never a container booking", () => {
+    const id = open({ incoterm: "FOB Constanta", bulk: true, billKind: "paper", country: "RO", post: "shuaiba", codes: ["100390000000"] });
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    send(id, "SETTLE", imp, { total: 48_000 });
+    COMMANDS.confirmPayment(st, seller, id);
+    send(id, "PAAF", imp);
+    const before = planOf("gulf", id);
+    expect(before.body as string).toMatch(/you charter the vessel, so fix it with its owners or a chartering broker and nominate it to/);
+    expect(`${before.title} ${before.body}`).not.toMatch(/cut-off|booking|deliver the goods/);
+  });
+});

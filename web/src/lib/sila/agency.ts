@@ -794,7 +794,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     }
     const failed = refusals(st, s.exporter, o.id);
     if (failed.length > 1) triggers.push({ text: fragment(msg("agencyRules.refusedByPafn", { n: { n: failed.length }, exp: { org: s.exporter, or: msg("part.supplier") }, last: { date: failed[0].at } }), { st }), cite: art6("6") });
-    for (const y of lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) })).filter((y) => y.risk === "high")) triggers.push({ text: spelled(fragment(msg("agencyRules.STEPS.3", { desc: { text: tariffNamed(y.l), noun: true }, hs: { code: dotted(hs6(y.l.hs)) }, kind: { text: y.kind } }))), cite: art6("1") });
+    for (const y of lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) })).filter((y) => y.risk === "high")) triggers.push({ text: spelled(fragment(msg("agencyRules.STEPS.3", { desc: { text: tariffNamed(y.l) }, hs: { code: dotted(hs6(y.l.hs)) }, kind: { text: y.kind } }))), cite: art6("1") });
     if (!triggers.length) return undefined;
     // the articles in their order in the resolution, each once
     const arts = (...more: string[]) => [...new Set([...triggers.flatMap((t) => t.cite.map((c) => c.art!)), ...more])].sort((p, q) => parseFloat(p) - parseFloat(q));
@@ -805,8 +805,8 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     const typed = x.lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) }));
     const top = typed.find((y) => y.risk === "medium") ?? typed.find((y) => y.risk === "low") ?? typed[0];
     const classed: Reason = top.risk !== "unset"
-      ? { text: fragment(msg("agencyRules.foodRisk", { desc: { text: tariffNamed(top.l), noun: true }, hs: { code: dotted(hs6(top.l.hs)) }, kind: { text: top.kind }, risk: { text: RISK[top.risk], noun: true } })), cite: art6("1") }
-      : { text: spelled(fragment(msg("agencyRules.STEPS.4", { desc: { text: tariffNamed(top.l), noun: true }, hs: { code: dotted(hs6(top.l.hs)) } }))), cite: art6("1", "32") };
+      ? { text: fragment(msg("agencyRules.foodRisk", { desc: { text: tariffNamed(top.l) }, hs: { code: dotted(hs6(top.l.hs)) }, kind: { text: top.kind }, risk: { text: RISK[top.risk], noun: true } })), cite: art6("1") }
+      : { text: spelled(fragment(msg("agencyRules.STEPS.4", { desc: { text: tariffNamed(top.l) }, hs: { code: dotted(hs6(top.l.hs)) } }))), cite: art6("1", "32") };
     return {
       path: "sample", alt: "documents", set: false, why: classed.text, basis: res("32", "34", "35"), cite: art6("32", "34", "35"), required: f.sampled,
       altWhen: { text: b("where PAFN's risk programme for this food provides for it, in PAFN's automated system for imported food", "حيث ينص على ذلك برنامج الهيئة لدرجة خطورة هذا الغذاء، في النظام الآلي للأغذية المستوردة"), cite: art6("32", "35") },

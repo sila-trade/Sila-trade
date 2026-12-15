@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r114";
+export const RULES_VERSION = "r116";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number; c?: number }[] }; // (ws: its words, where they stand, each as sure as it was read)
@@ -1744,18 +1744,22 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // or a telex release named in them before an original they stand in for (run C7)
   if (asked("against")) {
     const flat = text.replace(/\s+/g, " ");
-    // (or the original said handed in: "One original bill of lading, signed by the consignee, has been surrendered to
-    // us"; run C9)
-    const clause = /\b(?:please )?(?:deliver|release)\b[^.]{0,200}?\bagainst\b([^.]{0,160})/i.exec(flat)?.[1] ?? /\b(?:issued|released) against\b([^.]{0,160})/i.exec(flat)?.[1]
-      ?? /\b((?:one|an|the) original (?:bills? of lading|B\/L)\b[^.]{0,80}?\b(?:has|have) been (?:surrendered|handed in|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1]
+    // each clause that may say what it is issued against, the first that names a document deciding: "deliver … against
+    // this order" names none, and the next one does (run C18)
+    const clauses = [
+      /\b(?:please )?(?:deliver|release)\b[^.]{0,200}?\bagainst\b([^.]{0,160})/i.exec(flat)?.[1], /\b(?:issued|released) against\b([^.]{0,160})/i.exec(flat)?.[1],
+      // (or the original said handed in: "One original bill of lading, signed by the consignee, has been surrendered to
+      // us"; run C9; or as a delivery order stamps it, "Original bill of lading DPN-CND-01 received"; run C18)
+      /\b((?:(?:one|an|the) )?original (?:bills? of lading|B\/L)\b[^.]{0,80}?\b(?:(?:has|have) been )?(?:surrendered|handed in|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1],
       // (or the eBL surrendered to it for delivery, as its register records: "The electronic bill of lading has been
       // surrendered to us for delivery"; run C10)
-      ?? /\b((?:the|an|its) (?:electronic bill of lading|eB\/?L)\b[^.]{0,80}?\b(?:(?:has|have) been|was|were) (?:surrendered|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1];
-    const said = clause === undefined ? undefined
-      : /\b(?:bank(?:'s)? guarantee|shipping guarantee|letter of indemnity|LOI)\b/i.test(clause) ? "guarantee"
+      /\b((?:the|an|its) (?:electronic bill of lading|eB\/?L)\b[^.]{0,80}?\b(?:(?:has|have) been|was|were) (?:surrendered|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1],
+    ];
+    const what = (clause: string) => /\b(?:bank(?:'s)? guarantee|shipping guarantee|letter of indemnity|LOI)\b/i.test(clause) ? "guarantee"
       : /\btelex(?:ed)? release|\bsurrendered at (?:origin|the port of loading)|\bexpress release\b/i.test(clause) ? "telex"
       : /\beB\/?L\b|\belectronic bill of lading\b/i.test(clause) ? "ebl"
       : /\boriginal\b/i.test(clause) && /\b(?:bills? of lading|B\/L)\b/i.test(clause) ? "original" : undefined;
+    const said = clauses.map((c) => (c === undefined ? undefined : what(c))).find(Boolean);
     if (said) put("against", said, "box", 0.95);
   }
   // the freight as the document states it: prepaid or collect, in its box or in its words ("FREIGHT PREPAID" stamped on
@@ -2464,8 +2468,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("originals")) {
     const f = labeled(rows, LABEL.originals!, false, (x) => originalsIn(x) !== undefined), n = f && originalsIn(f.s);
     if (n) put("originals", n, f!.way, Math.min(0.95, f!.conf));
-    // or in the bill's own clause: "Three (3) originals issued", sure where its word and its figure agree (run C7)
-    const said = !n ? /\b((?:one|two|three|four|five|six|seven|eight|nine)\s*\(\d\)|\d\s*\((?:one|two|three|four|five|six|seven|eight|nine)\)|one|two|three|four|five|six|seven|eight|nine|\d)\s+(?:\(\d\)\s+)?original(?:s|\s+bills?(?:\s+of\s+lading)?)?\s+(?:have\s+been\s+|were\s+)?(?:issued|signed)\b/i.exec(text.replace(/\s+/g, " ")) : null;
+    // or in the bill's own clause: "Three (3) originals issued", or the witness clause "Three (3) original bills of lading,
+    // all of this tenor and date" (run C18), sure where its word and its figure agree (run C7)
+    const said = !n ? /\b((?:one|two|three|four|five|six|seven|eight|nine)\s*\(\d\)|\d\s*\((?:one|two|three|four|five|six|seven|eight|nine)\)|one|two|three|four|five|six|seven|eight|nine|\d)\s+(?:\(\d\)\s+)?original(?:s|\s+bills?(?:\s+of\s+lading)?)?(?:\s+(?:have\s+been\s+|were\s+)?(?:issued|signed)\b|,?\s+all\s+of\s+(?:this|the\s+same)\s+tenor\b)/i.exec(text.replace(/\s+/g, " ")) : null;
     const m = said ? originalsIn(said[1]) : undefined;
     if (m) put("originals", m, /\(\d\)|\d\s*\(/.test(said![1]) ? "checked" : "prose", /\(\d\)|\d\s*\(/.test(said![1]) ? Math.min(0.95, sureOf(rows, "original")) : 0.85);
   }

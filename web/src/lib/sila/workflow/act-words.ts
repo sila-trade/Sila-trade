@@ -198,6 +198,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (its own carriage to book under E and F terms: with a carrier or a forwarder, the seller told when and where to hand
   // the goods over, and the dates added once booked; Incoterms 2020 B4, B10; manual run 11, M143)
   "carriage.book": (_st, s) => s.etd ? undefined : incotermOf(s.incoterm).rule === "EXW" ? msg("lead.planOf.641", { name: { org: s.exporter } })
+    : s.bulk ? msg("lead.planOf.642bulk", { incoterm: { code: s.incoterm ?? "" }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, at: { text: modeTerms(s.mode).loadedAt }, vessel: { text: modeTerms(s.mode).booked } })
     : msg("lead.planOf.642", { incoterm: { code: s.incoterm ?? "" }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, part2: { text: modeTerms(s.mode).booked } }),
   // (what each agency decided on the goods from its own system, with its reference; a re-test keeps them held until the
   // results; agency-paths)
@@ -1070,18 +1071,18 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
       // (under EXW its carrier collects the goods at the seller's premises: nothing is delivered to it, EXW A2; run C11)
       const sellers = { list: suppliersOf(s).map((o) => ({ org: o })) }, d = doc && { docType: doc.type }, etd = { date: s.etd };
       if (doc && d) return { tone: "do", offline: true, title: actMsg(s, l.act, "do", st), body: incotermOf(s.incoterm).rule === "EXW" ? msg("lead.planOf.694exw", { sellers, doc: d, etd })
-        : msg("lead.planOf.694", { sellers, part2: { text: modeTerms(s.mode).booked }, doc: d, etd }) };
+        : s.bulk ? msg("lead.planOf.694bulk", { sellers, doc: d, etd, at: { text: modeTerms(s.mode).loadedAt }, vessel: { text: modeTerms(s.mode).booked } }) : msg("lead.planOf.694", { sellers, part2: { text: modeTerms(s.mode).booked }, doc: d, etd }) };
     }
     if (l.act.act.id === "carriage.book" && s.etd && org !== s.forwarder) {
       const doc = s.checklist.find((i) => i.owner === org && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));
       // (booked, the transport document the seller's to send, as under a credit it presents it: the buyer gives the seller
       // the booking, Incoterms 2020 B10, and the carrier issues the seller the bill; run C14)
       const sellers = doc ? undefined : s.checklist.find((i) => i.owner === s.exporter && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));
-      if (sellers) return { tone: "do", offline: true, title: msg("lead.planOf.645", { seller: { org: s.exporter } }),
-        body: msg("lead.planOf.647seller", { journey: { text: { en: lowerFirst(modeTerms(s.mode).journey.en), ar: modeTerms(s.mode).journey.ar } }, day: { date: s.etd }, doc: { docType: sellers.type } }) };
+      if (sellers) return { tone: "do", offline: true, title: s.bulk ? msg("lead.planOf.645bulk", { seller: { org: s.exporter }, vessel: { text: modeTerms(s.mode).booked } }) : msg("lead.planOf.645", { seller: { org: s.exporter } }),
+        body: s.bulk ? msg("lead.planOf.647sellerBulk", { day: { date: s.etd }, doc: { docType: sellers.type }, at: { text: modeTerms(s.mode).loadedAt } }) : msg("lead.planOf.647seller", { journey: { text: { en: lowerFirst(modeTerms(s.mode).journey.en), ar: modeTerms(s.mode).journey.ar } }, day: { date: s.etd }, doc: { docType: sellers.type } }) };
       if (doc) { const exw = incotermOf(s.incoterm).rule === "EXW", seller = { org: s.exporter }, day = { date: s.etd }, d = { docType: doc.type };
-        return { tone: "do", offline: true, title: msg(exw ? "lead.planOf.644" : "lead.planOf.645", { seller }),
-          body: exw ? msg("lead.planOf.646", { day, doc: d }) : msg("lead.planOf.647", { journey: { text: { en: lowerFirst(modeTerms(s.mode).journey.en), ar: modeTerms(s.mode).journey.ar } }, day, doc: d }) }; }
+        return { tone: "do", offline: true, title: s.bulk && !exw ? msg("lead.planOf.645bulk", { seller, vessel: { text: modeTerms(s.mode).booked } }) : msg(exw ? "lead.planOf.644" : "lead.planOf.645", { seller }),
+          body: exw ? msg("lead.planOf.646", { day, doc: d }) : s.bulk ? msg("lead.planOf.647bulk", { day, doc: d, at: { text: modeTerms(s.mode).loadedAt } }) : msg("lead.planOf.647", { journey: { text: { en: lowerFirst(modeTerms(s.mode).journey.en), ar: modeTerms(s.mode).journey.ar } }, day, doc: d }) }; }
     }
     // (a document it sends: by when, with what customs or an agency asked in its own words)
     const row = l.act.row ? s.checklist.find((i) => i.key === l.act.row) : undefined, why = row && fromQuestion(row) ? rowReason(row) : undefined;

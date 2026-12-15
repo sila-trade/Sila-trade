@@ -165,7 +165,9 @@ export function docFields(type: DocType): Row[] {
   // (by sea, the containers the packing list names, where it names them: checked against the transport document's, data
   // that must not conflict (UCP 600 Art. 14(d)); run C15, N191, a container the bank's examiner found and Sila didn't)
   if (type === "PL") add(text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, placeholder: "MSKU1234565, MSKU7654321", start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }));
-  if (type === "WEIGHT") add(num("packages", ui(ENTRY_UI.packages), { kept: true }), num("grossKg", ui(ENTRY_UI.grossWeightKg), { kept: true }), num("netKg", ui(ENTRY_UI.netWeightKg), { kept: true }));
+  // (a certificate of weight is a surveyor's, as a credit names its issuer, "issued by SGS": its issuer, as any certificate's;
+  // a seller's own weight list names the seller; run C18)
+  if (type === "WEIGHT") add(text("issuingBody", ui(ENTRY_UI.issuedBy), { start: () => "" }), num("packages", ui(ENTRY_UI.packages), { kept: true }), num("grossKg", ui(ENTRY_UI.grossWeightKg), { kept: true }), num("netKg", ui(ENTRY_UI.netWeightKg), { kept: true }));
   if (type === "INV") add(
     text("creditRef", ui(ENTRY_UI.letterOfCreditNumberAs), { ltr: true, show: (c) => c.s?.payment === "lc" }),
     // (under a credit the invoice is made out to the applicant: UCP 600 Art. 18(a)(ii))

@@ -95,7 +95,7 @@ const F: Record<Scalar, Spec> = {
  *  asking beyond its kind's being read where asked (reader-fields.test.ts holds the two together). */
 export const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "producerName", "agentName", "payBank", "payBic", "payAccount", "marks"],
-  packing: ["number", "date", "packages", "grossKg", "netKg", "marks", "container"],
+  packing: ["number", "date", "issuingBody", "packages", "grossKg", "netKg", "marks", "container"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "freight", "madeOut", "pol", "pod", "transhipAt", "packages", "grossKg", "consigneeName", "issuingBody", "eta", "onBoard", "boarding"],
   transit: ["number", "date", "issuingBody", "validUntil", "haulier", "plate", "seals", "pol", "pod", "packages", "grossKg"],
@@ -183,9 +183,10 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
 
 /** The documents a credit's documents-required clause lists, as Sila's document types (the ones a credit calls for), in
  * the singular or the plural a credit prints them in ("full set of clean on board bills of lading"). (A "phytosanitary
- * certificate" is no sanitary one: run C13 read it as both, and the whole clause went to the bank to tick.) */
+ * certificate" is no sanitary one: run C13 read it as both, and the whole clause went to the bank to tick. A "certificate of
+ * weight" is the weight certificate: run C18 left it unticked.) */
 const CALLED: [RegExp, DocType][] = [
-  [/\bcommercial invoice|\binvoice/, "INV"], [/packing list/, "PL"], [/weight (list|certificate|note)/, "WEIGHT"],
+  [/\bcommercial invoice|\binvoice/, "INV"], [/packing list/, "PL"], [/weight (list|certificate|note)|certificates? of weight/, "WEIGHT"],
   [/certificates? of origin|origin certificate/, "COO"], [/sea ?way ?bill/, "SWB"], [/house air ?way ?bill/, "HAWB"], [/air ?way ?bill/, "AWB"],
   [/house bills? of lading/, "HBL"], [/bills? of lading|\bb\/l\b/, "BL"], [/\bcmr\b|road consignment note/, "CMR"], [/\bcim\b|rail consignment note/, "CIM"],
   [/insurance policy/, "INSPOL"], [/insurance certificate|certificates? of insurance|\binsurance\b/, "INSCERT"],

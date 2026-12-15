@@ -1605,7 +1605,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     const was = creditDoc(st, s) ?? prev;
     // (partial shipments too: field 43P is a term of the credit, B1)
     const terms = (d: Doc) => JSON.stringify([d.total, d.currency?.trim().toUpperCase(), d.validUntil?.slice(0, 10), d.latestShipment?.slice(0, 10), d.tolerance ?? 0, d.toleranceLess ?? 0, d.presentationDays, [...(d.calls ?? [])].sort(), d.partials ?? "", d.invoiceStates ?? ""]);
-    need(terms(doc) === terms(was), "terms_changed", "This changes the credit's terms: send it as an amendment, with its number, for the beneficiary to accept", "هذا يغيّر شروط الاعتماد: أرسلوه تعديلاً برقمه ليقبله المستفيد");
+    // (the very credit already on the file, its same file, says nothing new: what changes is only how it was keyed in, its
+    // record corrected; run C18, the weight certificate its 46A called for left off and put back)
+    const same = !!file?.sha256 && file.sha256 === was.fingerprint;
+    need(same || terms(doc) === terms(was), "terms_changed", "This changes the credit's terms: send it as an amendment, with its number, for the beneficiary to accept", "هذا يغيّر شروط الاعتماد: أرسلوه تعديلاً برقمه ليقبله المستفيد");
   }
   // one amendment at a time: each is accepted or rejected on its own before the next (UCP 600, Art. 10(c), (e))
   // (the same amendment sent again while it waits is the bank correcting its own upload to match its paper, as any sender
