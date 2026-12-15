@@ -2081,7 +2081,7 @@ export const MESSAGES = {
   "engine.insuranceAgainst.7": { en: "the insurance covers the voyage to {landIn}, but the goods are discharged in {t}", ar: "يغطي التأمين الرحلة إلى {landIn}، والبضاعة تُفرَّغ في {t}", p: { landIn: "msg", t: "msg" } },
   "engine.creditCheck.1": { en: "the invoice is in {ic}, but the credit is in {cur}", ar: "الفاتورة بعملة {ic} والاعتماد بعملة {cur}", p: { ic: "code", cur: "code" } },
   "engine.creditCheck.2": { en: "invoice within the {cur} {left} the credit has left", ar: "الفاتورة ضمن {cur} {left} المتبقية من الاعتماد", p: { cur: "code", left: "code" } },
-  "engine.creditCheck.3": { en: "invoice within {cur} {total}", ar: "الفاتورة ضمن {cur} {total}", p: { cur: "code", total: "code" } },
+  "engine.creditCheck.3": { en: "invoice within {cur} {total}{more, select, yes { (the credit's {cur} {credit} and {tol}% more)} other {}}", ar: "الفاتورة ضمن {cur} {total}{more, select, yes { (مبلغ الاعتماد {cur} {credit} وزيادة {tol}٪)} other {}}", p: { cur: "code", total: "code", credit: "code", tol: "code", more: "key" } },
   "engine.creditCheck.4": { en: "the invoice states credit {creditRef}, not {number}", ar: "تذكر الفاتورة الاعتماد {creditRef} وليس {number}", p: { creditRef: "code", number: "code" } },
   "engine.creditCheck.5": { en: "states credit {number}", ar: "تذكر الاعتماد {number}", p: { number: "code" } },
   "engine.originClaim.1": { en: "{producer}: registered to make goods", ar: "{producer}: مسجّلة للتصنيع", p: { producer: "org" } },

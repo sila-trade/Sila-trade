@@ -71,7 +71,6 @@ export const BANK_ACTS_UI = {
   recordThemReceivedAndAdvise: b("Record them received and advise the seller", "سجّلوا الاستلام وأبلغوا البائع"),
   recordWhatYouDid: b("Record what you did", "سجّلوا ما قمتم به"),
   recorded: b("Recorded", "المسجّل"),
-  refused: b("Refused", "مرفوض"),
   reject: b("Reject", "رفض"),
   releaseTo: b("Release to", "الإفراج إلى"),
   released: b("Released", "أُفرج عنها"),

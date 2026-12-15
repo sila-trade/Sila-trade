@@ -1021,3 +1021,12 @@ describe("under F terms the importer books, and the seller's own bill comes from
     expect(p.primary?.kind).not.toBe("dates");
   });
 });
+
+describe("the bank's record of a set says each act once (run C14)", () => {
+  it("a row headed \"Documents released to the importer\" or \"Discrepant, refused\" carries no badge saying it again", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync(new URL("../../web/src/components/sila/bank-acts.tsx", import.meta.url), "utf8");
+    const row = src.slice(src.indexOf("{say(r.heading)}"), src.indexOf("{say(r.heading)}") + 300);
+    expect(row).not.toMatch(/<Badge/);
+  });
+});

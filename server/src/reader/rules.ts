@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r97";
+export const RULES_VERSION = "r99";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -2166,8 +2166,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // the marks printed under or beside their label (a block's, or a "Marks & Nos." heading over the goods), over the
     // lines the block runs on
     const f = labeled(rows, LABEL.marks!, true, (x) => /[\p{L}\d]{2}/u.test(x));
-    // (marks said in a sentence end with it, its full stop no part of them: "GHT/NUW/1-600. Kept at -18 °C."; run C6)
-    if (f) put("marks", f.s.replace(/\.\s+(?=\p{Lu}\p{Ll})[\s\S]*$/u, "").replace(/\.$/, ""), f.way, Math.min(0.9, f.conf));
+    // (marks said in a sentence end with it, its full stop no part of them: "GHT/NUW/1-600. Kept at -18 °C."; run C6; and
+    // before a sentence opening on a count, "GHT/SWK/C14/1-465. 24 cones of 1.667 kg per bag."; run C14)
+    if (f) put("marks", f.s.replace(/\.\s+(?=\p{Lu}\p{Ll}|\d[\d.,]*\s+\p{Ll})[\s\S]*$/u, "").replace(/\.$/, ""), f.way, Math.min(0.9, f.conf));
     // or opening a sentence of the text: "Marks GHT/SAL/1-400. We certify …" (run C8)
     const said = !f ? lines.map((l) => /(?:^|[.;]\s+)(?:shipping )?marks(?: (?:and|&) (?:nos?\.?|numbers))?\s*:?\s+([A-Z0-9][A-Z0-9/&.-]*[/-][A-Z0-9/&.-]*[A-Z0-9])(?=[.,;]?(?:\s|$))/i.exec(l.text.replace(/\s+/g, " "))).find(Boolean) : null;
     if (said) put("marks", said[1], "box", 0.9);
@@ -2368,10 +2369,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // the count with its thousands separators ("3,200 cases, 40,000 kg net" is 3,200 packages), however the kind is named
     // (a quantity stated as a weight, "27,000 kg" on an import permit, is the weight it covers, not a count of packages:
     // net, most likely, for the sender to confirm)
-    const p = labeled(rows, either(/^(packages|number of packages|quantity|no\.? of packages|number and kind of packages)$/, KIND_LABEL));
+    // (an inspection body's "Quantity inspected" too: run C14)
+    const p = labeled(rows, either(/^(packages|number of packages|quantity|quantity inspected|inspected quantity|quantity examined|no\.? of packages|number and kind of packages)$/, KIND_LABEL));
     // ("40 TNE", the tonne by its trade code, is a weight too: manual run M9 F100 read it as 40 packages)
     const mass = p && /^\s*([\d][\d,.]*)\s*(kg|kgs|kgm|kilograms?|tonnes?|tne|t|mt|metric tons?)\b/i.exec(p.s);
-    const pn = p && !mass ? countIn(p.s) : undefined;
+    // (a weight with the packages it is in, "18,600 kg in 465 bags": those packages; run C14)
+    const inPk = mass ? /\bin\s+(\d[\d,]*\s+\p{L}[\p{L} ]*)$/u.exec(p!.s.trim()) : null;
+    const pn = p && !mass ? countIn(p.s) : inPk ? countIn(inPk[1]) : undefined;
     // (a goods table of several lines with their packages: all of them, never the first line's under the heading: C1 by
     // hand on Test, 8 November, a health certificate read as 1,350 cartons of 2,350)
     const lines = tb ? goodsLines(tb, origin) : [];

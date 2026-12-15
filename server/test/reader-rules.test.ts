@@ -508,6 +508,20 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "GB-IC-26-3640" }, total: { value: 45585 }, currency: { value: "USD" } });
   });
 
+  it("an inspection certificate's \"Quantity inspected\", a weight in its packages: the packages, the weight for the sender (manual run C14)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Pre-shipment Inspection Certificate", size: 12 },
+      ...row(90, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(104, [[48, "SGS-MUM-PSI-27-55810"], [250, "11 Jul 2027"]]),
+      ...row(140, [[48, "Goods"], [300, "Quantity inspected"], [470, "Result"]]),
+      ...row(154, [[48, "100% cotton yarn, Ne 20/1 carded"], [300, "18,600 kg in 465 bags"], [470, "Conforms"]]),
+    ]);
+    const r = (await readWithRules("INSPECTION", bytes)).reading;
+    expect(r.covers?.packages).toMatchObject({ value: 465, confidence: 0.9 });
+    expect(r.covers?.netKg?.value).toBe(18600);
+    expect(r.covers!.netKg!.confidence).toBeLessThan(0.9);
+  });
+
   it("a bank's request for payment under a credit: its total due, converted with the charges, never the honoured amount over it (manual run C13)", async () => {
     // the run's request: the documents honoured, USD 45,400.00, then the bank's charges, then "Total due, at 1 USD = 0.3061
     // KWD" over KWD 13,931.940, the amount it asks

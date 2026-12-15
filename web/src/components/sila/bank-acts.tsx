@@ -60,10 +60,9 @@ export function SetAtBank({ s, me, set, block }: { s: Shipment; me: Me; set: Ban
             <li key={i} className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Icon kind={r.kind} />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 font-medium">{say(r.heading)}
-                  {r.kind?.startsWith("refused") && <Badge tone="bad">{say(BANK_ACTS_UI.refused)}</Badge>}
-                  {r.kind?.startsWith("released") && <Badge tone="ok">{say(BANK_ACTS_UI.released)}</Badge>}
-                </div>
+                {/* (no badge beside it: its heading says the bank refused or released them, "Discrepant, refused",
+                    "Documents released to the importer"; a row never says its status twice, run C14) */}
+                <div className="flex flex-wrap items-center gap-2 font-medium">{say(r.heading)}</div>
                 {r.meta && <div className="text-[12.5px] text-muted"><MetaLine m={r.meta} /></div>}
                 {r.line && <div className="text-[12.5px] text-muted">{say(r.line)}</div>}
                 {r.more?.map((x, j) => <p key={j} className="mt-1 text-[12.5px] text-fg">{say(x)}</p>)}

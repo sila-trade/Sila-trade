@@ -46,6 +46,11 @@ describe("a food packing list's batch and dates said in its line, and marks said
     expect(r.lines?.[0]).toMatchObject({ batch: { value: "NJ-CB-261220" }, produced: { value: "2026-12-20" }, expires: { value: "2027-12-19" } });
   });
   it("the marks, without the sentence after them", () => expect(r.marks?.value).toBe("GHT/NUW/1-600"));
+  it("the marks, without a sentence after them that opens on a count (run C14)", () => {
+    const x = readRows("packing", [line(610, [["Description", 46, 100], ["Packages", 300, 350]]), line(592, [["Cotton yarn, Ne 20/1", 46, 290], ["465 bags", 300, 350]]),
+      line(540, [["Marks: GHT/SWK/C14/1-465. 24 cones of 1.667 kg per bag.", 46, 360]])]);
+    expect(x.marks?.value).toBe("GHT/SWK/C14/1-465");
+  });
   it("a description with no batch or dates gives none", () => {
     const x = readRows("packing", [line(610, [["Description", 46, 100], ["Packages", 300, 350]]), line(592, [["LED panels, 600 x 600 mm, 40 W", 46, 290], ["90 cartons", 300, 350]])]);
     expect(x.lines?.[0]?.batch).toBeUndefined();

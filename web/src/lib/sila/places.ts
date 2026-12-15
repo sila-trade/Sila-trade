@@ -116,9 +116,12 @@ export function placeNamed(list: Place[], said: string, mode?: Mode): Place | un
   for (const part of said.split(/[,()]/).map((x) => x.trim()).filter(Boolean)) {
     const t = bareName(part);
     if (!t) continue;
-    let named = list.filter((p) => [p.name, ...(p.aliases ?? [])].some((n) => bareName(n) === t));
+    // (a name with its other name in brackets, as UN/LOCODE writes INNSA "Jawaharlal Nehru (Nhava Sheva)", is either: a
+    // bill loaded at "Nhava Sheva, India" is INNSA; run C14)
+    const names = (p: Place) => [p.name, ...(p.aliases ?? [])].flatMap((n) => [n, ...(/\(/.test(n) ? n.split(/[()]/).map((x) => x.trim()).filter(Boolean) : [])]);
+    let named = list.filter((p) => names(p).some((n) => bareName(n) === t));
     if (named.length > 1 && mode) { const serving = named.filter((p) => p.fn.includes(FN[mode])); if (serving.length) named = serving; }
-    if (named.length > 1) { const exact = named.filter((p) => [p.name, ...(p.aliases ?? [])].some((n) => fold(n) === fold(part))); if (exact.length) named = exact; }
+    if (named.length > 1) { const exact = named.filter((p) => names(p).some((n) => fold(n) === fold(part))); if (exact.length) named = exact; }
     if (named.length === 1) return named[0];
   }
   return undefined;
