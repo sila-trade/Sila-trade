@@ -20,10 +20,10 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r109";
+export const RULES_VERSION = "r111";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
-type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
+type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number; c?: number }[] }; // (ws: its words, where they stand, each as sure as it was read)
 type Row = { page: number; y: number; h: number; cells: Cell[]; text: string };
 /** A word only a bank's name carries ("Al Rajhi Bank", "Banque Misr", "Türkiye İş Bankası", "مصرف الراجحي"). */
 // (a bank's own name may say what it does: "Westpac Banking Corporation", "Hongkong and Shanghai Banking Corporation";
@@ -80,8 +80,8 @@ function cellsOf(l: TextLine): Cell[] {
     // hand on Test, 8 November)
     const H = Math.max(w.h, prev?.h ?? 0);
     const apart = phrase ? (before && after ? gap > -w.h : gap > 2 && (before || after)) : gap > Math.max(3, H * 0.6) && (before && after || ((before || after) && gap > H * 0.9));
-    if (!prev || gap > cellGap || apart) out.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w, c: w.c ?? 1, ws: [{ s: w.s.trim(), x0: w.x, x1: w.x + w.w }] });
-    else { const c = out[out.length - 1]; c.s = `${c.s}${gap > w.h * 0.15 && !c.s.endsWith(" ") ? " " : ""}${w.s}`.replace(/\s+/g, " ").trim(); c.x1 = w.x + w.w; c.c = Math.min(c.c, w.c ?? 1); c.ws?.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w }); }
+    if (!prev || gap > cellGap || apart) out.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w, c: w.c ?? 1, ws: [{ s: w.s.trim(), x0: w.x, x1: w.x + w.w, c: w.c ?? 1 }] });
+    else { const c = out[out.length - 1]; c.s = `${c.s}${gap > w.h * 0.15 && !c.s.endsWith(" ") ? " " : ""}${w.s}`.replace(/\s+/g, " ").trim(); c.x1 = w.x + w.w; c.c = Math.min(c.c, w.c ?? 1); c.ws?.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w, c: w.c ?? 1 }); }
   });
   // "Facture n°562044387", "Invoice #INV-1": the sign apart from the number it heads
   for (const c of out) c.s = c.s.replace(/(n[°º]|#)(?=[A-Za-z0-9])/g, "$1 ");
@@ -734,6 +734,9 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     // under a weight certificate's one line; run C7, 14 December, read as the wheat's description)
     if (body.length && row.cells.length === 1 && rows[r - 1].y - row.y > 2.2 * Math.max(row.h, rows[r - 1].h)
       && /\.$/.test(row.cells[0].s.trim()) && row.cells[0].s.trim().split(/\s+/).length >= 6) break;
+    // or a field of its own after a gap, its label and its value ("Marks: GHT/C17/1-1600. Ambient storage." under a
+    // packing list's one line; run C17, read into the milk's description)
+    if (body.length && row.cells.length === 1 && rows[r - 1].y - row.y > 2.2 * Math.max(row.h, rows[r - 1].h) && /^[^:：\d]{2,30}[:：]\s*\S/.test(row.cells[0].s.trim())) break;
     // or one starting under a heading left of the description and running across it (a certificate's attestation under
     // its goods: "The undersigned authority certifies…" from under Marks)
     if (row.cells.length === 1 && desc && row.cells[0].x0 < desc.x0 - 6 && row.cells[0].x1 > desc.x1 + 6 && !TOTAL_ROW.test(row.cells[0].s)) break;
@@ -822,9 +825,13 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
   const headUnit = /\(([a-z]{1,8})\.?\)$/i.exec(t.cols.find((c) => c.k === "qty")?.cell.s.trim() ?? "")?.[1];
   // a line's batch and dates as printed, which a wrapped cell continues on the row under it, read once the rows are in
   const raw = new Map<ReadLine, Partial<Record<"batch" | "produced" | "expires" | "origin", string>>>(), conf = new Map<ReadLine, (k: keyof ReadLine) => number>();
+  // (each line's description words read with doubt: a batch its description names is as sure as its own words, never
+  // doubted for another word of the line; run C17, "12 per case" read otherwise by the OCR left the batch unsure)
+  const doubtedIn = new Map<ReadLine, Set<string>>();
   for (const row of t.body) {
-    const by = new Map<keyof ReadLine, string>(), sure = new Map<keyof ReadLine, number>();
-    for (const c of row.cells) { const col = colOf(t.cols, c); if (col) { by.set(col.k, by.has(col.k) ? `${by.get(col.k)} ${c.s}` : c.s); sure.set(col.k, Math.min(sure.get(col.k) ?? 1, c.c)); } }
+    const by = new Map<keyof ReadLine, string>(), sure = new Map<keyof ReadLine, number>(), doubted = new Set<string>();
+    for (const c of row.cells) { const col = colOf(t.cols, c); if (col) { by.set(col.k, by.has(col.k) ? `${by.get(col.k)} ${c.s}` : c.s); sure.set(col.k, Math.min(sure.get(col.k) ?? 1, c.c));
+      if (col.k === "desc") for (const w of c.ws ?? [{ s: c.s, c: c.c }]) if ((w.c ?? 1) < 0.9) doubted.add(w.s); } }
     const rvc = <T>(k: keyof ReadLine, v: T, conf: number) => rv(v, Math.min(conf, sure.get(k) ?? 1));
     // "400 pcs" across the quantity and unit headings: the figure is the quantity
     if (!by.has("qty") && by.has("unit") && amountIn(by.get("unit")!) !== undefined) { by.set("qty", by.get("unit")!); by.delete("unit"); }
@@ -850,6 +857,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
       const code = by.get("desc")?.trim().match(/^(?:hs(?: code)?[:\s]*)?(\d{4}\.?\d{2}(?:\.?\d{2,4}){0,2}(?:\.\d)?)$/i)?.[1];
       if (code && !prev.hs) { const d = code.replace(/\D/g, ""); if (d.length >= 6 && d.length <= 12) prev.hs = rv(d, Math.min(0.85, sure.get("desc") ?? 1)); }
       else if (by.has("desc") && prev.desc) {
+        for (const w of doubted) (doubtedIn.get(prev) ?? doubtedIn.set(prev, new Set()).get(prev)!).add(w);
         prev.desc.value = String(prev.desc.value).endsWith("-") ? `${prev.desc.value}${by.get("desc")}` : `${prev.desc.value} ${by.get("desc")}`;
         // (as sure as its least sure part)
         prev.desc.confidence = Math.min(prev.desc.confidence, sure.get("desc") ?? 1);
@@ -876,8 +884,9 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
         if (k1 && !prev.packages) { prev.packages = rv(Number(prev.qty.value), 0.9); prev.kind ??= rv(k1, 0.9); }
         prev.qty = rv(n2, 1); prev.unit = rv(alt[2], 0.95); prev.unitPrice.confidence = 1; prev.value.confidence = 1;
       }
+      // (the word under the count, "1,600" over "cases", is its kind: before what the description counts in, "12 per case")
       const k = kindIn(by.get("kind") ?? by.get("packages"));
-      if (k && prev.packages && !prev.kind) prev.kind = rv(k, 0.9);
+      if (k && prev.packages && (!prev.kind || prev.kind.confidence < 0.9)) prev.kind = rv(k, Math.min(0.9, sure.get(by.has("kind") ? "kind" : "packages") ?? 1));
       continue;
     }
     const l: ReadLine = {};
@@ -892,7 +901,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     if (by.get("container")?.trim()) l.container = rvc("container", by.get("container")!.replace(/[\s-]+/g, "").toUpperCase(), 0.9);
     const yr = /\b(19|20)\d\d\b/.exec(by.get("year") ?? "");
     if (yr) l.year = rvc("year", Number(yr[0]), 0.95);
-    if (descText) l.desc = rvc("desc", descText, 0.95);
+    if (descText) { l.desc = rvc("desc", descText, 0.95); doubtedIn.set(l, doubted); }
     const hs = by.get("hs")?.replace(/\D/g, "");
     if (hs && hs.length >= 6 && hs.length <= 12) l.hs = rvc("hs", hs, 0.95);
     const q = by.get("qty");
@@ -960,7 +969,9 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     const desc = l.desc ? String(l.desc.value) : "", sure = Math.min(0.9, l.desc?.confidence ?? 0);
     if (!desc) continue;
     const bt = !l.batch ? /\b(?:batch|lot)(?:\s*(?:no\.?|number|#))?\s*[:#]?\s*([A-Z0-9][A-Z0-9./-]{2,}[A-Z0-9])/i.exec(desc) : null;
-    if (bt && /\d/.test(bt[1])) l.batch = rv(bt[1], sure);
+    const bare = (x: string) => x.replace(/[^A-Za-z0-9]/g, "");
+    const own = !!bt && ![...(doubtedIn.get(l) ?? [])].some((w) => bare(w).length > 0 && (bare(bt[1]).includes(bare(w)) || bare(w).includes(bare(bt[1]))));
+    if (bt && /\d/.test(bt[1])) l.batch = rv(bt[1], own ? 0.9 : sure);
     const said = (re: RegExp, end = false) => { const m = re.exec(desc); return m ? batchDateIn(m[1], end) : undefined; };
     const made = !l.produced ? said(/\b(?:produced|production date|date of production|manufactured|mfd\.?|mfg\.? date|slaughtered|packed)(?:\s+on)?\s*[:]?\s*(\d[^,;)]{5,18}|[A-Z][a-z]{2,8}\.? \d[^,;)]{3,14})/i) : undefined;
     if (made) l.produced = rv(made.s, Math.min(sure, made.conf));
@@ -1559,8 +1570,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       return c && !labelish(c.s) && /^[\u0621-\u064AA-Za-z][\u0621-\u064AA-Za-z\s'.-]{1,40}$/.test(c.s.trim()) ? [c] : []; })[0] : undefined;
     if (m && own) put("incoterm", `${m[1]} ${own.s.trim()}`, lab!.way, Math.min(0.85, lab!.conf, own.c));
     // (a box that runs on to its rule's version, "DAP Shuwaikh Industrial," over "Kuwait (Incoterms 2020)", ended where
-    // its version is printed: the place read whole; run C6, 14 December)
-    else if (m) put("incoterm", `${m[1]}${placeOf(m[2]) ? ` ${placeOf(m[2])}` : ""}`, VERSION_TAG.test(lab!.s) && placeOf(m[2]) ? "box" : lab!.way, Math.min(placeOf(m[2]) ? 0.95 : 0.8, lab!.conf));
+    // its version is printed: the place read whole; run C6, 14 December. Or to the place's country alone, the line above
+    // left on its comma, "DAP Shuwaikh Industrial," over "Kuwait": a country's name ends a place; run C17)
+    else if (m) {
+      const more = lab!.first !== undefined ? lab!.s.trim().slice(lab!.first.trim().length).trim() : "";
+      const whole = VERSION_TAG.test(lab!.s) || (/,$/.test(lab!.first?.trim() ?? "") && COUNTRY_BY_NAME.has(more.toLowerCase()));
+      put("incoterm", `${m[1]}${placeOf(m[2]) ? ` ${placeOf(m[2])}` : ""}`, whole && placeOf(m[2]) ? "box" : lab!.way, Math.min(placeOf(m[2]) ? 0.95 : 0.8, lab!.conf));
+    }
     else { const any = INCOTERMS.exec(text); if (any) put("incoterm", `${any[1]}${placeOf(any[2]) ? ` ${placeOf(any[2])}` : ""}`, "prose", 0.75); }
   }
   for (const k of ["validUntil", "latestShipment", "creditBy", "freeUntil", "produced", "eta", "effective", "inspectedAt"] as const) if (asked(k)) {

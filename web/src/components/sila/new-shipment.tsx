@@ -295,7 +295,7 @@ function Wizard() {
                 <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.whatAreYouImporting)}</h2>
                 <p className="mt-1 text-[13px] text-muted">{say(WIZARD_UI.pickTheGoodsInKuwait)}</p>
                 {others.length > 0 && <h3 className="mt-4 text-[13px] font-semibold text-fg">{say(ow.firstGoods)}</h3>}
-                <div className="mt-3"><GoodsPicker codes={f.codes} onChange={(codes) => set({ codes })} label={f.codes.length ? say(WIZARD_UI.addMoreGoods) : say(WIZARD_UI.findTheGoods)} /></div>
+                <div className="mt-3"><GoodsPicker codes={f.codes} origin={country || undefined} onChange={(codes) => set({ codes })} label={f.codes.length ? say(WIZARD_UI.addMoreGoods) : say(WIZARD_UI.findTheGoods)} /></div>
               </div>
               {/* goods from further suppliers, loaded together: each supplier with its goods from the tariff (the owner, 6 November) */}
               <div>
@@ -321,7 +321,7 @@ function Wizard() {
                         {countriesBy(L, [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}
                       </Select>
                     </div>
-                    <div className="mt-3"><GoodsPicker id={`goods-search-${k + 2}`} codes={o.codes} onChange={(codes) => setOther(k, { codes })} label={say(o.codes.length ? ow.moreGoods : ow.goods)} /></div>
+                    <div className="mt-3"><GoodsPicker id={`goods-search-${k + 2}`} codes={o.codes} origin={o.origin || undefined} onChange={(codes) => setOther(k, { codes })} label={say(o.codes.length ? ow.moreGoods : ow.goods)} /></div>
                   </div>
                 ))}
                 <button onClick={() => set({ others: [...others, { exporter: "", newName: "", newEmail: "", newCountry: "", codes: [] }] })} className={cx(btn.secondary, "px-3 py-1.5")}>{say(ow.add)}</button>

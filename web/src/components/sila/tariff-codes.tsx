@@ -9,7 +9,7 @@ import type { Bi } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { cx, field, label, tap } from "../ui";
 import { useSay } from "./bits";
-import { rateDutyWords, removeCodeWords } from "@/lib/sila/watch-words";
+import { lineDutyWords, removeCodeWords } from "@/lib/sila/watch-words";
 import { TARIFF_CODES_UI } from "@/lib/sila/broker-ui";
 
 /** Kuwait's tariff, loading once in the background. True once the whole tariff is in. */
@@ -23,12 +23,12 @@ export { dotted };
 
 /** Each body once: an authority isn't named again beside its own department ("…, Plant Resources Sector"). */
 
-/** One line's duty and releases, in a sentence. */
-export function useLineFacts() {
+/** One line's duty and releases, in a sentence; the duty as the goods' origin makes it, where the file has one. */
+export function useLineFacts(origin?: string) {
   const { L } = useT();
   const say = useSay();
   return (l: KwLine) => [
-    l.rate === null ? say(TARIFF_CODES_UI.specificDuty) : l.rate === 0 ? say(TARIFF_CODES_UI.freeOfDuty) : say(rateDutyWords(l.rate)),
+    l.rate === null ? say(TARIFF_CODES_UI.specificDuty) : l.rate === 0 ? say(TARIFF_CODES_UI.freeOfDuty) : say(lineDutyWords(l.rate, origin)),
     // (which agencies release the goods: not in the MVP, with no agency on Sila)
     agenciesOn() && l.agencies.length ? `${say(TARIFF_CODES_UI.releasedBy)} ${agencyNames(l.agencies).map(L).join(say(TARIFF_CODES_UI.text))}` : "",
     conformityOf(l) ? L(conformityOf(l)!) : "",
@@ -42,11 +42,12 @@ export function useLineFacts() {
  * by one. Each line shows its duty and the authorities that release it, so what the file needs follows from what is
  * picked; a line Kuwait prohibits can't be picked.
  */
-export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }: { id?: string; codes: string[]; onChange: (codes: string[]) => void; label: string }) {
+export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab, origin }: { id?: string; codes: string[]; onChange: (codes: string[]) => void; label: string;
+  /** where the goods are made: their duty said as it makes it */ origin?: string }) {
   const { L } = useT();
   const say = useSay();
   const ready = useTariff();
-  const facts = useLineFacts();
+  const facts = useLineFacts(origin);
   const [q, setQ] = useState("");
   // the tariff's categories, always there under the search: a section's chapters, a chapter's headings, a heading's lines
   const [browse, setBrowse] = useState<TariffAt>({});

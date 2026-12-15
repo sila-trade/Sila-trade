@@ -1,5 +1,6 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi, arFor, listIn } from "../i18n";
+import { docAs, originGroup } from "./catalog";
 
 
 // What the rules library says (regulation.tsx, circulars.tsx, law-corpus.tsx, kb.tsx): what the regulation watcher read
@@ -58,6 +59,11 @@ export const citedWholeWords = (n: number): Bi => renderBi(msg("watch.citedWhole
 export const measureReachesWords = (n: number): Bi => renderBi(msg("watch.measureReaches", { n: { n } }));
 /** A tariff line's ad valorem duty; removing a code; how many codes. */
 export const rateDutyWords = (rate: number): Bi => fragment(msg("watch.rateDutyWords.1", { rate: { code: `${rate}` } }));
+/** A tariff line's duty as the file's origin makes it: its rate, and none on a GCC or Arab certificate of origin. */
+export const lineDutyWords = (rate: number, origin?: string): Bi => {
+  const g = origin ? originGroup(origin) : "other";
+  return g === "other" ? rateDutyWords(rate) : fragment(msg("watch.rateDutyOrigin", { rate: { code: `${rate}` }, cert: { text: docAs(undefined, { type: "COO", form: g }), noun: true } }));
+};
 export const removeCodeWords = (code: string): Bi => renderBi(msg("watch.removeCountryWords.1", { country: { text: { en: code, ar: code } } }));
 export const tariffCodesWords = (n: number): Bi => fragment(msg("watch.tariffCodes", { n: { n } }));
 /** A duty exemption: the industrial certificate's lines, or the body that decides it, sending it to the customs system. */

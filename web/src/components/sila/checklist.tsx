@@ -234,7 +234,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
             <option value="" disabled={!!home && originGroup(home) !== "other"}>{originGroup(home) === "other" ? say(ow.madeInOwn) : say(ow.madeIn)}</option>
             {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
           </Select>
-          <div className="sm:col-span-2"><GoodsPicker codes={codes} onChange={setCodes} label={codes.length ? say(CHECKLIST_UI.addMoreOfItsGoods) : say(CHECKLIST_UI.findItsGoods)} /></div>
+          <div className="sm:col-span-2"><GoodsPicker codes={codes} origin={origin || home || undefined} onChange={setCodes} label={codes.length ? say(CHECKLIST_UI.addMoreOfItsGoods) : say(CHECKLIST_UI.findItsGoods)} /></div>
           <p className="text-[12px] text-faint sm:col-span-2">{say(CHECKLIST_UI.itGetsItsOwnLink)}</p>
           <div className="flex gap-2 sm:col-span-2">
             <button disabled={!ok} onClick={add} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.addItsInvoice)}</button>

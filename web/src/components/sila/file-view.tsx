@@ -747,7 +747,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
               <p className="text-[13px] text-muted">{say(FILE_UI.theGoodsAsTheSupplier)}</p>
               {s.lines.map((l, i) => <LineCode key={i} desc={L(l.desc)} code={f.codes[i]} onChange={(code) => setF({ ...f, codes: f.codes.map((x, j) => (j === i ? code : x)) })} />)}
             </div>
-          : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={say(FILE_UI.addGoods)} />}
+          : <GoodsPicker codes={f.codes} origin={s.origin.country} onChange={(codes) => setF({ ...f, codes })} label={say(FILE_UI.addGoods)} />}
         {!codesOnly && <>
         <div className="grid gap-4 sm:grid-cols-2">
           {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.map((t) => ({ v: t, l: t })), termsFix ? L(termsFix) : undefined)}

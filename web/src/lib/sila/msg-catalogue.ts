@@ -3067,6 +3067,9 @@ export const MESSAGES = {
   "watch.notALineWords.1": { en: "{code} isn't a line of Kuwait's tariff.", ar: "{code} ليس بنداً في التعرفة الكويتية.", p: { code: "code" } },
   "watch.specificDutyWords.1": { en: "Specific: {note}", ar: "نوعية: {note}", p: { note: "code" } },
   "watch.citedWholeWords.1": { en: "Cited as a whole: {n} articles.", ar: "مذكورة كاملة: {n} مادة.", p: { n: "n" } },
+  // (the line's rate, and what the file's origin makes of it: a GCC national product or an Arab one under GAFTA enters
+  // free with its certificate of origin; run C17, "5% duty" on Saudi milk)
+  "watch.rateDutyOrigin": { en: "{rate}% duty, none with its {cert}", ar: "رسوم {rate}%، ولا رسوم مع {cert}", p: { rate: "code", cert: "text" } },
   "watch.rateDutyWords.1": { en: "{rate}% duty", ar: "رسوم {rate}%", p: { rate: "code" } },
 
   // ---------------------------------------------------------------- link-words.ts, as it says each

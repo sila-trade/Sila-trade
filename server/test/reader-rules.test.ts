@@ -1367,6 +1367,57 @@ const ocr = (boxes: [number, number, string, number?][]) => {
   return linesOf(1, words);
 };
 
+describe("run C17's invoice and packing list", () => {
+  it("reads a terms box broken on its comma before the place's country as one box", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 60, s: "Commercial Invoice", size: 14 },
+      ...row(90, [[46, "Invoice no."], [174, "Date"], [303, "Terms"], [432, "Credit no."]]),
+      ...row(101, [[46, "NJ-INV-27-5512"], [174, "2 Oct 2027"], [303, "DAP Shuwaikh Industrial,"], [432, "QB-ILC-27-0844"]]),
+      ...row(112, [[303, "Kuwait"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.incoterm).toEqual({ value: "DAP Shuwaikh Industrial, Kuwait", confidence: 0.95 });
+  });
+  it("takes the kind printed under the count, and ends the table at a field of its own after a gap", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 60, s: "Packing List", size: 14 },
+      ...row(90, [[46, "Packing list no."], [217, "Date"]]),
+      ...row(101, [[46, "NJ-PL-27-5512"], [217, "2 Oct 2027"]]),
+      ...row(178, [[529, "Gross"]]),
+      ...row(183, [[45, "Description"], [433, "Packages"], [486, "Net kg"]]),
+      ...row(187, [[542, "kg"]]),
+      ...row(206, [[45, "Long-life whole milk (UHT), 1 litre cartons, 12 per case, batch"], [442, "1,600"], [477, "19,776"], [519, "20,480"]]),
+      ...row(217, [[45, "NJ-M-2709, best before 29 Mar 2028"], [443, "cases"]]),
+      ...row(247, [[48, "Marks: GHT/C17/1-1600. Ambient storage."]]),
+    ]);
+    const { reading: r } = await readWithRules("PL", bytes);
+    expect(r.lines?.[0].kind).toEqual({ value: "CS", confidence: 0.9 });
+    expect(r.lines?.[0].desc?.value).toBe("Long-life whole milk (UHT), 1 litre cartons, 12 per case, batch NJ-M-2709, best before 29 Mar 2028");
+  });
+});
+
+describe("a batch named in a goods line", () => {
+  it("is as sure as its own words, never doubted for another word of the line the OCR read otherwise (run C17)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Health Certificate for Food Products", size: 12 },
+      ...row(90, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(104, [[48, "SFDA-EXP-27-208815"], [250, "2 Oct 2027"]]),
+      ...row(140, [[48, "Product"], [400, "Packages"], [480, "Net kg"]]),
+      ...row(154, [[48, "Long-life whole milk, 12 per case, batch NJ-M-2709"], [400, "1,600 cases"], [480, "19,776"]]),
+    ]);
+    // (the page read as the OCR leaves it, word by word, each with how sure it is: "12" read otherwise, so doubted)
+    const lines = (await pdfText(bytes))!.lines.map((l) => ({ ...l, words: l.words.flatMap((w) => {
+      if (!w.s.includes(" 12 ")) return [w];
+      const parts = w.s.split(" "), per = w.w / w.s.length;
+      let at = w.x;
+      return parts.map((s) => { const x = at; at += (s.length + 1) * per; return { ...w, s, x, w: s.length * per, c: s === "12" ? 0.8 : 0.95, word: true as const }; });
+    }) }));
+    const r = readRows("certificate", lines);
+    expect(r.covers?.batches).toMatchObject({ value: "NJ-M-2709" });
+    expect(r.covers!.batches!.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+});
+
 describe("Arabic, as it is written", () => {
   const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "fixtures/pdf", name));
   /** an OCR that answers with these words on page 1 (where they stand doesn't matter here) */
