@@ -845,7 +845,13 @@ function releasedTo(st: State, org: string, now = clock()): State {
     reviews: st.reviews.filter((r) => !hiddenOn.get(r.shipment)?.has(r.doc)),
     // a set presented to the banks is between the banks and the parties to the sale, never the broker's, customs' or an
     // agency's
-    bankSets: (st.bankSets ?? []).filter((x) => { const s = st.shipments.find((y) => y.id === x.shipment); return x.org === org || (!!s && banking(st, s, org) && !x.docs.some((d) => hiddenOn.get(x.shipment)?.has(d))); }),
+    // (the bank a set was presented to keeps it, as the record of what it examined and did, once its part on the file is
+    // done and it no longer sees the documents themselves: only their ids it still sees. Dropped whole, its page read the
+    // credit's documents as still to come, "With the last, they are presented to you", months after it honoured and
+    // released them; run C16, on runs C13 and C14's files)
+    bankSets: (st.bankSets ?? []).flatMap((x) => { const s = st.shipments.find((y) => y.id === x.shipment), hide = hiddenOn.get(x.shipment);
+      if (x.org === org || (!!s && banking(st, s, org) && !x.docs.some((d) => hide?.has(d)))) return [x];
+      return x.to === org && !!s && banking(st, s, org) ? [{ ...x, docs: x.docs.filter((d) => !hide?.has(d)) }] : []; }),
   };
 }
 

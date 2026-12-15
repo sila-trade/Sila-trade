@@ -8,10 +8,11 @@ import { PLACE_AR } from "./place-names";
 // UN/LOCODE (country and location), its name as UNECE writes it, what it serves (seaport, road terminal, airport, and
 // whether it is a border crossing), and the region it is in (the country's province, state or governorate).
 
-export type Place = { code: string; name: string; fn: string; aliases?: string[]; region?: string };
+export type Place = { code: string; name: string; fn: string; aliases?: string[]; region?: string;
+  /** its Arabic name, where the country's file has one (server/scripts/refresh-place-names.ts) */ ar?: string };
 type Row = [string, string, string, string[]?, string?];
 /** A country's file: its regions by code and its places (a plain list of places before regions were kept). */
-export type CountryFile = Row[] | { regions: Record<string, string>; places: Row[] };
+export type CountryFile = Row[] | { regions: Record<string, string>; places: Row[]; ar?: Record<string, string> };
 /** A name as a document prints it: UNECE's abbreviations written out ("Nansha Pt" is Nansha Port, "Incheon Intl Apt/Seoul"
  * Incheon International Airport, Seoul), none added to a name that already says it ("Port de Fort-de-France Pt."), and
  * the town UNECE puts after a slash after a comma, as documents write it ("Charles-de-Gaulle Apt/Paris" is
@@ -40,12 +41,12 @@ export function placesIn(country: string, file: CountryFile): Place[] {
   return [...listed, ...postsMissing(country.toUpperCase(), listed)];
 }
 function unecePlaces(country: string, file: CountryFile): Place[] {
-  const c = country.toUpperCase(), rows = Array.isArray(file) ? file : file.places, regions = Array.isArray(file) ? {} : file.regions;
+  const c = country.toUpperCase(), rows = Array.isArray(file) ? file : file.places, regions = Array.isArray(file) ? {} : file.regions, ar = Array.isArray(file) ? {} : file.ar ?? {};
   // a former name UNECE keeps in brackets ("Chennai (ex Madras)") is an alias: documents print the name alone
   return rows.map(([code, raw, fn, aliases, region]) => {
     const ex = /\s*\(ex ([^)]+)\)$/.exec(raw), cut = ex ? raw.slice(0, ex.index) : raw, name = spelt(cut);
     const also = [...(aliases ?? []), ...(ex ? [ex[1]] : []), ...(name !== cut ? [cut] : [])];
-    return { code: `${c}${code}`, name, fn, ...(also.length ? { aliases: also } : {}), ...(region && regions[region] ? { region: regions[region] } : {}) };
+    return { code: `${c}${code}`, name, fn, ...(also.length ? { aliases: also } : {}), ...(region && regions[region] ? { region: regions[region] } : {}), ...(ar[code] ? { ar: ar[code] } : {}) };
   });
 }
 
@@ -127,6 +128,23 @@ export function placeNamed(list: Place[], said: string, mode?: Mode): Place | un
   return undefined;
 }
 
+/**
+ * The place a document's words name and its own code proves: the code it prints in brackets (UN/LOCODE's, or its last
+ * three letters as an air waybill prints an airport, "Oslo Gardermoen (OSL)") names one place on the list, and the words
+ * name that same place. Read over two lines or by its words alone a place is the sender's to confirm; its code agreeing
+ * with its name proves it, as a check digit proves a number (run C16: "Kuwait International / Airport (KWI)" left for the
+ * supplier to pick). Undefined where the code names none, or another place than the words.
+ */
+export function placeProved(list: Place[], said: string): Place | undefined {
+  const m = /\((?:([A-Za-z]{2})\s?)?([A-Za-z2-9]{3})\)\s*$/.exec(said.trim());
+  if (!m) return undefined;
+  const cc = m[1]?.toUpperCase(), c3 = m[2].toUpperCase();
+  const byCode = list.filter((p) => p.code.slice(2) === c3 && (!cc || p.code.slice(0, 2) === cc));
+  if (byCode.length !== 1) return undefined;
+  const words = ` ${bareName(said.slice(0, m.index))} `;
+  return [byCode[0].name, ...(byCode[0].aliases ?? [])].some((n) => { const b = bareName(n); return !!b && words.includes(` ${b} `); }) ? byCode[0] : undefined;
+}
+
 /** A place by its words or code: those that serve the mode first, then the rest of the country's. */
 export function searchPlaces(list: Place[], q: string, mode: Mode, limit = 8): Place[] {
   // a place as documents print it with its country or region after a comma ("Buraydah, Saudi Arabia"): by its name
@@ -186,6 +204,11 @@ export const placeOn = (code: string, air: boolean): Place | null | undefined =>
 export { PLACE_AR };
 const arabic = (x: string) => /[\u0600-\u06FF]/.test(x);
 /** A place by its name and code, in both languages: its Arabic name where the trade's list has one. */
-export const placeBi = (name: string, code?: string): Bi => ({ en: name, ar: (code && PLACE_AR[code]) || name });
+/** A place's Arabic name by its code: the trade's own table first (place-names.ts), then its country's file, which names
+ * places from Wikidata and GeoNames (server/scripts/refresh-place-names.ts; run C16, "Oslo، النرويج"). Undefined where
+ * neither has it, or, in the browser, the country's list isn't loaded: a place is written with its Arabic name where it is
+ * set, on the server, whose lists always load (actions.ts). */
+export const arabicOf = (code?: string): string | undefined => (code ? PLACE_AR[code] || placeCheck(code)?.ar : undefined);
+export const placeBi = (name: string, code?: string): Bi => ({ en: name, ar: arabicOf(code) || name });
 /** A place kept in Latin letters on both sides named in Arabic by its code, where the list has it (a file kept before). */
-export const placeInArabic = (p: Bi, code?: string): Bi => (!arabic(p.ar) && code && PLACE_AR[code] ? { en: p.en, ar: PLACE_AR[code] } : p);
+export const placeInArabic = (p: Bi, code?: string): Bi => { const ar = !arabic(p.ar) ? arabicOf(code) : undefined; return ar ? { en: p.en, ar } : p; };

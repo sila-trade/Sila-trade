@@ -4,7 +4,8 @@
 /**
  * The Arabic names of the trade's main ports, airports and cities by UN/LOCODE, which publishes Latin names only: a place
  * picked or read by its code is named in Arabic on Arabic screens, never in Latin letters among Arabic words (run C5,
- * 14 December: "Dubai، الإمارات"). A place not listed keeps its name as UNECE writes it.
+ * 14 December: "Dubai، الإمارات"). First over the country files' own Arabic names, which name the rest from Wikidata and
+ * GeoNames (server/scripts/refresh-place-names.ts, places.ts arabicOf); a place neither names keeps UNECE's spelling.
  */
 export const PLACE_AR: Record<string, string> = {
   AEDXB: "دبي", AEJEA: "جبل علي", AEAUH: "أبوظبي", AESHJ: "الشارقة", AEKLF: "خورفكان", AEAJM: "عجمان",
@@ -23,7 +24,6 @@ export const PLACE_AR: Record<string, string> = {
   UAODS: "أوديسا", RUNVS: "نوفوروسيسك", ROCND: "كونستانتسا", GRPIR: "بيرايوس", ITSPE: "لا سبيتسيا", ESALG: "الجزيرة الخضراء", FRROU: "روان",
   ZADUR: "ديربان", KEMBA: "مومباسا", BDCGP: "شيتاغونغ", IDJKT: "جاكرتا", PHMNL: "مانيلا", TWKHH: "كاوهسيونغ", IRBND: "بندر عباس",
   BHKBS: "ميناء خليفة بن سلمان", SAJUB: "الجبيل", AEFJR: "الفجيرة", OMDQM: "الدقم", YEADE: "عدن", DJJIB: "جيبوتي",
-  // (the airports fresh food flies from to Kuwait, Norway's salmon first: run C16, "Oslo، النرويج")
-  NOOSL: "أوسلو", NOBGO: "بيرغن", NOAES: "أوليسوند", DKCPH: "كوبنهاغن", SEGOT: "غوتنبرغ", ISREY: "ريكيافيك", IEDUB: "دبلن",
-  FRCDG: "باريس شارل ديغول", GBLHR: "لندن هيثرو", DEMUC: "ميونخ", CHZRH: "زيورخ", ATVIE: "فيينا",
+  // (two airports the open sources name by the city only: refresh-place-names.ts names the rest)
+  FRCDG: "باريس شارل ديغول", GBLHR: "لندن هيثرو",
 };

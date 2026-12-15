@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { FileText, LoaderCircle, ScanText } from "lucide-react";
-import { readForForm, withPlaces, withReading, type ReadForForm } from "@/lib/live/reader";
+import { placesProved, readForForm, withPlaces, withReading, type ReadForForm } from "@/lib/live/reader";
 import type { Entered } from "@/lib/sila/actions";
 import { CARRIAGE } from "@/lib/sila/gov";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
@@ -50,7 +50,10 @@ export function useAutofill() {
     /** the sender pressed Autofill: what Sila read, laid over the form */
     async run(entered: Entered, parties: { id: string; name: string }[], set: (e: Entered) => void, from?: string, transport?: DocType, shipper?: string, air = false) {
       setFill("reading");
-      const r = await (reading.current ?? Promise.resolve<ReadForForm>({ mode: "off" }));
+      // (a place the reader wasn't sure of that its own code proves is no longer the sender's to confirm: before the form
+      // clears what is unsure)
+      const r0 = await (reading.current ?? Promise.resolve<ReadForForm>({ mode: "off" }));
+      const r = from !== undefined ? await placesProved(r0, from).catch(() => r0) : r0;
       setTitle(r.title);
       const read = withReading(entered, r, parties, shipper);
       if (!read) { setFill(r.unreadable ? "unreadable" : "off"); return; }

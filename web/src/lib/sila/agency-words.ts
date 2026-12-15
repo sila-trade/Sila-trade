@@ -143,8 +143,9 @@ export function agencyViewWords(s: Shipment, now: number | string, st?: Pick<Sta
 export function decisionRecordWords(st: Pick<State, "orgs">, s: Shipment, rec?: { org?: string }): Bi {
   // (with nothing recorded after the filing, the MVP's file ends with the declaration filed: no one records the decision
   // here, the importer marks the goods released; demo run 5, 10 December, PAFN's desk was told the broker would)
-  // (and once the importer has marked them released, that part is done: never told it will; run C16)
-  if (!rec && !afterFilingOn() && customsRelease(s)) return b("You decide in your own system; Sila doesn't record your decision.", "تبتّون في نظامكم، ولا تسجّل صلة قراركم.");
+  // (and once the importer has marked them released, the file's customs part is done: no one records a decision on it
+  // after, whoever would have; never told it will, run C16)
+  if (!rec && customsRelease(s)) return b("You decide in your own system; Sila doesn't record your decision.", "تبتّون في نظامكم، ولا تسجّل صلة قراركم.");
   if (!rec && !afterFilingOn()) return b("You decide in your own system; Sila doesn't record your decision. The importer marks the goods released once customs releases them.", "تبتّون في نظامكم، ولا تسجّل صلة قراركم. ويؤشّر المستورد على الإفراج عن البضاعة بعد أن تفرج عنها الجمارك.");
   if (!rec) return b("You decide in your own system. The broker records your decision here, with its reference, from your notice.", "تبتّون في نظامكم، ويسجّل المخلّص قراركم هنا بمرجعه من إشعاركم.");
   return renderBi(msg("agency.recordedBy", { who: { org: rec.org ?? "", role: true } }), { st: { ...st, docs: {} }, s });

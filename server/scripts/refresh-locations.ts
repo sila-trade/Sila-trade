@@ -102,9 +102,13 @@ for (const [country, places] of [...byCountry].sort()) {
     return region ? [code, p.name, p.fn, p.aliases, region] : p.aliases.length ? [code, p.name, p.fn, p.aliases] : [code, p.name, p.fn];
   });
   const used = new Set(list.map((x) => x[4]).filter(Boolean) as string[]);
-  fs.writeFileSync(path.join(OUT, `${country}.json`), JSON.stringify({ regions: Object.fromEntries(Object.entries(named).filter(([k]) => used.has(k)).sort()), places: list }));
+  // (the Arabic names refresh-place-names.ts wrote are kept for the places still listed: run it again for new ones)
+  const file = path.join(OUT, `${country}.json`), codes = new Set(list.map((x) => x[0] as string));
+  const ar = fs.existsSync(file) ? Object.fromEntries(Object.entries((JSON.parse(fs.readFileSync(file, "utf8")) as { ar?: Record<string, string> }).ar ?? {}).filter(([k]) => codes.has(k))) : {};
+  fs.writeFileSync(file, JSON.stringify({ regions: Object.fromEntries(Object.entries(named).filter(([k]) => used.has(k)).sort()), places: list, ...(Object.keys(ar).length ? { ar } : {}) }));
   index[country] = list.length;
 }
 const asOf = new Date().toISOString().slice(0, 10);
-fs.writeFileSync(path.join(OUT, "index.json"), JSON.stringify({ source: `UN/LOCODE, UNECE, read from ${SRC} on ${asOf}`, asOf, countries: index }));
+const was = fs.existsSync(path.join(OUT, "index.json")) ? (JSON.parse(fs.readFileSync(path.join(OUT, "index.json"), "utf8")) as { arabic?: string }).arabic : undefined;
+fs.writeFileSync(path.join(OUT, "index.json"), JSON.stringify({ source: `UN/LOCODE, UNECE, read from ${SRC} on ${asOf}`, asOf, countries: index, ...(was ? { arabic: was } : {}) }));
 console.log(`${Object.keys(index).length} countries, ${Object.values(index).reduce((a, b) => a + b, 0)} places`);

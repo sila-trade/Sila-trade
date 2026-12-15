@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { PLACE_AR, placeBi, placesIn, type CountryFile } from "@core/places";
 import { leavesFrom } from "@core/engine";
 import { termsWords } from "@core/catalog";
 import type { Shipment } from "@core/types";
+import { installServerEnv } from "../src/core/env";
 
 // A place picked or read by its UN/LOCODE is named in Arabic on Arabic screens where the trade's list has it: UN/LOCODE
 // publishes Latin names only, and run C5 (14 December) read "Dubai، الإمارات" on the importer's and customs' Arabic
@@ -20,8 +21,6 @@ describe("places named in Arabic", () => {
   it("a place picked by its code, and one a file kept in Latin letters, read in Arabic", () => {
     expect(placeBi("Dubai", "AEDXB")).toEqual({ en: "Dubai", ar: "دبي" });
     expect(placeBi("Somewhere", "XXZZZ")).toEqual({ en: "Somewhere", ar: "Somewhere" });
-    // (an air file's departure airport: run C16, "Oslo، النرويج")
-    expect(placeBi("Oslo", "NOOSL")).toEqual({ en: "Oslo", ar: "أوسلو" });
     const s = { origin: { country: "FR", from: "AE", place: { en: "Dubai", ar: "Dubai" }, locode: "AEDXB" } } as Shipment;
     expect(leavesFrom(s).ar).toBe("دبي، الإمارات");
   });
@@ -30,5 +29,24 @@ describe("places named in Arabic", () => {
     expect(termsWords({ incoterm: "FOB Kwinana, Australia", origin })).toEqual({ en: "FOB Kwinana, Australia", ar: "FOB كوينانا، أستراليا" });
     expect(termsWords({ incoterm: "FOB Kwinana Grain Terminal, Australia", origin }).ar).toBe("FOB Kwinana Grain Terminal, Australia");
     expect(termsWords({ incoterm: "CFR Shuwaikh Port" }).ar).toBe("CFR ميناء الشويخ");
+  });
+
+});
+
+describe("places named in Arabic from their countries' files (Wikidata and GeoNames)", () => {
+  beforeAll(() => { installServerEnv(); });
+  it("the files carry them and the lists read them, the trade's own table first (run C16)", () => {
+    expect(placesIn("NO", file("NO")).find((p) => p.code === "NOOSL")?.ar).toBe("أوسلو");
+    expect(placesIn("EG", file("EG")).find((p) => p.code === "EGALY")?.ar).toBe("الإسكندرية");
+    // (a port's own name for a place UN/LOCODE names as its town is the town's: Santos, never "the port of Santos")
+    expect(placesIn("BR", file("BR")).find((p) => p.code === "BRSSZ")?.ar).toBe("سانتوس");
+    // (an air file's departure airport, run C16: "Oslo، النرويج")
+    expect(placeBi("Oslo", "NOOSL")).toEqual({ en: "Oslo", ar: "أوسلو" });
+    expect(placeBi("Ålesund", "NOAES").ar).toBe("أوليسوند");
+    expect(placeBi("Shanghai", "CNSHA").ar).toBe("شنغهاي");
+    // (how many: most of the ports and airports the trade uses; the count holds against a refresh that loses them)
+    const all = Object.keys((JSON.parse(fs.readFileSync(path.join(DIR, "index.json"), "utf8")) as { countries: Record<string, number> }).countries);
+    const named = all.reduce((n, c) => n + Object.keys((file(c) as { ar?: Record<string, string> }).ar ?? {}).length, 0);
+    expect(named).toBeGreaterThan(25000);
   });
 });

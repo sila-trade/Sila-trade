@@ -4,7 +4,7 @@ import type { DocType, Line } from "../sila/types";
 import { COUNTRY, POSTS } from "../sila/catalog";
 import { CARRIER_PORTS, loadPlaces, placeNamed } from "../sila/places";
 import { api } from "./api";
-import type { ReadForForm } from "../sila/form-reading";
+import { provedByPlaces, type ReadForForm } from "../sila/form-reading";
 export { withReading, type ReadForForm } from "../sila/form-reading";
 
 // What Sila's reader read from an uploaded file, for the sender's form (server: reader/reader.ts). Only a type Sila
@@ -50,4 +50,14 @@ export async function withPlaces(e: Entered, country: string, air = false): Prom
     if (k) { out.pod = POSTS[k].name.en; out.podCode = POSTS[k].locode; }
   }
   return out;
+}
+
+/**
+ * What the reader wasn't sure of among a transport document's places, proved by their own codes against Sila's lists
+ * (form-reading.ts provedByPlaces): loading against the country the goods leave from, discharge against Kuwait's.
+ */
+export async function placesProved(r: ReadForForm, country: string): Promise<ReadForForm> {
+  if (!r.doubt?.some((k) => k === "pol" || k === "pod")) return r;
+  const [pol, pod] = await Promise.all([country ? loadPlaces(country).catch(() => undefined) : undefined, loadPlaces("KW").catch(() => undefined)]);
+  return provedByPlaces(r, { pol, pod });
 }

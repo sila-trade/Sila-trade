@@ -16,6 +16,7 @@
     "ref:import": "tsx --env-file-if-exists=.env scripts/import-reference.ts",
     "ref:tariff": "tsx scripts/refresh-tariff.ts",
     "ref:locations": "tsx scripts/refresh-locations.ts",
+    "ref:place-names": "tsx scripts/refresh-place-names.ts",
     "admin:create": "tsx --env-file-if-exists=.env scripts/create-admin.ts",
     "db:reset": "tsx --env-file-if-exists=.env scripts/db-reset.ts",
     "check:core": "node scripts/check-core-boundary.mjs && node scripts/check-wording.mjs && node scripts/check-facts.mjs",

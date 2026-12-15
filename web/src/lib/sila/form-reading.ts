@@ -2,6 +2,7 @@ import type { Entered } from "./actions";
 import { docFields, formKey, laidOver } from "./doc-fields";
 import { LINE_START } from "./entry-rules";
 import { lineOf } from "./tariff";
+import { placeProved, type Place } from "./places";
 import type { DocType, Line } from "./types";
 
 // What Sila's reader read from an uploaded file, laid over the sender's form (server: reader/reader.ts; the request is
@@ -12,6 +13,17 @@ export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entere
   title?: DocType;
   /** the type the form is for: what its form asks decides how a value lands on it (a maker as a party or as printed) */
   type?: DocType };
+
+/**
+ * What the reader wasn't sure of that the places' own codes prove (places.ts placeProved): the place of loading against
+ * the list of the country the goods leave from, the place of discharge against Kuwait's, taken off what the sender is
+ * asked to confirm before the form clears it (run C16).
+ */
+export function provedByPlaces(r: ReadForForm, lists: { pol?: Place[]; pod?: Place[] }): ReadForForm {
+  if (!r.doubt?.length || !r.entered) return r;
+  const proved = (["pol", "pod"] as const).filter((k) => r.doubt!.includes(k) && typeof r.entered![k] === "string" && !!lists[k] && !!placeProved(lists[k]!, r.entered![k] as string));
+  return proved.length ? { ...r, doubt: r.doubt.filter((k) => !proved.includes(k as "pol" | "pod")) } : r;
+}
 
 /**
  * The form's starting point with what the reader read laid over it: the reader's value wherever it read one, its goods

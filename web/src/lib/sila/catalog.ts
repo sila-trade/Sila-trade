@@ -384,7 +384,9 @@ export const termsWords = (s: { incoterm?: string; termsPlace?: Bi; origin?: { p
  *  Australia" is "FOB كوينانا، أستراليا" (run C7). All or nothing, as termsIn: a part it can't name keeps them as written. */
 function originTerms(rule: string, place: string, origin?: { place?: Bi; locode?: string }): string | undefined {
   const bare = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const [first, ...rest] = place.split(/,\s*/), at = origin?.locode ? PLACE_AR[origin.locode] : undefined;
+  // (the origin's Arabic name as the file keeps it, set from its country's list; else the trade's own table: run C16)
+  const kept = origin?.place?.ar && /[\u0600-\u06FF]/.test(origin.place.ar) ? origin.place.ar : undefined;
+  const [first, ...rest] = place.split(/,\s*/), at = origin?.locode ? kept ?? PLACE_AR[origin.locode] : undefined;
   if (!at || !origin?.place || bare(first) !== bare(origin.place.en)) return undefined;
   const more = rest.map((r) => Object.values(COUNTRY).find((c) => bare(c.en) === bare(r))?.ar);
   // (each part in its place, the commas Arabic, as termsIn writes them)

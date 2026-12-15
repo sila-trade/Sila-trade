@@ -53,7 +53,7 @@ describe("goods consigned by air to the credit's bank", () => {
     expect(sheetAs({ ...file(id), bankHold: undefined }, "DO")?.you?.en).toMatch(/air waybill is presented/);
   });
 
-  it("the issuing bank's card of the documents to come ends with its release on the file, whether or not it still sees the set (run C16, on C13's and C14's files)", () => {
+  it("the set presented to the issuing bank stays in its view once its part is done, and the documents aren't read as still to come (run C16, on C13's and C14's files)", () => {
     const id = COMMANDS.createShipment(st, imp, { mode: "air", country: "NO", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "CPT Kuwait International Airport",
       codes: ["030214000000"], share: true, broker: "mirqab", payment: "lc" } as never) as string;
     COMMANDS.answerOrder(st, supplier, id, true);
@@ -61,8 +61,15 @@ describe("goods consigned by air to the credit's bank", () => {
     COMMANDS.shareWithBank(st, imp, id, "qibla", [item(id, "PROFORMA").doc!], [item(id, "LC").key]);
     FORM.submitDocument(st, actor("qibla"), id, item(id, "LC").key, pdf("lc"), "link", undefined,
       { number: "QB-ILC-2", currency: "USD", total: 50000, latestShipment: iso(AT + 20 * DAY).slice(0, 10), validUntil: iso(AT + 40 * DAY).slice(0, 10) } as Entered);
-    expect(comingCard(st, file(id), "qibla")?.words.title.en).toBe("Documents under the credit");
+    FORM.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", incoterm: "CPT", lines: file(id).lines } as Entered);
+    const inv = item(id, "INV").doc!;
+    const bank = () => { const v = viewFor(st, "qibla"); return { v, s: v.shipments.find((x) => x.id === id)! }; };
+    expect(comingCard(bank().v, bank().s, "qibla")?.words.title.en).toBe("Documents under the credit");
+    // presented, honoured and released: the bank's part done, the documents no longer its to see
+    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-1", shipment: id, org: "ningbo", to: "qibla", at: iso(AT + 7 * DAY), by: "p-chen", docs: [inv], acts: [] } as never];
     file(id).bankSettled = iso(AT + 9 * DAY);
-    expect(comingCard(st, file(id), "qibla")).toBeUndefined();
+    const after = bank();
+    expect(after.v.bankSets?.map((x) => x.id)).toContain("BDS-1");
+    expect(comingCard(after.v, after.s, "qibla")).toBeUndefined();
   });
 });
