@@ -95,6 +95,13 @@ describe("a delivery order's original surrendered and its container (run C9, 14 
     ]);
     const { reading } = await readWithRules("DO", bytes);
     expect(reading.against?.value).toBe("original");
+    // (a bank's legal form in the clause, its stops no sentence's end: run C19)
+    const named = await pdf([
+      { x: 40, y: 40, s: "Gulf Maritime Agencies Co. W.L.L.", size: 14 }, { x: 40, y: 110, s: "Delivery Order", size: 16 },
+      ...row(150, [[40, "D/O no."], [200, "Date"]]), ...row(162, [[40, "GMA-SWK-DO-28-0021"], [200, "10 Jan 2028"]]),
+      { x: 40, y: 300, s: "One original bill of lading, endorsed by Qibla Bank K.S.C.P. to the consignee and signed by it, has been surrendered to us. Please deliver the above containers to the holder of this order.", size: 8 },
+    ]);
+    expect((await readWithRules("DO", named)).reading.against?.value).toBe("original");
   });
 });
 

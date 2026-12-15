@@ -606,6 +606,16 @@ describe("a document's fields and goods, read where they are printed", () => {
       ...row(190, [[48, "Total to pay"], [420, "KWD 4,740.056"]]),
     ]);
     expect((await readWithRules("BANKADV", pay)).reading).toMatchObject({ total: { value: 4740.056 }, currency: { value: "KWD" } });
+    // (a Murabaha contract's price, after the cost and the profit: run C19)
+    const sale = await pdf([
+      { x: 48, y: 50, s: "Murabaha Sale Contract", size: 12 },
+      ...row(90, [[48, "Contract no."], [250, "Date"]]), ...row(104, [[48, "QB-MUR-27-0311-S"], [250, "24 Dec 2027"]]),
+      ...row(140, [[48, "Item"], [420, "Amount"]]),
+      ...row(154, [[48, "Cost of the goods, USD 45,360.00 at 0.30700"], [420, "KWD 13,925.520"]]),
+      ...row(166, [[48, "Profit, agreed"], [420, "KWD 261.100"]]),
+      ...row(178, [[48, "Murabaha price, payable by 31 May 2028"], [420, "KWD 14,186.620"]]),
+    ]);
+    expect((await readWithRules("BANKADV", sale)).reading).toMatchObject({ total: { value: 14186.62 }, currency: { value: "KWD" } });
   });
 
   it("a transfer printed as its SWIFT MT103: reference, value date, amount and the beneficiary's account (R10, 5 Nov)", async () => {
@@ -1674,6 +1684,10 @@ describe("a scan, read through Sila's OCR", () => {
     const cp = readRows("transport", ocr([[40, 40, "Bill of lading"], [60, 40, "B/L no."], [72, 40, "DPN-CND-01"],
       [300, 40, "Shipped on board. Freight payable as per charter party. Three (3) original bills of lading, all of this tenor and date, one of which being accomplished the others to stand void."]]), undefined, ["originals"]);
     expect(cp).toMatchObject({ originals: { value: 3 } });
+    // (and named after its count, "Number of original bills of lading: three (3)"; run C19)
+    const named = readRows("transport", ocr([[40, 40, "Bill of lading"], [60, 40, "B/L no."], [72, 40, "PILJKT27120344"],
+      [300, 40, "Shipped on board in apparent good order and condition. Freight prepaid. Number of original bills of lading: three (3)."]]), undefined, ["originals"]);
+    expect(named).toMatchObject({ originals: { value: 3 } });
   });
 
   it("a bill to the shipper's order is read without the next box's label under it", () => {

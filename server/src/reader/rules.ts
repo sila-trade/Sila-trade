@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r116";
+export const RULES_VERSION = "r119";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number; c?: number }[] }; // (ws: its words, where they stand, each as sure as it was read)
@@ -1744,16 +1744,18 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // or a telex release named in them before an original they stand in for (run C7)
   if (asked("against")) {
     const flat = text.replace(/\s+/g, " ");
+    // (a stop after a single letter, inside a name's legal form, "Qibla Bank K.S.C.P. to the consignee", is no sentence's
+    // end: run C19)
     // each clause that may say what it is issued against, the first that names a document deciding: "deliver … against
     // this order" names none, and the next one does (run C18)
     const clauses = [
-      /\b(?:please )?(?:deliver|release)\b[^.]{0,200}?\bagainst\b([^.]{0,160})/i.exec(flat)?.[1], /\b(?:issued|released) against\b([^.]{0,160})/i.exec(flat)?.[1],
+      /\b(?:please )?(?:deliver|release)\b(?:[^.]|(?<=\b\w)\.)*?\bagainst\b((?:[^.]|(?<=\b\w)\.){0,160})/i.exec(flat)?.[1], /\b(?:issued|released) against\b((?:[^.]|(?<=\b\w)\.){0,160})/i.exec(flat)?.[1],
       // (or the original said handed in: "One original bill of lading, signed by the consignee, has been surrendered to
       // us"; run C9; or as a delivery order stamps it, "Original bill of lading DPN-CND-01 received"; run C18)
-      /\b((?:(?:one|an|the) )?original (?:bills? of lading|B\/L)\b[^.]{0,80}?\b(?:(?:has|have) been )?(?:surrendered|handed in|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1],
+      /\b((?:(?:one|an|the) )?original (?:bills? of lading|B\/L)\b(?:[^.]|(?<=\b\w)\.){0,120}?\b(?:(?:has|have) been )?(?:surrendered|handed in|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1],
       // (or the eBL surrendered to it for delivery, as its register records: "The electronic bill of lading has been
       // surrendered to us for delivery"; run C10)
-      /\b((?:the|an|its) (?:electronic bill of lading|eB\/?L)\b[^.]{0,80}?\b(?:(?:has|have) been|was|were) (?:surrendered|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1],
+      /\b((?:the|an|its) (?:electronic bill of lading|eB\/?L)\b(?:[^.]|(?<=\b\w)\.){0,120}?\b(?:(?:has|have) been|was|were) (?:surrendered|presented|received)\b(?! at (?:origin|the port of loading)))/i.exec(flat)?.[1],
     ];
     const what = (clause: string) => /\b(?:bank(?:'s)? guarantee|shipping guarantee|letter of indemnity|LOI)\b/i.test(clause) ? "guarantee"
       : /\btelex(?:ed)? release|\bsurrendered at (?:origin|the port of loading)|\bexpress release\b/i.test(clause) ? "telex"
@@ -2094,8 +2096,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const toPay = bankForm ? labeled(rows, /^(to pay|to pay against (the )?release of (the )?documents|to pay against (the )?documents|amount to pay|amount payable against (the )?documents|المبلغ المطلوب)$/, false, isAmount) : undefined;
     // (a request for payment's last row states what it asks, the amount honoured with the bank's charges added and
     // converted: "Total due, at 1 USD = 0.3061 KWD | KWD 13,931.940", its label qualified by the rate; never the
-    // honoured amount first under its "Amount" column: manual run C13; "Total to pay | KWD 4,740.056" as well, run C17)
-    const dueRow = bankForm ? [...rows].reverse().find((x) => x.cells.length >= 2 && /^(total|amount|balance|total amount|net amount|net) (due|payable|to pay)\b(?!\s+(by|on|before|within)\b)/i.test(x.cells[0].s.trim()) && isAmount(x.cells[x.cells.length - 1].s)) : undefined;
+    // honoured amount first under its "Amount" column: manual run C13; "Total to pay | KWD 4,740.056" as well, run C17; a
+    // Murabaha contract's price, "Murabaha price, payable by 31 May 2028 | KWD 14,186.620", what it sells the goods at, run C19)
+    const dueRow = bankForm ? [...rows].reverse().find((x) => x.cells.length >= 2 && (/^(total|amount|balance|total amount|net amount|net) (due|payable|to pay)\b(?!\s+(by|on|before|within)\b)/i.test(x.cells[0].s.trim()) || /^(murabaha|sale|selling|deferred) price\b/i.test(x.cells[0].s.trim())) && isAmount(x.cells[x.cells.length - 1].s)) : undefined;
     const due = dueRow && dueRow.cells[dueRow.cells.length - 1];
     const f = toPay ?? (due ? { s: due.s.trim(), conf: Math.min(0.95, due.c), way: "box" as const } : undefined) ?? labeled(rows, LABEL.total!, false, isAmount) ?? (bankForm ? labeled(rows, /^(amount|transfer amount|amount transferred|instructed amount|amount sent|collection amount|amount of (the )?collection|bill amount|amount claimed|المبلغ|مبلغ التحصيل)$/, false, (x) => amountIn(x) !== undefined) : undefined), n = f && amountIn(f.s);
     if (n !== undefined) put("total", n, f!.way, f!.conf);
@@ -2471,8 +2474,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // or in the bill's own clause: "Three (3) originals issued", or the witness clause "Three (3) original bills of lading,
     // all of this tenor and date" (run C18), sure where its word and its figure agree (run C7)
     const said = !n ? /\b((?:one|two|three|four|five|six|seven|eight|nine)\s*\(\d\)|\d\s*\((?:one|two|three|four|five|six|seven|eight|nine)\)|one|two|three|four|five|six|seven|eight|nine|\d)\s+(?:\(\d\)\s+)?original(?:s|\s+bills?(?:\s+of\s+lading)?)?(?:\s+(?:have\s+been\s+|were\s+)?(?:issued|signed)\b|,?\s+all\s+of\s+(?:this|the\s+same)\s+tenor\b)/i.exec(text.replace(/\s+/g, " ")) : null;
-    const m = said ? originalsIn(said[1]) : undefined;
-    if (m) put("originals", m, /\(\d\)|\d\s*\(/.test(said![1]) ? "checked" : "prose", /\(\d\)|\d\s*\(/.test(said![1]) ? Math.min(0.95, sureOf(rows, "original")) : 0.85);
+    // (or named after its count's own words, "Number of original bills of lading: three (3)"; run C19)
+    const named = !n && !said ? /\b(?:number|no\.?) of original (?:bills? of lading|bs?\/l|b\(s\)\/l)\s*[:-]?\s*((?:one|two|three|four|five|six|seven|eight|nine)\s*\(\d\)|\d\s*\((?:one|two|three|four|five|six|seven|eight|nine)\))/i.exec(text.replace(/\s+/g, " ")) : null;
+    const m = said ? originalsIn(said[1]) : named ? originalsIn(named[1]) : undefined;
+    if (!said && named && m) put("originals", m, "checked", Math.min(0.95, sureOf(rows, "original")));
+    if (m && said) put("originals", m, /\(\d\)|\d\s*\(/.test(said[1]) ? "checked" : "prose", /\(\d\)|\d\s*\(/.test(said[1]) ? Math.min(0.95, sureOf(rows, "original")) : 0.85);
   }
   for (const k of ["packages", "grossKg", "netKg"] as const) if (asked(k) && !(k in r)) { const f = labeled(rows, LABEL[k]!, false, figureFirst), n = f && (k === "packages" ? countIn : kgIn)(f.s); if (n !== undefined) put(k, n, f!.way, Math.min(0.9, f!.conf)); }
   // an invoice of one line whose header states the shipment's packages and weights ("Packages: 240 cartons", "Gross / net
