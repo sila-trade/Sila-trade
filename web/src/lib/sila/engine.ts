@@ -1,4 +1,5 @@
 import { customsValue, valueUplift } from "./value";
+import { carriageOf } from "./mode-words";
 import { hasArrived } from "./arrival";
 import { countOf, counted, fragment, msg, renderBi } from "./msg";
 import { paperNumber } from "./paper-number";
@@ -3513,7 +3514,8 @@ export const fileContainers = (s: Pick<Shipment, "refs">) => containerList(s.ref
 export function readContainers(s: Shipment) {
   if (s.refs.container) return s.refs.container;
   if (!fabricating()) return "";
-  if (s.mode !== "sea" || s.forwarder) return "";
+  // (no containers on a chartered vessel: its cargo is in the hold, mode-words.ts carriageOf)
+  if (carriageOf(s) !== "sea" || s.forwarder) return "";
   const n = [...s.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9_000_000, 7) + 1_000_000;
   return `MSKU${n}`;
 }
@@ -3688,12 +3690,12 @@ export function houseBillExpected(st: Pick<State, "docs" | "orgs">, s: Pick<Ship
 }
 /** Who issues the file's delivery order at arrival, by role (catalog.ts agentName). */
 // (a forwarder's own bill counts as one before it is in: the agent it names is told so as the bill comes in, run J)
-export const agentOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder">>): Bi => agentName(s.mode, houseBillExpected(st, s));
+export const agentOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder" | "bulk">>): Bi => agentName(s, houseBillExpected(st, s));
 /** Who issues the file's delivery order, by role, as a message (agentOf's words). */
-export const agentPartOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder">>) => agentPart(s.mode, houseBillExpected(st, s));
+export const agentPartOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder" | "bulk">>) => agentPart(s, houseBillExpected(st, s));
 /** The file's agent as a message value: the company once the file names one, its part (agentOf) until then. */
-export const agentIs = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode" | "agent"> & Partial<Pick<Shipment, "forwarder">>) =>
-  ({ org: s.agent ?? "", or: agentPart(s.mode, houseBillExpected(st, s)) });
+export const agentIs = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode" | "agent"> & Partial<Pick<Shipment, "forwarder" | "bulk">>) =>
+  ({ org: s.agent ?? "", or: agentPart(s, houseBillExpected(st, s)) });
 /** A step's or a row's party when the file doesn't name it yet: the carrier's agent, before the booking names one
  * (named for a reader by agentOf). */
 /**
@@ -3717,8 +3719,8 @@ export const issuerOf = (s: Pick<Shipment, "agent">, i: Pick<ChecklistItem, "typ
   !s.agent && !i.doc && AGENT_ISSUES.includes(i.type) ? UNNAMED_AGENT : i.owner;
 /** The file's agent at arrival as a role, as the parties are listed: under a forwarder's house bill the forwarder's agent,
  * else the carrier's ("Airline's cargo agent", "Shipping agent"); run J, 10 November. */
-export const agentRoleOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder">>): Bi =>
-  s.mode !== "land" && houseBillExpected(st, s) ? b("Forwarder's agent", s.mode === "air" ? "وكيل الشحن في مطار الوصول" : "وكيل الشحن في ميناء الوصول") : agentRole(s.mode);
+export const agentRoleOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder" | "bulk">>): Bi =>
+  s.mode !== "land" && houseBillExpected(st, s) ? b("Forwarder's agent", s.mode === "air" ? "وكيل الشحن في مطار الوصول" : "وكيل الشحن في ميناء الوصول") : agentRole(s);
 
 export const uid = (p: string) => newId(p);
 

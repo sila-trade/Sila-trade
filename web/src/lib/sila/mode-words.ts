@@ -35,6 +35,9 @@ export type ModeTerms = {
    * chartered vessel (its charter party bill, UCP 600 Art. 22), "the airline", "the carrier" by road (run C18 and the full
    * walks of 15 December: "surrendered to the line" and "Name the line that issues the eBL" on a chartered vessel) */
   carrier: Bi;
+  /** the craft the buyer contracts under the F rules (FAS, FOB), in a sentence to the buyer: "the ship you book", "the
+   * vessel you charter" for goods in bulk (Incoterms 2020 FAS and FOB A4, B4; run C18) */
+  youBook: Bi;
 };
 
 /**
@@ -56,13 +59,13 @@ export const carriageOf = (s: Mode | CarriedBy | undefined): Carriage | undefine
 
 const TERMS: Record<Carriage, ModeTerms> = {
   sea: { journey: b("The sailing", "الإبحار"), departureDate: b("the sailing date", "تاريخ الإبحار"), loadedAt: b("the port of loading", "ميناء الشحن"), arrivalAt: b("the arrival port", "ميناء الوصول"),
-    agent: b("Shipping agent", "الوكيل الملاحي"), theAgent: b("the shipping agent", "الوكيل الملاحي"), agentField: b("The shipping agent at the arrival port (issues the delivery order)", "الوكيل الملاحي في ميناء الوصول (يصدر إذن التسليم)") , booked: b("the vessel", "السفينة") , terminal: b("the port", "الميناء"), booking: b("the booking", "الحجز"), carrier: b("the line", "الخط الملاحي") },
+    agent: b("Shipping agent", "الوكيل الملاحي"), theAgent: b("the shipping agent", "الوكيل الملاحي"), agentField: b("The shipping agent at the arrival port (issues the delivery order)", "الوكيل الملاحي في ميناء الوصول (يصدر إذن التسليم)") , booked: b("the vessel", "السفينة") , terminal: b("the port", "الميناء"), booking: b("the booking", "الحجز"), carrier: b("the line", "الخط الملاحي"), youBook: b("the ship you book", "السفينة التي تحجزونها") },
   air: { journey: b("The flight", "الرحلة الجوية"), departureDate: b("the flight date", "تاريخ الرحلة"), loadedAt: b("the airport of departure", "مطار المغادرة"), arrivalAt: b("the arrival airport", "مطار الوصول"),
-    agent: b("Airline's cargo agent", "وكيل الشحن لشركة الطيران"), theAgent: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران"), agentField: b("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") , booked: b("the flight", "الرحلة"), terminal: b("the airport's cargo terminal", "مبنى الشحن في المطار"), booking: b("the booking", "الحجز"), carrier: b("the airline", "شركة الطيران") },
+    agent: b("Airline's cargo agent", "وكيل الشحن لشركة الطيران"), theAgent: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران"), agentField: b("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") , booked: b("the flight", "الرحلة"), terminal: b("the airport's cargo terminal", "مبنى الشحن في المطار"), booking: b("the booking", "الحجز"), carrier: b("the airline", "شركة الطيران"), youBook: b("the flight you book", "الرحلة التي تحجزونها") },
   bulk: { journey: b("The voyage", "الرحلة البحرية"), departureDate: b("the sailing date", "تاريخ الإبحار"), loadedAt: b("the port of loading", "ميناء الشحن"), arrivalAt: b("the port of discharge", "ميناء التفريغ"),
-    agent: b("Ship's agent", "وكيل السفينة"), theAgent: b("the ship's agent", "وكيل السفينة"), agentField: b("The ship's agent at the port of discharge (issues the delivery order)", "وكيل السفينة في ميناء التفريغ (يصدر إذن التسليم)"), booked: b("the vessel", "السفينة"), terminal: b("the port", "الميناء"), booking: b("the charter", "استئجار السفينة"), carrier: b("the shipowner", "مالك السفينة") },
+    agent: b("Ship's agent", "وكيل السفينة"), theAgent: b("the ship's agent", "وكيل السفينة"), agentField: b("The ship's agent at the port of discharge (issues the delivery order)", "وكيل السفينة في ميناء التفريغ (يصدر إذن التسليم)"), booked: b("the vessel", "السفينة"), terminal: b("the port", "الميناء"), booking: b("the charter", "استئجار السفينة"), carrier: b("the shipowner", "مالك السفينة"), youBook: b("the vessel you charter", "السفينة التي تستأجرونها") },
   land: { journey: b("The journey", "الرحلة البرية"), departureDate: b("the departure date", "تاريخ المغادرة"), loadedAt: b("the place of loading", "مكان التحميل"), arrivalAt: b("the border post", "منفذ الوصول"),
-    agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent at the border post (issues the delivery order)", "وكيل الناقل في منفذ الوصول (يصدر إذن التسليم)") , booked: b("the truck and pick-up date", "الشاحنة وموعد الاستلام"), terminal: b("the border post", "منفذ الوصول"), booking: b("the booking", "الحجز"), carrier: b("the carrier", "الناقل") },
+    agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent at the border post (issues the delivery order)", "وكيل الناقل في منفذ الوصول (يصدر إذن التسليم)") , booked: b("the truck and pick-up date", "الشاحنة وموعد الاستلام"), terminal: b("the border post", "منفذ الوصول"), booking: b("the booking", "الحجز"), carrier: b("the carrier", "الناقل"), youBook: b("the transport you book", "النقل الذي تحجزونه") },
 };
 
 /** A mode's words; before the mode is chosen, words that hold for any ("where the goods leave from"). */
@@ -70,7 +73,7 @@ export const modeTerms = (m?: Carried): ModeTerms => { const c = carriageOf(m); 
 const ANY: ModeTerms = {
   journey: b("The journey", "الرحلة"), departureDate: b("the departure date", "تاريخ المغادرة"), loadedAt: b("where the goods leave from", "مكان شحن البضاعة"), arrivalAt: b("where the goods arrive", "مكان وصول البضاعة"),
   agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent where the goods arrive (issues the delivery order)", "وكيل الناقل في مكان الوصول (يصدر إذن التسليم)"),
-  booked: b("the booking", "تفاصيل الحجز"), terminal: b("the place of arrival", "مكان الوصول"), booking: b("the booking", "الحجز"), carrier: b("the carrier", "الناقل"),
+  booked: b("the booking", "تفاصيل الحجز"), terminal: b("the place of arrival", "مكان الوصول"), booking: b("the booking", "الحجز"), carrier: b("the carrier", "الناقل"), youBook: b("the transport you book", "النقل الذي تحجزونه"),
 };
 
 /** The words that belong to one mode only: a screen of a file travelling another way never says them (the walks hold every

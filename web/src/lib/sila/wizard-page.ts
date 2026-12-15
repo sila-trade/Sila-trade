@@ -161,7 +161,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const posts = Object.entries(POSTS).filter(([, p]) => p.mode === mode);
   // a mode with one customs post arrives there; by sea the importer says which port
   const post = POSTS[f.post]?.mode === mode ? f.post : posts.length === 1 ? posts[0][0] : "";
-  const terms = mode ? incotermChoices(mode) : [];
+  const terms = mode ? incotermChoices(mode, mode === "sea" && !!f.bulk) : [];
   const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
   // the customs clearance left to another party, which names the broker: the importer's forwarder (whatever the terms),
   // the shipping line or its agent selling door delivery (by sea), or the supplier delivering under D terms

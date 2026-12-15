@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { carriageOf, modeTerms, OTHER_MODES_WORDS, agentFieldFor, orderIssuerField } from "@core/mode-words";
 import { latinOnArabic } from "@core/workflow/text-props";
-import { COUNTRY, termsWords } from "@core/catalog";
+import { COUNTRY, termsWords, agentName } from "@core/catalog";
+import { incotermChoices } from "@core/incoterm-words";
 
 // The mechanisms that made the runs' defects, each closed where it formed (docs/build/GENERATORS.md). The walks check
 // every party's screen at every step against them (journeys.test.ts screens); these show each check catches the class.
 describe("G1: journey words by the kind of carriage, not the mode alone", () => {
   const bulk = { mode: "sea" as const, bulk: true };
+  it("the words a file's parties read are said by its carriage: its agent, its F-rule hints (run C18)", () => {
+    expect(agentName(bulk).en).toBe("the ship's agent");
+    expect(agentName("land").en).toBe("the carrier's agent");
+    const fob = (m: "sea" | "air", b = false) => incotermChoices(m, b).find((x) => x.k === "FOB")!.hint;
+    expect(fob("sea", true).en).toContain("the vessel you charter");
+    expect(fob("sea").en).toContain("the ship you book");
+    expect(OTHER_MODES_WORDS.bulk.test(fob("sea", true).en)).toBe(false);
+  });
   it("a chartered vessel is carried in bulk, a liner's sea file by sea", () => {
     expect(carriageOf(bulk)).toBe("bulk");
     expect(carriageOf({ mode: "sea" })).toBe("sea");

@@ -8,7 +8,7 @@ import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, 
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
-import { dischargedField, loadedField, modeTerms, sheetCraftField } from "./mode-words";
+import { carriageOf, dischargedField, loadedField, modeTerms, sheetCraftField } from "./mode-words";
 import { currentDocs, SALE_CHECKS } from "./view";
 import { clock } from "./env";
 import { declaredAt, declRates } from "./stage";
@@ -335,7 +335,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       { k: tx("Country of export", "بلد التصدير"), v: country(s.origin.from ?? s.origin.country) },
       { k: tx("Departure", "المغادرة"), v: s.etd ? fmtDate(s.etd, lang) : tx("Not known yet", "غير معروف بعد"), from: tr },
       { k: tx("Arrival", "الوصول"), v: s.eta ? fmtDate(s.eta, lang) : tx("Not known yet", "غير معروف بعد") },
-      ...(s.mode === "sea" ? [{ k: tx("Containers", "الحاويات"), v: tr?.container ?? "—", from: tr, id: true }] : []),
+      ...(carriageOf(s) === "sea" ? [{ k: tx("Containers", "الحاويات"), v: tr?.container ?? "—", from: tr, id: true }] : []),
       s.mode === "land"
         ? { k: tx("Pre-clearance reference", "مرجع التخليص المسبق"), v: pre?.number ?? tx("The declaration's own number", "رقم البيان نفسه"), from: pre, id: !!pre }
         : { k: tx("Delivery order", "إذن التسليم"), v: dO?.number ?? "—", from: dO, id: true, box: ["5"] },

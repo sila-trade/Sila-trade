@@ -61,3 +61,7 @@ Progress is kept below as each closes.
 - **The notice catalogue's own formula.** The walks matched each notice against `server/test/spec/messages.json` with the
   file's bill named literally, so an eBL file's notices were missing rows. Every name a file gives its bill is now one
   placeholder on both sides.
+- **G1, the agent and the F rules by carriage (closed).** The agent's part (`catalog.ts agentPart`) chose its words by
+  mode in the catalogue (by road it read "the shipping agent"), and the FAS and FOB hints said "the ship you book" on a
+  chartered vessel. Both take the carriage's own term (`theAgent`, `youBook`); a chartered vessel's sheet shows no
+  containers, and its reading invents none.

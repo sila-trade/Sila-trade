@@ -46,7 +46,7 @@ export const MESSAGES = {
   "part.shippingAgent": { en: "the shipping agent", ar: "الوكيل الملاحي" },
   // (who issues the delivery order at arrival, by role, where the file names no agent yet: the line's or the airline's,
   // or under a house bill the forwarder's own agent there, named by where it is in the mode's words; catalog.ts agentName)
-  "part.agent": { en: "{as, select, air {the airline's cargo agent} house {{houseAgent}} other {the shipping agent}}", ar: "{as, select, air {وكيل الشحن لشركة الطيران} house {{houseAgent}} other {الوكيل الملاحي}}", p: { as: "key", houseAgent: "text" } },
+  "part.agent": { en: "{as, select, house {{houseAgent}} other {{agent}}}", ar: "{as, select, house {{houseAgent}} other {{agent}}}", p: { as: "key", houseAgent: "text", agent: "text" } },
   "part.holder": { en: "its holder", ar: "حامله" },
   // ---------------------------------------------------------------- a file's dates, moved by a party
   "dates.new.title": {
@@ -3334,6 +3334,8 @@ export const MESSAGES = {
     note: "doc-words.ts receivedWarnings: a warning on a document another company sent, said to the party that can return it." },
   "doc.foundFix": { en: "{detail}. If it's a mistake, send a corrected version", ar: "{detail}. إن كان ذلك خطأ، أرسلوا نسخة مصححة", p: { detail: "text" } },
   "doc.again": { en: "{replaced, select, yes {Replacement} other {Amended}} {doc}", ar: "{replaced, select, yes {نسخة بديلة من} other {نسخة معدّلة من}} {doc}", p: { replaced: "key", doc: "docType" } },
+  "incoterm.alongside": { en: "The supplier places the goods alongside {craft}", ar: "يضع المورد البضاعة بجانب {craft}", p: { craft: "text" } },
+  "incoterm.onBoard": { en: "The supplier loads the goods on {craft}", ar: "يحمّل المورد البضاعة على {craft}", p: { craft: "text" } },
   "incoterm.seaRule": { en: "{h}. A sea rule: {instead} fits {by}", ar: "{h}. قاعدة للنقل البحري، وتناسب {instead} {by}", p: { h: "text", instead: "code", by: "text" } },
   "incoterm.supplierPays": { en: "The supplier pays the {carriage}{insured, select, yes { and the insurance} other {}} to {land}{insured, select, yes {} other {, and you insure the goods}}", ar: "يدفع المورد {carriage}{insured, select, yes { والتأمين} other {}} حتى {land}{insured, select, yes {} other {، وتؤمّنون أنتم البضاعة}}", p: { carriage: "text", insured: "key", land: "text" } },
   "entry.lineNeeds": { en: "Line {line}: {needs, select, desc {a description.} codeIfGiven {a description, and the HS code (6 to 12 digits) where the document gives one.} code {a description and an HS code of 6 to 12 digits.} other {pick the country of origin.}}", ar: "البند {line}: {needs, select, desc {وصف.} codeIfGiven {وصف، ورمز النظام المنسق (من 6 إلى 12 رقماً) إن ذكره المستند.} code {وصف ورمز نظام منسق من 6 إلى 12 رقماً.} other {اختاروا بلد المنشأ.}}", p: { line: "code", needs: "key" } },

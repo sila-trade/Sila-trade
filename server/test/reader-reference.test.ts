@@ -20,6 +20,9 @@ type Expected = Record<string, { type: string; expected: Record<string, unknown>
 
 // (the form takes these through its pickers, the place list's name, so the document's words are no value to compare)
 const PICKED = new Set(["pol", "pod", "issuedIn", "transhipAt"]);
+// (and what the form adds up from the goods lines on an invoice or a packing list, entry-rules.ts fromPrevious: no box
+// the sender fills)
+const SUMMED = new Set(["packages", "netKg", "grossKg", "total"]), SUMMED_TYPES = new Set(["INV", "PROFORMA", "PL", "COO"]);
 const text = (v: unknown): string => typeof v === "string" ? v.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.,]$/, "")
   : v && typeof v === "object" && "en" in (v as object) ? text((v as { en: string }).en) : String(v);
 /** whether a sure reading says what the document does */
@@ -42,7 +45,7 @@ describe("the reference set: no field the reader marks sure differs from the doc
       const { reading } = await readWithRules(type as never, fs.readFileSync(path.join(DIR, "pdfs", file)));
       const { entered, doubt } = prefill(reading, 0.9);
       for (const [k, want] of Object.entries(expected)) {
-        if (PICKED.has(k)) continue;
+        if (PICKED.has(k) || (SUMMED.has(k) && SUMMED_TYPES.has(type) && !(k in entered))) continue;
         asked++;
         if (!(k in entered) || doubt.includes(k)) continue;
         sure++;
