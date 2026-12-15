@@ -55,11 +55,11 @@ slide(f"""
 # ================================================================================================= 2 summary
 EXEC = [
     ("Sila is a trade and customs platform.", "It puts everyone around a shipment into a unified digital environment: importers, exporters, forwarders, shipping agents, clearing agents, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
-    ("The problem.", "Bahrain imports about BD 5.9bn a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 60 hours of document work per import, against 3.4 in high-income OECD economies. Nothing reaches Bahrain before the goods are loaded. Customs sees the documents as photos attached to the declaration, which nobody verifies with their issuers: about BD 112m of duty a year, and 10% VAT, is assessed on them."),
+    ("The problem.", "Bahrain imports about BD 5.9bn a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 60 hours of document work per import, against 3.4 in high-income OECD economies. Nothing reaches Bahrain before the goods are loaded. Customs sees the documents as copies uploaded with the declaration, not from the parties that issued them: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them."),
     ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; health and standards certificates in place before arrival, so no goods wait in port for a document; declarations right the first time."),
     ("For clearing agents.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the clearing agent declares in OFOQ."),
-    ("For the state.", "Undervalued invoices and unbacked duty-free claims found before release, each with the duty and VAT at stake; the documents before loading, as Saudi Arabia and the UAE now require; delivery orders and electronic bills of lading in the same file, under Bahrain&#39;s 2018 law."),
-    ("The economics.", "Sila is free for everyone in Bahrain until 2027, when a customs decision makes it the mandatory pre-arrival system, as CargoX is in Egypt: a filing fee on every import, paid by the Bahraini importer. Sila, licensed as a clearing agent, files half of all import declarations from 2028, at today&#39;s published clearance fee. Revenue grows from BD 0.7m in 2027 to BD 4.6m in 2035."),
+    ("For the state.", "Undervalued invoices and unbacked duty-free claims found before release, each with the duty and VAT at stake; the documents before loading, as the UAE now requires; delivery orders and electronic bills of lading in the same file, under Bahrain&#39;s 2018 law."),
+    ("The economics.", "Sila is free for everyone in Bahrain until 2027, when a customs decision makes it the mandatory pre-arrival system, as CargoX is in Egypt: a filing fee on every import from outside the GCC, paid by the Bahraini importer. Sila, licensed as a clearing agent, files half of all import declarations from 2028, at today&#39;s published clearance fee. Revenue grows from BD 0.7m in 2027 to BD 4.6m in 2035."),
 ]
 
 slide(f"""
@@ -71,17 +71,17 @@ slide(f"""
  {tile("Up to BD 15m", "more duty a year, at the 13% rise Egypt reported; each 1% is BD 1.1m", SEA)}
  {tile("BD 4.6m", "Sila&#39;s revenue in 2035, from BD 0.7m in 2027")}
 </div>
-""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimated from the value of imports, as customs publishes no count by kind. Customs duty: 2025–26 state budget (Daily Tribune). Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Bahrain (2019 data). Revenue: slide 29.")
+""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the value of imports, as customs publishes no count by kind. Customs duty: 2025–26 state budget. VAT: Decree-Law No. 48 of 2018, 10% from 2022, basic food and medicines zero-rated. Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Bahrain (2019 data).")
 
 # ================================================================================================= 3 market
 FLOW = [("package", "The supplier", "e-mails or WhatsApps the invoice and packing list; its chamber of commerce issues the certificate of origin"),
         ("ship", "The carrier", "issues the bill of lading to the shipper; under a credit the originals travel through the banks"),
         ("landmark", "The importer", "sends copies on to its bank for a credit or a collection"),
-        ("file-check", "The clearing agent", "receives scans and attaches photos of them to the declaration in OFOQ")]
+        ("file-check", "The clearing agent", "receives scans and uploads them with the declaration in OFOQ")]
 WHO = [("users", "3,500", "active OFOQ users: clearing agents, customs and agencies"),
        ("anchor", "1", "container terminal: Khalifa Bin Salman Port, run by APM Terminals"),
        ("landmark", "29", "retail banks licensed by the Central Bank of Bahrain"),
-       ("flask-conical", "9", "kinds of restricted goods, each approved by its own authority")]
+       ("flask-conical", "9", "kinds of restricted goods on customs&#39; list, each needing an authority&#39;s approval")]
 
 slide(f"""
 {title("Bahraini imports: BD 5.9bn a year without a unified digital environment")}
@@ -89,7 +89,7 @@ slide(f"""
  {stat("BD 5.9bn", "Imports, 2024", "Non-oil imports up 9% in Q4 2025", 46)}
  {stat("≈ 200k", "Import files a year", "Of about 1,700 declarations a day in OFOQ", 46)}
  {stat("60 hours", "Of document work per import", "3.4 hours in high-income OECD economies", 46)}
- {stat("BD 112m", "Customs duty a year", "2025–26 budget; plus 10% VAT on imports", 46)}
+ {stat("BD 112m", "Customs duty a year", "2025–26 budget; plus 10% VAT on most imports", 46)}
 </div>
 {at(120, 452, 1000, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column"><div class="h3">How a shipment&#39;s documents travel today</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:16px;margin-top:{22 if k == 0 else 16}px">{bubble(i, 44)}<p style="font-size:19.5px;line-height:1.4;color:{BODY}"><b style="font-weight:600;color:{NAVY}">{a}</b> {b}</p></div>' for k, (i, a, b) in enumerate(FLOW))
@@ -97,20 +97,20 @@ slide(f"""
 {at(1160, 452, 640, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column;justify-content:space-between"><div class="h3">Who works with the documents</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:18px">{bubble(i, 52)}<div><span style="font-size:24px;font-weight:600;color:{NAVY}">{a}</span> <span style="font-size:18px;color:{BODY}">{b}</span></div></div>' for i, a, b in WHO)
     + '</div>')}
-""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimated from the value of imports; declarations: Webb Fontaine, OFOQ. Document work: World Bank, Doing Business 2020, Bahrain (2019 data). Customs duty: 2025–26 state budget (Daily Tribune). Terminal: APM Terminals Bahrain. Banks: CBB via Zawya (Apr 2025). Restricted goods: Bahrain Customs Affairs.")
+""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the value of imports. Declarations and users: Webb Fontaine, OFOQ. Document work: World Bank, Doing Business 2020, Bahrain (2019 data). Customs duty: 2025–26 state budget. Terminal: APM Terminals Bahrain. Banks: Central Bank of Bahrain (Zawya, Apr 2025). Restricted goods: Bahrain Customs Affairs.")
 
 # ================================================================================================= 4 today
 P.JX = [120, 660, 1260, 1800]
 
 TODAY_BEFORE = [("mail", "Documents travel by e-mail, WhatsApp and courier", "The supplier&#39;s invoice, the chamber&#39;s certificate of origin, the carrier&#39;s bill of lading, the bank&#39;s credit: each party has its own copy; nobody has the full set."),
                 ("scan-line", "Nobody checks them against each other", "A difference in weight, price or tariff code surfaces at customs, when fixing it costs the most.")]
-TODAY_AFTER = [("pen-tool", "The declaration is filled from scans", "The clearing agent keys the data into OFOQ from copies of the documents and attaches photos of them."),
+TODAY_AFTER = [("pen-tool", "The declaration is filled from scans", "The clearing agent keys the data into OFOQ from copies of the documents and uploads the copies with it."),
                ("flask-conical", "The agencies see the goods only now", "An authority first sees a shipment when its declaration reaches it; inspection at the port, samples to the lab, and the goods wait."),
-               ("file-x", "Value is checked on copies", "About BD 112m of duty a year, and 10% VAT, is assessed on those copies; GCC imports enter duty free on certificates nobody verifies with their issuer.")]
+               ("file-x", "Value is checked on copies", "About BD 112m of duty a year, and 10% VAT on most imports, is assessed on those copies; GCC imports enter duty free on certificates of origin presented as copies.")]
 AT_SEA_EMPTY = (f'<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 34px">'
                 f'{bubble("hourglass", 84, BAD, BAD_SOFT)}'
                 f'<div style="font-size:24px;font-weight:600;color:{NAVY};margin-top:26px">Customs receives the declaration, not the documents</div>'
-                f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:12px">Carriers file their cargo manifest on arrival; nothing reaches Bahrain before loading. The invoice, the bill of lading and the certificates reach customs as photos attached by the clearing agent, not from the parties that issued them.</p></div>')
+                f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:12px">Carriers file their cargo manifest on arrival; nothing reaches Bahrain before loading. The invoice, the bill of lading and the certificates reach customs as copies uploaded by the clearing agent, not from the parties that issued them; originals only on request.</p></div>')
 
 slide(f"""
 {title("Control after arrival: duty at risk for the budget, costs for business")}
@@ -119,15 +119,15 @@ slide(f"""
 {at(P.JX[1] + 20, 268, P.JX[2] - P.JX[1] - 40, f'<div style="height:560px;border-radius:20px;border:2px dashed {mix(BAD, .35)};background:{mix("#ffffff", .55)}">{AT_SEA_EMPTY}</div>')}
 {journey_col(P.JX[2] + 20, P.JX[3], "After arrival", TODAY_AFTER, BAD, BAD_SOFT)}
 {journey_band("hourglass", "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs from day 6: BD 10–20 a box a day.", BAD, BAD_SOFT)}
-""", src="GCC Common Customs Law Art. 30, 36, 39 (cargo manifests on arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (documents attached as photos); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).")
+""", src="GCC Common Customs Law Art. 30, 36, 39 (cargo manifests on arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).")
 
 # ================================================================================================= 5 costs
 TRADER = [("BD 20", "A clearance fee per shipment, by DHL Bahrain&#39;s published price; the data is keyed in from copies of the documents"),
-          ("BD 10–20", "Demurrage per box per day after 5 free days; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
-          ("USD 100", "Per discrepant presentation at the bank, while the supplier&#39;s payment waits"),
-          ("BD 61", "The carrier&#39;s destination document and admin fees, per bill of lading")]
-STATE = [("BD 112m", "Customs duty a year, assessed on declared values from invoices nobody verifies with the exporter; 10% VAT rides on the same values"),
-         ("≈ 20%", "Of imports from GCC states (UAE 13%, Saudi Arabia 7%), duty free on certificates nobody verifies with their issuer"),
+          ("BD 10–20", "A carrier&#39;s demurrage per box per day after 5 free days; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
+          ("USD 100", "A bank&#39;s fee per discrepant presentation under a credit, while the supplier&#39;s payment waits"),
+          ("BD 61", "A carrier&#39;s destination document and admin fees, per bill of lading")]
+STATE = [("BD 112m", "Customs duty a year, assessed on declared values from invoices that reach customs as copies; 10% VAT on most imports rides on the same values"),
+         ("≈ 20%", "Of imports from GCC states (UAE 13%, Saudi Arabia 7%), duty free on certificates of origin presented as copies"),
          ("Up to BD 15m", "More duty a year at the 13% rise Egypt&#39;s single-window operator reported once documents came before the goods"),
          ("BD 1.1m", "A year for each 1% more customs duty collected")]
 
@@ -150,7 +150,7 @@ slide(f"""
   <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">None of it is checked before the goods land.</p>
  </div>
 </div>
-""", src="DHL Express Bahrain, customs services; Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; Hapag-Lloyd Bahrain local charges (Q3 2026); customs duty: 2025–26 state budget (Daily Tribune); imports by country: iGA (Q1 2026); Egypt: WCO News 99 (2022).")
+""", src="DHL Express Bahrain, customs services; Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; Hapag-Lloyd Bahrain local charges (Q3 2026); customs duty: 2025–26 state budget; imports by country: iGA (Q1 2026); Egypt: WCO News 99 (2022).")
 
 # ================================================================================================= 6 the platform and its analytics
 PLATFORM4 = [("users", "Every party in a unified environment", "Each sends its documents once; every party to the deal that needs them uses them."),
@@ -175,7 +175,7 @@ slide(f"""
 {sol_card("Analytics on checked data", DATA4, SEA_SOFT, mix(SEA, .2, SEA_SOFT), "#fff")}
 </div>
 {band(B + "Decisions stay with people:</b> Sila checks and reports; customs, the agencies and the banks decide in their own systems. Every check rests on a rule and its legal source, and gives the same result for the same documents.", y=790)}
-""", src="The Sila platform in the form proposed for Bahrain.")
+""")
 
 
 def table(cols, rows, widths, x=120, y=196, w=1680, pad=15, fs=18):
@@ -205,14 +205,14 @@ MODULES = [("Shipment file", "Every party to the deal", "One set of documents pe
 slide(f"""
 {title("Ten modules on one set of shipment data")}
 {table(["Module", "Who uses it", "What it produces"], MODULES, "330px 330px 1fr", pad=19)}
-""", src="The Sila platform: the modules in service, October 2026, in the form proposed for Bahrain.")
+""")
 
 # ================================================================================================= 8 where Sila fits
-FITS = [("Customs Affairs and OFOQ", "The single window for declarations, risk, payment and the agencies&#39; permits; clearing agents attach photos of the documents; OFOQ2 contracted to CrimsonLogic in 2021",
+FITS = [("Customs Affairs and OFOQ", "The single window for declarations, risk, payment and the agencies&#39; permits; clearing agents upload copies of the documents; OFOQ2 contracted to CrimsonLogic in 2021",
          "The declaration prepared from checked data, with the documents from the parties that issued them; its data on the WCO Data Model, once customs agrees"),
-        ("The GCC links", "Declaration data between GCC customs administrations since 2 January 2026",
+        ("The GCC links", "A data link between GCC customs administrations for declaration data; its first phase launched in January 2026",
          "The traders&#39; source documents behind that data, for every origin and mode"),
-        ("APM Terminals and the shipping agents", "Khalifa Bin Salman Port, about 430,000 TEU a year; the agents file the manifest and issue the delivery order",
+        ("APM Terminals and the shipping agents", "Khalifa Bin Salman Port, about 36,000 TEU a month in 2024; the agents file the manifest and issue the delivery order",
          "The bill of lading and delivery order of each shipment, checked against the file"),
         ("Health, Standards and Metrology", "Permits and releases of regulated goods in OFOQ; Standards and Metrology checks regulated products at the port",
          "The certificates in the shipment&#39;s set before arrival, checked against the goods"),
@@ -227,7 +227,7 @@ slide(f"""
 {at(120, 706, 1680, f'<div class="card dark" style="padding:24px 36px;display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:center">'
     f'<div style="font-size:24px;font-weight:600;color:#fff">Sila&#39;s place</div>'
     f'<p style="font-size:19px;line-height:1.5;color:{PALE}">Sila brings a shipment&#39;s documents from the parties to the deal, checks them before arrival and hands each system what it needs. Each system keeps its work and its decisions.</p></div>')}
-""", src="Bahrain Customs Affairs (OFOQ, Decision No. 7 of 2018, Resolution No. 1 of 2020); Webb Fontaine; CrimsonLogic (OFOQ2, Nov 2021); GCC customs link (LexisNexis ME, 8 Jan 2026); Ministry of Transportation and Telecommunications, port figures (2024); US Commercial Service, Bahrain import requirements; CBB via Zawya (Apr 2025).")
+""", src="Bahrain Customs Affairs (OFOQ, Decision No. 7 of 2018, Resolution No. 1 of 2020); Webb Fontaine; Bahrain Customs Affairs and CrimsonLogic (OFOQ2, 29 Nov 2021); GCC customs data link (Gulf News, Jan 2026); Ministry of Transportation and Telecommunications, monthly port figures (2024); US Commercial Service, Bahrain import requirements; Central Bank of Bahrain (Zawya, Apr 2025).")
 
 # ================================================================================================= 9 how Sila runs
 RUNS = [("server", "Bahrain&#39;s own rules", "Built to Decree-Law 54 of 2018 on electronic transactions and Law 55 of 2018 on transferable records; personal data under Law 30 of 2018; hosted in Bahrain."),
@@ -242,7 +242,7 @@ slide(f"""
 <div style="position:absolute;left:120px;top:200px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px 28px">
 {"".join(f'<div class="card" style="padding:32px 34px;height:300px;display:flex;flex-direction:column">{bubble(i, 56)}<div class="h3" style="font-size:24px;margin-top:20px">{h}</div><p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:10px">{t}</p></div>' for i, h, t in RUNS)}
 </div>
-""", src="The Sila platform in the form proposed for Bahrain; Decree-Law No. 54 of 2018 (electronic communications and transactions); Law No. 55 of 2018 (electronic transferable records); Law No. 30 of 2018 (personal data protection).")
+""", src="Decree-Law No. 54 of 2018 (electronic communications and transactions); Law No. 55 of 2018 (electronic transferable records); Law No. 30 of 2018 (personal data protection).")
 
 # ================================================================================================= 10 FOR THE STATE
 divider("For the state", "More revenue, control before arrival and data for decisions",
@@ -252,19 +252,20 @@ divider("For the state", "More revenue, control before arrival and data for deci
 # ================================================================================================= 11 the state's path
 P.EVENTS = [("2018", "Bahrain enacts Law 55 on electronic transferable records, the first country to adopt the UN model law", "Electronic bills of lading issued, transferred and surrendered in the shipment file"),
             ("Nov 2021", "Customs contracts OFOQ2, built to exchange data with the trade community&#39;s systems", "Each file&#39;s checked data on the WCO Data Model"),
-            ("Apr 2025", "The transport ministry joins IPCSA, the port community systems body, to raise Bahrain&#39;s logistics ranking", "The delivery order and the release recorded in the shipment file"),
-            ("2025–26", "Saudi Arabia (Oct 2025) and the UAE (Oct 2026) make cargo data before loading mandatory", "The same view before loading for Bahrain, on documents checked at their source"),
-            ("Today", "Nobody verifies the documents with their issuers, so a forged invoice or certificate looks genuine", "Each document comes from the party responsible for it and is checked before the goods arrive")]
+            ("Apr 2025", "The transport ministry joins IPCSA, the port community systems body, to digitise port and logistics services", "The delivery order and the release recorded in the shipment file"),
+            ("Jun 2026", "Customs may accept electronic documents for clearance, sent by the goods&#39; owner or its representative (Decision 63/2026)", "Each document sent electronically by the party that issued it, and checked"),
+            ("2025–26", "Saudi Arabia requires the declaration before arrival (Oct 2025); the UAE, cargo data 24 hours before loading (Oct 2026)", "The same view before loading for Bahrain, on documents checked at their source"),
+            ("Today", "Documents reach customs as copies from the declarant, so a forged invoice or certificate can look genuine", "Each document comes from the party responsible for it and is checked before the goods arrive")]
 
 slide(f"""
 {title("Sila continues the state&#39;s path to digital customs")}
 {P.event_rows()}
-""", src="UNCITRAL, status of the Model Law on Electronic Transferable Records (Bahrain, 2018); CrimsonLogic (OFOQ2, Nov 2021); Ministry of Transportation and Telecommunications (IPCSA, Apr 2025); ZATCA advance cargo information (Oct 2025); MSC advisory, UAE advance cargo manifest (Feb 2026).")
+""", src="UNCITRAL, status of the Model Law on Electronic Transferable Records (Bahrain, 2018); Bahrain Customs Affairs (OFOQ2, 29 Nov 2021); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026 amending the executive regulations of the GCC Common Customs Law (Daily Tribune, Jun 2026); ZATCA, advance submission at the seaports (29 Oct 2025); MSC advisory, UAE advance cargo manifest (Feb 2026).")
 
 # ================================================================================================= 12 what the state gets
-GOV_PAIRS = [("Customs: customs value", ("Value checked on copies, after arrival", "About BD 112m of duty a year, and 10% VAT, is assessed on photos of the documents; GCC imports enter duty free on certificates nobody verifies."),
+GOV_PAIRS = [("Customs: customs value", ("Value checked on copies, after arrival", "About BD 112m of duty a year, and VAT, is assessed on copies of the documents; GCC imports enter duty free on certificates of origin presented as copies."),
                                         ("Undervaluation seen before release", "The invoice is checked against the contract, the transport document and import prices of the same goods while they are at sea.")),
-             ("Customs: release", ("Cargo data only on arrival", "Carriers file their cargo manifest on arrival; nothing reaches Bahrain before loading, as its neighbours now require."),
+             ("Customs: release", ("Nothing before loading", "The manifest comes on arrival and a declaration may come before it, from copies; the UAE now requires cargo data 24 hours before loading."),
                                   ("Verified documents before loading", "Documents come from the parties to the deal and are checked before departure; the release decision stays with customs.")),
              ("The banks", ("Invoices nobody can trace", "Bahrain&#39;s 2018 FATF evaluation rated 8 of 11 outcomes only moderate; invoices nobody can trace are a known laundering channel."),
                            ("Every payment matched with the import", "The bank sees the invoice, the transport document and the declaration of the paid shipment in one set.")),
@@ -306,7 +307,7 @@ slide(f"""
 <div style="position:absolute;left:120px;top:842px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);column-gap:28px;row-gap:22px">
 {"".join(item(i, h, t, size=40, hs=18, ls=16) for i, h, t in GOV6)}
 </div>
-""", src="The Sila platform&#39;s pre-arrival desk and agency plan, shown on Bahraini sample shipments (companies invented).")
+""", src="The shipments shown are examples; the companies are invented.")
 
 # ================================================================================================= 14 duty at risk
 VALUE3 = [("Undervalued invoice", "The invoice price is compared with import prices of the same goods; the gap is shown with the duty and VAT at stake."),
@@ -344,13 +345,13 @@ slide(f"""
 {at(1000, 176, 800, flag_example())}
 {at(120, 708, 1680, f'<div class="card dark" style="padding:28px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
     f'<div><div style="font-size:22px;font-weight:600;color:#fff">{h}</div><p style="font-size:18px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in VALUE_GAIN) + '</div>')}
-""", src="Common Customs Law of the GCC States, Art. 15, 25–27 (customs value by the WTO Agreement on Customs Valuation); VAT on imports at 10% (Decree-Law No. 48 of 2018). The shipment is an example: BD 17,800 declared against BD 42,600 at Bahrain&#39;s import price, duty at 5%.")
+""", src="Common Customs Law of the GCC States, Art. 15, 25–27 (customs value by the WTO Agreement on Customs Valuation); VAT on imports at 10% (Decree-Law No. 48 of 2018, as amended from 2022). The shipment is an example: BD 17,800 declared against BD 42,600 at Bahrain&#39;s import price, duty at 5%.")
 
 # ================================================================================================= 15 analytics
 ANALYTICS6 = [("coins", "Deal prices", "Market prices for each product and country from real contracts; undervaluation, dumping and the effect of duties on prices.", "Customs Affairs, Ministry of Industry and Commerce"),
               ("route", "Supply chains", "Country of origin, country of dispatch and route of each shipment; transshipment through third countries and duty evasion.", "Customs Affairs, Standards and Metrology"),
               ("network", "Links between parties", "Importers, suppliers, carriers and banks across all their deals; front companies and repeated schemes.", "Customs Affairs, Ministry of Industry and Commerce, oversight bodies"),
-              ("calendar-check", "Forecasts", "Duty on shipments at sea weeks ahead; loads at ports, crossings and labs; supply of food and other critical goods.", "Ministry of Finance and National Economy, Ministry of Health, the ports"),
+              ("calendar-check", "Forecasts", "Duty on shipments at sea weeks ahead; loads at ports, crossings and labs; supply of food and other critical goods.", "Ministry of Finance and National Economy, Ministry of Health, Ports and Maritime Affairs"),
               ("gauge", "Modelling measures", "How a new duty or requirement affects volumes, prices, countries and revenue; once in force, its effect shows on each shipment in Sila.", "Ministry of Finance and National Economy, iGA"),
               ("landmark", "Payments for imports", "Currencies and terms of payment, advances with no import behind them, payments through banks by product and country.", "Central Bank of Bahrain")]
 HOW3 = [("Each deal&#39;s data", "The documents of each shipment in Sila, from the parties to the deal and checked before arrival."),
@@ -372,32 +373,32 @@ slide(f"""
 </div>
 {at(120, 754, 1680, f'<div class="card dark" style="padding:26px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
     f'<div><div style="font-size:21px;font-weight:600;color:#fff">{h}</div><p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in HOW3) + '</div>')}
-""", src="Sila&#39;s analytics on the documents of the shipments in Sila; the bodies named by their mandates.")
+""")
 
 # ================================================================================================= 16 pre-clearance
-NOW = [("server", "Clearance today", "Carriers file their cargo manifest on arrival and the clearing agent declares from photos of the documents; land imports may be pre-cleared, on the same unverified copies."),
+NOW = [("server", "Clearance today", "Carriers file their cargo manifest on arrival; a clearing agent may declare before the goods arrive and land imports may be pre-cleared, on unverified copies."),
        ("scale", "Control after arrival", "A wrong or missing certificate is fetched from abroad after arrival; storage and demurrage run meanwhile."),
-       ("hourglass", "What pre-clearance still needs", "Documents it can trust: from the parties to the deal and checked before loading. Customs may then extend pre-arrival filing to sea and air, as its neighbours have.")]
+       ("hourglass", "What it still needs", "Documents it can trust: from the parties to the deal and checked before loading. Customs may then make filing before loading the rule, as the UAE has.")]
 BRINGS = [("users", "Every party to the deal", "Documents from the parties, in one set"),
           ("shield-check", "Checked before arrival", "Value, origin, documents against each other"),
           ("blocks", "Data for OFOQ&#39;s risk engine", "On the World Customs Organization&#39;s data model"),
           ("lock", "Government grade", "Signed records under Decree-Law 54/2018, audit, Arabic first")]
 
 slide(f"""
-{title("Pre-clearance for every mode needs reliable data")}
+{title("Clearance before arrival needs documents it can trust")}
 <div style="position:absolute;left:320px;right:320px;top:208px;height:3px;background:linear-gradient(90deg,{LINE},{SEA})"></div>
 {tl_point(320, "2012", "OFOQ, the single window for declarations, goes live")}
-{tl_point(960, "2018", "Clearing agents attach photos of the documents to the declaration (Decision 7/2018)")}
-{tl_point(1600, "2026", "Saudi Arabia and the UAE require cargo data before loading; Bahrain does not yet", NAVY, True)}
+{tl_point(960, "2018", "Decision 7/2018 sets the documents uploaded with each declaration, as copies")}
+{tl_point(1600, "2026", "The UAE requires cargo data 24 hours before loading; Bahrain does not yet", NAVY, True)}
 <div style="position:absolute;left:120px;top:392px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
 {"".join(f'<div class="card" style="padding:28px 30px;height:256px"><div class="row" style="align-items:center;gap:14px">{bubble(i, 46)}<div class="h3" style="font-size:22px">{h}</div></div>'
          f'<p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:14px">{t}</p></div>' for i, h, t in NOW)}
 </div>
-{at(120, 676, 1680, f'<div class="card dark" style="padding:30px 36px"><div style="font-size:23px;font-weight:600;color:#fff">What Sila gives pre-clearance</div>'
+{at(120, 676, 1680, f'<div class="card dark" style="padding:30px 36px"><div style="font-size:23px;font-weight:600;color:#fff">What Sila gives clearance before arrival</div>'
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:20px">'
     + "".join(f'<div>{ic(i, 30, PALE)}<div style="font-size:20px;font-weight:600;line-height:1.3;color:#fff;margin-top:14px">{h}</div><p style="font-size:17px;line-height:1.4;color:{PALE};margin-top:6px">{t}</p></div>' for i, h, t in BRINGS)
     + '</div></div>')}
-""", src="Webb Fontaine (OFOQ, 2012); Bahrain Customs Affairs: pre-clearance system and Decision No. 7 of 2018; GCC Common Customs Law Art. 30, 39; ZATCA (Oct 2025); MSC advisory, UAE (Feb 2026); WCO Data Model; Decree-Law No. 54 of 2018.")
+""", src="Webb Fontaine (OFOQ, July 2012); Bahrain Customs Affairs: declaration before arrival, pre-clearance system and Decision No. 7 of 2018; GCC Common Customs Law Art. 30, 39; MSC advisory, UAE advance cargo manifest (Feb 2026); WCO Data Model; Decree-Law No. 54 of 2018.")
 
 # ================================================================================================= 17 other countries
 CASES = [("Egypt", "Documents filed before loading, mandatory for sea freight since October 2021", [("16–29 → 3–9 days", "Time to release, by the national single window&#39;s operator (WCO News 99)"), ("+13%", "Customs revenue, by the same operator"), ("26 agencies, 30 ports", "Linked to the single window, by CargoX")]),
@@ -424,8 +425,8 @@ slide(f"""
 VALUE6 = [("coins", "Revenue", "Up to BD 15m", "more duty a year at the 13% rise Egypt reported, on about BD 112m; each 1% is BD 1.1m", "Shortfalls found before release, with the amount at stake"),
           ("gauge", "Analytics", "Each deal", "its contract prices, countries, routes and parties; fixed rules find outliers, each with its reason", "Decisions rest on data from real deals"),
           ("calendar-check", "Planning", "Before arrival", "duty on the shipments in Sila known while they are at sea; loads at ports, crossings and labs visible ahead", "Revenue and resources planned on actual data"),
-          ("shield-check", "Control", "Before loading", "documents and values checked before the goods leave, as Saudi Arabia and the UAE now require", "Control before release without slowing it"),
-          ("trending-up", "Trade", "34th of 139", "Bahrain in the World Bank&#39;s logistics index 2023, second in the GCC and its most improved", "Faster release without weaker control"),
+          ("shield-check", "Control", "Before loading", "documents and values checked before the goods leave, as the UAE now requires of cargo data", "Control before release without slowing it"),
+          ("trending-up", "Trade", "34th of 139", "Bahrain in the World Bank&#39;s logistics index 2023: joint second in the GCC with Qatar, and its most improved", "Faster release without weaker control"),
           ("badge-check", "Trust", "8 of 11", "FATF outcomes rated only moderate in Bahrain&#39;s 2018 evaluation; Sila gives each importer a verified record", "Verified records for every party")]
 
 
@@ -443,7 +444,7 @@ slide(f"""
 {"".join(value_card(*v) for v in VALUE6)}
 </div>
 {band(B + "Decisions stay with the state:</b> customs, the Central Bank of Bahrain, the agencies and the government decide in their own systems; Sila records each decision with its reference.", OK, OK_SOFT, y=880)}
-""", src="Customs duty: 2025–26 state budget (Daily Tribune); Egypt: WCO News 99 (2022); World Bank, Logistics Performance Index 2023 (GCC-Stat Weekly 241); ZATCA (Oct 2025); MSC advisory, UAE (Feb 2026); FATF–MENAFATF mutual evaluation of Bahrain (2018).")
+""", src="Customs duty: 2025–26 state budget; Egypt: WCO News 99 (2022); World Bank, Logistics Performance Index 2023 (GCC-Stat Weekly 241); MSC advisory, UAE (Feb 2026); FATF–MENAFATF mutual evaluation of Bahrain (2018).")
 
 # ================================================================================================= 19 FOR BUSINESS
 divider("For importers and clearing agents", "Fast release, lower costs, no retyping and documents that customs and banks trust",
@@ -462,8 +463,8 @@ slide(f"""
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px">
 {"".join(value_card(*v) for v in BIZ6)}
 </div>
-{band(B + "What Sila charges:</b> nothing until the mandate; then a filing fee of BD 12 on each import, paid by the importer, and BD 20 for a declaration Sila files.", OK, OK_SOFT, y=880)}
-""", src="World Bank, Doing Business 2020, Bahrain (2019 data); clearance fee: DHL Express Bahrain; Bahrain Customs Affairs, restricted imports; Sila&#39;s prices: slide 28.")
+{band(B + "What Sila charges:</b> nothing until the mandate; then a filing fee of BD 12 on each import from outside the GCC, paid by the importer, and BD 20 for a declaration Sila files.", OK, OK_SOFT, y=880)}
+""", src="World Bank, Doing Business 2020, Bahrain (2019 data); clearance fee: DHL Express Bahrain; Bahrain Customs Affairs, restricted imports.")
 
 # ================================================================================================= 21 what clearing agents get
 BROKER_TODAY = ["The clearing agent chases the supplier, the forwarder and the shipping agent for documents, on WhatsApp and e-mail.",
@@ -490,7 +491,7 @@ slide(f"""
 {title("Clearing agents stop chasing, retyping and correcting")}
 {before_after()}
 {band(B + "Free for clearing agents, for every client and every file.</b> The clearing agent files in OFOQ as today, and customs decides there.", y=880)}
-""", src="Sila for clearing agents: the clearing agent&#39;s desk, the declaration sheet and the filing package, on the platform in service (October 2026), with OFOQ as the customs system.")
+""")
 
 # ================================================================================================= 22 one environment
 P.SENDS = [("package", "Supplier abroad", "Invoice, packing list, certificate of origin from its chamber"),
@@ -512,7 +513,7 @@ slide(f"""
 <div style="position:absolute;left:120px;top:832px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
 {"".join(f'<div class="card" style="padding:22px 26px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{item(i, h, t, SEA, "#fff", 44, 20, 17)}</div>' for i, h, t in SYNERGY)}
 </div>
-""", src="The Sila platform in service, October 2026: end-to-end deals by sea (credit and collection), air and road; requests for documents by link, release on consent, the declaration sheet and the bank&#39;s set.")
+""")
 
 # ================================================================================================= 23 checks
 CHECK3 = [("copy", "Documents against each other", ["Weight, packages and value in the invoice, packing list and transport document",
@@ -535,7 +536,7 @@ slide(f"""
         ("refresh-cw", "Rules kept current", "Changes to the law and the tariff are tracked every week and become a new version of the rule.")]) + '</div>')}
 {at(120, 800, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:20px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{ic("circle-check", 30, OK)}'
     f'<p style="font-size:21px;color:{NAVY}">The sender sees the difference at once and sends a corrected document before the goods arrive; whoever had the earlier version sees what changed.</p></div>')}
-""", src="Sila&#39;s rules: checks on the tariff, value, origin and the export declaration; for Bahrain, the GCC common customs tariff as Bahrain applies it, its import approvals and GCC and GAFTA origin rules.")
+""", src="The rules: the GCC Common Customs Tariff as Bahrain applies it, Bahrain&#39;s import approvals, and the GCC and GAFTA rules of origin.")
 
 # ================================================================================================= 24 records
 PROOF = [("shield-check", "For customs", "By a document&#39;s number or the copy received: who sent it, and whether it has changed since."),
@@ -549,7 +550,7 @@ slide(f"""
 {"".join(f'<div class="card" style="padding:36px 36px;height:290px;display:flex;flex-direction:column">{bubble(i, 60)}<div class="h3" style="font-size:25px;margin-top:22px">{h}</div><p class="line" style="font-size:19px;margin-top:10px">{t}</p></div>' for i, h, t in PROOF)}
 </div>
 {at(120, 850, 1680, f'<p style="font-size:21px;line-height:1.5;color:{BODY}">No record can be changed or deleted unnoticed: each is chained to those before it, and sealing in a public blockchain protects them even from Sila. The evidence outlives any one system.</p>')}
-""", src="The Sila platform: evidence ledger, Merkle batches and their sealing, open verification, signatures and daily sanctions screening; Decree-Law No. 54 of 2018 on electronic communications and transactions.")
+""", src="Decree-Law No. 54 of 2018 on electronic communications and transactions.")
 
 # ================================================================================================= 25 weeks at sea
 WITH_BEFORE = [("list-checks", "Requirements known at order", "Bans, restrictions and approvals for each tariff code are known before shipment."),
@@ -569,7 +570,7 @@ slide(f"""
 {journey_col(P.JX[1] + 20, P.JX[2] - 20, "At sea", WITH_AT_SEA, SEA, "#ffffff", style=f"background:{SEA_SOFT};border:2px solid {mix(SEA, .45, SEA_SOFT)}")}
 {journey_col(P.JX[2] + 20, P.JX[3], "On arrival", WITH_ARRIVAL, OK, OK_SOFT)}
 {journey_band("globe", "In Egypt a shipment whose documents were filed before loading can take the green lane with immediate release. Time to release fell from 16–29 days to 3–9, the national single window&#39;s operator reported in WCO News.", OK, OK_SOFT)}
-""", src="The Sila platform: the shipment, its checks, and the desks of customs, the agencies and banks; Egypt: CargoX ACI help centre; WCO News 99 (2022).")
+""", src="Egypt: CargoX, advance cargo information; WCO News 99 (2022).")
 
 # ================================================================================================= 26 ECONOMICS
 divider("Economics", "What Sila charges and what it earns",
@@ -589,7 +590,7 @@ slide(f"""
 {title("Egypt: the reference for the price and its effect")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
  {stat("Oct 2021", "Filing before loading", "Sea; air from 1 January 2026", 48)}
- {stat("≈ 425k", "Paid sea filings a year", "Estimate from CargoX&#39;s reporting", 48)}
+ {stat("≈ 425k", "Paid sea filings a year", "Estimated from CargoX&#39;s reported revenue", 48)}
  {stat("BD 11.7–13.2", "CargoX&#39;s share of each filing", "Of BD 60–66 paid for a filing", 48)}
  {stat("16–29 → 3–9", "Days to release", "WCO News; customs revenue +13%", 48)}
 </div>
@@ -598,7 +599,7 @@ slide(f"""
 {at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What the price covers</div>'
     + "".join(f'<p style="font-size:19px;line-height:1.45;color:#dbe7f6;margin-top:{20 if k == 0 else 14}px">{t}</p>' for k, t in enumerate(EG_PRICE))
     + f'<p style="font-size:19px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">At that price, the filing fee on Bahrain&#39;s imports from outside the GCC is BD 1.9–2.1m a year.</p></div>')}
-""", src="CargoX ACI, price list and help centre (USD 31–35 of USD 160–175); WCO News 99 (2022); Bahrain&#39;s import files: slide 3. " + FX)
+""", src="CargoX, advance cargo information and price list (USD 31–35 of USD 160–175); WCO News 99 (2022); Bahrain&#39;s import files: estimate from the value of imports. " + FX)
 
 # ================================================================================================= 28 revenue streams
 STREAMS = [("Filing fee", "BD 12", "a filing",
@@ -639,7 +640,7 @@ slide(f"""
 {title("Two revenue streams, from the mandate to the declarations")}
 {stream_table()}
 {worth_card()}
-""", src="Egypt: CargoX ACI, price list and help centre; clearance fee: DHL Express Bahrain; import files: slide 3; GCC-origin share of imports: iGA (Q1 2026). " + FX)
+""", src="Egypt: CargoX price list; clearance fee: DHL Express Bahrain; import files: estimate from the value of imports; GCC share of imports: iGA (Q1 2026). " + FX)
 
 # ================================================================================================= 29 revenue and growth
 YEARS = list(range(2027, 2036))
@@ -649,7 +650,7 @@ DECL_SHARE = [.05] + [.50] * 8
 DECL_R = [0.18, 2.00, 2.06, 2.12, 2.19, 2.25, 2.32, 2.39, 2.46]
 TOTAL_R = [0.73, 3.64, 3.84, 3.96, 4.08, 4.20, 4.33, 4.46, 4.59]   # the model's totals, unrounded before adding
 SUM_R = 33.829
-CAGR = (TOTAL_R[-1] / TOTAL_R[0]) ** (1 / (len(YEARS) - 1)) - 1
+CAGR = (TOTAL_R[-1] / TOTAL_R[1]) ** (1 / (len(YEARS) - 2)) - 1   # from 2028: 2027 is the mandate's first year
 C_FILE, C_DECL = "#5b8fd6", SEA
 f2 = lambda v: f"{v:.2f}"
 
@@ -686,11 +687,11 @@ slide(f"""
  {stat(f"BD {TOTAL_R[3]:.1f}m", "Revenue in 2030", "Filing fee and half of import declarations", 44)}
  {stat(f"BD {TOTAL_R[-1]:.1f}m", "Revenue in 2035", f"Filing fee BD {FILING_R[-1]:.2f}m, declarations BD {DECL_R[-1]:.2f}m", 44)}
  {stat(f"BD {SUM_R:.1f}m", "Revenue, 2027–2035", "Before costs, nominal", 44)}
- {stat(f"{CAGR * 100:.0f}%", "Average growth a year", "2027 to 2035", 44)}
+ {stat(f"{CAGR * 100:.0f}%", "Growth a year from 2028", "With import volumes; 2027 is the mandate&#39;s first year", 44)}
 </div>
 {growth_chart()}
 {at(120, 918, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Free in Bahrain until the mandate. Filing fee: BD 12 on each import from outside the GCC, paid by the importer; it rises through 2027 and is charged in full from 2028, and the clearing agent who files keeps 10%. Declarations: 5% of import declarations in 2027 and half from 2028, at BD 20. Volume: 0.90 of a normal year in 2027, then +3% a year. Not included: exports, the delivery order and the electronic bill of lading (free in the file), and the other government contracts.</p>')}
-""", src="Model: research/models/bahrain-financials/plan.py (the mandate at CargoX&#39;s share and Sila declaring, both from 2027); import files: slide 3. Nominal; BD 1 = USD 2.66.")
+""", src="Prices: CargoX&#39;s share of an Egyptian filing; DHL Express Bahrain. Import files: estimate from the value of imports; GCC share of imports: iGA (Q1 2026). Nominal; BD 1 = USD 2.66.")
 
 # ================================================================================================= render
 EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
