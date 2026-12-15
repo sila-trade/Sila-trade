@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { financedBy } from "./bank";
 import { billForm, COUNTRY, DOC_GROUPS, transportRow, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, originGroup, POSTS } from "./catalog";
-import { amendmentWaiting, asksBank } from "./engine";
+import { amendmentWaiting, asksBank, creditBank } from "./engine";
 import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
 import { afterImportField } from "./goods-words";
@@ -322,7 +322,8 @@ export function docFields(type: DocType): Row[] {
   if (type === "BOE") add(currencyRow(amountNeed), num("total", ui(ENTRY_UI.amount), { need: amountNeed, why: AMOUNT_WHY, empty: positive }));
   if (type === "LC") add(
     text("amendment", (c) => c.s && c.st && amendmentWaiting(c.st, c.s) ? ENTRY_UI.amendmentNumber : ENTRY_UI.amendmentNumberLeaveEmptyIf, { ltr: true, show: (c) => c.value.amendment !== undefined }),
-    text("issuingBody", ui(ENTRY_UI.issuingBank), { start: () => "" }),
+    // (the bank the file asked for the credit, which issues it: a fact of the file, not a reading of its letterhead; run C14)
+    text("issuingBody", ui(ENTRY_UI.issuingBank), { start: (c) => { const b = c.s && c.st ? creditBank(c.st, c.s) : undefined; return b ? c.st!.orgs[b]?.name.en ?? "" : ""; } }),
     currencyRow(amountNeed),
     num("total", ui(ENTRY_UI.amount), { need: amountNeed, why: AMOUNT_WHY, empty: positive }),
     text("availableWith", ui(ENTRY_UI.availableWithTheBankIt), { start: () => "" }),

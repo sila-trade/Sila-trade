@@ -1069,6 +1069,11 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     }
     if (l.act.act.id === "carriage.book" && s.etd && org !== s.forwarder) {
       const doc = s.checklist.find((i) => i.owner === org && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));
+      // (booked, the transport document the seller's to send, as under a credit it presents it: the buyer gives the seller
+      // the booking, Incoterms 2020 B10, and the carrier issues the seller the bill; run C14)
+      const sellers = doc ? undefined : s.checklist.find((i) => i.owner === s.exporter && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));
+      if (sellers) return { tone: "do", offline: true, title: msg("lead.planOf.645", { seller: { org: s.exporter } }),
+        body: msg("lead.planOf.647seller", { journey: { text: { en: lowerFirst(modeTerms(s.mode).journey.en), ar: modeTerms(s.mode).journey.ar } }, day: { date: s.etd }, doc: { docType: sellers.type } }) };
       if (doc) { const exw = incotermOf(s.incoterm).rule === "EXW", seller = { org: s.exporter }, day = { date: s.etd }, d = { docType: doc.type };
         return { tone: "do", offline: true, title: msg(exw ? "lead.planOf.644" : "lead.planOf.645", { seller }),
           body: exw ? msg("lead.planOf.646", { day, doc: d }) : msg("lead.planOf.647", { journey: { text: { en: lowerFirst(modeTerms(s.mode).journey.en), ar: modeTerms(s.mode).journey.ar } }, day, doc: d }) }; }

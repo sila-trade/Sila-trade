@@ -1002,3 +1002,22 @@ describe("the maker an invoice names for the Ministry of Health's goods stands f
     expect(of(s.lines[0], 0)).not.toBe("Konkan Pharma Pvt. Ltd.");
   });
 });
+
+describe("under F terms the importer books, and the seller's own bill comes from the carrier: once booked, it gives the seller the booking (run C14)", () => {
+  it("FOB under a credit, a paper bill the seller presents: \"Give … the booking\", never the dates it has given asked again", () => {
+    const id = open({ incoterm: "FOB", payment: "lc", billKind: "paper", share: false });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    const lamps = { hs: "940542000000", desc: { en: "LED lamps", ar: "مصابيح ليد" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10_000, origin: "CN" };
+    send(id, "PROFORMA", { number: "PI-1", date: "2026-10-01", currency: "USD", incoterm: "FOB", total: 10_000, lines: [lamps] });
+    const lc = item(id, "LC");
+    const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && !o.removed)!;
+    COMMANDS.shareWithBank(st, imp, id, bank.id, [], [lc.key]);
+    FORM.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, pdf(`LC-${id}`), "link");
+    expect(item(id, "BL").owner).toBe(file(id).exporter);
+    Object.assign(file(id), { etd: "2026-10-14", eta: "2026-10-24" });
+    const p = planOf("gulf", id);
+    expect(p.title).toBe("Give Ningbo Everbright Lighting the booking");
+    expect(p.body).toMatch(/The carrier issues it the bill of lading once it has the goods, and it sends the bill of lading into the file\.$/);
+    expect(p.primary?.kind).not.toBe("dates");
+  });
+});

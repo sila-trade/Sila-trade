@@ -64,6 +64,19 @@ describe("the tariff search", () => {
     expect(codes("ground red pepper").every((c) => c.startsWith("09042"))).toBe(true);
   });
 
+  it("finds valves for pipes by their kind, before an engine's or a machine's own valves (run C14)", () => {
+    // ball, gate, globe and butterfly valves are 8481.80's other appliances; "ball valve" found getters and engine valves first
+    for (const q of ["ball valve", "brass ball valves", "gate valve", "butterfly valves"]) expect(codes(q)[0], q).toBe("848180909999");
+    expect(codes("valves")[0]).toMatch(/^8481/);
+    // an engine's own valve, named, stays its own line
+    expect(codes("exhaust valves")[0]).toMatch(/^840991/);
+    // cotton yarn as mills buy it (52.05), not cotton waste (run C14)
+    expect(codes("cotton yarn")[0]).toMatch(/^5205/);
+    expect(codes("100% cotton yarn ne 20/1 carded").some((c) => c.startsWith("5205"))).toBe(true);
+    // and its name in the heading's own words, not the GCC copy's "simialr to tops, cocks"
+    expect(lineName(lineOf("848180909999")!).en).toMatch(/^Appliances similar to taps, cocks, valves/);
+  });
+
   it("finds seats by the names they are sold under", () => {
     // swivel seats with height adjustment (9401.3) carry no words of their own in the tariff
     expect(codes("office chairs").every((c) => c.startsWith("94013"))).toBe(true);

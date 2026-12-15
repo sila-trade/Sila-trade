@@ -24,6 +24,13 @@ describe("lines shown together read apart", () => {
     expect(namesOf(linesUnder("7227"), true).map((n) => n.en)).toEqual(["Bars of high speed steel", "Rods of high speed steel", "Bars of silico-manganese steel", "Rods of silico-manganese steel", "Bars and rods, hot-rolled, in irregularly wound coils, of other alloy steel"]);
     expect(namesOf(linesUnder("1006"), true).map((n) => n.en)).toContain("Broken rice");
   });
+  it("a level naming a form of the heading's goods takes the heading's material: cotton yarn, never \"single yarn\" (manual run C14)", () => {
+    expect(lineName(lineOf("520512000000")!).en).toMatch(/^Single cotton yarn, of uncombed fibres: measuring less than 714\.29 decitex/);
+    expect(lineName(lineOf("520632000000")!).en).toMatch(/^Multiple \(folded\) or cabled cotton yarn, of uncombed fibres: /);
+    expect(goodsName(tariffLines([{ hs: "520512000000" }])!).en.toLowerCase()).toContain("cotton yarn");
+    // (a level that names its goods with words of its own keeps them: artillery weapons stay so under military weapons)
+    expect(lineName(lineOf("930110900000")!).en).toMatch(/^Artillery weapons/);
+  });
   it("a file's goods read as words in a sentence, though the tariff writes some lines in title case", () => {
     expect(goodsName(tariffLines([{ hs: "901819200004" }, { hs: "901819100001" }])!).en).toBe("Stethoscopes and blood pressure monitors");
     // ("Other of swivel seats with variable height adjustment" names its goods once the "Other of" is set aside)

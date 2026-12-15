@@ -2909,6 +2909,10 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   const old = replaces ? st.docs[replaces] : undefined;
   need(!replaces || (!!old && canReplace(st, s, a, old) && old.type === type), "not_replaceable",
     "Only a document your company added to this file, at its latest version, takes a new version", "لا يأخذ إصداراً جديداً إلا مستند أضافته شركتكم إلى هذا الملف، بآخر إصدار له");
+  // a new version of the company's own paper (its import licence renewed) is the paper renewed on its account, one for
+  // every file: the file's checks read the account's (a licence renewed from the file left the file failing on the old
+  // expiry; run C14)
+  if (old && st.papers.some((p) => p.org === a.org && p.type === type && p.doc === old.id)) return renewPaper(st, a, type, file, entered);
   const t = now();
   // (how it came in, as the server says: from a link or from an account; manual run E1 again, a packing list added from
   // the supplier's link read "from a verified account")

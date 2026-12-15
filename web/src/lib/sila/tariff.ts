@@ -228,6 +228,9 @@ const FOOTWEAR = ["6402", "6403", "6404"];
 // refined sunflower, soya, palm and corn oil, then the crude
 const COOKING_OIL = ["151219", "150790", "151190", "151529", "1512", "1507", "1511", "1515"];
 const TABLEWARE = ["691110", "6912", "392410", "7013"];
+// valves for pipes (84.81): a ball, gate, globe, butterfly, plug or needle valve is among its "other appliances" (8481.80,
+// the HS notes to 84.81), Kuwait's other line of it ("ball valve" found getters and engine valves first, manual run C14)
+const PIPE_VALVE = ["848180909999", "848180"];
 const CHICKEN = ["020711", "020712", "020713", "020714", "010511", "010594"];
 const TRADE_NAMES: Record<string, string[]> = {
   peppercorn: ["090411"], peppercorns: ["090411"],
@@ -235,6 +238,8 @@ const TRADE_NAMES: Record<string, string[]> = {
   smartphone: ["851713"], smartphones: ["851713"], mobile: ["851713"], iphone: ["851713"],
   laptop: ["847130"], laptops: ["847130"], notebook: ["847130"],
   tyre: ["4011"], tyres: ["4011"], tire: ["4011"], tires: ["4011"],
+  // a valve or tap by itself is one for pipes, boilers and tanks (84.81), before an engine's or a machine's own valves
+  valve: ["8481"], valves: ["8481"],
   ghee: ["040590"], fridge: ["8418"], refrigerator: ["8418"], conditioner: ["8415"], conditioners: ["8415"],
   // chicken is the fowl of the species Gallus domesticus: its meat (0207.11 to .14) and the live birds (0105.11, 0105.94),
   // not the turkeys, ducks and geese of the rest of 02.07 ("whole chicken" found only those, manual run 15, M157)
@@ -294,6 +299,10 @@ const TRADE_PHRASES: Record<string, string[]> = {
   // 3D printers are machines for additive manufacturing (84.85, HS 2022); e-liquids are nicotine products for inhalation
   "3d printer": ["8485"], "3d printers": ["8485"], "3d printing": ["8485"],
   "full cream milk": ["040120"], "full fat milk": ["040120"], "whole milk": ["040120"],
+  // cotton yarn as mills buy it, not put up for retail sale (52.05; under 85 % cotton, 52.06), before the retail put-ups
+  // of 52.07: its lines name only the yarn's count, so "cotton yarn" found cotton waste first (manual run C14)
+  "cotton yarn": ["5205", "5206", "5207"], "cotton yarns": ["5205", "5206", "5207"],
+  "ball valve": PIPE_VALVE, "gate valve": PIPE_VALVE, "globe valve": PIPE_VALVE, "butterfly valve": PIPE_VALVE, "plug valve": PIPE_VALVE, "needle valve": PIPE_VALVE,
   "vape liquid": ["240412", "240419"], "vape juice": ["240412", "240419"], "fish powder": ["030910"],
   // everyday goods (TRADE_NAMES); a phrase matches at a word's start, its plural too ("frying pans")
   "frying pan": COOKWARE, "cooking pot": COOKWARE, "cooking pan": COOKWARE, "pots and pans": COOKWARE, "non stick": COOKWARE,
@@ -677,8 +686,20 @@ export function lineName(l: KwLine, underHeading = false, uncut = false): Bi {
     // appliances…") names only its first one: a line naming its own goods ("Other electric heating appliances") reads
     // alone, never under that first one (an electric kettle's line read "Electric instantaneous or storage water
     // heaters…" to its supplier, 7 November)
+    // a level naming a form of the heading's goods without their material ("Single yarn, of uncombed fibres" under
+    // "Cotton yarn (other than sewing thread)…"): the heading's material before the goods' word, "Single cotton yarn, of
+    // uncombed fibres" (a shipment of cotton yarn read "single yarn, of uncombed fibres"; manual run C14)
+    const kind = (() => {
+      if (!ctx || underHeading || ctx === first(l.heading.en)) return ctx;
+      // (the heading opens on the material and the goods alone, two words, and the level names those goods after a
+      // word of its own: "Single yarn", never "Horses for…" under "Live horses")
+      const lead = /^([A-Z][a-z]+) ([a-z]{3,})$/.exec(l.heading.en.split(/[(,;:]/)[0].trim());
+      if (!lead || /^(other|live|parts?)$/i.test(lead[1])) return ctx;
+      const at = new RegExp(`^(\\S+(?: \\(\\w+\\))?(?: or \\w+)?) (${lead[2]})(?=,|$)`).exec(ctx);
+      return at && !new RegExp(`\\b${lead[1]}\\b`, "i").test(ctx) ? `${at[1]} ${lower(lead[1])} ${ctx.slice(at[1].length + 1)}` : ctx;
+    })();
     const listHead = !!ctx && !underHeading && ctx === first(l.heading.en) && /;/.test(l.heading.en) && ![l.sub, l.group].some((x) => x && first(x) === ctx);
-    en = !ctx ? d || first(l.heading.en) : listHead && othersNamed(d) ? d : !d || letters(ctx).includes(letters(d)) ? ctx : `${ctx}: ${lower(d)}`;
+    en = !ctx ? d || first(l.heading.en) : listHead && othersNamed(d) ? d : !d || letters(ctx).includes(letters(d)) ? kind! : `${kind}: ${lower(d)}`;
   } else {
     // a cut or a part that doesn't say of what ("Frozen breasts", "Fillets"): the level above that does ("Of fowls of
     // the species Gallus domesticus") follows it

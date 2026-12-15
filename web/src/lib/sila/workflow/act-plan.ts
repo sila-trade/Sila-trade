@@ -158,6 +158,8 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     // goods are loaded; Incoterms 2020 B4, B10, EXW B6)
     case "carriage.book": { const doc = s.etd ? s.checklist.find((i) => i.owner === me.org.id && TRANSPORT_ITEMS.includes(i.type) && !docIn(i)) : undefined;
       if (doc) return { primary: message(s.exporter), secondary: { kind: "submit", key: doc.key, label: label(msg("lead.planOf.637")) } };
+      // (booked, the seller's own transport document to come: the booking given to the seller, run C14)
+      if (s.etd && s.checklist.some((i) => i.owner === s.exporter && TRANSPORT_ITEMS.includes(i.type) && !docIn(i))) return { primary: message(s.exporter) };
       // (naming a forwarder is the importer's, booking it itself: the forwarder booking for it isn't asked to name one;
       // manual run of 1 December, air)
       return { primary: { kind: "dates", label: label(msg("lead.bookCarriage.dates")) }, ...(me.org.id !== s.forwarder ? { secondary: { kind: "details", label: label(msg("lead.planOf.643")), only: "forwarder" } } : {}) }; }
