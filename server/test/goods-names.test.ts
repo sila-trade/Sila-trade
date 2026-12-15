@@ -47,7 +47,7 @@ describe("lines shown together read apart", () => {
   });
   it("names the goods in Arabic as in English: the list's first item where the English is that item, a clause that excludes dropped, \"(including …)\" kept", () => {
     // ("Other dried dates other than pressed or fresh" is "Dried dates": the "other" is about the lines beside it)
-    expect(goodsName(tariffLines([{ hs: "080410290000" }, { hs: "170490909999" }])!)).toEqual({ en: "Dried dates and sugar confectionery (including white chocolate)", ar: "تمور أخرى مجففه, بغير المضغوطة, او الطازجه؛ غيرها من حلويات ومصنوعات سكرية أخر" });
+    expect(goodsName(tariffLines([{ hs: "080410290000" }, { hs: "170490909999" }])!)).toEqual({ en: "Dried dates and sugar confectionery (including white chocolate)", ar: "تمور أخرى مجففه، بغير المضغوطة، او الطازجه؛ غيرها من حلويات ومصنوعات سكرية أخر" });
     // (figs: the GCC tariff's own description of the line, never the heading's first item)
     expect(goodsName(tariffLines([{ hs: "080420100000" }])!).ar).toBe("التين الطازج أو المبرد");
     // (a line that only says "other": the heading's text, then the line's, as the tariff joins its levels)
@@ -61,7 +61,7 @@ describe("lines shown together read apart", () => {
     expect(ar("091030100000")).toBe("زنجبيل وزعفران وكركم وزعتر وأوراق غار (رند) وكاري وبهارات وتوابل أخر - غير مجروش ولا مسحوق");
     expect(ar("091012000000")).toBe("زنجبيل : مجروشة أو مسحوقة");
     expect(ar("090421000000")).toMatch(/^فلفل من جنس بيبر؛ ثمار من جنس كابسكوم .* - مجففة، غير مجروشة ولا مسحوقة$/);
-    expect(ar("070320000000")).toBe("ثوم, طازج أو مبرد");
+    expect(ar("070320000000")).toBe("ثوم، طازج أو مبرد");
     // (the line's own words name its goods: they stand alone)
     expect(ar("230320900000")).toBe("غيرها من نفايات صناعات السكر");
     // (diodes: the GCC description that sets light-emitting ones apart, as printed)

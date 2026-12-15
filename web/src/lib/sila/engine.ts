@@ -26,7 +26,7 @@ import { IMPORT_LAW_EXCLUDED, LIVE_ANIMALS } from "./regulation/lists";
 import { sameCompany } from "./parties";
 import { filedInCustoms } from "./declared";
 import { LIBRARY } from "./library";
-import { offChecklist, optionalAsked, stillToCome } from "./rows";
+import { dueReason, offChecklist, optionalAsked, stillToCome } from "./rows";
 import { placeInArabic } from "./places";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -980,6 +980,14 @@ export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.stat
 export const momentPassed = (s: Shipment, m: Milestone | undefined, now: number = clock()) =>
   m === "before_shipping" ? shippedBy(s, now) : m === "before_arrival" ? hasArrived(s, now) : m === "before_declaration" ? isDeclared(s) : m === "before_release" ? isReleased(s) : false;
 /** A row's deadline as a label: its milestone, or "Needed now" once that moment passed with the document still owed. */
+/**
+ * A row's due day as a sentence says it, by why it is due then (actions.ts redue, rows.ts dueReason): the credit's latest
+ * shipment date is the goods' shipment day, never a day to send the document by (it is presented up to 21 days later,
+ * UCP 600 Art. 14(c); run C19b, the bank read "still has to send the bill of lading by 28 Feb"). `one`: a sentence of
+ * its own. Undefined for any other reason: the caller says "by" its day.
+ */
+export const shippedByWords = (it: Pick<ChecklistItem, "dueFrom">, at: string | undefined, passed: boolean, one = false) =>
+  at && dueReason(it) === "shipBy" ? msg(one ? "due.shippedBy.one" : "due.shippedBy", { passed: { key: passed ? "yes" : "no" }, dueAt: { date: at } }) : undefined;
 export const rowDueWords = (s: Shipment, it: ChecklistItem, now: number = clock()): Bi | undefined =>
   isOpen(it) && !dueOf(it) && momentPassed(s, it.due, now) ? b("Needed now", "مطلوب الآن") : dueWords(it);
 /**

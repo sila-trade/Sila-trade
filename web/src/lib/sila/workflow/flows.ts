@@ -1,5 +1,5 @@
 import { sellerCarries } from "../incoterms";
-import { OUTSIDE_BANKS, PAYMENT_KINDS, throughBanks, type Mode, type Payment, type Shipment } from "../types";
+import { OUTSIDE_BANKS, PAYMENT_KINDS, SALES, throughBanks, type Mode, type Payment, type Shipment } from "../types";
 import { guaranteeOf } from "../bills";
 import { openedShipped } from "../stage";
 
@@ -30,7 +30,7 @@ export type Order = { id: string; step: string; does: string; after: string[]; w
 const BANKS: Payment[] = PAYMENT_KINDS.filter((p) => throughBanks({ payment: p }));
 /** The documents released to the importer: by the bank, or under a collection against acceptance, as the draft is accepted (URC 522 Art. 7). */
 const RELEASED = "bank:released|bank:accepted";
-const ALL: Payment[] = ["advance", "open", "cad", "lc"];
+const ALL: Payment[] = SALES;
 
 export const ORDERS: Order[] = [
   // ---- the order (TRADE-FLOWS §2): the seller answers the buyer's order before anything else is asked of it

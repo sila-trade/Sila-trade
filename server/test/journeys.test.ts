@@ -1237,6 +1237,17 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     if (lateFor && /\boverdue\b/i.test(w.words.en)) problems.push(`${where}: ${at(w)} says the file is overdue, though the ${lateFor} was sent back after its deadline and nothing else is late: "${w.words.en.slice(0, 160)}"`);
     { const lower = w.words.en.toLowerCase(), i = lower.indexOf("needed for this shipment");
       if (i > 0) for (const name of unasked) if (lower.slice(Math.max(0, i - 160), i).includes(name)) problems.push(`${where}: ${at(w)} calls the ${name} needed, which the file doesn't ask: "${w.words.en.slice(Math.max(0, i - 160), i + 30)}"`); }
+    // a document due by the credit's latest shipment date (MT700 44C) is said by that day's meaning, the goods' shipment,
+    // never as a day to send or present it by (UCP 600 Art. 14(c): presented up to 21 days later; run C19b, the bank read
+    // "still has to send the bill of lading by 28 Feb"); actions.ts redue records why, engine.ts shippedByWords says it
+    for (const i of s.checklist) if (isOpen(i) && i.dueFrom === "shipBy" && i.dueAt) {
+      const d = fmtDate(i.dueAt, "en"), name = i.label.en.toLowerCase();
+      if (new RegExp(`${name.replace(/[()]/g, "\\$&")}[^.]{0,80}\\bby ${d}`, "i").test(w.words.en) && !new RegExp(`ship(ped)? by ${d}`, "i").test(w.words.en))
+        problems.push(`${where}: ${at(w)} says the ${name} by ${d}, the credit's latest shipment date, as a day to send it: "${w.words.en.slice(0, 200)}"`);
+    }
+    // a reference every party reads is the trade's, never a random token Sila made (run C19b: the presentation read
+    // "BDS-26-01018-XVVFD6D7EBK0K8PP"; actions.ts bankSetId)
+    { const token = /\b[A-Z]{2,4}-\d{2}-\d{3,6}-(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{6,}\b/.exec(w.words.en); if (token) problems.push(`${where}: ${at(w)} shows "${token[0]}", a reference with a random token: "${w.words.en.slice(0, 160)}"`); }
     // what every text must hold (workflow/text-props.ts): nothing said twice, a day in its tense, no stranger named
     // (a company's name and a document's each one word, as the page checks count them: page.ts pageThings)
     const again = repeatedSentence(w.words.en, [...names, ...pageThings(s)], w.screen.endsWith(", its heading and line"));

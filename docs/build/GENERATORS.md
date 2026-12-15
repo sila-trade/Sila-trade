@@ -83,3 +83,14 @@ Progress is kept below as each closes.
   partners page and grey on the client's; a check that only warns read "Differs from the invoice" in red. Every tone comes
   from `tones.ts` (or a status table that holds its tone, `CHECK_STATE`), and `check-facts.mjs badge-tones` refuses a tone
   chosen on the spot, on a screen or in a page model.
+- **G4, what a party owes now (closed).** A wait's title and its body counted a company's owed documents two ways (run
+  C19b, N231): one set, `act-words.ts owedNow`.
+- **G4, a due day's words by its reason (closed).** The day was set by one formula with its reason (`redue`, `dueFrom`),
+  but only the links said it by that reason; the leads and the document sheets said "by" the credit's latest shipment
+  date as a day to send the bill (N232). `engine.ts shippedByWords` says it wherever a row's day is said, and the walks
+  check every screen for a document named "by" that day.
+- **One document type, one financing (closed for the amount's prompt and the importer's act).** The bank's request, trust
+  receipt and Murabaha contract share a type; what named them followed the file's financing in some places and not
+  others (N233, N234). The prompt and the act's words in every form take it now.
+- **A reference Sila makes reads as the trade's (closed).** The presentation's reference carried a random token (N235):
+  the file's own reference, numbered in order; the walks refuse a reference with a random token on any screen.

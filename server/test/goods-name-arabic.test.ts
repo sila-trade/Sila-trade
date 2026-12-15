@@ -24,13 +24,21 @@ describe("the Arabic goods name is the government's published text, word for wor
     }
     expect(off.slice(0, 10)).toEqual([]);
   });
+  it("no line's Arabic name carries the copy's Latin commas: between Arabic words, or after its \"أو\" (run C19b)", () => {
+    const off: string[] = [];
+    for (const [c] of JSON.parse(fs.readFileSync(tariffPath(), "utf8")).lines as [string][]) {
+      const g = ar(c);
+      if (/[\u0621-\u064A)]\s*,\s*[\u0621-\u064A(]|(^|\s)[أا]و\s*[,،]\s*\d|[,،]\s*\)/.test(g)) off.push(`${c}: ${g.slice(0, 120)}`);
+    }
+    expect(off.slice(0, 10)).toEqual([]);
+  });
   it("keeps the published words where Sila used to rework them", () => {
     // (the GCC copy's spelling and its "other", once respelled "أدوية" and cut)
     expect(ar("300449100000")).toContain("ادويه اخر، تحتوي على أشباه قلويات");
     // (the tariff's stretching marks and its "(غ.م.ك)" stay as printed)
     expect(ar("610821000000")).toBe("سـراويل داخلية قصيرة وسـراويل داخلية من قطن، للنساء أو البنات، من مصنرات أو كروشيه");
     // (a line's own words that name its goods, whole: never cut to their first item or capacity)
-    expect(ar("630260000000")).toBe("بياضات للتواليت (الحمام) أو للمطبخ، من أقمشة مزردة من النوع الإسفنجي، (أقمشة المناشف وما يماثلها, تيري, )، من قطن");
+    expect(ar("630260000000")).toBe("بياضات للتواليت (الحمام) أو للمطبخ، من أقمشة مزردة من النوع الإسفنجي، (أقمشة المناشف وما يماثلها، تيري)، من قطن");
     expect(ar("841510109999")).toBe("غيرها من أجهزة تكييف الهواء سعتها 70 ألف وحدة حرارية أو أقل");
   });
   it("names a line whose own words say little by the GCC tariff's whole description, with its levels as published", () => {

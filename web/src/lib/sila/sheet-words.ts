@@ -3,7 +3,7 @@ import { fmtDate } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { eblBill, originGroup } from "./catalog";
 import { appointStage } from "./checklist-words";
-import { agentIs, agentOf, agentPartOf, availableFrom, deliveredAgainst, dueOf, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
+import { agentIs, agentOf, agentPartOf, availableFrom, deliveredAgainst, dueOf, shippedByWords, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
 import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
@@ -175,6 +175,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     {
       text: it.fromPapers ? b("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? renderBi(msg("sheet.step.you", { youDo: { text: youDo } })) : renderBi(msg("sheet.step.they", { owner: { text: ownerName }, act: { text: how.they }, submit })),
       when: doc ? day(doc.at) : later && after ? after : later && from ? fragment(msg("bank.collectionStepsWords.9", { owner: { text: day(from) } }))
+        : shippedByWords(it, dueOf(it), isOverdue(it, now)) ? fragment(shippedByWords(it, dueOf(it), isOverdue(it, now))!)
         : dueOf(it) && isOverdue(it, now) ? fragment(msg("sheet.wasDue", { dueAt: { date: dueOf(it) } })) : dueOf(it) ? fragment(msg("lead.planOf.785", { dueAt: { date: dueOf(it) } })) : undefined,
       state: doc ? "done" : later ? "next" : "now",
     },

@@ -17,7 +17,7 @@ import { eblToAmend } from "./trace";
 import { issueDeliveryMsg } from "../sheet-words";
 import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, heldFromBroker, releasePlan, seesDoc, usersOf } from "../view";
-import { previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
+import { dueReason, previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
 import { dutyOnFiling } from "../filing";
 import { arFem, arFor, listIn, lowerFirst, upperFirst } from "../../i18n";
@@ -28,7 +28,7 @@ import { brokerAwaited, brokerDeclinedOf, cancellationOf, clearanceParty, isCanc
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
-import { amendmentWaiting, shippedOn, shipped as transportIn } from "../engine";
+import { amendmentWaiting, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
 import { isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms, canClose } from "../policy";
@@ -63,10 +63,11 @@ export function actMsg(file: Shipment, a: ActNow, form: "do" | "other" | "done" 
   if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: (form === "other" || form === "next" || form === "do") && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.doc === "DO" ? "collect" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc }, owner: { org: forOwner ?? s.importer } });
   // (the importer's answer to its bank: settling under a credit, paying or accepting under a collection)
   if (a.act.id === "importer.honour") { const adv = st ? adviceOf(setAtBank(st, s)) : undefined, fin = financedBy(s);
-    // (financed by its bank: it agrees the bank's Murabaha sale, or signs its trust receipt for the amount)
+    // (financed by its bank: it agrees the bank's Murabaha sale, or signs its trust receipt for the amount, as every party
+    // reads the act, never "settle the documents"; run C19b, the bank waited on the importer "to settle the documents")
     if (form === "do" && adv && fin && st?.orgs && s.bank) { const owns = { org: s.bank, owns: true as const };
       return fin === "trust_receipt" ? msg("lead.planOf.169", { owns, adviceTotal: { code: adviceTotal(adv) } }) : msg("lead.planOf.170", { owns }); }
-    return msg("plan.honour", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, kind: { key: s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, bank: { org: s.bank ?? s.importer },
+    return msg("plan.honour", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, kind: { key: form !== "do" && fin === "trust_receipt" ? "tr" : form !== "do" && fin === "murabaha" ? "murabaha" : s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, bank: { org: s.bank ?? s.importer },
       asked: { key: adv ? "yes" : "no" }, amount: { code: adv ? adviceTotal(adv) : "" } }); }
   // (the shipper asked for a change to the line's draft: its own fix, in the shipper's words; DCSA eBL 3.0 (draft))
   if (a.act.id === "bl.draft" && form === "do" && changesAsked(s)) return msg("plan.bl.changes", { shipper: { org: billShipper(s) ?? s.exporter } });
@@ -793,6 +794,10 @@ function asking(st: St, s: Shipment, org: string, owner: string, now: number): M
   return reminded ? [...out, msg("plan.request.reminded")] : out;
 }
 
+/** What a company owes now, one set for its wait's title and its body: its acts open now, never one only waiting for its
+ *  day (run C19b: the title named a bill of lading the body didn't, before the letter of credit was asked). */
+const owedNow = (acts: ActNow[], owner: string) => acts.filter((a) => a.org === owner && a.state === "open" && !a.offline);
+
 /**
  * What a company waited on for its documents still owes, under the wait: each day with its own documents, the overdue
  * first; how it was asked; the others also awaited; and what the reader does meanwhile, a reminder once one is overdue
@@ -800,24 +805,24 @@ function asking(st: St, s: Shipment, org: string, owner: string, now: number): M
  */
 function owed(st: St, s: Shipment, org: string, owner: string, now: number): { lines: Msg[]; last: Msg } | undefined {
   const acts = actsNow(st, s, now), rowOf = (a: ActNow) => (a.row ? s.checklist.find((i) => i.key === a.row) : undefined);
-  const theirs = acts.filter((a) => a.org === owner && a.state === "open" && !a.offline).map(rowOf).filter((i): i is ChecklistItem => !!i).sort(byDue);
+  const theirs = owedNow(acts, owner).map(rowOf).filter((i): i is ChecklistItem => !!i).sort(byDue);
   if (!theirs.length) return undefined;
   // (a document with no day of its own: due before the goods ship or arrive, within the free time, or needed now)
   const when = (m: ChecklistItem["due"]) => momentPassed(s, m, now) ? msg("lead.planOf.892", { start: { key: "no" }, m: { key: m === "before_shipping" ? "ship" : m === "before_arrival" ? "arrive" : "other" } })
     : m === "before_shipping" ? msg("lead.planOf.786") : m === "before_arrival" && s.eta ? msg("lead.planOf.787") : s.eta ? msg("lead.planOf.788") : msg("lead.planOf.789");
   const days = new Map<string, ChecklistItem[]>();
-  for (const i of theirs) { const k = !dueWords(i) ? "" : dueOf(i) ? kwDay(dueOf(i)!) : `~${i.due}`; days.set(k, [...(days.get(k) ?? []), i]); }
+  for (const i of theirs) { const k = !dueWords(i) ? "" : dueOf(i) ? `${dueReason(i) === "shipBy" ? "ship:" : ""}${kwDay(dueOf(i)!)}` : `~${i.due}`; days.set(k, [...(days.get(k) ?? []), i]); }
   const groups = [...days].map(([k, xs]): Ref => { const at = dueOf(xs[0]);
-    const due = !k ? undefined : isOverdue(xs[0], now) && at ? msg("lead.planOf.881", { length: { key: xs.length > 1 ? "yes" : "no" }, dueAt: { date: at } })
-      : at ? msg("lead.planOf.785", { dueAt: { date: at } }) : when(xs[0].due);
+    const due = !k ? undefined : shippedByWords(xs[0], at, isOverdue(xs[0], now)) ?? (isOverdue(xs[0], now) && at ? msg("lead.planOf.881", { length: { key: xs.length > 1 ? "yes" : "no" }, dueAt: { date: at } })
+      : at ? msg("lead.planOf.785", { dueAt: { date: at } }) : when(xs[0].due));
     return { msg: due ? msg("plan.owed.group", { docs: rowsList(s, xs), due: { msg: due } }) : msg("plan.owed.docs", { docs: rowsList(s, xs) }) }; });
   const one = theirs.length === 1 ? theirs[0] : undefined, at = one ? dueOf(one) : undefined;
   const sentence = (m: Msg) => msg("notice.applyRules.2", { note: { text: renderBi(m) } });
   const first = !one ? msg("lead.planOf.797", { owed: { list: groups, join: "serial" } })
-    : at && isOverdue(one, now) ? msg("lead.planOf.795", { dueAt: { date: at } }) : at ? msg("lead.planOf.796", { dueAt: { date: at } })
+    : shippedByWords(one, at, isOverdue(one, now), true) ?? (at && isOverdue(one, now) ? msg("lead.planOf.795", { dueAt: { date: at } }) : at ? msg("lead.planOf.796", { dueAt: { date: at } })
     : momentPassed(s, one.due, now) ? sentence(msg("lead.planOf.892", { start: { key: "yes" }, m: { key: one.due === "before_shipping" ? "ship" : one.due === "before_arrival" ? "arrive" : "other" } }))
     : one.due === "before_shipping" ? sentence(msg("lead.planOf.889", { start: { key: "yes" } })) : one.due === "before_arrival" && s.eta ? sentence(msg("lead.planOf.890", { start: { key: "yes" } }))
-    : s.eta ? sentence(msg("lead.planOf.891", { start: { key: "yes" } })) : msg("plan.noDueYet");
+    : s.eta ? sentence(msg("lead.planOf.891", { start: { key: "yes" } })) : msg("plan.noDueYet"));
   // (a document of theirs sent back for correction: who asked for it and why, as its row says; CI release run 399, defects)
   const back = theirs.filter((i) => sentBack(i) && !refusingBank(i)).flatMap((i) => { const by = sentBackBy(i), o = by ? (st as Partial<Pick<State, "people">>).people?.[by]?.org : undefined, why = rowReason(i);
     return o && why ? [msg("plan.owed.corrected", { asker: { org: o, role: true }, doc: { docType: i.type }, reason: { text: why, clause: true } })] : []; });
@@ -1111,10 +1116,12 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
       ...(body ? { body } : {}), ...(also.length ? { also } : {}), ...(l.act.offline ? { offline: true as const } : {}) };
   }
   const on = l.on, mine = l.act.org === org;
-  // (a company waited on for several documents it owes now: all of them named, as one wait; manual run 8, M120)
+  // (a company waited on for several documents it owes now: all of them named, as one wait; manual run 8, M120. Owed now
+  // as its lead's body counts them (owed): open, never one only waiting for its day, "the bill of lading and proforma
+  // invoice … due before the goods ship" before a letter of credit was even asked; run C19b)
   const waited = (a: ActNow): Msg => { if (!a.row || !a.act.doc || !a.org) return actMsg(s, a, "other", st);
     // (a document sent back is a correction, waited on as such: never among those it is yet to send)
-    const owed = actsNow(st, s, now).filter((x) => x.org === a.org && !!x.row && !!x.act.doc && !sentBack(s.checklist.find((i) => i.key === x.row)) && (x.state === "open" || (x.state === "waiting" && x.on.every((e) => !!TIMES[e]))));
+    const owed = owedNow(actsNow(st, s, now), a.org).filter((x) => !!x.row && !!x.act.doc && !sentBack(s.checklist.find((i) => i.key === x.row)));
     return owed.length > 1 && owed.some((x) => x.row === a.row) ? msg("plan.sendMany", { docs: { list: owed.map((x) => ({ docType: x.act.doc! })) } }) : actMsg(s, a, "other", st); };
   // (the carrier's agent's delivery order waiting on the original bills: an original handed in is what it waits for,
   // whoever sends them)

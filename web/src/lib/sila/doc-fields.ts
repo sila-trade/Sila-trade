@@ -114,7 +114,10 @@ const bankNeed = (c: FieldCtx): Bi | undefined => !asksBank(c.type, c.payment) |
     : b("Enter the seller's bank, its SWIFT code and the account, as the invoice states them.", "أدخلوا بنك البائع ورمز السويفت والحساب كما تذكرها الفاتورة.");
 const currencyRow = (need?: (c: FieldCtx) => Bi | undefined): Row => ({ key: "currency", widget: "currency", label: ui(ENTRY_UI.currency), read: "currency", start: () => "",
   ...(need ? { need, why: "An amount the document states means nothing without its currency: the declaration converts it at the customs rate, the bank pays it in it." } : {}) });
-const amountNeed = (c: FieldCtx) => STATES_AMOUNT[c.type];
+// (the bank's request, its trust receipt and its Murabaha contract are one type, told apart by the file's financing: the
+// prompt names the same document its label does; run C19b, a trust receipt asked "the amount the request asks")
+const amountNeed = (c: FieldCtx) => c.type === "BANKADV" && c.s && financedBy(c.s) === "trust_receipt" ? b("Enter the trust receipt's currency and amount.", "أدخلوا عملة إيصال الأمانة ومبلغه.")
+  : c.type === "BANKADV" && c.s && financedBy(c.s) === "murabaha" ? b("Enter the contract's currency and amount.", "أدخلوا عملة العقد ومبلغه.") : STATES_AMOUNT[c.type];
 /** the documents whose amount is what they are: a credit's limits what it pays (UCP 600 Art. 18(b)), a bill of exchange
  * orders a sum certain, a bank's advice asks one, and the freight to Kuwait is part of the customs value (CIF) */
 const AMOUNT_WHY = "The amount is what the document is for: a credit's limits what it pays, a bill of exchange orders a sum certain, a bank's advice asks one, and the freight is part of the customs value.";

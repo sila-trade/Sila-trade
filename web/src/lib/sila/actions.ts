@@ -1121,6 +1121,17 @@ function termsAtOpening(st: State, d: Pick<NewShipment, "incoterm" | "termsCode"
   return { incoterm: `${terms.rule} ${at.place.en}`, ...(at.locode ? { termsCode: at.locode } : {}), termsFrom: "opening", termsPlace: at.place };
 }
 
+/**
+ * A presentation's reference, as every party reads it: the file's, and its number in order for a second one
+ * ("BDS-26-01018", "BDS-26-01018-2"), never a random token (run C19b: "BDS-26-01018-XVVFD6D7EBK0K8PP").
+ */
+function bankSetId(st: State, s: Shipment): string {
+  const base = `BDS-${s.id.slice(3)}`, taken = new Set((st.bankSets ?? []).map((x) => x.id));
+  let n = 1, id = base;
+  while (taken.has(id)) id = `${base}-${++n}`;
+  return id;
+}
+
 export function createShipment(st: State, a: Actor, d: NewShipment): string {
   let id = "";
   need(eblOn() || d.billKind !== "ebl", "ebl_off", EBL_OFF.en, EBL_OFF.ar);
@@ -4587,8 +4598,7 @@ const clearDue = (st: State, s: Shipment) => {
 /** A set of the documents presented now, in the seller's name. */
 function presentDocs(st: State, a: Actor, s: Shipment, docs: string[], auto: boolean) {
   const at = now();
-  let id = `BDS-${s.id.slice(3)}-${uid("X").slice(2).toUpperCase()}`;
-  while ((st.bankSets ?? []).some((x) => x.id === id)) id = `BDS-${s.id.slice(3)}-${uid("X").slice(2).toUpperCase()}`;
+  const id = bankSetId(st, s);
   const set: BankSet = { id, shipment: s.id, org: s.exporter, by: a.person, at, docs, terms: againstTerms(st, s, { docs, at }), ...(auto ? { auto: true as const } : {}) };
   (st.bankSets ??= []).push(set);
   presentSet(st, a, s, set, "", auto);
@@ -7199,8 +7209,7 @@ export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[],
   need(pick.length, "no_documents", "Pick the documents for the set, from those on the file you see", "اختاروا مستندات المجموعة من مستندات الملف التي ترونها");
   const at = now();
   // a reference the bank verifies the set by, random enough that no one finds a set by guessing; never one another set has
-  let id = `BDS-${s.id.slice(3)}-${uid("X").slice(2).toUpperCase()}`;
-  while ((st.bankSets ?? []).some((x) => x.id === id)) id = `BDS-${s.id.slice(3)}-${uid("X").slice(2).toUpperCase()}`;
+  const id = bankSetId(st, s);
   const bank = other?.bank.trim(), ref = other?.ref.trim();
   (st.bankSets ??= []).push({ id, shipment: s.id, org: a.org, by: a.person, at, docs: pick, terms: againstTerms(st, s, { docs: pick, at }), ...(bank ? { bank } : {}), ...(ref ? { ref } : {}) });
   const n = pick.length;

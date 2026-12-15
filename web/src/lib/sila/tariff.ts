@@ -77,6 +77,11 @@ const arStops = (x: string) => x
   // (a word the copy runs into the next, "أجزاءأجهزة إنارة" for "أجزاء أجهزة إنارة": "أجزاء" never takes a word opening
   // on a hamza after it, only its pronoun, "أجزاؤها"; four lines of the copy, D811)
   .replace(/أجزاء(?=[أآإ])/g, "أجزاء ")
+  // (and the copy's Latin commas: one between Arabic words is the Arabic comma, "فن الرسم والخط, جرافيك"; one after
+  // "أو" is a slip, "البند 48.01 أو, 48.03"; run C19b, the file's name in the supplier's e-mail)
+  .replace(/(^|\s)([أا]و)\s*[,،]\s*(?=\d)/g, "$1$2 ")
+  .replace(/([\u0621-\u064A\u0660-\u0669)])\s*,\s*(?=[\u0621-\u064A(])/g, "$1، ")
+  .replace(/\s*[,،]\s*\)/g, ")")
   .replace(/،(\s*،)+/g, "،")
   .replace(/\s*([،؛])\s*/g, "$1 ")
   // and its brackets: a space before one that follows a word, none inside one against a word ("راوترز(موجه مسارات)",
