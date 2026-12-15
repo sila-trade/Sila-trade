@@ -1,9 +1,8 @@
 "use client";
-import { ArrowLeftRight, Ship } from "lucide-react";
-import { Card, CtaBand, PageHero, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
+import { CtaBand, PageHero, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
 
-/** Platform: bills of lading issued in the file, passed on by signature, exchanged with other platforms. */
+/** Platform: bills of lading issued in the file and passed on by signature. */
 export default function Ebl() {
   const tx = useTx();
   return (
@@ -19,12 +18,6 @@ export default function Ebl() {
           { title: tx("Title passes by signature", "تنتقل الملكية بالتوقيع", "Право собственности переходит по подписи"), body: tx("The file always shows who holds it.", "يُظهر الملف دائماً حاملها.", "Файл всегда показывает, кто держатель.") },
           { title: tx("Surrendered for delivery", "تُعاد إلى الناقل لاستلام البضاعة", "Сдаётся для выдачи груза"), body: tx("The agent issues the delivery order into the same file.", "يصدر الوكيل إذن التسليم في الملف نفسه.", "Агент выпускает деливери-ордер в тот же файл.") },
         ]} />
-      </Section>
-      <Section title={tx("Works with other eBL platforms", "تعمل مع منصات سندات الشحن الإلكترونية الأخرى", "Работает с другими платформами электронных коносаментов")}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Card icon={ArrowLeftRight} title={tx("Sent and received over DCSA's standard", "تُرسل وتُستلم وفق معيار DCSA", "Передача и получение по стандарту DCSA")}>{tx("The holder can send an eBL to another platform, or receive one from it, with title moving with it.", "يستطيع الحامل إرسال سند الشحن إلى منصة أخرى أو استلامه منها، وتنتقل الملكية معه.", "Держатель может передать электронный коносамент на другую платформу или получить его оттуда, и право собственности переходит вместе с ним.")}</Card>
-          <Card icon={Ship} title={tx("Issued from the carrier's own system", "تصدر من نظام الناقل نفسه", "Выпуск из собственной системы перевозчика")}>{tx("A carrier can issue into Sila and receive the surrender over DCSA's APIs.", "يستطيع الناقل الإصدار في صلة واستلام سند الشحن المُعاد عبر واجهات DCSA.", "Перевозчик может выпустить коносамент в Sila и получить его погашение через API DCSA.")}</Card>
-        </div>
       </Section>
       <CtaBand title={tx("Issue your bills of lading in the file", "أصدروا سندات الشحن في الملف", "Выпускайте коносаменты в файле поставки")} sub={tx("From the draft to the delivery order, in one shared file.", "من المسودة إلى إذن التسليم، في ملف مشترك واحد.", "От проекта до деливери-ордера — в одном общем файле.")}
         primary={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }} />
