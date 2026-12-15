@@ -276,6 +276,7 @@
         "askedBy": "rows",
         "askedAt": "rows",
         "owedSince": "rows",
+        "dueFrom": "rows",
         "reason": "rows",
         "question": "rows",
         "from": "rows",

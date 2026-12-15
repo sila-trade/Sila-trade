@@ -3,18 +3,18 @@ import { type Bi, arFem, kgIn, listBi, lowerFirst, upperFirst, listIn } from "..
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
 import { fmtDate, kwDay, relDays } from "../format";
 import { counted, msg, renderBi, fragment, edged } from "./msg";
-import { CARRIAGE_TYPES, COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy, billType } from "./catalog";
+import { COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy, billType } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";
 import { partAr } from "./parties";
 import { declinableAs } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
-import { agentOf, customsQuestions, deadlineLapsed, docOf, dueAt, dueOf, houseBillExpected, orderOf, rowDueWords, ruleDueAt, underHouseBill } from "./engine";
+import { agentOf, customsQuestions, deadlineLapsed, docOf, dueOf, houseBillExpected, orderOf, rowDueWords, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
-import { creditCalls, fromQuestion, refusingBank, rowAskedAt, rowDoc, rowDocId, rowQuestion, sentBack, sentBackBy, toSend } from "./rows";
+import { creditCalls, dueReason, fromQuestion, refusingBank, rowAskedAt, rowDoc, rowDocId, rowQuestion, sentBack, sentBackBy, toSend } from "./rows";
 import { cancellationOf, clearanceNaming, clearanceParty, isCancelled, namedBroker, openedShipped, orderAnswer } from "./stage";
 import { amendmentOf, financingGranted, financingKind } from "./money";
 import { placeInArabic } from "./places";
@@ -174,24 +174,17 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
 export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: ChecklistItem, now: number): Bi | undefined {
   // (sent back for correction once its deadline had passed: none of it left to say, engine.ts dueOf; manual run E1)
   if (deadlineLapsed(it)) return undefined;
-  const at = dueOf(it), by = s.payment === "lc" ? presentBy(st, s) : undefined;
+  const at = dueOf(it);
   const day = (l: "en" | "ar") => (at ? `${fmtDate(at, l)} (${relDays(at, l, now)})` : "");
-  // (the seller presents it; a line or forwarder issuing it for the seller has it ready by then, never "Before arrival"
-  // beside it: the line's bill row read "Before arrival · 21 Jan 2027" for goods arriving 2 Dec)
+  // (its day as the one formula set it and why, actions.ts redue: by the credit's last day to present, the seller's to
+  // meet, said so, as for a line or forwarder issuing it for the seller (runs C15, N180, N183); by the credit's latest
+  // shipment date (MT700 44C); before arrival, where customs needs it before its own milestone (manual run 14, M153);
+  // else its milestone)
   const fem = arFem(it.label.ar);
-  // (a transport document under a credit is issued by the credit's latest shipment date, MT700 field 44C, said so: the
-  // eBL's row read "Before arrival · 25 Aug 2027" beside the credit's latest shipment date; run C15, N180)
-  const shipBy = CARRIAGE_TYPES.includes(it.type) ? creditOf(st, s)?.latestShipment : undefined;
-  const own = ruleDueAt(it, s), before = dueAt("before_arrival", s);
-  // (a line or forwarder issuing it for the seller, asked for it before its milestone's own day: needed by then, its
-  // reason the seller's, never "Before arrival" beside the day the goods must be shipped by; it doesn't see the credit
-  // behind the day: run C15, N183, the line's eBL row read "Before arrival · 25 Aug 2027" for goods arriving 15 Sept)
-  const issuedEarly = !!at && !!own && it.owner !== s.exporter && CARRIAGE_TYPES.includes(it.type) && kwDay(at) < kwDay(own) && !(shipBy && kwDay(at) === kwDay(shipBy));
-  if (at && ((by && kwDay(at) === kwDay(by)) || issuedEarly)) return renderBi(msg("link.due.by", { seller: { key: it.owner === s.exporter ? "yes" : "no" }, fem: { key: fem ? "yes" : "no" }, day: { text: { en: day("en"), ar: day("ar") } } }));
-  // a milestone is said only beside a day not after its own: under a credit the seller's invoice is due by customs' day
-  // before arrival (actions.ts creditDue), so it reads "Before arrival" there, never "Before shipping" beside a day after
-  // the goods shipped (manual run 14, M153); a day after both is said alone
-  const m = at && shipBy && kwDay(at) === kwDay(shipBy) ? renderBi(msg("link.due.shipBy")) : !at || !own || kwDay(at) <= kwDay(own) ? rowDueWords(s, it, now) : before && kwDay(at) <= kwDay(before) ? MILESTONE.before_arrival.label : undefined;
+  // (a company the credit isn't shown to, the line issuing the bill, reads the day as needed by, never the credit's
+  // latest shipment date it doesn't see: view.ts, run C15, N183)
+  if (at && (dueReason(it) === "presentBy" || (dueReason(it) === "shipBy" && s.payment !== "lc"))) return renderBi(msg("link.due.by", { seller: { key: it.owner === s.exporter ? "yes" : "no" }, fem: { key: fem ? "yes" : "no" }, day: { text: { en: day("en"), ar: day("ar") } } }));
+  const m = at && dueReason(it) === "shipBy" ? renderBi(msg("link.due.shipBy")) : at && dueReason(it) === "arrival" ? MILESTONE.before_arrival.label : rowDueWords(s, it, now);
   const parts = (l: "en" | "ar") => [m?.[l] ?? "", day(l)].filter(Boolean).join(" · ");
   return m || at ? b(parts("en"), parts("ar")) : undefined;
 }
@@ -314,9 +307,13 @@ export const youAskedLine = (it: ChecklistItem): Bi => (rowAskedAt(it) ? renderB
 export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, from: string, at: string) {
   // issued by another company than the one that sent it here (a supplier's pro-forma the importer sent on)
   const by = d.issuer && d.issuer !== from && st.orgs[d.issuer] ? short(st, d.issuer) : undefined;
+  // (one issued by a body the document names, a chamber, an authority, a surveyor: issued by it, never by its sender;
+  // doc-words.ts issuedByOf, N223)
+  const body = !TRANSPORT_ITEMS.includes(d.type) && d.issuingBody?.en?.trim() ? d.issuingBody : undefined;
   return {
     // (a transport document is the carrier's: the company it was sent for is its shipper, never its issuer)
-    line: by ? fragment(msg("link.doc.issuedBy", { transport: { key: TRANSPORT_ITEMS.includes(d.type) ? "yes" : "no" }, numbered: { key: d.number ? "yes" : "no" }, by: { org: d.issuer!, role: true }, date: { date: d.date }, when: { date: at } }), { st: st as never, s })
+    line: body ? fragment(msg("link.doc.issuedByBody", { numbered: { key: d.number ? "yes" : "no" }, by: { text: body }, date: { date: d.date }, when: { date: at } }))
+      : by ? fragment(msg("link.doc.issuedBy", { transport: { key: TRANSPORT_ITEMS.includes(d.type) ? "yes" : "no" }, numbered: { key: d.number ? "yes" : "no" }, by: { org: d.issuer!, role: true }, date: { date: d.date }, when: { date: at } }), { st: st as never, s })
       : fragment(msg("link.releasedDocWords.2", { number: { key: d.number ? "yes" : "no" }, when: { date: at } })),
     // sent back to its sender for correction: this copy is the one being put right
     returned: s.checklist.some((i) => rowDocId(i) === d.id && sentBack(i)) ? renderBi(msg("link.releasedDocWords.1", { submittedBy: { org: d.submittedBy } }), { st: { docs: {}, ...st } }) : undefined,

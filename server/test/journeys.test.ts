@@ -30,7 +30,8 @@ import { deskPage } from "@core/desk-page";
 import { lookupPage } from "@core/lookup";
 import { blForms, blIssuePage } from "@core/bl-page";
 import { requestsPage } from "@core/requests-card";
-import { brokerQuestions, customsQuestions, documentsPage, fileList } from "@core/list-page";
+import { brokerQuestions, customsQuestions, documentsPage, fileList, rowBadge } from "@core/list-page";
+import { checklistRowWords } from "@core/checklist-words";
 import { brokerFiles } from "@core/broker-words";
 import { agencyDesk, customsDesk } from "@core/desk-groups";
 import { ALL_POSTS, packRowCard } from "@core/customs-card";
@@ -1509,6 +1510,16 @@ function screens(where: string, notices: State["notices"]) {
       // (its step too, in both languages, as the page leads with it: D474's eBL named a bill of lading in a step)
       if (seen) { const pa = planOf(org, arabic), step = p ? [{ screen: "step, its heading and line", words: { en: `${p.title}\n${typeof p.body === "string" ? p.body : ""}`, ar: pa ? `${pa.title}\n${typeof pa.body === "string" ? pa.body : ""}` : "" } }] : [];
         textFaults(where, owns(nm(org)), [...step, ...ownWords(org)], { self: org, reader: org, arabic: true }); } }
+    // a document's row says where it stands once: its badge (list-page.ts rowBadge) or its own words, never both (runs
+    // C14 and C15: "Released" beside "Released to Gulf Horizon Trading", N172, N187)
+    { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
+      if (seen && person(org)) for (const it of seen.checklist) {
+        const bd = rowBadge(it, now, { quiet: true }), word = bd?.text.en.toLowerCase().split(/\s+/)[0] ?? "";
+        if (word.length < 4) continue;
+        const rw = checklistRowWords(v, seen, it, actor(org));
+        for (const x of [rw.status, rw.draft, rw.ebl].filter((y): y is { en: string; ar: string } => !!y)) if (x.en.toLowerCase().startsWith(word))
+          problems.push(`${where}: ${owns(nm(org))} row for the ${it.label.en} says where it stands twice: "${bd!.text.en}" beside "${x.en.slice(0, 120)}"`);
+      } }
     // its steps in the one order the whole file has them, whatever it is not shown (manual runs 1 and 2, 15 November:
     // the broker, shown neither the proforma nor when the documents came in, read the loading above the order's acceptance)
     { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);

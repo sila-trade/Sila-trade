@@ -128,3 +128,5 @@ export const requestTakenBack = (r: Pick<Request, "takenBack"> | undefined) => r
 export const codesConfirmed = (s: Pick<Shipment, "codes">) => s.codes;
 /** A document the rules make optional was asked for on this file all the same. */
 export const optionalAsked = (s: Pick<Shipment, "asked">, rule: string | undefined) => !!rule && !!s.asked?.includes(rule);
+/** What sets a row's due day, as the one formula set it (actions.ts redue): every row says its day by this. */
+export const dueReason = (it: Pick<ChecklistItem, "dueFrom">) => it.dueFrom;

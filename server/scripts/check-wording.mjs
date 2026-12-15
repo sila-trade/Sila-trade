@@ -117,6 +117,26 @@ const KEEPS_DESC = /credit\.goodsLine|\bx\.k\.desc\b/;
 const rawGoods = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$/.test(f)).flatMap((f) => fs.readFileSync(f, "utf8").split("\n").filter((line) => /\{ text: [\w.?!]*\.desc\b/.test(line) && !KEEPS_DESC.test(line)).map((line) => `${path.relative(root, f)}: ${line.trim().slice(0, 120)}`));
 for (const x of rawGoods) console.error(`${x}: name the goods with { goods: line } (the tariff's words), not the line as typed`);
 if (rawGoods.length) process.exit(1);
+// the core: a row's due day set by the one formula only (actions.ts redue and the sale's days it runs, paymentDates; engine.ts
+// owedFrom keeps a row asked late from a day before it was asked): any other command setting a day of its own leaves the
+// rest on the day before (runs C15, C16: N181, N182, N186; docs/build/GENERATORS.md G4)
+const DUE_SETTERS = { "web/src/lib/sila/actions.ts": 7, "web/src/lib/sila/engine.ts": 2, "web/src/lib/sila/seed.ts": 2 };
+const dueSet = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$/.test(f)).map((f) => [path.relative(root, f), (fs.readFileSync(f, "utf8").match(/\.dueAt = |\bruleDueAt\((?![^)]*\)\s*=>)/g) ?? []).length])
+  .filter(([f, n]) => n > (DUE_SETTERS[f] ?? 0));
+for (const [f, n] of dueSet) console.error(`${f}: sets a row's due day ${n} times: only actions.ts redue (and the sale's days, paymentDates) sets it`);
+if (dueSet.length) process.exit(1);
+// every screen and sentence names who issued a document by doc-words.ts issuedByOf: never its sender's name read off
+// the document (run C18, N223: a surveyor's certificate shown as the seller's, the same on three screens)
+const issuerHand = [...SCREENS, CORE].flatMap((d) => files(path.join(root, d))).filter((f) => !/\.test\.ts$/.test(f)).flatMap((f) => fs.readFileSync(f, "utf8").split("\n")
+  .filter((l) => /L\(st\.orgs\[\w+\.issuer\]\??\.(short|name)|issuingBody \?\? \w+\??\.(short|name)|issuingBody\?\.en \? L\(/.test(l)).map((l) => `${path.relative(root, f)}: ${l.trim().slice(0, 100)}`));
+for (const x of issuerHand) console.error(`${x}: name who issued a document with issuedByOf(st, doc)`);
+if (issuerHand.length) process.exit(1);
+// whether a goods line comes under the rules that ask a document is engine.ts lineUnder only: a check that tests the lines
+// itself holds a document to goods it isn't asked for (run C13: N156, N160; docs/build/GENERATORS.md G8)
+const lineTests = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$/.test(f)).map((f) => [path.relative(root, f), (fs.readFileSync(f, "utf8").match(/ruleApplies\([^)]*\[kw\]\)/g) ?? []).length])
+  .filter(([f, n]) => n > (f.endsWith("sila/engine.ts") ? 1 : 0));
+for (const [f, n] of lineTests) console.error(`${f}: tests a goods line against a rule ${n} times: take engine.ts lineUnder`);
+if (lineTests.length) process.exit(1);
 // the core: its place words, mode-words.ts and tests aside
 // (the message catalogue's sentences too: a sentence moved into it keeps naming its place until it takes it from there)
 // (a value's name is no word of the message: "Issued by {issuer} · {vessel}" names no place itself)

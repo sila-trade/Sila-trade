@@ -17,6 +17,7 @@ import { btn, Card, cx, Empty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { fmtFilsNum, fmtNum, short } from "@/lib/format";
 import { DOC, docOn } from "@/lib/sila/catalog";
+import { issuedByOf } from "@/lib/sila/doc-words";
 import { docOf, goodsLines, shippedInvoice } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
@@ -151,7 +152,7 @@ function Inner() {
                     <td className="py-1 pe-3 tabular-nums text-muted">{i + 1}</td>
                     <td className="py-1 pe-3">{L(docOn(s, doc.type))}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{doc.number}</td>
-                    <td className="py-1 pe-3">{doc.issuingBody?.en ? L(doc.issuingBody) : L(st.orgs[doc.issuer]?.short ?? { en: "—", ar: "—" })}</td>
+                    <td className="py-1 pe-3">{L(issuedByOf(st, doc))}</td>
                     <td className="ltr py-1 text-start font-mono text-muted">{short(doc.fingerprint)}</td>
                   </tr>
                 ))}

@@ -4,7 +4,7 @@ import { HOME } from "./home";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, originGroup, PACKAGE_KINDS, paymentOf, POSTS, RULES, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, partStart, ruleApplies, shippedInvoice, suppliersOf } from "./engine";
+import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, partStart, lineUnder, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
@@ -97,7 +97,7 @@ function lineMakers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number
   const certs = currentDocs(st, s).filter((id) => !asked.has(id)).map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "COO");
   const one = suppliersOf(s).length < 2;
   const relreq = RULES.find((r) => r.id === "G-RELREQ"), medical = !!relreq && s.checklist.some((i) => i.rule === "G-RELREQ");
-  const medicalLine = (at: number) => { const hs = s.lines[at]?.hs, kw = hs ? lineOf(hs) : undefined; return !kw || ruleApplies(relreq!, s, [kw]); };
+  const medicalLine = (at: number) => lineUnder(s, relreq ? [relreq] : [])(s.lines[at]?.hs);
   // (a line's invoice: its part where it carries one, an importer's line standing in for an invoice not in yet; else by
   // its place among the invoices' lines, each further invoice's after the earlier ones', engine.ts partStart)
   const invs = s.checklist.filter((i) => i.type === "INV" && !!i.part && i.part > 1 && !fromQuestion(i)).sort((a, b) => a.part! - b.part!);

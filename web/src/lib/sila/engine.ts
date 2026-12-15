@@ -142,6 +142,18 @@ function tariffMatch(r: Rule, kw: KwLine[], s: Pick<Shipment, "mode" | "origin">
  * Whether a rule applies to a file. `kw` is the file's goods lines in Kuwait's tariff, when every one of them is a
  * line of it: then the agencies the tariff names decide the approvals, not the type of goods the importer chose.
  */
+/**
+ * Whether a goods line comes under one of these rules: the one test every check of a document against the file's lines
+ * takes, so a document asked for some of the goods is held to those goods only (docs/build/GENERATORS.md G8; run C13: the
+ * vitamins' analysis sent back for the rice's batch, N156; the medicines' maker put on the rice and the kettles, N160). A
+ * line with no tariff line, or no such rule, comes under them.
+ */
+export const lineUnder = (s: Parameters<typeof ruleApplies>[1], rules: Rule[]) => (hs?: string): boolean => {
+  const kw = hs ? lineOf(hs) : undefined;
+  return !rules.length || !kw || rules.some((r) => ruleApplies(r, s, [kw]));
+};
+/** The rules that ask a kind of document on this file. */
+export const rulesAsking = (s: Pick<Shipment, "checklist">, type: DocType): Rule[] => RULES.filter((r) => r.type === type && s.checklist.some((i) => i.rule === r.id));
 export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { post?: string; incoterm?: string; payment?: Payment; collection?: Collection; bulk?: true; multimodal?: true; invoiceUncertified?: true; gccInvoice?: true }, kw?: KwLine[]) {
   if (!r.active) return false;
   if (r.when.invoiceUncertified && !s.invoiceUncertified) return false;
@@ -2150,10 +2162,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const coas = on.filter((id) => !on.some((o) => st.docs[o]?.supersedes === id)).map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.type === "COA");
     // (only the batches of the goods it is asked for: a file of rice and vitamin tablets asks the tablets' analysis, never
     // the rice's; each line tested against the file's own analysis rules by its tariff line, run C13)
-    const coaRules = RULES.filter((r) => r.type === "COA" && s.checklist.some((i) => i.rule === r.id));
+    const under = lineUnder(s, rulesAsking(s, "COA"));
     const at = linesAnswering(s.lines, batched.lines), fileOf = new Map<number, Line>();
     at.forEach((j, i) => { if (j !== undefined) fileOf.set(j, s.lines[i]); });
-    const asked = (l: Line, j: number) => { const hs = fileOf.get(j)?.hs || l.hs, kw = hs ? lineOf(hs) : undefined; return !coaRules.length || !kw || coaRules.some((r) => ruleApplies(r, s, [kw])); };
+    const asked = (l: Line, j: number) => under(fileOf.get(j)?.hs || l.hs);
     const packed = [...new Set(batched.lines.filter(asked).map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
     const named = new Set(coas.flatMap((d) => (d.covers?.batches ?? []).map((x) => x.trim()).filter(Boolean)));
     if (coas.length && packed.length && named.size) {

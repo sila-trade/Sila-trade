@@ -1,15 +1,17 @@
 import type { Bi } from "../i18n";
 import { waitingOnWords } from "./broker-words";
-import { docOn, POSTS, STAGE, STAGES, stageName } from "./catalog";
+import { docOn, ITEM_STATE, OVERDUE, POSTS, STAGE, STAGES, stageName } from "./catalog";
+import { BANK_DOCS } from "./bank";
+import { amendmentAsked, rowChecked, rowStage, sentBackBy, toSend } from "./rows";
 import { docsWithBank } from "./bank";
 import type { Tone } from "../labels";
 import { BITS_UI } from "./shell-ui";
 import { dueOnWords } from "./count-words";
-import { beingPrepared, byArrival, customsQuestions as questionsOnFile, dueOf, isOpen, isReleased, leavesFrom, partiesOf, progress, stage } from "./engine";
+import { beingPrepared, byArrival, customsQuestions as questionsOnFile, dueOf, gateOf, isAsk, isOpen, isOverdue, isReleased, leavesFrom, partiesOf, progress, stage } from "./engine";
 import { fromPlatformVesselWords, issuedByVesselWords } from "./ebl-words";
 import { agenciesOn, clock } from "./env";
 import { onImporterSide, openFor, partDone } from "./policy";
-import type { Doc, Me, Shipment, Stage, State } from "./types";
+import type { ChecklistItem, Doc, Me, Shipment, Stage, State } from "./types";
 import { stepTone } from "./plan";
 import { eblHolderOf, eblOf } from "./bills";
 import { keptByImporter, questionOpen, refusingBank, rowQuestion, sentBack } from "./rows";
@@ -172,3 +174,28 @@ export function documentsPage(st: State, org: string) {
 export type DocumentsPage = ReturnType<typeof documentsPage>;
 /** a sentence made in each language from that language's names */
 const biOf = (f: (l: "en" | "ar") => Bi): Bi => b(f("en").en, f("ar").ar);
+
+/**
+ * Where a document's row stands, as its badge says it: the one formula every screen draws a row's status by (party
+ * screens, the checklist, the declaration sheet, the add-document list; docs/build/GENERATORS.md G4). `arrives`: customs'
+ * view, given the arrival day, where a document not in yet is missing; `quiet`: where the row's heading or button already
+ * says it is still to come, only a real status shows. `plain`: said as a word, not a badge (what Sila doesn't check).
+ */
+export function rowBadge(it: ChecklistItem, now: number, o: { arrives?: string; quiet?: boolean } = {}): { tone: Tone; text: Bi; plain?: true } | undefined {
+  if (isOverdue(it, now) && toSend(it)) return { tone: OVERDUE.tone, text: OVERDUE.label };
+  // customs (given the arrival date): a document not in yet is missing, except the delivery order, which the shipping
+  // agent only issues once the goods land, and an agency's release, given on the declaration
+  if (o.arrives && toSend(it)) return gateOf(it) === "release" ? { tone: "neutral", text: BITS_UI.afterTheDeclaration }
+    : it.type === "DO" && new Date(o.arrives).getTime() > now ? { tone: "neutral", text: BITS_UI.afterArrival } : { tone: "warn", text: BITS_UI.notInYet };
+  if (o.quiet && toSend(it)) return undefined;
+  // a credit in force with an amendment asked of its bank: it stands as issued until an amendment is accepted
+  if (amendmentAsked(it)) return { tone: "warn", text: BITS_UI.amendmentAsked };
+  // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: said so (a credit is
+  // amended, never corrected)
+  if (sentBack(it) && sentBackBy(it)) return it.type === "LC" ? { tone: "warn", text: BITS_UI.amendmentAsked } : { tone: "bad", text: BITS_UI.returnedForCorrection };
+  // a bank's own paper (the credit it issued) isn't Sila's to check: it is in, as the bank issued it; nor a document asked
+  // beyond the checklist, which no check reads: received (the owner, 9 November)
+  if (rowChecked(it) && BANK_DOCS.includes(it.type)) return { tone: "neutral", text: BITS_UI.in, plain: true };
+  if (rowChecked(it) && isAsk(it)) return { tone: "neutral", text: BITS_UI.received, plain: true };
+  return { tone: ITEM_STATE[rowStage(it)].tone, text: ITEM_STATE[rowStage(it)].label };
+}

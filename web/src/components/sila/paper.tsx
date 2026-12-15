@@ -18,7 +18,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, Layer, useFocusTrap } from "../ui";
 import { useSay } from "./bits";
 import { SendDoc } from "./send-doc";
-import { docDetailsWords, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
+import { docDetailsWords, issuedByOf, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
 import { consigneeBox, eblElsewhereWords, eblHolderWords, eblStepWords, eblTitleWords } from "@/lib/sila/ebl-words";
 import { OpenFile } from "../live/file";
 import { Original } from "../live/original";
@@ -60,7 +60,9 @@ function Box({ label, children, className }: { label: string; children: React.Re
 /** The paper rendition of a submitted document: what Sila read, laid out like the original. */
 export function Paper({ doc, st }: { doc: Doc; st: State }) {
   const { L, lang } = useT();
-  const issuer = st.orgs[doc.issuer];
+  // (who issued it, by the one formula every screen names an issuer by: doc-words.ts issuedByOf; its sender's city only
+  // where it is its sender's own)
+  const issuer = st.orgs[doc.issuer], issuedBy = issuedByOf(st, doc);
   const ship = doc.shipment ? st.shipments.find((s) => s.id === doc.shipment) : undefined;
   const imp = ship ? st.orgs[ship.importer] : undefined;
   const signer = st.people[doc.person];
@@ -90,9 +92,8 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
       <div className="h-1 bg-navy-700" />
       <div className="flex flex-wrap items-start justify-between gap-4 px-4 pb-5 pt-6 @xl:px-7">
         <div className="min-w-0">
-          <div className="text-[15px] font-semibold">{L(issuer?.name ?? { en: "—", ar: "—" })}</div>
-          <div className="mt-0.5 text-[12px] text-muted">{L(issuer?.city ?? { en: "", ar: "" })}</div>
-          {doc.issuingBody && L(doc.issuingBody) !== L(issuer?.name ?? { en: "", ar: "" }) && <div className="mt-1 text-[11.5px] text-muted">{L(doc.issuingBody)}</div>}
+          <div className="text-[15px] font-semibold">{L(issuedBy)}</div>
+          {!doc.issuingBody && <div className="mt-0.5 text-[12px] text-muted">{L(issuer?.city ?? { en: "", ar: "" })}</div>}
         </div>
         <div className="text-end">
           <div className="title text-[20px] text-navy-800">{L(docOn(ship, doc.type))}</div>
@@ -128,7 +129,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         </>}
         {!isGoods && !isTransport && <>
           <Box label={say(PAPER_UI.holder)}>{L(st.orgs[doc.holder ?? doc.issuer]?.name ?? issuer?.name ?? { en: "—", ar: "—" })}</Box>
-          <Box label={say(PAPER_UI.issuedBy)}>{L(doc.issuingBody ?? issuer?.name ?? { en: "—", ar: "—" })}</Box>
+          <Box label={say(PAPER_UI.issuedBy)}>{L(issuedBy)}</Box>
           <Box label={say(PAPER_UI.number)}><span className="ltr font-mono">{doc.number}</span></Box>
           {doc.type === "INSCERT" || doc.type === "INSPOL"
             ? <Box label={say(PAPER_UI.sumInsured)}>{doc.total !== undefined ? <span className="ltr">{doc.currency} {n(doc.total)}</span> : "—"}</Box>

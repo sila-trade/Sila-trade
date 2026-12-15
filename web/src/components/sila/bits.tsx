@@ -1,5 +1,4 @@
 "use client";
-import { BANK_DOCS } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
 import { refParts } from "@/lib/sila/bidi";
 import { clock } from "@/lib/sila/env";
@@ -7,13 +6,13 @@ import Link from "next/link";
 import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, isolateNames, tidy } from "@/lib/i18n";
-import { COUNTRY, ITEM_STATE, OVERDUE, POSTS } from "@/lib/sila/catalog";
-import { gateOf, isAsk, isOverdue, kybNeed, leavesFrom } from "@/lib/sila/engine";
+import { COUNTRY, POSTS } from "@/lib/sila/catalog";
+import { kybNeed, leavesFrom } from "@/lib/sila/engine";
 import type { ChecklistItem, Me, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { throughBanks } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
-import { fileBadge, fileRow } from "@/lib/sila/list-page";
+import { fileBadge, fileRow, rowBadge } from "@/lib/sila/list-page";
 import { useOwnInitials, useSila } from "@/lib/sila/store";
 import { useSession } from "@/lib/auth";
 import { useMe } from "@/lib/sila/me";
@@ -24,7 +23,6 @@ import { HOME } from "@/lib/sila/home";
 import { roleOn } from "@/lib/sila/parties-card";
 import { journeySteps } from "@/lib/sila/journey";
 import { BITS_UI } from "@/lib/sila/shell-ui";
-import { amendmentAsked, rowChecked, rowStage, sentBack, sentBackBy, toSend } from "@/lib/sila/rows";
 import { UI } from "@/lib/sila/ui-words";
 import { routeArrivalWords } from "@/lib/sila/file-words";
 import { DateField } from "@/components/date-field";
@@ -186,29 +184,10 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
 
 export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?: string; quiet?: boolean }) {
   const { L } = useT();
-  const say = useSay();
-  const now = useNow();
-  if (isOverdue(it, now) && toSend(it)) return <Badge tone={OVERDUE.tone}>{L(OVERDUE.label)}</Badge>;
-  // customs (given the arrival date): a document not in yet is missing, except the delivery order, which the shipping
-  // agent only issues once the goods land, and an agency's release, given on the declaration
-  if (arrives && toSend(it)) return gateOf(it) === "release"
-    ? <Badge tone="neutral">{say(BITS_UI.afterTheDeclaration)}</Badge>
-    : it.type === "DO" && new Date(arrives).getTime() > now
-      ? <Badge tone="neutral">{say(BITS_UI.afterArrival)}</Badge>
-      : <Badge tone="warn">{say(BITS_UI.notInYet)}</Badge>;
-  // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
-  if (quiet && toSend(it)) return null;
-  // a credit in force with an amendment asked of its bank: it stands as issued until an amendment is accepted
-  if (amendmentAsked(it)) return <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge>;
-  // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so (a credit is
-  // amended, never corrected)
-  if (sentBack(it) && sentBackBy(it)) return it.type === "LC" ? <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge> : <Badge tone="bad">{say(BITS_UI.returnedForCorrection)}</Badge>;
-  // a bank's own paper (the credit it issued) isn't Sila's to check: it is in, as the bank issued it
-  if (rowChecked(it) && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{say(BITS_UI.in)}</span>;
-  // nor a document asked beyond the checklist: no check reads it, it is received (the owner, 9 November)
-  if (rowChecked(it) && isAsk(it)) return <span className="text-[12px] text-muted">{say(BITS_UI.received)}</span>;
-  // an agency's release applied for: with the agency now, not waiting to be submitted
-  return <Badge tone={ITEM_STATE[rowStage(it)].tone}>{L(ITEM_STATE[rowStage(it)].label)}</Badge>;
+  // (where it stands is the core's one formula, list-page.ts rowBadge: the screen only draws it)
+  const x = rowBadge(it, useNow(), { arrives, quiet });
+  if (!x) return null;
+  return x.plain ? <span className="text-[12px] text-muted">{L(x.text)}</span> : <Badge tone={x.tone}>{L(x.text)}</Badge>;
 }
 
 // where a credit's latest amendment stands (doc-words.ts)

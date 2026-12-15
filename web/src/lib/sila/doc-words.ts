@@ -1,7 +1,7 @@
 import { CHECK } from "./engine";
 import { type Bi, unitIn, upperFirst } from "../i18n";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
-import { DOC_GROUPS, docOn, termsWords } from "./catalog";
+import { CARRIAGE_TYPES, DOC_GROUPS, docOn, termsWords } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
@@ -215,3 +215,19 @@ export const uploadForAnswerWords = {
   button: b("Upload a document", "ارفعوا مستنداً"),
   hint: b("It is added to the file and sent with your answer.", "يُضاف إلى الملف ويُرسل مع إجابتكم."),
 };
+
+/** The documents a seller issues itself: its own papers, by its name. */
+const SELLERS_OWN: DocType[] = ["INV", "PROFORMA", "PL"];
+/**
+ * Who issued a document, the one formula every screen names its issuer by (docs/build/GENERATORS.md G4): the issuer it
+ * states where its sender recorded one (a chamber, an authority, a surveyor, the carrier); its sender for the seller's own
+ * papers and for a carrier's or forwarder's transport document; any other only as sent by its sender, never as that
+ * company's own (run C18, N223: SGS's certificate of weight listed as the seller's on the bank's set; the document's own
+ * page and the broker's filing package named its sender so too).
+ */
+export function issuedByOf(st: Pick<State, "orgs">, d: Pick<Doc, "issuingBody" | "type" | "issuer">): Bi {
+  if (d.issuingBody?.en?.trim()) return d.issuingBody;
+  const org = st.orgs[d.issuer ?? ""];
+  const own = SELLERS_OWN.includes(d.type) || (CARRIAGE_TYPES.includes(d.type) && (org?.kind === "carrier" || org?.profile === "forwarder"));
+  return own ? org?.short ?? { en: "—", ar: "—" } : renderBi(msg("row.fwdSent", { name: { org: d.issuer ?? "" } }), { st });
+}

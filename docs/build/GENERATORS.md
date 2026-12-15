@@ -39,3 +39,14 @@ Progress is kept below as each closes.
   The rule mended: a number two of the type's labels give differently is held for the sender (r120); an extract is never
   numbered by its certificate's serial.
 - **G6** is the reading rate above: a figure the reference set prints, not a defect.
+- **G4, due days (closed).** A row's due day comes from one formula, `actions.ts redue`, which also records why
+  (`dueFrom`: its milestone, before arrival, the credit's latest shipment date, its last day to present, the day to open
+  the credit, the proforma's validity); it runs after every command on every file it changed. The seven copies that
+  set the rule's days by hand, and the two that set the credit's and the advance's, are gone or call it; the request
+  link says a day by its reason, never by comparing it with others. The wording lint caps where a due day is set.
+- **G4, issuer (closed).** Who issued a document is `doc-words.ts issuedByOf` on every screen: the bank's set, the
+  document's own page, the broker's filing package, the released-documents card (the last three named the sender, as
+  N223 had on the set). The wording lint refuses naming it by hand.
+- **G4, a row's status (closed).** Where a document's row stands is `list-page.ts rowBadge`; the screens only draw it.
+- **G8 (closed).** Whether a goods line comes under the rules asking a document is `engine.ts lineUnder`: the analysis
+  check and the declaration's maker take it (N156, N160); the lint refuses another test of a line against a rule.

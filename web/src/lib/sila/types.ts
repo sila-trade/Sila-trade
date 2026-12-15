@@ -688,6 +688,11 @@ export type ChecklistItem = {
    * and what its goods call for, a certificate moved to another supplier): nothing of it is due before that day
    * (engine.ts owedFrom) */
   owedSince?: string;
+  /** what sets its due day, as the one formula (actions.ts redue) set it: its rule's milestone, before arrival where
+   * customs needs it sooner, the credit's latest shipment date (MT700 44C), its last day to present (UCP 600 Art. 14(c)),
+   * the day the proforma gives to open the credit, or the proforma's validity for a payment in advance. Every row says its
+   * day by this, never by comparing its day with others (link-words.ts askedDueWords did, N180 and N183). */
+  dueFrom?: "milestone" | "arrival" | "shipBy" | "presentBy" | "creditBy" | "validity";
   reason?: Bi; // why it needs correction, or the customs question
   question?: string; // customs question id that created it
   /** asked for by customs or an agency, with the importer to decide: who issues it (the supplier abroad), until the

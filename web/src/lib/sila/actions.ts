@@ -186,7 +186,7 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
   const more = [...asked, ...packed.added], fewer = [...dropped, ...packed.dropped];
   if (more.length || fewer.length || moved.length) tell(st, "rules.changed", { s, more, fewer, moved });
   // (what the payment sets the day for keeps its day: under a credit, by the last day to present)
-  paymentDates(st, s);
+  redue(st, s);
   recheck(st, s);
 }
 
@@ -216,14 +216,14 @@ function paymentDates(st: State, s: Shipment) {
   if (s.payment === "advance") {
     // (each transfer by its own seller's proforma: a further supplier's carry its part, audit SCN-007)
     const validFor = (part?: number) => { const pf = s.checklist.find((i) => i.rule === "P-PROFORMA" && i.part === part && !!i.doc); return pf?.doc ? st.docs[pf.doc]?.validUntil : undefined; };
-    for (const it of s.checklist.filter((i) => (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") && isOpen(i))) it.dueAt = it.rule === "P-SETTLE" ? validFor(it.part) : undefined;
+    for (const it of s.checklist.filter((i) => (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") && isOpen(i))) { it.dueAt = it.rule === "P-SETTLE" ? validFor(it.part) : undefined; it.dueFrom = "validity"; }
     return;
   }
   if (s.payment !== "lc") return;
   const sooner = (x: string, y: string) => (kwDay(x) <= kwDay(y) ? x : y);
   const lc = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
   const pf = s.checklist.find((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && !!i.doc);
-  if (lc) lc.dueAt = (pf?.doc ? st.docs[pf.doc]?.creditBy : undefined) ?? s.etd;
+  if (lc) { const by = pf?.doc ? st.docs[pf.doc]?.creditBy : undefined; lc.dueAt = by ?? s.etd; lc.dueFrom = by ? "creditBy" : "milestone"; }
   for (const it of s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && isOpen(i))) it.dueAt = undefined;
   if (s.payment !== "lc" || !creditConfirmed(st, s)) return;
   // (the transport document is issued on shipment: by the credit's latest shipment date, never its last day to present,
@@ -240,7 +240,22 @@ function paymentDates(st: State, s: Shipment) {
     const cap = CARRIAGE_TYPES.includes(it.type) && shipBy ? (by ? sooner(shipBy, by) : shipBy) : by;
     if (!cap) continue;
     it.dueAt = it.due === "before_shipping" ? (customs ? sooner(customs, cap) : cap) : base ? sooner(base, cap) : cap;
+    const capFrom = shipBy && cap === shipBy ? "shipBy" as const : "presentBy" as const;
+    it.dueFrom = it.dueAt === cap ? capFrom : it.due === "before_shipping" ? "arrival" : "milestone";
   }
+}
+
+/**
+ * Every row's due day, from the file as it stands: the one formula a due day comes from (docs/build/GENERATORS.md G4). The
+ * law's rows by their rule's milestone (engine.ts ruleDueAt); under a credit or a payment in advance the sale's days over
+ * them (paymentDates); what a credit itself calls for, by its last day to present. Run after every command on every file
+ * it changed (COMMANDS), so a command that moves a date never leaves a row on the day before it (runs C15 and C16: N181,
+ * N182, N186, each a command that set its own rows' days and left the rest).
+ */
+export function redue(st: State, s: Shipment) {
+  for (const x of s.checklist) if (x.addedBy === "rules") { x.dueAt = ruleDueAt(x, s); x.dueFrom = "milestone"; }
+  paymentDates(st, s);
+  if (s.payment === "lc" && creditConfirmed(st, s)) { const by = presentBy(st, s); for (const it of s.checklist) if (it.addedBy === "credit" && isOpen(it)) { it.dueAt = by; it.dueFrom = "presentBy"; } }
 }
 
 export function applyCredit(st: State, s: Shipment) {
@@ -250,14 +265,15 @@ export function applyCredit(st: State, s: Shipment) {
 }
 
 function creditDocs(st: State, s: Shipment) {
-  paymentDates(st, s);
+  redue(st, s);
   // nothing follows from a credit until it is in from a bank Sila confirmed
   if (s.payment !== "lc" || !creditConfirmed(st, s)) return;
   const asks = creditAsks(st, s), by = presentBy(st, s), ref = creditOf(st, s)?.ref ?? "";
   const added: ChecklistItem[] = [];
   for (const t of asks) {
     const it = s.checklist.find((i) => i.addedBy === "credit" && i.type === t);
-    if (it) { it.dueAt = by; continue; }
+    // (its day is the formula's: redue)
+    if (it) continue;
     const x: ChecklistItem = { key: `credit-${t}`, type: t, label: { ...docOn(s, t) }, owner: s.exporter, due: "before_shipping", dueAt: by, state: "to_submit", addedBy: "credit" };
     s.checklist.push(x); added.push(x);
   }
@@ -1236,7 +1252,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   s.checklist = buildChecklist(s, rulesAt(st));
   // (the packing list waits for the commercial invoice, which decides it, unless owed whatever it gives: repack)
   applyInvoice(st, s, [...s.checklist]);
-  paymentDates(st, s);
+  redue(st, s);
   if (s.asked) { s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r)); if (!s.asked.length) delete s.asked; }
   addEvent(s, now(), renderBi(msg("history.createShipment")), nameOf(st, a));
   // the file's appointment item holds the importer's appointment of its broker in force once the broker takes the file
@@ -1558,8 +1574,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (confirmed?.dates && (confirmed.dates.etd !== s.etd || (confirmed.dates.eta && confirmed.dates.eta !== s.eta))) {
     const was = s.eta;
     s.etd = confirmed.dates.etd; if (confirmed.dates.eta) s.eta = confirmed.dates.eta;
-    for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = ruleDueAt(x, s);
-    paymentDates(st, s);
+    redue(st, s);
     agenciesOnArrival(st, s, was);
   }
   // the bill of lading lists the containers, each to be returned empty after collection
@@ -1674,7 +1689,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the carrier's free time the delivery order states: the declaration's documents are due by its last day
   if (type === "DO" && doc.freeUntil && doc.freeUntil !== s.freeUntil) {
     s.freeUntil = doc.freeUntil;
-    for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = ruleDueAt(x, s);
+    redue(st, s);
   }
   // the transport document's numbers find the file (customs looks it up by them); a corrected one's replace its own
   // (the delivery order's too: a corrected one replaces the number it was sent back for, run I, 10 November: the importer's
@@ -2477,7 +2492,7 @@ function billDates(s: Shipment, bl: { onBoard?: string; eta?: string }) {
   if ((!bl.onBoard || bl.onBoard === s.etd) && (!bl.eta || bl.eta === s.eta)) return;
   if (bl.onBoard) s.etd = bl.onBoard;
   if (bl.eta) s.eta = bl.eta;
-  for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = ruleDueAt(x, s);
+  // (the rows' days follow from the dates by the one formula, redue, which the command runs after)
 }
 
 /** The desk at a carrier or a bank that isn't on Sila: named by its mailbox until someone claims the account. */
@@ -2537,7 +2552,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     if (bl.pol.trim()) { doc.pol = { en: bl.pol.trim(), ar: bl.pol.trim() }; if (bl.polCode) doc.polCode = bl.polCode; }
     if (POSTS[bl.pod]) doc.pod = { ...POSTS[bl.pod].name };
     // the amended dates are the file's from now on
-    { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
+    { const was = s.eta; billDates(s, bl); redue(st, s); agenciesOnArrival(st, s, was); }
     // and the file's checks read the bill as amended
     recheck(st, s);
     addEvent(s, t, renderBi(msg("history.issueBl.amended", { bill: { docType: billType(s) }, number: { code: bl.number }, version: { code: String(bl.version) } }), { s }), nameOf(st, a));
@@ -2566,7 +2581,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   bl.kind = kind; bl.state = "issued"; bl.doc = doc.id;
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
   loadedAt(st, s, bl.pol.trim() ? { en: bl.pol.trim(), ar: bl.pol.trim() } : undefined, bl.polCode);
-  { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
+  { const was = s.eta; billDates(s, bl); redue(st, s); agenciesOnArrival(st, s, was); }
   // an eBL travels on the register: no originals on paper
   s.originals = undefined;
   // the delivery order is issued at the port of discharge: a forwarder in Kuwait issues it for its house bill; a
@@ -3007,7 +3022,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   if (s.etd === etd && s.eta === eta) return;
   const was = { etd: s.etd, eta: s.eta };
   s.etd = etd; s.eta = eta;
-  for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = ruleDueAt(it, s);
+  redue(st, s);
   // the credit's documents are due by its last day to present, which counts from the ship date
   applyCredit(st, s);
   // the checks run again on the new dates, so every screen shows what they find now; one a declaration approved on the
@@ -3870,7 +3885,7 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   // (the new post's notice: what is due before arrival keeps to it; OD-74)
   const notice = postNotice(st, post);
   if (notice) s.postNotice = notice; else delete s.postNotice;
-  for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = ruleDueAt(it, s);
+  redue(st, s);
   // a place Sila filled when the file opened (files before 9 November: the post's name) follows the carriage, by the
   // rule's place (catalog.ts openingPlace); a place the parties named stays theirs
   const terms = incotermOf(s.incoterm), oldAt = POSTS[was.post];
@@ -4685,7 +4700,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   for (const it of returned) { it.state = "needs_correction"; it.reason = fragment(msg("history.answerPresentation.reason", { said: { text: bank }, reason: { code: `${note.trim()}` } })); it.returnedBy = a.person; it.returnedAt = now(); it.bankReturn = a.org; }
   // (open again, each is due as the credit has it: by the last day to present (UCP 600 Art. 14(c)), never the day it
   // was first due; run C15, N186: the packing list read "Due 19 Aug 2027", the sailing day, beside "present by 9 Sept")
-  if (returned.length) paymentDates(st, s);
+  if (returned.length) redue(st, s);
   // (its issuer is asked for an amended copy on its own request, in the seller's name: it doesn't see the bank's words.
   // An eBL is amended only at its holder's request: the seller asks once the bank has returned it, askAmendment)
   const eblIn = (i: ChecklistItem) => !!i.doc && st.docs[i.doc]?.ebl?.state === "active";
@@ -7516,7 +7531,7 @@ export function setPostConfig(st: State, a: Actor, post: string, c: { notice: nu
   for (const s of st.shipments) {
     if (s.post !== post || s.cancelled || isDeclared(s)) continue;
     if (c.notice) s.postNotice = c.notice; else delete s.postNotice;
-    for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = ruleDueAt(it, s);
+    redue(st, s);
     applyCredit(st, s);
   }
 }
@@ -9118,6 +9133,8 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
     for (const s of st.shipments) {
       const was = before.get(s.id);
       if (!watched(s) || was?.json === JSON.stringify(s)) continue;
+      // (every row's due day from the one formula, whatever the command moved: redue)
+      redue(st, s);
       if (s.autoRelease) distribute(st, s, was?.waiting);
       // the last document the bank's presentation waited for is in: it goes to the bank
       if (banked(s)) presentWhenReady(st, s, was?.due);

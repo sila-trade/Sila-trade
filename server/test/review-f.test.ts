@@ -55,7 +55,7 @@ describe("run F", () => {
   it("under a credit, a document it calls for is due by the credit's last day to present, said so: never 'Before shipping' beside a day after the goods ship", () => {
     const s = st.shipments.find((x) => x.payment === "lc" && presentBy(st, x))!;
     const by = presentBy(st, s)!, now = Date.parse(AT);
-    const ins = { key: "x-ins", type: "INSCERT", label: { en: "Insurance certificate", ar: "شهادة التأمين" }, owner: s.exporter, due: "before_shipping", dueAt: by, state: "to_submit" } as const;
+    const ins = { key: "x-ins", type: "INSCERT", label: { en: "Insurance certificate", ar: "شهادة التأمين" }, owner: s.exporter, due: "before_shipping", dueAt: by, dueFrom: "presentBy", state: "to_submit" } as const;
     const w = askedDueWords(st, s, ins as never, now)!;
     expect(w.en).toMatch(/^Present by \d{1,2} \w{3} \d{4} \(/);
     expect(w.en).not.toMatch(/Before shipping/);
@@ -66,32 +66,30 @@ describe("run F", () => {
     // the bill due by the credit's latest shipment date (MT700 44C), said so: never "Before arrival" beside it (C15, N180)
     const ship = new Date(Date.parse(by) - 20 * 86_400_000).toISOString();
     st.docs[creditOf(st, s)!.doc].latestShipment = ship;
-    const shipped44 = askedDueWords(st, s, { ...bl, dueAt: ship } as never, now)!;
+    const shipped44 = askedDueWords(st, s, { ...bl, dueAt: ship, dueFrom: "shipBy" } as never, now)!;
     expect(shipped44.en).toMatch(/^Latest shipment date · \d{1,2} \w{3} \d{4} \(/);
     expect(shipped44.ar).toMatch(/^آخر موعد للشحن · /);
     // the line itself doesn't see the credit (view.ts: no payment terms, no credit): needed by the day, never "Before
     // arrival" beside a day weeks before the goods arrive (C15, N183)
     const asLine = { ...s, payment: undefined } as Shipment;
-    const lineSees = askedDueWords({ docs: {} }, asLine, { ...bl, dueAt: ship } as never, now)!;
+    const lineSees = askedDueWords({ docs: {} }, asLine, { ...bl, dueAt: ship, dueFrom: "shipBy" } as never, now)!;
     expect(lineSees.en).toMatch(/^Needed by \d{1,2} \w{3} \d{4} \(/);
     expect(lineSees.en).not.toMatch(/Before arrival/);
     // a day that isn't the credit's: its milestone beside it only when the day isn't after the milestone's own (M153: the
     // invoice under a credit read "Before shipping · 13 Nov" for goods shipped on 30 October, due by customs' day)
-    const at = (iso: string) => askedDueWords(st, s, { ...ins, dueAt: iso } as never, now)!;
+    // (each day with the reason the one formula gives it, actions.ts redue: the page says the reason, never guesses it)
+    const at = (iso: string, dueFrom: string) => askedDueWords(st, s, { ...ins, dueAt: iso, dueFrom } as never, now)!;
     const shipped = dueAt("before_shipping", s)!, before = dueAt("before_arrival", s)!;
     expect(kwDay(shipped) < kwDay(before) && kwDay(before) < kwDay(by)).toBe(true);
-    expect(at(shipped).en).toMatch(/^Before shipping · /);
-    expect(at(before).en).toMatch(/^Before arrival · /);
-    expect(at(before).ar).toMatch(/^قبل الوصول · /);
-    const late = at(new Date(Date.parse(by) - 2 * 86_400_000).toISOString());
-    expect(late.en).toMatch(/^\d{1,2} \w{3} \d{4} \(/);
-    expect(late.en).not.toMatch(/Before/);
+    expect(at(shipped, "milestone").en).toMatch(/^Before shipping · /);
+    expect(at(before, "arrival").en).toMatch(/^Before arrival · /);
+    expect(at(before, "arrival").ar).toMatch(/^قبل الوصول · /);
   });
 
   it("the invoice under a credit is due by customs' day before arrival and says so on the seller's row (M153)", () => {
     const s = st.shipments.find((x) => x.payment === "lc" && presentBy(st, x) && x.checklist.some((i) => i.type === "INV" && i.owner === x.exporter && i.due === "before_shipping"))!;
     const inv = s.checklist.find((i) => i.type === "INV" && i.owner === s.exporter)!;
-    const it2 = { ...inv, doc: undefined, state: "to_submit", dueAt: dueAt("before_arrival", s) } as never;
+    const it2 = { ...inv, doc: undefined, state: "to_submit", dueAt: dueAt("before_arrival", s), dueFrom: "arrival" } as never;
     const w = askedDueWords(st, s, it2, Date.parse(AT))!;
     expect(w.en).toMatch(/^Before arrival · /);
     expect(w.en).not.toMatch(/Before shipping/);
