@@ -26,12 +26,15 @@ describe("the order leads the supplier's steps", () => {
       codes: ["940542000000"], share: true, broker: "mirqab", payment: "ncv", billKind: "ebl" } as never) as string;
     const s0 = file(id);
     if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, actor(s0.awaitingBroker), id);
-    const step = () => {
+    const plan = () => {
       const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!, p = Object.values(v.people).find((x) => x.org === "ningbo")!;
-      return planFor(s, { ws: "trade", org: v.orgs.ningbo, person: p, actor: { org: "ningbo", person: p.id }, st: v } as never, Date.parse(AT), EN as never).title;
+      return planFor(s, { ws: "trade", org: v.orgs.ningbo, person: p, actor: { org: "ningbo", person: p.id }, st: v } as never, Date.parse(AT), EN as never);
     };
+    const step = () => plan().title;
     expect(step()).toMatch(/^Accept or decline .* order$/);
     COMMANDS.answerOrder(st, actor("ningbo"), id, true);
     expect(step()).toBe("Name the line that issues the eBL");
+    // (its button is the act in a few words, never the title said again under it: run C15, N179)
+    expect(plan().primary?.label).toBe("Name the line");
   });
 });

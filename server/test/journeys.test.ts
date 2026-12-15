@@ -1567,6 +1567,8 @@ function screens(where: string, notices: State["notices"]) {
     if (p?.tone === "done" && org === s.importer && !isDeclared(s) && !s.cancelled && s.checks.some((c) => c.state === "fail" && plainError(c) && !meant(c).parties)) problems.push(`${where}: the importer is told "${p.title}" while ${s.checks.filter((c) => c.state === "fail" && plainError(c)).map((c) => c.key).join(", ")} fails: "${String(p.body).slice(0, 200)}"`);
     if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
     if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
+    // (a step's button is the act in a few words, never its title said again: the title above it already reads it)
+    for (const q of [p, planOf(org, arabic)]) for (const b of [q?.primary, q?.secondary]) if (q && b?.label && b.label.trim().toLowerCase() === q.title.trim().toLowerCase()) problems.push(`${where}: ${owns(nm(org))} step's button says its title again: "${q.title}"`);
     // the broker told to approve and sign can: its sheet holds nothing its step doesn't say (the test platform, 2
     // November: a collection by road, every document in, the seller's collection instruction not given)
     if (org === s.broker && p?.tone === "do" && /^Approve and sign the declaration/.test(p.title)) {

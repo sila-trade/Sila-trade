@@ -972,7 +972,7 @@ export const MESSAGES = {
   "lead.planOf.694": { en: "Give {sellers} {part2}, the cut-off and where to deliver the goods. Then submit the {doc} once the carrier issues it{etd, select, none {} other {, when the goods are loaded around {etd}}}.", ar: "أعطوا {sellers} {part2} وموعد الإقفال ومكان تسليم البضاعة. ثم قدّموا {doc} حين يصدرها الناقل{etd, select, none {} other {، عند تحميل البضاعة{etd, select, none {} other { نحو {etd}}}}}.", p: { sellers: "list", part2: "text", doc: "docType", etd: "date" }, moved: true },
   "lead.planOf.700": { en: "Add the {doc} from {givenBy}", ar: "أضيفوا {doc} من {givenBy}", p: { doc: "docType", givenBy: "msg" } },
   "lead.planOf.702": { en: "{part2} gives it once the goods have arrived. Collect it there and add it as you received it.", ar: "يقدّمه {part2} بعد وصول البضاعة. استلموه منه وأضيفوه كما استلمتموه.", p: { part2: "text" }, moved: true },
-  "lead.planOf.712": { en: "Name the line that issues the eBL", ar: "سمّوا الخط الذي يصدر سند الشحن الإلكتروني" },
+  "lead.planOf.712": { en: "Name the line", ar: "سمّوا الخط" },
   "lead.planOf.714": { en: "Register on Sila to issue the eBL", ar: "سجّلوا في صلة لإصدار سند الشحن الإلكتروني" },
   // (the shipper's: the carrier issues the eBL to it, run C10)
   "lead.planOf.714b": { en: "Register on Sila to receive the eBL", ar: "سجّلوا في صلة لاستلام سند الشحن الإلكتروني" },
