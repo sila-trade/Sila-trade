@@ -1,3 +1,4 @@
+import { tariffNamed } from "@core/tariff";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { agencyGoods, deskActsFor, forAgency } from "@core/agency";
@@ -91,8 +92,8 @@ describe("each agency desk by its own setting", () => {
     expect(owed({ pafn: "act" })).toMatch(/PAFN/);
     file().agencies = { ...file().agencies, pafn: { ...(file().agencies?.pafn ?? { views: [] }), plan: { path: "sample", by: "p-dana", at: new Date().toISOString() } } } as never;
     expect(owed({ pafn: "act" })).toMatch(/PAFN/);
-    // (each line names the goods it is of)
-    for (const l of testsOwed(st, file())) expect(file().lines.some((x) => l.en.startsWith(x.desc.en)), l.en).toBe(true);
+    // (each line names the goods it is of, by the tariff's own name: run C17)
+    for (const l of testsOwed(st, file())) expect(file().lines.some((x) => l.en.startsWith(tariffNamed(x).en)), l.en).toBe(true);
   });
 
   it("an agency's checked mark comes off when a document it was made on is corrected (audit M7-C-07)", () => {

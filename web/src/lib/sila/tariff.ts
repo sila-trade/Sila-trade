@@ -805,6 +805,10 @@ export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
  * What a shipment carries, named from its tariff lines in both languages: one line by its own name, two together,
  * more by the first and how many others. Nothing typed: the tariff's own words.
  */
+/** A goods line by the tariff's own name for it, where the tariff has its line: never the line as typed, its batch and
+ * dates, in what an agency or customs is told of it (runs C16 and C17, "Long-life whole milk …, batch NJ-M-2709, produced
+ * …"); the line's own words where the tariff lacks it. */
+export const tariffNamed = (l: { hs?: string; desc: Bi }): Bi => { const kw = l.hs ? lineOf(l.hs) : undefined; return kw ? goodsName([kw]) : l.desc; };
 export function goodsName(kw: KwLine[], whole = false): Bi {
   // (the same lines are named the same until the tariff changes: a state of many files names each set once)
   // (`whole`: the English name not cut at 48 characters, "Chandeliers and other electric ceiling or wall lighting

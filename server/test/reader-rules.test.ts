@@ -594,6 +594,18 @@ describe("a document's fields and goods, read where they are printed", () => {
       { x: 48, y: 210, s: "Please settle the amount due by 24 Jun 2027; the documents will be released to you on settlement.", size: 9 },
     ]);
     expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "QB-RFP-27-0884" }, total: { value: 13931.94 }, currency: { value: "KWD" } });
+    // ("Total to pay" under the drawing converted and the charges: what it asks, never the drawing over it; run C17)
+    const pay = await pdf([
+      { x: 48, y: 50, s: "Request for Payment", size: 12 },
+      ...row(90, [[48, "Reference"], [250, "Date"], [420, "Credit no."]]),
+      ...row(104, [[48, "QB-RFP-27-1031"], [250, "4 Oct 2027"], [420, "QB-ILC-27-0844"]]),
+      ...row(140, [[48, "Item"], [420, "Amount"]]),
+      ...row(154, [[48, "Drawing under credit QB-ILC-27-0844, USD 15,360.00 at 0.30710"], [420, "KWD 4,717.056"]]),
+      ...row(166, [[48, "Negotiation and handling commission"], [420, "KWD 15.000"]]),
+      ...row(178, [[48, "SWIFT and courier charges"], [420, "KWD 8.000"]]),
+      ...row(190, [[48, "Total to pay"], [420, "KWD 4,740.056"]]),
+    ]);
+    expect((await readWithRules("BANKADV", pay)).reading).toMatchObject({ total: { value: 4740.056 }, currency: { value: "KWD" } });
   });
 
   it("a transfer printed as its SWIFT MT103: reference, value date, amount and the beneficiary's account (R10, 5 Nov)", async () => {
@@ -1709,7 +1721,9 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r.freight).toMatchObject({ value: "prepaid" });
     expect(cmr("Carriage charges to be paid by the consignee.").freight).toMatchObject({ value: "collect" });
     const box = readRows("transport", ocr([[40, 40, "Freight:"], [40, 140, "Paid by consignee"]])) as { freight?: { value: string } };
-    expect(box.freight).toMatchObject({ value: "collect" });
+    expect(box.freight).toMatchObject({ value: "collect" });    // ("Carriage paid." is the sender's freight; "Carriage Paid To", the Incoterms rule, says nothing of the note's own; run C17)
+    expect(cmr("Goods taken over in apparent good order. Carriage paid.").freight).toMatchObject({ value: "prepaid" });
+    expect(cmr("Terms: Carriage Paid To Shuwaikh Industrial.").freight).toBeUndefined();
   });
 
   it("a certificate's country of issue where its letterhead puts a postcode after the city, and a health certificate's one line under \"Net kg\" (run C13)", () => {
@@ -1750,6 +1764,13 @@ describe("a scan, read through Sila's OCR", () => {
     expect(sure.issuedIn!.confidence).toBeGreaterThanOrEqual(0.9);
     const elsewhere = readRows("origin", rows("Amman, 25 May 2027")) as { issuedIn?: { value: string; confidence: number } };
     expect(elsewhere.issuedIn!.confidence).toBeLessThan(0.9);
+  });
+
+  it("the state the letterhead names on a line of its own, another line under it, is where the certificate was issued (run C17)", () => {
+    const r = readRows("origin", ocr([[30, 40, "Riyadh Chamber"], [42, 40, "غرفة الرياض · Kingdom of Saudi Arabia"], [54, 40, "Certificates of origin"],
+      [80, 40, "Certificate of Origin (GCC national product)"], [100, 40, "Certificate no. RC-GCC-27-118433"]])) as { issuedIn?: { value: string; confidence: number } };
+    expect(r.issuedIn).toMatchObject({ value: "SA" });
+    expect(r.issuedIn!.confidence).toBeGreaterThanOrEqual(0.9);
   });
 
   it("a bank's name wrapped before \"Bank\", and an account whose last group is one figure, are read whole", () => {

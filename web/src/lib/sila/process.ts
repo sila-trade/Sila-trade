@@ -216,7 +216,9 @@ export function stepsOf(s: Shipment, now: number, creditIn: boolean, sets: Pick<
     steps.push({ key: "payment", items: [], state: at("payment"), when, ...(out ? { released: true as const } : {}) });
   }
   // the carrier's agent gives what arrives with the goods
-  if (arrival.length) steps.push({ key: "arrival", items: arrival, state: at("arrival"), when: s.eta });
+  // (with no document of its own, the step the act table has for it, a bank's release of goods consigned to it: by its
+  // day, the arrival, as any file's; run C17, a road file under a credit read "Arrival at the border" with no day)
+  if (arrival.length || live.has("arrival")) steps.push({ key: "arrival", items: arrival, state: at("arrival"), when: s.eta });
   // the broker's appointment: any time once the broker is named, and before it declares (where it was signed at
   // opening, the file's first step; not signed yet, where it is due)
   // (signed and waiting on the broker named to accept it, the step is the broker's: a first-time run read "By you", 7 November)

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { autofillMarks, changedFields, entryOut, withoutFields } from "@core/entry-rules";
 import { withReading } from "@core/form-reading";
 import { DOC } from "@core/catalog";
-import { docFields } from "@core/doc-fields";
+import { docFields, stillNeeded } from "@core/doc-fields";
 import type { DocType } from "@core/types";
 
 // A form's fields are named one way everywhere: the reader's marks (`covers.batches`), the form's own fields (entry.tsx
@@ -144,3 +144,16 @@ describe("a credit's tenor basis on its form", () => {
     expect(basis("air").ar).toMatch(/^تاريخ /);
   });
 });
+
+// A GCC or an Arab certificate is issued in the State the goods are of (UEA Art. 3(2)): its form asks where, as the origin
+// check needs it (run C17: a GCC certificate signed without it left "issued in Saudi Arabia" not shown)
+describe("a certificate of origin's place of issue", () => {
+  it("is asked of a GCC or an Arab certificate, never of a general one", () => {
+    const need = (form: "gcc" | "arab" | "general") => stillNeeded({ type: "COO", value: { number: "RC-1", form } }).map((x) => x.key);
+    expect(need("gcc")).toContain("issuedIn");
+    expect(need("arab")).toContain("issuedIn");
+    expect(need("general")).not.toContain("issuedIn");
+    expect(stillNeeded({ type: "COO", value: { number: "RC-1", form: "gcc", issuedIn: "SA" } }).map((x) => x.key)).not.toContain("issuedIn");
+  });
+});
+

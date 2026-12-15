@@ -1,3 +1,4 @@
+import { tariffNamed } from "@core/tariff";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { testsOwed } from "@core/conformity";
 import { resetEnv } from "@core/env";
@@ -47,12 +48,13 @@ describe("customs, while the agencies aren't on Sila", () => {
   it("new tyres and motor vehicles (KUCAS Group III): PAI inspects and tests them at the port under its local procedure, no report missing (audit AGT-001)", () => {
     const tyres = st.shipments.find((x) => x.id === "SF-26-0415")!;
     expect(tyres.checklist.some((i) => i.type === "KTIR")).toBe(false);
-    // (named by the goods it is of: the owner, 10 December)
-    expect(testsOwed(st, tyres).map((x) => x.en)).toEqual([`${tyres.lines.map((l) => l.desc.en).filter((x, i, all) => all.indexOf(x) === i).slice(0, 3).join("; ")} (PAI): Inspected and tested at the point of entry, under the Public Authority for Industry's local procedure`]);
+    // (named by the goods it is of, by the tariff's own name: the owner, 10 December; run C17)
+    expect(testsOwed(st, tyres).map((x) => x.en)).toEqual([`${tyres.lines.map((l) => tariffNamed(l).en).filter((x, i, all) => all.indexOf(x) === i).slice(0, 3).join("; ")} (PAI): Inspected and tested at the point of entry, under the Public Authority for Industry's local procedure`]);
     // a car on the same file: still the local procedure; a lamp beside them: the report is the consignment's again
     // (the goods as the file's lines give them, with its invoice and packing list taken off)
     const goods = (...hs: string[]) => ({ ...tyres, checklist: tyres.checklist.filter((i) => i.type !== "INV" && i.type !== "PL"), lines: hs.map((h) => ({ ...tyres.lines[0], hs: h })) });
-    expect(testsOwed(st, goods("401110100000", "870323110001")).map((x) => x.en)).toEqual(testsOwed(st, tyres).map((x) => x.en));
+    const plan = (x: { en: string }) => x.en.replace(/^.*?\(PAI\)/, "(PAI)");
+    expect(testsOwed(st, goods("401110100000", "870323110001")).map(plan)).toEqual(testsOwed(st, tyres).map(plan));
     expect(testsOwed(st, goods("401110100000", "853952000001")).map((x) => x.en).join(" ")).toMatch(/\(PAI\): Technical inspection at the point of entry/);
   });
 

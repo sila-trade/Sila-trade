@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r111";
+export const RULES_VERSION = "r114";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number; c?: number }[] }; // (ws: its words, where they stand, each as sure as it was read)
@@ -1766,7 +1766,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const term = (x: string) => /\bby the (consignee|receiver)\b|\bby (consignee|receiver)\b/i.test(x) ? "collect"
       : /\b(pre-?paid|freight paid|paid)\b/i.test(x) ? "prepaid" : /\b(collect|payable at destination|to collect)\b/i.test(x) ? "collect" : undefined;
     const f = labeled(rows, LABEL.freight!, false, (x) => !!term(x) && x.trim().split(/\s+/).length <= 4);
-    const said = !f ? /\b(?:freight|charges)\s*:?\s*(pre-?paid|collect)\b/i.exec(text) ?? /\b(?:freight|carriage charges|carriage)\s+(?:to be\s+)?paid by (?:the\s+)?(sender|consignor|shipper|consignee|receiver)\b/i.exec(text) : null;
+    // ("Carriage paid." in a road consignment note's words is the sender's freight, as "freight paid" is; never "Carriage
+    // Paid To", the Incoterms rule; run C17)
+    const said = !f ? /\b(?:freight|charges)\s*:?\s*(pre-?paid|collect)\b/i.exec(text) ?? /\b(?:freight|carriage charges|carriage)\s+(?:to be\s+)?paid by (?:the\s+)?(sender|consignor|shipper|consignee|receiver)\b/i.exec(text)
+      ?? /\b(?:carriage|freight) (paid)\b(?!\s+to\b)/i.exec(text) : null;
     if (f) put("freight", term(f.s), f.way, f.conf);
     else if (said) put("freight", /^(consignee|receiver)$/i.test(said[1]) ? "collect" : term(said[1]) ?? "prepaid", "prose", sureOf(rows, said[0]));
   }
@@ -1884,7 +1887,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     else if (ci) put("issuedIn", ci, "prose", Math.min(0.9, sureOf(rows, inline![0])));
     // (the state itself in the letterhead, "Kingdom of Saudi Arabia", "State of Kuwait": the country it was issued in, sure;
     // a country named there otherwise, for the sender to check; run C8)
-    else { const head = rows.slice(0, 4).map((x) => x.text).join(" "), at = countryIn(head), state = /\b(?:kingdom|state|sultanate|republic|emirate|government) of ([\p{L} ]{3,30}?)(?=\s*[·,|]|\s*$)/iu.exec(head.replace(/\t/g, " · "));
+    // (each line of the head ends where it ends: "Kingdom of Saudi Arabia" over "Certificates of origin", run C17)
+    else { const head = rows.slice(0, 4).map((x) => x.text).join(" · "), at = countryIn(head), state = /\b(?:kingdom|state|sultanate|republic|emirate|government) of ([\p{L} ]{3,30}?)(?=\s*[·,|]|\s*$)/iu.exec(head.replace(/\t/g, " · "));
       // the place it was signed in, "Basra, 25 May 2027", a city the letterhead places in that country, "Basra, Iraq": two
       // statements of the document agree on where it was issued, sure (run C12)
       const signed = rows.map((x) => /^\s*([\p{L}][\p{L} .'-]{2,30}?),\s*\d{1,2}\s+\p{L}+\s+\d{4}\s*$/u.exec(x.text)?.[1]).find(Boolean);
@@ -2086,8 +2090,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const toPay = bankForm ? labeled(rows, /^(to pay|to pay against (the )?release of (the )?documents|to pay against (the )?documents|amount to pay|amount payable against (the )?documents|المبلغ المطلوب)$/, false, isAmount) : undefined;
     // (a request for payment's last row states what it asks, the amount honoured with the bank's charges added and
     // converted: "Total due, at 1 USD = 0.3061 KWD | KWD 13,931.940", its label qualified by the rate; never the
-    // honoured amount first under its "Amount" column: manual run C13)
-    const dueRow = bankForm ? [...rows].reverse().find((x) => x.cells.length >= 2 && /^(total|amount|balance|total amount|net amount) (due|payable)\b(?!\s+(by|on|before|within)\b)/i.test(x.cells[0].s.trim()) && isAmount(x.cells[x.cells.length - 1].s)) : undefined;
+    // honoured amount first under its "Amount" column: manual run C13; "Total to pay | KWD 4,740.056" as well, run C17)
+    const dueRow = bankForm ? [...rows].reverse().find((x) => x.cells.length >= 2 && /^(total|amount|balance|total amount|net amount|net) (due|payable|to pay)\b(?!\s+(by|on|before|within)\b)/i.test(x.cells[0].s.trim()) && isAmount(x.cells[x.cells.length - 1].s)) : undefined;
     const due = dueRow && dueRow.cells[dueRow.cells.length - 1];
     const f = toPay ?? (due ? { s: due.s.trim(), conf: Math.min(0.95, due.c), way: "box" as const } : undefined) ?? labeled(rows, LABEL.total!, false, isAmount) ?? (bankForm ? labeled(rows, /^(amount|transfer amount|amount transferred|instructed amount|amount sent|collection amount|amount of (the )?collection|bill amount|amount claimed|المبلغ|مبلغ التحصيل)$/, false, (x) => amountIn(x) !== undefined) : undefined), n = f && amountIn(f.s);
     if (n !== undefined) put("total", n, f!.way, f!.conf);

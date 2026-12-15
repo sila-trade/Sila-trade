@@ -436,6 +436,9 @@ describe("a duty-free claim names the goods' country before the agreement (manua
     expect(originLine(c).ar).toBe("إعفاء من الرسوم بوصفها سلعاً عربية منشؤها العراق ضمن منطقة التجارة الحرة العربية الكبرى: رمل سيليكا مغسول");
     const gcc = { group: "gcc", country: "OM", lines: [{ desc: { en: "Tomatoes", ar: "طماطم" } }], proofs: [] } as never;
     expect(originLine(gcc).en).toBe("Duty-free as GCC national products of Oman: tomatoes");
+    // (goods the tariff has a line for by its name, never as typed with their batch and dates: run C17)
+    const milk = { group: "gcc", country: "SA", lines: [{ hs: "040120910000", desc: { en: "Long-life whole milk (UHT), batch NJ-M-2709, best before 29 Mar 2028", ar: "حليب، تشغيلة NJ-M-2709" } }], proofs: [] } as never;
+    expect(`${originLine(milk).en} ${originLine(milk).ar}`).not.toMatch(/NJ-M-2709|best before/);
   });
 });
 

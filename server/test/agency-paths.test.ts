@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { agencyChecks, agencyLive, agencyPlans, deciders, deskTab, lineRisk, planMeaning, refusals, releaseOf, sidesFor, suggestPath } from "@core/agency";
 import { COMMANDS } from "@core/actions";
+import { testsOwed } from "@core/conformity";
 import { resetEnv, setEnv } from "@core/env";
 import { numbersOf } from "@core/law";
 import { planFor } from "@core/plan";
@@ -100,6 +101,13 @@ describe("PAFN: the food's risk (Resolution 6/2023 Art. 1, 6)", () => {
     const first = (suggestPath(st, s, pafn())?.triggers ?? []).map((t) => t.text).filter((t) => /^First import/.test(t.en));
     expect(first.map((t) => t.en)).toEqual(["First import of fresh or chilled Atlantic salmon and Danube salmon (0302.14) by Gulf Horizon Trading on record"]);
     expect(first[0].ar).not.toMatch(/NF-2209/);
+    // (every reason names the goods so: the high-risk one too; run C17, "Long-life whole milk …, batch NJ-M-2709 …: dairy")
+    const all = (suggestPath(st, s, pafn())?.triggers ?? []).map((t) => `${t.text.en} ${t.text.ar}`).join(" | ");
+    expect(all).not.toMatch(/NF-2209|best before|whole gutted/);
+    // (and customs' and the trade's card of the tests owed: the same goods by the same name)
+    const owed = testsOwed(st, s).map((t) => `${t.en} ${t.ar}`).join(" | ");
+    expect(owed).toMatch(/Atlantic salmon/);
+    expect(owed).not.toMatch(/NF-2209|best before|whole gutted/);
   });
 
   it("food the Gulf standards date by its packing or harvest gives that date, never an expiry (GSO 150-2 §4.5; run C3, fresh onions)", () => {

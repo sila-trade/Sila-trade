@@ -10,7 +10,7 @@ import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { paperBills } from "./paper-bills";
 export { paperBills };
-import { agencyName, agencyRef, barredBy, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd, kwFrom } from "./tariff";
+import { agencyName, agencyRef, barredBy, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
@@ -3086,7 +3086,7 @@ const CHAMBER_NAME = /\bchambers?\b|غرفة/i;
 export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
   // (the country before the goods, and the goods apart by semicolons: a description has commas of its own, "tank, 1,000
   // litres, vertical, tank, 2,000 litres" read as one; run D on Test, 10 November)
-  const names = c.lines.slice(0, 2).map((l) => l.desc), more = c.lines.length - names.length;
+  const names = [...new Map(c.lines.map((l) => tariffNamed(l)).map((x) => [x.en, x])).values()].slice(0, 2), more = new Set(c.lines.map((l) => tariffNamed(l).en)).size - names.length;
   const what = { msg: msg("said.itemsMore", { items: { list: names.map((x) => ({ text: x, noun: true as const })), join: "semi" }, more: { code: more ? `${more}` : "" } }) };
   // (the goods of their country, then the agreement they come under: "Arab goods of Iraq under GAFTA", never "under GAFTA
   // of Iraq"; in Arabic the noun after بوصفها in the accusative, "سلعاً"; manual run 12, M146)

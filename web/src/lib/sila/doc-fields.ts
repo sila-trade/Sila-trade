@@ -269,7 +269,10 @@ export function docFields(type: DocType): Row[] {
   if (type === "COO") add(
     { key: "form", widget: "choice", label: ui(ENTRY_UI.form), unpicked: "none", get: (e) => e.form ?? "general", put: (v) => ({ form: v as Entered["form"] }),
       options: () => [{ value: "general", label: ENTRY_UI.generalCertificateOfOrigin }, { value: "gcc", label: ENTRY_UI.gccCertificateOfOrigin }, { value: "arab", label: ENTRY_UI.arabGaftaCertificateOfOrigin }] },
-    { key: "issuedIn", widget: "country", label: ui(ENTRY_UI.issuedIn), read: "issuedIn", start: () => "" },
+    // (a GCC or an Arab certificate is issued in the State the goods are of: the origin check asks where it was; run C17)
+    { key: "issuedIn", widget: "country", label: ui(ENTRY_UI.issuedIn), read: "issuedIn", start: () => "",
+      why: "A GCC or an Arab certificate of origin must be issued in the State the goods are of (GCC Unified Economic Agreement Art. 3(2); GAFTA rules of origin).",
+      need: (c) => (c.value.form === "gcc" || c.value.form === "arab" ? b("Pick the country the certificate was issued in.", "اختاروا الدولة التي صدرت فيها الشهادة.") : undefined) },
     text("issuingBody", (c) => originIssuerLabel(c.value.form), { start: () => "" }),
     // (the producer the certificate names: the supplier sending it where it made the goods, else its name as printed)
     { key: "producer", widget: "producer", label: (c) => namesProducerWords(c.st?.orgs[formSeller(c.s!, c.by)]?.name), wide: true, show: (c) => !!c.s },

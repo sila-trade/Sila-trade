@@ -7,7 +7,7 @@ import { authority, BODY, type BodyId, bodyName, bodyShort, citeText, DESKS, INS
 import { DOC, docRef, HALAL_HS, onList } from "./catalog";
 import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
-import { lineOf } from "./tariff";
+import { lineOf, tariffNamed } from "./tariff";
 import { clock } from "./env";
 import type { AgencyPath, AgencyResult, DocType, Line, Org, Shipment, State } from "./types";
 import { modeTerms } from "./mode-words";
@@ -252,7 +252,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
 export type AgencyTestsCard = { tests: Bi[] };
 /** The goods a line is said of, by their names: three at most, then how many more. */
 function goodsNamed(lines: Line[]) {
-  const names = [...new Map(lines.map((l) => [l.desc.en, l.desc])).values()], shown = names.slice(0, 3), more = names.length - shown.length;
+  const names = [...new Map(lines.map((l) => tariffNamed(l)).map((x) => [x.en, x])).values()], shown = names.slice(0, 3), more = names.length - shown.length;
   return msg("said.itemsMore", { items: { list: shown.map((x) => ({ text: x })), join: "semi" }, more: { code: more ? `${more}` : "" } });
 }
 /**
