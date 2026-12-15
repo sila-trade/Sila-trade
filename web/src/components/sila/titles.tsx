@@ -156,7 +156,7 @@ export function TitlesDesk({ me }: { me: Me }) {
           {past && (
             <ul className="divide-y divide-line border-t border-line">
               {rest.map(({ s, d }) => {
-                const where = say(eblWhereWords(st, d));
+                const where = say(eblWhereWords(st, d, { mode: "sea", bulk: s.bulk }));
                 return <li key={d.id} className="px-5 py-3 text-[13px]"><span className="ltr font-medium">{d.number}</span> · {s.id} · <span className="text-muted">{where}</span></li>;
               })}
             </ul>

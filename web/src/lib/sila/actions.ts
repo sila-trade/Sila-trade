@@ -6,7 +6,7 @@ import { billAmending, billDraftOpen, eblActive, eblLive, titleWithImporter } fr
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
-import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, termsIn, upperFirst, listIn } from "../i18n";
+import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
@@ -3182,7 +3182,7 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
   if (back.length) askOwner(st, s, s.exporter, back, s.importer);
   (s.turnedDown ??= []).push({ org: a.org, as, at: t, by: a.person, reason: why });
   const what = { msg: msg("act.declined.what", { as: { key: as }, bill: { docType: billType(s) }, do: { docType: "DO" }, booking: { text: modeTerms(s).booking } }) };
-  const next = as === "agent" ? renderBi(msg("lead.planOf.626", { agentOf: { text: lowerAgent(s.mode) } })) : renderBi(msg("notice.declineRequest.next", { as: { key: as } }));
+  const next = as === "agent" ? renderBi(msg("lead.planOf.626", { agentOf: { text: lowerAgent(s.mode) } })) : renderBi(msg("notice.declineRequest.next", { carrier: { text: modeTerms(s).carrier }, as: { key: as } }));
   const title = fileTitle(s, renderBi(msg("title.declineRequest.1", { who: { text: b(who.en, subj) }, what }), { s }));
   addEvent(s, t, renderBi(msg("history.declineRequest.1", { who: { text: b(who.en, subj) }, what, why: { code: why } }), { s }), nameOf(st, a));
   tell(st, "request.declined", { s, by: a.org, as, namer, title, why, next });
@@ -3215,7 +3215,7 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
   // until it records them released, where the seller instructs (URC 522 Art. 10; owner, 13 November)
   if (bankKeepsGoods(st, s)) needSaid(false, "bank_holds_goods", msg("refuse.bankHoldsGoods", { bank: { org: s.bankHold!.bank } }), { st });
   const live = eblLive(st, s);
-  if (live) needSaid(false, "ebl_live", msg("refuse.eblLive", { holder: { org: live.ebl!.holder ?? "" } }), { st });
+  if (live) needSaid(false, "ebl_live", msg("refuse.eblLive", { carrier: { text: modeTerms(s).carrier }, holder: { org: live.ebl!.holder ?? "" } }), { st });
   const k = creditOf(st, s), issuer = k ? st.docs[k.doc]?.submittedBy ?? "" : "";
   // (a credit standing: the applicant asks its bank to cancel it, with the beneficiary's agreement, UCP 600 Art. 10(a))
   needSaid(!seller || !k || !creditStands(st, s), "credit_stands", msg("refuse.creditStandsSeller", { credit: { docType: "LC", short: true }, importer: { org: s.importer, or: msg("part.importer") } }), { st, s });
@@ -3511,7 +3511,7 @@ function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; l
   }
   if (c.terms) {
     const { next } = termsNamed(s, c.terms);
-    if (next !== s.incoterm) { out.terms = c.terms; line("delivery", b(s.incoterm, termsIn(s.incoterm, "ar")), b(next, termsIn(next, "ar"))); }
+    if (next !== s.incoterm) { out.terms = c.terms; line("delivery", termsWords({ incoterm: s.incoterm }), termsWords({ incoterm: next })); }
   }
   if (c.billKind && c.billKind !== s.billKind) {
     const name = (k?: BlKind) => BILL_KINDS.find((x) => x.k === k)?.name ?? unset;

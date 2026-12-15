@@ -1,7 +1,7 @@
 import { fragment, msg } from "./msg";
 import { spellOut } from "./spell";
 import { eblOn } from "./env";
-import { type Bi, lowerFirst, termsIn } from "../i18n";
+import { type Bi, listIn, lowerFirst, termsIn } from "../i18n";
 import { ISO_COUNTRIES } from "./countries";
 import { PLACE_AR } from "./place-names";
 import { LIBRARY } from "./library";
@@ -377,9 +377,24 @@ export const termsWords = (s: { incoterm?: string; termsPlace?: Bi; origin?: { p
   const t = s.incoterm ?? "", { rule, place } = incotermOf(t);
   // (the terms as the contract writes them: not spelt out as a sentence is)
   if (s.termsPlace && rule && place === s.termsPlace.en) return { en: t, ar: `${rule} ${s.termsPlace.ar}` };
+  // (a place of Kuwait's by the posts' own Arabic names, the one table of them: the list termsIn kept by hand lacked
+  // Doha, "CIF Doha" on an Arabic screen, 15 December; then the trade's other places, then the file's own origin)
+  const post = rule && place ? postTerms(rule, place) : undefined;
+  if (post) return { en: t, ar: post };
   const ar = termsIn(t, "ar");
   return { en: t, ar: ar !== t || !rule || !place ? ar : originTerms(rule, place, s.origin) ?? t };
 };
+/** Terms whose named place is one of Kuwait's posts, by its name or its bare name ("Shuwaikh Port", "Shuwaikh"), with
+ * the country after it if given: all or nothing, as termsIn. */
+function postTerms(rule: string, place: string): string | undefined {
+  const bare = (x: string) => x.toLowerCase().replace(/\s+(port|border|border post|international airport)$/, "").trim();
+  const parts = place.split(/,\s*/).map((p) => {
+    const post = Object.values(POSTS).find((x) => x.name.en.toLowerCase() === p.toLowerCase() || bare(x.name.en) === p.toLowerCase());
+    if (post) return post.name.en.toLowerCase() === p.toLowerCase() ? post.name.ar : post.name.ar.replace(/^(ميناء|منفذ|مطار) /, "").replace(/ الدولي$/, "");
+    return Object.values(COUNTRY).find((c) => c.en.toLowerCase() === p.toLowerCase())?.ar;
+  });
+  return parts.length && parts.every(Boolean) && !!Object.values(POSTS).find((x) => [x.name.en.toLowerCase(), bare(x.name.en)].includes(place.split(/,\s*/)[0].toLowerCase())) ? `${rule} ${listIn(parts, "ar", { and: false })}` : undefined;
+}
 /** Terms whose named place is the file's own origin, known by its code, in Arabic with its country: "FOB Kwinana,
  *  Australia" is "FOB كوينانا، أستراليا" (run C7). All or nothing, as termsIn: a part it can't name keeps them as written. */
 function originTerms(rule: string, place: string, origin?: { place?: Bi; locode?: string }): string | undefined {

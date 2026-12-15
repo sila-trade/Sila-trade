@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi } from "../i18n";
 import { docsWithBank } from "./bank";
-import { agentIs, billsOut, originalsHandedIn, paperBills } from "./engine";
+import { agentIs, billsOut, madeOutOf, originalsHandedIn, paperBills } from "./engine";
 import { billOn, billRow, billType } from "./catalog";
 import type { Msg } from "./msg";
 import type { BankSet, Doc, Shipment, State } from "./types";
@@ -386,7 +386,8 @@ export function endorsementOf(st: Pick<State, "orgs" | "docs">, s: Shipment): { 
   if (!bl || !c) return { kind: "buyer" };
   if (c === s.exporter) return { kind: "shipper", by: s.exporter };
   if (st.orgs[c]?.kind === "bank") return { kind: "bank", by: c };
-  if (c === s.importer && bl.madeOut === "straight") return { kind: "straight" };
+  // (how it is made out by the one answer, engine.ts madeOutOf: a straight eBL, or a bill drafted straight in Sila, too)
+  if (c === s.importer && madeOutOf(bl, s) === "straight") return { kind: "straight" };
   return { kind: "buyer" };
 }
 /** The endorsement the delivery order is collected against, as a clause after "an original bill" (endorsementOf); `you`:

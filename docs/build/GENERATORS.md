@@ -50,3 +50,14 @@ Progress is kept below as each closes.
 - **G4, a row's status (closed).** Where a document's row stands is `list-page.ts rowBadge`; the screens only draw it.
 - **G8 (closed).** Whether a goods line comes under the rules asking a document is `engine.ts lineUnder`: the analysis
   check and the declaration's maker take it (N156, N160); the lint refuses another test of a line against a rule.
+- **G1, who carries (closed).** The full walks (every walk, every screen) found the eBL's issuer called "the line" on a
+  chartered vessel's file in 16 messages and a document's help sheet. Who carries is a carriage term
+  (`mode-words.ts carrier`: the line, the shipowner, the airline, the carrier) every one of them takes.
+- **G2, the posts' Arabic (closed).** The full walks found "CIF Doha" in Latin: delivery terms translated Kuwait's places
+  from a list kept by hand in `i18n.ts`, which lacked Doha. `catalog.ts termsWords` names them from the posts' own
+  Arabic; the bank's set, the declaration sheet and the change line take it, never `termsIn` directly.
+- **G7, how a bill is made out (closed).** The endorsement read a bill's own field where `engine.ts madeOutOf` is the one
+  answer (a straight eBL read as to order); the lint refuses reading it by hand.
+- **The notice catalogue's own formula.** The walks matched each notice against `server/test/spec/messages.json` with the
+  file's bill named literally, so an eBL file's notices were missing rows. Every name a file gives its bill is now one
+  placeholder on both sides.

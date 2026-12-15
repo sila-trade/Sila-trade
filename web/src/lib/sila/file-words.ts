@@ -1,3 +1,4 @@
+import { modeTerms } from "./mode-words";
 import { originalsOwed } from "./originals";
 import { countOf, msg, renderBi, counted, fragment } from "./msg";
 import { type Bi, listBi, upperFirst } from "../i18n";
@@ -236,7 +237,7 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
         "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
       : c.bank ? fragment(msg("fileWords.closeWords.3", { bank: { org: c.bank, or: msg("part.bank") } }), { st })
       : c.goods ? ((g: Bi) => fragment(msg("fileWords.closeWords.4", { g: { text: g }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st }))(short(st, c.goods, b("The bank", "البنك")))
-      : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { holder: { key: holder ? "yes" : "no" }, holder2: { org: c.holder ?? "", or: msg("part.holder") } }), { st })
+      : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { carrier: { text: modeTerms(s).carrier }, holder: { key: holder ? "yes" : "no" }, holder2: { org: c.holder ?? "", or: msg("part.holder") } }), { st })
       : c.seller && !k ? renderBi(msg("fileWords.close.seller", { importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { org: s.exporter, or: msg("part.supplier"), owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : b("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",

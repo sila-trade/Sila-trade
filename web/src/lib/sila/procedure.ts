@@ -1,3 +1,4 @@
+import { modeTerms } from "./mode-words";
 import { banHolding, flagsOnFile } from "./open";
 import { valuationUses } from "./value";
 import type { Bi } from "../i18n";
@@ -232,7 +233,7 @@ export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment, org?: str
   if (to && to === org) return [blocker("ebl_not_surrendered", "The delivery order is issued once you accept the eBL's surrender for delivery",
     "يصدر إذن التسليم بعد أن تقبلوا تسلّم سند الشحن الإلكتروني لاستلام البضاعة")];
   if (to) {
-    return [holds("ebl_not_surrendered", msg("decl.eblAccept", { do: { docType: "DO" }, them: { org: to, or: msg("part.line") } }), { st })];
+    return [holds("ebl_not_surrendered", msg("decl.eblAccept", { do: { docType: "DO" }, them: { org: to, or: msg("lead.planOf.191", { part2: { text: modeTerms(s).carrier } }) } }), { st })];
   }
   // (to the holder itself, "you": manual run M6 F120 read "Hawally Test Imports still holds it" on Hawally's own file)
   if (by === org) return [blocker("ebl_not_surrendered", "The delivery order is issued against the eBL's surrender for delivery, and you still hold it",

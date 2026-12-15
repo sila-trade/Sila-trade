@@ -43,5 +43,8 @@ describe("G2: a name Sila holds in Arabic is never said in Latin letters on an A
   it("delivery terms go through termsWords, which names a Kuwaiti place in Arabic (the credit request read 'CIP Kuwait')", () => {
     expect(termsWords({ incoterm: "CIP Kuwait" }).ar).toBe("CIP الكويت");
     expect(termsWords({ incoterm: "CIF Shuwaikh" }).ar).toBe("CIF الشويخ");
+    // (every post by the posts' own Arabic, never a second list kept by hand: "CIF Doha" read in Latin, 15 December)
+    expect(termsWords({ incoterm: "CIF Doha" }).ar).toBe("CIF الدوحة");
+    expect(termsWords({ incoterm: "CIF Doha Port, Kuwait" }).ar).toBe("CIF ميناء الدوحة، الكويت");
   });
 });

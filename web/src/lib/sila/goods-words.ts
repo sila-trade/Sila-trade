@@ -249,5 +249,5 @@ export const wizardWords = {
   underCredit: (ref: string): Bi => renderBi(msg("goods.dealMeansWords.20", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` } })),
   creditDrawn: (file: string): Bi => renderBi(msg("goods.dealMeansWords.21", { file: { code: `${file}` } })),
   /** In containers, the line's own bill: the one agreed (a sea waybill or an eBL), else its bill of lading. */
-  lineBill: (bill?: BlKind | ""): Bi => renderBi(msg("goods.lineBill", { doc: { docType: billForm({ mode: "sea", billKind: bill || undefined }, "BL") } })),
+  lineBill: (bill?: BlKind | ""): Bi => renderBi(msg("goods.lineBill", { carrier: { text: modeTerms("sea").carrier }, doc: { docType: billForm({ mode: "sea", billKind: bill || undefined }, "BL") } })),
   asAgreed: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return renderBi(msg("goods.dealMeansWords.22", { sup: { text: sup } })); } };

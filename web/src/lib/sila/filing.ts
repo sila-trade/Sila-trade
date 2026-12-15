@@ -1,9 +1,9 @@
 import { counted, fragment, msg, renderBi, inLang } from "./msg";
 import { fmtAmount, fmtDate, fmtFils, fmtNum, kwDay, roundTo } from "../format";
 import { HOME } from "./home";
-import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
+import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, originGroup, PACKAGE_KINDS, paymentOf, POSTS, RULES, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, originGroup, PACKAGE_KINDS, paymentOf, POSTS, RULES, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
 import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, partStart, lineUnder, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
@@ -357,7 +357,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       { k: tx("Invoice number", "رقم الفاتورة"), v: inv?.number ?? "—", from: inv, id: true },
       { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
       // (the invoice that doesn't state its terms isn't their source: the file's apply, and the check says so)
-      { k: tx("Terms of delivery", "شروط التسليم"), v: termsIn(inv?.incoterm ?? s.incoterm ?? "—", lang), from: inv?.incoterm ? inv : undefined },
+      { k: tx("Terms of delivery", "شروط التسليم"), v: termsWords({ incoterm: inv?.incoterm ?? s.incoterm ?? "—" })[lang], from: inv?.incoterm ? inv : undefined },
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
       ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(paymentOf(s)!.name) }] : []),
       // (invoices in more than one currency: each with its own rate)

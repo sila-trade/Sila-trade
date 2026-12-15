@@ -112,9 +112,9 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
 /** The seller's line on its transport document when the line or forwarder it named issues it (party-screen.tsx). */
 export function lineIssuesWords(st: Pick<State, "orgs">, s: Shipment, owner: string): Bi {
   // (an eBL is issued in Sila, its draft checked by the shipper first; a paper bill or sea waybill is sent as issued)
-  return s.billKind === "ebl" ? fragment(msg("link.lineIssuesWords.1", { line: { org: owner, or: msg("part.line") } }), { st })
+  return s.billKind === "ebl" ? fragment(msg("link.lineIssuesWords.1", { line: { org: owner, or: msg("lead.planOf.191", { part2: { text: modeTerms(s).carrier } }) } }), { st })
     // (by the document's own gender: "سند الشحن … يرسلها" under a bill of lading, audit of 15 November)
-    : renderBi(msg("link.lineIssuesWords.sends", { line: { org: owner, or: msg("part.line") }, fem: { key: arFem(docOn(s, "BL").ar) ? "yes" : "no" } }), { st });
+    : renderBi(msg("link.lineIssuesWords.sends", { line: { org: owner, or: msg("lead.planOf.191", { part2: { text: modeTerms(s).carrier } }) }, fem: { key: arFem(docOn(s, "BL").ar) ? "yes" : "no" } }), { st });
 }
 
 /** The list of what is asked of this party: its title, and how much is left (one due day said once when most share it). */
@@ -200,7 +200,7 @@ export function declineAskedWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
   const fwd = as !== "forwarder" && as !== "line" && s.forwarder && houseBillExpected(st, s) ? st.orgs[s.forwarder]?.short : undefined;
   return {
     title: as === "forwarder" ? renderBi(msg("link.declineBooking", { booking: { text: modeTerms(s).booking } })) : as === "line" ? renderBi(msg("link.declineAskedWords.1", { billOn: { docType: billType(s) } }), { s }) : b("Decline the delivery order", "اعتذروا عن إذن التسليم"),
-    body: renderBi(msg("link.decline.body", { as: { key: as === "forwarder" ? "forwarder" : as === "line" ? "line" : fwd ? "fwdAgent" : "agent" }, them: { org: namer, role: true }, fwd: { text: fwd ?? b("", "") } }), { st, s }),
+    body: renderBi(msg("link.decline.body", { carrier: { text: modeTerms(s).carrier }, as: { key: as === "forwarder" ? "forwarder" : as === "line" ? "line" : fwd ? "fwdAgent" : "agent" }, them: { org: namer, role: true }, fwd: { text: fwd ?? b("", "") } }), { st, s }),
     why: renderBi(msg("decline.why", { who: { org: namer, role: true } }), { st, s }),
     // once declined: the link closes, and the page says so instead of the link's end
     done: declinedWords(st, s, as),
@@ -218,7 +218,7 @@ export function declinedWords(st: Pick<State, "orgs">, s: Shipment, as: "forward
   const { namer } = namerOf(st, s, as);
   return {
     title: as === "forwarder" ? renderBi(msg("link.declinedBooking", { booking: { text: modeTerms(s).booking } })) : as === "line" ? renderBi(msg("link.declinedWords.1", { billOn: { docType: billType(s) } }), { s }) : b("You declined the delivery order", "اعتذرتم عن إذن التسليم"),
-    sub: renderBi(msg("link.declined.sub", { them: { org: namer, role: true }, as: { key: as }, id: { code: s.id } }), { st: st as never, s }),
+    sub: renderBi(msg("link.declined.sub", { carrier: { text: modeTerms(s).carrier }, them: { org: namer, role: true }, as: { key: as }, id: { code: s.id } }), { st: st as never, s }),
   };
 }
 

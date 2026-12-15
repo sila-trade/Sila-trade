@@ -137,6 +137,12 @@ const lineTests = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$/.test
   .filter(([f, n]) => n > (f.endsWith("sila/engine.ts") ? 1 : 0));
 for (const [f, n] of lineTests) console.error(`${f}: tests a goods line against a rule ${n} times: take engine.ts lineUnder`);
 if (lineTests.length) process.exit(1);
+// how a transport document is made out is engine.ts madeOutOf only (the eBL's record, the bill drafted in Sila, what
+// its sender stated): reading one of the three by hand took a straight eBL for one to order (the endorsement, 15 December)
+const madeOutHand = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$|msg-catalogue\.ts$/.test(f)).flatMap((f) => fs.readFileSync(f, "utf8").split("\n")
+  .filter((l) => /\b\w+\.madeOut\s*[!=]==/.test(l) && !/export const madeOutOf/.test(l)).map((l) => `${path.relative(root, f)}: ${l.trim().slice(0, 100)}`));
+for (const x of madeOutHand) console.error(`${x}: ask madeOutOf(doc, s) how a bill is made out`);
+if (madeOutHand.length) process.exit(1);
 // the core: its place words, mode-words.ts and tests aside
 // (the message catalogue's sentences too: a sentence moved into it keeps naming its place until it takes it from there)
 // (a value's name is no word of the message: "Issued by {issuer} · {vessel}" names no place itself)

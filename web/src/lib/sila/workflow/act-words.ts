@@ -429,6 +429,8 @@ const changesAsked = (s: Shipment) => billStage(s) === "changes" && !billRevised
 /** The file's bill as a draft's title names it: an eBL by its short name, as the trade says it; a paper bill in full. */
 const billDoc = (s: Shipment) => ({ docType: billForm(s, "BL"), ...(eblInSila(s) ? { short: true as const } : {}) });
 export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs">>) => Record<string, Ref>> = {
+  // (who issues the eBL by the file's carriage: the line, a chartered vessel's shipowner; mode-words.ts carrier)
+  "line.name": (s) => ({ carrier: { text: modeTerms(s).carrier } }),
   "guarantee.handIn": (s) => ({ original: { msg: anOriginal() }, agent: { org: s.agent ?? s.line ?? s.importer } }),
   "guarantee.toBank": (s) => ({ ref: { code: guaranteeOf(s)?.ref ?? "" }, bank: { org: guaranteeBank(s) ?? s.bank ?? s.importer } }),
   "guarantee.cancel": (s) => ({ ref: { code: guaranteeOf(s)?.ref ?? "" } }),
@@ -623,7 +625,7 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
           ...also(underHouseBill(st, s) ? msg("lead.planOf.625", { agentOf: { msg: agentPartOf(st, s) } }) : msg("lead.planOf.626", { agentOf: { text: { en: of.en.replace(/^the /, ""), ar: of.ar } } })) }; }
       if (org === s.exporter) return { tone: "do", fix: "carrier", row: left.key,
         title: down.as === "line" ? msg("plan.turnedDown", { org: { org: down.org }, doc: { docType: left.type } }) : msg("plan.turnedDownBooking", { org: { org: down.org }, booking: { text: modeTerms(s).booking } }),
-        ...also(msg(down.as === "line" ? "lead.planOf.630" : "lead.planOf.631")) };
+        ...also(msg(down.as === "line" ? "lead.planOf.630" : "lead.planOf.631", { carrier: { text: modeTerms(s).carrier } })) };
       return { tone: "do", fix: "forwarder", title: msg("plan.turnedDownBooking", { org: { org: down.org }, booking: { text: modeTerms(s).booking } }), ...also(msg("lead.planOf.633")) };
     }
   }
@@ -694,12 +696,12 @@ function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: Retu
     if (org === s.exporter) {
       if (w.tone !== "done") return undefined;
       const live = eblHolderOf(eblLive(st, s)) === org;
-      return { tone: "fix", offline: true, title: msg("lead.planOf.301", { at: { org: x.to! } }), body: msg("lead.planOf.305", { ref, day: { date: last.at }, ...protestedEn, name: { org: s.importer }, live: { key: live ? "yes" : "no" } }) };
+      return { tone: "fix", offline: true, title: msg("lead.planOf.301", { at: { org: x.to! } }), body: msg("lead.planOf.305", { carrier: { text: modeTerms(s).carrier }, ref, day: { date: last.at }, ...protestedEn, name: { org: s.importer }, live: { key: live ? "yes" : "no" } }) };
     }
     const title = msg("plan.collection.over", { kind: { key: "returned" }, bank: { org: x.to! }, seller: { org: s.exporter } });
     if (bankKeepsGoods(st, s)) return { ...w, tone: "wait", title, body: msg("lead.planOf.129", { ref, day: { date: last.at }, ...protestedEn }) };
     const holder = eblHolderOf(eblLive(st, s));
-    if (holder) return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.130", { ref, day: { date: last.at }, ...protestedEn, offWhenEbl: { msg: msg("plan.collection.offWhenEbl", { who: { key: holder === s.exporter ? "seller" : holder === s.bank ? "bank" : "other" }, holder: { org: holder, role: true } }) } }) };
+    if (holder) return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.130", { ref, day: { date: last.at }, ...protestedEn, offWhenEbl: { msg: msg("plan.collection.offWhenEbl", { carrier: { text: modeTerms(s).carrier }, who: { key: holder === s.exporter ? "seller" : holder === s.bank ? "bank" : "other" }, holder: { org: holder, role: true } }) } }) };
     return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.131", { ref, day: { date: last.at }, ...protestedEn }) };
   }
   // (released to another party the seller named, the importer out of it)

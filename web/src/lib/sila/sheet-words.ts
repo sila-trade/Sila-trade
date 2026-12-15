@@ -110,7 +110,8 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const eblHere = eblBill(s, it.type);
   if (eblHere) GETS.BL = it.owner === s.line
     ? v("issue the eBL in Sila once the goods are on board", "أصدروا سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة", "issues the eBL in Sila once the goods are on board", "يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة")
-    : v("name the shipping line, which issues the eBL in Sila once the goods are on board", "سمّوا الخط الملاحي الذي يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة", "names the shipping line, which issues the eBL in Sila once the goods are on board", "يسمّي الخط الملاحي الذي يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة");
+    // (who carries by the file's carriage, mode-words.ts carrier: a chartered vessel's shipowner, never a line)
+    : { you: renderBi(msg("sheet.nameCarrierEbl", { you: { key: "yes" }, carrier: { text: modeTerms(s).carrier } })), they: renderBi(msg("sheet.nameCarrierEbl", { you: { key: "no" }, carrier: { text: modeTerms(s).carrier } })) };
   // (what follows getting it: submitting it, except an eBL, issued in Sila)
   const submit = { key: eblHere ? "no" : "yes" };
   const how = GETS[it.type] ?? (isApproval(it.type) ? v(`get it from ${agency.en}`, `احصلوا عليه من ${agency.ar}`, `gets it from ${agency.en}`, `يحصل عليه من ${agency.ar}`) : v("get it", "احصلوا عليه", "provides it", "يقدّمه"));

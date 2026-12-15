@@ -1,3 +1,4 @@
+import { modeTerms } from "./mode-words";
 import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, listBi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
@@ -496,7 +497,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     rows.push({ label: b("Electronic presentation (eUCP)", "التقديم الإلكتروني (eUCP)"), ok,
       detail: !r ? renderBi(msg("bankRules.againstTerms.5", { ref: { code: `${k.ref}` } }))
         : ok ? fragment(msg("bankRules.againstTerms.6", { ref: { code: `${k.ref}` }, r: { code: `${r}` } }))
-        : fragment(msg("bankRules.againstTerms.7", { ref: { code: `${k.ref}` }, r: { code: `${r}` } })),
+        : fragment(msg("bankRules.againstTerms.7", { carrier: { text: modeTerms(s).carrier }, ref: { code: `${k.ref}` }, r: { code: `${r}` } })),
       docs: tr ? [tr.id] : [], credit: true });
   }
   // bulk on a chartered vessel: a charter party bill of lading says it is subject to a charter party, which the banks
