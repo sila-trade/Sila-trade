@@ -472,11 +472,11 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
  * what the inspector checks on every consignment, the tests and the rule. The decisions are the agency's.
  */
 /** One list of the conformity card, opened under its own heading. */
-function Opens({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+function Opens({ label, children, show }: { label: React.ReactNode; children: React.ReactNode; show?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cx(tap, "inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text hover:underline")}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} data-show-open={show} className={cx(tap, "inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text hover:underline")}>
         {label}<ChevronDown className={cx("size-3.5 transition", open && "rotate-180")} />
       </button>
       {open && <div className="mb-2 mt-1.5">{children}</div>}
@@ -504,7 +504,7 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
               : consignment.onFile && <OnFileProof p={consignment.onFile} />}
           </li>
         )}
-        {groups.map(({ group, lines, missing, onFile, testing, tests }) => (
+        {groups.map(({ group, lines, missing, onFile, testing, tests }, gi) => (
           <li key={group.id} className="px-5 py-4 text-[13px]">
             <div className="font-semibold">{L(group.goods)}</div>
             <ul className="mt-2 space-y-2">
@@ -514,7 +514,7 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
             </ul>
             <p className="mt-2 text-fg">{L(testing)}</p>
             <div className="mt-2">
-              <Opens label={say(AG_SCREEN_UI.details)}>
+              <Opens label={say(AG_SCREEN_UI.details)} show={gi === 0 ? "agency-tests" : undefined}>
                 <div className="rounded-xl bg-surface-2/60 px-4 py-3 text-[12.5px]">
                   <div className={head}>{say(AG_SCREEN_UI.whatKuwaitAccepts)}</div>
                   <ul className="list-disc space-y-0.5 ps-5 text-fg">{acceptedFor(group, lines).map((x, i) => <li key={i}>{L(x)}</li>)}</ul>

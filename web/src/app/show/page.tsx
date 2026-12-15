@@ -48,6 +48,8 @@ function Inner() {
     let n = 0;
     const t = setInterval(() => {
       const el = document.querySelector(`[data-show="${scene.focus}"]`);
+      const opener = scene.open ? document.querySelector<HTMLElement>(`[data-show-open="${scene.open}"][aria-expanded="false"]`) : null;
+      opener?.click();
       el?.scrollIntoView({ block: "start" });
       if (el || ++n > 20) clearInterval(t);
     }, 150);

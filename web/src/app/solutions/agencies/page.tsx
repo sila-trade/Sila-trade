@@ -7,7 +7,7 @@ import { SolutionPage } from "@/components/site/solution";
 export default function Agencies() {
   const tx = useTx();
   return (
-    <SolutionPage scene="agency-file"
+    <SolutionPage scene="agency-food"
       title={tx("See regulated goods before they arrive", "اطّلعوا على البضائع الخاضعة للرقابة قبل وصولها", "Подконтрольные товары видны до их прибытия")}
       sub={tx("Food, industry and other approving agencies get every file with goods they regulate before arrival, with the certificates already checked. Inspectors plan sampling and inspection early, and each agency decides in its own system.",
         "تتسلّم جهات الغذاء والصناعة وغيرها من الجهات الرقابية كل ملف فيه بضائع تخضع لرقابتها قبل وصولها، مع شهادات سبق فحصها. ويخطط المفتشون لسحب العينات والمعاينة مبكراً، وتتخذ كل جهة قرارها في نظامها.",

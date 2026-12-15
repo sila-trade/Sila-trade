@@ -55,7 +55,7 @@ export default function Home() {
       line: tx("With the importer's consent, customs can review the documents days before arrival, with the problems Sila found already listed. Every decision stays in the customs system.",
         "بموافقة المستورد، تستطيع الجمارك مراجعة المستندات قبل الوصول بأيام، مع المشكلات التي كشفتها صلة. ويبقى كل قرار في النظام الجمركي.",
         "С согласия импортёра таможня может изучить документы за несколько дней до прибытия, с уже перечисленными проблемами, которые нашла Sila. Каждое решение остаётся в таможенной системе.") },
-    { scene: "agency-file", href: "/solutions/agencies/",
+    { scene: "agency-food", href: "/solutions/agencies/",
       title: tx("The approving agencies see it too", "والجهات الرقابية تراه أيضاً", "Разрешительные органы тоже видят файл"),
       line: tx("When goods need an agency's approval, such as food or industrial products, the agency gets the file with its certificates before arrival. Its inspectors can plan sampling or an inspection early, and the agency decides in its own system.",
         "عندما تحتاج البضاعة إلى موافقة جهة رقابية، كالأغذية أو المنتجات الصناعية، تتسلّم الجهة الملف بشهاداته قبل الوصول، فيخطط مفتشوها لسحب العينات أو المعاينة مبكراً، وتتخذ قرارها في نظامها.",
