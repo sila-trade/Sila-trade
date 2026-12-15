@@ -533,6 +533,17 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect((await readWithRules("INSCERT", bytes)).reading).toMatchObject({ currency: { value: "USD" }, total: { value: 50900 }, premium: { value: 38.5 }, premiumCurrency: { value: "KWD" } });
   });
 
+  it("a Brazilian bank's branch and account, each with its check digit, is the account (manual run C15)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Proforma Invoice", size: 12 },
+      ...row(90, [[48, "Proforma no."], [250, "Date"]]),
+      ...row(104, [[48, "SA-PI-27-1408"], [250, "26 Jul 2027"]]),
+      ...row(140, [[48, "Beneficiary's bank"], [250, "SWIFT"], [420, "Account"]]),
+      ...row(154, [[48, "Banco do Brasil S.A., Cascavel"], [250, "BRASBRRJCVL"], [420, "0412-7 / 88213-4"]]),
+    ]);
+    expect((await readWithRules("PROFORMA", bytes)).reading.payAccount).toMatchObject({ value: "0412-7 / 88213-4" });
+  });
+
   it("a bank's request for payment under a credit: its total due, converted with the charges, never the honoured amount over it (manual run C13)", async () => {
     // the run's request: the documents honoured, USD 45,400.00, then the bank's charges, then "Total due, at 1 USD = 0.3061
     // KWD" over KWD 13,931.940, the amount it asks
