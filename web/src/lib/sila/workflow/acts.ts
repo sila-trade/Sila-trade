@@ -743,6 +743,9 @@ export function producers(s: Shipment, acts: ActNow[], e: string): ActNow[] {
   const seller = (i: ChecklistItem) => i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport(i.type);
   return rows.filter(({ i }) => e.split("|").some((x) => x === `in:${i.type}` || (x.startsWith("deal:") && rowEvents(s, i).includes(x)) || (x === "in:seller-docs" && seller(i)) || (x === "in:transport" && transport(i.type))
     || (x === "docs:ready" && i.type !== "DO") || (x === "in:approvals" && approvalBefore(i))
+    // (the permits the goods need before they ship, which the credit's application waits on: the supplier waits on the
+    // importer's permit through the credit, never on nothing; run C16, N197, its lead read "Send your commercial invoice")
+    || (x === "in:permits-first" && permitsFirst(s).some((p) => p.key === i.key))
     // (the documents for the bank, each still to come or to correct; those the declaration is made from, one back with its
     // sender for correction: what it waits on)
     || (x === "in:bank-docs" && (seller(i) || transport(i.type))) || (x === "sheet:clear" && sentBack(i) && SHEET_TYPES.includes(i.type)))).map(({ a }) => a).sort(byStage(s, acts));

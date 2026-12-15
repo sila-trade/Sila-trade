@@ -311,6 +311,18 @@ describe("a credit's exceptions, each where the parties read them (manual run E5
     expect(kwDay(item(id, "BL").dueAt!)).toBe(kwDay("2026-10-20T06:00:00.000Z"));
   });
 
+  it("the supplier waits on the importer's permit through the credit, its bank not named yet: never a bare \"Send your commercial invoice\" (C16, N197)", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "air", country: "NO", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "CPT Kuwait International Airport",
+      codes: ["030214000000"], share: true, broker: "mirqab", payment: "lc" } as never) as string;
+    COMMANDS.answerOrder(st, supplier, id, true);
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
+    expect(file(id).bank).toBeUndefined();
+    const v = viewFor(st, "ningbo"), p = Object.values(v.people).find((x) => x.org === "ningbo")!;
+    const plan = planFor(v.shipments.find((x) => x.id === id)!, { ws: "trade", org: v.orgs.ningbo, person: p, actor: supplier, st: v } as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never)!;
+    expect(plan.title).toMatch(/^Waiting for .+ to send the import permit/);
+    expect(plan.title).not.toBe("Send your commercial invoice");
+  });
+
   it("a cancellation the beneficiary agreed to isn't recorded standing, nor one it refused recorded cancelled; the outcome stays on the credit's row (F42, F33)", () => {
     setEnv({ sandbox: true });
     const id = open();
