@@ -544,6 +544,45 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect((await readWithRules("PROFORMA", bytes)).reading.payAccount).toMatchObject({ value: "0412-7 / 88213-4" });
   });
 
+  it("a certificate's one goods line names the batch it covers (run C16)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Health Certificate for Fishery Products", size: 12 },
+      ...row(90, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(104, [[48, "NO-MT-27-118204"], [250, "22 Sep 2027"]]),
+      ...row(140, [[48, "Product"], [400, "Packages"], [480, "Net kg"]]),
+      ...row(154, [[48, "Fresh Atlantic salmon (Salmo salar), whole gutted, batch NF-2209"], [400, "225 boxes"], [480, "4,500"]]),
+    ]);
+    const covers = (await readWithRules("HEALTH", bytes)).reading.covers;
+    expect(covers?.batches).toMatchObject({ value: "NF-2209" });
+    expect(covers?.batches?.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+  it("an airport of destination printed over two lines is sure where its own code names the Kuwait post (run C16)", async () => {
+    const awb = (second: string) => pdf([
+      { x: 48, y: 50, s: "Air Waybill", size: 12 },
+      ...row(90, [[48, "Air waybill no."], [250, "Executed on"]]),
+      ...row(104, [[48, "865-44027130"], [250, "23 Sep 2027"]]),
+      ...row(130, [[48, "Airport of departure"], [250, "Airport of destination"], [420, "Routing"]]),
+      ...row(144, [[48, "Oslo Gardermoen (OSL)"], [250, "Kuwait International"], [420, "OSL - DOH - KWI"]]),
+      ...row(156, [[250, second]]),
+    ]);
+    const sure = (await readWithRules("AWB", await awb("Airport (KWI)"))).reading.pod;
+    expect(sure).toMatchObject({ value: "Kuwait International Airport (KWI)" });
+    expect(sure!.confidence).toBeGreaterThanOrEqual(0.9);
+    // (another code, or none, leaves the words run on for the sender to confirm)
+    expect((await readWithRules("AWB", await awb("Airport (DOH)"))).reading.pod?.confidence ?? 0).toBeLessThan(0.9);
+  });
+  it("a renewed licence's date of renewal is its date (run C16)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Customs Broker Licence (renewal)", size: 12 },
+      ...row(90, [[48, "Licence no."], [250, "Date of renewal"], [420, "Valid until"]]),
+      ...row(104, [[48, "CB-2231"], [250, "24 Sep 2027"], [420, "23 Sep 2028"]]),
+    ]);
+    const r = (await readWithRules("CBL", bytes)).reading;
+    expect(r.date).toMatchObject({ value: "2027-09-24" });
+    // (by its label, not the first date left over: read at 0.7, the form left it empty)
+    expect(r.date!.confidence).toBeGreaterThanOrEqual(0.9);
+    expect(r.validUntil).toMatchObject({ value: "2028-09-23" });
+  });
   it("a Norwegian account number in its dotted groups is the account (run C16)", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Proforma Invoice", size: 12 },

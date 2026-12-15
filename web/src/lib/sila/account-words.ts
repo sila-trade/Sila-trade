@@ -3,7 +3,7 @@ import { type Bi } from "../i18n";
 import { paperOf } from "./engine";
 import { kwDay } from "../format";
 import { clock } from "./env";
-import type { DocType, State } from "./types";
+import type { DocType, OrgKind, State } from "./types";
 
 // What a person's own account page says (app/account/page.tsx): their company's papers, how they sign in, their API
 // keys, their e-mail and their time zone, as functions of what Sila holds for them (the owner, 5 November: every
@@ -53,6 +53,8 @@ export const deviceZoneWords = (device?: string | null): Bi => {
 };
 
 /** A company paper about to expire: renew it, as every new file uses it. */
+/** What a renewed paper replaces, as the company that holds it reads it: its shipments and its broker's, its clients'. */
+export const paperReplacesWords = (kind: OrgKind): Bi => renderBi(msg("account.paperReplaces", { on: { key: kind === "trading" || kind === "broker" ? kind : "other" } }));
 export const renewPaperWords = (doc: Bi): Bi => renderBi(msg("account.renewPaperWords.1", { doc: { text: doc, noun: true } }));
 /** A company paper's expiry on the desk's line to renew it: said as past once its day has gone (run C16, N193: "Expires
  * 13 May 2027" read on 17 Sept 2027). */

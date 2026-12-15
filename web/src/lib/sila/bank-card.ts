@@ -14,7 +14,7 @@ import { bankAtWork, bankSpace } from "./view";
 import { BANK_ACTS_UI } from "./bank-ui";
 import { newerIn, previousVersion, requestOpen } from "./rows";
 import { isCancelled } from "./stage";
-import { actsOf, lastAct, shortOf, adviceOf, amendmentOf, amendmentState, bankHoldOf, bankSettledAt, collectingAnswer, holdingBank, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "./money";
+import { actsOf, lastAct, shortOf, adviceOf, amendmentOf, amendmentState, bankHoldOf, bankReleaseOf, bankSettledAt, collectingAnswer, holdingBank, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -90,6 +90,10 @@ export function presentCard(st: State, s: Shipment, org: string, a: Actor, now: 
 export function comingCard(st: State, s: Shipment, org: string) {
   if (org !== s.bank || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) return undefined;
   if ((st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === org)) return undefined;
+  // (nor once the documents were released, by the file's own record: a bank whose space on the file has ended no longer
+  // reads the set itself, and its page read "With the last, they are presented to you" over a credit honoured and
+  // released months before; run C16, on runs C13 and C14's files)
+  if (bankSettledAt(s) || bankReleaseOf(s)) return undefined;
   return { words: comingToBankWords(st, s), calls: callsOf(st, s, org, s.exporter) };
 }
 

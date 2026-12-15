@@ -317,7 +317,6 @@ export const T_PAPER_UPLOAD_UI = {
   file: b("File", "الملف"),
   giveTheBankSBic: b("Give the bank's BIC, as on the licence", "أدخلوا رمز BIC للبنك كما في الترخيص"),
   giveTheCarrierCode: b("Give the carrier code", "أدخلوا رمز الناقل"),
-  itReplacesTheCurrentOne: b("It replaces the current one for your open shipments and your broker. The old one stays on the record.", "تحل محل الحالية لشحناتكم المفتوحة ولدى مخلّصكم، وتبقى القديمة في السجل."),
   legalName: b("Legal name", "الاسم القانوني"),
   legalNameAsOnIt: b("Legal name, as on it", "الاسم القانوني كما فيه"),
   leiIfItHasOne: b("LEI, if it has one", "معرّف LEI إن وُجد"),

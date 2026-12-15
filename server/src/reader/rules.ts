@@ -1,4 +1,4 @@
-import { COUNTRY, entryKind, PACKAGE_KINDS, packageKindOf, type EntryKind } from "@core/catalog";
+import { COUNTRY, entryKind, PACKAGE_KINDS, packageKindOf, POSTS, type EntryKind } from "@core/catalog";
 import { validIban } from "@core/parties";
 import type { DocType } from "@core/types";
 import { coversOn } from "@core/entry-rules";
@@ -20,7 +20,7 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r105";
+export const RULES_VERSION = "r108";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -139,7 +139,7 @@ const either = (a: RegExp, b: RegExp) => new RegExp(`(?:${a.source})|(?:${b.sour
 // German, Spanish, Turkish and Arabic forms common on invoices to the Gulf). A label is matched whole, ignoring case,
 // a trailing colon, and "No." written as "#" or "N°".
 const LABEL: Partial<Record<Scalar, RegExp>> = {
-  date: /^(date|dated|date of issue|issue date|issued|issued on|date issued|issuing date|invoice date|date of invoice|billing date|bill date|document date|shipped on board|shipped on board on|on board date|shipped on board date|laden on board|laden on board date|on board|date of shipment|flight \/ date|place and date of issue|date de facture|date d'émission|datum|rechnungsdatum|ausstellungsdatum|fecha|fecha de factura|fecha de emisión|tarih|fatura tarihi|düzenleme tarihi|التاريخ|تاريخ الفاتورة|تاريخ الإصدار|تاريخ الشحن|تاريخ الشحن على متن السفينة)$/,
+  date: /^(date|dated|date of issue|issue date|issued|issued on|date issued|issuing date|date of renewal|renewal date|renewed on|date renewed|تاريخ التجديد|invoice date|date of invoice|billing date|bill date|document date|shipped on board|shipped on board on|on board date|shipped on board date|laden on board|laden on board date|on board|date of shipment|flight \/ date|place and date of issue|date de facture|date d'émission|datum|rechnungsdatum|ausstellungsdatum|fecha|fecha de factura|fecha de emisión|tarih|fatura tarihi|düzenleme tarihi|التاريخ|تاريخ الفاتورة|تاريخ الإصدار|تاريخ الشحن|تاريخ الشحن على متن السفينة)$/,
   currency: /^(currency|curr\.?|currency code|invoice currency|devise|währung|moneda|döviz|para birimi|العملة)$/,
   incoterm: /^(terms|incoterms?( 20(10|20))?|delivery terms|terms of delivery|trade terms|price terms|terms of sale|terms of sale \(incoterms?\)|shipping terms|price basis|delivery basis|conditions de livraison|lieferbedingungen|condiciones de entrega|teslim şekli|شروط التسليم|شرط التسليم|شروط البيع|شرط البيع)$/,
   // (a charges document's row naming what it totals: "Total freight 21,500.00"; manual run 7, M111)
@@ -1807,6 +1807,14 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const border = labeled(rows, /^(border|border post|border crossing|border of entry|point of entry|entry point|place of entry|frontier|frontier post|المنفذ|المنفذ الحدودي|منفذ الدخول)$/);
     if (border && /\p{L}{3}/u.test(border.s)) { delete r.pod; put("pod", border.s.trim(), border.way, border.conf); }
   }
+  // a Kuwait post named by its name and its own code, as an air waybill prints its airport over two lines ("Kuwait
+  // International / Airport (KWI)"): the code proves the words run on are one place (run C16: left for the sender to pick)
+  if (r.pod && r.pod.confidence < 0.9) {
+    const said = String(r.pod.value), words = said.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const post = Object.values(POSTS).find((x) => !!x.locode && new RegExp(String.raw`\((?:KW)?${x.locode.slice(2)}\)\s*$`).test(said.toUpperCase())
+      && words.includes(x.name.en.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()));
+    if (post) (r as Record<string, ReadValue>).pod = rv(said, 0.95);
+  }
   // the port of transhipment, where the bill states one: a credit that prohibits transhipment is checked against it
   // (field 43T; audit 4 FD-09: only a sender's typing ever gave it)
   if (asked("transhipAt")) {
@@ -2361,6 +2369,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const bl = tb ? goodsLines(tb, origin).filter((l) => l.batch) : [];
     if (bl.length > 1) cov.batches = rv([...new Set(bl.map((l) => String(l.batch!.value)))].join(", "), Math.min(0.85, ...bl.map((l) => l.batch!.confidence)));
     else if (b) { const bt = batchOf(b.s, b.conf); if (bt) cov.batches = bt; }
+    // (a certificate's one goods line naming its batch, as a packing list's line is read: "…, whole gutted, batch NF-2209";
+    // run C16, a health certificate's batch read on the packing list and not on the certificate)
+    else if (bl.length === 1) cov.batches = rv(String(bl[0].batch!.value), bl[0].batch!.confidence);
     // the models it covers: labelled ("Models: HX-AC-18R32"), else its goods table's model column
     const m = labeled(rows, /^(models?|model no\.?|model numbers?|types?|type no\.?|type numbers?)$/);
     const tm = tb ? goodsLines(tb, origin).map((l) => l.model?.value).filter(Boolean) as string[] : [];

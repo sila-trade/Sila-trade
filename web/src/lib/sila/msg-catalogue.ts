@@ -3272,6 +3272,12 @@ export const MESSAGES = {
   "own.signedBy": { en: "Signed by {by} · {org} · {on}", ar: "وقّعها {by} · {org} · {on}", p: { by: "text", org: "text", on: "date" } },
   "period.months": { en: "{m, plural, one {# month} other {# months}}", ar: "{m, plural, zero {# أشهر} one {شهر واحد} two {شهران} few {# أشهر} many {# شهراً} other {# شهر}}", p: { m: "n" } },
   "valuation.line": { en: "{line}: {stand}, {pct}% of it. {declared} {per}, against {benchmark} on Kuwait's imports of this product from {world, select, yes {all countries} other {{land}}} (UN Comtrade, {years}, CIF).{stake, select, yes { Duty at stake: about {atStake}} other {}}", ar: "{line}: {stand}، {pct}% منه. {declared} {per}، مقابل {benchmark} في واردات الكويت من هذا المنتج من {world, select, yes {جميع الدول} other {{land}}} (UN Comtrade، {years}، CIF).{stake, select, yes { الرسوم المعرّضة للخطر: نحو {atStake}} other {}}", p: { line: "text", stand: "text", pct: "code", declared: "money", per: "text", benchmark: "money", world: "key", land: "text", years: "text", stake: "key", atStake: "money" } },
+  // (a credit's tenor counted from the transport document's date: the one the mode has, the bill of lading by sea, the
+  // air waybill by air; field 42C "days after B/L date", run C16)
+  "entry.usanceFromDoc": { en: "{known, select, yes {The {doc}'s date} other {The transport document's date}}", ar: "{known, select, yes {تاريخ {doc}} other {تاريخ مستند النقل}}", p: { known: "key", doc: "docType" } },
+  // (a renewed company paper replaces the one on file: on a trader's shipments and with its broker, on a broker's
+  // clients' files; run C16, a broker's renewed licence said "your broker")
+  "account.paperReplaces": { en: "It replaces the current one {on, select, trading {for your open shipments and your broker} broker {on your clients' open files} other {on your open files}}. The old one stays on the record.", ar: "تحل محل الحالية {on, select, trading {لشحناتكم المفتوحة ولدى مخلّصكم} broker {في الملفات المفتوحة لعملائكم} other {في ملفاتكم المفتوحة}}، وتبقى القديمة في السجل.", p: { on: "key" } },
   "entry.giveDeparture": { en: "Give {date}.", ar: "أدخلوا {date}.", p: { date: "text" } },
   "entry.nameAgent": { en: "Name the agent at {place}, with an e-mail.", ar: "سمّوا الوكيل في {place} مع بريده الإلكتروني.", p: { place: "text" } },
   "entry.knownLater": { en: "Only what you know today. Dates, {moded, select, no {the place of loading} other {{loaded}}}, the invoice number, weights and packages come later, from the booking and the supplier's own documents.", ar: "بما تعرفونه اليوم فقط. المواعيد و{moded, select, no {مكان التحميل} other {{loaded}}} ورقم الفاتورة والأوزان والطرود تأتي لاحقاً من الحجز ومن مستندات المورد نفسها.", p: { loaded: "text", moded: "key" },
@@ -3783,7 +3789,9 @@ export const MESSAGES = {
   "agencyRules.CHECKS.1": { en: "Arriving at {post}, which has a veterinary quarantine", ar: "تصل إلى {post}، وفيه محجر بيطري", p: { post: "text" }, moved: true },
   "agencyRules.lineAs.1": { en: "{desc} ({hs}): {what}", ar: "{desc} ({hs}): {what}", p: { desc: "text", hs: "code", what: "text" }, moved: true },
   "agencyRules.STEPS.1": { en: "{desc} ({hs}): imported by {imp} before", ar: "{desc} ({hs}): سبق أن استوردها {imp}", p: { desc: "text", hs: "code", imp: "org" } },
-  "agencyRules.STEPS.2": { en: "First import of {desc} by {imp} on record", ar: "أول استيراد لـ{desc} من {imp} حسب السجل", p: { desc: "text", imp: "org" } },
+  // (by the tariff subheading the record is kept by, never the line's description as typed, its batch and dates with it:
+  // every shipment read as a first import; run C16)
+  "agencyRules.STEPS.2": { en: "First import of {desc} ({hs}) by {imp} on record", ar: "أول استيراد لـ{desc} ({hs}) من {imp} حسب السجل", p: { desc: "text", hs: "code", imp: "org" } },
   "agencyRules.STEPS.3": { en: "{desc} ({hs}): {kind} is high-risk food", ar: "{desc} ({hs}): {kind} من الأغذية عالية الخطورة", p: { desc: "text", hs: "code", kind: "text" }, moved: true },
   "agencyRules.STEPS.4": { en: "{desc} ({hs}): Art. 1 names no risk class for it; its path is set in PAFN's automated system for imported food", ar: "{desc} ({hs}): لا تسمي له المادة 1 درجة خطورة؛ ويحدد مساره النظام الآلي للأغذية المستوردة", p: { desc: "text", hs: "code" } },
   "agencyRules.pafnFacts.2": { en: "Samples for the lab after the visual inspection; the food held until the results", ar: "عينات للمختبر بعد الفحص الظاهري، ويُتحفظ على الغذاء حتى ظهور النتائج" },

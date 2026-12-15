@@ -788,7 +788,11 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   "pafn-high": (x) => {
     const f = pafnFacts(x), { st, s, o, lines } = x;
     const triggers: Reason[] = [];
-    for (const l of lines.filter((y) => !importedBefore(st, s, y))) triggers.push({ text: spelled(renderBi(msg("agencyRules.STEPS.2", { desc: { text: l.desc, noun: true }, imp: { org: s.importer, or: msg("part.importer") } }), { st })), cite: art6("6") });
+    for (const l of lines.filter((y) => !importedBefore(st, s, y))) {
+      // (the goods by the tariff's own name for them, as the record goes by their subheading: importedBefore)
+      const kw = lineOf(l.hs);
+      triggers.push({ text: spelled(renderBi(msg("agencyRules.STEPS.2", { desc: { text: kw ? goodsName([kw]) : l.desc, noun: true }, hs: { code: dotted(hs6(l.hs)) }, imp: { org: s.importer, or: msg("part.importer") } }), { st })), cite: art6("6") });
+    }
     const failed = refusals(st, s.exporter, o.id);
     if (failed.length > 1) triggers.push({ text: fragment(msg("agencyRules.refusedByPafn", { n: { n: failed.length }, exp: { org: s.exporter, or: msg("part.supplier") }, last: { date: failed[0].at } }), { st }), cite: art6("6") });
     for (const y of lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) })).filter((y) => y.risk === "high")) triggers.push({ text: spelled(fragment(msg("agencyRules.STEPS.3", { desc: { text: y.l.desc }, hs: { code: `${dotted(y.l.hs)}` }, kind: { text: y.kind } }))), cite: art6("1") });

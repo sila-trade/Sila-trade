@@ -4,6 +4,7 @@ import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName
 import { againName, DOC, POSTS, reissuedByIssuer } from "./catalog";
 import { hasArrived, isOpen } from "./engine";
 import { afterFilingOn } from "./env";
+import { releaseOf as customsRelease } from "./declared";
 import { agencyDecides, outcomeBlockers } from "./procedure";
 import type { AgencyPath, AgencySample, AgencySide, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 
@@ -129,7 +130,10 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
 }
 
 /** Where the file stands while agencies only view on Sila, before its decision is recorded: filed, arrived, arriving. */
-export function agencyViewWords(s: Shipment, now: number | string): Bi {
+export function agencyViewWords(s: Shipment, now: number | string, st?: Pick<State, "orgs">): Bi {
+  // (released by customs, as the importer marked it: the file's customs part ended, never "filed" still; run C16)
+  const out = customsRelease(s);
+  if (out) return renderBi(msg("lead.planOf.478", { part2: { org: out.org, or: msg("part.importer") }, day: { date: out.on }, ref: { code: out.ref || "none" } }), { ...(st ? { st } : {}), s });
   const filed = s.declaration.finalNo ?? s.declaration.tempNo;
   if (filed) return renderBi(msg("agency.agencyViewWords.1", { filed: { code: `${filed}` } }));
   if (!s.eta) return b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد");
@@ -139,6 +143,8 @@ export function agencyViewWords(s: Shipment, now: number | string): Bi {
 export function decisionRecordWords(st: Pick<State, "orgs">, s: Shipment, rec?: { org?: string }): Bi {
   // (with nothing recorded after the filing, the MVP's file ends with the declaration filed: no one records the decision
   // here, the importer marks the goods released; demo run 5, 10 December, PAFN's desk was told the broker would)
+  // (and once the importer has marked them released, that part is done: never told it will; run C16)
+  if (!rec && !afterFilingOn() && customsRelease(s)) return b("You decide in your own system; Sila doesn't record your decision.", "تبتّون في نظامكم، ولا تسجّل صلة قراركم.");
   if (!rec && !afterFilingOn()) return b("You decide in your own system; Sila doesn't record your decision. The importer marks the goods released once customs releases them.", "تبتّون في نظامكم، ولا تسجّل صلة قراركم. ويؤشّر المستورد على الإفراج عن البضاعة بعد أن تفرج عنها الجمارك.");
   if (!rec) return b("You decide in your own system. The broker records your decision here, with its reference, from your notice.", "تبتّون في نظامكم، ويسجّل المخلّص قراركم هنا بمرجعه من إشعاركم.");
   return renderBi(msg("agency.recordedBy", { who: { org: rec.org ?? "", role: true } }), { st: { ...st, docs: {} }, s });

@@ -404,7 +404,7 @@ export function AgencyReview({ s, me }: { s: Shipment; me: Me }) {
       <Card>
         <CardHeader title={say(AG_SCREEN_UI.decision)} sub={rec
           ? <>{L(rec.what ?? decision!.done)}{rec.ref && <> · <span className="ltr font-mono">{rec.ref}</span></>} · {fmtDate(rec.on, lang)}</>
-          : say(agencyViewWords(s, now))} />
+          : say(agencyViewWords(s, now, st))} />
         <div className="space-y-2 px-5 py-4 text-[13px]">
           <p className="text-muted">{say(decisionRecordWords(st, s, rec))}</p>
           {hold && <p><span className="font-medium text-fg">{L(hold.state === "done" ? hold.done : hold.name)}</span>{hold.rec?.ref && <> · <span className="ltr font-mono">{hold.rec.ref}</span></>}{hold.state !== "done" && hold.hint && <span className="text-muted"> · {L(hold.hint)}</span>}</p>}

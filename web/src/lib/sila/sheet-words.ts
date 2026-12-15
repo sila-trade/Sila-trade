@@ -9,13 +9,13 @@ import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { modeTerms } from "./mode-words";
-import { fragment, msg, renderBi } from "./msg";
+import { fragment, msg, renderBi, type Msg } from "./msg";
 import { partyNamed } from "./parties";
+import { holdingBank, holdReleased } from "./money";
 import { telexRelease } from "./bills";
 import { docIn, rowChecked, rowDoc, sentBack, awaitsConfirm } from "./rows";
 import { brokerAwaited } from "./stage";
 import { departurePassed } from "./arrival";
-import { bankHoldOf, holdingBank, holdReleased } from "./money";
 
 // A document's requirement sheet (sheet.tsx): how whoever owes it gets it, who uses it next and for what, where it stands
 // now for the reader, and the broker's appointment at its stage, as functions of the file and of who reads it (the owner,
@@ -29,18 +29,19 @@ export type SheetStepState = "done" | "now" | "next" | "problem";
  * What the carrier's agent issues the delivery order against, said to the agent from the file: by air or road, with the
  * goods consigned to a bank, the release that bank recorded (its date and reference); else what the transport document
  * calls for (engine.ts deliveredAgainst). The agent's step said "once the air waybill is presented" on an air waybill
- * consigned to the collecting bank, whose release was on the file (the review of 10 November).
+ * consigned to the collecting bank, whose release was on the file (the review of 10 November); and once this was written
+ * for it, nothing on the agent's page called it (run C16: Qibla Bank's release QB-REL-27-0471 named nowhere). The
+ * agent's step says it (workflow/act-words.ts ROW_BODY).
  */
-export function issueDeliveryWords(st: Pick<State, "orgs" | "docs">, s: Shipment): Bi {
-  const hold = bankHoldOf(s), r = holdReleased(s), bank = hold ? st.orgs[holdingBank(s)!]?.short : undefined;
-  if (s.mode !== "sea" && hold && r && bank) {
+export function issueDeliveryMsg(st: Pick<State, "orgs" | "docs">, s: Shipment): Msg {
+  const r = holdReleased(s), bank = holdingBank(s);
+  if (s.mode !== "sea" && bank && r && st.orgs[bank])
     // (to the importer the step's title names: "the importer" here, never its name again; manual runs M1-M11)
-    const to = r.to ? partyNamed(st, r.to) : b("the importer", "المستورد");
-    return fragment(msg("sheetWords.issueDeliveryWords.1", { bank: { org: holdingBank(s)! }, to: { text: to }, at: { date: r.at }, ref: { code: r.ref ?? "" } }), { st });
-  }
-  const against = deliveredAgainst(s, st, true);
-  return renderBi(msg("sheetWords.issueDeliveryWords.2", { against: { text: against } }));
+    return msg("sheetWords.issueDeliveryWords.1", { bank: { org: bank }, to: { text: r.to && r.to !== s.importer ? partyNamed(st, r.to) : fragment(msg("part.importer")) },
+      at: { date: r.at }, ref: { code: r.ref || "none" } });
+  return msg("sheetWords.issueDeliveryWords.2", { against: { text: deliveredAgainst(s, st, true) } });
 }
+export const issueDeliveryWords = (st: Pick<State, "orgs" | "docs">, s: Shipment): Bi => renderBi(issueDeliveryMsg(st, s), { st });
 
 export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, now: number) {
   const org = a.org, mine = it.owner === org, isImporter = org === s.importer, brokerIsMe = s.broker === org;

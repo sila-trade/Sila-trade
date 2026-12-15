@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { agencyChecks, agencyLive, agencyPlans, deciders, deskTab, lineRisk, planMeaning, refusals, releaseOf, sidesFor, suggestPath } from "@core/agency";
+import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { numbersOf } from "@core/law";
 import { planFor } from "@core/plan";
@@ -89,6 +90,16 @@ describe("PAFN: the food's risk (Resolution 6/2023 Art. 1, 6)", () => {
     expect(check).toMatchObject({ state: "fail", detail: { en: expect.stringMatching(/^No batch number or expiry date for/) } });
     const p = suggestPath(st, s, pafn())!;
     expect(p.seizure?.map((x) => x.text.en).join(" ")).toMatch(/the packing list is incomplete/);
+  });
+
+  it("a first import is named by the tariff subheading the record goes by, never the line's description with its batch and dates (run C16)", () => {
+    const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "air", country: "NO", post: "airport", exporter: "ningbo", currency: "USD",
+      incoterm: "CPT Kuwait International Airport", codes: ["030214000000"], share: true, broker: "mirqab", payment: "advance" } as never) as string;
+    const s = file(id);
+    s.lines = s.lines.map((l) => ({ ...l, desc: { en: "Fresh Atlantic salmon, whole gutted, batch NF-2209, best before 4 Oct 2027", ar: "سلمون أطلسي طازج، تشغيلة NF-2209" } }));
+    const first = (suggestPath(st, s, pafn())?.triggers ?? []).map((t) => t.text).filter((t) => /^First import/.test(t.en));
+    expect(first.map((t) => t.en)).toEqual(["First import of fresh or chilled Atlantic salmon and Danube salmon (0302.14) by Gulf Horizon Trading on record"]);
+    expect(first[0].ar).not.toMatch(/NF-2209/);
   });
 
   it("food the Gulf standards date by its packing or harvest gives that date, never an expiry (GSO 150-2 §4.5; run C3, fresh onions)", () => {

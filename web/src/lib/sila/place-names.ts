@@ -23,4 +23,7 @@ export const PLACE_AR: Record<string, string> = {
   UAODS: "أوديسا", RUNVS: "نوفوروسيسك", ROCND: "كونستانتسا", GRPIR: "بيرايوس", ITSPE: "لا سبيتسيا", ESALG: "الجزيرة الخضراء", FRROU: "روان",
   ZADUR: "ديربان", KEMBA: "مومباسا", BDCGP: "شيتاغونغ", IDJKT: "جاكرتا", PHMNL: "مانيلا", TWKHH: "كاوهسيونغ", IRBND: "بندر عباس",
   BHKBS: "ميناء خليفة بن سلمان", SAJUB: "الجبيل", AEFJR: "الفجيرة", OMDQM: "الدقم", YEADE: "عدن", DJJIB: "جيبوتي",
+  // (the airports fresh food flies from to Kuwait, Norway's salmon first: run C16, "Oslo، النرويج")
+  NOOSL: "أوسلو", NOBGO: "بيرغن", NOAES: "أوليسوند", DKCPH: "كوبنهاغن", SEGOT: "غوتنبرغ", ISREY: "ريكيافيك", IEDUB: "دبلن",
+  FRCDG: "باريس شارل ديغول", GBLHR: "لندن هيثرو", DEMUC: "ميونخ", CHZRH: "زيورخ", ATVIE: "فيينا",
 };

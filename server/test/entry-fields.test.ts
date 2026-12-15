@@ -131,3 +131,16 @@ describe("a line's model where the form has no box for it (run C12, 14 December)
     expect(bulbs.entered.lines![0]).toMatchObject({ desc: { en: "LED bulb 9 W" }, model: "RP-200" });
   });
 });
+
+describe("a credit's tenor basis on its form", () => {
+  // field 42C counts a usance draft from the transport document's date: by air that is the air waybill, never a bill of
+  // lading (run C16: an air credit offered "The bill of lading's date")
+  const basis = (mode: "sea" | "air" | "land") => docFields("LC").find((r) => r.key === "usanceFrom")!
+    .options!({ type: "LC", value: {}, s: { mode, checklist: [] } as never }).find((o) => o.value === "bl")!.label;
+  it("names the mode's own transport document", () => {
+    expect(basis("air").en).toBe("The air waybill's date");
+    expect(basis("sea").en).toBe("The bill of lading's date");
+    expect(basis("land").en).toMatch(/^The .*(CMR|consignment note).*'s date$/);
+    expect(basis("air").ar).toMatch(/^تاريخ /);
+  });
+});

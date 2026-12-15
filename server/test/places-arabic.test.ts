@@ -20,6 +20,8 @@ describe("places named in Arabic", () => {
   it("a place picked by its code, and one a file kept in Latin letters, read in Arabic", () => {
     expect(placeBi("Dubai", "AEDXB")).toEqual({ en: "Dubai", ar: "دبي" });
     expect(placeBi("Somewhere", "XXZZZ")).toEqual({ en: "Somewhere", ar: "Somewhere" });
+    // (an air file's departure airport: run C16, "Oslo، النرويج")
+    expect(placeBi("Oslo", "NOOSL")).toEqual({ en: "Oslo", ar: "أوسلو" });
     const s = { origin: { country: "FR", from: "AE", place: { en: "Dubai", ar: "Dubai" }, locode: "AEDXB" } } as Shipment;
     expect(leavesFrom(s).ar).toBe("دبي، الإمارات");
   });

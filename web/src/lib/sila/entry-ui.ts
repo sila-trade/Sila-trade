@@ -201,7 +201,6 @@ export const ENTRY_UI = {
   usanceDaysField42c: b("Paid later: days (fields 42C, 42P; empty at sight)", "الدفع لاحقاً: عدد الأيام (الحقلان 42C و42P، فارغ عند الاطلاع)"),
   usanceFrom: b("Counted from", "تُحسب من"),
   afterSight: b("Sight (presentation)", "الاطلاع (التقديم)"),
-  afterTheBillsDate: b("The bill of lading's date", "تاريخ سند الشحن"),
   toleranceLess: b("Tolerance on the amount, % less (empty if none)", "التفاوت في المبلغ، % نقصاً (اتركوه فارغاً إن لم يوجد)"),
   truckPlate: b("Truck plate", "لوحة الشاحنة"),
   issuingAssociation: b("Issuing association", "الجمعية المُصدِرة"),

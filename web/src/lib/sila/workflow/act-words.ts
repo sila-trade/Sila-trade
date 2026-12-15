@@ -14,6 +14,7 @@ import { actsOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAcc
 import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
+import { issueDeliveryMsg } from "../sheet-words";
 import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, heldFromBroker, releasePlan, seesDoc, usersOf } from "../view";
 import { previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
@@ -415,8 +416,12 @@ const paperBill = (st: St, s: Shipment) => { if (s.mode !== "sea" || s.billKind 
 /** What a document's sender reads under its step beyond its due day: the delivery order, what it is issued against. */
 const ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment) => Msg | undefined>> = {
   // (against the bank's shipping guarantee, in place of an original: bills.ts guaranteeStage)
+  // (else what the transport document calls for, and by air or road with the goods consigned to a bank, that bank's
+  // release, its day and reference: an air waybill is no document of title; Montreal Convention, Art. 13. Run C16: the
+  // agent's step said nothing of Qibla Bank's release QB-REL-27-0471; sheet-words.ts issueDeliveryMsg)
   DO: (st, s) => guaranteeOf(s) && guaranteeStage(s) === "recorded" ? guaranteeDoLine(s, guaranteeOf(s)!.ref)
-    : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { docType: billType(s) }, endorsed: { msg: endorsedMsg(st, s, "it") } }) : undefined,
+    : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { docType: billType(s) }, endorsed: { msg: endorsedMsg(st, s, "it") } })
+    : issueDeliveryMsg(st, s),
 };
 /** The shipper sent the line's draft back with a change asked: the line's to make. */
 const changesAsked = (s: Shipment) => billStage(s) === "changes" && !billRevisedForGoods(s);

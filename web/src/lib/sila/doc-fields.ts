@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { financedBy } from "./bank";
-import { billForm, COUNTRY, DOC_GROUPS, transportRow, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, originGroup, POSTS } from "./catalog";
+import { billForm, COUNTRY, DOC_GROUPS, transportDocType, transportRow, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, originGroup, POSTS } from "./catalog";
 import { amendmentWaiting, asksBank } from "./engine";
 import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
@@ -337,7 +337,8 @@ export function docFields(type: DocType): Row[] {
         { value: "negotiation", label: ENTRY_UI.byNegotiation }, { value: "mixed", label: ENTRY_UI.byMixedPayment }] },
     num("usanceDays", ui(ENTRY_UI.usanceDaysField42c)),
     { key: "usanceFrom", widget: "choice", label: ui(ENTRY_UI.usanceFrom), unpicked: ENTRY_UI.notStated, read: "usanceFrom", put: (v) => ({ usanceFrom: (v || undefined) as Entered["usanceFrom"] }),
-      options: () => [{ value: "sight", label: ENTRY_UI.afterSight }, { value: "bl", label: ENTRY_UI.afterTheBillsDate }] },
+      options: (c) => [{ value: "sight", label: ENTRY_UI.afterSight },
+        { value: "bl", label: renderBi(msg("entry.usanceFromDoc", { known: { key: c.s ? "yes" : "no" }, doc: { docType: c.s ? transportDocType(c.s) : "BL" } })) }] },
     { key: "rules", widget: "choice", label: ui(ENTRY_UI.applicableRulesField40e), read: "rules", ltr: true, put: (v) => ({ rules: v || undefined }),
       options: () => [{ value: "UCP LATEST VERSION", label: b("UCP LATEST VERSION", "UCP LATEST VERSION") }, { value: "EUCP LATEST VERSION", label: b("EUCP LATEST VERSION", "EUCP LATEST VERSION") }, { value: "OTHR", label: ENTRY_UI.other }] },
     day("latestShipment", ui(ENTRY_UI.latestShipmentDate), { start: () => "" }),
