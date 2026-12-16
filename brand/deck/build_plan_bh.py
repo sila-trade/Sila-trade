@@ -109,7 +109,7 @@ TODAY_AFTER = [("pen-tool", "The declaration is filled from scans", "The clearin
                ("file-x", "Value is checked on copies", "About BD 112m of duty a year, and 10% VAT on most imports, is assessed on those copies; GCC imports enter duty free on certificates of origin presented as copies.")]
 AT_SEA_EMPTY = (f'<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 34px">'
                 f'{bubble("hourglass", 84, BAD, BAD_SOFT)}'
-                f'<div style="font-size:24px;font-weight:600;color:{NAVY};margin-top:26px">Customs receives the declaration, not the documents</div>'
+                f'<div style="font-size:24px;font-weight:600;color:{NAVY};margin-top:26px">Customs receives copies, not the issuers&#39; documents</div>'
                 f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:12px">Carriers file their cargo manifest on arrival; land imports may be pre-cleared before trucks reach the causeway. The invoice, the bill of lading and the certificates reach customs as copies uploaded by the clearing agent, not from the parties that issued them.</p></div>')
 
 slide(f"""
@@ -118,12 +118,12 @@ slide(f"""
 {journey_col(P.JX[0], P.JX[1] - 20, "Before shipment", TODAY_BEFORE, BAD, BAD_SOFT)}
 {at(P.JX[1] + 20, 268, P.JX[2] - P.JX[1] - 40, f'<div style="height:560px;border-radius:20px;border:2px dashed {mix(BAD, .35)};background:{mix("#ffffff", .55)}">{AT_SEA_EMPTY}</div>')}
 {journey_col(P.JX[2] + 20, P.JX[3], "After arrival", TODAY_AFTER, BAD, BAD_SOFT)}
-{journey_band("hourglass", "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs from day 6: BD 10–20 a box a day.", BAD, BAD_SOFT)}
+{journey_band("hourglass", "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs once the carrier&#39;s free days end: BD 10–20 a box a day.", BAD, BAD_SOFT)}
 """, src="GCC Common Customs Law Art. 30, 36, 39 (cargo manifests on arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).")
 
 # ================================================================================================= 5 costs
-TRADER = [("BD 20", "A clearance fee per shipment, by DHL Bahrain&#39;s published price; the data is keyed in from copies of the documents"),
-          ("BD 10–20", "A carrier&#39;s demurrage per box per day after 5 free days; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
+TRADER = [("BD 20", "A formal customs entry per shipment, by DHL Bahrain&#39;s published fee; the data is keyed in from copies of the documents"),
+          ("BD 10–20", "A carrier&#39;s demurrage per box per day once its free days end; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
           ("USD 100", "A bank&#39;s fee per discrepant presentation under a credit, while the supplier&#39;s payment waits")]
 STATE = [("BD 112m", "Customs duty a year, assessed on declared values from invoices that reach customs as copies; 10% VAT on most imports rides on the same values"),
          ("≈ 16%", "Of non-oil imports from GCC states (UAE 7.6%, Saudi Arabia 6.4%, 2024), duty free on certificates of origin presented as copies"),
@@ -313,7 +313,7 @@ VALUE3 = [("Undervalued invoice", "The invoice price is compared with import pri
           ("Reused documents", "An invoice or bill of lading already presented on another shipment shows at once.")]
 VALUE_GAIN = [("More duty collected", "Differences are found before release, not after it."),
               ("Fewer disputes", "Each difference is raised with the importer before release, not in an audit afterwards."),
-              ("Customs decides", "The transaction value stays the basis of customs value (GCC Common Customs Law, WTO Valuation Agreement); the flag only points the officer to the shipment.")]
+              ("Customs decides", "The transaction value stays the basis of customs value (GCC Common Customs Law and its Rules of Implementation, the WTO Valuation Agreement); the flag only points the officer to the shipment.")]
 
 
 def flag_example():
@@ -343,7 +343,7 @@ slide(f"""
 {at(1000, 176, 800, flag_example())}
 {at(120, 708, 1680, f'<div class="card dark" style="padding:28px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
     f'<div><div style="font-size:22px;font-weight:600;color:#fff">{h}</div><p style="font-size:18px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in VALUE_GAIN) + '</div>')}
-""", src="Common Customs Law of the GCC States, Art. 15, 25–27 (customs value by the WTO Agreement on Customs Valuation); VAT on imports at 10% (Decree-Law No. 48 of 2018, as amended from 2022). The shipment is an example: BD 17,800 declared against BD 42,600 at Bahrain&#39;s import price, duty at 5%.")
+""", src="Common Customs Law of the GCC States, Art. 26–27, and its Rules of Implementation, Art. 1 (customs value by the WTO Agreement on Customs Valuation); VAT on imports at 10% (Decree-Law No. 48 of 2018, as amended from 2022). The shipment is an example: BD 17,800 declared against BD 42,600 at Bahrain&#39;s import price, duty at 5%.")
 
 # ================================================================================================= 15 analytics
 ANALYTICS6 = [("coins", "Deal prices", "Market prices for each product and country from real contracts; undervaluation, dumping and the effect of duties on prices.", "Customs Affairs, Ministry of Industry and Commerce"),
@@ -400,7 +400,7 @@ slide(f"""
 
 # ================================================================================================= 17 other countries
 CASES = [("Egypt", "Documents filed before loading, mandatory for sea freight since October 2021", [("16–29 → 3–9 days", "Time to release, by the national single window&#39;s operator (WCO News 99)"), ("+13%", "Customs revenue, by the same operator"), ("26 agencies, 30 ports", "Linked to the single window, by CargoX")]),
-         ("Singapore", "TradeNet, one window for every permit, since 1989", [("2–4 days → minutes", "Permit approval after TradeNet&#39;s launch (UNESCAP case study)"), ("99%", "Of permit applications processed within 10 minutes today (Singapore Customs)")]),
+         ("Singapore", "TradeNet, one window for every permit, since 1989", [("2–4 days → minutes", "Permit approval after TradeNet&#39;s launch (UNESCAP case study)"), ("99%", "Of permit applications processed within 10 minutes (ERIA study, 2021)")]),
          ("Rwanda", "An electronic single window since 2012", [("11 days → 34 hours", "Import clearance time, 2012–2014 (ASYCUDA study)"), ("up to BD 6.8m", "Trade cost savings, by TradeMark Africa&#39;s estimate")])]
 
 
@@ -417,7 +417,7 @@ slide(f"""
 {"".join(case_card(n, w, x) for n, w, x in CASES)}
 </div>
 {band(B + "In all three countries</b> the documents go to one window for every agency, and the release decision stays with customs.", y=806)}
-""", src="Egypt: WCO News 99 (2022), CargoX; Singapore: Singapore Customs, UNESCAP/UNNExT case study on TradeNet; Rwanda: ASYCUDA study, TradeMark Africa (USD 18m). " + FX)
+""", src="Egypt: WCO News 99 (2022), CargoX; Singapore: UNESCAP/UNNExT case study on TradeNet, ERIA (2021); Rwanda: ASYCUDA study, TradeMark Africa (USD 18m). " + FX)
 
 # ================================================================================================= 18 what the state gains
 VALUE6 = [("coins", "Revenue", "Up to BD 15m", "more duty a year at the 13% rise Egypt reported, on about BD 112m; each 1% is BD 1.1m", "Shortfalls found before release, with the amount at stake"),
@@ -449,8 +449,8 @@ divider("For importers and clearing agents", "Fast release, lower costs, no rety
         ["What importers get", "What clearing agents get", "A unified environment for every party to the deal", "Errors found before the goods arrive", "Records everyone can rely on", "Weeks at sea become working time"])
 
 # ================================================================================================= 20 what importers get
-BIZ6 = [("timer", "Fast release", "60 hours", "of document work per import today, by the World Bank&#39;s last measure; in Sila the documents and approvals are complete before arrival", "Less storage and demurrage at the port"),
-        ("banknote", "Filing cost", "BD 20", "a declaration, at today&#39;s published clearance fee; the data is already checked, nothing is keyed in", "The same fee, with the work done before arrival"),
+BIZ6 = [("timer", "Fast release", "60 hours", "of document work per import, by the World Bank&#39;s last measure (2019 data); in Sila the documents and approvals are complete before arrival", "Less storage and demurrage at the port"),
+        ("banknote", "Filing cost", "BD 20", "a declaration, at DHL&#39;s published fee for a formal entry; the data is already checked, nothing is keyed in", "The same fee, with the work done before arrival"),
         ("shield-check", "Fewer amendments", "First time", "codes, values, origin and quantities checked against the source documents before filing: fewer amendments, refunds and disputes", "Fewer disputes and fines after release"),
         ("gauge", "Analytics before the deal", "Before shipment", "requirements for the goods, the approvals to get and the rate of duty, and the supplier checked against registers and sanctions lists", "Supplier and price chosen on data"),
         ("landmark", "Banks and payments", "One set", "the bank works from the same checked documents under a credit or a collection; nothing is sent again", "Faster settlement of the deal"),
@@ -567,8 +567,8 @@ slide(f"""
 {journey_col(P.JX[0], P.JX[1] - 20, "Before shipment", WITH_BEFORE, OK, OK_SOFT)}
 {journey_col(P.JX[1] + 20, P.JX[2] - 20, "At sea", WITH_AT_SEA, SEA, "#ffffff", style=f"background:{SEA_SOFT};border:2px solid {mix(SEA, .45, SEA_SOFT)}")}
 {journey_col(P.JX[2] + 20, P.JX[3], "On arrival", WITH_ARRIVAL, OK, OK_SOFT)}
-{journey_band("globe", "In Egypt a shipment whose documents were filed before loading can take the green lane with immediate release. Time to release fell from 16–29 days to 3–9, the national single window&#39;s operator reported in WCO News.", OK, OK_SOFT)}
-""", src="Egypt: CargoX, advance cargo information; WCO News 99 (2022).")
+{journey_band("globe", "In Egypt the documents filed before loading are reviewed before the ship arrives, and green-lane shipments are released without inspection. Time to release fell from 16–29 days to 3–9, the national single window&#39;s operator reported in WCO News.", OK, OK_SOFT)}
+""", src="Egypt: Customs Authority Instruction No. 78 of 2021 (release under advance cargo information); CargoX; WCO News 99 (2022).")
 
 # ================================================================================================= 26 ECONOMICS
 divider("Economics", "What Sila charges and what it earns",

@@ -137,8 +137,8 @@ TEXT = {
         'لا أحد يطابقها بعضها ببعض',
     'A difference in weight, price or tariff code surfaces at customs, when fixing it costs the most.':
         'يظهر الاختلاف في الوزن أو السعر أو البند الجمركي في الجمارك، حين يكون إصلاحه أعلى كلفة.',
-    'Customs receives the declaration, not the documents':
-        'تتسلّم الجمارك البيان، لا المستندات',
+    "Customs receives copies, not the issuers' documents":
+        'تتسلّم الجمارك نسخًا، لا المستندات من الجهات التي أصدرتها',
     'Carriers file their cargo manifest on arrival; land imports may be pre-cleared before trucks reach the causeway. The invoice, the bill of lading and the certificates reach customs as copies uploaded by the clearing agent, not from the parties that issued them.':
         'يقدّم الناقلون بيان الحمولة عند الوصول؛ ويجوز التخليص المسبق للواردات البرية قبل بلوغ الشاحنات الجسر. وتصل الفاتورة وسند الشحن والشهادات إلى الجمارك نسخًا يرفعها المخلّص، لا من الجهات التي أصدرتها.',
     'After arrival':
@@ -155,8 +155,8 @@ TEXT = {
         'القيمة تُفحص على نسخ',
     'About BD 112m of duty a year, and 10% VAT on most imports, is assessed on those copies; GCC imports enter duty free on certificates of origin presented as copies.':
         'تُربط نحو 112 مليون د.ب من الرسوم سنويًا، وضريبة القيمة المضافة 10% على معظم الواردات، على هذه النسخ؛ وتدخل الواردات الخليجية معفاة من الرسوم بشهادات منشأ مقدَّمة نسخًا.',
-    'Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs from day 6: BD 10–20 a box a day.':
-        'تُكتشف المشكلات بعد الوصول، حين يكون إصلاحها أبطأ وأعلى كلفة. وتبدأ رسوم تأخير الحاويات من اليوم السادس: 10–20 د.ب للحاوية يوميًا.',
+    "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs once the carrier's free days end: BD 10–20 a box a day.":
+        'تُكتشف المشكلات بعد الوصول، حين يكون إصلاحها أبطأ وأعلى كلفة. وتبدأ رسوم تأخير الحاويات بانتهاء الأيام المجانية لدى الناقل: 10–20 د.ب للحاوية يوميًا.',
     'Source: GCC Common Customs Law Art. 30, 36, 39 (cargo manifests on arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).':
         'المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المواد 30 و36 و39 (بيانات الحمولة عند الوصول)؛ شئون الجمارك: الاستيراد التجاري والقرار رقم (7) لسنة 2018 (المستندات المرفقة بالبيان)؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ تعرفة الاستيراد لدى Maersk في البحرين (23 مارس 2022).',
     'Scattered documents cost business and the budget':
@@ -165,12 +165,12 @@ TEXT = {
         'ما يدفعه قطاع الأعمال',
     'BD 20':
         '20 د.ب',
-    "A clearance fee per shipment, by DHL Bahrain's published price; the data is keyed in from copies of the documents":
-        'رسم تخليص للشحنة عبر مخلّص، بحسب السعر المعلن لدى DHL البحرين؛ وتُدخل البيانات يدويًا من نسخ المستندات',
+    "A formal customs entry per shipment, by DHL Bahrain's published fee; the data is keyed in from copies of the documents":
+        'بيان جمركي رسمي للشحنة، بحسب الرسم المعلن لدى DHL البحرين؛ وتُدخل البيانات يدويًا من نسخ المستندات',
     'BD 10–20':
         '10–20 د.ب',
-    "A carrier's demurrage per box per day after 5 free days; a missing certificate leaves the goods in port, at the importer's cost":
-        'رسوم تأخير عن الحاوية الواحدة يوميًا بعد 5 أيام مجانية؛ والشهادة الناقصة تُبقي البضاعة في الميناء على نفقة المستورد',
+    "A carrier's demurrage per box per day once its free days end; a missing certificate leaves the goods in port, at the importer's cost":
+        'رسوم تأخير عن الحاوية الواحدة يوميًا بعد انتهاء الأيام المجانية لدى الناقل؛ والشهادة الناقصة تُبقي البضاعة في الميناء على نفقة المستورد',
     'USD 100':
         '100 دولار',
     "A bank's fee per discrepant presentation under a credit, while the supplier's payment waits":
@@ -561,10 +561,10 @@ TEXT = {
         'يُطرح كل فرق على المستورد قبل الإفراج، لا في تدقيق لاحق.',
     'Customs decides':
         'الجمارك تقرر',
-    'The transaction value stays the basis of customs value (GCC Common Customs Law, WTO Valuation Agreement); the flag only points the officer to the shipment.':
-        'تبقى قيمة الصفقة أساس القيمة الجمركية (قانون الجمارك الموحد لدول مجلس التعاون، واتفاقية التقييم لدى منظمة التجارة العالمية)؛ والتنبيه يوجّه الموظف إلى الشحنة فحسب.',
-    "Source: Common Customs Law of the GCC States, Art. 15, 25–27 (customs value by the WTO Agreement on Customs Valuation); VAT on imports at 10% (Decree-Law No. 48 of 2018, as amended from 2022). The shipment is an example: BD 17,800 declared against BD 42,600 at Bahrain's import price, duty at 5%.":
-        'المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المواد 15 و25–27 (القيمة الجمركية وفق اتفاقية منظمة التجارة العالمية بشأن التقييم الجمركي)؛ ضريبة القيمة المضافة على الواردات 10% (المرسوم بقانون رقم (48) لسنة 2018، المعدّل منذ 2022). الشحنة مثال: 17,800 د.ب مصرّح بها مقابل 42,600 د.ب بسعر الاستيراد في البحرين، والرسم 5%.',
+    'The transaction value stays the basis of customs value (GCC Common Customs Law and its Rules of Implementation, the WTO Valuation Agreement); the flag only points the officer to the shipment.':
+        'تبقى قيمة الصفقة أساس القيمة الجمركية (قانون الجمارك الموحد لدول مجلس التعاون ولائحته التنفيذية، واتفاقية التقييم لدى منظمة التجارة العالمية)؛ والتنبيه يوجّه الموظف إلى الشحنة فحسب.',
+    "Source: Common Customs Law of the GCC States, Art. 26–27, and its Rules of Implementation, Art. 1 (customs value by the WTO Agreement on Customs Valuation); VAT on imports at 10% (Decree-Law No. 48 of 2018, as amended from 2022). The shipment is an example: BD 17,800 declared against BD 42,600 at Bahrain's import price, duty at 5%.":
+        'المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المادتان 26 و27، ولائحته التنفيذية، المادة 1 (القيمة الجمركية وفق اتفاقية منظمة التجارة العالمية بشأن التقييم الجمركي)؛ ضريبة القيمة المضافة على الواردات 10% (المرسوم بقانون رقم (48) لسنة 2018، المعدّل منذ 2022). الشحنة مثال: 17,800 د.ب مصرّح بها مقابل 42,600 د.ب بسعر الاستيراد في البحرين، والرسم 5%.',
     "Import analytics: from a deal's price to a measure's effect":
         'تحليلات الاستيراد: من سعر الصفقة إلى أثر التدبير',
     'Deal prices':
@@ -675,8 +675,8 @@ TEXT = {
         '2–4 أيام → دقائق',
     "Permit approval after TradeNet's launch (UNESCAP case study)":
         'الموافقة على التصاريح بعد إطلاق TradeNet (دراسة حالة UNESCAP)',
-    'Of permit applications processed within 10 minutes today (Singapore Customs)':
-        'من طلبات التصاريح تُنجز خلال 10 دقائق اليوم (جمارك سنغافورة)',
+    'Of permit applications processed within 10 minutes (ERIA study, 2021)':
+        'من طلبات التصاريح تُنجز خلال 10 دقائق (دراسة ERIA، 2021)',
     'Rwanda':
         'رواندا',
     'An electronic single window since 2012':
@@ -693,8 +693,8 @@ TEXT = {
         'في البلدان الثلاثة',
     'the documents go to one window for every agency, and the release decision stays with customs.':
         'تُقدَّم المستندات إلى نافذة واحدة لكل الجهات، ويبقى قرار الإفراج للجمارك.',
-    'Source: Egypt: WCO News 99 (2022), CargoX; Singapore: Singapore Customs, UNESCAP/UNNExT case study on TradeNet; Rwanda: ASYCUDA study, TradeMark Africa (USD 18m). Dollar amounts in dinars at BD 1 = USD 2.66.':
-        'المصدر: مصر: WCO News، العدد 99 (2022)، وCargoX؛ سنغافورة: جمارك سنغافورة، ودراسة حالة UNESCAP/UNNExT عن TradeNet؛ رواندا: دراسة ASYCUDA، وTradeMark Africa (18 مليون دولار). المبالغ بالدولار محوّلة إلى الدينار بسعر 1 د.ب = 2.66 دولار.',
+    'Source: Egypt: WCO News 99 (2022), CargoX; Singapore: UNESCAP/UNNExT case study on TradeNet, ERIA (2021); Rwanda: ASYCUDA study, TradeMark Africa (USD 18m). Dollar amounts in dinars at BD 1 = USD 2.66.':
+        'المصدر: مصر: WCO News، العدد 99 (2022)، وCargoX؛ سنغافورة: دراسة حالة UNESCAP/UNNExT عن TradeNet، وERIA (2021)؛ رواندا: دراسة ASYCUDA، وTradeMark Africa (18 مليون دولار). المبالغ بالدولار محوّلة إلى الدينار بسعر 1 د.ب = 2.66 دولار.',
     'The state gains revenue, analytics and control over imports':
         'الدولة تكسب إيرادات وتحليلات ورقابة على الواردات',
     'Revenue':
@@ -767,14 +767,14 @@ TEXT = {
         'المستوردون يحصلون على إفراج سريع وتكاليف أقل ويقين',
     'Fast release':
         'إفراج سريع',
-    "of document work per import today, by the World Bank's last measure; in Sila the documents and approvals are complete before arrival":
-        'من الأعمال المستندية لكل شحنة واردة اليوم، وفق آخر قياس للبنك الدولي؛ وفي صلة تكتمل المستندات والموافقات قبل الوصول',
+    "of document work per import, by the World Bank's last measure (2019 data); in Sila the documents and approvals are complete before arrival":
+        'من الأعمال المستندية لكل شحنة واردة، وفق آخر قياس للبنك الدولي (بيانات 2019)؛ وفي صلة تكتمل المستندات والموافقات قبل الوصول',
     'Less storage and demurrage at the port':
         'تخزين ورسوم تأخير أقل في الميناء',
     'Filing cost':
         'كلفة التقديم',
-    "a declaration, at today's published clearance fee; the data is already checked, nothing is keyed in":
-        'للبيان، وهو رسم التخليص المعلن اليوم؛ والبيانات مفحوصة سلفًا، فلا إدخال يدوي',
+    "a declaration, at DHL's published fee for a formal entry; the data is already checked, nothing is keyed in":
+        'للبيان، بحسب رسم DHL المعلن للبيان الرسمي؛ والبيانات مفحوصة سلفًا، فلا إدخال يدوي',
     'The same fee, with the work done before arrival':
         'الرسم نفسه، والعمل منجز قبل الوصول',
     'Fewer amendments':
@@ -1005,10 +1005,10 @@ TEXT = {
         'يُعدّه المخلّص من مستندات مفحوصة دون إدخال يدوي، ويقدّمه مع وصول البضاعة.',
     'Every requirement is met before arrival, so customs can clear with the goods, not the paperwork; the decision stays with customs.':
         'تُستوفى كل المتطلبات قبل الوصول، فتُخلِّص الجمارك البضاعة عند وصولها لا عند اكتمال أوراقها؛ ويبقى القرار للجمارك.',
-    "In Egypt a shipment whose documents were filed before loading can take the green lane with immediate release. Time to release fell from 16–29 days to 3–9, the national single window's operator reported in WCO News.":
-        'في مصر، يمكن للشحنة التي قُدّمت مستنداتها قبل التحميل أن تسلك المسار الأخضر بإفراج فوري. وانخفضت مدة الإفراج من 16–29 يومًا إلى 3–9 أيام، وفق ما أفاد به مشغّل النافذة الوطنية الواحدة في WCO News.',
-    'Source: Egypt: CargoX, advance cargo information; WCO News 99 (2022).':
-        'المصدر: مصر: CargoX، المعلومات المسبقة عن الشحنات؛ WCO News، العدد 99 (2022).',
+    "In Egypt the documents filed before loading are reviewed before the ship arrives, and green-lane shipments are released without inspection. Time to release fell from 16–29 days to 3–9, the national single window's operator reported in WCO News.":
+        'في مصر، تُراجع المستندات المقدّمة قبل التحميل قبل وصول السفينة، وتُفرج شحنات المسار الأخضر دون معاينة. وانخفضت مدة الإفراج من 16–29 يومًا إلى 3–9 أيام، وفق ما أفاد به مشغّل النافذة الوطنية الواحدة في WCO News.',
+    'Source: Egypt: Customs Authority Instruction No. 78 of 2021 (release under advance cargo information); CargoX; WCO News 99 (2022).':
+        'المصدر: مصر: تعليمات مصلحة الجمارك رقم 78 لسنة 2021 (الإفراج وفق المعلومات المسبقة عن الشحنات)؛ CargoX؛ WCO News، العدد 99 (2022).',
     'Economics':
         'الاقتصاديات',
     'What Sila charges and what it earns':
