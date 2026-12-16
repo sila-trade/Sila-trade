@@ -47,7 +47,7 @@ def divider(head, line, points):
 
 # ================================================================================================= 1 cover
 COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">The product and its economics</div>'
-              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY};max-width:1010px">A unified digital environment for foreign trade, for business and the state, built on verified data</p>')
+              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY};max-width:1010px">A unified digital environment for foreign trade, for business and the state, built on checked data</p>')
 slide(f"""
 {at(120, 64, 1180, COVER_TEXT)}
 """, hero="cover-film.jpg")
@@ -55,7 +55,7 @@ slide(f"""
 # ================================================================================================= 2 summary
 EXEC = [
     ("Sila is a trade and customs platform.", "It puts everyone around a shipment into a unified digital environment: importers, exporters, forwarders, shipping agents, clearing agents, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
-    ("The problem.", "Bahrain imports about BD 5.9bn a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 60 hours of document work per import, against 3.4 in high-income OECD economies. Customs sees most files only at the declaration, on copies nobody verifies with their issuers: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about a fifth of imports enter duty free from GCC states on certificates nobody checks."),
+    ("The problem.", "Bahrain imports about BD 5.9bn a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 60 hours of document work per import, against 3.4 in high-income OECD economies. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about a fifth of imports enter duty free from GCC states on certificates presented as copies."),
     ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; health and standards certificates in place before arrival, so no goods wait in port for a document; declarations right the first time."),
     ("For clearing agents.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the clearing agent declares in OFOQ."),
     ("For the state.", "Undervalued invoices and unbacked duty-free claims found before release, each with the duty and VAT at stake; inspections planned before arrival, and data for planning and trade policy."),
@@ -93,7 +93,7 @@ slide(f"""
 </div>
 {at(120, 452, 1000, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column"><div class="h3">How a shipment&#39;s documents travel today</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:16px;margin-top:{22 if k == 0 else 16}px">{bubble(i, 44)}<p style="font-size:19.5px;line-height:1.4;color:{BODY}"><b style="font-weight:600;color:{NAVY}">{a}</b> {b}</p></div>' for k, (i, a, b) in enumerate(FLOW))
-    + f'<p style="font-size:20px;line-height:1.45;color:{NAVY};font-weight:600;margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Each party holds its own copy. Nobody checks the copies against each other or against their source.</p></div>')}
+    + f'<p style="font-size:20px;line-height:1.45;color:{NAVY};font-weight:600;margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Each party holds its own copy. Nobody checks the copies against each other before the goods arrive.</p></div>')}
 {at(1160, 452, 640, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column;justify-content:space-between"><div class="h3">Who works with the documents</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:18px">{bubble(i, 52)}<div><span style="font-size:24px;font-weight:600;color:{NAVY}">{a}</span> <span style="font-size:18px;color:{BODY}">{b}</span></div></div>' for i, a, b in WHO)
     + '</div>')}
@@ -252,8 +252,8 @@ divider("For the state", "More revenue, control before arrival and data for deci
 P.EVENTS = [("2016", "Bahrain ratifies the WTO Trade Facilitation Agreement, whose Art. 7.1 asks for pre-arrival processing", "For sea and air, the documents before arrival, on the WCO Data Model"),
             ("Nov 2021", "Customs contracts OFOQ2, with customs value and risk management modules", "Files ranked by what the checks found, with value and origin checked"),
             ("Jan 2026", "The GCC customs data link starts, carrying declaration data between GCC customs administrations", "What the link doesn&#39;t carry: the traders&#39; source documents, for every origin and mode"),
-            ("Jun 2026", "Customs may accept electronic documents for clearance, sent by the goods&#39; owner or its representative (Decision 63/2026)", "The same review on documents checked at their source"),
-            ("Today", "Nobody verifies the documents with their issuers, so a forged invoice or certificate looks genuine", "Each document comes from the party responsible for it and is checked before the goods arrive")]
+            ("Jun 2026", "Customs may accept electronic documents for clearance, sent by the goods&#39; owner or its representative (Decision 63/2026)", "The same review, on documents checked against each other before arrival"),
+            ("Today", "Documents reach customs as copies from the declarant; differences surface only at the declaration", "Each document comes from the party responsible for it and is checked before the goods arrive")]
 
 slide(f"""
 {title("Sila continues the state&#39;s path to digital customs")}
@@ -263,8 +263,8 @@ slide(f"""
 # ================================================================================================= 12 what the state gets
 GOV_PAIRS = [("Customs: customs value", ("Value checked on copies, after arrival", "About BD 112m of duty a year, and VAT, is assessed on copies of the documents; GCC imports enter duty free on certificates of origin presented as copies."),
                                         ("Undervaluation seen before release", "The invoice is checked against the contract, the transport document and import prices of the same goods while they are at sea.")),
-             ("Customs: release", ("Cargo data only on arrival", "Carriers file their cargo manifest on arrival; land imports may be pre-cleared, but on the same unverified copies."),
-                                  ("Verified documents for pre-clearance", "Documents come from the parties to the deal and are checked before arrival; the release decision stays with customs.")),
+             ("Customs: release", ("Cargo data only on arrival", "Carriers file their cargo manifest on arrival; land imports may be pre-cleared, but on the same copies."),
+                                  ("Checked documents for pre-clearance", "Documents come from the parties to the deal and are checked before arrival; the release decision stays with customs.")),
              ("The banks", ("Invoices nobody can trace", "Bahrain&#39;s 2018 FATF evaluation rated 8 of 11 outcomes only moderate; invoices nobody can trace are a known laundering channel."),
                            ("Every payment matched with the import", "The bank sees the invoice, the transport document and the declaration of the paid shipment in one set.")),
              ("Health, Standards and Metrology", ("Approvals chased at the port", "A missing certificate is requested from abroad while the goods wait."),
@@ -312,7 +312,7 @@ VALUE3 = [("Undervalued invoice", "The invoice price is compared with import pri
           ("Unproven preference", "A GCC or Greater Arab Free Trade Area preference without a valid certificate of origin shows before release."),
           ("Reused documents", "An invoice or bill of lading already presented on another shipment shows at once.")]
 VALUE_GAIN = [("More duty collected", "Differences are found before release, not after it."),
-              ("Fewer disputes", "Each document comes from the party to the deal responsible for it; nobody asks for the original a year later."),
+              ("Fewer disputes", "Each difference is raised with the importer before release, not in an audit afterwards."),
               ("Customs decides", "The transaction value stays the basis of customs value (GCC Common Customs Law, WTO Valuation Agreement); the flag only points the officer to the shipment.")]
 
 
@@ -374,9 +374,9 @@ slide(f"""
 """)
 
 # ================================================================================================= 16 pre-clearance
-NOW = [("server", "Clearance today", "Carriers file their cargo manifest on arrival and the clearing agent declares from copies of the documents; land imports may be pre-cleared, on the same unverified copies."),
+NOW = [("server", "Clearance today", "Carriers file their cargo manifest on arrival and the clearing agent declares from copies of the documents; land imports may be pre-cleared, on the same copies."),
        ("scale", "Control after arrival", "A wrong or missing certificate is fetched from abroad after arrival; storage and demurrage run meanwhile."),
-       ("hourglass", "What pre-clearance still needs", "Documents it can trust: from the parties to the deal and checked before arrival. Customs may then extend pre-clearance to sea and air, as it pre-clears land imports today.")]
+       ("hourglass", "What pre-clearance still needs", "Documents checked against each other and the rules before arrival, sent by the parties to the deal. Customs may then extend pre-clearance to sea and air, as it pre-clears land imports today.")]
 BRINGS = [("users", "Every party to the deal", "Documents from the parties, in one set"),
           ("shield-check", "Checked before arrival", "Value, origin, documents against each other"),
           ("blocks", "Data for OFOQ&#39;s risk engine", "On the World Customs Organization&#39;s data model"),
@@ -518,7 +518,7 @@ CHECK3 = [("copy", "Documents against each other", ["Weight, packages and value 
                                                    "Parties, ports and dates across every document of the shipment", "Amount, dates and documents against the terms of the credit"]),
           ("book-open", "Requirements for the goods", ["Tariff code, duty rate, bans and approvals for each line",
                                                        "Country of origin and the right to a GCC or Greater Arab Free Trade Area preference", "Price against import prices of the same goods"]),
-          ("search", "Authenticity", ["An invoice or bill of lading already used on another shipment", "The export declaration of the country of dispatch against the invoice",
+          ("search", "Reuse and screening", ["An invoice or bill of lading already used on another shipment", "The export declaration of the country of dispatch against the invoice",
                                       "Parties to the deal against sanctions lists"])]
 
 slide(f"""
