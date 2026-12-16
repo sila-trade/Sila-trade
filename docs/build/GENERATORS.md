@@ -177,3 +177,6 @@ Progress is kept below as each closes.
 - **An input a formula may be given or not (closed for the duty at stake).** An optional argument let some callers
   figure the stake without the anti-dumping duty (N282). A formula reads what it needs itself; the makers moved into the
   rules core so the rate can.
+- **The act table and the rules saying two things (closed for a cancelled file; checked for every act).** An act stayed
+  open that its rule refused (N283). The table closes a cancelled file's rows, and every walk step fails an open act its
+  rule refuses.

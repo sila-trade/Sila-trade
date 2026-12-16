@@ -1521,11 +1521,18 @@ function screens(where: string, notices: State["notices"]) {
       const row = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, rule = ACT_RULES[x.act.id];
       if (row ? sendRule(st, s, actor(x.org!), row) : rule?.(st, s, actor(x.org!), now, x.act.deal)) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: "early", on: x.on }) + "\n");
     }
+  }
+  // every act the table opens, for a company acting in Sila, is one its own rule lets it take (workflow/act-rules.ts): an
+  // act open against a rule that refuses it is a lead no one can follow (the ACTS_OUT probe, 16 December: the seller's
+  // sends open on a file cancelled with its credit)
+  {
+    const s = file();
     for (const x of actsNow(st, s, now).filter((x) => x.state === "open" && !x.offline && !!x.org && !!person(x.org!))) {
       const row = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, rule = ACT_RULES[x.act.id];
       const ok = row ? sendRule(st, s, actor(x.org!), row) : rule ? rule(st, s, actor(x.org!), now, x.act.deal) : undefined;
       const why = ok === false && x.act.id === "declaration.approve" ? refusals(approveBlockers(st, s, licensed(x.org!))).map((b) => b.code) : undefined;
-      if (ok !== true) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: ok ?? "unmapped", why }) + "\n");
+      if (ok === false) problems.push(`${where}: ${nm(x.org)}'s act ${x.act.id} is open, but its rule refuses it${why ? ` (${why.join(", ")})` : ""}`);
+      if (ok !== true && process.env.ACTS_OUT) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: ok ?? "unmapped", why }) + "\n");
     }
   }
   openFlags(where);

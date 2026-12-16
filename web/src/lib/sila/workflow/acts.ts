@@ -702,7 +702,10 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
     const declined = !!row && !done && by === s.exporter && orderAnswer(s) === "declined";
     const waits = declined ? [...on, "order:accepted"] : on;
     return { act, org: off && asker && !act.stays ? asker : by, row: row?.key, state: done ? "done" as const : (on.length && !early && !back) || declined ? "waiting" as const : "open" as const, on: waits, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
-  }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
+  // (a cancelled file has no document left to send: its sending is refused (procedure.ts cancelled), so no row's act is
+  // open on it, as no lead is; the ACTS_OUT probe, 16 December: the seller's invoice, bill and insurance open after its
+  // credit was cancelled with the file)
+  }).filter((a) => a.state === "done" || (!a.act.exit?.some((e) => has(ev, e)) && !(a.row && has(ev, "cancelled"))));
   return Object.assign(list, { events: ev });
 }
 

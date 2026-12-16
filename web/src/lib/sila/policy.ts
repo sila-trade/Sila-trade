@@ -303,9 +303,9 @@ export function customsSees(st: St, a: Actor, s: Shipment) {
  * officer at customs, or the file's broker, which filed the declaration there and follows it (docs/adr/0028).
  */
 /**
- * The goods released by customs, marked by the importer: its goods, its file to close (the owner, 6 November). Once its
- * broker filed the declaration in the customs system and recorded the number it gave (the owner, 5 December: Sila
- * records the release customs gives, so never before the declaration is in customs' hands; audit PRC-01).
+ * The goods released by customs, marked by the importer: its goods, its file to close (the owner, 6 November). Once the
+ * declaration is approved for filing: the filing's number isn't demanded (the owner, OD-08), though its step still
+ * waits for the filing (workflow/acts.ts release.record, due on it).
  */
 export const releaseDue = (st: St, a: Actor, s: Shipment) => (declStage(s) === "approved" || declStage(s) === "filed") && !releaseOf(s) && !isCancelled(s)
   && a.org === s.importer && !!person(st, a);
