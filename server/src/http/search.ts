@@ -7,9 +7,10 @@ import path from "node:path";
 // search. The pages say nothing of it themselves: the same build serves Test and Production, and the server, which knows
 // which it is, tells search engines (the X-Robots-Tag header on every answer, robots.txt, the sitemap).
 
-/** the paths that are never searched: someone's work, a link sent to one party, signing in, the API */
+/** the paths that are never searched: someone's work, a link sent to one party, signing in, signing up and paying (a form
+ * with nothing to read: Google crawls it and leaves it out, 16 December), the API */
 export const PRIVATE = ["/api/", "/trade/", "/broker/", "/customs/", "/agency/", "/admin/", "/account/", "/workspaces/", "/request/",
-  "/accept/", "/join/", "/show/", "/login/", "/forgot-password/", "/reset-password/", "/verify-email/"];
+  "/accept/", "/join/", "/show/", "/login/", "/forgot-password/", "/reset-password/", "/verify-email/", "/register/", "/pay/"];
 
 /** the host search engines may read on this deployment: its own https domain, never a sandbox or Render's address */
 export function searchHost(config: { PUBLIC_URL: string; SANDBOX: "on" | "off" }): string | undefined {

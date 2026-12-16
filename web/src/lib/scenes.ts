@@ -19,6 +19,8 @@ export type Scene = {
   height?: number;
   phoneHeight?: number;
   focus?: string;
+  /** a part shown opened: the `data-show-open` control of that name, pressed once the page has drawn */
+  open?: string;
   /** the example scenario as this view needs it (lib/scene-prep.ts) */
   prep?: "release" | "collection";
 };
@@ -52,7 +54,7 @@ export const SCENES = {
   agency: { title: { en: "An agency before arrival", ar: "جهة حكومية قبل الوصول" }, page: "agency/home", as: PAI, height: 600 },
   "agency-file": { title: { en: "A regulated shipment at an agency", ar: "شحنة خاضعة للرقابة لدى جهة حكومية" }, page: "agency/file", params: { id: "SF-26-0416" }, as: PAI, height: 620 },
   "agency-tests": { title: { en: "Certificates and tests for a shipment's goods", ar: "الشهادات والاختبارات لبضائع شحنة" }, page: "agency/file", params: { id: "SF-26-0377" }, hash: "goods", as: PAI, height: 620, focus: "agency-tests" },
-  "agency-food": { title: { en: "Certificates and tests for food", ar: "الشهادات والاختبارات للأغذية" }, page: "agency/file", params: { id: "SF-26-0398" }, hash: "goods", as: { ws: "agency", org: "pafn", person: "p-dana" }, height: 620, focus: "agency-tests" },
+  "agency-food": { title: { en: "Certificates and tests for food", ar: "الشهادات والاختبارات للأغذية" }, page: "agency/file", params: { id: "SF-26-0398" }, hash: "goods", as: { ws: "agency", org: "pafn", person: "p-dana" }, height: 620, focus: "agency-tests", open: "agency-tests" },
   credit: { title: { en: "A bank's link to a letter of credit file", ar: "رابط بنك لملف اعتماد مستندي" }, page: "request", params: { t: "t-0415-bank" }, height: 640 },
   release: { title: { en: "Documents waiting for the importer", ar: "مستندات بانتظار المستورد" }, page: "trade/shipment", params: { id: "SF-26-0412" }, as: IMPORTER, height: 560, prep: "release" },
   history: { title: { en: "A file's history", ar: "سجل ملف" }, page: "trade/shipment", params: { id: "SF-26-0412" }, hash: "history", as: IMPORTER, height: 600 },

@@ -19,9 +19,9 @@ describe("search engines", () => {
   });
 
   it("leaves out the workspaces, links, sign-in and the API, and anything at another address", () => {
-    for (const u of ["/", "/about/", "/solutions/brokers/", "/platform/checks/", "/register/", "/verify/", "/faq/"]) expect(hidden(prod, at(u))).toBe(false);
+    for (const u of ["/", "/about/", "/solutions/brokers/", "/platform/checks/", "/faq/"]) expect(hidden(prod, at(u))).toBe(false);
     for (const u of ["/api/health", "/trade/", "/trade/shipment/?id=SF-26-01088", "/broker", "/customs/pack/", "/agency/", "/admin/",
-      "/request/?t=abc", "/accept/", "/join/", "/login/", "/account/", "/workspaces/", "/show/", "/reset-password/"]) expect(hidden(prod, at(u))).toBe(true);
+      "/request/?t=abc", "/accept/", "/join/", "/login/", "/account/", "/workspaces/", "/show/", "/reset-password/", "/register/", "/pay/simulated/"]) expect(hidden(prod, at(u))).toBe(true);
     expect(hidden(prod, at("/about/", "sila-production.onrender.com"))).toBe(true);
     expect(hidden(prod, at("/about/", "sila-trading.com:443"))).toBe(false);
     expect(hidden(undefined, at("/"))).toBe(true);

@@ -1,5 +1,5 @@
 import {
-  Anchor, Banknote, BriefcaseBusiness, Building2, CircleHelp, FileCheck2, FileStack, Info, Landmark, type LucideIcon, Mail, ShieldCheck, Ship, Truck,
+  Anchor, Banknote, BarChart3, BriefcaseBusiness, Building2, CircleHelp, ClipboardCheck, FileCheck2, FileStack, Info, Landmark, type LucideIcon, Mail, ShieldCheck, Ship, Truck,
 } from "lucide-react";
 import type { Tri } from "./i18n";
 import { CONTACT } from "./sila/home";
@@ -16,8 +16,9 @@ export const SITE_NAV: NavMenu[] = [
     key: "platform", title: b("Platform", "المنصة", "Платформа"), items: [
       { href: "/platform/shipment-files/", icon: FileStack, title: b("Shipment files", "ملفات الشحنات", "Файлы поставок"), desc: b("One file per shipment, shared by every party", "ملف واحد لكل شحنة تعمل عليه كل الأطراف", "Один файл на каждую поставку, общий для всех участников") },
       { href: "/platform/checks/", icon: FileCheck2, title: b("Document checks", "فحص المستندات", "Проверка документов"), desc: b("Each document checked against the rest of the file", "كل مستند يُفحص مقابل بقية الملف", "Каждый документ сверяется с остальными документами файла") },
-      { href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "سندات الشحن الإلكترونية", "Электронные коносаменты"), desc: b("Title passed by signature, across platforms", "الملكية تنتقل بالتوقيع وعبر المنصات", "Право собственности передаётся подписью, в том числе между платформами") },
+      { href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "سندات الشحن الإلكترونية", "Электронные коносаменты"), desc: b("Title passed by signature, delivery order in the file", "الملكية تنتقل بالتوقيع، وإذن التسليم في الملف", "Право собственности передаётся подписью, деливери-ордер в файле") },
       { href: "/platform/security/", icon: ShieldCheck, title: b("Security and trust", "الأمان والثقة", "Безопасность и доверие"), desc: b("Signed records, each with its history", "سجلات موقّعة، لكل منها سجلّه", "Подписанные записи, у каждой своя история") },
+      { href: "/analytics/", icon: BarChart3, title: b("Analytics", "التحليلات", "Аналитика"), desc: b("Trade data for the state, customs and business", "بيانات التجارة للدولة والجمارك وقطاع الأعمال", "Данные о торговле для государства, таможни и бизнеса") },
     ],
   },
   {
@@ -27,7 +28,8 @@ export const SITE_NAV: NavMenu[] = [
       { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون", "Экспедиторы и морские агенты"), desc: b("Transport documents and delivery orders in the file", "مستندات النقل وأذونات التسليم في الملف", "Транспортные документы и деливери-ордера в файле поставки") },
       { href: "/solutions/brokers/", icon: BriefcaseBusiness, title: b("Customs brokers", "المخلّصون الجمركيون", "Таможенные брокеры"), desc: b("Declarations from checked documents", "بيانات من مستندات مفحوصة", "Декларации на основе проверенных документов") },
       { href: "/solutions/banks/", icon: Banknote, title: b("Banks", "البنوك", "Банки"), desc: b("Documents signed at the source, sent by link", "مستندات موقّعة من مصدرها تُرسل برابط", "Документы, подписанные выдавшей их стороной, передаются по ссылке") },
-      { href: "/solutions/government/", icon: Landmark, title: b("Customs and agencies", "الجمارك والجهات الحكومية", "Таможня и государственные органы"), desc: b("Shipment files reviewed before the goods arrive", "ملفات الشحنات تُراجع قبل وصول البضاعة", "Файлы поставок проверяются до прибытия товаров") },
+      { href: "/solutions/government/", icon: Landmark, title: b("Customs", "الجمارك", "Таможня"), desc: b("Shipment files reviewed before the goods arrive", "ملفات الشحنات تُراجع قبل وصول البضاعة", "Файлы поставок проверяются до прибытия товаров") },
+      { href: "/solutions/agencies/", icon: ClipboardCheck, title: b("Agencies", "الجهات الرقابية", "Разрешительные органы"), desc: b("Regulated goods seen before they arrive", "البضائع الخاضعة للرقابة تُرى قبل وصولها", "Подконтрольные товары видны до прибытия") },
     ],
   },
   {

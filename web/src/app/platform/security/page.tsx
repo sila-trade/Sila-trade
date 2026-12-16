@@ -13,9 +13,9 @@ export default function Security() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Trade records no one can rewrite", "سجلات تجارية لا يمكن لأحد إعادة كتابتها", "Торговые записи, которые никто не может переписать")}
-        sub={tx("Every document and every step on a shipment is permanent and provable: no one, Sila included, can alter or remove it without it showing.",
-          "كل مستند وكل خطوة في الشحنة ثابتة وقابلة للإثبات: لا يستطيع أحد، ولا صلة نفسها، تعديلها أو حذفها دون أن يظهر ذلك.", "Каждый документ и каждый шаг поставки сохраняются навсегда и могут быть доказаны: никто, включая саму Sila, не может изменить или удалить их незаметно.")}
+        title={tx("A permanent record of every document", "سجل دائم لكل مستند", "Постоянная запись каждого документа")}
+        sub={tx("Every document and step on a shipment is kept for good, so anyone can check that a document is genuine and unchanged. No one, Sila included, can alter or remove a record without it showing.",
+          "يُحفظ كل مستند وكل خطوة في الشحنة بشكل دائم، فيستطيع أي شخص التحقق من أن المستند أصلي ولم يتغير. ولا يستطيع أحد، ولا صلة نفسها، تعديل سجل أو حذفه دون أن يظهر ذلك.", "Каждый документ и каждый шаг поставки сохраняются навсегда, поэтому любой может проверить, что документ подлинный и не изменён. Никто, включая саму Sila, не может изменить или удалить запись незаметно.")}
         visual={<ScreenMini scene="history" />} />
       <Section tone="white" title={tx("How the record holds", "كيف يبقى السجل ثابتاً", "Как сохраняется запись")}>
         <Stepper items={[
@@ -27,9 +27,9 @@ export default function Security() {
       </Section>
       <Section title={tx("Protection at every layer", "حماية في كل طبقة", "Защита на каждом уровне")}>
         <div className="mb-4">
-          <Callout title={tx("Audited hosting", "استضافة خاضعة للتدقيق", "Хостинг с аудитом")}>
-            {tx("Sila runs on hosting independently audited to SOC 2 Type II and ISO/IEC 27001: Render for the application, Neon for the database. Sila's own ISO 27001 certification is in progress; its certificate will be published once held.",
-              "تعمل صلة على استضافة خضعت لتدقيق مستقل وفق SOC 2 Type II وISO/IEC 27001: ‏Render للتطبيق وNeon لقاعدة البيانات. وشهادة ISO 27001 الخاصة بصلة قيد الإعداد، وستُنشر عند الحصول عليها.", "Sila работает на хостинге, прошедшем независимый аудит по SOC 2 Type II и ISO/IEC 27001: Render для приложения и Neon для базы данных. Собственная сертификация Sila по ISO 27001 в процессе; сертификат будет опубликован после получения.")}
+          <Callout title={tx("Hosted in Kuwait", "مستضافة في الكويت", "Размещение в Кувейте")}>
+            {tx("Sila's data is held in Kuwait, on independently audited infrastructure.",
+              "تُحفظ بيانات صلة في الكويت، على بنية تحتية خاضعة لتدقيق مستقل.", "Данные Sila хранятся в Кувейте, на инфраструктуре, прошедшей независимый аудит.")}
           </Callout>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
