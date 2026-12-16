@@ -16,7 +16,7 @@ calls now that it reads the agency's plan, and the papers page. `conformity.ts` 
 `conformity.test.ts`). One floor fell: `seed.ts` branches 87.7 → 86.8, because every example company has its people
 now (run C6 gave Al-Fanar its licensed broker), so the fallbacks for a company without anyone are not taken. Every
 other file's floor rose to what it reaches now, less half a point, and the three new files (`place-names.ts`,
-`reach.ts`, `tones.ts`) have theirs.
+`reach.ts`, `tones.ts`) have theirs. A floor is the lower of two days' runs (CI's on 17 December, the machine's on the 16th) less half a point: the walks run on the day's clock, and `doc-words.ts` branches read 89.7 on one and 90.5 on the other.
 ## The floor once the act table leads every file outside the banks (24 November)
 
 Every step outside the banks is drawn from the act table now (`docs/build/PROCESS-MODEL.md`), not from `plan.ts`'s
