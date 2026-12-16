@@ -59,7 +59,7 @@ EXEC = [
     ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; health and standards certificates in place before arrival, so no goods wait in port for a document; declarations right the first time."),
     ("For clearing agents.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the clearing agent declares in OFOQ."),
     ("For the state.", "Undervalued invoices and unbacked duty-free claims found before release, each with the duty and VAT at stake; the documents before loading, as the UAE now requires; delivery orders and electronic bills of lading in the same file, under Bahrain&#39;s 2018 law."),
-    ("The economics.", "Sila is free for everyone in Bahrain until 2027, when a customs decision makes it the mandatory pre-arrival system, as CargoX is in Egypt: a filing fee on every import from outside the GCC, paid by the Bahraini importer. Sila, licensed as a clearing agent, files half of all import declarations from 2028, at today&#39;s published clearance fee. Revenue grows from BD 0.7m in 2027 to BD 4.6m in 2035."),
+    ("The economics.", "Sila charges the Bahraini importer BD 12 on every import from 2027, when a customs decision makes it the mandatory pre-arrival system, as CargoX is in Egypt; the clearing agent&#39;s desk and the desks of customs and the agencies are free. Sila, licensed as a clearing agent, files half of all import declarations from 2028, at BD 20, today&#39;s published clearance fee. Revenue grows from BD 2.3m in 2027 to BD 5.4m in 2035."),
 ]
 
 slide(f"""
@@ -69,7 +69,7 @@ slide(f"""
  {tile("BD 5.9bn", "imports in 2024; non-oil imports up 9% in Q4 2025")}
  {tile("≈ 200k", "import files a year, each a shipment Sila can check")}
  {tile("Up to BD 15m", "more duty a year, at the 13% rise Egypt reported; each 1% is BD 1.1m", SEA)}
- {tile("BD 4.6m", "Sila&#39;s revenue in 2035, from BD 0.7m in 2027")}
+ {tile("BD 5.4m", "Sila&#39;s revenue in 2035, from BD 2.3m in 2027")}
 </div>
 """, src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the value of imports, as customs publishes no count by kind. Customs duty: 2025–26 state budget. VAT: Decree-Law No. 48 of 2018, 10% from 2022, basic food and medicines zero-rated. Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Bahrain (2019 data).")
 
@@ -463,7 +463,7 @@ slide(f"""
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px">
 {"".join(value_card(*v) for v in BIZ6)}
 </div>
-{band(B + "What Sila charges:</b> nothing until the mandate; then a filing fee of BD 12 on each import from outside the GCC, paid by the importer, and BD 20 for a declaration Sila files.", OK, OK_SOFT, y=880)}
+{band(B + "What Sila charges:</b> BD 12 on each import, paid by the importer from 2027, and BD 20 for a declaration Sila files.", OK, OK_SOFT, y=880)}
 """, src="World Bank, Doing Business 2020, Bahrain (2019 data); clearance fee: DHL Express Bahrain; Bahrain Customs Affairs, restricted imports.")
 
 # ================================================================================================= 21 what clearing agents get
@@ -598,19 +598,19 @@ slide(f"""
     f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Bahrain has about half as many import files, in every mode, as Egypt has paid sea filings.</p></div>')}
 {at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What the price covers</div>'
     + "".join(f'<p style="font-size:19px;line-height:1.45;color:#dbe7f6;margin-top:{20 if k == 0 else 14}px">{t}</p>' for k, t in enumerate(EG_PRICE))
-    + f'<p style="font-size:19px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">At that price, the filing fee on Bahrain&#39;s imports from outside the GCC is BD 1.9–2.1m a year.</p></div>')}
+    + f'<p style="font-size:19px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">At that price, the filing fee on all of Bahrain&#39;s import files is BD 2.3–2.6m a year.</p></div>')}
 """, src="CargoX, advance cargo information and price list (USD 31–35 of USD 160–175); WCO News 99 (2022); Bahrain&#39;s import files: estimate from the value of imports. " + FX)
 
 # ================================================================================================= 28 revenue streams
 STREAMS = [("Filing fee", "BD 12", "a filing",
-            "Paid by the Bahraini importer on every import from outside the GCC, once a customs decision makes Sila the mandatory pre-arrival system: 2027, in full from 2028.",
+            "Paid by the Bahraini importer on every import from 2027, when a customs decision makes Sila the mandatory pre-arrival system.",
             "CargoX&#39;s share of one Egyptian filing"),
            ("Declaration", "BD 20", "a declaration",
             "Prepared from checked data and filed by Sila, licensed as a clearing agent (2027): 5% of import declarations in 2027, half from 2028.",
             "today&#39;s published clearance fee, BD 20 a shipment"),
            ("Free", "BD 0", "",
-            "Until the mandate, for everyone in Bahrain: importers, clearing agents, banks, customs and the agencies. The delivery order and the electronic bill of lading in the file stay free.", "")]
-WORTH = [("Filing fee", "BD 1.9–2.1m", "a year, at CargoX&#39;s take in Egypt"),
+            "Joining for every party to a deal, the clearing agent&#39;s desk, the desks of customs and the agencies, and verifying a document by its number; the delivery order and the electronic bill of lading in the file.", "")]
+WORTH = [("Filing fee", "BD 2.3–2.6m", "a year on all import files, at CargoX&#39;s take in Egypt"),
          ("Declarations", "≈ BD 4m", "a year: what clearing agents earn on imports today, estimated (about 200k import declarations at BD 20)")]
 
 
@@ -640,16 +640,16 @@ slide(f"""
 {title("Two revenue streams, from the mandate to the declarations")}
 {stream_table()}
 {worth_card()}
-""", src="Egypt: CargoX price list; clearance fee: DHL Express Bahrain; import files: estimate from the value of imports; GCC share of imports: iGA (Q1 2026). " + FX)
+""", src="Egypt: CargoX price list; clearance fee: DHL Express Bahrain; import files: estimate from the value of imports. " + FX)
 
 # ================================================================================================= 29 revenue and growth
 YEARS = list(range(2027, 2036))
 # research/models/bahrain-financials/plan.py prints these (BD m a year, nominal, revenue only)
-FILING_R = [0.55, 1.64, 1.78, 1.84, 1.89, 1.95, 2.01, 2.07, 2.13]
+FILING_R = [2.16, 2.40, 2.47, 2.55, 2.62, 2.70, 2.78, 2.87, 2.95]
 DECL_SHARE = [.05] + [.50] * 8
 DECL_R = [0.18, 2.00, 2.06, 2.12, 2.19, 2.25, 2.32, 2.39, 2.46]
-TOTAL_R = [0.73, 3.64, 3.84, 3.96, 4.08, 4.20, 4.33, 4.46, 4.59]   # the model's totals, unrounded before adding
-SUM_R = 33.829
+TOTAL_R = [2.34, 4.40, 4.53, 4.67, 4.81, 4.95, 5.10, 5.25, 5.41]   # the model's totals, unrounded before adding
+SUM_R = 41.466
 CAGR = (TOTAL_R[-1] / TOTAL_R[1]) ** (1 / (len(YEARS) - 2)) - 1   # from 2028: 2027 is the mandate's first year
 C_FILE, C_DECL = "#5b8fd6", SEA
 f2 = lambda v: f"{v:.2f}"
@@ -682,16 +682,16 @@ def growth_chart(x=120, y=430, lab=330, bh=210):
 
 
 slide(f"""
-{title("Revenue grows from BD 0.7m in 2027 to BD 4.6m in 2035")}
+{title("Revenue grows from BD 2.3m in 2027 to BD 5.4m in 2035")}
 <div style="position:absolute;left:120px;top:190px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
  {stat(f"BD {TOTAL_R[3]:.1f}m", "Revenue in 2030", "Filing fee and half of import declarations", 44)}
  {stat(f"BD {TOTAL_R[-1]:.1f}m", "Revenue in 2035", f"Filing fee BD {FILING_R[-1]:.2f}m, declarations BD {DECL_R[-1]:.2f}m", 44)}
  {stat(f"BD {SUM_R:.1f}m", "Revenue, 2027–2035", "Before costs, nominal", 44)}
- {stat(f"{CAGR * 100:.0f}%", "Growth a year from 2028", "With import volumes; 2027 is the mandate&#39;s first year", 44)}
+ {stat(f"{CAGR * 100:.0f}%", "Growth a year from 2028", "With import volumes; Sila declares 5% in 2027, half from 2028", 44)}
 </div>
 {growth_chart()}
-{at(120, 918, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Free in Bahrain until the mandate. Filing fee: BD 12 on each import from outside the GCC, paid by the importer; it rises through 2027 and is charged in full from 2028, and the clearing agent who files keeps 10%. Declarations: 5% of import declarations in 2027 and half from 2028, at BD 20. Volume: 0.90 of a normal year in 2027, then +3% a year. Not included: exports, the delivery order and the electronic bill of lading (free in the file), and the other government contracts.</p>')}
-""", src="Prices: CargoX&#39;s share of an Egyptian filing; DHL Express Bahrain. Import files: estimate from the value of imports; GCC share of imports: iGA (Q1 2026). Nominal; BD 1 = USD 2.66.")
+{at(120, 918, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Filing fee: BD 12 on every import, paid by the importer from 2027, as the mandate requires. Declarations: 5% of import declarations in 2027 and half from 2028, at BD 20. Volume: 0.90 of a normal year in 2027, then +3% a year. Not included: exports, the delivery order and the electronic bill of lading (free in the file), and the other government contracts.</p>')}
+""", src="Prices: CargoX&#39;s share of an Egyptian filing; DHL Express Bahrain. Import files: estimate from the value of imports. Nominal; BD 1 = USD 2.66.")
 
 # ================================================================================================= render
 EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
