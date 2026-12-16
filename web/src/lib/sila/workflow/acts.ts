@@ -102,6 +102,9 @@ export type Act = {
   due?: string[];
   /** The events that end it undone (CMMN's exit criterion): an eBL's acts once its carrier issued paper in its place. */
   exit?: string[];
+  /** One that goes on once the file is cancelled: ending what the file started outside it (the credit's cancellation with
+   * its beneficiary's agreement, the shipping guarantee returned to its bank). Every other act ends with the file. */
+  afterCancel?: true;
   /** One that corrects what went wrong (a refusal): its doer is told to fix it, not merely to do it. */
   fix?: true;
   /** One that changes what its step had finished, once a party asks for it (the credit amended or cancelled, paper
@@ -191,11 +194,11 @@ export const ACTS: Act[] = [
     by: "bank", asks: "importer", askedBy: (_st, s) => s.importer, stage: "credit", doc: "LC", done: "amend:issued", due: ["amend:asked"], when: { payment: ["lc"] }, if: (st, s) => amendmentCycle(st, s) },
   { id: "amendment.answer", reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(c), (f)",
     by: "supplier", asks: "bank", stage: "credit", done: "amend:answered", due: ["amend:issued"], when: { payment: ["lc"] }, if: (st, s) => amendmentCycle(st, s) },
-  { id: "cancel.send", reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a); SWIFT MT707 (cancellation)",
+  { id: "cancel.send", afterCancel: true, reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a); SWIFT MT707 (cancellation)",
     by: "bank", asks: "importer", stage: "credit", done: "cancel:sent", due: ["cancel:asked"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
-  { id: "cancel.answer", reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a) (the beneficiary's agreement)",
+  { id: "cancel.answer", afterCancel: true, reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a) (the beneficiary's agreement)",
     by: "supplier", asks: "bank", stage: "credit", done: "cancel:answered", due: ["cancel:sent"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
-  { id: "cancel.record", reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a)",
+  { id: "cancel.record", afterCancel: true, reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a)",
     by: "bank", asks: "importer", stage: "credit", done: "cancel:recorded", due: ["cancel:answered"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
   // (the broker's appointment: the importer's to sign, with the brokerage it chooses or the one the party it left the
   // clearance to names; the brokerage answers it, and takes the shipment. Kuwait Customs Law 10/2003 Art. 129 (licensed
@@ -346,9 +349,9 @@ export const ACTS: Act[] = [
   // there and its liability under it ends (bills.ts guaranteeStage; policy.ts canReturnGuarantee, canCancelGuarantee)
   { id: "guarantee.handIn", tells: ["bank"], name: b("Hand an original bill of lading to the agent for the guarantee", "تسليم أصل سند الشحن إلى الوكيل مقابل الضمان"), source: "The carriers' practice: a shipping guarantee (letter of indemnity) stands until an original bill is handed in",
     by: "importer", asks: "agent", stage: "arrival", done: "guarantee:handedIn", entry: [], due: ["guarantee:free"], outside: true, recorded: true, fromRow: true, if: (_st, s) => !!guaranteeOf(s) },
-  { id: "guarantee.toBank", fromRow: true, quietOpen: true, name: b("Return the shipping guarantee to the bank", "إعادة الضمان الملاحي إلى البنك"), source: "The banks' practice: the guarantee returned to its issuer, cancelled",
+  { id: "guarantee.toBank", afterCancel: true, fromRow: true, quietOpen: true, name: b("Return the shipping guarantee to the bank", "إعادة الضمان الملاحي إلى البنك"), source: "The banks' practice: the guarantee returned to its issuer, cancelled",
     by: "importer", stage: "arrival", done: "guarantee:returned", entry: [], due: ["guarantee:handedIn"], outside: true, if: (_st, s) => !!guaranteeOf(s) },
-  { id: "guarantee.cancel", fromRow: true, quietOpen: true, name: b("Record the shipping guarantee cancelled", "تسجيل إلغاء الضمان الملاحي"), source: "The banks' practice: its liability under the guarantee ends once it is back",
+  { id: "guarantee.cancel", afterCancel: true, fromRow: true, quietOpen: true, name: b("Record the shipping guarantee cancelled", "تسجيل إلغاء الضمان الملاحي"), source: "The banks' practice: its liability under the guarantee ends once it is back",
     by: "bank", who: (_st, s) => guaranteeBank(s), stage: "arrival", done: "guarantee:cancelled", entry: [], due: ["guarantee:returned"],
     if: (st, s) => !!guaranteeOf(s) && !!guaranteeBank(s) && !!st.orgs && bankJoined({ orgs: st.orgs, requests: st.requests ?? [], bankSets: st.bankSets, docs: st.docs }, s, guaranteeBank(s)!) },
   { id: "originals.send", source: "Maritime Commercial Law Art. 176(3); Hague Rules Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",
@@ -701,11 +704,13 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
     // the order, whatever else asked for them; the importer settles it with another supplier)
     const declined = !!row && !done && by === s.exporter && orderAnswer(s) === "declined";
     const waits = declined ? [...on, "order:accepted"] : on;
-    return { act, org: off && asker && !act.stays ? asker : by, row: row?.key, state: done ? "done" as const : (on.length && !early && !back) || declined ? "waiting" as const : "open" as const, on: waits, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
-  // (a cancelled file has no document left to send: its sending is refused (procedure.ts cancelled), so no row's act is
-  // open on it, as no lead is; the ACTS_OUT probe, 16 December: the seller's invoice, bill and insurance open after its
-  // credit was cancelled with the file)
-  }).filter((a) => a.state === "done" || (!a.act.exit?.some((e) => has(ev, e)) && !(a.row && has(ev, "cancelled"))));
+    // (a cancelled file asks nothing more of anyone but what ends what it started outside it (afterCancel): its other acts
+    // stay where its steps stood, never open, as their rules refuse them and no lead names them; the ACTS_OUT probe and
+    // the walks, 16 December: the seller's invoice, bill and insurance, its collection instructions and the importer's
+    // credit application open after the file was cancelled)
+    const ended = !done && has(ev, "cancelled") && !act.afterCancel;
+    return { act, org: off && asker && !act.stays ? asker : by, row: row?.key, state: done ? "done" as const : (on.length && !early && !back) || declined || ended ? "waiting" as const : "open" as const, on: waits, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
+  }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
   return Object.assign(list, { events: ev });
 }
 
