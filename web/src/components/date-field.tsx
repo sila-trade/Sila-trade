@@ -1,4 +1,5 @@
 "use client";
+import { clock } from "@/lib/sila/env";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
@@ -19,7 +20,9 @@ type Props = {
   className?: string; disabled?: boolean; required?: boolean; "aria-label"?: string;
 };
 
-const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date());
+// (Sila's day, never the device's: a sandbox's clock moved on for a run shows its own today; run C19b, "Not after 16 Dec
+// 2026" on a file whose clock was in 2028)
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date(clock()));
 const addMonths = (ym: string, n: number) => { const [y, m] = ym.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 

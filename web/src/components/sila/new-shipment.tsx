@@ -382,7 +382,7 @@ function Wizard() {
                   {/* paid through the banks against payment: the importer's bank may finance it (the bank decides) */}
                   {financeable(f) && <div className="mt-4">
                     <h3 className="text-[14px] font-semibold">{say(WIZARD_UI.doesYourBankFinanceIt)}</h3>
-                    {/* (chosen once, with the file: the owner, 3 November) */}
+                    {/* (asked with the file; changed or withdrawn on it until the bank decides, actions.ts askFinancing: manual run C20) */}
                     <p className="mt-0.5 text-[12.5px] text-muted">{say(WIZARD_UI.chosenNowWithTheFile)}</p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-3">
                       {([["", say(WIZARD_UI.notFinanced), say(WIZARD_UI.youPayTheBankFor)],

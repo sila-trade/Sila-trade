@@ -1,4 +1,5 @@
 "use client";
+import { clock } from "@/lib/sila/env";
 import { useRef, useState } from "react";
 import { FileUp, Sparkles } from "lucide-react";
 import { useT } from "../i18n-provider";
@@ -32,7 +33,7 @@ function example(me: Me, type: DocType): Entered {
   const number = type === "CR" ? ids.cr || `CR ${n(6)}` : type === "IL" ? ids.importLicence || `IL-2026-${n(6)}` : type === "CBL" ? ids.brokerLicence || `CB-${n(4)}`
     : type === "SIG" ? `SA-2026-${n(5)}` : type === "KCCI" ? `KCCI-M-${n(6)}` : `${type}-${n(5)}`;
   const years = ISSUER[type]?.years;
-  return { number, date: new Date().toISOString(), holder: me.org.id, issuingBody: ISSUER[type]?.en, ...(years ? { validUntil: new Date(Date.now() + years * 365 * 864e5).toISOString() } : {}) };
+  return { number, date: new Date(clock()).toISOString(), holder: me.org.id, issuingBody: ISSUER[type]?.en, ...(years ? { validUntil: new Date(clock() + years * 365 * 864e5).toISOString() } : {}) };
 }
 
 /**

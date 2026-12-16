@@ -1,4 +1,5 @@
 "use client";
+import { clock } from "@/lib/sila/env";
 import { formType } from "@/lib/sila/doc-fields";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
@@ -66,7 +67,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const preview = useMemo(() => {
     if (!it) return null;
     const flaws = (s.demoFlaws ?? []).filter((f) => FLAW[it.type] === f);
-    return readDocument(s, it.type, me.org.id, me.person.id, new Date().toISOString(), { flaws });
+    return readDocument(s, it.type, me.org.id, me.person.id, new Date(clock()).toISOString(), { flaws });
   }, [s, it, me]);
 
   // closed and opened again, or for another document: from the start, with no file chosen

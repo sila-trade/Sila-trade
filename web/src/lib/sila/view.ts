@@ -1,3 +1,4 @@
+import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { stepOrderOf } from "./process";
@@ -176,6 +177,17 @@ export const currentDocs = (st: Pick<State, "docs">, s: Shipment) => {
   const on = docsOn(s);
   return on.filter((id) => st.docs[id] && !on.some((o) => st.docs[o]?.supersedes === id));
 };
+
+/**
+ * A file's open documents by who issues each (engine.ts issuerOf), the reader's own first: the carrier's agent not named
+ * yet is its role, never the company that only collects the document (run C19b: the brokerage read the delivery order
+ * "From you" on a file whose shipping agent wasn't named).
+ */
+export function openByIssuer(st: Pick<State, "docs" | "orgs">, s: Shipment, me: string): { owner: string; who?: Bi; items: ChecklistItem[] }[] {
+  const by = new Map<string, ChecklistItem[]>();
+  for (const i of s.checklist.filter(isOpen)) by.set(issuerOf(s, i), [...(by.get(issuerOf(s, i)) ?? []), i]);
+  return [...by].sort(([a], [b]) => Number(b === me) - Number(a === me)).map(([owner, items]) => ({ owner, items, ...(owner === UNNAMED_AGENT ? { who: agentRoleOf(st, s) } : {}) }));
+}
 
 /** A file a client asked its broker to take on, as the brokerage reads it before it answers (types.ts, Asked). */
 export function askedBrief(st: Pick<State, "docs" | "orgs">, s: Shipment): Asked {

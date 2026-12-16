@@ -5,9 +5,10 @@ import { ChevronDown, FileUp, Wrench } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
-import { dueOf, hasArrived, isOpen, isOverdue, leavesFrom } from "@/lib/sila/engine";
+import { dueOf, hasArrived, isOverdue, leavesFrom } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import type { ChecklistItem, Shipment } from "@/lib/sila/types";
+import type { Shipment } from "@/lib/sila/types";
+import { openByIssuer } from "@/lib/sila/view";
 import { MODE_ICON, notYet, rel, StageBadge, submitWhy, useNow, useSay } from "./bits";
 import { dueWords, issuedByWords, pastFilesWords } from "@/lib/sila/broker-words";
 import { brokerNextStep } from "@/lib/sila/broker-words";
@@ -48,10 +49,10 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
   const now = useNow();
   const st = me.st;
   const Icon = MODE_ICON[s.mode];
-  const items = s.checklist.filter(isOpen);
-  const groups = new Map<string, ChecklistItem[]>();
-  for (const it of items) groups.set(it.owner, [...(groups.get(it.owner) ?? []), it]);
-  const order = [...groups.keys()].sort((a, b) => Number(b === me.org.id) - Number(a === me.org.id));
+  const byIssuer = openByIssuer(st, s, me.org.id);
+  const groups = new Map(byIssuer.map((g) => [g.owner, g.items]));
+  const whoOf = new Map(byIssuer.map((g) => [g.owner, g.who]));
+  const order = byIssuer.map((g) => g.owner);
   const n = brokerNextStep(s, st, me.org.id);
   const href = `/broker/file/?id=${s.id}`;
   return (
@@ -74,7 +75,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
             const mine = owner === me.org.id;
             return (
               <div key={owner} className="contents">
-                <dt className={cx("pt-0.5 font-semibold", mine && groups.get(owner)!.some((it) => !notYet(st, s, it, now)) ? "text-warn" : "text-fg")}>{mine ? say(T_CLIENT_UI.fromYou) : <>{say(T_CLIENT_UI.from)} {L(st.orgs[owner]?.short ?? { en: owner, ar: owner })}</>}</dt>
+                <dt className={cx("pt-0.5 font-semibold", mine && groups.get(owner)!.some((it) => !notYet(st, s, it, now)) ? "text-warn" : "text-fg")}>{mine ? say(T_CLIENT_UI.fromYou) : <>{say(T_CLIENT_UI.from)} {L(whoOf.get(owner) ?? st.orgs[owner]?.short ?? { en: owner, ar: owner })}</>}</dt>
                 <dd className="min-w-0">
                   <ul className="space-y-1.5">
                     {groups.get(owner)!.map((it) => {

@@ -29,7 +29,7 @@ export const WIZARD_UI = {
   checkedBySilaAsIt: b("Checked by Sila as it registers", "تتحقق منها صلة عند تسجيله"),
   chooseLater: b("Choose later", "اختاروا لاحقاً"),
   chooseWhichOfYourBrokers: b("Choose which of your brokers clears it.", "اختاروا أيّ مخلّصيكم يخلّصها."),
-  chosenNowWithTheFile: b("Chosen now, with the file: it stays as chosen.", "يُختار الآن مع الملف، ويبقى كما اخترتموه."),
+  chosenNowWithTheFile: b("Your bank decides. You can change or withdraw the request on the file until it does.", "يقرّر بنككم. ويمكنكم تغيير الطلب أو سحبه في الملف حتى يقرّر."),
   companyName: b("Company name", "اسم الشركة"),
   continue: b("Continue", "متابعة"),
   country: b("Country", "الدولة"),

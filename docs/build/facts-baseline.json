@@ -89,6 +89,33 @@
    "total": 0,
    "files": {}
   },
+  "screen-owners": {
+   "total": 29,
+   "files": {
+    "web/src/components/sila/new-shipment.tsx": 6,
+    "web/src/components/sila/checklist.tsx": 5,
+    "web/src/components/sila/sheet.tsx": 4,
+    "web/src/components/sila/bank-space.tsx": 2,
+    "web/src/components/sila/file-view.tsx": 2,
+    "web/src/components/sila/submit.tsx": 2,
+    "web/src/app/admin/rules/page.tsx": 1,
+    "web/src/components/sila/add-document.tsx": 1,
+    "web/src/components/sila/bl-screen.tsx": 1,
+    "web/src/components/sila/change-email.tsx": 1,
+    "web/src/components/sila/checks.tsx": 1,
+    "web/src/components/sila/hand-over.tsx": 1,
+    "web/src/components/sila/party-screen.tsx": 1,
+    "web/src/components/sila/titles.tsx": 1
+   }
+  },
+  "wall-clock": {
+   "total": 4,
+   "files": {
+    "web/src/components/sign-drawer.tsx": 2,
+    "web/src/app/account/page.tsx": 1,
+    "web/src/components/sila/verify-company.tsx": 1
+   }
+  },
   "hand-lists": {
    "total": 0,
    "files": {}

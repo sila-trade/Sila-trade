@@ -94,3 +94,6 @@ Progress is kept below as each closes.
   others (N233, N234). The prompt and the act's words in every form take it now.
 - **A reference Sila makes reads as the trade's (closed).** The presentation's reference carried a random token (N235):
   the file's own reference, numbered in order; the walks refuse a reference with a random token on any screen.
+- **Screens deciding facts the core holds (ratcheted).** Who issues a document (N236) and today's date (N237) were read on
+  screens; both come from the core now, and check-facts counts the screen reads of a row's owner and of the device's clock,
+  which may only fall.

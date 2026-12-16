@@ -90,7 +90,7 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   // the rules' day moved on by whole days, for a manual run to reach a later step (a ship's arrival, a deadline) without
   // waiting for it; 0 puts it back. Only the rules' clock: sign-in, sessions and the database keep the real time
   app.post("/api/test/clock", async (req) => {
-    const b = z.object({ days: z.number().int().min(0).max(400) }).strict().parse(req.body ?? {});
+    const b = z.object({ days: z.number().int().min(0).max(800) }).strict().parse(req.body ?? {});
     const shift = b.days * 86_400_000;
     setEnv({ now: () => Date.now() + shift });
     bus.publish({ orgs: ["*"], shipments: [], quiet: true });
