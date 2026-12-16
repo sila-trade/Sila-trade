@@ -182,3 +182,12 @@ Progress is kept below as each closes.
   step fails an open act its rule refuses.
 - **A removed company still counted as one that acts (closed).** Reachability read membership, not removal (N284); a
   removed company acts on nothing, and its acts wait for the company named in its place.
+- **A deferred write built from the form as it stood when it was set off (closed for the place picker and Autofill).**
+  The place picker named a typed place 200 ms after the field lost focus, with the form as it stood at the blur, so a
+  port and a consignee picked inside those 200 ms were written back over (N285, release run 468). Autofill did the same
+  over its reading's wait. A handler that writes later reads the form as it stands then (a ref kept current), pinned in
+  ebl-account-card.test.ts. The other writes after an await are uploads, which set the form before it is shown.
+- **A formula only a screen calls (closed by tests on each).** Release run 468's coverage fell where the batch moved a
+  caller away (testsOwed reads the agency's plan, so the desks' standing is read by the desk's page alone) or added
+  formulas only screens call (rowBadge, openByIssuer, the many-seats page). Each is tested on its own
+  (screen-formulas.test.ts, page-draw.test.ts), so the core lane reaches its branches.

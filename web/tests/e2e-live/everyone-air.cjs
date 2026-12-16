@@ -283,7 +283,10 @@ let t;
     const [win] = await Promise.all([brk.context().waitForEvent("page", { timeout: 15000 }), again.click()]);
     await t.keycloak(win, null, PW.broker);
     await win.waitForEvent("close", { timeout: 20000 }).catch(() => {});
-    ok(/\/broker\/declaration\//.test(brk.url()) && !(await again.count()), "signed in again, the declaration stays open and the panel signs"); }
+    // (the panel takes the new session from the server before it signs: the offer goes once it has; release run 468's
+    // check read it in that moment)
+    const gone = await again.waitFor({ state: "detached", timeout: 10000 }).then(() => true, () => false);
+    ok(/\/broker\/declaration\//.test(brk.url()) && gone, "signed in again, the declaration stays open and the panel signs"); }
   await signHere(brk, PW.broker, /Approve declaration/);
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);

@@ -5,6 +5,18 @@ shown either walked or out of reach. This is where it stands after the release o
 below, with the turn that would walk it.
 
 
+
+## The floor after release run 468 (16 December)
+
+Release run 468 found the core tests reaching less of eleven files. Each was closed by tests on the formulas themselves
+(`server/test/screen-formulas.test.ts`, the many-seats page in `page-draw.test.ts`): the screens' formulas the batch
+added (a row's badge, the open documents by issuer, the seats page), the desks' standing, which testsOwed no longer
+calls now that it reads the agency's plan, and the papers page. `conformity.ts` lost a fallback no agency could reach
+(the groups of an agency without its own: every desk has them, and an agency on Sila is a desk, pinned in
+`conformity.test.ts`). One floor fell: `seed.ts` branches 87.7 → 86.8, because every example company has its people
+now (run C6 gave Al-Fanar its licensed broker), so the fallbacks for a company without anyone are not taken. Every
+other file's floor rose to what it reaches now, less half a point, and the three new files (`place-names.ts`,
+`reach.ts`, `tones.ts`) have theirs.
 ## The floor once the act table leads every file outside the banks (24 November)
 
 Every step outside the banks is drawn from the act table now (`docs/build/PROCESS-MODEL.md`), not from `plan.ts`'s

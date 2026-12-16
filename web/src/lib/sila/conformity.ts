@@ -3,7 +3,7 @@ import { spellOut, spelled } from "./spell";
 import { lowerFirst, type Bi } from "../i18n";
 import { kwDay } from "../format";
 import { agencyLines, kucasClass, kucasLocal, lineRisk, measuresFor, needsBooking, pathName, regimeOf, suggestPath } from "./agency";
-import { authority, BODY, type BodyId, bodyName, bodyShort, citeText, DESKS, INSTRUMENT } from "./law";
+import { authority, type BodyId, bodyName, bodyShort, DESKS } from "./law";
 import { DOC, docRef, HALAL_HS, onList } from "./catalog";
 import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
@@ -122,35 +122,6 @@ const yearsAfter = (iso: string, n: number) => { const d = new Date(iso); d.setU
 /** A file's goods lines as the tariff has them, for the requirements' triggers. */
 const tariffOf = (lines: Line[]): TariffLine[] => lines.flatMap((l) => { const k = lineOf(l.hs); return k ? [k] : []; });
 
-/**
- * The groups of an agency without groups of its own in regulation/tests.ts: one per body under it whose law the goods
- * bring in, with what that law asks of them (requirements.ts): the documents, the inspections, the tests.
- */
-function lawGroups(auth: string, lines: Line[], s: Shipment): { group: Group; lines: Line[] }[] {
-  const brought = requirementsAt(auth, tariffOf(lines), factsOf(s));
-  const byBody = new Map<BodyId, typeof brought>();
-  // an authority's own requirements go with its department that acts on these goods: one group, as one desk decides
-  const depts = [...new Set(brought.map((x) => x.r.body))].filter((d) => BODY[d]?.parent);
-  const desk = (body: BodyId) => BODY[body]?.parent ? body : depts.find((d) => BODY[d]?.parent === body) ?? body;
-  for (const x of brought) byBody.set(desk(x.r.body), [...(byBody.get(desk(x.r.body)) ?? []), x]);
-  return [...byBody].map(([body, xs]) => {
-    const codes = new Set(xs.flatMap((x) => x.lines.map((l) => l.code)));
-    const test = (x: (typeof xs)[number]): TestItem => ({ what: x.r.what, cite: x.r.cite, basis: citeText(x.r.cite).en });
-    const laws = [...new Set(xs.flatMap((x) => x.r.cite.map((c) => c.law)))].filter((id) => INSTRUMENT[id]);
-    return {
-      group: {
-        id: `law-${body}`, agency: auth, scheme: "law" as const, hs: [], goods: bodyName(body),
-        tests: xs.filter((x) => x.r.kind === "sampling").map(test),
-        // (a ban stays a ban where the body's exemption from it is a document: the vehicle age limit)
-        inspect: xs.filter((x) => ["inspection", "prohibition", "hold", "licence", "approval"].includes(x.r.kind) && (!x.r.doc || x.r.kind === "prohibition")).map((x) => x.r.what),
-        accepts: xs.filter((x) => x.r.doc && !x.r.onList && x.r.kind !== "prohibition").map((x) => x.r.what),
-        sources: laws.map((id) => ({ name: INSTRUMENT[id].title.en, url: INSTRUMENT[id].source })),
-      },
-      lines: lines.filter((l) => codes.has(lineOf(l.hs)?.code ?? "")),
-    };
-  });
-}
-
 /** The documents an agency's requirements ask for these lines (requirements.ts): on the file, or missing. */
 function askedProofs(st: State, s: Shipment, auth: string, lines: Line[], skip: DocType[] = []) {
   const missing: Proof[] = [], onFile: Proof[] = [];
@@ -170,7 +141,8 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   const arrival = s.eta ?? new Date(clock()).toISOString();
   const tir = docOf(st, s, "KTIR");
   const auth = authority(o);
-  const all = GROUPS.some((g) => g.agency === auth) ? groupsOn(auth, agencyLines(st, s, o)) : lawGroups(auth, agencyLines(st, s, o), s);
+  // (every desk has groups of its own, regulation/tests.ts, and an agency on Sila is a desk: conformity.test.ts)
+  const all = groupsOn(auth, agencyLines(st, s, o));
   // each KUCAS consignment: inspected before shipping by a PAI-approved body, or by PAI at the port
   const consignment = regimeOf(o)?.scheme !== "conformity" || !all.length || (!tir && localProcedure(all.flatMap((g) => g.lines))) ? undefined : tir
     ? { onFile: { doc: "KTIR" as const, what: spelled(renderBi(msg("conformity.standingOf.1", { number: { code: `${tir.number}` } }))),
@@ -297,11 +269,8 @@ const ANALYSIS: TestItem = { what: b("Laboratory analysis", "التحليل ال
 /** Where the agency's groups list no inspection point: the goods inspected against the documents. */
 const INSPECTED: Bi = b("The goods match the documents", "البضاعة مطابقة للمستندات");
 
-/** The group a goods line falls in at the agency: its own groups (regulation/tests.ts), else its law's requirements. */
-function groupOfLine(s: Shipment, o: Org, l: Line): Group | undefined {
-  const auth = authority(o);
-  return GROUPS.some((g) => g.agency === auth) ? groupFor(auth, l.hs) : lawGroups(auth, [l], s)[0]?.group;
-}
+/** The group a goods line falls in at the agency: its own groups (regulation/tests.ts). */
+const groupOfLine = (o: Org, l: Line): Group | undefined => groupFor(authority(o), l.hs);
 
 export type DeskTest = { test: Bi; result?: AgencyResult };
 /**
@@ -314,11 +283,11 @@ export function deskWork(st: State, s: Shipment, o: Org) {
   const side = s.agencies?.[o.id], lines = agencyLines(st, s, o), results = side?.results ?? [];
   const resultOf = (sample: number | undefined, test: Bi) => results.filter((r) => r.sample === sample && r.test === test.en).at(-1);
   const samples = (side?.samples ?? []).map((x) => {
-    const line = lines[x.line], g = line ? groupOfLine(s, o, line) : undefined;
+    const line = lines[x.line], g = line ? groupOfLine(o, line) : undefined;
     const tests = g?.tests.length ? g.tests : [ANALYSIS];
     return { sample: x, line, tests: tests.map((t): DeskTest => ({ test: t.what, result: resultOf(x.no, t.what) })) };
   });
-  const points = [...new Map(lines.flatMap((l) => groupOfLine(s, o, l)?.inspect ?? []).map((p) => [p.en, p])).values()];
+  const points = [...new Map(lines.flatMap((l) => groupOfLine(o, l)?.inspect ?? []).map((p) => [p.en, p])).values()];
   const inspected = !!side?.booked;
   const inspection = (points.length ? points : [INSPECTED]).map((p): DeskTest => ({ test: p, result: resultOf(undefined, p) }));
   const all = [...samples.flatMap((x) => x.tests), ...(inspected ? inspection : [])];

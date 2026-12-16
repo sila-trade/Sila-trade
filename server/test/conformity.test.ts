@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GROUPS, groupFor, groupsOn, standingOf } from "@core/conformity";
-import { numbersOf } from "@core/law";
+import { DESKS, numbersOf } from "@core/law";
 import { loadTariffFile, tariffPath } from "../src/core/env";
 import { factsOf } from "@core/engine";
 import { requirementsAt } from "@core/regulation";
@@ -42,7 +42,9 @@ describe("the groups", () => {
       for (const x of g.inspect) expect(x.en && x.ar, g.id).toBeTruthy();
     }
     // every desk has a general group for any other line of its goods
-    expect(GROUPS.filter((g) => g.hs.length === 0).map((g) => g.agency).sort()).toEqual(["citra", "epa", "moh", "paaf", "pafn", "pai"]);
+    // (every desk: an agency on Sila is one of the desks, so its standing is read from its own groups, never without
+    // them; a desk added without a general group fails here)
+    expect(GROUPS.filter((g) => g.hs.length === 0).map((g) => g.agency).sort()).toEqual(Object.keys(DESKS).sort());
   });
 });
 

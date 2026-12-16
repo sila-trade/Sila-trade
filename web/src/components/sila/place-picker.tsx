@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronDown, MapPin, Search } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { cx, field, label as labelCls, Select } from "../ui";
@@ -36,6 +36,9 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
   useEffect(() => { loadPlaces(country); }, [country]);
   useSyncExternalStore(subscribePlaces, placesVersion, () => 0);
   const list = placesOf(country);
+  // (what a deferred handler acts on: the latest props and search, never those of the render that set it off)
+  const latest = useRef({ list, q, mode, value, onChange });
+  useEffect(() => { latest.current = { list, q, mode, value, onChange }; });
   // focused with nothing typed: the country's places that serve the mode, all of them, grouped, to pick from without
   // knowing a name; a country with many has its regions closed until one is opened
   const [focused, setFocused] = useState(false);
@@ -74,8 +77,11 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
             setFocused(false);
             // (a name typed and left that names one place of the country is that place, with its code: run C15, N190, the
             // line typed "Paranaguá" and tabbed on, and the file kept no code, so no Arabic name)
-            const named = list && q.trim() ? placeNamed(list, q, mode) : undefined;
-            if (named && !value) { onChange({ code: named.code, name: named.name }); setQ(""); }
+            // (read as the form stands when the blur is acted on, never as it stood at the blur: a place picked from the
+            // list, and fields filled after it, inside those 200 ms were written back over; release run 468)
+            const now = latest.current;
+            const named = now.list && now.q.trim() ? placeNamed(now.list, now.q, now.mode) : undefined;
+            if (named && !now.value) { now.onChange({ code: named.code, name: named.name }); setQ(""); }
           }, 200)}
           placeholder={list ? say(placeInWords(where)) : say(T_PLACE_PICKER_UI.loadingPlaces)} />
       </div>

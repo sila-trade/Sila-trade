@@ -375,6 +375,27 @@ describe("where a person chooses to work (seats-page.ts)", () => {
     // (a search leaves only the seats it answers, by the company's name or the person's)
     expect(seatsPage(all as never, null, [], "P3").groups!.flatMap((g) => g.companies.flatMap((c) => c.seats)).every((x) => x.label.en === "P3")).toBe(true);
   });
+  it("many seats: the one it works in to carry on, invitations waiting, a customs seat by its post or the pre-arrival desk, a job, a search in Arabic", () => {
+    const many = [
+      ...[1, 2, 3, 4, 5, 6].map((i) => ({ person: `t${i}`, ws: "trade" as const, post: null, name: b(`Mona ${i}`, `منى ${i}`), orgName: b(`Trade ${i}`, `تجارة ${i}`), title: b("Clerk", "موظف") })),
+      { person: "c1", ws: "customs" as const, post: "shuwaikh", name: b("Ali", "علي"), orgName: b("Customs", "الجمارك") },
+      { person: "c2", ws: "customs" as const, post: null, name: b("Sara", "سارة"), orgName: b("Customs", "الجمارك") },
+    ];
+    const page = seatsPage(many as never, "t2", [seat("inv", "broker")]);
+    expect(page.current?.data).toEqual({ person: "t2", ws: "trade" });
+    expect(page.current?.title).toEqual(b("Trade 2", "تجارة 2"));
+    expect(page.invitations?.count).toBe(1);
+    const customs = page.groups!.flatMap((g) => g.companies).find((c) => c.title.en === "Customs")!;
+    expect(customs.seats.map((x) => x.sub?.en)).toEqual(["Shuwaikh Port", "Pre-arrival desk"]);
+    expect(page.groups!.flatMap((g) => g.companies).find((c) => c.title.en === "Trade 1")!.seats[0].sub).toEqual(b("Clerk", "موظف"));
+    expect(page.groups!.flatMap((g) => g.companies.flatMap((c) => c.seats)).find((x) => x.data.person === "t2")?.data.here).toBe(true);
+    // (searched in Arabic, by the company's name or the person's)
+    expect(seatsPage(many as never, null, [], "سارة").groups!.flatMap((g) => g.companies.flatMap((c) => c.seats)).map((x) => x.data.person)).toEqual(["c2"]);
+    // (not in any of them: nothing to carry on, nothing waiting)
+    const none = seatsPage(many as never, "elsewhere");
+    expect(none.current).toBeUndefined();
+    expect(none.invitations).toBeUndefined();
+  });
   it("no company and no invitation: register one; an invitation is accepted, not opened", () => {
     expect(seatsPage([], null).none).toBeDefined();
     const inv = seatsPage([], null, [seat("x", "broker")]);

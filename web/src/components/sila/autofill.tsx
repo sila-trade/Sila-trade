@@ -48,13 +48,16 @@ export function useAutofill() {
       setShowDoc(typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
     },
     /** the sender pressed Autofill: what Sila read, laid over the form */
-    async run(entered: Entered, parties: { id: string; name: string }[], set: (e: Entered) => void, from?: string, transport?: DocType, shipper?: string, air = false) {
+    async run(now: () => Entered, parties: { id: string; name: string }[], set: (e: Entered) => void, from?: string, transport?: DocType, shipper?: string, air = false) {
       setFill("reading");
       // (a place the reader wasn't sure of that its own code proves is no longer the sender's to confirm: before the form
       // clears what is unsure)
       const r0 = await (reading.current ?? Promise.resolve<ReadForForm>({ mode: "off" }));
       const r = from !== undefined ? await placesProved(r0, from).catch(() => r0) : r0;
       setTitle(r.title);
+      // (laid over the form as it stands once the reading is in, never as it stood when Autofill was pressed: what the
+      // sender typed or picked while Sila read is kept; the same class as the place picker's late blur, release run 468)
+      const entered = now();
       const read = withReading(entered, r, parties, shipper);
       if (!read) { setFill(r.unreadable ? "unreadable" : "off"); return; }
       // the transport document a credit calls for is the one the file holds (its sea waybill, its bill of lading)
@@ -99,6 +102,9 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
   // a value read with low confidence is kept only where the form shows its mark for the sender to confirm; one the form
   // has no field for (a name, say) is dropped, never kept unseen (research/21_AI_SCOPE.md)
   const form = useRef<HTMLDivElement>(null);
+  // (the form as it stands: what a reading laid over it after a wait is laid on)
+  const current = useRef(value);
+  useEffect(() => { current.current = value; }, [value]);
   useEffect(() => {
     if (!form.current || !a.doubt.length) return;
     const marked = new Set([...form.current.querySelectorAll("[data-doubt]")].map((e) => e.getAttribute("data-doubt")));
@@ -124,7 +130,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
         <span className="text-[13px] font-semibold">{title ?? say(T_AUTOFILL_UI.theDocumentSDetailsAs)}</span>
         {a.view && <button type="button" onClick={() => a.setShowDoc(!a.showDoc)} className={cx(tap, "inline-flex items-center gap-1 text-[12px] font-medium text-accent-text hover:underline")}>
           <FileText className="size-3.5" />{a.showDoc ? say(T_AUTOFILL_UI.hideTheDocument) : say(T_AUTOFILL_UI.showTheDocument)}</button>}
-        {a.fill !== "done" && <button type="button" onClick={() => a.run(value, named, onChange, voyagePlaces(type, s)?.from, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter, voyagePlaces(type, s)?.air ?? (DOC_GROUPS.air as DocType[]).includes(type))} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
+        {a.fill !== "done" && <button type="button" onClick={() => a.run(() => current.current, named, onChange, voyagePlaces(type, s)?.from, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter, voyagePlaces(type, s)?.air ?? (DOC_GROUPS.air as DocType[]).includes(type))} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
           {a.fill === "reading" ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
           {a.fill === "reading" ? say(T_AUTOFILL_UI.readingTheDocument) : say(T_AUTOFILL_UI.autofillFromTheDocument)}</button>}
       </div>

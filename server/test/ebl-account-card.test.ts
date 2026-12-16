@@ -39,7 +39,20 @@ describe("a port typed by its name", () => {
     expect(p.code).toBe("BRPNG");
     expect(placeBi(p.name, p.code).ar).toBe("باراناغوا");
     const src = fs.readFileSync(new URL("../../web/src/components/sila/place-picker.tsx", import.meta.url), "utf8");
-    expect(src).toMatch(/onBlur=\{[^]*?placeNamed\(list, q, mode\)/);
+    // (on the picker's props as they stand when the blur is acted on, 200 ms later: release run 468, a port and a consignee
+    // picked inside those 200 ms were written back over by the form as it stood at the blur)
+    expect(src).toMatch(/onBlur=\{[^]*?const now = latest\.current;[^]*?placeNamed\(now\.list, now\.q, now\.mode\)[^]*?now\.onChange\(/);
+  });
+});
+
+// What is laid over a form after a wait is laid over the form as it stands then, never as it stood when the wait began:
+// Autofill reads the file and then fills, and the sender's picks made while it read are kept (release run 468's class).
+describe("a reading laid over a form", () => {
+  it("is laid over the form as it stands once the reading is in", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync(new URL("../../web/src/components/sila/autofill.tsx", import.meta.url), "utf8");
+    expect(src).toMatch(/async run\(now: \(\) => Entered,[^]*?await \(reading\.current[^]*?const entered = now\(\);[^]*?withReading\(entered,/);
+    expect(src).toMatch(/a\.run\(\(\) => current\.current,/);
   });
 });
 
