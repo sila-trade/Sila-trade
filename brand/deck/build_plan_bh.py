@@ -55,23 +55,23 @@ slide(f"""
 # ================================================================================================= 2 summary
 EXEC = [
     ("Sila is a trade and customs platform.", "It puts everyone around a shipment into a unified digital environment: importers, exporters, forwarders, shipping agents, clearing agents, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
-    ("The problem.", "Bahrain imports about BD 5.9bn a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 60 hours of document work per import, against 3.4 in high-income OECD economies. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about a fifth of imports enter duty free from GCC states on certificates presented as copies."),
+    ("The problem.", "Bahrain imports about BD 5.9bn of non-oil goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 60 hours of document work per import, against 3.4 in high-income OECD economies. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about 16% of them enter duty free from GCC states on certificates presented as copies."),
     ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; health and standards certificates in place before arrival, so no goods wait in port for a document; declarations right the first time."),
     ("For clearing agents.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the clearing agent declares in OFOQ."),
     ("For the state.", "Undervalued invoices and unbacked duty-free claims found before release, each with the duty and VAT at stake; inspections planned before arrival, and data for planning and trade policy."),
-    ("The economics.", "The importer pays 0.2% of each shipment&#39;s value, from BD 5 to BD 30, once a customs decision makes Sila mandatory in 2027, as CargoX is in Egypt, and BD 20 for each declaration Sila files as a licensed clearing agent. Revenue grows from BD 3.0m in 2027 to BD 6.4m in 2035."),
+    ("The economics.", "The importer pays 0.2% of each shipment&#39;s value, from BD 5 to BD 30, once a customs decision makes Sila mandatory in 2027, as CargoX is in Egypt, and BD 20 for each declaration Sila files as a licensed clearing agent. Revenue grows from BD 4.2m in 2027 to BD 9.2m in 2035."),
 ]
 
 slide(f"""
 {title("Summary")}
 {at(120, 188, 880, '<div class="txt">' + "".join(f'<p style="font-size:19px;line-height:1.5;margin-bottom:14px"><b>{h}</b> {t}</p>' for h, t in EXEC) + '</div>')}
 <div style="position:absolute;left:1060px;top:196px;width:740px;height:700px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:22px">
- {tile("BD 5.9bn", "imports in 2024; non-oil imports up 9% in Q4 2025")}
- {tile("≈ 200k", "import files a year, each a shipment Sila can check")}
+ {tile("BD 5.9bn", "non-oil imports in 2024; up 9% in Q4 2025")}
+ {tile("≈ 320k", "import files a year, each a shipment Sila can check")}
  {tile("Up to BD 15m", "more duty a year, at the 13% rise Egypt reported; each 1% is BD 1.1m", SEA)}
- {tile("BD 6.4m", "Sila&#39;s revenue in 2035, from BD 3.0m in 2027")}
+ {tile("BD 9.2m", "Sila&#39;s revenue in 2035, from BD 4.2m in 2027")}
 </div>
-""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the value of imports, as customs publishes no count by kind. Customs duty: 2025–26 state budget. VAT: Decree-Law No. 48 of 2018, 10% from 2022, basic food and medicines zero-rated. Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Bahrain (2019 data).")
+""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Customs duty: 2025–26 state budget. VAT: Decree-Law No. 48 of 2018, 10% from 2022, basic food and medicines zero-rated. Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Bahrain (2019 data).")
 
 # ================================================================================================= 3 market
 FLOW = [("package", "The supplier", "e-mails or WhatsApps the invoice and packing list; its chamber of commerce issues the certificate of origin"),
@@ -84,10 +84,10 @@ WHO = [("users", "3,500", "active OFOQ users: clearing agents, customs and agenc
        ("flask-conical", "9", "kinds of restricted goods on customs&#39; list, each needing an authority&#39;s approval")]
 
 slide(f"""
-{title("Bahraini imports: BD 5.9bn a year without a unified digital environment")}
+{title("Non-oil imports: BD 5.9bn a year without a unified digital environment")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
- {stat("BD 5.9bn", "Imports, 2024", "Non-oil imports up 9% in Q4 2025", 46)}
- {stat("≈ 200k", "Import files a year", "Of about 1,700 declarations a day in OFOQ", 46)}
+ {stat("BD 5.9bn", "Non-oil imports, 2024", "Up 9% in Q4 2025; oil BD 2.4bn more", 46)}
+ {stat("≈ 320k", "Import files a year", "From containers, air cargo and trucks", 46)}
  {stat("60 hours", "Of document work per import", "3.4 hours in high-income OECD economies", 46)}
  {stat("BD 112m", "Customs duty a year", "2025–26 budget; plus 10% VAT on most imports", 46)}
 </div>
@@ -97,7 +97,7 @@ slide(f"""
 {at(1160, 452, 640, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column;justify-content:space-between"><div class="h3">Who works with the documents</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:18px">{bubble(i, 52)}<div><span style="font-size:24px;font-weight:600;color:{NAVY}">{a}</span> <span style="font-size:18px;color:{BODY}">{b}</span></div></div>' for i, a, b in WHO)
     + '</div>')}
-""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the value of imports. Declarations and users: Webb Fontaine, OFOQ. Document work: World Bank, Doing Business 2020, Bahrain (2019 data). Customs duty: 2025–26 state budget. Terminal: APM Terminals Bahrain. Banks: Central Bank of Bahrain (Zawya, Apr 2025). Restricted goods: Bahrain Customs Affairs.")
+""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Oil imports: iGA (2023). Users: Webb Fontaine, OFOQ. Document work: World Bank, Doing Business 2020, Bahrain (2019 data). Customs duty: 2025–26 state budget. Terminal: APM Terminals Bahrain. Banks: Central Bank of Bahrain (Zawya, Apr 2025). Restricted goods: Bahrain Customs Affairs.")
 
 # ================================================================================================= 4 today
 P.JX = [120, 660, 1260, 1800]
@@ -126,7 +126,7 @@ TRADER = [("BD 20", "A clearance fee per shipment, by DHL Bahrain&#39;s publishe
           ("BD 10–20", "A carrier&#39;s demurrage per box per day after 5 free days; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
           ("USD 100", "A bank&#39;s fee per discrepant presentation under a credit, while the supplier&#39;s payment waits")]
 STATE = [("BD 112m", "Customs duty a year, assessed on declared values from invoices that reach customs as copies; 10% VAT on most imports rides on the same values"),
-         ("≈ 20%", "Of imports from GCC states (UAE 13%, Saudi Arabia 7%), duty free on certificates of origin presented as copies"),
+         ("≈ 16%", "Of non-oil imports from GCC states (UAE 7.6%, Saudi Arabia 6.4%, 2024), duty free on certificates of origin presented as copies"),
          ("Up to BD 15m", "More duty a year at the 13% rise Egypt&#39;s single-window operator reported once documents came before the goods"),
          ("BD 1.1m", "A year for each 1% more customs duty collected")]
 
@@ -149,7 +149,7 @@ slide(f"""
   <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">None of it is checked before the goods land.</p>
  </div>
 </div>
-""", src="DHL Express Bahrain, customs services; Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; customs duty: 2025–26 state budget; imports by country: iGA (Q1 2026); Egypt: WCO News 99 (2022).")
+""", src="DHL Express Bahrain, customs services; Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; customs duty: 2025–26 state budget; imports by country: iGA, imports 2024 (data.gov.bh); Egypt: WCO News 99 (2022).")
 
 # ================================================================================================= 6 the platform and its analytics
 PLATFORM4 = [("users", "Every party in a unified environment", "Each sends its documents once; every party to the deal that needs them uses them."),
@@ -211,7 +211,7 @@ FITS = [("Customs Affairs and OFOQ", "The single window for declarations, risk, 
          "The declaration prepared from checked data, with the documents from the parties that issued them; its data on the WCO Data Model, once customs agrees"),
         ("The GCC links", "A data link between GCC customs administrations for declaration data; its first phase launched in January 2026",
          "The traders&#39; source documents behind that data, for every origin and mode"),
-        ("APM Terminals and the shipping agents", "Khalifa Bin Salman Port, about 36,000 TEU a month in 2024; the agents file the manifest and issue the delivery order",
+        ("APM Terminals and the shipping agents", "Khalifa Bin Salman Port, 409,000 TEU in 2024, half of them imports; the agents file the manifest and issue the delivery order",
          "The bill of lading and delivery order of each shipment, checked against the file"),
         ("Health, Standards and Metrology", "Permits and releases of regulated goods in OFOQ; Standards and Metrology checks regulated products at the port",
          "The certificates in the shipment&#39;s set before arrival, checked against the goods"),
@@ -226,7 +226,7 @@ slide(f"""
 {at(120, 706, 1680, f'<div class="card dark" style="padding:24px 36px;display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:center">'
     f'<div style="font-size:24px;font-weight:600;color:#fff">Sila&#39;s place</div>'
     f'<p style="font-size:19px;line-height:1.5;color:{PALE}">Sila brings a shipment&#39;s documents from the parties to the deal, checks them before arrival and hands each system what it needs. Each system keeps its work and its decisions.</p></div>')}
-""", src="Bahrain Customs Affairs (OFOQ, Decision No. 7 of 2018, Resolution No. 1 of 2020); Webb Fontaine; Bahrain Customs Affairs and CrimsonLogic (OFOQ2, 29 Nov 2021); GCC customs data link (Gulf News, Jan 2026); Ministry of Transportation and Telecommunications, monthly port figures (2024); US Commercial Service, Bahrain import requirements; Central Bank of Bahrain (Zawya, Apr 2025).")
+""", src="Bahrain Customs Affairs (OFOQ, Decision No. 7 of 2018, Resolution No. 1 of 2020); Webb Fontaine; Bahrain Customs Affairs and CrimsonLogic (OFOQ2, 29 Nov 2021); GCC customs data link (Gulf News, Jan 2026); Ministry of Transportation and Telecommunications, container statistics (data.gov.bh, 2024); US Commercial Service, Bahrain import requirements; Central Bank of Bahrain (Zawya, Apr 2025).")
 
 # ================================================================================================= 9 how Sila runs
 RUNS = [("server", "Bahrain&#39;s own rules", "Built to Decree-Law 54 of 2018 on electronic transactions; personal data under Law 30 of 2018."),
@@ -576,12 +576,12 @@ divider("Economics", "What Sila charges and what it earns",
 
 # ================================================================================================= 27 Egypt
 EG_BH = [("Egypt, sea freight: paid filings a year", 425, "≈ 425k", NAVY, FAINT),
-         ("Bahrain, every mode: import files a year", 200, "≈ 200k", SEA, SEA)]
+         ("Bahrain, every mode: import files a year", 320, "≈ 320k", SEA, SEA)]
 eg_bars = "".join(f'<div style="margin-top:{24 if k else 30}px"><div style="font-size:19px;color:{BODY}">{lab}</div><div class="row" style="align-items:center;gap:18px;margin-top:8px">'
                   f'<div style="width:{v / 425 * 560:.0f}px;height:46px;border-radius:10px;background:{c}"></div><span style="font-size:24px;font-weight:600;color:{tc}">{t}</span></div></div>'
                   for k, (lab, v, t, tc, c) in enumerate(EG_BH))
 EG_PRICE = ["Egypt made filing before loading mandatory; CargoX became the channel into its national single window.",
-            "Sila&#39;s fee follows the shipment: 0.2% of its value, from BD 5 to BD 30, about BD 16 on average, paid by the importer."]
+            "Sila&#39;s fee follows the shipment: 0.2% of its value, from BD 5 to BD 30, about BD 13.5 on average, paid by the importer."]
 
 slide(f"""
 {title("Egypt: the reference for the price and its effect")}
@@ -591,14 +591,14 @@ slide(f"""
  {stat("16–29 → 3–9", "Days to release", "Customs revenue +13%", 48)}
 </div>
 {at(120, 470, 980, f'<div class="card" style="padding:30px 38px;height:400px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Egypt and Bahrain: the scale</div>{eg_bars}'
-    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Bahrain has about half as many import files as Egypt has paid sea filings.</p></div>')}
+    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Bahrain has about three quarters as many import files as Egypt has paid sea filings.</p></div>')}
 {at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:400px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What the price rests on</div>'
     + "".join(f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:{22 if k == 0 else 16}px">{t}</p>' for k, t in enumerate(EG_PRICE)) + '</div>')}
 """, src="CargoX, advance cargo information and price list; WCO News 99 (2022). " + FX)
 
 # ================================================================================================= 28 revenue streams
-STREAMS = [("file-check", "Filing fee", "0.2%", "of the shipment&#39;s value, from BD 5 to BD 30", "Paid by the importer on every import, from 2027, when Sila becomes the mandatory pre-arrival system.", "BD 3.90m in 2035"),
-           ("file-text", "Declarations", "BD 20", "a declaration", "Filed by Sila as a licensed clearing agent: half of import declarations from 2028.", "BD 2.46m in 2035")]
+STREAMS = [("file-check", "Filing fee", "0.2%", "of the shipment&#39;s value, from BD 5 to BD 30", "Paid by the importer on every import, from 2027, when Sila becomes the mandatory pre-arrival system.", "BD 5.30m in 2035"),
+           ("file-text", "Declarations", "BD 20", "a declaration", "Filed by Sila as a licensed clearing agent: half of import declarations from 2028.", "BD 3.94m in 2035")]
 
 
 def stream_card(icon, name, price, unit, what, worth):
@@ -615,15 +615,15 @@ slide(f"""
 {"".join(stream_card(*x) for x in STREAMS)}
 </div>
 {band(B + "Free:</b> joining, the clearing agent&#39;s desk, the desks of customs and the agencies, the delivery order and the electronic bill of lading.", y=680)}
-""", src="Egypt: CargoX price list; clearance fee: DHL Express Bahrain; import files: estimate from the value of imports. " + FX)
+""", src="Egypt: CargoX price list; clearance fee: DHL Express Bahrain; import files: estimate from the 2024 volumes. " + FX)
 
 # ================================================================================================= 29 revenue
 YEARS = list(range(2027, 2036))
 # research/models/bahrain-financials/plan.py prints these (BD m a year, nominal, revenue only)
-FILING_R = [2.86, 3.17, 3.27, 3.37, 3.47, 3.57, 3.68, 3.79, 3.90]
-DECL_R = [0.18, 2.00, 2.06, 2.12, 2.19, 2.25, 2.32, 2.39, 2.46]
-TOTAL_R = [3.04, 5.17, 5.33, 5.49, 5.65, 5.82, 6.00, 6.18, 6.36]   # the model's totals, unrounded before adding
-SUM_R = 49.052
+FILING_R = [3.88, 4.31, 4.44, 4.57, 4.71, 4.85, 5.00, 5.15, 5.30]
+DECL_R = [0.29, 3.20, 3.30, 3.39, 3.50, 3.60, 3.71, 3.82, 3.94]
+TOTAL_R = [4.17, 7.51, 7.74, 7.97, 8.21, 8.45, 8.71, 8.97, 9.24]   # the model's totals, unrounded before adding
+SUM_R = 70.950
 C_FILE, C_DECL = "#5b8fd6", SEA
 
 
@@ -646,7 +646,7 @@ def growth_chart(x=120, y=420, lab=330, bh=330):
 
 
 slide(f"""
-{title("Revenue grows from BD 3.0m in 2027 to BD 6.4m in 2035")}
+{title("Revenue grows from BD 4.2m in 2027 to BD 9.2m in 2035")}
 <div style="position:absolute;left:120px;top:190px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
  {stat(f"BD {TOTAL_R[0]:.1f}m", "Revenue in 2027", "The mandate&#39;s first year", 44)}
  {stat(f"BD {TOTAL_R[3]:.1f}m", "Revenue in 2030", "Filing fees and declarations", 44)}
@@ -654,7 +654,7 @@ slide(f"""
  {stat(f"BD {SUM_R:.1f}m", "Revenue, 2027–2035", "Before costs", 44)}
 </div>
 {growth_chart()}
-""", src="Import files: estimate from the value of imports; average filing fee about BD 16, estimated from the average shipment (about BD 29,500) and a typical spread of shipment values; volume +3% a year. Nominal; BD 1 = USD 2.66.")
+""", src="Import files: estimate from the 2024 volumes (containers, air cargo, trucks); average filing fee about BD 13.5, estimated from the average shipment (about BD 18,400) and a typical spread of shipment values; volume +3% a year. Nominal; BD 1 = USD 2.66.")
 
 # ================================================================================================= render
 EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
