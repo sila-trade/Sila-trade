@@ -4,7 +4,7 @@ import { collectionDue, dealRow, instructionWhat, maturityOf, unpaidInstruction,
 import { fmtWhen, kwDay } from "../format";
 import { customsAt } from "./catalog";
 import { tenorOff } from "./bank-words";
-import { isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, orderOf } from "./engine";
+import { isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, isReleased, orderOf } from "./engine";
 import { addsFor, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankSpace, CUSTOMS } from "./view";
@@ -443,7 +443,9 @@ function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
   const atBank = me.org.id === s.exporter && (me.st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === me.org.id && !!x.to && !replacementOf(x) && !!actsOf(x)?.length);
   // (the shipping agent an original was handed to against a bank's shipping guarantee reads that it gave it back)
   const guaranteeBack = me.org.id === s.agent && guaranteeGivenBack(s);
-  if (away && !atBank && !guaranteeBack && !isCancelled(s) && p.tone === "done" && partDone(s, me.org.id))
+  // (until the release: released, the bare fact every party's view carries (view.ts), the file is done for them and the
+  // act table says so; run C23, the forwarder read "The file stays open in case more is asked" after it)
+  if (away && !atBank && !guaranteeBack && !isCancelled(s) && !isReleased(s) && p.tone === "done" && partDone(s, me.org.id))
     return { tone: "done", title: words.tx("Nothing needed from you right now", "لا شيء مطلوب منكم الآن"),
       // (true whatever stage the clearance is at: these parties' views don't carry customs' side, so the release isn't
       // theirs to be told here, and "until the goods are released" read on after it; D189)

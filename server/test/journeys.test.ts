@@ -1259,6 +1259,14 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     // the funds, as for paper documents (run C21: "Release the eBL to Gulf Horizon Trading" and nothing under it)
     if (w.screen.endsWith(", its heading and line") && /^Release the eBL to /.test(w.words.en) && s.payment === "cad" && s.collection !== "da" && !s.financing && !/\bmarked\b/.test(w.words.en))
       problems.push(`${where}: ${at(w)} asks to release the eBL without the importer's payment it waits for: "${w.words.en.slice(0, 200)}"`);
+    // a time said once: an act whose words say when is never given the time again (run C24: "pay the draft at maturity
+    // once the draft falls due"; workflow/act-words.ts onceMsg and the wait's title, both by act.saysWhen)
+    { const twice = /\bat maturity once the draft falls due\b|\bonce customs releases them once\b/.exec(w.words.en); if (twice) problems.push(`${where}: ${at(w)} says when twice, "${twice[0]}": "${w.words.en.slice(0, 200)}"`); }
+    // released, the file is done for every party (view.ts gives each the bare fact): none reads it still open for more
+    // or the goods only arrived (run C23: the forwarder read "Arrived 26 May 2028" and "The file stays open in case more
+    // is asked" after the release; plan.ts, desk-card.ts whereNow)
+    if (isReleased(s) && /\bThe file stays open in case more is asked\b/.test(w.words.en))
+      problems.push(`${where}: ${at(w)} says the file stays open for more after the release: "${w.words.en.slice(0, 200)}"`);
     // a reference every party reads is the trade's, never a random token Sila made (run C19b: the presentation read
     // "BDS-26-01018-XVVFD6D7EBK0K8PP"; actions.ts bankSetId)
     { const token = /\b[A-Z]{2,4}-\d{2}-\d{3,6}-(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{6,}\b|\b[A-Z]{2,4}-(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{12,}\b/.exec(w.words.en); if (token) problems.push(`${where}: ${at(w)} shows "${token[0]}", a reference with a random token: "${w.words.en.slice(0, 160)}"`); }

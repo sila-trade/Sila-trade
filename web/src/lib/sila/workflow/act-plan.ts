@@ -12,7 +12,7 @@ import { bankSetHref, correctable, reachable } from "../plan";
 import { bankSpace } from "../view";
 import { docIn, requestOpen, toAskOf } from "../rows";
 import { DOC, TRANSPORT_ITEMS } from "../catalog";
-import { bankJoined, canCancelGuarantee, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee, instructsBankOnGoods } from "../policy";
+import { bankJoined, licenceLapsed, canCancelGuarantee, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee, instructsBankOnGoods } from "../policy";
 import { eblHeldDoc, eblOf, guaranteeBank, handOverBy, lastEblStep } from "../bills";
 import { brokerAwaited } from "../stage";
 import { advanceSentOf, holdInstruction, holdingBank } from "../money";
@@ -95,6 +95,15 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
       ? { tone: "wait", title: label(msg("lead.planOf.508", { owns: { text: { en: owns(checking.name.en), ar: checking.name.ar } } })),
         body: label(msg("plan.licence.checking", { licence: { code: checking.licence ?? "" }, name: { person: checking.id } })), primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: label(msg("lead.planOf.479")) } }
       : { tone: "do", title: label(msg("lead.planOf.509")), body: label(msg("lead.planOf.510", { part2: { org: me.org.id } })), primary: { kind: "link", href: "/broker/team/", label: label(msg("lead.planOf.511")) } };
+  }
+  // (the brokerage's licence run out: the approval and the filing are held on it (procedure.ts approveBlockers,
+  // fileBlockers, policy.ts licenceLapsed), so the lead says so and where to renew it, never "Approve the customs
+  // declaration" over a sheet that refuses it; run C24, Al-Bahar's licence CB-1874 lapsed)
+  if (me.ws === "broker" && l.act.org === org && ["declaration.approve", "declaration.file"].includes(l.act.act.id)) {
+    const lapsed = licenceLapsed(st, org);
+    if (lapsed) return { tone: "fix", title: label(msg("account.renewPaperWords.1", { doc: { docType: "CBL" } })),
+      body: label(msg("decl.licenceLapsed", { org: { org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } })),
+      primary: { kind: "link", href: "/broker/papers/", label: label(msg("lead.brokerLicence.renewLink")) } };
   }
   if (l.tone === "do") {
     const at = placeOf(s, me, l.act, label, message, words, !!w.held), asker = askerOf(s, l.act.act);

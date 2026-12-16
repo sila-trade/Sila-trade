@@ -4,7 +4,7 @@ import { type Bi, lowerFirst, listIn } from "../i18n";
 import { kwDay, relDays } from "../format";
 import { heldBack } from "./bank";
 import { itemsNamed } from "./catalog";
-import { cmpDate, dueOf, fileParties, hasArrived, isActionable, isOverdue, shippedBy } from "./engine";
+import { cmpDate, dueOf, fileParties, hasArrived, isActionable, isOverdue, isReleased, shippedBy } from "./engine";
 import { planFor, type Words } from "./plan";
 import { type Actor, canAcceptOrder, openFor } from "./policy";
 import type { ChecklistItem, Me, Shipment, State } from "./types";
@@ -24,8 +24,14 @@ export function bookedOn(s: Shipment): Bi | undefined {
   return v ? renderBi(msg("deskCard.bookedOn.1", { v: { code: `${v}` } })) : undefined;
 }
 
+/** Customs has released the goods, said where the journey stands. */
+export const RELEASED: Bi = b("Released", "أُفرج عنها");
+
 /** Where the goods are: the journey step a file is at, in a word or two. `now`: the moment it is read. */
 export function whereNow(s: Shipment, now: number): Bi {
+  // (released, the bare fact every party's view carries (view.ts): past arrival, the journey's last step; run C23, the
+  // forwarder read "Arrived 26 May 2028" on a file customs had released)
+  if (isReleased(s)) return RELEASED;
   // (in, whether this party sees the document or not: the journey bar reads it the same way, engine.ts shippedBy)
   const shipped = shippedBy(s, now);
   if (hasArrived(s, now)) return b("Arrived", "وصلت");

@@ -15,6 +15,8 @@ describe("who issued each document in a set", () => {
     expect(setIssuerOf(st, { type: "WEIGHT", issuer: "ningbo", issuingBody: { en: "SGS Romania S.A.", ar: "SGS Romania S.A." } }).en).toBe("SGS Romania S.A.");
     expect(setIssuerOf(st, { type: "WEIGHT", issuer: "ningbo" }).en).toMatch(/^Sent by /);
     expect(setIssuerOf(st, { type: "INV", issuer: "ningbo" }).en).toBe(st.orgs.ningbo.short.en);
+    // (a party's own word or signature is issued by whoever sends it: the draft by its drawer, run C24)
+    expect(setIssuerOf(st, { type: "BOE", issuer: "ningbo" }).en).toBe(st.orgs.ningbo.short.en);
   });
   it("asks a weight certificate's issuer on its form", () => {
     expect(docFields("WEIGHT").map((r) => r.key)).toContain("issuingBody");

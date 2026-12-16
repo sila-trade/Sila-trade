@@ -55,7 +55,8 @@ export const BANK_ACTS_UI = {
   maturityDateOfTheAccepted: b("Maturity date of the accepted draft", "تاريخ استحقاق الكمبيالة المقبولة"),
   creditMaturity: b("Maturity date of the payment under the credit", "تاريخ استحقاق السداد بموجب الاعتماد"),
   no: b("No", "لا"),
-  notAllAsTheCollection: b("Not all as the collection instruction lists them", "ليست كلها كما تذكرها تعليمات التحصيل"),
+  // (the bank's own act, offered: never said as a finding over a set that is all there; run C24, URC 522 Art. 12(a))
+  notAllAsTheCollection: b("Mark any missing or other than listed", "حدّدوا ما نقص منها أو جاء خلاف ما تذكره التعليمات"),
   note: b("Note", "ملاحظة"),
   noteOptional: b("Note (optional)", "ملاحظة (اختيارية)"),
   noteToTheBankOptional: b("Note to the bank (optional)", "ملاحظة للبنك (اختياري)"),

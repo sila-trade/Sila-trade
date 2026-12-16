@@ -121,4 +121,15 @@ Progress is kept below as each closes.
   function; the walks check the eBL's.
 - **G1, a rule's words where the carriage decides them (closed for the collection).** The booking leads chose the
   collection's words by the rule alone (EXW), while by road FCA hands the goods over the same way (N248). The carriage's
-  own fact (`ModeTerms.collects`) decides with the rule; the walks' land words take "cut-off".
+  own fact (`mode-words.ts collectsAtPremises`) decides with the rule; the walks' land words take "cut-off".
+- **A fact a view carries, read past by a formula built before it (closed for the release).** Every party's view
+  carries the release as a bare fact (view.ts), but the journey's word and the outside parties' lead were written when
+  it didn't, and still said "Arrived" and "the file stays open" (N252). The journey's word for a released file is one
+  constant (`desk-card.ts RELEASED`, used by whereNow and the link page); plan.ts leaves the act table's own done line
+  to a released file; the walks refuse "the file stays open" once released.
+- **A lead offering an act the act's own rule refuses (closed for the lapsed broker licence).** The broker's lead said
+  "Approve the customs declaration" while procedure.ts held the approval on its run-out licence (N256). The lead reads
+  policy.ts licenceLapsed, the fact the refusal reads. Open class: every "do" lead against its act's blockers.
+- **One rule kept twice (closed for a time said once and for a party's own word).** saysWhen was honoured by one of
+  the two formulas that add a time (N255); OWN_ONLY was known to the hand-over rule and not to the issuer's (N254).
+  Each second formula reads the first one's rule now.

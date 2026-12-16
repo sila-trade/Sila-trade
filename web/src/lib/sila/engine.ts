@@ -227,6 +227,9 @@ export { collectingOf } from "./money";
  * customs or an agency asked of the party itself.
  */
 const OWN_ONLY: ChecklistItem["type"][] = ["PROFORMA", "BOE", "PN", "MANDATE", "LC", "SETTLE", "REMIT", "PAYREQ", "EBL"];
+/** A party's own word or signature (OWN_ONLY): never handed to another, so whoever sends it issued it (doc-words.ts
+ * issuedByOf; run C24, the bill of exchange listed as "sent by" its drawer). */
+export const ownWord = (type: ChecklistItem["type"]) => OWN_ONLY.includes(type);
 export const handable = (s: Pick<Shipment, "billKind">, it: Pick<ChecklistItem, "type" | "question">) =>
   !OWN_ONLY.includes(it.type) && !it.question && !eblBill(s, it.type) && !(it.type === "DO" && s.billKind === "ebl");
 /** The hand-over a document falls under: its owner's, covering all it owes or this one. */

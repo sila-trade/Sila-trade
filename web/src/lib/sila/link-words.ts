@@ -10,9 +10,9 @@ import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./origina
 import { partAr } from "./parties";
 import { declinableAs } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
-import { agentOf, customsQuestions, deadlineLapsed, docOf, dueOf, houseBillExpected, orderOf, rowDueWords, underHouseBill } from "./engine";
+import { agentOf, customsQuestions, deadlineLapsed, docOf, dueOf, houseBillExpected, isReleased, orderOf, rowDueWords, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";
-import { bookedOn } from "./desk-card";
+import { bookedOn, RELEASED } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
 import { creditCalls, dueReason, fromQuestion, refusingBank, rowAskedAt, rowDoc, rowDocId, rowQuestion, sentBack, sentBackBy, toSend } from "./rows";
 import { cancellationOf, clearanceNaming, clearanceParty, isCancelled, namedBroker, openedShipped, orderAnswer } from "./stage";
@@ -97,7 +97,7 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
       : renderBi(msg("link.linkHeadWords.8", { at: { date: order.at } })) : undefined,
     // the broker it named, where the importer left the clearance to it (manual run M5 F51: no line said so)
     named: clearanceParty(s) === org.id && clearanceNaming(s) ? renderBi(msg("link.linkHeadWords.9", { broker: { org: namedBroker(s) ?? "" }, at: { date: clearanceNaming(s)!.at } }), { st }) : undefined,
-    when: s.eta ? day(s.eta) ? renderBi(msg("link.linkHeadWords.10", { eta: { date: s.eta } })) : renderBi(msg("link.linkHeadWords.11", { eta: { date: s.eta } }))
+    when: isReleased(s) ? RELEASED : s.eta ? day(s.eta) ? renderBi(msg("link.linkHeadWords.10", { eta: { date: s.eta } })) : renderBi(msg("link.linkHeadWords.11", { eta: { date: s.eta } }))
       : s.etd ? day(s.etd) ? renderBi(msg("link.linkHeadWords.12", { etd: { date: s.etd } })) : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }))
       : bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد"),
     // the shipper answered the draft bill: where it stands until it is issued

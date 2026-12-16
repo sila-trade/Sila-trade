@@ -55,7 +55,7 @@ export const deviceZoneWords = (device?: string | null): Bi => {
 /** A company paper about to expire: renew it, as every new file uses it. */
 /** What a renewed paper replaces, as the company that holds it reads it: its shipments and its broker's, its clients'. */
 export const paperReplacesWords = (kind: OrgKind): Bi => renderBi(msg("account.paperReplaces", { on: { key: kind === "trading" || kind === "broker" ? kind : "other" } }));
-export const renewPaperWords = (doc: Bi): Bi => renderBi(msg("account.renewPaperWords.1", { doc: { text: doc, noun: true } }));
+export const renewPaperWords = (type: DocType): Bi => renderBi(msg("account.renewPaperWords.1", { doc: { docType: type } }));
 /** A company paper's expiry on the desk's line to renew it: said as past once its day has gone (run C16, N193: "Expires
  * 13 May 2027" read on 17 Sept 2027). */
 export const paperExpiresWords = (at: string, now: number): Bi => renderBi(msg("account.paperExpiresWords.1", { at: { date: at }, gone: { key: kwDay(at) < kwDay(new Date(now).toISOString()) ? "yes" : "no" } }));

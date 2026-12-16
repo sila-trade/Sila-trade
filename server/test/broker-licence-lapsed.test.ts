@@ -3,6 +3,8 @@ import { COMMANDS } from "@core/actions";
 import { paperOf } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { approveBlockers, fileBlockers } from "@core/procedure";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -41,5 +43,16 @@ describe("a brokerage's customs broker licence that has run out", () => {
     expect(refused.reason.ar).toContain("انتهت رخصة التخليص الجمركي CB-2231");
     s.declaration.state = "approved";
     expect(codes(fileBlockers(st, s, broker(), "TD-26-118842"))).toContain("licence_lapsed");
+  });
+
+  it("run out: the broker's lead says to renew it, never to approve a declaration the sheet refuses (run C24)", () => {
+    const lead = () => { const b = broker(), v = viewFor(st, "mirqab"), id = "SF-26-0398";
+      const me = { ws: "broker", org: v.orgs.mirqab, person: v.people[b.person], actor: b, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+      return planFor(v.shipments.find((x) => x.id === id)!, me, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en } as never)!; };
+    expect(lead().title).toBe("Approve the customs declaration");
+    paperOf(st, "mirqab", "CBL")!.validUntil = "2026-09-15";
+    const p = lead();
+    expect(p.title).toBe("Renew your customs broker licence");
+    expect(p.body).toMatch(/ran out on 15 Sept 2026/);
   });
 });

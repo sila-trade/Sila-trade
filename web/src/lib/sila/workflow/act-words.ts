@@ -1240,7 +1240,9 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   // (the act it waits on waits itself only for a time: said with it, never as if under way now; the importer read
   // "Waiting for Al-Mirqab Brokerage to collect the delivery order" 19 days before the goods arrived, manual run 13)
   // (a document waited on with others is named with them, each with its own time: never the one time for all)
-  const onTime = on && on.state === "waiting" && on.on.length > 0 && on.on.every((e) => !!TIMES[e]) ? on.on[0] : undefined;
+  // (an act whose words say when already keeps them as they are, as onceMsg does: "pay the draft at maturity", never "…
+  // once the draft falls due" after it; run C24, the seller's wait)
+  const onTime = on && !on.act.saysWhen && on.state === "waiting" && on.on.length > 0 && on.on.every((e) => !!TIMES[e]) ? on.on[0] : undefined;
   const onWords = on ? waited(on) : undefined;
   const title = several ? msg("lead.planOf.793", { owns: { org: by!, owns: true } })
     : on && by && onTime && onWords!.id !== "plan.sendMany" ? msg("plan.waitingForOnce", { org: { org: by }, act: { msg: onWords! }, time: { key: timeKey(onTime) } })
