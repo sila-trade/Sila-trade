@@ -1000,7 +1000,7 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   if ((isDeclared(s) || s.cancelled) && /Not sent on yet|لم يُرسل بعد/.test(text)) out.push(`says a document isn't sent on yet on a ${s.cancelled ? "cancelled" : "declared"} file`);
   // (documents returned under a collection with the draft protested: the seller and the importer are told so; D184)
   const back = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank).flatMap((x) => x.acts ?? []).find((a) => a.kind === "returned");
-  if (back?.protested && (org === s.exporter || org === s.importer) && /returned the documents[^.]*unpaid/.test(text) && !/protest/.test(text)) out.push("says the documents went back unpaid without the protest the bank recorded");
+  if (back?.protested && (org === s.exporter || org === s.importer) && /returned the documents[^.]*(?:unpaid|unaccepted)/.test(text) && !/protest/.test(text)) out.push("says the documents went back unpaid without the protest the bank recorded");
   return out;
 }
 
@@ -1263,6 +1263,10 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     // declare the goods (run C25; workflow/acts.ts documents.sendOn)
     if (s.payment === "cad" && /^(Send the documents on|Waiting for [^.]{1,60} to send the documents on)\b/.test(w.words.en) && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.acts?.some((a) => a.kind === "returned") && !x.acts?.some((a) => a.kind === "accepted" || a.kind === "released" || a.kind === "paid")))
       problems.push(`${where}: ${at(w)} asks the documents sent on after they went back to the seller: "${w.words.en.slice(0, 200)}"`);
+    // documents returned under D/A went back unaccepted, never "unpaid": the draft was never accepted (run C25; the
+    // "how" of plan.collection.over, decl.bank.ended, decl.bank.billEnded and lead.planOf.301)
+    if (s.collection === "da" && /\breturned the documents (to [^,.;]{1,80} )?unpaid\b/.test(w.words.en))
+      problems.push(`${where}: ${at(w)} says documents returned under D/A went back unpaid: "${w.words.en.slice(0, 200)}"`);
     // a draft never accepted, its documents gone back, has no payment to come: no step names it (run C25: "Payment of the
     // draft" under documents returned unaccepted; bank-card.ts collectionStepList)
     if (s.collection === "da" && /\bPayment of the draft\b/.test(w.words.en) && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.acts?.some((a) => a.kind === "returned") && !x.acts?.some((a) => a.kind === "accepted")))
@@ -2942,11 +2946,11 @@ function moveOnce(): boolean {
   // the collection ended with the eBL still live: its holder ends it, so the file can close (the seller, its documents back
   // unpaid; the bank, the documents released to a party not on Sila, as its step says), asking the line for paper originals
   const liveEbl = eblLive(st, s), keeper = liveEbl?.ebl?.state === "active" ? liveEbl.ebl.holder : undefined;
-  if (keeper && ((keeper === s.exporter && /returned the documents to .* unpaid|released the documents to another party/.test(over?.title ?? "")) || /^Get the eBL to |for paper originals in place of the eBL$/.test(planOf(keeper)?.title ?? ""))) {
+  if (keeper && ((keeper === s.exporter && /returned the documents to .* (?:unpaid|unaccepted)|released the documents to another party/.test(over?.title ?? "")) || /^Get the eBL to |for paper originals in place of the eBL$/.test(planOf(keeper)?.title ?? ""))) {
     doing(keeper, "asks the line for paper originals in place of the eBL: the sale is off", () => COMMANDS.eblToPaper(st, actor(keeper), id, liveEbl!.id)); return true;
   }
   // (the old lead's fix, or the engine's own step: what the bank did, with the file's closing offered under it)
-  if ((((over?.tone === "fix" || over?.tone === "do") && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) || (over?.tone === "do" && over.title === "Close the file")) && !rules.bankKeepsGoods(st, s)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
+  if ((((over?.tone === "fix" || over?.tone === "do") && /returned the documents to .* (?:unpaid|unaccepted)|released the documents to another party/.test(over.title)) || (over?.tone === "do" && over.title === "Close the file")) && !rules.bankKeepsGoods(st, s)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
   // goods of an origin the law bars, as the supplier's documents state it: the importer cancels the file, as its step says
   // (or the seller, where only it may close: its collection instructed, the goods its to take elsewhere; rules.canClose)
   if (over?.title === "Imports of these goods are suspended" && pace === "ban-cancels") {

@@ -56,6 +56,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const plan = planFor(s, me, now, { L, lang, tx });
   // surrendering title is signed, as everywhere else
   const [surrender, setSurrender] = useState<string | null>(null);
+  const [toPaper, setToPaper] = useState<string | null>(null);
   const [releasing, setReleasing] = useState(false);
   const [marking, setMarking] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -80,6 +81,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "message") onMessage(a.org);
     else if (a.kind === "sheet") onOpen?.(a.key);
     else if (a.kind === "surrender") setSurrender(a.doc);
+    else if (a.kind === "toPaper") setToPaper(a.doc);
     else if (a.kind === "release") setReleasing(true);
     else if (a.kind === "released") setMarking(true);
     else if (a.kind === "send") sendWaiting(me, s);
@@ -104,7 +106,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
     if (a.kind === "link") a = { ...a, href: local(a.href) };
-    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "passOn" ? <Send className="size-4 rtl:-scale-x-100" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "share" ? <Share2 className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
+    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" || a.kind === "toPaper" ? <ArrowRightLeft className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "passOn" ? <Send className="size-4 rtl:-scale-x-100" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "share" ? <Share2 className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
     // a tab of this file (#customs, #documents) is a plain anchor: the router's link changes the address without the
     // hashchange the file's tabs follow
     if (a.kind === "link") return a.external
@@ -156,6 +158,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
         return <ShareLink url={url} chat={requestChat(me.st, s, r, url)} title={m.subject} className="mt-3 sm:mt-0 sm:basis-full sm:justify-end" />;
       })()}
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
+      <SurrenderSign s={s} me={me} doc={toPaper} onClose={() => setToPaper(null)} paper />
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
       {(plan.primary?.kind === "released") && <MarkReleased s={s} me={me} open={marking} onClose={() => setMarking(false)} />}
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />

@@ -8,7 +8,8 @@ import type { Me } from "@/lib/sila/me";
 import { surrenderAnswerWords, surrenderTitle } from "@/lib/sila/acts-words";
 import { surrenderee } from "@/lib/sila/parties";
 import { canAnswerSurrender, holdsEbl } from "@/lib/sila/policy";
-import { AGENT, answerSurrender, surrenderEbl } from "@/lib/sila/store";
+import { AGENT, answerSurrender, eblToPaper, surrenderEbl } from "@/lib/sila/store";
+import { PAPER_UI } from "@/lib/sila/doc-ui";
 import { LIVE } from "@/lib/mode";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { SURRENDER_UI } from "@/lib/sila/bill-ui";
@@ -17,7 +18,7 @@ import { useSay } from "@/components/sila/bits";
 import { eblOf, surrenderAsk } from "@/lib/sila/bills";
 
 /** Surrendering an eBL for delivery: the holder's request, signed, which the agent at the port (or the line) answers. */
-export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; doc: string | null; onClose: () => void }) {
+export function SurrenderSign({ s, me, doc, onClose, paper }: { s: Shipment; me: Me; doc: string | null; onClose: () => void; paper?: boolean }) {
   const say = useSay();
   const { L } = useT();
   const d = doc ? me.st.docs[doc] : undefined;
@@ -26,11 +27,13 @@ export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; do
   return (
     // (opened for the eBL's holder only: the one the surrender is for, policy.ts holdsEbl; surrendered to the carrier
     // itself, it is named once, as the carrier, and to its agent at arrival, the agent beside it)
-    <SignDrawer open={!!e && !!d && holdsEbl(d, me.actor)} onClose={onClose} tone="company" act={{ name: "surrenderEbl", subject: s.id }}
-      title={L(surrenderTitle(d))}
-      fields={[{ label: say(SURRENDER_UI.ebl), value: d?.number ?? "", mono: true }, { label: say(SURRENDER_UI.carrier), value: name(e?.carrier) }, ...(to !== e?.carrier ? [{ label: say(SURRENDER_UI.surrenderTo), value: name(to) }] : [])]}
-      confirmLabel={say(SURRENDER_UI.surrenderForDelivery)}
-      onSigned={async () => { if (d && !(await surrenderEbl(me.actor, s.id, d.id))) return; onClose(); }} />
+    // (or, asked by the lead, paper originals in its place: the act the eBL's own view offers too, paper.tsx EblTitle;
+    // run C25, the seller's lead named it and its page had no control for it)
+    <SignDrawer open={!!e && !!d && holdsEbl(d, me.actor)} onClose={onClose} tone="company" act={{ name: paper ? "eblToPaper" : "surrenderEbl", subject: s.id }}
+      title={paper ? say(PAPER_UI.askForPaperOriginalsInstead) : L(surrenderTitle(d))}
+      fields={[{ label: say(SURRENDER_UI.ebl), value: d?.number ?? "", mono: true }, { label: say(SURRENDER_UI.carrier), value: name(e?.carrier) }, ...(!paper && to !== e?.carrier ? [{ label: say(SURRENDER_UI.surrenderTo), value: name(to) }] : [])]}
+      confirmLabel={paper ? say(PAPER_UI.askForPaperOriginals) : say(SURRENDER_UI.surrenderForDelivery)}
+      onSigned={async () => { if (d && !(await (paper ? eblToPaper : surrenderEbl)(me.actor, s.id, d.id))) return; onClose(); }} />
   );
 }
 

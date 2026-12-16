@@ -399,7 +399,7 @@ describe("a value's form in each place it stands", () => {
   // broker's approval reasons read "returned the documents to Ningbo Everbright Lighting's unpaid", record p4c)
   it("names the seller plainly where the documents went back to it", () => {
     const st = { orgs: { qibla: { short: { en: "Qibla Bank", ar: "بنك القبلة" } }, ningbo: { short: { en: "Ningbo Lighting", ar: "نينغبو" } }, gulf: { short: { en: "Gulf Horizon", ar: "الأفق" } } } } as never;
-    const say = (ended: "returned" | "delivered") => renderBi(msg("decl.bank.ended", { ended: { key: ended }, bank: { org: "qibla" },
+    const say = (ended: "returned" | "delivered") => renderBi(msg("decl.bank.ended", { ended: { key: ended }, how: { key: "unpaid" }, bank: { org: "qibla" },
       seller: { org: "ningbo" }, sellerOf: { org: "ningbo", owns: true }, imp: { org: "gulf" } }), { st }).en;
     expect(say("returned")).toBe("Qibla Bank returned the documents to Ningbo Lighting unpaid, so Gulf Horizon doesn't have them to declare the goods");
     expect(say("delivered")).toBe("Qibla Bank released the documents to another party on Ningbo Lighting's instruction, so Gulf Horizon doesn't have them to declare the goods");

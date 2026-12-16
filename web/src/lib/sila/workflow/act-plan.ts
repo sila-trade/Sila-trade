@@ -99,7 +99,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (the brokerage's licence run out: the approval and the filing are held on it (procedure.ts approveBlockers,
   // fileBlockers, policy.ts licenceLapsed), so the lead says so and where to renew it, never "Approve the customs
   // declaration" over a sheet that refuses it; run C24, Al-Bahar's licence CB-1874 lapsed)
-  if (me.ws === "broker" && l.act.org === org && ["declaration.approve", "declaration.file"].includes(l.act.act.id)) {
+  if (me.ws === "broker" && l.tone === "do" && l.act.org === org && ["declaration.approve", "declaration.file"].includes(l.act.act.id)) {
     const lapsed = licenceLapsed(st, org);
     if (lapsed) return { tone: "fix", title: label(msg("account.renewPaperWords.1", { doc: { docType: "CBL" } })),
       body: label(msg("decl.licenceLapsed", { org: { org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } })),
@@ -227,7 +227,8 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "bl.draft": case "bl.issue": case "bl.amend": return { primary: { kind: "link", href: req ? `/request/bl/?t=${req.token}` : `/trade/bl/?id=${s.id}`, label: label(msg(id === "bl.issue" ? "lead.planOf.730" : "lead.planOf.722")) } };
     case "bl.check": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#draft` : `/trade/bl/?id=${s.id}`, label: label(msg("lead.planOf.openDraft")) } };
     case "ebl.release": case "ebl.give": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };
-    case "ebl.toPaper": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };
+    // (the act itself, signed from the lead, as a surrender is: its page's card offers only the endorsements; run C25)
+    case "ebl.toPaper": { const doc = eblHeldDoc(st, s, me.org.id); return doc ? { primary: { kind: "toPaper", doc: doc.id, label: label(msg("lead.planOf.askPaper")) } } : {}; }
     case "ebl.pass": case "ebl.forward": case "ebl.amendAsk": return { primary: { kind: "link", href: "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.surrender": { const doc = eblHeldDoc(st, s, me.org.id), e = eblOf(doc), to = e ? surrenderee(st, s, e) : undefined;
       const no = lastEblStep(doc, "surrendered");

@@ -97,6 +97,8 @@ export type Action =
   | { kind: "link"; href: string; label: string; external?: boolean }
   | { kind: "sheet"; key: string; label: string }
   | { kind: "surrender"; doc: string; label: string }
+  /** the eBL's holder asks its line for paper originals in its place (ebl.toPaper) */
+  | { kind: "toPaper"; doc: string; label: string }
   | { kind: "details"; label: string; only?: "forwarder" }
   /** the file's departure and arrival dates, once the carriage is booked */
   | { kind: "dates"; label: string }

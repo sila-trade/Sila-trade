@@ -87,7 +87,7 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
   // party the seller named, the original bills with them
   if (w.ended) {
     const seller = { org: s.exporter, or: msg("part.seller") };
-    return [holds("bill_at_bank", msg("decl.bank.billEnded", { ended: { key: w.ended }, bank, seller, sellerOf: { ...seller, owns: true }, do: { docType: "DO" } }), { st, s })];
+    return [holds("bill_at_bank", msg("decl.bank.billEnded", { ended: { key: w.ended }, how: { key: w.ask === "accept" ? "unaccepted" : "unpaid" }, bank, seller, sellerOf: { ...seller, owns: true }, do: { docType: "DO" } }), { st, s })];
   }
   return [holds("bill_at_bank", msg("decl.bank.billHeld", { bank, imp, ask: { key: w.ask }, do: { docType: "DO" } }), { st, s })];
 };
@@ -405,7 +405,7 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
   if (!w) return [];
   const imp = { org: s.importer, or: msg("part.importer") }, sel = { org: s.exporter, or: msg("part.seller") };
   const bank = { org: w.bank ?? "", or: w.bank ? msg("part.bank") : msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }) };
-  if (w.ended) return [holds("bank_documents", msg("decl.bank.ended", { ended: { key: w.ended }, bank, seller: sel, sellerOf: { ...sel, owns: true }, imp }), { st, s })];
+  if (w.ended) return [holds("bank_documents", msg("decl.bank.ended", { ended: { key: w.ended }, how: { key: w.ask === "accept" ? "unaccepted" : "unpaid" }, bank, seller: sel, sellerOf: { ...sel, owns: true }, imp }), { st, s })];
   // the goods taken against the bank's shipping guarantee: declared on the file's copies, the importer undertaking to
   // produce the originals (GCC Common Customs Law Art. 27(1): the invoice within 90 days; Art. 48: the other documents,
   // against a guarantee or undertaking). Customs' to accept: Sila only says so

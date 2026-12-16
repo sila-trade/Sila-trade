@@ -676,7 +676,7 @@ function goodsHeld(st: St, s: Shipment, org: string, w: LeadWords): LeadWords | 
   const ins = holdInstruction(s), head = msg("lead.planOf.448", { ref: { code: last.ref?.trim() || "none" }, day: { date: last.at } });
   const said = last.protested ? msg("plan.two", { a: { msg: head }, b: { msg: msg("plan.protested", { da: { key: s.collection === "da" ? "yes" : "no" } }) } }) : head;
   const next = !ins ? msg("lead.planOf.304", { name: { org: s.importer } }) : ins.kind === "release" ? msg("lead.planOf.302", { day: { date: ins.at }, to: { code: ins.to ?? "" } }) : msg("lead.planOf.303", { day: { date: ins.at } });
-  return { ...w, tone: ins ? "wait" : "do", title: msg("lead.planOf.301", { at: { org: x.to! } }), body: msg("plan.two", { a: { msg: said }, b: { msg: next } }) };
+  return { ...w, tone: ins ? "wait" : "do", title: msg("lead.planOf.301", { at: { org: x.to! }, how: { key: s.collection === "da" ? "unaccepted" : "unpaid" } }), body: msg("plan.two", { a: { msg: said }, b: { msg: next } }) };
 }
 
 /**
@@ -709,9 +709,9 @@ function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: Retu
     if (org === s.exporter) {
       if (w.tone !== "done") return undefined;
       const live = eblHolderOf(eblLive(st, s)) === org;
-      return { tone: "fix", offline: true, title: msg("lead.planOf.301", { at: { org: x.to! } }), body: msg("lead.planOf.305", { carrier: { text: modeTerms(s).carrier }, ref, day: { date: last.at }, ...protestedEn, name: { org: s.importer }, live: { key: live ? "yes" : "no" } }) };
+      return { tone: "fix", offline: true, title: msg("lead.planOf.301", { at: { org: x.to! }, how: { key: s.collection === "da" ? "unaccepted" : "unpaid" } }), body: msg("lead.planOf.305", { carrier: { text: modeTerms(s).carrier }, ref, day: { date: last.at }, ...protestedEn, name: { org: s.importer }, live: { key: live ? "yes" : "no" } }) };
     }
-    const title = msg("plan.collection.over", { kind: { key: "returned" }, bank: { org: x.to! }, seller: { org: s.exporter } });
+    const title = msg("plan.collection.over", { kind: { key: "returned" }, how: { key: s.collection === "da" ? "unaccepted" : "unpaid" }, bank: { org: x.to! }, seller: { org: s.exporter } });
     if (bankKeepsGoods(st, s)) return { ...w, tone: "wait", title, body: msg("lead.planOf.129", { ref, day: { date: last.at }, ...protestedEn }) };
     const holder = eblHolderOf(eblLive(st, s));
     if (holder) return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.130", { ref, day: { date: last.at }, ...protestedEn, offWhenEbl: { msg: msg("plan.collection.offWhenEbl", { carrier: { text: modeTerms(s).carrier }, who: { key: holder === s.exporter ? "seller" : holder === s.bank ? "bank" : "other" }, holder: { org: holder, role: true } }) } }) };
@@ -719,7 +719,7 @@ function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: Retu
   }
   // (released to another party the seller named, the importer out of it)
   if (org === s.importer && acts.some((k) => k.kind === "delivered") && !instructionOf(x)?.drawee)
-    return { ...w, tone: w.tone === "do" ? "do" : "wait", title: msg("plan.collection.over", { kind: { key: "delivered" }, bank: { org: x.to! }, seller: { org: s.exporter } }) };
+    return { ...w, tone: w.tone === "do" ? "do" : "wait", title: msg("plan.collection.over", { kind: { key: "delivered" }, how: { key: "unpaid" }, bank: { org: x.to! }, seller: { org: s.exporter } }) };
   return undefined;
 }
 
