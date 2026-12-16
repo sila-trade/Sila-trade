@@ -29,16 +29,16 @@ TEXT = {
         'تستورد البحرين نحو 5.9 مليار د.ب سنويًا من السلع غير النفطية، وتتنقل مستنداتها نسخًا عبر البريد الإلكتروني وواتساب والبريد السريع: تحتاج الواردات 9 أيام لاجتياز جميع الجهات الحدودية، أي ثلاثة أضعاف ما تحتاجه الصادرات. ولا ترى الجمارك معظم الملفات إلا عند تقديم البيان، على نسخ يرفعها المصرّح: تُربط عليها نحو 112 مليون د.ب من الرسوم سنويًا، وضريبة القيمة المضافة 10% على معظم الواردات، ويدخل نحو 16% منها معفاة من الرسوم من دول مجلس التعاون بشهادات مقدَّمة نسخًا.',
     'For importers.':
         'للمستوردين.',
-    'Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; health and standards certificates in place before arrival, so no goods wait in port for a document; declarations right the first time.':
-        'كل مستندات الشحنة في ملف واحد، من الجهة التي تصدرها؛ وأخطاء يصحّحها مرسلوها والبضاعة في البحر؛ والشهادات الصحية وشهادات المواصفات جاهزة قبل الوصول، فلا تنتظر بضاعة في الميناء من أجل مستند؛ وبيانات جمركية صحيحة من المرة الأولى.',
+    'Every document of a shipment in one file, from the party that issues it; errors fixed at sea; certificates in place before arrival; declarations right the first time.':
+        'كل مستندات الشحنة في ملف واحد، من الجهة التي تصدرها؛ وأخطاء تُصحَّح والبضاعة في البحر؛ وشهادات جاهزة قبل الوصول؛ وبيانات جمركية صحيحة من المرة الأولى.',
     'For clearing agents.':
         'للمخلّصين.',
-    "Each party sends its own documents into the client's file, and Sila chases whoever is late; the declaration's values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the clearing agent declares in OFOQ.":
-        'يرسل كل طرف مستنداته إلى ملف العميل، وتلاحق صلة المتأخر؛ وتأتي قيم البيان جاهزة من مستندات أكّدها مرسلوها، دون إعادة إدخال؛ وتعود الأخطاء إلى مرسلها قبل أن يقدّم المخلّص البيان في أفق.',
+    "The documents arrive from their senders, checked, and the declaration's values come ready, with nothing retyped.":
+        'تصل المستندات من مرسليها مفحوصة، وتأتي قيم البيان جاهزة، دون إعادة إدخال.',
     'For the state.':
         'للدولة.',
-    'Undervalued invoices and unbacked duty-free claims found before release, each with the duty and VAT at stake; inspections planned before arrival, and data for planning and trade policy.':
-        'فواتير بقيم أقل من الحقيقية ومطالبات إعفاء بلا سند تُكتشف قبل الإفراج، كلٌّ منها مع الرسوم والضريبة المعرّضة للخطر؛ ومعاينات مخطّطة قبل الوصول؛ وبيانات للتخطيط والسياسة التجارية.',
+    'Up to BD 15m more duty a year at the 13% rise Egypt reported, at no cost to the budget: the importer pays. Customs and the agencies see every import before it lands: undervalued invoices and unbacked duty-free claims found before release, with the duty and VAT at stake; inspections planned while the goods are at sea; the checked data to extend pre-clearance from land to sea and air; data from real deals for planning and trade policy. Every decision stays with customs.':
+        'حتى 15 مليون د.ب من الرسوم الإضافية سنويًا بنسبة الزيادة 13% التي أفادت بها مصر، دون كلفة على الميزانية: فالمستورد هو من يدفع. وترى الجمارك والجهات الرقابية كل شحنة واردة قبل وصولها: فواتير بقيم أقل من الحقيقية ومطالبات إعفاء بلا سند تُكتشف قبل الإفراج، مع الرسوم والضريبة المعرّضة للخطر؛ ومعاينات مخطّطة والبضاعة في البحر؛ وبيانات مفحوصة لتوسيع التخليص المسبق من البر إلى البحر والجو؛ وبيانات من صفقات فعلية للتخطيط والسياسة التجارية. ويبقى كل قرار للجمارك.',
     'The economics.':
         'الاقتصاديات.',
     "The importer pays 0.2% of each shipment's value, from BD 5 to BD 30, once a customs decision makes Sila mandatory in 2027, as CargoX is in Egypt, and BD 20 for each declaration Sila files as a licensed clearing agent. Revenue grows from BD 4.2m in 2027 to BD 9.2m in 2035.":
