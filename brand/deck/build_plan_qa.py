@@ -555,7 +555,7 @@ WITH_AT_SEA = [("shield-check", "Customs sees the shipment", "Documents, checks 
                ("flask-conical", "The agencies plan control", "Inspection or sampling set while the goods are at sea."),
                ("landmark", "The bank works from the same set", "Examination under a credit, presentation under a collection."),
                ("file-search", "What is missing is asked for early", "A certificate not in the file is sent by the supplier before arrival.")]
-WITH_ARRIVAL = [("file-text", "The declaration is ready", "The clearing agent prepares it from checked documents, with no keying, and files it as the goods arrive."),
+WITH_ARRIVAL = [("file-text", "The declaration is ready", "The clearing agent prepares it from checked documents, with no keying, and files it before the goods arrive."),
                 ("badge-check", "Customs decides", "Every requirement is met before arrival, so customs can clear with the goods, not the paperwork; the decision stays with customs.")]
 
 slide(f"""

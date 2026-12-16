@@ -25,8 +25,8 @@ TEXT = {
         'تجمع كل من حول الشحنة في بيئة رقمية موحّدة: المستوردين والمصدّرين ووكلاء الشحن والوكلاء الملاحيين والمخلّصين والبنوك والجمارك والجهات الرقابية. يُرسَل كل مستند مرة واحدة من مصدره، فيُفحَص، ويستخدمه كل طرف يحتاج إليه. وتطّلع الجمارك والجهات الرقابية على كل شحنة واردة عند مغادرتها أو قبل ذلك، فتخطط للمعاينة والفحوصات المخبرية قبل وصول البضاعة.',
     'The problem.':
         'المشكلة.',
-    'Bahrain imports about BD 5.9bn of non-oil goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: imports take 9 days to clear all border agencies, three times as long as exports. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about 16% of them enter duty free from GCC states on certificates presented as copies.':
-        'تستورد البحرين نحو 5.9 مليار د.ب سنويًا من السلع غير النفطية، وتتنقل مستنداتها نسخًا عبر البريد الإلكتروني وواتساب والبريد السريع: تحتاج الواردات 9 أيام لاجتياز جميع الجهات الحدودية، أي ثلاثة أضعاف ما تحتاجه الصادرات. ولا ترى الجمارك معظم الملفات إلا عند تقديم البيان، على نسخ يرفعها المصرّح: تُربط عليها نحو 112 مليون د.ب من الرسوم سنويًا، وضريبة القيمة المضافة 10% على معظم الواردات، ويدخل نحو 16% منها معفاة من الرسوم من دول مجلس التعاون بشهادات مقدَّمة نسخًا.',
+    'Bahrain imports about BD 5.9bn of non-oil goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: imports take 9 days to clear all border agencies, three times as long as exports. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about 15% of them enter duty free from GCC states on certificates presented as copies.':
+        'تستورد البحرين نحو 5.9 مليار د.ب سنويًا من السلع غير النفطية، وتتنقل مستنداتها نسخًا عبر البريد الإلكتروني وواتساب والبريد السريع: تحتاج الواردات 9 أيام لاجتياز جميع الجهات الحدودية، أي ثلاثة أضعاف ما تحتاجه الصادرات. ولا ترى الجمارك معظم الملفات إلا عند تقديم البيان، على نسخ يرفعها المصرّح: تُربط عليها نحو 112 مليون د.ب من الرسوم سنويًا، وضريبة القيمة المضافة 10% على معظم الواردات، ويدخل نحو 15% منها معفاة من الرسوم من دول مجلس التعاون بشهادات مقدَّمة نسخًا.',
     'For importers.':
         'للمستوردين.',
     'Every document of a shipment in one file, from the party that issues it; errors fixed at sea; certificates in place before arrival; declarations right the first time.':
@@ -37,8 +37,8 @@ TEXT = {
         'تصل المستندات من مرسليها مفحوصة، وتأتي قيم البيان جاهزة، دون إعادة إدخال.',
     'For the state.':
         'للدولة.',
-    'Up to BD 15m more duty a year at the 13% rise Egypt reported, at no cost to the budget: the importer pays. Customs and the agencies see every import before it lands: undervalued invoices and unbacked duty-free claims found before release, with the duty and VAT at stake; inspections planned while the goods are at sea; the checked data to extend pre-clearance from land to sea and air; data from real deals for planning and trade policy. Every decision stays with customs.':
-        'حتى 15 مليون د.ب من الرسوم الإضافية سنويًا بنسبة الزيادة 13% التي أفادت بها مصر، دون كلفة على الميزانية: فالمستورد هو من يدفع. وترى الجمارك والجهات الرقابية كل شحنة واردة قبل وصولها: فواتير بقيم أقل من الحقيقية ومطالبات إعفاء بلا سند تُكتشف قبل الإفراج، مع الرسوم والضريبة المعرّضة للخطر؛ ومعاينات مخطّطة والبضاعة في البحر؛ وبيانات مفحوصة لتوسيع التخليص المسبق من البر إلى البحر والجو؛ وبيانات من صفقات فعلية للتخطيط والسياسة التجارية. ويبقى كل قرار للجمارك.',
+    'Up to BD 15m more duty a year at the 13% rise Egypt reported, at no cost to the budget: the importer pays. Customs and the agencies see every import before it lands: undervalued invoices and unbacked duty-free claims found before release, with the duty and VAT at stake; inspections planned while the goods are at sea; checked documents behind every declaration filed before arrival; data from real deals for planning and trade policy. Every decision stays with customs.':
+        'حتى 15 مليون د.ب من الرسوم الإضافية سنويًا بنسبة الزيادة 13% التي أفادت بها مصر، دون كلفة على الميزانية: فالمستورد هو من يدفع. وترى الجمارك والجهات الرقابية كل شحنة واردة قبل وصولها: فواتير بقيم أقل من الحقيقية ومطالبات إعفاء بلا سند تُكتشف قبل الإفراج، مع الرسوم والضريبة المعرّضة للخطر؛ ومعاينات مخطّطة والبضاعة في البحر؛ ومستندات مفحوصة وراء كل بيان يُقدَّم قبل الوصول؛ وبيانات من صفقات فعلية للتخطيط والسياسة التجارية. ويبقى كل قرار للجمارك.',
     'The economics.':
         'الاقتصاديات.',
     "The importer pays 0.2% of each shipment's value, from BD 5 to BD 30, once a customs decision makes Sila mandatory in 2027, as CargoX is in Egypt, and BD 20 for each declaration Sila files as a licensed clearing agent. Revenue grows from BD 4.2m in 2027 to BD 9.2m in 2035.":
@@ -65,8 +65,8 @@ TEXT = {
         'الواردات غير النفطية: 5.9 مليار د.ب سنويًا بلا بيئة رقمية موحّدة',
     'Non-oil imports, 2024':
         'الواردات غير النفطية، 2024',
-    'Up 9% in Q4 2025; oil BD 2.4bn more':
-        'بزيادة 9% في الربع الرابع 2025؛ ونحو 2.4 مليار د.ب واردات نفطية',
+    'Up 9% in Q4 2025; oil BD 2.4bn more (2023)':
+        'بزيادة 9% في الربع الرابع 2025؛ ونحو 2.4 مليار د.ب واردات نفطية (2023)',
     'Import files a year':
         'ملف استيراد سنويًا',
     'From containers, air cargo and trucks':
@@ -105,8 +105,8 @@ TEXT = {
         'لكل طرف نسخته الخاصة، ولا أحد يطابق النسخ بعضها ببعض قبل وصول البضاعة.',
     'Who works with the documents':
         'من يعمل على المستندات',
-    'active OFOQ users: clearing agents, customs and agencies':
-        'مستخدم نشط لنظام أفق: مخلّصون وموظفو جمارك وجهات رقابية',
+    'active OFOQ users in 2024':
+        'مستخدم نشط لنظام أفق في 2024',
     'container terminal: Khalifa Bin Salman Port, run by APM Terminals':
         'محطة حاويات: ميناء خليفة بن سلمان، تشغّلها APM Terminals',
     'retail banks licensed by the Central Bank of Bahrain':
@@ -139,8 +139,8 @@ TEXT = {
         'يظهر الاختلاف في الوزن أو السعر أو البند الجمركي في الجمارك، حين يكون إصلاحه أعلى كلفة.',
     "Customs receives copies, not the issuers' documents":
         'تتسلّم الجمارك نسخًا، لا المستندات من الجهات التي أصدرتها',
-    'Carriers file their cargo manifest on arrival; land imports may be pre-cleared before trucks reach the causeway. The invoice, the bill of lading and the certificates reach customs as copies uploaded by the clearing agent, not from the parties that issued them.':
-        'يقدّم الناقلون بيان الحمولة عند الوصول؛ ويجوز التخليص المسبق للواردات البرية قبل بلوغ الشاحنات الجسر. وتصل الفاتورة وسند الشحن والشهادات إلى الجمارك نسخًا يرفعها المخلّص، لا من الجهات التي أصدرتها.',
+    'The manifest is due 24 hours before a ship from outside the GCC arrives, and a declaration may be filed before the goods arrive. The invoice, the bill of lading and the certificates still reach customs as copies uploaded by the clearing agent, not from the parties that issued them.':
+        'يُقدَّم بيان الحمولة قبل 24 ساعة من وصول السفينة القادمة من خارج دول المجلس، ويجوز تقديم البيان الجمركي قبل وصول البضاعة. ومع ذلك تصل الفاتورة وسند الشحن والشهادات إلى الجمارك نسخًا يرفعها المخلّص، لا من الجهات التي أصدرتها.',
     'After arrival':
         'بعد الوصول',
     'The declaration is filled from scans':
@@ -157,8 +157,8 @@ TEXT = {
         'تُربط نحو 112 مليون د.ب من الرسوم سنويًا، وضريبة القيمة المضافة 10% على معظم الواردات، على هذه النسخ؛ وتدخل الواردات الخليجية معفاة من الرسوم بشهادات منشأ مقدَّمة نسخًا.',
     "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs once the carrier's free days end: BD 10–20 a box a day.":
         'تُكتشف المشكلات بعد الوصول، حين يكون إصلاحها أبطأ وأعلى كلفة. وتبدأ رسوم تأخير الحاويات بانتهاء الأيام المجانية لدى الناقل: 10–20 د.ب للحاوية يوميًا.',
-    'Source: GCC Common Customs Law Art. 30, 36, 39 (cargo manifests on arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).':
-        'المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المواد 30 و36 و39 (بيانات الحمولة عند الوصول)؛ شئون الجمارك: الاستيراد التجاري والقرار رقم (7) لسنة 2018 (المستندات المرفقة بالبيان)؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ تعرفة الاستيراد لدى Maersk في البحرين (23 مارس 2022).',
+    'Source: OFOQ e-manifest rules (24 hours before arrival by sea, 2 hours by air, from outside the GCC); customs service fees (declarations before arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).':
+        'المصدر: قواعد البيان الإلكتروني للحمولة في أفق (قبل الوصول بـ24 ساعة بحرًا وساعتين جوًا، من خارج دول المجلس)؛ رسوم الخدمات الجمركية (البيانات قبل الوصول)؛ شئون الجمارك: الاستيراد التجاري والقرار رقم (7) لسنة 2018 (المستندات المرفقة بالبيان)؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ تعرفة الاستيراد لدى Maersk في البحرين (23 مارس 2022).',
     'Scattered documents cost business and the budget':
         'المستندات المتفرقة تكلّف قطاع الأعمال والميزانية',
     'What business pays':
@@ -445,10 +445,10 @@ TEXT = {
         'تُفحص الفاتورة مقابل العقد ومستند النقل وأسعار استيراد السلع نفسها والبضاعة في البحر.',
     'Customs: release':
         'شئون الجمارك: الإفراج',
-    'Cargo data only on arrival':
-        'بيانات الشحنة عند الوصول فقط',
-    'Carriers file their cargo manifest on arrival; land imports may be pre-cleared, but on the same copies.':
-        'يقدّم الناقلون بيان الحمولة عند الوصول؛ ويجوز التخليص المسبق للواردات البرية، لكن على النسخ نفسها.',
+    'Cargo data early, documents as copies':
+        'بيانات الشحنة مبكرًا، والمستندات نسخ',
+    'The manifest comes 24 hours before the ship and a declaration may come before the goods, but on copies of the documents.':
+        'يصل بيان الحمولة قبل السفينة بـ24 ساعة، وقد يُقدَّم البيان الجمركي قبل البضاعة، لكن على نسخ من المستندات.',
     'Checked documents for pre-clearance':
         'مستندات مفحوصة للتخليص المسبق',
     'Documents come from the parties to the deal and are checked before arrival; the release decision stays with customs.':
@@ -475,8 +475,8 @@ TEXT = {
         'لا تغيير في الأنظمة:',
     "OFOQ and the agencies' systems stay as they are; every decision stays with customs, the banks and the agencies.":
         'تبقى أنظمة أفق والجهات الرقابية كما هي؛ ويبقى كل قرار للجمارك والبنوك والجهات الرقابية.',
-    'Source: GCC Common Customs Law Art. 30, 36, 39; Bahrain Customs Affairs, Decision No. 7 of 2018; customs duty: 2025–26 state budget; imports by country: iGA (Q1 2026); FATF–MENAFATF mutual evaluation of Bahrain (2018).':
-        'المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المواد 30 و36 و39؛ شئون الجمارك، القرار رقم (7) لسنة 2018؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ الواردات حسب البلد: هيئة المعلومات والحكومة الإلكترونية (الربع الأول 2026)؛ التقييم المتبادل للبحرين من مجموعة العمل المالي ومجموعة العمل المالي لمنطقة الشرق الأوسط وشمال أفريقيا (2018).',
+    'Source: OFOQ e-manifest rules; Bahrain Customs Affairs, Decision No. 7 of 2018; customs duty: 2025–26 state budget; imports by country: iGA (Q1 2026); FATF–MENAFATF mutual evaluation of Bahrain (2018).':
+        'المصدر: قواعد البيان الإلكتروني للحمولة في أفق؛ شئون الجمارك، القرار رقم (7) لسنة 2018؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ الواردات حسب البلد: هيئة المعلومات والحكومة الإلكترونية (الربع الأول 2026)؛ التقييم المتبادل للبحرين من مجموعة العمل المالي ومجموعة العمل المالي لمنطقة الشرق الأوسط وشمال أفريقيا (2018).',
     'Customs and the agencies see each shipment in Sila and its risks in advance':
         'ترى الجمارك والجهات الرقابية كل شحنة في صلة ومخاطرها مسبقًا',
     'Customs: shipments ranked by risk':
@@ -627,16 +627,16 @@ TEXT = {
         'يجوز للجمارك قبول المستندات الإلكترونية للتخليص (القرار رقم (63) لسنة 2026)',
     'Clearance today':
         'التخليص اليوم',
-    'Carriers file their cargo manifest on arrival and the clearing agent declares from copies of the documents; land imports may be pre-cleared, on the same copies.':
-        'يقدّم الناقلون بيان الحمولة عند الوصول، ويصرّح المخلّص من نسخ المستندات؛ ويجوز التخليص المسبق للواردات البرية، على النسخ نفسها.',
+    'The manifest comes 24 hours before a ship arrives, and the clearing agent may declare before the goods arrive, from copies of the documents.':
+        'يصل بيان الحمولة قبل وصول السفينة بـ24 ساعة، ويجوز للمخلّص التصريح قبل وصول البضاعة، من نسخ المستندات.',
     'Control after arrival':
         'الرقابة بعد الوصول',
     'A wrong or missing certificate is fetched from abroad after arrival; storage and demurrage run meanwhile.':
         'تُطلب الشهادة الخاطئة أو الناقصة من الخارج بعد الوصول، وتتراكم في الأثناء رسوم التخزين ورسوم التأخير.',
     'What pre-clearance still needs':
         'ما يحتاج إليه التخليص المسبق بعد',
-    'Documents checked against each other and the rules before arrival, sent by the parties to the deal. Customs may then extend pre-clearance to sea and air, as it pre-clears land imports today.':
-        'مستندات مفحوصة بعضها مقابل بعض ومقابل القواعد قبل الوصول، من أطراف الصفقة. وعندها يمكن للجمارك أن توسّع التخليص المسبق إلى البحر والجو، كما تفعل اليوم مع الواردات البرية.',
+    'Documents checked against each other and the rules before arrival, sent by the parties to the deal, so customs decides before arrival on documents it can rely on.':
+        'مستندات مفحوصة بعضها مقابل بعض ومقابل القواعد قبل الوصول، من أطراف الصفقة، فتقرّر الجمارك قبل الوصول على مستندات يمكنها الاعتماد عليها.',
     'What Sila gives pre-clearance':
         'ما تقدّمه صلة للتخليص المسبق',
     'Documents from the parties, in one set':
@@ -651,8 +651,8 @@ TEXT = {
         'بمستوى حكومي',
     'Signed records under Decree-Law 54/2018, audit, Arabic first':
         'سجلات موقّعة وفق المرسوم بقانون رقم (54) لسنة 2018، وتدقيق، والعربية أولًا',
-    'Source: World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026; Bahrain Customs Affairs: pre-clearance system; GCC Common Customs Law Art. 30, 39; WCO Data Model; Decree-Law No. 54 of 2018.':
-        'المصدر: البنك الدولي، تقرير جاهزية الأعمال (B-READY) 2025، البحرين (مسح الشركات، أغسطس 2024–فبراير 2025)؛ وزارة المواصلات والاتصالات (IPCSA، 24 أبريل 2025)؛ القرار الوزاري رقم (63) لسنة 2026؛ شئون الجمارك: نظام التخليص المسبق؛ قانون الجمارك الموحد لدول مجلس التعاون، المادتان 30 و39؛ نموذج بيانات منظمة الجمارك العالمية؛ المرسوم بقانون رقم (54) لسنة 2018.',
+    'Source: World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026; Bahrain Customs Affairs: pre-clearance system and service fees; OFOQ e-manifest rules; WCO Data Model; Decree-Law No. 54 of 2018.':
+        'المصدر: البنك الدولي، تقرير جاهزية الأعمال (B-READY) 2025، البحرين (مسح الشركات، أغسطس 2024–فبراير 2025)؛ وزارة المواصلات والاتصالات (IPCSA، 24 أبريل 2025)؛ القرار الوزاري رقم (63) لسنة 2026؛ شئون الجمارك: نظام التخليص المسبق ورسوم الخدمات؛ قواعد البيان الإلكتروني للحمولة في أفق؛ نموذج بيانات منظمة الجمارك العالمية؛ المرسوم بقانون رقم (54) لسنة 2018.',
     'Other countries: faster release and more customs revenue':
         'تجارب دول أخرى: إفراج أسرع وإيرادات جمركية أكثر',
     'Egypt':
@@ -1003,8 +1003,8 @@ TEXT = {
         'يرسل المورّد الشهادة الناقصة من الملف قبل الوصول.',
     'The declaration is ready':
         'البيان جاهز',
-    'The clearing agent prepares it from checked documents, with no keying, and files it as the goods arrive.':
-        'يُعدّه المخلّص من مستندات مفحوصة دون إدخال يدوي، ويقدّمه مع وصول البضاعة.',
+    'The clearing agent prepares it from checked documents, with no keying, and files it before the goods arrive.':
+        'يُعدّه المخلّص من مستندات مفحوصة دون إدخال يدوي، ويقدّمه قبل وصول البضاعة.',
     'Every requirement is met before arrival, so customs can clear with the goods, not the paperwork; the decision stays with customs.':
         'تُستوفى كل المتطلبات قبل الوصول، فتُخلِّص الجمارك البضاعة عند وصولها لا عند اكتمال أوراقها؛ ويبقى القرار للجمارك.',
     "In Egypt the documents filed before loading are reviewed before the ship arrives, and green-lane shipments are released without inspection. Time to release fell from 16–29 days to 3–9, the national single window's operator reported in WCO News.":

@@ -55,8 +55,8 @@ slide(f"""
 # ================================================================================================= 2 summary
 EXEC = [
     ("Sila is a trade and customs platform.", "It puts everyone around a shipment into a unified digital environment: importers, exporters, forwarders, shipping agents, clearing agents, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
-    ("The problem.", "Bahrain imports about BD 5.9bn of non-oil goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: imports take 9 days to clear all border agencies, three times as long as exports. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about 16% of them enter duty free from GCC states on certificates presented as copies."),
-    ("For the state.", "Up to BD 15m more duty a year at the 13% rise Egypt reported, at no cost to the budget: the importer pays. Customs and the agencies see every import before it lands: undervalued invoices and unbacked duty-free claims found before release, with the duty and VAT at stake; inspections planned while the goods are at sea; the checked data to extend pre-clearance from land to sea and air; data from real deals for planning and trade policy. Every decision stays with customs."),
+    ("The problem.", "Bahrain imports about BD 5.9bn of non-oil goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: imports take 9 days to clear all border agencies, three times as long as exports. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about 15% of them enter duty free from GCC states on certificates presented as copies."),
+    ("For the state.", "Up to BD 15m more duty a year at the 13% rise Egypt reported, at no cost to the budget: the importer pays. Customs and the agencies see every import before it lands: undervalued invoices and unbacked duty-free claims found before release, with the duty and VAT at stake; inspections planned while the goods are at sea; checked documents behind every declaration filed before arrival; data from real deals for planning and trade policy. Every decision stays with customs."),
     ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed at sea; certificates in place before arrival; declarations right the first time."),
     ("For clearing agents.", "The documents arrive from their senders, checked, and the declaration&#39;s values come ready, with nothing retyped."),
     ("The economics.", "The importer pays 0.2% of each shipment&#39;s value, from BD 5 to BD 30, once a customs decision makes Sila mandatory in 2027, as CargoX is in Egypt, and BD 20 for each declaration Sila files as a licensed clearing agent. Revenue grows from BD 4.2m in 2027 to BD 9.2m in 2035."),
@@ -78,7 +78,7 @@ FLOW = [("package", "The supplier", "e-mails or WhatsApps the invoice and packin
         ("ship", "The carrier", "issues the bill of lading to the shipper; under a credit the originals travel through the banks"),
         ("landmark", "The importer", "sends copies on to its bank for a credit or a collection"),
         ("file-check", "The clearing agent", "receives scans and uploads them with the declaration in OFOQ")]
-WHO = [("users", "3,500", "active OFOQ users: clearing agents, customs and agencies"),
+WHO = [("users", "3,500", "active OFOQ users in 2024"),
        ("anchor", "1", "container terminal: Khalifa Bin Salman Port, run by APM Terminals"),
        ("landmark", "29", "retail banks licensed by the Central Bank of Bahrain"),
        ("flask-conical", "9", "kinds of restricted goods on customs&#39; list, each needing an authority&#39;s approval")]
@@ -86,7 +86,7 @@ WHO = [("users", "3,500", "active OFOQ users: clearing agents, customs and agenc
 slide(f"""
 {title("Non-oil imports: BD 5.9bn a year without a unified digital environment")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
- {stat("BD 5.9bn", "Non-oil imports, 2024", "Up 9% in Q4 2025; oil BD 2.4bn more", 46)}
+ {stat("BD 5.9bn", "Non-oil imports, 2024", "Up 9% in Q4 2025; oil BD 2.4bn more (2023)", 46)}
  {stat("≈ 320k", "Import files a year", "From containers, air cargo and trucks", 46)}
  {stat("9 days", "For imports to clear all border agencies", "3 days for exports", 46)}
  {stat("BD 112m", "Customs duty a year", "2025–26 budget; plus 10% VAT on most imports", 46)}
@@ -110,7 +110,7 @@ TODAY_AFTER = [("pen-tool", "The declaration is filled from scans", "The clearin
 AT_SEA_EMPTY = (f'<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 34px">'
                 f'{bubble("hourglass", 84, BAD, BAD_SOFT)}'
                 f'<div style="font-size:24px;font-weight:600;color:{NAVY};margin-top:26px">Customs receives copies, not the issuers&#39; documents</div>'
-                f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:12px">Carriers file their cargo manifest on arrival; land imports may be pre-cleared before trucks reach the causeway. The invoice, the bill of lading and the certificates reach customs as copies uploaded by the clearing agent, not from the parties that issued them.</p></div>')
+                f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:12px">The manifest is due 24 hours before a ship from outside the GCC arrives, and a declaration may be filed before the goods arrive. The invoice, the bill of lading and the certificates still reach customs as copies uploaded by the clearing agent, not from the parties that issued them.</p></div>')
 
 slide(f"""
 {title("Control after arrival: duty at risk for the budget, costs for business")}
@@ -119,14 +119,14 @@ slide(f"""
 {at(P.JX[1] + 20, 268, P.JX[2] - P.JX[1] - 40, f'<div style="height:560px;border-radius:20px;border:2px dashed {mix(BAD, .35)};background:{mix("#ffffff", .55)}">{AT_SEA_EMPTY}</div>')}
 {journey_col(P.JX[2] + 20, P.JX[3], "After arrival", TODAY_AFTER, BAD, BAD_SOFT)}
 {journey_band("hourglass", "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs once the carrier&#39;s free days end: BD 10–20 a box a day.", BAD, BAD_SOFT)}
-""", src="GCC Common Customs Law Art. 30, 36, 39 (cargo manifests on arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).")
+""", src="OFOQ e-manifest rules (24 hours before arrival by sea, 2 hours by air, from outside the GCC); customs service fees (declarations before arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).")
 
 # ================================================================================================= 5 costs
 TRADER = [("≈ BD 26", "A clearing agent&#39;s published fee per declaration (USD 70), plus BD 5 to customs, BD 3 if filed before arrival; the data is keyed in from copies"),
           ("BD 10–20", "A carrier&#39;s demurrage per box per day once its free days end; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
           ("USD 100", "A bank&#39;s fee per discrepant presentation under a credit, while the supplier&#39;s payment waits")]
 STATE = [("BD 112m", "Customs duty a year, assessed on declared values from invoices that reach customs as copies; 10% VAT on most imports rides on the same values"),
-         ("≈ 16%", "Of non-oil imports from GCC states (UAE 7.6%, Saudi Arabia 6.4%, 2024), duty free on certificates of origin presented as copies"),
+         ("≈ 15%", "Of non-oil imports from GCC states (UAE 7.6%, Saudi Arabia 6.4%, 2024), duty free on certificates of origin presented as copies"),
          ("Up to BD 15m", "More duty a year at the 13% rise Egypt&#39;s single-window operator reported once documents came before the goods"),
          ("BD 1.1m", "A year for each 1% more customs duty collected")]
 
@@ -263,7 +263,7 @@ slide(f"""
 # ================================================================================================= 12 what the state gets
 GOV_PAIRS = [("Customs: customs value", ("Value checked on copies, after arrival", "About BD 112m of duty a year, and VAT, is assessed on copies of the documents; GCC imports enter duty free on certificates of origin presented as copies."),
                                         ("Undervaluation seen before release", "The invoice is checked against the contract, the transport document and import prices of the same goods while they are at sea.")),
-             ("Customs: release", ("Cargo data only on arrival", "Carriers file their cargo manifest on arrival; land imports may be pre-cleared, but on the same copies."),
+             ("Customs: release", ("Cargo data early, documents as copies", "The manifest comes 24 hours before the ship and a declaration may come before the goods, but on copies of the documents."),
                                   ("Checked documents for pre-clearance", "Documents come from the parties to the deal and are checked before arrival; the release decision stays with customs.")),
              ("The banks", ("Invoices nobody can trace", "Bahrain&#39;s 2018 FATF evaluation rated 8 of 11 outcomes only moderate; invoices nobody can trace are a known laundering channel."),
                            ("Every payment matched with the import", "The bank sees the invoice, the transport document and the declaration of the paid shipment in one set.")),
@@ -288,7 +288,7 @@ def gov_pairs(rh=132):
     return "\n".join(out)
 
 
-slide(gov_pairs(), src="GCC Common Customs Law Art. 30, 36, 39; Bahrain Customs Affairs, Decision No. 7 of 2018; customs duty: 2025–26 state budget; imports by country: iGA (Q1 2026); FATF–MENAFATF mutual evaluation of Bahrain (2018).")
+slide(gov_pairs(), src="OFOQ e-manifest rules; Bahrain Customs Affairs, Decision No. 7 of 2018; customs duty: 2025–26 state budget; imports by country: iGA (Q1 2026); FATF–MENAFATF mutual evaluation of Bahrain (2018).")
 
 # ================================================================================================= 13 customs' and the agencies' desks
 GOV6 = [("eye", "Imports before arrival", "Ranked by risk, at each post"),
@@ -374,9 +374,9 @@ slide(f"""
 """)
 
 # ================================================================================================= 16 pre-clearance
-NOW = [("server", "Clearance today", "Carriers file their cargo manifest on arrival and the clearing agent declares from copies of the documents; land imports may be pre-cleared, on the same copies."),
+NOW = [("server", "Clearance today", "The manifest comes 24 hours before a ship arrives, and the clearing agent may declare before the goods arrive, from copies of the documents."),
        ("scale", "Control after arrival", "A wrong or missing certificate is fetched from abroad after arrival; storage and demurrage run meanwhile."),
-       ("hourglass", "What pre-clearance still needs", "Documents checked against each other and the rules before arrival, sent by the parties to the deal. Customs may then extend pre-clearance to sea and air, as it pre-clears land imports today.")]
+       ("hourglass", "What pre-clearance still needs", "Documents checked against each other and the rules before arrival, sent by the parties to the deal, so customs decides before arrival on documents it can rely on.")]
 BRINGS = [("users", "Every party to the deal", "Documents from the parties, in one set"),
           ("shield-check", "Checked before arrival", "Value, origin, documents against each other"),
           ("blocks", "Data for OFOQ&#39;s risk engine", "On the World Customs Organization&#39;s data model"),
@@ -396,7 +396,7 @@ slide(f"""
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:20px">'
     + "".join(f'<div>{ic(i, 30, PALE)}<div style="font-size:20px;font-weight:600;line-height:1.3;color:#fff;margin-top:14px">{h}</div><p style="font-size:17px;line-height:1.4;color:{PALE};margin-top:6px">{t}</p></div>' for i, h, t in BRINGS)
     + '</div></div>')}
-""", src="World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026; Bahrain Customs Affairs: pre-clearance system; GCC Common Customs Law Art. 30, 39; WCO Data Model; Decree-Law No. 54 of 2018.")
+""", src="World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026; Bahrain Customs Affairs: pre-clearance system and service fees; OFOQ e-manifest rules; WCO Data Model; Decree-Law No. 54 of 2018.")
 
 # ================================================================================================= 17 other countries
 CASES = [("Egypt", "Documents filed before loading, mandatory for sea freight since October 2021", [("16–29 → 3–9 days", "Time to release, by the national single window&#39;s operator (WCO News 99)"), ("+13%", "Customs revenue, by the same operator"), ("26 agencies, 30 ports", "Linked to the single window, by CargoX")]),
@@ -558,7 +558,7 @@ WITH_AT_SEA = [("shield-check", "Customs sees the shipment", "Documents, checks 
                ("flask-conical", "The agencies plan control", "Inspection or sampling set while the goods are at sea."),
                ("landmark", "The bank works from the same set", "Examination under a credit, presentation under a collection."),
                ("file-search", "What is missing is asked for early", "A certificate not in the file is sent by the supplier before arrival.")]
-WITH_ARRIVAL = [("file-text", "The declaration is ready", "The clearing agent prepares it from checked documents, with no keying, and files it as the goods arrive."),
+WITH_ARRIVAL = [("file-text", "The declaration is ready", "The clearing agent prepares it from checked documents, with no keying, and files it before the goods arrive."),
                 ("badge-check", "Customs decides", "Every requirement is met before arrival, so customs can clear with the goods, not the paperwork; the decision stays with customs.")]
 
 slide(f"""
