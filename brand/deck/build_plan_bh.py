@@ -59,7 +59,7 @@ EXEC = [
     ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; health and standards certificates in place before arrival, so no goods wait in port for a document; declarations right the first time."),
     ("For clearing agents.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the clearing agent declares in OFOQ."),
     ("For the state.", "Undervalued invoices and unbacked duty-free claims found before release, each with the duty and VAT at stake; the documents before loading, as the UAE now requires; delivery orders and electronic bills of lading in the same file, under Bahrain&#39;s 2018 law."),
-    ("The economics.", "Sila charges the Bahraini importer BD 12 on every import from 2027, when a customs decision makes it the mandatory pre-arrival system, as CargoX is in Egypt; the clearing agent&#39;s desk and the desks of customs and the agencies are free. Sila, licensed as a clearing agent, files half of all import declarations from 2028, at BD 20, today&#39;s published clearance fee. Revenue grows from BD 2.3m in 2027 to BD 5.4m in 2035."),
+    ("The economics.", "The importer pays BD 12 a shipment once a customs decision makes Sila mandatory in 2027, as CargoX is in Egypt, and BD 20 for each declaration Sila files as a licensed clearing agent. Revenue grows from BD 2.3m in 2027 to BD 5.4m in 2035."),
 ]
 
 slide(f"""
@@ -574,7 +574,7 @@ slide(f"""
 
 # ================================================================================================= 26 ECONOMICS
 divider("Economics", "What Sila charges and what it earns",
-        ["Egypt: the reference for the price", "Two revenue streams, from the mandate to the declarations", "Revenue and growth, 2027–2035"])
+        ["Egypt: the reference for the price", "Two revenue streams", "Revenue, 2027–2035"])
 
 # ================================================================================================= 27 Egypt
 EG_BH = [("Egypt, sea freight: paid filings a year", 425, "≈ 425k", NAVY, FAINT),
@@ -582,116 +582,81 @@ EG_BH = [("Egypt, sea freight: paid filings a year", 425, "≈ 425k", NAVY, FAIN
 eg_bars = "".join(f'<div style="margin-top:{24 if k else 30}px"><div style="font-size:19px;color:{BODY}">{lab}</div><div class="row" style="align-items:center;gap:18px;margin-top:8px">'
                   f'<div style="width:{v / 425 * 560:.0f}px;height:46px;border-radius:10px;background:{c}"></div><span style="font-size:24px;font-weight:600;color:{tc}">{t}</span></div></div>'
                   for k, (lab, v, t, tc, c) in enumerate(EG_BH))
-EG_PRICE = ["Each sea shipment&#39;s documents are filed and checked before loading; a filing costs BD 60–66, of which CargoX&#39;s share is BD 11.7–13.2.",
-            "Sila&#39;s filing fee is set at that share, BD 12, and paid by the Bahraini importer; the fee is agreed with the state.",
-            "Egypt&#39;s channel is linked to NAFEZA, its national single window: customs sees the shipment before it is loaded."]
+EG_PRICE = ["Egypt made filing before loading mandatory; CargoX became the channel into its national single window.",
+            "Sila&#39;s fee is set at CargoX&#39;s share of a filing: BD 12 a shipment, paid by the importer."]
 
 slide(f"""
 {title("Egypt: the reference for the price and its effect")}
-<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
- {stat("Oct 2021", "Filing before loading", "Sea; air from 1 January 2026", 48)}
- {stat("≈ 425k", "Paid sea filings a year", "Estimated from CargoX&#39;s reported revenue", 48)}
- {stat("BD 11.7–13.2", "CargoX&#39;s share of each filing", "Of BD 60–66 paid for a filing", 48)}
- {stat("16–29 → 3–9", "Days to release", "WCO News; customs revenue +13%", 48)}
+<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+ {stat("Oct 2021", "Filing before loading", "Mandatory for sea freight", 48)}
+ {stat("BD 11.7–13.2", "CargoX&#39;s share of each filing", "About USD 31–35", 48)}
+ {stat("16–29 → 3–9", "Days to release", "Customs revenue +13%", 48)}
 </div>
-{at(120, 470, 980, f'<div class="card" style="padding:30px 38px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Egypt and Bahrain: the scale</div>{eg_bars}'
-    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Bahrain has about half as many import files, in every mode, as Egypt has paid sea filings.</p></div>')}
-{at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What the price covers</div>'
-    + "".join(f'<p style="font-size:19px;line-height:1.45;color:#dbe7f6;margin-top:{20 if k == 0 else 14}px">{t}</p>' for k, t in enumerate(EG_PRICE))
-    + f'<p style="font-size:19px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">At that price, the filing fee on all of Bahrain&#39;s import files is BD 2.3–2.6m a year.</p></div>')}
-""", src="CargoX, advance cargo information and price list (USD 31–35 of USD 160–175); WCO News 99 (2022); Bahrain&#39;s import files: estimate from the value of imports. " + FX)
+{at(120, 470, 980, f'<div class="card" style="padding:30px 38px;height:400px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Egypt and Bahrain: the scale</div>{eg_bars}'
+    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Bahrain has about half as many import files as Egypt has paid sea filings.</p></div>')}
+{at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:400px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What the price rests on</div>'
+    + "".join(f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:{22 if k == 0 else 16}px">{t}</p>' for k, t in enumerate(EG_PRICE)) + '</div>')}
+""", src="CargoX, advance cargo information and price list; WCO News 99 (2022). " + FX)
 
 # ================================================================================================= 28 revenue streams
-STREAMS = [("Filing fee", "BD 12", "a filing",
-            "Paid by the Bahraini importer on every import from 2027, when a customs decision makes Sila the mandatory pre-arrival system.",
-            "CargoX&#39;s share of one Egyptian filing"),
-           ("Declaration", "BD 20", "a declaration",
-            "Prepared from checked data and filed by Sila, licensed as a clearing agent (2027): 5% of import declarations in 2027, half from 2028.",
-            "today&#39;s published clearance fee, BD 20 a shipment"),
-           ("Free", "BD 0", "",
-            "Joining for every party to a deal, the clearing agent&#39;s desk, the desks of customs and the agencies, and verifying a document by its number; the delivery order and the electronic bill of lading in the file.", "")]
-WORTH = [("Filing fee", "BD 2.3–2.6m", "a year on all import files, at CargoX&#39;s take in Egypt"),
-         ("Declarations", "≈ BD 4m", "a year: what clearing agents earn on imports today, estimated (about 200k import declarations at BD 20)")]
+STREAMS = [("file-check", "Filing fee", "BD 12", "a shipment", "Paid by the importer on every import, from 2027, when Sila becomes the mandatory pre-arrival system.", "≈ BD 2.4m a year"),
+           ("file-text", "Declarations", "BD 20", "a declaration", "Filed by Sila as a licensed clearing agent: half of import declarations from 2028.", "≈ BD 2m a year")]
 
 
-def stream_table(x=120, y=196, w=1040, h=560):
-    grid = "display:grid;grid-template-columns:190px 190px 1fr;gap:28px;align-items:center"
-    rows = "".join(f'<div style="{grid};padding:24px 32px;{"" if k == 0 else f"border-top:1px solid {LINE};"}">'
-                   f'<div style="font-size:22px;font-weight:600;color:{NAVY}">{name}</div>'
-                   f'<div><div class="num" style="font-size:40px;color:{NAVY}">{price}</div><div style="font-size:16px;color:{MUTED};margin-top:2px">{unit}</div></div>'
-                   f'<div><p style="font-size:18px;line-height:1.45;color:{BODY}">{what}</p>'
-                   + (f'<p style="font-size:16px;line-height:1.4;color:{MUTED};margin-top:6px">Reference: {ref}</p>' if ref else '') + '</div></div>'
-                   for k, (name, price, unit, what, ref) in enumerate(STREAMS))
-    foot = (f'<div style="margin-top:auto;padding:18px 32px;border-top:1px solid {LINE};background:{SEA_SOFT}">'
-            f'<p style="font-size:17px;line-height:1.45;color:{NAVY}">Other government contracts, from customs outward, are priced by each contract and not forecast. Delivery orders, port and terminal charges and demurrage belong to shipping agents, terminals and carriers, not Sila.</p></div>')
-    return at(x, y, w, f'<div class="card" style="padding:0;overflow:hidden;height:{h}px;display:flex;flex-direction:column">{rows}{foot}</div>')
-
-
-def worth_card(x=1200, y=196, w=600, h=560):
-    blocks = "".join(f'<div style="{"" if k == 0 else f"margin-top:28px;padding-top:26px;border-top:1px solid {RULE_DARK};"}">'
-                     f'<div style="font-size:19px;font-weight:600;color:#fff">{name}</div>'
-                     f'<div class="num" style="font-size:48px;color:#fff;margin-top:10px">{v}</div>'
-                     f'<p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:8px">{t}</p></div>' for k, (name, v, t) in enumerate(WORTH))
-    return at(x, y, w, f'<div class="card dark" style="height:{h}px;padding:34px 38px;display:flex;flex-direction:column">'
-                       f'<div style="font-size:24px;font-weight:600;color:#fff;margin-bottom:24px">What each stream is worth</div>{blocks}</div>')
+def stream_card(icon, name, price, unit, what, worth):
+    return (f'<div class="card" style="padding:36px 40px;height:440px;display:flex;flex-direction:column">'
+            f'<div class="row" style="align-items:center;gap:16px">{bubble(icon, 56)}<div class="h3" style="font-size:27px">{name}</div></div>'
+            f'<div class="num" style="font-size:64px;color:{NAVY};margin-top:30px">{price}</div><div style="font-size:19px;color:{MUTED};margin-top:6px">{unit}</div>'
+            f'<p style="font-size:21px;line-height:1.45;color:{BODY};margin-top:22px">{what}</p>'
+            f'<p style="font-size:22px;font-weight:600;color:{NAVY};margin-top:auto;padding-top:18px;border-top:1px solid {LINE}">{worth}</p></div>')
 
 
 slide(f"""
-{title("Two revenue streams, from the mandate to the declarations")}
-{stream_table()}
-{worth_card()}
+{title("Two revenue streams: the filing fee and the declarations")}
+<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:32px">
+{"".join(stream_card(*x) for x in STREAMS)}
+</div>
+{band(B + "Free:</b> joining, the clearing agent&#39;s desk, the desks of customs and the agencies, the delivery order and the electronic bill of lading.", y=680)}
 """, src="Egypt: CargoX price list; clearance fee: DHL Express Bahrain; import files: estimate from the value of imports. " + FX)
 
-# ================================================================================================= 29 revenue and growth
+# ================================================================================================= 29 revenue
 YEARS = list(range(2027, 2036))
 # research/models/bahrain-financials/plan.py prints these (BD m a year, nominal, revenue only)
 FILING_R = [2.16, 2.40, 2.47, 2.55, 2.62, 2.70, 2.78, 2.87, 2.95]
-DECL_SHARE = [.05] + [.50] * 8
 DECL_R = [0.18, 2.00, 2.06, 2.12, 2.19, 2.25, 2.32, 2.39, 2.46]
 TOTAL_R = [2.34, 4.40, 4.53, 4.67, 4.81, 4.95, 5.10, 5.25, 5.41]   # the model's totals, unrounded before adding
 SUM_R = 41.466
-CAGR = (TOTAL_R[-1] / TOTAL_R[1]) ** (1 / (len(YEARS) - 2)) - 1   # from 2028: 2027 is the mandate's first year
 C_FILE, C_DECL = "#5b8fd6", SEA
-f2 = lambda v: f"{v:.2f}"
 
 
-def growth_chart(x=120, y=430, lab=330, bh=210):
+def growth_chart(x=120, y=420, lab=330, bh=330):
     cw = (1680 - lab) / len(YEARS)
     grid = f"display:grid;grid-template-columns:{lab}px repeat({len(YEARS)},{cw:.1f}px);align-items:center"
     vmax = max(TOTAL_R)
     sw = lambda c: f'<span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:{c};margin-right:8px;vertical-align:-1px"></span>'
-    legend = (f'<div style="font-size:16px;color:{MUTED};align-self:end;padding-bottom:4px;line-height:1.9">Revenue, BD m a year<br>'
+    legend = (f'<div style="font-size:17px;color:{MUTED};align-self:end;padding-bottom:4px;line-height:1.9">Revenue, BD m a year<br>'
               f'<span style="color:{BODY}">{sw(C_DECL)}Declarations</span><br><span style="color:{BODY}">{sw(C_FILE)}Filing fee</span></div>')
     bars = (f'<div style="{grid};align-items:end;height:{bh + 44}px">{legend}'
             + "".join(f'<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">'
-                      f'<div style="font-size:18px;font-weight:600;color:{NAVY};margin-bottom:6px">{t:.1f}</div>'
-                      f'<div style="width:56px;display:flex;flex-direction:column-reverse;gap:2px">'
+                      f'<div style="font-size:20px;font-weight:600;color:{NAVY};margin-bottom:8px">{t:.1f}</div>'
+                      f'<div style="width:64px;display:flex;flex-direction:column-reverse;gap:2px">'
                       f'<div style="height:{fv / vmax * bh:.0f}px;background:{C_FILE}"></div>'
                       f'<div style="height:{d / vmax * bh:.0f}px;background:{C_DECL};border-radius:4px 4px 0 0"></div></div></div>'
                       for fv, d, t in zip(FILING_R, DECL_R, TOTAL_R)) + '</div>')
-    row = lambda name, cells, strong=False: (
-        f'<div style="{grid};height:42px;border-top:{2 if strong else 1}px solid {NAVY if strong else LINE}">'
-        f'<div style="font-size:{18 if strong else 17}px;font-weight:{600 if strong else 500};color:{NAVY}">{name}</div>'
-        + "".join(f'<div style="text-align:center;font-size:{18 if strong else 17}px;font-weight:{600 if strong else 400};color:{NAVY if strong else BODY}">{c}</div>' for c in cells) + '</div>')
-    head = f'<div style="{grid};height:34px"><div></div>' + "".join(f'<div style="text-align:center;font-size:17px;font-weight:600;color:{MUTED}">{yr}</div>' for yr in YEARS) + '</div>'
-    return at(x, y, 1680, bars + head
-              + row("Filing fee, BD m", [f2(v) for v in FILING_R])
-              + row("Filed by Sila, of import declarations", [f"{sh * 100:g}%" for sh in DECL_SHARE])
-              + row("Declarations, BD m", [f2(v) for v in DECL_R])
-              + row("Total, BD m", [f2(v) for v in TOTAL_R], strong=True))
+    head = f'<div style="{grid};height:40px;border-top:1px solid {LINE}"><div></div>' + "".join(f'<div style="text-align:center;font-size:18px;font-weight:600;color:{MUTED}">{yr}</div>' for yr in YEARS) + '</div>'
+    return at(x, y, 1680, bars + head)
 
 
 slide(f"""
 {title("Revenue grows from BD 2.3m in 2027 to BD 5.4m in 2035")}
 <div style="position:absolute;left:120px;top:190px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
- {stat(f"BD {TOTAL_R[3]:.1f}m", "Revenue in 2030", "Filing fee and half of import declarations", 44)}
- {stat(f"BD {TOTAL_R[-1]:.1f}m", "Revenue in 2035", f"Filing fee BD {FILING_R[-1]:.2f}m, declarations BD {DECL_R[-1]:.2f}m", 44)}
- {stat(f"BD {SUM_R:.1f}m", "Revenue, 2027–2035", "Before costs, nominal", 44)}
- {stat(f"{CAGR * 100:.0f}%", "Growth a year from 2028", "With import volumes; Sila declares 5% in 2027, half from 2028", 44)}
+ {stat(f"BD {TOTAL_R[0]:.1f}m", "Revenue in 2027", "The mandate&#39;s first year", 44)}
+ {stat(f"BD {TOTAL_R[3]:.1f}m", "Revenue in 2030", "Filing fees and declarations", 44)}
+ {stat(f"BD {TOTAL_R[-1]:.1f}m", "Revenue in 2035", "Growing with imports", 44)}
+ {stat(f"BD {SUM_R:.1f}m", "Revenue, 2027–2035", "Before costs", 44)}
 </div>
 {growth_chart()}
-{at(120, 918, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Filing fee: BD 12 on every import, paid by the importer from 2027, as the mandate requires. Declarations: 5% of import declarations in 2027 and half from 2028, at BD 20. Volume: 0.90 of a normal year in 2027, then +3% a year. Not included: exports, the delivery order and the electronic bill of lading (free in the file), and the other government contracts.</p>')}
-""", src="Prices: CargoX&#39;s share of an Egyptian filing; DHL Express Bahrain. Import files: estimate from the value of imports. Nominal; BD 1 = USD 2.66.")
+""", src="Import files: estimate from the value of imports; volume +3% a year. Nominal; BD 1 = USD 2.66.")
 
 # ================================================================================================= render
 EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
