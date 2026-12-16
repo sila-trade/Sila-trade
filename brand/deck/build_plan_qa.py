@@ -54,7 +54,7 @@ slide(f"""
 # ================================================================================================= 2 summary
 EXEC = [
     ("Sila is a trade and customs platform.", "It puts everyone around a shipment into a unified digital environment: importers, exporters, forwarders, shipping agents, clearing agents, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
-    ("The problem.", "Qatar imports about QAR 138bn of goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 72 hours of document work per import, against 3.4 in high-income OECD economies. Customs releases most declarations within an hour, yet import containers wait more than five days at Hamad Port while the documents are gathered: QAR 4bn of customs revenue a year is assessed on copies uploaded by the declarant, and about 10% of imports enter duty free from GCC and Arab states on certificates presented as copies."),
+    ("The problem.", "Qatar imports about QAR 138bn of goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 72 hours of document work per import, against 3.4 in high-income OECD economies. Customs releases most declarations within an hour of filing; the time goes on gathering and fixing the documents before it, and QAR 4bn of customs revenue a year is assessed on copies uploaded by the declarant, and about 10% of imports enter duty free from GCC and Arab states on certificates presented as copies."),
     ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; food and product conformity certificates in place before arrival, so no goods wait in port for a document; declarations right the first time."),
     ("For clearing agents.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the clearing agent declares in Al Nadeeb."),
     ("For the state.", "Undervalued invoices and unbacked duty-free claims found before release, each with the duty at stake; inspections planned before arrival, and data for planning and trade policy."),
@@ -70,7 +70,7 @@ slide(f"""
  {tile("Up to QAR 520m", "more customs revenue a year, at the 13% rise Egypt reported; each 1% is QAR 40m", SEA)}
  {tile("QAR 148m", "Sila&#39;s revenue in 2035, from QAR 71m in 2027")}
 </div>
-""", src="Imports: National Planning Council (2025; 2024 via QNA, 17 Aug 2025). Import files: estimate from customs&#39; 2025 declarations by port (General Authority of Customs, open data): 200,363 at the sea ports and 234,431 at Abu Samra of every kind, and the commercial share of the air cargo office&#39;s 2.7m, most of them courier entries; courier and postal parcels left out. Customs revenue: General Authority of Customs via QNA (26 Jan 2026). Container dwell: Mwani Qatar, Annual Report 2025 (5.4 days). Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Qatar (2019 data).")
+""", src="Imports: National Planning Council (2025; 2024 via QNA, 17 Aug 2025). Import files: estimate from customs&#39; 2025 declarations by port (General Authority of Customs, open data): 200,363 at the sea ports and 234,431 at Abu Samra of every kind, and the commercial share of the air cargo office&#39;s 2.7m, most of them courier entries; courier and postal parcels left out. Customs revenue: General Authority of Customs via QNA (26 Jan 2026). Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Qatar (2019 data).")
 
 # ================================================================================================= 3 market
 FLOW = [("package", "The supplier", "e-mails or WhatsApps the invoice and packing list; its chamber of commerce issues the certificate of origin"),
@@ -117,12 +117,12 @@ slide(f"""
 {journey_col(P.JX[0], P.JX[1] - 20, "Before shipment", TODAY_BEFORE, BAD, BAD_SOFT)}
 {at(P.JX[1] + 20, 268, P.JX[2] - P.JX[1] - 40, f'<div style="height:560px;border-radius:20px;border:2px dashed {mix(BAD, .35)};background:{mix("#ffffff", .55)}">{AT_SEA_EMPTY}</div>')}
 {journey_col(P.JX[2] + 20, P.JX[3], "After arrival", TODAY_AFTER, BAD, BAD_SOFT)}
-{journey_band("hourglass", "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs from day 4: QAR 100–210 a box a day.", BAD, BAD_SOFT)}
-""", src="Customs Decision No. 4 of 2024 (manifests 48 hours before arrival) and No. 3 of 2025 (pre-clearance); General Authority of Customs, import procedures (the documents attached to a declaration); customs revenue: QNA (26 Jan 2026); Maersk Qatar import tariff (15 Dec 2023).")
+{journey_band("hourglass", "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs once the carrier&#39;s free days end: QAR 100–210 a box a day.", BAD, BAD_SOFT)}
+""", src="Customs Decision No. 4 of 2024 (manifests 48 hours before arrival) and No. 3 of 2025 (pre-clearance); General Authority of Customs, import procedures (the documents attached to a declaration); customs revenue: QNA (26 Jan 2026); Maersk and Hapag-Lloyd import tariffs for Qatar.")
 
 # ================================================================================================= 5 costs
 TRADER = [("QAR 193", "A clearance fee per shipment, by DHL Qatar&#39;s published price; the data is keyed in from copies of the documents"),
-          ("QAR 100–210", "A carrier&#39;s demurrage per box per day after 3 free days; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
+          ("QAR 100–210", "A carrier&#39;s demurrage per box per day once its free days end; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
           ("QAR 365", "A bank&#39;s fee per discrepant presentation under a credit, while the supplier&#39;s payment waits")]
 STATE = [("QAR 4bn", "Customs revenue a year, assessed on declared values from invoices that reach customs as copies"),
          ("≈ 10%", "Of imports from GCC and Arab states (QAR 14.5bn, 2025), duty free on certificates of origin presented as copies"),
@@ -148,7 +148,7 @@ slide(f"""
   <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">None of it is checked before the goods land.</p>
  </div>
 </div>
-""", src="DHL Express Qatar, rate guide 2026; Maersk Qatar import tariff (15 Dec 2023); Al Rayan Bank, trade finance tariff 2026; customs revenue: QNA (26 Jan 2026); imports by country: National Planning Council (2025); Egypt: WCO News 99 (2022).")
+""", src="DHL Express Qatar, rate guide 2026; Maersk and Hapag-Lloyd import tariffs for Qatar; Al Rayan Bank, trade finance tariff 2026; customs revenue: QNA (26 Jan 2026); imports by country: National Planning Council (2025); Egypt: WCO News 99 (2022).")
 
 # ================================================================================================= 6 the platform and its analytics
 PLATFORM4 = [("users", "Every party in a unified environment", "Each sends its documents once; every party to the deal that needs them uses them."),
@@ -262,7 +262,7 @@ slide(f"""
 # ================================================================================================= 12 what the state gets
 GOV_PAIRS = [("Customs: customs value", ("Value checked on copies, after arrival", "About QAR 4bn of customs revenue a year is assessed on copies of the documents; GCC and Arab imports enter duty free on certificates of origin presented as copies."),
                                         ("Undervaluation seen before release", "The invoice is checked against the contract, the transport document and import prices of the same goods while they are at sea.")),
-             ("Customs: release", ("Pre-clearance without ready documents", "Pre-clearance is open to every mode, but on copies the clearing agent gathers; import containers wait 5.4 days at the port."),
+             ("Customs: release", ("Pre-clearance without ready documents", "Pre-clearance is open to every mode, but it rests on copies the clearing agent gathers; customs still has to urge importers to use it."),
                                   ("Checked documents for pre-clearance", "Documents come from the parties to the deal and are checked before arrival; the release decision stays with customs.")),
              ("The banks", ("Invoices nobody can trace", "Qatar&#39;s 2023 FATF evaluation rated 7 of 11 outcomes moderate or low and found gaps in monitoring trade-finance flows."),
                            ("Every payment matched with the import", "The bank sees the invoice, the transport document and the declaration of the paid shipment in one set.")),
@@ -286,7 +286,7 @@ def gov_pairs(rh=132):
     return "\n".join(out)
 
 
-slide(gov_pairs(), src="Customs Decision No. 3 of 2025 on pre-clearance; customs revenue: QNA (26 Jan 2026); imports by country: National Planning Council (2025); Mwani Qatar, Annual Report 2025; FATF–MENAFATF mutual evaluation of Qatar (2023).")
+slide(gov_pairs(), src="Customs Decision No. 3 of 2025 on pre-clearance; customs revenue: QNA (26 Jan 2026); imports by country: National Planning Council (2025); the head of customs (The Peninsula, 14 Dec 2026); FATF–MENAFATF mutual evaluation of Qatar (2023).")
 
 # ================================================================================================= 13 customs' and the agencies' desks
 GOV6 = [("eye", "Imports before arrival", "Ranked by risk, at each post"),
@@ -373,7 +373,7 @@ slide(f"""
 
 # ================================================================================================= 16 pre-clearance
 NOW = [("server", "Clearance today", "The manifest is filed 48 hours before a ship arrives and the clearing agent declares from copies of the documents; pre-clearance is open to every mode, on the same copies."),
-       ("scale", "Control after arrival", "A wrong or missing certificate is fetched from abroad after arrival; import containers wait 5.4 days at Hamad Port while storage and demurrage run."),
+       ("scale", "Control after arrival", "A wrong or missing certificate is fetched from abroad after arrival; storage and demurrage run meanwhile."),
        ("hourglass", "What pre-clearance still needs", "Documents checked against each other and the rules before arrival, sent by the parties to the deal, so the declaration is filed as soon as the manifest is.")]
 BRINGS = [("users", "Every party to the deal", "Documents from the parties, in one set"),
           ("shield-check", "Checked before arrival", "Value, origin, documents against each other"),
@@ -394,7 +394,7 @@ slide(f"""
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:20px">'
     + "".join(f'<div>{ic(i, 30, PALE)}<div style="font-size:20px;font-weight:600;line-height:1.3;color:#fff;margin-top:14px">{h}</div><p style="font-size:17px;line-height:1.4;color:{PALE};margin-top:6px">{t}</p></div>' for i, h, t in BRINGS)
     + '</div></div>')}
-""", src="World Bank, Doing Business 2020, Qatar (2019 data); Customs Decision No. 4 of 2024 (manifests) and No. 3 of 2025 (pre-clearance); Customs Law Art. 46 bis and 47 bis (Law No. 10 of 2023); Mwani Qatar, Annual Report 2025; the head of customs (The Peninsula, 14 Dec 2026); WCO Data Model; Decree-Law No. 16 of 2010.")
+""", src="World Bank, Doing Business 2020, Qatar (2019 data); Customs Decision No. 4 of 2024 (manifests) and No. 3 of 2025 (pre-clearance); Customs Law Art. 46 bis and 47 bis (Law No. 10 of 2023); the head of customs (The Peninsula, 14 Dec 2026); WCO Data Model; Decree-Law No. 16 of 2010.")
 
 # ================================================================================================= 17 other countries
 CASES = [("Egypt", "Documents filed before loading, mandatory for sea freight since October 2021", [("16–29 → 3–9 days", "Time to release, by the national single window&#39;s operator (WCO News 99)"), ("+13%", "Customs revenue, by the same operator"), ("26 agencies, 30 ports", "Linked to the single window, by CargoX")]),
