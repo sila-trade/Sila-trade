@@ -8,9 +8,12 @@
 #   import files    about 200k a year (normal year 2024-25), estimated from the value of Bahrain's imports (BD 5.9bn in
 #                   2024, iGA); about a third of OFOQ's 1,700 declarations a day of every kind (Webb Fontaine). Customs
 #                   publishes no count by kind.
-#   filing fee      BD 12 a file (about USD 32, CargoX's take in Egypt: USD 31-35), paid by the importer to Sila on every
-#                   import from 2027, as the mandate requires; GCC-origin shipments included (owner, 16 Dec 2026: "any
-#                   shipment is charged").
+#   filing fee      0.2% of each shipment's customs value, at least BD 5 and at most BD 30 (owner, 16 Dec 2026: "option 2"),
+#                   paid by the importer to Sila on every import from 2027, as the mandate requires; GCC-origin shipments
+#                   included (owner, 16 Dec 2026: "any shipment is charged"). Bahrain publishes no breakdown of shipments by
+#                   value, so the average fee is estimated: shipment values spread log-normally around the average shipment
+#                   (BD 5.9bn of imports over 200k files, about BD 29,500), with sigma 1.8, the middle of the 1.5-2.1 tested
+#                   (average fee BD 13.5-18.7 across them).
 #   declarations    Sila, licensed as a clearing agent (Resolution 1 of 2020), declares 5% of import declarations in 2027
 #                   and half from 2028 (the Kuwait plan's shares), at BD 20 a declaration: the one published clearance fee
 #                   (DHL Bahrain, BD 19.35-20 a shipment). Exports are left out: no count is published.
@@ -18,10 +21,23 @@
 # The other government contracts are not in these figures.
 RY = list(range(2027, 2036))
 IMPORT_FILES = 200e3
-FILE_FEE, DECL_FEE = 12.0, 20.0
+RATE, FLOOR, CAP, SIGMA = 0.002, 5.0, 30.0, 1.8
+DECL_FEE = 20.0
+IMPORTS_BD = 5.9e9
 VI = {2027: 0.90, 2028: 1.00}
 GROWTH = 0.03
 DECL_SHARE = [.05] + [.50] * 8
+
+
+def avg_fee(rate=RATE, floor=FLOOR, cap=CAP, sigma=SIGMA):
+    """E[min(max(rate x V, floor), cap)] for a log-normal shipment value V with the average shipment as its mean"""
+    from math import erf, exp, log, sqrt
+    phi = lambda z: 0.5 * (1 + erf(z / sqrt(2)))
+    mean = IMPORTS_BD / IMPORT_FILES
+    mu = log(mean) - sigma ** 2 / 2
+    a, b = log(floor / rate), log(cap / rate)
+    part = mean * (phi((b - mu - sigma ** 2) / sigma) - phi((a - mu - sigma ** 2) / sigma))   # E[V; floor/rate < V < cap/rate]
+    return floor * phi((a - mu) / sigma) + cap * (1 - phi((b - mu) / sigma)) + rate * part
 
 
 def vol(y):
@@ -29,7 +45,7 @@ def vol(y):
 
 
 def plan():
-    return {"Filing fee": {y: IMPORT_FILES * vol(y) * FILE_FEE / 1e6 for y in RY},
+    return {"Filing fee": {y: IMPORT_FILES * vol(y) * avg_fee() / 1e6 for y in RY},
             "Declarations": {y: IMPORT_FILES * vol(y) * DECL_SHARE[i] * DECL_FEE / 1e6 for i, y in enumerate(RY)}}
 
 
@@ -39,4 +55,5 @@ if __name__ == "__main__":
     for k in s:
         print(f"  {k:14s}", " ".join(f"{s[k][y]:5.2f}" for y in RY), f"| {sum(s[k].values()):6.3f}")
     print(f"  {'total':14s}", " ".join(f"{tot[y]:5.2f}" for y in RY), f"| {sum(tot.values()):6.3f}")
+    print(f"  average filing fee BD {avg_fee():.2f} (sigma 1.5: {avg_fee(sigma=1.5):.2f}, 2.1: {avg_fee(sigma=2.1):.2f})")
     print(f"  growth from 2028: {((tot[2035] / tot[2028]) ** (1 / 7) - 1) * 100:.1f}% a year")

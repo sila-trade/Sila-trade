@@ -59,7 +59,7 @@ EXEC = [
     ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; health and standards certificates in place before arrival, so no goods wait in port for a document; declarations right the first time."),
     ("For clearing agents.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the clearing agent declares in OFOQ."),
     ("For the state.", "Undervalued invoices and unbacked duty-free claims found before release, each with the duty and VAT at stake; inspections planned before arrival, and data for planning and trade policy."),
-    ("The economics.", "The importer pays BD 12 a shipment once a customs decision makes Sila mandatory in 2027, as CargoX is in Egypt, and BD 20 for each declaration Sila files as a licensed clearing agent. Revenue grows from BD 2.3m in 2027 to BD 5.4m in 2035."),
+    ("The economics.", "The importer pays 0.2% of each shipment&#39;s value, from BD 5 to BD 30, once a customs decision makes Sila mandatory in 2027, as CargoX is in Egypt, and BD 20 for each declaration Sila files as a licensed clearing agent. Revenue grows from BD 3.0m in 2027 to BD 6.4m in 2035."),
 ]
 
 slide(f"""
@@ -69,7 +69,7 @@ slide(f"""
  {tile("BD 5.9bn", "imports in 2024; non-oil imports up 9% in Q4 2025")}
  {tile("≈ 200k", "import files a year, each a shipment Sila can check")}
  {tile("Up to BD 15m", "more duty a year, at the 13% rise Egypt reported; each 1% is BD 1.1m", SEA)}
- {tile("BD 5.4m", "Sila&#39;s revenue in 2035, from BD 2.3m in 2027")}
+ {tile("BD 6.4m", "Sila&#39;s revenue in 2035, from BD 3.0m in 2027")}
 </div>
 """, src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the value of imports, as customs publishes no count by kind. Customs duty: 2025–26 state budget. VAT: Decree-Law No. 48 of 2018, 10% from 2022, basic food and medicines zero-rated. Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Bahrain (2019 data).")
 
@@ -461,7 +461,7 @@ slide(f"""
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px">
 {"".join(value_card(*v) for v in BIZ6)}
 </div>
-{band(B + "What Sila charges:</b> BD 12 on each import, paid by the importer from 2027, and BD 20 for a declaration Sila files.", OK, OK_SOFT, y=880)}
+{band(B + "What Sila charges:</b> 0.2% of each shipment&#39;s value, from BD 5 to BD 30, paid by the importer from 2027, and BD 20 for a declaration Sila files.", OK, OK_SOFT, y=880)}
 """, src="World Bank, Doing Business 2020, Bahrain (2019 data); clearance fee: DHL Express Bahrain; Bahrain Customs Affairs, restricted imports.")
 
 # ================================================================================================= 21 what clearing agents get
@@ -581,7 +581,7 @@ eg_bars = "".join(f'<div style="margin-top:{24 if k else 30}px"><div style="font
                   f'<div style="width:{v / 425 * 560:.0f}px;height:46px;border-radius:10px;background:{c}"></div><span style="font-size:24px;font-weight:600;color:{tc}">{t}</span></div></div>'
                   for k, (lab, v, t, tc, c) in enumerate(EG_BH))
 EG_PRICE = ["Egypt made filing before loading mandatory; CargoX became the channel into its national single window.",
-            "Sila&#39;s fee is set at CargoX&#39;s share of a filing: BD 12 a shipment, paid by the importer."]
+            "Sila&#39;s fee follows the shipment: 0.2% of its value, from BD 5 to BD 30, about BD 16 on average, paid by the importer."]
 
 slide(f"""
 {title("Egypt: the reference for the price and its effect")}
@@ -597,7 +597,7 @@ slide(f"""
 """, src="CargoX, advance cargo information and price list; WCO News 99 (2022). " + FX)
 
 # ================================================================================================= 28 revenue streams
-STREAMS = [("file-check", "Filing fee", "BD 12", "a shipment", "Paid by the importer on every import, from 2027, when Sila becomes the mandatory pre-arrival system.", "BD 2.95m in 2035"),
+STREAMS = [("file-check", "Filing fee", "0.2%", "of the shipment&#39;s value, from BD 5 to BD 30", "Paid by the importer on every import, from 2027, when Sila becomes the mandatory pre-arrival system.", "BD 3.90m in 2035"),
            ("file-text", "Declarations", "BD 20", "a declaration", "Filed by Sila as a licensed clearing agent: half of import declarations from 2028.", "BD 2.46m in 2035")]
 
 
@@ -620,10 +620,10 @@ slide(f"""
 # ================================================================================================= 29 revenue
 YEARS = list(range(2027, 2036))
 # research/models/bahrain-financials/plan.py prints these (BD m a year, nominal, revenue only)
-FILING_R = [2.16, 2.40, 2.47, 2.55, 2.62, 2.70, 2.78, 2.87, 2.95]
+FILING_R = [2.86, 3.17, 3.27, 3.37, 3.47, 3.57, 3.68, 3.79, 3.90]
 DECL_R = [0.18, 2.00, 2.06, 2.12, 2.19, 2.25, 2.32, 2.39, 2.46]
-TOTAL_R = [2.34, 4.40, 4.53, 4.67, 4.81, 4.95, 5.10, 5.25, 5.41]   # the model's totals, unrounded before adding
-SUM_R = 41.466
+TOTAL_R = [3.04, 5.17, 5.33, 5.49, 5.65, 5.82, 6.00, 6.18, 6.36]   # the model's totals, unrounded before adding
+SUM_R = 49.052
 C_FILE, C_DECL = "#5b8fd6", SEA
 
 
@@ -646,7 +646,7 @@ def growth_chart(x=120, y=420, lab=330, bh=330):
 
 
 slide(f"""
-{title("Revenue grows from BD 2.3m in 2027 to BD 5.4m in 2035")}
+{title("Revenue grows from BD 3.0m in 2027 to BD 6.4m in 2035")}
 <div style="position:absolute;left:120px;top:190px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
  {stat(f"BD {TOTAL_R[0]:.1f}m", "Revenue in 2027", "The mandate&#39;s first year", 44)}
  {stat(f"BD {TOTAL_R[3]:.1f}m", "Revenue in 2030", "Filing fees and declarations", 44)}
@@ -654,7 +654,7 @@ slide(f"""
  {stat(f"BD {SUM_R:.1f}m", "Revenue, 2027–2035", "Before costs", 44)}
 </div>
 {growth_chart()}
-""", src="Import files: estimate from the value of imports; volume +3% a year. Nominal; BD 1 = USD 2.66.")
+""", src="Import files: estimate from the value of imports; average filing fee about BD 16, estimated from the average shipment (about BD 29,500) and a typical spread of shipment values; volume +3% a year. Nominal; BD 1 = USD 2.66.")
 
 # ================================================================================================= render
 EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
