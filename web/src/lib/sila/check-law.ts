@@ -68,7 +68,7 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: [], practice: b("A seller ships on funds received; a changed beneficiary account is the mark of payment fraud.", "يشحن البائع عند وصول الأموال؛ وتغيّر حساب المستفيد علامة احتيال في الدفع.") },
   proforma: { rule: b("The invoice bills each line at the unit price, in the currency, of the seller's proforma for it, unless the importer confirms the change was agreed.", "تحتسب الفاتورة كل بند بسعر الوحدة وبعملة الفاتورة المبدئية للبائع، ما لم يؤكد المستورد أن التغيير متفق عليه."),
     cite: [], practice: b("The commercial invoice bills the goods at the prices of the proforma the buyer accepted; a change of price is agreed between them first.", "تصدر الفاتورة التجارية بأسعار الفاتورة المبدئية التي قبلها المشتري، ويُتفق على أي تغيير في السعر بينهما أولاً.") },
-  added: { rule: b("A packing list or certificate of origin added beyond the checklist agrees with the file's own documents: packages, weights and each line's origin.", "قائمة التعبئة أو شهادة المنشأ المضافة خارج القائمة تتفق مع مستندات الملف: الطرود والأوزان ومنشأ كل بند."),
+  added: { rule: b("A packing list or certificate of origin added beyond the checklist agrees with the file's own documents: the goods, their codes, packages and weights, and each line's origin.", "قائمة التعبئة أو شهادة المنشأ المضافة خارج القائمة تتفق مع مستندات الملف: البضاعة ورموزها والطرود والأوزان ومنشأ كل بند."),
     cite: [...cite("gcc-ccl", "30", "48"), ...cite("kgac-instr-43-2024")] },
   validity: { rule: b("Each certificate is in force on the day the goods arrive.", "كل شهادة سارية يوم وصول البضاعة."),
     cite: cite("gcc-ccl", "48") },

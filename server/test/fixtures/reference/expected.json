@@ -2264,5 +2264,17 @@
    "number": "ADCCI-GCC-29-118230"
   },
   "type": "COO"
+ },
+ "sb-02-invoice.pdf": {
+  "expected": {
+   "currency": "USD",
+   "date": "2029-03-10T06:00:00.000Z",
+   "number": "AAD-CI-29-0090",
+   "payAccount": "AE070331234567890123456",
+   "payBank": "Emirates NBD, Al Ain",
+   "payBic": "EBILAEAD",
+   "total": 18000
+  },
+  "type": "INV"
  }
 }

@@ -822,15 +822,18 @@ function owed(st: St, s: Shipment, org: string, owner: string, now: number): { l
   // (a document with no day of its own: due before the goods ship or arrive, within the free time, or needed now)
   const when = (m: ChecklistItem["due"]) => momentPassed(s, m, now) ? msg("lead.planOf.892", { start: { key: "no" }, m: { key: m === "before_shipping" ? "ship" : m === "before_arrival" ? "arrive" : "other" } })
     : m === "before_shipping" ? msg("lead.planOf.786") : m === "before_arrival" && s.eta ? msg("lead.planOf.787") : s.eta ? msg("lead.planOf.788") : msg("lead.planOf.789");
+  // (what it has yet to send: a document back with it for correction is told on its own line below, never as one still to
+  // send; run S11, "It still has to send the commercial invoice" for the invoice sent back as used on another file)
+  const toSend = theirs.filter((i) => !sentBack(i) || refusingBank(i));
   const days = new Map<string, ChecklistItem[]>();
-  for (const i of theirs) { const k = !dueWords(i) ? "" : dueOf(i) ? `${dueReason(i) === "shipBy" ? "ship:" : ""}${kwDay(dueOf(i)!)}` : `~${i.due}`; days.set(k, [...(days.get(k) ?? []), i]); }
+  for (const i of toSend) { const k = !dueWords(i) ? "" : dueOf(i) ? `${dueReason(i) === "shipBy" ? "ship:" : ""}${kwDay(dueOf(i)!)}` : `~${i.due}`; days.set(k, [...(days.get(k) ?? []), i]); }
   const groups = [...days].map(([k, xs]): Ref => { const at = dueOf(xs[0]);
     const due = !k ? undefined : shippedByWords(xs[0], at, isOverdue(xs[0], now)) ?? (isOverdue(xs[0], now) && at ? msg("lead.planOf.881", { length: { key: xs.length > 1 ? "yes" : "no" }, dueAt: { date: at } })
       : at ? msg("lead.planOf.785", { dueAt: { date: at } }) : when(xs[0].due));
     return { msg: due ? msg("plan.owed.group", { docs: rowsList(s, xs), due: { msg: due } }) : msg("plan.owed.docs", { docs: rowsList(s, xs) }) }; });
-  const one = theirs.length === 1 ? theirs[0] : undefined, at = one ? dueOf(one) : undefined;
+  const one = toSend.length === 1 ? toSend[0] : undefined, at = one ? dueOf(one) : undefined;
   const sentence = (m: Msg) => msg("notice.applyRules.2", { note: { text: renderBi(m) } });
-  const first = !one ? msg("lead.planOf.797", { owed: { list: groups, join: "serial" } })
+  const first = !toSend.length ? undefined : !one ? msg("lead.planOf.797", { owed: { list: groups, join: "serial" } })
     : shippedByWords(one, at, isOverdue(one, now), true) ?? (at && isOverdue(one, now) ? msg("lead.planOf.795", { dueAt: { date: at } }) : at ? msg("lead.planOf.796", { dueAt: { date: at } })
     : momentPassed(s, one.due, now) ? sentence(msg("lead.planOf.892", { start: { key: "yes" }, m: { key: one.due === "before_shipping" ? "ship" : one.due === "before_arrival" ? "arrive" : "other" } }))
     : one.due === "before_shipping" ? sentence(msg("lead.planOf.889", { start: { key: "yes" } })) : one.due === "before_arrival" && s.eta ? sentence(msg("lead.planOf.890", { start: { key: "yes" } }))
@@ -842,7 +845,7 @@ function owed(st: St, s: Shipment, org: string, owner: string, now: number): { l
   const rest = [...new Set(acts.filter((a) => a.state === "open" && !!a.row && !a.offline && !!a.org && a.org !== owner && a.org !== org).map((a) => a.org!))];
   const reminded = remindedToday(st.requests, s, owner, now), asked = askedRecently(st.requests, s, owner, now);
   const canRemind = (org === s.importer || org === s.broker) && theirs.some((i) => isDueSoon(i, now)) && !reminded && !asked && remindable(st as never, s, owner);
-  return { lines: [first, ...back, ...asking(st, s, org, owner, now), ...(rest.length ? [msg("plan.alsoWaiting", { orgs: { list: rest.map((o) => ({ org: o })) } })] : [])],
+  return { lines: [...(first ? [first] : []), ...back, ...asking(st, s, org, owner, now), ...(rest.length ? [msg("plan.alsoWaiting", { orgs: { list: rest.map((o) => ({ org: o })) } })] : [])],
     last: theirs.some((i) => isOverdue(i, now)) && canRemind ? msg("lead.planOf.800") : msg("lead.planOf.801") };
 }
 

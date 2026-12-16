@@ -1,6 +1,6 @@
 import type { Entered } from "./actions";
 import { docFields, formKey, laidOver } from "./doc-fields";
-import { LINE_START } from "./entry-rules";
+import { kindOf, LINE_START } from "./entry-rules";
 import { lineOf } from "./tariff";
 import { placeProved, type Place } from "./places";
 import type { DocType, Line } from "./types";
@@ -67,7 +67,11 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   // decree, entry.tsx); elsewhere it stays in the description, as printed (run C12: "…, white" for "…, white, model RP-200")
   const modelBox = (l: Line, i: number) => { const code = [start.lines?.[i]?.hs, l.hs].find((c) => !!c && /^\d{12}$/.test(c)); return !!code && lineOf(code)?.decree !== undefined; };
   const described = (l: Line, i: number) => (l.model && !modelBox(l, i) && !l.desc.en.toLowerCase().includes(l.model.toLowerCase()) ? `${l.desc.en}, model ${l.model}` : l.desc.en);
-  if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...blank, ...(start.lines?.[i] ?? {}), ...stated(l), desc: { en: described(l, i), ar: l.desc.ar || described(l, i) }, origin: l.origin || start.lines?.[i]?.origin || "",
+  // (an origin is what a document states, never one carried onto it from the version before: an invoice that prints
+  // none is signed as stating none, and a certificate of origin is asked for it, Customs Instruction 43/2024; run S4, a
+  // corrected invoice without its origin column signed as stating China, as the first one did)
+  const states = !!r.type && (kindOf(r.type) === "invoice" || kindOf(r.type) === "origin");
+  if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...blank, ...(start.lines?.[i] ?? {}), ...stated(l), desc: { en: described(l, i), ar: l.desc.ar || described(l, i) }, origin: l.origin || (states ? "" : start.lines?.[i]?.origin || ""),
     ...(!l.unit && doubt.includes(`lines.${i}.unit`) ? { unit: "" } : {}) }) as Line);
   // what a certificate covers (its packages, weights and batches), each where its form has a field for it: never left off
   // the form, as it was before run C6 (14 December: a health certificate's 600 cartons and batch read and not shown)

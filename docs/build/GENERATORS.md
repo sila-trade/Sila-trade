@@ -32,7 +32,7 @@ Progress is kept below as each closes.
 - **G3 closed.** A message names goods with the `goods` value (`msg.ts`): the tariff's words, a document's item by its
   place on it. The wording lint refuses a line's typed description in a sentence.
 - **G4, step days.** The walks check every finished step has its day.
-- **G5 closed.** The reference set (`server/test/fixtures/reference`, `reader-reference.test.ts`): the 156 documents the
+- **G5 closed.** The reference set (`server/test/fixtures/reference`, `reader-reference.test.ts`): the 157 documents the
   runs sent, each with the values its sender confirmed. A field the reader marks sure that differs from the document
   fails it; `scripts/check.sh` runs it whenever `server/src/reader` changed. On 15 December: 840 of 1,098 fields read sure
   (77%), none wrong. It found one on the code before: the Brazilian extract's certificate number read sure as its number.
@@ -166,3 +166,11 @@ Progress is kept below as each closes.
 - **Lines matched by place whatever they are (closed for other goods).** The last line left on each side, or lines in
   the same position, were paired although their codes and goods differed (N278); engine.ts otherGoods stops it, and a
   document added beyond the checklist is compared by the same function as one on it (goodsDiffs).
+- **A field read only under its label (closed for the seller's bank).** Bank details written in a payment term's words
+  were never read (N279); codes that prove themselves (IBAN, BIC) are read wherever printed, a name beside them for the
+  sender to confirm.
+- **One fact said two ways (closed for a document sent back).** The owed list and the correction line both named the
+  returned invoice (N280); the owed list takes only what is still to send.
+- **An earlier paper's value carried onto a new one as stated (closed for a line's origin).** The reading's overlay
+  kept what the corrected document doesn't print from the version before, so an invoice without origins was signed as
+  stating China (N281). On a document that states origins, one not printed stays blank.

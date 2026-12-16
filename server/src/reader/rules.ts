@@ -1617,6 +1617,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // an IBAN its check digits prove is; only the text's own doubt stays (manual run 6, M82)
     const v = f?.s.trim().toUpperCase();
     if (f && v) put(k, v, COUNTRY[v.slice(4, 6)] ? "checked" : f.way, COUNTRY[v.slice(4, 6)] ? Math.max(f.conf, Math.min(0.95, f.read ?? f.conf)) : f.conf);
+    // (or in a payment term's words, "…, SWIFT EBILAEAD, IBAN …": its letters prove it as a box's do; run S11)
+    else if (!f) {
+      const m = /\b(?:SWIFT|BIC|Swift|swift)(?:\s*(?:code|Code|CODE))?\s*[:#]?\s+([A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)(?![A-Za-z0-9])/.exec(text.replace(/\s+/g, " "));
+      if (m) put(k, m[1], COUNTRY[m[1].slice(4, 6)] ? "checked" : "prose", COUNTRY[m[1].slice(4, 6)] ? 0.9 : 0.6);
+    }
   }
   // the seller's bank its bank details name, and the account there: an IBAN, or an account number of digits
   // (each as it runs on in its box: a bank's name and branch, or an IBAN printed in groups, often take two lines)
@@ -1642,6 +1647,15 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // bank, "Al Rajhi Bank, Buraydah", is as sure as its text: manual run 6, M82)
     const name = f?.s.replace(/\s+(swift|bic|iban|a\/c|account)\b.*$/i, "").trim();
     if (f && name) put("payBank", name, wayOf(f, name), BANK_WORD.test(name) ? f.conf : Math.min(0.85, f.conf));
+    // (or in a payment term's words, the bank paid "to" before its SWIFT code: "Open account, 30 days, to Emirates NBD,
+    // Al Ain, SWIFT EBILAEAD"; read from prose, for the sender to confirm; run S11)
+    else if (!f) {
+      // (the box's own lines, its column's above the one naming the SWIFT code: never the next column's words)
+      const r = rows.findIndex((x) => x.cells.some((c) => /\b(SWIFT|BIC)\b/.test(c.s))), c = rows[r]?.cells.find((x) => /\b(SWIFT|BIC)\b/.test(x.s));
+      const box = c ? [...rows.slice(Math.max(0, r - 3), r).map((x) => x.cells.find((y) => overlap(y, c) > 0 || Math.abs(y.x0 - c.x0) < 12)?.s ?? ""), c.s].join(" ") : "";
+      const m = /\b(?:to|with|at|via)\s+([A-Z][^,;:]{2,40}(?:,\s*[A-Z][^,;:]{1,30})?),?\s+(?:SWIFT|BIC)\b/.exec(box.replace(/\s+/g, " "));
+      if (m) put("payBank", m[1].trim(), "prose", 0.85);
+    }
   }
   if (asked("payAccount")) {
     // an IBAN, or its head where the box wraps it after the bank code ("RO49 BDOB"), or an account number of digits
@@ -1674,8 +1688,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // an IBAN printed inside a party's box after its name, "Riyadh Office Systems n3116, IBAN SA55 8000" over "0311 6004
     // 2000 1234", where a transfer's form prints its beneficiary: by its own word "IBAN", whole across the break where its
     // check digits hold (manual run M5 F50)
-    if (!f && extra.includes("payAccount")) {
-      const m = /\bIBAN[: \t]+([A-Z]{2}\d{2}(?:[ \t]?[A-Z0-9]{1,4}){3,8})(?![A-Za-z0-9])/.exec(text.replace(/\n(?=[A-Z0-9]{4}(\s|$))/g, " "));
+    // (or in a payment term's words, "to Emirates NBD, Al Ain, SWIFT EBILAEAD, IBAN" over "AE07…": run S11)
+    if (!f) {
+      const m = /\bIBAN[:\s]+([A-Z]{2}\d{2}(?:[ \t]?[A-Z0-9]{1,4}){3,8})(?![A-Za-z0-9])/.exec(text.replace(/\n(?=[A-Z0-9]{4}(\s|$))/g, " "));
       if (m && validIban(m[1])) f = { s: m[1].trim(), conf: 0.95, way: "checked" };
     }
     // (one whose check digits hold is confirmed by them, wherever the box printed it)

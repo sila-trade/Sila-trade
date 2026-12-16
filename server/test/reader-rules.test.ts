@@ -2097,6 +2097,13 @@ describe("the reader's numbers and dates", () => {
     expect(got.map((r) => [r?.value, (r?.confidence ?? 0) >= 0.9])).toEqual([["gcc", true], ["gcc", true], ["arab", true], ["general", true]]);
   });
 
+  it("the seller's bank in a payment term's words: the IBAN and the SWIFT code sure by their own checks, the bank to confirm (run S11)", async () => {
+    // ("Open account, 30 days, to Emirates NBD, Al Ain, SWIFT EBILAEAD, IBAN AE07…" in the invoice's payment box: none read)
+    const r = (await readWithRules("INV", readFileSync(path.join(__dirname, "fixtures/reference/pdfs/sb-02-invoice.pdf")))).reading;
+    expect([r.payBank?.value, r.payBank?.confidence, r.payBic?.value, (r.payBic?.confidence ?? 0) >= 0.9, r.payAccount?.value, (r.payAccount?.confidence ?? 0) >= 0.9])
+      .toEqual(["Emirates NBD, Al Ain", 0.85, "EBILAEAD", true, "AE070331234567890123456", true]);
+  });
+
   it("a goods line read without its unit is left for the sender", () => {
     const { entered, doubt } = prefill({ lines: [{ desc: { value: "Steel shelving", confidence: 1, way: "table" }, qty: { value: 25000, confidence: 1, way: "table" } }] } as unknown as Parameters<typeof prefill>[0], 0.9);
     expect((entered.lines as { unit: string }[])[0].unit).toBe("");
