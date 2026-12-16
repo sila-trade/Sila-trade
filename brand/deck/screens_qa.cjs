@@ -1,6 +1,6 @@
 // The two product screens of the Qatar business plan: the same screens as assets/img/screen-*.jpg (taken on the platform
 // in English), their shipments Qatari: Hamad Port and the Abu Samra border, Qatari importers, Qatar Standards and the
-// Ministry of Public Health's food inspection at the port, a GCC origin claim (no Kuwaiti window in a country's plan, the
+// food inspection at the port, a GCC origin claim (no Kuwaiti window in a country's plan, the
 // owner, 18 November). Made from screens_bh.cjs; the companies are invented.
 //   NODE_PATH=$(npm root -g) node screens_qa.cjs   → assets/img/screen-customs-desk-qa.jpg, screen-agency-plan-qa.jpg
 const { chromium } = require("playwright"); const path = require("path");
@@ -34,7 +34,7 @@ ${group("Look closely", 2,
     "Duty-free origin claim not met: no GCC certificate of origin", "4 of 5 documents in"))}
 ${group("Worth a check", 1,
   row("SF-26-0389", "Dates and date molasses", "🇸🇦", "Najd Food Industries → Al Wakra Foodstuff · Abu Samra", "15 Oct 2026", "today",
-    "The road consignment note (CMR) says 23,140 kg and 3,300 packages; the commercial invoice and packing list say 21,900 kg and 3,300 packages. That is 1,240 kg more.", "Ministry of Public Health: not planned yet &nbsp;&nbsp; 4 of 5 documents in"))}
+    "The road consignment note (CMR) says 23,140 kg and 3,300 packages; the commercial invoice and packing list say 21,900 kg and 3,300 packages. That is 1,240 kg more.", "Food safety: not planned yet &nbsp;&nbsp; 4 of 5 documents in"))}
 </div>`;
 const tick = `<div style="width:21px;height:21px;border-radius:50%;background:#e4f3ec;display:flex;align-items:center;justify-content:center;flex:none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1a7f55" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></div>`;
 const ring = `<div style="width:21px;height:21px;border-radius:50%;border:1.5px solid #9aa8ba;flex:none"></div>`;
@@ -87,7 +87,7 @@ ${groupAr("يستحق التدقيق", 2,
     "لم يثبت الإعفاء بالمنشأ: لا شهادة منشأ خليجية", "وصلت 4 من 5 مستندات"))}
 ${groupAr("يستحق التحقق", 1,
   rowAr("SF-26-0389", "تمور ودبس تمر", "🇸🇦", "نجد للصناعات الغذائية ← الوكرة للمواد الغذائية · منفذ أبو سمرة", "15 أكتوبر 2026", "اليوم",
-    "سند النقل البري (CMR) يذكر 23,140 كغ و3,300 طرد، والفاتورة التجارية وقائمة التعبئة تذكران 21,900 كغ و3,300 طرد: أي بزيادة 1,240 كغ.", "وزارة الصحة العامة: لم يُخطط بعد &nbsp;&nbsp; وصلت 4 من 5 مستندات"))}
+    "سند النقل البري (CMR) يذكر 23,140 كغ و3,300 طرد، والفاتورة التجارية وقائمة التعبئة تذكران 21,900 كغ و3,300 طرد: أي بزيادة 1,240 كغ.", "سلامة الغذاء: لم يُخطط بعد &nbsp;&nbsp; وصلت 4 من 5 مستندات"))}
 </div>`;
 const barAr = (on, t, d, bold) => `<div style="flex:1"><div style="height:3px;border-radius:2px;background:${on}"></div><div style="font-size:13px;margin-top:8px;color:${bold ? NAVY : MUTED};font-weight:${bold ? 500 : 400}">${t}</div><div style="font-size:12.5px;color:#8a97a8;margin-top:2px">${d}</div></div>`;
 const stepAr = (mark, body) => `<div style="display:flex;gap:13px;padding:13px 20px;border-top:1px solid ${LINE}">${mark}<div style="flex:1">${body}</div></div>`;
