@@ -49,7 +49,7 @@ def divider(head, line, points):
 COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">The product and its economics</div>'
               f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY};max-width:1010px">A unified digital environment for foreign trade, for business and the state, built on checked data</p>')
 slide(f"""
-{at(120, 64, 1180, COVER_TEXT)}
+{at(880, 64, 920, COVER_TEXT) if P.AR else at(120, 64, 1180, COVER_TEXT)}
 """, hero="cover-film.jpg")
 
 # ================================================================================================= 2 summary
@@ -604,7 +604,7 @@ STREAMS = [("file-check", "Filing fee", "0.2%", "of the shipment&#39;s value, fr
 def stream_card(icon, name, price, unit, what, worth):
     return (f'<div class="card" style="padding:36px 40px;height:440px;display:flex;flex-direction:column">'
             f'<div class="row" style="align-items:center;gap:16px">{bubble(icon, 56)}<div class="h3" style="font-size:27px">{name}</div></div>'
-            f'<div class="num" style="font-size:64px;color:{NAVY};margin-top:30px">{price}</div><div style="font-size:19px;color:{MUTED};margin-top:6px">{unit}</div>'
+            f'<div class="num" style="font-size:64px;color:{NAVY};margin-top:30px">{price}</div><div style="font-size:19px;color:{MUTED};margin-top:{16 if P.AR else 6}px">{unit}</div>'
             f'<p style="font-size:21px;line-height:1.45;color:{BODY};margin-top:22px">{what}</p>'
             f'<p style="font-size:22px;font-weight:600;color:{NAVY};margin-top:auto;padding-top:18px;border-top:1px solid {LINE}">{worth}</p></div>')
 
@@ -680,12 +680,16 @@ def html(title="Sila for Bahrain: the product and its economics"):
         foot = "" if hero else f'<div class="foot"><span>{"Source: " + src if src else ""}</span><span style="flex:none">{i}</span></div>'
         out.append(f'<section class="slide">{back}{light(body)}{foot}</section>')
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title>'
-            f"<style>{P.CSS}{EMPH}</style></head><body>" + "\n".join(out) + f"<script>{P.TYPESET}</script></body></html>")
+            f"<style>{P.CSS}{EMPH}</style></head><body>" + "\n".join(out) + ("" if P.AR else f"<script>{P.TYPESET}</script>") + "</body></html>")
 
 
 if __name__ == "__main__":
     if P.AR:
-        raise SystemExit("the Arabic Bahrain plan follows once the English is approved")
-    with open(os.path.join(HERE, "plan-bh.html"), "w", encoding="utf-8") as f:
-        f.write(html())
+        # the Arabic deck: every text from plan_bh_ar.py (the build stops on any it lacks), the layout mirrored
+        import plan_bh_ar
+        with open(os.path.join(HERE, "plan-bh-ar.html"), "w", encoding="utf-8") as f:
+            f.write(P.arabic(html(), plan_bh_ar, "Sila for Bahrain: the product and its economics"))
+    else:
+        with open(os.path.join(HERE, "plan-bh.html"), "w", encoding="utf-8") as f:
+            f.write(html())
     print(len(SLIDES), "slides")
