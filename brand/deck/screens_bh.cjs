@@ -75,7 +75,7 @@ const deskAr = `<div style="width:1155px;height:637px;overflow:hidden">
   <div style="font-size:27px;font-weight:600">ما قبل الوصول</div>
   <div style="display:flex;align-items:center;gap:9px;font-size:13px;color:${MUTED}">الموقع ${selAr(232, "كل المراكز (3)")} &nbsp;الوصول ${selAr(160, "أي موعد")}</div></div>
 <div style="margin:22px 12px 0;height:37px;border:1px solid #cfd8e4;border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 14px;gap:10px;font-size:14px;color:#8a97a8">
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8a97a8" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحثوا برقم ملف أو حاوية أو بوليصة شحن أو شهادة</div>
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8a97a8" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحثوا برقم ملف أو حاوية أو سند شحن أو شهادة</div>
 <div style="display:flex;gap:30px;margin-top:20px;padding:0 24px;border-bottom:1px solid ${LINE};font-size:14px;color:#55657c">
   <div style="color:${NAVY};font-weight:500;padding-bottom:12px;border-bottom:2.5px solid ${NAVY}">الكل${pillAr(5)}</div>
   <div>يستحق التدقيق${pillAr(2, "#fde4e4", "#b42318")}</div><div>يستحق التحقق${pillAr(1, "#fdf0d5", "#9a6700")}</div><div>لا مؤشرات${pillAr(2)}</div><div>رُوجعت${pillAr(0)}</div></div>
@@ -87,7 +87,7 @@ ${groupAr("يستحق التدقيق", 2,
     "لم يثبت الإعفاء بالمنشأ: لا شهادة منشأ خليجية", "وصلت 4 من 5 مستندات"))}
 ${groupAr("يستحق التحقق", 1,
   rowAr("SF-26-0389", "تمور ودبس تمر", "🇸🇦", "نجد للصناعات الغذائية ← المحرق للمواد الغذائية · جسر الملك فهد", "15 أكتوبر 2026", "اليوم",
-    "بوليصة الشحن البري (CMR) تذكر 23,140 كغ و3,300 طرد، والفاتورة التجارية وقائمة التعبئة تذكران 21,900 كغ و3,300 طرد: أي بزيادة 1,240 كغ.", "وزارة الصحة: لم يُخطط بعد &nbsp;&nbsp; وصلت 4 من 5 مستندات"))}
+    "سند النقل البري (CMR) يذكر 23,140 كغ و3,300 طرد، والفاتورة التجارية وقائمة التعبئة تذكران 21,900 كغ و3,300 طرد: أي بزيادة 1,240 كغ.", "وزارة الصحة: لم يُخطط بعد &nbsp;&nbsp; وصلت 4 من 5 مستندات"))}
 </div>`;
 const barAr = (on, t, d, bold) => `<div style="flex:1"><div style="height:3px;border-radius:2px;background:${on}"></div><div style="font-size:13px;margin-top:8px;color:${bold ? NAVY : MUTED};font-weight:${bold ? 500 : 400}">${t}</div><div style="font-size:12.5px;color:#8a97a8;margin-top:2px">${d}</div></div>`;
 const stepAr = (mark, body) => `<div style="display:flex;gap:13px;padding:13px 20px;border-top:1px solid ${LINE}">${mark}<div style="flex:1">${body}</div></div>`;
