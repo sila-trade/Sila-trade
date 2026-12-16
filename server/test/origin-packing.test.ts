@@ -13,7 +13,7 @@ import { canReturn } from "@core/policy";
 import { checklistCard } from "@core/checklist-card";
 import { needsDoc, releasePlan, seesDoc, viewFor } from "@core/view";
 import { CUSTOMS } from "@core/gov";
-import { asksCorrected, goodToAdd, itemFor, originClaim, recarry, runChecks } from "@core/engine";
+import { asksCorrected, cooLines, goodToAdd, itemFor, originClaim, otherGoods, recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
 import { seed } from "@core/seed";
@@ -157,6 +157,31 @@ describe("a national invoice in place of the GCC certificate of origin", () => {
     expect(form?.state).toBe("ok");
     expect(form?.detail?.en).toMatch(/^The commercial invoice, issued by a company of a GCC state, gives the goods' origin in .*Saudi Arabia and names their producer: it stands for the certificate$/);
     expect(form?.cite.some((c) => c.law === "kgac-instr-58-2015")).toBe(true);
+  });
+
+  it("a certificate of origin for other goods: never read as these goods' by place; on the checklist it goes back, added beyond it it is flagged (run S1)", () => {
+    // (SF-26-01030: a GCC certificate for dried dates, 0804.10, on a file of aluminium profiles; as each was the only
+    // line, the two were read as one and every check passed)
+    const dates = { hs: "080410", desc: { en: "Dried dates, pressed, 10 kg cartons", ar: "تمور مكبوسة" }, origin: "SA" };
+    expect(cooLines({ lines: [dates] } as never, [fans({ origin: "SA" }) as never])).toEqual([undefined]);
+    expect(otherGoods(fans() as never, dates as never)).toBe(true);
+    // (the same goods under another heading's code are still paired, for the codes' check to say they differ)
+    expect(cooLines({ lines: [{ ...dates, desc: { en: "Table fans", ar: "" } }] } as never, [fans({ origin: "SA" }) as never])[0]).toBeDefined();
+    const id = openSaudi();
+    saudiInvoice(id);
+    const coo = (lines: unknown[]) => FORM.submitDocument(st, saudi, id, item(id, "COO")!.key, pdf(`CO-${id}-${n++}`), "link", undefined,
+      { number: `RC-GCC-${n}`, form: "gcc", issuedIn: "SA", issuingBody: "Ministry of Commerce", producerName: "Najd Food Industries, Riyadh", lines } as unknown as Entered);
+    coo([dates]);
+    // (on the checklist: the declared check sends it back, as listing goods the file doesn't declare)
+    expect(runChecks(st, file(id)).find((c) => c.key === "declared")?.detail.en).toBe("The GCC certificate of origin lists goods the file doesn't declare");
+    expect(item(id, "COO")?.state).toBe("needs_correction");
+    // a national invoice, the certificate off the checklist: one added for other goods is flagged on its own check
+    const nat = openSaudi();
+    saudiInvoice(nat, { producerName: "Najd Food Industries, Riyadh" });
+    expect(item(nat, "COO")).toBeUndefined();
+    FORM.addDocument(st, saudi, nat, "COO", pdf(`CO-added-${nat}`), { number: "RC-GCC-9", form: "gcc", issuedIn: "SA", lines: [dates] } as never);
+    const added = runChecks(st, file(nat)).find((c) => c.key === "added");
+    expect([added?.state, added?.detail.en]).toEqual(["warn", "The certificate of origin lists goods the file doesn't declare"]);
   });
 
   it("isn't one for goods of another origin, nor from a seller outside the GCC", () => {

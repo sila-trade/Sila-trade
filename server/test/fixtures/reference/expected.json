@@ -239,7 +239,8 @@
    "legalised": true,
    "netKg": 0,
    "number": "BCC-GAFTA-27-11842",
-   "packages": 0
+   "packages": 0,
+   "form": "arab"
   },
   "type": "COO"
  },
@@ -359,7 +360,8 @@
    },
    "netKg": 0,
    "number": "IMC-CO-27-118402",
-   "packages": 0
+   "packages": 0,
+   "form": "general"
   },
   "type": "COO"
  },
@@ -575,7 +577,8 @@
    },
    "netKg": 0,
    "number": "IMC-CO-27-121977",
-   "packages": 0
+   "packages": 0,
+   "form": "general"
   },
   "type": "COO"
  },
@@ -813,7 +816,8 @@
    },
    "netKg": 0,
    "number": "ACP-CO-27-30871",
-   "packages": 0
+   "packages": 0,
+   "form": "general"
   },
   "type": "COO"
  },
@@ -968,7 +972,8 @@
    },
    "netKg": 0,
    "number": "BCCI-CO-27-08815",
-   "packages": 0
+   "packages": 0,
+   "form": "general"
   },
   "type": "COO"
  },
@@ -1113,7 +1118,8 @@
    },
    "netKg": 0,
    "number": "RC-GCC-27-118433",
-   "packages": 0
+   "packages": 0,
+   "form": "gcc"
   },
   "type": "COO"
  },
@@ -1490,7 +1496,8 @@
    },
    "netKg": 0,
    "number": "MACCIA/COO/26/77215",
-   "packages": 0
+   "packages": 0,
+   "form": "general"
   },
   "type": "COO"
  },
@@ -2247,5 +2254,15 @@
    "validUntil": "2031-01-03T06:00:00.000Z"
   },
   "type": "CBL"
+ },
+ "sb-04-gcccoo.pdf": {
+  "expected": {
+   "date": "2029-03-10T06:00:00.000Z",
+   "form": "gcc",
+   "issuedIn": "AE",
+   "issuingBody": "Abu Dhabi Chamber of Commerce and Industry",
+   "number": "ADCCI-GCC-29-118230"
+  },
+  "type": "COO"
  }
 }

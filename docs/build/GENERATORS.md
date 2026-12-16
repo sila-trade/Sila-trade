@@ -32,7 +32,7 @@ Progress is kept below as each closes.
 - **G3 closed.** A message names goods with the `goods` value (`msg.ts`): the tariff's words, a document's item by its
   place on it. The wording lint refuses a line's typed description in a sentence.
 - **G4, step days.** The walks check every finished step has its day.
-- **G5 closed.** The reference set (`server/test/fixtures/reference`, `reader-reference.test.ts`): the 155 documents the
+- **G5 closed.** The reference set (`server/test/fixtures/reference`, `reader-reference.test.ts`): the 156 documents the
   runs sent, each with the values its sender confirmed. A field the reader marks sure that differs from the document
   fails it; `scripts/check.sh` runs it whenever `server/src/reader` changed. On 15 December: 840 of 1,098 fields read sure
   (77%), none wrong. It found one on the code before: the Brazilian extract's certificate number read sure as its number.
@@ -155,3 +155,14 @@ Progress is kept below as each closes.
   (engine.ts repairAdded).
 - **A form rule in a screen (closed for a goods line's value).** entry.tsx recomputed a line's value whatever it held
   (N273); the rule is the core's (doc-fields.ts lineEdited) and is tested there.
+- **A value left out of its formula (closed for the duty at stake).** The stake took the tariff's rate while the file
+  pays the instructed anti-dumping duty too (N275): engine.ts stakeRate is the rate the file would pay, read by every
+  signal and the origin claim.
+- **A field the form asks that the reader never reads (closed for the certificate's form).** The form defaulted to the
+  general certificate for a GCC one (N276); the row reads it (doc-fields.ts `read: "form"`, rules.ts).
+- **A version kept by hand (closed for the reader).** Readings are kept per reader version, and the number wasn't raised
+  by three rule changes, so a file read before kept its old reading (N277). The version is the sources' fingerprint
+  (server/scripts/reader-sources.mjs), tested to follow every change to them.
+- **Lines matched by place whatever they are (closed for other goods).** The last line left on each side, or lines in
+  the same position, were paired although their codes and goods differed (N278); engine.ts otherGoods stops it, and a
+  document added beyond the checklist is compared by the same function as one on it (goodsDiffs).

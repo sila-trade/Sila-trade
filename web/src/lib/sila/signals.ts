@@ -89,9 +89,9 @@ export function valueReview(st: State, s: Shipment) {
   if (!inv?.lines?.length) return undefined;
   const currency = invoiceCurrency(st, s), uplift = cifUplift(st, s), cv = customsValue(st, s);
   // (duty at stake in whole dinars, as the card's heading says it: one figure on the screen)
-  const exported = exportGaps(st, s);
+  const exported = exportGaps(st, s, makers(st, s));
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
-  const rateOf = stakeRate(st, s);
+  const rateOf = stakeRate(st, s, makers(st, s));
   const lines = weighedLines(st, s).map((l: Line) => {
     const hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
     const from = land(l.origin);
@@ -140,7 +140,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const out: Signal[] = [];
   // what the checks found; a duty-free origin that isn't backed, or an invoice under the export declaration, with the
   // duty at stake
-  const exported = exportGaps(st, s);
+  const exported = exportGaps(st, s, makers(st, s));
   for (const c of s.checks.map(meant)) {
     // (a duty-free origin sold out of a free zone is worth a check even when the check only warns)
     if (c.state !== "fail" && !(c.state === "warn" && c.warnSignals)) continue;
@@ -217,7 +217,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   // the invoice's values against Kuwait's imports of the same product from the same country, under the one level: the
   // duty at stake (not for a product the export declaration already prices: that is the stronger evidence)
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
-  const uplift = cifUplift(st, s), level = LOOK_CLOSELY, pct = Math.round(level * 100), rateOf = stakeRate(st, s);
+  const uplift = cifUplift(st, s), level = LOOK_CLOSELY, pct = Math.round(level * 100), rateOf = stakeRate(st, s, makers(st, s));
   for (const l of uplift === undefined ? [] : weighedLines(st, s)) {
     const at = { currency: l.currency ?? invoiceCurrency(st, s), uplift, rate: rateOf(l) };
     // far above them, more than three times their price on the measure kinder to the trader, whatever the duty: medium,

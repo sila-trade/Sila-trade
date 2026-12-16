@@ -2089,6 +2089,14 @@ describe("the reader's numbers and dates", () => {
     expect([r.customsOffice?.value, (r.customsOffice?.confidence ?? 0) >= 0.9, r.dutyPaid?.value, (r.dutyPaid?.confidence ?? 0) >= 0.9]).toEqual(["Al-Haditha", true, "transit", true]);
   });
 
+  it("a certificate of origin's form, from its title and its own certifying words (run S1)", async () => {
+    // (SF-26-01030: "Gulf Cooperation Council: national product" left at the general form for the sender to notice; a
+    // country's name ("Saudi Arabia") or a code ("RC-GCC-27-…") is no form)
+    const form = async (f: string) => (await readWithRules("COO", readFileSync(path.join(__dirname, "fixtures/reference/pdfs", f)))).reading.form;
+    const got = await Promise.all(["sb-04-gcccoo.pdf", "c17-05-coo.pdf", "c12-04-coo.pdf", "c13-06-coo.pdf"].map(form));
+    expect(got.map((r) => [r?.value, (r?.confidence ?? 0) >= 0.9])).toEqual([["gcc", true], ["gcc", true], ["arab", true], ["general", true]]);
+  });
+
   it("a goods line read without its unit is left for the sender", () => {
     const { entered, doubt } = prefill({ lines: [{ desc: { value: "Steel shelving", confidence: 1, way: "table" }, qty: { value: 25000, confidence: 1, way: "table" } }] } as unknown as Parameters<typeof prefill>[0], 0.9);
     expect((entered.lines as { unit: string }[])[0].unit).toBe("");

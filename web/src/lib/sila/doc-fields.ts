@@ -277,7 +277,7 @@ export function docFields(type: DocType): Row[] {
       get: (e) => (e.dutyPaid === undefined ? "" : e.dutyPaid ? "paid" : "transit"), put: (v) => ({ dutyPaid: v === "" ? undefined : v === "paid" }),
       why: "Goods entering through another GCC state either paid the duty there or passed in transit; Kuwait's declaration differs between the two.", need: () => b("Say whether the duty was paid there or the goods passed in transit.", "حدّدوا هل سُدّدت الرسوم هناك أم مرّت البضاعة عبوراً.") });
   if (type === "COO") add(
-    { key: "form", widget: "choice", label: ui(ENTRY_UI.form), unpicked: "none", get: (e) => e.form ?? "general", put: (v) => ({ form: v as Entered["form"] }),
+    { key: "form", widget: "choice", label: ui(ENTRY_UI.form), read: "form", unpicked: "none", get: (e) => e.form ?? "general", put: (v) => ({ form: v as Entered["form"] }),
       options: () => [{ value: "general", label: ENTRY_UI.generalCertificateOfOrigin }, { value: "gcc", label: ENTRY_UI.gccCertificateOfOrigin }, { value: "arab", label: ENTRY_UI.arabGaftaCertificateOfOrigin }] },
     // (a GCC or an Arab certificate is issued in the State the goods are of: the origin check asks where it was; run C17)
     { key: "issuedIn", widget: "country", label: ui(ENTRY_UI.issuedIn), read: "issuedIn", start: () => "",

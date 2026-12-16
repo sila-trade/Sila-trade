@@ -12,7 +12,7 @@ export type ReadValue<T = unknown> = { value: T; confidence: number; page?: numb
 export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "packSize" | "container" | "produced" | "expires" | "model" | "year", ReadValue>>;
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "grossKg" | "batches" | "models", ReadValue>> };
 
-type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut" | "against" | "dutyPaid"
+type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut" | "against" | "dutyPaid" | "form"
   | "pol" | "pod" | "consigneeName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "premiumCurrency" | "clauses" | "onBoard" | "boarding" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
   | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "invoiceStates" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
@@ -55,6 +55,7 @@ const F: Record<Scalar, Spec> = {
   issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority, the body or the bank), as printed" },
   validUntil: { type: "string", format: "date", about: "the date the document is valid until, or a credit's expiry (YYYY-MM-DD)" },
   issuedIn: { type: "string", about: "the ISO 3166 alpha-2 code of the country where the document was issued" },
+  form: { type: "string", about: "on a certificate of origin: \"gcc\" for a GCC certificate (national product), \"arab\" for a Greater Arab Free Trade Area one, \"general\" otherwise" },
   legalised: { type: "boolean", about: "whether the document bears the chamber's legalisation stamp (and the embassy's, where it carries one)" },
   verifyRef: { type: "string", about: "the reference to verify the certificate with its issuer" },
   produced: { type: "string", format: "date", about: "the latest production date the certificate covers (YYYY-MM-DD)" },

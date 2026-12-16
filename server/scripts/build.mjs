@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
+import { readerSourcesHash } from "./reader-sources.mjs";
 
 // The production bundle: the server and its scripts with the shared rules compiled in, dependencies left to
 // node_modules, the migrations, Kuwait's tariff and the PDFs' fonts beside it.
@@ -13,6 +14,8 @@ await build({
   entryPoints: { main: "src/main.ts", "pdf-worker": "src/pdf/worker.ts", "scripts/seed": "scripts/seed.ts", "scripts/import-reference": "scripts/import-reference.ts", "scripts/create-admin": "scripts/create-admin.ts", "scripts/demo-account": "scripts/demo-account.ts", "scripts/db-reset": "scripts/db-reset.ts", "scripts/ledger": "scripts/ledger.ts", "scripts/verify-proof": "scripts/verify-proof.ts", "scripts/dcsa": "scripts/dcsa.ts", "scripts/migrate": "src/db/migrate-cli.ts" },
   absWorkingDir: root, outdir: "dist", bundle: true, platform: "node", target: "node22", format: "esm", packages: "external", sourcemap: true,
   alias: { "@core": core, "@ledger": ledger },
+  // (the reader's version: its sources' fingerprint, reader-sources.mjs)
+  define: { __SILA_READER_SOURCES__: JSON.stringify(readerSourcesHash(root)) },
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   logLevel: "info",
 });

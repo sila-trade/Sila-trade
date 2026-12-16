@@ -20,7 +20,6 @@ export class Unreadable extends Error {}
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r120";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number; c?: number }[] }; // (ws: its words, where they stand, each as sure as it was read)
@@ -1820,6 +1819,18 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const titled = rows.slice(0, 6).some((x) => x.cells.some((c) => /^(transit declaration|بيان عبور)$/i.test(c.s.trim())));
     const again = titled && /\b((?:in|under) transit|dut(?:y|ies) suspended)\b/i.test(text.replace(/\s+/g, " "));
     if (v) put("dutyPaid", v, f ? f.way : v === "transit" && again ? "checked" : "prose", f ? f.conf : v === "transit" && again ? 0.9 : 0.85);
+  }
+  // a certificate of origin's form, as its title names it ("Certificate of Origin (GCC national product)", "… (Greater
+  // Arab Free Trade Area)"), sure where its own certifying words say it again ("a national product of …", "… the Greater
+  // Arab Free Trade Area"); a plain "Certificate of Origin" naming neither anywhere is the general form (run S1, SF-26-01030:
+  // a GCC certificate left at the general form, the sender to notice). A code ("RC-GCC-27-…") is no title.
+  if (asked("form")) {
+    const plain = (t: string) => t.replace(/\b[A-Z0-9]+(?:[-/][A-Z0-9]+)+\b/g, " ");
+    const GCC = /\b(gcc|gulf cooperation council)\b|national product|منتج وطني|مجلس التعاون/i, ARAB = /\b(gafta|greater arab free trade area)\b|منطقة التجارة الحرة العربية الكبرى|المنطقة التجارية الحرة العربية الكبرى/i;
+    const head = rows.slice(0, 8).map((x) => plain(x.text)).join(" "), body = rows.slice(8).map((x) => plain(x.text)).join(" ");
+    const form = ARAB.test(head) ? "arab" : GCC.test(head) ? "gcc" : undefined;
+    if (form) { const again = (form === "arab" ? ARAB : GCC).test(body); put("form", form, again ? "checked" : "place", again ? 0.9 : 0.85); }
+    else if (/certificate of origin|شهادة منشأ/i.test(head) && !GCC.test(body) && !ARAB.test(body)) put("form", "general", "checked", 0.9);
   }
   if (asked("verifyRef") && !("verifyRef" in r)) {
     // (a code the line broke at one of its hyphens is joined again: "SFDA-" over "81402-VK")

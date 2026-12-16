@@ -49,7 +49,7 @@ tests() { node server/scripts/test.mjs "$([ $db -eq 1 ] && echo both || echo cor
 # document, over every document the runs sent (docs/build/GENERATORS.md G5; about 8 minutes, the OCR's)
 reference() {
   [ -z "$( (git diff --name-only HEAD -- server/src/reader; git ls-files --others --exclude-standard server/src/reader) )" ] && { echo "   the reader is unchanged"; return 0; }
-  (cd server && SILA_REFERENCE=1 npx vitest run test/reader-reference.test.ts > "$log/reference" 2>&1); local c=$?
+  (cd server && SILA_REFERENCE=1 npx vitest run test/reader-reference.test.ts --reporter=verbose > "$log/reference" 2>&1); local c=$?
   grep -E "reference set:|sure and wrong|^\+ " "$log/reference" | head -40; return $c
 }
 # CI's gates after the tests: the mechanics of what each party is told, and what the core tests reach in the rules core

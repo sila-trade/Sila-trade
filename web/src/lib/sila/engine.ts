@@ -8,6 +8,7 @@ const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
+import { antiDumping } from "./regulation/antidumping";
 import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS, termsWords } from "./catalog";
 import { paperBills } from "./paper-bills";
 export { paperBills };
@@ -1331,8 +1332,17 @@ export function linesAnswering(lines: Pick<Line, "hs" | "desc">[], other: Pick<L
   const out: (number | undefined)[] = lines.map(() => undefined), used = new Set<number>();
   for (const p of pairs) if (out[p.i] === undefined && !used.has(p.j)) { out[p.i] = p.j; used.add(p.j); }
   const left = lines.map((_, i) => i).filter((i) => out[i] === undefined), free = other.map((_, j) => j).filter((j) => !used.has(j));
-  if (left.length === 1 && free.length === 1) out[left[0]] = free[0];
+  if (left.length === 1 && free.length === 1 && !otherGoods(lines[left[0]], other[free[0]])) out[left[0]] = free[0];
   return out;
+}
+
+/**
+ * Two lines of other goods: codes of different headings and goods the descriptions don't name alike. Never paired by
+ * what is left over or by place (run S1, SF-26-01030: a certificate of origin for dried dates, 0804.10, read as the one
+ * for the file's aluminium profiles, 7604.29, as each was the only line; the claim's checks passed on it).
+ */
+export function otherGoods(a: Pick<Line, "hs" | "desc">, b: Pick<Line, "hs" | "desc">): boolean {
+  return codesAgree(a.hs, b.hs) === -1 && wordsAlike(goodsWords(a.desc), goodsWords(b.desc)) < 0.34;
 }
 
 type Counted = Pick<Line, "hs" | "desc"> & Partial<Pick<Line, "qty" | "packages">>;
@@ -1513,10 +1523,18 @@ export const paidAtEntry = (st: Pick<State, "docs"> & Partial<Pick<State, "paper
  * the GCC, on the lines a recorded exemption covers, or on goods repaired abroad (their duty falls on the value the
  * repair added, which no price of the goods measures). Every duty at stake customs is shown is figured at it.
  */
-export function stakeRate(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): (l: Line) => number {
+export function stakeRate(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, who?: (l: Line) => { names: string[]; day: string; from?: string }): (l: Line) => number {
   const ex = s.dutyExempt;
   if (paidAtEntry(st, s) || ex?.basis === "repaired") return () => 0;
-  return (l) => (ex?.codes.some((c) => !!l.hs && l.hs.startsWith(c)) ? 0 : dutyLine(l, s).rate);
+  // (and, where the file's makers are given (filing.ts makers, the estimate's own), the anti-dumping duty instructed on
+  // the line's code and origin, which falls on the same value: run S-A, 16 December, tiles from China under a 76% duty
+  // read "Duty at stake: about KWD 71" for the 5% alone. Never on goods of GCC origin, inside the union it protects)
+  return (l) => {
+    if (ex?.codes.some((c) => !!l.hs && l.hs.startsWith(c))) return 0;
+    const base = dutyLine(l, s).rate, w = who && l.origin && !GCC.includes(l.origin) ? who(l) : undefined;
+    const ad = w ? antiDumping(l.hs, l.origin, w.names, w.day, w.from) : undefined;
+    return base + (ad && !ad.noInstruction ? ad.rate : 0);
+  };
 }
 
 function oneDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
@@ -1544,7 +1562,7 @@ export function cooLines(coo: Doc | undefined, file: Line[]): (Line | undefined)
   const at = linesAnswering(file, cl), used = new Set(at.filter((j): j is number => j !== undefined));
   return file.map((_, i) => {
     if (at[i] !== undefined) return cl[at[i]!];
-    if (cl.length === file.length && !used.has(i)) { used.add(i); return cl[i]; }
+    if (cl.length === file.length && !used.has(i) && !otherGoods(file[i], cl[i])) { used.add(i); return cl[i]; }
     return undefined;
   });
 }
@@ -2386,58 +2404,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (!inv || !s.lines.length) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
     else if (!shippedInvoice(st, s)) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the packing list: it lists the part of the invoice this shipment carries", "بانتظار قائمة التعبئة: تذكر جزء الفاتورة الذي تحمله هذه الشحنة"), docs: [] });
     else {
-      const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
       // (a code that differs is the importer's and its broker's to weigh, never the supplier's to correct: the
       // classification is theirs, so it is flagged and nothing is sent back for it, the owner, 8 November)
-      const diffs: { text: Bi; doc: string; also?: string[]; code?: true }[] = [];
-      for (const d of ds) {
-        const on = { msg: msg("plan.owed.docs", { docs: { list: [{ docType: d.type }] } }) };
-        // (several invoices or packing lists read as one: a line's difference is the part's that lists it, a
-        // count that differs every part's)
-        const parts = PARTED.includes(d.type) ? partDocs(st, s, d.type) : [d];
-        const from = (i: number) => { let n = i; for (const p of parts) { const k = p.lines?.length ?? 0; if (n < k) return p.id; n -= k; } return d.id; };
-        // a GCC or Arab certificate covers only the lines of its own origin: matched by goods, the others aren't its
-        // (the origin check says which goods no certificate covers)
-        const pref = d.id === coo?.id && (d.form === "gcc" || d.form === "arab") ? cooLines(d, s.lines) : undefined;
-        // (so does any certificate of origin: a chamber certifies the goods of its own country, and goods of another
-        // origin, which their invoice states, are no line missing from it, Customs Instruction 43/2024; run C13, an Indian
-        // chamber's certificate for the rice and tablets was sent back for not listing the Chinese kettles)
-        const states = new Set((d.lines ?? []).map((l) => l.origin).filter(Boolean));
-        const general = !pref && d.id === coo?.id ? (() => {
-          const m = cooLines(d, s.lines), left = s.lines.filter((_, i) => !m[i]);
-          return m.filter(Boolean).length === d.lines!.length && left.length > 0 && left.every((l) => !!l.origin && !states.has(l.origin)) ? m : undefined;
-        })() : undefined;
-        const own = pref ?? general;
-        const mine = pref ? s.lines.filter((l, i) => pref[i] || originGroup(l.origin) === d.form).length : general ? s.lines.filter((l, i) => general[i] || states.has(l.origin)).length : s.lines.length;
-        // (a packing list may pack a goods line in several lots, each its batch: its lines are read as the lines they
-        // pack, and the count differs only where goods are left unpacked or packed that the file doesn't declare)
-        const lots = d.type === "PL" ? lotsOf(s.lines, d.lines!) : undefined;
-        const lotted = !!lots && lots.every((x) => x.length > 0) && lots.reduce((t, x) => t + x.length, 0) === d.lines!.length;
-        if (own && own.filter(Boolean).length < d.lines!.length) diffs.push({ doc: d.id, text: renderBi(msg("engine.declared.notDeclared", { on }), { st, s }) });
-        else if (d.lines!.length !== mine && !lotted) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: fragment(msg("engine.declared.lineCount", { lines: { text: { en: countOf("tariffLine", mine).en, ar: `${mine}` } }, origin: { key: own ? d.form ?? "other" : "other" }, on, n: { n: d.lines!.length } }), { st, s }) });
-        // (the invoice's lines are the file's, in its order; any other document's are matched to them by code and goods,
-        // never by place: audit DCT-01, a packing list's lines in reverse order passed as agreeing)
-        const at = own || d.id === inv.id ? undefined : linesAnswering(s.lines, d.lines!);
-        s.lines.forEach((l, i) => {
-          const j = at ? at[i] : i;
-          const x = own ? own[i] : lotted ? lotsTotal(lots![i]) : j === undefined ? undefined : d.lines![j];
-          if (!x) return;
-          // (the goods line named where the file has several: one alone is the file's goods, named beside it already)
-          const g = b(noStop(l.desc.en), noStop(l.desc.ar)), many = s.lines.length > 1;
-          // (a packing list that gives no code for a line has nothing to compare)
-          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ code: true, doc: own ? d.id : from(j!), text: fragment(many ? msg("engine.runChecks.13", { g: { text: g }, hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }) : msg("engine.runChecks.13b", { hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }), { st, s }) });
-          if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: from(i), text: fragment(msg("engine.declared.qty", { many: { key: many ? "yes" : "no" }, goods: { text: g }, qty: { code: fmt(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, other: { code: fmt(x.qty) }, on }), { st, s }) });
-          // the packing list against the invoice, line by line, where both state it: the quantity, the packages, the net and
-          // gross weights (audit DCT-01: every quantity and net weight differed, and every check passed). Its sender is
-          // asked for a corrected one; the licensed broker isn't held (open.ts: not a plain error)
-          if (d.type === "PL" && !l.estimate) {
-            const stated = (k: "qty" | "packages" | "netKg" | "grossKg") => !!l[k] && !!x[k] && (k === "netKg" || k === "grossKg" ? !kgAgree(l[k], x[k]) : l[k] !== x[k]);
-            if (stated("qty")) diffs.push({ doc: from(j!), text: fragment(msg("engine.declared.qty", { many: { key: many ? "yes" : "no" }, goods: { text: g }, qty: { code: fmt(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, other: { code: fmt(x.qty) }, on }), { st, s }) });
-            for (const k of ["packages", "netKg", "grossKg"] as const) if (stated(k))
-              diffs.push({ doc: from(j!), text: fragment(msg("engine.declared.packed", { many: { key: many ? "yes" : "no" }, goods: { text: g }, what: { key: k }, inv: { msg: msg("plan.owed.docs", { docs: { list: [{ docType: "INV" }] } }) }, mine: { code: fmt(l[k]) }, other: { code: fmt(x[k]) }, on }), { st, s }) });
-          }
-        });
-      }
+      const diffs: GoodsDiff[] = ds.flatMap((d) => goodsDiffs(st, s, d, inv, coo));
       // the shipping marks, where more than one document states them: the invoice's, else the packing list's, against the
       // others' (audit DCT-01: the packing list's other marks went onto the declaration). Compared as printed, without
       // spaces and strokes
@@ -3208,13 +3177,72 @@ function originDiffs(file: Line[], inv: Doc, coo: Doc | undefined): { text: Bi; 
   return diffs;
 }
 
+type GoodsDiff = { text: Bi; doc: string; also?: string[]; code?: true };
+/**
+ * A document's goods lines against the file's (the declared check, runChecks 6): goods it lists the file doesn't declare,
+ * a count that differs, each line's code, the invoice's quantities, the packing list's packing. One comparison for a
+ * document on the checklist and for one added beyond it (addedCheck): run S1, a certificate of origin for other goods
+ * added by the supplier passed, its lines compared for their origin alone.
+ */
+function goodsDiffs(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers" | "people">>, s: Shipment, d: Doc, inv: Doc, coo: Doc | undefined): GoodsDiff[] {
+  const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
+  const diffs: GoodsDiff[] = [];
+  const on = { msg: msg("plan.owed.docs", { docs: { list: [{ docType: d.type }] } }) };
+  // (several invoices or packing lists read as one: a line's difference is the part's that lists it, a
+  // count that differs every part's)
+  const parts = PARTED.includes(d.type) ? partDocs(st, s, d.type) : [d];
+  const from = (i: number) => { let n = i; for (const p of parts) { const k = p.lines?.length ?? 0; if (n < k) return p.id; n -= k; } return d.id; };
+  // a GCC or Arab certificate covers only the lines of its own origin: matched by goods, the others aren't its
+  // (the origin check says which goods no certificate covers)
+  const pref = d.id === coo?.id && (d.form === "gcc" || d.form === "arab") ? cooLines(d, s.lines) : undefined;
+  // (so does any certificate of origin: a chamber certifies the goods of its own country, and goods of another
+  // origin, which their invoice states, are no line missing from it, Customs Instruction 43/2024; run C13, an Indian
+  // chamber's certificate for the rice and tablets was sent back for not listing the Chinese kettles)
+  const states = new Set((d.lines ?? []).map((l) => l.origin).filter(Boolean));
+  const general = !pref && d.id === coo?.id ? (() => {
+    const m = cooLines(d, s.lines), left = s.lines.filter((_, i) => !m[i]);
+    return m.filter(Boolean).length === d.lines!.length && left.length > 0 && left.every((l) => !!l.origin && !states.has(l.origin)) ? m : undefined;
+  })() : undefined;
+  const own = pref ?? general;
+  const mine = pref ? s.lines.filter((l, i) => pref[i] || originGroup(l.origin) === d.form).length : general ? s.lines.filter((l, i) => general[i] || states.has(l.origin)).length : s.lines.length;
+  // (a packing list may pack a goods line in several lots, each its batch: its lines are read as the lines they
+  // pack, and the count differs only where goods are left unpacked or packed that the file doesn't declare)
+  const lots = d.type === "PL" ? lotsOf(s.lines, d.lines!) : undefined;
+  const lotted = !!lots && lots.every((x) => x.length > 0) && lots.reduce((t, x) => t + x.length, 0) === d.lines!.length;
+  if (own && own.filter(Boolean).length < d.lines!.length) diffs.push({ doc: d.id, text: renderBi(msg("engine.declared.notDeclared", { on }), { st, s }) });
+  else if (d.lines!.length !== mine && !lotted) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: fragment(msg("engine.declared.lineCount", { lines: { text: { en: countOf("tariffLine", mine).en, ar: `${mine}` } }, origin: { key: own ? d.form ?? "other" : "other" }, on, n: { n: d.lines!.length } }), { st, s }) });
+  // (the invoice's lines are the file's, in its order; any other document's are matched to them by code and goods,
+  // never by place: audit DCT-01, a packing list's lines in reverse order passed as agreeing)
+  const at = own || d.id === inv.id ? undefined : linesAnswering(s.lines, d.lines!);
+  s.lines.forEach((l, i) => {
+    const j = at ? at[i] : i;
+    const x = own ? own[i] : lotted ? lotsTotal(lots![i]) : j === undefined ? undefined : d.lines![j];
+    if (!x) return;
+    // (the goods line named where the file has several: one alone is the file's goods, named beside it already)
+    const g = b(noStop(l.desc.en), noStop(l.desc.ar)), many = s.lines.length > 1;
+    // (a packing list that gives no code for a line has nothing to compare)
+    if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ code: true, doc: own ? d.id : from(j!), text: fragment(many ? msg("engine.runChecks.13", { g: { text: g }, hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }) : msg("engine.runChecks.13b", { hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }), { st, s }) });
+    if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: from(i), text: fragment(msg("engine.declared.qty", { many: { key: many ? "yes" : "no" }, goods: { text: g }, qty: { code: fmt(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, other: { code: fmt(x.qty) }, on }), { st, s }) });
+    // the packing list against the invoice, line by line, where both state it: the quantity, the packages, the net and
+    // gross weights (audit DCT-01: every quantity and net weight differed, and every check passed). Its sender is
+    // asked for a corrected one; the licensed broker isn't held (open.ts: not a plain error)
+    if (d.type === "PL" && !l.estimate) {
+      const stated = (k: "qty" | "packages" | "netKg" | "grossKg") => !!l[k] && !!x[k] && (k === "netKg" || k === "grossKg" ? !kgAgree(l[k], x[k]) : l[k] !== x[k]);
+      if (stated("qty")) diffs.push({ doc: from(j!), text: fragment(msg("engine.declared.qty", { many: { key: many ? "yes" : "no" }, goods: { text: g }, qty: { code: fmt(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, other: { code: fmt(x.qty) }, on }), { st, s }) });
+      for (const k of ["packages", "netKg", "grossKg"] as const) if (stated(k))
+        diffs.push({ doc: from(j!), text: fragment(msg("engine.declared.packed", { many: { key: many ? "yes" : "no" }, goods: { text: g }, what: { key: k }, inv: { msg: msg("plan.owed.docs", { docs: { list: [{ docType: "INV" }] } }) }, mine: { code: fmt(l[k]) }, other: { code: fmt(x[k]) }, on }), { st, s }) });
+    }
+  });
+  return diffs;
+}
+
 /**
  * A packing list or certificate of origin a party added beyond the checklist (addedDocOf), against the file's own
  * documents: the same comparisons as theirs (weights and packages; each line's origin), flagged only, never sent back
  * and holding nothing; customs doesn't see it, as it doesn't take the document (the owner, 17 November; manual run E1:
  * an added packing list 1,000 kg under the bill of lading read "All passed").
  */
-function addedCheck(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, inv: Doc | undefined, tr: Doc | undefined): Check | undefined {
+function addedCheck(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers" | "people">>, s: Shipment, inv: Doc | undefined, tr: Doc | undefined): Check | undefined {
   const pl = addedDocOf(st, s, "PL"), coo = addedDocOf(st, s, "COO");
   if (!pl && !coo) return undefined;
   const found: Bi[] = [], docs: string[] = [];
@@ -3223,9 +3251,15 @@ function addedCheck(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s:
     const ds = [inParts(st, s) ? undefined : wholeDocOf(st, s, "INV"), s.bulk ? docOf(st, s, "WEIGHT") : undefined, tr].filter(states);
     if (ds.length && !weightsAgree([...ds, pl])) { found.push(weightMismatch(s, [...ds, pl])); docs.push(pl.id); }
   }
+  // (each against the file's goods, as a document on the checklist is: goods the file doesn't declare first, then their
+  // codes and counts; run S1, a certificate for other goods passed on its origin alone)
+  for (const d of [pl, coo]) if (d?.lines?.length && inv && s.lines.length) {
+    const diffs = goodsDiffs(st, s, d, inv, d.type === "COO" ? d : undefined);
+    if (diffs.length) { found.push(...diffs.map((x) => x.text)); if (!docs.includes(d.id)) docs.push(d.id); }
+  }
   if (coo && inv) {
     const diffs = originDiffs(originFile(s, inv), inv, coo);
-    if (diffs.length) { found.push(...diffs.map((d) => d.text)); docs.push(coo.id); }
+    if (diffs.length) { found.push(...diffs.map((d) => d.text)); if (!docs.includes(coo.id)) docs.push(coo.id); }
   }
   const label = renderBi(msg("engine.added.label"));
   if (!found.length) return { key: CHECK.added, label, state: "pass", docs: [pl?.id, coo?.id].filter((x): x is string => !!x), detail: renderBi(msg("engine.added.pass")) };
@@ -3322,7 +3356,7 @@ const COSTS_IN: Record<string, number> = { EXW: 0, FCA: 1, FAS: 2, FOB: 3, CFR: 
  * invoice against FOB for export) can't be lower, and one that includes less can't be higher. Quantities in the same
  * unit agree to rounding. The duty at stake is what an invoice under the export value would carry at each line's rate.
  */
-export function exportGaps(st: Pick<State, "docs">, s: Shipment) {
+export function exportGaps(st: Pick<State, "docs">, s: Shipment, who?: Parameters<typeof stakeRate>[2]) {
   // (a partial shipment's export declaration is for the part it carries)
   const ed = exportDeclOf(st, s), inv = shippedInvoice(st, s);
   if (!ed?.lines?.length || !inv?.lines?.length) return undefined;
@@ -3333,7 +3367,7 @@ export function exportGaps(st: Pick<State, "docs">, s: Shipment) {
   const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
   const kwd = (v: number, c: string) => (hasRate(c) ? toKwd(v, c) : 0);
   // (the duty at stake at the rate the file would pay: none under its exemption or on duty paid at the first point of entry)
-  const rateOf = stakeRate(st, s);
+  const rateOf = stakeRate(st, s, who);
   const groups = [...new Set([...ed.lines, ...inv.lines].map((l) => six(l.hs)))].map((hs) => {
     const e = ed.lines!.filter((l) => six(l.hs) === hs), i = inv.lines!.filter((l) => six(l.hs) === hs);
     const sum = (ls: Line[], k: "qty" | "value") => ls.reduce((a, l) => a + l[k], 0);
