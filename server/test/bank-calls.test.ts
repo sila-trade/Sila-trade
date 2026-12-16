@@ -40,6 +40,13 @@ describe("what a collection calls for, as it stands on the file", () => {
     expect(after?.item).toBeUndefined();
   });
 
+  it("in the file's own order, as every other list of them reads (run C21: the health certificate last on one list)", () => {
+    collect("dp");
+    const types = callsOnFile(st, file()).map((c) => c.type);
+    const at = (t: string) => file().checklist.findIndex((i) => i.type === t);
+    expect([...types].sort((a, b) => at(a) - at(b))).toEqual(types);
+  });
+
   it("the collecting bank's steps say what is in, and what it lists", () => {
     collect("dp");
     const w = collectionStepsWords(st, file(), "qibla")!;

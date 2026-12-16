@@ -182,6 +182,21 @@ export function creditLine(st: St, s: Shipment, now: number): { lines: Msg[]; da
   return { lines: [...lines, ...(lateShip ? [lateShip] : [])], days };
 }
 
+/** What the importer's bank reads once the importer marked its request paid: when, its reference, and the release once
+ * the funds are in (documents.release and, with an eBL, ebl.release). */
+const releaseBody = (st: St, s: Shipment): Msg | undefined => { const x = setAtBank(st, s), said = x?.drawee, bank = x?.to;
+    if (!x || !bank || !said?.pay) return undefined;
+    const held = !!eblHeldDoc(st, s, bank), goods = holdingBank(s) === bank && !holdReleased(s);
+    // (financed: the importer signed the bank's trust receipt, or bought the goods under its Murabaha, and pays nothing
+    // now; the same act releases the goods consigned to the bank)
+    const withGoods = goods ? msg("plan.goods.withRelease", { held: { key: held ? "yes" : "no" } }) : undefined, part2 = { text: withGoods ? fragment(withGoods) : { en: "", ar: "" } };
+    const sold = financedBy(s) === "murabaha" ? financingSold(s) : undefined;
+    if (sold) return joined([msg("lead.planOf.366", { ref: { code: sold.ref || "none" }, day: { date: sold.at } }), msg(held ? "lead.planOf.367" : "lead.planOf.368", { part2 })]);
+    if (financedBy(s) === "trust_receipt") return joined([msg("lead.planOf.369", { day: { date: said.on ?? said.at } }), msg(held ? "lead.planOf.370" : "lead.planOf.371", { part2 })]);
+    if (financedBy(s) || s.collection === "da") return undefined;
+    return msg("plan.release.marked", { lc: { key: s.payment === "lc" ? "yes" : "no" }, day: { date: said.on ?? said.at }, ref: { code: said.ref ?? "" },
+      release: { msg: held ? msg("lead.planOf.360") : s.payment === "lc" ? msg("lead.planOf.372") : msg("lead.planOf.361") }, goods: { key: !goods ? "no" : held ? "held" : "yes" } }); };
+
 const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[] | undefined> = {
   // (the seller's instruction on the goods consigned to the bank, as it gave it; URC 522 Art. 10)
   "goods.release": (_st, s) => { const ins = holdInstruction(s); return ins?.kind === "release" ? msg("lead.planOf.425", { part2: { org: s.exporter }, day: { date: ins.at }, to: { code: ins.to ?? "" } }) : undefined; },
@@ -219,18 +234,10 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     return msg("lead.planOf.364", { refIn: { code: refIn(financingAnswer(s)?.ref) }, part2: { msg: msg("plan.murabaha.held", { how: { key: how }, doc: { docType: transportDocType(s) } }) } }); },
   // (the importer marked the bank's request paid: when, its reference, and the release once the funds are in; the same
   // act releases the goods consigned to the bank; run K3 on Test, 10 November)
-  "documents.release": (st, s) => { const x = setAtBank(st, s), said = x?.drawee, bank = x?.to;
-    if (!x || !bank || !said?.pay) return undefined;
-    const held = !!eblHeldDoc(st, s, bank), goods = holdingBank(s) === bank && !holdReleased(s);
-    // (financed: the importer signed the bank's trust receipt, or bought the goods under its Murabaha, and pays nothing
-    // now; the same act releases the goods consigned to the bank)
-    const withGoods = goods ? msg("plan.goods.withRelease", { held: { key: held ? "yes" : "no" } }) : undefined, part2 = { text: withGoods ? fragment(withGoods) : { en: "", ar: "" } };
-    const sold = financedBy(s) === "murabaha" ? financingSold(s) : undefined;
-    if (sold) return joined([msg("lead.planOf.366", { ref: { code: sold.ref || "none" }, day: { date: sold.at } }), msg(held ? "lead.planOf.367" : "lead.planOf.368", { part2 })]);
-    if (financedBy(s) === "trust_receipt") return joined([msg("lead.planOf.369", { day: { date: said.on ?? said.at } }), msg(held ? "lead.planOf.370" : "lead.planOf.371", { part2 })]);
-    if (financedBy(s) || s.collection === "da") return undefined;
-    return msg("plan.release.marked", { lc: { key: s.payment === "lc" ? "yes" : "no" }, day: { date: said.on ?? said.at }, ref: { code: said.ref ?? "" },
-      release: { msg: held ? msg("lead.planOf.360") : s.payment === "lc" ? msg("lead.planOf.372") : msg("lead.planOf.361") }, goods: { key: !goods ? "no" : held ? "held" : "yes" } }); },
+  "documents.release": (st, s) => releaseBody(st, s),
+  // (with an eBL, its endorsement to the importer is the release: the same words, run C21, where the bank's lead read
+  // "Release the eBL to Gulf Horizon Trading" with nothing of the importer's payment it waits for)
+  "ebl.release": (st, s) => releaseBody(st, s),
   // (the broker files the approved declaration: who approved it and when, and that the importer marks the goods released)
   "declaration.file": (_st, s) => { const d = declarationOf(s);
     return msg("lead.planOf.488", { by: { person: d.approvedBy ?? "", org: s.broker ?? "" }, on: { date: d.approvedAt }, name: { org: s.importer } }); },

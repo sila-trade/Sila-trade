@@ -352,6 +352,7 @@ export const T_BL_SCREEN_UI = {
   saved: b("Saved", "حُفظت"),
   shipment: b("Shipment", "الشحنة"),
   shippedOnBoard: b("Shipped on board", "تاريخ الشحن على متن السفينة"),
+  boardDayFirst: b("Give the day the goods went on board: the bill is dated by it.", "اذكروا يوم شحن البضاعة على متن السفينة: يُؤرَّخ السند به."),
   signAndIssue: b("Sign and issue", "وقّعوا وأصدروا"),
   suggested: b("suggested", "مقترحة"),
   theBillStandsAsIssued: b("The bill stands as issued. The holder reads your reason.", "يبقى السند كما صدر، ويقرأ الحامل سببكم."),

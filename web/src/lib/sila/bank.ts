@@ -322,7 +322,15 @@ export function bankOpenFrom(iso: string): string {
 export const bankCalls = (st: Pick<State, "docs">, s: Shipment) => creditOf(st, s)?.calls
   // (a collection goes with the seller's documents as it sends them, the certificates an agency takes as originals among
   // them: the importer's bank releases them all against payment or acceptance)
-  ?? [...bankDocsFor(s), ...(s.payment === "cad" ? ORIGINAL_CERTS : [])].filter((t) => s.checklist.some((i) => answers(t, i.type)) || s.docs.some((id) => !!st.docs[id] && answers(t, st.docs[id].type)));
+  // (in the file's own order, the order every other list of them reads in: run C21, the supplier's "Your documents for
+  // Qibla Bank" put the health certificate last under its own list with it before the certificate of origin; a credit's
+  // calls keep the credit's order, as it lists them)
+  ?? inFileOrder(s, [...bankDocsFor(s), ...(s.payment === "cad" ? ORIGINAL_CERTS : [])].filter((t) => s.checklist.some((i) => answers(t, i.type)) || s.docs.some((id) => !!st.docs[id] && answers(t, st.docs[id].type))));
+/** Document types in the order the file's checklist holds them; one it doesn't ask keeps its place after them. */
+const inFileOrder = (s: Shipment, types: DocType[]) => {
+  const at = (t: DocType) => { const i = s.checklist.findIndex((x) => answers(t, x.type)); return i < 0 ? s.checklist.length : i; };
+  return types.map((t, k) => ({ t, k })).sort((a, b) => at(a.t) - at(b.t) || a.k - b.k).map((x) => x.t);
+};
 
 /** The documents on the file that can go to a bank, each at its current version, those called for first. */
 export function bankSetDocs(st: Pick<State, "docs">, s: Shipment): Doc[] {

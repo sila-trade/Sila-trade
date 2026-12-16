@@ -110,3 +110,10 @@ Progress is kept below as each closes.
 - **A pronoun whose antecedent the sentence doesn't hold (closed for the endorsement).** "Signed by it" pointed at the
   importer from a message composed into another, but read as the endorser named right before it (N243). The endorsement
   names the importer by its part instead; the walks refuse "endorsed by … and signed by it" and "endorsed by … to it".
+- **A button disabled for a reason the screen doesn't say (open).** The eBL issue button waited for the on-board day
+  with nothing under it (N245). Fixed there; the class needs every disabling condition to come with its words from one
+  place (the action's rule, as policy.ts gives the act's own refusal), and a lint counting `disabled=` conditions without
+  one.
+- **Two acts for one step, words on one of them (closed for the release).** The documents' release and, with an eBL,
+  its endorsement are the same step; only the first had the words of the importer's payment (N246). Both take one
+  function; the walks check the eBL's.

@@ -1255,6 +1255,10 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     // the bill's endorsement names who signs it: "it" right after the endorser reads as the endorser (run C20: "endorsed
     // by Ege Çelik Endüstrisi A.Ş. and signed by it on taking delivery"; bills.ts endorsedMsg)
     { const it = /\bendorsed by (?:(?! to )[^,;]){1,80}? and signed by it\b|\bendorsed by [^,;]{1,80}? to it\b/.exec(w.words.en); if (it) problems.push(`${where}: ${at(w)} says "${it[0]}", "it" read as the endorser: "${w.words.en.slice(0, 200)}"`); }
+    // the bank asked to release the eBL once the importer marked its request paid reads when it did, and to wait for
+    // the funds, as for paper documents (run C21: "Release the eBL to Gulf Horizon Trading" and nothing under it)
+    if (w.screen.endsWith(", its heading and line") && /^Release the eBL to /.test(w.words.en) && s.payment === "cad" && s.collection !== "da" && !s.financing && !/\bmarked\b/.test(w.words.en))
+      problems.push(`${where}: ${at(w)} asks to release the eBL without the importer's payment it waits for: "${w.words.en.slice(0, 200)}"`);
     // a reference every party reads is the trade's, never a random token Sila made (run C19b: the presentation read
     // "BDS-26-01018-XVVFD6D7EBK0K8PP"; actions.ts bankSetId)
     { const token = /\b[A-Z]{2,4}-\d{2}-\d{3,6}-(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{6,}\b/.exec(w.words.en); if (token) problems.push(`${where}: ${at(w)} shows "${token[0]}", a reference with a random token: "${w.words.en.slice(0, 160)}"`); }

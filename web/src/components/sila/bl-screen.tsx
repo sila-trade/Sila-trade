@@ -208,6 +208,8 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
               <DateField id="bl-onboard-at" value={boardDay} onChange={(v) => setBoardDay(v)} className={field} /></div>}
             <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || (!amending && !boarded) || !onBoardYet({ onBoard: boarded })} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{say(T_BL_SCREEN_UI.signAndIssue)}</button>
             {!onBoardYet({ onBoard: boarded }) && <p className="text-[12.5px] text-muted">{say(bw.onBoard(boarded!))}</p>}
+            {/* (the button waits for the day: said, never a button disabled with no reason; run C21) */}
+            {!amending && !boarded && <p className="text-[12.5px] text-muted">{say(T_BL_SCREEN_UI.boardDayFirst)}</p>}
           </div>
         </Card>
       );
