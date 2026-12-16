@@ -843,7 +843,7 @@ const lineFor = () => ((how.line === "email") !== declined.has("line") ? EMAIL_L
 /** the agent at arrival the transport document names */
 // (a consolidator in Kuwait gives the delivery order for the goods it consolidated itself; one abroad, its agent here)
 const consolidatorHere = () => pace === "shared-container" && !!file()?.forwarder && st.orgs[file().forwarder!]?.country === "KW";
-const agentNamed = () => (consolidatorHere() ? file().forwarder! : how.agent === "link" ? LINK_AGENT : "gma");
+const agentNamed = () => (consolidatorHere() ? file().forwarder! : how.agent === "link" ? LINK_AGENT : file().mode === "air" ? "sahraa" : "gma");
 /** customs and the agencies with someone at their desks */
 /** customs, as it reads a file shared with it: its view and the file in it (customs-card.ts), or nothing */
 const customsSeen = () => { const s = file(), a = actor(CUSTOMS); if (!st.orgs[CUSTOMS] || !rules.customsSees(st, a, s)) return undefined; const v = view(CUSTOMS), seen = v.shipments.find((x) => x.id === s.id); return seen ? { v, seen, a } : undefined; };
