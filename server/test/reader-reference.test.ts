@@ -11,7 +11,7 @@ import { prefill } from "../src/reader/fields";
  * finding one wording at a time (N26, N65, N100, N101, N109, N152, N161, N174, N216, C15's extract): it fails here, on
  * every document at once. A box the reader leaves for the sender is no defect: it lowers the reading rate printed below.
  *
- * It reads 152 documents, some through the OCR (about 8 minutes): scripts/check.sh runs it when server/src/reader changed,
+ * It reads 153 documents, some through the OCR (about 8 minutes): scripts/check.sh runs it when server/src/reader changed,
  * and SILA_REFERENCE=1 runs it by hand.
  */
 const DIR = path.join(__dirname, "fixtures/reference");

@@ -510,6 +510,10 @@ export function thousandsWay(text: string): "dot" | "comma" | undefined {
 let thousandsDot = false;
 /** A figure "21.610": a dot and three digits, read as a decimal unless the document writes its thousands with a dot. */
 export const AMBIGUOUS = /(?<![\d.,'’])\d{1,3}\.\d{3}(?![\d.,'’])/g;
+/** A labelled value that is an amount, never the line of prose under its label ("Total freight" over "Freight as per
+ * charter party, payable within 5 banking days" read 5; manual run 7, M111), nor the next heading beside it ("Insured
+ * value | Cover": run C25). Every amount read by its label takes it. */
+const isAmount = (x: string) => amountIn(x) !== undefined && /^\s*(?:[A-Z]{3}\s*)?[\d][\d,.\s']*(?:\s*[A-Z]{3})?\s*$/.test(x);
 export function amountIn(s: string): number | undefined {
   // a scan's figures as an OCR may misread them: a letter O for a zero, an l or I for a one, inside a number ("3,2O0")
   s = s.replace(/(?<=\d[,.]?)[Oo]+(?=[\d,.\s]|$)/g, (m) => "0".repeat(m.length)).replace(/(?<=\d[,.]?)[lI|]+(?=[\d,.\s]|$)/g, (m) => "1".repeat(m.length));
@@ -2097,9 +2101,6 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // (a bank's own form states its one amount under "Amount": a transfer's, the field 32A of its message, "USD 9,000.00";
     // a request for payment's, the collection's or the drawing's, "USD 35,000.00" under "Amount" beside its reference)
     const bankForm = extra.includes("total");
-    // (the total's value is an amount, never the line of prose under its label: "Total freight" over "Freight as per
-    // charter party, payable within 5 banking days" read 5; manual run 7, M111)
-    const isAmount = (x: string) => amountIn(x) !== undefined && /^\s*(?:[A-Z]{3}\s*)?[\d][\d,.\s']*(?:\s*[A-Z]{3})?\s*$/.test(x);
     // (a request that labels the amount it asks, "To pay against release of the documents USD 45,585", the collection's
     // amount and the charges for the drawee's account it adds, states that over the collection's "Amount" in its head:
     // manual run E6, F4)
@@ -2369,7 +2370,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   // an insurance certificate's sum insured, and its currency with it
   if (kind === "charges" && asked("total") && !r.total) {
-    const f = labeled(rows, /^(sum insured|amount insured|insured amount|insured value|total sum insured)$/), n = f && amountIn(f.s);
+    // (an amount, as the total's own label is read: under a heading its row's other headings don't make a heading row,
+    // "Insured value | Cover | Voyage", the cell beside it is the next heading, never its value; run C25)
+    const f = labeled(rows, /^(sum insured|amount insured|insured amount|insured value|total sum insured)$/, false, isAmount), n = f && amountIn(f.s);
     if (n !== undefined) {
       put("total", n, f!.way, f!.conf);
       const code = /\b([A-Z]{3})\b/.exec(f!.s)?.[1];

@@ -32,7 +32,7 @@ Progress is kept below as each closes.
 - **G3 closed.** A message names goods with the `goods` value (`msg.ts`): the tariff's words, a document's item by its
   place on it. The wording lint refuses a line's typed description in a sentence.
 - **G4, step days.** The walks check every finished step has its day.
-- **G5 closed.** The reference set (`server/test/fixtures/reference`, `reader-reference.test.ts`): the 152 documents the
+- **G5 closed.** The reference set (`server/test/fixtures/reference`, `reader-reference.test.ts`): the 153 documents the
   runs sent, each with the values its sender confirmed. A field the reader marks sure that differs from the document
   fails it; `scripts/check.sh` runs it whenever `server/src/reader` changed. On 15 December: 840 of 1,098 fields read sure
   (77%), none wrong. It found one on the code before: the Brazilian extract's certificate number read sure as its number.
@@ -133,3 +133,9 @@ Progress is kept below as each closes.
 - **One rule kept twice (closed for a time said once and for a party's own word).** saysWhen was honoured by one of
   the two formulas that add a time (N255); OWN_ONLY was known to the hand-over rule and not to the issuer's (N254).
   Each second formula reads the first one's rule now.
+- **A view without a fact, read by a formula that defaults (closed for the eBL's endorsement).** The carrier's view drops
+  the collection's terms, and eblOrderHint fell to D/P's wording (N260). A formula whose input a view may lack says what
+  that reader can know; one message keyed by the moment, "unknown" among them.
+- **Two lists of one thing (closed for the collecting bank's steps).** The page model and the screen each decided which
+  steps a collection has (N261); the screen draws the model's now, and the steps' words alone decide whether the draft
+  step exists.

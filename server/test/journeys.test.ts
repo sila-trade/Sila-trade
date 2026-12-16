@@ -1259,6 +1259,18 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     // the funds, as for paper documents (run C21: "Release the eBL to Gulf Horizon Trading" and nothing under it)
     if (w.screen.endsWith(", its heading and line") && /^Release the eBL to /.test(w.words.en) && s.payment === "cad" && s.collection !== "da" && !s.financing && !/\bmarked\b/.test(w.words.en))
       problems.push(`${where}: ${at(w)} asks to release the eBL without the importer's payment it waits for: "${w.words.en.slice(0, 200)}"`);
+    // the collection over unpaid or unaccepted, its documents back with the seller: nobody is asked to send them on or to
+    // declare the goods (run C25; workflow/acts.ts documents.sendOn)
+    if (s.payment === "cad" && /^(Send the documents on|Waiting for [^.]{1,60} to send the documents on)\b/.test(w.words.en) && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.acts?.some((a) => a.kind === "returned") && !x.acts?.some((a) => a.kind === "accepted" || a.kind === "released" || a.kind === "paid")))
+      problems.push(`${where}: ${at(w)} asks the documents sent on after they went back to the seller: "${w.words.en.slice(0, 200)}"`);
+    // a draft never accepted, its documents gone back, has no payment to come: no step names it (run C25: "Payment of the
+    // draft" under documents returned unaccepted; bank-card.ts collectionStepList)
+    if (s.collection === "da" && /\bPayment of the draft\b/.test(w.words.en) && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.acts?.some((a) => a.kind === "returned") && !x.acts?.some((a) => a.kind === "accepted")))
+      problems.push(`${where}: ${at(w)} names the draft's payment after it was never accepted and the documents went back: "${w.words.en.slice(0, 200)}"`);
+    // the collecting bank endorses an eBL to the buyer on acceptance under D/A and on payment under D/P: never the other
+    // (run C25: the carrier, not shown the collection's terms, read "on payment" on a D/A file; parties.ts eblOrderHint)
+    if (s.payment === "cad" && (s.collection === "da" ? /endorses it to the buyer on payment\b/ : /endorses it to the buyer on acceptance of the draft\b/).test(w.words.en))
+      problems.push(`${where}: ${at(w)} says when the bank endorses the eBL against the collection's terms: "${w.words.en.slice(0, 200)}"`);
     // a time said once: an act whose words say when is never given the time again (run C24: "pay the draft at maturity
     // once the draft falls due"; workflow/act-words.ts onceMsg and the wait's title, both by act.saysWhen)
     { const twice = /\bat maturity once the draft falls due\b|\bonce customs releases them once\b/.exec(w.words.en); if (twice) problems.push(`${where}: ${at(w)} says when twice, "${twice[0]}": "${w.words.en.slice(0, 200)}"`); }

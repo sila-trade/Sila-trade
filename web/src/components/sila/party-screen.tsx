@@ -369,7 +369,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
             {head.accepted && <div className="mt-1 text-[12.5px] text-muted">{say(head.accepted)}</div>}
             {head.named && <div className="mt-1 text-[12.5px] text-muted">{say(head.named)}</div>}
           </div>
-          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(travelsBy(s))}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
+          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(travelsBy(s))}{head.whenDay ? ` · ${rel(head.whenDay, lang)}` : ""}</div></div>
         </div>
       </Card>
 

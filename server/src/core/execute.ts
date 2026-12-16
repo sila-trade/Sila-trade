@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isYearly, openYearly, sealYearly } from "../auth/yearly";
 import type { Pool } from "pg";
-import { COMMANDS, type CommandName, Missing, noteWork, Refused } from "@core/actions";
+import { COMMANDS, type CommandName, Missing, nameContact, noteWork, Refused } from "@core/actions";
 import { agencySees, customsSees, isParty, mustRegister, type Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
@@ -164,7 +164,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         for (let pass = 0; ; pass++) {
           work = structuredClone(pristine);
           const signer = typed ? work.people[caller.actor.person] : undefined;
-          if (signer?.unnamed) { signer.name = { en: typed!, ar: typed! }; delete signer.unnamed; }
+          if (signer?.unnamed) nameContact(signer, typed!);
           // another of the company's signatories signing on its contact's link: the act's history names who signed, and
           // the contact keeps their own name
           const contact = signer && !signer.unnamed && ![signer.name.en, signer.name.ar].some((n) => n.trim().toLowerCase() === typed!.toLowerCase()) ? signer.name : undefined;

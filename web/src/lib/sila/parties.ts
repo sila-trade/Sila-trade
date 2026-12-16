@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 import { modeTerms } from "./mode-words";
 import { nameWords } from "./legal-forms";
 import type { Bi } from "../i18n";
@@ -207,23 +208,18 @@ export const entitledHolder = (e: { form: "to_order" | "straight"; holder: strin
  * direct collection, URC 522 Art. 3(a)), so no step "between the banks" is promised.
  */
 export function eblOrderHint(s: Pick<Shipment, "payment" | "collection" | "sellerBank" | "bank"> & Partial<Pick<Shipment, "exporter">>, consignee?: string): Bi {
-  const da = s.collection === "da";
   if (s.payment === "lc") {
     if (s.sellerBank) return b("Title passes by endorsement in Sila: the shipper to its bank with the credit's documents, between the banks, then the buyer's bank to the buyer.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه مع مستندات الاعتماد، ثم بين البنكين، ثم من بنك المشتري إلى المشتري.");
     return consignee && consignee === s.bank
       ? b("Made out to the order of the issuing bank: the shipper hands it over to the bank in Sila with the credit's documents, and the bank endorses it to the buyer when it releases the documents.", "صادر لأمر البنك المُصدِر: يسلّمه الشاحن إلى البنك في صلة مع مستندات الاعتماد، ويظهّره البنك إلى المشتري عند الإفراج عن المستندات.")
       : b("Title passes by endorsement in Sila: the shipper to the issuing bank with the credit's documents, then the bank to the buyer when it releases the documents.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى البنك المُصدِر مع مستندات الاعتماد، ثم من البنك إلى المشتري عند الإفراج عن المستندات.");
   }
-  if (s.payment === "cad") {
-    if (s.sellerBank) return da
-      ? b("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on acceptance of the draft.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند قبول الكمبيالة.")
-      : b("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند الدفع.");
-    return consignee && consignee === s.bank
-      ? da ? b("Made out to the order of the collecting bank: the shipper hands it over to the bank in Sila with the documents for collection, and the bank endorses it to the buyer on acceptance of the draft.", "صادر لأمر البنك المحصِّل: يسلّمه الشاحن إلى البنك في صلة مع مستندات التحصيل، ويظهّره البنك إلى المشتري عند قبول الكمبيالة.")
-        : b("Made out to the order of the collecting bank: the shipper hands it over to the bank in Sila with the documents for collection, and the bank endorses it to the buyer on payment.", "صادر لأمر البنك المحصِّل: يسلّمه الشاحن إلى البنك في صلة مع مستندات التحصيل، ويظهّره البنك إلى المشتري عند الدفع.")
-      : da ? b("Title passes by endorsement in Sila: the shipper to the collecting bank with the documents for collection, which endorses it to the buyer on acceptance of the draft.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى البنك المحصِّل مع مستندات التحصيل، الذي يظهّرها إلى المشتري عند قبول الكمبيالة.")
-        : b("Title passes by endorsement in Sila: the shipper to the collecting bank with the documents for collection, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى البنك المحصِّل مع مستندات التحصيل، الذي يظهّرها إلى المشتري عند الدفع.");
-  }
+  if (s.payment === "cad")
+    // (when the collecting bank endorses it on: on acceptance of the draft (D/A), on payment (D/P), or, to a party whose
+    // view doesn't carry the collection's terms (the carrier: view.ts), when it releases the documents, never a term it
+    // isn't shown; run C25, Pearl Gulf read "on payment" on a D/A file)
+    return renderBi(msg("ebl.orderHint.collection", { route: { key: s.sellerBank ? "sellerBank" : consignee && consignee === s.bank ? "toBank" : "direct" },
+      on: { key: s.collection === "da" ? "da" : s.collection ? "dp" : "unknown" } }));
   // with no bank: as the shipper's step on the file says (plan.ts). Paid in advance, it passes the bill on; on open account
   // it passes it with its documents and is paid later; a bill to the buyer's order is handed over to the buyer, one to
   // the shipper's own order endorsed to it (the hand-over wording, 3 Nov). Y12, 8 Nov: the line read "the shipper holds

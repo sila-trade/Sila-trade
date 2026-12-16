@@ -897,11 +897,12 @@ export function CollectionSteps({ s, me, token, lead, onDeclined }: { s: Shipmen
     { ...head("settle"),
       meta: <MetaLine m={at("settle").meta} />,
       body: answerStep("unpaid") },
-    ...(w.draft ? [{ ...head("draft"), meta: <MetaLine m={at("draft").meta} />,
+    // (which steps there are is the page model's: collectionStepList; this list only draws them, step for step)
+    ...(w.draft && list.some((x) => x.key === "draft") ? [{ ...head("draft"), meta: <MetaLine m={at("draft").meta} />,
       body: set && <>{act("dishonoured") ? <p className="text-muted">{say(w.draft.recorded)} · {line(act("dishonoured"))}</p> : w.draft.body ? under("draft", w.draft.body) && <p className="text-fg">{say(under("draft", w.draft.body)!)}</p>
         : w.draft.fallsDue ? under("draft", w.draft.fallsDue) && <p className="text-muted">{say(under("draft", w.draft.fallsDue)!)}</p> : null}
         <RecordAct key={`${maturityAnswer(set)?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare /></> }] : []),
-    ...(m.steps.remit ? [{ ...head("remit"), meta: <MetaLine m={at("remit").meta} />,
+    ...(list.some((x) => x.key === "remit") ? [{ ...head("remit"), meta: <MetaLine m={at("remit").meta} />,
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> }] : []),
   ];
   // (where it stands is the bank's step: leading its page, or, when it is the step in hand here, its lines open that step

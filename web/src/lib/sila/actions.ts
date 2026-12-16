@@ -6319,6 +6319,18 @@ export function setOwnEmail(st: State, a: Actor, email: string) {
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.setOwnEmail.1", { was: { code: `${was}` }, e: { code: `${e}` } })));
 }
 
+/**
+ * A link's contact Sila knew only by its mailbox, named by the name it gives (signing on the link, or claiming the
+ * account): the one formula for both. "Supplier contact" said only that it was the mailbox, never a title, so it goes with
+ * the mailbox name; the title is the one the company gives (giveKyb). Run C25: Somchai Wongsakul, named by signing on his
+ * link, still signed as "Supplier contact" after the company named him its Export manager.
+ */
+export function nameContact(p: Person, name: string) {
+  if (!p.unnamed) return;
+  p.name = { en: name.trim(), ar: name.trim() };
+  p.role = b("", "");
+  delete p.unnamed;
+}
 /** A supplier who answered a request link finishes the pre-filled sign-up; Sila admin then verifies the company. */
 export function claimAccount(st: State, a: Actor, orgId: string, contactName: string) {
   const o = st.orgs[orgId];
@@ -6329,7 +6341,7 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
   const p = Object.values(st.people).find((x) => x.org === orgId);
   // (named, the person is no longer the mailbox the link went to: "Supplier contact" said only that, never their title;
   // the one they sign for the company under is the title the company gives, giveKyb; run C10)
-  if (p && contactName.trim()) { p.name = { en: contactName.trim(), ar: contactName.trim() }; if (p.unnamed) p.role = b("", ""); delete p.unnamed; }
+  if (p && contactName.trim()) nameContact(p, contactName);
   audit(st, a, wsOf(st, orgId), b("Registered the company from a request link", "سجّل الشركة من رابط طلب"));
   // a foreign supplier's application is the checklist it gives (giveKyb); one it already gave is under review
   if (o.kyb) { if (o.kyb.given && !o.kyb.since) applicationOf(st, o); return; }

@@ -2070,6 +2070,11 @@ describe("the reader's numbers and dates", () => {
     const cmr = await pdf([...row(100, [[48, "CMR no."], [250, "Place of taking over"]]), ...row(114, [[48, "AWF-CMR-28-0144"], [250, "Kayseri, Türkiye, 20 May 2028"]])]);
     const tk = (await readWithRules("CMR", cmr)).reading.onBoard;
     expect([tk?.value, (tk?.confidence ?? 0) >= 0.9]).toEqual(["2028-05-20", true]);
+    // (an insurance certificate's sum insured under its heading, the row's other headings no labels Sila knows: the amount
+    // under it, never the heading beside it; run C25)
+    const ins = readFileSync(path.join(__dirname, "fixtures/reference/pdfs/c25-06-insurance.pdf"));
+    const sum = (await readWithRules("INSCERT", ins)).reading;
+    expect([sum.total?.value, sum.currency?.value, (sum.total?.confidence ?? 0) >= 0.9]).toEqual([39600, "USD", true]);
   });
 
   it("a goods line read without its unit is left for the sender", () => {

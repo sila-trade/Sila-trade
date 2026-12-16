@@ -279,8 +279,10 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
       recorded: b("Recorded unpaid", "سُجّلت غير مسددة"), ended: settleEnded,
       record: viaEbl ? renderBi(msg("bank.collectionStepsWords.14", { imp: { org: s.importer, owns: true } }), { st }) : renderBi(msg("bank.collectionStepsWords.23", { imp: { org: s.importer, owns: true } }), { st }),
     },
-    // (D/A) the accepted draft at maturity: paid, or dishonoured
-    draft: !da ? undefined : {
+    // (D/A) the accepted draft at maturity: paid, or dishonoured; none for a draft never accepted whose collection ended
+    // (the documents returned, or released on the seller's instruction): the list ends where the collection did, as the
+    // remittance's does (run C25, "Payment of the draft" under documents returned unaccepted)
+    draft: !da || (!act(take) && !!endedBy) ? undefined : {
       name: b("Payment of the draft", "سداد الكمبيالة"), done: b("Draft paid", "سُدّدت الكمبيالة"), recorded: b("Recorded dishonoured", "سُجّلت غير مسدّدة"), ended: draftEnded,
       body: act("dishonoured") ? undefined
         : due ? due.pay ? renderBi(msg("bank.maturity.markedPaid", { imp: { org: s.importer }, on: { date: due.on ?? due.at }, ref: { code: due.ref ?? "" } }), { st })

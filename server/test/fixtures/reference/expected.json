@@ -2217,5 +2217,15 @@
    "total": 13640
   },
   "type": "INSCERT"
+ },
+ "c25-06-insurance.pdf": {
+  "expected": {
+   "number": "SMI-MC-28-551204",
+   "date": "2028-10-02T06:00:00.000Z",
+   "currency": "USD",
+   "total": 39600,
+   "clauses": "A"
+  },
+  "type": "INSCERT"
  }
 }
