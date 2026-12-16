@@ -174,3 +174,6 @@ Progress is kept below as each closes.
 - **An earlier paper's value carried onto a new one as stated (closed for a line's origin).** The reading's overlay
   kept what the corrected document doesn't print from the version before, so an invoice without origins was signed as
   stating China (N281). On a document that states origins, one not printed stays blank.
+- **An input a formula may be given or not (closed for the duty at stake).** An optional argument let some callers
+  figure the stake without the anti-dumping duty (N282). A formula reads what it needs itself; the makers moved into the
+  rules core so the rate can.

@@ -1,3 +1,4 @@
+import { currentDocs, docsOn } from "./rows";
 import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import { CARRIAGE_TYPES, isBill } from "./catalog";
@@ -170,13 +171,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
 export const BANK_PAPERS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "BANKREF", "FINLETTER"];
 
 /** Every document on a file: the ones sent into it and the ones its checklist points at (company papers). */
-export const docsOn = (s: Shipment) => [...new Set([...s.docs, ...s.checklist.map((i) => i.doc).filter((x): x is string => !!x)])];
-
-/** The latest version of each document on the file (an earlier one is superseded by a document on the same file). */
-export const currentDocs = (st: Pick<State, "docs">, s: Shipment) => {
-  const on = docsOn(s);
-  return on.filter((id) => st.docs[id] && !on.some((o) => st.docs[o]?.supersedes === id));
-};
+// (a file's documents and the latest of each: rows.ts, where the rules core reads them too)
+export { currentDocs, docsOn };
 
 /**
  * A file's open documents by who issues each (engine.ts issuerOf), the reader's own first: the carrier's agent not named

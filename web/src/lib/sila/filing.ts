@@ -1,21 +1,20 @@
 import { counted, fragment, msg, renderBi, inLang } from "./msg";
-import { fmtAmount, fmtDate, fmtFils, fmtNum, kwDay, roundTo } from "../format";
+import { fmtAmount, fmtDate, fmtFils, fmtNum, roundTo } from "../format";
 import { HOME } from "./home";
 import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, originGroup, PACKAGE_KINDS, paymentOf, POSTS, RULES, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, partStart, lineUnder, shippedInvoice, suppliersOf } from "./engine";
+import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, PACKAGE_KINDS, paymentOf, POSTS, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
+import { agentRoleOf, docOf, makers, goodsLines, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
 import { carriageOf, dischargedField, loadedField, modeTerms, sheetCraftField } from "./mode-words";
 import { currentDocs, SALE_CHECKS } from "./view";
-import { clock } from "./env";
-import { declaredAt, declRates } from "./stage";
+import { declRates } from "./stage";
 import { keptParties } from "./declared";
 import { kgPer } from "./units";
 import type { Doc, DocType, Line, Org, Shipment, State } from "./types";
-import { atRates, dutyEstimate, FX_CBK, FX_CBK_MIRROR, hasRate, lineOf, ratesAsOf, toKwd, type ClaimGroup, type Who } from "./tariff";
+import { atRates, dutyEstimate, FX_CBK, FX_CBK_MIRROR, hasRate, lineOf, ratesAsOf, toKwd, type ClaimGroup } from "./tariff";
 import { customsValue, type ValuePart, valueRestsOn, valueUplift } from "./value";
 import { draftBill, isSilaBill } from "./bills";
 import { docIn, fromQuestion, rowDoc, rowDocId } from "./rows";
@@ -66,57 +65,9 @@ function dutyOnFilingNow(st: State, s: Shipment): Bi {
       : { en: "The duty payment request comes to you on Customs eServices.", ar: "يصلكم طلب دفع الرسوم على الخدمات الإلكترونية للجمارك." };
 }
 
-/**
- * Who made or sold each line's goods, for an anti-dumping duty in force on them: the producer its supplier's certificate
- * of origin names, then that supplier (regulation/antidumping.ts); and today. Each line by its own supplier and that
- * supplier's certificate: the one for its invoice, or one it sent itself (manual run M8 F83: the first supplier and one
- * certificate stood for every line, whichever supplier sold it). A certificate a party asked for apart (engine.ts isAsk)
- * is between the two and stands for none of the file's.
- */
-export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number) => Who {
-  const who = lineMakers(st, s);
-  return (l, at) => { const w = who(l, at); return { names: [w.producer, w.sellerName].filter((x): x is string => !!x), day: w.day, ...(s.origin.from ? { from: s.origin.from } : {}) }; };
-}
 
-/**
- * The company that made each line's goods, as the broker keys it in the customs system (Customs Instruction 143/2017
- * makes it mandatory; audit LKW-017): the producer its supplier's certificate of origin names, else that supplier where
- * it makes what it sells. Undefined where neither says (a trader's goods with no certificate naming the maker): the
- * broker asks it of the supplier.
- */
-export function producerOf(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number) => string | undefined {
-  const who = lineMakers(st, s);
-  return (l, at) => { const w = who(l, at); return w.producer ?? (st.orgs[w.seller]?.activity === "maker" ? w.sellerName : undefined); };
-}
-
-/** Each line's supplier and the producer its certificate of origin names (makers, producerOf). */
-function lineMakers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number) => { producer?: string; seller: string; sellerName?: string; day: string } {
-  // measures in force on the declaration's day, in Kuwait (audit DAT-06): the day it was filed or approved, else today
-  const day = kwDay(declaredAt(s) ?? clock()), name = (o?: string) => (o ? st.orgs[o]?.name.en : undefined);
-  const asked = new Set(s.checklist.filter(isAsk).map((i) => rowDocId(i)));
-  const certs = currentDocs(st, s).filter((id) => !asked.has(id)).map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "COO");
-  const one = suppliersOf(s).length < 2;
-  const relreq = RULES.find((r) => r.id === "G-RELREQ"), medical = !!relreq && s.checklist.some((i) => i.rule === "G-RELREQ");
-  const medicalLine = (at: number) => lineUnder(s, relreq ? [relreq] : [])(s.lines[at]?.hs);
-  // (a line's invoice: its part where it carries one, an importer's line standing in for an invoice not in yet; else by
-  // its place among the invoices' lines, each further invoice's after the earlier ones', engine.ts partStart)
-  const invs = s.checklist.filter((i) => i.type === "INV" && !!i.part && i.part > 1 && !fromQuestion(i)).sort((a, b) => a.part! - b.part!);
-  const partAt = (at?: number) => (at === undefined ? undefined : [...invs].reverse().find((i) => at >= partStart(st, s, i.part!))?.part);
-  return (l, at) => {
-    const part = l.part && l.part > 1 ? l.part : partAt(at);
-    const seller = part ? invs.find((i) => i.part === part)?.owner ?? s.exporter : s.exporter;
-    const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
-    const coo = (row ? rowDoc(st, row) : undefined) ?? certs.find((d) => d.submittedBy === seller) ?? (one ? certs[0] : undefined);
-    // (else the maker the line's invoice names: the Ministry of Health's invoice states it, Resolution 340/2025 Art. 3;
-    // run C5, 14 December, "Producer not stated: ask the supplier" beside an invoice naming Maison Lys)
-    const invRow = s.checklist.find((i) => i.type === "INV" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
-    const inv = invRow ? rowDoc(st, invRow) : undefined;
-    // (the invoice's one maker box is asked for the Ministry of Health's goods: on a file of other goods beside them it
-    // names their maker, never the rice's or the kettles'; run C13. A GCC national product's maker stands for every line)
-    const maker = !medical || originGroup(s.origin.country) === "gcc" || at === undefined || medicalLine(at);
-    return { producer: (coo?.producer ? name(coo.producer) : coo?.producerName) || (maker ? (inv?.producer ? name(inv.producer) : inv?.producerName) : undefined) || undefined, seller, sellerName: name(seller), day };
-  };
-}
+// (who made each line, and its producer: the rules core's, engine.ts, which the duty at stake reads too)
+export { makers, producerOf } from "./engine";
 
 /** Whether a line's producer is asked for: goods made or packed by someone; a bulk commodity shipped loose (grain, ore)
  *  has no maker to name (run C7: "Producer not stated: ask the supplier" beside bulk wheat). */

@@ -130,3 +130,12 @@ export const codesConfirmed = (s: Pick<Shipment, "codes">) => s.codes;
 export const optionalAsked = (s: Pick<Shipment, "asked">, rule: string | undefined) => !!rule && !!s.asked?.includes(rule);
 /** What sets a row's due day, as the one formula set it (actions.ts redue): every row says its day by this. */
 export const dueReason = (it: Pick<ChecklistItem, "dueFrom">) => it.dueFrom;
+
+/** A file's documents: those it lists and those its rows hold. */
+export const docsOn = (s: Shipment) => [...new Set([...s.docs, ...s.checklist.map((i) => i.doc).filter((x): x is string => !!x)])];
+
+/** The latest version of each document on the file (an earlier one is superseded by a document on the same file). */
+export const currentDocs = (st: Pick<State, "docs">, s: Shipment) => {
+  const on = docsOn(s);
+  return on.filter((id) => st.docs[id] && !on.some((o) => st.docs[o]?.supersedes === id));
+};

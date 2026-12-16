@@ -12,7 +12,7 @@ import { antiDumping } from "./regulation/antidumping";
 import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS, termsWords } from "./catalog";
 import { paperBills } from "./paper-bills";
 export { paperBills };
-import { agencyName, agencyRef, barredBy, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
+import { type Who, agencyName, agencyRef, barredBy, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
@@ -27,7 +27,7 @@ import { IMPORT_LAW_EXCLUDED, LIVE_ANIMALS } from "./regulation/lists";
 import { sameCompany } from "./parties";
 import { filedInCustoms } from "./declared";
 import { LIBRARY } from "./library";
-import { dueReason, offChecklist, optionalAsked, stillToCome } from "./rows";
+import { currentDocs, docIn, dueReason, fromQuestion, offChecklist, optionalAsked, rowDoc, rowDocId, stillToCome } from "./rows";
 import { placeInArabic } from "./places";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -118,6 +118,7 @@ export const fromFiling = (it: Pick<ChecklistItem, "type">) => it.type === "PRE"
 export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "filed", "audited", "released"].includes(s.declaration.state);
 export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, onOrAfterFiling, releaseOf, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
 export { orderOf } from "./stage";
+import { declaredAt } from "./stage";
 
 /** A rule about the goods: it reads the tariff once the codes are known, the type of goods until then. */
 const aboutGoods = (r: Rule) => !!(r.when.goods || r.when.trigger || r.when.agencies || r.when.hs || r.when.conformity);
@@ -1518,20 +1519,74 @@ export function shippedInvoice(st: Pick<State, "docs"> & Partial<Pick<State, "pa
 export const paidAtEntry = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment) => { const d = docOf(st, s, "ENTRYDECL"); return d?.dutyPaid ? d : undefined; };
 
 /**
+ * Who made or sold each line's goods, for an anti-dumping duty in force on them: the producer its supplier's certificate
+ * of origin names, then that supplier (regulation/antidumping.ts); and today. Each line by its own supplier and that
+ * supplier's certificate: the one for its invoice, or one it sent itself (manual run M8 F83: the first supplier and one
+ * certificate stood for every line, whichever supplier sold it). A certificate a party asked for apart (engine.ts isAsk)
+ * is between the two and stands for none of the file's.
+ */
+export function makers(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers">>, s: Shipment): (l: Pick<Line, "part">, at?: number) => Who {
+  const who = lineMakers(st, s);
+  return (l, at) => { const w = who(l, at); return { names: [w.producer, w.sellerName].filter((x): x is string => !!x), day: w.day, ...(s.origin.from ? { from: s.origin.from } : {}) }; };
+}
+
+/**
+ * The company that made each line's goods, as the broker keys it in the customs system (Customs Instruction 143/2017
+ * makes it mandatory; audit LKW-017): the producer its supplier's certificate of origin names, else that supplier where
+ * it makes what it sells. Undefined where neither says (a trader's goods with no certificate naming the maker): the
+ * broker asks it of the supplier.
+ */
+export function producerOf(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers">>, s: Shipment): (l: Pick<Line, "part">, at?: number) => string | undefined {
+  const who = lineMakers(st, s);
+  return (l, at) => { const w = who(l, at); return w.producer ?? (st.orgs[w.seller]?.activity === "maker" ? w.sellerName : undefined); };
+}
+
+/** Each line's supplier and the producer its certificate of origin names (makers, producerOf). */
+function lineMakers(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers">>, s: Shipment): (l: Pick<Line, "part">, at?: number) => { producer?: string; seller: string; sellerName?: string; day: string } {
+  // measures in force on the declaration's day, in Kuwait (audit DAT-06): the day it was filed or approved, else today
+  const day = kwDay(declaredAt(s) ?? clock()), name = (o?: string) => (o ? st.orgs[o]?.name.en : undefined);
+  const asked = new Set(s.checklist.filter(isAsk).map((i) => rowDocId(i)));
+  const certs = currentDocs(st, s).filter((id) => !asked.has(id)).map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "COO");
+  const one = suppliersOf(s).length < 2;
+  const relreq = RULES.find((r) => r.id === "G-RELREQ"), medical = !!relreq && s.checklist.some((i) => i.rule === "G-RELREQ");
+  const medicalLine = (at: number) => lineUnder(s, relreq ? [relreq] : [])(s.lines[at]?.hs);
+  // (a line's invoice: its part where it carries one, an importer's line standing in for an invoice not in yet; else by
+  // its place among the invoices' lines, each further invoice's after the earlier ones', engine.ts partStart)
+  const invs = s.checklist.filter((i) => i.type === "INV" && !!i.part && i.part > 1 && !fromQuestion(i)).sort((a, b) => a.part! - b.part!);
+  const partAt = (at?: number) => (at === undefined ? undefined : [...invs].reverse().find((i) => at >= partStart(st, s, i.part!))?.part);
+  return (l, at) => {
+    const part = l.part && l.part > 1 ? l.part : partAt(at);
+    const seller = part ? invs.find((i) => i.part === part)?.owner ?? s.exporter : s.exporter;
+    const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
+    const coo = (row ? rowDoc(st, row) : undefined) ?? certs.find((d) => d.submittedBy === seller) ?? (one ? certs[0] : undefined);
+    // (else the maker the line's invoice names: the Ministry of Health's invoice states it, Resolution 340/2025 Art. 3;
+    // run C5, 14 December, "Producer not stated: ask the supplier" beside an invoice naming Maison Lys)
+    const invRow = s.checklist.find((i) => i.type === "INV" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
+    const inv = invRow ? rowDoc(st, invRow) : undefined;
+    // (the invoice's one maker box is asked for the Ministry of Health's goods: on a file of other goods beside them it
+    // names their maker, never the rice's or the kettles'; run C13. A GCC national product's maker stands for every line)
+    const maker = !medical || originGroup(s.origin.country) === "gcc" || at === undefined || medicalLine(at);
+    return { producer: (coo?.producer ? name(coo.producer) : coo?.producerName) || (maker ? (inv?.producer ? name(inv.producer) : inv?.producerName) : undefined) || undefined, seller, sellerName: name(seller), day };
+  };
+}
+
+/**
  * The rate a gap in a goods line's declared value would carry, as this file pays duty: the tariff's (none on GCC goods,
  * nor on Arab goods with their certificate), but none where the duty was paid at the goods' first point of entry into
  * the GCC, on the lines a recorded exemption covers, or on goods repaired abroad (their duty falls on the value the
  * repair added, which no price of the goods measures). Every duty at stake customs is shown is figured at it.
  */
-export function stakeRate(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, who?: (l: Line) => { names: string[]; day: string; from?: string }): (l: Line) => number {
+export function stakeRate(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers">>, s: Shipment): (l: Line) => number {
   const ex = s.dutyExempt;
   if (paidAtEntry(st, s) || ex?.basis === "repaired") return () => 0;
-  // (and, where the file's makers are given (filing.ts makers, the estimate's own), the anti-dumping duty instructed on
-  // the line's code and origin, which falls on the same value: run S-A, 16 December, tiles from China under a 76% duty
-  // read "Duty at stake: about KWD 71" for the 5% alone. Never on goods of GCC origin, inside the union it protects)
+  // (and the anti-dumping duty instructed on the line's code and origin, by the file's own makers, as the estimate reads
+  // them: it falls on the same value. Run S-A, 16 December, tiles from China under a 76% duty read "Duty at stake: about
+  // KWD 71" for the 5% alone; then the claim's and the export check's stakes left it out where their callers gave no
+  // makers. Never on goods of GCC origin, inside the union it protects)
+  const who = makers(st, s);
   return (l) => {
     if (ex?.codes.some((c) => !!l.hs && l.hs.startsWith(c))) return 0;
-    const base = dutyLine(l, s).rate, w = who && l.origin && !GCC.includes(l.origin) ? who(l) : undefined;
+    const base = dutyLine(l, s).rate, w = l.origin && !GCC.includes(l.origin) ? who(l) : undefined;
     const ad = w ? antiDumping(l.hs, l.origin, w.names, w.day, w.from) : undefined;
     return base + (ad && !ad.noInstruction ? ad.rate : 0);
   };
@@ -3356,7 +3411,7 @@ const COSTS_IN: Record<string, number> = { EXW: 0, FCA: 1, FAS: 2, FOB: 3, CFR: 
  * invoice against FOB for export) can't be lower, and one that includes less can't be higher. Quantities in the same
  * unit agree to rounding. The duty at stake is what an invoice under the export value would carry at each line's rate.
  */
-export function exportGaps(st: Pick<State, "docs">, s: Shipment, who?: Parameters<typeof stakeRate>[2]) {
+export function exportGaps(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers">>, s: Shipment) {
   // (a partial shipment's export declaration is for the part it carries)
   const ed = exportDeclOf(st, s), inv = shippedInvoice(st, s);
   if (!ed?.lines?.length || !inv?.lines?.length) return undefined;
@@ -3367,7 +3422,7 @@ export function exportGaps(st: Pick<State, "docs">, s: Shipment, who?: Parameter
   const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
   const kwd = (v: number, c: string) => (hasRate(c) ? toKwd(v, c) : 0);
   // (the duty at stake at the rate the file would pay: none under its exemption or on duty paid at the first point of entry)
-  const rateOf = stakeRate(st, s, who);
+  const rateOf = stakeRate(st, s);
   const groups = [...new Set([...ed.lines, ...inv.lines].map((l) => six(l.hs)))].map((hs) => {
     const e = ed.lines!.filter((l) => six(l.hs) === hs), i = inv.lines!.filter((l) => six(l.hs) === hs);
     const sum = (ls: Line[], k: "qty" | "value") => ls.reduce((a, l) => a + l[k], 0);
@@ -3388,7 +3443,7 @@ export function exportGaps(st: Pick<State, "docs">, s: Shipment, who?: Parameter
   return { doc: ed, inv, groups, rules, valued, values, under: values.filter((g) => g.invoiceValue < g.exportValue), qty: groups.filter((g) => g.qtyApart) };
 }
 
-function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | undefined {
+function exportCheck(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers">>, s: Shipment, inv?: Doc): Check | undefined {
   const g = exportGaps(st, s);
   if (!g || !inv) return undefined;
   const label = b("Invoice matches the export declaration", "الفاتورة تطابق بيان التصدير");
