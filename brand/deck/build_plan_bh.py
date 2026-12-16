@@ -597,8 +597,8 @@ slide(f"""
 """, src="CargoX, advance cargo information and price list; WCO News 99 (2022). " + FX)
 
 # ================================================================================================= 28 revenue streams
-STREAMS = [("file-check", "Filing fee", "BD 12", "a shipment", "Paid by the importer on every import, from 2027, when Sila becomes the mandatory pre-arrival system.", "≈ BD 2.4m a year"),
-           ("file-text", "Declarations", "BD 20", "a declaration", "Filed by Sila as a licensed clearing agent: half of import declarations from 2028.", "≈ BD 2m a year")]
+STREAMS = [("file-check", "Filing fee", "BD 12", "a shipment", "Paid by the importer on every import, from 2027, when Sila becomes the mandatory pre-arrival system.", "BD 2.95m in 2035"),
+           ("file-text", "Declarations", "BD 20", "a declaration", "Filed by Sila as a licensed clearing agent: half of import declarations from 2028.", "BD 2.46m in 2035")]
 
 
 def stream_card(icon, name, price, unit, what, worth):
