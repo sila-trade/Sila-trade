@@ -576,7 +576,7 @@ divider("Economics", "What Sila charges and what it earns",
 
 # ================================================================================================= 27 Egypt
 EG_BH = [("Egypt, sea freight: paid filings a year", 425, "≈ 425k", NAVY, FAINT),
-         ("Bahrain, every mode: import files a year", 320, "≈ 320k", SEA, SEA)]
+         ("Bahrain, sea freight: import files a year", 95, "≈ 95k", SEA, SEA)]
 eg_bars = "".join(f'<div style="margin-top:{24 if k else 30}px"><div style="font-size:19px;color:{BODY}">{lab}</div><div class="row" style="align-items:center;gap:18px;margin-top:8px">'
                   f'<div style="width:{v / 425 * 560:.0f}px;height:46px;border-radius:10px;background:{c}"></div><span style="font-size:24px;font-weight:600;color:{tc}">{t}</span></div></div>'
                   for k, (lab, v, t, tc, c) in enumerate(EG_BH))
@@ -591,10 +591,10 @@ slide(f"""
  {stat("16–29 → 3–9", "Days to release", "Customs revenue +13%", 48)}
 </div>
 {at(120, 470, 980, f'<div class="card" style="padding:30px 38px;height:400px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Egypt and Bahrain: the scale</div>{eg_bars}'
-    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Bahrain has about three quarters as many import files as Egypt has paid sea filings.</p></div>')}
+    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">By sea, Bahrain has about a fifth of Egypt&#39;s filings.</p></div>')}
 {at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:400px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What the price rests on</div>'
     + "".join(f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:{22 if k == 0 else 16}px">{t}</p>' for k, t in enumerate(EG_PRICE)) + '</div>')}
-""", src="CargoX, advance cargo information and price list; WCO News 99 (2022). " + FX)
+""", src="CargoX, advance cargo information and price list; WCO News 99 (2022); Bahrain&#39;s sea import files: estimate from 202,292 import TEU at Khalifa Bin Salman Port (2024), with cars and general cargo. " + FX)
 
 # ================================================================================================= 28 revenue streams
 STREAMS = [("file-check", "Filing fee", "0.2%", "of the shipment&#39;s value, from BD 5 to BD 30", "Paid by the importer on every import, from 2027, when Sila becomes the mandatory pre-arrival system.", "BD 5.30m in 2035"),
