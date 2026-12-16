@@ -6,6 +6,7 @@ import { billOn, CARRIAGE_TYPES, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catal
 import { originalsHow } from "./engine";
 import type { DocType, OriginalsSet, Shipment, State } from "./types";
 import { throughBanks } from "./types";
+import { authoritiesOf, bodyShort, type BodyId } from "./law";
 
 
 export { ORIGINAL_CERTS };
@@ -119,3 +120,11 @@ export const originalsRoute = (s: Pick<Shipment, "payment" | "originals">): Bi =
   courier: { en: "Sent by courier, as agreed on the file", ar: "تُرسل بالبريد السريع، كما اتُّفق في الملف" },
   telex: { en: "Surrendered at origin (telex release), as agreed on the file", ar: "تُسلَّم في بلد الشحن (إفراج برقي)، كما اتُّفق في الملف" },
 })[originalsHow(s)];
+
+/** The one body that takes the original certificates owed, by the agencies the file's rows for them name ("PAFN"), for
+ *  the sentences that say who takes them as originals; none where they are several or none is named (run C29: "the
+ *  agency" said for PAFN's health certificate). */
+export function certBody(s: Pick<Shipment, "checklist">, certs: DocType[]): Bi | undefined {
+  const ids = [...new Set(s.checklist.filter((i) => certs.includes(i.type)).flatMap((i) => authoritiesOf(i.agencies ?? [])))];
+  return ids.length === 1 ? bodyShort(ids[0] as BodyId) : undefined;
+}

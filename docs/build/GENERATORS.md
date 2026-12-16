@@ -149,3 +149,9 @@ Progress is kept below as each closes.
   the declaration card read the holds as the reader met them, not as the signer would (N271); a collection's set locked
   its documents as the bank's although the bank had none of them yet (N268). Each now reads one function:
   policy.ts licenceLapsed, the card's signer, money.ts unsentCollectionSet.
+- **A fact carried in a document with no fields (closed for the repair invoice).** What a claim rests on was asked as an
+  untyped document, so nothing read its figure and the duty rested on a typed value no rule checked (N272). A figure
+  the duty or a check reads comes from a typed document, read by the reader and confirmed by its sender
+  (engine.ts repairAdded).
+- **A form rule in a screen (closed for a goods line's value).** entry.tsx recomputed a line's value whatever it held
+  (N273); the rule is the core's (doc-fields.ts lineEdited) and is tested there.

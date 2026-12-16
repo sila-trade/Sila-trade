@@ -227,6 +227,11 @@ export const LIBRARY: LibraryEntry[] = [
   E("FREIGHT", "commercial", "checked", b("Freight invoice", "فاتورة الشحن"), b("Freight invoice", "فاتورة الشحن"),
     b("The forwarder's or carrier's invoice for carrying the goods to Kuwait.", "فاتورة وكيل الشحن أو الناقل عن نقل البضاعة حتى الكويت."),
     b("Under EXW, FCA, FAS and FOB: customs adds the freight to the price for the value it charges duty on.", "بشروط EXW وFCA وFAS وFOB: تضيف الجمارك أجور الشحن إلى السعر في القيمة التي تُحتسب عليها الرسوم.")),
+  // (goods returned after repair abroad: duty on the value the repair added, as the repairer's invoice states it, GCC
+  // Common Customs Law Art. 105(3); run C28)
+  E("REPAIR", "commercial", "checked", b("Repair invoice", "فاتورة الإصلاح"), b("Repair invoice", "فاتورة الإصلاح"),
+    b("The repairer's invoice for its work on goods it returns after repair.", "فاتورة المُصلِح عن عمله على بضاعة يعيدها بعد الإصلاح."),
+    b("For goods returned after repair abroad: customs charges duty only on the value the repair added, as this invoice states it.", "للبضائع المعادة بعد الإصلاح في الخارج: لا تُحتسب الرسوم إلا على ما أضافه الإصلاح من قيمة، كما تذكره هذه الفاتورة.")),
   E("INSCERT", "finance", "signed", b("Insurance certificate", "شهادة التأمين"), b("Insurance certificate", "شهادة التأمين"),
     b("Proof of cargo insurance for a shipment.", "إثبات تأمين البضاعة لشحنة."),
     b("From the seller under CIF and CIP; otherwise the buyer insures.", "من البائع بشرطي CIF وCIP، وإلا فالمشتري يؤمّن.")),

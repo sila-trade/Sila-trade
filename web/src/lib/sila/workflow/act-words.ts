@@ -23,7 +23,7 @@ import { dutyOnFiling } from "../filing";
 import { arFem, arFor, listIn, lowerFirst, upperFirst } from "../../i18n";
 import { versionChanges } from "../doc-words";
 import { collectsAtPremises, modeTerms } from "../mode-words";
-import { originalsOwed, originalsWhat, sentSet } from "../originals";
+import { certBody, originalsOwed, originalsWhat, sentSet } from "../originals";
 import { brokerAwaited, brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
@@ -250,7 +250,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     const what = originalsWhat(s, o), one = !o.bills && o.certs.length === 1;
     return o.how === "truck" ? msg("lead.planOf.875", { length: { key: one ? "yes" : "no" }, what: { text: what } })
       : msg("lead.planOf.742", { what: { text: what }, why: { msg: o.bills ? (s.mode === "land" ? msg("lead.originals.why.land", { certs: { key: o.certs.length ? "yes" : "no" } })
-        : msg("lead.originals.why.agent", { agent: { text: (s.agent && st.orgs?.[s.agent]?.name) || agentOf(st as never, s) }, order: { docType: "DO" }, certs: { key: o.certs.length ? "yes" : "no" } })) : msg("lead.originals.why.cert", { n: { n: o.certs.length } }) } }); },
+        : msg("lead.originals.why.agent", { agent: { text: (s.agent && st.orgs?.[s.agent]?.name) || agentOf(st as never, s) }, order: { docType: "DO" }, certs: { key: o.certs.length ? "yes" : "no" } })) : msg("lead.originals.why.cert", { n: { n: o.certs.length }, named: { key: certBody(s, o.certs) ? "yes" : "no" }, body: { text: certBody(s, o.certs) ?? { en: "", ar: "" } } }) } }); },
   // (its bank's transfer confirmation in: the seller checks the money against it)
   "advance.confirm": (st, s) => { const mt = s.checklist.find((i) => i.type === "SETTLE" && docIn(i)), doc = rowDoc(st, mt);
     const said = advanceSentOf(s);
@@ -275,7 +275,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
       // (what they are, by name, and as many as they are: "sent the original health certificate", never "the original
       // certificates" of one; demo run 5, 10 December)
       const owed = originalsOwed(st, s);
-      if (owed && !owed.bills) return msg("plan.originals.receiveCerts.body", { name: { org: from, role: true }, what: { text: originalsWhat(s, owed) }, n: { n: owed.certs.length }, courier: { code: sent.courier?.trim() || "none" }, truck: { key: s.mode === "land" && !sent.courier?.trim() ? "yes" : "no" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" } });
+      if (owed && !owed.bills) return msg("plan.originals.receiveCerts.body", { name: { org: from, role: true }, what: { text: originalsWhat(s, owed) }, n: { n: owed.certs.length }, courier: { code: sent.courier?.trim() || "none" }, truck: { key: s.mode === "land" && !sent.courier?.trim() ? "yes" : "no" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" }, named: { key: certBody(s, owed.certs) ? "yes" : "no" }, body: { text: certBody(s, owed.certs) ?? { en: "", ar: "" } } });
       return msg("plan.originals.receive.body", { name: { org: from, role: true }, courier: { code: sent.courier?.trim() || "none" }, truck: { key: s.mode === "land" && !sent.courier?.trim() ? "yes" : "no" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" },
         broker: { org: s.broker ?? s.importer, role: true }, order: { docType: "DO" }, agent: agentIs(st as never, s),
         // (by land, a multimodal bill's goods are delivered against an original: no agent, no delivery order; manual run

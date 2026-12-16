@@ -35,6 +35,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: [...cite("kw-law-20-2014"), ...cite("gcc-ccl", "27")] },
   export: { rule: b("The invoice against the export declaration: the same goods and quantities, and values in one currency on the same Incoterms basis.", "الفاتورة مقابل بيان التصدير: البضاعة والكميات نفسها، والقيم بعملة واحدة وعلى أساس إنكوترمز نفسه."),
     cite: cite("gcc-ccl", "27", "58") },
+  repair: { rule: b("Goods returned after repair abroad pay duty only on the value the repair added, as the repairer's invoice states it; the importer's exemption records the same figure.", "لا تُحتسب الرسوم على البضائع المعادة بعد الإصلاح في الخارج إلا على ما أضافه الإصلاح من قيمة، كما تذكره فاتورة المُصلِح؛ ويسجّل إعفاء المستورد المبلغ نفسه."),
+    cite: cite("gcc-ccl", "105.3") },
   declared: { rule: b("The invoice, and the packing list and certificate of origin where the file has them, list the goods the file declares.", "تذكر الفاتورة، وقائمة التعبئة وشهادة المنشأ إن كانتا في الملف، البضاعة التي يصرّح بها الملف."),
     cite: cite("gcc-ccl", "27", "48") },
   terms: { rule: b("The invoice states the Incoterms rule the file is opened on.", "تذكر الفاتورة قاعدة إنكوترمز التي فُتح عليها الملف."),

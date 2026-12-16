@@ -4,7 +4,7 @@ import { HOME } from "./home";
 import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, originGroup, PACKAGE_KINDS, paymentOf, POSTS, RULES, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, partStart, lineUnder, shippedInvoice, suppliersOf } from "./engine";
+import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, partStart, lineUnder, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
@@ -131,7 +131,7 @@ function sheetDutyNow(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
   // (goods returned after repair abroad: the duty falls only on the value the repair added, a share of the invoice's)
   const ex = s.dutyExempt, total = inv?.total ?? (inv?.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0);
-  const share = ex?.basis === "repaired" && ex.added !== undefined && total > 0 ? Math.min(1, ex.added / total) : 1;
+  const added = repairAdded(st, s), share = ex?.basis === "repaired" && added !== undefined && total > 0 ? Math.min(1, added / total) : 1;
   // (a duty-free origin claim the certificate doesn't bear out: the tariff's rate, as the origin check says; audit ASG-05)
   const lines = inv?.lines?.length ? goodsLines(st, s) : [], cur = inv?.currency?.trim().toUpperCase() || s.currency, up = valueUplift(customsValue(st, s));
   // (box 28 once: the items' values add up to the value row's, audit DT-07; goods repaired abroad declare the whole value
@@ -384,7 +384,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       // a body's duty exemption, which it sent to the customs system (goods returned: their export declaration): the
       // declaration claims it under its reference
       ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: [s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [inLang(tx, msg("filing.sheetRows.3", { cert: { code: `${s.dutyExempt.cert}` } }))] : []),
-        ...(s.dutyExempt.added !== undefined ? [inLang(tx, msg("filing.exempt.added", { amount: { money: s.dutyExempt.added, currency: invoiceCurrency(st, s) } }))] : [])].join(" · "), id: true }] : []),
+        ...(repairAdded(st, s) !== undefined ? [inLang(tx, msg("filing.exempt.added", { amount: { money: repairAdded(st, s)!, currency: invoiceCurrency(st, s) } }))] : [])].join(" · "), id: true }] : []),
       // commercial samples of no commercial value within the limit: the declaration claims their exemption, customs decides
       ...(samplesClaim(st, s) ? [{ k: tx("Exemption claimed", "الإعفاء المطلوب"), v: inLang(tx, msg("filing.sheetRows.4", { uS: { n: SAMPLES_LIMIT_SAR } })) }] : []),
     ],

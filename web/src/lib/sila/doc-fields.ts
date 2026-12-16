@@ -9,7 +9,8 @@ import { afterImportField } from "./goods-words";
 import { BILL_UI } from "./bill-ui";
 import { msg, renderBi } from "./msg";
 import { ACTUAL_FLIGHT_DATE, BORDER_OF_ENTRY, craftField, orderIssuerField, orderReleasesField, SEA_BILL_FIELDS } from "./mode-words";
-import type { DocType, Mode, Payment, Shipment, State } from "./types";
+import type { DocType, Line, Mode, Payment, Shipment, State } from "./types";
+import { roundTo } from "../format";
 import { throughBanks } from "./types";
 
 // What each document states, one table (docs/build/FACTS-PLAN.md step 7, the owner, 18 November: "ensure that the
@@ -120,7 +121,7 @@ const amountNeed = (c: FieldCtx) => c.type === "BANKADV" && c.s && financedBy(c.
   : c.type === "BANKADV" && c.s && financedBy(c.s) === "murabaha" ? b("Enter the contract's currency and amount.", "أدخلوا عملة العقد ومبلغه.") : STATES_AMOUNT[c.type];
 /** the documents whose amount is what they are: a credit's limits what it pays (UCP 600 Art. 18(b)), a bill of exchange
  * orders a sum certain, a bank's advice asks one, and the freight to Kuwait is part of the customs value (CIF) */
-const AMOUNT_WHY = "The amount is what the document is for: a credit's limits what it pays, a bill of exchange orders a sum certain, a bank's advice asks one, and the freight is part of the customs value.";
+const AMOUNT_WHY = "The amount is what the document is for: a credit's limits what it pays, a bill of exchange orders a sum certain, a bank's advice asks one, the freight is part of the customs value, and a repair's charge is what goods returned after repair pay duty on.";
 const positive = (v: unknown) => !(Number(v) > 0);
 
 /** The element a row's field is drawn in. */
@@ -315,6 +316,8 @@ export function docFields(type: DocType): Row[] {
   if (PAPER.includes(type)) add(text("issuingBody", ui(ENTRY_UI.issuedBy), { start: () => "" }), day("validUntil", ui(ENTRY_UI.validUntil), { start: () => "" }),
     // (a bank's licence names its BIC, confirmed with the company's identifiers on its papers page)
     ...(type === "BANKLIC" ? [{ key: "bic", widget: "text" as const, label: ui(ENTRY_UI.swiftCodeBic), read: "bic", confirmed: "papers" as const }] : []));
+  // (the repairer's invoice: what it charged, the value the repair added that duty falls on; engine.ts repairAdded)
+  if (type === "REPAIR") add(currencyRow(amountNeed), num("total", ui(ENTRY_UI.repairCharged), { need: amountNeed, why: AMOUNT_WHY, empty: positive }));
   if (CHARGES.includes(type)) {
     add(text("issuingBody", ui(type === "FREIGHT" ? ENTRY_UI.issuedByTheForwarderOr : ENTRY_UI.insurer), { start: () => "" }),
       currencyRow(type === "FREIGHT" ? amountNeed : undefined),
@@ -433,4 +436,14 @@ export function blankFields(c: FieldCtx): Partial<Entered> {
   if (covers.length) out.covers = Object.fromEntries(covers.filter((r) => r.start).map((r) => [r.key.split(".")[1], r.start!(c)]));
   if (rows.some((r) => r.key.startsWith("ter."))) out.ter = { number: "", tested: "" };
   return out as Partial<Entered>;
+}
+
+/** A goods line as its sender edits it on a document's form: the value follows quantity × unit price until the sender
+ *  types the value itself, and only where the line has a price. A line stating its value and no price (an export
+ *  declaration, a proforma of no commercial value) keeps the value it states as its quantity is given (run C28: typing
+ *  the quantity wiped the value Sila had read, and the form refused to sign). */
+export function lineEdited(l: Line, p: Partial<Line>, currency: string, invoice: boolean): Line {
+  const n = { ...l, ...p };
+  if (invoice && ("qty" in p || "unitPrice" in p) && !("value" in p) && n.unitPrice > 0) n.value = roundTo(currency, n.qty * n.unitPrice);
+  return n;
 }

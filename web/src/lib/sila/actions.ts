@@ -6259,8 +6259,6 @@ export function setIndustry(st: State, a: Actor, cert: { ref: string; on: string
  * export declaration's number for goods returned): the duty estimate then leaves out the lines it covers (for goods
  * returned after repair, it charges only the value the repair added), and the broker claims it on the declaration.
  */
-/** The repairer's invoice for goods returned after repair: the value the repair added (OD-82). */
-const REPAIR_INVOICE: Bi = b("Repair invoice", "فاتورة الإصلاح");
 export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: DutyBasis, ref: string, on = "", lines?: string[], added?: number) {
   const s = ship(st, shipId);
   stillOpen(s);
@@ -6299,7 +6297,14 @@ export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: Dut
   // (the importer's own document, on its list for its broker to attach: never a request to itself)
   if (returned && s.broker && !s.checklist.some((i) => i.type === "EXPORTDECL"))
     s.checklist.push({ key: `A-${uid("K")}`, type: "EXPORTDECL", label: { ...docOn(s, "EXPORTDECL") }, owner: s.importer, due: "before_arrival", state: "to_submit", addedBy: "broker" });
-  if (basis === "repaired" && st.orgs[s.exporter] && !s.checklist.some((i) => i.type === "OTHER" && i.label.en === REPAIR_INVOICE.en)) addAsked(st, s, a, "OTHER", s.exporter, REPAIR_INVOICE);
+  // (the repairer's invoice, a document of its own whose total the duty reads and the importer's figure is checked
+  // against: engine.ts repairAdded, the repair check; run C28, asked as an untyped document it carried no amount)
+  // (what the claim rests on, GCC Common Customs Law Art. 105(3): a requirement of the file, the repairer asked for it)
+  if (basis === "repaired" && st.orgs[s.exporter] && !s.checklist.some((i) => i.type === "REPAIR")) {
+    const it: ChecklistItem = { key: `A-${uid("K")}`, type: "REPAIR", label: { ...docOn(s, "REPAIR") }, owner: s.exporter, due: "before_arrival", state: "to_submit", addedBy: "rules", askedAt: t };
+    s.checklist.push(it);
+    if (!heldBack(st, s, it)) { askOwner(st, s, s.exporter, [it.key], a.org); tell(st, "document.askedBy", { s, to: s.exporter, by: a.org, label: it.label, key: it.key }); }
+  }
   // the broker claims it on the declaration
   if (s.broker && st.orgs[s.broker]) tell(st, "duty.exempted", { s, broker: s.broker, imp: s.importer, exemption: x.name, repaired: basis === "repaired", theirs: `${theirs}`, under, n });
 }

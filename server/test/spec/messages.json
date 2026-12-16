@@ -6283,6 +6283,24 @@
     "customs"
    ],
    "mail": []
+  },
+  {
+   "en": "{name} sent you the repair invoice · {file}",
+   "ar": "أرسل المستورد {name} إليكم فاتورة الإصلاح · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "Repair invoice submitted · {file}",
+   "ar": "قُدّمت فاتورة الإصلاح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
   }
  ]
 }

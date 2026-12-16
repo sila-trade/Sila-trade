@@ -15,7 +15,7 @@ import { useSay, useTx } from "./bits";
 import { callsForWords, fileDeclaresWords, formSeller, standsInBlock, lineNoWords, removeLineWords, consigneeOptionWords } from "@/lib/sila/entry-words";
 import { PortPicker } from "./place-picker";
 import { HOME } from "@/lib/sila/home";
-import { fmtMoney, roundTo } from "@/lib/format";
+import { fmtMoney } from "@/lib/format";
 import { TermHelp } from "./explain";
 import { isFoodBy } from "@/lib/sila/law";
 
@@ -26,7 +26,7 @@ import { isFoodBy } from "@/lib/sila/law";
 
 import { kindOf, asksLineCode, bareLine, blank, entryMissing, linesCurrency, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
 import { ENTRY_UI } from "@/lib/sila/entry-ui";
-import { fieldId, shownRows, valueAt, type FieldCtx, type Row } from "@/lib/sila/doc-fields";
+import { fieldId, lineEdited, shownRows, valueAt, type FieldCtx, type Row } from "@/lib/sila/doc-fields";
 import { NumberField } from "@/components/sila/number-field";
 import { typedDigits } from "@/lib/sila/paper-number";
 import { DateField } from "@/components/date-field";
@@ -261,13 +261,8 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
   const [weighed, setWeighed] = useState(false);
   // (and where the file requires them of this document: a credit calling for no packing list asks them of the invoice, R1-6)
   const weights = kind === "packing" || (kind === "invoice" && type !== "PROFORMA" && (stated || weighed || law.some((x) => /^lines\.\d+\.(packages|netKg|grossKg)$/.test(x.key))));
-  const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => {
-    if (j !== i) return l;
-    const n = { ...l, ...p };
-    // the value follows quantity × price until the sender types the value itself
-    if (kind === "invoice" && ("qty" in p || "unitPrice" in p) && !("value" in p)) n.value = roundTo(currency, n.qty * n.unitPrice);
-    return n;
-  }));
+  // (the value follows quantity × price where the line has a price: doc-fields.ts lineEdited)
+  const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => (j !== i ? l : lineEdited(l, p, currency, kind === "invoice"))));
   const numIn = (i: number, k: keyof Line, lab: string, step = "any") => (
     <div><label htmlFor={`l${i}-${k}`} className={label}>{lab}</label>
       <NumberField id={`l${i}-${k}`} integer={step === "1"} value={(lines[i][k] as number) || ""} onValue={(n) => put(i, { [k]: n ?? 0 } as Partial<Line>)} className={cx(field, "ltr", mark(`lines.${i}.${k}`))} /><Check k={`lines.${i}.${k}`} /></div>

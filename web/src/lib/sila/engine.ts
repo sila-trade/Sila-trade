@@ -1621,6 +1621,15 @@ export function paperOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>
 
 /** The currency the invoice's values are in: its own, or the file's until it comes. */
 export const invoiceCurrency = (st: Pick<State, "docs">, s: Shipment) => docOf(st, s, "INV")?.currency?.trim().toUpperCase() || s.currency;
+/** Goods returned after repair abroad: the value the repair added that their duty falls on (GCC Common Customs Law Art.
+ *  105(3)): the repairer's invoice's total once it is in, in the invoice's currency; the importer's figure until then.
+ *  One function for the estimate, the sheet and the check (run C28). */
+export function repairAdded(st: Pick<State, "docs">, s: Shipment): number | undefined {
+  const ex = s.dutyExempt;
+  if (ex?.basis !== "repaired") return undefined;
+  const d = docOf(st, s, "REPAIR");
+  return d?.total && d.total > 0 && (d.currency?.trim().toUpperCase() || invoiceCurrency(st, s)) === invoiceCurrency(st, s) ? d.total : ex.added;
+}
 
 /**
  * A weight or package mismatch in plain words: the document that disagrees with the others and by how much,
@@ -2477,6 +2486,21 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const c = creditCheck(st, s, inv, tr);
     if (c) checks.push(c);
+  }
+  // 9b. goods returned after repair abroad: the repairer's invoice states the value the importer's exemption records. A
+  //     difference is a flag: the duty is estimated on the invoice's (repairAdded); run C28
+  {
+    const ex = s.dutyExempt;
+    if (ex?.basis === "repaired" && ex.added !== undefined) {
+      const d = docOf(st, s, "REPAIR"), cur = invoiceCurrency(st, s), dc = d?.currency?.trim().toUpperCase() || cur;
+      const label = renderBi(msg("check.repair.label", { doc: { docType: "REPAIR" } }));
+      if (!d?.total) checks.push({ key: "repair", label, state: "pending", detail: renderBi(msg("lead.planOf.552", { order: { docType: "REPAIR" }, agentName: { org: s.exporter } }), { st, s }), docs: [] });
+      else checks.push({ key: "repair", label, docs: [d.id], ...(dc !== cur
+        ? { state: "warn" as const, detail: renderBi(msg("check.repair.currency", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, cur: { code: dc }, inv: { code: cur } })) }
+        : Math.abs(d.total - ex.added) > 0.005
+          ? { state: "warn" as const, detail: renderBi(msg("check.repair.differs", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, amount: { money: d.total, currency: cur }, recorded: { money: ex.added, currency: cur } })) }
+          : { state: "pass" as const, detail: renderBi(msg("check.repair.same", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, amount: { money: d.total, currency: cur } })) }) });
+    }
   }
   // 10. issuers verified, documents signed and unaltered
   {

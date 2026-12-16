@@ -776,7 +776,8 @@ export function entryKind(t: DocType): EntryKind | undefined {
   if (g.sea.includes(t) || g.air.includes(t) || g.road.includes(t)) return "transport";
   if (g.transit.includes(t)) return "transit";
   if (g.certificate.includes(t)) return "certificate";
-  if (g.charges.includes(t)) return "charges";
+  // (a repairer's invoice reads as a charge does: its number, date, currency and total; run C28)
+  if (g.charges.includes(t) || t === "REPAIR") return "charges";
   if (g.paper.includes(t)) return "paper";
   if (t === "LC") return "credit";
   return undefined;

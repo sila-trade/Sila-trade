@@ -55,6 +55,7 @@ export const ENTRY_UI = {
   expiry: b("Expiry", "تاريخ الانتهاء"),
   form: b("Form", "النموذج"),
   freightToKuwait: b("Freight to Kuwait", "أجور الشحن حتى الكويت"),
+  repairCharged: b("Total charged for the repair", "إجمالي ما احتُسب عن الإصلاح"),
   gccCertificateOfOrigin: b("GCC certificate of origin", "شهادة منشأ خليجية"),
   gctsNumberUnderItsQr: b("GCTS number (under its QR code)", "رقم GCTS (أسفل رمز QR)"),
   generalCertificateOfOrigin: b("General certificate of origin", "شهادة منشأ عامة"),
