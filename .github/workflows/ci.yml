@@ -51,7 +51,9 @@ jobs:
     name: server${{ (github.event_name == 'workflow_dispatch' && inputs.release) && format(' ({0} of 2)', matrix.part) || '' }}
     services:
       postgres:
-        image: postgres:16
+        # (Docker Hub's official image from AWS's public mirror: Docker Hub refused GitHub's runners with 429 Too Many
+        # Requests and stopped release run 466 before any test ran, 16 December)
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: sila
           POSTGRES_PASSWORD: sila
@@ -215,7 +217,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: sila
           POSTGRES_PASSWORD: sila
@@ -341,7 +343,7 @@ jobs:
     name: live (${{ matrix.group }})
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: sila
           POSTGRES_PASSWORD: sila
