@@ -97,3 +97,16 @@ Progress is kept below as each closes.
 - **Screens deciding facts the core holds (ratcheted).** Who issues a document (N236) and today's date (N237) were read on
   screens; both come from the core now, and check-facts counts the screen reads of a row's owner and of the device's clock,
   which may only fall.
+- **An Arabic pronoun for a document (closed).** A message given a document named it in Arabic and pointed back to it
+  with a feminine pronoun ("حين يصدرها الناقل") while "سند الشحن" is masculine (N240). A message that may be given
+  either gender chooses by the value's own (`{doc, select, f {…} other {…}}`); msg-catalogue.test checks every pronoun
+  after a document value, against the one document a message is always given where it is listed.
+- **Who issues a document, said by the same formula that names it (closed for the booking lead).** The forwarder's lead
+  said "once the carrier issues it" while the file named the forwarder's agent from its own house bill (N239): both
+  words come from `houseBillExpected` now.
+- **A lead that states a fact the core decides (closed for "all the documents are in").** The broker's wait on the
+  delivery order said every other document was in, read off the act's one wait, while the freight invoice was still to
+  come (N242). The lead takes engine.ts preparable, and the walks check the claim against it on every screen.
+- **A pronoun whose antecedent the sentence doesn't hold (closed for the endorsement).** "Signed by it" pointed at the
+  importer from a message composed into another, but read as the endorser named right before it (N243). The endorsement
+  names the importer by its part instead; the walks refuse "endorsed by … and signed by it" and "endorsed by … to it".

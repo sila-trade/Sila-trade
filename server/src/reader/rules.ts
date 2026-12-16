@@ -2154,9 +2154,17 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       else if (/\b(?:shipped|laden) on board\b/i.test(flat)) put("boarding", "shipped", "prose", 0.85);
     }
     if (asked("onBoard")) {
+      // (a shipped bill's box labelled "Shipped on board" or "On-board date" holds its date as any labelled box does: run
+      // C20, the house bill's "Shipped on board 22 Feb 2028" left for the forwarder as if read from its clauses; a bill
+      // received for shipment dates its loading only by the notation added to it, which its sender confirms, DOC-005)
+      const box = /\breceived for shipment\b/i.test(flat) ? undefined : labeled(rows, /^(?:(?:shipped|laden) on board(?: date)?|on[- ]board(?: notation)?(?: date)?|date (?:shipped )?on board)$/i, false, (x) => !!dateIn(x));
+      const bd = box && dateIn(box.s);
+      if (bd) put("onBoard", bd.s, box!.way, Math.min(bd.conf, box!.conf));
+      else {
       const m = /\b(?:(?:shipped|laden) on board(?: date| on| the vessel)?|on[- ]board(?: notation)?(?: date)?|actual flight date|flight date|date of (?:taking over|dispatch)|(?:place and )?date of taking over the goods)\b[:\s]*([^;]{0,40})/i.exec(flat);
       const d = m ? dateIn(m[1]) : undefined;
       if (d) put("onBoard", d.s, "prose", Math.min(0.85, d.conf));
+      }
     }
   }
   // the Institute Cargo Clauses it covers on, where it prints them: "Institute Cargo Clauses (A)", "ICC (C)"; "all

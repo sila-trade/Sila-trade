@@ -28,7 +28,7 @@ import { brokerAwaited, brokerDeclinedOf, cancellationOf, clearanceParty, isCanc
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
-import { amendmentWaiting, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
+import { amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
 import { isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms, canClose } from "../policy";
@@ -418,6 +418,7 @@ const paperBill = (st: St, s: Shipment) => { if (s.mode !== "sea" || s.billKind 
 /** What a document's sender reads under its step beyond its due day: the delivery order, what it is issued against. */
 const ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment) => Msg | undefined>> = {
   // (against the bank's shipping guarantee, in place of an original: bills.ts guaranteeStage)
+  // (the buyer by its part: the step's heading names it, run C20: "endorsed by Ege Çelik and signed by it")
   // (else what the transport document calls for, and by air or road with the goods consigned to a bank, that bank's
   // release, its day and reference: an air waybill is no document of title; Montreal Convention, Art. 13. Run C16: the
   // agent's step said nothing of Qibla Bank's release QB-REL-27-0471; sheet-words.ts issueDeliveryMsg)
@@ -1076,9 +1077,11 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     if (l.act.act.id === "carriage.book" && org === s.forwarder && org !== s.exporter) {
       const doc = s.checklist.find((i) => i.owner === org && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));
       // (under EXW its carrier collects the goods at the seller's premises: nothing is delivered to it, EXW A2; run C11)
-      const sellers = { list: suppliersOf(s).map((o) => ({ org: o })) }, d = doc && { docType: doc.type }, etd = { date: s.etd };
-      if (doc && d) return { tone: "do", offline: true, title: actMsg(s, l.act, "do", st), body: incotermOf(s.incoterm).rule === "EXW" ? msg("lead.planOf.694exw", { sellers, doc: d, etd })
-        : s.bulk ? msg("lead.planOf.694bulk", { sellers, doc: d, etd, at: { text: modeTerms(s).loadedAt }, vessel: { text: modeTerms(s).booked } }) : msg("lead.planOf.694", { sellers, part2: { text: modeTerms(s).booked }, doc: d, etd }) };
+      // (under its own house bill it issues the bill itself, as the file's agent is named by the same formula, engine.ts
+      // houseBillExpected: run C20, "submit the bill of lading once the carrier issues it" to the forwarder issuing it)
+      const sellers = { list: suppliersOf(s).map((o) => ({ org: o })) }, d = doc && { docType: doc.type }, etd = { date: s.etd }, house = { key: houseBillExpected(st, s) ? "yes" : "no" };
+      if (doc && d) return { tone: "do", offline: true, title: actMsg(s, l.act, "do", st), body: incotermOf(s.incoterm).rule === "EXW" ? msg("lead.planOf.694exw", { sellers, doc: d, etd, house })
+        : s.bulk ? msg("lead.planOf.694bulk", { sellers, doc: d, etd, at: { text: modeTerms(s).loadedAt }, vessel: { text: modeTerms(s).booked } }) : msg("lead.planOf.694", { sellers, part2: { text: modeTerms(s).booked }, doc: d, etd, house }) };
     }
     if (l.act.act.id === "carriage.book" && s.etd && org !== s.forwarder) {
       const doc = s.checklist.find((i) => i.owner === org && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));
@@ -1171,7 +1174,10 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   // waits for them, never told they are in; run C1, 14 December)
   if (mine && l.act.act.id === "declaration.approve" && heldFromBroker(st, s).length)
     return { tone: "wait", title: msg("lead.brokerHeld", { imp: { org: s.importer, or: msg("part.importer") } }), body: msg("lead.brokerHeld.body", { n: { n: heldFromBroker(st, s).length } }), to: s.importer };
-  if (mine && l.act.act.id === "declaration.approve" && l.act.on.length === 1 && l.act.on[0] === "in:DO") {
+  // (only once every other document the declaration is made from is in and checked, as the lead says: the declaration is
+  // prepared from them, engine.ts preparable; run C20, "All the documents for the declaration are in and checked" to the
+  // broker with the forwarder's freight invoice, which customs adds to the price, still to come)
+  if (mine && l.act.act.id === "declaration.approve" && l.act.on.length === 1 && l.act.on[0] === "in:DO" && (declStage(s) === "draft" || preparable(s))) {
     const prepared = declStage(s) === "draft", came = !!actsNow(st, s, now).events?.has("arrived");
     const doWaits = msg("plan.do.waits", { arrived: { key: came ? "yes" : "no" }, against: { text: deliveredAgainst(s, st) }, eta: { date: s.eta } });
     const agentName = agentIs(st, s);

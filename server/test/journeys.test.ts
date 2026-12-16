@@ -11,7 +11,8 @@ import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { kindOf } from "@core/entry-rules";
-import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, shippedOn as boardedOn } from "@core/engine";
+import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, preparable, shippedOn as boardedOn } from "@core/engine";
+import { declStage } from "@core/declared";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, tariffNamed, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -1245,6 +1246,15 @@ function screenProps(where: string, who: string, words: { screen: string; words:
       if (new RegExp(`${name.replace(/[()]/g, "\\$&")}[^.]{0,80}\\bby ${d}`, "i").test(w.words.en) && !new RegExp(`ship(ped)? by ${d}`, "i").test(w.words.en))
         problems.push(`${where}: ${at(w)} says the ${name} by ${d}, the credit's latest shipment date, as a day to send it: "${w.words.en.slice(0, 200)}"`);
     }
+    // "all the documents are in" only when they are: every row the declaration is made from but the delivery order
+    // (run C20: the broker read "All the documents for the declaration are in and checked" with the freight invoice to come)
+    if (/\ball the documents for the declaration are in\b/i.test(w.words.en)) {
+      const open = s.checklist.filter((i) => i.type !== "DO" && isOpen(i)).map((i) => i.label.en.toLowerCase());
+      if (!preparable(s) && declStage(s) !== "draft") problems.push(`${where}: ${at(w)} says every document for the declaration is in, with the ${open.join(", ")} still to come: "${w.words.en.slice(0, 160)}"`);
+    }
+    // the bill's endorsement names who signs it: "it" right after the endorser reads as the endorser (run C20: "endorsed
+    // by Ege Çelik Endüstrisi A.Ş. and signed by it on taking delivery"; bills.ts endorsedMsg)
+    { const it = /\bendorsed by (?:(?! to )[^,;]){1,80}? and signed by it\b|\bendorsed by [^,;]{1,80}? to it\b/.exec(w.words.en); if (it) problems.push(`${where}: ${at(w)} says "${it[0]}", "it" read as the endorser: "${w.words.en.slice(0, 200)}"`); }
     // a reference every party reads is the trade's, never a random token Sila made (run C19b: the presentation read
     // "BDS-26-01018-XVVFD6D7EBK0K8PP"; actions.ts bankSetId)
     { const token = /\b[A-Z]{2,4}-\d{2}-\d{3,6}-(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{6,}\b/.exec(w.words.en); if (token) problems.push(`${where}: ${at(w)} shows "${token[0]}", a reference with a random token: "${w.words.en.slice(0, 160)}"`); }

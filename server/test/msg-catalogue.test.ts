@@ -7,6 +7,7 @@ import { argsOf, formatMessage, MessageSyntaxError, parseMessage } from "@core/m
 import { COUNTED, MESSAGES, type MsgEntry, type MsgKind } from "@core/msg-catalogue";
 import { countOf, edged, msg, render, renderBi } from "@core/msg";
 import { DOC } from "@core/catalog";
+import { arFem } from "../../web/src/lib/i18n";
 import type { State } from "@core/types";
 
 // The message catalogue's contract (docs/build/WORDING-ARCHITECTURE.md): every sentence Sila says is an entry in
@@ -110,6 +111,32 @@ describe("Arabic agreement with a company", () => {
         expect(verbOf(m[1]), `${id}: "${m[0]}": a feminine verb before a company's name; say the part it plays ("المستورد {${n}}", or role: true) after a masculine one`).not.toBe("f");
       for (const m of e.ar.matchAll(new RegExp(`\\{${n}\\} (${AR})`, "g")))
         expect(/^bank\d*$/.test(n) && verbOf(m[1]) === "m" ? "" : verbOf(m[1]), `${id}: "${m[0]}": a verb after a company's name agrees with a gender the name doesn't tell; put the verb first`).toBe("");
+    }
+  });
+});
+
+// A pronoun that points back to a document a message is given agrees with that document: "سند الشحن" is masculine,
+// "بوليصة الشحن الجوي" and "شهادة المنشأ" feminine, so a message that may name either chooses by the value's own gender
+// ({doc, select, f {…ها} other {…ه}}); one always given the same document is listed with it here and agrees with its
+// name (run C20: "قدّموا {doc} حين يصدرها الناقل" over a bill of lading, and the declaration sheet's "تقدّمونها" for it).
+const ONE_DOCUMENT: Record<string, Record<string, string>> = {
+  "lead.planOf.536": { order: "DO" }, "lead.planOf.559": { order: "DO" }, "lead.planOf.560": { order: "DO" }, "broker.doFirst": { do: "DO" },
+  "bank.collectionStepsWords.12": { requestName: "BANKADV" }, "bank.sendAdviceWords.5": { what: "BANKADV" }, "plan.collection.present.body": { request: "BANKADV" },
+  "goods.dealMeansWords.11": { doc: "LC" }, "plan.cancel.answer": { doc: "LC" },
+};
+// (the pronoun points elsewhere: the originals, an item, the goods)
+const NOT_THE_DOCUMENT = new Set(["notice.receiveBills.2", "plan.originals.receive.body", "lead.originals.why.agent", "lead.planOf.756", "customs.exportDecl.notOnFile", "agencyRules.plDated"]);
+describe("Arabic agreement with a document", () => {
+  it.each(entries.filter(([id]) => !NOT_THE_DOCUMENT.has(id)))("%s: a pronoun after a document agrees with it", (id, e) => {
+    for (const n of Object.keys(e.p ?? {}).filter((x) => e.p![x] === "docType" || e.p![x] === "doc")) {
+      for (const m of e.ar.matchAll(new RegExp(`\\{${n}\\}([^.،:؛{]*)`, "g"))) {
+        const said = [...m[1].matchAll(/(?<![\u0600-\u06FF])(?:[يتنأ]|و?ق)[\u0600-\u06FF]{2,}?(ها|ه)(?![\u0600-\u06FF])/g)].map((x) => x[1]);
+        if (!said.length) continue;
+        const fixed = ONE_DOCUMENT[id]?.[n];
+        expect(fixed, `${id}: "{${n}}${m[1]}": a pronoun for a document the message may be given either gender of; choose by it ({${n}, select, f {…ها} other {…ه}})`).toBeTruthy();
+        const fem = arFem(DOC[fixed as keyof typeof DOC].name.ar);
+        for (const x of said) expect(x === "ها", `${id}: "{${n}}${m[1]}": the pronoun for ${fixed} (${DOC[fixed as keyof typeof DOC].name.ar})`).toBe(fem);
+      }
     }
   });
 });

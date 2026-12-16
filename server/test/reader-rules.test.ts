@@ -2061,6 +2061,11 @@ describe("the reader's numbers and dates", () => {
     const awb = await pdf([...row(100, [[48, "Air waybill no."], [250, "Executed on"]]), ...row(114, [[48, "176-12345675"], [250, "2026-10-01"]]),
       { x: 48, y: 160, s: "Actual flight date: 03 Oct 2026", size: 9 }]);
     expect((await readWithRules("AWB", awb)).reading.onBoard?.value).toBe("2026-10-03");
+    // (a shipped bill's labelled box is read as its box: run C20, a house bill's "Shipped on board" left blank)
+    const shipped = await pdf([...row(100, [[48, "B/L no."], [250, "Shipped on board"]]), ...row(114, [[48, "AWF-IZM-28-0031"], [250, "22 Feb 2028"]]),
+      { x: 48, y: 160, s: "Shipped on board in apparent good order and condition.", size: 9 }]);
+    const sb = (await readWithRules("BL", shipped)).reading.onBoard;
+    expect([sb?.value, (sb?.confidence ?? 0) >= 0.9]).toEqual(["2028-02-22", true]);
   });
 
   it("a goods line read without its unit is left for the sender", () => {
