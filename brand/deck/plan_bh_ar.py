@@ -157,8 +157,8 @@ TEXT = {
         'تُربط نحو 112 مليون د.ب من الرسوم سنويًا، وضريبة القيمة المضافة 10% على معظم الواردات، على هذه النسخ؛ وتدخل الواردات الخليجية معفاة من الرسوم بشهادات منشأ مقدَّمة نسخًا.',
     "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs once the carrier's free days end: BD 10–20 a box a day.":
         'تُكتشف المشكلات بعد الوصول، حين يكون إصلاحها أبطأ وأعلى كلفة. وتبدأ رسوم تأخير الحاويات بانتهاء الأيام المجانية لدى الناقل: 10–20 د.ب للحاوية يوميًا.',
-    'Source: OFOQ e-manifest rules (24 hours before arrival by sea, 2 hours by air, from outside the GCC); customs service fees (declarations before arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).':
-        'المصدر: قواعد البيان الإلكتروني للحمولة في أفق (قبل الوصول بـ24 ساعة بحرًا وساعتين جوًا، من خارج دول المجلس)؛ رسوم الخدمات الجمركية (البيانات قبل الوصول)؛ شئون الجمارك: الاستيراد التجاري والقرار رقم (7) لسنة 2018 (المستندات المرفقة بالبيان)؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ تعرفة الاستيراد لدى Maersk في البحرين (23 مارس 2022).',
+    'Source: OFOQ e-manifest rules (24 hours before arrival by sea, 2 hours by air, from outside the GCC); customs service fees (declarations before arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (in force since 23 Mar 2022).':
+        'المصدر: قواعد البيان الإلكتروني للحمولة في أفق (قبل الوصول بـ24 ساعة بحرًا وساعتين جوًا، من خارج دول المجلس)؛ رسوم الخدمات الجمركية (البيانات قبل الوصول)؛ شئون الجمارك: الاستيراد التجاري والقرار رقم (7) لسنة 2018 (المستندات المرفقة بالبيان)؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ تعرفة الاستيراد لدى Maersk في البحرين (سارية منذ 23 مارس 2022).',
     'Scattered documents cost business and the budget':
         'المستندات المتفرقة تكلّف قطاع الأعمال والميزانية',
     'What business pays':
@@ -193,8 +193,8 @@ TEXT = {
         'سنويًا عن كل 1% زيادة في الرسوم الجمركية المحصّلة',
     'None of it is checked before the goods land.':
         'ولا يُفحص شيء من ذلك قبل وصول البضاعة.',
-    "Source: Cargo Line Advisor, a Bahrain clearing agent's published rate card (2026); Bahrain Customs Affairs, service fees (Ministerial Resolution No. 80 of 2017); Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; customs duty: 2025–26 state budget; imports by country: iGA, imports 2024 (data.gov.bh); Egypt: WCO News 99 (2022).":
-        'المصدر: Cargo Line Advisor، تعرفة معلنة لمخلّص جمركي في البحرين (2026)؛ شئون الجمارك، رسوم الخدمات (القرار الوزاري رقم (80) لسنة 2017)؛ تعرفة الاستيراد لدى Maersk في البحرين (23 مارس 2022)؛ تعرفة الشركات لدى البنك العربي في البحرين؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ الواردات حسب البلد: هيئة المعلومات والحكومة الإلكترونية، واردات 2024 (data.gov.bh)؛ مصر: WCO News، العدد 99 (2022).',
+    "Source: Cargo Line Advisor, a Bahrain clearing agent's published rate card (2026); Bahrain Customs Affairs, service fees (Ministerial Resolution No. 80 of 2017); Maersk Bahrain import tariff (in force since 23 Mar 2022); Arab Bank Bahrain corporate tariff; customs duty: 2025–26 state budget; imports by country: iGA, imports 2024 (data.gov.bh); Egypt: WCO News 99 (2022).":
+        'المصدر: Cargo Line Advisor، تعرفة معلنة لمخلّص جمركي في البحرين (2026)؛ شئون الجمارك، رسوم الخدمات (القرار الوزاري رقم (80) لسنة 2017)؛ تعرفة الاستيراد لدى Maersk في البحرين (سارية منذ 23 مارس 2022)؛ تعرفة الشركات لدى البنك العربي في البحرين؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ الواردات حسب البلد: هيئة المعلومات والحكومة الإلكترونية، واردات 2024 (data.gov.bh)؛ مصر: WCO News، العدد 99 (2022).',
     'Sila brings business and the state into a unified digital environment':
         'صلة تجمع قطاع الأعمال والدولة في بيئة رقمية موحّدة',
     'A unified environment':
@@ -417,8 +417,8 @@ TEXT = {
         'ما لا ينقله الربط: مستندات التجار الأصلية، لكل منشأ ووسيلة نقل',
     'Jun 2026':
         'يونيو 2026',
-    "Customs may accept electronic documents for clearance, sent by the goods' owner or its representative (Decision 63/2026)":
-        'يجوز للجمارك قبول المستندات الإلكترونية للتخليص، يرسلها مالك البضاعة أو من يمثّله (القرار رقم (63) لسنة 2026)',
+    "Customs may accept electronic documents for clearance: sent by the goods' owner or its representative through a sender customs approves, and signed electronically (Decision 63/2026)":
+        'يجوز للجمارك قبول المستندات الإلكترونية للتخليص: يرسلها مالك البضاعة أو المفوَّض عنه عبر جهة تعتمدها الجمارك، موقّعة إلكترونيًا (القرار رقم (63) لسنة 2026)',
     'The same review, on documents checked against each other before arrival':
         'المراجعة نفسها، على مستندات مفحوصة بعضها مقابل بعض قبل الوصول',
     'Today':
@@ -427,8 +427,8 @@ TEXT = {
         'تصل المستندات إلى الجمارك نسخًا من المصرّح؛ ولا تظهر الاختلافات إلا عند البيان',
     'Each document comes from the party responsible for it and is checked before the goods arrive':
         'يأتي كل مستند من الطرف المسؤول عنه ويُفحص قبل وصول البضاعة',
-    'Source: WTO (Bahrain accepts the Trade Facilitation Agreement, 23 Sep 2016; Law No. 17 of 2016); Bahrain Customs Affairs (OFOQ2, 29 Nov 2021); GCC customs data link (Gulf News, Jan 2026); Ministerial Decision No. 63 of 2026 amending the executive regulations of the GCC Common Customs Law (Daily Tribune, Jun 2026).':
-        'المصدر: منظمة التجارة العالمية (قبول البحرين لاتفاقية تيسير التجارة، 23 سبتمبر 2016؛ القانون رقم (17) لسنة 2016)؛ شئون الجمارك (أفق 2، 29 نوفمبر 2021)؛ الربط الجمركي الخليجي (Gulf News، يناير 2026)؛ القرار الوزاري رقم (63) لسنة 2026 بتعديل اللائحة التنفيذية لقانون الجمارك الموحد لدول مجلس التعاون (Daily Tribune، يونيو 2026).',
+    'Source: WTO (Bahrain accepts the Trade Facilitation Agreement, 23 Sep 2016; Law No. 17 of 2016); Bahrain Customs Affairs (OFOQ2, 29 Nov 2021); GCC customs data link (Gulf News, Jan 2026); Ministerial Decision No. 63 of 2026 amending the executive regulations of the GCC Common Customs Law (issued 1 Jun 2026).':
+        'المصدر: منظمة التجارة العالمية (قبول البحرين لاتفاقية تيسير التجارة، 23 سبتمبر 2016؛ القانون رقم (17) لسنة 2016)؛ شئون الجمارك (أفق 2، 29 نوفمبر 2021)؛ الربط الجمركي الخليجي (Gulf News، يناير 2026)؛ القرار الوزاري رقم (63) لسنة 2026 بتعديل اللائحة التنفيذية لقانون الجمارك الموحد لدول مجلس التعاون (صدر في 1 يونيو 2026).',
     'From checks after arrival to control before arrival':
         'من الفحص بعد الوصول إلى الرقابة قبل الوصول',
     'With Sila':

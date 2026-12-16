@@ -119,7 +119,7 @@ slide(f"""
 {at(P.JX[1] + 20, 268, P.JX[2] - P.JX[1] - 40, f'<div style="height:560px;border-radius:20px;border:2px dashed {mix(BAD, .35)};background:{mix("#ffffff", .55)}">{AT_SEA_EMPTY}</div>')}
 {journey_col(P.JX[2] + 20, P.JX[3], "After arrival", TODAY_AFTER, BAD, BAD_SOFT)}
 {journey_band("hourglass", "Problems are found after landing, when they are slowest and dearest to fix. Demurrage runs once the carrier&#39;s free days end: BD 10–20 a box a day.", BAD, BAD_SOFT)}
-""", src="OFOQ e-manifest rules (24 hours before arrival by sea, 2 hours by air, from outside the GCC); customs service fees (declarations before arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).")
+""", src="OFOQ e-manifest rules (24 hours before arrival by sea, 2 hours by air, from outside the GCC); customs service fees (declarations before arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (in force since 23 Mar 2022).")
 
 # ================================================================================================= 5 costs
 TRADER = [("≈ BD 26", "A clearing agent&#39;s published fee per declaration (USD 70), plus BD 5 to customs, BD 3 if filed before arrival; the data is keyed in from copies"),
@@ -149,7 +149,7 @@ slide(f"""
   <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">None of it is checked before the goods land.</p>
  </div>
 </div>
-""", src="Cargo Line Advisor, a Bahrain clearing agent&#39;s published rate card (2026); Bahrain Customs Affairs, service fees (Ministerial Resolution No. 80 of 2017); Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; customs duty: 2025–26 state budget; imports by country: iGA, imports 2024 (data.gov.bh); Egypt: WCO News 99 (2022).")
+""", src="Cargo Line Advisor, a Bahrain clearing agent&#39;s published rate card (2026); Bahrain Customs Affairs, service fees (Ministerial Resolution No. 80 of 2017); Maersk Bahrain import tariff (in force since 23 Mar 2022); Arab Bank Bahrain corporate tariff; customs duty: 2025–26 state budget; imports by country: iGA, imports 2024 (data.gov.bh); Egypt: WCO News 99 (2022).")
 
 # ================================================================================================= 6 the platform and its analytics
 PLATFORM4 = [("users", "Every party in a unified environment", "Each sends its documents once; every party to the deal that needs them uses them."),
@@ -252,13 +252,13 @@ divider("For the state", "More revenue, control before arrival and data for deci
 P.EVENTS = [("2016", "Bahrain ratifies the WTO Trade Facilitation Agreement, whose Art. 7.1 asks for pre-arrival processing", "For sea and air, the documents before arrival, on the WCO Data Model"),
             ("Nov 2021", "Customs contracts OFOQ2, with customs value and risk management modules", "Files ranked by what the checks found, with value and origin checked"),
             ("Jan 2026", "The GCC customs data link starts, carrying declaration data between GCC customs administrations", "What the link doesn&#39;t carry: the traders&#39; source documents, for every origin and mode"),
-            ("Jun 2026", "Customs may accept electronic documents for clearance, sent by the goods&#39; owner or its representative (Decision 63/2026)", "The same review, on documents checked against each other before arrival"),
+            ("Jun 2026", "Customs may accept electronic documents for clearance: sent by the goods&#39; owner or its representative through a sender customs approves, and signed electronically (Decision 63/2026)", "The same review, on documents checked against each other before arrival"),
             ("Today", "Documents reach customs as copies from the declarant; differences surface only at the declaration", "Each document comes from the party responsible for it and is checked before the goods arrive")]
 
 slide(f"""
 {title("Sila continues the state&#39;s path to digital customs")}
 {P.event_rows()}
-""", src="WTO (Bahrain accepts the Trade Facilitation Agreement, 23 Sep 2016; Law No. 17 of 2016); Bahrain Customs Affairs (OFOQ2, 29 Nov 2021); GCC customs data link (Gulf News, Jan 2026); Ministerial Decision No. 63 of 2026 amending the executive regulations of the GCC Common Customs Law (Daily Tribune, Jun 2026).")
+""", src="WTO (Bahrain accepts the Trade Facilitation Agreement, 23 Sep 2016; Law No. 17 of 2016); Bahrain Customs Affairs (OFOQ2, 29 Nov 2021); GCC customs data link (Gulf News, Jan 2026); Ministerial Decision No. 63 of 2026 amending the executive regulations of the GCC Common Customs Law (issued 1 Jun 2026).")
 
 # ================================================================================================= 12 what the state gets
 GOV_PAIRS = [("Customs: customs value", ("Value checked on copies, after arrival", "About BD 112m of duty a year, and VAT, is assessed on copies of the documents; GCC imports enter duty free on certificates of origin presented as copies."),
