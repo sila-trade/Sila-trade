@@ -22,15 +22,15 @@ TEXT = {
     'Sila is a trade and customs platform.':
         'صلة منصة للتجارة والجمارك.',
     'It puts everyone around a shipment into a unified digital environment: importers, exporters, forwarders, shipping agents, clearing agents, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive.':
-        'تجمع كل من حول الشحنة في بيئة رقمية موحّدة: المستوردين والمصدّرين ووكلاء الشحن والوكلاء الملاحيين والمخلّصين والبنوك والجمارك والجهات الرقابية. يُرسَل كل مستند مرة واحدة من مصدره، فيُفحَص، ويستخدمه كل طرف يحتاج إليه. وتطّلع الجمارك والجهات الرقابية على كل شحنة واردة عند مغادرتها أو قبل ذلك، فتخطط للمعاينة والفحوصات المخبرية قبل وصول البضاعة.',
+        'تجمع كل أطراف الشحنة في بيئة رقمية موحّدة: المستوردين والمصدّرين ووكلاء الشحن والوكلاء الملاحيين والمخلّصين والبنوك والجمارك والجهات الرقابية. يُرسل كل مستند مرة واحدة من الجهة التي أصدرته، فيُفحص، ويستخدمه كل طرف يحتاج إليه. وتطّلع الجمارك والجهات الرقابية على كل شحنة واردة عند شحنها من بلد التصدير أو قبل ذلك، فتخطط للمعاينة والفحوص المخبرية قبل وصول البضاعة.',
     'The problem.':
         'المشكلة.',
     'Bahrain imports about BD 5.9bn of non-oil goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: imports take 9 days to clear all border agencies, three times as long as exports. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about 15% of them enter duty free from GCC states on certificates presented as copies.':
-        'تستورد البحرين نحو 5.9 مليار د.ب سنويًا من السلع غير النفطية، وتتنقل مستنداتها نسخًا عبر البريد الإلكتروني وواتساب والبريد السريع: تحتاج الواردات 9 أيام لاجتياز جميع الجهات الحدودية، أي ثلاثة أضعاف ما تحتاجه الصادرات. ولا ترى الجمارك معظم الملفات إلا عند تقديم البيان، على نسخ يرفعها المصرّح: تُربط عليها نحو 112 مليون د.ب من الرسوم سنويًا، وضريبة القيمة المضافة 10% على معظم الواردات، ويدخل نحو 15% منها معفاة من الرسوم من دول مجلس التعاون بشهادات مقدَّمة نسخًا.',
+        'تستورد البحرين نحو 5.9 مليار د.ب سنويًا من السلع غير النفطية، وتتنقل مستندات هذه الواردات نسخًا عبر البريد الإلكتروني وواتساب والبريد السريع، وتحتاج الواردات 9 أيام لاجتياز جميع الجهات الحدودية، أي نحو ثلاثة أضعاف ما تحتاجه الصادرات. ولا تطّلع الجمارك على معظم الملفات إلا عند تقديم البيان الجمركي، ومن خلال نسخ يرفعها المصرّح، وعلى هذه النسخ تُربط رسوم جمركية تبلغ نحو 112 مليون د.ب سنويًا، إضافة إلى ضريبة القيمة المضافة بنسبة 10% على معظم الواردات. ونحو 15% من هذه الواردات تأتي من دول مجلس التعاون وتدخل معفاة من الرسوم بشهادات منشأ مقدَّمة نسخًا.',
     'For importers.':
         'للمستوردين.',
     'Every document of a shipment in one file, from the party that issues it; errors fixed at sea; certificates in place before arrival; declarations right the first time.':
-        'كل مستندات الشحنة في ملف واحد، من الجهة التي تصدرها؛ وأخطاء تُصحَّح والبضاعة في البحر؛ وشهادات جاهزة قبل الوصول؛ وبيانات جمركية صحيحة من المرة الأولى.',
+        'جميع مستندات الشحنة في ملف واحد، يرسل كلًّا منها من أصدره؛ وتُصحَّح الأخطاء والبضاعة في البحر؛ وتكون الشهادات جاهزة قبل الوصول؛ ويُقدَّم البيان الجمركي صحيحًا من المرة الأولى.',
     'For clearing agents.':
         'للمخلّصين.',
     "The documents arrive from their senders, checked, and the declaration's values come ready, with nothing retyped.":
@@ -38,11 +38,11 @@ TEXT = {
     'For the state.':
         'للدولة.',
     'Up to BD 15m more duty a year at the 13% rise Egypt reported, at no cost to the budget: the importer pays. Customs and the agencies see every import before it lands: undervalued invoices and unbacked duty-free claims found before release, with the duty and VAT at stake; inspections planned while the goods are at sea; checked documents behind every declaration filed before arrival; data from real deals for planning and trade policy. Every decision stays with customs.':
-        'حتى 15 مليون د.ب من الرسوم الإضافية سنويًا بنسبة الزيادة 13% التي أفادت بها مصر، دون كلفة على الميزانية: فالمستورد هو من يدفع. وترى الجمارك والجهات الرقابية كل شحنة واردة قبل وصولها: فواتير بقيم أقل من الحقيقية ومطالبات إعفاء بلا سند تُكتشف قبل الإفراج، مع الرسوم والضريبة المعرّضة للخطر؛ ومعاينات مخطّطة والبضاعة في البحر؛ ومستندات مفحوصة وراء كل بيان يُقدَّم قبل الوصول؛ وبيانات من صفقات فعلية للتخطيط والسياسة التجارية. ويبقى كل قرار للجمارك.',
+        'حتى 15 مليون د.ب رسومًا إضافية سنويًا إذا تحققت زيادة الـ13% التي سجّلتها مصر، دون أي كلفة على الميزانية، لأن المستورد هو من يدفع. وتطّلع الجمارك والجهات الرقابية على كل شحنة واردة قبل وصولها: فتُكتشف قبل الإفراج الفواتير المخفّضة القيمة ومطالبات الإعفاء غير المسندة، مع ما يترتب عليها من رسوم وضريبة؛ وتُخطَّط المعاينة والبضاعة لا تزال في البحر؛ ويستند كل بيان يُقدَّم قبل الوصول إلى مستندات مفحوصة؛ وتتوفر بيانات من صفقات فعلية للتخطيط والسياسة التجارية. ويبقى القرار للجمارك في كل حالة.',
     'The economics.':
         'الاقتصاديات.',
     "The importer pays 0.2% of each shipment's value, from BD 5 to BD 30, once a customs decision makes Sila mandatory in 2027, as CargoX is in Egypt, and BD 20 for each declaration Sila files as a licensed clearing agent. Revenue grows from BD 4.2m in 2027 to BD 9.2m in 2035.":
-        'يدفع المستورد 0.2% من قيمة كل شحنة، من 5 إلى 30 د.ب، حين يجعل قرار جمركي صلة النظام الإلزامي في 2027، كما هي CargoX في مصر؛ و20 د.ب عن كل بيان تقدّمه صلة بنفسها بصفتها مخلّصًا مرخّصًا. وتنمو الإيرادات من 4.2 مليون د.ب في 2027 إلى 9.2 مليون د.ب في 2035.',
+        'يدفع المستورد 0.2% من قيمة كل شحنة، بحد أدنى 5 د.ب وحد أقصى 30 د.ب، حين يجعل قرار جمركي صلة نظامًا إلزاميًا في 2027، كما هو حال CargoX في مصر؛ وتتقاضى صلة 20 د.ب عن كل بيان تقدّمه بنفسها بصفتها مخلّصًا مرخّصًا. وتنمو الإيرادات من 4.2 مليون د.ب في 2027 إلى 9.2 مليون د.ب في 2035.',
     'BD 5.9bn':
         '5.9 مليار د.ب',
     'non-oil imports in 2024; up 9% in Q4 2025':
@@ -54,7 +54,7 @@ TEXT = {
     'Up to BD 15m':
         'حتى 15 مليون د.ب',
     'more duty a year, at the 13% rise Egypt reported; each 1% is BD 1.1m':
-        'رسوم إضافية سنويًا، بزيادة الـ13% التي أفادت بها مصر؛ وكل 1% يساوي 1.1 مليون د.ب',
+        'رسوم إضافية سنويًا إذا تحققت زيادة الـ13% التي سجّلتها مصر؛ وكل 1% يساوي 1.1 مليون د.ب',
     'BD 9.2m':
         '9.2 مليون د.ب',
     "Sila's revenue in 2035, from BD 4.2m in 2027":
@@ -92,7 +92,7 @@ TEXT = {
     'The carrier':
         'الناقل',
     'issues the bill of lading to the shipper; under a credit the originals travel through the banks':
-        'يصدر سند الشحن للشاحن؛ وفي الاعتماد تمر الأصول عبر البنوك',
+        'يصدر سند الشحن للشاحن؛ وفي الاعتماد المستندي تمر النسخ الأصلية عبر البنوك',
     'The importer':
         'المستورد',
     'sends copies on to its bank for a credit or a collection':
@@ -116,7 +116,7 @@ TEXT = {
     'Source: Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Oil imports: iGA (2023). Users: Webb Fontaine, OFOQ. Clearance time: World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025). Customs duty: 2025–26 state budget. Terminal: APM Terminals Bahrain. Banks: Central Bank of Bahrain (Zawya, Apr 2025). Restricted goods: Bahrain Customs Affairs.':
         'المصدر: الواردات: هيئة المعلومات والحكومة الإلكترونية، التجارة الخارجية (2024 أولية؛ الربع الرابع 2025). ملفات الاستيراد: مُقدَّرة من أحجام 2024، إذ لا تنشر الجمارك عددًا لبيانات الاستيراد: 202,292 حاوية نمطية واردة في ميناء خليفة بن سلمان، و151,205 أطنان من الواردات الجوية (data.gov.bh)، ونحو 180,000 شاحنة سنويًا عبر الجسر (هيئة الزكاة والضريبة والجمارك). الواردات النفطية: هيئة المعلومات والحكومة الإلكترونية (2023). المستخدمون: Webb Fontaine، أفق. مدة التخليص: البنك الدولي، تقرير جاهزية الأعمال (B-READY) 2025، البحرين (مسح الشركات، أغسطس 2024–فبراير 2025). الرسوم الجمركية: الميزانية العامة 2025–2026. المحطة: APM Terminals البحرين. البنوك: مصرف البحرين المركزي (Zawya، أبريل 2025). السلع المقيّدة: شئون الجمارك.',
     'Control after arrival: duty at risk for the budget, costs for business':
-        'الرقابة بعد الوصول: رسوم معرّضة للضياع على الميزانية، وتكاليف على قطاع الأعمال',
+        'الرقابة بعد الوصول: إيرادات مهدَّدة بالضياع على الميزانية، وتكاليف على قطاع الأعمال',
     'Order':
         'الطلب',
     'Departure':
@@ -136,7 +136,7 @@ TEXT = {
     'Nobody checks them against each other':
         'لا أحد يطابقها بعضها ببعض',
     'A difference in weight, price or tariff code surfaces at customs, when fixing it costs the most.':
-        'يظهر الاختلاف في الوزن أو السعر أو البند الجمركي في الجمارك، حين يكون إصلاحه أعلى كلفة.',
+        'لا يظهر الاختلاف في الوزن أو السعر أو البند الجمركي إلا لدى الجمارك، حين يكون إصلاحه أعلى كلفة.',
     "Customs receives copies, not the issuers' documents":
         'تتسلّم الجمارك نسخًا، لا المستندات من الجهات التي أصدرتها',
     'The manifest is due 24 hours before a ship from outside the GCC arrives, and a declaration may be filed before the goods arrive. The invoice, the bill of lading and the certificates still reach customs as copies uploaded by the clearing agent, not from the parties that issued them.':
@@ -148,9 +148,9 @@ TEXT = {
     'The clearing agent keys the data into OFOQ from copies of the documents and uploads the copies with it.':
         'يُدخل المخلّص البيانات في أفق يدويًا من نسخ المستندات، ويرفع النسخ معها.',
     'The agencies see the goods only now':
-        'الجهات الرقابية لا ترى البضاعة إلا الآن',
+        'الجهات الرقابية لا ترى الشحنة إلا عند وصولها',
     'An authority first sees a shipment when its declaration reaches it; inspection at the port, samples to the lab, and the goods wait.':
-        'لا ترى الجهة الرقابية الشحنة إلا حين يصلها بيانها؛ معاينة في الميناء وعيّنات إلى المختبر، والبضاعة تنتظر.',
+        'لا ترى الجهة الرقابية الشحنة إلا حين يصلها بيانها، فتجري المعاينة في الميناء وتُرسل العيّنات إلى المختبر، والبضاعة تنتظر.',
     'Value is checked on copies':
         'القيمة تُفحص على نسخ',
     'About BD 112m of duty a year, and 10% VAT on most imports, is assessed on those copies; GCC imports enter duty free on certificates of origin presented as copies.':
@@ -176,7 +176,7 @@ TEXT = {
     'USD 100':
         '100 دولار',
     "A bank's fee per discrepant presentation under a credit, while the supplier's payment waits":
-        'عن كل تقديم غير مطابق لدى البنك في الاعتماد، بينما تنتظر دفعة المورّد',
+        'رسم البنك عن كل تقديم مستندات غير مطابق في الاعتماد المستندي، فيما ينتظر المورّد دفعته',
     'The bank, the clearing agent, customs and the agencies each ask for the same set of documents, separately.':
         'يطلب البنك والمخلّص والجمارك والجهات الرقابية مجموعة المستندات نفسها، كلٌّ على حدة.',
     'What the state misses':
@@ -234,11 +234,11 @@ TEXT = {
     "For customs, the agencies, ministries, banks and importers, from each shipment's data.":
         'لشئون الجمارك والجهات الرقابية والوزارات والبنوك والمستوردين، من بيانات كل شحنة.',
     'Decisions stay with people:':
-        'القرار يبقى للإنسان:',
+        'القرار يبقى لأصحابه:',
     'Sila checks and reports; customs, the agencies and the banks decide in their own systems. Every check rests on a rule and its legal source, and gives the same result for the same documents.':
         'تفحص صلة وتُعدّ التقارير؛ وشئون الجمارك والجهات الرقابية والبنوك تقرّر في أنظمتها. ويستند كل فحص إلى قاعدة ومصدرها القانوني، ويعطي النتيجة نفسها للمستندات نفسها.',
     'Ten modules on one set of shipment data':
-        'عشر وحدات على مجموعة واحدة من بيانات الشحنة',
+        'عشر وحدات تعمل على بيانات الشحنة نفسها',
     'Module':
         'الوحدة',
     'Who uses it':
@@ -304,7 +304,7 @@ TEXT = {
     'Customs, banks, courts':
         'الجمارك، البنوك، المحاكم',
     'Every act signed, chained and sealed; any document verified by its number':
-        'كل إجراء موقّع ومتسلسل ومختوم؛ وأي مستند يُتحقق منه برقمه',
+        'كل إجراء موقَّع ومربوط بما قبله ومختوم؛ ويمكن التحقق من أي مستند برقمه',
     "Sila works beside Bahrain's systems":
         'صلة تعمل إلى جانب أنظمة البحرين',
     'System':
@@ -322,9 +322,9 @@ TEXT = {
     'The GCC links':
         'الربط الخليجي',
     'A data link between GCC customs administrations for declaration data; its first phase launched in January 2026':
-        'معلومات البيانات الجمركية بين جمارك دول مجلس التعاون؛ وانطلقت مرحلته الأولى في يناير 2026',
+        'ربط لتبادل معلومات البيانات الجمركية بين إدارات الجمارك في دول مجلس التعاون؛ انطلقت مرحلته الأولى في يناير 2026',
     "The traders' source documents behind that data, for every origin and mode":
-        'مستندات التجار الأصلية وراء تلك البيانات، لكل منشأ ووسيلة نقل',
+        'مستندات التجار الأصلية التي تستند إليها تلك البيانات، لكل منشأ ووسيلة نقل',
     'APM Terminals and the shipping agents':
         'APM Terminals والوكلاء الملاحيون',
     'Khalifa Bin Salman Port, 409,000 TEU in 2024, half of them imports; the agents file the manifest and issue the delivery order':
@@ -340,7 +340,7 @@ TEXT = {
     'Licensed by customs (Resolution 1 of 2020); each keys the declaration into OFOQ':
         'مرخّصون من شئون الجمارك (القرار رقم (1) لسنة 2020)؛ ويُدخل كلٌّ منهم البيان في أفق',
     'Checked data to file from, with nothing keyed in from scans':
-        'بيانات مفحوصة للتقديم منها، دون إدخال يدوي من نسخ ممسوحة',
+        'بيانات مفحوصة يُعدّ منها البيان، دون إدخال يدوي من نسخ ممسوحة',
     '29 retail banks; each examines credits and presents collections in its own system':
         '29 بنكًا للتجزئة؛ ويفحص كل بنك الاعتمادات ويقدّم مستندات التحصيل في نظامه الخاص',
     'The same checked set for examination or presentation':
@@ -348,13 +348,13 @@ TEXT = {
     "Sila's place":
         'موقع صلة',
     "Sila brings a shipment's documents from the parties to the deal, checks them before arrival and hands each system what it needs. Each system keeps its work and its decisions.":
-        'تجلب صلة مستندات الشحنة من أطراف الصفقة، وتفحصها قبل الوصول، وتسلّم كل نظام ما يحتاج إليه. ويحتفظ كل نظام بعمله وقراراته.',
+        'تجمع صلة مستندات الشحنة من أطراف الصفقة، وتفحصها قبل الوصول، وتسلّم كل نظام ما يحتاج إليه. ويحتفظ كل نظام بعمله وقراراته.',
     'Source: Bahrain Customs Affairs (OFOQ, Decision No. 7 of 2018, Resolution No. 1 of 2020); Webb Fontaine; Bahrain Customs Affairs and CrimsonLogic (OFOQ2, 29 Nov 2021); GCC customs data link (Gulf News, Jan 2026); Ministry of Transportation and Telecommunications, container statistics (data.gov.bh, 2024); US Commercial Service, Bahrain import requirements; Central Bank of Bahrain (Zawya, Apr 2025).':
         'المصدر: شئون الجمارك (أفق، القرار رقم (7) لسنة 2018، القرار رقم (1) لسنة 2020)؛ Webb Fontaine؛ شئون الجمارك وCrimsonLogic (أفق 2، 29 نوفمبر 2021)؛ الربط الجمركي الخليجي (Gulf News، يناير 2026)؛ وزارة المواصلات والاتصالات، إحصاءات الحاويات (data.gov.bh، 2024)؛ الخدمة التجارية الأمريكية، متطلبات الاستيراد إلى البحرين؛ مصرف البحرين المركزي (Zawya، أبريل 2025).',
     'How Sila runs':
         'كيف تعمل صلة',
     "Bahrain's own rules":
-        'قواعد البحرين نفسها',
+        'وفق قوانين البحرين',
     'Built to Decree-Law 54 of 2018 on electronic transactions; personal data under Law 30 of 2018.':
         'مبنية وفق المرسوم بقانون رقم (54) لسنة 2018 بشأن الخطابات والمعاملات الإلكترونية؛ والبيانات الشخصية وفق القانون رقم (30) لسنة 2018.',
     'Arabic first':
@@ -372,7 +372,7 @@ TEXT = {
     'Fixed rules':
         'قواعد ثابتة',
     'Uploads are read into fields by OCR; every check is a fixed rule with its legal source, and the sender confirms anything uncertain.':
-        'تُقرأ الملفات المرفوعة وتتحوّل إلى حقول بالتعرّف الضوئي على الحروف؛ وكل فحص قاعدة ثابتة بمصدرها القانوني، ويؤكد المرسِل كل ما هو غير مؤكد.',
+        'تُقرأ الملفات المرفوعة إلى حقول بالتعرّف الضوئي على الحروف؛ وكل فحص قاعدة ثابتة لها مصدرها القانوني، ويؤكد المرسِل كل قراءة غير مؤكدة.',
     'Decisions stay with their owners':
         'القرار يبقى لأصحابه',
     "Customs, the agencies and the banks decide in their own systems; Sila records each decision with that body's reference.":
@@ -402,7 +402,7 @@ TEXT = {
     'Bahrain ratifies the WTO Trade Facilitation Agreement, whose Art. 7.1 asks for pre-arrival processing':
         'البحرين تصادق على اتفاقية تيسير التجارة لمنظمة التجارة العالمية، التي تطلب مادتها 7.1 المعالجة قبل الوصول',
     'For sea and air, the documents before arrival, on the WCO Data Model':
-        'للبحر والجو، المستندات قبل الوصول، وفق نموذج بيانات منظمة الجمارك العالمية',
+        'للشحن البحري والجوي: المستندات قبل الوصول، وفق نموذج بيانات منظمة الجمارك العالمية',
     'Nov 2021':
         'نوفمبر 2021',
     'Customs contracts OFOQ2, with customs value and risk management modules':
@@ -460,7 +460,7 @@ TEXT = {
     "Bahrain's 2018 FATF evaluation rated 8 of 11 outcomes only moderate; invoices nobody can trace are a known laundering channel.":
         'صنّف تقييم مجموعة العمل المالي (فاتف) للبحرين في 2018 ثماني نتائج من الإحدى عشرة بمستوى فعالية متوسط فقط، والفواتير التي لا يمكن تتبّعها قناة معروفة لغسل الأموال.',
     'Every payment matched with the import':
-        'كل دفعة مطابَقة مع الاستيراد',
+        'كل دفعة تُطابَق مع شحنتها',
     'The bank sees the invoice, the transport document and the declaration of the paid shipment in one set.':
         'يرى البنك فاتورة الشحنة المدفوعة ومستند نقلها وبيانها في مجموعة واحدة.',
     'Approvals chased at the port':
@@ -470,7 +470,7 @@ TEXT = {
     'Control planned before arrival':
         'رقابة مخطّطة قبل الوصول',
     'Documents are visible while the goods are at sea; inspection and sampling are set in advance; the decision stays with the agency.':
-        'تظهر المستندات والبضاعة في البحر؛ وتُحدَّد المعاينة وأخذ العيّنات مسبقًا؛ ويبقى القرار للجهة الرقابية.',
+        'تكون المستندات متاحة والبضاعة لا تزال في البحر؛ وتُحدَّد المعاينة وأخذ العيّنات مسبقًا؛ ويبقى القرار للجهة الرقابية.',
     'No system changes:':
         'لا تغيير في الأنظمة:',
     "OFOQ and the agencies' systems stay as they are; every decision stays with customs, the banks and the agencies.":
@@ -494,7 +494,7 @@ TEXT = {
     'Value and origin':
         'القيمة والمنشأ',
     'The duty and VAT at stake on each shipment':
-        'الرسوم والضريبة المعرّضة للخطر في كل شحنة',
+        'فرق الرسوم والضريبة في كل شحنة',
     'Control planned':
         'رقابة مخطّطة',
     'Inspection and sampling set before arrival':
@@ -518,9 +518,9 @@ TEXT = {
     'Undervalued invoice':
         'فاتورة بقيمة أقل من الحقيقية',
     'The invoice price is compared with import prices of the same goods; the gap is shown with the duty and VAT at stake.':
-        'يُقارَن سعر الفاتورة بأسعار استيراد السلع نفسها؛ ويظهر الفرق مع الرسوم والضريبة المعرّضة للخطر.',
+        'يُقارَن سعر الفاتورة بأسعار استيراد السلع نفسها، ويظهر الفرق مع ما يقابله من رسوم وضريبة.',
     'Unproven preference':
-        'تفضيل غير مثبت',
+        'إعفاء تفضيلي غير مثبت',
     'A GCC or Greater Arab Free Trade Area preference without a valid certificate of origin shows before release.':
         'التفضيل الخليجي أو ضمن منطقة التجارة الحرة العربية الكبرى بلا شهادة منشأ صالحة يظهر قبل الإفراج.',
     'Reused documents':
@@ -534,11 +534,11 @@ TEXT = {
     'LED lighting · China → Khalifa Bin Salman Port':
         'مصابيح LED · الصين ← ميناء خليفة بن سلمان',
     'Arrives in 9 days':
-        'يصل بعد 9 أيام',
+        'تصل بعد 9 أيام',
     "Well below Bahrain's import price":
         'أقل بكثير من سعر الاستيراد في البحرين',
     'BD 3,840 at stake':
-        '3,840 د.ب معرّضة للخطر',
+        'فرق 3,840 د.ب',
     'The invoice prices these goods well below what Bahrain pays for the same product.':
         'تسعّر الفاتورة هذه البضاعة بأقل بكثير مما تستورد به البحرين المنتج نفسه.',
     'Duty and VAT on the declared value':
@@ -568,7 +568,7 @@ TEXT = {
     "Source: Common Customs Law of the GCC States, Art. 26–27, and its Rules of Implementation, Art. 1 (customs value by the WTO Agreement on Customs Valuation); VAT on imports at 10% (Decree-Law No. 48 of 2018, as amended from 2022). The shipment is an example: BD 17,800 declared against BD 42,600 at Bahrain's import price, duty at 5%.":
         'المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المادتان 26 و27، ولائحته التنفيذية، المادة 1 (القيمة الجمركية وفق اتفاقية منظمة التجارة العالمية بشأن التقييم الجمركي)؛ ضريبة القيمة المضافة على الواردات 10% (المرسوم بقانون رقم (48) لسنة 2018، المعدّل منذ 2022). الشحنة مثال: 17,800 د.ب مصرّح بها مقابل 42,600 د.ب بسعر الاستيراد في البحرين، والرسم 5%.',
     "Import analytics: from a deal's price to a measure's effect":
-        'تحليلات الاستيراد: من سعر الصفقة إلى أثر التدبير',
+        'تحليلات الاستيراد: من سعر الصفقة إلى أثر القرار',
     'Deal prices':
         'أسعار الصفقات',
     'Market prices for each product and country from real contracts; undervaluation, dumping and the effect of duties on prices.':
@@ -594,7 +594,7 @@ TEXT = {
     'Ministry of Finance and National Economy, Ministry of Health, Ports and Maritime Affairs':
         'وزارة المالية والاقتصاد الوطني، وزارة الصحة، شئون الموانئ والملاحة البحرية',
     'Modelling measures':
-        'نمذجة التدابير',
+        'نمذجة القرارات',
     'How a new duty or requirement affects volumes, prices, countries and revenue; once in force, its effect shows on each shipment in Sila.':
         'كيف يؤثر رسم أو اشتراط جديد في الأحجام والأسعار والبلدان والإيرادات؛ وبعد سريانه، يظهر أثره على كل شحنة في صلة.',
     'Ministry of Finance and National Economy, iGA':
@@ -634,7 +634,7 @@ TEXT = {
     'A wrong or missing certificate is fetched from abroad after arrival; storage and demurrage run meanwhile.':
         'تُطلب الشهادة الخاطئة أو الناقصة من الخارج بعد الوصول، وتتراكم في الأثناء رسوم التخزين ورسوم التأخير.',
     'What pre-clearance still needs':
-        'ما يحتاج إليه التخليص المسبق بعد',
+        'ما ينقص التخليص المسبق',
     'Documents checked against each other and the rules before arrival, sent by the parties to the deal, so customs decides before arrival on documents it can rely on.':
         'مستندات مفحوصة بعضها مقابل بعض ومقابل القواعد قبل الوصول، من أطراف الصفقة، فتقرّر الجمارك قبل الوصول على مستندات يمكنها الاعتماد عليها.',
     'What Sila gives pre-clearance':
@@ -690,7 +690,7 @@ TEXT = {
     'up to BD 6.8m':
         'حتى 6.8 مليون د.ب',
     "Trade cost savings, by TradeMark Africa's estimate":
-        'وفر في تكاليف التجارة، وفق تقدير TradeMark Africa',
+        'وفورات في تكاليف التجارة، وفق تقدير TradeMark Africa',
     'In all three countries':
         'في البلدان الثلاثة',
     'the documents go to one window for every agency, and the release decision stays with customs.':
@@ -702,9 +702,9 @@ TEXT = {
     'Revenue':
         'الإيرادات',
     'more duty a year at the 13% rise Egypt reported, on about BD 112m; each 1% is BD 1.1m':
-        'رسوم إضافية سنويًا بزيادة الـ13% التي أفادت بها مصر، على نحو 112 مليون د.ب؛ وكل 1% يساوي 1.1 مليون د.ب',
+        'رسوم إضافية سنويًا إذا تحققت على نحو 112 مليون د.ب زيادةُ الـ13% التي سجّلتها مصر؛ وكل 1% يساوي 1.1 مليون د.ب',
     'Shortfalls found before release, with the amount at stake':
-        'نقص يُكتشف قبل الإفراج، مع المبلغ المعرّض للخطر',
+        'يُكتشف النقص قبل الإفراج، مع قيمته',
     'Each deal':
         'كل صفقة',
     'its contract prices, countries, routes and parties; fixed rules find outliers, each with its reason':
@@ -718,7 +718,7 @@ TEXT = {
     'duty on the shipments in Sila known while they are at sea; loads at ports, crossings and labs visible ahead':
         'الرسوم على الشحنات في صلة معروفة وهي في البحر؛ والضغط على الموانئ والمنافذ والمختبرات ظاهر مسبقًا',
     'Revenue and resources planned on actual data':
-        'الإيرادات والموارد مخطّطة على بيانات فعلية',
+        'تخطيط الإيرادات والموارد على بيانات فعلية',
     'Control':
         'الرقابة',
     'Before release':
@@ -776,7 +776,7 @@ TEXT = {
     'Filing cost':
         'كلفة التقديم',
     "a declaration filed by Sila, against about BD 26 at a clearing agent's published fee; the data is already checked, nothing is keyed in":
-        'للبيان الذي تقدّمه صلة، مقابل نحو 26 د.ب رسمًا معلنًا لدى مخلّص؛ والبيانات مفحوصة سلفًا، فلا إدخال يدوي',
+        'للبيان الذي تقدّمه صلة، مقابل نحو 26 د.ب يتقاضاها مخلّص وفق تعرفته المعلنة؛ والبيانات مفحوصة سلفًا، فلا إدخال يدوي',
     'A lower fee, with the work done before arrival':
         'رسم أقل، والعمل منجز قبل الوصول',
     'Fewer amendments':
@@ -808,7 +808,7 @@ TEXT = {
     'What Sila charges:':
         'ما تتقاضاه صلة:',
     "0.2% of each shipment's value, from BD 5 to BD 30, paid by the importer from 2027, and BD 20 for a declaration Sila files.":
-        '0.2% من قيمة كل شحنة، من 5 إلى 30 د.ب، يدفعها المستورد من 2027؛ و20 د.ب لكل بيان تقدّمه صلة.',
+        '0.2% من قيمة كل شحنة، بحد أدنى 5 د.ب وحد أقصى 30 د.ب، يدفعها المستورد من 2027؛ و20 د.ب لكل بيان تقدّمه صلة.',
     "Source: World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025); clearance fee: Cargo Line Advisor, a Bahrain clearing agent's published rate card (2026); Bahrain Customs Affairs, restricted imports.":
         'المصدر: البنك الدولي، تقرير جاهزية الأعمال (B-READY) 2025، البحرين (مسح الشركات، أغسطس 2024–فبراير 2025)؛ رسم التخليص: Cargo Line Advisor، تعرفة معلنة لمخلّص جمركي في البحرين (2026)؛ شئون الجمارك، السلع المقيّدة.',
     'Clearing agents stop chasing, retyping and correcting':
@@ -910,9 +910,9 @@ TEXT = {
     'Parties to the deal against sanctions lists':
         'أطراف الصفقة مقابل قوائم العقوبات',
     'Each upload read into data':
-        'التعرّف الضوئي يقرأ المستندات',
+        'كل ملف مرفوع يتحوّل إلى بيانات',
     "OCR turns the documents into fields and the rules find what doesn't match; the sender confirms anything uncertain.":
-        'يحوّلها إلى بيانات، وتكشف القواعد ما لا يتطابق؛ ويؤكد المرسِل كل ما هو غير مؤكد.',
+        'يحوّل التعرّف الضوئي المستندات إلى حقول، وتكشف القواعد ما لا يتطابق؛ ويؤكد المرسِل كل قراءة غير مؤكدة.',
     'Rules written from the law':
         'قواعد مستمدّة من القانون',
     'The same documents give the same result; customs sees the result and the rule behind it.':
@@ -946,11 +946,11 @@ TEXT = {
     'Sealed':
         'الختم',
     'In batches, for a public chain':
-        'على دفعات، لسلسلة عامة',
+        'على دفعات، في سلسلة كتل عامة',
     'Verified':
         'التحقق',
     'By anyone, by number or copy':
-        'من أي أحد، بالرقم أو بالنسخة',
+        'لأي جهة، بالرقم أو بالنسخة',
     'For customs':
         'للجمارك',
     "By a document's number or the copy received: who sent it, and whether it has changed since.":
@@ -962,9 +962,9 @@ TEXT = {
     'For every party':
         'لكل الأطراف',
     'Counterparties screened against sanctions lists whenever a list changes; the importer is verified before it starts.':
-        'يُفحص الأطراف المقابلون مقابل قوائم العقوبات كلما تغيّرت قائمة؛ ويُتحقق من المستورد قبل أن يبدأ.',
+        'تُفحص الأطراف المقابلة مقابل قوائم العقوبات كلما تغيّرت قائمة؛ ويُتحقق من المستورد قبل أن يبدأ.',
     'No record can be changed or deleted unnoticed: each is chained to those before it, and sealing in a public blockchain protects them even from Sila. The evidence outlives any one system.':
-        'لا يمكن تغيير أي سجل أو حذفه دون أن يُلاحَظ: كل سجل مرتبط بما قبله، والختم في سلسلة كتل عامة يحميها حتى من صلة نفسها. والأدلة تبقى بعد أي نظام بعينه.',
+        'لا يمكن تغيير أي سجل أو حذفه دون أن يُلاحَظ: كل سجل مربوط بما قبله، وختمه في سلسلة كتل عامة يحميه حتى من صلة نفسها. وتبقى الأدلة قائمة مهما تغيّرت الأنظمة.',
     'Source: Decree-Law No. 54 of 2018 on electronic communications and transactions.':
         'المصدر: المرسوم بقانون رقم (54) لسنة 2018 بشأن الخطابات والمعاملات الإلكترونية.',
     'With Sila, the weeks at sea become working time':
@@ -1000,7 +1000,7 @@ TEXT = {
     'What is missing is asked for early':
         'يُطلب الناقص مبكرًا',
     'A certificate not in the file is sent by the supplier before arrival.':
-        'يرسل المورّد الشهادة الناقصة من الملف قبل الوصول.',
+        'الشهادة غير الموجودة في الملف يرسلها المورّد قبل الوصول.',
     'The declaration is ready':
         'البيان جاهز',
     'The clearing agent prepares it from checked documents, with no keying, and files it before the goods arrive.':
@@ -1052,11 +1052,11 @@ TEXT = {
     "By sea, Bahrain has about a sixth of Egypt's filings.":
         'بحرًا، لدى البحرين نحو سدس تقديمات مصر.',
     'What the price rests on':
-        'ما يغطيه السعر',
+        'على ماذا يستند السعر',
     'Egypt made filing before loading mandatory; CargoX became the channel into its national single window.':
         'جعلت مصر التقديم قبل التحميل إلزاميًا؛ وأصبحت CargoX القناة إلى نافذتها الوطنية الواحدة.',
     "Sila's fee follows the shipment: 0.2% of its value, from BD 5 to BD 30, about BD 13.5 on average, paid by the importer.":
-        'رسم صلة يتبع الشحنة: 0.2% من قيمتها، من 5 إلى 30 د.ب، بمتوسط نحو 13.5 د.ب، يدفعه المستورد.',
+        'رسم صلة يتبع الشحنة: 0.2% من قيمتها، بحد أدنى 5 د.ب وحد أقصى 30 د.ب، بمتوسط نحو 13.5 د.ب، ويدفعه المستورد.',
     "Source: CargoX, advance cargo information and price list; WCO News 99 (2022); Egypt's sea filings: about 2.5 million release certificates under advance cargo information since late 2021 (Minister of Finance, Dec 2025); Bahrain's sea import files: estimate from 202,292 import TEU at Khalifa Bin Salman Port (2024), with cars and general cargo. Dollar amounts in dinars at BD 1 = USD 2.66.":
         'المصدر: CargoX، المعلومات المسبقة عن الشحنات وقائمة الأسعار؛ WCO News، العدد 99 (2022)؛ التقديمات البحرية في مصر: نحو 2.5 مليون شهادة إفراج ضمن منظومة التسجيل المسبق للشحنات منذ أواخر 2021 (وزير المالية، ديسمبر 2025)؛ ملفات الاستيراد البحرية في البحرين: تقدير من 202,292 حاوية نمطية واردة في ميناء خليفة بن سلمان (2024)، مع السيارات والبضائع العامة. المبالغ بالدولار محوّلة إلى الدينار بسعر 1 د.ب = 2.66 دولار.',
     'Two revenue streams: the filing fee and the declarations':
@@ -1064,7 +1064,7 @@ TEXT = {
     'Filing fee':
         'رسم التقديم',
     "of the shipment's value, from BD 5 to BD 30":
-        'من قيمة الشحنة، من 5 إلى 30 د.ب',
+        'من قيمة الشحنة، بحد أدنى 5 د.ب وحد أقصى 30 د.ب',
     'Paid by the importer on every import, from 2027, when Sila becomes the mandatory pre-arrival system.':
         'يدفعه المستورد على كل شحنة واردة، من 2027، حين تصبح صلة النظام الإلزامي للتقديم المسبق.',
     'BD 5.30m in 2035':

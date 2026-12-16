@@ -22,13 +22,13 @@ TEXT = {
     'A GCC or Greater Arab Free Trade Area preference without a valid certificate of origin shows before release.':
         'التفضيل الخليجي أو ضمن منطقة التجارة الحرة العربية الكبرى بلا شهادة منشأ صالحة يظهر قبل الإفراج.',
     "A bank's fee per discrepant presentation under a credit, while the supplier's payment waits":
-        'عن كل تقديم غير مطابق لدى البنك في الاعتماد، بينما تنتظر دفعة المورّد',
+        'رسم البنك عن كل تقديم مستندات غير مطابق في الاعتماد المستندي، فيما ينتظر المورّد دفعته',
     "A carrier's demurrage per box per day once its free days end; a missing certificate leaves the goods in port, at the importer's cost":
         'رسوم تأخير عن الحاوية الواحدة يوميًا بعد انتهاء الأيام المجانية لدى الناقل؛ والشهادة الناقصة تُبقي البضاعة في الميناء على نفقة المستورد',
     'A certificate not in the file is sent by the supplier before arrival.':
-        'يرسل المورّد الشهادة الناقصة من الملف قبل الوصول.',
+        'الشهادة غير الموجودة في الملف يرسلها المورّد قبل الوصول.',
     'A difference in weight, price or tariff code surfaces at customs, when fixing it costs the most.':
-        'يظهر الاختلاف في الوزن أو السعر أو البند الجمركي في الجمارك، حين يكون إصلاحه أعلى كلفة.',
+        'لا يظهر الاختلاف في الوزن أو السعر أو البند الجمركي إلا لدى الجمارك، حين يكون إصلاحه أعلى كلفة.',
     'A document asked of the party that issues it, by a link':
         'مستند يُطلب من الجهة التي تصدره، عبر رابط',
     'A missing certificate is requested from abroad while the goods wait.':
@@ -56,7 +56,7 @@ TEXT = {
     'Amount, dates and documents against the terms of the credit':
         'المبلغ والتواريخ والمستندات مقابل شروط الاعتماد',
     'An authority first sees a shipment when its declaration reaches it; inspection at the port, samples to the lab, and the goods wait.':
-        'لا ترى الجهة الرقابية الشحنة إلا حين يصلها بيانها؛ معاينة في الميناء وعيّنات إلى المختبر، والبضاعة تنتظر.',
+        'لا ترى الجهة الرقابية الشحنة إلا حين يصلها بيانها، فتجري المعاينة في الميناء وتُرسل العيّنات إلى المختبر، والبضاعة تنتظر.',
     'An electronic single window since 2012':
         'نافذة إلكترونية واحدة منذ 2012',
     'An invoice or bill of lading already presented on another shipment shows at once.':
@@ -86,7 +86,7 @@ TEXT = {
     'Arrival':
         'الوصول',
     'Arrives in 9 days':
-        'يصل بعد 9 أيام',
+        'تصل بعد 9 أيام',
     'At sea':
         'في البحر',
     'At sea, for weeks':
@@ -116,7 +116,7 @@ TEXT = {
     "By a document's number or the copy received: who sent it, and whether it has changed since.":
         'برقم المستند أو بالنسخة المستلمة: من أرسله، وهل تغيّر منذ ذلك الحين.',
     'By anyone, by number or copy':
-        'من أي أحد، بالرقم أو بالنسخة',
+        'لأي جهة، بالرقم أو بالنسخة',
     'By its issuer':
         'من جهة إصداره',
     'By its number or the copy received':
@@ -136,7 +136,7 @@ TEXT = {
     'Checked before arrival':
         'مفحوصة قبل الوصول',
     'Checked data to file from, with nothing keyed in from scans':
-        'بيانات مفحوصة للتقديم منها، دون إدخال يدوي من نسخ ممسوحة',
+        'بيانات مفحوصة يُعدّ منها البيان، دون إدخال يدوي من نسخ ممسوحة',
     'Checked documents for pre-clearance':
         'مستندات مفحوصة للتخليص المسبق',
     'Clearance today':
@@ -152,7 +152,7 @@ TEXT = {
     'Control after arrival':
         'الرقابة بعد الوصول',
     'Control after arrival: duty at risk for the budget, costs for business':
-        'الرقابة بعد الوصول: رسوم معرّضة للضياع على الميزانية، وتكاليف على قطاع الأعمال',
+        'الرقابة بعد الوصول: إيرادات مهدَّدة بالضياع على الميزانية، وتكاليف على قطاع الأعمال',
     'Control before release without slowing it':
         'رقابة قبل الإفراج دون إبطائه',
     'Control planned':
@@ -160,7 +160,7 @@ TEXT = {
     'Control planned before arrival':
         'رقابة مخطّطة قبل الوصول',
     'Counterparties screened against sanctions lists whenever a list changes; the importer is verified before it starts.':
-        'يُفحص الأطراف المقابلون مقابل قوائم العقوبات كلما تغيّرت قائمة؛ ويُتحقق من المستورد قبل أن يبدأ.',
+        'تُفحص الأطراف المقابلة مقابل قوائم العقوبات كلما تغيّرت قائمة؛ ويُتحقق من المستورد قبل أن يبدأ.',
     'Country of origin and the right to a GCC or Greater Arab Free Trade Area preference':
         'بلد المنشأ والحق في التفضيل الخليجي أو ضمن منطقة التجارة الحرة العربية الكبرى',
     'Country of origin, country of dispatch and route of each shipment; transshipment through third countries and duty evasion.':
@@ -206,7 +206,7 @@ TEXT = {
     "Decisions stay in customs' and the agencies' systems":
         'تبقى القرارات في أنظمة الجمارك والجهات الرقابية',
     'Decisions stay with people:':
-        'القرار يبقى للإنسان:',
+        'القرار يبقى لأصحابه:',
     'Decisions stay with the state:':
         'القرار يبقى للدولة:',
     'Decisions stay with their owners':
@@ -226,7 +226,7 @@ TEXT = {
     'Documents against each other':
         'المستندات بعضها مقابل بعض',
     'Documents are visible while the goods are at sea; inspection and sampling are set in advance; the decision stays with the agency.':
-        'تظهر المستندات والبضاعة في البحر؛ وتُحدَّد المعاينة وأخذ العيّنات مسبقًا؛ ويبقى القرار للجهة الرقابية.',
+        'تكون المستندات متاحة والبضاعة لا تزال في البحر؛ وتُحدَّد المعاينة وأخذ العيّنات مسبقًا؛ ويبقى القرار للجهة الرقابية.',
     'Documents checked against each other, the rules and import prices while the goods are at sea.':
         'تُفحص المستندات بعضها مقابل بعض ومقابل القواعد وأسعار الاستيراد والبضاعة في البحر.',
     'Documents come from the parties to the deal and are checked before arrival; the release decision stays with customs.':
@@ -268,7 +268,7 @@ TEXT = {
     'Each sends its documents once; every party to the deal that needs them uses them.':
         'يرسل كلٌّ مستنداته مرة واحدة، ويستخدمها كل طرف في الصفقة يحتاج إليها.',
     'Each upload read into data':
-        'التعرّف الضوئي يقرأ المستندات',
+        'كل ملف مرفوع يتحوّل إلى بيانات',
     'Economics':
         'الاقتصاديات',
     'Egypt':
@@ -294,13 +294,13 @@ TEXT = {
     'Events in order':
         'الأحداث بترتيبها',
     'Every act signed, chained and sealed; any document verified by its number':
-        'كل إجراء موقّع ومتسلسل ومختوم؛ وأي مستند يُتحقق منه برقمه',
+        'كل إجراء موقَّع ومربوط بما قبله ومختوم؛ ويمكن التحقق من أي مستند برقمه',
     'Every binding act':
         'كل إجراء مُلزِم',
     "Every client's files, papers and messages on one desk, for the whole team.":
         'ملفات كل العملاء وأوراقهم ورسائلهم على مكتب واحد، للفريق كله.',
     'Every document of a shipment in one file, from the party that issues it; errors fixed at sea; certificates in place before arrival; declarations right the first time.':
-        'كل مستندات الشحنة في ملف واحد، من الجهة التي تصدرها؛ وأخطاء تُصحَّح والبضاعة في البحر؛ وشهادات جاهزة قبل الوصول؛ وبيانات جمركية صحيحة من المرة الأولى.',
+        'جميع مستندات الشحنة في ملف واحد، يرسل كلًّا منها من أصدره؛ وتُصحَّح الأخطاء والبضاعة في البحر؛ وتكون الشهادات جاهزة قبل الوصول؛ ويُقدَّم البيان الجمركي صحيحًا من المرة الأولى.',
     'Every party in a unified environment':
         'كل الأطراف في بيئة موحّدة',
     'Every party to the deal':
@@ -308,7 +308,7 @@ TEXT = {
     'Every party to the deal works in a unified environment':
         'كل أطراف الصفقة يعملون في بيئة موحّدة',
     'Every payment matched with the import':
-        'كل دفعة مطابَقة مع الاستيراد',
+        'كل دفعة تُطابَق مع شحنتها',
     'Every requirement is met before arrival, so customs can clear with the goods, not the paperwork; the decision stays with customs.':
         'تُستوفى كل المتطلبات قبل الوصول، فتُخلِّص الجمارك البضاعة عند وصولها لا عند اكتمال أوراقها؛ ويبقى القرار للجمارك.',
     'Every screen, e-mail and document in Arabic and English.':
@@ -374,7 +374,7 @@ TEXT = {
     'For imports to clear all border agencies':
         'لتخليص الواردات لدى جميع الجهات الحدودية',
     'For sea and air, the documents before arrival, on the WCO Data Model':
-        'للبحر والجو، المستندات قبل الوصول، وفق نموذج بيانات منظمة الجمارك العالمية',
+        'للشحن البحري والجوي: المستندات قبل الوصول، وفق نموذج بيانات منظمة الجمارك العالمية',
     'For the head of each customs post':
         'لرئيس كل مركز جمركي',
     'For the state':
@@ -400,7 +400,7 @@ TEXT = {
     "How a shipment's documents travel today":
         'كيف تتنقل مستندات الشحنة اليوم',
     "Import analytics: from a deal's price to a measure's effect":
-        'تحليلات الاستيراد: من سعر الصفقة إلى أثر التدبير',
+        'تحليلات الاستيراد: من سعر الصفقة إلى أثر القرار',
     'Import clearance time, 2012–2014 (ASYCUDA study)':
         'مدة تخليص الواردات، 2012–2014 (دراسة ASYCUDA)',
     'Import files a year':
@@ -418,7 +418,7 @@ TEXT = {
     'In all three countries':
         'في البلدان الثلاثة',
     'In batches, for a public chain':
-        'على دفعات، لسلسلة عامة',
+        'على دفعات، في سلسلة كتل عامة',
     'Inspection and sampling set before arrival':
         'المعاينة وأخذ العيّنات محدّدة قبل الوصول',
     'Inspection and sampling set while the goods are at sea':
@@ -432,7 +432,7 @@ TEXT = {
     'Invoices nobody can trace':
         'فواتير لا يمكن تتبّعها',
     'It puts everyone around a shipment into a unified digital environment: importers, exporters, forwarders, shipping agents, clearing agents, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive.':
-        'تجمع كل من حول الشحنة في بيئة رقمية موحّدة: المستوردين والمصدّرين ووكلاء الشحن والوكلاء الملاحيين والمخلّصين والبنوك والجمارك والجهات الرقابية. يُرسَل كل مستند مرة واحدة من مصدره، فيُفحَص، ويستخدمه كل طرف يحتاج إليه. وتطّلع الجمارك والجهات الرقابية على كل شحنة واردة عند مغادرتها أو قبل ذلك، فتخطط للمعاينة والفحوصات المخبرية قبل وصول البضاعة.',
+        'تجمع كل أطراف الشحنة في بيئة رقمية موحّدة: المستوردين والمصدّرين ووكلاء الشحن والوكلاء الملاحيين والمخلّصين والبنوك والجمارك والجهات الرقابية. يُرسل كل مستند مرة واحدة من الجهة التي أصدرته، فيُفحص، ويستخدمه كل طرف يحتاج إليه. وتطّلع الجمارك والجهات الرقابية على كل شحنة واردة عند شحنها من بلد التصدير أو قبل ذلك، فتخطط للمعاينة والفحوص المخبرية قبل وصول البضاعة.',
     'It sees the difference at once and sends a corrected document.':
         'يرى الفرق فورًا ويرسل مستندًا مصحَّحًا.',
     'Less storage and demurrage at the port':
@@ -448,7 +448,7 @@ TEXT = {
     'Market prices for each product and country from real contracts; undervaluation, dumping and the effect of duties on prices.':
         'أسعار السوق لكل سلعة وبلد من عقود فعلية؛ والتصريح بقيم أقل من الحقيقية، والإغراق، وأثر الرسوم في الأسعار.',
     'Modelling measures':
-        'نمذجة التدابير',
+        'نمذجة القرارات',
     'Module':
         'الوحدة',
     'More duty collected':
@@ -460,7 +460,7 @@ TEXT = {
     'No goods waiting in port for a document':
         'لا بضاعة تنتظر في الميناء من أجل مستند',
     'No record can be changed or deleted unnoticed: each is chained to those before it, and sealing in a public blockchain protects them even from Sila. The evidence outlives any one system.':
-        'لا يمكن تغيير أي سجل أو حذفه دون أن يُلاحَظ: كل سجل مرتبط بما قبله، والختم في سلسلة كتل عامة يحميها حتى من صلة نفسها. والأدلة تبقى بعد أي نظام بعينه.',
+        'لا يمكن تغيير أي سجل أو حذفه دون أن يُلاحَظ: كل سجل مربوط بما قبله، وختمه في سلسلة كتل عامة يحميه حتى من صلة نفسها. وتبقى الأدلة قائمة مهما تغيّرت الأنظمة.',
     'No system changes:':
         'لا تغيير في الأنظمة:',
     'Nobody checks them against each other':
@@ -468,7 +468,7 @@ TEXT = {
     'None of it is checked before the goods land.':
         'ولا يُفحص شيء من ذلك قبل وصول البضاعة.',
     "OCR turns the documents into fields and the rules find what doesn't match; the sender confirms anything uncertain.":
-        'يحوّلها إلى بيانات، وتكشف القواعد ما لا يتطابق؛ ويؤكد المرسِل كل ما هو غير مؤكد.',
+        'يحوّل التعرّف الضوئي المستندات إلى حقول، وتكشف القواعد ما لا يتطابق؛ ويؤكد المرسِل كل قراءة غير مؤكدة.',
     'Oct 2021':
         'أكتوبر 2021',
     'Of permit applications processed within 10 minutes (ERIA study, 2021)':
@@ -544,7 +544,7 @@ TEXT = {
     'Revenue':
         'الإيرادات',
     'Revenue and resources planned on actual data':
-        'الإيرادات والموارد مخطّطة على بيانات فعلية',
+        'تخطيط الإيرادات والموارد على بيانات فعلية',
     'Revenue in 2027':
         'الإيرادات في 2027',
     'Revenue in 2030':
@@ -582,11 +582,11 @@ TEXT = {
     "Shipments before arrival ranked by risk; each post's monthly brief":
         'شحنات قبل الوصول مرتّبة حسب المخاطر؛ وتقرير شهري لكل مركز جمركي',
     'Shortfalls found before release, with the amount at stake':
-        'نقص يُكتشف قبل الإفراج، مع المبلغ المعرّض للخطر',
+        'يُكتشف النقص قبل الإفراج، مع قيمته',
     'Signed':
         'التوقيع',
     "Sila brings a shipment's documents from the parties to the deal, checks them before arrival and hands each system what it needs. Each system keeps its work and its decisions.":
-        'تجلب صلة مستندات الشحنة من أطراف الصفقة، وتفحصها قبل الوصول، وتسلّم كل نظام ما يحتاج إليه. ويحتفظ كل نظام بعمله وقراراته.',
+        'تجمع صلة مستندات الشحنة من أطراف الصفقة، وتفحصها قبل الوصول، وتسلّم كل نظام ما يحتاج إليه. ويحتفظ كل نظام بعمله وقراراته.',
     'Sila brings business and the state into a unified digital environment':
         'صلة تجمع قطاع الأعمال والدولة في بيئة رقمية موحّدة',
     'Sila checks and reports; customs, the agencies and the banks decide in their own systems. Every check rests on a rule and its legal source, and gives the same result for the same documents.':
@@ -618,13 +618,13 @@ TEXT = {
     'Tariff code, duty rate, bans and approvals for each line':
         'البند الجمركي وفئة الرسم والمحظورات والموافقات لكل بند',
     'Ten modules on one set of shipment data':
-        'عشر وحدات على مجموعة واحدة من بيانات الشحنة',
+        'عشر وحدات تعمل على بيانات الشحنة نفسها',
     'The GCC links':
         'الربط الخليجي',
     'The agencies plan control':
         'الجهات الرقابية تخطط للرقابة',
     'The agencies see the goods only now':
-        'الجهات الرقابية لا ترى البضاعة إلا الآن',
+        'الجهات الرقابية لا ترى الشحنة إلا عند وصولها',
     'The bank sees the invoice, the transport document and the declaration of the paid shipment in one set.':
         'يرى البنك فاتورة الشحنة المدفوعة ومستند نقلها وبيانها في مجموعة واحدة.',
     'The bank works from the same set':
@@ -696,7 +696,7 @@ TEXT = {
     'The supplier, carrier and bank send their documents to the shipment; each is checked as it arrives.':
         'يرسل المورّد والناقل والبنك مستنداتهم إلى الشحنة؛ ويُفحص كلٌّ منها فور وصوله.',
     "The traders' source documents behind that data, for every origin and mode":
-        'مستندات التجار الأصلية وراء تلك البيانات، لكل منشأ ووسيلة نقل',
+        'مستندات التجار الأصلية التي تستند إليها تلك البيانات، لكل منشأ ووسيلة نقل',
     "Time to release, by the national single window's operator (WCO News 99)":
         'مدة الإفراج، وفق مشغّل النافذة الوطنية الواحدة (WCO News، العدد 99)',
     'Title handed over electronically; the delivery order against it':
@@ -708,7 +708,7 @@ TEXT = {
     'Trade analysis':
         'تحليل التجارة',
     "Trade cost savings, by TradeMark Africa's estimate":
-        'وفر في تكاليف التجارة، وفق تقدير TradeMark Africa',
+        'وفورات في تكاليف التجارة، وفق تقدير TradeMark Africa',
     'TradeNet, one window for every permit, since 1989':
         'TradeNet، نافذة واحدة لكل التصاريح، منذ 1989',
     'Trust':
@@ -722,9 +722,9 @@ TEXT = {
     'Undervalued invoice':
         'فاتورة بقيمة أقل من الحقيقية',
     'Unproven preference':
-        'تفضيل غير مثبت',
+        'إعفاء تفضيلي غير مثبت',
     'Uploads are read into fields by OCR; every check is a fixed rule with its legal source, and the sender confirms anything uncertain.':
-        'تُقرأ الملفات المرفوعة وتتحوّل إلى حقول بالتعرّف الضوئي على الحروف؛ وكل فحص قاعدة ثابتة بمصدرها القانوني، ويؤكد المرسِل كل ما هو غير مؤكد.',
+        'تُقرأ الملفات المرفوعة إلى حقول بالتعرّف الضوئي على الحروف؛ وكل فحص قاعدة ثابتة لها مصدرها القانوني، ويؤكد المرسِل كل قراءة غير مؤكدة.',
     'Used by every party that needs it':
         'يستخدمه كل طرف يحتاج إليه',
     'Value and origin':
@@ -774,9 +774,9 @@ TEXT = {
     'What it produces':
         'ما تنتجه',
     'What pre-clearance still needs':
-        'ما يحتاج إليه التخليص المسبق بعد',
+        'ما ينقص التخليص المسبق',
     'What the price rests on':
-        'ما يغطيه السعر',
+        'على ماذا يستند السعر',
     'What the state misses':
         'ما تفقده الدولة',
     'When':
@@ -800,7 +800,7 @@ TEXT = {
     'import files a year, each a shipment Sila can check':
         'ملف استيراد سنويًا، كلٌّ منها شحنة يمكن لصلة فحصها',
     'issues the bill of lading to the shipper; under a credit the originals travel through the banks':
-        'يصدر سند الشحن للشاحن؛ وفي الاعتماد تمر الأصول عبر البنوك',
+        'يصدر سند الشحن للشاحن؛ وفي الاعتماد المستندي تمر النسخ الأصلية عبر البنوك',
     'its contract prices, countries, routes and parties; fixed rules find outliers, each with its reason':
         'أسعار عقودها وبلدانها ومساراتها وأطرافها؛ وتكشف قواعد ثابتة القيم الشاذة، كلٌّ منها بسببه',
     "joining, the clearing agent's desk, the desks of customs and the agencies, the delivery order and the electronic bill of lading.":
@@ -818,7 +818,7 @@ TEXT = {
     '≈ 600k':
         '≈ 600 ألف',
     "0.2% of each shipment's value, from QAR 50 to QAR 300, paid by the importer from 2027, and QAR 193 for a declaration Sila files.":
-        '0.2% من قيمة كل شحنة، من 50 إلى 300 ر.ق، يدفعها المستورد من 2027؛ و193 ر.ق لكل بيان تقدّمه صلة.',
+        '0.2% من قيمة كل شحنة، بحد أدنى 50 ر.ق وحد أقصى 300 ر.ق، يدفعها المستورد من 2027؛ و193 ر.ق لكل بيان تقدّمه صلة.',
     '15 commercial banks; each examines credits and presents collections in its own system':
         '15 بنكًا تجاريًا؛ ويفحص كل بنك الاعتمادات ويقدّم مستندات التحصيل في نظامه الخاص',
     '155 licensed clearance companies; each keys the declaration into Al Nadeeb':
@@ -850,7 +850,7 @@ TEXT = {
     'Customs opens pre-clearance to every mode: declare and pay once the goods have shipped (Decision 3/2025)':
         'الجمارك تفتح التخليص المسبق لكل وسائل النقل: التصريح والدفع بمجرد شحن البضاعة (القرار رقم (3) لسنة 2025)',
     'Customs releases most within an hour':
-        'تُفرج الجمارك عن معظمها خلال ساعة',
+        'تُفرج الجمارك عن معظم البيانات خلال ساعة',
     'Customs renews its partnership with Malomatia to develop Al Nadeeb, for five years':
         'الجمارك تجدّد شراكتها مع معلوماتية لتطوير النديب، لخمس سنوات',
     'Customs revenue a year':
@@ -930,7 +930,7 @@ TEXT = {
     'QAR 113–127':
         '113–127 ر.ق',
     'QAR 12,000 at stake':
-        '12,000 ر.ق معرّضة للخطر',
+        'فرق 12,000 ر.ق',
     'QAR 128m':
         '128 مليون ر.ق',
     'QAR 130.3bn in 2024':
@@ -962,17 +962,17 @@ TEXT = {
     'Qatar Central Bank':
         'مصرف قطر المركزي',
     'Qatar imports about QAR 138bn of goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier. Imports take about 3 days to clear all border agencies, though customs releases most declarations within an hour of filing. QAR 4bn of customs revenue a year is assessed on copies uploaded by the declarant, and about 10% of imports enter duty free from GCC and Arab states on certificates presented as copies.':
-        'تستورد قطر نحو 138 مليار ر.ق من السلع سنويًا، وتتنقل مستنداتها نسخًا عبر البريد الإلكتروني وواتساب والبريد السريع. وتحتاج الواردات نحو 3 أيام لاجتياز جميع الجهات الحدودية، مع أن الجمارك تُفرج عن معظم البيانات خلال ساعة من تقديمها. وتُربط 4 مليارات ر.ق من الإيرادات الجمركية سنويًا على نسخ يرفعها المصرّح، ويدخل نحو 10% من الواردات معفاة من الرسوم من دول مجلس التعاون والدول العربية بشهادات مقدَّمة نسخًا.',
+        'تستورد قطر نحو 138 مليار ر.ق من السلع سنويًا، وتتنقل مستندات هذه الواردات نسخًا عبر البريد الإلكتروني وواتساب والبريد السريع. وتحتاج الواردات نحو 3 أيام لاجتياز جميع الجهات الحدودية، مع أن الجمارك تُفرج عن معظم البيانات خلال ساعة من تقديمها. وعلى نسخ يرفعها المصرّح تُربط إيرادات جمركية تبلغ 4 مليارات ر.ق سنويًا، ونحو 10% من الواردات تأتي من دول مجلس التعاون والدول العربية وتدخل معفاة من الرسوم بشهادات منشأ مقدَّمة نسخًا.',
     "Qatar in the World Bank's logistics index 2023, tied with Bahrain; its customs ranked 43rd":
         'ترتيب قطر في مؤشر الأداء اللوجستي للبنك الدولي 2023، مناصفةً مع البحرين؛ وجاءت جماركها في المرتبة 43',
     'Qatar ratifies the WTO Trade Facilitation Agreement, whose Art. 7.1 asks for pre-arrival processing':
         'قطر تصادق على اتفاقية تيسير التجارة لمنظمة التجارة العالمية، التي تطلب مادتها 7.1 المعالجة قبل الوصول',
     "Qatar's 2023 FATF evaluation rated 7 of 11 outcomes moderate or low and questioned how it monitors trade-finance flows with Iran.":
-        'صنّف تقييم مجموعة العمل المالي (فاتف) لقطر في 2023 سبع نتائج من الإحدى عشرة بمستوى متوسط أو منخفض، وتساءل عن كيفية رقابتها على تدفقات تمويل التجارة مع إيران.',
+        'صنّف تقييم مجموعة العمل المالي (فاتف) لقطر في 2023 سبع نتائج من الإحدى عشرة بمستوى متوسط أو منخفض، وأبدى تساؤلات حول رقابتها على تدفقات تمويل التجارة مع إيران.',
     "Qatar's imports: QAR 138bn a year without a unified digital environment":
         'واردات قطر: 138 مليار ر.ق سنويًا بلا بيئة رقمية موحّدة',
     "Qatar's own rules":
-        'قواعد قطر نفسها',
+        'وفق قوانين قطر',
     'Qatar, sea freight: import files a year':
         'قطر، الشحن البحري: ملفات استيراد سنويًا',
     'Revenue grows from QAR 71m in 2027 to QAR 148m in 2035':
@@ -988,7 +988,7 @@ TEXT = {
     "Sila works beside Qatar's systems":
         'صلة تعمل إلى جانب أنظمة قطر',
     "Sila's fee follows the shipment: 0.2% of its value, from QAR 50 to QAR 300, about QAR 155 on average, paid by the importer.":
-        'رسم صلة يتبع الشحنة: 0.2% من قيمتها، من 50 إلى 300 ر.ق، بمتوسط نحو 155 ر.ق، يدفعه المستورد.',
+        'رسم صلة يتبع الشحنة: 0.2% من قيمتها، بحد أدنى 50 ر.ق وحد أقصى 300 ر.ق، بمتوسط نحو 155 ر.ق، ويدفعه المستورد.',
     "Sila's revenue in 2035, from QAR 71m in 2027":
         'إيرادات صلة في 2035، من 71 مليون ر.ق في 2027',
     "Source: CargoX, advance cargo information and price list; WCO News 99 (2022); Egypt's sea filings: about 2.5 million release certificates under advance cargo information since late 2021 (Minister of Finance, Dec 2025); Qatar's sea import files: estimate from customs' 2025 declarations at the sea ports (200,363 of every kind) and 456,842 import TEU at Hamad Port. Dollar amounts in riyals at USD 1 = QAR 3.64.":
@@ -1028,7 +1028,7 @@ TEXT = {
     'Source: World Bank, Enterprise Survey of Qatar (Jun 2025–Jan 2026), B-READY trade indicator; clearance fee: DHL Express Qatar, rate guide 2026; General Authority of Customs, restricted goods.':
         'المصدر: البنك الدولي، مسح المؤسسات في قطر (يونيو 2025–يناير 2026)، مؤشر التجارة في تقرير جاهزية الأعمال (B-READY)؛ رسم التخليص: DHL Express قطر، دليل الأسعار 2026؛ الهيئة العامة للجمارك، السلع المقيّدة.',
     'The Customs Law allows clearance before arrival and accepts electronic documents as originals (Law No. 10 of 2023)':
-        'قانون الجمارك يجيز التخليص قبل الوصول ويقبل المستندات الإلكترونية أصولًا (القانون رقم (10) لسنة 2023)',
+        'قانون الجمارك يجيز التخليص قبل الوصول ويقبل المستندات الإلكترونية بوصفها أصولًا (القانون رقم (10) لسنة 2023)',
     'The GCC customs data platform: declaration data exchanged between GCC customs administrations, its first phase in January 2026, completion due by March 2027':
         'منصة البيانات الجمركية الخليجية: تبادل معلومات البيانات الجمركية بين إدارات الجمارك في دول المجلس، مرحلتها الأولى في يناير 2026، واكتمالها متوقع بحلول مارس 2027',
     'The clearing agent files in Al Nadeeb as today, and customs decides there.':
@@ -1044,11 +1044,11 @@ TEXT = {
     'The documents complete and checked when the manifest is filed':
         'المستندات مكتملة ومفحوصة عند تقديم بيان الحمولة',
     'The duty at stake on each shipment':
-        'الرسوم المعرّضة للخطر في كل شحنة',
+        'فرق الرسوم في كل شحنة',
     "The importer pays 0.2% of each shipment's value, from QAR 50 to QAR 300, once a customs decision makes Sila mandatory in 2027, as CargoX is in Egypt, and QAR 193 for each declaration Sila files as a licensed clearance company. Revenue grows from QAR 71m in 2027 to QAR 148m in 2035.":
-        'يدفع المستورد 0.2% من قيمة كل شحنة، من 50 إلى 300 ر.ق، حين يجعل قرار جمركي صلة النظام الإلزامي في 2027، كما هي CargoX في مصر؛ و193 ر.ق عن كل بيان تقدّمه صلة بنفسها بصفتها شركة تخليص مرخّصة. وتنمو الإيرادات من 71 مليون ر.ق في 2027 إلى 148 مليون ر.ق في 2035.',
+        'يدفع المستورد 0.2% من قيمة كل شحنة، بحد أدنى 50 ر.ق وحد أقصى 300 ر.ق، حين يجعل قرار جمركي صلة نظامًا إلزاميًا في 2027، كما هو حال CargoX في مصر؛ وتتقاضى صلة 193 ر.ق عن كل بيان تقدّمه بنفسها بصفتها شركة تخليص مرخّصة. وتنمو الإيرادات من 71 مليون ر.ق في 2027 إلى 148 مليون ر.ق في 2035.',
     'The invoice price is compared with import prices of the same goods; the gap is shown with the duty at stake.':
-        'يُقارَن سعر الفاتورة بأسعار استيراد البضاعة نفسها؛ ويظهر الفرق مع الرسوم المعرّضة للخطر.',
+        'يُقارَن سعر الفاتورة بأسعار استيراد السلع نفسها، ويظهر الفرق مع ما يقابله من رسوم.',
     'The invoice prices these goods well below what Qatar pays for the same product.':
         'تسعّر الفاتورة هذه البضاعة بأقل بكثير مما تستورد به قطر المنتج نفسه.',
     'The manifest is filed 48 hours before a ship arrives and the clearing agent declares from copies of the documents; pre-clearance is open to every mode, on the same copies.':
@@ -1060,17 +1060,17 @@ TEXT = {
     'The same fee, with the work done before arrival':
         'الرسم نفسه، والعمل منجز قبل الوصول',
     "The single window since 2013 for declarations, risk, payment and the agencies' approvals; clearing agents upload copies of the documents; built with Malomatia, renewed for five years in 2024":
-        'النافذة الواحدة منذ 2013 للبيانات والمخاطر والدفع وموافقات الجهات الرقابية؛ ويرفع المخلّصون نسخًا من المستندات؛ بُنيت مع معلوماتية، وجُدّدت الشراكة لخمس سنوات في 2024',
+        'النافذة الواحدة منذ 2013 للبيانات والمخاطر والدفع وموافقات الجهات الرقابية؛ ويرفع المخلّصون نسخًا من المستندات؛ أُنشئت بالتعاون مع معلوماتية، وجُدّدت الشراكة معها لخمس سنوات في 2024',
     "The transaction value stays the basis of customs value (Qatar's Customs Law and its executive regulations, the WTO Valuation Agreement); the flag only points the officer to the shipment.":
         'تبقى قيمة الصفقة أساس القيمة الجمركية (قانون الجمارك القطري ولائحته التنفيذية، واتفاقية التقييم لدى منظمة التجارة العالمية)؛ والتنبيه يوجّه الموظف إلى الشحنة فحسب.',
     'Up to QAR 520m':
         'حتى 520 مليون ر.ق',
     'Up to QAR 520m more customs revenue a year at the 13% rise Egypt reported, at no cost to the budget: the importer pays. Customs and the agencies see every import before it lands: undervalued invoices and unbacked duty-free claims found before release, with the duty at stake; inspections planned while the goods are at sea; checked documents for the pre-clearance customs is urging; data from real deals for planning and trade policy. Every decision stays with customs.':
-        'حتى 520 مليون ر.ق من الإيرادات الجمركية الإضافية سنويًا بنسبة الزيادة 13% التي أفادت بها مصر، دون كلفة على الميزانية: فالمستورد هو من يدفع. وترى الجمارك والجهات الرقابية كل شحنة واردة قبل وصولها: فواتير بقيم أقل من الحقيقية ومطالبات إعفاء بلا سند تُكتشف قبل الإفراج، مع الرسوم المعرّضة للخطر؛ ومعاينات مخطّطة والبضاعة في البحر؛ ومستندات مفحوصة للتخليص المسبق الذي تحثّ عليه الجمارك؛ وبيانات من صفقات فعلية للتخطيط والسياسة التجارية. ويبقى كل قرار للجمارك.',
+        'حتى 520 مليون ر.ق إيرادات جمركية إضافية سنويًا إذا تحققت زيادة الـ13% التي سجّلتها مصر، دون أي كلفة على الميزانية، لأن المستورد هو من يدفع. وتطّلع الجمارك والجهات الرقابية على كل شحنة واردة قبل وصولها: فتُكتشف قبل الإفراج الفواتير المخفّضة القيمة ومطالبات الإعفاء غير المسندة، مع ما يترتب عليها من رسوم؛ وتُخطَّط المعاينة والبضاعة لا تزال في البحر؛ وتصل مستندات مفحوصة للتخليص المسبق الذي تحثّ عليه الجمارك؛ وتتوفر بيانات من صفقات فعلية للتخطيط والسياسة التجارية. ويبقى القرار للجمارك في كل حالة.',
     "Well below Qatar's import price":
         'أقل بكثير من سعر الاستيراد في قطر',
     "a declaration filed by Sila, the same as DHL's published fee for a formal entry; the data is already checked, nothing is keyed in":
-        'للبيان الذي تقدّمه صلة، مثل رسم DHL المعلن للبيان الرسمي؛ والبيانات مفحوصة سلفًا، فلا إدخال يدوي',
+        'للبيان الذي تقدّمه صلة، وهو الرسم نفسه الذي تعلنه DHL للبيان الرسمي؛ والبيانات مفحوصة سلفًا، فلا إدخال يدوي',
     'commercial banks under Qatar Central Bank':
         'بنكًا تجاريًا تحت إشراف مصرف قطر المركزي',
     'customs, Qatar Central Bank, the agencies and the government decide in their own systems; Sila records each decision with its reference.':
@@ -1084,11 +1084,11 @@ TEXT = {
     'main container port: Hamad Port, run by QTerminals':
         'ميناء حاويات رئيسي: ميناء حمد، تشغّله QTerminals',
     'more customs revenue a year at the 13% rise Egypt reported, on about QAR 4bn; each 1% is QAR 40m':
-        'إيرادات جمركية إضافية سنويًا بزيادة الـ13% التي أفادت بها مصر، على نحو 4 مليارات ر.ق؛ وكل 1% يساوي 40 مليون ر.ق',
+        'إيرادات جمركية إضافية سنويًا إذا تحققت على نحو 4 مليارات ر.ق زيادةُ الـ13% التي سجّلتها مصر؛ وكل 1% يساوي 40 مليون ر.ق',
     'more customs revenue a year, at the 13% rise Egypt reported; each 1% is QAR 40m':
-        'إيرادات جمركية إضافية سنويًا، بزيادة الـ13% التي أفادت بها مصر؛ وكل 1% يساوي 40 مليون ر.ق',
+        'إيرادات جمركية إضافية سنويًا إذا تحققت زيادة الـ13% التي سجّلتها مصر؛ وكل 1% يساوي 40 مليون ر.ق',
     "of the shipment's value, from QAR 50 to QAR 300":
-        'من قيمة الشحنة، من 50 إلى 300 ر.ق',
+        'من قيمة الشحنة، بحد أدنى 50 ر.ق وحد أقصى 300 ر.ق',
     'receives scans and uploads them with the declaration in Al Nadeeb':
         'يتسلّم نسخًا ممسوحة ويرفعها مع البيان في النديب',
     "restricted tariff items, each needing an agency's approval":
