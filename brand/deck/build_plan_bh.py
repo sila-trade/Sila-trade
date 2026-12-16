@@ -254,13 +254,13 @@ P.EVENTS = [("2018", "Bahrain enacts Law 55 on electronic transferable records, 
             ("Nov 2021", "Customs contracts OFOQ2, built to exchange data with the trade community&#39;s systems", "Each file&#39;s checked data on the WCO Data Model"),
             ("Apr 2025", "The transport ministry joins IPCSA, the port community systems body, to digitise port and logistics services", "The delivery order and the release recorded in the shipment file"),
             ("Jun 2026", "Customs may accept electronic documents for clearance, sent by the goods&#39; owner or its representative (Decision 63/2026)", "Each document sent electronically by the party that issued it, and checked"),
-            ("2025–26", "Saudi Arabia requires the declaration before arrival (Oct 2025); the UAE, cargo data 24 hours before loading (Oct 2026)", "The same view before loading for Bahrain, on documents checked at their source"),
+            ("Oct 2026", "The UAE makes cargo data mandatory 24 hours before loading", "The same view before loading for Bahrain, on documents checked at their source"),
             ("Today", "Documents reach customs as copies from the declarant, so a forged invoice or certificate can look genuine", "Each document comes from the party responsible for it and is checked before the goods arrive")]
 
 slide(f"""
 {title("Sila continues the state&#39;s path to digital customs")}
 {P.event_rows()}
-""", src="UNCITRAL, status of the Model Law on Electronic Transferable Records (Bahrain, 2018); Bahrain Customs Affairs (OFOQ2, 29 Nov 2021); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026 amending the executive regulations of the GCC Common Customs Law (Daily Tribune, Jun 2026); ZATCA, advance submission at the seaports (29 Oct 2025); MSC advisory, UAE advance cargo manifest (Feb 2026).")
+""", src="UNCITRAL, status of the Model Law on Electronic Transferable Records (Bahrain, 2018); Bahrain Customs Affairs (OFOQ2, 29 Nov 2021); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026 amending the executive regulations of the GCC Common Customs Law (Daily Tribune, Jun 2026); MSC advisory, UAE advance cargo manifest (Feb 2026).")
 
 # ================================================================================================= 12 what the state gets
 GOV_PAIRS = [("Customs: customs value", ("Value checked on copies, after arrival", "About BD 112m of duty a year, and VAT, is assessed on copies of the documents; GCC imports enter duty free on certificates of origin presented as copies."),
@@ -290,7 +290,7 @@ def gov_pairs(rh=132):
     return "\n".join(out)
 
 
-slide(gov_pairs(), src="GCC Common Customs Law Art. 30, 36, 39; Bahrain Customs Affairs, Decision No. 7 of 2018; customs duty: 2025–26 state budget; imports by country: iGA (Q1 2026); ZATCA (Oct 2025); MSC advisory, UAE (Feb 2026); FATF–MENAFATF mutual evaluation of Bahrain (2018).")
+slide(gov_pairs(), src="GCC Common Customs Law Art. 30, 36, 39; Bahrain Customs Affairs, Decision No. 7 of 2018; customs duty: 2025–26 state budget; imports by country: iGA (Q1 2026); MSC advisory, UAE (Feb 2026); FATF–MENAFATF mutual evaluation of Bahrain (2018).")
 
 # ================================================================================================= 13 customs' and the agencies' desks
 GOV6 = [("eye", "Imports before arrival", "Ranked by risk, at each post"),
