@@ -359,7 +359,8 @@ export function tenseSlips(text: string, now: number): string[] {
   const arDay = (d: string, m: string, y?: string) => `${y ?? year}-${String(AR_MONTHS.indexOf(m) + 1).padStart(2, "0")}-${d.padStart(2, "0")}`;
   for (const m of text.matchAll(EN_COMING)) if (day(m[2], m[3], m[4]) < today) out.push(`says "${m[0]}" after that day`);
   for (const m of text.matchAll(EN_DONE)) if (day(m[2], m[3], m[4]) > today) out.push(`says "${m[0]}" before that day`);
-  for (const m of text.matchAll(AR_COMING)) if (arDay(m[2], m[3], m[4]) < today) out.push(`says "${m[0].trim()}" after that day`);
+  // (a verb under "كان … أن" is the past's, "كان عليها أن تُشحن بحلول" for "were to ship by": no coming day)
+  for (const m of text.matchAll(AR_COMING)) if (arDay(m[2], m[3], m[4]) < today && !/كان(?:\s+\S+){0,3}\s+أن\s*$/.test(text.slice(Math.max(0, m.index! - 40), m.index! + (m[0].length - m[0].trimStart().length)))) out.push(`says "${m[0].trim()}" after that day`);
   for (const m of text.matchAll(AR_DONE)) if (arDay(m[2], m[3], m[4]) > today) out.push(`says "${m[0].trim()}" before that day`);
   return out;
 }

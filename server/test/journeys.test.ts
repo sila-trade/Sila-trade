@@ -1529,7 +1529,10 @@ function screens(where: string, notices: State["notices"]) {
     const s = file();
     for (const x of actsNow(st, s, now).filter((x) => x.state === "open" && !x.offline && !!x.org && !!person(x.org!))) {
       const row = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, rule = ACT_RULES[x.act.id];
-      const ok = row ? sendRule(st, s, actor(x.org!), row) : rule ? rule(st, s, actor(x.org!), now, x.act.deal) : undefined;
+      // (a company's act is one any of its people may take: the approval its licensed person signs, not whoever is first)
+      const people = Object.values(st.people).filter((p) => p.org === x.org && !p.left).map((p) => ({ org: x.org!, person: p.id }));
+      const may = (a: { org: string; person: string }) => (row ? sendRule(st, s, a, row) : rule ? rule(st, s, a, now, x.act.deal) : undefined);
+      const ok = people.some((a) => may(a) === true) ? true : row || x.act.id in ACT_RULES ? false : undefined;
       const why = ok === false && x.act.id === "declaration.approve" ? refusals(approveBlockers(st, s, licensed(x.org!))).map((b) => b.code) : undefined;
       if (ok === false) problems.push(`${where}: ${nm(x.org)}'s act ${x.act.id} is open, but its rule refuses it${why ? ` (${why.join(", ")})` : ""}`);
       if (ok !== true && process.env.ACTS_OUT) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: ok ?? "unmapped", why }) + "\n");

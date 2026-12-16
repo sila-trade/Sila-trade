@@ -448,8 +448,10 @@ export const ACTS: Act[] = [
 ];
 
 /** A company that acts on the file in Sila: a member, one sent a link for it, or a bank that has worked on it here. */
-const reachableOn = (st: Pick<State, "orgs" | "requests" | "bankSets" | "docs">, org: string, s: Shipment) => !!st.orgs[org]?.member || st.requests.some((r) => r.to === org && r.shipment === s.id)
-  || (st.orgs[org]?.kind === "bank" && bankJoined(st, s, org));
+// (never one Sila removed, struck off or registered twice: it acts on nothing; the walks, 16 December: a removed
+// supplier's collection instructions open for it)
+const reachableOn = (st: Pick<State, "orgs" | "requests" | "bankSets" | "docs">, org: string, s: Shipment) => !st.orgs[org]?.removed && (!!st.orgs[org]?.member || st.requests.some((r) => r.to === org && r.shipment === s.id)
+  || (st.orgs[org]?.kind === "bank" && bankJoined(st, s, org)));
 
 /** The company in a role on the file (the broker the file waits for counts as its broker). */
 export function orgIn(s: Shipment, role: Role): string | undefined {
@@ -708,7 +710,9 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
     // stay where its steps stood, never open, as their rules refuse them and no lead names them; the ACTS_OUT probe and
     // the walks, 16 December: the seller's invoice, bill and insurance, its collection instructions and the importer's
     // credit application open after the file was cancelled)
-    const ended = !done && has(ev, "cancelled") && !act.afterCancel;
+    // (and the act of a company Sila removed waits, where no one asked for it to take it in its place: the importer names
+    // another company first)
+    const ended = !done && ((has(ev, "cancelled") && !act.afterCancel) || (!!by && !!st.orgs[by]?.removed && !(asker && !act.stays)));
     return { act, org: off && asker && !act.stays ? asker : by, row: row?.key, state: done ? "done" as const : (on.length && !early && !back) || declined || ended ? "waiting" as const : "open" as const, on: waits, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
   }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
   return Object.assign(list, { events: ev });

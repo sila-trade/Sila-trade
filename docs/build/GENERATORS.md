@@ -180,3 +180,5 @@ Progress is kept below as each closes.
 - **The act table and the rules saying two things (closed for a cancelled file; checked for every act).** An act stayed
   open that its rule refused (N283). On a cancelled file the table opens only acts marked afterCancel, and every walk
   step fails an open act its rule refuses.
+- **A removed company still counted as one that acts (closed).** Reachability read membership, not removal (N284); a
+  removed company acts on nothing, and its acts wait for the company named in its place.
