@@ -25,7 +25,8 @@ export const orderOnly = (held: string[]) => held.length > 0 && held.every((x) =
  */
 export function declarationStatusWords(st: Pick<State, "orgs" | "people">, s: Shipment, { licensed, held, toPrepare, approver }: { licensed: boolean; held: string[]; toPrepare: number; approver?: string }): Bi | undefined {
   if (beingPrepared(s)) {
-    if (!licensed) return renderBi(msg("broker.declarationStatusWords.1", { n: { person: approver ?? "", or: msg("part.aLicensedBroker") } }), { st });
+    // (to a reader without the licence: its licensed broker, unless what holds the signing holds that broker too)
+    if (!licensed && !held.length) return renderBi(msg("broker.declarationStatusWords.1", { n: { person: approver ?? "", or: msg("part.aLicensedBroker") } }), { st });
     // (the delivery order named only when nothing else holds it: never "once the delivery order is in" while documents
     // are still to come, run I)
     return orderOnly(held) ? b("Approve and sign once the delivery order is in", "اعتمدوه ووقّعوه بعد ورود إذن التسليم")

@@ -8,7 +8,7 @@ import { closedOn, fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { byHand, titleNext, type TitleStep } from "./parties";
-import { advanceReceivedOf, collectingAnswer, releasedToImporter } from "./money";
+import { advanceReceivedOf, collectingAnswer, releasedToImporter, unsentCollectionSet } from "./money";
 import { orderAwaited } from "./stage";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -408,6 +408,9 @@ export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s
     const refusal = [...acts].reverse().find((k) => k.kind === "discrepant");
     // with the bank, not refused: it is examining them; refused, it is presented again once what went back is corrected
     // (a refusal naming no document: once any of the set's documents was replaced by a corrected version)
+    // a collection's set still the seller's, a document in it corrected since (its earlier version no longer the one on
+    // the file): the corrected set goes in its place
+    if (!refusal && last === unsentCollectionSet(st, s) && last.docs.some((d) => !p.docs.includes(d))) return p;
     if (!refusal) return undefined;
     // refused with notice that the bank is returning the documents (UCP 600 Art. 16(c)(iii)(c)): they go again only once
     // it has sent them back, the originals with them

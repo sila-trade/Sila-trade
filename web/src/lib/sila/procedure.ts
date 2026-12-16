@@ -23,7 +23,7 @@ import { fragment, msg, renderBi, type Msg, type MsgCtx } from "./msg";
 import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, questionOpen, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
 import { filedNumber, isCancelled, orderAnswer, wentAheadOf } from "./stage";
 import { paperNumber } from "./paper-number";
-import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementOf } from "./money";
+import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementOf, unsentCollectionSet } from "./money";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -114,7 +114,8 @@ export const addsFor = (st: Pick<State, "orgs"> & Partial<Pick<State, "requests"
  * A document its sender corrects of its own accord: a new version takes its place and the earlier one stays on the
  * record (the importer or its broker, for a party that won't use its link, corrects what it added for it). Not once
  * the document has left the file: in a bank's set (presented under a credit, or sent for collection: corrected when the
- * bank refuses or returns it), on a declaration the licensed broker approved (customs asks for an amended copy), or a
+ * bank refuses or returns it; a collection's set the bank hasn't received, its originals not sent, is still the seller's,
+ * money.ts unsentCollectionSet), on a declaration the licensed broker approved (customs asks for an amended copy), or a
  * paper bill whose originals are out (corrected against the full set, returned for correction). A credit is amended by
  * its bank, what is issued or signed in Sila is amended there, and a company paper is renewed on the company's account.
  */
@@ -122,7 +123,7 @@ const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
   const doc = rowDoc(st, it);
   if (!doc || isOpen(it) || it.fromPapers || it.type === "LC" || it.type === "MANDATE" || isEbl(doc) || issuedBillDoc(st, s) === doc) return false;
   if (it.owner !== a.org && !((addsFor(st, s, a, it) || sendsFor(s, a, it)) && doc.addedFor === it.owner)) return false;
-  if (inBankSet(st, s, doc.id)) return false;
+  if (inBankSet(st, s, doc.id) && !unsentCollectionSet(st, s, doc.id)) return false;
   if (isDeclared(s)) return false;
   return !(it.type === "BL" && originalsSentOut(s));
 };

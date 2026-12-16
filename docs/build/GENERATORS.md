@@ -32,7 +32,7 @@ Progress is kept below as each closes.
 - **G3 closed.** A message names goods with the `goods` value (`msg.ts`): the tariff's words, a document's item by its
   place on it. The wording lint refuses a line's typed description in a sentence.
 - **G4, step days.** The walks check every finished step has its day.
-- **G5 closed.** The reference set (`server/test/fixtures/reference`, `reader-reference.test.ts`): the 153 documents the
+- **G5 closed.** The reference set (`server/test/fixtures/reference`, `reader-reference.test.ts`): the 155 documents the
   runs sent, each with the values its sender confirmed. A field the reader marks sure that differs from the document
   fails it; `scripts/check.sh` runs it whenever `server/src/reader` changed. On 15 December: 840 of 1,098 fields read sure
   (77%), none wrong. It found one on the code before: the Brazilian extract's certificate number read sure as its number.
@@ -144,3 +144,8 @@ Progress is kept below as each closes.
   bank whose collection ended read it too (N267); the consignee warning was settled by nothing, so it stayed open after
   the seller was paid (N266). A closing state's words take every way into it: link-words.ts bankPartDone for a part
   ended, procedure.ts openNow for a risk the payment ends.
+- **One fact read two ways (closed for the broker's licence and for a collection set still the seller's).** The act
+  table's "broker:licensed" and the sheet's refusal read the licence differently, a person's against the company's (N270);
+  the declaration card read the holds as the reader met them, not as the signer would (N271); a collection's set locked
+  its documents as the bank's although the bank had none of them yet (N268). Each now reads one function:
+  policy.ts licenceLapsed, the card's signer, money.ts unsentCollectionSet.

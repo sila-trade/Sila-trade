@@ -2077,6 +2077,18 @@ describe("the reader's numbers and dates", () => {
     expect([sum.total?.value, sum.currency?.value, (sum.total?.confidence ?? 0) >= 0.9]).toEqual([39600, "USD", true]);
   });
 
+  it("a renewed licence: its date under \"Renewed\", as \"Issued\" is read (runs C24, C27)", async () => {
+    const r = (await readWithRules("CBL", readFileSync(path.join(__dirname, "fixtures/reference/pdfs/c27-09-cbl.pdf")))).reading;
+    expect([r.date?.value, (r.date?.confidence ?? 0) >= 0.9]).toEqual(["2029-01-04", true]);
+  });
+
+  it("a transit declaration: the office of entry in its box, and in transit as its title and its text both say", async () => {
+    // (run C27: "Office of entry: Al-Haditha" left for the sender, the label unknown; the title "Transit Declaration" and
+    // "duties suspended" in its text read only as prose)
+    const r = (await readWithRules("ENTRYDECL", readFileSync(path.join(__dirname, "fixtures/reference/pdfs/c27-08-transit.pdf")))).reading;
+    expect([r.customsOffice?.value, (r.customsOffice?.confidence ?? 0) >= 0.9, r.dutyPaid?.value, (r.dutyPaid?.confidence ?? 0) >= 0.9]).toEqual(["Al-Haditha", true, "transit", true]);
+  });
+
   it("a goods line read without its unit is left for the sender", () => {
     const { entered, doubt } = prefill({ lines: [{ desc: { value: "Steel shelving", confidence: 1, way: "table" }, qty: { value: 25000, confidence: 1, way: "table" } }] } as unknown as Parameters<typeof prefill>[0], 0.9);
     expect((entered.lines as { unit: string }[])[0].unit).toBe("");

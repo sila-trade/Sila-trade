@@ -2227,5 +2227,25 @@
    "clauses": "A"
   },
   "type": "INSCERT"
+ },
+ "c27-08-transit.pdf": {
+  "expected": {
+   "date": "2029-01-04T06:00:00.000Z",
+   "dutyPaid": false,
+   "issuingBody": {
+    "ar": "Al-Haditha",
+    "en": "Al-Haditha"
+   },
+   "number": "HDT-TR-2029-0004471"
+  },
+  "type": "ENTRYDECL"
+ },
+ "c27-09-cbl.pdf": {
+  "expected": {
+   "date": "2029-01-04T06:00:00.000Z",
+   "number": "CB-2231",
+   "validUntil": "2031-01-03T06:00:00.000Z"
+  },
+  "type": "CBL"
  }
 }

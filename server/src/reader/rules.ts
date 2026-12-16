@@ -139,7 +139,7 @@ const either = (a: RegExp, b: RegExp) => new RegExp(`(?:${a.source})|(?:${b.sour
 // German, Spanish, Turkish and Arabic forms common on invoices to the Gulf). A label is matched whole, ignoring case,
 // a trailing colon, and "No." written as "#" or "N°".
 const LABEL: Partial<Record<Scalar, RegExp>> = {
-  date: /^(date|dated|date of issue|issue date|issued|issued on|date issued|issuing date|date of renewal|renewal date|renewed on|date renewed|تاريخ التجديد|invoice date|date of invoice|billing date|bill date|document date|shipped on board|shipped on board on|on board date|shipped on board date|laden on board|laden on board date|on board|date of shipment|flight \/ date|place and date of issue|date de facture|date d'émission|datum|rechnungsdatum|ausstellungsdatum|fecha|fecha de factura|fecha de emisión|tarih|fatura tarihi|düzenleme tarihi|التاريخ|تاريخ الفاتورة|تاريخ الإصدار|تاريخ الشحن|تاريخ الشحن على متن السفينة)$/,
+  date: /^(date|dated|date of issue|issue date|issued|issued on|date issued|issuing date|date of renewal|renewal date|renewed|renewed on|date renewed|تاريخ التجديد|invoice date|date of invoice|billing date|bill date|document date|shipped on board|shipped on board on|on board date|shipped on board date|laden on board|laden on board date|on board|date of shipment|flight \/ date|place and date of issue|date de facture|date d'émission|datum|rechnungsdatum|ausstellungsdatum|fecha|fecha de factura|fecha de emisión|tarih|fatura tarihi|düzenleme tarihi|التاريخ|تاريخ الفاتورة|تاريخ الإصدار|تاريخ الشحن|تاريخ الشحن على متن السفينة)$/,
   currency: /^(currency|curr\.?|currency code|invoice currency|devise|währung|moneda|döviz|para birimi|العملة)$/,
   incoterm: /^(terms|incoterms?( 20(10|20))?|delivery terms|terms of delivery|trade terms|price terms|terms of sale|terms of sale \(incoterms?\)|shipping terms|price basis|delivery basis|conditions de livraison|lieferbedingungen|condiciones de entrega|teslim şekli|شروط التسليم|شرط التسليم|شروط البيع|شرط البيع)$/,
   // (a charges document's row naming what it totals: "Total freight 21,500.00"; manual run 7, M111)
@@ -162,7 +162,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   // (a TIR carnet's cover and voucher boxes: TIR Convention 1975, Annex 1)
   haulier: /^(holder|holder of the carnet|carnet holder|tir holder|name of holder|holder \(name, address\)|titulaire|titulaire du carnet|صاحب الدفتر)$/,
   seals: /^(seals|seals affixed|customs seals|number and identification marks of seals|seals or identification marks|seal no\.?|seals no\.?|scellements|الأختام|أختام الجمارك)$/,
-  customsOffice: /^(customs office|customs post|port of entry|point of entry|المركز الجمركي|المنفذ الجمركي|منفذ الدخول)$/,
+  // (a transit declaration's office where the goods entered and their transit began: "Office of entry"; run C27)
+  customsOffice: /^(customs office|customs post|port of entry|point of entry|office of entry|customs office of entry|المركز الجمركي|المنفذ الجمركي|منفذ الدخول)$/,
   // (the transport document a delivery order releases the goods under, by its own number: "HAWB no.", "B/L no."; never
   // the master's, which a house order prints beside it; run C5, 14 December)
   releases: /^(b\/l|b\/l no\.?|bl no\.?|bill of lading( no\.?| number)?|hbl no\.?|house b\/l( no\.?)?|house bill( of lading)?( no\.?)?|sea waybill( no\.?)?|swb no\.?|hawb|hawb no\.?|house air ?waybill( no\.?)?|awb|awb no\.?|air ?waybill( no\.?| number)?|cmr( no\.?)?|consignment note( no\.?)?)$/,
@@ -1814,7 +1815,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const f = labeled(rows, /^(duty|duties|customs duty|duty status|duty paid)$/, false, (x) => /\b(paid|collected|transit|suspended|deferred)\b/i.test(x));
     const said = f?.s ?? /\b(duty (?:collected|paid)|(?:in|under) transit|transit declaration|duty suspended)\b/i.exec(text.replace(/\s+/g, " "))?.[1];
     const v = said ? (/transit|suspended|deferred/i.test(said) ? "transit" : "paid") : undefined;
-    if (v) put("dutyPaid", v, f ? f.way : "prose", f ? f.conf : 0.85);
+    // (a declaration titled a transit declaration that says again, in its own text, that the goods are in transit or the
+    // duty suspended: the two agree, as a check of its own; run C27, "Transit Declaration" over "duties suspended")
+    const titled = rows.slice(0, 6).some((x) => x.cells.some((c) => /^(transit declaration|بيان عبور)$/i.test(c.s.trim())));
+    const again = titled && /\b((?:in|under) transit|dut(?:y|ies) suspended)\b/i.test(text.replace(/\s+/g, " "));
+    if (v) put("dutyPaid", v, f ? f.way : v === "transit" && again ? "checked" : "prose", f ? f.conf : v === "transit" && again ? 0.9 : 0.85);
   }
   if (asked("verifyRef") && !("verifyRef" in r)) {
     // (a code the line broke at one of its hyphens is joined again: "SFDA-" over "81402-VK")

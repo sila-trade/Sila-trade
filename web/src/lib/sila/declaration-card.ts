@@ -36,10 +36,14 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
   const approver = licensed || !person ? undefined : teamOf(st, person).find(isLicensed);
   // what holds the approval: the client's appointment for this shipment, a required document not in, a plain error a
   // check found, a document back for correction, the arrival date the transport document brings
-  const toApprove = declStage(s) === "draft" ? approveBlockers(st, s, a) : [];
+  // (as the brokerage's licensed broker meets it, whoever reads the sheet: what holds its signing holds it for the whole
+  // brokerage, said alike to the colleague who sends it the sheet; run C27, Al-Mirqab's licence lapsed and its other seat
+  // read "Waiting for Khalid Al-Mirqab to approve and sign")
+  const signer: Actor = !licensed && approver ? { org: a.org, person: approver.id } : a;
+  const toApprove = declStage(s) === "draft" ? approveBlockers(st, s, signer) : [];
   // (a licensed broker's signing prepares and approves in one go: what would hold the approval holds the signing, the
   // delivery order by sea and air)
-  const aheadAll = declStage(s) === "not_ready" && licensed && !refusals(toPrepare).length ? approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, a) : [];
+  const aheadAll = declStage(s) === "not_ready" && (licensed || !!approver) && !refusals(toPrepare).length ? approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, signer) : [];
   const ahead = refusals(aheadAll);
   const held = [...refusals(toApprove), ...ahead].filter((x) => x.code !== "not_licensed");
   // a difference a check only flags: the licensed broker sees it before signing, and may approve past it, on the one-go

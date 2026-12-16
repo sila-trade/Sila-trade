@@ -89,8 +89,10 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   // screens read it; who may act through another's link stays with the server's SANDBOX (auth/sandbox.ts)
   // the rules' day moved on by whole days, for a manual run to reach a later step (a ship's arrival, a deadline) without
   // waiting for it; 0 puts it back. Only the rules' clock: sign-in, sessions and the database keep the real time
+  // (up to ten years: a series of manual runs keeps one rig whose day moves on run by run, two years of maturities and
+  // renewals by the 27th; run C27 met the earlier 800-day cap at a draft's maturity)
   app.post("/api/test/clock", async (req) => {
-    const b = z.object({ days: z.number().int().min(0).max(800) }).strict().parse(req.body ?? {});
+    const b = z.object({ days: z.number().int().min(0).max(3650) }).strict().parse(req.body ?? {});
     const shift = b.days * 86_400_000;
     setEnv({ now: () => Date.now() + shift });
     bus.publish({ orgs: ["*"], shipments: [], quiet: true });

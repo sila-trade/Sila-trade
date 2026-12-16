@@ -19,6 +19,7 @@ import { advanceSentOf, holdInstruction, holdingBank } from "../money";
 import { setAtBank } from "./act-rules";
 import { askerOf, bankToLink, leadAct, stepsNow, type ActNow } from "./acts";
 import { leadWords } from "./act-words";
+import { collectionOver } from "./trace";
 
 /** The collecting bank's step on its collection's list (bank-card.ts collectionStepList) that each of its acts is. */
 const COLLECTION_STEP: Record<string, NonNullable<Plan["step"]>> = {
@@ -99,7 +100,11 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (the brokerage's licence run out: the approval and the filing are held on it (procedure.ts approveBlockers,
   // fileBlockers, policy.ts licenceLapsed), so the lead says so and where to renew it, never "Approve the customs
   // declaration" over a sheet that refuses it; run C24, Al-Bahar's licence CB-1874 lapsed)
-  if (me.ws === "broker" && l.tone === "do" && l.act.org === org && ["declaration.approve", "declaration.file"].includes(l.act.act.id)) {
+  // (the lapse is the act table's own "broker:licensed" not met (trace.ts), so the lead says it whatever else the approval
+  // waits on, the renewal being the brokerage's to make now; not on a collection that ended with the documents away from
+  // the importer, where no approval comes; runs C24, C25, C27)
+  if (me.ws === "broker" && l.act.org === org && ["declaration.approve", "declaration.file"].includes(l.act.act.id) && l.act.on.includes("broker:licensed")
+    && !collectionOver(st, s)) {
     const lapsed = licenceLapsed(st, org);
     if (lapsed) return { tone: "fix", title: label(msg("account.renewPaperWords.1", { doc: { docType: "CBL" } })),
       body: label(msg("decl.licenceLapsed", { org: { org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } })),
