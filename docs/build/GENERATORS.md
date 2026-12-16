@@ -94,6 +94,8 @@ Progress is kept below as each closes.
   others (N233, N234). The prompt and the act's words in every form take it now.
 - **A reference Sila makes reads as the trade's (closed).** The presentation's reference carried a random token (N235):
   the file's own reference, numbered in order; the walks refuse a reference with a random token on any screen.
+  The broker appointment's reference was the server's 16-character identifier (N251): one formula, mandateId, makes it
+  read as a deed's number; a test with the server's identifiers pins its shape, and the walks refuse a bare long token.
 - **Screens deciding facts the core holds (ratcheted).** Who issues a document (N236) and today's date (N237) were read on
   screens; both come from the core now, and check-facts counts the screen reads of a row's owner and of the device's clock,
   which may only fall.
@@ -117,3 +119,6 @@ Progress is kept below as each closes.
 - **Two acts for one step, words on one of them (closed for the release).** The documents' release and, with an eBL,
   its endorsement are the same step; only the first had the words of the importer's payment (N246). Both take one
   function; the walks check the eBL's.
+- **G1, a rule's words where the carriage decides them (closed for the collection).** The booking leads chose the
+  collection's words by the rule alone (EXW), while by road FCA hands the goods over the same way (N248). The carriage's
+  own fact (`ModeTerms.collects`) decides with the rule; the walks' land words take "cut-off".

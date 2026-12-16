@@ -1261,7 +1261,7 @@ function screenProps(where: string, who: string, words: { screen: string; words:
       problems.push(`${where}: ${at(w)} asks to release the eBL without the importer's payment it waits for: "${w.words.en.slice(0, 200)}"`);
     // a reference every party reads is the trade's, never a random token Sila made (run C19b: the presentation read
     // "BDS-26-01018-XVVFD6D7EBK0K8PP"; actions.ts bankSetId)
-    { const token = /\b[A-Z]{2,4}-\d{2}-\d{3,6}-(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{6,}\b/.exec(w.words.en); if (token) problems.push(`${where}: ${at(w)} shows "${token[0]}", a reference with a random token: "${w.words.en.slice(0, 160)}"`); }
+    { const token = /\b[A-Z]{2,4}-\d{2}-\d{3,6}-(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{6,}\b|\b[A-Z]{2,4}-(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{12,}\b/.exec(w.words.en); if (token) problems.push(`${where}: ${at(w)} shows "${token[0]}", a reference with a random token: "${w.words.en.slice(0, 160)}"`); }
     // what every text must hold (workflow/text-props.ts): nothing said twice, a day in its tense, no stranger named
     // (a company's name and a document's each one word, as the page checks count them: page.ts pageThings)
     const again = repeatedSentence(w.words.en, [...names, ...pageThings(s)], w.screen.endsWith(", its heading and line"));

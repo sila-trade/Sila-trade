@@ -22,7 +22,7 @@ import { customsQuestions, declarationOf, declStage } from "../declared";
 import { dutyOnFiling } from "../filing";
 import { arFem, arFor, listIn, lowerFirst, upperFirst } from "../../i18n";
 import { versionChanges } from "../doc-words";
-import { modeTerms } from "../mode-words";
+import { collectsAtPremises, modeTerms } from "../mode-words";
 import { originalsOwed, originalsWhat, sentSet } from "../originals";
 import { brokerAwaited, brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
@@ -182,6 +182,10 @@ export function creditLine(st: St, s: Shipment, now: number): { lines: Msg[]; da
   return { lines: [...lines, ...(lateShip ? [lateShip] : [])], days };
 }
 
+/** The buyer's carrier collects the goods at the seller's: under EXW, and under FCA where its carrier is a truck the
+ * seller loads (mode-words.ts collectsAtPremises; run C23: "the cut-off and where to deliver the goods" by road). */
+const collectsAtSeller = (s: Shipment) => { const r = incotermOf(s.incoterm).rule; return r === "EXW" || (r === "FCA" && collectsAtPremises(s)); };
+
 /** What the importer's bank reads once the importer marked its request paid: when, its reference, and the release once
  * the funds are in (documents.release and, with an eBL, ebl.release). */
 const releaseBody = (st: St, s: Shipment): Msg | undefined => { const x = setAtBank(st, s), said = x?.drawee, bank = x?.to;
@@ -213,7 +217,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   },
   // (its own carriage to book under E and F terms: with a carrier or a forwarder, the seller told when and where to hand
   // the goods over, and the dates added once booked; Incoterms 2020 B4, B10; manual run 11, M143)
-  "carriage.book": (_st, s) => s.etd ? undefined : incotermOf(s.incoterm).rule === "EXW" ? msg("lead.planOf.641", { name: { org: s.exporter } })
+  "carriage.book": (_st, s) => s.etd ? undefined : collectsAtSeller(s) ? msg("lead.planOf.641", { name: { org: s.exporter }, incoterm: { text: termsWords(s) } })
     : s.bulk ? msg("lead.planOf.642bulk", { incoterm: { text: termsWords(s) }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, at: { text: modeTerms(s).loadedAt }, vessel: { text: modeTerms(s).booked } })
     : msg("lead.planOf.642", { incoterm: { text: termsWords(s) }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, part2: { text: modeTerms(s).booked } }),
   // (what each agency decided on the goods from its own system, with its reference; a re-test keeps them held until the
@@ -1087,7 +1091,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
       // (under its own house bill it issues the bill itself, as the file's agent is named by the same formula, engine.ts
       // houseBillExpected: run C20, "submit the bill of lading once the carrier issues it" to the forwarder issuing it)
       const sellers = { list: suppliersOf(s).map((o) => ({ org: o })) }, d = doc && { docType: doc.type }, etd = { date: s.etd }, house = { key: houseBillExpected(st, s) ? "yes" : "no" };
-      if (doc && d) return { tone: "do", offline: true, title: actMsg(s, l.act, "do", st), body: incotermOf(s.incoterm).rule === "EXW" ? msg("lead.planOf.694exw", { sellers, doc: d, etd, house })
+      if (doc && d) return { tone: "do", offline: true, title: actMsg(s, l.act, "do", st), body: collectsAtSeller(s) ? msg("lead.planOf.694exw", { sellers, doc: d, etd, house })
         : s.bulk ? msg("lead.planOf.694bulk", { sellers, doc: d, etd, at: { text: modeTerms(s).loadedAt }, vessel: { text: modeTerms(s).booked } }) : msg("lead.planOf.694", { sellers, part2: { text: modeTerms(s).booked }, doc: d, etd, house }) };
     }
     if (l.act.act.id === "carriage.book" && s.etd && org !== s.forwarder) {
@@ -1095,9 +1099,11 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
       // (booked, the transport document the seller's to send, as under a credit it presents it: the buyer gives the seller
       // the booking, Incoterms 2020 B10, and the carrier issues the seller the bill; run C14)
       const sellers = doc ? undefined : s.checklist.find((i) => i.owner === s.exporter && TRANSPORT_ITEMS.includes(i.type) && !docIn(i));
+      // (collected at the seller's, EXW or by truck under FCA: when, never a cut-off or a place to deliver to; run C23)
+      if (sellers && collectsAtSeller(s)) return { tone: "do", offline: true, title: msg("lead.planOf.644", { seller: { org: s.exporter } }), body: msg("lead.planOf.646seller", { day: { date: s.etd }, doc: { docType: sellers.type } }) };
       if (sellers) return { tone: "do", offline: true, title: s.bulk ? msg("lead.planOf.645bulk", { seller: { org: s.exporter }, vessel: { text: modeTerms(s).booked } }) : msg("lead.planOf.645", { seller: { org: s.exporter } }),
         body: s.bulk ? msg("lead.planOf.647sellerBulk", { day: { date: s.etd }, doc: { docType: sellers.type }, at: { text: modeTerms(s).loadedAt } }) : msg("lead.planOf.647seller", { journey: { text: { en: lowerFirst(modeTerms(s).journey.en), ar: modeTerms(s).journey.ar } }, day: { date: s.etd }, doc: { docType: sellers.type } }) };
-      if (doc) { const exw = incotermOf(s.incoterm).rule === "EXW", seller = { org: s.exporter }, day = { date: s.etd }, d = { docType: doc.type };
+      if (doc) { const exw = collectsAtSeller(s), seller = { org: s.exporter }, day = { date: s.etd }, d = { docType: doc.type };
         return { tone: "do", offline: true, title: s.bulk && !exw ? msg("lead.planOf.645bulk", { seller, vessel: { text: modeTerms(s).booked } }) : msg(exw ? "lead.planOf.644" : "lead.planOf.645", { seller }),
           body: exw ? msg("lead.planOf.646", { day, doc: d }) : s.bulk ? msg("lead.planOf.647bulk", { day, doc: d, at: { text: modeTerms(s).loadedAt } }) : msg("lead.planOf.647", { journey: { text: { en: lowerFirst(modeTerms(s).journey.en), ar: modeTerms(s).journey.ar } }, day, doc: d }) }; }
     }

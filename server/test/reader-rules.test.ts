@@ -2066,6 +2066,10 @@ describe("the reader's numbers and dates", () => {
       { x: 48, y: 160, s: "Shipped on board in apparent good order and condition.", size: 9 }]);
     const sb = (await readWithRules("BL", shipped)).reading.onBoard;
     expect([sb?.value, (sb?.confidence ?? 0) >= 0.9]).toEqual(["2028-02-22", true]);
+    // (a road note's labelled "Place of taking over" box too: run C23)
+    const cmr = await pdf([...row(100, [[48, "CMR no."], [250, "Place of taking over"]]), ...row(114, [[48, "AWF-CMR-28-0144"], [250, "Kayseri, Türkiye, 20 May 2028"]])]);
+    const tk = (await readWithRules("CMR", cmr)).reading.onBoard;
+    expect([tk?.value, (tk?.confidence ?? 0) >= 0.9]).toEqual(["2028-05-20", true]);
   });
 
   it("a goods line read without its unit is left for the sender", () => {

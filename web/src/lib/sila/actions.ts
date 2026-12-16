@@ -1125,6 +1125,18 @@ function termsAtOpening(st: State, d: Pick<NewShipment, "incoterm" | "termsCode"
  * A presentation's reference, as every party reads it: the file's, and its number in order for a second one
  * ("BDS-26-01018", "BDS-26-01018-2"), never a random token (run C19b: "BDS-26-01018-XVVFD6D7EBK0K8PP").
  */
+/**
+ * A broker appointment's reference, as a deed's number reads: the year and eight characters of a random identifier, so
+ * it says nothing of how many appointments Sila holds and still reads aloud like any document's number (run C23: the
+ * importer's send dialog told customs "Broker appointment MDT-QHVQWKKV892YJ48D", a 16-character token where the
+ * document's number goes; class of N235).
+ */
+function mandateId(st: State): string {
+  const yy = String(new Date(now()).getUTCFullYear() % 100).padStart(2, "0"), taken = new Set(st.mandates.map((m) => m.id));
+  let id = "";
+  do id = `MDT-${yy}-${uid("MDT").slice(-8)}`; while (taken.has(id));
+  return id;
+}
 function bankSetId(st: State, s: Shipment): string {
   const base = `BDS-${s.id.slice(3)}`, taken = new Set((st.bankSets ?? []).map((x) => x.id));
   let n = 1, id = base;
@@ -5406,8 +5418,8 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   const m = st.mandates.find((x) => x.importer === a.org && x.broker === broker);
   const s0 = file ? ship(st, file) : undefined;
   need(!s0 || (actsAsImporter(st, s0, a) && !s0.cancelled && !isDeclared(s0)), "not_your_file", "Sign the appointment on your own open shipment", "وقّعوا التفويض على شحنتكم المفتوحة");
-  // one appointment per importer and broker; its reference made from the two companies in the demo, a new identifier in the real product
-  const id = m?.id ?? (fabricating() ? `MDT-${a.org.toUpperCase()}-${broker.toUpperCase()}` : uid("MDT"));
+  // one appointment per importer and broker; its reference made from the two companies in the demo, numbered in the real product (mandateId)
+  const id = m?.id ?? (fabricating() ? `MDT-${a.org.toUpperCase()}-${broker.toUpperCase()}` : mandateId(st));
   const inForce = m?.state === "active" || (m?.state === "pending" && m.invitedBy === broker);
   const state = inForce ? "active" as const : "requested" as const;
   // signed for one shipment under an appointment in force, the consent is that shipment's: the appointment keeps its own
@@ -5558,7 +5570,7 @@ export function nameBroker(st: State, a: Actor, shipId: string, pick: string | {
   // November); any other waits for the importer to sign its appointment
   const appointed = engaged(st, s.importer, id);
   if (!appointed && !st.mandates.some((m) => m.importer === s.importer && m.broker === id && m.state !== "ended"))
-    st.mandates.push({ id: uid("MDT"), importer: s.importer, broker: id, state: "pending", file: s.id, from: now(), shareWithCustoms: false });
+    st.mandates.push({ id: mandateId(st), importer: s.importer, broker: id, state: "pending", file: s.id, from: now(), shareWithCustoms: false });
   s.awaitingBroker = id;
   delete s.brokerAskedAt;
   s.clearance!.named = { broker: id, by: a.person, at: now() };
@@ -6067,7 +6079,7 @@ export function inviteClient(st: State, a: Actor, name: string, email: string): 
     need(invitesClients(st, a), "not_broker", "Only a customs brokerage invites clients", "لا يدعو العملاء إلا مكتب تخليص");
     const n = { en: name.trim(), ar: name.trim() };
     st.orgs[id] = { id, kind: "trading", profile: "importer", name: n, short: n, country: HOME.country, city: HOME.city, verified: "unverified", member: false, email: email.trim(), ids: {} };
-    st.mandates.push({ id: uid("MDT"), importer: id, broker: a.org, state: "pending", invitedBy: a.org, from: now(), shareWithCustoms: false });
+    st.mandates.push({ id: mandateId(st), importer: id, broker: a.org, state: "pending", invitedBy: a.org, from: now(), shareWithCustoms: false });
     st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: fragment(msg("act.inviteClient.1", { actor: { org: a.org } }), { st }), href: `/register/?invite=${id}`, kind: "invite_client" });
     audit(st, a, "broker", renderBi(msg("audit.inviteClient.1", { n: { text: n }, trim: { code: `${email.trim()}` } })));
   }
@@ -6097,7 +6109,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
     need(!known.suspended, "broker_suspended", "This brokerage's account is suspended", "حساب مكتب التخليص هذا معلّق");
     need(!st.mandates.some((m) => m.importer === a.org && m.broker === known.id && m.state === "active"), "already_your_broker", "This brokerage is already your broker", "مكتب التخليص هذا مخلّصكم بالفعل");
     if (!st.mandates.some((m) => m.importer === a.org && m.broker === known.id && m.state !== "ended"))
-      st.mandates.push({ id: uid("MDT"), importer: a.org, broker: known.id, state: "pending", ...(s ? { file: s.id } : {}), from: now(), shareWithCustoms: false });
+      st.mandates.push({ id: mandateId(st), importer: a.org, broker: known.id, state: "pending", ...(s ? { file: s.id } : {}), from: now(), shareWithCustoms: false });
     audit(st, a, "trade", renderBi(msg("audit.inviteBroker.1", { name: { text: known.name } })));
     if (s) {
       s.awaitingBroker = known.id;
@@ -6110,7 +6122,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
   const n = { en: name.trim() || email.trim(), ar: name.trim() || email.trim() };
   if (!known) st.orgs[id] = { id, kind: "broker", name: n, short: n, country: HOME.country, city: HOME.city, verified: "unverified", member: false, email: email.trim(), ids: {} };
   if (!st.mandates.some((m) => m.importer === a.org && m.broker === id && m.state !== "ended"))
-    st.mandates.push({ id: uid("MDT"), importer: a.org, broker: id, state: "pending", ...(s ? { file: s.id } : {}), from: now(), shareWithCustoms: false });
+    st.mandates.push({ id: mandateId(st), importer: a.org, broker: id, state: "pending", ...(s ? { file: s.id } : {}), from: now(), shareWithCustoms: false });
   st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: fragment(msg("act.inviteBroker.1", { actor: { org: a.org } }), { st }), href: `/register/?invite=${id}`, kind: "invite_broker" });
   audit(st, a, "trade", renderBi(msg("audit.inviteBroker.2", { n: { text: n }, trim: { code: `${email.trim()}` } })));
   if (s) {

@@ -85,6 +85,10 @@ const TERMS: Record<Carriage, ModeTerms> = {
 
 /** A mode's words; before the mode is chosen, words that hold for any ("where the goods leave from"). */
 export const modeTerms = (m?: Carried): ModeTerms => { const c = carriageOf(m); return c ? TERMS[c] : ANY; };
+/** The buyer's carrier collects the goods from the seller's premises, with no terminal or cut-off to deliver them to: a
+ * truck, loaded by the seller under FCA there (Incoterms 2020 FCA A2; run C23: "the cut-off and where to deliver the
+ * goods" to a seller loading the buyer's truck at its factory). A fact of the carriage, beside its words. */
+export const collectsAtPremises = (m?: Carried): boolean => carriageOf(m) === "land";
 const ANY: ModeTerms = {
   journey: b("The journey", "الرحلة"), departureDate: b("the departure date", "تاريخ المغادرة"), loadedAt: b("where the goods leave from", "مكان شحن البضاعة"), arrivalAt: b("where the goods arrive", "مكان وصول البضاعة"),
   agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent where the goods arrive (issues the delivery order)", "وكيل الناقل في مكان الوصول (يصدر إذن التسليم)"),
@@ -107,7 +111,8 @@ export const OTHER_MODES_WORDS: Record<Carriage, RegExp> = {
   // (into the airport under one multimodal bill from origin, the document keeps the name practice gives it: FIATA's
   // multimodal transport bill of lading)
   air: /\b(arrival port|port of (?:loading|discharge)|the port\b|at the port\b|vessel|sailing|shipping line|(?<![Mm]ultimodal )bill of lading|container|border post|truck)\b/,
-  land: /\b(arrival port|port of (?:loading|discharge)|the port\b|at the port\b|vessel|sailing|shipping line|flight|airline|air waybill|airport)\b/,
+  // (a truck collects the goods: no cut-off to deliver them by; run C23)
+  land: /\b(arrival port|port of (?:loading|discharge)|the port\b|at the port\b|vessel|sailing|shipping line|flight|airline|air waybill|airport|cut-off)\b/,
 };
 
 /** The form's field for the agent who issues the delivery order: the carrier's, or under a forwarder's house bill the

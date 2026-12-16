@@ -622,6 +622,13 @@ describe("the export declaration's form asks every line's code alike once it lis
     expect(asksLineCode("INV", [sinks], [{ hs: "690722000000" }], 0)).toBe(false);
     expect(asksLineCode("PROFORMA", [], [{ hs: "" }], 0)).toBe(false);
   });
+  it("an invoice's further line under the file's one code is coded by it, as its first line is (run C23)", () => {
+    const furniture = "940360909999";
+    expect([0, 1].map((i) => asksLineCode("INV", [furniture], [{ hs: "940360" }, { hs: "940360" }], i))).toEqual([false, false]);
+    // (its code not read, or another heading's: asked where it comes in, release run 442)
+    expect(asksLineCode("INV", [furniture], [{ hs: "940360" }, { hs: "" }], 1)).toBe(true);
+    expect(asksLineCode("INV", [furniture], [{ hs: "940360" }, { hs: "940171" }], 1)).toBe(true);
+  });
 });
 
 describe("two tariff names, one a list of its own, are set apart, never run on with \"and\" (D544, M8 F81)", () => {

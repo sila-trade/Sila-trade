@@ -64,7 +64,12 @@ const uncodedInvoiceLine = (type: DocType, codes: string[], i: number) => type =
  * (manual run M8 F80: line 1 hid its code where line 2, of the same code, showed it).
  */
 export const asksLineCode = (type: DocType, codes: string[], lines: { hs: string }[], i: number) =>
-  (statesLineCode(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6)))) || uncodedInvoiceLine(type, codes, i);
+  (statesLineCode(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6))))
+  // (an invoice's further line whose code, as the invoice states it, falls under one of the file's is coded by it, as
+  // its first line is: run C23, the second of two lines of furniture under the file's one code asked a code the first
+  // didn't; engine.ts fileCodeAt gives it the file's)
+  || (uncodedInvoiceLine(type, codes, i) && !underOneFileCode(codes, lines[i]?.hs ?? ""));
+const underOneFileCode = (codes: string[], hs: string) => /^\d{6,12}$/.test(hs) && new Set(codes.filter((c) => /^\d{12}$/.test(c) && c.slice(0, 6) === hs.slice(0, 6))).size === 1;
 /** what each field of a goods line holds before anything is entered */
 export const LINE_START = { hs: "", qty: 0, unit: "", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" } as const;
 export const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
