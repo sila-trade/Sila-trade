@@ -25,8 +25,8 @@ TEXT = {
         'تجمع كل من حول الشحنة في بيئة رقمية موحّدة: المستوردين والمصدّرين ووكلاء الشحن والوكلاء الملاحيين والمخلّصين والبنوك والجمارك والجهات الرقابية. يُرسَل كل مستند مرة واحدة من مصدره، فيُفحَص، ويستخدمه كل طرف يحتاج إليه. وتطّلع الجمارك والجهات الرقابية على كل شحنة واردة عند مغادرتها أو قبل ذلك، فتخطط للمعاينة والفحوصات المخبرية قبل وصول البضاعة.',
     'The problem.':
         'المشكلة.',
-    'Bahrain imports about BD 5.9bn of non-oil goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 60 hours of document work per import, against 3.4 in high-income OECD economies. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about 16% of them enter duty free from GCC states on certificates presented as copies.':
-        'تستورد البحرين نحو 5.9 مليار د.ب سنويًا من السلع غير النفطية، وتتنقل مستنداتها نسخًا عبر البريد الإلكتروني وواتساب والبريد السريع: 60 ساعة من الأعمال المستندية لكل شحنة واردة، مقابل 3.4 ساعات في اقتصادات منظمة التعاون الاقتصادي والتنمية مرتفعة الدخل. ولا ترى الجمارك معظم الملفات إلا عند تقديم البيان، على نسخ يرفعها المصرّح: تُربط عليها نحو 112 مليون د.ب من الرسوم سنويًا، وضريبة القيمة المضافة 10% على معظم الواردات، ويدخل نحو 16% منها معفاة من الرسوم من دول مجلس التعاون بشهادات مقدَّمة نسخًا.',
+    'Bahrain imports about BD 5.9bn of non-oil goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: imports take 9 days to clear all border agencies, three times as long as exports. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about 16% of them enter duty free from GCC states on certificates presented as copies.':
+        'تستورد البحرين نحو 5.9 مليار د.ب سنويًا من السلع غير النفطية، وتتنقل مستنداتها نسخًا عبر البريد الإلكتروني وواتساب والبريد السريع: تحتاج الواردات 9 أيام لاجتياز جميع الجهات الحدودية، أي ثلاثة أضعاف ما تحتاجه الصادرات. ولا ترى الجمارك معظم الملفات إلا عند تقديم البيان، على نسخ يرفعها المصرّح: تُربط عليها نحو 112 مليون د.ب من الرسوم سنويًا، وضريبة القيمة المضافة 10% على معظم الواردات، ويدخل نحو 16% منها معفاة من الرسوم من دول مجلس التعاون بشهادات مقدَّمة نسخًا.',
     'For importers.':
         'للمستوردين.',
     'Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; health and standards certificates in place before arrival, so no goods wait in port for a document; declarations right the first time.':
@@ -59,8 +59,8 @@ TEXT = {
         '9.2 مليون د.ب',
     "Sila's revenue in 2035, from BD 4.2m in 2027":
         'إيرادات صلة في 2035، من 4.2 مليون د.ب في 2027',
-    'Source: Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Customs duty: 2025–26 state budget. VAT: Decree-Law No. 48 of 2018, 10% from 2022, basic food and medicines zero-rated. Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Bahrain (2019 data).':
-        'المصدر: الواردات: هيئة المعلومات والحكومة الإلكترونية، التجارة الخارجية (2024 أولية؛ الربع الرابع 2025). ملفات الاستيراد: مُقدَّرة من أحجام 2024، إذ لا تنشر الجمارك عددًا لبيانات الاستيراد: 202,292 حاوية نمطية واردة في ميناء خليفة بن سلمان، و151,205 أطنان من الواردات الجوية (data.gov.bh)، ونحو 180,000 شاحنة سنويًا عبر الجسر (هيئة الزكاة والضريبة والجمارك). الرسوم الجمركية: الميزانية العامة 2025–2026. ضريبة القيمة المضافة: المرسوم بقانون رقم (48) لسنة 2018، 10% منذ 2022، والأغذية الأساسية والأدوية بنسبة صفر. مصر: WCO News، العدد 99 (2022). الأعمال المستندية: البنك الدولي، ممارسة أنشطة الأعمال 2020، البحرين (بيانات 2019).',
+    'Source: Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Customs duty: 2025–26 state budget. VAT: Decree-Law No. 48 of 2018, 10% from 2022, basic food and medicines zero-rated. Egypt: WCO News 99 (2022). Clearance time: World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025).':
+        'المصدر: الواردات: هيئة المعلومات والحكومة الإلكترونية، التجارة الخارجية (2024 أولية؛ الربع الرابع 2025). ملفات الاستيراد: مُقدَّرة من أحجام 2024، إذ لا تنشر الجمارك عددًا لبيانات الاستيراد: 202,292 حاوية نمطية واردة في ميناء خليفة بن سلمان، و151,205 أطنان من الواردات الجوية (data.gov.bh)، ونحو 180,000 شاحنة سنويًا عبر الجسر (هيئة الزكاة والضريبة والجمارك). الرسوم الجمركية: الميزانية العامة 2025–2026. ضريبة القيمة المضافة: المرسوم بقانون رقم (48) لسنة 2018، 10% منذ 2022، والأغذية الأساسية والأدوية بنسبة صفر. مصر: WCO News، العدد 99 (2022). مدة التخليص: البنك الدولي، تقرير جاهزية الأعمال (B-READY) 2025، البحرين (مسح الشركات، أغسطس 2024–فبراير 2025).',
     'Non-oil imports: BD 5.9bn a year without a unified digital environment':
         'الواردات غير النفطية: 5.9 مليار د.ب سنويًا بلا بيئة رقمية موحّدة',
     'Non-oil imports, 2024':
@@ -71,12 +71,12 @@ TEXT = {
         'ملف استيراد سنويًا',
     'From containers, air cargo and trucks':
         'من الحاويات والشحن الجوي والشاحنات',
-    '60 hours':
-        '60 ساعة',
-    'Of document work per import':
-        'من الأعمال المستندية لكل شحنة واردة',
-    '3.4 hours in high-income OECD economies':
-        '3.4 ساعات في اقتصادات منظمة التعاون الاقتصادي والتنمية مرتفعة الدخل',
+    '9 days':
+        '9 أيام',
+    'For imports to clear all border agencies':
+        'لتخليص الواردات لدى جميع الجهات الحدودية',
+    '3 days for exports':
+        '3 أيام للصادرات',
     'BD 112m':
         '112 مليون د.ب',
     'Customs duty a year':
@@ -113,8 +113,8 @@ TEXT = {
         'بنكًا للتجزئة مرخّصًا من مصرف البحرين المركزي',
     "kinds of restricted goods on customs' list, each needing an authority's approval":
         'أصناف من السلع المقيّدة في قائمة الجمارك، يحتاج كلٌّ منها إلى موافقة جهة حكومية',
-    'Source: Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Oil imports: iGA (2023). Users: Webb Fontaine, OFOQ. Document work: World Bank, Doing Business 2020, Bahrain (2019 data). Customs duty: 2025–26 state budget. Terminal: APM Terminals Bahrain. Banks: Central Bank of Bahrain (Zawya, Apr 2025). Restricted goods: Bahrain Customs Affairs.':
-        'المصدر: الواردات: هيئة المعلومات والحكومة الإلكترونية، التجارة الخارجية (2024 أولية؛ الربع الرابع 2025). ملفات الاستيراد: مُقدَّرة من أحجام 2024، إذ لا تنشر الجمارك عددًا لبيانات الاستيراد: 202,292 حاوية نمطية واردة في ميناء خليفة بن سلمان، و151,205 أطنان من الواردات الجوية (data.gov.bh)، ونحو 180,000 شاحنة سنويًا عبر الجسر (هيئة الزكاة والضريبة والجمارك). الواردات النفطية: هيئة المعلومات والحكومة الإلكترونية (2023). المستخدمون: Webb Fontaine، أفق. الأعمال المستندية: البنك الدولي، ممارسة أنشطة الأعمال 2020، البحرين (بيانات 2019). الرسوم الجمركية: الميزانية العامة 2025–2026. المحطة: APM Terminals البحرين. البنوك: مصرف البحرين المركزي (Zawya، أبريل 2025). السلع المقيّدة: شئون الجمارك.',
+    'Source: Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Oil imports: iGA (2023). Users: Webb Fontaine, OFOQ. Clearance time: World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025). Customs duty: 2025–26 state budget. Terminal: APM Terminals Bahrain. Banks: Central Bank of Bahrain (Zawya, Apr 2025). Restricted goods: Bahrain Customs Affairs.':
+        'المصدر: الواردات: هيئة المعلومات والحكومة الإلكترونية، التجارة الخارجية (2024 أولية؛ الربع الرابع 2025). ملفات الاستيراد: مُقدَّرة من أحجام 2024، إذ لا تنشر الجمارك عددًا لبيانات الاستيراد: 202,292 حاوية نمطية واردة في ميناء خليفة بن سلمان، و151,205 أطنان من الواردات الجوية (data.gov.bh)، ونحو 180,000 شاحنة سنويًا عبر الجسر (هيئة الزكاة والضريبة والجمارك). الواردات النفطية: هيئة المعلومات والحكومة الإلكترونية (2023). المستخدمون: Webb Fontaine، أفق. مدة التخليص: البنك الدولي، تقرير جاهزية الأعمال (B-READY) 2025، البحرين (مسح الشركات، أغسطس 2024–فبراير 2025). الرسوم الجمركية: الميزانية العامة 2025–2026. المحطة: APM Terminals البحرين. البنوك: مصرف البحرين المركزي (Zawya، أبريل 2025). السلع المقيّدة: شئون الجمارك.',
     'Control after arrival: duty at risk for the budget, costs for business':
         'الرقابة بعد الوصول: رسوم معرّضة للضياع على الميزانية، وتكاليف على قطاع الأعمال',
     'Order':
@@ -163,10 +163,12 @@ TEXT = {
         'المستندات المتفرقة تكلّف قطاع الأعمال والميزانية',
     'What business pays':
         'ما يدفعه قطاع الأعمال',
+    '≈ BD 26':
+        '≈ 26 د.ب',
     'BD 20':
         '20 د.ب',
-    "A formal customs entry per shipment, by DHL Bahrain's published fee; the data is keyed in from copies of the documents":
-        'بيان جمركي رسمي للشحنة، بحسب الرسم المعلن لدى DHL البحرين؛ وتُدخل البيانات يدويًا من نسخ المستندات',
+    "A clearing agent's published fee per declaration (USD 70), plus BD 5 to customs, BD 3 if filed before arrival; the data is keyed in from copies":
+        'رسم المخلّص المعلن للبيان (70 دولارًا)، إضافة إلى 5 د.ب للجمارك، أو 3 د.ب إن قُدّم البيان قبل الوصول؛ وتُدخل البيانات يدويًا من النسخ',
     'BD 10–20':
         '10–20 د.ب',
     "A carrier's demurrage per box per day once its free days end; a missing certificate leaves the goods in port, at the importer's cost":
@@ -191,8 +193,8 @@ TEXT = {
         'سنويًا عن كل 1% زيادة في الرسوم الجمركية المحصّلة',
     'None of it is checked before the goods land.':
         'ولا يُفحص شيء من ذلك قبل وصول البضاعة.',
-    'Source: DHL Express Bahrain, customs services; Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; customs duty: 2025–26 state budget; imports by country: iGA, imports 2024 (data.gov.bh); Egypt: WCO News 99 (2022).':
-        'المصدر: DHL Express البحرين، الخدمات الجمركية؛ تعرفة الاستيراد لدى Maersk في البحرين (23 مارس 2022)؛ تعرفة الشركات لدى البنك العربي في البحرين؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ الواردات حسب البلد: هيئة المعلومات والحكومة الإلكترونية، واردات 2024 (data.gov.bh)؛ مصر: WCO News، العدد 99 (2022).',
+    "Source: Cargo Line Advisor, a Bahrain clearing agent's published rate card (2026); Bahrain Customs Affairs, service fees (Ministerial Resolution No. 80 of 2017); Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; customs duty: 2025–26 state budget; imports by country: iGA, imports 2024 (data.gov.bh); Egypt: WCO News 99 (2022).":
+        'المصدر: Cargo Line Advisor، تعرفة معلنة لمخلّص جمركي في البحرين (2026)؛ شئون الجمارك، رسوم الخدمات (القرار الوزاري رقم (80) لسنة 2017)؛ تعرفة الاستيراد لدى Maersk في البحرين (23 مارس 2022)؛ تعرفة الشركات لدى البنك العربي في البحرين؛ الرسوم الجمركية: الميزانية العامة 2025–2026؛ الواردات حسب البلد: هيئة المعلومات والحكومة الإلكترونية، واردات 2024 (data.gov.bh)؛ مصر: WCO News، العدد 99 (2022).',
     'Sila brings business and the state into a unified digital environment':
         'صلة تجمع قطاع الأعمال والدولة في بيئة رقمية موحّدة',
     'A unified environment':
@@ -617,8 +619,8 @@ TEXT = {
         'ترى كل جهة البيانات التي يشملها اختصاصها؛ ويبقى القرار لتلك الجهة.',
     'Pre-clearance for every mode needs reliable data':
         'التخليص المسبق لكل وسائل النقل يحتاج إلى بيانات موثوقة',
-    "60 hours of document work per import, by the World Bank's last measure":
-        '60 ساعة من الأعمال المستندية لكل شحنة واردة، وفق آخر قياس للبنك الدولي',
+    'Imports take 9 days to clear all border agencies, three times as long as exports (World Bank survey)':
+        'تحتاج الواردات 9 أيام لاجتياز جميع الجهات الحدودية، أي ثلاثة أضعاف الصادرات (مسح البنك الدولي)',
     'The transport ministry joins IPCSA to support Bahrain as a regional logistics hub':
         'وزارة المواصلات والاتصالات تنضم إلى IPCSA دعمًا لمكانة البحرين مركزًا لوجستيًا إقليميًا',
     'Customs may accept electronic documents for clearance (Decision 63/2026)':
@@ -649,8 +651,8 @@ TEXT = {
         'بمستوى حكومي',
     'Signed records under Decree-Law 54/2018, audit, Arabic first':
         'سجلات موقّعة وفق المرسوم بقانون رقم (54) لسنة 2018، وتدقيق، والعربية أولًا',
-    'Source: World Bank, Doing Business 2020, Bahrain (2019 data); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026; Bahrain Customs Affairs: pre-clearance system; GCC Common Customs Law Art. 30, 39; WCO Data Model; Decree-Law No. 54 of 2018.':
-        'المصدر: البنك الدولي، ممارسة أنشطة الأعمال 2020، البحرين (بيانات 2019)؛ وزارة المواصلات والاتصالات (IPCSA، 24 أبريل 2025)؛ القرار الوزاري رقم (63) لسنة 2026؛ شئون الجمارك: نظام التخليص المسبق؛ قانون الجمارك الموحد لدول مجلس التعاون، المادتان 30 و39؛ نموذج بيانات منظمة الجمارك العالمية؛ المرسوم بقانون رقم (54) لسنة 2018.',
+    'Source: World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026; Bahrain Customs Affairs: pre-clearance system; GCC Common Customs Law Art. 30, 39; WCO Data Model; Decree-Law No. 54 of 2018.':
+        'المصدر: البنك الدولي، تقرير جاهزية الأعمال (B-READY) 2025، البحرين (مسح الشركات، أغسطس 2024–فبراير 2025)؛ وزارة المواصلات والاتصالات (IPCSA، 24 أبريل 2025)؛ القرار الوزاري رقم (63) لسنة 2026؛ شئون الجمارك: نظام التخليص المسبق؛ قانون الجمارك الموحد لدول مجلس التعاون، المادتان 30 و39؛ نموذج بيانات منظمة الجمارك العالمية؛ المرسوم بقانون رقم (54) لسنة 2018.',
     'Other countries: faster release and more customs revenue':
         'تجارب دول أخرى: إفراج أسرع وإيرادات جمركية أكثر',
     'Egypt':
@@ -767,16 +769,16 @@ TEXT = {
         'المستوردون يحصلون على إفراج سريع وتكاليف أقل ويقين',
     'Fast release':
         'إفراج سريع',
-    "of document work per import, by the World Bank's last measure (2019 data); in Sila the documents and approvals are complete before arrival":
-        'من الأعمال المستندية لكل شحنة واردة، وفق آخر قياس للبنك الدولي (بيانات 2019)؛ وفي صلة تكتمل المستندات والموافقات قبل الوصول',
+    "for imports to clear all border agencies, by the World Bank's 2024–25 survey; in Sila the documents and approvals are complete before arrival":
+        'لتخليص الواردات لدى جميع الجهات الحدودية، وفق مسح البنك الدولي 2024–2025؛ وفي صلة تكتمل المستندات والموافقات قبل الوصول',
     'Less storage and demurrage at the port':
         'تخزين ورسوم تأخير أقل في الميناء',
     'Filing cost':
         'كلفة التقديم',
-    "a declaration, at DHL's published fee for a formal entry; the data is already checked, nothing is keyed in":
-        'للبيان، بحسب رسم DHL المعلن للبيان الرسمي؛ والبيانات مفحوصة سلفًا، فلا إدخال يدوي',
-    'The same fee, with the work done before arrival':
-        'الرسم نفسه، والعمل منجز قبل الوصول',
+    "a declaration filed by Sila, against about BD 26 at a clearing agent's published fee; the data is already checked, nothing is keyed in":
+        'للبيان الذي تقدّمه صلة، مقابل نحو 26 د.ب رسمًا معلنًا لدى مخلّص؛ والبيانات مفحوصة سلفًا، فلا إدخال يدوي',
+    'A lower fee, with the work done before arrival':
+        'رسم أقل، والعمل منجز قبل الوصول',
     'Fewer amendments':
         'تعديلات أقل',
     'First time':
@@ -807,8 +809,8 @@ TEXT = {
         'ما تتقاضاه صلة:',
     "0.2% of each shipment's value, from BD 5 to BD 30, paid by the importer from 2027, and BD 20 for a declaration Sila files.":
         '0.2% من قيمة كل شحنة، من 5 إلى 30 د.ب، يدفعها المستورد من 2027؛ و20 د.ب لكل بيان تقدّمه صلة.',
-    'Source: World Bank, Doing Business 2020, Bahrain (2019 data); clearance fee: DHL Express Bahrain; Bahrain Customs Affairs, restricted imports.':
-        'المصدر: البنك الدولي، ممارسة أنشطة الأعمال 2020، البحرين (بيانات 2019)؛ رسم التخليص: DHL Express البحرين؛ شئون الجمارك، السلع المقيّدة.',
+    "Source: World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025); clearance fee: Cargo Line Advisor, a Bahrain clearing agent's published rate card (2026); Bahrain Customs Affairs, restricted imports.":
+        'المصدر: البنك الدولي، تقرير جاهزية الأعمال (B-READY) 2025، البحرين (مسح الشركات، أغسطس 2024–فبراير 2025)؛ رسم التخليص: Cargo Line Advisor، تعرفة معلنة لمخلّص جمركي في البحرين (2026)؛ شئون الجمارك، السلع المقيّدة.',
     'Clearing agents stop chasing, retyping and correcting':
         'المخلّصون يتوقفون عن الملاحقة وإعادة الإدخال والتصحيح',
     'The clearing agent chases the supplier, the forwarder and the shipping agent for documents, on WhatsApp and e-mail.':
@@ -1079,8 +1081,8 @@ TEXT = {
         'مجانًا:',
     "joining, the clearing agent's desk, the desks of customs and the agencies, the delivery order and the electronic bill of lading.":
         'الانضمام، ومكتب المخلّص، ومكاتب الجمارك والجهات الرقابية، وإذن التسليم، وسند الشحن الإلكتروني.',
-    'Source: Egypt: CargoX price list; clearance fee: DHL Express Bahrain; import files: estimate from the 2024 volumes. Dollar amounts in dinars at BD 1 = USD 2.66.':
-        'المصدر: مصر: قائمة أسعار CargoX؛ رسم التخليص: DHL Express البحرين؛ ملفات الاستيراد: تقدير من أحجام 2024. المبالغ بالدولار محوّلة إلى الدينار بسعر 1 د.ب = 2.66 دولار.',
+    "Source: Egypt: CargoX price list; clearance fee: Cargo Line Advisor, a Bahrain clearing agent's published rate card (2026); import files: estimate from the 2024 volumes. Dollar amounts in dinars at BD 1 = USD 2.66.":
+        'المصدر: مصر: قائمة أسعار CargoX؛ رسم التخليص: Cargo Line Advisor، تعرفة معلنة لمخلّص جمركي في البحرين (2026)؛ ملفات الاستيراد: تقدير من أحجام 2024. المبالغ بالدولار محوّلة إلى الدينار بسعر 1 د.ب = 2.66 دولار.',
     'Revenue grows from BD 4.2m in 2027 to BD 9.2m in 2035':
         'الإيرادات تنمو من 4.2 مليون د.ب في 2027 إلى 9.2 مليون د.ب في 2035',
     'BD 4.2m':

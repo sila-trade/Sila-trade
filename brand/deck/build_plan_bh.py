@@ -55,7 +55,7 @@ slide(f"""
 # ================================================================================================= 2 summary
 EXEC = [
     ("Sila is a trade and customs platform.", "It puts everyone around a shipment into a unified digital environment: importers, exporters, forwarders, shipping agents, clearing agents, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
-    ("The problem.", "Bahrain imports about BD 5.9bn of non-oil goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: 60 hours of document work per import, against 3.4 in high-income OECD economies. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about 16% of them enter duty free from GCC states on certificates presented as copies."),
+    ("The problem.", "Bahrain imports about BD 5.9bn of non-oil goods a year, and the documents behind it travel as copies by e-mail, WhatsApp and courier: imports take 9 days to clear all border agencies, three times as long as exports. Customs sees most files only at the declaration, on copies uploaded by the declarant: about BD 112m of duty a year, and 10% VAT on most imports, is assessed on them, and about 16% of them enter duty free from GCC states on certificates presented as copies."),
     ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; health and standards certificates in place before arrival, so no goods wait in port for a document; declarations right the first time."),
     ("For clearing agents.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the clearing agent declares in OFOQ."),
     ("For the state.", "Undervalued invoices and unbacked duty-free claims found before release, each with the duty and VAT at stake; inspections planned before arrival, and data for planning and trade policy."),
@@ -71,7 +71,7 @@ slide(f"""
  {tile("Up to BD 15m", "more duty a year, at the 13% rise Egypt reported; each 1% is BD 1.1m", SEA)}
  {tile("BD 9.2m", "Sila&#39;s revenue in 2035, from BD 4.2m in 2027")}
 </div>
-""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Customs duty: 2025–26 state budget. VAT: Decree-Law No. 48 of 2018, 10% from 2022, basic food and medicines zero-rated. Egypt: WCO News 99 (2022). Document work: World Bank, Doing Business 2020, Bahrain (2019 data).")
+""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Customs duty: 2025–26 state budget. VAT: Decree-Law No. 48 of 2018, 10% from 2022, basic food and medicines zero-rated. Egypt: WCO News 99 (2022). Clearance time: World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025).")
 
 # ================================================================================================= 3 market
 FLOW = [("package", "The supplier", "e-mails or WhatsApps the invoice and packing list; its chamber of commerce issues the certificate of origin"),
@@ -88,7 +88,7 @@ slide(f"""
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
  {stat("BD 5.9bn", "Non-oil imports, 2024", "Up 9% in Q4 2025; oil BD 2.4bn more", 46)}
  {stat("≈ 320k", "Import files a year", "From containers, air cargo and trucks", 46)}
- {stat("60 hours", "Of document work per import", "3.4 hours in high-income OECD economies", 46)}
+ {stat("9 days", "For imports to clear all border agencies", "3 days for exports", 46)}
  {stat("BD 112m", "Customs duty a year", "2025–26 budget; plus 10% VAT on most imports", 46)}
 </div>
 {at(120, 452, 1000, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column"><div class="h3">How a shipment&#39;s documents travel today</div>'
@@ -97,7 +97,7 @@ slide(f"""
 {at(1160, 452, 640, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column;justify-content:space-between"><div class="h3">Who works with the documents</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:18px">{bubble(i, 52)}<div><span style="font-size:24px;font-weight:600;color:{NAVY}">{a}</span> <span style="font-size:18px;color:{BODY}">{b}</span></div></div>' for i, a, b in WHO)
     + '</div>')}
-""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Oil imports: iGA (2023). Users: Webb Fontaine, OFOQ. Document work: World Bank, Doing Business 2020, Bahrain (2019 data). Customs duty: 2025–26 state budget. Terminal: APM Terminals Bahrain. Banks: Central Bank of Bahrain (Zawya, Apr 2025). Restricted goods: Bahrain Customs Affairs.")
+""", src="Imports: iGA, foreign trade (2024 preliminary; Q4 2025). Import files: estimate from the 2024 volumes, as customs publishes no count of import declarations: 202,292 import TEU at Khalifa Bin Salman Port, 151,205 tonnes of air imports (data.gov.bh), about 180,000 trucks a year over the causeway (ZATCA). Oil imports: iGA (2023). Users: Webb Fontaine, OFOQ. Clearance time: World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025). Customs duty: 2025–26 state budget. Terminal: APM Terminals Bahrain. Banks: Central Bank of Bahrain (Zawya, Apr 2025). Restricted goods: Bahrain Customs Affairs.")
 
 # ================================================================================================= 4 today
 P.JX = [120, 660, 1260, 1800]
@@ -122,7 +122,7 @@ slide(f"""
 """, src="GCC Common Customs Law Art. 30, 36, 39 (cargo manifests on arrival); Bahrain Customs Affairs: commercial import and Decision No. 7 of 2018 (the documents attached to a declaration); customs duty: 2025–26 state budget; Maersk Bahrain import tariff (23 Mar 2022).")
 
 # ================================================================================================= 5 costs
-TRADER = [("BD 20", "A formal customs entry per shipment, by DHL Bahrain&#39;s published fee; the data is keyed in from copies of the documents"),
+TRADER = [("≈ BD 26", "A clearing agent&#39;s published fee per declaration (USD 70), plus BD 5 to customs, BD 3 if filed before arrival; the data is keyed in from copies"),
           ("BD 10–20", "A carrier&#39;s demurrage per box per day once its free days end; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
           ("USD 100", "A bank&#39;s fee per discrepant presentation under a credit, while the supplier&#39;s payment waits")]
 STATE = [("BD 112m", "Customs duty a year, assessed on declared values from invoices that reach customs as copies; 10% VAT on most imports rides on the same values"),
@@ -149,7 +149,7 @@ slide(f"""
   <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">None of it is checked before the goods land.</p>
  </div>
 </div>
-""", src="DHL Express Bahrain, customs services; Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; customs duty: 2025–26 state budget; imports by country: iGA, imports 2024 (data.gov.bh); Egypt: WCO News 99 (2022).")
+""", src="Cargo Line Advisor, a Bahrain clearing agent&#39;s published rate card (2026); Bahrain Customs Affairs, service fees (Ministerial Resolution No. 80 of 2017); Maersk Bahrain import tariff (23 Mar 2022); Arab Bank Bahrain corporate tariff; customs duty: 2025–26 state budget; imports by country: iGA, imports 2024 (data.gov.bh); Egypt: WCO News 99 (2022).")
 
 # ================================================================================================= 6 the platform and its analytics
 PLATFORM4 = [("users", "Every party in a unified environment", "Each sends its documents once; every party to the deal that needs them uses them."),
@@ -385,7 +385,7 @@ BRINGS = [("users", "Every party to the deal", "Documents from the parties, in o
 slide(f"""
 {title("Pre-clearance for every mode needs reliable data")}
 <div style="position:absolute;left:320px;right:320px;top:208px;height:3px;background:linear-gradient(90deg,{LINE},{SEA})"></div>
-{tl_point(320, "2019", "60 hours of document work per import, by the World Bank&#39;s last measure")}
+{tl_point(320, "2024", "Imports take 9 days to clear all border agencies, three times as long as exports (World Bank survey)")}
 {tl_point(960, "2025", "The transport ministry joins IPCSA to support Bahrain as a regional logistics hub")}
 {tl_point(1600, "2026", "Customs may accept electronic documents for clearance (Decision 63/2026)", NAVY, True)}
 <div style="position:absolute;left:120px;top:392px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
@@ -396,7 +396,7 @@ slide(f"""
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:20px">'
     + "".join(f'<div>{ic(i, 30, PALE)}<div style="font-size:20px;font-weight:600;line-height:1.3;color:#fff;margin-top:14px">{h}</div><p style="font-size:17px;line-height:1.4;color:{PALE};margin-top:6px">{t}</p></div>' for i, h, t in BRINGS)
     + '</div></div>')}
-""", src="World Bank, Doing Business 2020, Bahrain (2019 data); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026; Bahrain Customs Affairs: pre-clearance system; GCC Common Customs Law Art. 30, 39; WCO Data Model; Decree-Law No. 54 of 2018.")
+""", src="World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025); Ministry of Transportation and Telecommunications (IPCSA, 24 Apr 2025); Ministerial Decision No. 63 of 2026; Bahrain Customs Affairs: pre-clearance system; GCC Common Customs Law Art. 30, 39; WCO Data Model; Decree-Law No. 54 of 2018.")
 
 # ================================================================================================= 17 other countries
 CASES = [("Egypt", "Documents filed before loading, mandatory for sea freight since October 2021", [("16–29 → 3–9 days", "Time to release, by the national single window&#39;s operator (WCO News 99)"), ("+13%", "Customs revenue, by the same operator"), ("26 agencies, 30 ports", "Linked to the single window, by CargoX")]),
@@ -449,8 +449,8 @@ divider("For importers and clearing agents", "Fast release, lower costs, no rety
         ["What importers get", "What clearing agents get", "A unified environment for every party to the deal", "Errors found before the goods arrive", "Records everyone can rely on", "Weeks at sea become working time"])
 
 # ================================================================================================= 20 what importers get
-BIZ6 = [("timer", "Fast release", "60 hours", "of document work per import, by the World Bank&#39;s last measure (2019 data); in Sila the documents and approvals are complete before arrival", "Less storage and demurrage at the port"),
-        ("banknote", "Filing cost", "BD 20", "a declaration, at DHL&#39;s published fee for a formal entry; the data is already checked, nothing is keyed in", "The same fee, with the work done before arrival"),
+BIZ6 = [("timer", "Fast release", "9 days", "for imports to clear all border agencies, by the World Bank&#39;s 2024–25 survey; in Sila the documents and approvals are complete before arrival", "Less storage and demurrage at the port"),
+        ("banknote", "Filing cost", "BD 20", "a declaration filed by Sila, against about BD 26 at a clearing agent&#39;s published fee; the data is already checked, nothing is keyed in", "A lower fee, with the work done before arrival"),
         ("shield-check", "Fewer amendments", "First time", "codes, values, origin and quantities checked against the source documents before filing: fewer amendments, refunds and disputes", "Fewer disputes and fines after release"),
         ("gauge", "Analytics before the deal", "Before shipment", "requirements for the goods, the approvals to get and the rate of duty, and the supplier checked against registers and sanctions lists", "Supplier and price chosen on data"),
         ("landmark", "Banks and payments", "One set", "the bank works from the same checked documents under a credit or a collection; nothing is sent again", "Faster settlement of the deal"),
@@ -462,7 +462,7 @@ slide(f"""
 {"".join(value_card(*v) for v in BIZ6)}
 </div>
 {band(B + "What Sila charges:</b> 0.2% of each shipment&#39;s value, from BD 5 to BD 30, paid by the importer from 2027, and BD 20 for a declaration Sila files.", OK, OK_SOFT, y=880)}
-""", src="World Bank, Doing Business 2020, Bahrain (2019 data); clearance fee: DHL Express Bahrain; Bahrain Customs Affairs, restricted imports.")
+""", src="World Bank, B-READY 2025, Bahrain (firm survey, Aug 2024–Feb 2025); clearance fee: Cargo Line Advisor, a Bahrain clearing agent&#39;s published rate card (2026); Bahrain Customs Affairs, restricted imports.")
 
 # ================================================================================================= 21 what clearing agents get
 BROKER_TODAY = ["The clearing agent chases the supplier, the forwarder and the shipping agent for documents, on WhatsApp and e-mail.",
@@ -615,7 +615,7 @@ slide(f"""
 {"".join(stream_card(*x) for x in STREAMS)}
 </div>
 {band(B + "Free:</b> joining, the clearing agent&#39;s desk, the desks of customs and the agencies, the delivery order and the electronic bill of lading.", y=680)}
-""", src="Egypt: CargoX price list; clearance fee: DHL Express Bahrain; import files: estimate from the 2024 volumes. " + FX)
+""", src="Egypt: CargoX price list; clearance fee: Cargo Line Advisor, a Bahrain clearing agent&#39;s published rate card (2026); import files: estimate from the 2024 volumes. " + FX)
 
 # ================================================================================================= 29 revenue
 YEARS = list(range(2027, 2036))
