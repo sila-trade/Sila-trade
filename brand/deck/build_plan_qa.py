@@ -121,7 +121,7 @@ slide(f"""
 """, src="Customs Decision No. 4 of 2024 (manifests 48 hours before arrival) and No. 3 of 2025 (pre-clearance); General Authority of Customs, import procedures (the documents attached to a declaration); customs revenue: QNA (26 Jan 2026); Maersk and Hapag-Lloyd import tariffs for Qatar.")
 
 # ================================================================================================= 5 costs
-TRADER = [("QAR 360–1,090", "A clearance company&#39;s fee per declaration (USD 100–300, forwarders&#39; published guides), plus QAR 250 to customs; the data is keyed in from copies"),
+TRADER = [("QAR 193", "A formal customs entry per shipment, by DHL Qatar&#39;s published 2026 fee, plus QAR 250 to customs; the data is keyed in from copies"),
           ("QAR 100–210", "A carrier&#39;s demurrage per box per day once its free days end; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
           ("QAR 365", "A bank&#39;s fee per discrepant presentation under a credit, while the supplier&#39;s payment waits")]
 STATE = [("QAR 4bn", "Customs revenue a year, assessed on declared values from invoices that reach customs as copies"),
@@ -148,7 +148,7 @@ slide(f"""
   <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">None of it is checked before the goods land.</p>
  </div>
 </div>
-""", src="Clearance company fees: Dantful and SinoShipment China–Qatar shipping guides (2026); customs fee: Minister of Finance Decision No. 13 of 2023; Maersk and Hapag-Lloyd import tariffs for Qatar; Al Rayan Bank, trade finance tariff 2026; customs revenue: QNA (26 Jan 2026); imports by country: National Planning Council (2025); Egypt: WCO News 99 (2022).")
+""", src="DHL Express Qatar, rate guide 2026; customs fee: Minister of Finance Decision No. 13 of 2023; Maersk and Hapag-Lloyd import tariffs for Qatar; Al Rayan Bank, trade finance tariff 2026; customs revenue: QNA (26 Jan 2026); imports by country: National Planning Council (2025); Egypt: WCO News 99 (2022).")
 
 # ================================================================================================= 6 the platform and its analytics
 PLATFORM4 = [("users", "Every party in a unified environment", "Each sends its documents once; every party to the deal that needs them uses them."),
@@ -447,7 +447,7 @@ divider("For importers and clearing agents", "Fast release, lower costs, no rety
 
 # ================================================================================================= 20 what importers get
 BIZ6 = [("timer", "Fast release", "≈ 3 days", "for imports to clear all border agencies, by the World Bank&#39;s 2025 survey; in Sila the documents and approvals are complete before arrival", "Less storage and demurrage at the port"),
-        ("banknote", "Filing cost", "QAR 193", "a declaration filed by Sila, against USD 100–300 at a clearance company, by forwarders&#39; published guides; the data is already checked, nothing is keyed in", "A lower fee, with the work done before arrival"),
+        ("banknote", "Filing cost", "QAR 193", "a declaration filed by Sila, the same as DHL&#39;s published fee for a formal entry; the data is already checked, nothing is keyed in", "The same fee, with the work done before arrival"),
         ("shield-check", "Fewer amendments", "First time", "codes, values, origin and quantities checked against the source documents before filing: fewer amendments, refunds and disputes", "Fewer disputes and fines after release"),
         ("gauge", "Analytics before the deal", "Before shipment", "requirements for the goods, the approvals to get and the rate of duty, and the supplier checked against registers and sanctions lists", "Supplier and price chosen on data"),
         ("landmark", "Banks and payments", "One set", "the bank works from the same checked documents under a credit or a collection; nothing is sent again", "Faster settlement of the deal"),
@@ -459,7 +459,7 @@ slide(f"""
 {"".join(value_card(*v) for v in BIZ6)}
 </div>
 {band(B + "What Sila charges:</b> 0.2% of each shipment&#39;s value, from QAR 50 to QAR 300, paid by the importer from 2027, and QAR 193 for a declaration Sila files.", OK, OK_SOFT, y=880)}
-""", src="World Bank, Enterprise Survey of Qatar (Jun 2025–Jan 2026), B-READY trade indicator; clearance company fees: Dantful and SinoShipment China–Qatar shipping guides (2026); General Authority of Customs, restricted goods.")
+""", src="World Bank, Enterprise Survey of Qatar (Jun 2025–Jan 2026), B-READY trade indicator; clearance fee: DHL Express Qatar, rate guide 2026; General Authority of Customs, restricted goods.")
 
 # ================================================================================================= 21 what clearing agents get
 BROKER_TODAY = ["The clearing agent chases the supplier, the forwarder and the shipping agent for documents, on WhatsApp and e-mail.",
@@ -612,7 +612,7 @@ slide(f"""
 {"".join(stream_card(*x) for x in STREAMS)}
 </div>
 {band(B + "Free:</b> joining, the clearing agent&#39;s desk, the desks of customs and the agencies, the delivery order and the electronic bill of lading.", y=680)}
-""", src="Egypt: CargoX price list; clearance company fees: Dantful and SinoShipment China–Qatar shipping guides (2026); import files: estimate from customs&#39; 2025 declarations. " + FX)
+""", src="Egypt: CargoX price list; clearance fee: DHL Express Qatar, rate guide 2026; import files: estimate from customs&#39; 2025 declarations. " + FX)
 
 # ================================================================================================= 29 revenue
 YEARS = list(range(2027, 2036))
