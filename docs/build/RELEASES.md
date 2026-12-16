@@ -4,13 +4,13 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (16 December, Production and Test at batch RR)
+## Now (16 December, Production and Test at batch SS)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
-| **Production** | `main` (at 9dce87df) | 9dce87df (app and sign-in, 16 Dec) | Test's version: batches A–RR, shipped on the owner's command (16 Dec, after release run 49607952226); the sign-in's realm change since W (the server's service account may read sign-in events, view-events) made through its admin API before the deploy |
-| **Test** | `sila-redesign` (at 9dce87df, batch RR) | 9dce87df (app, 15 Dec, release run 49607952226 passed); sign-in 00b210df (unchanged) | Batches A–RR, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
-| **Work branch** | `claude/chat-session-s8rpc7` | (not deployed) | The site's type scale as the group's other sites have it, and each product screen drawn as the platform draws it on a phone (15 Dec); signing up (/register/) and the payment pages (/pay/) out of search and the sitemap: forms with nothing to read, which Google crawls and leaves out (16 Dec) |
+| **Production** | `main` (at efd6841f) | efd6841f (app, 16 Dec); sign-in 9dce87df (unchanged) | Test's version: batches A–SS, SS shipped on the owner's command (16 Dec, "now release the sitemap fix", after release run 49764511270); the sign-in's realm change since W (view-events for the server's service account) made through its admin API before RR's deploy |
+| **Test** | `sila-redesign` (at efd6841f, batch SS) | efd6841f (app, 16 Dec, release run 49764511270 passed); sign-in 00b210df (unchanged) | Batches A–SS, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
+| **Work branch** | `claude/chat-session-s8rpc7` | (not deployed) | Nothing waiting |
 
 ## Batches, in order (nothing waits for Production)
 
@@ -83,6 +83,7 @@ updated with every release.
 | PP | 4ec21b59 | The owner's review of batch OO (11 December): a food packing list's package size asked, not required (PAFN Resolution 6/2023 Art. 54 holds a consignment for a missing packing list, not for one without it); in bulk, the summary names the bill agreed, and "In containers" the line's own sea waybill, eBL or bill of lading; headings over the opening's follow-up questions on the transport document; the file's record as one PDF from the file's header; the brief by product says each chapter's files and how many were flagged; Sila's analytics says a month's duty is not recorded yet in place of KWD 0 | run 449 passed (448, its push run, cancelled) | 11 Dec | shipped 16 Dec |
 | QQ | 9a553fb2 | Fixes found by the release runs: e-mail addresses masked on the written log line, so a request line keeps its method and path (453: the live suites' burst check read "undefined undefined"); paper-bills.ts given its coverage floor (453); the live payments suite waits until the test payment is read, not for its button (454) | run 456 passed (451 stopped by its own web job's missing parser, 453 and 454 failed, fixed; 457, its push run, stopped at the server job's 40 minutes) | 12 Dec | shipped 16 Dec |
 | RR | 9dce87df | The public site (the owner, 15 December): a new front page that follows a shipment from order to arrival, with five product screens (the agency's taken with the food authority's tests opened); new pages for the agencies (Solutions) and analytics (Platform); the eBL page names no other platforms, the security page no providers ("hosted in Kuwait"), About in plainer words; /show opens only for the site's own screens; titles for Privacy, Terms and the eBL Rulebook; the screen stills taken with the agencies on Sila, as the scenario was made | preflight passed (32 min); release run 49607952226 passed | 15 Dec | shipped 16 Dec |
+| SS | efd6841f | The public site: its type scale as the group's other sites have it, and each product screen drawn as the platform draws it on a phone (15 Dec); signing up (/register/) and the payment pages (/pay/) out of search and the sitemap: forms with nothing to read, which Google crawls and leaves out (16 Dec) | preflight passed (27 min); release run 49764511270 passed (the push's quick checks failed only on the desk-speed timing test, 1,093 ms against 1,000 on a shared runner, as on RR's push; it passed in the release run) | 16 Dec | shipped 16 Dec |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
