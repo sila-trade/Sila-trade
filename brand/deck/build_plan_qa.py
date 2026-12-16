@@ -249,7 +249,7 @@ divider("For the state", "More revenue, control before arrival and data for deci
 
 # ================================================================================================= 11 the state's path
 P.EVENTS = [("2017", "Qatar ratifies the WTO Trade Facilitation Agreement, whose Art. 7.1 asks for pre-arrival processing", "For sea and air, the documents before arrival, on the WCO Data Model"),
-            ("Dec 2024", "Customs renews its Al Nadeeb partnership with Malomatia for five years, adding AI for its data", "Files ranked by what the checks found, with value and origin checked"),
+            ("Dec 2024", "Customs renews its partnership with Malomatia to develop Al Nadeeb, for five years", "Files ranked by what the checks found, with value and origin checked"),
             ("Feb 2025", "Customs opens pre-clearance to every mode: declare and pay once the goods have shipped (Decision 3/2025)", "The documents complete and checked when the manifest is filed"),
             ("Dec 2026", "As shipping routes change, customs urges importers and clearing agents to use advance clearance", "The same review, on documents checked against each other before arrival"),
             ("Today", "Documents reach customs as copies from the declarant; differences surface only at the declaration", "Each document comes from the party responsible for it and is checked before the goods arrive")]
@@ -682,7 +682,11 @@ def html(title="Sila for Qatar: the product and its economics"):
 
 if __name__ == "__main__":
     if P.AR:
-        raise SystemExit("the Arabic Qatar plan follows once the English is approved")
-    with open(os.path.join(HERE, "plan-qa.html"), "w", encoding="utf-8") as f:
-        f.write(html())
+        # the Arabic deck: every text from plan_qa_ar.py (the build stops on any it lacks), the layout mirrored
+        import plan_qa_ar
+        with open(os.path.join(HERE, "plan-qa-ar.html"), "w", encoding="utf-8") as f:
+            f.write(P.arabic(html(), plan_qa_ar, "Sila for Qatar: the product and its economics"))
+    else:
+        with open(os.path.join(HERE, "plan-qa.html"), "w", encoding="utf-8") as f:
+            f.write(html())
     print(len(SLIDES), "slides")
