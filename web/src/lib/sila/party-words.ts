@@ -24,7 +24,6 @@ export const PARTY_UI = {
     closedSub: b("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل."),
     invalid: b("This link is not valid", "هذا الرابط غير صالح"),
     invalidSub: b("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم."),
-    spaceClosed: b("This space is closed", "هذه المساحة مغلقة"),
   },
   // working from an account instead of a link
   account: {

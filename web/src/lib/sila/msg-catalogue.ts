@@ -2127,6 +2127,8 @@ export const MESSAGES = {
   "link.linkClosedWords.1": { en: "{reason}. Contact Sila to reinstate it.", ar: "{reason}. تواصلوا مع صلة لإعادة تفعيله.", p: { reason: "code" } },
   "link.linkClosedWords.2": { en: "Cancelled on {at}", ar: "أُلغي في {at}", p: { at: "date" } },
   "link.linkClosedWords.3": { en: "Your company works in Sila: sign in to open {id} there.", ar: "تعمل شركتكم في صلة: سجّلوا الدخول لفتح {id} هناك.", p: { id: "code" } },
+  // a bank's file once its part ended: its last act, with its reference, and when (link-words.ts bankPartDone)
+  "link.partDone": { en: "{what} · {at}", ar: "{what} · {at}", p: { what: "text", at: "date" } },
   "link.linkClosedWords.4": { en: "{buyer} can send you the file again.", ar: "يمكن لـ{buyer} إرسال الملف إليكم مجدداً.", p: { buyer: "org" } },
   "link.linkHeadWords.1": { en: "This is the page {v} sees. Back to {id}", ar: "هذه الصفحة التي يراها {v}. العودة إلى {id}", p: { v: "org", id: "code" } },
   "link.linkHeadWords.2": { en: "You are acting as {v}, recorded under your name. Back to {id}", ar: "تعملون بصفة {v}، ويُسجَّل ذلك باسمكم. العودة إلى {id}", p: { v: "org", id: "code" } },

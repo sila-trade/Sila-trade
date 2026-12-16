@@ -16,7 +16,8 @@ import { bookedOn, RELEASED } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
 import { creditCalls, dueReason, fromQuestion, refusingBank, rowAskedAt, rowDoc, rowDocId, rowQuestion, sentBack, sentBackBy, toSend } from "./rows";
 import { cancellationOf, clearanceNaming, clearanceParty, isCancelled, namedBroker, openedShipped, orderAnswer } from "./stage";
-import { amendmentOf, financingGranted, financingKind } from "./money";
+import { actsOf, amendmentOf, bankSettledAt, financingGranted, financingKind, replacementOf } from "./money";
+import { setStandingWords } from "./bank-words";
 import { placeInArabic } from "./places";
 
 // What a party's page on a file says (party-screen.tsx), as functions of the file and of the party reading it: the
@@ -49,8 +50,18 @@ const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "
 export const cancelledLinkSub = (buyer: Bi, s: Pick<Shipment, "cancelled">): Bi | undefined => !isCancelled(s) ? undefined
   : renderBi(msg("link.cancelled.sub", { buyer: { text: buyer }, at: { date: cancellationOf(s)!.at }, reason: { text: cancellationOf(s)!.reason, clause: true } }));
 
+/** A bank's part on the file ended with its credit or collection (view.ts bankRole): what it last did there, once. */
+function bankPartDone(st: Pick<State, "orgs" | "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment, bank: string) {
+  if (!bankSettledAt(s) || (s.bank !== bank && s.sellerBank !== bank)) return undefined;
+  const set = (st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === bank || x.via === bank) && !replacementOf(x)).at(-1);
+  const last = actsOf(set)?.at(-1);
+  return { title: renderBi(msg("lead.planOf.451")), sub: set && last
+    ? renderBi(msg("link.partDone", { what: { text: setStandingWords(st, s, set, bank) }, at: { date: last.at } }))
+    : renderBi(msg("bank.importerBankRow.2", { bankSettled: { date: bankSettledAt(s) } })) };
+}
+
 /** The page when it can't open on the file: the company suspended, the file cancelled, or the company signed out. */
-export function linkClosedWords(st: Pick<State, "orgs">, s: Shipment, org: Org) {
+export function linkClosedWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment, org: Org) {
   const why = (l: "en" | "ar") => (isCancelled(s) ? cancellationOf(s)!.reason[l].replace(/[.\s]+$/, "") : "");
   return {
     suspended: org.suspended ? fragment(msg("link.linkClosedWords.1", { reason: { code: `${org.suspended.reason}` } })) : undefined,
@@ -61,8 +72,13 @@ export function linkClosedWords(st: Pick<State, "orgs">, s: Shipment, org: Org) 
     // not signed in: the company's account, where this file is
     // (read by the company the link is for: its own account, never named as someone else's)
     signedOut: { title: b("Open it in your Sila account", "افتحوه من حسابكم في صلة"), sub: renderBi(msg("link.linkClosedWords.3", { id: { code: `${s.id}` } })) },
-    // a bank's space closed: the importer may send the file again
-    spaceClosed: fragment(msg("link.linkClosedWords.4", { buyer: { org: s.importer } }), { st }),
+    // a bank's space closed: the importer may send the file again; or the bank's part ended with the credit or the
+    // collection, said once with its last act and reference, and nothing to send again (manual run C26: Qibla Bank,
+    // the proceeds remitted, read "Gulf Horizon Trading can send you the file again")
+    spaceClosed: bankPartDone(st, s, org.id) ?? {
+      title: b("This space is closed", "هذه المساحة مغلقة"),
+      sub: fragment(msg("link.linkClosedWords.4", { buyer: { org: s.importer } }), { st }),
+    },
   };
 }
 

@@ -36,3 +36,26 @@ describe("a step taken past something a later step settles", () => {
     expect(s.wentAhead![0].open).toHaveLength(1);
   });
 });
+
+// Run C26 (16 December): a house air waybill named the importer as consignee under a D/A collection. The draft paid and
+// the proceeds remitted, the supplier's page still listed it under "Steps taken with something still open". The risk it
+// warned of ends once the seller is paid through the banks; a collection returned unpaid keeps it.
+describe("goods consigned to the importer under a collection", () => {
+  const setup = (kind: "paid" | "remitted" | "returned" | "accepted") => {
+    resetEnv();
+    const st = seed("2026-10-01T09:00:00.000Z");
+    setEnv({ fabricate: false });
+    const s = st.shipments.find((x) => x.id === "SF-26-0389")!;
+    s.payment = "cad"; s.bank = "qibla";
+    s.wentAhead = [{ step: "consigned", type: "AWB", at: "2026-10-01T09:00:00.000Z", org: s.exporter, by: "x",
+      open: [{ code: "consigned_to_buyer", reason: b("The air waybill names the importer as consignee", "-") }] }];
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-T", shipment: s.id, to: "qibla", docs: [], acts: [{ kind, at: "2026-10-02T09:00:00.000Z" }] } as never];
+    return { st, s };
+  };
+  it("stays listed until the seller is paid, and while the documents came back unpaid", () => {
+    for (const k of ["accepted", "returned"] as const) { const { st, s } = setup(k); expect(openNow(st, s, s.wentAhead![0])).toHaveLength(1); }
+  });
+  it("leaves the list once the draft is paid or the proceeds remitted", () => {
+    for (const k of ["paid", "remitted"] as const) { const { st, s } = setup(k); expect(wentAheadRows(st, s, (w) => openNow(st, s, w))).toEqual([]); }
+  });
+});

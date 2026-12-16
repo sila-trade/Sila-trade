@@ -139,3 +139,8 @@ Progress is kept below as each closes.
 - **Two lists of one thing (closed for the collecting bank's steps).** The page model and the screen each decided which
   steps a collection has (N261); the screen draws the model's now, and the steps' words alone decide whether the draft
   step exists.
+- **A state's words written for one way into it (closed for the bank's closed file and the consignee warning).** The
+  closed page for a bank said only why a lapsed space closes ("the importer can send you the file again"), and the
+  bank whose collection ended read it too (N267); the consignee warning was settled by nothing, so it stayed open after
+  the seller was paid (N266). A closing state's words take every way into it: link-words.ts bankPartDone for a part
+  ended, procedure.ts openNow for a risk the payment ends.

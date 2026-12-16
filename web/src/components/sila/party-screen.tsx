@@ -172,7 +172,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const head = linkHeadWords(st, s, org, { from: req.from, space, now });
   // a bank the goods are consigned to still releases them after its space closed, a bank holding the file's eBL still
   // passes it on, and the issuing bank's shipping guarantee stands until it comes back
-  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.spaceClosed)} sub={say(closed.spaceClosed)} /></Card>);
+  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={say(closed.spaceClosed.title)} sub={say(closed.spaceClosed.sub)} /></Card>);
   // everything this party owes on the file, what its list says and each document's line (file-page.ts askedList, what
   // the walks read)
   // (where the seller's documents for the bank come on the page: file-page.ts presentsFirst, in the page's block list)

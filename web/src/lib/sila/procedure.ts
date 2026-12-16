@@ -127,6 +127,11 @@ const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
   return !(it.type === "BL" && originalsSentOut(s));
 };
 
+/** The seller paid through the banks: the credit's bank settled, or the collecting bank recorded the draft paid or the
+ *  proceeds remitted. */
+export const paidThroughBanks = (st: St, s: Shipment) => s.payment === "lc" ? !!bankSettledAt(s)
+  : (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (actsOf(x) ?? []).some((k) => k.kind === "paid" || k.kind === "remitted"));
+
 // (what a document sent early went past that a later step settles: what it is made from, the proforma, the permits, the
 // arrival; each comes in, or happens, on its own)
 const SETTLES = new Set(["made_from", "before_proforma", "no_permit", "before_arrival", "do_before_arrival"]);
@@ -134,6 +139,10 @@ const SETTLES = new Set(["made_from", "before_proforma", "no_permit", "before_ar
  *  until that is in (run C7: a phytosanitary certificate sent before the import permit it is made from, the permit in
  *  since, still listed as open). The file's history keeps what was open as it went ahead. */
 export function openNow(st: St, s: Shipment, w: WentAhead): WentAhead["open"] {
+  // a waybill consigning the goods to the importer under a credit or a collection: open while the seller is unpaid, the
+  // goods out of the banks' hands; once the bank paid (the credit honoured, the collection paid or remitted) nothing is
+  // left at risk. A collection returned unpaid keeps it (manual run C26: the seller paid, the warning still listed)
+  if (w.step === "consigned" && paidThroughBanks(st, s)) return [];
   const it = w.step.startsWith("submit:") && w.type ? s.checklist.find((i) => i.type === w.type) : undefined;
   if (!it || !w.open.some((o) => SETTLES.has(o.code))) return w.open;
   const still = new Set(submitBlockers(st, s, { org: w.org, person: w.by }, it).map((x) => x.code));
