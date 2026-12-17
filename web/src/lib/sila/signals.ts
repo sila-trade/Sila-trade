@@ -240,7 +240,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   // release, which it gives on the filed declaration, after arrival)
   for (const it of s.checklist) if (isApproval(it.type) && gateOf(it) === "declaration" && isOpen(it) && days <= 7 && !sidesFor(st, s, it).some((x) => x.side.booked)) {
     out.push({ key: `approval-${it.type}`, level: "medium", why: b("Because the approval is still missing within 7 days of arrival", "لأن الموافقة ما زالت ناقصة قبل الوصول بسبعة أيام أو أقل"),
-      text: fragment(msg("signals.signalsOf.8", { label: { text: it.label }, when })) });
+      text: fragment(msg("signals.signalsOf.8", { label: { name: it.label }, when })) });
   }
   // less notice than the post's head asks for
   const want = postNotice(st, s.post);

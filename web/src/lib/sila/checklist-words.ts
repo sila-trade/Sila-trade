@@ -120,7 +120,7 @@ export const shareTitle = (label: Bi): Bi => renderBi(msg("checklist.shareTitle.
 // (the button asks, as the body's decision is the importer's to record: "PAAF exempted these goods from it" under a
 // document still asked read as if it already had, 9 November)
 export const exemptWords = (body: BodyId) => { const n = bodyShort(body); return { button: renderBi(msg("checklist.exemptWords.1", { n: { text: n } })), ref: fragment(msg("checklist.exemptWords.2", { n: { text: n, owns: true } })) }; };
-export const exemptionLine = (x: { label: Bi; body: string; on: string; ref: string }): Bi => { const n = bodyShort(x.body as BodyId); return fragment(msg("checklist.exemptionLine.1", { label: { text: x.label }, n: { text: n }, on: { date: x.on }, ref: { code: `${x.ref}` } })); };
+export const exemptionLine = (x: { label: Bi; body: string; on: string; ref: string }): Bi => { const n = bodyShort(x.body as BodyId); return fragment(msg("checklist.exemptionLine.1", { label: { name: x.label }, n: { text: n }, on: { date: x.on }, ref: { code: `${x.ref}` } })); };
 
 /** Naming the agent at arrival that issues the delivery order. */
 export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => renderBi(msg("checklist.nameAgentWords.1", { as: { msg: agentPartOf(st, s) } }));

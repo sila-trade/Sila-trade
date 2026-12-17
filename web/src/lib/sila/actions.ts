@@ -94,11 +94,11 @@ export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []
   const sila = b("Sila", "صلة");
   const off = (it: ChecklistItem, why: Bi, said?: Bi) => {
     if (fresh.includes(it)) return;
-    addEvent(s, now(), said ?? renderBi(msg("history.applyInvoice.1", { label: { text: it.label }, why: { text: why } })), sila);
+    addEvent(s, now(), said ?? renderBi(msg("history.applyInvoice.1", { label: { name: it.label }, why: { text: why } })), sila);
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
   };
   const on = (it: ChecklistItem, why: Bi) => {
-    addEvent(s, now(), renderBi(msg("history.applyInvoice.2", { label: { text: it.label }, why: { text: why, noun: true } })), sila);
+    addEvent(s, now(), renderBi(msg("history.applyInvoice.2", { label: { name: it.label }, why: { text: why, noun: true } })), sila);
     // (on its owner's one request, reopened where it was done, as a document the rules add: once it was asked anything
     // on the file, and unless the document waits for a later step)
     if (onImporterSide(s, it.owner) || heldBack(st, s, it) || !st.requests.some((r) => r.shipment === s.id && r.to === it.owner && !r.until)) return;
@@ -124,14 +124,14 @@ function applyGoods(st: State, s: Shipment, quiet?: string) {
   for (const it of [...added, ...own]) {
     // (the agency that releases the goods named only where its desk is on Sila: not in the MVP)
     const by = itemOnSila(it) ? agencyOf(it) : undefined;
-    addEvent(s, now(), renderBi(it.agencies?.length && by ? msg("history.applyGoods.addedBy", { label: { text: it.label }, by: { text: by } }) : msg("history.applyGoods.added", { label: { text: it.label } })), sila);
+    addEvent(s, now(), renderBi(it.agencies?.length && by ? msg("history.applyGoods.addedBy", { label: { name: it.label }, by: { text: by } }) : msg("history.applyGoods.added", { label: { name: it.label } })), sila);
     const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
     if (req) askMore(req, [it.key]);
     // (a supplier asked for it in the same act hears of it there: addInvoice)
     if (it.owner !== quiet) tell(st, "rule.documentAsked", { s, it, goods: true });
   }
   for (const it of dropped) {
-    addEvent(s, now(), renderBi(msg("history.applyGoods.1", { label: { text: it.label } })), sila);
+    addEvent(s, now(), renderBi(msg("history.applyGoods.1", { label: { name: it.label } })), sila);
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
   }
 }
@@ -168,19 +168,19 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
   // (said as what the file now needs, never as "the rules": the owner, 9 November, of a morning e-mail listing "The
   // document rules changed" on four files where nothing had changed for its reader)
   // (the Arabic agrees with the document's name: «مطلوبة الآن أيضاً: الشهادة…», «لم تعد مطلوبة: الشهادة…»)
-  const nowNeeded = (it: ChecklistItem) => renderBi(msg("act.applyRules.1", { arFem: { key: arFem(it.label.ar) ? "yes" : "no" }, label: { text: it.label }, from: { org: it.owner } }), { st });
-  const noLonger = (it: ChecklistItem) => renderBi(msg("title.applyRules.notNeeded", { label: { text: it.label }, g: { key: arFem(it.label.ar) ? "f" : "m" } }));
-  const nowFrom = (it: ChecklistItem) => fragment(msg("act.applyRules.2", { label: { text: it.label }, from: { org: it.owner } }), { st });
+  const nowNeeded = (it: ChecklistItem) => renderBi(msg("act.applyRules.1", { label: { name: it.label }, from: { org: it.owner } }), { st });
+  const noLonger = (it: ChecklistItem) => renderBi(msg("title.applyRules.notNeeded", { label: { name: it.label } }));
+  const nowFrom = (it: ChecklistItem) => fragment(msg("act.applyRules.2", { label: { name: it.label }, from: { org: it.owner } }), { st });
   for (const it of asked) { addEvent(s, t, nowNeeded(it), sila); ask(it); }
   for (const it of dropped) { addEvent(s, t, noLonger(it), sila); unask(it); }
   const moved: ChecklistItem[] = [];
   for (const { it, was } of changed) {
     // (a change that leaves who sends it as it was asks nothing of anyone: the file's history keeps it)
     addEvent(s, t, was.owner !== it.owner ? nowFrom(it)
-      : renderBi(msg("history.applyRules.1", { label: { text: it.label, noun: true } })), sila);
+      : renderBi(msg("history.applyRules.1", { label: { name: it.label } })), sila);
     if (was.owner !== it.owner) { unask(it, was.owner); ask(it); moved.push(it); }
   }
-  for (const { org, it } of withdrawn) tell(st, "rules.notNeeded", { s, to: org, label: it.label, fem: arFem(it.label.ar) });
+  for (const { org, it } of withdrawn) tell(st, "rules.notNeeded", { s, to: org, label: it.label });
   // the importer and its broker hear only what changes what someone sends: a document now needed, one no longer needed,
   // or one now from another company; nothing where the change asks nothing of anyone
   const more = [...asked, ...packed.added], fewer = [...dropped, ...packed.dropped];
@@ -281,7 +281,7 @@ function creditDocs(st: State, s: Shipment) {
   s.checklist = s.checklist.filter((i) => !dropped.includes(i));
   for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !dropped.some((i) => i.key === k));
   const sila = b("Sila", "صلة");
-  for (const it of dropped) addEvent(s, now(), renderBi(msg("history.creditDocs.1", { credit: { docType: "LC", short: true }, ref: { code: `${ref}` }, label: { text: it.label } }), { st, s }), sila, "banks");
+  for (const it of dropped) addEvent(s, now(), renderBi(msg("history.creditDocs.1", { credit: { docType: "LC", short: true }, ref: { code: `${ref}` }, label: { name: it.label } }), { st, s }), sila, "banks");
   // (each after the first a common noun, lower case in English: the first as its row names it)
   const names = { en: listIn(added.map((i) => i.label.en), "en", { and: false, things: true }), ar: listIn(added.map((i) => i.label.ar), "ar", { and: false }) };
   const called = { list: added.map((i, n) => (n ? { text: i.label, noun: true as const } : { text: i.label })), join: "bare" as const };
@@ -482,8 +482,8 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   const withPl = added.some((i) => i.type === "PL");
   // (the certificate by the name the file's rules ask it by: "its GCC certificate of origin", the walks of 14 November)
   const cooName = coo && coo.label.en !== DOC.COO.name.en ? { en: lowerFirst(coo.label.en), ar: coo.label.ar } : { en: "certificate of origin", ar: "شهادة منشئها" };
-  const what = withPl ? renderBi(msg("act.addInvoice.withPl", { n: { n: n }, pl: { docType: "PL" }, coo: { key: coo ? "yes" : "no" }, cooName: { text: cooName } }))
-    : coo ? renderBi(msg("act.addInvoice.3", { n: { n: n }, cooName: { text: cooName } }))
+  const what = withPl ? renderBi(msg("act.addInvoice.withPl", { n: { n: n }, pl: { docType: "PL" }, coo: { key: coo ? "yes" : "no" }, cooName: { name: cooName } }))
+    : coo ? renderBi(msg("act.addInvoice.3", { n: { n: n }, cooName: { name: cooName } }))
     : renderBi(msg("act.addInvoice.5", { n: { n: n } }));
   addEvent(s, now(), what, nameOf(st, a));
   declarationChanged(st, s);
@@ -509,7 +509,7 @@ export function chooseSender(st: State, a: Actor, shipId: string, key: string, t
   for (const r of st.requests) if (r.shipment === s.id && r.to === was) r.keys = r.keys.filter((k) => k !== key);
   if (!heldBack(st, s, it!)) requestOf(st, s, to, s.importer, [key]);
   tell(st, "sender.chosen", { s, to, key });
-  addEvent(s, now(), renderBi(msg("history.chooseSender.1", { label: { text: it!.label }, to: { org: to }, was: { org: was } }), { st }), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.chooseSender.1", { label: { name: it!.label }, to: { org: to }, was: { org: was } }), { st }), nameOf(st, a));
 }
 
 /** An invoice added to the file, with its packing list (and certificate of origin), taken off again while nothing has been
@@ -589,7 +589,7 @@ function consignedToBank(st: State, s: Shipment, bank: string) {
   const declined = s.collecting?.org === bank && s.collecting.answer === "declined";
   // (the fact whole in the title, the line what follows from it: the line said the title again, run of 10 November)
   const ok = bank === s.bank && !declined;
-  const title = fileTitle(s, renderBi(msg("title.consignedToBank.1", { what: { text: what, noun: true }, nm: { org: bank } }), { st }));
+  const title = fileTitle(s, renderBi(msg("title.consignedToBank.1", { what: { name: what }, nm: { org: bank } }), { st }));
   const line = ok
     ? b("It need not take delivery of them without its agreement. It agrees by taking on the collection, then releases them once paid.", "ولا يلزمه استلامها دون موافقته. ويوافق بقبوله التحصيل، ثم يفرج عنها بعد السداد.")
     : renderBi(msg("act.consigned.notCollecting", { declined: { key: declined ? "yes" : "no" }, named: { org: s.bank || s.importer }, nm: { org: bank } }), { st });
@@ -1546,8 +1546,8 @@ function loadedAt(st: State, s: Shipment, pol?: Bi, code?: string) {
   addEvent(s, now(), renderBi(msg("history.loadedAt.1", { pol: { text: pol } })), b("Sila", "صلة"));
   if (s.origin.from === was) return;
   const moved = recarry(st, s);
-  for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.loadedAt.2", { label: { text: it.label } })), b("Sila", "صلة"));
-  for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.loadedAt.3", { label: { text: it.label } })), b("Sila", "صلة"));
+  for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.loadedAt.2", { label: { name: it.label } })), b("Sila", "صلة"));
+  for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.loadedAt.3", { label: { name: it.label } })), b("Sila", "صلة"));
   if (moved.added.length || moved.dropped.length) requestsFollow(st, s, s.importer, moved);
 }
 
@@ -1836,15 +1836,15 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     const importers = !isAsk(it) || it.asker === s.importer || it.owner === s.importer;
     // (the Arabic verb agrees with the document's name: "قُدّمت شهادة المنشأ", "قُدّم إذن التسليم")
     const fem = arFem(what.ar);
-    if (importers && failed) tellImporterOf(st, s, a, msg("notice.submitDocument.7", { what: { text: what }, file: { code: s.id } }),
+    if (importers && failed) tellImporterOf(st, s, a, msg("notice.submitDocument.7", { what: { name: what }, file: { code: s.id } }),
       renderBi(msg("act.backForCorrection", { back: { org: s.checklist.find((i) => i.key === key)?.owner ?? a.org }, why: { text: { en: noStop(why.en), ar: noStop(why.ar) } }, fem: { key: fem ? "yes" : "no" } }), { st }), "update");
     // (an ask's document goes on to nobody)
     // a corrected version replacing one the importer had: said as a correction, with what it changed (the owner, 7 Nov)
-    else if (importers && corrected) tellImporterOf(st, s, a, msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file: { code: s.id } }),
+    else if (importers && corrected) tellImporterOf(st, s, a, msg("notice.submitDocument.fixed", { what: { name: what }, file: { code: s.id } }),
       changed ? msg("notice.submitDocument.12", { by: { org: a.org }, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: { org: a.org } }), "update", `send.${key}`);
-    else if (importers && s.autoRelease && !isAsk(it)) tellImporterOf(st, s, a, msg("notice.submitDocument.in", { what: { text: what, noun: true }, file: { code: s.id } }),
+    else if (importers && s.autoRelease && !isAsk(it)) tellImporterOf(st, s, a, msg("notice.submitDocument.in", { what: { name: what }, file: { code: s.id } }),
       renderBi(msg("act.submitDocument.2", { fem: { key: fem ? "yes" : "no" }, by: { org: a.org } }), { st, s }), undefined, `send.${key}`);
-    else if (importers) tellImporterOf(st, s, a, msg("notice.submitDocument.in", { what: { text: what, noun: true }, file: { code: s.id } }), msg("notice.addDocument.1", { org: { org: a.org } }), "received", `send.${key}`);
+    else if (importers) tellImporterOf(st, s, a, msg("notice.submitDocument.in", { what: { name: what }, file: { code: s.id } }), msg("notice.addDocument.1", { org: { org: a.org } }), "received", `send.${key}`);
   }
   tellMisaligned(st, s, a, backBefore, failed ? key : undefined);
   tellBrokerIfReady(st, s);
@@ -2275,7 +2275,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   tell(st, "line.asked", { s, to: id, by: a.org, ebl: !!ebl, order: order ? (hasArrived(s) ? "now" : "later") : "none", asks: ebl ? [] : s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key) });
   addEvent(s, now(), renderBi(msg("history.askLine.1", { id: { org: id }, act: { key: ebl ? "issue" : "send" }, billOn: { docType: billType(s) } }), { st, s }), nameOf(st, a));
   tellParties(st, s, [a.org, id], ebl ? fileTitle(s, renderBi(msg("title.askLine.1", { billOn: { docType: billType(s) }, id: { org: id } }), { st, s }))
-    : fileTitle(s, renderBi(msg("title.askLine.2", { billOn: { text: billOn(s) }, id: { org: id } }), { st })), msg("notice.askLine.2", { org: { org: a.org } }));
+    : fileTitle(s, renderBi(msg("title.askLine.2", { billOn: { name: billOn(s) }, id: { org: id } }), { st })), msg("notice.askLine.2", { org: { org: a.org } }));
 }
 
 /**
@@ -3418,9 +3418,9 @@ export function recordExemption(st: State, a: Actor, shipId: string, key: string
   s.exemptions = [...(s.exemptions ?? []), { rule: it.rule!, type: it.type, label: it.label, body: q.body, ref: no, on: day, by: a.person, at: t }];
   s.checklist = s.checklist.filter((i) => i !== it);
   for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== key);
-  addEvent(s, t, renderBi(msg("history.recordExemption.1", { body: { text: body }, label: { text: it.label, noun: true }, no: { code: `${no}` }, day: { date: day } }), { s }), nameOf(st, a));
+  addEvent(s, t, renderBi(msg("history.recordExemption.1", { body: { text: body }, label: { name: it.label }, no: { code: `${no}` }, day: { date: day } }), { s }), nameOf(st, a));
   recheck(st, s);
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.recordExemption.1", { body: { text: body, owns: true }, label: { text: it.label, noun: true }, id: { code: `${s.id}` }, no: { code: `${no}` } }), { s }));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.recordExemption.1", { body: { text: body, owns: true }, label: { name: it.label }, id: { code: `${s.id}` }, no: { code: `${no}` } }), { s }));
 }
 
 /**
@@ -3682,8 +3682,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const moved = repay(st, s);
     // (the invoice is the supplier's proforma for customs with goods of no commercial value, its commercial invoice otherwise)
     nameItems(st, s);
-    for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.correctDetails.2", { label: { text: it.label } })), b("Sila", "صلة"));
-    for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.correctDetails.3", { label: { text: it.label } })), b("Sila", "صلة"));
+    for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.correctDetails.2", { label: { name: it.label } })), b("Sila", "صلة"));
+    for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.correctDetails.3", { label: { name: it.label } })), b("Sila", "صلة"));
     // what the supplier and the forwarder are asked for follows: a deal that now comes first, a credit or a payment to wait for
     requestsFollow(st, s, s.importer, moved);
     changed.push(b("payment", "الدفع"));
@@ -3730,8 +3730,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // the certificate of origin's form follows (GCC, Arab, other), and the goods' approvals by origin
     const moved = recarry(st, s), goods = retariff(st, s);
     moved.added.push(...goods.added); moved.dropped.push(...goods.dropped);
-    for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.correctDetails.5", { label: { text: it.label } })), b("Sila", "صلة"));
-    for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.correctDetails.6", { label: { text: it.label } })), b("Sila", "صلة"));
+    for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.correctDetails.5", { label: { name: it.label } })), b("Sila", "صلة"));
+    for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.correctDetails.6", { label: { name: it.label } })), b("Sila", "صلة"));
     requestsFollow(st, s, s.importer, moved);
     // and the certificate each invoice calls for under the new origin, asked of its sender with the reason
     applyInvoice(st, s);
@@ -3747,8 +3747,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
       // (who sends the transport document follows: under EXW the buyer's own carrier issues it to the buyer)
       for (const i of s.checklist) if (stillToCome(i) && i.owner !== s.line && st.rules.find((r) => r.id === i.rule)?.owner === "forwarder") i.owner = ownerOf("forwarder", s);
       requestsFollow(st, s, s.importer, moved);
-      for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.correctDetails.7", { rule: { code: `${rule}` }, label: { text: it.label } })), b("Sila", "صلة"));
-      for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.correctDetails.8", { rule: { code: `${rule}` }, label: { text: it.label } })), b("Sila", "صلة"));
+      for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.correctDetails.7", { rule: { code: `${rule}` }, label: { name: it.label } })), b("Sila", "صلة"));
+      for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.correctDetails.8", { rule: { code: `${rule}` }, label: { name: it.label } })), b("Sila", "صلة"));
       changed.push(b("delivery terms", "شروط التسليم"));
     }
   }
@@ -3925,8 +3925,8 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   moved.added.push(...goods.added); moved.dropped.push(...goods.dropped);
   // a document the new carriage asks of the agent at arrival goes to it, or to the broker until one is named
   for (const i of moved.added) if (agentItem(st, i)) i.owner = ownerOf("agent", s);
-  for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.setCarriage.1", { label: { text: it.label } })), b("Sila", "صلة"));
-  for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.setCarriage.2", { label: { text: it.label } })), b("Sila", "صلة"));
+  for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.setCarriage.1", { label: { name: it.label } })), b("Sila", "صلة"));
+  for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.setCarriage.2", { label: { name: it.label } })), b("Sila", "صلة"));
   requestsFollow(st, s, s.importer, moved);
   recheck(st, s);
   const way = carriageName(s);
@@ -5863,7 +5863,7 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
   for (const c of changes) v.evidence.push({ label: c.label, ok: null, doc: docId,
     note: fragment(msg("act.asOnTheNew", { was: { text: { en: c.was || "—", ar: side(c.was || "—") } }, now: { text: { en: c.now, ar: side(c.now) } }, doc: { docType: type } })) });
   attachToVerification(st, a.org, type, docId);
-  if (changes.length) audit(st, a, wsOf(st, a.org), renderBi(msg("audit.fromPaper.updated", { changes: { list: changes.map((c) => ({ msg: msg("audit.fromPaper.change", { label: { text: c.label, noun: true }, now: { code: `${c.now}` } }) })) } })));
+  if (changes.length) audit(st, a, wsOf(st, a.org), renderBi(msg("audit.fromPaper.updated", { changes: { list: changes.map((c) => ({ msg: msg("audit.fromPaper.change", { label: { name: c.label }, now: { code: `${c.now}` } }) })) } })));
 }
 
 /** The names an authority to sign gives, each once, as typed. */
@@ -6965,7 +6965,7 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person; it.returnedAt = now();
   // (the importer's own send back answers its broker's request on it)
   if (a.org === s.importer && brokerAskOpen(it)) it.brokerAsk = { ...it.brokerAsk!, answer: { at: now(), by: a.person, seller: true } };
-  addEvent(s, now(), renderBi(msg("history.returnItem.2", { label: { text: it.label } })), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.returnItem.2", { label: { name: it.label } })), nameOf(st, a));
   if (owed?.bills) {
     s.originalsBack = { from: owed.to, to: owed.from, at: now(), by: a.person };
     addEvent(s, now(), renderBi(msg("history.returnItem.3", { from: { org: owed.from } }), { st }), nameOf(st, a));
@@ -7517,8 +7517,8 @@ export function sendDigests(st: State, _a: Actor) {
         && !(i.remindedAt && kwDay(i.remindedAt) === today)).map((i) => ({ s, i })))
         .sort((x, y) => x.i.dueAt!.localeCompare(y.i.dueAt!));
       for (const { s, i } of owed) due.push(kwDay(i.dueAt!) < today
-        ? fileTitle(s, renderBi(msg("title.sendDigests.1", { dueAt: { date: i.dueAt }, label: { text: i.label } })))
-        : fileTitle(s, renderBi(msg("title.sendDigests.2", { label: { text: i.label } }))));
+        ? fileTitle(s, renderBi(msg("title.sendDigests.1", { dueAt: { date: i.dueAt }, label: { name: i.label } })))
+        : fileTitle(s, renderBi(msg("title.sendDigests.2", { label: { name: i.label } }))));
       // what the file's checks leave the company to settle (open.ts flagsOnFile): a decision the importer's step asks too
       for (const s of files) for (const f of flagsFor(st, s, p.org)) if (!f.holds) due.push(fileTitle(s, flagTitle(f)));
       for (const s of files.filter((x) => !!x.eta && kwDay(x.eta) === today && (x.importer === p.org || x.broker === p.org)))
@@ -7851,7 +7851,7 @@ export function withdrawAsk(st: State, a: Actor, shipId: string, key: string) {
   need(it && canWithdrawAsk(it, a), "not_yours", "Only who asked for it withdraws it, while it isn't sent", "لا يسحب الطلبَ إلا من طلبه، ما دام لم يُرسل");
   s.checklist = s.checklist.filter((i) => i !== it);
   for (const r of st.requests) if (r.shipment === s.id && r.keys.includes(key)) { r.keys = r.keys.filter((k) => k !== key); if (!r.keys.length && r.state === "open" && r.to !== s.importer) r.state = "done"; }
-  addEvent(s, now(), renderBi(msg("history.withdrawAsk.1", { actor: { org: a.org, role: true }, label: { text: it.label, noun: true } }), { st, s }), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.withdrawAsk.1", { actor: { org: a.org, role: true }, label: { name: it.label } }), { st, s }), nameOf(st, a));
   // the invoice's own reason may still call for it (Customs Instruction 43/2024: a certificate of origin where the
   // invoice doesn't give each line's origin, a packing list where it doesn't give each line's packages and weights):
   // asked again for that reason, its sender told why, in place of hearing it is no longer asked
@@ -8739,7 +8739,7 @@ export function checkByHand(st: State, a: Actor, id: string, key: string) {
   need(c, "no_check", "There is no such paper to check on this application", "لا توجد هذه الورقة للتحقق في هذا الطلب");
   if (c.done) return;
   v!.handChecked = { ...v!.handChecked, [key]: { by: a.person, at: now() } };
-  audit(st, a, "admin", renderBi(msg("audit.checkByHand.1", { org: { org: v!.org, owns: true }, label: { text: c.label, noun: true } }), { st }));
+  audit(st, a, "admin", renderBi(msg("audit.checkByHand.1", { org: { org: v!.org, owns: true }, label: { name: c.label } }), { st }));
 }
 
 /** A company's verification decided: where it stands, its files checked again, and the company told. */

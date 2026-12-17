@@ -82,7 +82,7 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
   const earlier = o && !final ? fragment(msg("agencyPage.agencyStepList.1", { kind: { text: outcomeName(org, o.kind) }, ref: { code: `${o.ref}` }, at: { date: o.at } })) : undefined;
   const outcome: PageStep = final ? { key: "outcome", name: OUTCOME, done: outcomeName(org, final.kind), state: "done",
       meta: { status: b("decided in your system", "صدر في نظامكم"), ref: final.ref, who: who(final.by), at: final.at,
-        extra: final.note || (relDoc && relDoc.number !== final.ref) ? listBi([...(final.note ? [b(final.note, final.note)] : []), ...(relDoc && relDoc.number !== final.ref ? [fragment(msg("agencyPage.agencyStepList.2", { label: { text: released!.label }, number: { code: `${relDoc.number}` } }))] : [])], { and: false }) : undefined } }
+        extra: final.note || (relDoc && relDoc.number !== final.ref) ? listBi([...(final.note ? [b(final.note, final.note)] : []), ...(relDoc && relDoc.number !== final.ref ? [fragment(msg("agencyPage.agencyStepList.2", { label: { name: released!.label }, number: { code: `${relDoc.number}` } }))] : [])], { and: false }) : undefined } }
     : !toDecide.length ? { key: "outcome", name: OUTCOME, done: OUTCOME, state: "current", form: true, text: earlier ? [earlier] : [] }
     // (the goods not here yet: the agency may record its decision before, and the file records what was open)
     : !refusals(toDecide).length ? { key: "outcome", name: OUTCOME, done: OUTCOME, state: "later", form: true,

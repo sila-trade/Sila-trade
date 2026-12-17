@@ -246,7 +246,7 @@ export function paperText(paper: keyof typeof DOC, finding: PaperFinding, detail
   const bare = (x: string) => x.replace(/\s*\([^)]*\)/g, "");
   const n = DOC[paper]?.name ? b(bare(DOC[paper].name.en), bare(DOC[paper].name.ar)) : b(paper, paper);
   switch (finding) {
-    case "made": case "copied": case "old": return renderBi(msg("diligence.paper", { doc: { text: n, noun: true }, finding: { key: finding }, detail: { code: detail } }));
+    case "made": case "copied": case "old": return renderBi(msg("diligence.paper", { doc: { name: n }, finding: { key: finding }, detail: { code: detail } }));
   }
 }
 /** The same, on the paper's own line (the registration review names the paper beside it). */

@@ -397,7 +397,7 @@ const res = (...a: string[]) => citeText(art6(...a));
 const ks = (...sec: string[]) => cite("kucas-guidelines", ...sec);
 /** a check's legal basis: the citations, and the same in words */
 const by = (cs: Cite[]) => ({ cite: cs, rule: citeText(cs) });
-const waiting = (d: Bi): Bi => renderBi(msg("engine.originWaitWords.2", { c: { text: d, noun: true } }));
+const waiting = (d: Bi): Bi => renderBi(msg("engine.originWaitWords.2", { c: { name: d } }));
 const unitOf = (u?: string): Bi => ({ en: u ?? "", ar: unitIn(u ?? "", "ar") });
 
 
@@ -829,7 +829,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     return fails.length ? { path: "sample", set: true, why: renderBi(msg("agencyRules.reportFails", { detail: { text: fails[0].detail, noun: true } })), basis: paiRule("pai-fails").basis, cite: paiRule("pai-fails").cite,
       required: b("Local procedures: technical inspection, and a sample tested in full in PAI's laboratory; where the test takes more than 4 days, a temporary clearance against the importer's undertaking not to dispose of the goods", "الإجراءات المحلية: فحص فني، وعينة تُختبر كاملة في مختبر الهيئة؛ وإذا تجاوز الاختبار 4 أيام، إفراج مؤقت مقابل تعهد المستورد بعدم التصرف في البضاعة"),
       // (the check by its name: what it found is said once, under the documents; PAI's desk read it twice, 30 November)
-      triggers: fails.map((c) => ({ text: fragment(msg("agencyRules.checkNotMet", { label: { text: c.label } })), cite: c.cite })), always: x.d.always } : undefined;
+      triggers: fails.map((c) => ({ text: fragment(msg("agencyRules.checkNotMet", { label: { name: c.label } })), cite: c.cite })), always: x.d.always } : undefined;
   },
   // no report on the file and none asked for: the importer takes the goods through the local route; one not yet checkable
   "pai-no-report": (x) => {

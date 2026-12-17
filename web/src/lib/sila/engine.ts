@@ -3178,7 +3178,7 @@ export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
 export function originWaitWords(s: Parameters<typeof docOn>[0], invoice: boolean, certificate: boolean): Bi {
   const c = { docType: "COO" as const };
   return invoice && certificate ? renderBi(msg("engine.originWaitWords.1", { c }), { s })
-    : certificate ? renderBi(msg("engine.originWaitWords.2", { c: { text: docOn(s, "COO"), noun: true } })) : b("Waiting for the invoice", "بانتظار الفاتورة");
+    : certificate ? renderBi(msg("engine.originWaitWords.2", { c: { name: docOn(s, "COO") } })) : b("Waiting for the invoice", "بانتظار الفاتورة");
 }
 
 /**

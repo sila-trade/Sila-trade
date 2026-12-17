@@ -811,7 +811,7 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
   const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((a, z) => z.at.localeCompare(a.at))[0];
   const shared = currentDocs(st, s).filter((d) => released(s, bank, d)).length;
   const owed = itemsNamed(s, s.checklist.filter((i) => i.owner === bank && isOpen(i)), "short");
-  const parts = [shared ? renderBi(msg("bank.importerBankRow.1", { shared: { n: shared } })) : undefined, owed.length ? renderBi(msg("engine.originWaitWords.2", { c: { text: { en: listIn(owed.map((x) => lowerFirst(x.en)), "en"), ar: listIn(owed.map((x) => x.ar), "ar") } } })) : undefined].filter((x): x is Bi => !!x);
+  const parts = [shared ? renderBi(msg("bank.importerBankRow.1", { shared: { n: shared } })) : undefined, owed.length ? renderBi(msg("engine.originWaitWords.2", { c: { name: { en: listIn(owed.map((x) => lowerFirst(x.en)), "en"), ar: listIn(owed.map((x) => x.ar), "ar") } } })) : undefined].filter((x): x is Bi => !!x);
   return {
     state: finished ? renderBi(msg("bank.importerBankRow.2", { bankSettled: { date: bankSettledAt(s) } })) : !space ? b("Closed", "مغلقة")
       : requestUntil(space) && !bankRole(s, space.to) ? renderBi(msg("bank.importerBankRow.3", { until: { date: requestUntil(space) } })) : b("Open", "مفتوحة"),

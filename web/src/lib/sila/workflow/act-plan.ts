@@ -63,7 +63,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   if (w.hold) {
     const stating = w.hold === "barred" ? s.checklist.find((i) => (i.type === "INV" || i.type === "COO") && docIn(i)) : undefined;
     const primary: Action | undefined = org !== s.importer || w.hold === "ban" ? message(org === s.importer ? s.broker : s.importer)
-      : stating ? { kind: "sheet", key: stating.key, label: label(msg("lead.planOf.42", { doc: { text: DOC[stating.type].name } })) }
+      : stating ? { kind: "sheet", key: stating.key, label: label(msg("lead.planOf.42", { doc: { name: DOC[stating.type].name } })) }
       : w.hold === "bar" ? { kind: "link", href: "#documents", label: label(msg("lead.planOf.45")) } : message(s.exporter);
     const secondary = org === s.importer && w.hold !== "ban" && primary?.kind !== "message" ? message(s.exporter) : undefined;
     // (only a ban holds the file: a bar the check states is a flag, with what lifts it; law-bars)

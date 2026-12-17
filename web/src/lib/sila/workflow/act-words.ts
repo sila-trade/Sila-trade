@@ -1216,7 +1216,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     // (the money the goods wait for, between companies it doesn't deal with: the importer's payment to its supplier, or
     // the letter of credit; the forwarder's runs)
     if (mine && l.act.on.includes("advance:received")) return { tone: "wait", title: msg("lead.planOf.614", { owns: { org: s.importer, owns: true }, name: { org: s.exporter } }) };
-    if (mine && l.act.on.includes("credit:in")) return { tone: "wait", title: msg("engine.originWaitWords.2", { c: { text: docOn(s, "LC"), noun: true } }) };
+    if (mine && l.act.on.includes("credit:in")) return { tone: "wait", title: msg("engine.originWaitWords.2", { c: { name: docOn(s, "LC") } }) };
     // (the importer's payment in advance, between the two companies of the deal: who acts on it next, and that the
     // supplier is asked for its shipping documents once it confirms the money reached it; card-names, run H on Test)
     if (on.act.id === "advance.pay" || on.act.id === "advance.confirm") { const sent = on.act.id === "advance.confirm", seller = st.orgs?.[s.exporter]?.short;
@@ -1691,12 +1691,12 @@ function sentForm(s: Shipment, st: St, to: string, by: string, row: ChecklistIte
     const was = doc.version > 1 && st.docs ? previousVersion({ docs: st.docs }, doc) : undefined;
     // (a corrected version replacing one the importer had: said as a correction, with what it changed; the owner, 7 Nov)
     if (was) { const changed = versionChanges(was, doc, s.mode);
-      return { title: msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file }), body: changed ? msg("notice.submitDocument.12", { by: { org: by }, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: { org: by } }) }; }
-    if (s.autoRelease && !ask) return { title: msg("notice.submitDocument.in", { what: { text: what, noun: true }, file }), body: msg("act.submitDocument.2", { fem: { key: arFem(what.ar) ? "yes" : "no" }, by: { org: by } }), mail: null };
-    return { title: msg("notice.submitDocument.in", { what: { text: what, noun: true }, file }), body: msg("notice.addDocument.1", { org: { org: by } }), mail: "received" };
+      return { title: msg("notice.submitDocument.fixed", { what: { name: what }, file }), body: changed ? msg("notice.submitDocument.12", { by: { org: by }, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: { org: by } }) }; }
+    if (s.autoRelease && !ask) return { title: msg("notice.submitDocument.in", { what: { name: what }, file }), body: msg("act.submitDocument.2", { fem: { key: arFem(what.ar) ? "yes" : "no" }, by: { org: by } }), mail: null };
+    return { title: msg("notice.submitDocument.in", { what: { name: what }, file }), body: msg("notice.addDocument.1", { org: { org: by } }), mail: "received" };
   }
   // (a document another company asked for is that company's: it hears it is in; a bank by its own e-mail)
-  if (ask && row.asker === to) return { title: msg("notice.submitDocument.6", { by: { org: by, role: true }, what: { text: what, noun: true }, file }), mail: st.orgs?.[to]?.kind === "bank" ? "bank" : "update" };
+  if (ask && row.asker === to) return { title: msg("notice.submitDocument.6", { by: { org: by, role: true }, what: { name: what }, file }), mail: st.orgs?.[to]?.kind === "bank" ? "bank" : "update" };
   return null;
 }
 
@@ -1790,7 +1790,7 @@ export function actNotices(st: St & Pick<State, "mandates">, file: Shipment, bef
     const named = row;
     if (named && a.state !== "done" && !!w && !!a.org && w.org !== a.org)
       for (const to of [s.importer, s.broker, ...(TRANSPORT_ITEMS.includes(named.type) ? [s.exporter] : [])])
-        if (to && to !== a.org && !acted.has(to)) told.push({ to, title: msg("title.askLine.2", { billOn: { text: named.label }, id: { org: a.org } }), act: key(a), mail: "update", named: true });
+        if (to && to !== a.org && !acted.has(to)) told.push({ to, title: msg("title.askLine.2", { billOn: { name: named.label }, id: { org: a.org } }), act: key(a), mail: "update", named: true });
   }
   s = file;
   for (const [to, rows] of asked) {
@@ -1799,7 +1799,7 @@ export function actNotices(st: St & Pick<State, "mandates">, file: Shipment, bef
     const proforma = acted.has(to) && after.some((a) => rowOf(a)?.type === "PROFORMA" && a.state === "done" && was.get(key(a))?.state !== "done" && was.get(key(a))?.org === to);
     const one = rows.length === 1 ? rowOf(rows[0]) : undefined;
     todo.push({ to, act: rows.map(key).join(","), mail: "documents_asked", asks: keys, title: proforma ? msg("notice.askAfterProforma.1", { imp: { org: s.importer }, file: { code: s.id } })
-      : one ? msg("notice.askFreight.1", { importer: { org: from }, label: { text: one.label, noun: true } })
+      : one ? msg("notice.askFreight.1", { importer: { org: from }, label: { name: one.label } })
       : msg("notice.nameForwarder.1", { org: { org: from, role: true }, count: counted("document", rows.length, "obj") }) });
   }
   // (the forwarder asked for its transport document as its booking opens: the request is its notice)

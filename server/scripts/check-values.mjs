@@ -25,7 +25,7 @@ const CLASSES = [
   ["a day formatted by hand", "{ date: iso } (year: false without its year)", /\bfmt(?:Date|When)\(|\b(?:day|dayOf|onDay)\(/],
   ["a document's name", "{ docType: T } (the render carries the file: { s })", /\bdocOn\(|\bDOC\[|\bDOC\.[A-Z_]+\.(?:name|short)\b|\b(?:billOn|requestName)\(/],
   // (a checklist row named by copying its label: since 1 December the row itself, by its key, read from the file)
-  ["a row's label copied", "{ row: it.key } for a row of the file's checklist (the render carries the file: { s })", /^[a-z]\w*!?\.label$/],
+  ["a row's label copied", "{ row: it.key } for a row of the file's checklist (the render carries the file: { s }), or { name: it.label } in a line that outlives the row", /^[a-z]\w*!?\.label$/],
   // (an amount formatted before the message: since 1 December the formatter formats it, by its currency or the home one)
   ["an amount formatted by hand", "{ money: amount, currency } (the home currency: { money, fils: true } or { money, digits })", /\bfmt(?:Fils|Money|HomeAt|Amount)\(|\b(?:money|whole)\(/],
   ["a number turned into text", "{ n: number }", /^`\$\{[\w.!?]*\b(?:length|count)\}`$/],
