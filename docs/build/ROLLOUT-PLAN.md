@@ -5,9 +5,54 @@ as the importer, as the broker and as every other party, every window checked ag
 show. Each phase ends with `scripts/check.sh` passed and its commits pushed; the whole ends with CI's release run, Test,
 and Production on the owner's word.
 
+This is the working plan: it is followed step by step, top to bottom, and its status table below is updated with
+every step's commit. After each phase, its phase check is run and recorded before the next phase starts.
+
 Sources: this repo's guards and walks; the Russian adaptation (`sila-trade/Silatraderussia`, branch `sila-ru`): its
 broker-runs-the-client's-file work (commits 5b6be442, 254b0228, 84386e83) and its consolidation roadmap
 (`docs/build/CONSOLIDATION.md`, root causes RC-A to RC-F), which found the same kinds of defect we keep finding.
+
+## Status
+
+| Step | State | Commit | Note |
+|---|---|---|---|
+| 1.1 Record a client | next | | |
+| 1.2 Open a file for a client | | | |
+| 1.3 A client off Sila | | | |
+| 1.4 One fact for who stands for the importer | | | |
+| 1.5 The broker's screens | | | |
+| 1.6 Walked before it ships | | | |
+| Phase 1 check | | | |
+| 2.1 Who may act, from one table | | | |
+| 2.2 One way to tell the importer's side | | | |
+| 2.3 Kuwait's cast in the walks | | | |
+| 2.4 Every message from the catalogue, typed | | | |
+| 2.5 Every other count to 0 | | | |
+| 2.6 Freeze | | | |
+| Phase 2 check | | | |
+| 3 Window spec | | | |
+| Phase 3 check | | | |
+| 4 Walks over the matrix, manual runs | | | |
+| Phase 4 check | | | |
+| 5 Before rollout | | | |
+| 6 Release | | | |
+
+## Phase checks
+
+Each phase ends with a check of its own claims against the code and the running product, not against this page:
+
+- **Phase 1:** as the broker on the local stack and on Test, record a client off Sila and one on Sila, open a file for
+  each by sea, air and land, run each to release window by window; the client off Sila gets no e-mail; the client on
+  Sila sees its file and its own steps; the server refuses every act a broker may not take for a client (its bank's,
+  its payment, an eBL); the walks with both choices green; `check.sh` and the db lane green.
+- **Phase 2:** every guard's count read from its script (not from this page) is 0; the registry has no hand `ws`; a
+  deliberate regression of each guard's kind fails `check.sh`; CI's release run green.
+- **Phase 3:** every party in the list has rows for every step it takes part in; the walk check reads the spec on every
+  party's screen at every step and fails on a planted mismatch; a sample of rows read against the practice source each
+  cites.
+- **Phase 4:** the walk report shows every pair and named triple reached; every manual run has its findings closed and
+  its rerun recorded.
+- **Phase 5:** each row of the table checked and its evidence linked.
 
 ## Phase 1. A broker opens and runs files for its clients
 
@@ -20,7 +65,7 @@ choice of broker).
 
 | # | Step | Done when |
 |---|---|---|
-| 1.1 | **Record a client.** The brokerage records a client by its name, commercial registration number, customs importer code and the authorization it signed outside Sila (number, date, the file); in force at once. A client on Sila appoints its broker there, as now. (Russia: `recordClient`.) | A walk records one and the server takes it on Postgres. |
+| 1.1 | **Record a client.** The brokerage records a client by its name, commercial registration number, customs importer code and the authorization it signed outside Sila (number, date, the file); in force at once. A client on Sila appoints its broker there, as now. (Russia: `recordClient`; command, policy rule, act-table row, server registry entry with its slice, history and audit lines from the catalogue.) | A walk records one and the server takes it on Postgres. |
 | 1.2 | **Open a file for a client.** `createShipment` from the importer or its broker under an authorization in force (`opensFor`). The broker is the file's broker; the authorization is its appointment; the broker pays the opening. | Rule tests and the server's command test. |
 | 1.3 | **A client off Sila.** What a broker can't do for it in Sila: its bank's steps and an eBL (both need the client itself). The opening offers advance or open account, and a paper bill, telex release or waybill (`opensOn`). A notice never goes to a company not on Sila (`clientOffSila`). | The walks of both. |
 | 1.4 | **One fact for who stands for the importer.** `importerSide` (view.ts): the importer, or the broker running its client's file off Sila. The act table, the importer's-side rules (release, originals received, exemption, the refusal of a request) and the notices read it; a guard (`importer-hand`) holds the hand-written `s.importer` comparisons and may only let them fall. | Guard in place, its count recorded. |
