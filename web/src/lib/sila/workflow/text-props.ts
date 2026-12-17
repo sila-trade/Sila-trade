@@ -190,8 +190,13 @@ export function dayRepeated(item: { heading?: string; lines: string[] }): string
   return undefined;
 }
 /** A text with its companies' names kept whole: the stop in "Kuwait Shipping Agencies Co." ends no sentence. */
-function shielded(text: string, names: string[], things: string[] = []): { text: string; names: string[]; things: string[] } {
+/** An Arabic name as a sentence writes it with a particle joined to it: "لبنك القبلة ش.م.ك.ع", "وبنك …", "للأفق" (li- with
+ * the article), each still the name (Kuwait's cast in the walks: a stop inside the name split its sentence). */
+const withParticles = (names: string[]) => once(names, "particles", () => names.flatMap((n) => !/[\u0600-\u06FF]/.test(n) ? [n]
+  : [n, ...["ل", "و", "ب", "ف", "ك"].map((p) => p + n), ...(n.startsWith("ال") ? [`لل${n.slice(2)}`, `بال${n.slice(2)}`, `وال${n.slice(2)}`] : [])]));
+function shielded(text: string, rawNames: string[], things: string[] = []): { text: string; names: string[]; things: string[] } {
   let t = text;
+  const names = withParticles(rawNames);
   // (only a name the text holds is swapped, in the same order: a split on one it doesn't hold changes nothing)
   const dotted = (l: string[]) => once(l, "dotted", () => [...new Set(l.filter((y) => y.includes(".")))]);
   const a = dotted(names), b = dotted(things);

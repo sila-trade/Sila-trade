@@ -153,7 +153,9 @@ const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a
  * a sentence after a colon, or a clause the name opens, stays inside the one it continues ("By Gulf Horizon: arrives
  * 28 Nov", "The invoice names no model to match: type approval … covers X-100") */
 // (a value marked for render, \uE000…\uE001, reads as its text)
-const atStart = (raw: string) => { const before = raw.replace(/[\uE000\uE001]/g, ""); return !before.trim() || /[.!?؟·]\s+$/.test(before); };
+// (a value's own stop ends no sentence: "Ningbo Everbright Lighting Co., Ltd. rejected amendment 1", Kuwait's cast in
+// the walks, ROLLOUT-PLAN.md 2.3)
+const atStart = (raw: string) => { const before = raw.replace(/[\uE000\uE001]/g, ""); return !before.trim() || (/[.!?؟·]\s+$/.test(before) && !/\.\uE001\s+$/.test(raw)); };
 const afterColon = (raw: string) => /:\s+$/.test(raw.replace(/[\uE000\uE001]/g, ""));
 // (a name a clause goes on from, "…: type approval CITRA-TA-25-3310 covers X-100", is inside that clause: no capital)
 const clauseGoesOn = (next: MsgNode | undefined) => next?.t === "text" && /^ [A-Za-z]/.test(next.v);
