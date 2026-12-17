@@ -3065,6 +3065,16 @@
    ]
   },
   {
+   "en": "{name} sent you the repair invoice · {file}",
+   "ar": "أرسل المستورد {name} إليكم فاتورة الإصلاح · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the road consignment note (CMR) · {file}",
    "ar": "أرسل المستورد {name} إليكم سند النقل البري (CMR) · {file}",
    "to": [
@@ -3419,7 +3429,8 @@
    "ar": "{name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file}",
    "to": [
     "importer",
-    "supplier"
+    "supplier",
+    "supplier's bank"
    ],
    "mail": [
     "decision",
@@ -5880,6 +5891,14 @@
    ]
   },
   {
+   "en": "Repair invoice submitted · {file}",
+   "ar": "قُدّمت فاتورة الإصلاح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
    "en": "Reviewed by customs before arrival · {file}",
    "ar": "راجعته {name} قبل الوصول · {file}",
    "to": [
@@ -6281,24 +6300,6 @@
    "ar": "أُجيب عن سؤالكم",
    "to": [
     "customs"
-   ],
-   "mail": []
-  },
-  {
-   "en": "{name} sent you the repair invoice · {file}",
-   "ar": "أرسل المستورد {name} إليكم فاتورة الإصلاح · {file}",
-   "to": [
-    "broker"
-   ],
-   "mail": [
-    "released"
-   ]
-  },
-  {
-   "en": "Repair invoice submitted · {file}",
-   "ar": "قُدّمت فاتورة الإصلاح · {file}",
-   "to": [
-    "importer"
    ],
    "mail": []
   }

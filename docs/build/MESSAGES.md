@@ -81,7 +81,7 @@ for the file's particulars.
 |---|---|---|
 | Credit request withdrawn · {file} | سُحب طلب الاعتماد · {file} | bank |
 
-## To the broker (190)
+## To the broker (191)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -200,6 +200,7 @@ for the file's particulars.
 | {name} sent you the proforma invoice (no commercial value) · {file} | أرسل المستورد {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) · {file} | released |
 | {name} sent you the release request letter ({name}) · {file} | أرسل المستورد {name} إليكم كتاب طلب الإفراج ({name}) · {file} | released |
 | {name} sent you the release request letter (Ministry of Health) · {file} | أرسل المستورد {name} إليكم كتاب طلب الإفراج (وزارة الصحة) · {file} | released |
+| {name} sent you the repair invoice · {file} | أرسل المستورد {name} إليكم فاتورة الإصلاح · {file} | released |
 | {name} sent you the road consignment note (CMR) · {file} | أرسل المستورد {name} إليكم سند النقل البري (CMR) · {file} | bank, released |
 | {name} sent you the safety data sheet (SDS) · {file} | أرسل المستورد {name} إليكم صحيفة بيانات السلامة · {file} | released |
 | {name} sent you the sea waybill · {file} | أرسل المستورد {name} إليكم مستند الشحن البحري غير القابل للتداول · {file} | bank, released |
@@ -407,7 +408,7 @@ for the file's particulars.
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked, update |
 | {name} confirmed the payment reached its account · {file} | أكّد المورد {name} استلام الدفعة في حسابه · {file} | update |
 
-## To the importer (274)
+## To the importer (275)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -661,6 +662,7 @@ for the file's particulars.
 | Public Authority for Agriculture Affairs and Fish Resources (PAAF): Released · {file} | الهيئة العامة لشئون الزراعة والثروة السمكية: أُفرج عنها · {file} | update |
 | Re-export declared · {file} | بيان إعادة التصدير · {file} | update |
 | Release request needs correction · {file} | طلب الإفراج بحاجة إلى تصحيح · {file} | correction |
+| Repair invoice submitted · {file} | قُدّمت فاتورة الإصلاح · {file} | notice only |
 | Reviewed by customs before arrival · {file} | راجعته {name} قبل الوصول · {file} | notice only |
 | Road consignment note (CMR) corrected · {file} | صُحّح سند النقل البري (CMR) · {file} | update |
 | Road consignment note (CMR) needs correction · {file} | سند النقل البري (CMR) بحاجة إلى تصحيح · {file} | update |
@@ -955,7 +957,7 @@ for the file's particulars.
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked, update |
 | {name} confirmed the payment reached its account · {file} | أكّد المورد {name} استلام الدفعة في حسابه · {file} | update |
 
-## To the supplier's bank (15)
+## To the supplier's bank (16)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -963,6 +965,7 @@ for the file's particulars.
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
 | {name}: complying presentation, honoured · {file} | {name}: تقديم مطابق، تم الوفاء به · {file} | update |
 | {name}: discrepant, refused · {file} | {name}: غير مطابق، مرفوض · {file} | update |
+| {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |
 | {name}: draft paid · {file} | {name}: سُدّدت الكمبيالة · {file} | update |
 | {name}: honoured on the applicant's waiver · {file} | {name}: سُدّدت بناءً على تنازل طالب الاعتماد · {file} | update |
 | {name}: presented to the importer for acceptance · {file} | {name}: قُدّمت إلى المستورد للقبول · {file} | update |

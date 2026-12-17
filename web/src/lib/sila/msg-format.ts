@@ -160,6 +160,14 @@ const afterColon = (raw: string) => /:\s+$/.test(raw.replace(/[\uE000\uE001]/g, 
 // (a name a clause goes on from, "…: type approval CITRA-TA-25-3310 covers X-100", is inside that clause: no capital)
 const clauseGoesOn = (next: MsgNode | undefined) => next?.t === "text" && /^ [A-Za-z]/.test(next.v);
 
+// (Arabic's "ل" written before a value joins it as the language joins it: "ل" + "الاعتماد" reads "للاعتماد", and before a
+// name in Latin letters "لـ": "لـ Gulf Line" never "لGulf Line"; the message writes the particle, the value stays itself)
+const particle = (lang: string, raw: string, v: string) => {
+  if (lang !== "ar" || !/(?:^|[^\u0600-\u06FF\u0640])ل$/.test(raw.replace(/[\u0000\uE000\uE001]/g, ""))) return v;
+  const mark = v.startsWith("\uE000") ? "\uE000" : "", w = v.slice(mark.length);
+  return mark + (w.startsWith("ال") ? `ل${w.slice(2)}` : /^[\u0600-\u06FF]/.test(w) ? w : `ـ${w}`);
+};
+
 function formatNodes(nodes: MsgNode[], lang: string, args: Record<string, MsgArg>, count: { n: number; text: string } | undefined, before: string): string {
   let out = "";
   for (const [at, node] of nodes.entries()) {
@@ -168,7 +176,7 @@ function formatNodes(nodes: MsgNode[], lang: string, args: Record<string, MsgArg
     else {
       const a = args[node.name];
       if (a === undefined) throw new Error(`the message needs {${node.name}}`);
-      if (node.t === "arg") out += textOf(a, atStart(before + out) || (typeof a === "object" && !!a.noun && afterColon(before + out) && !clauseGoesOn(nodes[at + 1])));
+      if (node.t === "arg") out += particle(lang, before + out, textOf(a, atStart(before + out) || (typeof a === "object" && !!a.noun && afterColon(before + out) && !clauseGoesOn(nodes[at + 1]))));
       else if (node.t === "plural") {
         const n = typeof a === "number" ? a : typeof a === "object" && typeof a.n === "number" ? a.n : NaN;
         if (Number.isNaN(n)) throw new Error(`{${node.name}} is counted and isn't a number`);

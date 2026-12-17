@@ -106,6 +106,7 @@ function Wizard({ client }: { client: string }) {
   const supplierName = f.exporter === "__new" ? f.newName.trim() : L(st.orgs[f.exporter]?.short ?? { en: "", ar: "" });
   const otherName = (k: number) => { const o = others[k]; return !o ? "" : o.exporter === "__new" ? o.newName.trim() : L(st.orgs[o.exporter]?.short ?? { en: "", ar: "" }); };
   const fwdName = fwdPick === "__new" ? f.fwdName.trim() : fwdPick ? L(st.orgs[fwdPick]?.short ?? { en: "", ar: "" }) : "";
+  const fwdNamed: Bi = fwdPick === "__new" ? { en: f.fwdName.trim(), ar: f.fwdName.trim() } : st.orgs[fwdPick]?.short ?? { en: "", ar: "" };
 
   // `appointing`: the brokerage whose appointment was just signed, given the file as it opens (or the
   // file waits for its answer)
@@ -184,6 +185,7 @@ function Wizard({ client }: { client: string }) {
   // customs and the agencies are decided once, by letting customs see the file: they get what they use either way
   const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder].filter((o): o is string => !!o));
   const brokerName = signing ? L(st.orgs[signing]?.short ?? atMail?.short ?? { en: "", ar: "" }) : byEmail ? mail : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";
+  const brokerNamed: Bi = st.orgs[broker || awaited]?.short ?? { en: "", ar: "" };
 
   // each way of paying on this deal: when the supplier is paid and how the original documents reach the importer. Under
   // EXW the importer's own forwarder issues the transport document, so a bank can't take it from the supplier.
@@ -563,7 +565,7 @@ function Wizard({ client }: { client: string }) {
                   {/* each further supplier: its own invoice, asked as the file opens, on its own link (D248) */}
                   {others.map((_, k) => <li key={`other-${k}`} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(ow.asked(otherName(k)))}</li>)}
                   {/* the importer's forwarder books once the deal stands: after the proforma, the credit, or the payment in advance */}
-                  {fwdName && mode && fwdAsk && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.forwarderAsked(fwdName, fwdAsk, f.payment))}</li>}
+                  {fwdName && mode && fwdAsk && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.forwarderAsked(fwdNamed, fwdAsk, f.payment))}</li>}
                   {/* an eBL: who it passes through registers from its link (policy: mustRegister); everyone else works from links */}
                   {mode === "sea" && f.bill === "ebl" && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{throughBanks(f)
                     ? say(WIZARD_UI.theBillOfLadingIs)
@@ -574,8 +576,8 @@ function Wizard({ client }: { client: string }) {
                     : arranging ? say(openingWords.arranging(arranging === "supplier" ? "supplier" : arranging === "line" ? "line" : "forwarder",
                         arranging === "supplier" ? supplierName : clrPick === "__fwd" ? f.fwdName.trim() : clrPick === "__new" && f.clrName?.trim() ? f.clrName.trim() : clrPick && !clrPick.startsWith("__") ? L(st.orgs[clrPick]?.short ?? { en: "", ar: "" }) : undefined))
                     : pick === "invite" ? say(WIZARD_UI.giveTheBrokerageSE)
-                    : awaited ? say(openingWords.awaited(brokerName))
-                    : broker ? say(openingWords.appointed(brokerName))
+                    : awaited ? say(openingWords.awaited(brokerNamed))
+                    : broker ? say(openingWords.appointed(brokerNamed))
                     : !pick ? say(WIZARD_UI.chooseWhichOfYourBrokers)
                     : say(WIZARD_UI.noBrokerYetChooseOne)}</li>
                   {/* whether customs sees the file before the goods arrive, as the file's own switch will say it (run C2, N23: with

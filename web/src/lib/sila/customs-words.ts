@@ -36,8 +36,8 @@ export const remitAskedWords = (q: { state: string; at: string; answer?: { at: s
   : renderBi(msg("customs.remitAskedWords.1", { at: { date: q.at } })));
 
 /** The value declared against the exporter's invoice. `gap`: the percentage below it (negative: above). */
-export const declaredGapWords = (gap: number): Bi => (gap > 5 ? renderBi(msg("customs.declaredGapWords.1", { gap: { code: `${gap}` } }))
-  : gap < -5 ? renderBi(msg("customs.declaredGapWords.2", { gap: { code: `${-gap}` } }))
+export const declaredGapWords = (gap: number): Bi => (gap > 5 ? renderBi(msg("customs.declaredGapWords.1", { gap: { n: gap } }))
+  : gap < -5 ? renderBi(msg("customs.declaredGapWords.2", { gap: { n: -gap } }))
   : b("Matches the exporter's invoice.", "يطابق فاتورة المصدّر."));
 
 /** The producer a certificate of origin names, registered in a free zone. */

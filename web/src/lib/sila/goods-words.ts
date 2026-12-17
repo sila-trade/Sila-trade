@@ -1,5 +1,5 @@
-import { edged, msg, renderBi, fragment } from "./msg";
-import { type Bi, isolate, lowerFirst, listBi } from "../i18n";
+import { edged, msg, renderBi, fragment, type RefOf } from "./msg";
+import { type Bi, isolate, lowerFirst } from "../i18n";
 import { WIZARD_UI } from "./wizard-ui";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { financeable, throughBanks } from "./types";
@@ -188,21 +188,16 @@ export const openingWords = {
    * documents' names; and, where it owes one, its freight invoice once the goods are loaded (actions.ts askFreight).
    * Nothing to say where it owes nothing.
    */
-  forwarderAsk: (docs: Bi[], freight: boolean): { first?: Bi; freight: boolean } | undefined =>
-    docs.length || freight ? { first: docs.length ? listBi(docs.map((d) => fragment(msg("plan.owed.docs", { docs: { list: [{ text: d, noun: true }] } })))) : undefined, freight } : undefined,
-  ownRequest: (ask: { first?: Bi; freight: boolean }): Bi => (!ask.first
-    ? b("It gets its own request for its freight invoice once the goods are loaded.", "يصله طلب خاص بفاتورة الشحن بعد تحميل البضاعة.")
-    : ask.freight ? renderBi(msg("goods.dealMeansWords.2", { doc: { docType: "FREIGHT" }, first: { text: ask.first } }))
-    : renderBi(msg("goods.dealMeansWords.3", { first: { text: ask.first } }))),
+  forwarderAsk: (docs: Bi[], freight: boolean): { first?: RefOf["list"]; freight: boolean } | undefined =>
+    docs.length || freight ? { first: docs.length ? { list: docs.map((d) => ({ msg: msg("plan.owed.docs", { docs: { list: [{ text: d, noun: true }] } }) })) } : undefined, freight } : undefined,
+  ownRequest: (ask: { first?: RefOf["list"]; freight: boolean }): Bi => renderBi(msg("goods.dealMeansWords.2", { has: { key: ask.first ? "yes" : "no" }, first: ask.first ?? { list: [] }, freight: { key: ask.freight ? "yes" : "no" }, doc: { docType: "FREIGHT" } })),
   /** the importer's forwarder books once the deal stands: after the credit, the payment in advance, or the proforma */
-  forwarderAsked: (name: string, ask: { first?: Bi; freight: boolean }, payment?: string): Bi => {
-    const freight = b(ask.first ? ", and for its freight invoice once the goods are loaded" : "", ask.first ? "، وفاتورة الشحن بعد تحميل البضاعة" : "");
-    if (!ask.first) return renderBi(msg("goods.dealMeansWords.4", { doc: { docType: "FREIGHT" }, same: { code: `${name}` } }));
-    const what = ask.first, more = ask.freight ? freight : b("", "");
-    return payment === "lc"
-      ? renderBi(msg("goods.dealMeansWords.5", { doc: { docType: "LC" }, same: { code: `${name}` }, what: { text: what }, more: { text: more } }))
-      : payment === "advance" ? renderBi(msg("goods.dealMeansWords.6", { same: { code: `${name}` }, what: { text: what }, more: { text: more } }))
-      : renderBi(msg("goods.forwarder.afterProforma", { same: { code: name }, what: { text: what }, more: { text: more }, pro: { docType: "PROFORMA" } }));
+  forwarderAsked: (name: Bi, ask: { first?: RefOf["list"]; freight: boolean }, payment?: string): Bi => {
+    if (!ask.first) return renderBi(msg("goods.dealMeansWords.4", { doc: { docType: "FREIGHT" }, same: { text: name } }));
+    const v = { same: { text: name }, what: ask.first, freight: { key: ask.freight ? "yes" : "no" }, fr: { docType: "FREIGHT" as const } };
+    return payment === "lc" ? renderBi(msg("goods.dealMeansWords.5", { ...v, doc: { docType: "LC" } }))
+      : payment === "advance" ? renderBi(msg("goods.dealMeansWords.6", v))
+      : renderBi(msg("goods.forwarder.afterProforma", { ...v, pro: { docType: "PROFORMA" } }));
   },
   /** the sailing dates come with the booking, from whoever books: the importer's forwarder, the importer itself with
    * none (manual run 7, M101: "your forwarder adds them" with "None, or not yet" chosen), or the supplier's side */
@@ -223,12 +218,12 @@ export const openingWords = {
     const named = who?.trim() ? b(who.trim(), who.trim()) : as === "line" ? b(lowerFirst(WIZARD_UI.theShippingLineOrIts.en), WIZARD_UI.theShippingLineOrIts.ar) : undefined;
     return renderBi(msg("goods.dealMeansWords.9", { named: { key: named ? "yes" : "no" }, who: { text: named ?? { en: "", ar: "" } }, as: { key: as } }));
   },
-  awaited: (broker: string): Bi => renderBi(msg("goods.dealMeansWords.10", { broker: { code: `${broker}` } })),
+  awaited: (broker: Bi): Bi => renderBi(msg("goods.dealMeansWords.10", { broker: { text: broker } })),
   /** a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */
   creditCopy: (ref: string, file: string): Bi => renderBi(msg("goods.dealMeansWords.11", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` }, file: { code: `${file}` } })),
   /** the credit asked for with the proforma; the permits the goods need before they ship applied for first */
   creditAsked: (permits: Bi[]): Bi => renderBi(msg("goods.creditAsked", { pro: { docType: "PROFORMA" }, permits: { list: permits.map((x) => ({ text: x, noun: true })) }, has: { key: permits.length ? "yes" : "no" }, lc: { docType: "LC" } })),
-  appointed: (broker: string): Bi => renderBi(msg("goods.dealMeansWords.12", { broker: { code: `${broker}` } })) };
+  appointed: (broker: Bi): Bi => renderBi(msg("goods.dealMeansWords.12", { broker: { text: broker } })) };
 
 /** The new-file wizard's questions and choices that name the deal (new-shipment.tsx). */
 export const wizardWords = {

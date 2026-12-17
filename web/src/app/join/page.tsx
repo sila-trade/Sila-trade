@@ -21,7 +21,7 @@ type Link = { org: Bi; domain: string | null; until: string; email?: string };
  */
 function Inner() {
   const tx = useTx(), say = useSay();
-  const { L, lang } = useT();
+  const { lang } = useT();
   const q = useSearchParams();
   const t = q.get("t") ?? "", confirm = q.get("confirm") ?? "", invite = q.get("invite") ?? "";
   const [link, setLink] = useState<Link | null>(null);
@@ -62,7 +62,7 @@ function Inner() {
     </AuthPage>
   );
   return (
-    <AuthPage title={link ? say(askToJoinWords(L(link.org))) : say(A_JOIN_UI.askToJoin)}
+    <AuthPage title={link ? say(askToJoinWords(link.org)) : say(A_JOIN_UI.askToJoin)}
       sub={link ? link.email ? say(A_JOIN_UI.giveYourNameAndA)
         : say(A_JOIN_UI.silaSendsALinkTo) : undefined}>
       <Problem text={problem} />

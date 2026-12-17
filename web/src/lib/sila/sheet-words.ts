@@ -3,14 +3,14 @@ import { fmtDate } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { eblBill, originGroup } from "./catalog";
 import { appointStage } from "./checklist-words";
-import { importerSeat, agentIs, agentOf, agentPartOf, availableFrom, deliveredAgainst, dueOf, shippedByWords, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
+import { importerSeat, agentIs, agentOf, agentPartOf, availableFrom, deliveredAgainst, deliveredAgainstSaid, dueOf, shippedByWords, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
 import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { modeTerms } from "./mode-words";
 import { fragment, msg, renderBi, type Msg } from "./msg";
-import { partyNamed } from "./parties";
+import { partyRef } from "./parties";
 import { holdingBank, holdReleased } from "./money";
 import { telexRelease } from "./bills";
 import { docIn, rowChecked, rowDoc, sentBack, awaitsConfirm } from "./rows";
@@ -37,9 +37,9 @@ export function issueDeliveryMsg(st: Pick<State, "orgs" | "docs">, s: Shipment):
   const r = holdReleased(s), bank = holdingBank(s);
   if (s.mode !== "sea" && bank && r && st.orgs[bank])
     // (to the importer the step's title names: "the importer" here, never its name again; manual runs M1-M11)
-    return msg("sheetWords.issueDeliveryWords.1", { bank: { org: bank }, to: { text: r.to && r.to !== s.importer ? partyNamed(st, r.to) : fragment(msg("part.importer")) },
+    return msg("sheetWords.issueDeliveryWords.1", { bank: { org: bank }, to: r.to && r.to !== s.importer ? partyRef(st, r.to) : { org: "", or: msg("part.importer") },
       at: { date: r.at }, ref: { code: r.ref || "none" } });
-  return msg("sheetWords.issueDeliveryWords.2", { against: { text: deliveredAgainst(s, st, true) } });
+  return msg("sheetWords.issueDeliveryWords.2", { against: { msg: deliveredAgainstSaid(s, st, true) } });
 }
 export const issueDeliveryWords = (st: Pick<State, "orgs" | "docs">, s: Shipment): Bi => renderBi(issueDeliveryMsg(st, s), { st });
 
@@ -125,7 +125,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     // the origin office's word
     // (to the agent the file names, or the one its bill makes it: the forwarder's at the port under its house bill, run I)
     BL: eblHere ? renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: agentV }), { st })
-      : s.billKind === "swb" || telexRelease(s) ? renderBi(msg("sheetWords.sheetWords.3", { doc: { docType: "DO" }, agentIs: agentV, against: { text: against } }), { st })
+      : s.billKind === "swb" || telexRelease(s) ? renderBi(msg("sheetWords.sheetWords.3", { doc: { docType: "DO" }, agentIs: agentV, against: { msg: deliveredAgainstSaid(s, st) } }), { st, s })
       : brokerIsMe ? renderBi(msg("sheetWords.sheetWords.4", { doc: { docType: "DO" }, agentIs: agentV }), { st }) : fragment(msg("sheetWords.sheetWords.5", { doc: { docType: "DO" }, brokerName: { org: s.broker ?? "", or: msg("part.broker") }, agentIs: agentV }), { st }),
     EBL: renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: agentV }), { st }),
     DO: fragment(msg("sheetWords.sheetWords.7", { declares, arrivalAt: { text: modeTerms(s).arrivalAt } }), { st }),
@@ -199,16 +199,16 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
         : later ? renderBi(msg("sheet.yourStepFrom", { from: { date: from ?? dueOf(it) }, youDo: { text: youDo } }))
           : dueOf(it) && isOverdue(it, now) ? renderBi(msg("sheet.yourStepDue", { act: { text: youDo }, dueAt: { date: dueOf(it) } }))
           : renderBi(msg("sheetWords.sheetWords.21", { youDo: { text: youDo }, due }))
-      : sentBack(it) ? renderBi(msg("sheetWords.sheetWords.22", { ownerName: { text: ownerName } }))
+      : sentBack(it) ? renderBi(msg("sheetWords.sheetWords.22", { ownerName: { org: it.owner } }), { st })
         : later ? renderBi(msg("sheet.theySubmitLater", { owner: { text: ownerName }, when: { key: after ? "after" : from ? "from" : dueOf(it) ? "by" : "none" }, after: { text: after ?? b("", "") }, from: { date: from }, due }))
-          : isOverdue(it, now) ? renderBi(msg("sheetWords.sheetWords.23", { ownerName: { text: ownerName }, dueAt: { date: dueOf(it) ?? "" } }))
-            : renderBi(msg("sheetWords.sheetWords.28", { ownerName: { text: ownerName }, dueAt: { date: dueOf(it) ?? "" }, dueAt2: { key: dueOf(it) ? "yes" : "no" } }));
+          : isOverdue(it, now) ? renderBi(msg("sheetWords.sheetWords.23", { ownerName: { org: it.owner }, dueAt: { date: dueOf(it) ?? "" } }), { st })
+            : renderBi(msg("sheetWords.sheetWords.28", { ownerName: { org: it.owner }, dueAt: { date: dueOf(it) ?? "" }, dueAt2: { key: dueOf(it) ? "yes" : "no" } }), { st });
   // the appointment's line to the importer: signed once it is, waiting on the broker's acceptance as much as after it
   // (a first-time run read "Yours to sign" over "Signed 7 Nov 2026. Waiting for … to accept it", 7 November)
   const appointLine = appoint ? (open && appoint === "choose" ? b("Yours: choose the broker", "عليكم اختيار المخلّص") : open && appoint !== "asked" ? b("Yours to sign", "عليكم توقيعه") : b("Signed by you", "وقّعتموه")) : undefined;
   return {
     appoint, appointLine, later, steps, now: nowText,
-    remind: renderBi(msg("sheetWords.sheetWords.24", { ownerName: { text: ownerName } })),
+    remind: renderBi(msg("sheetWords.sheetWords.24", { ownerName: { org: it.owner } }), { st }),
     // the delivery order still to come, to the importer or its broker: they ask the agent at arrival for it, or another
     // in place of the one asked (the line abroad, by default, until its agent at the port is named: the broker had no
     // way to name it, 9 November)

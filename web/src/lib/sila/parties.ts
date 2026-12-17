@@ -108,6 +108,8 @@ export function partyPapers(role: PartyRole, country: string = HOME.country): Do
  * where one on Sila bears it, else as written. Release run 302: a bank's Arabic card read "أُفرج عنها إلى Ningbo
  * Everbright Lighting", the release having kept the seller's English name.
  */
+export const partyRef = (st: Pick<State, "orgs">, x: string): { org: string; named: string } =>
+  ({ org: (st.orgs[x] ? x : Object.values(st.orgs).find((y) => namedAs(y, x))?.id) ?? "", named: x });
 export function partyNamed(st: Pick<State, "orgs">, x: string): Bi {
   const o = st.orgs[x] ?? Object.values(st.orgs).find((y) => namedAs(y, x));
   return o ? o.short : { en: x, ar: x };

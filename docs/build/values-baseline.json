@@ -1,19 +1,5 @@
 {
  "note": "Message values still made in code, by message, value and what it is (server/scripts/check-values.mjs): each may only go, as it is typed; a new one fails.",
- "total": 13,
- "values": {
-  "bank.collectionStepsWords.2|acts|words written in code": 1,
-  "bills.originals.where|bank|a company's name": 1,
-  "check.place.same|doc|a document's name": 1,
-  "check.place.same|here|a day formatted by hand": 1,
-  "credit.consignedTo|doc|a document's name": 1,
-  "credit.creditDetails.8|v|a document's name": 1,
-  "credit.stating|doc|a document's name": 1,
-  "credit.toOrder|doc|a document's name": 1,
-  "docWords.wrongTitleWords.1|r|a document's name": 1,
-  "engine.declared.agree|docs|a document's name": 1,
-  "notice.advice.intro|request|a document's name": 1,
-  "notice.adviceNotice.1|lead|words written in code": 1,
-  "originals.theBills|bills|a document's name": 1
- }
+ "total": 0,
+ "values": {}
 }

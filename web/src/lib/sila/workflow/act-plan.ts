@@ -1,7 +1,6 @@
 import { modeTerms } from "../mode-words";
 import { capital, inLang, msg, type Msg } from "../msg";
 import { isLicensed, teamOf } from "../roles";
-import { owns } from "../../i18n";
 import { surrenderee } from "../parties";
 import type { Me, Shipment, State } from "../types";
 import { stepsOf, type Step } from "../process";
@@ -93,7 +92,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   if (me.ws === "broker" && !me.licensed && l.act.org === org && ["declaration.prepare", "declaration.approve"].includes(l.act.act.id)) {
     const team = teamOf(st, me.person), checking = !team.some(isLicensed) ? team.find((p) => !!p.licence && !!p.checking) : undefined;
     if (!team.some(isLicensed)) return checking
-      ? { tone: "wait", title: label(msg("lead.planOf.508", { owns: { text: { en: owns(checking.name.en), ar: checking.name.ar } } })),
+      ? { tone: "wait", title: label(msg("lead.planOf.508", { name: { person: checking.id, owns: true } })),
         body: label(msg("plan.licence.checking", { licence: { code: checking.licence ?? "" }, name: { person: checking.id } })), primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: label(msg("lead.planOf.479")) } }
       : { tone: "do", title: label(msg("lead.planOf.509")), body: label(msg("lead.planOf.510", { part2: { org: me.org.id } })), primary: { kind: "link", href: "/broker/team/", label: label(msg("lead.planOf.511")) } };
   }

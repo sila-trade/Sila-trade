@@ -20,8 +20,9 @@ export type RefOf = {
   /** a document on the file, by its id: named as the file names it (an agency's approval by its own row); `numbered`:
    * with its number after its name, where it has one */
   doc: { doc: string; short?: true; numbered?: true };
-  /** a kind of document on the file: named as the file names it */
-  docType: { docType: DocType; short?: true };
+  /** a kind of document on the file: named as the file names it; `number`: with its number after its name, where it
+   * has one ("Health certificate HC-2291") */
+  docType: { docType: DocType; short?: true; title?: true; number?: string };
   /** a row of the file's checklist, by its key: its own label, read as a document's name (lower case inside an English
    * sentence, its capital where it opens one, its Arabic gender) */
   row: { row: string };
@@ -32,10 +33,12 @@ export type RefOf = {
   /** a company: its name; "you" to the company reading (`{x, select, you {…} other {…}}`). `owns`: as the one whose
    * thing it is ("Sinotrans'", "Gulf Line's"); `role`: an Arabic sentence's subject, the part it plays on the file
    * before its name ("المورد …"; English is its name alone); `or`: the part it plays, said where it isn't named yet ("the
-   * supplier", a message of the catalogue's parts) */
-  org: { org: string; owns?: true; role?: true; or?: Msg };
-  /** `or`: the part the person plays, from the catalogue, where none is named yet ("the broker") */
-  person: { person: string; or?: Msg; org?: string };
+   * supplier", a message of the catalogue's parts); `named`: a company not on Sila, by the name the file gives it (a
+   * release to a party the seller named) */
+  org: { org: string; owns?: true; role?: true; or?: Msg; named?: string };
+  /** `or`: the part the person plays, from the catalogue, where none is named yet ("the broker"); `owns`: as the one whose
+   * thing it is ("Khalid's") */
+  person: { person: string; or?: Msg; org?: string; owns?: true };
   /** an amount: with `currency`, as documents write it ("USD 12,400.50"); without, in the home currency, in fils
    * (`fils`) or to `digits` decimals ("KWD 1,234") */
   money: { money: number; currency?: string; digits?: number; fils?: true };
@@ -60,8 +63,9 @@ export type RefOf = {
   * fowl cuts"), where two of its items may share a tariff line. */
   goods: { goods: { hs?: string; desc: Bi }; n?: number };
   /** another message, said in its place; `inside`: a part of a line said inside it, never with a capital of its own
-   * ("Luminaires and lighting fittings · arrived 28 Sept") */
-  msg: { msg: Msg; inside?: true };
+   * ("Luminaires and lighting fittings · arrived 28 Sept"); `opens`: it opens the sentence, with its capital, though the
+   * line around it is said as a part (a lead's body: "The original bills of lading come to you …") */
+  msg: { msg: Msg; inside?: true; opens?: true };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
    * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own; "dot": "A · B", the parts of a line) */
   list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" | "dot" };
@@ -175,7 +179,9 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     }
     case "docType": {
       const x = r as RefOf["docType"];
-      return docName(docOn(ctx.s, x.docType, x.short ? "short" : "name"), lang);
+      const n = docOn(ctx.s, x.docType, x.short ? "short" : "name");
+      // (`title`: quoted as a title, as written: "This file is titled "Packing list""; never put in lower case)
+      return x.title ? { text: () => n[lang], key: arFem(n.ar) ? "f" : "m", noun: true } : docName(n, lang, x.number);
     }
     case "name": return docName((r as RefOf["name"]).name, lang);
     case "row": {
@@ -187,6 +193,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       // (customs by the post the file's goods enter at, "Customs at Shuwaikh Port", where the file says)
       const x = r as RefOf["org"], o = ctx.st?.orgs[x.org];
       // (not named yet: the part it plays, as the catalogue says it, a sentence's capital where it opens one)
+      if (!o && x.named?.trim()) return { text: lang === "en" && x.owns ? owns(x.named.trim()) : x.named.trim(), key: "other" };
       if (!o && x.or) { const or = x.or; return { text: (start) => { const t = render(or, lang, ctx, start); return lang === "en" && x.owns ? owns(t) : t; }, key: "other" }; }
       const name = (o?.kind === "customs" && ctx.s && "post" in ctx.s && ctx.s.post ? customsAt(ctx.s.post as string)[lang] : undefined) ?? o?.short[lang] ?? "—";
       const text = lang === "en" ? (x.owns ? owns(name) : name) : x.role ? `${partAr(ctx.s ?? undefined, x.org, o?.kind)} ${name}` : name;
@@ -195,8 +202,8 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     case "person": {
       // (`org`: the person's company, named where the person isn't known to the reader)
       const x = r as RefOf["person"], name = ctx.st?.people?.[x.person]?.name[lang] ?? (x.org ? ctx.st?.orgs[x.org]?.short[lang] : undefined);
-      if (!name && x.or) { const or = x.or; return { text: (start) => render(or, lang, ctx, start) }; }
-      return name ?? "—";
+      if (!name && x.or) { const or = x.or; return { text: (start) => { const t = render(or, lang, ctx, start); return lang === "en" && x.owns ? owns(t) : t; } }; }
+      return lang === "en" && x.owns && name ? owns(name) : name ?? "—";
     }
     case "money": {
       const x = r as RefOf["money"];
@@ -230,7 +237,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     }
     case "msg": {
       const x = r as RefOf["msg"];
-      return { text: (start) => render(x.msg, lang, ctx, x.inside ? false : start) };
+      return { text: (start) => render(x.msg, lang, ctx, x.inside ? false : x.opens || start) };
     }
     case "list": {
       const x = r as RefOf["list"];

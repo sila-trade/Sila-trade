@@ -55,7 +55,6 @@ export function originalsTracking(st: { bankSets?: BankSet[] }, s: Shipment): st
 type Reader = "importer" | "bank" | "agent" | "other";
 const readerOf = (s: Shipment, org: string): Reader =>
   importerSeat(s, org) ? "importer" : org === s.guarantee?.bank || (!!s.bank && org === s.bank) ? "bank" : !!s.agent && org === s.agent ? "agent" : "other";
-const nameOf = (st: Pick<State, "orgs">, id: string | undefined, fallback: Bi): Bi => (id && st.orgs[id]?.short) || fallback;
 
 /**
  * What the delivery order is collected against while a paper bill's originals are out, as `org` reads it, where no
@@ -81,16 +80,21 @@ export function doAgainstWords(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
 
 /** Where the originals are, as `org` reads it: a sentence's middle ("the original bills of lading are with your bank"). */
 export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: BankSet[] }, s: Shipment, org: string): Bi | undefined {
+  const m = originalsSaid(st, s, org);
+  return m && fragment(m, { st, s });
+}
+/** Where the originals are, as a message (originalsLine renders it). */
+export function originalsSaid(st: Pick<State, "orgs" | "docs"> & { bankSets?: BankSet[] }, s: Shipment, org: string): Msg | undefined {
   const at = originalsAt(st, s);
   if (!at) return undefined;
   const r = readerOf(s, org);
   // (the file's bill by its own name: a charter party bill of lading on a bulk file, never "bill of lading" alone)
   const bill = billOn(s), bills = { en: bill.en.replace(/bill of lading$/, "bills of lading") };
   // (the importer reads "your bank"; another party, the importer's bank by name where its view keeps it)
-  const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, fragment(msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }), { st }));
+  const bank = r === "importer" ? { org: "", or: msg("part.yourBank") } : { org: s.bank ?? "", or: msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }) };
   const agentV = agentIs(st, s);
   // (where they are, as the reader reads it: "you" to the one they are with or go to)
-  const said = (where: string, you: boolean) => fragment(msg("bills.originals.where", { at: { key: where }, you: { key: you ? "yes" : "no" }, bill: { text: { en: bills.en, ar: bill.ar } }, bank: { text: bank }, imp: { org: s.importer, or: msg("part.importer") } }), { st });
+  const said = (where: string, you: boolean) => msg("bills.originals.where", { at: { key: where }, you: { key: you ? "yes" : "no" }, bill: { name: { en: bills.en, ar: bill.ar } }, bank, imp: { org: s.importer, or: msg("part.importer") } });
   switch (at) {
     case "seller": case "toBank": case "bank": return said(at, r === "bank");
     case "viaBank": return said(at, false);
@@ -98,7 +102,7 @@ export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: Ba
     // importer read "on their way" while the supplier's own page still said "Send the originals", audit of 15 November)
     case "toImporter": return said(s.originalsSent ? "sent" : "courier", r === "importer");
     case "importer": return said("importer", r === "importer");
-    case "agent": return r === "agent" ? fragment(msg("bills.originalsLine.2", { bill: { docType: billType(s) } }), { s }) : fragment(msg("bills.originalsLine.3", { bill: { docType: billType(s) }, agent: agentV }), { st, s });
+    case "agent": return r === "agent" ? msg("bills.originalsLine.2", { bill: { docType: billType(s) } }) : msg("bills.originalsLine.3", { bill: { docType: billType(s) }, agent: agentV });
   }
 }
 
@@ -369,6 +373,8 @@ export const originalsSending = (s: Pick<Shipment, "originalsSent">) => s.origin
 export const originalsToReturn = (s: Pick<Shipment, "originalsBack">) => (s.originalsBack && !s.originalsBack.sent ? s.originalsBack : undefined);
 /** A company's hand-over of the sending of its documents on the file, its record (to whom, when). */
 export const handOverBy = (s: Pick<Shipment, "handedTo">, org: string) => s.handedTo?.find((h) => h.from === org);
+/** The companies whose documents `org` sends for them, handed to it (handOver). */
+export const handedFor = (s: Pick<Shipment, "handedTo">, org: string) => (s.handedTo ?? []).filter((h) => h.to === org).map((h) => h.from);
 /** In the view of a party that doesn't see the eBL until it is surrendered to it (the delivery order's issuer): who holds it. */
 export const eblHeldByView = (s: Pick<Shipment, "eblHeldBy">) => s.eblHeldBy;
 

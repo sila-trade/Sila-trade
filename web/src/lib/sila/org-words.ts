@@ -1,5 +1,5 @@
 import { countOf, msg, renderBi, fragment, edged } from "./msg";
-import { type Bi, listIn } from "../i18n";
+import type { Bi } from "../i18n";
 import { regimeOf } from "./agency";
 import { POSTS } from "./catalog";
 import { PARTY, roleOf } from "./parties";
@@ -13,46 +13,44 @@ import { CONTACT } from "./home";
 // screens lay it out). Names come in as the reader's language shows them.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const list = (xs: string[]) => b(listIn(xs, "en", { and: false }), listIn(xs, "ar", { and: false }));
 
 // registering
 /** The password still too short, as typed. */
 export const passwordShortWords = (n: number): Bi => fragment(msg("orgWords.top.1", { n: { n: n } }));
 /** A broker invited an importer, to be appointed by it. */
-export const invitedToAppointWords = (broker: string): Bi => fragment(msg("orgWords.top.2", { broker: { code: `${broker}` } }));
+export const invitedToAppointWords = (broker: Bi): Bi => fragment(msg("orgWords.top.2", { broker: { text: broker } }));
 /** An importer invited a brokerage it names (the demo's invitation). */
 export const invitedBrokerageWords = (importer: string, brokerage: string, importerShort: string): Bi => renderBi(msg("org.invitedBrokerage", { importer: { code: importer }, brokerage: { code: brokerage }, short: { code: importerShort } }));
 /** An importer appointed a brokerage already: the appointment waits for its answer. */
-export const appointedYouWords = (importer: string): Bi => fragment(msg("orgWords.top.3", { importer: { code: `${importer}` } }));
+export const appointedYouWords = (importer: Bi): Bi => fragment(msg("orgWords.top.3", { importer: { text: importer } }));
 /** An importer invited a brokerage: it signs the appointment once the brokerage registers. */
-export const invitedYouAsBrokerWords = (importer: string): Bi => fragment(msg("orgWords.top.4", { importer: { code: `${importer}` } }));
+export const invitedYouAsBrokerWords = (importer: Bi): Bi => fragment(msg("orgWords.top.4", { importer: { text: importer } }));
 /** The confirmation link sent on registering, and the papers that follow it. */
 export const confirmLinkSentWords = (email: string): Bi => renderBi(msg("orgWords.top.5", { email: { code: `${email}` } }));
 export const passwordForWords = (email?: string): Bi => renderBi(msg("org.passwordFor", { email: { code: email ?? "" } }));
-export const stillNeededWords = (items: string[]): Bi => renderBi(msg("orgWords.top.6", { items: { text: list(items) } }));
 /** The company's papers, given once, and what they open: verification for an eBL, the clients' files, every shipment. */
 export const papersOnceWords = (kind: string, org: string): Bi => renderBi(msg("org.papersOnce", { org: { text: { en: org, ar: org }, owns: true }, kind: { key: kind === "bank" || kind === "carrier" ? "ebl" : kind === "broker" ? "broker" : "other" } }));
 
 // invitations and links to join
 /** An invitation to a company: join it, add it to an existing account, or set a password. */
-export const joinOrgWords = (org: string): Bi => renderBi(msg("orgWords.top.7", { same: { code: `${org}` } }));
+export const joinOrgWords = (org: Bi): Bi => renderBi(msg("orgWords.top.7", { same: { text: org } }));
 export const existingAccountWords = (email: string): Bi => fragment(msg("orgWords.top.8", { email: { code: `${email}` } }));
 export const setPasswordForWords = (email: string): Bi => renderBi(msg("orgWords.top.9", { email: { code: `${email}` } }));
 /** Asking to join from a colleague's link: the link sent to confirm, the addresses it takes, until when it works. */
-export const askToJoinWords = (org: string): Bi => renderBi(msg("orgWords.top.10", { same: { code: `${org}` } }));
+export const askToJoinWords = (org: Bi): Bi => renderBi(msg("orgWords.top.10", { same: { text: org } }));
 export const openWithinWords = (email: string): Bi => renderBi(msg("orgWords.top.11", { email: { code: `${email}` } }));
 export const addressesAtWords = (domain: string): Bi => renderBi(msg("orgWords.top.12", { domain: { code: `${domain}` } }));
 export const linkWorksUntilWords = (until: string): Bi => renderBi(msg("orgWords.top.13", { until: { date: until } }));
 /** A link to join, as its makers see it: open until a day (for one domain), or none yet. */
-export const joinLinkWords = (where: string, link?: { until: string; domain?: string }): Bi => link
-  ? renderBi(msg("orgWords.joinLinkWords.1", { where: { code: `${where}` }, until: { date: link.until }, domain: { code: link.domain ? `${link.domain}` : "" } }))
-  : renderBi(msg("orgWords.top.14", { where: { code: `${where}` } }));
-export const joinShareWords = (where: string, url: string) => ({ title: renderBi(msg("orgWords.top.7", { same: { code: `${where}` } })), chat: renderBi(msg("orgWords.top.16", { where: { code: `${where}` }, url: { code: `${url}` } })) });
+export const joinLinkWords = (where: Bi, link?: { until: string; domain?: string }): Bi => link
+  ? renderBi(msg("orgWords.joinLinkWords.1", { where: { text: where }, until: { date: link.until }, domain: { code: link.domain ? `${link.domain}` : "" } }))
+  : renderBi(msg("orgWords.top.14", { where: { text: where } }));
+export const joinShareWords = (where: Bi, url: string) => ({ title: joinOrgWords(where), chat: renderBi(msg("orgWords.top.16", { where: { text: where }, url: { code: url } })) });
 /** Someone who asked to join: when, and from whose link. */
 export const askedJoinWords = (at: string, from?: "you" | string): Bi => {
   return fragment(msg("orgWords.top.18", { at: { date: at }, via: { key: from === "you" ? "you" : from ? "named" : "none" }, named: { msg: msg("orgWords.askedJoinWords.1", { from: { code: from ?? "" } }) } }));
 };
-export const sentToWords = (to: string[]): Bi => renderBi(msg("orgWords.top.19", { to: { text: list(to) } }));
+export const sentToWords = (to: string[]): Bi => renderBi(msg("orgWords.top.19", { to: { list: to.map((code) => ({ code })) } }));
 export const invitationSentWords = (to: string): Bi => renderBi(msg("orgWords.top.20", { to: { code: `${to}` } }));
 
 // people and access
@@ -62,7 +60,7 @@ export const isAdminWords = (st: Pick<State, "orgs" | "people">, person: string)
 export const isLicensedWords = (st: Pick<State, "orgs" | "people">, person: string): Bi => fragment(msg("orgWords.top.22", { person: { person } }), { st });
 /** Questions before acting on someone or a company. */
 export const removeWho = (st: Pick<State, "orgs" | "people">, person: string): Bi => renderBi(msg("orgWords.top.23", { who: { person } }), { st });
-export const refuseWho = (who: string): Bi => renderBi(msg("orgWords.top.24", { who: { code: `${who}` } }));
+export const refuseWho = (who: string): Bi => renderBi(msg("orgWords.top.24", { who: { code: who } }));
 export const editWho = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.25", { who: { org } }), { st });
 export const suspendWho = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.26", { who: { org } }), { st });
 export const addPersonAtWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.27", { same: { org } }), { st });
@@ -74,7 +72,7 @@ export const orgCountsWords = (files?: number, people?: number): Bi => edged(fra
 export const closeAccountWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.30", { same: { org } }), { st });
 export const closeTitleWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.31", { same: { org } }), { st });
 /** A post's log of every file sent and view; an officer's counts. */
-export const postLogWords = (post: string): Bi => fragment(msg("orgWords.top.32", { post: { code: `${post}` } }));
+export const postLogWords = (post: Bi): Bi => fragment(msg("orgWords.top.32", { post: { text: post } }));
 export const officerCountsWords = (views: number, reviews: number, questions: number): Bi[] => [
   countOf("view", views),
   countOf("review", reviews),
@@ -97,13 +95,11 @@ export const orgEmailWords = (org: string): Bi => fragment(msg("org.email", { or
 export const accountBackWords = (email: string): Bi => renderBi(msg("orgWords.top.39", { email: { code: `${email}` } }));
 export const emailNowWords = (email: string): Bi => renderBi(msg("orgWords.top.40", { email: { code: `${email}` } }));
 /** A post's settings, and its morning e-mail. */
-export const postSettingsWords = (post: string): Bi => fragment(msg("orgWords.top.41", { post: { code: `${post}` } }));
-export const morningMailWords = (post: string): Bi => renderBi(msg("orgWords.top.42", { post: { code: `${post}` } }));
+export const postSettingsWords = (post: Bi): Bi => fragment(msg("orgWords.top.41", { post: { text: post } }));
+export const morningMailWords = (post: Bi): Bi => renderBi(msg("orgWords.top.42", { post: { text: post } }));
 /** Papers turned down with a note: the note, then what to do. */
-export const papersTurnedWords = (note?: string): Bi => {
-  const n = note ? `${note.replace(/[.\s]+$/, "")}. ` : "";
-  return fragment(msg("orgWords.top.43", { n: { code: `${n}` }, cONTACT: { code: `${CONTACT}` } }));
-};
+export const papersTurnedWords = (note?: string): Bi =>
+  fragment(msg("orgWords.top.43", { hasNote: { key: note?.trim() ? "yes" : "no" }, note: { text: { en: note ?? "", ar: note ?? "" }, clause: true }, contact: { code: CONTACT } }));
 /** Errors the server explains in its own words. */
 // (the sign-in's own reason in English, and its Arabic where Sila has it; else the rules' refusal in general)
 export const weakPasswordWords = (detail: string, ar?: string): Bi => renderBi(msg("org.weakPassword", { why: { text: { en: detail, ar: ar ?? fragment(msg("org.weakPassword.refused")).ar } } }));

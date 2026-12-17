@@ -2,7 +2,7 @@ import { CHECK, ownWord } from "./engine";
 import { type Bi, lowerFirst, unitIn, upperFirst } from "../i18n";
 import { dischargedField } from "./mode-words";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
-import { CARRIAGE_TYPES, DOC_GROUPS, docOn, termsWords } from "./catalog";
+import { CARRIAGE_TYPES, DOC_GROUPS, termsWords } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
@@ -152,7 +152,7 @@ export function wrongTitleWords(s: (Pick<Shipment, "mode" | "billKind"> & { paym
   if (!read || kindOf(read) === kindOf(slot)) return undefined;
   // (goods of no commercial value: the invoice's place is the supplier's proforma invoice, stating their value for customs)
   if (s?.payment === "ncv" && slot === "INV" && read === "PROFORMA") return undefined;
-  return renderBi(msg("docWords.wrongTitleWords.1", { r: { text: docOn(s, read) }, w: { docType: slot } }), { s });
+  return renderBi(msg("docWords.wrongTitleWords.1", { r: { docType: read, title: true }, w: { docType: slot } }), { s });
 }
 
 /**

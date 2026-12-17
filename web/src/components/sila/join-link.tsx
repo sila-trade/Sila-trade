@@ -34,7 +34,7 @@ export function JoinCards({ me }: { me: Me }) {
   const [emails, setEmails] = useState("");
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ sent: string[]; skipped: { email: string; why: string }[] } | { error: string }>();
-  const where = L(me.org.short);
+  const where = me.org.short;
   const link = me.org.joins?.links.find((l) => l.by === me.person.id && joinLinkOpen(l));
   const linkId = link?.id;
   const asks = joinAsksFor(me.st, me.actor);

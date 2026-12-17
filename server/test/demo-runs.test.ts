@@ -187,7 +187,7 @@ describe("a packing list may pack one goods line in several batches (run 5, R5-1
 describe("the originals that go with the truck are asked as a sentence (run 5, R5-3)", () => {
   it("\"Send the original health certificate with the truck.\", never a sentence starting \"the original…\"", () => {
     // (the act's line is drawn as a fragment under the lead "Send the originals to …", so it never had its first letter raised)
-    const what = { text: { en: "the original health certificate", ar: "أصل الشهادة الصحية" } };
+    const what = { list: [{ text: { en: "the original health certificate", ar: "أصل الشهادة الصحية" } }] };
     const line = fragment(msg("lead.planOf.875", { length: { key: "yes" }, what }));
     expect(line.en).toBe("Send the original health certificate with the truck. Record it once it is on board.");
     expect(line.ar.startsWith("أرسلوا")).toBe(true);

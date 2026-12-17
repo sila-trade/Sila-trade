@@ -9,7 +9,7 @@ import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";
 import { partAr } from "./parties";
 import { declinableAs } from "./policy";
-import { creditOf, presentBy, refIn } from "./bank";
+import { creditOf, presentBy } from "./bank";
 import { agentOf, customsQuestions, deadlineLapsed, docOf, dueOf, houseBillExpected, isReleased, orderOf, rowDueWords, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";
 import { bookedOn, RELEASED } from "./desk-card";
@@ -349,7 +349,7 @@ export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">
   // surrendered at origin and released by telex: the shipper's card says so, with the carrier's reference, where it had
   // simply gone (B4, 8 November)
   if (telexRelease(s) && org === s.exporter) return { telex: true as const, title: b("The original bills of lading", "أصول سندات الشحن"),
-    sent: renderBi(msg("link.telex.sent", { ref: { code: refIn(originalsRecord(s)?.ref) }, agent: { text: { en: upperFirst(agentOf(st, s).en), ar: agentOf(st, s).ar } } })),
+    sent: renderBi(msg("link.telex.sent", { ref: { code: (originalsRecord(s)?.ref)?.trim() ?? "" }, agent: { text: { en: upperFirst(agentOf(st, s).en), ar: agentOf(st, s).ar } } })),
     how: b("", "") };
   const owed = originalsFor(st, s, org);
   if (!owed || owed.from !== org || owed.how === "bank") return undefined;
@@ -358,7 +358,7 @@ export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">
     title: renderBi(msg("link.originalsCardWords.1", { to: { org: owed.to } }), { st }),
     // (what went and how, never "Sent (ref) on day" alone: under the CMR's own row saying it was sent that day with that
     // number, the page took it for said and left the card a bare heading; manual run 6, M92)
-    sent: sent ? renderBi(msg("link.originals.sent", { what: { text: what }, truck: { key: owed.how === "truck" ? "yes" : "no" }, courier: { code: sent.courier ?? "" }, ref: { code: refIn(sent.ref) }, at: { date: sent.at } })) : undefined,
+    sent: sent ? renderBi(msg("link.originals.sent", { what: { text: what }, truck: { key: owed.how === "truck" ? "yes" : "no" }, courier: { code: sent.courier ?? "" }, ref: { code: (sent.ref)?.trim() ?? "" }, at: { date: sent.at } })) : undefined,
     how: renderBi(msg("link.originals.how", { what: { text: what }, truck: { key: owed.how === "truck" ? "yes" : "no" } })),
     // a paper bill surrendered at origin instead, at the office of whoever issued it: under a forwarder's house bill the
     // forwarder's, which releases it to its own agent at the port (run I, 10 November: "the carrier's office")

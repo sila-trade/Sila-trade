@@ -1,6 +1,6 @@
 import { modeTerms } from "./mode-words";
-import { counted, msg, renderBi, fragment, edged } from "./msg";
-import { type Bi, listBi, lowerFirst, listIn } from "../i18n";
+import { counted, msg, renderBi, fragment, edged, type Msg, type RefOf } from "./msg";
+import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
@@ -638,6 +638,10 @@ export const DISPOSAL: Record<Disposal, Bi> = {
   returning: b("Returning the documents", "يعيد المستندات"),
   instructions: b("Acting on instructions received earlier from the presenter", "يتصرف وفق تعليمات سابقة من مقدّمها"),
 };
+/** What a bank's act adds after its name: what it does with documents it refuses (UCP 600 Art. 16(c)(iii)), or the day
+ * an accepted draft or a deferred payment matures; said by the history line and the notice alike. */
+export const bankActAlso = (kind: BankActKind, k: { disposal?: Disposal; maturity?: string }, matures = kind === "accepted" || kind === "complying") =>
+  msg("act.bankAct.also", { also: { key: kind === "discrepant" && k.disposal ? "disposal" : matures && k.maturity ? "maturing" : "none" }, disposal: { text: k.disposal ? DISPOSAL[k.disposal] : { en: "", ar: "" } }, maturity: { date: k.maturity } });
 /** What a collecting bank says of a document it didn't receive as the collection instruction lists it (URC 522 Art. 12(a)). */
 export const SHORT: Record<Short, Bi> = {
   missing: b("Missing", "ناقص"),
@@ -658,13 +662,13 @@ export const shortDue = (set: Pick<BankSet, "short">) => !!set.short?.sent && !s
 export const shortAsked = (set: Pick<BankSet, "short"> | undefined) => !!set?.short?.docs.length;
 export const shortSentOf = (set: Pick<BankSet, "short"> | undefined) => set?.short?.sent;
 export const shortIn = (set: Pick<BankSet, "short"> | undefined) => !!set?.short?.in;
-/** The documents the bank advised of, each with what it said ("commercial invoice INV-1 (missing)"), or, once sent, as named. */
-export function shortList(st: Pick<State, "docs">, s: Shipment, set: Pick<BankSet, "short">, said = true): Bi {
+/** The documents the bank advised of, each with what it said ("commercial invoice INV-1 (missing)"), or, once sent, as
+ * named: a message's list, each document named as the file names it. */
+export const shortRef = (st: Pick<State, "docs">, set: Pick<BankSet, "short">, said = true): RefOf["list"] => ({ join: "bare", list: (set.short?.docs ?? []).map((x) => {
   // (with how it differs, in the bank's words: "bill of lading BL-1 (other than listed: 2 of the 3 original bills)")
-  const each = (set.short?.docs ?? []).map((x) => ({ d: st.docs[x.doc], how: SHORT[x.how], note: x.note?.trim() ? `: ${x.note.trim()}` : "" }));
-  return listBi(each.map(({ d, how, note }, i) => { const n = docOn(s, d?.type ?? "OTHER");
-    return fragment(msg("bank.shortItem", { doc: { text: { en: i ? lowerFirst(n.en) : n.en, ar: n.ar } }, number: { code: d?.number ?? "" }, said: { key: said ? "yes" : "no" }, how: { text: { en: lowerFirst(how.en), ar: how.ar } }, note: { code: note } })); }), { and: false });
-}
+  const d = st.docs[x.doc];
+  return { msg: msg("bank.shortItem", { doc: { docType: d?.type ?? "OTHER" }, number: { code: d?.number ?? "" }, said: { key: said ? "yes" : "no" }, how: { key: x.how }, note: { code: x.note?.trim() ?? "" } }) }; }) });
+export const shortList = (st: Pick<State, "orgs" | "docs">, s: Shipment, set: Pick<BankSet, "short">, said = true): Bi => renderBi(msg("check.validity.pass", { certs: shortRef(st, set, said) }), { st, s });
 /**
  * What the importer is asked to answer on the documents its bank holds for it: under a collection, to pay (or accept the
  * draft) or say why not (URC 522 Art. 26); under a credit whose documents comply, to settle with its bank, which honoured
@@ -812,14 +816,16 @@ export const inDue = (st: Pick<State, "docs">, set: Pick<BankSet, "docs">, n: nu
  * USD 45,000", "release the documents and the goods consigned to it to Gulf Foods, against payment of USD 40,000".
  */
 export function instructionWhat(st: Pick<State, "docs">, s: Pick<Shipment, "bankHold">, set: Pick<BankSet, "docs" | "acts" | "to">, ins: NonNullable<BankSet["instruction"]>): Bi {
+  return fragment(instructionSaid(st, s, set, ins));
+}
+/** The same, as a message (instructionWhat renders it). */
+export function instructionSaid(st: Pick<State, "docs">, s: Pick<Shipment, "bankHold">, set: Pick<BankSet, "docs" | "acts" | "to">, ins: NonNullable<BankSet["instruction"]>): Msg {
   const dishonoured = unpaidAdvice(set)?.kind === "dishonoured", goods = !!s.bankHold && s.bankHold.bank === set.to;
   const amt = ins.amount !== undefined ? inDue(st, set, ins.amount) : "", against = ins.against !== undefined ? inDue(st, set, ins.against) : "";
   switch (ins.kind) {
-    case "hold": return dishonoured ? b("hold the accepted draft while the importer may still pay it", "الاحتفاظ بالكمبيالة المقبولة ما دام المستورد قد يسدّدها") : b("hold the documents while the importer may still pay", "الاحتفاظ بالمستندات ما دام المستورد قد يسدّد");
-    case "return": return dishonoured ? b("return the accepted draft", "إعادة الكمبيالة المقبولة") : b("return the documents", "إعادة المستندات");
-    case "protest": return dishonoured ? b("have the accepted draft protested and return it", "الاحتجاج على الكمبيالة المقبولة وإعادتها") : b("have the draft protested and return the documents", "الاحتجاج على الكمبيالة وإعادة المستندات");
-    case "amend": return fragment(msg("bankRules.instructionWhat.2", { amt: { key: amt ? "yes" : "no" }, waiveCharges: { key: ins.waiveCharges ? "yes" : "no" }, amt2: { code: amt ? `${amt}` : "" }, waiveCharges2: { key: ins.waiveCharges ? "yes" : "no" } }));
-    case "deliver": return fragment(msg("bankRules.instructionWhat.3", { against: { key: against ? "yes" : "no" }, goods: { key: goods ? "yes" : "no" }, to: { code: `${ins.to}` }, against2: { code: `${against}` } }));
+    case "hold": case "return": case "protest": return msg("bankRules.instructionWhat.unpaid", { kind: { key: ins.kind }, draft: { key: dishonoured ? "yes" : "no" } });
+    case "amend": return msg("bankRules.instructionWhat.2", { amt: { key: amt ? "yes" : "no" }, waiveCharges: { key: ins.waiveCharges ? "yes" : "no" }, amt2: { code: amt ? `${amt}` : "" }, waiveCharges2: { key: ins.waiveCharges ? "yes" : "no" } });
+    case "deliver": return msg("bankRules.instructionWhat.3", { against: { key: against ? "yes" : "no" }, goods: { key: goods ? "yes" : "no" }, to: { code: `${ins.to}` }, against2: { code: `${against}` } });
   }
 }
 /** The seller's instruction on goods consigned to the bank, once its collection ended unpaid, as the bank acts on it

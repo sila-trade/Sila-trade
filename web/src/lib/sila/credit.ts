@@ -1,5 +1,5 @@
 import { travelsBy } from "./mode-words";
-import { msg, renderBi, fragment } from "./msg";
+import { type Msg, msg, renderBi, fragment } from "./msg";
 import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { type Bi, arFem, listBi, listIn, lowerFirst, unitIn } from "../i18n";
 import { billOfTitle, COUNTRY, docOn, POSTS, CARRIAGE_TYPES, termsWords } from "./catalog";
@@ -86,6 +86,8 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const rule = incotermOf(term).rule;
   const call = (d: DocType, i: number): Bi => {
     const name = b(i ? lowerFirst(docOn(s, d).en) : docOn(s, d).en, docOn(s, d).ar);
+    // (the document by its type, as the file names it: its capital where it opens the list)
+    const said = (m: Msg) => (i ? fragment(m, { st, s }) : renderBi(m, { st, s }));
     // a bill to the issuing bank's order, as practice words it: its freight marking from who pays the carriage under the
     // delivery terms (C and D rules: prepaid; E and F: collect), and the applicant as the party the carrier notifies
     // (ISBP 821 E25-E26; B1, 8 Nov: the line gave neither)
@@ -94,16 +96,16 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
         // (a charter party bill marks its freight as the charter party says: "freight payable as per charter party")
         const paid = s.bulk && termsOf(term)?.carriage !== "seller" ? b("marked freight payable as per charter party", "مؤشراً عليه أن أجرة الشحن تُدفع وفق مشارطة الإيجار")
           : term ? (termsOf(term)?.carriage === "seller" ? b("marked freight prepaid", "مؤشراً عليه أن أجرة الشحن مدفوعة مقدماً") : b("marked freight collect", "مؤشراً عليه أن أجرة الشحن تُدفع عند الوصول")) : undefined;
-        return listBi([fragment(msg("credit.toOrder", { doc: { text: name }, bank: { org: s.bank ?? "" } }), { st }), ...(paid ? [paid] : []), fragment(msg("credit.notify", applicant))], { and: false });
+        return listBi([said(msg("credit.toOrder", { doc: { docType: d }, bank: { org: s.bank ?? "" } })), ...(paid ? [paid] : []), fragment(msg("credit.notify", applicant))], { and: false });
       })()
-      : fragment(msg("credit.consignedTo", { doc: { text: name }, bank: { org: s.bank ?? "" }, ...applicant }), { st });
-    if (d === "INSCERT") return fragment(msg("credit.creditDetails.8", { v: { text: name }, cIF: { code: `${rule || "CIF"}` } }));
+      : said(msg("credit.consignedTo", { doc: { docType: d }, bank: { org: s.bank ?? "" }, ...applicant }));
+    if (d === "INSCERT") return said(msg("credit.creditDetails.8", { v: { docType: d }, cIF: { code: `${rule || "CIF"}` } }));
     // the commercial invoice giving what stands for the certificate of origin and the packing list at customs (Customs
     // Instruction 43/2024), but what the credit calls for itself
     if (d === "INV") {
       const states = invoiceStatesUnderCredit(st, s), what = [...(states.origin ? [b("each line's origin", "منشأ كل بند")] : []),
         ...(states.packing ? [b("each line's packages, net and gross weight, and the shipping marks", "طرود كل بند ووزنه الصافي والقائم، وعلامات الشحن")] : [])];
-      return what.length ? fragment(msg("credit.stating", { doc: { text: name }, fem: { key: arFem(name.ar) ? "yes" : "no" }, what: { list: what.map((x) => ({ text: x })) } })) : name;
+      return what.length ? said(msg("credit.stating", { doc: { docType: d }, fem: { key: arFem(name.ar) ? "yes" : "no" }, what: { list: what.map((x) => ({ text: x })) } })) : name;
     }
     return name;
   };

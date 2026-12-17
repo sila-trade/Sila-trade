@@ -14,7 +14,8 @@ import { api } from "@/lib/live/api";
 import { Done, PasswordField, Problem, problemText } from "@/components/live/auth";
 import type { Bi } from "@/lib/i18n";
 import { TermsLine, WithRefs } from "@/components/sila/bits";
-import { appointedYouWords, confirmLinkSentWords, invitedBrokerageWords, invitedToAppointWords, invitedYouAsBrokerWords, passwordForWords, passwordShortWords, stillNeededWords } from "@/lib/sila/org-words";
+import { appointedYouWords, confirmLinkSentWords, invitedBrokerageWords, invitedToAppointWords, invitedYouAsBrokerWords, passwordForWords, passwordShortWords } from "@/lib/sila/org-words";
+import { stillNeededWords } from "@/lib/sila/ui-words";
 import { DOC } from "@/lib/sila/catalog";
 import { A_REGISTER_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
@@ -80,19 +81,19 @@ function Inner() {
     : [tx(DOC.CR.name.en, DOC.CR.name.ar), say(A_REGISTER_UI.importLicenceMinistryOfCommerce), say(A_REGISTER_UI.signatureAuthenticationPublicAuthorityFor), tx(DOC.KCCI.name.en, DOC.KCCI.name.ar)];
   // what's still missing, said beside the button rather than a button that does nothing
   const missing = [
-    !kind && say(A_REGISTER_UI.theKindOfCompany),
-    !f.name.trim() && say(A_REGISTER_UI.theCompanySLegalName),
-    !f.cr.trim() && say(A_REGISTER_UI.theCommercialRegistrationNumber),
-    f.city.trim().length < 2 && say(A_REGISTER_UI.theRegisteredAddress),
-    kind === "broker" && !f.licence.trim() && say(A_REGISTER_UI.theCustomsBrokerLicenceNumber),
-    kind === "trading" && !f.licence.trim() && say(A_REGISTER_UI.theImportLicenceNumber),
-    kind === "trading" && !f.customsCode.trim() && say(A_REGISTER_UI.theCustomsCode),
-    !f.email.includes("@") && say(A_REGISTER_UI.theCompanyEMail),
-    !f.person.trim() && say(kind === "broker" ? A_REGISTER_UI.theLicensedBrokerSName : A_REGISTER_UI.theSignatorySName),
-    !f.personEmail.includes("@") && say(A_REGISTER_UI.theirEMail),
-    LIVE && pw.a.length < 12 && say(passwordShortWords(pw.a.length)),
-    LIVE && pw.a.length >= 12 && pw.a !== pw.b && say(A_REGISTER_UI.theSamePasswordAgain),
-  ].filter((x): x is string => !!x);
+    !kind && A_REGISTER_UI.theKindOfCompany,
+    !f.name.trim() && A_REGISTER_UI.theCompanySLegalName,
+    !f.cr.trim() && A_REGISTER_UI.theCommercialRegistrationNumber,
+    f.city.trim().length < 2 && A_REGISTER_UI.theRegisteredAddress,
+    kind === "broker" && !f.licence.trim() && A_REGISTER_UI.theCustomsBrokerLicenceNumber,
+    kind === "trading" && !f.licence.trim() && A_REGISTER_UI.theImportLicenceNumber,
+    kind === "trading" && !f.customsCode.trim() && A_REGISTER_UI.theCustomsCode,
+    !f.email.includes("@") && A_REGISTER_UI.theCompanyEMail,
+    !f.person.trim() && (kind === "broker" ? A_REGISTER_UI.theLicensedBrokerSName : A_REGISTER_UI.theSignatorySName),
+    !f.personEmail.includes("@") && A_REGISTER_UI.theirEMail,
+    LIVE && pw.a.length < 12 && passwordShortWords(pw.a.length),
+    LIVE && pw.a.length >= 12 && pw.a !== pw.b && A_REGISTER_UI.theSamePasswordAgain,
+  ].filter((x): x is Bi => !!x);
   const submitLive = async () => {
     setPending(true); setProblem(null);
     try {
@@ -137,16 +138,16 @@ function Inner() {
           : fixed === "trading" ? say(A_REGISTER_UI.yourCompanySPapersCome2)
           : say(A_REGISTER_UI.forTradingCompaniesAndCustoms)}</p>
 
-        {inv && by && inv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{say(invitedToAppointWords(L(by.name)))}</p>}
+        {inv && by && inv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{say(invitedToAppointWords(by.name))}</p>}
         {inv && by && inv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{say(invitedBrokerageWords(L(by.name), L(inv.name), L(by.short)))}</p>}
         {LIVE && liveInv && liveInv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by
-          ? say(invitedToAppointWords(L(liveInv.by)))
+          ? say(invitedToAppointWords(liveInv.by))
           : say(A_REGISTER_UI.yourCustomsBrokerInvitedYou)}</p>}
         {LIVE && liveInv && liveInv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by && liveInv.signed
           // signed as it invited the brokerage: the appointment waits for its answer once it has registered
-          ? say(appointedYouWords(L(liveInv.by)))
+          ? say(appointedYouWords(liveInv.by))
           : liveInv.by
-          ? say(invitedYouAsBrokerWords(L(liveInv.by)))
+          ? say(invitedYouAsBrokerWords(liveInv.by))
           : say(A_REGISTER_UI.aClientInvitedYouTo)}</p>}
         {LIVE && invite && invState === "bad" && <p className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-[13.5px] leading-relaxed">{say(A_REGISTER_UI.thisInvitationLinkIsNo)}</p>}
         {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={say(A_REGISTER_UI.checkYourEMail)}><p className="mt-1 text-muted"><WithRefs text={say(confirmLinkSentWords(f.personEmail))} /></p>

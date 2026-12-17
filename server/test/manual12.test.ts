@@ -366,7 +366,7 @@ describe("what the importer's forwarder is asked for is said as it is asked (eng
     const asked = ask(id, fwd);
     expect(asked).toEqual(forwarderAsks(file(id)).map((i) => i.label.en));
     expect(asked).toEqual(country === "KW" ? ["Bill of lading", "Delivery order"] : ["Bill of lading"]);
-    const said = openingWords.forwarderAsked("X", m.fwdAsk!, "open").en;
+    const said = openingWords.forwarderAsked({ en: "X", ar: "X" }, m.fwdAsk!, "open").en;
     expect(said).toBe(`The forwarder, X, is asked for ${asked.map((a) => `the ${a.toLowerCase()}`).join(" and ")} once the supplier's proforma invoice is in, and for its freight invoice once the goods are loaded.`);
   });
 });
