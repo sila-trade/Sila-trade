@@ -61,9 +61,8 @@ export const renewPaperWords = (type: DocType): Bi => renderBi(msg("account.rene
 export const paperExpiresWords = (at: string, now: number): Bi => renderBi(msg("account.paperExpiresWords.1", { at: { date: at }, gone: { key: kwDay(at) < kwDay(new Date(now).toISOString()) ? "yes" : "no" } }));
 /** Why the company's papers are needed now, and whether they are missing or being checked. */
 export const papersNeededWords = (why: "ebl" | string, missing: boolean): Bi => {
-  const r = why === "ebl" ? b("An electronic bill of lading passes only between verified companies", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة")
-    : b("Sila confirms a credit comes from your bank before the supplier is asked under it", "تتحقق صلة من صدور الاعتماد عن بنككم قبل أن يُطلب من المورد بموجبه");
-  return missing ? fragment(msg("account.papersNeededWords.1", { r: { text: r } })) : fragment(msg("account.papersNeededWords.2", { r: { text: r } }));
+  const k = { why: { key: why === "ebl" ? "ebl" : "credit" }, ebl: { docType: "EBL" as const } };
+  return missing ? fragment(msg("account.papersNeededWords.1", k)) : fragment(msg("account.papersNeededWords.2", k));
 };
 /** The company's papers, used by its shipments from here. */
 export const shipmentsUseWords = (n: number): Bi => renderBi(msg("account.shipmentsUse", { n: { n } }));

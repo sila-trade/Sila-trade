@@ -13,7 +13,7 @@
  * where there is none), n (a count), code (a number or reference, as written), key (a choice's key), text (words a
  * person typed), msg (another message), list (of any of these).
  */
-export type MsgKind = "doc" | "docType" | "row" | "name" | "money" | "org" | "person" | "date" | "n" | "code" | "key" | "text" | "goods" | "msg" | "list";
+export type MsgKind = "doc" | "docType" | "row" | "name" | "when" | "money" | "org" | "person" | "date" | "n" | "code" | "key" | "text" | "goods" | "msg" | "list";
 export type MsgEntry = { en: string; ar: string; p?: Record<string, MsgKind>; note?: string; /** moved as written: its values still carry words made in code */ moved?: true };
 
 export const MESSAGES = {
@@ -301,9 +301,9 @@ export const MESSAGES = {
   },
   // the new-file form: who adds the sailing dates, from the booking
   "wizard.bookingDates": {
-    en: "Dates and where the goods leave from come with {booking}: {who, select, forwarder {your forwarder adds them} you {you add them} other {{sup} or its forwarder adds them}} to the file, and the {doc} confirms them.",
-    ar: "تأتي المواعيد ومكان المغادرة مع {booking}: {who, select, forwarder {يضيفها وكيل شحنكم} you {تضيفونها} other {يضيفها {sup} أو وكيل شحنه}} إلى الملف، ويؤكدها {doc}.",
-    p: { who: "key", sup: "text", doc: "text", booking: "text" },
+    en: "Dates and where the goods leave from come with {booking}: {who, select, forwarder {your forwarder adds them} you {you add them} other {{named, select, yes {{sup}} other {the supplier}} or its forwarder adds them}} to the file, and the {doc} confirms them.",
+    ar: "تأتي المواعيد ومكان المغادرة مع {booking}: {who, select, forwarder {يضيفها وكيل شحنكم} you {تضيفونها} other {يضيفها {named, select, yes {{sup}} other {المورد}} أو وكيل شحنه}} إلى الملف، ويؤكدها {doc}.",
+    p: { who: "key", named: "key", sup: "text", doc: "text", booking: "text" },
   },
   "file.switchSends": {
     en: "Turning it on sends the {docs}. Documents that come in later follow {how, select, auto {as they come in} other {as you send them}}.",
@@ -714,9 +714,9 @@ export const MESSAGES = {
   "lead.brokerWait.1": { en: "Waiting for {broker} to accept the file", ar: "بانتظار قبول {broker} للملف", p: { broker: "org" } },
   "lead.brokerInvited.1": { en: "Sila e-mailed it your invitation. Once it registers and accepts, it becomes the file's broker.", ar: "أرسلت صلة إليه دعوتكم بالبريد. وعندما يسجّل ويقبل يصبح مخلّص الملف." },
   "lead.asksOf.1": { en: "{part2} today", ar: "{part2} اليوم", p: { part2: "text" }, moved: true },
-  "lead.asksOf.2": { en: "{part2} {fmtWhen}", ar: "{part2} في {fmtWhen}", p: { part2: "text", fmtWhen: "text" }, moved: true },
+  "lead.asksOf.2": { en: "{part2} {fmtWhen}", ar: "{part2} في {fmtWhen}", p: { part2: "text", fmtWhen: "when" }, moved: true },
   "lead.asksOf.3": { en: "today", ar: "اليوم" },
-  "lead.asksOf.4": { en: "on {fmtWhen}", ar: "في {fmtWhen}", p: { fmtWhen: "text" }, moved: true },
+  "lead.asksOf.4": { en: "on {fmtWhen}", ar: "في {fmtWhen}", p: { fmtWhen: "when" } },
   "lead.asksOf.5": { en: "Waiting for {who} to correct {the}", ar: "بانتظار تصحيح {the} من {who}", p: { who: "org", the: "text" }, moved: true },
   "lead.asksOf.6": { en: "What to correct: {reason}.", ar: "المطلوب تصحيحه: {reason}.", p: { reason: "code" } },
   "lead.asksOf.7": { en: "The file moves on once the corrected one comes in.", ar: "يتقدّم الملف عند وصول النسخة المصحّحة." },
@@ -725,12 +725,12 @@ export const MESSAGES = {
   "lead.asksOf.9": { en: "You asked for it{when, select, none {} today { today} other { on {day}}}. It comes to you once uploaded.", ar: "طلبتموه{when, select, none {} today { اليوم} other { في {day}}}، ويصلكم حين يُرفع.", p: { when: "key", day: "date" } },
   "lead.asksOf.10": { en: "your order", ar: "طلبكم" },
   "lead.asksOf.11": { en: "Waiting for {name} to accept {order}", ar: "بانتظار قبول {name} {order}", p: { name: "org", order: "msg" } },
-  "lead.asksOf.12": { en: "Sent {onDay}. The file moves on once it is accepted.", ar: "أُرسل {onDay}، ويتقدّم الملف عند قبوله.", p: { onDay: "code" }, moved: true },
+  "lead.asksOf.12": { en: "Sent {onDay}. The file moves on once it is accepted.", ar: "أُرسل {onDay}، ويتقدّم الملف عند قبوله.", p: { onDay: "msg" } },
   "lead.asksOf.13": { en: "Waiting for {bank} to amend the {credit}", ar: "بانتظار تعديل {credit} من {bank}", p: { bank: "org", credit: "docType" } },
   "lead.asksOf.14": { en: "You asked for: {reason}.", ar: "طلبتم: {reason}.", p: { reason: "text" } },
   "lead.asksOf.15": { en: "The credit stands as issued until {name} accepts the amendment.", ar: "يبقى الاعتماد كما صدر حتى يقبل المورد {name} التعديل.", p: { name: "org" } },
   "lead.asksOf.16": { en: "Waiting for {bank} to issue the {credit}", ar: "بانتظار إصدار {credit} من {bank}", p: { bank: "org", credit: "docType" } },
-  "lead.asksOf.17": { en: "You asked for it{part2}. Once it is issued, Sila asks {name} for its documents under it.", ar: "طلبتموه{part2}. وبعد إصداره تطلب صلة من المورد {name} مستنداته بموجبه.", p: { part2: "code", name: "org" }, moved: true },
+  "lead.asksOf.17": { en: "You asked for it{asked, select, yes { {on}} other {}}. Once it is issued, Sila asks {name} for its documents under it.", ar: "طلبتموه{asked, select, yes { {on}} other {}}. وبعد إصداره تطلب صلة من المورد {name} مستنداته بموجبه.", p: { asked: "key", on: "msg", name: "org" } },
   "lead.asksOf.18": { en: "Murabaha", ar: "المرابحة" },
   "lead.asksOf.19": { en: "the import loan against a trust receipt", ar: "قرض الاستيراد مقابل إيصال الأمانة" },
   "lead.asksOf.20": { en: "Waiting for {bank} to decide on {kind}", ar: "بانتظار قرار {bank} بشأن {kind}", p: { bank: "org", kind: "msg" } },
@@ -2022,7 +2022,7 @@ export const MESSAGES = {
   "link.due.credit": { en: "For the {credit}{ref, select, none {} other { {ref}}}{due, select, none {} other { · present by {due} ({rel})}}", ar: "{credit, select, other {للاعتماد المستندي}}{ref, select, none {} other { {ref}}}{due, select, none {} other { · يُقدَّم بحلول {due} ({rel})}}", p: { credit: "docType", ref: "code", due: "date", rel: "text" } },
   "link.due.returned": { en: "Returned by {bank}{last, select, none {} other { · present again by {last} ({rel})}}", ar: "{fem, select, yes {أعادها} other {أعاده}} {bank}{last, select, none {} other { · {fem, select, yes {تُقدَّم} other {يُقدَّم}} مجدداً بحلول {last} ({rel})}}", p: { bank: "org", fem: "key", last: "date", rel: "text" } },
   "link.due.shipBy": { en: "Latest shipment date", ar: "آخر موعد للشحن" },
-  "link.due.by": { en: "{seller, select, yes {Present by {day}} other {Needed by {day}}}", ar: "{seller, select, yes {{fem, select, yes {تُقدَّم} other {يُقدَّم}}} other {{fem, select, yes {مطلوبة} other {مطلوب}}}} بحلول {day}", p: { seller: "key", fem: "key", day: "text" } },
+  "link.due.by": { en: "{seller, select, yes {Present by {day} ({rel})} other {Needed by {day} ({rel})}}", ar: "{seller, select, yes {{fem, select, yes {تُقدَّم} other {يُقدَّم}}} other {{fem, select, yes {مطلوبة} other {مطلوب}}}} بحلول {day} ({rel})", p: { seller: "key", fem: "key", day: "date", rel: "when" } },
   "link.decline.body": { en: "{as, select, forwarder {If you can't take this shipment on, decline it and say why: {them} names another forwarder.} line {If you don't carry these goods, decline and say why: {them} names {carrier} that does.} fwdAgent {If you don't act for {fwd} on these goods, decline and say why: {them} asks the agent that does.} other {If you don't act for the carrier of these goods, decline and say why: {them} asks the agent that does.}}", ar: "{as, select, forwarder {إن لم تتمكنوا من تولّي هذه الشحنة فاعتذروا عنها واذكروا السبب، ويسمّي {them} وكيل شحن آخر.} line {إن لم تكونوا ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويسمّي {them} {carrier} الذي ينقلها.} fwdAgent {إن لم تكونوا وكلاء {fwd} في هذه البضاعة فاعتذروا واذكروا السبب، ويطلبه {them} من الوكيل المعني.} other {إن لم تكونوا وكلاء ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويطلبه {them} من الوكيل المعني.}}", p: { carrier: "text", as: "key", them: "org", fwd: "text" } },
   "decline.why": { en: "Why you decline it ({who} reads this)", ar: "سبب الاعتذار (يقرؤه {who})", p: { who: "org" }, note: "The reason a party gives for declining what it was asked: whoever asked reads it, named by its part in Arabic (role)." },
   "link.declined.sub": { en: "{them} has your reason and {as, select, agent {asks the agent that acts for the carrier} line {names {carrier} that carries the goods} other {names another forwarder}}. Nothing more is needed from you on {id}.", ar: "وصل سببكم إلى {them}، و{as, select, agent {يطلبه من الوكيل الذي يمثّل الناقل} line {يسمّي {carrier} الذي ينقل البضاعة} other {يسمّي وكيل شحن آخر}}. لا شيء مطلوب منكم بعد الآن في {id}.", p: { carrier: "text", them: "org", as: "key", id: "code" } },
@@ -2435,7 +2435,7 @@ export const MESSAGES = {
   "goods.dealMeansWords.5": { en: "The forwarder, {same}, is asked for {what} once the {doc} is in{more}.", ar: "يُطلب من وكيل الشحن {same} {what} بعد ورود {doc}{more}.", p: { same: "code", what: "text", more: "text", doc: "docType" }, moved: true },
   "goods.dealMeansWords.6": { en: "The forwarder, {same}, is asked for {what} once your payment reaches the supplier{more}.", ar: "يُطلب من وكيل الشحن {same} {what} بعد وصول دفعتكم إلى المورد{more}.", p: { same: "code", what: "text", more: "text" }, moved: true },
   "goods.dealMeansWords.8": { en: "You sign the appointment of the brokerage at {email}. Sila e-mails it an invitation. Once it registers, the appointment waits for its answer, and this file goes to it when it accepts.", ar: "توقّعون تفويض مكتب التخليص صاحب البريد {email}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.", p: { email: "code" } },
-  "goods.dealMeansWords.9": { en: "{w} is asked to name the customs broker. One you appointed gets the file once it accepts; one new to you, you appoint first.", ar: "يُطلب من {w} تسمية المخلّص الجمركي. يصل الملف إلى مخلّص فوّضتموه عند قبوله، ومخلّص جديد عليكم تفوّضونه أولاً.", p: { w: "text" }, moved: true },
+  "goods.dealMeansWords.9": { en: "{named, select, yes {{who}} other {{as, select, supplier {the supplier} other {your forwarder}}}} is asked to name the customs broker. One you appointed gets the file once it accepts; one new to you, you appoint first.", ar: "يُطلب من {named, select, yes {{who}} other {{as, select, supplier {المورد} other {وكيل شحنكم}}}} تسمية المخلّص الجمركي. يصل الملف إلى مخلّص فوّضتموه عند قبوله، ومخلّص جديد عليكم تفوّضونه أولاً.", p: { named: "key", who: "text", as: "key" } },
   "goods.dealMeansWords.10": { en: "The file waits for {broker}.", ar: "ينتظر الملف {broker}.", p: { broker: "code" }, moved: true },
   "goods.dealMeansWords.11": { en: "Your copy of {doc} {ref} goes on the file from {file}, with the bank that issued it. What that file drew on it comes off what it has left.", ar: "تُضاف نسختكم من {doc} {ref} إلى الملف من {file} مع البنك الذي أصدره، ويُخصم مما تبقّى منه ما سُحب عليه في ذلك الملف.", p: { ref: "code", file: "code", doc: "docType" } },
   "goods.dealMeansWords.12": { en: "Your appointment of {broker} covers this shipment. Once it accepts, it gets the file and prepares the declaration from the checked documents.", ar: "يغطّي تفويضكم لـ{broker} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.", p: { broker: "code" }, moved: true },
@@ -2444,10 +2444,10 @@ export const MESSAGES = {
   "goods.dealMeansWords.15": { en: "From the {zone}.", ar: "من {zone}.", p: { zone: "text" } },
   "goods.dealMeansWords.16": { en: "Imported into {country}, the duty paid there.", ar: "مستوردة إلى {country} وسُدّدت رسومها هناك.", p: { country: "text" } },
   "goods.dealMeansWords.17": { en: "Held in a free zone in {country}, not imported there.", ar: "محفوظة في منطقة حرة في {country} دون استيرادها.", p: { country: "text" } },
-  "goods.dealMeansWords.19": { en: "How do you pay {sup}?", ar: "كيف تدفعون إلى {sup}؟", p: { sup: "text" }, moved: true },
+  "goods.dealMeansWords.19": { en: "How do you pay {named, select, yes {{sup}} other {the supplier}}?", ar: "كيف تدفعون إلى {named, select, yes {{sup}} other {المورد}}؟", p: { named: "key", sup: "text" } },
   "goods.dealMeansWords.20": { en: "Under {doc} {ref}", ar: "بموجب {doc} {ref}", p: { ref: "code", doc: "docType" } },
   "goods.dealMeansWords.21": { en: "Already issued, first drawn on {file}: it allows partial shipments.", ar: "صادر بالفعل، وسُحب أولاً على {file}: ويجيز الشحن الجزئي.", p: { file: "code" } },
-  "goods.dealMeansWords.22": { en: "As agreed with {sup}, which asks its carrier for it.", ar: "كما اتُّفق مع {sup}، ويطلبه المورد من ناقله.", p: { sup: "text" }, moved: true },
+  "goods.dealMeansWords.22": { en: "As agreed with {named, select, yes {{sup}} other {the supplier}}, which asks its carrier for it.", ar: "كما اتُّفق مع {named, select, yes {{sup}} other {المورد}}، ويطلبه المورد من ناقله.", p: { named: "key", sup: "text" } },
 
   // ---------------------------------------------------------------- ebl-words.ts, as it says each
   "ebl.consigneeBox.1": { en: "To the order of {o}", ar: "لأمر {o}", p: { o: "text" }, moved: true },
@@ -3207,6 +3207,10 @@ export const MESSAGES = {
   "requests.askedBriefWords.4": { en: "Leaves {etd}", ar: "تغادر {etd}", p: { etd: "date" } },
   "requests.askedBriefWords.5": { en: "{imp} consents: the file goes to customs and the agencies before the goods arrive, once you accept", ar: "يوافق المستورد {imp}: يُرسل الملف إلى الجمارك والجهات قبل وصول البضاعة، بعد قبولكم", p: { imp: "org" } },
   "requests.askedBriefWords.6": { en: "{imp} consents: the file goes to customs before the goods arrive, once you accept", ar: "يوافق المستورد {imp}: يُرسل الملف إلى الجمارك قبل وصول البضاعة، بعد قبولكم", p: { imp: "org" } },
+  // a line's parts with a day: who and when, a time today or a date; what and how far off
+  "requests.arrivalUnknown": { en: "arrival not known yet", ar: "موعد الوصول غير معروف بعد" },
+  "line.dueIn": { en: "{at} · {rel}", ar: "{at} · {rel}", p: { at: "date", rel: "when" } },
+  "line.atArrival": { en: "{what} · {at}", ar: "{what} · {at}", p: { what: "text", at: "msg" } },
   "requests.askedDeskLine.1": { en: "{goods} · {at}", ar: "{goods} · {at}", p: { goods: "text", at: "text" }, moved: true },
   "requests.inviteSentWords.1": { en: "Sila e-mailed {same} the invitation. To reach it faster, send it the link yourself:", ar: "أرسلت صلة الدعوة إلى {same} بالبريد. لتصله أسرع، أرسلوا إليه الرابط بأنفسكم:", p: { same: "code" }, moved: true },
 
@@ -3484,8 +3488,8 @@ export const MESSAGES = {
   "account.deviceZoneWords.1": { en: "Your device's{z}", ar: "منطقة جهازكم{z}", p: { z: "code" }, moved: true },
   "account.renewPaperWords.1": { en: "Renew your {doc}", ar: "جدّدوا {doc}", p: { doc: "docType" } },
   "account.paperExpiresWords.1": { en: "{gone, select, yes {Expired} other {Expires}} {at}. Every new file uses it", ar: "{gone, select, yes {انتهت} other {تنتهي}} {at}، وتُستخدم في كل ملف جديد", p: { at: "date", gone: "key" } },
-  "account.papersNeededWords.1": { en: "{r}: add your company's papers.", ar: "{r}: أضيفوا أوراق شركتكم.", p: { r: "text" }, moved: true },
-  "account.papersNeededWords.2": { en: "{r}. Sila is checking your papers.", ar: "{r}. تراجع صلة أوراقكم.", p: { r: "text" }, moved: true },
+  "account.papersNeededWords.1": { en: "{why, select, ebl {An {ebl} passes only between verified companies} other {Sila confirms a credit comes from your bank before the supplier is asked under it}}: add your company's papers.", ar: "{why, select, ebl {لا ينتقل {ebl} إلا بين شركات موثّقة} other {تتحقق صلة من صدور الاعتماد عن بنككم قبل أن يُطلب من المورد بموجبه}}: أضيفوا أوراق شركتكم.", p: { why: "key", ebl: "docType" } },
+  "account.papersNeededWords.2": { en: "{why, select, ebl {An {ebl} passes only between verified companies} other {Sila confirms a credit comes from your bank before the supplier is asked under it}}. Sila is checking your papers.", ar: "{why, select, ebl {لا ينتقل {ebl} إلا بين شركات موثّقة} other {تتحقق صلة من صدور الاعتماد عن بنككم قبل أن يُطلب من المورد بموجبه}}. تراجع صلة أوراقكم.", p: { why: "key", ebl: "docType" } },
 
   // ---------------------------------------------------------------- bills.ts, as it says each
 

@@ -1,4 +1,4 @@
-import { dateFormat, fmtDate, fmtFils, fmtHomeAt, fmtMoney, numberFormat } from "../format";
+import { dateFormat, fmtDate, fmtFils, fmtHomeAt, fmtMoney, fmtWhen, numberFormat, relDays } from "../format";
 import { type Bi, type Lang, arFem, listIn, lowerFirst, owns, tidy } from "../i18n";
 import { customsAt, docNamed, docOn, type OnFile } from "./catalog";
 import { HOME } from "./home";
@@ -40,7 +40,10 @@ export type RefOf = {
    * (`fils`) or to `digits` decimals ("KWD 1,234") */
   money: { money: number; currency?: string; digits?: number; fils?: true };
   /** a day (`year: false`: without its year, for a date this season); none yet (`date` unset) chooses `none` */
-  date: { date: string | undefined; year?: false };
+  date: { date: string | undefined; year?: false; time?: true };
+  /** a day said against today, as the reader's clock has it: "today", "3 Dec" (`time`: with the time where it is today),
+   * or by `days`: "tomorrow", "in 3 days", "2 days ago" */
+  when: { when: string | undefined; now: number; days?: true; time?: true };
   n: { n: number };
   /** a number or a reference, as written */
   code: { code: string };
@@ -197,9 +200,13 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       const x = r as RefOf["money"];
       return "currency" in x ? fmtMoney(x.money, x.currency, lang) : x.fils ? fmtFils(x.money, lang) : fmtHomeAt(x.money, lang, x.digits);
     }
+    case "when": {
+      const x = r as RefOf["when"];
+      return { text: x.days || !x.when ? relDays(x.when, lang, x.now) : fmtWhen(x.when, lang, x.now, !!x.time), key: x.when ? "other" : "none" };
+    }
     case "date": {
       const x = r as RefOf["date"];
-      return { text: x.date ? (x.year === false ? dayOf(x.date, lang) : fmtDate(x.date, lang)) : fmtDate(undefined, lang), key: x.date ? "other" : "none" };
+      return { text: x.date ? (x.year === false ? dayOf(x.date, lang) : fmtDate(x.date, lang, !!x.time)) : fmtDate(undefined, lang), key: x.date ? "other" : "none" };
     }
     // (a count as the reader's numbers write it: "1,200")
     case "n": return { text: numberFormat(HOME.locale[lang]).format((r as RefOf["n"]).n), n: (r as RefOf["n"]).n };
@@ -238,6 +245,6 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
   }
 }
 /** an item of a list: its kind from its shape */
-const kindOf = (r: Ref): MsgKind => ("goods" in r ? "goods" : "doc" in r ? "doc" : "docType" in r ? "docType" : "row" in r ? "row" : "name" in r ? "name" : "org" in r ? "org" : "person" in r ? "person" : "money" in r ? "money" : "date" in r ? "date" : "n" in r ? "n"
+const kindOf = (r: Ref): MsgKind => ("goods" in r ? "goods" : "doc" in r ? "doc" : "docType" in r ? "docType" : "row" in r ? "row" : "name" in r ? "name" : "org" in r ? "org" : "person" in r ? "person" : "money" in r ? "money" : "date" in r ? "date" : "when" in r ? "when" : "n" in r ? "n"
   : "code" in r ? "code" : "key" in r ? "key" : "text" in r ? "text" : "msg" in r ? "msg" : "list");
 const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a));

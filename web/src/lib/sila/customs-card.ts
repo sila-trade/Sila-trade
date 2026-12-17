@@ -2,7 +2,7 @@ import { riskTone } from "./tones";
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi, lowerFirst } from "../i18n";
 import { docAs, POSTS, termsWords, CHECK_STATE } from "./catalog";
-import { fmtDate, relDays } from "../format";
+import { fmtDate } from "../format";
 import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf, sideSharedFor } from "./agency";
 import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, noSignalsWords, noticeDaysWords, packWords, remitAskedWords, signalsStakeWords, signalStakeWords } from "./customs-words";
 import { testsOwed } from "./conformity";
@@ -126,7 +126,7 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
   const open = s.checklist.filter((i) => stillToCome(i) && gateOf(i) !== "release" && !fromFiling(i)).map((i) => i.key);
   const pw = packWords(st, s, { arrived, reviewed: !!r, open });
   // who and when, in one line: a name, then the day and time
-  const byOn = (who: Bi, at?: string): Bi => (at ? fragment(msg("requests.askedDeskLine.1", { goods: { text: who }, at: { text: b(fmtDate(at, "en", true), fmtDate(at, "ar", true)) } })) : who);
+  const byOn = (who: Bi, at?: string): Bi => (at ? fragment(msg("link.partDone", { what: { text: who }, at: { date: at, time: true } })) : who);
   const rows: { label: Bi; value: Bi }[] = [];
   if (d.tempNo) rows.push({ label: b("Filed", "قُدّم"), value: byOn(broker, d.filedAt) });
   if (declared) rows.push({ label: b("Approved", "اعتُمد"), value: byOn(person(d.approvedBy), d.approvedAt) });
@@ -161,7 +161,7 @@ export function packFactsCard(st: State, s: Shipment, now: number) {
   const when = s.eta ? b(fmtDate(s.eta, "en"), fmtDate(s.eta, "ar")) : b("", "");
   return {
     arrival: arrived ? { label: b("Arrived", "وصلت"), value: when }
-      : { label: b("Arrives", "الوصول"), value: s.eta ? fragment(msg("requests.askedDeskLine.1", { goods: { text: when }, at: { text: { en: relDays(s.eta, "en", now), ar: relDays(s.eta, "ar", now) } } })) : when },
+      : { label: b("Arrives", "الوصول"), value: s.eta ? fragment(msg("line.dueIn", { at: { date: s.eta }, rel: { when: s.eta, now, days: true } })) : when },
     docsIn: docsInWords(done, total),
     notice: notice === undefined ? b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد")
       // (none: said once, with the day it reached the post, rather than "None: sent on or after arrival · sent 10 Nov")

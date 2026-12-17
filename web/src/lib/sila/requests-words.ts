@@ -36,12 +36,13 @@ export const appointmentAskedWords = (from: string): Bi => renderBi(msg("request
 
 /** The arrival (or departure) on its day: a Kuwait day reached reads as done, as the file's header says it. */
 const reached = (iso: string, today: string) => kwDay(iso) <= today;
-const arrivalWords = (eta: string, today: string): Bi => (reached(eta, today) ? fragment(msg("requests.arrivalWords.1", { eta: { date: eta } })) : fragment(msg("requests.arrivalWords.2", { eta: { date: eta } })));
+const arrivalMsg = (eta: string, today: string) => (reached(eta, today) ? msg("requests.arrivalWords.1", { eta: { date: eta } }) : msg("requests.arrivalWords.2", { eta: { date: eta } }));
+const arrivalWords = (eta: string, today: string): Bi => fragment(arrivalMsg(eta, today));
 
 /** A shipment asked of the broker, in one line: the client (where `client`), the supplier, the post, the arrival.
  * `today`: the Kuwait day. */
 export function askedLine(st: Pick<State, "orgs">, x: Asked, client: boolean, today = kwDay(clock())): Bi {
-  const imp = short(st, x.importer), exp = short(st, x.exporter), post = POSTS[x.post]?.name ?? b(x.post, x.post);
+  const imp = short(st, x.importer), post = POSTS[x.post]?.name ?? b(x.post, x.post);
   const at = x.eta ? arrivalWords(x.eta, today) : undefined;
   return fragment(msg("check.validity.pass", { certs: { list: [...(client ? [{ text: imp }] : []), ...(x.exporter ? [{ msg: msg("bank.collectionStepsWords.9", { owner: { org: x.exporter } }) }] : []),
     { text: post }, ...(at ? [{ text: at }] : [])], join: "dot" } }), { st });
@@ -72,8 +73,7 @@ export const appointmentAskWords = (st: Pick<State, "orgs">, importer: string): 
 export const askedFilesWords = (files: { id: string }[]): Bi => (files.length === 1 ? renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${files[0].id}` } })) : files.length ? countOf("shipment", files.length) : b("No shipment yet", "لا شحنة بعد"));
 /** Under a shipment a client asked the brokerage to clear, on its desk: the goods, and when they arrive (or arrived). */
 export const askedDeskLine = (x: Pick<Asked, "goods" | "eta">, today = kwDay(clock())): Bi => {
-  const at = x.eta ? arrivalWords(x.eta, today) : b("arrival not known yet", "موعد الوصول غير معروف بعد");
-  return fragment(msg("requests.askedDeskLine.1", { goods: { text: x.goods }, at: { text: at } }));
+  return fragment(msg("line.atArrival", { what: { text: x.goods }, at: { msg: x.eta ? arrivalMsg(x.eta, today) : msg("requests.arrivalUnknown") } }));
 };
 export const clearAskWords = (st: Pick<State, "orgs">, x: { importer: string; id: string }): Bi => fragment(msg("notice.askBroker.1", { importer: { org: x.importer }, file: { code: x.id } }), { st: { ...st, docs: {} } });
 export const inviteSentWords = (name: string): Bi => renderBi(msg("requests.inviteSentWords.1", { same: { code: `${name}` } }));

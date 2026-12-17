@@ -902,7 +902,7 @@ export function openedLink(st: State, a: Actor, token: string) {
   if (o) askKyb(st, o, false);
 }
 function audit(st: State, a: Actor, ws: Ws, what: Bi, post?: string) {
-  const who = nameOf(st, a), org = orgName(st, a.org);
+  const org = orgName(st, a.org);
   // the server acting for Sila (publishing its rules, the daily screening) is Sila, not someone at it
   // (a company's contact no one has named yet, on its request link, is the company itself: named once, manual run 4, M41)
   st.audit.unshift({ id: uid("AU"), at: now(), who: st.people[a.person] && !st.people[a.person].unnamed ? fragment(msg("audit.personOf", { person: { person: a.person }, org: { org: a.org } }), { st }) : b(org.en, org.ar), what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });

@@ -149,21 +149,24 @@ export function formatMessage(pattern: string, lang: string, args: Record<string
 const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a));
 /** where a sentence starts: nothing before it, or a full stop, a question or an exclamation and a space; where a
  * line's field starts, after " · " ("SF-26-0412 · Commercial invoice"). A document's name takes its capital after a
- * colon too, where it opens a list ("Also needed: Packing list", "No longer needed: Certificate of origin"); a sentence
- * after a colon stays inside the one it continues ("By Gulf Horizon: arrives 28 Nov") */
+ * colon too, where it stands as a list's item ("Also needed: Packing list", "No longer needed: Certificate of origin");
+ * a sentence after a colon, or a clause the name opens, stays inside the one it continues ("By Gulf Horizon: arrives
+ * 28 Nov", "The invoice names no model to match: type approval … covers X-100") */
 // (a value marked for render, \uE000…\uE001, reads as its text)
 const atStart = (raw: string) => { const before = raw.replace(/[\uE000\uE001]/g, ""); return !before.trim() || /[.!?؟·]\s+$/.test(before); };
 const afterColon = (raw: string) => /:\s+$/.test(raw.replace(/[\uE000\uE001]/g, ""));
+// (a name a clause goes on from, "…: type approval CITRA-TA-25-3310 covers X-100", is inside that clause: no capital)
+const clauseGoesOn = (next: MsgNode | undefined) => next?.t === "text" && /^ [A-Za-z]/.test(next.v);
 
 function formatNodes(nodes: MsgNode[], lang: string, args: Record<string, MsgArg>, count: { n: number; text: string } | undefined, before: string): string {
   let out = "";
-  for (const node of nodes) {
+  for (const [at, node] of nodes.entries()) {
     if (node.t === "text") out += node.v;
     else if (node.t === "pound") out += count ? count.text : "#";
     else {
       const a = args[node.name];
       if (a === undefined) throw new Error(`the message needs {${node.name}}`);
-      if (node.t === "arg") out += textOf(a, atStart(before + out) || (typeof a === "object" && !!a.noun && afterColon(before + out)));
+      if (node.t === "arg") out += textOf(a, atStart(before + out) || (typeof a === "object" && !!a.noun && afterColon(before + out) && !clauseGoesOn(nodes[at + 1])));
       else if (node.t === "plural") {
         const n = typeof a === "number" ? a : typeof a === "object" && typeof a.n === "number" ? a.n : NaN;
         if (Number.isNaN(n)) throw new Error(`{${node.name}} is counted and isn't a number`);

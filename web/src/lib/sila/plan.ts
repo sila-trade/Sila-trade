@@ -1,7 +1,7 @@
 import { carriageOf, modeTerms } from "./mode-words";
 import { msg, inLang } from "./msg";
 import { collectionDue, dealRow, instructionWhat, maturityOf, unpaidInstruction, unpaidInstructionKind } from "./bank";
-import { fmtWhen, kwDay } from "../format";
+import { kwDay } from "../format";
 import { customsAt } from "./catalog";
 import { tenorOff } from "./bank-words";
 import { isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, isReleased, orderOf } from "./engine";
@@ -202,9 +202,9 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
   const st = me.st, mine = me.org.id;
   if (isCancelled(s)) return [];
   const name = (id?: string) => (id ? L(st.orgs[id]?.short ?? { en: id, ar: id }) : "");
-  const on = (at: string | undefined, en: string, ar: string) => (!at ? "" : kwDay(at) === kwDay(now) ? inLang(tx, msg("lead.asksOf.1", { part2: { text: { en, ar } } })) : inLang(tx, msg("lead.asksOf.2", { part2: { text: { en, ar } }, fmtWhen: { text: { en: fmtWhen(at, "en", now, false), ar: fmtWhen(at, "ar", now, false) } } })));
+  const on = (at: string | undefined, en: string, ar: string) => (!at ? "" : kwDay(at) === kwDay(now) ? inLang(tx, msg("lead.asksOf.1", { part2: { text: { en, ar } } })) : inLang(tx, msg("lead.asksOf.2", { part2: { text: { en, ar } }, fmtWhen: { when: at, now } })));
   /** the day, inside a sentence: "today", or "on 3 Nov" */
-  const onDay = (at: string) => (kwDay(at) === kwDay(now) ? inLang(tx, msg("lead.asksOf.3")) : inLang(tx, msg("lead.asksOf.4", { fmtWhen: { text: { en: fmtWhen(at, "en", now, false), ar: fmtWhen(at, "ar", now, false) } } })));
+  const onDayMsg = (at: string) => (kwDay(at) === kwDay(now) ? msg("lead.asksOf.3") : msg("lead.asksOf.4", { fmtWhen: { when: at, now } }));
   const has = (...words: string[]) => (text: string) => words.every((w) => !w || text.toLowerCase().includes(w.toLowerCase()));
   const out: Ask[] = [];
   const add = (at: string | undefined, title: string, body: string, when: string, withOrg: string | undefined, seen: Ask["seen"], doc = false) =>
@@ -241,7 +241,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
   // (the importer's own: its broker's step doesn't wait on it)
   if (mine === s.importer && !orderOf(s) && !openedShipped(s) && st.orgs[s.exporter] && !s.checklist.some((i) => i.owner === s.exporter && docIn(i))) {
     add(s.createdAt, inLang(tx, msg("lead.asksOf.11", { name: { org: s.exporter }, order: { msg: msg("lead.asksOf.10") } }), { st }),
-      inLang(tx, msg("lead.asksOf.12", { onDay: { code: `${onDay(s.createdAt)}` } })),
+      inLang(tx, msg("lead.asksOf.12", { onDay: { msg: onDayMsg(s.createdAt) } })),
       on(s.createdAt, "sent", "أُرسل"), s.exporter, (t) => t.includes(tokenOf(s.exporter)) && /order/i.test(t));
   }
   if (mine === s.importer) {
@@ -259,7 +259,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     if (credit && s.bank && credit.owner === s.bank) {
       const asked = (st.requests ?? []).filter((r) => r.shipment === s.id && r.to === s.bank && r.keys.includes(credit.key)).map((r) => r.at).sort()[0];
       add(asked, inLang(tx, msg("lead.asksOf.16", { credit: { docType: "LC" }, bank: { org: s.bank } }), { s, st }),
-        inLang(tx, msg("lead.asksOf.17", { part2: { code: `${asked ? ` ${onDay(asked)}` : ""}` }, name: { org: s.exporter } }), { st }),
+        inLang(tx, msg("lead.asksOf.17", { asked: { key: asked ? "yes" : "no" }, on: { msg: asked ? onDayMsg(asked) : msg("lead.asksOf.3") }, name: { org: s.exporter } }), { st }),
         on(asked, "asked", "طُلب"), s.bank, (t) => /letter of credit|الاعتماد المستندي/i.test(t));
     }
     // its bank's decision on the financing asked with the file

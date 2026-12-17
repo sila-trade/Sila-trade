@@ -2609,7 +2609,7 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
   if (!pf || !invs.length || (!pf.lines?.some((l) => l.unitPrice > 0) && !pf.total)) return undefined;
   const label = b("Invoice agrees with the proforma", "الفاتورة تطابق الفاتورة المبدئية");
   // (both prices written alike, each with its currency: "USD 1.25 on the invoice, USD 1.10 on the proforma")
-  const price = (n: number, c: string) => fmtPrice(n, c, "en"), money = (n: number, c: string) => fmtAmount(n, c, "en");
+  const price = (n: number, c: string) => fmtPrice(n, c, "en");
   const cur = (pf.currency ?? "").trim().toUpperCase();
   // (each difference as words, and as the fact the importer's agreement to it binds to: the prices, never the invoice's
   // version, so a corrected invoice at the same prices keeps it; manual run E1 again)

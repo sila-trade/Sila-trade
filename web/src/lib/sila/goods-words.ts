@@ -1,5 +1,6 @@
 import { edged, msg, renderBi, fragment } from "./msg";
 import { type Bi, isolate, lowerFirst, listBi } from "../i18n";
+import { WIZARD_UI } from "./wizard-ui";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { financeable, throughBanks } from "./types";
 import { buyerCarries } from "./incoterms";
@@ -205,8 +206,7 @@ export const openingWords = {
   /** the sailing dates come with the booking, from whoever books: the importer's forwarder, the importer itself with
    * none (manual run 7, M101: "your forwarder adds them" with "None, or not yet" chosen), or the supplier's side */
   bookingDates: (doc: Bi, youBook: boolean, supplier?: Bi, forwarder = true, carried?: { mode?: Mode; bulk?: boolean }): Bi => {
-    const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد");
-    return renderBi(msg("wizard.bookingDates", { who: { key: !youBook ? "supplier" : forwarder ? "forwarder" : "you" }, sup: { text: sup }, doc: { text: doc }, booking: { text: modeTerms(carried).booking } }));
+    return renderBi(msg("wizard.bookingDates", { who: { key: !youBook ? "supplier" : forwarder ? "forwarder" : "you" }, named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } }, doc: { text: doc }, booking: { text: modeTerms(carried).booking } }));
   },
   /** what the importer needn't send: its company papers, from its account, and the broker's appointment, signed before
    * or signed now as the file opens (never "already signed" before it is: run K, 10 November) */
@@ -218,8 +218,9 @@ export const openingWords = {
   askArrange: (as: "supplier" | "line" | "forwarder"): Bi => (as === "forwarder" ? b("Ask your forwarder to arrange it", "اطلبوا من وكيل شحنكم ترتيبه")
     : as === "line" ? b("Ask the shipping line to arrange it", "اطلبوا من الخط الملاحي ترتيبه") : b("Ask the supplier to arrange it", "اطلبوا من المورد ترتيبه")),
   arranging: (as: "supplier" | "line" | "forwarder", who?: string): Bi => {
-    const w = who?.trim() ? b(who, who) : as === "supplier" ? b("the supplier", "المورد") : as === "line" ? b("the shipping line or its agent", "الخط الملاحي أو وكيله") : b("your forwarder", "وكيل شحنكم");
-    return renderBi(msg("goods.dealMeansWords.9", { w: { text: w } }));
+    // (the line by its part, as the opening form names it: its words are the carriage's, wizard-ui.ts)
+    const named = who?.trim() ? b(who.trim(), who.trim()) : as === "line" ? b(lowerFirst(WIZARD_UI.theShippingLineOrIts.en), WIZARD_UI.theShippingLineOrIts.ar) : undefined;
+    return renderBi(msg("goods.dealMeansWords.9", { named: { key: named ? "yes" : "no" }, who: { text: named ?? { en: "", ar: "" } }, as: { key: as } }));
   },
   awaited: (broker: string): Bi => renderBi(msg("goods.dealMeansWords.10", { broker: { code: `${broker}` } })),
   /** a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */
@@ -245,9 +246,9 @@ export const wizardWords = {
     const chosen = [x.supplier, x.goods && b(lowerFirst(x.goods.en), x.goods.ar), x.way, x.terms ? b(x.terms, x.terms) : undefined, x.payment && b(lowerFirst(x.payment.en), x.payment.ar)].filter((y): y is Bi => !!y?.en.trim());
     return chosen.length ? renderBi(msg("goods.carryingOn", { chosen: { list: chosen.map((y) => ({ text: y })), join: "semi" } })) : b("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتموها.");
   },
-  howPay: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return renderBi(msg("goods.dealMeansWords.19", { sup: { text: sup } })); },
+  howPay: (supplier?: Bi): Bi => renderBi(msg("goods.dealMeansWords.19", { named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } } })),
   underCredit: (ref: string): Bi => renderBi(msg("goods.dealMeansWords.20", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` } })),
   creditDrawn: (file: string): Bi => renderBi(msg("goods.dealMeansWords.21", { file: { code: `${file}` } })),
   /** In containers, the line's own bill: the one agreed (a sea waybill or an eBL), else its bill of lading. */
   lineBill: (bill?: BlKind | ""): Bi => renderBi(msg("goods.lineBill", { carrier: { text: modeTerms("sea").carrier }, doc: { docType: billForm({ mode: "sea", billKind: bill || undefined }, "BL") } })),
-  asAgreed: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return renderBi(msg("goods.dealMeansWords.22", { sup: { text: sup } })); } };
+  asAgreed: (supplier?: Bi): Bi => renderBi(msg("goods.dealMeansWords.22", { named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } } })) };

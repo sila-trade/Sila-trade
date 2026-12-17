@@ -202,7 +202,7 @@ export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: Checklis
   const fem = arFem(it.label.ar);
   // (a company the credit isn't shown to, the line issuing the bill, reads the day as needed by, never the credit's
   // latest shipment date it doesn't see: view.ts, run C15, N183)
-  if (at && (dueReason(it) === "presentBy" || (dueReason(it) === "shipBy" && s.payment !== "lc"))) return renderBi(msg("link.due.by", { seller: { key: it.owner === s.exporter ? "yes" : "no" }, fem: { key: fem ? "yes" : "no" }, day: { text: { en: day("en"), ar: day("ar") } } }));
+  if (at && (dueReason(it) === "presentBy" || (dueReason(it) === "shipBy" && s.payment !== "lc"))) return renderBi(msg("link.due.by", { seller: { key: it.owner === s.exporter ? "yes" : "no" }, fem: { key: fem ? "yes" : "no" }, day: { date: at }, rel: { when: at, now, days: true } }));
   const m = at && dueReason(it) === "shipBy" ? renderBi(msg("link.due.shipBy")) : at && dueReason(it) === "arrival" ? MILESTONE.before_arrival.label : rowDueWords(s, it, now);
   const parts = (l: "en" | "ar") => [m?.[l] ?? "", day(l)].filter(Boolean).join(" · ");
   return m || at ? b(parts("en"), parts("ar")) : undefined;
