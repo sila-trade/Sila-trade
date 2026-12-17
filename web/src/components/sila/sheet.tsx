@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Send, Wrench } from "lucide-react";
-import { houseBillExpected, isDueSoon, isOpen, isOverdue, ruleNote } from "@/lib/sila/engine";
+import { houseBillExpected, isDueSoon, isOpen, isOverdue, ruleNote, owedBy, senderOf } from "@/lib/sila/engine";
 import { agentFieldFor } from "@/lib/sila/mode-words";
 import { askForOrder, passOn } from "@/lib/sila/store";
 import { canPassOn } from "@/lib/sila/policy";
@@ -12,12 +12,12 @@ import { sheetTo } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, Modal } from "../ui";
+import { btn, cx, Modal, Btn } from "../ui";
 import { correctable, ItemBadge, notYet, OrgLine, submitOpen, submitWhy, useNow, useSay, useTx } from "./bits";
 import { sheetWords } from "@/lib/sila/sheet-words";
 import { askForWords } from "@/lib/sila/checklist-words";
 import { SHEET_UI } from "@/lib/sila/broker-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { keptByImporter, rowDoc, rowReason, sentBack, toAskOf } from "@/lib/sila/rows";
 
 
@@ -42,11 +42,11 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const say = useSay();
   const it = itemKey ? s.checklist.find((i) => i.key === itemKey) : undefined;
   if (!it) return null;
-  const mine = it.owner === me.org.id;
+  const mine = owedBy(s, me.org.id, it), sender = senderOf(s, it);
   // (who issues it, said to its sender in the second person)
   const g = sheetTo(me.st, s, it.type, mine ? me.org.id : undefined);
   const rule = me.st.rules.find((r) => r.id === it.rule);
-  const owner = me.st.orgs[it.owner];
+  const owner = me.st.orgs[sender];
   const later = notYet(me.st, s, it, now);
   // what refuses sending it, and what is still open before it, which the sender may go past (procedure.ts)
   const why = submitWhy(me.st, s, me.actor, it);
@@ -84,16 +84,16 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
             {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || canPassOn(s, me.actor, it) || askable ? btn.secondary : btn.primary}>{sentBack(it) ? <><Wrench className="size-4" />{say(SHEET_UI.sendACorrection)}</> : <><FileUp className="size-4" />{say(SHEET_UI.submit)}</>}</button>}
             {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
             {!appoint && !open && correctable(me.st, s, me.actor, it) && <button onClick={() => { onClose(); onSubmit(it.key); }} className={btn.secondary}><FileUp className="size-4" />{say(SHEET_UI.sendACorrectedVersion)}</button>}
-            {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{say(sw.remind)}</button>}
+            {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(sender, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{say(sw.remind)}</button>}
             {forThem && <button onClick={() => { onClose(); onSubmit(it.key); }} className={btn.secondary}><FileUp className="size-4" />{say(SHEET_UI.uploadAsReceivedOutsideSila)}</button>}
-            {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{say(SHEET_UI.message)}</button>}
+            {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(sender); }} className={btn.secondary}><MessagesSquare className="size-4" />{say(SHEET_UI.message)}</button>}
             {doc && <button onClick={() => { onClose(); onView(doc.id); }} className={btn.secondary}><Eye className="size-4" />{say(SHEET_UI.open)}</button>}
           </div>
           {askable && asking && (
             <div className="mt-3 space-y-3 border-t border-line pt-3">
               <AgentPicker id="ask-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={me.st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s, houseBillExpected(me.st, s)))} />
               <div className="flex flex-wrap gap-2">
-                <button disabled={!agent || !partyOk(agent)} onClick={async () => { if (await askForOrder(me.actor, s.id, agent!)) { setAsking(false); onClose(); } }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(SHEET_UI.askForTheDeliveryOrder)}</button>
+                <Btn wait={needOf([[!agent || !partyOk(agent), agentFieldFor(s, houseBillExpected(me.st, s))]])} onClick={async () => { if (await askForOrder(me.actor, s.id, agent!)) { setAsking(false); onClose(); } }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(SHEET_UI.askForTheDeliveryOrder)}</Btn>
                 <button onClick={() => setAsking(false)} className={btn.ghost}>{say(UI.cancel)}</button>
               </div>
             </div>

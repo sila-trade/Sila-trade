@@ -1,4 +1,5 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
@@ -7,7 +8,7 @@ import { useNow, useSay } from "@/components/sila/bits";
 import { ALL_POSTS, isOpenForCustoms, LocationPicker, PackRow, sharedAt, useLocation } from "@/components/sila/customs";
 import { useGroupPages } from "@/components/sila/pages";
 import { customsDesk } from "@/lib/sila/desk-groups";
-import { btn, Card, cx, Empty, field, PageHeader, Select, TabBar, Tabs, useHashTab } from "@/components/ui";
+import { btn, Card, cx, Empty, field, PageHeader, Select, TabBar, Tabs, useHashTab, Btn } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { setDigest } from "@/lib/sila/store";
@@ -33,7 +34,7 @@ function QuickLookup() {
         <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(CUSTOMS_DESK_UI.lookUpANumber)} className={cx(field, "ps-9")}
           placeholder={wide ? say(CUSTOMS_DESK_UI.lookUpAFileContainer) : say(CUSTOMS_DESK_UI.fileContainerOrBillNumber)} />
       </div>
-      <button disabled={!q.trim()} className={cx(btn.secondary, "shrink-0")}>{say(CUSTOMS_DESK_UI.lookUp)}</button>
+      <Btn wait={needOf([[!q.trim(), CUSTOMS_DESK_UI.lookUpANumber]])} ask className={cx(btn.secondary, "shrink-0")}>{say(CUSTOMS_DESK_UI.lookUp)}</Btn>
     </form>
   );
 }

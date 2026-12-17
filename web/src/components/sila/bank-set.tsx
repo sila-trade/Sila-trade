@@ -1,4 +1,5 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
@@ -17,7 +18,7 @@ import { download } from "@/lib/live/api";
 import type { BankSet, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Logo } from "../logo";
-import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
+import { btn, Card, CardHeader, cx, Empty, field, label, Btn } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useSay } from "./bits";
 import { docOfSet, pageNo, pickedOf, replacedSince, setIssuerOf, toBankLabel } from "@/lib/sila/bank-words";
@@ -146,7 +147,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
             )}
             {!own && me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{say(toBankLabel(s))}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={say(BANK_SET_UI.yourBank)} className={field} /></div>}
             {!k && <div><label className={label} htmlFor="bs-ref">{lc ? say(BANK_SET_UI.creditNumber) : say(BANK_SET_UI.collectionReferenceIfYouHave)}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
-            <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{say(BANK_SET_UI.makeTheSet)}</button>
+            <Btn wait={needOf([[!picked.length, BANK_SET_UI.documentsInThisSet]])} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{say(BANK_SET_UI.makeTheSet)}</Btn>
             {b.text?.map((x, i) => <p key={i} className="text-[12px] text-muted">{say(x)}</p>)}
           </div>
         </Card>

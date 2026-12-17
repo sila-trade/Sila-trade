@@ -9,11 +9,11 @@ import { exemptionFrom, exemptLines } from "@/lib/sila/policy";
 import { recordDutyExempt } from "@/lib/sila/store";
 import { DUTY_BASES, type DutyBasis, type Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label, Modal, Select } from "../ui";
+import { btn, cx, field, label, Modal, Select, Btn } from "../ui";
 import { useSay } from "./bits";
 import { bodyDecidesWords, certCoversWords } from "@/lib/sila/watch-words";
 import { A_INDUSTRY_UI } from "@/lib/sila/account-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { NumberField } from "@/components/sila/number-field";
 import { DateField } from "@/components/date-field";
 
@@ -39,13 +39,12 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
   const lines = s.lines.filter((l) => may.includes(l.hs));
   const codes = k === "industry" ? may : may.filter((c) => !left.includes(c));
   const from = returned ? undefined : opened;
-  const ok = !!k && !!ref.trim() && !!on && on <= today && (!from || on >= from) && codes.length > 0 && (k !== "repaired" || Number(added) > 0);
   const cert = me.org.industry?.ref ?? "";
   return (
     <Modal open={open} onClose={onClose} title={fixed === "industry" ? say(A_INDUSTRY_UI.recordPaiSExemptionFor) : say(A_INDUSTRY_UI.recordADutyExemptionFor)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!ok} onClick={async () => { if (await recordDutyExempt(me.actor, s.id, k!, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString(), k === "industry" ? undefined : codes, k === "repaired" ? Number(added) : undefined)) { setRef(""); onClose(); } }} className={btn.primary}>{say(A_INDUSTRY_UI.recordIt)}</button>
+        <Btn wait={needOf([[!k, A_INDUSTRY_UI.exemptAs], [!!x && !ref.trim(), x?.ref ?? A_INDUSTRY_UI.exemptAs], [!on || on > today || (!!from && on < from), returned ? A_INDUSTRY_UI.exportedOn : A_INDUSTRY_UI.issuedOn], [!!k && !codes.length, A_INDUSTRY_UI.theLinesItCovers], [k === "repaired" && !(Number(added) > 0), A_INDUSTRY_UI.valueTheRepairAddedIn]])} onClick={async () => { if (await recordDutyExempt(me.actor, s.id, k!, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString(), k === "industry" ? undefined : codes, k === "repaired" ? Number(added) : undefined)) { setRef(""); onClose(); } }} className={btn.primary}>{say(A_INDUSTRY_UI.recordIt)}</Btn>
       </>}>
       <div className="space-y-3">
         {!fixed && <div><label className={label} htmlFor="de-basis">{say(A_INDUSTRY_UI.exemptAs)}</label>

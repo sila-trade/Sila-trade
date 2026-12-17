@@ -24,13 +24,13 @@ import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
-import { btn, Card, CardHeader, cx, Empty, field, label, Select, tap } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, label, Select, tap, Btn } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { docOn, isBill } from "@/lib/sila/catalog";
 import { travelsBy } from "@/lib/sila/mode-words";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { NewCompanyFields, newCompany, newCompanyOk } from "@/components/sila/new-company";
-import { askingOf, isOpen, openedSinceAsked } from "@/lib/sila/engine";
+import { askingOf, isOpen, openedSinceAsked, issuerOf } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
 import { type Sheet } from "@/lib/sila/guide";
@@ -53,7 +53,8 @@ import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 import { type Bi } from "@/lib/i18n";
 import { blActionWords, linkFailedWords, PARTY_UI } from "@/lib/sila/party-words";
-import { UI } from "@/lib/sila/ui-words";
+import { SUBMIT_UI } from "@/lib/sila/doc-ui";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { ALSO_SENT_BY_YOU, ASKED_ADD, askedList, askedRowCard, cameIn, datesCard, handedBackShown, partyFilePage, eblHeldCard, originalsCard, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
@@ -194,7 +195,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // a further supplier on the file sells its own goods: its own invoice's number and itself as the seller, never the
   // first supplier's
   const further = org.id !== s.exporter && (s.suppliers ?? []).includes(org.id);
-  const ownInvoice = further ? s.checklist.find((i) => i.type === "INV" && i.owner === org.id && docIn(i)) : undefined;
+  const ownInvoice = further ? s.checklist.find((i) => i.type === "INV" && issuerOf(s, i) === org.id && docIn(i)) : undefined;
   const sellerRef = further ? (ownInvoice ? rowDoc(st, ownInvoice)?.number : undefined) : s.refs.invoice;
 
   // the page's blocks, in its order, each said once, from the rules core (file-page.ts partyFilePage, what the walks read)
@@ -408,7 +409,7 @@ function DeclineAsked({ s, me, onDone, card }: { s: Shipment; me: Me; onDone: (w
           <label className={label} htmlFor="asked-why">{say(w.why)}</label>
           <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={async () => { const done = w.done; if (await declineRequest(me.actor, s.id, why.trim())) onDone(done); }} className={btn.danger}>{title}</button>
+            <Btn wait={needOf([[!why.trim(), w.why]])} onClick={async () => { const done = w.done; if (await declineRequest(me.actor, s.id, why.trim())) onDone(done); }} className={btn.danger}>{title}</Btn>
             <button onClick={() => { setOpen(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
@@ -457,7 +458,7 @@ function OrderAnswer({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
           <label className={label} htmlFor="order-why">{say(w.why)}</label>
           <textarea id="order-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(w.acts.confirm)}</button>
+            <Btn wait={needOf([[!why.trim(), w.why]])} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(w.acts.confirm)}</Btn>
             <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{L(w.acts.cancel)}</button>
           </div>
         </div>
@@ -493,7 +494,7 @@ function OrderChange({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
           <label className={label} htmlFor="change-why">{say(ow.why)}</label>
           <textarea id="change-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(ow.acts.confirm)}</button>
+            <Btn wait={needOf([[!why.trim(), ow.why]])} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(ow.acts.confirm)}</Btn>
             <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{L(ow.acts.cancel)}</button>
           </div>
         </div>
@@ -565,7 +566,7 @@ function AccountLine({ org, token, card }: { org: Org; token: string; card?: unk
       </div>
       {open && <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1"><label htmlFor="acc-name" className={label}>{say(UI.yourName)}</label><input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
-        <button disabled={!name.trim()} onClick={() => claim(name)} className={btn.primary}>{say(PARTY_UI.account.create)}</button>
+        <Btn wait={needOf([[!name.trim(), UI.yourName]])} onClick={() => claim(name)} className={btn.primary}>{say(PARTY_UI.account.create)}</Btn>
         <TermsLine act="account" className="w-full" />
       </div>}
       {LIVE && <div className="mt-2"><Problem text={problem} /></div>}
@@ -603,7 +604,7 @@ function AccountCard({ s, org, token, card }: { s: Shipment; org: Org; token: st
             <div><label className={label}>{say(UI.yourName)}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={say(UI.yourName)} className={field} /></div>
           </div>
           {LIVE && <div className="mt-3"><Problem text={problem} /></div>}
-          <button disabled={!name.trim()} onClick={() => claim(name)} className={cx(btn.primary, "mt-4")}>{say(PARTY_UI.account.register)}</button>
+          <Btn wait={needOf([[!name.trim(), UI.yourName]])} onClick={() => claim(name)} className={cx(btn.primary, "mt-4")}>{say(PARTY_UI.account.register)}</Btn>
           <TermsLine act="register" className="mt-2" />
         </>
       )}
@@ -788,9 +789,9 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
         {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><DateField id="d-ship" value={etd} onChange={(v) => { setEtd(v); if (arrive && !etaSet) setEta(movedArrival(s, v)); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
         {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><DateField id="d-arrive" min={etd} value={eta} onChange={(v) => { setEta(v); setEtaSet(true); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
         {/* (the arrival tested is the one the click sends: a later sailing moves it by the same days; audit CR7-001) */}
-        <button disabled={!changed || !sent.ok} onClick={async () => {
+        <Btn wait={needOf([[!changed, UI.nothingChanged, "said"], [!sent.ok, SUBMIT_UI.theArrivalCanTBe, "said"]])} onClick={async () => {
           if (await updateDates(me.actor, s.id, sent.etd, sent.eta)) setSaved(true);
-        }} className={btn.secondary}>{say(UI.update)}</button>
+        }} className={btn.secondary}>{say(UI.update)}</Btn>
       </div>
     </div>
   );
@@ -822,7 +823,7 @@ function OriginalsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
         <div className="mt-3 flex flex-wrap items-end gap-3">
           {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{say(PARTY_UI.originals.courier)}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}
           <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? say(PARTY_UI.originals.tracking) : say(PARTY_UI.originals.truck)}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-          <button disabled={owed.how === "courier" && !courier.trim()} onClick={() => void sendOriginals(me.actor, s.id, courier, ref)} className={btn.primary}>{say(PARTY_UI.originals.record)}</button>
+          <Btn wait={needOf([[owed.how === "courier" && !courier.trim(), PARTY_UI.originals.courier]])} onClick={() => void sendOriginals(me.actor, s.id, courier, ref)} className={btn.primary}>{say(PARTY_UI.originals.record)}</Btn>
         </div>
         {/* a paper bill no bank holds title through: surrendered at origin instead, the carrier releasing it by telex */}
         {owed.bills && canReleaseByTelex(st, s, me.actor) && (telex
@@ -898,7 +899,7 @@ function DraftCheck({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
         {change ? <>
           <label className={label} htmlFor="bl-change">{say(PARTY_UI.draft.whatChange)}</label>
           <textarea id="bl-change" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
-          <div className="flex flex-wrap gap-2"><button disabled={!note.trim()} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{say(PARTY_UI.draft.send)}</button><button onClick={() => setChange(false)} className={btn.ghost}>{say(UI.cancel)}</button></div>
+          <div className="flex flex-wrap gap-2"><Btn wait={needOf([[!note.trim(), PARTY_UI.draft.whatChange]])} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{say(PARTY_UI.draft.send)}</Btn><button onClick={() => setChange(false)} className={btn.ghost}>{say(UI.cancel)}</button></div>
         </> : <div className="flex flex-wrap gap-2">
           <button onClick={() => answerBl(me.actor, s.id, true)} className={btn.primary}><CircleCheck className="size-4" />{say(PARTY_UI.draft.approve)}</button>
           <button onClick={() => setChange(true)} className={btn.secondary}>{say(PARTY_UI.draft.ask)}</button>
@@ -945,7 +946,6 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
   // (a company not on Sila yet, its country stated with its name: new-company.tsx)
   const [fresh, setFresh] = useState(newCompany());
   const named = who === "forwarder" || lineId === "__new";
-  const ok = (who !== "line" || !!lineId) && (!named || newCompanyOk(fresh));
   const party = { name: fresh.name.trim(), email: fresh.email.trim(), country: fresh.country };
   const send = () => who === "line" ? askLine(me.actor, s.id, lineId === "__new" ? party : lineId) : nameForwarder(me.actor, s.id, party);
   const pick = (k: "line" | "forwarder", label: string) => (
@@ -969,7 +969,7 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
             </Select>
           )}
           {named && <NewCompanyFields id={`who-${who}`} role={who === "line" ? "carrier" : "forwarder"} value={fresh} onChange={setFresh} nameLabel={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} className="sm:col-span-2" />}
-          <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{L(issuer.ask(who, s.billKind === "ebl"))}</button>
+          <Btn wait={needOf([[who === "line" && !lineId, issuer.list], [named && !newCompanyOk(fresh), UI.company]])} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{L(issuer.ask(who, s.billKind === "ebl"))}</Btn>
         </div>
       )}
     </div>

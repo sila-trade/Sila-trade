@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
-import { btn, Card, CardHeader, cx, field, label, Modal, Select } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, Select, Btn } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
 import { upperFirst, listIn } from "@/lib/i18n";
 import { COUNTRY } from "@/lib/sila/catalog";
@@ -19,7 +19,7 @@ import type { Measure, RegChange, State } from "@/lib/sila/types";
 import { couldntReadWords, fromCountriesWords, liftingCircularWords, liftsWords, removeCountryWords } from "@/lib/sila/watch-words";
 import { measureReachesWords } from "@/lib/sila/watch-words";
 import { L_CIRCULARS_UI } from "@/lib/sila/library-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { typedCodes } from "@/lib/sila/paper-number";
 import { DateField } from "@/components/date-field";
 
@@ -117,7 +117,6 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
   const regions = regionsEn.map((en, i) => ({ en, ar: regionsAr[i] || en }));
   const both = (en: string, ar: string) => (en.trim() ? { en: en.trim(), ar: ar.trim() || en.trim() } : undefined);
   const reaches = filesUnder(st, hs, f.countries).length;
-  const ok = !!f.ref.trim() && !!f.productEn.trim() && !!f.hazardEn.trim() && hs.length > 0 && (!regions.length || f.countries.length === 1);
   const save = () => {
     if (!me) return;
     publishBan(me.actor, { body: f.body, ref: f.ref.trim(), issued: `${f.issued}T09:00:00+03:00`, ...(f.url.trim() ? { url: f.url.trim() } : {}), ...(change ? { change: change.id } : {}),
@@ -134,7 +133,7 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
   );
   return (
     <Modal open={open} onClose={onClose} wide title={say(L_CIRCULARS_UI.recordTheBodySMeasure)}
-      footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ok} onClick={save} className={btn.primary}>{say(L_CIRCULARS_UI.recordIt)}</button></>}>
+      footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[!f.ref.trim(), L_CIRCULARS_UI.circularNumber], [!f.productEn.trim(), L_CIRCULARS_UI.goodsItCoversInEnglish], [!f.hazardEn.trim(), f.action === "test" ? L_CIRCULARS_UI.testedForInEnglish : L_CIRCULARS_UI.whyInEnglish], [!hs.length, L_CIRCULARS_UI.tariffCodesItCovers], [!!regions.length && f.countries.length !== 1, L_CIRCULARS_UI.regionsOneCountry, "said"]])} onClick={save} className={btn.primary}>{say(L_CIRCULARS_UI.recordIt)}</Btn></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor="ban-issuer" className={label}>{say(L_CIRCULARS_UI.issuedBy)}</label>
           <Select id="ban-issuer" value={f.issuer} onChange={(e) => setF({ ...f, issuer: e.target.value })} className={field}>
@@ -179,7 +178,6 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {area("ban-regions", say(L_CIRCULARS_UI.regionsInEnglish), "regionsEn")}
         {area("ban-regions-ar", say(L_CIRCULARS_UI.regionsInArabic), "regionsAr")}
-        {regions.length > 0 && f.countries.length !== 1 && <p className="text-[12px] text-muted sm:col-span-2">{say(L_CIRCULARS_UI.regionsOneCountry)}</p>}
         {input("ban-except", say(L_CIRCULARS_UI.exceptInEnglish), "exceptEn")}
         {input("ban-except-ar", say(L_CIRCULARS_UI.exceptInArabic), "exceptAr")}
         {f.exceptEn.trim() && <div className="sm:col-span-2">{input("ban-except-hs", say(L_CIRCULARS_UI.exceptCodes), "exceptOn", true)}</div>}
@@ -200,7 +198,6 @@ export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: St
   // what Sila read it to end, where it read the goods, countries or regions it names (audit CR9-001); unticked, the whole circular
   const named = !!reading && (reading.hs.length > 0 || reading.countries.length > 0 || !!reading.regions?.length);
   const [f, setF] = useState(() => ({ ref: reading?.ref ?? "", issued: reading?.issued ?? kwDay(clock()), url: change?.url ?? "", lifts, scoped: named }));
-  const ok = !!f.ref.trim() && f.lifts.length > 0;
   const save = () => {
     if (!me) return;
     liftBan(me.actor, { body, lifts: f.lifts, ref: f.ref.trim(), issued: `${f.issued}T09:00:00+03:00`, ...(f.url.trim() ? { url: f.url.trim() } : {}), ...(change ? { change: change.id } : {}),
@@ -210,7 +207,7 @@ export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: St
   const o = st.orgs[body];
   return (
     <Modal open onClose={onClose} title={say(liftingCircularWords(o ? L(o.short) : body))}
-      footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ok} onClick={save} className={btn.primary}>{say(L_CIRCULARS_UI.recordTheLift)}</button></>}>
+      footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[!f.ref.trim(), L_CIRCULARS_UI.circularNumber], [!f.lifts.length, L_CIRCULARS_UI.theMeasuresItLifts]])} onClick={save} className={btn.primary}>{say(L_CIRCULARS_UI.recordTheLift)}</Btn></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor="lift-ref" className={label}>{say(L_CIRCULARS_UI.circularNumber)}</label><input id="lift-ref" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} className={field} /></div>
         <div><label htmlFor="lift-issued" className={label}>{say(L_CIRCULARS_UI.dated)}</label><DateField id="lift-issued" value={f.issued} onChange={(v) => setF({ ...f, issued: v })} className={cx(field, "ltr")} /></div>
@@ -277,7 +274,7 @@ export function Circulars({ st }: { st: State }) {
       )}
       <Modal open={checking} onClose={close} wide title={say(L_CIRCULARS_UI.checkACircular)}
         footer={<><button onClick={close} className={btn.ghost}>{say(L_CIRCULARS_UI.close)}</button>
-          <button disabled={!text.trim()} onClick={correct} className={complete ? btn.secondary : btn.primary}>{complete ? say(L_CIRCULARS_UI.correctIt) : reading?.action === "lift" ? say(L_CIRCULARS_UI.recordTheLift) : say(L_CIRCULARS_UI.recordAMeasureFromIt)}</button>
+          <Btn wait={needOf([[!text.trim(), L_CIRCULARS_UI.theCircularSText]])} ask onClick={correct} className={complete ? btn.secondary : btn.primary}>{complete ? say(L_CIRCULARS_UI.correctIt) : reading?.action === "lift" ? say(L_CIRCULARS_UI.recordTheLift) : say(L_CIRCULARS_UI.recordAMeasureFromIt)}</Btn>
           {complete && <button onClick={() => { approveReading(me.actor, reading); close(); }} className={btn.primary}>{say(L_CIRCULARS_UI.approve)}</button>}</>}>
         <label htmlFor="circ-text" className={label}>{say(L_CIRCULARS_UI.theCircularSText)}</label>
         <textarea id="circ-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={6} className={field} />

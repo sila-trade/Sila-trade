@@ -6,6 +6,7 @@ import type { Bi } from "../i18n";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const DECLARATION_UI = {
+  waitsForTheAbove: b("It waits for what is listed above.", "بانتظار ما ورد أعلاه."),
   afterTheFiling: b("After the filing", "بعد التقديم"),
   approveAndSign: b("Approve and sign", "اعتمدوا ووقّعوا"),
   approveDeclaration: b("Approve declaration", "اعتمدوا البيان"),
@@ -83,6 +84,10 @@ export const SHEET_UI = {
 } as const;
 
 export const GOODS_UI = {
+  /** Why the broker can't confirm the codes yet (filing.ts codesBlockedWhy). */
+  codesShort: b("A goods line has no 12-digit tariff code yet.", "أحد بنود البضاعة بلا رمز جمركي من 12 رقماً بعد."),
+  codesUnknown: b("A code isn't a line of Kuwait's tariff.", "أحد الرموز ليس بنداً في التعرفة الكويتية."),
+  codesProhibited: b("A line's goods are prohibited from import.", "بضاعة أحد البنود ممنوعة من الاستيراد."),
   atApproximateExchangeRates: b("At approximate exchange rates.", "بأسعار صرف تقريبية."),
   checkingKuwaitSTariff: b("checking Kuwait's tariff", "جارٍ التحقق من التعرفة الكويتية"),
   confirmTheCodes: b("Confirm the codes", "أكّدوا الرموز"),
@@ -112,6 +117,7 @@ export const GOODS_UI = {
 } as const;
 
 export const TARIFF_CODES_UI = {
+  alreadyAdded: b("Added", "مضاف"),
   notLoaded: b("Kuwait's tariff didn't load.", "لم تُحمَّل تعريفة الكويت."),
   tryAgain: b("Try again", "حاولوا مجدداً"),
   needsAll12Digits: b("Needs all 12 digits of Kuwait's tariff", "يحتاج 12 رقماً كما في التعرفة الكويتية"),

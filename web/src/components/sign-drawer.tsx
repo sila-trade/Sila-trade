@@ -11,9 +11,11 @@ import { signKindWords } from "@/lib/sila/acts-words";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
-import { btn, cx, field, Layer, Select, useFocusTrap } from "./ui";
+import { Btn, btn, cx, field, Layer, Select, useFocusTrap } from "./ui";
+import { needOf } from "@/lib/sila/ui-words";
 import { codeConfirmedWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
 import { SIGN_UI } from "@/lib/sila/doc-ui";
+import { clock } from "@/lib/sila/env";
 import { useSay } from "@/components/sila/bits";
 import { typedDigits } from "@/lib/sila/paper-number";
 
@@ -153,7 +155,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
         const r = await finishSigning(begun, method as Method, secret, lang, mailed);
         // the signature goes with the act the signer confirms, and with nothing else
         holdSignature(r.signature);
-        setSignedAt(new Date().toISOString()); setPhase("done");
+        setSignedAt(new Date(clock()).toISOString()); setPhase("done");
         finish(1100);
       } catch (e) { setPhase("idle"); setError(message(e)); }
       return;
@@ -161,7 +163,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
     setPhase("signing");
     // Prototype: simulates the WebAuthn / Kuwait Mobile ID round-trip.
     setTimeout(() => {
-      setSignedAt(new Date().toISOString());
+      setSignedAt(new Date(clock()).toISOString());
       setPhase("done");
       finish(1300);
     }, method === "mobileid" ? 2600 : 1500);
@@ -336,9 +338,9 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
           {phase === "idle" ? (
             <div className="flex flex-wrap items-center gap-2">
               <button onClick={onClose} className={cx(btn.ghost, "flex-1 sm:flex-none")}>{t("cancel")}</button>
-              <button onClick={() => void sign()} disabled={!agree || (LIVE && (!begun || (!begun.confirmed && (((method === "name" || method === "code") && !secret.trim()) || (method === "code" && mailed.length !== 6)))))} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
+              <Btn onClick={() => void sign()} busy={LIVE && !begun} wait={needOf([[LIVE && !!begun && !begun.confirmed && (method === "name" || method === "code") && !secret.trim(), begun?.signatories?.length ? SIGN_UI.whoSigns : LIVE_METHODS.name[1]], [LIVE && !!begun && !begun.confirmed && method === "code" && mailed.length !== 6, SIGN_UI.theCodeFromTheE], [!agree, SIGN_UI.theConfirmationAbove]])} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
                 <KeyRound className="size-4" />{confirmLabel ?? t("sign")}
-              </button>
+              </Btn>
             </div>
           ) : (
             <div className={cx("flex items-center justify-center gap-2 py-2.5 text-[13px] font-semibold", phase === "done" ? "text-ok" : "text-muted")}>

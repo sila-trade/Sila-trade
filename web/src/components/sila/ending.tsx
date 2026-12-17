@@ -1,4 +1,5 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
 import { clock } from "@/lib/sila/env";
 import { useState } from "react";
 import { fmtDate, kwDayOf } from "@/lib/format";
@@ -9,7 +10,7 @@ import { canRecordStep } from "@/lib/sila/policy";
 import { recordStep } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label } from "../ui";
+import { btn, cx, field, label, Btn } from "../ui";
 import { useNow, useSay } from "./bits";
 import { Cites } from "./law";
 import { StepList } from "./steps";
@@ -81,7 +82,7 @@ function RecordForm({ s, me, x }: { s: Shipment; me: Me; x: EndStep }) {
         <input id={`ref-${x.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2 font-mono")} /></div>}
       <div><label htmlFor={`on-${x.id}`} className={label}>{say(T_ENDING_UI.on)}</label>
         <DateField id={`on-${x.id}`} value={on} max={kwDayOf(new Date(clock()).toISOString())} onChange={(v) => setOn(v)} className={cx(field, "ltr py-2")} /></div>
-      <button disabled={!ready} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{say(T_ENDING_UI.recordIt)}</button>
+      <Btn wait={needOf([[!ready, T_ENDING_UI.reference]])} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{say(T_ENDING_UI.recordIt)}</Btn>
     </div>
   );
 }

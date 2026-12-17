@@ -1,4 +1,5 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
 import { clock } from "@/lib/sila/env";
 import { useState } from "react";
 import { Check } from "lucide-react";
@@ -6,7 +7,7 @@ import { kwDayOf } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
 import { recordRelease } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
-import { btn, cx, field, label, Modal } from "../ui";
+import { btn, cx, field, label, Modal, Btn } from "../ui";
 import { RELEASED_MARK_UI } from "@/lib/sila/broker-ui";
 import { useSay } from "@/components/sila/bits";
 import { declarationOf } from "@/lib/sila/engine";
@@ -29,7 +30,7 @@ export function MarkReleased({ s, me, open, onClose }: { s: Shipment; me: Me; op
     <Modal open={open} onClose={onClose} title={say(RELEASED_MARK_UI.markTheGoodsReleased)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(RELEASED_MARK_UI.notYet)}</button>
-        <button disabled={!okDay || !okRef} onClick={go} className={btn.primary}><Check className="size-4" />{say(RELEASED_MARK_UI.markAsReleased)}</button>
+        <Btn wait={needOf([[!okDay, RELEASED_MARK_UI.releasedOn], [!okRef, RELEASED_MARK_UI.customsReferenceOptional]])} onClick={go} className={btn.primary}><Check className="size-4" />{say(RELEASED_MARK_UI.markAsReleased)}</Btn>
       </>}>
       <p className="mb-3 text-[13px] leading-relaxed text-muted">{say(RELEASED_MARK_UI.onlyOnceCustomsHasReleased)}</p>
       <label className={label} htmlFor="rel-on">{say(RELEASED_MARK_UI.releasedOn)}</label>

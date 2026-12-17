@@ -8,11 +8,11 @@ import { canSendEblAway } from "@/lib/sila/policy";
 import { sendEblAway } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
-import { btn, cx, field, Select } from "../ui";
+import { btn, cx, field, Select, Btn } from "../ui";
 import { useSay } from "./bits";
 import { namesCodeWords, sendEblTitleWords, sendToWords, unknownCodeWords } from "@/lib/sila/ebl-words";
 import { T_SEND_ELSEWHERE_UI } from "@/lib/sila/trade-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { refusalWords } from "@/lib/sila/live-ui";
 import type { Bi } from "@/lib/i18n";
 
@@ -124,7 +124,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
           <div className="flex flex-wrap gap-2">
             {problems?.length === 0 && (found
               ? <button onClick={() => setSigning(true)} className={btn.primary}><Send className="size-4" />{say(sendToWords(found))}</button>
-              : <button disabled={!code.trim() || busy} onClick={check} className={btn.primary}>{busy ? say(T_SEND_ELSEWHERE_UI.asking) : say(T_SEND_ELSEWHERE_UI.checkTheParty)}</button>)}
+              : <Btn wait={needOf([[!code.trim(), T_SEND_ELSEWHERE_UI.receivingPartySCode]])} ask busy={busy} onClick={check} className={btn.primary}>{busy ? say(T_SEND_ELSEWHERE_UI.asking) : say(T_SEND_ELSEWHERE_UI.checkTheParty)}</Btn>)}
             <button onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>

@@ -13,7 +13,7 @@ import { fileHref as hrefOf, GENERAL } from "@/lib/sila/actions";
 import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, Card, cx, Empty, Modal } from "../ui";
+import { btn, Card, cx, Empty, Modal, Btn } from "../ui";
 import { useNow, useSay } from "./bits";
 import { messageToWords, noMessagesWords, peopleAtWords, startWithWords } from "@/lib/sila/talk-words";
 
@@ -286,10 +286,10 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
             className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-2.5 text-[14px] text-fg outline-none placeholder:text-faint max-sm:text-[16px]" />
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
             <LinkMenu files={openFiles} file={file} setFile={setFile} types={docTypes} setType={setType} oneFile={oneFile} />
-            <button type="button" onClick={send} disabled={!text.trim()} aria-label={say(MESSAGES_UI.send)}
-              className="grid size-8 place-items-center rounded-full bg-sea-600 text-white transition hover:bg-sea-500 disabled:bg-surface-2 disabled:text-faint">
+            <Btn type="button" onClick={send} wait={needOf([[!text.trim(), messageToWords(me.st, to?.id ?? "", other)]])} ask aria-label={say(MESSAGES_UI.send)}
+              className="grid size-8 place-items-center rounded-full bg-sea-600 text-white transition hover:bg-sea-500 disabled:bg-surface-2 disabled:text-faint aria-disabled:bg-surface-2 aria-disabled:text-faint">
               <ArrowUp className="size-4" strokeWidth={2.25} />
-            </button>
+            </Btn>
           </div>
         </div>
       </div>)}
@@ -302,7 +302,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
 // the companies this organisation can write to, and its folders of conversations (inbox.ts)
 import { contactsOf, foldersOf, partyOpen, roleIn, unreadIn, type Folder } from "@/lib/sila/inbox";
 import { MESSAGES_UI } from "@/lib/sila/messages-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 export { contactsOf, foldersOf };
 
 /** A folder's row: the shipment (its reference and goods) or "General", the latest message, and how many are unread. */

@@ -9,10 +9,10 @@ import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
-import { btn, Card, CardHeader, cx, Empty, field, More, tap } from "@/components/ui";
+import { Btn, btn, Card, CardHeader, cx, Empty, field, More, tap } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { antiDumpingEstWords, bulletinWords, cifEstWords, dutyEstWords, printoutWords, usedBeforeWords } from "@/lib/sila/broker-words";
 import { boxesSaid, boxNumbers, ITEM_BOXES, type FormBox } from "@/lib/sila/declaration-form";
 import { approveTitle } from "@/lib/sila/broker-words";
@@ -153,8 +153,8 @@ function Inner() {
           <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{say(DECLARATION_UI.reviewTheFilingPackage)}</Link>
           {/* (from the sheet as Sila filled it in: past what only flags, once confirmed; signing prepares and approves) */}
           {declStage(s) === "not_ready"
-            ? <GoAhead disabled={held.length > 0} open={flags(toPrepare)} listed anyway={say(DECLARATION_UI.signItAnyway)} onGo={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{say(DECLARATION_UI.approveAndSign)}</GoAhead>
-            : <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{say(DECLARATION_UI.approveAndSign)}</button>}
+            ? <GoAhead wait={held.length > 0 && DECLARATION_UI.waitsForTheAbove} open={flags(toPrepare)} listed anyway={say(DECLARATION_UI.signItAnyway)} onGo={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{say(DECLARATION_UI.approveAndSign)}</GoAhead>
+            : <Btn wait={held.length > 0 && DECLARATION_UI.waitsForTheAbove} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{say(DECLARATION_UI.approveAndSign)}</Btn>}
         </div></>
       // (without the licence: it passes the sheet to the brokerage's licensed brokers, who are told)
       : declStage(s) === "draft"
@@ -179,7 +179,7 @@ function Inner() {
             : readNote === "none" ? say(DECLARATION_UI.silaCouldnTFindThe)
             : say(DECLARATION_UI.silaCouldnTReadThePrintout)}</p>}
         </>}
-        <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{say(DECLARATION_UI.recordAsFiled)}</button>
+        <Btn ask wait={needOf([[!noOk, DECLARATION_UI.temporaryDeclarationNumberInThe]])} className={cx(btn.primary, "w-full")}><Check className="size-4" />{say(DECLARATION_UI.recordAsFiled)}</Btn>
       </form>
     </>,
     release: canRecordRelease(st, me.actor, s) ? <MarkReleasedButton s={s} me={me} className={cx(btn.primary, "w-full")} />

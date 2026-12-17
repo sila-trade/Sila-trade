@@ -7,7 +7,7 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useSay } from "@/components/sila/bits";
 import { Diligence } from "@/components/sila/diligence";
 import { CheckMark, Matches, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Tabs, tap } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Tabs, tap, Btn } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
@@ -24,7 +24,7 @@ import { canDecideAlert } from "@/lib/sila/policy";
 import type { DdKey, SanctionList } from "@/lib/sila/types";
 import { askedPapersOnWords, gaveExtractOnWords, lastScreenedWords, listedWords, listingMeansWords, refusedOnWords, screenedWords, screeningActWords } from "@/lib/sila/screening-words";
 import { AD_MONITORING_UI } from "@/lib/sila/admin-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 /**
  * Every party Sila deals with, watched all the time (docs/adr/0021): what monitoring and due diligence found (a possible
@@ -178,7 +178,7 @@ export default function MonitoringPage() {
 
       <Modal open={!!decide || !!review} onClose={close}
         title={say(review ? screeningActWords({ review: review.key }, reviewOrg?.short) : screeningActWords(decide?.clear ? "clear" : listing ? "listing" : "suspend", target?.o.short))}
-        footer={<><button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!note.trim()} onClick={save} className={decide && !decide.clear && !listing ? btn.danger : btn.primary}>{decide ? (decide.clear ? say(AD_MONITORING_UI.clearTheAlert) : listing ? say(AD_MONITORING_UI.confirm) : say(AD_MONITORING_UI.suspend)) : say(AD_MONITORING_UI.save)}</button></>}>
+        footer={<><button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[!note.trim(), AD_MONITORING_UI.note]])} ask onClick={save} className={decide && !decide.clear && !listing ? btn.danger : btn.primary}>{decide ? (decide.clear ? say(AD_MONITORING_UI.clearTheAlert) : listing ? say(AD_MONITORING_UI.confirm) : say(AD_MONITORING_UI.suspend)) : say(AD_MONITORING_UI.save)}</Btn></>}>
         <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? say(AD_MONITORING_UI.countedAsARiskIt) : say(AD_MONITORING_UI.notAConcernItNo)) : decide?.clear ? say(AD_MONITORING_UI.notTheListedPartyThe)
           : listing ? say(listingMeansWords(target!.a))
           : say(AD_MONITORING_UI.itsPeopleCanTAct)}</p>

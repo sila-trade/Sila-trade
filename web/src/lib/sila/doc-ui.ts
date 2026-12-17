@@ -209,6 +209,8 @@ export const SUBMIT_UI = {
 } as const;
 
 export const SIGN_UI = {
+  /** what signing waits for until the statement is confirmed (sign-drawer.tsx; stillNeededWords) */
+  theConfirmationAbove: b("the confirmation above", "التأكيد أعلاه"),
   // (the live product's ways to sign, server: auth/signing.ts; and who signs before a name is given)
   methodIdp: b("Sign in again", "سجّلوا الدخول مرة أخرى"),
   methodIdpSub: b("Your password or passkey, then not again for 15 minutes", "كلمة المرور أو مفتاح المرور، ثم لا تُطلب مجدداً لمدة 15 دقيقة"),

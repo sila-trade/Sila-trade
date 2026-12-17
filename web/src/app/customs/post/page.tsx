@@ -45,7 +45,7 @@ export default function PostSettings() {
             <CardHeader title={say(POST_UI.notice)} />
             <div className="px-5 py-4 text-[13px]">
               <label className={label} htmlFor="notice">{say(POST_UI.daysBeforeArrivalAFile)}</label>
-              <NumberField id="notice" integer value={notice ?? ""} placeholder={say(POST_UI.none)} disabled={!headsPost(st, me.actor, post)} onValue={(n) => setPostConfig(me.actor, post, { notice: Math.max(0, Math.min(30, Math.round(n ?? 0))) })} className={cx(field, "w-28")} />
+              <NumberField id="notice" integer value={notice ?? ""} placeholder={say(POST_UI.none)} readOnly={!headsPost(st, me.actor, post)} onValue={(n) => setPostConfig(me.actor, post, { notice: Math.max(0, Math.min(30, Math.round(n ?? 0))) })} className={cx(field, "w-28")} />
               <p className="mt-2 text-[12.5px] text-muted">{say(page.notice)}</p>
             </div>
           </Card>

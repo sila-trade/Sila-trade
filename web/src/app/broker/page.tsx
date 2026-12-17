@@ -10,7 +10,7 @@ import { type Client, clientsOf } from "@/lib/sila/broker-words";
 import { nowMinute } from "@/components/sila/bits";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { deskPage } from "@/lib/sila/desk-page";
-import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
+import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar, Btn } from "@/components/ui";
 import { type CountStage, countStage, dueOf, isActionable, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -20,7 +20,7 @@ import { invitesClients, openFor } from "@/lib/sila/policy";
 import { InvitationLink } from "@/components/sila/share-link";
 import { heldBack } from "@/lib/sila/bank";
 import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 /**
  * The broker's desk: one card per client, the ones that need the broker first. A card shows the client's open files
@@ -90,7 +90,7 @@ export default function Desk() {
       </div>
       <Modal open={inviting} onClose={close} title={say(BROKER_DESK_UI.inviteAClient)}
         footer={sent ? <button onClick={close} className={btn.primary}>{say(BROKER_DESK_UI.done)}</button> : <><button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button>
-          <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={async () => { const org = await inviteClient(me.actor, inv.name, inv.email); if (org) setSent({ org, name: inv.name.trim() }); }} className={btn.primary}>{say(BROKER_DESK_UI.sendTheInvitation)}</button></>}>
+          <Btn wait={needOf([[!inv.name.trim(), BROKER_DESK_UI.companyName], [!/\S+@\S+\.\S+/.test(inv.email), UI.itsEmail]])} onClick={async () => { const org = await inviteClient(me.actor, inv.name, inv.email); if (org) setSent({ org, name: inv.name.trim() }); }} className={btn.primary}>{say(BROKER_DESK_UI.sendTheInvitation)}</Btn></>}>
         {sent ? (
           <div className="space-y-3">
             <p className="text-[13.5px] text-muted">{say(inviteSentWords(sent.name))}</p>

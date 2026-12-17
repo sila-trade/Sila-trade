@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Fingerprint, Loader2, Smartphone } from "lucide-react";
 import { login, loginConfigured } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { btn, cx, field, label } from "@/components/ui";
+import { btn, cx, field, label, Btn } from "@/components/ui";
 
 const noSubscribe = () => () => {};
 
@@ -56,11 +56,11 @@ export function LoginForm() {
             </button>
           </div>
         </div>
-        <button type="submit" disabled={pending || !ready} className={cx(btn.primary, "group w-full py-2.5")}>
+        <Btn type="submit" wait={null} busy={pending || !ready} className={cx(btn.primary, "group w-full py-2.5")}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : null}
           {t("signIn")}
           {!pending && <ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />}
-        </button>
+        </Btn>
       </form>
 
       <div className="my-5 flex items-center gap-3 text-[12px] text-faint">

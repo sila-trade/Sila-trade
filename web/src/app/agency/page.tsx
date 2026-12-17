@@ -1,4 +1,5 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
 import { kwDays } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { Search } from "lucide-react";
 import { AgencyRow, agencyLive } from "@/components/sila/agency";
 import { useNow, useSay, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
-import { btn, Card, cx, Empty, field, PageHeader, Select, TabBar, useHashTab } from "@/components/ui";
+import { btn, Card, cx, Empty, field, PageHeader, Select, TabBar, useHashTab, Btn } from "@/components/ui";
 import { agencyFiles, deskActsFor, agencyLines, agencyPlans, agencyWhen, regimeOf } from "@/lib/sila/agency";
 import { agencyDesk } from "@/lib/sila/desk-groups";
 import { useT } from "@/components/i18n-provider";
@@ -28,7 +29,7 @@ function QuickLookup() {
         <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(AG_AGENCY_UI.lookUpANumber)} className={cx(field, "ps-9")}
           placeholder={say(AG_AGENCY_UI.lookUpAFileContainer)} />
       </div>
-      <button disabled={!q.trim()} className={cx(btn.secondary, "shrink-0")}>{say(AG_AGENCY_UI.lookUp)}</button>
+      <Btn wait={needOf([[!q.trim(), AG_AGENCY_UI.lookUpANumber]])} ask className={cx(btn.secondary, "shrink-0")}>{say(AG_AGENCY_UI.lookUp)}</Btn>
     </form>
   );
 }

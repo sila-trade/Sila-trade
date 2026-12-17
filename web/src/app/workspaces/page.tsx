@@ -9,7 +9,7 @@ import type { Ws } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { btn, cx, field, label, Select, tap } from "@/components/ui";
+import { btn, cx, field, label, Select, tap, Btn } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
 import { LIVE } from "@/lib/mode";
@@ -20,7 +20,7 @@ import { resetLiveState } from "@/lib/live/state";
 import { useSyncExternalStore } from "react";
 import { A_WORKSPACES_UI } from "@/lib/sila/account-ui";
 import { SHELL_UI } from "@/lib/sila/shell-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 
 type Option = { ws: Ws; title: Bi; desc: Bi; icon: LucideIcon };
@@ -120,9 +120,9 @@ function Workspaces() {
                   </Select>
                 </div>
               )}
-              <button onClick={() => open(o.ws)} disabled={(o.ws === "customs" && !post) || (o.ws === "agency" && !agency)} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
+              <Btn onClick={() => open(o.ws)} wait={needOf([[o.ws === "customs" && !post, A_WORKSPACES_UI.post], [o.ws === "agency" && !agency, A_WORKSPACES_UI.agency]])} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
                 {UI.open[lang]}<ArrowRight className="size-4 text-faint rtl:-scale-x-100" />
-              </button>
+              </Btn>
             </section>
           ))}
         </div>

@@ -3698,10 +3698,17 @@ export const heldByBank = (s: Pick<Shipment, "bankHold" | "mode"> & Partial<Pick
  * from a gap); bulk in a chartered vessel's hold has none. The port of loading is one of the particulars the bill must
  * state (Maritime Commercial Law Art. 176(3)).
  */
-export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "pol" | "onBoard" | "eta" | "goods" | "containers" | "shared">, bulk = false) =>
-  !!f.number.trim() && (fabricating() || !!f.booking?.trim()) && !!f.vessel.trim() && !!f.voyage.trim() && !!f.pol?.trim() && !!f.onBoard && (fabricating() || !!f.eta)
-  && f.goods.length > 0 && f.goods.every((g) => g.desc.trim() && g.packages > 0)
-  && (bulk || (f.shared === true ? f.containers.length === 0 : f.containers.length > 0 && f.containers.every((c) => c.no.trim() && c.seal.trim())));
+/** What a bill's form still lacks before it can be sent or issued, by its fields, in the form's order: one rule, read by
+ * the command that refuses it and by the button that waits for it (bill-ui.ts BL_FIELD names each). */
+export type BlField = "number" | "booking" | "vessel" | "voyage" | "pol" | "onBoard" | "eta" | "goods" | "containers";
+export const blMissing = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "pol" | "onBoard" | "eta" | "goods" | "containers" | "shared">, bulk = false): BlField[] => [
+  ...(!f.number.trim() ? ["number" as const] : []), ...(!fabricating() && !f.booking?.trim() ? ["booking" as const] : []),
+  ...(!f.vessel.trim() ? ["vessel" as const] : []), ...(!f.voyage.trim() ? ["voyage" as const] : []), ...(!f.pol?.trim() ? ["pol" as const] : []),
+  ...(!f.onBoard ? ["onBoard" as const] : []), ...(!fabricating() && !f.eta ? ["eta" as const] : []),
+  ...(!f.goods.length || !f.goods.every((g) => g.desc.trim() && g.packages > 0) ? ["goods" as const] : []),
+  ...(!bulk && !(f.shared === true ? f.containers.length === 0 : f.containers.length > 0 && f.containers.every((c) => c.no.trim() && c.seal.trim())) ? ["containers" as const] : []),
+];
+export const blComplete = (f: Parameters<typeof blMissing>[0], bulk = false) => blMissing(f, bulk).length === 0;
 
 /**
  * How a bill is issued: as the buyer and seller agreed, when the importer recorded it on the file. A file without it
@@ -3841,6 +3848,13 @@ export const AGENT_ISSUES: DocType[] = ["ARRIVAL", "DO", "PRE", "TEMP", "MASTER"
  */
 export const issuerOf = (s: Pick<Shipment, "agent">, i: Pick<ChecklistItem, "type" | "owner" | "doc">): string =>
   !s.agent && !i.doc && AGENT_ISSUES.includes(i.type) ? UNNAMED_AGENT : i.owner;
+/** Who sends a row, as every screen names it: the agent at arrival until the file names it (issuerOf), else the company
+ * its holder handed it to, else its holder (rowSender). A screen never reads a row's holder to say who sends it. */
+export const senderOf = (s: Pick<Shipment, "agent" | "handedTo" | "billKind">, i: Pick<ChecklistItem, "type" | "owner" | "doc" | "key" | "question">): string =>
+  issuerOf(s, i) === UNNAMED_AGENT ? UNNAMED_AGENT : rowSender(s, i);
+/** The company a row is asked of (its holder): who may hand it over, or have it added for it. Who issues it is issuerOf,
+ * who sends it senderOf, who owes it owedBy. */
+export const heldBy = (i: Pick<ChecklistItem, "owner">, org: string) => i.owner === org;
 /** The file's agent at arrival as a role, as the parties are listed: under a forwarder's house bill the forwarder's agent,
  * else the carrier's ("Airline's cargo agent", "Shipping agent"); run J, 10 November. */
 export const agentRoleOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder" | "bulk">>): Bi =>

@@ -58,6 +58,18 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab, 
   const found = ready && q.trim().length > 1 ? searchTariff(q, 10) : [];
   const foundNames = namesOf(found);
   const banned = (l: KwLine) => l.prohibited.length > 0;
+  // (a line that can't be added says why in its row, prohibited or added already, and isn't a button: nothing to press)
+  const pickRow = (x: KwLine, name: Bi) => {
+    const why = banned(x) ? TARIFF_CODES_UI.importProhibited : codes.includes(x.code) ? TARIFF_CODES_UI.alreadyAdded : null;
+    const body = <>
+      {why ? <span className="size-4 shrink-0" /> : <Plus className="mt-0.5 size-4 shrink-0 text-sea-600" />}
+      <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(name)}</span>
+        {!banned(x) && <span className="block text-[12px] text-muted">{facts(x)}</span>}
+        {why && <span className={cx("block text-[12px] font-medium", banned(x) ? "text-bad" : "text-muted")}>{say(why)}</span>}</span>
+    </>;
+    const cls = "flex w-full items-start gap-2.5 px-3 py-2 text-start";
+    return why ? <div className={cx(cls, "opacity-70")}>{body}</div> : <button type="button" onClick={() => add(x.code)} className={cx(cls, "hover:bg-ice-100/60")}>{body}</button>;
+  };
   return (
     <div className="min-w-0">
       {codes.length > 0 && (
@@ -88,12 +100,7 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab, 
         <ul className="mt-1 max-h-80 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={say(TARIFF_CODES_UI.linesInKuwaitSTariff)}>
           {found.map((x, i) => (
             <li key={x.code}>
-              <button type="button" disabled={banned(x) || codes.includes(x.code)} onClick={() => add(x.code)} className="flex w-full items-start gap-2.5 px-3 py-2 text-start enabled:hover:bg-ice-100/60 disabled:opacity-70">
-                <Plus className="mt-0.5 size-4 shrink-0 text-sea-600" />
-                <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(foundNames[i])}</span>
-                  {!banned(x) && <span className="block text-[12px] text-muted">{facts(x)}</span>}
-                  {banned(x) && <span className="block text-[12px] font-medium text-bad">{say(TARIFF_CODES_UI.importProhibited)}</span>}</span>
-              </button>
+              {pickRow(x, foundNames[i])}
             </li>
           ))}
         </ul>
@@ -104,15 +111,7 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab, 
         <button type="button" onClick={() => setOpened(true)} className={cx(tap, "mt-2 text-[12.5px] font-medium text-accent-text hover:underline")}>{say(TARIFF_CODES_UI.orBrowseTheTariffBy)}</button>
       )}
       {ready && !q.trim() && browsing && (
-        <TariffBrowser at={browse} onAt={setBrowse} className="mt-2" row={(x, name) => (
-          <button type="button" disabled={banned(x) || codes.includes(x.code)} onClick={() => add(x.code)} className="flex w-full items-start gap-2.5 px-3 py-2 text-start enabled:hover:bg-ice-100/60 disabled:opacity-70">
-            <Plus className="mt-0.5 size-4 shrink-0 text-sea-600" />
-            <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(name)}</span>
-              {!banned(x) && <span className="block text-[12px] text-muted">{facts(x)}</span>}
-              {banned(x) && <span className="block text-[12px] font-medium text-bad">{say(TARIFF_CODES_UI.importProhibited)}</span>}
-              {codes.includes(x.code) && <span className="block text-[12px] text-ok">{say(TARIFF_CODES_UI.added)}</span>}</span>
-          </button>
-        )} />
+        <TariffBrowser at={browse} onAt={setBrowse} className="mt-2" row={pickRow} />
       )}
     </div>
   );

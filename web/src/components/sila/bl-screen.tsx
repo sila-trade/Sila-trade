@@ -1,4 +1,5 @@
 "use client";
+import { issuerOf } from "@/lib/sila/engine";
 import { viewFor } from "@/lib/sila/view";
 import { linkFailedWords } from "@/lib/sila/party-words";
 import { LIVE } from "@/lib/mode";
@@ -24,18 +25,18 @@ import { AgentPicker, onDay, partyOk } from "@/components/sila/sailing";
 import type { NewParty } from "@/lib/sila/actions";
 import { useSay, useTx } from "@/components/sila/bits";
 import { blIssueWords, blStartWords } from "@/lib/sila/bl-words";
-import { btn, Card, cx, Empty, field, label } from "@/components/ui";
+import { btn, Btn, Card, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { paymentOf, billRow } from "@/lib/sila/catalog";
-import { blComplete } from "@/lib/sila/engine";
 import { endBlAmendment, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { issuesTheBill } from "@/lib/sila/policy";
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Me, Shipment, State } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
 import { T_BL_SCREEN_UI } from "@/lib/sila/trade-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { needOf, UI } from "@/lib/sila/ui-words";
 import { SEA_BILL_SCREEN, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
+import { blWait } from "@/lib/sila/bill-ui";
 import { billAmendAsked, billAmending, billDraftOpen, billIssuedOnce, billIssuer, billStage, billVersion, draftBill } from "@/lib/sila/bills";
 import { DateField } from "@/components/date-field";
 
@@ -89,7 +90,7 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   const failedWords = linkFailedWords(link.failed, link.why);
   if (failedWords) return frame(<Card><Empty icon="inbox" title={say(failedWords.title)} sub={say(failedWords.sub)} /></Card>);
 
-  if (!req || !s || !org || !person || !item || item.owner !== org.id && billIssuer(s) !== org.id) return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkIsNotValid)} sub={say(T_BL_SCREEN_UI.itMayHaveExpiredOr)} /></Card>);
+  if (!req || !s || !org || !person || !item || issuerOf(s, item) !== org.id && billIssuer(s) !== org.id) return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkIsNotValid)} sub={say(T_BL_SCREEN_UI.itMayHaveExpiredOr)} /></Card>);
   return frame(<>
     <Link href={back.href} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
     {draftBill(s) && (billIssuedOnce(s) || s.billKind === "ebl") ? <Editor key={`${billStage(s)}-${billVersion(s)}`} s={s} st={st} org={org.id} person={person} />
@@ -162,7 +163,6 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const editable = issuesTheBill(s, actor) && billDraftOpen(s);
   // the approved draft as it will be issued: with the day on board the issuer states at issue
   const shown = !editable && !amending && boarded !== bl.onBoard ? { ...f, onBoard: boarded ?? f.onBoard } : f;
-  const ok = blComplete(f, !!s.bulk);
   const eblBlocked = say(bw.eblBlocked);
   const pay = paymentOf(s);
 
@@ -185,7 +185,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
               <label htmlFor="bl-decline" className="block text-[13px] font-medium">{say(T_BL_SCREEN_UI.whyYouDeclineIt)}</label>
               <textarea id="bl-decline" rows={2} value={decline} onChange={(x) => setDecline(x.target.value)} className={field} />
               <p className="text-[12px] text-muted">{say(T_BL_SCREEN_UI.theBillStandsAsIssued)}</p>
-              <div className="flex gap-2"><button disabled={!decline.trim()} onClick={async () => { if (await endBlAmendment(actor, s.id, decline)) { setDecline(null); } }} className={btn.primary}>{say(T_BL_SCREEN_UI.decline)}</button><button onClick={() => setDecline(null)} className={btn.secondary}>{say(UI.cancel)}</button></div>
+              <div className="flex gap-2"><Btn wait={needOf([[!decline.trim(), T_BL_SCREEN_UI.whyYouDeclineIt]])} ask onClick={async () => { if (await endBlAmendment(actor, s.id, decline)) { setDecline(null); } }} className={btn.primary}>{say(T_BL_SCREEN_UI.decline)}</Btn><button onClick={() => setDecline(null)} className={btn.secondary}>{say(UI.cancel)}</button></div>
             </Card>)}
       </>);
       case "issue it": return (
@@ -206,10 +206,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
             {/* the day the goods actually went on board: the draft's day was planned (UCP 600 Art. 20(a)(ii)) */}
             {!amending && <div className="pt-2"><label className={label} htmlFor="bl-onboard-at">{say(T_BL_SCREEN_UI.shippedOnBoard)}</label>
               <DateField id="bl-onboard-at" value={boardDay} onChange={(v) => setBoardDay(v)} className={field} /></div>}
-            <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || (!amending && !boarded) || !onBoardYet({ onBoard: boarded })} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{say(T_BL_SCREEN_UI.signAndIssue)}</button>
-            {!onBoardYet({ onBoard: boarded }) && <p className="text-[12.5px] text-muted">{say(bw.onBoard(boarded!))}</p>}
-            {/* (the button waits for the day: said, never a button disabled with no reason; run C21) */}
-            {!amending && !boarded && <p className="text-[12.5px] text-muted">{say(T_BL_SCREEN_UI.boardDayFirst)}</p>}
+            <Btn wait={needOf([[kind === "ebl" && !!eblBlocked, bw.eblBlocked!, "said"], [!amending && !boarded, T_BL_SCREEN_UI.boardDayFirst, "said"], [!!boarded && !onBoardYet({ onBoard: boarded }), bw.onBoard(boarded!), "said"], [!partyOk(agent), SEA_BILL_SCREEN.dischargeAgent]])} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{say(T_BL_SCREEN_UI.signAndIssue)}</Btn>
           </div>
         </Card>
       );
@@ -220,9 +217,8 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
             <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
               <button onClick={async () => { if (await saveBl(actor, s.id, blEdits(f))) { setSaved(true); } }} className={btn.secondary}>{saved ? say(T_BL_SCREEN_UI.saved) : say(T_BL_SCREEN_UI.save)}</button>
               {amending
-                ? <button disabled={!ok} onClick={async () => { if (await saveBl(actor, s.id, blEdits(f))) { setSign(true); } }} className={btn.primary}>{say(bw.reissue)}</button>
-                : <button disabled={!ok} onClick={async () => { if (await saveBl(actor, s.id, blEdits(f))) { sendBlForCheck(actor, s.id); } }} className={btn.primary}><Send className="size-4" />{say(bw.send)}</button>}
-              {!ok && <span className="text-[12.5px] text-muted">{say(SEA_BILL_SCREEN.firstNeeds)}</span>}
+                ? <Btn wait={blWait(f, !!s.bulk)} onClick={async () => { if (await saveBl(actor, s.id, blEdits(f))) { setSign(true); } }} className={btn.primary}>{say(bw.reissue)}</Btn>
+                : <Btn wait={blWait(f, !!s.bulk)} onClick={async () => { if (await saveBl(actor, s.id, blEdits(f))) { sendBlForCheck(actor, s.id); } }} className={btn.primary}><Send className="size-4" />{say(bw.send)}</Btn>}
             </div>
           )}
         </Card>

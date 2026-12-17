@@ -11,6 +11,8 @@ import type { BlKind, ChecklistItem, Financing, Goods, Layer, Mode, Payment, Shi
 import { OUTSIDE_BANKS, throughBanks } from "./types";
 import { fromQuestion } from "./rows";
 import { companyAt, foundOf, type CompanyFound } from "./parties";
+import { needOf, UI } from "./ui-words";
+import { WIZARD_UI } from "./wizard-ui";
 
 // The new-file form (components/sila/new-shipment.tsx), as data: from the importer's answers so far, what each step
 // asks, whether it is answered, who takes the file, and the documents the file will need. The form lays the steps out
@@ -226,6 +228,13 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   // the opening names, a forwarder in Kuwait, issues them under its own name: issuerOf, as the file asks; manual run 5,
   // 16 November: the preview said "Airline's cargo agent" where the file opened asking the forwarder)
   const unnamedAgent = (i: ChecklistItem): Bi | undefined => (issuerOf(draft, i) === UNNAMED_AGENT ? agentRoleOf(st, { ...draft, checklist }) : undefined);
+  // who sends each document of the list being drawn, as the preview names it: the agent at arrival by its part, the
+  // forwarder or a supplier named (or still to be named) on the form, the importer itself, or a company on Sila
+  const senderOfDraft = (i: ChecklistItem): { agent: Bi } | { forwarder: true } | { you: true } | { other: number } | { supplier: true } | { org: string } => {
+    const by = issuerOf(draft, i), agent = unnamedAgent(i);
+    return agent ? { agent } : f.forwarder && by === draft.forwarder ? { forwarder: true } : by === importer ? { you: true }
+      : by.startsWith("__other_") ? { other: +by.slice(8) } : !st.orgs[by] ? { supplier: true } : { org: by };
+  };
   const sections: { key: Layer; title: Bi; empty?: Bi }[] = [
     { key: "baseline", title: b("Basic documents", "المستندات الأساسية") },
     country
@@ -258,6 +267,20 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     broker: brokerOk,
   };
   const valid = keys.map((k) => ok[k]);
-  return { atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, sections, fromSupplier, fwdAsk, ok, valid, found };
+  // what each step still waits for, by its questions' own words: the step's Continue says it (components/ui.tsx Btn
+  // wait; a button never waits without saying for what)
+  const newSup = f.exporter === "__new", newFwd_ = fwdPick === "__new";
+  const needs: Record<Step, Bi | null> = {
+    supplier: needOf([[barred, WIZARD_UI.goodsBarred, "said"], [!f.exporter, WIZARD_UI.whoIsYourSupplier], [newSup && !f.newName.trim(), WIZARD_UI.supplierSCompanyName],
+      [newSup && !isEmail(f.newEmail), UI.itsEmail], [newSup && !f.newCountry, WIZARD_UI.country], [!country, WIZARD_UI.goodsMadeIn],
+      [asksFrom && !leaves, WIZARD_UI.whereDoTheGoodsShip], [asksMarket && !market, WIZARD_UI.localMarketOrFreeZone]]),
+    goods: needOf([[!codesOk || !othersOk, WIZARD_UI.findTheGoods]]),
+    deal: needOf([[!mode, WIZARD_UI.howDoTheGoodsTravel], [!incoterm, WIZARD_UI.deliveryTerms],
+      [!f.payment || (others.length > 0 && !SEVERAL.includes(f.payment)), wizardWords.howPay(newSup ? b(f.newName.trim(), f.newName.trim()) : st.orgs[f.exporter]?.short)],
+      [mode === "sea" && !f.bill, WIZARD_UI.whichTransportDocument]]),
+    transport: needOf([[!post, WIZARD_UI.arrivingAt], [newFwd_ && !f.fwdName.trim(), WIZARD_UI.forwarderSCompanyName], [newFwd_ && (!isEmail(f.fwdEmail) || !f.fwdCountry), WIZARD_UI.yourForwarder]]),
+    broker: brokerOk ? null : needOf([[true, WIZARD_UI.whoArrangesTheCustomsClearance]]),
+  };
+  return { stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found };
 }
 export type WizardModel = ReturnType<typeof wizardModel>;

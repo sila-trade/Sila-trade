@@ -1,10 +1,11 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
 import { openTone } from "@/lib/sila/tones";
 import { canReplyQuestion } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
 import { MessageSquareReply, ShieldQuestion } from "lucide-react";
-import { Badge, btn, Card, cx, Empty, field, PageHeader, tap } from "@/components/ui";
+import { Badge, btn, Card, cx, Empty, field, PageHeader, tap, Btn } from "@/components/ui";
 import { useSay } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
 import { questionTexts } from "@/lib/sila/catalog";
@@ -62,7 +63,7 @@ function Questions({ me }: { me: Me }) {
                     <div className="mt-2 flex gap-2">
                       <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={say(BROKER_QUESTIONS_UI.reply)} placeholder={owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answerInWords)} className={cx(field, "py-2")} />
                       <AttachDoc s={s} st={st} org={me.org.id} value={attach[q.id] ?? ""} onChange={(id) => setAttach({ ...attach, [q.id]: id })} />
-                      <button disabled={!reply[q.id]?.trim()} onClick={async () => { const v = reply[q.id].trim(); if (await replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }, attach[q.id] || undefined)) { setReply((r) => ({ ...r, [q.id]: "" })); setAttach((x) => ({ ...x, [q.id]: "" })); } }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answer)}</button>
+                      <Btn wait={needOf([[!reply[q.id]?.trim(), BROKER_QUESTIONS_UI.reply]])} ask onClick={async () => { const v = reply[q.id].trim(); if (await replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }, attach[q.id] || undefined)) { setReply((r) => ({ ...r, [q.id]: "" })); setAttach((x) => ({ ...x, [q.id]: "" })); } }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answer)}</Btn>
                     </div>
                   )}
                 </li>

@@ -4,7 +4,7 @@ import { formType } from "@/lib/sila/doc-fields";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
 import { fmtNum, kwDayOf } from "@/lib/format";
-import { readDocument } from "@/lib/sila/engine";
+import { readDocument, owedBy, senderOf } from "@/lib/sila/engine";
 import { modeTerms } from "@/lib/sila/mode-words";
 import { agentAsk, departureDateAsk } from "@/lib/sila/entry-words";
 import { DOC_GROUPS, givesSailing, issuesOriginals } from "@/lib/sila/catalog";
@@ -14,7 +14,7 @@ import { ShareAsked } from "./checklist";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, cx, label, Modal } from "../ui";
+import { btn, cx, label, Modal, Btn } from "../ui";
 import { submitOpen, useTx, useSay } from "./bits";
 import { addedForWords, docForFileWords, pagesWords } from "@/lib/sila/upload-words";
 import { onDay, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
@@ -131,9 +131,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
     <>
       <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{sentBack(it) ? say(SUBMIT_UI.sendACorrection) : !isOpen(it) && it.type === "LC" && me.org.kind === "bank" ? say(SUBMIT_UI.sendAnAmendment) : !isOpen(it) ? say(SUBMIT_UI.sendACorrectedVersion) : say(SUBMIT_UI.submit)} · {L(it.label)}</>}
         footer={phase === "read" ? <>
-          {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button>
-          <button disabled={!sailOk || !!entryWrong} onClick={() => setSign(true)} className={btn.primary}>{say(SUBMIT_UI.signAndSendIntoThe)}</button>
+          <Btn wait={entryWrong} onClick={() => setSign(true)} className={btn.primary}>{say(SUBMIT_UI.signAndSendIntoThe)}</Btn>
         </> : undefined}>
         <div className="space-y-4">
           <div className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12.5px] text-muted">
@@ -141,7 +140,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             {rule && <div className="mt-1 text-[12px]">{L(ruleNote(rule, s, me.st))}</div>}
             {reasonNow(it) && <div className="mt-1.5 text-[12px] font-medium text-bad">{L(reasonNow(it)!)}</div>}
             {/* another party's document, added because it won't send it in Sila: recorded as received from it outside Sila */}
-            {it.owner !== me.org.id && <div className="mt-1.5 text-[12px] font-medium text-fg">{say(addedForWords(me.st.orgs[it.owner]?.short))}</div>}
+            {!owedBy(s, me.org.id, it) && <div className="mt-1.5 text-[12px] font-medium text-fg">{say(addedForWords(me.st.orgs[senderOf(s, it)]?.short))}</div>}
             {/* what is still open before this document (procedure.ts flags): sending it now is the sender's call */}
             {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {say(SUBMIT_UI.youCanSendItNow)}</div>)}
           </div>

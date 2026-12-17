@@ -3,7 +3,7 @@ import { useState } from "react";
 import { tidy } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, field } from "../ui";
+import { btn, field, Btn } from "../ui";
 import type { Me } from "@/lib/sila/me";
 import { surrenderAnswerWords, surrenderTitle } from "@/lib/sila/acts-words";
 import { surrenderee } from "@/lib/sila/parties";
@@ -13,7 +13,7 @@ import { PAPER_UI } from "@/lib/sila/doc-ui";
 import { LIVE } from "@/lib/mode";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { SURRENDER_UI } from "@/lib/sila/bill-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { useSay } from "@/components/sila/bits";
 import { eblOf, surrenderAsk } from "@/lib/sila/bills";
 
@@ -60,7 +60,7 @@ export function SurrenderAnswer({ s, me, doc, bare }: { s: Shipment; me: Me; doc
           <textarea aria-label={say(SURRENDER_UI.why)} rows={2} value={why} onChange={(x) => setWhy(x.target.value)} className={field}
             placeholder={paper ? say(SURRENDER_UI.eGTheBillIs) : say(SURRENDER_UI.eGFreightAndPort)} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={() => setAnswer("refuse")} className={btn.primary}>{paper ? say(SURRENDER_UI.keepItElectronic) : say(SURRENDER_UI.refuseTheSurrender)}</button>
+            <Btn wait={needOf([[!why.trim(), SURRENDER_UI.why]])} ask onClick={() => setAnswer("refuse")} className={btn.primary}>{paper ? say(SURRENDER_UI.keepItElectronic) : say(SURRENDER_UI.refuseTheSurrender)}</Btn>
             <button onClick={() => { setRefusing(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>

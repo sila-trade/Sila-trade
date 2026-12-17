@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { CircleAlert, FileUp, ScanText, ShieldCheck, Sparkles } from "lucide-react";
 import { kwDay } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
+import { clock } from "@/lib/sila/env";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import { readForForm, type ReadForForm } from "@/lib/live/reader";
 import { extractFields } from "@/lib/sila/kyb";
@@ -13,13 +14,13 @@ import { giveKyb } from "@/lib/sila/store";
 import { verifyCard, type VerifyCard } from "@/lib/sila/party-cards";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, Card, CardHeader, cx, field, label, Modal, tap } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, tap, Btn } from "../ui";
 import { useNow, useSay, useTx } from "./bits";
 import { KybChecks } from "./kyb";
 import { extractFromWords, registryOfWords } from "@/lib/sila/screening-words";
 import { autofillWords, pagesWords } from "@/lib/sila/upload-words";
 import { VERIFY_UI, VERIFY_ADDRESSED, type Addressed } from "@/lib/sila/kyb-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { DateField } from "@/components/date-field";
 
 type File = { name: string; size?: number; sha256?: string; mime?: string };
@@ -61,7 +62,6 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
   const given = k.given;
   const needsFile = !file && !given?.extract;
   // the account is optional (the owner, 10 November)
-  const ready = !needsFile && f.registryNo.trim() && f.authority.trim() && f.signatory.trim();
   const country = L(COUNTRY[o.country] ?? { en: o.country, ar: o.country });
   const start = () => {
     setF({ registryNo: given?.registryNo ?? "", authority: given?.authority ?? "", issued: given?.issued?.slice(0, 10) ?? "", signatory: given?.signatory ?? "", title: given?.title ?? "", iban: given?.iban ?? "", bank: given?.bank ?? "" });
@@ -98,7 +98,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
         {footer && <div className="border-t border-line px-5 py-4">{footer}</div>}
       </Card>}
       <Modal open={open && !sign} onClose={() => setOpen(false)} wide title={ta(VERIFY_ADDRESSED.verifyYourCompany)}
-        footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{ta(VERIFY_ADDRESSED.reviewAndSign)}</button></>}>
+        footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[needsFile, VERIFY_UI.yourRegistryExtract], [!f.registryNo.trim(), VERIFY_UI.registrationNumber], [!f.authority.trim(), VERIFY_UI.registry], [!f.signatory.trim(), VERIFY_UI.whoSignsForTheCompany]])} onClick={() => setSign(true)} className={btn.primary}>{ta(VERIFY_ADDRESSED.reviewAndSign)}</Btn></>}>
         <div className="space-y-5 text-[13px]">
           <fieldset>
             <legend className="mb-2 font-medium">{say(VERIFY_UI.yourRegistryExtract)}</legend>
@@ -108,7 +108,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
             ) : (
               <div className="mb-3 flex flex-wrap gap-2">
                 <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{ta(VERIFY_ADDRESSED.chooseTheFile)}</button>
-                {!LIVE && <button onClick={() => { setFile({ name: "Registry extract.pdf" }); set({ registryNo: f.registryNo || "1010" + o.id.length + "48821", authority: f.authority || say(registryOfWords(country)), issued: kwDay(Date.now()) }); }} className={btn.secondary}><Sparkles className="size-4" />{ta(VERIFY_ADDRESSED.useAnExampleDocument)}</button>}
+                {!LIVE && <button onClick={() => { setFile({ name: "Registry extract.pdf" }); set({ registryNo: f.registryNo || "1010" + o.id.length + "48821", authority: f.authority || say(registryOfWords(country)), issued: kwDay(clock()) }); }} className={btn.secondary}><Sparkles className="size-4" />{ta(VERIFY_ADDRESSED.useAnExampleDocument)}</button>}
               </div>
             )}
             {trouble && <p role="alert" className="mb-2 text-[12.5px] text-bad">{trouble}</p>}

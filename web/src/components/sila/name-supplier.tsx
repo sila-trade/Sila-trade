@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { OrgLine, useSay } from "./bits";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
-import { btn, cx, field, Modal } from "../ui";
+import { btn, cx, field, Modal, Btn } from "../ui";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { supplierChoices } from "@/lib/sila/engine";
 import { supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
@@ -13,7 +13,7 @@ import { nameSupplier } from "@/lib/sila/store";
 import { actsAsImporter } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 import { T_NAME_SUPPLIER_UI } from "@/lib/sila/trade-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 // as the new-shipment steps show a choice
 const choice = (on: boolean) => cx("rounded-xl border px-4 py-3 text-start text-[13.5px] transition", on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");
@@ -35,13 +35,12 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
   const known = q.trim() ? found : [...found.slice(0, SUPPLIERS_SHOWN), ...found.slice(SUPPLIERS_SHOWN).filter((o) => o.id === pick)];
   const pw = supplierPickWords(all.length), say = useSay();
   const [n, setN] = useState(newCompany());
-  const ok = !!pick && (pick !== "__new" || newCompanyOk(n));
   if (!actsAsImporter(me.st, s, me.actor)) return null;
   const go = async () => { if (await nameSupplier(me.actor, s.id, pick === "__new" ? { name: n.name.trim(), email: n.email.trim(), country: n.country } : pick)) { onClose(); } };
   return (
     <Modal open={open} onClose={onClose} title={say(T_NAME_SUPPLIER_UI.nameYourSupplier)}
       footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!ok} onClick={go} className={btn.primary}>{say(T_NAME_SUPPLIER_UI.nameItAndSendThe)}</button></>}>
+        <Btn wait={needOf([[!pick, UI.aChoice], [pick === "__new" && !newCompanyOk(n), UI.company]])} onClick={go} className={btn.primary}>{say(T_NAME_SUPPLIER_UI.nameItAndSendThe)}</Btn></>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{say(T_NAME_SUPPLIER_UI.theCompanySellingYouThe)}</p>
         {all.length > SUPPLIERS_SHOWN && <div>

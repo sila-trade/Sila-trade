@@ -9,7 +9,7 @@ import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
 import { autoSendWords, dealMeansWords, openingWords, wizardWords, orderGoesWords, otherSuppliersWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
-import { btn, Card, CardHeader, cx, field, label, PageHeader, Select, tap } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, PageHeader, Select, tap, Btn } from "../ui";
 import { type Bi, lowerFirst, listBi } from "@/lib/i18n";
 import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, originGroup, PAYMENTS, RULES } from "@/lib/sila/catalog";
 import { customsSide, packingKept } from "@/lib/sila/engine";
@@ -87,7 +87,7 @@ function Wizard() {
 
   const importer = me.org.id;
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
-  const { atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, unnamedAgent, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery, brokerAt);
+  const { stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery, brokerAt);
   // (where Sila charges per file: billing.ts)
   const fee = fileFee(st, payerOf(st, importer, me.org.id));
   const at = keys[step];
@@ -612,9 +612,9 @@ function Wizard() {
           <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-5">
             {step > 0 ? <button onClick={() => setStep(step - 1)} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{say(WIZARD_UI.back)}</button> : <span />}
             {step < last
-              ? <button disabled={!valid[step]} onClick={() => setStep(step + 1)} className={btn.primary}>{say(WIZARD_UI.continue)}<ArrowRight className="size-4 rtl:-scale-x-100" /></button>
+              ? <Btn wait={stepNeeds[keys[step]]} onClick={() => setStep(step + 1)} className={btn.primary}>{say(WIZARD_UI.continue)}<ArrowRight className="size-4 rtl:-scale-x-100" /></Btn>
               : fee.kind === "short" ? <PayButton amount={fee.fee} back="/trade/new/" />
-              : <button disabled={!valid.every(Boolean) || busy} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{busy ? say(WIZARD_UI.openingTheFile) : say(WIZARD_UI.openTheFileAndAsk)}</button>}
+              : <Btn busy={busy} wait={keys.map((k) => stepNeeds[k]).find(Boolean)} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{busy ? say(WIZARD_UI.openingTheFile) : say(WIZARD_UI.openTheFileAndAsk)}</Btn>}
           </div>
         </Card>
 
@@ -637,7 +637,7 @@ function Wizard() {
                     <ul className="divide-y divide-line">
                       {items.map((i) => (
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{i.type === "MANDATE" && covering ? <>{say(WIZARD_UI.coveredByYourAppointmentOf)} {L(st.orgs[covering].short)}</> : <>{dueWords(i) && <>{L(dueWords(i)!)} · </>}{unnamedAgent(i) ? L(unnamedAgent(i)!) : f.forwarder && i.owner === draft.forwarder ? (fwdName || say(WIZARD_UI.yourForwarder)) : i.owner === me.org.id ? say(WIZARD_UI.you) : i.owner.startsWith("__other_") ? say(ow.owner(otherName(+i.owner.slice(8)))) : !st.orgs[i.owner] ? (supplierName || say(WIZARD_UI.yourSupplierShort)) : <OrgLine org={st.orgs[i.owner]} />}</>}</span>
+                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{i.type === "MANDATE" && covering ? <>{say(WIZARD_UI.coveredByYourAppointmentOf)} {L(st.orgs[covering].short)}</> : <>{dueWords(i) && <>{L(dueWords(i)!)} · </>}{((w) => "agent" in w ? L(w.agent) : "forwarder" in w ? (fwdName || say(WIZARD_UI.yourForwarder)) : "you" in w ? say(WIZARD_UI.you) : "other" in w ? say(ow.owner(otherName(w.other))) : "supplier" in w ? (supplierName || say(WIZARD_UI.yourSupplierShort)) : <OrgLine org={st.orgs[w.org]} />)(senderOfDraft(i))}</>}</span>
                             {/* (the commercial invoice decides it, Customs Instruction 43/2024: not for food, whose batches and expiry it gives) */}
                             {i.type === "PL" && !packingKept(pst, pv) && <span className="block text-[12px] text-muted">{L(packingAskedWords(draft))}</span>}</span>
                           {i.type === "MANDATE" && (signs || byEmail) && <span className="shrink-0 text-[12px] text-muted">{say(WIZARD_UI.signedAsTheFileOpens)}</span>}

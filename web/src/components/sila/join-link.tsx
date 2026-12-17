@@ -1,11 +1,12 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/live/api";
 import type { Me } from "@/lib/sila/me";
 import { canOpenJoinLink, joinAsksFor, joinLinkOpen } from "@/lib/sila/policy";
 import { closeJoinLink, decideJoin, isLive, openJoinLink } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, field, label, Select, useConfirm } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Select, useConfirm, Btn } from "../ui";
 import { useSay } from "./bits";
 import { ShareLink } from "./share-link";
 import { askedJoinWords, joinLinkWords, joinShareWords, refuseWho, sentToWords } from "@/lib/sila/org-words";
@@ -98,7 +99,7 @@ export function JoinCards({ me }: { me: Me }) {
               <label className={label} htmlFor="join-emails">{say(A_JOIN_LINK_UI.orSilaEMailsIt)}</label>
               <div className="flex flex-wrap gap-2">
                 <input id="join-emails" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder={link.domain ? `name@${link.domain}, …` : "name@example.com, …"} className={cx(field, "ltr min-w-0 flex-1 basis-60")} />
-                <button disabled={!listOk || sending} onClick={send} className={btn.secondary}>{say(A_JOIN_LINK_UI.send)}</button>
+                <Btn wait={needOf([[!listOk, A_JOIN_LINK_UI.listForm, "said"]])} ask busy={sending} onClick={send} className={btn.secondary}>{say(A_JOIN_LINK_UI.send)}</Btn>
               </div>
               <p className="mt-1 text-[12px] text-muted">{say(A_JOIN_LINK_UI.upTo20AddressesEach)}</p>
               {result && ("error" in result ? <p role="alert" className="mt-2 text-[12.5px] text-danger">{result.error}</p> : <p role="status" className="mt-2 text-[12.5px]">
@@ -114,7 +115,7 @@ export function JoinCards({ me }: { me: Me }) {
               <div><label className={label} htmlFor="join-domain">{say(A_JOIN_LINK_UI.onlyAddressesAtOptional)}</label>
                 <input id="join-domain" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="customs.gov.kw" className={cx(field, "ltr")} />
                 {!domainOk && <p className="mt-1 text-[12px] text-danger">{say(A_JOIN_LINK_UI.aDomainLikeCustomsGov)}</p>}</div>
-              <div className="sm:col-span-2"><button disabled={!domainOk} onClick={make} className={btn.primary}>{say(A_JOIN_LINK_UI.makeTheLink)}</button></div>
+              <div className="sm:col-span-2"><Btn wait={needOf([[!domainOk, A_JOIN_LINK_UI.domainForm, "said"]])} onClick={make} className={btn.primary}>{say(A_JOIN_LINK_UI.makeTheLink)}</Btn></div>
             </div>
           )}
         </div>

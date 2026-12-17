@@ -8,9 +8,9 @@ import { sendTargets } from "@/lib/sila/policy";
 import { sendDoc } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, label } from "../ui";
+import { btn, cx, label, Btn } from "../ui";
 import { T_SEND_DOC_UI } from "@/lib/sila/trade-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { useSay } from "@/components/sila/bits";
 
 /**
@@ -41,7 +41,7 @@ export function SendDoc({ s, me, docId }: { s: Shipment; me: Me; docId: string }
       <p className="mt-1.5 text-[12px] text-muted">{say(T_SEND_DOC_UI.theySeeItInThe)}</p>
       <div className="mt-2 flex gap-2">
         <button onClick={() => { setOpen(false); setTo([]); }} className={btn.ghost}>{say(UI.cancel)}</button>
-        <button disabled={!to.length} onClick={async () => { if (await sendDoc(me.actor, s.id, docId, to)) { setSent(true); setOpen(false); setTo([]); } }} className={btn.primary}>{say(T_SEND_DOC_UI.send)}</button>
+        <Btn wait={needOf([[!to.length, T_SEND_DOC_UI.sendItTo]])} onClick={async () => { if (await sendDoc(me.actor, s.id, docId, to)) { setSent(true); setOpen(false); setTo([]); } }} className={btn.primary}>{say(T_SEND_DOC_UI.send)}</Btn>
       </div>
     </fieldset>
   );

@@ -13,6 +13,10 @@ export const UI = {
   comma: b(",", "،"),
   semicolon: b("; ", "؛ "),
   cancel: b("Cancel", "إلغاء"),
+  /** What a button waits for where the form's first step is a choice among options (stillNeededWords). */
+  aChoice: b("a choice above", "اختيار مما سبق"),
+  /** What a button that saves a change waits for before anything is changed. */
+  nothingChanged: b("Nothing is changed yet.", "لم يتغيّر شيء بعد."),
   // a date field (components/date-field.tsx; OD-66)
   dayExample: b("e.g. 4 Dec 2026", "مثلاً 4 ديسمبر 2026"),
   pickADay: b("Pick the day", "اختاروا اليوم"),
@@ -49,6 +53,18 @@ export const UI = {
   average: b("avg", "المتوسط"),
 } as const;
 
+/** What a button waits for before it can be pressed, by the fields' own labels: "Still needed: Reference; Reason". Said
+ * under the button (components/ui.tsx Btn): a button never waits without saying for what (GENERATORS.md, N245). */
+export const stillNeededWords = (fields: Bi[]): Bi => renderBi(msg("ui.stillNeeded", { fields: { list: fields.map((f) => ({ text: f })), join: "semi" } }));
+/** What a button waits for, from [missing, the field's own label] pairs: the missing ones named in order, or nothing once
+ * all are given. A rule's own reason, where it isn't a field, is a sentence instead: [missing, its words, "said"], said
+ * as it stands. */
+export const needOf = (pairs: ([unknown, Bi] | [unknown, Bi, "said"])[]): Bi | null => {
+  const said = pairs.find((p) => !!p[0] && p[2] === "said");
+  if (said) return said[1];
+  const missing = pairs.filter((p) => !!p[0]).map((p) => p[1]);
+  return missing.length ? stillNeededWords(missing) : null;
+};
 /** A term's explanation, as its button names it for a screen reader: "What is FOB?" */
 export const whatIsWords = (title: Bi): Bi => renderBi(msg("ui.whatIs", { title: { text: title } }));
 /** A chart's first day, counted back from today: "30 days ago", "قبل 30 يوماً" */

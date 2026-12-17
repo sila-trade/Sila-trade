@@ -214,7 +214,6 @@ export const PLACE_KINDS = { seaport: b("seaport", "ميناء بحري"), airpo
 
 /** The carrier's bill of lading screen (sea only): what it asks before issuing, and the agent it names. */
 export const SEA_BILL_SCREEN = {
-  firstNeeds: b("Number, booking, vessel, voyage, port of loading, on-board date, packages, containers and seals first.", "الرقم والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن والطرود والحاويات والأختام أولاً."),
   preFilled: b("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضيفوا السفينة والحاويات والأختام، وأرسلوها إلى الشاحن للمراجعة، ثم أصدروها."),
   dischargeAgent: b("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)"),
 } as const;

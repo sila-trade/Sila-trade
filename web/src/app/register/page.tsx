@@ -8,7 +8,7 @@ import { registerCompany, useSila } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { btn, Card, cx, field, label } from "@/components/ui";
+import { btn, Card, cx, field, label, Btn } from "@/components/ui";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { Done, PasswordField, Problem, problemText } from "@/components/live/auth";
@@ -93,7 +93,6 @@ function Inner() {
     LIVE && pw.a.length < 12 && say(passwordShortWords(pw.a.length)),
     LIVE && pw.a.length >= 12 && pw.a !== pw.b && say(A_REGISTER_UI.theSamePasswordAgain),
   ].filter((x): x is string => !!x);
-  const ok = missing.length === 0;
   const submitLive = async () => {
     setPending(true); setProblem(null);
     try {
@@ -201,8 +200,7 @@ function Inner() {
             </section>
             {LIVE && <Problem text={problem} />}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-              <button disabled={!ok || pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{say(A_REGISTER_UI.registerAndStart)}</button>
-              {!ok && <p className="w-full text-[12.5px] text-warn">{say(stillNeededWords(missing))}</p>}
+              <Btn wait={missing.length > 0 && stillNeededWords(missing)} busy={pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{say(A_REGISTER_UI.registerAndStart)}</Btn>
               <TermsLine act="register" className="w-full" />
             </div>
           </>}

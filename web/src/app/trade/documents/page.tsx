@@ -5,7 +5,7 @@ import { Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useSay } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
-import { btn, Card, cx, Empty, field, PageHeader, Select, Tabs, tap, Td, Th } from "@/components/ui";
+import { btn, Card, cx, Empty, field, PageHeader, Select, Tabs, tap, Td, Th, Btn } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -15,7 +15,7 @@ import type { Doc, Shipment } from "@/lib/sila/types";
 import type { Bi } from "@/lib/i18n";
 import { documentsPage } from "@/lib/sila/list-page";
 import { T_DOCUMENTS_UI } from "@/lib/sila/trade-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { versionWords } from "@/lib/sila/doc-words";
 
 /** Everything this company sent into files and received from others (CargoX's inbox and sent, by shipment). */
@@ -112,7 +112,7 @@ function Loose({ d, line, files, onView }: { d: Doc; line: Bi; files: Shipment[]
         <option value="">{say(T_DOCUMENTS_UI.chooseItsShipmentFile)}</option>
         {files.map((s) => <option key={s.id} value={s.id}>{s.id} · {L(s.goods)}</option>)}
       </Select>
-      <button disabled={!file} onClick={() => attachEbl(me.actor, d.id, file)} className={btn.primary}>{say(T_DOCUMENTS_UI.attach)}</button>
+      <Btn wait={needOf([[!file, T_DOCUMENTS_UI.shipmentFile]])} ask onClick={() => attachEbl(me.actor, d.id, file)} className={btn.primary}>{say(T_DOCUMENTS_UI.attach)}</Btn>
     </li>
   );
 }

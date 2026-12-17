@@ -121,6 +121,8 @@ export const AG_SCREEN_UI = {
   quantity: b("Quantity", "الكمية"),
   quarantineUntil: b("Quarantine until", "الحجر حتى"),
   reason: b("Reason", "السبب"),
+  /** what the results wait for besides their report (agency.tsx): one test marked */
+  aTestResult: b("a test's result", "نتيجة فحص"),
   recordAgain: b("Record again", "سجّلوا مجدداً"),
   recordItAnyway: b("Record it anyway", "سجّلوها على أي حال"),
   recordItNow: b("Record it now", "سجّلوها الآن"),

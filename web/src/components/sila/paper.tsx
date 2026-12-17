@@ -15,7 +15,7 @@ import { asksBillAmendment, canSendEblAway, canWithdrawBlAmendment, takesDeliver
 import type { Doc,   State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, Layer, useFocusTrap } from "../ui";
+import { btn, Btn, cx, field, Layer, useFocusTrap } from "../ui";
 import { useSay } from "./bits";
 import { SendDoc } from "./send-doc";
 import { docDetailsWords, issuedByOf, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
@@ -29,7 +29,7 @@ import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { PAPER_UI } from "@/lib/sila/doc-ui";
 import { listIn } from "@/lib/i18n";
-import { UI } from "@/lib/sila/ui-words";
+import { needOf, UI } from "@/lib/sila/ui-words";
 import { billAmendAsked, billAmendingDoc, eblOf, isActiveEbl, isEbl, isSilaBill, surrenderAsk } from "@/lib/sila/bills";
 
 
@@ -275,8 +275,8 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           {/* (only the holder entitled to the goods surrenders it for delivery: a straight bill's consignee, one to a named
               party's order once it reached that party; and not while an amendment it asked waits for the issuer) */}
           {entitledHolder(e, doc.consignee) && takesDelivery(st, ship, me.org.id) && !billAmendingDoc(ship, doc.id) && <>
-          <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{say(PAPER_UI.surrenderForDelivery)}</button>
-          <p className="text-[12px] text-muted">{say(hw!.surrender)}</p></>}
+          <Btn wait={needOf([[!agent && !e.dcsa?.api, hw!.surrender, "said"]])} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{say(PAPER_UI.surrenderForDelivery)}</Btn>
+          {(!!agent || !!e.dcsa?.api) && <p className="text-[12px] text-muted">{say(hw!.surrender)}</p>}</>}
           <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{say(PAPER_UI.askForPaperOriginalsInstead)}</button>
           <p className="text-[12px] text-muted">{say(hw!.paper)}</p></>}
           {me.org.id === ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
@@ -287,7 +287,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
             : !asksBillAmendment(st, ship, me.actor) ? null : amend === null
               ? <button onClick={() => setAmend("")} className={cx(btn.ghost, "w-full")}>{say(PAPER_UI.askForAnAmendment)}</button>
               : <div className="space-y-2"><textarea aria-label={say(PAPER_UI.whatShouldChange)} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={say(PAPER_UI.eGTheNotifyParty)} />
-                  <div className="flex gap-2"><button disabled={!amend.trim()} onClick={async () => { if (await askAmendment(me.actor, ship.id, amend)) { setAmend(null); } }} className={btn.primary}>{say(PAPER_UI.sendToTheIssuer)}</button><button onClick={() => setAmend(null)} className={btn.ghost}>{say(UI.cancel)}</button></div></div>)}
+                  <div className="flex gap-2"><Btn wait={needOf([[!amend.trim(), PAPER_UI.whatShouldChange]])} ask onClick={async () => { if (await askAmendment(me.actor, ship.id, amend)) { setAmend(null); } }} className={btn.primary}>{say(PAPER_UI.sendToTheIssuer)}</Btn><button onClick={() => setAmend(null)} className={btn.ghost}>{say(UI.cancel)}</button></div></div>)}
         </div>
       )}
       {/* asked of this agent or line: its answer */}

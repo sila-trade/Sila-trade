@@ -6,6 +6,7 @@ import type { Bi } from "../i18n";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const A_ACCOUNT_UI = {
+  keysFull: b("That is the most keys an account holds: revoke one first.", "هذا أقصى عدد من المفاتيح للحساب: ألغوا واحداً أولاً."),
   anotherSilaAccountUsesThis: b("Another Sila account uses this address.", "يستخدم حساب آخر في صلة هذا العنوان."),
   changeIt: b("Change it", "غيّروها"),
   changeIt2: b("Change it", "غيّروه"),
@@ -279,6 +280,8 @@ export const A_TEAM_UI = {
 } as const;
 
 export const A_JOIN_LINK_UI = {
+  domainForm: b("Write the domain as example.com.", "اكتبوا النطاق بصيغة example.com."),
+  listForm: b("Up to 20 e-mail addresses, separated by commas.", "حتى 20 عنواناً بريدياً تفصل بينها فواصل."),
   aDomainLikeCustomsGov: b("A domain, like customs.gov.kw", "نطاق، مثل customs.gov.kw"),
   alreadyAsking: b("already asking", "طلب من قبل"),
   alreadyAtCustoms: b("already at customs", "يعمل في الجمارك"),

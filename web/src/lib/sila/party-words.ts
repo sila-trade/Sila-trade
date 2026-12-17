@@ -78,6 +78,7 @@ export const HAND_OVER_UI = {
   itSendsThemForYou: b("It sends them for you, as you give them to it. They stay your documents. You can take them back.", "ترسلها عنكم كما تسلّمونها إليها، وتبقى مستنداتكم. ويمكنكم استعادتها."),
   letItSendThem: b("Let it send them", "دعوها ترسلها"),
   onlySome: b("Only some", "بعضها فقط"),
+  tickSome: b("Tick the documents it sends.", "حدّدوا المستندات التي ترسلها."),
   takeThemBack: b("Take them back", "استعيدوها"),
   to: b("To", "إلى"),
   toWhichCompany: b("To which company", "إلى أي شركة"),

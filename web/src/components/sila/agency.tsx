@@ -27,13 +27,13 @@ import type { AgencyTestsCard } from "@/lib/sila/conformity";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More, Select, tap } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More, Select, tap, Btn } from "../ui";
 import { AnswerBy, byOf, useNow, useSay, WithRefs } from "./bits";
 import { MetaLine, StepList, type Step } from "./steps";
 import type { Meta, PageBlock } from "@/lib/sila/page";
 import { agencyRowCard } from "@/lib/sila/agency-page";
 import { AG_SCREEN_UI } from "@/lib/sila/agency-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { AG_DATA_UI, AG_FILE_UI } from "@/lib/sila/agency-ui";
 import { rowDoc, rowDocId } from "@/lib/sila/rows";
 import { DateField } from "@/components/date-field";
@@ -314,7 +314,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => path && save(path)} disabled={!path} className={btn.primary}><CalendarCheck className="size-4" />{say(AG_SCREEN_UI.saveThePlan)}</button>
+        <Btn onClick={() => path && save(path)} wait={needOf([[!path, UI.aChoice]])} className={btn.primary}><CalendarCheck className="size-4" />{say(AG_SCREEN_UI.saveThePlan)}</Btn>
         {(onCancel || (call?.path && !side?.plan)) && <button onClick={() => (onCancel ? onCancel() : setChoosing(false))} className={btn.ghost}>{say(UI.cancel)}</button>}
       </div>
       {how}
@@ -739,7 +739,6 @@ function SampleForm({ s, me, onDone }: { s: Shipment; me: Me; onDone: () => void
   const [by, setBy] = useState(me.actor.person);
   const [day, setDay] = useState(() => kwDayOf(new Date(now).toISOString()));
   const [lab, setLab] = useState(last?.lab ?? "");
-  const ready = !!qty.trim() && !!seal.trim() && !!lab.trim() && !!day;
   const save = async () => { if (await recordSample(me.actor, s.id, { line, ...(batch.trim() ? { batch: batch.trim() } : {}), qty: qty.trim(), seal: seal.trim(), drawnBy: by, on: homeAt(day, "09:00"), lab: lab.trim() })) { onDone(); } };
   return (
     <div className="space-y-2.5">
@@ -756,7 +755,7 @@ function SampleForm({ s, me, onDone }: { s: Shipment; me: Me; onDone: () => void
         <div><label htmlFor="sm-day" className={label}>{say(AG_SCREEN_UI.date)}</label><DateField id="sm-day" value={day} max={kwDayOf(new Date(now).toISOString())} onChange={(v) => setDay(v)} className={cx(field, "py-2")} /></div>
         <div><label htmlFor="sm-lab" className={label}>{say(AG_SCREEN_UI.laboratory)}</label><input id="sm-lab" value={lab} onChange={(e) => setLab(e.target.value)} className={cx(field, "py-2")} /></div>
       </div>
-      <button disabled={!ready} onClick={save} className={btn.primary}>{say(AG_SCREEN_UI.recordTheSample)}</button>
+      <Btn wait={needOf([[!qty.trim(), AG_SCREEN_UI.quantity], [!seal.trim(), AG_SCREEN_UI.sealNumber], [!day, AG_SCREEN_UI.date], [!lab.trim(), AG_SCREEN_UI.laboratory]])} onClick={save} className={btn.primary}>{say(AG_SCREEN_UI.recordTheSample)}</Btn>
     </div>
   );
 }
@@ -769,7 +768,6 @@ function ResultsForm({ s, me, sample, tests, onDone }: { s: Shipment; me: Me; sa
   const [report, setReport] = useState("");
   const [day, setDay] = useState(() => kwDayOf(new Date(now).toISOString()));
   const marked = tests.filter((t) => t.test.en in marks);
-  const ready = !!report.trim() && marked.length > 0 && !!day;
   const save = async () => { if (await recordResults(me.actor, s.id, sample, report.trim(), homeAt(day, "09:00"), marked.map((t) => ({ test: t.test.en, pass: marks[t.test.en] })))) { onDone(); } };
   const key = `${sample ?? "i"}`;
   return (
@@ -789,7 +787,7 @@ function ResultsForm({ s, me, sample, tests, onDone }: { s: Shipment; me: Me; sa
         <div className="min-w-0 flex-1"><label htmlFor={`rp-${key}`} className={label}>{say(AG_SCREEN_UI.reportNumber)}</label><input id={`rp-${key}`} value={report} onChange={(e) => setReport(e.target.value)} className={cx(field, "ltr py-2")} /></div>
         <div><label htmlFor={`rd-${key}`} className={label}>{say(AG_SCREEN_UI.date)}</label><DateField id={`rd-${key}`} value={day} max={kwDayOf(new Date(now).toISOString())} onChange={(v) => setDay(v)} className={cx(field, "w-auto py-2")} /></div>
       </div>
-      <button disabled={!ready} onClick={save} className={btn.primary}>{say(sample === null ? AG_SCREEN_UI.recordTheInspection : AG_SCREEN_UI.recordTheResults)}</button>
+      <Btn wait={needOf([[!report.trim(), AG_SCREEN_UI.reportNumber], [!day, AG_SCREEN_UI.date], [!marked.length, AG_SCREEN_UI.aTestResult]])} onClick={save} className={btn.primary}>{say(sample === null ? AG_SCREEN_UI.recordTheInspection : AG_SCREEN_UI.recordTheResults)}</Btn>
     </div>
   );
 }
@@ -801,7 +799,6 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
   const [ref, setRef] = useState("");
   const [note, setNote] = useState("");
   const refused = kind ? isRefusal(kind) : false;
-  const ready = !!kind && !!ref.trim() && (!refused || !!note.trim());
   return (
     <div className="space-y-2.5">
       <div className="text-[13px] font-medium text-fg">{say(AG_SCREEN_UI.recordTheOutcomeDecidedIn)}</div>
@@ -816,7 +813,7 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
       <div><label htmlFor="out-ref" className={label}>{say(AG_SCREEN_UI.reference)}</label><input id="out-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
       {refused && <div><label htmlFor="out-note" className={label}>{say(AG_SCREEN_UI.reason)}</label><input id="out-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={say(AG_SCREEN_UI.eGAflatoxinsAboveThe)} /></div>}
       {refused && <p className="text-muted">{say(refusalRecordWords(me.st, me.org, s.exporter))}</p>}
-      <GoAhead disabled={!ready} open={open} listed={open.length > 0} anyway={say(AG_SCREEN_UI.recordItAnyway)} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{say(AG_SCREEN_UI.recordTheOutcome)}</GoAhead>
+      <GoAhead wait={needOf([[!kind, AG_SCREEN_UI.outcome], [!ref.trim(), AG_SCREEN_UI.reference], [refused && !note.trim(), AG_SCREEN_UI.reason]])} open={open} listed={open.length > 0} anyway={say(AG_SCREEN_UI.recordItAnyway)} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{say(AG_SCREEN_UI.recordTheOutcome)}</GoAhead>
     </div>
   );
 }

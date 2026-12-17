@@ -2,7 +2,7 @@
 import { modeTerms } from "@/lib/sila/mode-words";
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader, Select, TabBar, Tabs } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader, Select, TabBar, Tabs, Btn } from "@/components/ui";
 import { RegChanges, RegSources } from "@/components/sila/regulation";
 import { Circulars } from "@/components/sila/circulars";
 import { LawCorpus } from "@/components/sila/law-corpus";
@@ -17,7 +17,7 @@ import { DOC_TYPES, type DocType, type Goods, type Layer, type Milestone, type M
 import { useT } from "@/components/i18n-provider";
 import { filesWords } from "@/lib/sila/count-words";
 import { AD_RULES_UI } from "@/lib/sila/admin-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms", "payment"];
 /** What each layer adds to a file's checklist. */
@@ -57,7 +57,7 @@ export default function Rules() {
         // (rules are added and switched by a seat holding "rules": audit CR3-007, CR10-008)
         actions={canEditRules(st, me.actor) && <button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{say(AD_RULES_UI.addARule)}</button>} />
       <Modal open={adding} onClose={() => setAdding(false)} title={say(AD_RULES_UI.addARule)} wide
-        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!f.note.trim() || !f.source.trim() || (!!f.hs.trim() && !tariffCodes(f.hs).length)} onClick={save} className={btn.primary}>{say(AD_RULES_UI.addTheRule)}</button></>}>
+        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!f.note.trim(), AD_RULES_UI.whatItMustShowIn], [!f.source.trim(), AD_RULES_UI.sourceTheRegulationOrCircular], [!!f.hs.trim() && !tariffCodes(f.hs).length, AD_RULES_UI.codesUnread, "said"]])} onClick={save} className={btn.primary}>{say(AD_RULES_UI.addTheRule)}</Btn></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           {sel("ru-type", say(AD_RULES_UI.document), f.type, (v) => setF({ ...f, type: v as DocType }), DOC_TYPES.map((t) => ({ v: t, l: L(DOC[t].name) })))}
           {sel("ru-layer", say(AD_RULES_UI.appliesTo), f.layer, (v) => setF({ ...f, layer: v as Layer }), (["baseline", "origin", "mode", "goods"] as Layer[]).map((x) => ({ v: x, l: L(LAYER[x]) })))}
@@ -88,18 +88,19 @@ export default function Rules() {
             <Card key={layer}>
               <CardHeader title={L(LAYER[layer])} count={rules.length} sub={L(LAYER_HINT[layer])} />
               <ul className="divide-y divide-line">
-                {rules.map((r) => (
-                  <li key={r.id} className={cx("flex flex-wrap items-start gap-x-5 gap-y-2 px-5 py-3.5", !r.active && "opacity-55")}>
+                {rules.map((rule) => (
+                  <li key={rule.id} className={cx("flex flex-wrap items-start gap-x-5 gap-y-2 px-5 py-3.5", !rule.active && "opacity-55")}>
                     <div className="min-w-0 flex-1 basis-72">
-                      <div className="text-[13.5px] font-semibold">{L(r.label ?? DOC[r.type].name)}</div>
-                      <div className="mt-0.5 text-[12px] text-muted">{L(r.note)}</div>
-                      <div className="mt-0.5 text-[12px] text-faint">{L(r.source)}</div>
+                      <div className="text-[13.5px] font-semibold">{L(rule.label ?? DOC[rule.type].name)}</div>
+                      <div className="mt-0.5 text-[12px] text-muted">{L(rule.note)}</div>
+                      <div className="mt-0.5 text-[12px] text-faint">{L(rule.source)}</div>
                     </div>
-                    <div className="w-56 text-[12px] text-muted"><div>{when(r)}</div><div className="text-faint">{ownerName(r.owner)} · {L(MILESTONE[r.due].label)}</div></div>
-                    <span className="w-16 text-[12.5px] tabular-nums text-muted">{say(filesWords(used(r.id)))}</span>
-                    <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
-                      <input type="checkbox" checked={r.active} disabled={!canEditRules(st, me.actor)} onChange={(e) => toggleRule(me.actor, r.id, e.target.checked)} className="size-4 accent-[#0e2a4f]" />{r.active ? say(AD_RULES_UI.on) : say(AD_RULES_UI.off)}
-                    </label>
+                    <div className="w-56 text-[12px] text-muted"><div>{when(rule)}</div><div className="text-faint">{ownerName(rule.owner)} · {L(MILESTONE[rule.due].label)}</div></div>
+                    <span className="w-16 text-[12.5px] tabular-nums text-muted">{say(filesWords(used(rule.id)))}</span>
+                    {/* (switched only by a seat holding "rules"; anyone else reads whether it is on) */}
+                    {canEditRules(st, me.actor) ? <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
+                      <input type="checkbox" checked={rule.active} onChange={(e) => toggleRule(me.actor, rule.id, e.target.checked)} className="size-4 accent-[#0e2a4f]" />{rule.active ? say(AD_RULES_UI.on) : say(AD_RULES_UI.off)}
+                    </label> : <span className="text-[12px] text-muted">{rule.active ? say(AD_RULES_UI.on) : say(AD_RULES_UI.off)}</span>}
                   </li>
                 ))}
               </ul>

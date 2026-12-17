@@ -8,7 +8,7 @@ import { EmailLine } from "@/components/sila/change-email";
 import { SupplierLine } from "@/components/sila/kyb";
 import { InvitationLink, InvitationShare } from "@/components/sila/share-link";
 import { SignDrawer } from "@/components/sign-drawer";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, tap } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, tap, Btn } from "@/components/ui";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -21,7 +21,7 @@ import { hasDraft } from "@/lib/drafts";
 import { invitationEmailedWords, onSilaSignWords } from "@/lib/sila/org-words";
 import { partnersPage, type PartnersPage } from "@/lib/sila/partners-page";
 import { T_PARTNERS_UI } from "@/lib/sila/trade-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 /** Partners: the broker appointment (client mandate) and the companies you trade with. */
 export default function Partners() {
@@ -108,7 +108,7 @@ export default function Partners() {
                 ) : invite !== null ? (
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="min-w-[240px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{say(T_PARTNERS_UI.theBrokerageSEMail)}</label><input id="ib-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} /></div>
-                    <button disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim())} onClick={() => { setByEmail(invite.trim().toLowerCase()); setSign(true); }} className={btn.primary}><Send className="size-4" />{say(T_PARTNERS_UI.addTheBroker)}</button>
+                    <Btn wait={needOf([[!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim()), T_PARTNERS_UI.theBrokerageSEMail]])} ask onClick={() => { setByEmail(invite.trim().toLowerCase()); setSign(true); }} className={btn.primary}><Send className="size-4" />{say(T_PARTNERS_UI.addTheBroker)}</Btn>
                     <button onClick={() => setInvite(null)} className={btn.ghost}>{say(UI.cancel)}</button>
                     <p className="basis-full text-[12px] text-muted">{say(T_PARTNERS_UI.youSignTheBrokerS)}</p>
                   </div>

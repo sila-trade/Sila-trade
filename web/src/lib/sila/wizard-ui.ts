@@ -126,6 +126,9 @@ export const WIZARD_UI = {
   whichTransportDocument: b("Which transport document?", "أي مستند نقل؟"),
   whoArrangesTheCustomsClearance: b("Who arranges the customs clearance?", "من يرتّب التخليص الجمركي؟"),
   whoIsYourSupplier: b("Who is your supplier?", "من مورّدكم؟"),
+  /** The wizard's own stop on goods the law bars (the reason is said above it, with its law). */
+  goodsBarred: b("Sila opens no file for these goods.", "لا تفتح صلة ملفاً لهذه البضاعة."),
+  localMarketOrFreeZone: b("Local market or free zone", "السوق المحلية أو منطقة حرة"),
   yes: b("Yes", "نعم"),
   you: b("You", "أنتم"),
   youAcceptADraftPayable: b("You accept a draft payable later, and get the documents then.", "تقبلون كمبيالة تُدفع لاحقاً وتستلمون المستندات عندها."),

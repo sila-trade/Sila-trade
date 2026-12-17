@@ -11,7 +11,7 @@ import { confirmCodes } from "@/lib/sila/store";
 import { conformityOf, dutyEstimate,  FX_CBK, lineName,  ratesAsOf } from "@/lib/sila/tariff";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, Empty } from "../ui";
+import { btn, Card, CardHeader, cx, Empty, Btn } from "../ui";
 import { useSay, useTx } from "./bits";
 import { afterImportWords, ratesWords,     inPriceWords } from "@/lib/sila/goods-words";
 import { useTariff } from "./tariff-codes";
@@ -127,7 +127,7 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
           {"confirmed" in m.codes
             ? <span className="inline-flex items-center gap-1.5 text-ok"><CircleCheck className="size-4" />{say(m.codes.confirmed)}</span>
             : "confirm" in m.codes
-              ? <button disabled={m.codes.blocked} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{say(GOODS_UI.confirmTheCodes)}</button>
+              ? <Btn wait={m.codes.blocked} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{say(GOODS_UI.confirmTheCodes)}</Btn>
               : <span className="inline-flex items-center gap-1.5 text-muted"><TriangleAlert className="size-4 text-faint" />{say(GOODS_UI.yourBrokerConfirmsTheCodes)}</span>}
         </div>}
       </div>

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Btn } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { DOC } from "@/lib/sila/catalog";
@@ -14,7 +14,7 @@ import type { RegChange, State } from "@/lib/sila/types";
 import { approveReading, BanFormFor, ImpactOf, LiftForm, ReadingOf } from "./circulars";
 import { changeDecidedWords, linesChangedWords, moreAtSourceWords, readEveryWords, readFoundWords, researchLoadedWords, researchSkipWords } from "@/lib/sila/watch-words";
 import { L_REGULATION_UI } from "@/lib/sila/library-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
 
 // The regulation watcher on Sila's rules page (ADR 0016): what changed at the government sources the rules rest on,
@@ -36,7 +36,6 @@ export function RegChanges({ st }: { st: State }) {
   if (!me || !open.length || !canReviewRegulation(me.st, me.actor)) return null;
   const close = () => { setDeciding(null); setNote(""); setRules([]); };
   const ruleName = (id: string) => { const r = st.rules.find((x) => x.id === id); return r ? `${id} · ${L(r.label ?? DOC[r.type].name)}` : id; };
-  const ok = !!note.trim() && (deciding?.outcome !== "rules_changed" || rules.length > 0);
   return (
     <Card className="mb-6">
       <CardHeader title={say(L_REGULATION_UI.changesAtTheSources)} count={open.length} sub={say(L_REGULATION_UI.whatThePublisherChangedAnd)} />
@@ -79,7 +78,7 @@ export function RegChanges({ st }: { st: State }) {
       </ul>
       <Modal open={!!deciding} onClose={close} wide
         title={deciding?.outcome === "rules_changed" ? say(L_REGULATION_UI.theRulesChangedForIt) : say(L_REGULATION_UI.noChangeToTheRules)}
-        footer={<><button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ok} onClick={async () => { if (deciding && !(await decideRegChange(me.actor, deciding.c.id, deciding.outcome, note.trim(), deciding.outcome === "rules_changed" ? rules : undefined))) return; close(); }} className={btn.primary}>{say(L_REGULATION_UI.save)}</button></>}>
+        footer={<><button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[!note.trim(), L_REGULATION_UI.whatChangedAndWhyIt], [deciding?.outcome === "rules_changed" && !rules.length, L_REGULATION_UI.theRulesChangedForIt]])} onClick={async () => { if (deciding && !(await decideRegChange(me.actor, deciding.c.id, deciding.outcome, note.trim(), deciding.outcome === "rules_changed" ? rules : undefined))) return; close(); }} className={btn.primary}>{say(L_REGULATION_UI.save)}</Btn></>}>
         {deciding?.outcome === "rules_changed" && (
           <fieldset className="mb-3">
             <legend className={label}>{say(L_REGULATION_UI.theRulesChangedInThe)}</legend>

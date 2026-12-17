@@ -8,14 +8,14 @@ import { ArrowUpRight, Landmark, Plus } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { COUNTRY, docOn } from "@/lib/sila/catalog";
 import { BANK_DOCS, creditNames, creditOf, notForBank } from "@/lib/sila/bank";
-import { banksToName, isOpen } from "@/lib/sila/engine";
+import { banksToName, isOpen, issuerOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { closeBankSpace, nameBank, nameSellerBank, askAnotherBank, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, shareWithBank } from "@/lib/sila/store";
 import { bankEmailDomain, banksHere, kwBank, TEST_BANK } from "@/lib/sila/banks";
 import type { Shipment } from "@/lib/sila/types";
 import {   currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, field, label, Modal, Select, tap, useConfirm } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, Select, tap, useConfirm, Btn } from "../ui";
 import { useSay } from "./bits";
 import { anotherBankWords, bankReleaseWords,   nameBankWords, recordGuaranteeWords, returnGuaranteeWords } from "@/lib/sila/bank-words";
 import { clock } from "@/lib/sila/env";
@@ -23,7 +23,7 @@ import { bankActFrom } from "@/lib/sila/policy";
 import { SignDrawer } from "../sign-drawer";
 import { HOME } from "@/lib/sila/home";
 import { BANK_SPACE_UI, bankEmailHint } from "@/lib/sila/bank-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { sentByWords, versionWords } from "@/lib/sila/doc-words";
 import { guaranteeGivenBack, guaranteeOf } from "@/lib/sila/bills";
 import { docIn, rowDocId } from "@/lib/sila/rows";
@@ -110,17 +110,16 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   // only what a bank works with: never the broker's appointment or the company's own papers
   const docs = currentDocs(st, s).map((id) => st.docs[id]).filter((d) => d && !notForBank(d) && !(target !== "__new" && released(s, target, d.id))).sort((a, b) => b.at.localeCompare(a.at));
   // only what a bank issues: the credit, a guarantee, its advices
-  const askable = s.checklist.filter((i) => i.owner === s.importer && isOpen(i) && BANK_DOCS.includes(i.type));
+  const askable = s.checklist.filter((i) => issuerOf(s, i) === s.importer && isOpen(i) && BANK_DOCS.includes(i.type));
   const [picked, setPicked] = useState<string[]>([]);
   const [ask, setAsk] = useState<string[]>(() => askable.filter((i) => i.type === "LC").map((i) => i.key));
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
-  const bankOk = !!bank && (bank !== "__new" || (!!name.trim() && isEmail(email) && !bankEmailDomain(st.orgs, name, email)));
   const send = async () => { if (await shareWithBank(me.actor, s.id, target === "__new" ? { name: name.trim(), email: email.trim(), country: HOME.country } : target, picked, ask)) { onClose(); } };
   return (
     <Modal open wide onClose={onClose} title={say(BANK_SPACE_UI.sendToYourBank)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!bankOk || (!picked.length && !ask.length)} onClick={send} className={btn.primary}>{say(BANK_SPACE_UI.send)}</button>
+        <Btn wait={needOf([[!bank, BANK_SPACE_UI.bank], [bank === "__new" && !name.trim(), BANK_SPACE_UI.bank], [bank === "__new" && (!isEmail(email) || !!bankEmailDomain(st.orgs, name, email)), BANK_SPACE_UI.yourContactSEMail], [!picked.length && !ask.length, BANK_SPACE_UI.fromTheFile]])} onClick={send} className={btn.primary}>{say(BANK_SPACE_UI.send)}</Btn>
       </>}>
       <div className="space-y-5">
         <section className="grid gap-3 sm:grid-cols-2">
@@ -193,10 +192,9 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
   const [bank, setBank] = useState(known.length ? "" : "__new");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const ok = !!bank && (bank !== "__new" || (!!name && isEmail(email) && !bankEmailDomain(me.st.orgs, name, email)));
   // under a credit still to come, naming the bank asks it for the credit in the same act, with what the importer applies
   // with: the supplier's proforma invoice (and the contract, when one is on the file); nothing else goes to it
-  const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
+  const credit = s.checklist.find((i) => i.type === "LC" && issuerOf(s, i) === s.importer && isOpen(i));
   const sale = s.checklist.filter((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && docIn(i)).map((i) => rowDocId(i)!);
   // what goes to the bank with the request, and a permit the goods need that isn't in yet (bank-words.ts)
   const nb = nameBankWords(s);
@@ -210,7 +208,7 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
     <Modal open={open} onClose={onClose} title={say(BANK_SPACE_UI.nameYourBank)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!ok} onClick={name_} className={btn.primary}>{credit ? say(BANK_SPACE_UI.nameItAndAskFor) : say(BANK_SPACE_UI.nameTheBank)}</button>
+        <Btn wait={needOf([[!bank || (bank === "__new" && !name), BANK_SPACE_UI.bank], [bank === "__new" && (!isEmail(email) || !!bankEmailDomain(me.st.orgs, name, email)), BANK_SPACE_UI.yourContactSEMail]])} onClick={name_} className={btn.primary}>{credit ? say(BANK_SPACE_UI.nameItAndAskFor) : say(BANK_SPACE_UI.nameTheBank)}</Btn>
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{say(nb.body)}</p>
@@ -263,14 +261,13 @@ export function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: 
   const [bank, setBank] = useState(known.length ? "" : "__new");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const ok = !!bank && (bank !== "__new" || (!!name && isEmail(email) && !bankEmailDomain(me.st.orgs, name, email)));
   const w = anotherBankWords(me.st, s);
   const ask = async () => { if (await askAnotherBank(me.actor, s.id, bank === "__new" ? { name, email: email.trim(), country: HOME.country } : bank)) { onClose(); } };
   return (
     <Modal open onClose={onClose} title={say(w.title)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!ok} onClick={ask} className={btn.primary}>{say(w.cta)}</button>
+        <Btn wait={needOf([[!bank || (bank === "__new" && !name), BANK_SPACE_UI.bank], [bank === "__new" && (!isEmail(email) || !!bankEmailDomain(me.st.orgs, name, email)), BANK_SPACE_UI.yourContactSEMail]])} onClick={ask} className={btn.primary}>{say(w.cta)}</Btn>
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{say(w.body)}</p>
@@ -292,12 +289,11 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
   const [on, setOn] = useState(today);
   const [signing, setSigning] = useState(false);
   const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" }), w = bankReleaseWords(me.st, s);
-  const ok = !!ref.trim() && !!on && on <= today && on >= from;
   return (<>
     <Modal open={open && !signing} onClose={onClose} title={say(w.title)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_SPACE_UI.reviewAndSign)}</button>
+        <Btn wait={needOf([[!ref.trim(), BANK_SPACE_UI.theBankSReference], [!on || on > today || on < from, BANK_SPACE_UI.releasedOn]])} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_SPACE_UI.reviewAndSign)}</Btn>
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{say(w.body)}</p>
@@ -333,12 +329,11 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
   const [on, setOn] = useState(today);
   const [signing, setSigning] = useState(false);
   const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? BANK_SPACE_UI.yourBankInASentence), w = recordGuaranteeWords(me.st, s);
-  const ok = !!ref.trim() && !!on && on <= today && on >= from;
   return (<>
     <Modal open={open && !signing} onClose={onClose} title={say(BANK_SPACE_UI.recordAShippingGuarantee)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_SPACE_UI.reviewAndSign)}</button>
+        <Btn wait={needOf([[!ref.trim(), BANK_SPACE_UI.theBankSReference], [!on || on > today || on < from, BANK_SPACE_UI.issuedOn]])} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_SPACE_UI.reviewAndSign)}</Btn>
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{/* (where the originals are, with the bank or not sent to it yet, the step that opens this says already) */}
@@ -418,7 +413,6 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
       })()}
     </div>
   );
-  const ok = pick === "__new" ? !!other.name.trim() && !!other.country && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(other.email.trim()) : !!pick;
   const countries = Object.entries(COUNTRY).sort((x, y) => L(x[1]).localeCompare(L(y[1])));
   const sorted = credit ? [credit, ...banks.filter((o) => o.id !== credit.id)] : banks;
   if (!open) return (
@@ -447,7 +441,7 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button disabled={!ok} onClick={() => nameSellerBank(me.actor, s.id, pick === "__new" ? { name: other.name.trim(), country: other.country, email: other.email.trim() } : pick)} className={btn.primary}>{say(BANK_SPACE_UI.presentThroughThisBank)}</button>
+        <Btn wait={needOf([[!pick, BANK_SPACE_UI.theBankYouPresentThe], [pick === "__new" && !other.name.trim(), BANK_SPACE_UI.bank], [pick === "__new" && !other.country, BANK_SPACE_UI.country], [pick === "__new" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(other.email.trim()), BANK_SPACE_UI.tradeFinanceEMail]])} onClick={() => nameSellerBank(me.actor, s.id, pick === "__new" ? { name: other.name.trim(), country: other.country, email: other.email.trim() } : pick)} className={btn.primary}>{say(BANK_SPACE_UI.presentThroughThisBank)}</Btn>
         <button type="button" onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button>
       </div>
     </div>

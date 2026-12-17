@@ -245,6 +245,7 @@ export const AD_REVIEWS_UI = {
 } as const;
 
 export const AD_RULES_UI = {
+  codesUnread: b("The tariff codes can't be read: write them as 0402.10 or 040210.", "تعذّرت قراءة البنود الجمركية: اكتبوها بصيغة 0402.10 أو 040210."),
   // what each layer adds to a file's checklist
   layerHint: {
     baseline: b("Every import, whatever the goods or the route.", "جميع عمليات الاستيراد، أياً كانت البضاعة أو الطريق."),
@@ -368,6 +369,9 @@ export const AD_ADMIN_UI = {
 
 // The words of admin/team (components/sila/sila-team.tsx): Sila's own seats and their permissions.
 export const SILA_TEAM_UI = {
+  held: b("Held", "ممنوحة"),
+  notHeld: b("Not held", "غير ممنوحة"),
+  onlyYourOwn: b("You give only the permissions you hold yourself.", "تمنحون الصلاحيات التي لديكم أنتم فقط."),
   title: b("Sila's team", "فريق صلة"),
   sub: b("Each seat holds the permissions ticked for it. The owner holds them all and can't be removed.", "يملك كل مقعد الصلاحيات المحددة له، ويملكها المالك كلها ولا يمكن إزالته."),
   subReader: b("Ask someone who manages admins to add a seat or change its permissions.", "اطلبوا ممن يدير المسؤولين إضافة مقعد أو تغيير صلاحياته."),

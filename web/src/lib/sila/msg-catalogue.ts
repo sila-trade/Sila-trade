@@ -1379,6 +1379,7 @@ export const MESSAGES = {
   "history.makeBankSet.1": { en: "Document set {id} made for the bank: {count}", ar: "أُعدّت مجموعة المستندات {id} للبنك: {count}", p: { id: "code", count: "msg" } },
   "audit.makeBankSet.1": { en: "Made document set {id} on {id2}", ar: "أعدّ مجموعة المستندات {id} في {id2}", p: { id: "code", id2: "code" } },
   "ui.whatIs": { en: "What is {title}?", ar: "ما هو: {title}", p: { title: "text" } },
+  "ui.stillNeeded": { en: "Still needed: {fields}", ar: "لا يزال مطلوباً: {fields}", p: { fields: "list" } },
   "ui.daysAgo": { en: "{n, plural, one {# day ago} other {# days ago}}", ar: "{n, plural, zero {اليوم} one {قبل يوم} two {قبل يومين} few {قبل # أيام} many {قبل # يوماً} other {قبل # يوم}}", p: { n: "n" } },
   "ui.weeksAgo": { en: "{n, plural, one {−#w} other {−#w}}", ar: "{n, plural, zero {هذا الأسبوع} one {قبل أسبوع} two {قبل أسبوعين} few {قبل # أسابيع} many {قبل # أسبوعاً} other {قبل # أسبوع}}", p: { n: "n" } },
   "shell.viewingAs": { en: "Viewing as {name}, {org}. Read-only.", ar: "تطّلعون كما يرى {name}، {org}. للاطلاع فقط.", p: { name: "text", org: "text" } },

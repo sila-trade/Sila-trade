@@ -1,10 +1,11 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
 import { useState } from "react";
 import { Lightbulb, X } from "lucide-react";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { useT } from "../i18n-provider";
-import { btn, cx, field } from "../ui";
+import { btn, cx, field, Btn } from "../ui";
 import { L_SUGGESTIONS_UI } from "@/lib/sila/library-ui";
 import { useSay } from "@/components/sila/bits";
 
@@ -49,7 +50,7 @@ export function Suggestions() {
               <textarea aria-label={say(L_SUGGESTIONS_UI.yourSuggestion)} rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} dir={lang === "ar" ? "rtl" : "ltr"} className={cx(field, "mt-3 resize-y")} />
               {state === "failed" && <p className="mt-1 text-[12.5px] text-bad">{say(L_SUGGESTIONS_UI.itDidnTGoTry)}</p>}
               <div className="mt-3 flex justify-end">
-                <button disabled={!text.trim() || state === "sending"} onClick={send} className={cx(btn.primary, "px-3 py-1.5")}>{say(L_SUGGESTIONS_UI.send)}</button>
+                <Btn wait={needOf([[!text.trim(), L_SUGGESTIONS_UI.yourSuggestion]])} ask busy={state === "sending"} onClick={send} className={cx(btn.primary, "px-3 py-1.5")}>{say(L_SUGGESTIONS_UI.send)}</Btn>
               </div>
             </>
           )}
