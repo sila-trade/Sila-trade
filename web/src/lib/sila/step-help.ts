@@ -1,3 +1,4 @@
+import { importerSeat } from "./engine";
 import type { Bi } from "../i18n";
 import type { StepKey } from "./process";
 import type { Shipment, State } from "./types";
@@ -12,7 +13,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** The reader's part in a file, by the company it reads it for. */
 export function helpRole(st: Pick<State, "orgs">, s: Pick<Shipment, "importer" | "exporter" | "suppliers" | "broker" | "forwarder">, org: string): HelpRole | undefined {
-  if (org === s.importer) return "importer";
+  if (importerSeat(s, org)) return "importer";
   if (org === s.exporter || s.suppliers?.includes(org)) return "seller";
   if (org === s.broker) return "broker";
   if (org === s.forwarder) return "forwarder";

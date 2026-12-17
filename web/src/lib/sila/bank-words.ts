@@ -8,7 +8,7 @@ import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { issuedByOf } from "./doc-words";
 import { paperBills } from "./paper-bills";
-import { agentIs, isOpen, orderBill, transportDoc } from "./engine";
+import { importerSeat, agentIs, isOpen, orderBill, transportDoc } from "./engine";
 import { orderAwaited } from "./stage";
 import { certsToBank } from "./originals";
 import { bankJoined, billNotHeld, canPresentNow, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
@@ -101,7 +101,7 @@ export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
   const orig = originalsWords(st, s, set, set.to === org, waitSaid);
   if (!last) { const w = set.to === org ? toBankYou(s) : toBank(st, s, { org: set.to }); return renderBi(msg("bank.setStandingWords.2", { w: { text: w }, presentedAt: { date: presentedOn(set) }, orig: { text: orig } })); }
-  const reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
+  const reader = importerSeat(s, org) ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
   const act = actTo(actName(s, last.kind, actsOf(set)), reader);
   return both((l) => `${set.to === org ? "" : `${bank[l]}: `}${act[l]}${last.ref ? ` · ${last.ref}` : ""}`);
 }
@@ -122,7 +122,7 @@ export const toBankLabel = (s: Pick<Shipment, "payment">): Bi => s.payment === "
 export function onSilaWords(st: Pick<State, "orgs" | "requests" | "bankSets" | "docs">, s: Shipment, id: string, viewer: string): { on: Bi; email: Bi } {
   const o = st.orgs[id];
   if (o?.kind === "bank" && !o.member && !bankJoined(st, s, id)) return {
-    on: viewer === s.importer ? b("Not yet: works from the link you send it", "ليس بعد: يعمل من الرابط الذي ترسلونه إليه")
+    on: importerSeat(s, viewer) ? b("Not yet: works from the link you send it", "ليس بعد: يعمل من الرابط الذي ترسلونه إليه")
       : renderBi(msg("bank.onSilaWords.1", { importer: { org: s.importer } }), { st }),
     email: b("Its e-mail", "بريده") };
   return { on: o?.member ? b("Yes", "نعم") : b("Not yet: works from the links Sila e-mails", "ليس بعد: يعمل من الروابط التي ترسلها صلة"), email: b("Sila e-mails", "تراسل صلة") };
@@ -150,15 +150,15 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
     // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step)
     received: receivedOf(set) ? (onReg ? b("eBL received", "استُلمت سند الشحن الإلكتروني") : eucp(st, s) ? b("Presentation received", "استُلم التقديم") : b("Originals received", "استُلمت الأصول")) : undefined,
     // (each act as the reader reads it: the importer is presented to, the others read the bank's record)
-    acts: (actsOf(set) ?? []).map((x, i, all) => x.kind === "presented" && org === s.importer
+    acts: (actsOf(set) ?? []).map((x, i, all) => x.kind === "presented" && importerSeat(s, org)
       ? s.collection === "da" ? b("Presented to you for acceptance", "قُدّمت إليكم للقبول")
         : financedBy(s) === "murabaha" ? b("Presented to you with the bank's Murabaha contract", "قُدّمت إليكم مع عقد المرابحة من البنك")
         : financedBy(s) === "trust_receipt" ? b("Presented to you against a trust receipt", "قُدّمت إليكم مقابل إيصال الأمانة") : b("Presented to you for payment", "قُدّمت إليكم للسداد")
       // (and the party an act names reads itself as "you": "documents released to you", "returned to you", as its
       // e-mail says it; the importer's page read "released to the importer", audit of 15 November)
-      : actTo(actName(s, x.kind, all.slice(0, i + 1)), org === s.importer ? "importer" : org === set.org ? "seller" : undefined)),
+      : actTo(actName(s, x.kind, all.slice(0, i + 1)), importerSeat(s, org) ? "importer" : org === set.org ? "seller" : undefined)),
     // (the applicant's own answer, read by it, is its own: "You waive", the full walks of 10 November)
-    waiver: waiverOf(set) ? (org === s.importer
+    waiver: waiverOf(set) ? (importerSeat(s, org)
       ? waives(set) ? b("You waive the discrepancies", "تتنازلون عن أوجه عدم المطابقة") : b("You don't waive the discrepancies", "لا تتنازلون عن أوجه عدم المطابقة")
       : waives(set) ? renderBi(msg("bank.setAtBankWords.3", { imp: { org: s.importer } }), { st }) : renderBi(msg("bank.setAtBankWords.4", { imp: { org: s.importer } }), { st })) : undefined,
     shortSent: shortSent(set) ? renderBi(msg("bank.setAtBankWords.5", { courier: { code: `${shortSent(set)!.courier}` } })) : undefined,
@@ -343,7 +343,7 @@ export function draweeSaidWords(st: Pick<State, "orgs">, s: Shipment, set: BankS
   // (run K3 on Test, 10 November: "You marked the request as paid on 11 Nov 2026" over "Karim Al-Qurain · 11 Nov 2026, 01:56")
   const onDay = !!d.on && fmtDate(d.on, "en") !== fmtDate(d.at, "en");
   const on = (l: "en" | "ar") => (!onDay ? "" : l === "en" ? ` on ${fmtDate(d.on!, "en")}` : ` في ${fmtDate(d.on!, "ar")}`), theirs = d.ref ? renderBi(msg("bank.draweeSaidWords.1", { ref: { code: `${d.ref}` } })) : b("", "");
-  const you = org === s.importer;
+  const you = importerSeat(s, org);
   // who marked it, refuses or won't pay: the importer by name, or "you" on its own screens
   // (a done row, in the past as every other: "You refused to accept the draft"; manual run M3, F38)
   const what = d.pay ? (due ? "paidDraft" : da ? "accepted" : fin === "trust_receipt" ? "trust" : fin ? "murabaha" : lc ? "settled" : "paid")
@@ -769,7 +769,7 @@ export function notToPick(st: Pick<State, "orgs">, s: Shipment, t: DocType): Bi 
 /** A set's page (bank-set.tsx): what it is, for the importer it was presented to or for the others who see it. `org`: the reader. */
 export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, docs: number, org: string) {
   // to the importer, a collection's documents its bank presented to it, to pay for
-  const toDrawee = s.payment === "cad" && org === s.importer && set.to === s.bank ? lastAct(set, "presented") : undefined;
+  const toDrawee = s.payment === "cad" && importerSeat(s, org) && set.to === s.bank ? lastAct(set, "presented") : undefined;
   return {
     // (the act whole in the title, the line what it adds: the line said "presented" again, the walks' heading check)
     title: toDrawee ? renderBi(msg("bank.set.presentedToYou", { bank: { org: set.to ?? "" }, count: counted("document", docs) }), { st }) : b("Document set for the bank", "مجموعة مستندات للبنك"),

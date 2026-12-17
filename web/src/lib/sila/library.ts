@@ -415,7 +415,7 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
  * file's suppliers (manual run M8 F78: the second supplier was offered only the general list), the forwarder. */
 export function fileRoleOf(s: Pick<Shipment, "importer" | "exporter" | "suppliers" | "forwarder">, org: string, ws?: string): FileRole | undefined {
   if (ws === "broker") return "broker";
-  if (s.importer === org) return "importer";
+  if (org === s.importer) return "importer";
   if (org === s.exporter || !!s.suppliers?.includes(org)) return "exporter";
   if (s.forwarder === org) return "forwarder";
   return undefined;

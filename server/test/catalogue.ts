@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import type { Mail, Notice, Shipment, State } from "@core/types";
 import { DOC, docOn, LADING_DOCS } from "@core/catalog";
+import { importerSeat } from "@core/engine";
 
 // The message catalogue (docs/build/MESSAGES.md): every notice and e-mail Sila sends about a file, as its title reads
 // with the file's particulars taken out (the file, the companies and people, references, dates, numbers), who it may go
@@ -95,7 +96,8 @@ export function catalogueProblems(st: State, s: Shipment, notices: Notice[], mai
     }
     const r = ROWS.get(en);
     if (!r) out.push(`a message the catalogue doesn't list: "${en}" (to the ${part})`);
-    else if (!r.to.includes(part)) out.push(`"${en}" goes to the ${part}, which the catalogue doesn't name for it (${r.to.join(", ")})`);
+    // (the broker doing the importer's part for a client off Sila is told what the importer would be: engine.ts importerSeat)
+    else if (!r.to.includes(part) && !(part === "broker" && importerSeat(s, org) && r.to.includes("importer"))) out.push(`"${en}" goes to the ${part}, which the catalogue doesn't name for it (${r.to.join(", ")})`);
     else if (mail && !r.mail.includes(mail)) out.push(`"${en}" goes as the "${mail}" e-mail, which the catalogue doesn't name for it`);
   };
   for (const n of notices.filter(about)) check(n.title, n.org);

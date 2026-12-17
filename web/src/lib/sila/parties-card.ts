@@ -3,7 +3,7 @@ import { msg, renderBi } from "./msg";
 import { modeTerms } from "./mode-words";
 import { kwDay } from "../format";
 import { heldBack } from "./bank";
-import { agentRoleOf, isActionable, isOpen, orderOf, rowSender, sharedWithCustoms } from "./engine";
+import { importerSeat, agentRoleOf, isActionable, isOpen, orderOf, rowSender, sharedWithCustoms } from "./engine";
 import { partyLinkWords, partyOwesWords, sentCountWords, waitingWords } from "./file-words";
 import { partyLabel } from "./plan";
 import { type Actor, byLink, releaseTargets } from "./policy";
@@ -27,7 +27,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  */
 export function roleOn(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): Bi {
   if (org === CUSTOMS) return b("", "");
-  if (org === s.importer) return b("Importer", "المستورد");
+  if (importerSeat(s, org)) return b("Importer", "المستورد");
   if (org === s.broker || org === brokerAwaited(s)) return b("Customs broker", "المخلّص الجمركي");
   // the importer's bank, under a credit or a collection
   if (org === s.bank && throughBanks(s)) return s.payment === "lc" ? b("Issuing bank", "البنك المُصدِر") : b("Collecting bank", "البنك المحصِّل");
@@ -55,7 +55,7 @@ export function partiesCard(st: State, s: Shipment, org: string, a: Actor, ws: s
   const uses = (o: string, d: string) => !!st.docs[d] && usersOf(st, s, st.docs[d].type, d).includes(o);
   const count = (o: string) => ({ n: docs.filter((d) => seesDoc(st, s, o, d)).length, of: docs.filter((d) => seesDoc(st, s, o, d) || uses(o, d)).length });
   // the requests for documents (a bank's are on its own exchange space): the importer's side sees them all
-  const asker = ws === "broker" || org === s.importer;
+  const asker = ws === "broker" || importerSeat(s, org);
   const reqs = st.requests.filter((r) => r.shipment === s.id && (requestOpen(r) || requestDone(r)) && st.orgs[r.to]?.kind !== "bank" && (r.from === org || asker));
   const reqOf = (o: string) => reqs.filter((r) => r.to === o).sort((x, y) => (requestOpen(x) ? 0 : 1) - (requestOpen(y) ? 0 : 1))[0];
   // the importer's bank, under a credit or a collection

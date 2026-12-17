@@ -5,7 +5,7 @@ import { askedByWords, askedOnWords } from "./bank-words";
 import { docOn } from "./catalog";
 import { openOfWords } from "./count-words";
 import { endingOf, stepNow } from "./ending";
-import { askedOfImporter, customsQuestions, declarationOf, isOpen, partDocs, partiesOf } from "./engine";
+import { importerSeat, askedOfImporter, customsQuestions, declarationOf, isOpen, partDocs, partiesOf } from "./engine";
 import { creditTermsCard } from "./file-page";
 import { aboutDocWords, declarationCardWords, heldByWords, nowWords, versionNote } from "./file-words";
 import { type Actor, anotherBankFor, canAnswerFinancing, canAskFinancing, canMarkPaid, canRecordSale } from "./policy";
@@ -23,7 +23,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** Paid in advance, the importer's "I have paid" (advance-payment.tsx): only where the file's next step isn't already
  * the payment (`inStep`), and until it has said so. */
 export function advanceCard(st: State, s: Shipment, a: Actor, inStep: boolean) {
-  if (s.payment !== "advance" || a.org !== s.importer) return undefined;
+  if (s.payment !== "advance" || !importerSeat(s, a.org)) return undefined;
   // (the first supplier's, where the next step isn't already it; else a further supplier's under its own deal, which no
   // step says: audit SCN-007)
   const first = !advanceReceivedOf(s) && !advanceSentOf(s) && canMarkPaid(st, s, a) && !inStep;
@@ -106,7 +106,7 @@ export type CreditRequestCard = NonNullable<ReturnType<typeof creditRequestCard>
 export function ownFinancingCard(st: State, s: Shipment, a: Actor) {
   if (!financeable(s) || (!financingOf(s) && !canAskFinancing(st, s, a))) return undefined;
   const acts = canAskFinancing(st, s, a) || canAnswerFinancing(st, s, a) || canRecordSale(st, s, a)
-    || (!!financingOf(s) && !!financingAnswer(s) && !financingGranted(s) && a.org === s.importer && !!anotherBankFor(st, s, a));
+    || (!!financingOf(s) && !!financingAnswer(s) && !financingGranted(s) && importerSeat(s, a.org) && !!anotherBankFor(st, s, a));
   return { ...financingWords(st, s, a.org), fact: undefined, acts };
 }
 

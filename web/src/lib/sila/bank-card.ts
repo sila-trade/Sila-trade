@@ -5,7 +5,7 @@ import { docAs } from "./catalog";
 import type { Meta, PageStep } from "./page";
 import { awaitingOriginals, bankOpen, shortList, heldBack, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, setFooter, setTransport } from "./bank";
 import { actMatures, maturesOf, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, receiveOriginalsWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
-import { amendmentWaiting, collectingOf, isOpen } from "./engine";
+import { importerSeat, amendmentWaiting, collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
 import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, saleBeforeRelease } from "./policy";
 import type { BankAct, BankActKind, BankSet, Doc, Shipment, State } from "./types";
@@ -33,7 +33,7 @@ export function setCard(st: State, s: Shipment, set: BankSet, org: string, a: Ac
   // bank's until it sells the goods, released once sold
   const viaEbl = eblActive(st, s), acting = canActOnSet(st, a, set), next = acting ? nextActs(s, set, st.bankSets) : [];
   const acts = next.filter((k) => (k !== "released" || !viaEbl) && (k !== "presented" || s.payment !== "cad") && ((k !== "released" && k !== "accepted") || saleBeforeRelease(s)));
-  const seesAdvice = !!adviceOf(set) && (org === s.importer || org === set.to);
+  const seesAdvice = !!adviceOf(set) && (importerSeat(s, org) || org === set.to);
   return {
     present,
     /** the acts the bank may record here */
@@ -51,7 +51,7 @@ export function setCard(st: State, s: Shipment, set: BankSet, org: string, a: Ac
     atMaturity: maturityAnswer(set) ? draweeSaidWords(st, s, set, true, org) : undefined,
     advice: seesAdvice ? adviceWords(st, s, set) : undefined,
     // the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor)
-    terms: set.to && s.payment === "cad" && s.collectionTerms && org !== s.importer ? collectionTermsLine(s) : undefined,
+    terms: set.to && s.payment === "cad" && s.collectionTerms && !importerSeat(s, org) ? collectionTermsLine(s) : undefined,
     sendAdvice: canSendAdvice(st, s, a, set) ? sendAdviceWords(st, s, set) : undefined,
     sendOriginals: canSendSetOriginals(st, s, a, set) ? sendOriginalsWords(st, s, set) : undefined,
     receiveOriginals: canReceiveOriginals(st, s, a, set),
@@ -95,7 +95,7 @@ export function comingCard(st: State, s: Shipment, org: string) {
 
 /** The importer's card for its banks on the file (bank-space.tsx BankSpaceCard); undefined where it doesn't show. */
 export function importerBanksCard(st: State, s: Shipment, org: string, a: Actor) {
-  if (org !== s.importer || isCancelled(s)) return undefined;
+  if (!importerSeat(s, org) || isCancelled(s)) return undefined;
   // the importer's own banks: the seller's bank has its link from the seller, never the importer's to manage
   const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && r.from === s.importer && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
   if (!banks.length && !throughBanks(s)) return undefined;

@@ -9,7 +9,7 @@ import { fileSteps } from "./workflow/act-plan";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { agentOf, declStage, dueOf, handable, handOf, hasArrived, isAsk, isDeclared, isOpen, owedBy, reasonNow, ruleNote, verifyAsk } from "./engine";
+import { importerSeat, agentOf, declStage, dueOf, handable, handOf, hasArrived, isAsk, isDeclared, isOpen, owedBy, reasonNow, ruleNote, verifyAsk } from "./engine";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
@@ -112,7 +112,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   // (a card its model alone decides: shown only where the model has it)
   const only = (id: string, shown: boolean, model: () => unknown): PageBlock => { const m = shown ? model() : undefined; return { id, shown: m !== undefined, ...(m !== undefined ? { card: m } : {}) }; };
   // (the credit's cancellation to answer, to whoever answers it: the importer, the seller, the bank that issued it)
-  const cancelling = !!creditCancelOf(s) && !cancelOutcome(s) && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy);
+  const cancelling = !!creditCancelOf(s) && !cancelOutcome(s) && (importerSeat(s, org) || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy);
   const blocks: PageBlock[] = [
     // (the supplier with the order unanswered reads the order itself in its place: party-screen.tsx draws it on top)
     { id: "the step leading the page", shown: !!lead && !led && !ordering, title: lead?.title, line: lead?.body },
@@ -132,7 +132,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     eblBlock(st, s, org, a, now),
     card("its verification refused", !own && !!o?.kyb?.refused, () => verifyCard(st, a)),
     amendmentBlock(st, s, org, a),
-    only("the advance payment", !own && (org === s.exporter || org === s.importer || !!ownDeal(s, org)), () => partyAdvanceCard(st, s, a, !!lead?.pays)),
+    only("the advance payment", !own && (org === s.exporter || importerSeat(s, org) || !!ownDeal(s, org)), () => partyAdvanceCard(st, s, a, !!lead?.pays)),
     ...(first ? [present] : []),
     card("the financing", !own && bank && org === s.bank && !!financingOf(s), () => financingWords(st, s, org)),
     handOverBlock(st, s, org, a),
@@ -360,7 +360,7 @@ export function underLead(st: State, s: Shipment, org: string, a: Actor, step?: 
 
 /** The file's own page (file-view.tsx), for the importer and its broker: the step leading it, then the import step by
  * step (guide.tsx Guide). */
-export const fileViewHere = (s: Shipment, org: string) => org === s.importer || org === s.broker;
+export const fileViewHere = (s: Shipment, org: string) => importerSeat(s, org) || org === s.broker;
 
 /**
  * "How this import goes" (guide.tsx Guide), as the page lays it out: each step's title with its day beside it, who does
@@ -389,9 +389,9 @@ export function guideStepList(st: State, s: Shipment, org: string, a: Actor, now
  * undated, a document it never sees, sent by the supplier). */
 export function guideSteps(st: State, s: Shipment, org: string, now: number): Step[] {
   const kind = st.orgs[org]?.kind;
-  const sale = org === s.importer || org === s.exporter || kind === "bank" || kind === "operator";
+  const sale = importerSeat(s, org) || org === s.exporter || kind === "bank" || kind === "operator";
   return fileSteps(st, s, now)
-    .filter((x) => (x.key !== "papers" || org === s.importer || org === s.broker || kind === "operator") && ((x.key !== "payment" && x.key !== "proforma") || sale));
+    .filter((x) => (x.key !== "papers" || importerSeat(s, org) || org === s.broker || kind === "operator") && ((x.key !== "payment" && x.key !== "proforma") || sale));
 }
 
 /** Who does a step of the Guide, one line under its title ("By Ningbo Brightway and you"). */
@@ -454,7 +454,7 @@ function stepStatus(st: State, s: Shipment, org: string, a: Actor, x: Step, now:
   const base = declStage(s) === "draft" ? (isBroker ? undefined : preparedWords)
     : declStage(s) === "approved" || isDeclared(s) ? undefined
     : x.state === "now" && isBroker && held.length ? brokerWaitsWords(st, s) : undefined;
-  const ind = s.dutyExempt && (org === s.importer || isBroker) ? dutyExemptWords(s)
+  const ind = s.dutyExempt && (importerSeat(s, org) || isBroker) ? dutyExemptWords(s)
     : canRecordIndustry(st, s, a) ? industryCoverWords(s.lines.filter((l) => industryLines(st, s).includes(l.hs)).length) : undefined;
   return base && ind ? fragment(msg("filePage.stepStatus.1", { base: { text: base }, ind: { text: ind } })) : base ?? ind;
 }

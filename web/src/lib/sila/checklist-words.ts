@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { isBill } from "./catalog";
-import { agentPartOf, isOpen, underHouseBill } from "./engine";
+import { importerSeat, agentPartOf, isOpen, underHouseBill } from "./engine";
 import { laterWords } from "./item-words";
 import { bodyShort, type BodyId } from "./law";
 import { partyLabel } from "./plan";
@@ -44,7 +44,7 @@ export const seenByOrgs = (st: State, s: Shipment, a: Actor, doc: string) => rel
  * `later`: not for now (item-words.ts notYet); `surrender`: the eBL the delivery order is issued against.
  */
 export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, { later, surrender }: { later?: boolean; surrender?: string } = {}) {
-  const org = a.org, doc = rowDoc(st, it), isImporter = org === s.importer, ctx = { st, s, viewer: org };
+  const org = a.org, doc = rowDoc(st, it), isImporter = importerSeat(s, org), ctx = { st, s, viewer: org };
   const awaited = { org: brokerAwaited(s) ?? "", or: msg("part.broker") };
   const arranger = { org: clearanceParty(s) ?? "", or: msg("part.clearanceArranger") };
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
@@ -142,7 +142,7 @@ export function brokerAskWords(st: Pick<State, "orgs">, s: Shipment, it: Checkli
     : org === s.broker ? (!ask.answer ? renderBi(msg("row.brokerAsk.asked", { importer, reason: { text: ask.reason } }), { st })
       : ask.answer.seller ? renderBi(msg("row.brokerAsk.seller", { importer, seller }), { st })
       : renderBi(msg("row.brokerAsk.words", { importer, text: { text: b(ask.answer.text ?? "", ask.answer.text ?? "") } }), { st }))
-    : org === s.importer && brokerAskOpen(it) ? renderBi(msg("row.brokerAsk.toImporter", { broker, reason: { text: ask.reason } }), { st })
+    : importerSeat(s, org) && brokerAskOpen(it) ? renderBi(msg("row.brokerAsk.toImporter", { broker, reason: { text: ask.reason } }), { st })
     : undefined;
   return {
     note,

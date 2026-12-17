@@ -238,15 +238,25 @@ export const handable = (s: Pick<Shipment, "billKind">, it: Pick<ChecklistItem, 
 export const handOf = (s: Pick<Shipment, "handedTo">, it: Pick<ChecklistItem, "owner" | "key">) =>
   s.handedTo?.find((h) => h.from === it.owner && (!h.keys || h.keys.includes(it.key)));
 /** The company that sends a row: the one its owner handed it to, else its owner. */
-export const rowSender = (s: Pick<Shipment, "handedTo" | "billKind">, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
-  (handable(s, it) && handOf(s, it)?.to) || it.owner;
+export const rowSender = (s: Pick<Shipment, "handedTo" | "billKind"> & Partial<Pick<Shipment, "importer" | "broker" | "clientOff">>, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
+  (it.owner === s.importer && importerHand(s)) || (handable(s, it) && handOf(s, it)?.to) || it.owner;
+/** Who does the importer's part on the file: the importer, or, where it isn't on Sila, the customs broker that opened the
+ * file for it under its authorization (Shipment.clientOff). Every act and row of the importer's goes to this company. */
+export function importerHand(s: Pick<Shipment, "importer"> & Partial<Pick<Shipment, "broker" | "clientOff">>): string;
+export function importerHand(s: Partial<Pick<Shipment, "importer" | "broker" | "clientOff">>): string | undefined;
+export function importerHand(s: Partial<Pick<Shipment, "importer" | "broker" | "clientOff">>) { return (s.clientOff && s.broker) || s.importer; }
+/** Whether `org` sits in the importer's seat on the file: the importer, or the broker doing its part for a client off
+ * Sila (importerHand). What the importer sees, is asked and may do on a file, this company sees, is asked and may do;
+ * the importer's own identity (its name, licence and codes on the declaration) stays `s.importer`. */
+export const importerSeat = (s: Partial<Pick<Shipment, "importer" | "broker" | "clientOff">>, org: string | undefined) =>
+  !!org && (org === s.importer || (!!s.clientOff && org === s.broker));
 /**
  * A row a company owes on the file: its own, handed on or not (it still sees it through), or one a party handed to it
  * to send. What it is asked, whether its part is done and whether its link still opens the file read the same rows
  * (manual run E2: the forwarder a supplier handed its documents to read "Everything asked of you is in" while its list
  * said they are asked once the supplier's proforma invoice is in).
  */
-export const owedBy = (s: Pick<Shipment, "handedTo" | "billKind">, org: string, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
+export const owedBy = (s: Pick<Shipment, "handedTo" | "billKind"> & Partial<Pick<Shipment, "importer" | "broker" | "clientOff">>, org: string, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
   it.owner === org || rowSender(s, it) === org;
 /** Everyone on the file, in the order the goods meet them. */
 export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & Partial<Pick<Shipment, "handedTo" | "suppliers">>) =>
@@ -3850,7 +3860,7 @@ export const issuerOf = (s: Pick<Shipment, "agent">, i: Pick<ChecklistItem, "typ
   !s.agent && !i.doc && AGENT_ISSUES.includes(i.type) ? UNNAMED_AGENT : i.owner;
 /** Who sends a row, as every screen names it: the agent at arrival until the file names it (issuerOf), else the company
  * its holder handed it to, else its holder (rowSender). A screen never reads a row's holder to say who sends it. */
-export const senderOf = (s: Pick<Shipment, "agent" | "handedTo" | "billKind">, i: Pick<ChecklistItem, "type" | "owner" | "doc" | "key" | "question">): string =>
+export const senderOf = (s: Pick<Shipment, "agent" | "handedTo" | "billKind"> & Partial<Pick<Shipment, "importer" | "broker" | "clientOff">>, i: Pick<ChecklistItem, "type" | "owner" | "doc" | "key" | "question">): string =>
   issuerOf(s, i) === UNNAMED_AGENT ? UNNAMED_AGENT : rowSender(s, i);
 /** The company a row is asked of (its holder): who may hand it over, or have it added for it. Who issues it is issuerOf,
  * who sends it senderOf, who owes it owedBy. */

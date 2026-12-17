@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi } from "../i18n";
 import { docsWithBank } from "./bank";
-import { agentIs, billsOut, madeOutOf, originalsHandedIn, paperBills } from "./engine";
+import { importerSeat, agentIs, billsOut, madeOutOf, originalsHandedIn, paperBills } from "./engine";
 import { billOn, billRow, billType } from "./catalog";
 import type { Msg } from "./msg";
 import type { BankSet, Doc, Shipment, State } from "./types";
@@ -54,7 +54,7 @@ export function originalsTracking(st: { bankSets?: BankSet[] }, s: Shipment): st
 /** Who reads a sentence about the originals or the guarantee: by its part on the file. */
 type Reader = "importer" | "bank" | "agent" | "other";
 const readerOf = (s: Shipment, org: string): Reader =>
-  org === s.importer ? "importer" : org === s.guarantee?.bank || (!!s.bank && org === s.bank) ? "bank" : !!s.agent && org === s.agent ? "agent" : "other";
+  importerSeat(s, org) ? "importer" : org === s.guarantee?.bank || (!!s.bank && org === s.bank) ? "bank" : !!s.agent && org === s.agent ? "agent" : "other";
 const nameOf = (st: Pick<State, "orgs">, id: string | undefined, fallback: Bi): Bi => (id && st.orgs[id]?.short) || fallback;
 
 /**

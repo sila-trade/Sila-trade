@@ -5,7 +5,7 @@ import { fmtDate } from "../format";
 import { financingWords } from "./acts-words";
 import { creditOf } from "./bank";
 import { BILL_KINDS, BILLS, DOC, docOn, paymentOf, POSTS, termsWords } from "./catalog";
-import { beingPrepared, declarationOf, docOf, goodsLines, hasArrived, releaseOf } from "./engine";
+import { importerSeat, beingPrepared, declarationOf, docOf, goodsLines, hasArrived, releaseOf } from "./engine";
 import { brokerLineWords, brokerMovingWords, dutyAboutWords, overviewWords } from "./file-words";
 import { dutySaid, ownDuty, sheetDuty } from "./filing";
 import { type Actor, brokerAsked, canAmend, onImporterSide } from "./policy";
@@ -28,7 +28,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
   const ov = overviewWords(st, s, org), importerSide = onImporterSide(s, org), amend = canAmend(st, s, a);
   const awaited = brokerAwaited(s) ? st.orgs[brokerAwaited(s)!] : undefined, asked = brokerAsked(st, s);
   // a broker on the file is changed to another appointed one until the declaration is approved
-  const change = !!s.broker && org === s.importer && amend && (beingPrepared(s))
+  const change = !!s.broker && importerSeat(s, org) && amend && (beingPrepared(s))
     && st.mandates.some((m) => m.importer === s.importer && m.broker !== s.broker && m.state === "active" && st.orgs[m.broker] && !st.orgs[m.broker].suspended);
   const sent = (...types: string[]) => s.checklist.some((i) => types.includes(i.type) && docIn(i));
   const pay = paymentOf(s), billAgreed = BILL_KINDS.find((k) => k.k === s.billKind);
@@ -45,7 +45,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
     accepted: importerSide && orderAnswer(s) === "accepted" ? ov.accepted : undefined,
     change: importerSide && orderChange(s) ? { line: ov.change!, lines: orderChange(s)!.lines } : undefined,
     // the broker this file waits for: invited, registered (its appointment to sign) or asked (its answer to come)
-    broker: !s.broker && org === s.importer && amend ? {
+    broker: !s.broker && importerSeat(s, org) && amend ? {
       line: brokerLineWords(st, s, asked), invite: !!awaited && !awaited.member && !asked,
       act: asked ? b("Change the broker", "غيّروا المخلّص") : awaited?.member ? b("Confirm the broker", "أكّدوا المخلّص") : b("Choose the broker", "اختاروا المخلّص"),
     } : undefined,
@@ -55,7 +55,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
     terms: termsWords(s),
     payment: pay?.name,
     // the financing chosen with the file: the importer's and its bank's only (a party's view never carries another's)
-    financing: financingOf(s) && (org === s.importer || org === s.bank) ? financingWords(st, s).fact : undefined,
+    financing: financingOf(s) && (importerSeat(s, org) || org === s.bank) ? financingWords(st, s).fact : undefined,
     credit: creditOf(st, s) ? { expires: ov.creditExpires } : undefined,
     originals: ov.originals,
     // by sea, the form agreed until the bill is in, then its number

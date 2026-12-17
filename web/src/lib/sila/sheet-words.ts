@@ -3,7 +3,7 @@ import { fmtDate } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { eblBill, originGroup } from "./catalog";
 import { appointStage } from "./checklist-words";
-import { agentIs, agentOf, agentPartOf, availableFrom, deliveredAgainst, dueOf, shippedByWords, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
+import { importerSeat, agentIs, agentOf, agentPartOf, availableFrom, deliveredAgainst, dueOf, shippedByWords, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
 import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
@@ -44,7 +44,7 @@ export function issueDeliveryMsg(st: Pick<State, "orgs" | "docs">, s: Shipment):
 export const issueDeliveryWords = (st: Pick<State, "orgs" | "docs">, s: Shipment): Bi => renderBi(issueDeliveryMsg(st, s), { st });
 
 export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, now: number) {
-  const org = a.org, mine = it.owner === org, isImporter = org === s.importer, brokerIsMe = s.broker === org;
+  const org = a.org, mine = it.owner === org, isImporter = importerSeat(s, org), brokerIsMe = s.broker === org;
   const ownerName = mine ? b("You", "أنتم") : st.orgs[it.owner]?.short ?? b("", "");
   const later = notYet(st, s, it, now), open = isOpen(it), from = availableFrom(it, s);
   // made from another document that isn't in yet (the KUCAS certificate from the inspection report), or an agency's

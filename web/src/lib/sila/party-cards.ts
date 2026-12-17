@@ -6,7 +6,7 @@ import { UI } from "./ui-words";
 import { advanceWords } from "./acts-words";
 import { creditOf, dealRow, ownDeal } from "./bank";
 import { collectionTermsWords } from "./bank-words";
-import { isOpen, shipped, verifyAsk } from "./engine";
+import { importerSeat, isOpen, shipped, verifyAsk } from "./engine";
 import { carriageWords } from "./mode-words";
 import { KYB_NAME, KYB_STATUS, kybKeysOf, kybStatus, verifyOfferWords } from "./kyb";
 import { eblRegisterWords, orderAnswerWords, orderChangeWords } from "./link-words";
@@ -27,7 +27,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  * where the step leading the page isn't already the payment (`inStep`). */
 export function partyAdvanceCard(st: State, s: Shipment, a: Actor, inStep: boolean): { title?: Bi; line: Bi; ask?: Bi } | undefined {
   if (s.payment !== "advance") return undefined;
-  if (a.org === s.importer) return advanceCard(st, s, a, inStep);
+  if (importerSeat(s, a.org)) return advanceCard(st, s, a, inStep);
   // (the first supplier, or a further one under its own deal, whose payment no step says: audit SCN-007)
   const own = !!ownDeal(s, a.org);
   if (a.org !== s.exporter && !own) return undefined;

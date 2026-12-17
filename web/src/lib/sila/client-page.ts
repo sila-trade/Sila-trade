@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 import { mandateTone } from "./tones";
 import type { Bi } from "../i18n";
 import { fmtDate } from "../format";
@@ -29,7 +30,9 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
   return {
     data: { c, org, mandate: m },
     appointed: m ? { tone: mandateTone(m.state),
-      label: m.state === "active" ? b("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? b("Waiting for the client's signature", "بانتظار توقيع العميل") : b("Invited", "مدعوّ")) : b("Appointment ended", "انتهى التفويض"),
+      // (authorized outside Sila, recorded by the broker: the authorization by its number and day)
+      label: m.state === "active" && m.outside && m.authorization ? renderBi(msg("client.authorized", { no: { code: m.authorization.no }, on: { date: m.authorization.on } }))
+        : m.state === "active" ? b("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? b("Waiting for the client's signature", "بانتظار توقيع العميل") : b("Invited", "مدعوّ")) : b("Appointment ended", "انتهى التفويض"),
       since: b(fmtDate(m.from, "en"), fmtDate(m.from, "ar")) } : undefined,
     invite: m?.state === "pending" && !org.member ? b("Not registered yet. Send it its invitation link:", "لم يسجّل بعد. أرسلوا إليه رابط دعوته:") : undefined,
     open: c.open.length === 0 ? b("No open files", "لا ملفات مفتوحة") : openFilesWords(c.open.length),

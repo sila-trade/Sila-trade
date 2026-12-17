@@ -14,7 +14,7 @@ import { isLicensed } from "../roles";
 import { licenceLapsed } from "../policy";
 import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, surrenderFor, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, askingBank, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
-import { billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
+import { importerSeat, billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
 import { brokerAsked, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
 import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, furtherSellers, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
 
@@ -49,7 +49,7 @@ import { financingAnswer, financingGranted, financingKind, financingOf, financin
 export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "docs"> & Partial<Pick<State, "orgs" | "mandates" | "people" | "papers">>, s: Shipment, now: number): Set<string> {
   const e = new Set<string>(["open"]);
   // (the importer's forwarder may be the shipping agent at the port too: asked for the transport document, it is the forwarder)
-  const role = (org: string) => org === s.exporter ? "supplier" : org === s.importer ? "importer" : org === s.bank ? "bank" : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.broker ? "broker" : "other";
+  const role = (org: string) => org === s.exporter ? "supplier" : importerSeat(s, org) ? "importer" : org === s.bank ? "bank" : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.broker ? "broker" : "other";
   const asked = new Set(st.requests.filter((r) => r.shipment === s.id).flatMap((r) => r.keys.map((k) => `${k}@${r.to}`)));
   // (the broker the file waits for has it once it accepted: a file put to another broker is the new one's from its answer)
   const awaited = brokerAwaited(s);

@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst, upperFirst } from "../i18n";
 import { modeTerms } from "./mode-words";
-import { COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
-import { creditsToDraw } from "./policy";
+import { billChoices, COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
+import { creditsToDraw, opensOn } from "./policy";
 import { agentAtOpening, agentRoleOf, buildChecklist, fullBanAt, forwarderAsks, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
 import { buyerCarries } from "./incoterms";
 import { incotermChoices } from "./incoterm-words";
@@ -9,6 +9,7 @@ import { goodsName, tariffLines } from "./tariff";
 import { openingWords, SUPPLIERS_SHOWN, supplierPickWords, wizardWords } from "./goods-words";
 import type { BlKind, ChecklistItem, Financing, Goods, Layer, Mode, Payment, Shipment, State } from "./types";
 import { OUTSIDE_BANKS, throughBanks } from "./types";
+import { clientOffSila } from "./view";
 import { fromQuestion } from "./rows";
 import { companyAt, foundOf, type CompanyFound } from "./parties";
 import { needOf, UI } from "./ui-words";
@@ -80,9 +81,15 @@ export const emptyForm = (): WizardForm => ({
 });
 
 
-/** The form for `importer` with its answers `f` so far, and the supplier search typed (`supQuery`). */
-export function wizardModel(st: State, importer: string, f: WizardForm, supQuery: string, atBroker?: CompanyFound) {
-  const keys: Step[] = ["supplier", "goods", "deal", "transport", "broker"];
+/** The form for `importer` with its answers `f` so far, and the supplier search typed (`supQuery`). `by`: the customs
+ * broker opening the file for its client, which is the file's broker (no broker step), offered only what its client's
+ * standing allows (policy.ts opensOn: a client off Sila pays outside the banks, under no eBL). */
+export function wizardModel(st: State, importer: string, f: WizardForm, supQuery: string, atBroker?: CompanyFound, by?: string) {
+  const forClient = !!by && by !== importer;
+  const keys: Step[] = forClient ? ["supplier", "goods", "deal", "transport"] : ["supplier", "goods", "deal", "transport", "broker"];
+  // (the payments and the bills the file may be opened on)
+  const pays = PAYMENTS.filter((p) => opensOn(st, importer, { payment: p.k }));
+  const bills = billChoices().filter((k) => opensOn(st, importer, { payment: (f.payment || undefined) as Payment | undefined, billKind: k.k }));
   const last = keys.length - 1;
 
   // what the company already has on Sila
@@ -200,11 +207,12 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     ...(bulk ? { bulk: true } : {}), ...(multimodal ? { multimodal: true } : {}), origin: { country, ...(leaves && leaves !== country ? { from: leaves, ...(fromZone ? { freeZone: true as const } : {}) } : {}) }, post,
     // a new supplier and a new forwarder each stand in under their own id, so the preview names each one's documents right
     importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x",
-    forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
+    forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: (forClient ? by : broker) || undefined,
+    ...(forClient && clientOffSila(st, importer) ? { clientOff: true as const } : {}),
     // (the file's agent as the opening names it, so the preview asks the delivery order of whom the file will)
     ...(agentAtOpening(mode ?? "sea", fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, fwdPick === "__new" ? f.fwdCountry : st.orgs[fwdPick]?.country) ? { agent: fwdPick === "__new" ? "__new_forwarder" : fwdPick } : {}),
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", goods, country, f.codes) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
-    customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: importer, asked: f.asked ?? [],
+    customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: by ?? importer, asked: f.asked ?? [],
     // a further shipment under a credit already issued: no proforma of its own (engine.ts wanted)
     ...(f.payment === "lc" && f.credit && credits.some((k) => k.file === f.credit) ? { drawnUnder: { file: f.credit, ref: credits.find((k) => k.file === f.credit)!.ref } } : {}),
   };
@@ -281,6 +289,6 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     transport: needOf([[!post, WIZARD_UI.arrivingAt], [newFwd_ && !f.fwdName.trim(), WIZARD_UI.forwarderSCompanyName], [newFwd_ && (!isEmail(f.fwdEmail) || !f.fwdCountry), WIZARD_UI.yourForwarder]]),
     broker: brokerOk ? null : needOf([[true, WIZARD_UI.whoArrangesTheCustomsClearance]]),
   };
-  return { stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found };
+  return { pays, bills, forClient, stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found };
 }
 export type WizardModel = ReturnType<typeof wizardModel>;

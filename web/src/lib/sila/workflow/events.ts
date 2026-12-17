@@ -7,7 +7,7 @@ import type { BankSet, ChecklistItem, DocType, Mandate, Org, Person, Question, S
 import { docOn, itemsNamed, POSTS, billType } from "../catalog";
 import { actTo } from "../bank";
 import { fileLine, fileTitle } from "../titles";
-import { isOpen, owedBy, partiesOf } from "../engine";
+import { importerSeat, isOpen, owedBy, partiesOf } from "../engine";
 import { atCustoms, byLink } from "../policy";
 import { billIssuer, endorsedMsg } from "../bills";
 import { agenciesReached } from "../declared";
@@ -216,11 +216,12 @@ export const EVENTS = {
   },
   /** The importer took delivery against its bank's shipping guarantee: the shipping agent issues the delivery order
    * against it, and the broker collects it there (the broker isn't told which bank). */
-  "guarantee.recorded": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "agent" | "broker">; importer: string; bank?: string; theirs: string; ref: string }): EventNotice[] => [
+  "guarantee.recorded": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "agent" | "broker">; importer: string; by: string; bank?: string; theirs: string; ref: string }): EventNotice[] => [
     ...(x.s.agent && st.orgs[x.s.agent] ? [{ to: x.s.agent,
       title: fileTitle(x.s, renderBi(x.bank ? msg("title.recordGuarantee.1", { bank: { org: x.bank }, imp: { org: x.importer } }) : msg("title.recordGuarantee.2", { bank: { msg: msg("lead.planOf.89", { owns: { org: x.importer, owns: true } }) } }), { st })),
       body: msg("notice.recordGuarantee.1", { bill: { docType: "BL" }, order: { docType: "DO" }, theirs: { code: x.theirs } }), href: "", file: x.s.id, mail: "update" as const }] : []),
-    ...(x.s.broker && st.orgs[x.s.broker] ? [{ to: x.s.broker, title: msg("notice.recordGuarantee.2", { imp: { org: x.importer, owns: true }, file: { code: x.s.id } }),
+    // (not the broker that recorded it, for a client off Sila: Shipment.clientOff)
+    ...(x.s.broker && st.orgs[x.s.broker] && x.s.broker !== x.by ? [{ to: x.s.broker, title: msg("notice.recordGuarantee.2", { imp: { org: x.importer, owns: true }, file: { code: x.s.id } }),
       body: msg("notice.recordGuarantee.3", { order: { docType: "DO" }, bill: { docType: "BL" }, part2: { code: x.ref } }), href: "", file: x.s.id, mail: "update" as const }] : []),
   ],
   /** The guarantee came back for an original bill: the importer hears it when the agent recorded it, and its bank, whose
@@ -669,9 +670,10 @@ export const EVENTS = {
    * importer, and the file's broker where it sees the document (released to it), each told at once. Not whoever sent the document that
    * showed it (the result is on its screen as it sends), nor the importer of the document it already heard of.
    */
-  "documents.backForCorrection": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; by: string; told?: string;
+  "documents.backForCorrection": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker" | "clientOff">; by: string; told?: string;
     rows: { key: string; owner: string; type: DocType; brokerSees: boolean; reason: Bi }[] }): EventNotice[] =>
-    x.rows.flatMap((r) => [...new Set([r.owner, ...(r.key === x.told ? [] : [x.s.importer]), ...(r.brokerSees && x.s.broker ? [x.s.broker] : [])])]
+    // (the broker doing a client off Sila's part heard of the document just sent as the importer would: engine.ts importerSeat)
+    x.rows.flatMap((r) => [...new Set([r.owner, ...(r.key === x.told ? [] : [x.s.importer]), ...(r.brokerSees && x.s.broker && !(importerSeat(x.s, x.s.broker) && r.key === x.told) ? [x.s.broker] : [])])]
       .filter((to) => !!to && to !== x.by)
       .map((to) => ({ to, title: msg("notice.returnItem.3", { part2: { docType: r.type }, owner: { org: r.owner }, file: { code: x.s.id } }), body: r.reason, href: "", file: x.s.id,
         mail: to === r.owner ? "correction" as const : "update" as const }))),

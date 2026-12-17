@@ -11,7 +11,7 @@ import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { kindOf } from "@core/entry-rules";
-import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, preparable, shippedOn as boardedOn } from "@core/engine";
+import { askedOnly, importerHand, importerSeat, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, preparable, shippedOn as boardedOn } from "@core/engine";
 import { declStage } from "@core/declared";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, tariffNamed, type TariffData } from "@core/tariff";
@@ -207,9 +207,10 @@ type Books = "forwarder" | "line" | "self" | "later";
  * one it appointed before, a brokerage new to Sila it invites from there (the file waits for it), one on Sila it finds by
  * its e-mail there, or the brokerage it invited before the file opened, the file set to wait for it. Or the clearance
  * left to another party, which names the brokerage for the importer to sign: its forwarder, the shipping line's agent
- * (by sea), or the supplier (under D terms).
+ * (by sea), or the supplier (under D terms). Or the broker opening the file for its client and running it: a client on
+ * Sila that appointed it there, or one off Sila whose authorization the broker records (the owner, 17 December).
  */
-type BrokerWay = "api" | "signed" | "invited" | "later" | "client" | "in-file" | "known-in-file" | "waits" | "forwarder-names" | "line-names" | "supplier-names";
+type BrokerWay = "api" | "signed" | "invited" | "later" | "client" | "opens" | "alone" | "in-file" | "known-in-file" | "waits" | "forwarder-names" | "line-names" | "supplier-names";
 /**
  * The credit's own terms, as the issuing bank sets them (the walks' plain credit: available with any bank, UCP 600, 21
  * days to present, no tolerance, no list of its own): its own period to present, an "about" amount, an insurance cover
@@ -235,7 +236,7 @@ type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; rel
 const SETUP: Setup = { books: "self", broker: "api", supplier: "account", release: "auto", share: true, dates: true, agencies: "seed",
   bank: "account", sellerBank: false, credit: "plain", collect: "plain", agent: "sila", line: "sila", optional: "none", details: false };
 const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), post: Object.keys(POSTS), goods: Object.keys(GOODS), seller: Object.keys(SELLERS),
-  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names"], supplier: ["account", "new"], release: ["auto", "hand"],
+  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names", "opens", "alone"], supplier: ["account", "new"], release: ["auto", "hand"],
   share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
   collect: ["plain", "terms"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
   pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
@@ -367,6 +368,16 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // the clearance is left to the shipping line's agent by sea, and to the supplier under D terms
   [["broker", "carriage"], (c) => c.broker !== "line-names" || c.carriage.startsWith("sea")],
   [["broker", "term"], (c) => c.broker !== "supplier-names" || c.term.startsWith("D")],
+  // (a client off Sila: no bank works on its file and no eBL is issued to it; only the payments outside the banks. Nor
+  // has it people, an account, papers or appointments on Sila of its own: its licence is the number its broker recorded,
+  // and it gives no file to another broker there. A credit is the client's own: the broker opening a file for it draws
+  // nothing under it)
+  [["broker", "pace"], (c) => c.broker !== "alone" || !["person-leaves", "licence-renewed", "corrects-broker", "details-changed", "industry-exemption"].includes(c.pace)],
+  [["broker", "pace"], (c) => !["opens", "alone"].includes(c.broker) || !["drawn-under-credit", "draws-later"].includes(c.pace)],
+  // (whether a client on Sila's documents go on by themselves is its own choice, not made as its broker opens the file)
+  [["broker", "pace"], (c) => c.broker !== "opens" || c.pace !== "auto-off"],
+  [["broker", "pay"], (c) => c.broker !== "alone" || ["open", "advance", "ncv"].includes(c.pay)],
+  [["broker", "carriage"], (c) => c.broker !== "alone" || c.carriage !== "sea-ebl"],
   [["pay", "pace"], (c) => pacesOf(c.pay).includes(c.pace as Pace)],
   [["pace", "term", "books"], (c) => c.pace !== "forwarder-declines" || (BUYER_BOOKS.includes(c.term) && (c.books === "forwarder" || c.books === "later"))],
   [["pace", "broker"], (c) => c.pace !== "broker-declines" || ["api", "signed", "later"].includes(c.broker)],
@@ -403,7 +414,7 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // the brokerage on the file from the start, with the appointment the importer signed (and its colleagues, to make
   // admin or record a licence for); a file shared with customs for the consent withdrawn; a forwarder on the file to
   // remove; the supplier's account kept on Sila (a supplier abroad, verified)
-  [["pace", "broker"], (c) => !["broker-ended", "broker-ended-prepared", "broker-quits", "sharing-off", "licence-lapsed"].includes(c.pace) || c.broker === "api" || c.broker === "signed"],
+  [["pace", "broker"], (c) => !["broker-ended", "broker-ended-prepared", "broker-quits", "sharing-off", "licence-lapsed"].includes(c.pace) || c.broker === "api" || c.broker === "signed" || c.broker === "opens"],
   [["pace", "share"], (c) => c.pace !== "sharing-off" || c.share === "yes"],
   [["pace", "books"], (c) => c.pace !== "forwarder-removed" || c.books === "forwarder"],
   [["pace", "seller"], (c) => c.pace !== "account-changed" || c.seller === "ningbo"],
@@ -435,7 +446,7 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "goods"], (c) => c.pace !== "corrects-codes" || Object.keys(GOODS).filter((g) => GOODS[g].some((x) => !!RECLASS[x])).includes(c.goods)],
   // (the supplier's invoice classifies the goods under another subheading of their heading, the goods' name the same)
   [["pace", "goods"], (c) => c.pace !== "code-differs" || Object.keys(GOODS).filter((g) => GOODS[g].some((x) => !!SIBLING[x])).includes(c.goods)],
-  [["pace", "broker"], (c) => c.pace !== "broker-removed" || c.broker === "api" || c.broker === "signed"],
+  [["pace", "broker"], (c) => c.pace !== "broker-removed" || c.broker === "api" || c.broker === "signed" || c.broker === "opens"],
   [["pace", "books"], (c) => c.pace !== "line-removed" || c.books === "line"],
   [["pace", "carriage", "books"], (c) => c.pace !== "agent-removed" || (c.carriage !== "land" && (c.books === "self" || c.books === "line"))],
   // (an eBL reaches the bank on the register, the set received with it: no originals on paper to find one missing from)
@@ -794,6 +805,9 @@ const arrival = () => Date.parse(file()?.eta ?? iso(ETA));
 // (a company Sila removed has nobody left: its acts are refused as Sila refuses them)
 const person = (org: string) => (Object.values(st.people).find((p) => p.org === org && !p.left) ?? Object.values(st.people).find((p) => p.org === org))?.id ?? "";
 const actor = (org: string) => ({ org, person: person(org) });
+/** A client off Sila, recorded by its broker under the authorization it gave it (a trader in Kuwait City). */
+const offClient = () => COMMANDS.recordClient(st, actor("mirqab"), { name: "Dasman General Trading", nameAr: "دسمان للتجارة العامة", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734",
+  authorization: { no: "AUTH-118734-26", on: iso(AT - 30 * DAY) } }, { file: PDF("IL-copy.pdf"), validUntil: iso(AT + 400 * DAY).slice(0, 10) }) as string;
 /** the brokerage's licensed broker, who approves its declarations */
 const licensed = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left && !!p.licence)?.id ?? person(org) });
 const nm = (org?: string) => (org ? st.orgs[org]?.short.en ?? org : "");
@@ -928,7 +942,7 @@ function stepOrderProblems(s: Shipment): string[] {
     // own step, checked with every party's lead)
     const open = x.acts.filter((a) => a.state === "open" && !!a.org && !!a.row);
     const row = (a: ActNow) => (a.row ? s.checklist.find((i) => i.key === a.row) : undefined);
-    if (open.length && !open.some((a) => a.org === s.importer || (!!a.row && asked.has(a.row)) || row(a)?.state === "needs_correction" || ["do", "fix"].includes(planOf(a.org!)?.tone ?? "")))
+    if (open.length && !open.some((a) => importerSeat(s, a.org) || (!!a.row && asked.has(a.row)) || row(a)?.state === "needs_correction" || ["do", "fix"].includes(planOf(a.org!)?.tone ?? "")))
       out.push(`the importer's steps show ${x.key} under way, but nobody on it has been asked yet`);
   }
   // every finished step says when it finished: a step's day comes from the one function that dates it (stepsOf), so a step
@@ -1635,7 +1649,7 @@ function screens(where: string, notices: State["notices"]) {
     // what the importer still waits on or owes is on its file, said one way (run C, 10 November): the broker it named
     // and hasn't heard from (D321), its bank's answer to the collection (D323), the draft it accepted until it is paid,
     // whatever leads (D332)
-    if (org === s.importer && p && !s.cancelled) {
+    if (importerSeat(s, org) && p && !s.cancelled) {
       const said = [p.title, typeof p.body === "string" ? p.body : "", ...(p.also ?? [])].join(" | ");
       const named = s.awaitingBroker && !s.broker && st.orgs[s.awaitingBroker]?.member ? nm(s.awaitingBroker) : "";
       // (it waits for it to accept the file, or signs a newly registered brokerage's appointment first: either way, named)
@@ -1650,7 +1664,7 @@ function screens(where: string, notices: State["notices"]) {
     for (const o of meanwhile ? parties().filter((x) => meanwhile[1].includes(nm(x))) : [])
       if (!s.checklist.some((i) => i.owner === o && isOpen(i) && i.type !== "DO" && i.type !== "MANDATE")) problems.push(`${where}: ${owns(nm(org))} step says ${nm(o)} is sending its documents, with none to send but the delivery order: "${String(p!.body).slice(0, 200)}"`);
     // (the importer told all is done while a check holds the file: D351)
-    if (p?.tone === "done" && org === s.importer && !isDeclared(s) && !s.cancelled && s.checks.some((c) => c.state === "fail" && plainError(c) && !meant(c).parties)) problems.push(`${where}: the importer is told "${p.title}" while ${s.checks.filter((c) => c.state === "fail" && plainError(c)).map((c) => c.key).join(", ")} fails: "${String(p.body).slice(0, 200)}"`);
+    if (p?.tone === "done" && importerSeat(s, org) && !isDeclared(s) && !s.cancelled && s.checks.some((c) => c.state === "fail" && plainError(c) && !meant(c).parties)) problems.push(`${where}: the importer is told "${p.title}" while ${s.checks.filter((c) => c.state === "fail" && plainError(c)).map((c) => c.key).join(", ")} fails: "${String(p.body).slice(0, 200)}"`);
     if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
     if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
     // (a step's button is the act in a few words, never its title said again: the title above it already reads it)
@@ -2512,7 +2526,8 @@ function moveOnce(): boolean {
   const s = file();
   // a cancelled (or deleted) file is at its end: nothing more is done on it
   if (!s || s.cancelled) return false;
-  const imp = s.importer;
+  // (the importer's part: the importer's, or the broker's that runs the file for a client off Sila)
+  const imp = importerHand(s);
   // ---- the turns taken on the file as a whole: deleted as it opens; cancelled at a stage; its details corrected; the
   // sailing moved; its parties writing to each other
   if (pace === "deleted" && !turned) { turned = true; COMMANDS.deleteShipment(st, actor(s.createdBy), id); log.push(`[${++step}] ${nm(s.createdBy)}: deletes the file`); return false; }
@@ -2680,7 +2695,7 @@ function moveOnce(): boolean {
     const say = (en: string, ar: string) => ({ en, ar });
     if (!once.has("m1")) { once.add("m1"); taking(imp, "writes to its supplier", () => COMMANDS.sendMessage(st, actor(imp), s.exporter, say("Please confirm the packing", "يرجى تأكيد التعبئة"), id)); return true; }
     if (!once.has("m2")) { once.add("m2"); ofItsOwn(s.exporter, "answers, and the importer reads it", () => { COMMANDS.sendMessage(st, actor(s.exporter), imp, say("Confirmed: 10 cartons", "مؤكد: 10 كراتين"), id); COMMANDS.readMessages(st, actor(imp), s.exporter, id); }); return true; }
-    if (s.broker && !once.has("m3")) { once.add("m3"); ofItsOwn(imp, "writes to its broker, who reads it", () => { COMMANDS.sendMessage(st, actor(imp), s.broker!, say("Please confirm the packing", "يرجى تأكيد التعبئة"), id); COMMANDS.readMessages(st, actor(s.broker!), imp, id); }); return true; }
+    if (s.broker && s.broker !== imp && !once.has("m3")) { once.add("m3"); ofItsOwn(imp, "writes to its broker, who reads it", () => { COMMANDS.sendMessage(st, actor(imp), s.broker!, say("Please confirm the packing", "يرجى تأكيد التعبئة"), id); COMMANDS.readMessages(st, actor(s.broker!), imp, id); }); return true; }
   }
   // ---- the companies and people on the file change while it runs: the appointment ended, by the importer or its
   // broker; the importer's consent to send files to customs withdrawn; the supplier or the broker suspended, then
@@ -2723,7 +2738,7 @@ function moveOnce(): boolean {
   if (pace === "broker-removed" && !turned && started && s.broker && s.declaration.state === "not_ready") { const k = s.broker; declined.add(k); taking("sila", `removes ${nm(k)}: its licence was revoked`, () => COMMANDS.removeOrg(st, actor("sila"), k, "Its customs broker licence was revoked")); return true; }
   if (pace === "line-removed" && !turned && s.line && st.orgs[s.line] && !s.checklist.some((i) => i.owner === s.line && !!i.doc)) { const l = s.line; declined.add("line"); taking("sila", `removes ${nm(l)}: registered twice`, () => COMMANDS.removeOrg(st, actor("sila"), l, "Registered twice by mistake")); return true; }
   if (pace === "agent-removed" && !turned && s.agent && st.orgs[s.agent] && s.agent !== s.forwarder && s.agent !== s.line && !s.checklist.some((i) => i.owner === s.agent && !!i.doc)) { const g = s.agent; declined.add(g); taking("sila", `removes ${nm(g)}: registered twice`, () => COMMANDS.removeOrg(st, actor("sila"), g, "Registered twice by mistake")); return true; }
-  if (pace === "importer-removed" && !turned && started && !isDeclared(s) && !rules.bankHolds(st, s)) { taking("sila", `removes ${nm(imp)}: its commercial registration was cancelled`, () => COMMANDS.removeOrg(st, actor("sila"), imp, "Its commercial registration was cancelled")); return true; }
+  if (pace === "importer-removed" && !turned && started && !isDeclared(s) && !rules.bankHolds(st, s)) { taking("sila", `removes ${nm(s.importer)}: its commercial registration was cancelled`, () => COMMANDS.removeOrg(st, actor("sila"), s.importer, "Its commercial registration was cancelled")); return true; }
   if (pace === "person-leaves" && !turned && started) {
     const [first, second] = Object.values(st.people).filter((p) => p.org === imp && !p.left);
     if (first && second) {
@@ -3270,9 +3285,9 @@ function moveOnce(): boolean {
     if (p?.tone === "do" && p.primary?.kind === "payment" && p.primary.act === "arrived") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id)); return true; }
     // filed: customs releases the goods in its system, and the importer marks it (the owner, 6 November); only once the
     // broker has filed the declaration and recorded its number (audit PRC-01, the owner, 5 December)
-    if (p?.primary?.kind === "released" && org === file().importer && file().declaration.state === "filed") { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
+    if (p?.primary?.kind === "released" && importerSeat(file(), org) && file().declaration.state === "filed") { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && org === file().importer) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, field(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && importerSeat(file(), org)) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, field(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") {
       // (or has the bill released by telex at origin, in place of a courier)
       if (pace === "telex-released" && !turned && rules.canReleaseByTelex(st, file(), actor(org))) { turned = true; doing(org, "has the bill released by telex", () => COMMANDS.releaseByTelex(st, actor(org), id, `TLX-${step}`)); return true; }
@@ -3616,6 +3631,10 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // a client the broker invited to Sila opens its own file, naming the broker it appointed (a broker opens no shipment for
   // its client: the owner, 3 November)
   else if (setup.broker === "client") { by = client ?? "gulf"; Object.assign(o, { broker: "mirqab", share: setup.share && !!st.mandates.find((m) => m.importer === by && m.broker === "mirqab")?.shareWithCustoms }); }
+  // the broker opens the file for its client and runs it: one on Sila that appointed it there, or one off Sila whose
+  // authorization it records first (the owner, 17 December)
+  else if (setup.broker === "opens") { by = "mirqab"; delete o.autoRelease; Object.assign(o, { importer: "gulf", share: setup.share && !!st.mandates.find((m) => m.importer === "gulf" && m.broker === "mirqab" && m.state === "active")?.shareWithCustoms }); }
+  else if (setup.broker === "alone") { by = "mirqab"; o.importer = offClient(); }
   // signed as the file opens, or chosen later: the opening names no broker, so nothing goes to customs until one is
   // (left to another party to name, the opening asks it, for the broker it names: the owner, 7 November)
   if (["signed", "later", "in-file", "known-in-file", "waits"].includes(setup.broker)) o.share = false;

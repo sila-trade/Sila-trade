@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, UserPlus } from "lucide-react";
+import { ChevronRight, FilePlus2, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useSay } from "@/components/sila/bits";
 import { clientCardWords, inviteSentWords, oweLabel, unreadLabel } from "@/lib/sila/requests-words";
@@ -16,7 +16,8 @@ import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { inviteClient } from "@/lib/sila/store";
-import { invitesClients, openFor } from "@/lib/sila/policy";
+import { invitesClients, openFor, recordsClients } from "@/lib/sila/policy";
+import { RecordClient } from "@/components/sila/record-client";
 import { InvitationLink } from "@/components/sila/share-link";
 import { heldBack } from "@/lib/sila/bank";
 import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
@@ -31,6 +32,7 @@ export default function Desk() {
   const say = useSay();
   const now = useNow();
   const [inviting, setInviting] = useState(false);
+  const [recording, setRecording] = useState(false);
   // on a phone the three lists take turns; on a wide screen they sit side by side
   const [view, setView] = useState<"clients" | "arriving" | "due">("clients");
   const [inv, setInv] = useState({ name: "", email: "" });
@@ -59,8 +61,13 @@ export default function Desk() {
   return (
     <>
       <PageHeader title={say(BROKER_DESK_UI.desk)} 
-        // (a broker opens no shipment for its client: it invites the client, which opens its own and names it; the owner, 3 November)
-        actions={invitesClients(me.st, me.actor) ? <button onClick={() => setInviting(true)} className={btn.primary}><UserPlus className="size-4" />{say(BROKER_DESK_UI.inviteAClient)}</button> : undefined} />
+        // (a client on Sila is invited and appoints the broker there; one that authorized it outside Sila is recorded, and
+        // the broker opens and runs its files: the owner, 17 December)
+        actions={invitesClients(me.st, me.actor) || recordsClients(me.st, me.actor) ? <>
+          {recordsClients(me.st, me.actor) && <button onClick={() => setRecording(true)} className={btn.secondary}><FilePlus2 className="size-4" />{say(BROKER_DESK_UI.recordAClient)}</button>}
+          {invitesClients(me.st, me.actor) && <button onClick={() => setInviting(true)} className={btn.primary}><UserPlus className="size-4" />{say(BROKER_DESK_UI.inviteAClient)}</button>}
+        </> : undefined} />
+      {recording && <RecordClient me={me} onClose={() => setRecording(false)} />}
 
       <div className="-mt-1 mb-6 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
         {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}

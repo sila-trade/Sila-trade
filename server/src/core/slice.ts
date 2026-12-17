@@ -19,6 +19,8 @@ export type Need = {
   orgs?: string[];
   /** mandates where these companies are the importer or the broker */
   mandatesOf?: string[];
+  /** trading companies with this commercial registration number: a client a brokerage records is recorded once */
+  orgsByCr?: string;
   papersOf?: string[];
   verificationsOf?: string[];
   verifications?: string[];
@@ -253,6 +255,8 @@ export class Slice {
       if (docs.length) await this.rows("docs", "id = any($1)", [docs]);
     }
     if (need.orgs?.length) await this.orgs(need.orgs);
+    if (need.orgsByCr) await this.orgs((await this.q.query<{ id: string }>(`select id from orgs where kind = 'trading' and regexp_replace(${paperNumberSql("data->'ids'->>'cr'")}, '[^0-9]', '', 'g') = $1`,
+      [paperNumber(need.orgsByCr).replace(/[^0-9]/g, "")])).rows.map((r) => r.id));
     if (need.files?.length) await this.loadFiles(need.files);
     for (const f of need.filesWhere ?? []) await this.filesWhere(f.where, f.params);
     // the appointments, and the companies on their other side with their people (who is told of an answer, or of a

@@ -82,6 +82,7 @@
         "workers": "recorded",
         "createdAt": "recorded",
         "createdBy": "recorded",
+        "clientOff": "recorded",
         "demoFlaws": "recorded",
         "collectionTerms": "recorded",
         "line": "recorded",

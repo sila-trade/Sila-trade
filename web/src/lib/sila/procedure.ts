@@ -5,7 +5,7 @@ import type { Bi } from "../i18n";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsReceived, originalsSending, originalsSentOut, originalsToReturn } from "./bills";
-import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
+import { importerSeat, arrivalCome, ownWord, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
 import { bankJoined, inChain, isLicensedOn, licenceLapsed, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, DocType, Shipment, State, WentAhead } from "./types";
@@ -104,11 +104,15 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
 export const sendsFor = (s: Pick<Shipment, "handedTo" | "billKind">, a: Actor, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
   it.owner !== a.org && rowSender(s, it) === a.org;
 export const addsFor = (st: Pick<State, "orgs"> & Partial<Pick<State, "requests" | "bankSets" | "docs">>, s: Shipment, a: Actor, it: ChecklistItem) =>
-  (a.org === s.importer || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.importer && it.owner !== s.broker
-  && inChain(st, it.owner) && it.type !== "MANDATE" && !eblBill(s, it.type)
+  (importerSeat(s, a.org) || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.broker
+  // (the client's own documents too, by the broker that opened and runs its file, as received from it: never the
+  // client's own word, signature or payment, nor its bank's, which stay its own (engine.ts ownWord), unless the client
+  // isn't on Sila, where the broker does all of its part: Shipment.clientOff)
+  && (it.owner !== s.importer ? inChain(st, it.owner) : a.org === s.broker && s.createdBy === a.org && (!!s.clientOff || !ownWord(it.type)))
+  && it.type !== "MANDATE" && !eblBill(s, it.type)
   // a bank's own document (the credit it issues): never the broker's to add, who has no part in it; the importer, the
   // applicant holding its copy, only while the bank works outside Sila (UCP 600 Arts. 2, 7(b); audit ACT-001)
-  && !(st.orgs[it.owner ?? ""]?.kind === "bank" && (a.org !== s.importer || bankJoined({ ...st, requests: st.requests ?? [] }, s, it.owner!)));
+  && !(st.orgs[it.owner ?? ""]?.kind === "bank" && (!importerSeat(s, a.org) || bankJoined({ ...st, requests: st.requests ?? [] }, s, it.owner!)));
 
 /**
  * A document its sender corrects of its own accord: a new version takes its place and the earlier one stays on the

@@ -6,7 +6,7 @@ import { sellerCarries } from "../incoterms";
 import { advanceFirst, BEFORE_PAYMENT, ownDeal, rowDeal, eucp, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
 import { brokerAwaited, clearanceOf, clearanceParty, openedShipped, orderAnswer } from "../stage";
 import { byDue, isApproval, permitsFirst, stepOfEvent, stepOfRow, type StepKey } from "../process";
-import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL, servedOut } from "../engine";
+import { importerSeat, AGENT_ISSUES, dueOf, rowSender, importerHand, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL, servedOut } from "../engine";
 import { requestOpen } from "../rows";
 import { releasePlan } from "../view";
 import { atCustoms, bankJoined, bankSettlesOutside } from "../policy";
@@ -456,7 +456,8 @@ const reachableOn = (st: Pick<State, "orgs" | "requests" | "bankSets" | "docs">,
 /** The company in a role on the file (the broker the file waits for counts as its broker). */
 export function orgIn(s: Shipment, role: Role): string | undefined {
   switch (role) {
-    case "importer": return s.importer;
+    // (where the importer isn't on Sila, the broker that opened the file for it does its part)
+    case "importer": return importerHand(s);
     // (customs, once the file is shared with it)
     case "customs": return atCustoms(s) ? CUSTOMS : undefined;
     case "supplier": return s.exporter;
@@ -475,7 +476,7 @@ export function orgIn(s: Shipment, role: Role): string | undefined {
     // (whoever clears the goods: the broker, else the importer)
     case "clearing": return s.broker ?? s.importer;
     // (whoever books the carriage under E and F terms: the importer's forwarder, else the importer; Incoterms 2020 B4)
-    case "booking": return s.forwarder && s.forwarder !== s.line ? s.forwarder : s.importer;
+    case "booking": return s.forwarder && s.forwarder !== s.line ? s.forwarder : importerHand(s);
     // (the bill drafted in Sila: its issuer, the line or a forwarder for its house bill, and the shipper who checks it)
     case "issuer": return billIssuerOnFile(s);
     case "shipper": return billShipper(s) ?? s.exporter;
@@ -531,7 +532,7 @@ export type Acts = ActNow[] & { events?: Set<string> };
 export const fromRow = (id: string) => id.startsWith("send.") || !!ACTS.find((a) => a.id === id)?.fromRow;
 
 export function docActs(s: Shipment): Act[] {
-  const roleOf = (org: string): Role | undefined => org === s.exporter || s.suppliers?.includes(org) ? "supplier" : org === s.importer ? "importer"
+  const roleOf = (org: string): Role | undefined => org === s.exporter || s.suppliers?.includes(org) ? "supplier" : importerSeat(s, org) ? "importer"
     : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.line ? "line" : org === s.bank ? "bank" : org === s.broker ? "broker" : undefined;
   // (what follows the declaration, an agency's release or a land pre-clearance, is done in other systems: never an act here)
   // (a company asked for a document that has no other part on the file, an inspection company: its row is its act too)

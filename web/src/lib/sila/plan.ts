@@ -4,7 +4,7 @@ import { collectionDue, dealRow, instructionWhat, maturityOf, unpaidInstruction,
 import { kwDay } from "../format";
 import { customsAt } from "./catalog";
 import { tenorOff } from "./bank-words";
-import { isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, isReleased, orderOf } from "./engine";
+import { importerSeat, isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, isReleased, orderOf } from "./engine";
 import { addsFor, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankSpace, CUSTOMS } from "./view";
@@ -40,7 +40,7 @@ export function fileContacts(st: State, s: Shipment, mine: string): Org[] {
   const askedOf = s.checklist.filter((i) => rowAskedBy(i, mine) && askedOnly(s, i.owner)).map((i) => i.owner);
   const who = askedOnly(s, mine) ? askersOf(s, mine)
     : st.orgs[mine]?.kind === "bank" || (asked && mine === asked) ? [s.importer]
-    : [s.importer, s.broker, ...(asked && mine === s.importer ? [asked] : []), s.exporter, s.forwarder, s.agent, ...(mine === s.importer ? banks : []), ...askedOf];
+    : [s.importer, s.broker, ...(asked && importerSeat(s, mine) ? [asked] : []), s.exporter, s.forwarder, s.agent, ...(importerSeat(s, mine) ? banks : []), ...askedOf];
   // (only those Sila takes a message to: policy.ts messageable, as sendMessage holds it)
   return who.filter((x): x is string => !!x && x !== mine).map((x) => st.orgs[x])
     .filter((o): o is Org => !!o && reachable(st, o, s) && messageable(st, mine, o.id, s)).filter((o, i, a) => a.indexOf(o) === i);
@@ -209,10 +209,10 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
   const out: Ask[] = [];
   const add = (at: string | undefined, title: string, body: string, when: string, withOrg: string | undefined, seen: Ask["seen"], doc = false) =>
     out.push({ at, title, body, line: when ? `${title} · ${when}` : title, with: withOrg, seen, ...(doc ? { doc: true as const } : {}) });
-  const importerSide = mine === s.importer || mine === s.broker;
+  const importerSide = importerSeat(s, mine) || mine === s.broker;
   for (const i of s.checklist) {
     // under a credit, the broker's request to the importer on a document presented to the bank, until it answers
-    if (mine === s.broker && mine !== s.importer && brokerAskOpen(i)) {
+    if (mine === s.broker && !importerSeat(s, mine) && brokerAskOpen(i)) {
       const label = L(i.label), the = lang === "en" ? `the ${lowerFirst(label)}` : label, ask = brokerRequest(i)!;
       add(ask.at, inLang(tx, msg("lead.asksOf.broker", { who: { org: s.importer }, the: { text: { en: the, ar: label } } }), { st }),
         inLang(tx, msg("lead.asksOf.6", { reason: { code: `${L(ask.reason).replace(/[.\s]+$/, "")}` } })),
@@ -239,12 +239,12 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
   }
   // the order, until the supplier answers it: the file moves on once it accepts
   // (the importer's own: its broker's step doesn't wait on it)
-  if (mine === s.importer && !orderOf(s) && !openedShipped(s) && st.orgs[s.exporter] && !s.checklist.some((i) => i.owner === s.exporter && docIn(i))) {
+  if (importerSeat(s, mine) && !orderOf(s) && !openedShipped(s) && st.orgs[s.exporter] && !s.checklist.some((i) => i.owner === s.exporter && docIn(i))) {
     add(s.createdAt, inLang(tx, msg("lead.asksOf.11", { name: { org: s.exporter }, order: { msg: msg("lead.asksOf.10") } }), { st }),
       inLang(tx, msg("lead.asksOf.12", { onDay: { msg: onDayMsg(s.createdAt) } })),
       on(s.createdAt, "sent", "أُرسل"), s.exporter, (t) => t.includes(tokenOf(s.exporter)) && /order/i.test(t));
   }
-  if (mine === s.importer) {
+  if (importerSeat(s, mine)) {
     // the amendment to its credit it asked its bank for
     const lc = s.checklist.find((i) => i.type === "LC" && !!amendmentAsked(i));
     const amend = amendmentAsked(lc);
@@ -303,7 +303,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     // accepted draft, for the seller and acts on its instruction or on the collection instruction (URC 522 Art. 26(c)),
     // said until it does. The importer's file said nothing of it, its lead the next document to send on: the owner, 15
     // November
-    const cadSet = s.payment === "cad" && s.bank && mine === s.importer ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)).sort((a, c) => (presentedOn(c) ?? "").localeCompare(presentedOn(a) ?? ""))[0] : undefined;
+    const cadSet = s.payment === "cad" && s.bank && importerSeat(s, mine) ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)).sort((a, c) => (presentedOn(c) ?? "").localeCompare(presentedOn(a) ?? ""))[0] : undefined;
     const stopped = actsOf(cadSet)?.[actsOf(cadSet)!.length - 1];
     if (cadSet && stopped && (stopped.kind === "unpaid" || stopped.kind === "dishonoured")) {
       const ins = unpaidInstruction(cadSet), k = unpaidInstructionKind(cadSet) ?? s.collectionTerms?.onUnpaid, draft = stopped.kind === "dishonoured";

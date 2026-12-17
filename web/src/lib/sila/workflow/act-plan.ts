@@ -5,7 +5,7 @@ import { owns } from "../../i18n";
 import { surrenderee } from "../parties";
 import type { Me, Shipment, State } from "../types";
 import { stepsOf, type Step } from "../process";
-import { isOpen, issuerOf, UNNAMED_AGENT } from "../engine";
+import { importerSeat, isOpen, issuerOf, UNNAMED_AGENT } from "../engine";
 import { creditPending, dealRow, rowDeal, unpaidInstructionKind } from "../bank";
 import type { Action, Plan, Words } from "../plan";
 import { bankSetHref, correctable, reachable } from "../plan";
@@ -62,16 +62,16 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   // the importer; a ban, to the other side)
   if (w.hold) {
     const stating = w.hold === "barred" ? s.checklist.find((i) => (i.type === "INV" || i.type === "COO") && docIn(i)) : undefined;
-    const primary: Action | undefined = org !== s.importer || w.hold === "ban" ? message(org === s.importer ? s.broker : s.importer)
+    const primary: Action | undefined = !importerSeat(s, org) || w.hold === "ban" ? message(importerSeat(s, org) ? s.broker : s.importer)
       : stating ? { kind: "sheet", key: stating.key, label: label(msg("lead.planOf.42", { doc: { name: DOC[stating.type].name } })) }
       : w.hold === "bar" ? { kind: "link", href: "#documents", label: label(msg("lead.planOf.45")) } : message(s.exporter);
-    const secondary = org === s.importer && w.hold !== "ban" && primary?.kind !== "message" ? message(s.exporter) : undefined;
+    const secondary = importerSeat(s, org) && w.hold !== "ban" && primary?.kind !== "message" ? message(s.exporter) : undefined;
     // (only a ban holds the file: a bar the check states is a flag, with what lifts it; law-bars)
     return { ...base, ...(w.hold === "ban" ? { hold: true } : {}), ...(primary ? { primary } : {}), ...(secondary ? { secondary } : {}) };
   }
   // (a condition settled in the file's details: another supplier or broker, a goods line's code)
   // (a condition on the file it waits on: whoever settles it is the one it writes to, the importer, else nothing)
-  if (w.cond) { const to = message(org === s.importer ? undefined : s.importer); return to && w.tone === "wait" ? { ...base, primary: to } : base; }
+  if (w.cond) { const to = message(importerSeat(s, org) ? undefined : s.importer); return to && w.tone === "wait" ? { ...base, primary: to } : base; }
   // (a document its company declined: another agent asked, the bill uploaded itself, another forwarder named)
   if (w.fix === "agent" && w.row) return { ...base, primary: { kind: "sheet", key: w.row, label: label(msg("lead.planOf.627")) } };
   if (w.fix === "carrier" && w.row) { const other = message(s.importer); return { ...base, primary: { kind: "submit", key: w.row, label: label(msg("lead.planOf.632")) }, ...(other ? { secondary: other } : {}) }; }
@@ -79,7 +79,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   if (w.fix === "forwarder") return { ...base, primary: { kind: "details", label: label(msg("lead.planOf.634")), only: "forwarder" } };
   if (w.fix) {
     const fixLabel = w.fix === "supplier" ? msg("lead.planOf.55") : w.fix === "broker" ? msg("lead.planOf.63") : w.fix === "details" ? msg("lead.planOf.47") : msg("lead.planOf.49");
-    const other = message(w.fix === "supplier" ? s.exporter : org === s.importer ? s.broker : s.importer);
+    const other = message(w.fix === "supplier" ? s.exporter : importerSeat(s, org) ? s.broker : s.importer);
     return { ...base, primary: { kind: "details", label: label(fixLabel) }, ...(other ? { secondary: other } : {}) };
   }
   // (its company's papers, before any act of its own: on its account's papers page)
@@ -128,14 +128,14 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   // importer that said it paid may still send its bank's transfer confirmation: the owner, 1 November)
   const settle = s.checklist.find((i) => i.type === "SETTLE" && !docIn(i));
   const own: Action | undefined = org === s.exporter && canConfirmPayment(st, s, me.actor) ? { kind: "payment", act: "arrived", label: label(msg("lead.planOf.604")) }
-    : org === s.importer && canReceiveBills(st, s, me.actor) ? { kind: "billsIn", label: label(msg("lead.originalsIn")) }
+    : importerSeat(s, org) && canReceiveBills(st, s, me.actor) ? { kind: "billsIn", label: label(msg("lead.originalsIn")) }
     : org === s.agent && canReturnGuarantee(st, s, me.actor) ? { kind: "guaranteeBack", label: label(msg("lead.planOf.456")) }
     : org === guaranteeBank(s) && canCancelGuarantee(st, s, me.actor) ? { kind: "guaranteeCancel", label: label(msg("lead.planOf.318")) } : undefined;
-  const sendProof: Action | undefined = org === s.importer && !!settle && !!advanceSentOf(s) ? { kind: "submit", key: settle.key, label: label(msg("lead.planOf.678")) } : undefined;
+  const sendProof: Action | undefined = importerSeat(s, org) && !!settle && !!advanceSentOf(s) ? { kind: "submit", key: settle.key, label: label(msg("lead.planOf.678")) } : undefined;
   // (its transfer to another account than the proforma's: the new transfer's confirmation, one click away; manual run 9,
   // M132)
   const sent = s.checklist.find((i) => i.type === "SETTLE" && docIn(i));
-  const resend: Action | undefined = org === s.importer && !!sent && s.checks.some((c) => c.key === "transfer" && c.state !== "pass") && correctable(st, s, me.actor, sent)
+  const resend: Action | undefined = importerSeat(s, org) && !!sent && s.checks.some((c) => c.key === "transfer" && c.state !== "pass") && correctable(st, s, me.actor, sent)
     ? { kind: "submit", key: sent.key, label: label(msg("lead.transferOff.send")) } : undefined;
   // (its documents handed to another company to send for it: it may take them back)
   const hand = w.title.id === "lead.planOf.638" ? handOverBy(s, org) : undefined;

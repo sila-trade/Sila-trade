@@ -8,6 +8,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { checklistRowWords } from "@core/checklist-words";
 import { docDetailsWords } from "@core/doc-words";
 import { currentDocs, inForce, releasePlan, viewFor } from "@core/view";
+import { addsFor } from "@core/procedure";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -175,14 +176,45 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(told.some((x) => x.kind === "appointment_answered" && /ended its appointment as your customs broker/.test(x.subject.en))).toBe(true);
   });
 
-  it("a broker doesn't open shipments: it invites its client, which opens its own and names it (the owner, 3 November)", () => {
+  it("a broker opens and runs its client's file, under an appointment in force: names the supplier, sends the client's documents (the owner, 17 December)", () => {
     const { exporter: _e, ...rest } = FILE;
-    expect(() => COMMANDS.createShipment(st, broker, { ...FILE, importer: "gulf", broker: "mirqab" })).toThrow(expect.objectContaining({ code: "client_opens" }));
-    expect(() => COMMANDS.createShipment(st, broker, { ...rest, importer: "gulf", broker: "mirqab" })).toThrow(expect.objectContaining({ code: "client_opens" }));
-    expect(() => COMMANDS.createShipment(st, broker, { ...FILE, broker: "mirqab" })).toThrow(expect.objectContaining({ code: "client_opens" }));
-    // the client opens it, naming the broker it appointed
-    const id = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
-    expect(file(id)).toMatchObject({ importer: "gulf", createdBy: "gulf" });
+    // with no appointment from the importer, no file
+    expect(code(() => COMMANDS.createShipment(st, broker, { ...rest, importer: "kap" }))).toBe("client_opens");
+    // a client recorded from its authorization signed outside Sila: in force at once, the client off Sila; one on Sila
+    // appoints its broker there
+    const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", nameAr: "شركة الريان للتجارة العامة", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734",
+      authorization: { no: "TF-2026/311", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;
+    expect(st.orgs[client]).toMatchObject({ member: false, profile: "importer", ids: { cr: "561207", importLicence: "IL-2026-561207", customsCode: "118734" } });
+    expect(inForce(st, client, "mirqab")).toBe(true);
+    expect(code(() => COMMANDS.recordClient(st, broker, { name: "Gulf Horizon", cr: "412086", licence: "IL-2026-561207", customsCode: "104582", authorization: { no: "1", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("client_on_sila");
+    expect(code(() => COMMANDS.recordClient(st, imp, { name: "X", cr: "455121", licence: "IL-2026-561207", customsCode: "118735", authorization: { no: "1", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("not_broker");
+    expect(code(() => COMMANDS.recordClient(st, broker, { name: "X", cr: "455121", licence: "IL-2026-561207", customsCode: "118735", authorization: { no: "1", on: "2099-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("bad_authorization");
+    expect(code(() => COMMANDS.recordClient(st, broker, { name: "X", cr: "455121", licence: "", customsCode: "118735", authorization: { no: "1", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("bad_licence");
+    // (the copy of its import licence the broker holds, with the day it runs to: the file's checks read it as the client's own)
+    expect(code(() => COMMANDS.recordClient(st, broker, { name: "X", cr: "455121", licence: "IL-1", customsCode: "118735", authorization: { no: "1", on: "2026-09-01" } }))).toBe("bad_until");
+    expect(st.papers.find((p) => p.org === client && p.type === "IL")).toMatchObject({ number: "IL-2026-561207", validUntil: "2027-12-31" });
+    // recorded again, the same company by its registration: one client
+    expect(COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading", cr: "561207", licence: "IL-2026-561207", customsCode: "118734", authorization: { no: "TF-2026/311", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" })).toBe(client);
+    // the broker opens the file: it is the file's broker, and the file holds the client's authorization as its appointment
+    const id = COMMANDS.createShipment(st, broker, { ...rest, importer: client }) as string;
+    expect(file(id)).toMatchObject({ importer: client, broker: "mirqab", createdBy: "mirqab" });
+    expect(st.docs[appointment(id).doc!]).toMatchObject({ number: "TF-2026/311", date: "2026-09-01", submittedBy: "mirqab", addedFor: client, holder: "mirqab" });
+    // it names the supplier, and sends the client's own document as received from it, never its bank's or its signature
+    COMMANDS.nameSupplier(st, broker, id, "ningbo");
+    expect(file(id).exporter).toBe("ningbo");
+    const own = (t: string) => file(id).checklist.find((i) => i.type === t && i.owner === client);
+    const its = file(id).checklist.find((i) => i.owner === client && i.type !== "MANDATE" && !["PROFORMA", "BOE", "PN", "LC", "SETTLE", "REMIT", "PAYREQ", "EBL"].includes(i.type));
+    expect(its, file(id).checklist.map((i) => `${i.type}:${i.owner}`).join(" ")).toBeDefined();
+    expect(addsFor(st, file(id), broker, its!)).toBe(true);
+    if (own("LC")) expect(addsFor(st, file(id), broker, own("LC")!)).toBe(false);
+    // a client off Sila: its file is paid outside the banks, its bill on paper, and Sila tells it nothing
+    expect(code(() => COMMANDS.createShipment(st, broker, { ...rest, importer: client, payment: "lc" }))).toBe("client_off_sila");
+    expect(code(() => COMMANDS.createShipment(st, broker, { ...rest, importer: client, billKind: "ebl" }))).toBe("client_off_sila");
+    expect(code(() => COMMANDS.correctDetails(st, broker, id, { payment: "cad", collection: "dp" }))).toBe("client_off_sila");
+    expect(st.notices.some((n) => n.org === client)).toBe(false);
+    // the client opens its own too, naming the broker it appointed on Sila
+    const theirs = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    expect(file(theirs)).toMatchObject({ importer: "gulf", createdBy: "gulf" });
   });
 });
 

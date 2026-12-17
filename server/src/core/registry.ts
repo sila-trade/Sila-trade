@@ -173,7 +173,8 @@ export const TYPED = {
     const importer = d.importer ?? actor.org;
     const by = d.clearance?.org;
     // (a further shipment under a credit on another file: that file, whose credit it takes)
-    return { ...(d.credit ? { files: [d.credit] } : {}), orgs: [importer, d.exporter, d.forwarder, d.broker, d.awaitingBroker, typeof by === "string" ? by : undefined, ...(d.others ?? []).map((o) => o.exporter)].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])],
+    // (with the company opening it: the importer, or its broker opening the file for it, whose balance pays its fee)
+    return { ...(d.credit ? { files: [d.credit] } : {}), orgs: [importer, actor.org, d.exporter, d.forwarder, d.broker, d.awaitingBroker, typeof by === "string" ? by : undefined, ...(d.others ?? []).map((o) => o.exporter)].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])],
       ...(by && typeof by === "object" ? d.clearance?.as === "line" ? { partyEmails: partyEmail(by, "carrier") } : { orgEmail: (by as { email: string }).email } : {}) };
   }, { ws: ["trade", "broker"] }),
   correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
@@ -388,6 +389,11 @@ export const TYPED = {
   addPaper: spec(t(docType, file, stated, paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),
   inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string }), { ws: ["trade", "broker"] }),
   inviteClient: spec(t(text(200), email), () => ({}), { ws: ["broker"] }),
+  // a client that authorized the brokerage outside Sila: the companies of its commercial registration decide whether it
+  // is recorded already
+  recordClient: spec(t(z.object({ name: text(200), nameAr: text(200).optional(), cr: text(40), licence: text(40), customsCode: text(40), email: email.optional(),
+    authorization: z.object({ no: text(60), on: z.string().max(40) }).strict() }).strict(), z.object({ file: file.optional(), validUntil: z.string().max(40) }).strict()),
+    (a, actor) => ({ orgsByCr: (a[0] as { cr: string }).cr, mandatesOf: [actor.org] }), { ws: ["broker"] }),
   // the brokerage by its e-mail (one already on Sila is appointed, not invited), and the importer's appointments
   inviteBroker: spec(t(text(200), email, id.optional()), (a, actor) => ({ ...(a[2] ? { files: [a[2] as string] } : {}), mandatesOf: [actor.org], partyEmails: [{ email: a[1] as string, kind: "broker" as const }] }), { ws: ["trade"] }),
   acceptAppointment: spec(t(id), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], papersOf: [actor.org], filesWhere: [{ where: "importer = $1 and awaiting_broker = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),

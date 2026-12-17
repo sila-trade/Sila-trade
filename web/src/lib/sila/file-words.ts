@@ -6,7 +6,7 @@ import { relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { customsAt, DECL_STATE, incotermOf, itemsNamed, POSTS } from "./catalog";
-import { agentPartOf, customsSide, declarationOf, declStage, hasArrived, isOpen, orderOf, postNotice, preparable, releaseOf, rowSender, sharedWithCustoms, sharesOnAccept } from "./engine";
+import { importerSeat, agentPartOf, customsSide, declarationOf, declStage, hasArrived, isOpen, orderOf, postNotice, preparable, releaseOf, rowSender, sharedWithCustoms, sharesOnAccept } from "./engine";
 import { eblHolderOf, eblLive, originalsRecord, originalsToReturn, originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
@@ -85,7 +85,7 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
     state: sharedWithCustoms(s) || pending
       ? renderBi(msg("fileWords.share.state", { when: { key: sharedWithCustoms(s) ? "now" : "pending" }, gov: { text: who }, one: { key: one ? "yes" : "no" },
         how: { key: sharedWithCustoms(s) && atCustoms(s) ? "seen" : s.autoRelease ? "invoice" : "send" }, switch: { key: onSwitch ? "yes" : "no" } }))
-      : renderBi(msg("fileWords.customsSwitchWords.1", { reader: { key: org === s.importer ? "importer" : org === s.broker ? "broker" : "other" } })),
+      : renderBi(msg("fileWords.customsSwitchWords.1", { reader: { key: importerSeat(s, org) ? "importer" : org === s.broker ? "broker" : "other" } })),
     // (and, the goods not in yet, the review before they arrive goes with it)
     stop: renderBi(msg("fileWords.share.stop", { now: { key: pending || !atCustoms(s) ? "no" : "yes" }, gov: { text: who }, arrived: { key: arrived ? "yes" : "no" } })) };
 }
@@ -225,7 +225,7 @@ export function closeOf(st: State, s: Shipment, a: Actor) {
   const live = !deletes && !bank && !goods ? eblLive(st, s) : undefined;
   const credit = !deletes && !bank && !goods && creditStands(st, s) ? creditOf(st, s) : undefined;
   // (the seller ending the file, the goods on their way: it takes them elsewhere; policy.ts sellerEnds, OD-17)
-  return { deletes, bank, goods, holder: eblHolderOf(live), credit, byImporter: a.org === s.importer, seller: !deletes && sellerEnds(st, s, a) };
+  return { deletes, bank, goods, holder: eblHolderOf(live), credit, byImporter: importerSeat(s, a.org), seller: !deletes && sellerEnds(st, s, a) };
 }
 export function closeWords(st: State, s: Shipment, a: Actor) {
   const c = closeOf(st, s, a), k = c.credit;
@@ -320,7 +320,7 @@ export const containersAsOnWords = (bill: Bi): Bi => renderBi(msg("fileWords.con
 export function sharedWithWords(st: State, a: Actor, s: Shipment, type: DocType): { label: Bi; value: Bi }[] {
   if (a.org === s.exporter && s.bank && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && bankCalls(st, s).some((t) => answersCall(t, type)))
     return [{ label: b("Also goes to", "ويصل أيضاً إلى"), value: alsoToBankWords(st, s) }];
-  if (a.org !== s.importer) return [];
+  if (!importerSeat(s, a.org)) return [];
   const targets = releaseTargets(st, a, s);
   const to = usersOf(st, s, type).filter((o) => targets.includes(o)).map((o) => partyLabel(st, s, o));
   return to.length ? [{ label: b("Then seen by", "ثم يطّلع عليه"), value: listBi(to) }] : [];

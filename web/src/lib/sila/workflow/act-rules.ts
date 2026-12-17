@@ -1,7 +1,7 @@
 import type { BankSet, ChecklistItem, Shipment, State } from "../types";
 import { adviceOf, presentedOn, replacementOf } from "../money";
 import { amendmentAsked } from "../rows";
-import { amendmentWaiting, isDeclared } from "../engine";
+import { importerSeat, amendmentWaiting, isDeclared } from "../engine";
 import { brokerAwaited, isCancelled } from "../stage";
 import { bankToLink, strayHold } from "./acts";
 import { eblReady } from "../kyb";
@@ -72,7 +72,7 @@ export const ACT_RULES: Record<string, Rule> = {
   "collection.unpaid": bankAct("unpaid", "dishonoured"),
   "unpaid.instruct": onSet((st, s, a, set) => canInstructCollection(st, s, a, set)),
   "unpaid.act": bankAct("presented", "returned", "delivered"),
-  "file.close": (st, s, a) => a.org === s.importer && canClose(st, s, a),
+  "file.close": (st, s, a) => importerSeat(s, a.org) && canClose(st, s, a),
   "goods.instruct": (st, s, a) => instructsBankOnGoods(st, s, a),
   "draft.pay": onSet((st, s, a, set) => canAnswerPresentation(st, s, a, set)),
   "draft.record": bankAct("paid"),
@@ -113,7 +113,7 @@ export const ACT_RULES: Record<string, Rule> = {
   "bl.issue": (_st, s, a) => issuesTheBill(s, a) && billStage(s) === "approved",
   "bl.amend": (_st, s, a) => issuesTheBill(s, a) && billAmendAsked(s),
   "financing.answer": (st, s, a) => canAnswerFinancing(st, s, a),
-  "documents.sendOn": (st, s, a) => a.org === s.importer && releaseTargets(st, a, s).length > 0,
+  "documents.sendOn": (st, s, a) => importerSeat(s, a.org) && releaseTargets(st, a, s).length > 0,
   "murabaha.sell": (st, s, a) => a.org === s.bank && canRecordSale(st, s, a),
   "credit.amend": (st, s, a) => { const lc = s.checklist.find((i) => i.type === "LC"); return !!lc && lc.owner === a.org && !!amendmentAsked(lc); },
   "amendment.answer": (st, s, a) => { const d = amendmentWaiting(st, s); return !!d && canAnswerAmendment(st, s, a, d.id); },

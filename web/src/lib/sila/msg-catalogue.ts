@@ -1350,6 +1350,8 @@ export const MESSAGES = {
   "history.brokerOff.1": { en: "{broker} is no longer the file's broker: its appointment ended", ar: "لم يعد {broker} مخلّص الملف: انتهى تفويضه", p: { broker: "org" } },
   "history.brokerOff.2": { en: "The declaration sheet {broker} prepared is withdrawn: the next broker prepares its own", ar: "سُحبت ورقة البيان التي أعدّها {broker}، ويُعدّ المخلّص التالي ورقته", p: { broker: "org" } },
   "audit.inviteOrg.1": { en: "Invited {name} ({email})", ar: "دعا {name} ({email})", p: { name: "code", email: "code" } },
+  "client.authorized": { en: "Authorized: No. {no} of {on}", ar: "مفوَّض: رقم {no} بتاريخ {on}", p: { no: "code", on: "date" } },
+  "audit.recordClient": { en: "Recorded {client} as a client, under its authorization {no} of {on}", ar: "سجّل {client} عميلاً بموجب تفويضه رقم {no} بتاريخ {on}", p: { client: "org", no: "code", on: "date" } },
   "audit.inviteClient.1": { en: "Invited {n} ({trim}) as a client", ar: "دعا {n} ({trim}) عميلاً", p: { n: "text", trim: "code" } },
   "audit.inviteBroker.1": { en: "Added {name}, on Sila, as customs broker to appoint", ar: "أضاف {name}، المسجّل في صلة، مخلّصاً جمركياً للتفويض", p: { name: "text" } },
   "history.inviteBroker.1": { en: "Waiting for the appointment of {short} to be signed", ar: "بانتظار توقيع تفويض {short}", p: { short: "org" } },

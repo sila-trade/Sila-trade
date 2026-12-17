@@ -3,7 +3,7 @@ import { type Bi, upperFirst } from "../i18n";
 import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, unpaidInstructionKind } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
-import { availableFrom, customsQuestions, dueOf, isLater, isOpen } from "./engine";
+import { importerSeat, availableFrom, customsQuestions, dueOf, isLater, isOpen } from "./engine";
 import { DUTY_BASIS } from "./exemptions";
 import { CUSTOMS } from "./gov";
 import { laterWords, notYet } from "./item-words";
@@ -56,7 +56,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   // (the broker appointment the importer's standing one covers: the file takes its copy once the broker accepts the
   // shipment, actions.ts attachAppointment; manual runs M5 and M6 F48, 12 November: the row read "From you" as if owed)
   const broker = brokerAwaited(s) ?? s.broker;
-  const standing = it.type === "MANDATE" && stillToCome(it) && org === s.importer && broker
+  const standing = it.type === "MANDATE" && stillToCome(it) && importerSeat(s, org) && broker
     ? (st.mandates ?? []).find((m) => m.importer === s.importer && m.broker === broker && m.state === "active") : undefined;
   // (that the broker hasn't accepted yet is the page's lead, said once: run 1 of the manual runs, 15 November, read it
   // three times on one overview)
@@ -95,11 +95,11 @@ function financedWords(s: Shipment, bank: Bi, said: { on?: string; at: string })
 }
 
 export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: string): { text?: Bi; open?: string; ask?: string } | undefined {
-  const bank = short(st, s.bank, org === s.importer ? b("your bank", "بنككم") : b("the importer's bank", "بنك المستورد"));
-  const bankOrg = { org: s.bank ?? "", or: msg(org === s.importer ? "part.yourBank" : "part.importersBank") };
+  const bank = short(st, s.bank, importerSeat(s, org) ? b("your bank", "بنككم") : b("the importer's bank", "بنك المستورد"));
+  const bankOrg = { org: s.bank ?? "", or: msg(importerSeat(s, org) ? "part.yourBank" : "part.importersBank") };
   // released by a bank not on Sila, in its own system: the bank's act, as the importer recorded it with its reference
   const r = bankReleaseOf(s);
-  if (r) return { text: org === s.importer
+  if (r) return { text: importerSeat(s, org)
     ? fragment(msg("guide.paymentStepWords.1", { bank: bankOrg, on: { date: r.on }, ref: { code: r.ref?.trim() ?? "" } }), { st })
     : fragment(msg("guide.paymentStepWords.2", { bank: bankOrg, on: { date: r.on }, ref: { code: r.ref?.trim() ?? "" }, importer: { org: s.importer, or: msg("part.importer") } }), { st }) };
   const presented = (st.bankSets ?? []).filter((x) => x.shipment === s.id && !!x.to && !!presentedOn(x) && !replacementOf(x)).sort((a, c) => presentedOn(a)!.localeCompare(presentedOn(c)!));
@@ -111,13 +111,13 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     if (due) return { text: fragment(msg("guide.paymentStepWords.4", { seller: { org: s.exporter, owns: true }, bank: bankOrg }), { st }) };
     // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
     if (s.payment === "cad") return { text: collectingAnswer(s) === "accepted"
-      ? renderBi(msg("guide.cad.toBank", { seller: { org: s.exporter, owns: true }, bank: bankOrg, you: { key: org === s.importer ? "you" : "other" }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
+      ? renderBi(msg("guide.cad.toBank", { seller: { org: s.exporter, owns: true }, bank: bankOrg, you: { key: importerSeat(s, org) ? "you" : "other" }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : renderBi(msg("guide.cad.first", { bank: bankOrg, seller: { org: s.exporter, owns: true } }), { st }) };
     return { text: renderBi(msg("guide.paymentStepWords.5", { bank: bankOrg, by: { date: by } }), { st }) };
   }
   const act = actsOf(last)?.at(-1);
   // a credit's complying documents, or an accepted draft falling due: to the importer, what it pays and where it stands
-  if (act && org === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
+  if (act && importerSeat(s, org) && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
     const lc = s.payment === "lc", said = lc ? last.drawee : maturityAnswer(last);
     if (said?.pay) return { text: financedWords(s, bank, said) ?? renderBi(msg("guide.marked.paid", { bank: { text: opening(bank) }, lc: { key: lc ? "yes" : "no" } })) };
     if (!adviceOf(last) && lc) return { text: renderBi(msg("lead.planOf.164", { owns: { ...bankOrg, owns: true }, requestName: { docType: "BANKADV", short: true } }), { st, s }) };
@@ -125,7 +125,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     return { open: last.id };
   }
   // a collection presented to the importer: to it, what it pays and where its answer stands
-  if (act && s.payment === "cad" && org === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
+  if (act && s.payment === "cad" && importerSeat(s, org) && (act.kind === "presented" || act.kind === "unpaid")) {
     const da = s.collection === "da", said = last.drawee;
     if (said?.pay) return { text: (da ? undefined : financedWords(s, bank, said)) ?? renderBi(msg("guide.marked.presented", { da: { key: da ? "yes" : "no" }, on: { date: said.on ?? said.at }, bank: { text: opening(bank) } })) };
     if (!adviceOf(last) && act.kind === "presented") return { text: renderBi(msg("lead.planOf.164", { owns: { ...bankOrg, owns: true }, requestName: { docType: "BANKADV", short: true } }), { st, s }) };
@@ -139,7 +139,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     return { ask: last.id, text: da ? fragment(msg("guide.paymentStepWords.10", { bank: bankOrg, due: { code: due ? `${due}` : "" } }), { st }) : fragment(msg("guide.paymentStepWords.12", { due: { key: due ? "yes" : "no" }, bank: bankOrg, due2: { code: due ? `${due}` : "" } }), { st }) };
   }
   // (the bank reading it is "you": its own acts need no name; and the importer or the seller its act names reads "you")
-  const mine = org === s.bank, reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
+  const mine = org === s.bank, reader = importerSeat(s, org) ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
   if (act) { const n = actTo(actName(s, act.kind, actsOf(last)), reader); return { text: fragment(msg("guide.paymentStepWords.13", { mine: { key: mine ? "yes" : "no" }, bank: bankOrg, n: { text: n }, ref: { code: act.ref?.trim() ?? "" } }), { st }) }; }
   const w = mine ? toBankYou(s) : toBank(st, s, bankOrg);
   return { text: fragment(msg("guide.paymentStepWords.11", { w: { text: w }, presentedAt: { date: presentedOn(last)! } })) };

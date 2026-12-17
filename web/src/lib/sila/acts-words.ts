@@ -1,3 +1,4 @@
+import { importerSeat } from "./engine";
 import { msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
 import { creditOf, dealRow } from "./bank";
@@ -39,7 +40,7 @@ export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
   if (!cc || !k) return undefined;
   const issuer = st.docs[k.doc]?.submittedBy;
   // (each said to whoever reads it: its own company is "you")
-  const parts = [renderBi(msg("acts.cancel.asked", { who: { key: viewer === s.importer ? "you" : "other" }, buyer: { org: s.importer }, at: { date: cc.at }, reason: { text: { en: trim(cc.reason.en), ar: trim(cc.reason.ar) } } }), { st })];
+  const parts = [renderBi(msg("acts.cancel.asked", { who: { key: importerSeat(s, viewer) ? "you" : "other" }, buyer: { org: s.importer }, at: { date: cc.at }, reason: { text: { en: trim(cc.reason.en), ar: trim(cc.reason.ar) } } }), { st })];
   const sentRef = cancelSent(s)?.ref ?? "";
   if (cancelSent(s)) parts.push(viewer && viewer === issuer ? renderBi(msg("acts.creditCancelWords.1", { seller: { org: s.exporter }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st })
     : viewer === s.exporter ? fragment(msg("acts.creditCancelWords.2", { bank: { org: issuer }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st })

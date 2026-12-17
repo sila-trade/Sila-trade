@@ -1,4 +1,4 @@
-import { asksCorrected, CHECK, flaggedError, isDeclared, plainError } from "./engine";
+import { asksCorrected, importerHand, CHECK, flaggedError, isDeclared, plainError } from "./engine";
 import { rowDocId, sentBack } from "./rows";
 import type { Check, Shipment, State } from "./types";
 
@@ -40,18 +40,18 @@ const awaitsCorrection = (s: Pick<Shipment, "checklist">, c: Check) => s.checkli
 /** What the file's checks leave open, in the order a reader says them: what holds first, then the importer's decisions. */
 export function flagsOnFile(st: Pick<State, "docs">, s: Pick<Shipment, "checks" | "checklist" | "importer" | "declaration">): Flag[] {
   const out: Flag[] = [];
-  for (const c of s.checks) if (plainError(c)) out.push({ check: c, kind: "error", holds: true, settles: senderOf(s, c) ?? s.importer });
-  for (const c of s.checks) if (flaggedError(c)) out.push({ check: c, kind: "error", holds: false, settles: senderOf(s, c) ?? s.importer });
+  for (const c of s.checks) if (plainError(c)) out.push({ check: c, kind: "error", holds: true, settles: senderOf(s, c) ?? importerHand(s) });
+  for (const c of s.checks) if (flaggedError(c)) out.push({ check: c, kind: "error", holds: false, settles: senderOf(s, c) ?? importerHand(s) });
   // (a decision on a document back with its sender waits for the corrected version: awaitsCorrection)
   const open = s.checks.filter((c) => !awaitsCorrection(s, c));
-  for (const c of open) if (c.key === CHECK.proforma && c.state === "warn") out.push({ check: c, kind: "price", holds: false, settles: s.importer });
+  for (const c of open) if (c.key === CHECK.proforma && c.state === "warn") out.push({ check: c, kind: "price", holds: false, settles: importerHand(s) });
   // (the origin before the codes: the order the importer's step and the signing step said them in)
   // (a difference is the importer's and its broker's decision until the licensed broker approves the declaration, which
   // states the file's origin and codes: the decision is taken then, and the file's codes no longer change. Manual run E1
   // again: filed with the broker's code, the importer's step still read "correct the file's")
   const differ = isDeclared(s) ? [] : open.filter((c) => asksCorrected(st, c)).sort((a, b) => Number(a.key !== CHECK.origin) - Number(b.key !== CHECK.origin));
-  for (const c of differ) out.push({ check: c, kind: "difference", holds: false, settles: s.importer });
-  for (const c of open) if (c.key === CHECK.references && c.state === "warn") out.push({ check: c, kind: "reference", holds: false, settles: senderOf(s, c) ?? s.importer });
+  for (const c of differ) out.push({ check: c, kind: "difference", holds: false, settles: importerHand(s) });
+  for (const c of open) if (c.key === CHECK.references && c.state === "warn") out.push({ check: c, kind: "reference", holds: false, settles: senderOf(s, c) ?? importerHand(s) });
   return out;
 }
 

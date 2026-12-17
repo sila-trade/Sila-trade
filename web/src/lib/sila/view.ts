@@ -5,7 +5,7 @@ import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { stepOrderOf } from "./process";
 import { bodyOf, forAgency, previewDesk } from "./agency";
 import { authority } from "./law";
-import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOnly, fileParties, fromFiling, gateOf, importersAsk, inAsk, isAsk, isDeclared, isOpen, isReleased, issuerOf, owedBy, partiesOf, RELEASED_BY, strangersOn, UNNAMED_AGENT } from "./engine";
+import { importerSeat, agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOnly, fileParties, fromFiling, gateOf, importersAsk, inAsk, isAsk, isDeclared, isOpen, isReleased, issuerOf, owedBy, partiesOf, RELEASED_BY, strangersOn, UNNAMED_AGENT } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock, deskPreview, sideShared } from "./env";
@@ -31,6 +31,12 @@ type St = Pick<State, "docs" | "orgs" | "mandates">;
 /** Transport documents a credit or a collection is presented with (an eBL passes by its holders instead). */
 
 /** The importer's appointment of a broker is in force: signed (active) and not ended. */
+/**
+ * A client its broker recorded from its authorization signed outside Sila, and not on Sila itself (actions.ts
+ * recordClient): its broker runs its files, and Sila sends it nothing.
+ */
+export const clientOffSila = (st: Pick<State, "orgs" | "mandates">, org: string) =>
+  !!st.orgs[org] && !st.orgs[org].member && st.orgs[org].kind === "trading" && st.mandates.some((m) => m.importer === org && m.outside && m.state === "active");
 export const inForce = (st: Pick<State, "mandates">, importer: string, broker: string) =>
   st.mandates.some((m) => m.importer === importer && m.broker === broker && m.state === "active");
 /** The file's broker, appointed by its importer and still appointed. */
@@ -116,14 +122,14 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   const apart = strangersOn(s, org);
   if (apart.length && [d.submittedBy, d.issuer, d.addedFor].some((x) => !!x && apart.includes(x))) return false;
   // the bank's financing approval: between the importer and its bank (its price and profit are theirs)
-  if (d.type === "FINLETTER") return org === s.importer || org === s.bank;
+  if (d.type === "FINLETTER") return importerSeat(s, org) || org === s.bank;
   // a document a company on the file asked for: its asker's and its sender's, and whoever either shared it with
   // (shareAsk); the importer's only where it is one of them (engine.ts isAsk)
   const asker = askerOfDoc(st, s, id);
   if (asker && (org === asker || org === d.submittedBy || org === d.issuer || org === d.addedFor || !!askOfDoc(st, s, id)?.sharedWith?.includes(org))) return true;
   // (the importer's own goes on like its other documents, as it releases them: below; another's stays with it)
   if (asker && !importersAsk(st, s, id)) return false;
-  if (org === s.importer || org === d.submittedBy || org === d.issuer) return true;
+  if (importerSeat(s, org) || org === d.submittedBy || org === d.issuer) return true;
   // the credit and the banks' own papers stay between the parties to the sale and their banks, whatever was sent before
   // (the one exception: a valuation query, where customs asks for proof of the price actually paid and the importer
   // chooses what to give it; WTO Valuation Decision 6.1)
@@ -134,7 +140,7 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // credit being the one its own bank advised (UCP 600, Art. 9)
   if (d.type === "LC" && s.payment === "lc" && org === s.exporter && creditConfirmed(st, s)) return true;
   // paid in advance, the importer's transfer confirmation, to the seller it paid: it traces the payment with it
-  if (d.type === "SETTLE" && s.payment === "advance" && org === s.exporter && d.submittedBy === s.importer) return true;
+  if (d.type === "SETTLE" && s.payment === "advance" && org === s.exporter && importerSeat(s, d.submittedBy)) return true;
   // and to the seller's bank on the file, which advises it and presents under it (UCP 600, Art. 9, 12)
   if (d.type === "LC" && s.payment === "lc" && !!s.sellerBank && org === s.sellerBank && creditConfirmed(st, s)) return true;
   // the buyer's bank sees the documents its credit (or the collection) calls for as they come into the file: they are
@@ -488,8 +494,8 @@ function withoutRefusals(st: State, org: string): State {
  * agencies, the forwarder and the line never do (the agent reads a bank's release of the goods, which it delivers on).
  */
 const banking = (st: Pick<State, "orgs">, s: Shipment, org: string, e?: LedgerEvent) =>
-  e?.audience === "applicant" ? org === s.importer || (st.orgs[org]?.kind === "bank" && (org === s.bank || (e.by ? e.by === org : e.actor.en === st.orgs[org]?.short.en)))
-    : org === s.importer || org === s.exporter || st.orgs[org]?.kind === "bank" || (e?.audience === "release" && org === s.agent);
+  e?.audience === "applicant" ? importerSeat(s, org) || (st.orgs[org]?.kind === "bank" && (org === s.bank || (e.by ? e.by === org : e.actor.en === st.orgs[org]?.short.en)))
+    : importerSeat(s, org) || org === s.exporter || st.orgs[org]?.kind === "bank" || (e?.audience === "release" && org === s.agent);
 /**
  * The parties a company on the file only by what it was asked may know: itself and whoever asked it. Every other party's
  * place on the file is left empty, so its name never reaches that company's screen (the owner, 1 November).
@@ -524,7 +530,7 @@ const BANK_STEPS = ["telex", "consigned", "bank:lc", "bank:permit", "credit:earl
 const readsWent = (st: Pick<State, "orgs">, s: Shipment, org: string, w: { step: string; org: string }) => {
   const aud = wentAheadAudience(w.step), sila = st.orgs[org]?.kind === "operator";
   return aud === "gov" ? seesGovSide(st, s, org)
-    : aud === "applicant" ? sila || org === s.importer || (st.orgs[org]?.kind === "bank" && (org === s.bank || org === w.org))
+    : aud === "applicant" ? sila || importerSeat(s, org) || (st.orgs[org]?.kind === "bank" && (org === s.bank || org === w.org))
     : true;
 };
 /** Documents sent for the credit itself: the sale's and its banks', whatever was open when they went. */
@@ -545,7 +551,7 @@ function bankStep(st: Pick<State, "orgs">, s: Shipment, e: LedgerEvent) {
  * do: a sampling plan or a valuation query known to the shipper before arrival is a tip-off.
  */
 export const seesGovSide = (st: Pick<State, "orgs">, s: Pick<Shipment, "importer" | "broker">, org: string) =>
-  org === s.importer || org === s.broker || isGov(st, org) || st.orgs[org]?.kind === "operator";
+  importerSeat(s, org) || org === s.broker || isGov(st, org) || st.orgs[org]?.kind === "operator";
 /** Steps written before the mark that are customs' or an agency's, or the declaration's. */
 const GOV_STEP = /^(To customs before arrival|Withdrawn from customs|Not to go to customs|Reviewed by customs|Declaration sheet prepared|Declaration approved)|question answered$/;
 /** The names customs and the agencies take their steps under. */
@@ -595,7 +601,7 @@ function releasedTo(st: State, org: string, now = clock()): State {
     if (s !== whole) changed = true;
     // the importer sees the whole file, but what another company asked of a third and was sent for it: theirs alone
     // (engine.ts isAsk)
-    if (org === s.importer) {
+    if (importerSeat(s, org)) {
       const theirs = new Set(docsOn(s).filter((id) => !seesDoc(st, s, org, id)));
       for (const id of docsOn(s)) (theirs.has(id) ? hidden : seen).add(id);
       // (the agencies' side of a file: the importer's once agencies are on Sila, as for the others below)
@@ -691,8 +697,8 @@ function releasedTo(st: State, org: string, now = clock()): State {
       .map((i) => (i.amendAsked && org !== i.owner ? { ...i, amendAsked: undefined } : i))
       // the broker's request to the importer is between the two of them; the importer's point added to the seller's
       // correction of what the bank refused, between the importer and the seller
-      .map((i) => (i.brokerAsk && org !== s.importer && org !== s.broker ? { ...i, brokerAsk: undefined } : i))
-      .map((i) => (i.alsoAsked && org !== s.importer && org !== i.owner ? { ...i, alsoAsked: undefined } : i))
+      .map((i) => (i.brokerAsk && !importerSeat(s, org) && org !== s.broker ? { ...i, brokerAsk: undefined } : i))
+      .map((i) => (i.alsoAsked && !importerSeat(s, org) && org !== i.owner ? { ...i, alsoAsked: undefined } : i))
       .map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i))
       .map((i) => (ownOne(i) ? { ...i, label: { en: i.label.en.replace(new RegExp(` ${i.part}$`), ""), ar: i.label.ar.replace(new RegExp(` ${i.part}$`), "") } } : i));
     // a step written by another body than the viewer
@@ -721,13 +727,13 @@ function releasedTo(st: State, org: string, now = clock()): State {
       // the financing the importer asked of its bank is between the two of them (and Sila's); the bank's shipping guarantee
       // is the importer's, its bank's, the agent's that delivers against it and the broker's that collects the delivery
       // order on it (without the bank's name: below)
-      financing: org === s.importer || org === s.bank || st.orgs[org]?.kind === "operator" ? s.financing
+      financing: importerSeat(s, org) || org === s.bank || st.orgs[org]?.kind === "operator" ? s.financing
         // (the supplier, under Murabaha: only that the order is bought through the buyer's bank, and whether the bank has
         // agreed; never its reference, its terms or its day: the owner, 3 November)
         : org === s.exporter && s.financing?.kind === "murabaha" ? { kind: "murabaha" as const, at: s.financing.at, by: "",
           ...(s.financing.answer ? { answer: { granted: s.financing.answer.granted, ref: "", at: s.financing.answer.at, by: "", recordedBy: "" } } : {}) }
         : undefined,
-      guarantee: !s.guarantee || org === s.importer || org === s.agent || org === s.guarantee.bank || broker || st.orgs[org]?.kind === "operator" ? s.guarantee : undefined,
+      guarantee: !s.guarantee || importerSeat(s, org) || org === s.agent || org === s.guarantee.bank || broker || st.orgs[org]?.kind === "operator" ? s.guarantee : undefined,
       // (what customs or an agency doesn't see still counts toward the file's stage: not ready to declare while one of
       // those is to come; a view made again from this one, as the browser makes it, keeps what the server found)
       openElsewhere: s.openElsewhere || (gov && s.checklist.some((i) => skipped(i.type, i.question) && i.state !== "checked" && gateOf(i) !== "release" && !fromFiling(i))) || undefined,
@@ -742,7 +748,7 @@ function releasedTo(st: State, org: string, now = clock()): State {
       // (the seller's verified account is between the sale's two parties: never the broker's, a bank's or the government's)
       // (the invoice against the seller's proforma is the sale's parties' and the importer's broker's: never customs', an
       // agency's or a bank's)
-      checks: s.checks.filter((c) => !SALE_CHECKS.includes(c.key) || org === s.importer || org === s.exporter || org === s.broker)
+      checks: s.checks.filter((c) => !SALE_CHECKS.includes(c.key) || importerSeat(s, org) || org === s.exporter || org === s.broker)
         // (nor a check that names a supplier it is a stranger to, or that one's forwarder: the issuers check names who
         // added a document for whom; the file's review, 9 November)
         .filter((c) => !apartNames.some((n) => c.detail.en.includes(n)))
@@ -841,7 +847,7 @@ function releasedTo(st: State, org: string, now = clock()): State {
     // the owner, 1 November, audit C1-h)
     if (askedOnly(s, r.to) && !s.checklist.some((i) => isAsk(i) && i.owner === r.to && (i.asker === org || !!i.sharedWith?.includes(org)))) return false;
     if (st.orgs[r.to]?.kind !== "bank" && st.orgs[r.from]?.kind !== "bank") return true;
-    return r.from === s.importer ? org === s.importer : banking(st, s, org);
+    return importerSeat(s, r.from) ? importerSeat(s, org) : banking(st, s, org);
   });
   if (!changed && !unpapered.length && requests.length === st.requests.length) return st;
   // a document stays where the viewer sees it on some file, or holds it itself (its papers, an eBL not on a file yet)

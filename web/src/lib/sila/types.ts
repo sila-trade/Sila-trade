@@ -1108,6 +1108,9 @@ export type Shipment = {
   workers?: Record<string, string[]>;
   createdAt: string;
   createdBy: string;
+  /** The importer isn't on Sila: the customs broker that opened the file under its authorization does the importer's part
+   * on it, sends its documents and is asked what it would be asked (actions.ts createShipment; the owner, 17 December). */
+  clientOff?: true;
   demoFlaws?: string[]; // sample documents carry these until corrected (demo only)
   /** Cancelled before it was declared (opened by mistake, the order fell through): kept, with the reason. */
   cancelled?: { at: string; by: string; reason: Bi };
@@ -1353,6 +1356,12 @@ export type Mandate = {
   /** the brokerage's people its admin assigned this client to (none: the whole team), on the brokerage's own lists; its
    * billing of the client stays outside Sila (the owner, 11 December) */
   team?: string[];
+  /** the client's authorization to the brokerage to clear its goods, signed outside Sila (its number and date), which
+   * Kuwait customs holds with the broker's licence: recorded by the broker (recordClient), the appointment in force at
+   * once; the client need not be on Sila */
+  authorization?: { no: string; on: string };
+  /** recorded by the broker from the client's authorization (recordClient), not signed in Sila */
+  outside?: true;
 };
 
 /** A shipment an importer asks a broker to clear, as the broker sees it before answering: what it is, from whom, when. */

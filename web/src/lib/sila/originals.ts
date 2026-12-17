@@ -3,7 +3,7 @@ import { fragment, msg } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { bankCalls, eucp } from "./bank";
 import { billOn, CARRIAGE_TYPES, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catalog";
-import { originalsHow } from "./engine";
+import { importerHand, originalsHow } from "./engine";
 import type { DocType, OriginalsSet, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 import { authoritiesOf, bodyShort, type BodyId } from "./law";
@@ -30,7 +30,7 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
   if (by && s.suppliers?.includes(by)) {
     const own = ORIGINAL_CERTS.filter((t) => s.checklist.some((i) => i.type === t && !!i.doc && i.owner === by));
     if (!own.length || !s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && !!i.doc)) return undefined;
-    return { bills: false, certs: own, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: by };
+    return { bills: false, certs: own, how: s.mode === "land" ? "truck" : "courier", to: importerHand(s), from: by };
   }
   // (a bill of lading, or by road the multimodal bill from origin)
   const bl = s.checklist.find((i) => ORIGINALS_BILLS.includes(i.type) && !!i.doc);
@@ -65,13 +65,13 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
   // travelling through it, never to the importer direct (URC 522 Art. 4; B2, 8 Nov: a D/A seller was told to courier
   // the bills to the buyer)
   if (throughBanks(s) && !s.bank) return undefined;
-  if (s.payment === "lc" && eucp(st, s) && !viaBank) { const direct = certs.filter((t) => t !== "BOE"); return bills || direct.length ? { bills, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(direct) } : undefined; }
+  if (s.payment === "lc" && eucp(st, s) && !viaBank) { const direct = certs.filter((t) => t !== "BOE"); return bills || direct.length ? { bills, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: importerHand(s), from: bills ? holder! : certFrom(direct) } : undefined; }
   if (throughBanks(s) && s.bank) {
     const calls = bankCalls(st, s), direct = certs.filter((t) => !calls.includes(t) && t !== "BOE"), bill2 = bills && s.originals!.how !== "bank";
     if (!bill2 && !direct.length) return { bills, certs, how: "bank", to: s.bank, from: bills ? holder! : certFrom(certs) };
-    return { bills: bill2, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bill2 ? holder! : certFrom(direct) };
+    return { bills: bill2, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: importerHand(s), from: bill2 ? holder! : certFrom(direct) };
   }
-  return { bills, certs, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(certs) };
+  return { bills, certs, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: importerHand(s), from: bills ? holder! : certFrom(certs) };
 }
 
 /** The originals `org` sends: another supplier its own certificates, anyone else the file's (the bills and the rest). */

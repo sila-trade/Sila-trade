@@ -202,9 +202,12 @@ describe("the supplier, the broker and Sila", () => {
     expect(heard("gulf", id).length).toBeGreaterThan(0);
   });
 
-  it("F1-BRK-010: the broker opens no file for its client (the owner, 3 November): refused client_opens", () => {
-    expect(() => COMMANDS.createShipment(st, broker, { mode: "sea", country: "CN", post: "shuwaikh", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940542000000"], importer: "gulf", broker: "mirqab" } as never))
-      .toThrow(expect.objectContaining({ code: "client_opens" }));
+  it("F1-BRK-010: the broker opens a file for a client whose appointment is in force, none for one still to sign (the owner, 17 December)", () => {
+    const o = { mode: "sea", country: "CN", post: "shuwaikh", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940542000000"], share: false } as const;
+    const id = COMMANDS.createShipment(st, broker, { ...o, importer: "gulf" } as never) as string;
+    expect(st.shipments.find((s) => s.id === id)).toMatchObject({ importer: "gulf", broker: "mirqab", createdBy: "mirqab" });
+    // (Kuwait Auto Parts invited the brokerage, its appointment not signed yet)
+    expect(() => COMMANDS.createShipment(st, broker, { ...o, importer: "kap" } as never)).toThrow(expect.objectContaining({ code: "client_opens" }));
   });
 
   it("F1-AUT-005: Sila carries a supplier's standing to every file it is on", () => {

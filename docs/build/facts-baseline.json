@@ -37,6 +37,24 @@
    "total": 0,
    "files": {}
   },
+  "importer-hand": {
+   "total": 30,
+   "files": {
+    "web/src/lib/sila/actions.ts": 8,
+    "web/src/lib/sila/workflow/events.ts": 5,
+    "web/src/lib/sila/workflow/act-words.ts": 4,
+    "web/src/lib/sila/bills.ts": 2,
+    "web/src/lib/sila/originals.ts": 2,
+    "web/src/lib/sila/view.ts": 2,
+    "web/src/components/sila/title-pass.tsx": 1,
+    "web/src/lib/sila/bank-words.ts": 1,
+    "web/src/lib/sila/bank.ts": 1,
+    "web/src/lib/sila/library.ts": 1,
+    "web/src/lib/sila/link-card.ts": 1,
+    "web/src/lib/sila/parties.ts": 1,
+    "web/src/lib/sila/policy.ts": 1
+   }
+  },
   "display-surgery": {
    "total": 0,
    "files": {}

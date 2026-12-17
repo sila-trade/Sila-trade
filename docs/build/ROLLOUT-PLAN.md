@@ -16,12 +16,12 @@ broker-runs-the-client's-file work (commits 5b6be442, 254b0228, 84386e83) and it
 
 | Step | State | Commit | Note |
 |---|---|---|---|
-| 1.1 Record a client | next | | |
-| 1.2 Open a file for a client | | | |
-| 1.3 A client off Sila | | | |
-| 1.4 One fact for who stands for the importer | | | |
-| 1.5 The broker's screens | | | |
-| 1.6 Walked before it ships | | | |
+| 1.1 Record a client | done | (this commit) | `recordClient`: name, CR, import licence with its copy and validity, importer code, authorization; refused for a company on Sila |
+| 1.2 Open a file for a client | done | (this commit) | `opensFor`; the broker is the file's broker, its appointment attached; payer as `billing.ts payerOf` |
+| 1.3 A client off Sila | done | (this commit) | `opensOn`, `Shipment.clientOff`; no notices to it; only the broker sets its documents to go on by themselves (`setsSending`) |
+| 1.4 One fact for who stands for the importer | done | (this commit) | `engine.ts importerSeat`, `importerHand`: 190 comparisons moved; ratchet `importer-hand` at 30, to 0 in 2.2 |
+| 1.5 The broker's screens | done | (this commit) | Record a client (desk), New shipment (client page), `/broker/new/?for=`: wizard with no broker step, payments and bills its client's standing allows |
+| 1.6 Walked before it ships | done | (this commit) | `broker: opens, alone` walked with all 165 turns; guard `opening-walked.test.ts` (5 opening fields wait for Phase 4: category, freeZone, goods, invoice, others) |
 | Phase 1 check | | | |
 | 2.1 Who may act, from one table | | | |
 | 2.2 One way to tell the importer's side | | | |
@@ -68,7 +68,7 @@ choice of broker).
 | 1.1 | **Record a client.** The brokerage records a client by its name, commercial registration number, customs importer code and the authorization it signed outside Sila (number, date, the file); in force at once. A client on Sila appoints its broker there, as now. (Russia: `recordClient`; command, policy rule, act-table row, server registry entry with its slice, history and audit lines from the catalogue.) | A walk records one and the server takes it on Postgres. |
 | 1.2 | **Open a file for a client.** `createShipment` from the importer or its broker under an authorization in force (`opensFor`). The broker is the file's broker; the authorization is its appointment; the broker pays the opening. | Rule tests and the server's command test. |
 | 1.3 | **A client off Sila.** What a broker can't do for it in Sila: its bank's steps and an eBL (both need the client itself). The opening offers advance or open account, and a paper bill, telex release or waybill (`opensOn`). A notice never goes to a company not on Sila (`clientOffSila`). | The walks of both. |
-| 1.4 | **One fact for who stands for the importer.** `importerSide` (view.ts): the importer, or the broker running its client's file off Sila. The act table, the importer's-side rules (release, originals received, exemption, the refusal of a request) and the notices read it; a guard (`importer-hand`) holds the hand-written `s.importer` comparisons and may only let them fall. | Guard in place, its count recorded. |
+| 1.4 | **One fact for who stands for the importer.** `importerSeat` and `importerHand` (engine.ts): the importer, or the broker running its client's file off Sila. The act table, the importer's-side rules (release, originals received, exemption, the refusal of a request) and the notices read it; a guard (`importer-hand`) holds the hand-written `s.importer` comparisons and may only let them fall. | Guard in place, its count recorded. |
 | 1.5 | **The broker's screens.** Clients page: record a client, see each as under authorization. "New shipment" for a client (`/broker/new/`): the wizard runs for the client with no broker step; the file opens on the broker's desk; its steps speak to the broker as "you" where it acts for the client. | Screens built from the page models; live suite for the broker opening a file. |
 | 1.6 | **Walked before it ships.** `broker: "opens"` (client on Sila) and `broker: "alone"` (client off Sila) are walk choices, walked pairwise with every other choice; a guard fails when an opening field has no walk choice. | Walks green; guard in place. |
 
@@ -125,6 +125,11 @@ For every party and every step of a file:
 
 Combinations practice rules out are left out by rule, and the reason is written beside each: FOB/CFR/CIF/FAS by air or
 land, an eBL or a bank's payment for a client off Sila, DDP with the importer as declarant.
+
+The opening fields no walk sets yet (`server/test/opening-walked.test.ts`, its list may only fall) are walked here:
+further suppliers named as the file opens (`others`), a free zone stated at opening for a supplier not registered in one
+(`freeZone`), the goods' name and kind given where no tariff line names them (`goods`, `category`), and an invoice
+number given at opening (`invoice`, an API client's). The list ends empty.
 
 ### Coverage
 
