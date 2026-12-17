@@ -2,6 +2,8 @@ import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import type { DocType, Goods } from "./types";
 import { listIn } from "../i18n";
+import { MESSAGES } from "./msg-catalogue";
+import { formatMessage, type MsgArg } from "./msg-format";
 
 // Sila's regulatory corpus (docs/adr/0025): the bodies that take part in an import into Kuwait, the instruments they act
 // under, and how a rule cites them. The texts themselves, article by article as their publishers print them, are in
@@ -14,6 +16,14 @@ import { listIn } from "../i18n";
 // than its source does.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
+// (the citations are formatted as the rules table is built, before msg.ts can load: they read the catalogue's own words
+// through its formatter, values given as the formatter takes them)
+const said = (id: keyof typeof MESSAGES, args: Record<string, MsgArg>, ar = args): Bi =>
+  ({ en: formatMessage(MESSAGES[id].en, "en", args, false), ar: formatMessage(MESSAGES[id].ar, "ar", ar, false) });
+/** A body named in full with its short name after it, as English writes it: "Public Authority for Food and Nutrition
+ * (PAFN)"; Arabic names the body in full and needs no initials (the catalogue's "law.body"). */
+export const nameWithShort = (name: Bi, short: string, dept = ""): Bi =>
+  said("law.body", { name: { text: (_) => name.en, key: "other" }, abbr: short || { text: "", key: "none" }, dept: dept || { text: "", key: "none" } }, { name: name.ar, abbr: "", dept: "" });
 
 // ------------------------------------------------------------------ the bodies
 
@@ -175,8 +185,10 @@ export const bodyShort = (id: BodyId): Bi => { const x = BODY[id]; return x.shor
 export const bodyName = (id: BodyId): Bi => {
   const x = BODY[id];
   const p = x.parent ? BODY[x.parent] : undefined;
-  if (p?.abbr && x.name.en.startsWith(`${p.abbr}, `)) return b(`${p.name.en} (${p.abbr}), ${x.name.en.slice(p.abbr.length + 2)}`, x.name.ar);
-  return x.abbr ? b(`${x.name.en} (${x.abbr})`, x.name.ar) : x.name;
+  // (a department after its authority, in English by the authority's name in full and its initials)
+  const dept = p?.abbr && x.name.en.startsWith(`${p.abbr}, `) ? x.name.en.slice(p.abbr.length + 2) : undefined;
+  const n = dept ? { en: p!.name.en, ar: x.name.ar } : x.name;
+  return nameWithShort(n, dept ? p!.abbr! : x.abbr ?? "", dept ?? "");
 };
 
 // ------------------------------------------------------------------ the instruments
@@ -228,6 +240,8 @@ export const decisionLaw = (issuer: string | undefined, ref: string | undefined)
   return id && INSTRUMENT[id] ? id : undefined;
 };
 
+// (a Gulf standard's text is sold by GSO: the corpus names it from GSO's catalogue)
+const GSO_SOLD = { text: "reference" as const, via: b("GSO catalogue; the text is sold by GSO", "فهرس هيئة التقييس الخليجية؛ النص تبيعه الهيئة") };
 export const INSTRUMENTS: Instrument[] = [
   // ---------------------------------------------------------------- customs, origin and the right to import
   inst("gcc-ccl", "gcc", "gcc-law", b("Common Customs Law of the GCC States", "قانون (نظام) الجمارك الموحد لدول مجلس التعاون لدول الخليج العربية"), b("GCC Common Customs Law", "قانون الجمارك الموحد"),
@@ -425,22 +439,19 @@ export const INSTRUMENTS: Instrument[] = [
     "https://static.gso.org.sa/gso-public-docs/conformity/g-mark/G-Mark_HS_LV_Guidance_V2_English.pdf", { text: "reference", via: b("GSO's customs guidance for the regulation and its HS codes", "إرشادات الهيئة الخليجية للجمارك وبنود اللائحة") }),
   // Gulf standards the food rules test against (Resolution 6/2023, Art. 2–4 and 31: "the technical regulations and
   // standards"). GSO sells their texts; the corpus names each edition in force, from GSO's catalogue.
-  ...([
-    ["gso-1016", "1016:2015", "Microbiological criteria for foodstuffs", "المعايير الميكروبيولوجية للسلع والمواد الغذائية", "https://www.gso.org.sa/store/standards/GSO:693280/GSO%201016:2015?lang=en"],
-    ["gso-193", "193:2021", "Contaminants and toxins in food and feed", "الملوثات والسموم في الأغذية والأعلاف", "https://www.gso.org.sa/store/standards/GSO:781074/GSO%20193:2021?lang=en"],
-    ["gso-382", "382:2021", "Maximum limits of pesticide residues in agricultural and food products", "الحدود القصوى لمتبقيات المبيدات في المنتجات الزراعية والغذائية", "https://gso.org.sa/store/standards/GSO:781069/GSO%20382:2021?lang=en"],
-    ["gso-2481", "2481:2021", "Maximum residue limits of veterinary drugs in food", "الحدود القصوى لمتبقيات الأدوية البيطرية في الأغذية", "https://dgsm.gso.org.sa/store/standards/GSO:781224/GSO%202481:2021?lang=en"],
-    ["gso-993", "993:2015", "Animal slaughtering requirements according to Islamic rules", "اشتراطات الذبح وفقاً للشريعة الإسلامية", "https://gso.org.sa/store/standards/GSO:693260/GSO%20993:2015?lang=en"],
-    ["gso-2055-1", "2055-1:2015", "Halal food, part 1: general requirements", "الأغذية الحلال – الجزء الأول: الاشتراطات العامة", "https://www.gso.org.sa/store/standards/?lang=en"],
-    ["gso-996", "996:2021", "Livestock meat, chilled and frozen", "لحوم الماشية المبردة والمجمدة", "https://dgsm.gso.org.sa/store/standards/GSO:781140?lang=en"],
-    ["gso-1753", "1753", "Frozen fish", "الأسماك المجمدة", "https://www.gso.org.sa/store/standards/?lang=en"],
-    ["gso-1861", "1861", "Fish products: determination of histamine (reference method)", "منتجات الأسماك: تقدير الهستامين (طريقة مرجعية)", "https://www.gso.org.sa/store/standards/?lang=en"],
-    ["gso-9", "9:2022", "Labelling of prepackaged foodstuffs", "بطاقات المواد الغذائية المعبأة", "https://www.gso.org.sa/store/standards/?lang=en"],
-    ["gso-150-1", "150-1:2013", "Expiration dates for food products, part 1: mandatory expiration dates", "فترات صلاحية المنتجات الغذائية – الجزء الأول: فترات الصلاحية الإلزامية", "https://www.gso.org.sa/store/standards/?lang=en"],
-    ["gso-150-2", "150-2:2013", "Expiration dates for food products, part 2: voluntary expiration dates", "فترات صلاحية المنتجات الغذائية – الجزء الثاني: فترات الصلاحية الاختيارية", "https://www.gso.org.sa/store/standards/?lang=en"],
-    ["gso-656", "656", "Prepackaged whole dates", "التمور المعبأة", "https://dgsm.gso.org.sa/store/standards/GSO:532029/GSO%20656:2010?lang=en"],
-  ] as const).map(([id, no, en, ar, url]) => inst(id, "gso", "standard", b(`GSO ${no}, ${en}`, `المواصفة الخليجية ${no}، ${ar}`), b(`GSO ${no.split(":")[0]}`, `م.ق.خ ${no.split(":")[0]}`), url,
-    { text: "reference", via: b("GSO catalogue; the text is sold by GSO", "فهرس هيئة التقييس الخليجية؛ النص تبيعه الهيئة") })),
+  inst("gso-1016", "gso", "standard", b("GSO 1016:2015, Microbiological criteria for foodstuffs", "المواصفة الخليجية 1016:2015، المعايير الميكروبيولوجية للسلع والمواد الغذائية"), b("GSO 1016", "م.ق.خ 1016"), "https://www.gso.org.sa/store/standards/GSO:693280/GSO%201016:2015?lang=en", GSO_SOLD),
+  inst("gso-193", "gso", "standard", b("GSO 193:2021, Contaminants and toxins in food and feed", "المواصفة الخليجية 193:2021، الملوثات والسموم في الأغذية والأعلاف"), b("GSO 193", "م.ق.خ 193"), "https://www.gso.org.sa/store/standards/GSO:781074/GSO%20193:2021?lang=en", GSO_SOLD),
+  inst("gso-382", "gso", "standard", b("GSO 382:2021, Maximum limits of pesticide residues in agricultural and food products", "المواصفة الخليجية 382:2021، الحدود القصوى لمتبقيات المبيدات في المنتجات الزراعية والغذائية"), b("GSO 382", "م.ق.خ 382"), "https://gso.org.sa/store/standards/GSO:781069/GSO%20382:2021?lang=en", GSO_SOLD),
+  inst("gso-2481", "gso", "standard", b("GSO 2481:2021, Maximum residue limits of veterinary drugs in food", "المواصفة الخليجية 2481:2021، الحدود القصوى لمتبقيات الأدوية البيطرية في الأغذية"), b("GSO 2481", "م.ق.خ 2481"), "https://dgsm.gso.org.sa/store/standards/GSO:781224/GSO%202481:2021?lang=en", GSO_SOLD),
+  inst("gso-993", "gso", "standard", b("GSO 993:2015, Animal slaughtering requirements according to Islamic rules", "المواصفة الخليجية 993:2015، اشتراطات الذبح وفقاً للشريعة الإسلامية"), b("GSO 993", "م.ق.خ 993"), "https://gso.org.sa/store/standards/GSO:693260/GSO%20993:2015?lang=en", GSO_SOLD),
+  inst("gso-2055-1", "gso", "standard", b("GSO 2055-1:2015, Halal food, part 1: general requirements", "المواصفة الخليجية 2055-1:2015، الأغذية الحلال – الجزء الأول: الاشتراطات العامة"), b("GSO 2055-1", "م.ق.خ 2055-1"), "https://www.gso.org.sa/store/standards/?lang=en", GSO_SOLD),
+  inst("gso-996", "gso", "standard", b("GSO 996:2021, Livestock meat, chilled and frozen", "المواصفة الخليجية 996:2021، لحوم الماشية المبردة والمجمدة"), b("GSO 996", "م.ق.خ 996"), "https://dgsm.gso.org.sa/store/standards/GSO:781140?lang=en", GSO_SOLD),
+  inst("gso-1753", "gso", "standard", b("GSO 1753, Frozen fish", "المواصفة الخليجية 1753، الأسماك المجمدة"), b("GSO 1753", "م.ق.خ 1753"), "https://www.gso.org.sa/store/standards/?lang=en", GSO_SOLD),
+  inst("gso-1861", "gso", "standard", b("GSO 1861, Fish products: determination of histamine (reference method)", "المواصفة الخليجية 1861، منتجات الأسماك: تقدير الهستامين (طريقة مرجعية)"), b("GSO 1861", "م.ق.خ 1861"), "https://www.gso.org.sa/store/standards/?lang=en", GSO_SOLD),
+  inst("gso-9", "gso", "standard", b("GSO 9:2022, Labelling of prepackaged foodstuffs", "المواصفة الخليجية 9:2022، بطاقات المواد الغذائية المعبأة"), b("GSO 9", "م.ق.خ 9"), "https://www.gso.org.sa/store/standards/?lang=en", GSO_SOLD),
+  inst("gso-150-1", "gso", "standard", b("GSO 150-1:2013, Expiration dates for food products, part 1: mandatory expiration dates", "المواصفة الخليجية 150-1:2013، فترات صلاحية المنتجات الغذائية – الجزء الأول: فترات الصلاحية الإلزامية"), b("GSO 150-1", "م.ق.خ 150-1"), "https://www.gso.org.sa/store/standards/?lang=en", GSO_SOLD),
+  inst("gso-150-2", "gso", "standard", b("GSO 150-2:2013, Expiration dates for food products, part 2: voluntary expiration dates", "المواصفة الخليجية 150-2:2013، فترات صلاحية المنتجات الغذائية – الجزء الثاني: فترات الصلاحية الاختيارية"), b("GSO 150-2", "م.ق.خ 150-2"), "https://www.gso.org.sa/store/standards/?lang=en", GSO_SOLD),
+  inst("gso-656", "gso", "standard", b("GSO 656, Prepackaged whole dates", "المواصفة الخليجية 656، التمور المعبأة"), b("GSO 656", "م.ق.خ 656"), "https://dgsm.gso.org.sa/store/standards/GSO:532029/GSO%20656:2010?lang=en", GSO_SOLD),
   inst("pai-tabeq", "pai", "guideline", b("PAI, Tabeq user guide: temporary release of imported goods", "الهيئة العامة للصناعة – دليل منصة طابق: الإفراج المؤقت للسلع المستوردة"), b("PAI Tabeq guide", "دليل منصة طابق لدى الهيئة العامة للصناعة"),
     "https://ksm.pai.gov.kw/Documents/Temporary_Release_NonVehicle.pdf", { text: "reference" }),
   // ---------------------------------------------------------------- health (MOH)
@@ -576,32 +587,26 @@ const unitOf = (law?: string): "art" | "item" | "sec" => { const k = law ? INSTR
 /** How a provision is named: "Art. 34", "Art. 2 of the issuing text", "Art. 12 of the Executive Regulation", "item 12", "§3". */
 export function articleName(art: string, law?: string): Bi {
   const u = unitOf(law);
-  if (u === "item") return b(`item ${art}`, `البند ${art}`);
-  if (u === "sec") return b(`§${art}`, `القسم ${art}`);
-  if (art === "annex") return b("the attached table", "الجدول المرفق");
   const m = /^([DR]?)(\d+)(bis.*)?$/.exec(art);
-  if (!m) return b(art, art);
-  const n = `${m[2]}${m[3] ? " bis" : ""}`, na = `${m[2]}${m[3] ? " مكرراً" : ""}`;
-  if (m[1] === "D") return b(`Art. ${n} of the issuing text`, `المادة ${na} من أداة الإصدار`);
-  // (the GCC's own laws call theirs the Rules of Implementation)
-  if (m[1] === "R") return b(`Art. ${n} of the ${law && INSTRUMENT[law]?.kind === "gcc-law" ? "Rules of Implementation" : "Executive Regulation"}`, `المادة ${na} من اللائحة التنفيذية`);
-  return b(`Art. ${n}`, `المادة ${na}`);
+  const unit = u !== "art" ? u : art === "annex" ? "annex" : !m ? "raw" : m[1] === "D" ? "issuing"
+    // (the GCC's own laws call theirs the Rules of Implementation)
+    : m[1] === "R" ? (law && INSTRUMENT[law]?.kind === "gcc-law" ? "rules" : "regulation") : "art";
+  return said("law.article", { unit, n: m && u === "art" ? m[2] : art, bis: m?.[3] && u === "art" ? "yes" : "no" });
 }
 
 /** Citations in words, the provisions of one instrument joined: "PAFN Resolution 6/2023, Art. 34, 35". */
 export function citeText(cs: Cite[]): Bi {
   const by = new Map<string, string[]>();
   for (const c of cs) by.set(c.law, [...new Set([...(by.get(c.law) ?? []), ...(c.art ? [c.item ? `${c.art}(${c.item})` : c.art] : [])])]);
+  const joined = (xs: Bi[]): Bi => ({ en: listIn(xs.map((x) => x.en), "en", { and: false }), ar: listIn(xs.map((x) => x.ar), "ar", { and: false }) });
   const parts = [...by].map(([law, arts]) => {
     const i = INSTRUMENT[law];
     const s = i?.short ? b(spellOut(i.short.en), i.short.ar) : b(law, law);
-    if (!arts.length) return s;
-    const u = unitOf(law);
-    const plain = arts.every((a) => /^\d+(\(\d+\))?$/.test(a));
-    const list = u === "item" ? b(`item ${listIn(arts, "en", { and: false })}`, `البند ${listIn(arts, "ar", { and: false })}`)
-      : u === "sec" ? b(listIn(arts.map((a) => `§${a}`), "en", { and: false }), listIn(arts.map((a) => `القسم ${a}`), "ar", { and: false }))
-        : plain ? b(`Art. ${listIn(arts, "en", { and: false })}`, `المادة ${listIn(arts, "ar", { and: false })}`) : { en: listIn(arts.map((a) => articleName(a, law).en), "en", { and: false }), ar: listIn(arts.map((a) => articleName(a, law).ar), "ar", { and: false }) };
-    return b(`${s.en}, ${list.en}`, `${s.ar}، ${list.ar}`);
+    const u = unitOf(law), plain = arts.every((a) => /^\d+(\(\d+\))?$/.test(a));
+    // (one "Art." before numbers alone, "Art. 34, 35"; each provision by its own name otherwise)
+    const nums = joined(arts.map((a) => b(a, a)));
+    const list = u === "item" || (u === "art" && plain) ? { en: said("law.articles", { unit: u, list: nums.en }).en, ar: said("law.articles", { unit: u, list: nums.ar }).ar } : joined(arts.map((a) => articleName(a, law)));
+    return { en: said("law.cite", { law: s.en, has: arts.length ? "yes" : "no", arts: list.en }).en, ar: said("law.cite", { law: s.ar, has: arts.length ? "yes" : "no", arts: list.ar }).ar };
   });
   return { en: parts.map((p) => p.en).join("; "), ar: parts.map((p) => p.ar).join("؛ ") };
 }

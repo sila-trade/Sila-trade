@@ -7,7 +7,7 @@ import { agencyNames, agencyRef } from "./tariff";
 import { CARRIAGE_TYPES, GOODS, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import { paperBills } from "./paper-bills";
 import { modeTerms } from "./mode-words";
-import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
+import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Rule, Shipment } from "./types";
 import { throughBanks } from "./types";
 import { advanceFirst, bankOpen } from "./bank";
 import { choicesOf, holds, ORDERS } from "./workflow/flows";
@@ -348,7 +348,7 @@ export const stepOrderOf = (s: Shipment, now: number, creditIn: boolean, sets: P
   stepsOf({ ...s, stepOrder: undefined }, now, creditIn, sets, docs, live).map((x) => x.key);
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
-export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; paper?: Bi; ebl?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
+export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; paper?: Bi; ebl?: Bi; detail: Bi }> = {
   order: {
     // (the step is the supplier's, "By" it: named for its act, the order's acceptance, never "The purchase order", which
     // read as the supplier's own order, run F, 10 November)
@@ -402,10 +402,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),
     // (by road no delivery order is issued and no shipping agent acts: the truck reaches the border post)
     land: b("Arrival at the border", "الوصول إلى المنفذ الحدودي"),
-    detailBy: {
-      land: b("The truck reaches the land post with its documents. The declaration was filed before it arrived (pre-clearance), so customs and the agencies check the goods there and release them.", "تصل الشاحنة إلى المنفذ البري بمستنداتها. وقد قُدّم البيان قبل وصولها (التخليص المسبق)، فتفحص الجمارك والجهات البضاعة هناك وتفرج عنها."),
-      air: b("When the flight lands, the airline's cargo agent issues the delivery order once its charges are paid and the air waybill is presented.", "عند هبوط الرحلة يصدر وكيل الشحن الجوي لشركة الطيران إذن التسليم بعد دفع رسومه وتقديم وثيقة الشحن الجوي."),
-    },
+
     detail: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the original bill of lading, or the electronic one, is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل سند الشحن أو سند الشحن الإلكتروني."),
     swb: b("When the goods arrive, the shipping agent issues the delivery order to the consignee the sea waybill names once its charges are paid: no original to hand over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم للمرسل إليه المسمّى في مستند الشحن البحري بعد دفع رسومه، دون أصل يُسلَّم."),
     ebl: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the eBL is surrendered for delivery.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليم سند الشحن الإلكتروني لاستلام البضاعة."),
@@ -414,10 +411,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   declaration: {
     title: b("The customs declaration", "البيان الجمركي"),
     land: b("The customs declaration and pre-clearance", "البيان الجمركي والتخليص المسبق"),
-    detailBy: {
-      land: b("The broker prepares the declaration from the checked documents, the licensed broker approves it, and it is filed in the customs system before the truck reaches the border, so it isn't held at the land post (Customs Instruction 24/2026). Its number is the pre-clearance reference.", "يُعدّ المخلّص البيان من المستندات المفحوصة، ويعتمده المخلّص المرخّص، ويُقدَّم في النظام الجمركي قبل وصول الشاحنة إلى الحدود حتى لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)، ورقمه هو رقم التخليص المسبق."),
-      air: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. The customs system takes it only after the flight lands, against the delivery order the airline's cargo agent issues: the licensed broker approves it and it is filed in the customs system then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. ولا يقبله النظام الجمركي إلا بعد هبوط الرحلة، مقابل إذن التسليم الذي يصدره وكيل الشحن الجوي لشركة الطيران: فيعتمده المخلّص المرخّص ويُقدَّم في النظام الجمركي عندها."),
-    },
+
     detail: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. The customs system takes it only after the ship arrives, against the delivery order the shipping agent issues: the licensed broker approves it and it is filed in the customs system then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. ولا يقبله النظام الجمركي إلا بعد وصول السفينة، مقابل إذن التسليم الذي يصدره الوكيل الملاحي: فيعتمده المخلّص المرخّص ويُقدَّم في النظام الجمركي عندها."),
   },
 };
@@ -483,7 +477,9 @@ export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" |
     || (k === "papers" && clearanceOf(s) && PAPERS_ARRANGED[clearanceRole(s)!]) || (k === "shipping" && s.multimodal && (s.mode === "land" ? MULTIMODAL.detail : MULTIMODAL.arrives))
     || (k === "supplier" && openedShipped(s) && SUPPLIER_SHIPPED) || (k === "supplier" && s.payment === "lc" && SUPPLIER_CREDIT)
     || (k === "arrival" && ((s.mode === "sea" && s.billKind === "swb" && STEP[k].swb) || (telexRelease(s) && STEP[k].telex) || (paperBills(s) && (banks ? ARRIVAL_BANKS : ARRIVAL_COURIER)) || (s.mode === "sea" && s.billKind === "ebl" && STEP[k].ebl)))
-    || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
+    // (by air and by road the arrival and the declaration go otherwise: the catalogue's own lines by carriage)
+    || (k === "arrival" && modeTerms(s).arrivalStep) || (k === "declaration" && modeTerms(s).declarationStep)
+    || STEP[k].detail;
   const financed = k === "payment" && financingOf(s) ? FINANCED[financingKind(s)!] : undefined;
   // (the agent that issues the delivery order as the file's bill makes it, where it isn't the carrier's: under a
   // forwarder's house bill, the forwarder's agent at the port; run I, D388)

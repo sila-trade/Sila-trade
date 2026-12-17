@@ -744,6 +744,12 @@ const SEIZURE: Record<string, { cite: Cite[]; text: Bi }> = {
  * of the vocabulary below; a step the desk's record gives in full (its plan, the law's words) is built from that record,
  * and PAFN's and PAI's steps from the risk and the inspection report as their schemes read.
  */
+/** The path an agency's inspection plan starts on: the plan already set, Sila's suggestion, or the agency's only path;
+ * with several and neither, none, for the inspector to choose (never the first offered). */
+export const pathAtStart = (st: State, s: Shipment, o: Org): AgencyPath | undefined => {
+  const paths = agencyScope(o)?.paths ?? [];
+  return s.agencies?.[o.id]?.plan?.path ?? suggestPath(st, s, o)?.path ?? (paths.length === 1 ? paths.at(0) : undefined);
+};
 export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefined {
   const lines = agencyLines(st, s, o);
   const d = regimeOf(o);

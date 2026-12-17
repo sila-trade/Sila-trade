@@ -254,9 +254,9 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
       const d = r.data, name = DOC[r.type]?.name.en ?? r.type, label = `${name}${d.number ? ` ${d.number}` : ""}`;
       const n = await numberPrinted(pool, r.blob, d.number);
       if (n === "scan") scans.add(r.id); else if (n) read.add(r.id);
-      if (r.made === "sila") items.push({ label, paper: r.type, finding: "made", doc: r.id });
-      if (r.copied) items.push({ label, paper: r.type, finding: "copied", doc: r.id });
-      if (r.type === "EXTRACT" && d.date && Date.now() - Date.parse(d.date) > 183 * DAY_MS) items.push({ label, paper: r.type, finding: "old", detail: d.date.slice(0, 10) });
+      if (r.made === "sila") items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "made", doc: r.id });
+      if (r.copied) items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "copied", doc: r.id });
+      if (r.type === "EXTRACT" && d.date && Date.now() - Date.parse(d.date) > 183 * DAY_MS) items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "old", detail: d.date.slice(0, 10) });
     }
     const out: Omit<DdCheck, "review"> = items.length
       ? { key: "papers", state: "found", at, source: PAPERS_SRC, note: (() => { const n = new Set(items.map((i) => i.label)).size; return b(`${n} of ${rows.length} paper${rows.length === 1 ? "" : "s"} may not be the company's own`, `${n} من ${arN(rows.length, ["ورقة واحدة", "ورقتين", "أوراق", "ورقة"])} قد لا تكون أوراق الشركة نفسها`); })(), items }

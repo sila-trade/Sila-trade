@@ -7,7 +7,7 @@ import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtNum, homeAt, kwDayOf } from "@/lib/format";
 import { containerList } from "@/lib/sila/engine";
-import { decisionOf, goodsFor, agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeDetail, outcomeName, outcomeLaw, measureLaw, pathName, PLAN_RULES, planMeaning, refusals, RISK, sideSharedFor, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { decisionOf, goodsFor, agencyScope, pathAtStart, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeDetail, outcomeName, outcomeLaw, measureLaw, pathName, PLAN_RULES, planMeaning, refusals, RISK, sideSharedFor, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
 import { hasArrived } from "@/lib/sila/engine";
@@ -218,7 +218,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const paths = agencyScope(me.org)?.paths ?? [];
   // (Sila's suggestion or the plan already set; with neither, the inspector chooses: the screen picks none, unless one path is all
   // the agency has)
-  const [path, setPath] = useState<AgencyPath | undefined>(side?.plan?.path ?? call?.path ?? (paths.length === 1 ? paths[0] : undefined));
+  const [path, setPath] = useState<AgencyPath | undefined>(pathAtStart(me.st, s, me.org));
   const places = placesFor(s, path);
   const [day, setDay] = useState(() => kwDayOf(side?.booked?.on ?? s.eta));
   // (an index into the places of the plan picked: back to the first when the plan changes; audit CR7-008)

@@ -48,8 +48,7 @@ export const emailUntilWords = (current: string): Bi => renderBi(msg("account.em
 
 /** The device's own time zone, by its name where the browser gives it. */
 export const deviceZoneWords = (device?: string | null): Bi => {
-  const z = device ? ` (${device.replace(/_/g, " ")})` : "";
-  return renderBi(msg("account.deviceZoneWords.1", { z: { code: `${z}` } }));
+  return renderBi(msg("account.deviceZoneWords.1", { z: { code: device ? device.replace(/_/g, " ") : "" } }));
 };
 
 /** A company paper about to expire: renew it, as every new file uses it. */

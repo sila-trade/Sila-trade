@@ -3,7 +3,7 @@ import { fileTitle } from "./titles";
 import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock, nowIso } from "./env";
-import { actName, actTo, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { actName, actTo, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { issuedByOf } from "./doc-words";
@@ -1108,9 +1108,9 @@ export function adviceNoticeWords(st: Pick<State, "orgs" | "docs" | "bankSets">,
     ? msg("act.adviceNotice.2", { intro: { msg: introMsg }, bank: bk, payBy: { date: adv.payBy } })
     : msg("notice.advice.settle", { intro: { text: intro }, line: { text: line }, lc: { key: lc ? "yes" : "no" } });
   // presented as received: what didn't reach the bank as listed, which it advised to the seller (URC 522 Art. 5, 12(a))
-  const short = shortAsked(set) && !shortIn(set) ? shortList(st, s, set) : undefined;
+  const short = shortAsked(set) && !shortIn(set);
   return { title: head, body: msg("notice.adviceNotice.1", { lead: { key: again ? "again" : corrected ? "corrected" : "none" }, again: { msg: msg("act.adviceNotice.4", { seller: sl }) }, what: { msg: what },
-    short: { key: short ? "yes" : "no" }, lacking: { msg: msg("act.adviceNotice.5", { bank: bk, seller: { org: s.exporter }, v: { text: short ?? b("", "") } }) } }), href: `/trade/bank-set/?id=${s.id}&set=${set.id}` };
+    short: { key: short ? "yes" : "no" }, lacking: { msg: msg("act.adviceNotice.5", { bank: bk, seller: { org: s.exporter }, v: shortRef(st, set) }) } }), href: `/trade/bank-set/?id=${s.id}&set=${set.id}` };
 }
 const sellerName = (st: Pick<State, "orgs">, id: string): Bi & { org?: string } => (st.orgs[id] ? { ...st.orgs[id].short, org: id } : { en: "—", ar: "—" });
 

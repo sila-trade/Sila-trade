@@ -1,7 +1,7 @@
 import { spellOut } from "./spell";
 import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
-import { type Cite, cite, citeText } from "./law";
+import { type Cite, cite, citeText, nameWithShort } from "./law";
 import { CARRIAGE_TYPES, DOC } from "./catalog";
 import type { AgencyPath, DocType, Org, Outcome, Shipment } from "./types";
 
@@ -77,7 +77,8 @@ export type Desk = {
 
 const rule = (when: Bi, then: Bi, cs: Cite[]): PlanRule => ({ when, then, cite: cs, basis: citeText(cs) });
 /** an agency as a sentence names it: in full, with the abbreviation it goes by */
-export const called = (o: { name?: Bi; short: Bi }) => (!o.name || o.short.en === o.name.en || o.short.en.includes("(") ? o.short : { en: `${o.name.en} (${o.short.en})`, ar: o.name.ar });
+export const called = (o: { name?: Bi; short: Bi }): Bi => (!o.name || o.short.en === o.name.en || o.short.en.includes("(") ? o.short
+  : nameWithShort(o.name, o.short.en));
 
 const RELEASED = b("Released", "أُفرج عنها");
 const REFUSED = b("Refused", "مرفوضة");

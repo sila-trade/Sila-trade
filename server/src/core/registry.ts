@@ -489,7 +489,7 @@ export const TYPED = {
     checks: z.array(z.object({
       key: z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), state: z.enum(["clear", "found", "none", "failed"]), at: iso,
       source: bi, note: bi,
-      items: z.array(z.object({ label: text(300), detail: text(500).optional(), url: z.string().url().max(500).optional(), paper: docType.optional(),
+      items: z.array(z.object({ label: text(300), detail: text(500).optional(), url: z.string().url().max(500).optional(), paper: docType.optional(), number: text(100).optional(),
         finding: z.enum(["made", "copied", "old"]).optional() }).strict()).max(30).optional(),
       lei: text(20).optional(), entity: text(40).optional(), registration: text(40).optional(), registeredAs: text(80).optional(),
       countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(20).optional(), freeMail: z.boolean().optional(), ageDays: z.number().int().min(0).max(100_000).optional(),

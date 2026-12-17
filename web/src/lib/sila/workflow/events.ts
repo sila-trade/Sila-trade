@@ -61,7 +61,6 @@ export const theEach = (xs: Bi[]) => ({ list: xs.map((x) => ({ msg: msg("plan.ow
 
 const home = (ws: Ws) => (ws === "broker" ? "/broker/" : "/trade/");
 /** who asks on a file: the agency by its name, or customs */
-const asker = (st: Pick<State, "orgs">, org?: string): Bi => (org ? st.orgs[org]?.short : undefined) ?? { en: "Customs", ar: "الجمارك" };
 
 export const EVENTS = {
   /** A company registered: whoever waits on it in an appointment hears it is on Sila, and what comes next. */
@@ -80,8 +79,8 @@ export const EVENTS = {
   "company.verified": (_st: unknown, x: { org: string; file?: string }): EventNotice[] =>
     [{ to: x.org, title: msg("notice.decideVerification.1"), body: msg("notice.decideVerification.2"), href: x.file ? "" : "/trade/settings/", ...(x.file ? { file: x.file } : {}), mail: "verification" }],
   /** Sila checked a broker's licence with customs: the brokerage hears whether its person approves declarations. */
-  "licence.checked": (_st: unknown, x: { org: string; person: Pick<Person, "name">; approved: boolean; note?: string }): EventNotice[] =>
-    [{ to: x.org, title: msg(x.approved ? "notice.decideVerification.3" : "notice.decideVerification.4", { p: { text: x.person.name, owns: true } }),
+  "licence.checked": (_st: unknown, x: { org: string; person: Pick<Person, "id">; approved: boolean; note?: string }): EventNotice[] =>
+    [{ to: x.org, title: msg(x.approved ? "notice.decideVerification.3" : "notice.decideVerification.4", { p: { person: x.person.id, owns: true } }),
       body: x.approved ? msg("notice.decideVerification.5") : msg("notice.decideVerification.6", { note: { code: x.note?.trim() ?? "" } }), href: "/broker/team/", mail: "verification" }],
   /** Sila suspended a company, or reinstated it: it hears so, and so do the importer and broker on each of its open files. */
   "company.suspended": (st: Pick<State, "orgs">, x: { org: Org; reason: string | null; files: Shipment[] }): EventNotice[] => {
@@ -170,7 +169,7 @@ export const EVENTS = {
    * never by e-mail (the owner, 30 November: "they have a chat"). */
   "question.asked": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "broker">; by?: string; text: Bi; again?: true }): EventNotice[] =>
     [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to,
-      title: msg(x.again ? "notice.replyQuestion.1" : "notice.askQuestion.1", { who: { text: asker(st, x.by) }, file: { code: x.s.id } }), body: x.text, href: "", file: x.s.id, part: "questions" as const })),
+      title: msg(x.again ? "notice.replyQuestion.1" : "notice.askQuestion.1", { who: { org: x.by ?? "", or: msg("part.customs") }, file: { code: x.s.id } }), body: x.text, href: "", file: x.s.id, part: "questions" as const })),
   /** The officer who asked hears it was answered, by e-mail too: the one e-mail customs or an agency gets about a file. */
   "question.answered": (_st: unknown, x: { s: Pick<Shipment, "id" | "post">; q: Pick<Question, "org" | "by">; body: Words; with?: "document" }): EventNotice[] =>
     [{ to: x.q.org ?? CUSTOMS, title: msg(x.with ? "notice.documentAskedIn" : "notice.questionAnswered"), body: x.body,

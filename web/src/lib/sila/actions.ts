@@ -399,7 +399,7 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   need(!codes?.length || !!origin || originGroup(home) === "other", "origin_needed", "Say where its goods are made: a GCC or Arab origin is a duty-free claim", "اذكروا أين تُصنع بضاعته: فالمنشأ الخليجي أو العربي مطالبة بالإعفاء من الرسوم");
   // (nor goods the law bars outright, where they are made or who sells them: audit LW-01)
   const barredOther = other ? fullBanAt((codes ?? []).map((hs) => ({ hs, origin: origin || home })), { ...banFacts(st, s), origin: origin || home, parties: partyCountries(st, [s.exporter, ...(s.suppliers ?? []), sup]) }) : undefined;
-  needSaid(!barredOther, "prohibited", barredOther ? fullBanWords(barredOther) : msg("engine.originCheck.1", { what: { text: b("", "") }, cite: { text: b("", "") } }));
+  needSaid(!barredOther, "prohibited", () => fullBanWords(barredOther!));
   need(!other || (sup && sup !== s.exporter && !partiesOf({ ...s, suppliers: [] }).includes(sup)), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
   const first = (type: DocType) => s.checklist.find((i) => i.type === type && !i.part && !i.question);
   // (the first invoice's packing list, or, where that invoice stood for it, Customs Instruction 43/2024, the rule's: the
@@ -795,8 +795,9 @@ function needPerm(st: State, a: Actor, perm: Perm) {
   needSaid(staffCan(st, a, perm), isSila(st, a) ? "no_permission" : "not_sila", msg("refuse.noPermission", { perm: { msg: msg("perm.name", { perm: { key: perm } }) } }));
 }
 /** A refusal said by a message of the catalogue, its values typed: rendered only when it refuses. */
-function needSaid(ok: unknown, code: string, m: Msg, ctx: MsgCtx = {}): asserts ok {
-  if (!ok) throw new Refused(code, renderBi(m, ctx));
+function needSaid(ok: unknown, code: string, m: Msg | (() => Msg), ctx: MsgCtx = {}): asserts ok {
+  // (`m` as a function: said only when refused, from what the refusal found)
+  if (!ok) throw new Refused(code, renderBi(typeof m === "function" ? m() : m, ctx));
 }
 /** A bank's own act on Sila carries the bank's own reference, as its own messages and letters do (the owner, 11 December;
  * the definition of the consolidated product, 7.5.9): what Sila records of it, the bank answers for under that reference. */
@@ -1195,7 +1196,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // from, who sells them, as the importer states them opening the file (audit LW-01)
   const barred = fullBanAt([...(d.lines ?? (d.codes ?? []).map((hs) => ({ hs }))), ...others.flatMap((o) => o.codes.map((hs) => ({ hs, origin: madeIn(o) })))],
     { origin: d.country, from: d.from ?? d.locode?.slice(0, 2) ?? d.country, parties: partyCountries(st, [d.exporter, ...others.map((o) => o.exporter)]) });
-  needSaid(!barred, "prohibited", barred ? fullBanWords(barred) : msg("engine.originCheck.1", { what: { text: b("", "") }, cite: { text: b("", "") } }));
+  needSaid(!barred, "prohibited", () => fullBanWords(barred!));
   const goods = kw ? goodsName(kw) : d.goods ?? { en: "", ar: "" };
   // where the goods leave from is a place of UN/LOCODE's, in the country they leave
   // (by the file's carriage: a code carriers print for a seaport is the port by sea and road, UN/LOCODE's airport by
@@ -1399,7 +1400,7 @@ export function nameSupplier(st: State, a: Actor, shipId: string, pick: string |
   need(id && id !== a.org, "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
   // (a supplier the law bars dealing with: audit LW-01)
   const barred = fullBanAt(s.lines, { ...banFacts(st, s), parties: partyCountries(st, [id, ...(s.suppliers ?? [])]) });
-  needSaid(!barred, "prohibited", barred ? fullBanWords(barred) : msg("engine.originCheck.1", { what: { text: b("", "") }, cite: { text: b("", "") } }));
+  needSaid(!barred, "prohibited", () => fullBanWords(barred!));
   // what the supplier sends (and, with no forwarder, the transport document) is now its own
   swapParty(st, s, "", id);
   s.exporter = id;
@@ -2265,7 +2266,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   const it = blItemOf(s);
   need(it, "no_bill", "This file has no bill of lading to issue", "لا سند شحن لإصداره في هذا الملف");
   needSaid(ownsBill(s, a), "not_yours", msg("refuse.bill.othersToArrange", { bill: { docType: billType(s) } }), { s });
-  need(isOpen(it), "already_in", `The ${billOn(s).en} is already in`, `${billOn(s).ar} ${arFem(billOn(s).ar) ? "مقدّمة" : "مقدّم"} بالفعل`);
+  needSaid(isOpen(it), "already_in", () => msg("decl.alreadyIn", { doc: { row: it.key } }), { s });
   const id = partyFor(st, line, "carrier", s.mode);
   need(id, "no_line", "Name the shipping line", "سمّوا الخط الملاحي");
   s.line = id;
@@ -2553,9 +2554,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const amending = billAmending(s);
   needSaid(amending || bl.state !== "issued", "already_issued", msg("refuse.bill.alreadyIssued", { bill: { docType: billType(s) } }), { s });
   // the form the buyer and seller agreed, as the importer recorded it: the issuer issues that one, or the importer changes it
-  const agreed = s.billKind && { ebl: b("an eBL", "سند شحن إلكتروني"), paper: b("a paper bill of lading", "سند شحن ورقي"), swb: b("a sea waybill", "مستند شحن بحري غير قابل للتداول") }[s.billKind];
-  need(amending || !agreed || kind === s.billKind, "bill_kind_agreed", `The file asks for ${agreed?.en}: issue that, or the importer changes it on the file`,
-    `يطلب الملف ${agreed?.ar}: أصدروها، أو يغيّرها المستورد في الملف`);
+  needSaid(amending || !s.billKind || kind === s.billKind, "bill_kind_agreed", () => msg("refuse.bill.kindAgreed", { kind: { key: s.billKind ?? "paper" }, doc: { docType: billType(s) } }), { s });
   needSaid(onBoardYet(bl), "not_on_board", msg("refuse.notOnBoard", { on: { date: bl.onBoard ?? "" } }));
   // the shipper's approval of the draft: the issuer may issue without it, at its discretion (recorded)
   const open = amending || bl.state === "approved" ? [] : [flag("not_approved", "The shipper hasn't approved the draft yet", "لم يعتمد الشاحن المسودة بعد")];
@@ -2944,10 +2943,8 @@ function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
   const lines = [...new Set(missing.map((r) => r.key.match(/^lines\.(\d+)\./)?.[1]).filter((x): x is string => !!x))].map((i) => Number(i) + 1);
   const what = [...new Map(missing.map((r) => [field(r.key).en, field(r.key)])).values()];
   const why = [...new Map(missing.map((r) => [r.why.en, r.why])).values()];
-  const list = (xs: string[]) => listIn(xs, "en");
-  need(false, "law_requires",
-    `Missing: the ${list(what.map((x) => x.en))}${lines.length ? ` of line ${listIn(lines, "en", { and: false })}` : ""}. ${why.map((x) => x.en).join(". ")}`,
-    `ناقص: ${listIn(what.map((x) => x.ar), "ar")}${lines.length ? ` في البند ${listIn(lines, "ar", { and: false })}` : ""}. ${why.map((x) => x.ar).join(". ")}`);
+  needSaid(false, "law_requires", msg("refuse.lawRequires", { what: { list: what.map((x) => ({ text: x })) }, has: { key: lines.length ? "yes" : "no" }, lines: { list: lines.map((n) => ({ n })), join: "bare" },
+    why: { list: why.map((x) => ({ text: x, clause: true as const })), join: "stop" } }));
 }
 
 export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered, replaces?: string, via: "member" | "link" = "member") {
@@ -3615,7 +3612,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const anew = (l: { hs: string; origin?: string }) => ({ hs: l.hs, origin: c.origin && (!l.origin || l.origin === s.origin.country) ? c.origin : l.origin });
   const barred = c.origin || c.codes || c.exporter ? fullBanAt(c.codes ? c.codes.map((hs) => anew({ hs })) : s.lines.map(anew),
     { ...banFacts(st, s), ...(c.origin ? { origin: c.origin, originGroup: originGroup(c.origin) } : {}), ...(c.exporter ? { parties: partyCountries(st, [c.exporter, ...(s.suppliers ?? [])]) } : {}) }) : undefined;
-  needSaid(!barred, "prohibited", barred ? fullBanWords(barred) : msg("engine.originCheck.1", { what: { text: b("", "") }, cite: { text: b("", "") } }));
+  needSaid(!barred, "prohibited", () => fullBanWords(barred!));
   need(!c.awaiting || (!s.broker && !c.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.awaiting && (m.state === "requested" || (m.state === "pending" && !st.orgs[c.awaiting!]?.member)))), "not_invited",
     "A file waits only for a brokerage you invited or asked, while it has no broker", "لا ينتظر الملف إلا مكتب تخليص دعوته أو طلبته، ما دام بلا مخلّص");
   // the order the supplier accepted changes only as it agrees (the goods ordered, the delivery terms, the payment, the

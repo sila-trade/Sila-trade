@@ -39,8 +39,9 @@ export function lineCard(r: LineReference) {
   const heading = codeName(line.code.slice(0, 4)), sub = codeName(line.code.slice(0, 6));
   // (the heading's first clause: its exclusions and the goods of its other subheadings are the tariff's, not this line's)
   const clause = (x: string) => x.split(/[;؛]/)[0].replace(/[.,،:]\s*$/, "").trim();
-  const h = heading ? `${dotted(line.code.slice(0, 4))} ` : "";
-  const where = b([heading && `${h}${clause(heading.en)}`, sub && sub.en !== heading?.en ? `${dotted(line.code.slice(0, 6))} ${sub.en}` : ""].filter(Boolean).join(" · "), heading ? `${h}${clause(heading.ar)}` : "");
+  // (the subheading in English only, where its words differ: its Arabic is the heading's)
+  const where = renderBi(msg("library.lineWhere", { has: { key: heading ? "yes" : "no" }, hcode: { code: dotted(line.code.slice(0, 4)) }, heading: { text: heading ? { en: clause(heading.en), ar: clause(heading.ar) } : { en: "", ar: "" } },
+    sub: { key: sub && sub.en !== heading?.en ? "yes" : "no" }, scode: { code: dotted(line.code.slice(0, 6)) }, subname: { text: { en: sub?.en ?? "", ar: "" } } }));
   const country = (c: string) => COUNTRY[c] ?? b(c, c);
   const reqs = [...r.always.map((x) => requirementRow(x, false)), ...r.depends.map((x) => requirementRow(x, true))];
   return {

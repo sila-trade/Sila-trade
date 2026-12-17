@@ -36,8 +36,9 @@ export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?
   const domain = (o?.email ?? "").split("@")[1]?.toLowerCase() ?? "";
   if (c.key === "papers" && c.items?.length) {
     const named = (i: NonNullable<DdCheck["items"]>[number]): Bi => {
+      // (the paper by its name in each language and its number: a check made before the number was kept reads it off the label)
       const d = i.paper ? DOC[i.paper]?.name : undefined;
-      return d ? b(i.label, `${d.ar}${i.label.slice(d.en.length)}`) : b(i.label, i.label);
+      return i.paper && d ? renderBi(msg("diligence.paperNamed", { doc: { docType: i.paper, number: i.number ?? i.label.slice(d.en.length).trim() } })) : b(i.label, i.label);
     };
     const line = (i: NonNullable<DdCheck["items"]>[number]): Bi => {
       const n = named(i);

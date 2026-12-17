@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment, edged } from "./msg";
+import { msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
 
 // What the upload of a document says (add-document.tsx, submit.tsx): a new version and what it replaces, the file
@@ -21,9 +21,9 @@ export const docForFileWords = (doc: Bi, id: string): Bi => fragment(msg("upload
 export const addedForWords = (owner?: Bi): Bi => renderBi(msg("upload.addedFor", { named: { key: owner ? "yes" : "no" }, owner: { text: owner ?? b("", ""), owns: true } }));
 /** What the reader filled from a document, and how many fields it isn't sure of. */
 export const autofillWords = (filled: number, unsure: number): Bi => {
-  const m = unsure ? edged(fragment(msg("upload.autofillWords.2", { unsure: { key: (unsure === 1) ? "yes" : "no" }, unsure2: { n: unsure } })), " ", "") : b("", "");
-  return filled ? renderBi(msg("upload.filled", { n: { n: filled }, m: { text: m } }))
-    : renderBi(msg("upload.autofillWords.1", { m: { text: m } }));
+  const m = msg("upload.autofillWords.2", { unsure: { key: unsure === 1 ? "yes" : "no" }, unsure2: { n: unsure } });
+  return filled ? renderBi(msg("upload.filled", { n: { n: filled }, has: { key: unsure ? "yes" : "no" }, m: { msg: m } }))
+    : renderBi(msg("upload.autofillWords.1", { has: { key: unsure ? "yes" : "no" }, m: { msg: m } }));
 };
 /** A new version of one of the company's papers. */
 export const newPaperWords = (name: string): Bi => renderBi(msg("upload.newPaper", { name: { text: { en: name.toLowerCase(), ar: name } } }));

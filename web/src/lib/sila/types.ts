@@ -166,7 +166,7 @@ export type DdKey = "pep" | "registry" | "ownership" | "media" | "domain" | "pap
  */
 export type PaperFinding = "made" | "copied" | "old";
 /** One thing a check found, for the reviewer to compare: a name, what it says, and where to see it (papers: which paper, what about it). */
-export type DdItem = { label: string; detail?: string; url?: string; paper?: DocType; finding?: PaperFinding; /** the paper it is about, when the party gave several of a kind */ doc?: string };
+export type DdItem = { label: string; detail?: string; url?: string; paper?: DocType; /** the paper's number, as given */ number?: string; finding?: PaperFinding; /** the paper it is about, when the party gave several of a kind */ doc?: string };
 export type DdCheck = {
   key: DdKey;
   /** clear: nothing found; found: something for Sila's reviewer; none: the source holds nothing on the party; failed: the source couldn't be read */

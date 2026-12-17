@@ -50,10 +50,8 @@
    "files": {}
   },
   "first-picked": {
-   "total": 1,
-   "files": {
-    "web/src/components/sila/agency.tsx": 1
-   }
+   "total": 0,
+   "files": {}
   },
   "hand-selects": {
    "total": 0,
@@ -80,10 +78,8 @@
    "files": {}
   },
   "mode-words": {
-   "total": 1,
-   "files": {
-    "web/src/lib/sila/process.ts": 1
-   }
+   "total": 0,
+   "files": {}
   },
   "badge-tones": {
    "total": 0,

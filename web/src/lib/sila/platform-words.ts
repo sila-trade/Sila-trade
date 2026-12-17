@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment, edged } from "./msg";
+import { msg, renderBi, fragment } from "./msg";
 import { type Bi } from "../i18n";
 
 
@@ -34,9 +34,7 @@ export function mailCountsWords(m: MailStatus): Bi {
   const sent = m.counts.sent ?? 0, waiting = mailWaiting(m), unsure = m.counts.unsure ?? 0;
   // (and the e-mails that never went, past their time or held: counted, never left out; audit UI-06)
   const expired = m.counts.expired ?? 0, held = m.counts.held ?? 0;
-  const more = edged(b([unsure > 0 ? fragment(msg("platform.mailCountsWords.2", { unsure: { n: unsure } })).en : "", expired > 0 ? fragment(msg("platform.mailCountsWords.expired", { n: { n: expired } })).en : "", held > 0 ? fragment(msg("platform.mailCountsWords.held", { n: { n: held } })).en : ""].filter(Boolean).join(" "),
-    [unsure > 0 ? fragment(msg("platform.mailCountsWords.2", { unsure: { n: unsure } })).ar : "", expired > 0 ? fragment(msg("platform.mailCountsWords.expired", { n: { n: expired } })).ar : "", held > 0 ? fragment(msg("platform.mailCountsWords.held", { n: { n: held } })).ar : ""].filter(Boolean).join(" ")), " ", "");
-  return fragment(msg("platform.mailCountsWords.1", { sent: { code: `${sent}` }, waiting: { code: `${waiting}` }, more: { text: more } }));
+  return fragment(msg("platform.mailCountsWords.1", { sent: { n: sent }, waiting: { n: waiting }, unsure: { n: unsure }, expired: { n: expired }, held: { n: held } }));
 }
 /** When the sending account was connected. */
 export const mailConnectedOnWords = (at: string): Bi => fragment(msg("platform.mailConnectedOnWords.1", { at: { date: at } }));
@@ -84,8 +82,7 @@ export function chainStateWords(c: ChainStatus): Bi {
 /** What the chain recorded, and once connected, what is on it and what waits. */
 export function chainCountsWords(c: ChainStatus): Bi {
   const n = chainSums(c);
-  const more = c.connected ? edged(fragment(msg("platform.chainCountsWords.2", { done: { code: `${n.done}` }, waiting: { code: `${n.waiting}` } })), " ", "") : b("", "");
-  return fragment(msg("platform.chainCountsWords.1", { deliveries: { code: `${n.deliveries}` }, titles: { code: `${n.titles}` }, more: { text: more } }));
+  return fragment(msg("platform.chainCountsWords.1", { deliveries: { n: n.deliveries }, titles: { n: n.titles }, connected: { key: c.connected ? "yes" : "no" }, done: { n: n.done }, waiting: { n: n.waiting } }));
 }
 /** The chain's tokens, the companies on it and their keys. */
 export const chainKeysWords = (c: ChainStatus): Bi => fragment(msg("platform.chainKeys", { tokens: { n: c.tokens }, companies: { n: c.companies }, approved: { n: c.keys.approved }, disabled: { n: c.keys.disabled } }));

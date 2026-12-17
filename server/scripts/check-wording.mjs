@@ -183,7 +183,10 @@ const composedIn = (src) => callsComposed(src) + [...src.matchAll(OBJ)].length;
 // the core: notices a command sends itself, by a call of its own to notify, rather than by naming an act on the act table
 // (workflow/act-words.ts) or an event on the event table (workflow/events.ts): phase 2 of the consolidation brings it to
 // the tables' own calls alone
-const noticesIn = (src) => [...src.matchAll(/\bnotify\(st,/g)].length;
+// (the tables' own sending is no command's: the act table's (tellActs), the event table's (tell), and notify's own
+// holding of a notice for later)
+const TABLES = ["tellActs", "tell", "notify"];
+const noticesIn = (src) => [...src.matchAll(/\bnotify\(st,/g)].filter((m) => !TABLES.includes([...src.slice(0, m.index).matchAll(/^(?:export )?function (\w+)/gm)].pop()?.[1])).length;
 // the core: history lines with words of their own, an addEvent whose action (its third argument) is written in place,
 // "b(\"Declaration sheet prepared\", …)", rather than a message: the demo's copy of a line had drifted from the
 // command's in Arabic ("أُعدّ البيان", "أُعدّت ورقة البيان"; 30 November)
