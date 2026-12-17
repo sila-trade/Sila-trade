@@ -264,6 +264,12 @@ export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder
   [...new Set([s.exporter, ...(s.suppliers ?? []), s.forwarder, s.agent, s.importer, s.broker, ...(s.handedTo ?? []).map((h) => h.to)].filter((x): x is string => !!x))];
 /** The file's suppliers: the one the file was opened with, then any other whose goods go in the shipment. */
 export const suppliersOf = (s: Pick<Shipment, "exporter"> & Partial<Pick<Shipment, "suppliers">>) => [s.exporter, ...(s.suppliers ?? [])].filter((x) => !!x);
+/** Where a supplier's goods on the file are made: the file's origin for the first, the lines of its own invoice for a
+ * further one (each supplier's goods have their own origin, audit CR9-003) */
+export const goodsOriginOf = (s: Pick<Shipment, "exporter" | "origin" | "lines" | "checklist">, org: string) => {
+  const part = org === s.exporter ? undefined : s.checklist.find((i) => i.type === "INV" && i.owner === org && !!i.part)?.part;
+  return (part ? s.lines.find((l) => l.part === part)?.origin : undefined) ?? s.origin.country;
+};
 /**
  * A further invoice's document, by its name: numbered on from the first's where the first supplier issues it too (a
  * transport document's further invoice: "Commercial invoice 2"), by its plain name where a supplier the file added does:
@@ -861,12 +867,17 @@ export function reorigin(st: Pick<State, "docs" | "orgs" | "rules" | "posts">, s
   // (only where the lines are of more than one group: lines all of one origin the file doesn't state are a difference
   // the origin check shows, not a mixed consignment)
   const home = originGroup(s.origin.country), groups = new Set(s.lines.map((l) => originGroup(l.origin ?? s.origin.country)));
+  // (each from the supplier whose goods they are; a further supplier's goods its own certificate covers already, addInvoice,
+  // call for none more: a walk of two suppliers named at opening asked the Chinese maker for the Saudi biscuits' GCC one)
+  const coveredPart = (n?: number) => !!n && s.checklist.some((i) => i.type === "COO" && i.part === n && !i.question && !isAsk(i));
   for (const [g, id] of [["gcc", "O-COO-GCC"], ["arab", "O-COO-ARAB"]] as const) {
     if (g === home) continue;
-    const rule = rules.find((x) => x.id === id), it = s.checklist.find((i) => i.rule === id && !i.question && !isAsk(i));
-    const has = groups.size > 1 && s.lines.some((l) => originGroup(l.origin) === g);
+    const rule = rules.find((x) => x.id === id), it = s.checklist.find((i) => i.rule === id && !i.part && !i.question && !isAsk(i));
+    const theirs = s.lines.filter((l) => originGroup(l.origin) === g && !coveredPart(l.part));
+    const has = groups.size > 1 && theirs.length > 0;
     if (has && !it && rule?.active) {
-      const add = itemFor(rule, s);
+      const part = theirs.find((l) => !!l.part)?.part, by = !theirs.some((l) => !l.part) && part ? s.checklist.find((i) => i.type === "INV" && i.part === part)?.owner : undefined;
+      const add = { ...itemFor(rule, s), ...(by ? { owner: by } : {}) };
       s.checklist.push(add);
       out.added.push(add); out.mixed.push(add);
     } else if (!has && it && it.addedBy === "rules" && it.state === "to_submit" && !it.doc && !it.held) {
@@ -1450,7 +1461,10 @@ function wholeDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s:
   // (the packing lists only where each invoice has its own: one whose invoice stood for it, Customs Instruction 43/2024,
   // leaves the others no whole to compare)
   if (type === "PL" && d && s.checklist.some((i) => i.type === "INV" && !i.question && !s.checklist.some((x) => x.type === "PL" && x.part === i.part && !x.question && !!x.doc))) return undefined;
-  return d && (!PARTED.includes(type) || s.checklist.every((i) => i.type !== type || !i.part || !!i.doc)) ? d : undefined;
+  // (in parts, every part is in, the first supplier's among them: a further supplier's alone is no whole, and was sent
+  // back for the lines of goods it never sold, a walk of two suppliers named at opening)
+  const items = s.checklist.filter((i) => i.type === type && !i.question), parted = items.some((i) => !!i.part);
+  return d && (!PARTED.includes(type) || items.every((i) => !!i.doc || (!i.part && !parted))) ? d : undefined;
 }
 
 /** Each invoice on the file with its own packing list: the first with the first, each further one with the list of its number. */

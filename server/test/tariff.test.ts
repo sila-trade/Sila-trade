@@ -149,8 +149,8 @@ describe("the goods are their lines in Kuwait's tariff", () => {
     await expect(run(IMP, "createShipment", [{ ...base, codes: ["200899100000"] }])).rejects.toMatchObject({ status: 409, refused: "prohibited" });
   });
 
-  it("names the goods and decides their kind from the tariff, whatever the browser sends", async () => {
-    const id = (await run(IMP, "createShipment", [{ ...base, goods: { en: "Tyres", ar: "إطارات" }, category: "general", codes: ["040120910000", "080410290000"] }])).result as string;
+  it("names the goods and decides their kind from the tariff alone (the opening takes no name or kind of its own)", async () => {
+    const id = (await run(IMP, "createShipment", [{ ...base, codes: ["040120910000", "080410290000"] }])).result as string;
     const s = await fileOf(id);
     expect(s.goods.en).toBe("Long-life milk and dried dates");
     expect(s.goods.ar).not.toBe(s.goods.en);

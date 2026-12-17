@@ -33,7 +33,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { canAssignClient, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain } from "./policy";
+import { canAssignClient, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain } from "./policy";
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -42,7 +42,7 @@ import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { lateCerts, originalsFor, originalsOwed, originalsSentBy, originalsWhat, originalsWhatList, certsToBank, sentSet } from "./originals";
-import type { Request, CarrierProvider, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms, PdfPart } from "./types";
+import type { Request, CarrierProvider, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms, PdfPart } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, type MsgCtx, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
 import { banHolding, flagsFor } from "./open";
@@ -412,16 +412,18 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   const cooOf = (): ChecklistItem | undefined => {
     const c = first("COO");
     if (c?.rule === "O-COO-INV") return undefined;
-    if (!origin || (c && c.rule !== "O-COO-GCC" && c.rule !== "O-COO-ARAB")) return c;
-    const g = originGroup(origin), id = g === "gcc" ? "O-COO-GCC" : g === "arab" ? "O-COO-ARAB" : undefined;
+    if (c && c.rule !== "O-COO-GCC" && c.rule !== "O-COO-ARAB") return c;
+    // (its goods' origin as stated, or as the file opened with them, else its own country's: a Chinese maker beside a
+    // Saudi one owes no GCC certificate)
+    const g = originGroup(origin || s.lines.find((l) => l.part === n)?.origin || home), id = g === "gcc" ? "O-COO-GCC" : g === "arab" ? "O-COO-ARAB" : undefined;
     if (!id) return undefined;
     if (c?.rule === id) return c;
     const theirs = rulesAt(st).find((x) => x.id === id && x.active);
     return theirs ? (c ? { ...c, rule: id } : itemFor(theirs, s)) : undefined;
   };
+  const n = Math.max(1, ...s.checklist.map((i) => i.part ?? 1)) + 1;
   const inv = first("INV"), pl = first("PL") ?? (r && ruleApplies(r, s) && wanted(r, s) ? itemFor(r, s) : undefined), coo = cooOf();
   need(!!inv && !!pl, "no_invoice", "This file has no invoice and packing list to add to", "لا فاتورة ولا قائمة تعبئة في هذا الملف للإضافة إليهما");
-  const n = Math.max(1, ...s.checklist.map((i) => i.part ?? 1)) + 1;
   const next = (base: ChecklistItem): ChecklistItem => ({ key: `${base.key}-${n}`, type: base.type, label: sup && sup !== s.exporter ? ruleName(base) : nthOf(ruleName(base), n),
     owner: sup ?? base.owner, due: base.due, ...(base.dueAt ? { dueAt: base.dueAt } : {}), state: "to_submit", ...(base.rule ? { rule: base.rule } : {}), ...(base.layer ? { layer: base.layer } : {}),
     addedBy: base.addedBy, part: n });
@@ -503,6 +505,7 @@ export function chooseSender(st: State, a: Actor, shipId: string, key: string, t
   const sups = suppliersOf(s);
   need(it && senderChoosable(s, it), "not_choosable", "Choose among the certificates a supplier still has to send", "اختاروا من الشهادات التي لم يرسلها مورد بعد");
   need(sups.includes(to) && to !== it!.owner, "not_a_supplier", "Choose another supplier on this file", "اختاروا مورداً آخر في هذا الملف");
+  need(sendersOf(s, it!).includes(to), "not_choosable", "Choose a supplier whose goods are made where these are: a certificate is for the goods of its own country", "اختاروا مورداً تُصنع بضاعته حيث تُصنع هذه: فالشهادة لبضاعة بلدها");
   const was = it!.owner;
   it!.owner = to;
   owedFrom(it!, now());
@@ -973,8 +976,8 @@ function brokerToBeTold(st: State, s: Shipment) {
 }
 
 /** Tell every party on the file (except the one acting); `here`: only those working the goods in Kuwait, not the seller. */
-function tellParties(st: State, s: Shipment, except: string | string[], title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, here = false, act?: string) {
-  tell(st, "parties.told", { s, except: [except].flat(), title, body, mail, here, act });
+function tellParties(st: State, s: Shipment, except: string | string[], title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, here = false, act?: string, suppliers = false) {
+  tell(st, "parties.told", { s, except: [except].flat(), title, body, mail, here, act, suppliers });
 }
 
 /** A party on a link with nothing left to send on the file (for a link party every notice is an e-mail). */
@@ -991,9 +994,8 @@ export type NewShipment = {
   /** where the goods leave from, as its UN/LOCODE (the place's name comes from it), if the importer knows it yet: the
    * transport document's port of loading fills it in */
   locode?: string;
-  /** the goods are their lines in Kuwait's tariff (`codes`, or `lines`): their name and kind come from it; these two
-   * only stand in where the tariff isn't loaded (the browser's demo, for a moment) */
-  goods?: Bi; category?: Goods; mode: Mode; country: string; from?: string; place?: Bi; post: string;
+  /** the goods are their lines in Kuwait's tariff (`codes`, or `lines`): their name and kind come from it */
+  mode: Mode; country: string; from?: string; place?: Bi; post: string;
   /** the goods leave from a free zone in the `from` country (a seller registered in one always ships from it) */
   freeZone?: boolean;
   /** when the goods ship and arrive, if the importer knows them yet: a booking or the transport document gives them later */
@@ -1197,7 +1199,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const barred = fullBanAt([...(d.lines ?? (d.codes ?? []).map((hs) => ({ hs }))), ...others.flatMap((o) => o.codes.map((hs) => ({ hs, origin: madeIn(o) })))],
     { origin: d.country, from: d.from ?? d.locode?.slice(0, 2) ?? d.country, parties: partyCountries(st, [d.exporter, ...others.map((o) => o.exporter)]) });
   needSaid(!barred, "prohibited", () => fullBanWords(barred!));
-  const goods = kw ? goodsName(kw) : d.goods ?? { en: "", ar: "" };
+  const goods = kw ? goodsName(kw) : { en: "", ar: "" };
   // where the goods leave from is a place of UN/LOCODE's, in the country they leave
   // (by the file's carriage: a code carriers print for a seaport is the port by sea and road, UN/LOCODE's airport by
   // air, as its documents read it: audit RL-04)
@@ -1253,7 +1255,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
   }
   const s: Shipment = {
-    id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: placeBi(at.name, at.code), locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}),
+    id, goods, category: kw ? goodsOf(kw) : "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: placeBi(at.name, at.code), locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}),
       ...(d.from && d.from !== d.country && (d.freeZone || (!!d.exporter && !!st.orgs[d.exporter]?.freeZone && st.orgs[d.exporter].country === d.from)) ? { freeZone: true as const } : {}) }, post: d.post,
     ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
     importer, exporter: d.exporter ?? "", forwarder: d.forwarder, broker: asking ? undefined : d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, ...termsAtOpening(st, d, importer), payment: d.payment, ...(d.payment === "cad" ? { collection: d.collection ?? "dp" } : {}), ...(d.billKind ? { billKind: d.billKind } : {}),
@@ -1696,8 +1698,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the supplier's invoice fills in what the importer didn't have when it opened the file
   // (a partial shipment's goods are the part of the invoice its packing list lists: they come in with whichever is last)
   if (type === "INV" || (type === "PL" && inParts(st, s))) {
-    // a corrected invoice's number is the file's from now on
-    if (type === "INV" && !it.part && (prev || !s.refs.invoice)) s.refs.invoice = doc.number;
+    // the invoice's number is the file's from now on: the document governs, over a number the importer gave at opening
+    // (often the proforma's) and over an earlier invoice it corrects
+    // (the file's own invoice, not a copy customs or a party asked for beside it)
+    if (type === "INV" && !it.part && !it.question && !isAsk(it) && doc.number) s.refs.invoice = doc.number;
     // the supplier's invoice states the goods: its lines replace the importer's estimates (the demo keeps its own)
     // (and a corrected invoice's lines replace the earlier one's); the importer's own stay kept, for whoever doesn't see the invoice.
     // The classification stays the file's: a line the invoice codes differently (by its six digits) keeps the file's code
@@ -1729,8 +1733,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the transport document's numbers find the file (customs looks it up by them); a corrected one's replace its own
   // (the delivery order's too: a corrected one replaces the number it was sent back for, run I, 10 November: the importer's
   // key facts kept the first, a delivery order issued for another file)
+  // (a document's own number is the file's from the document on, over a number given at opening, often the booking's: the
+  // document governs; what several documents carry, the vessel or the container, stays the first one's unless corrected)
   const ref = (k: "bl" | "awb" | "cmr" | "do" | "plate" | "flight" | "vessel" | "voyage" | "container", v?: string) => {
-    if (v?.trim() && (!s.refs[k] || s.refs[k] === (prev ? (k === "bl" || k === "awb" || k === "cmr" || k === "do" ? prev.number : prev[k]) : undefined))) s.refs[k] = v.trim();
+    const own = (k === "bl" || k === "awb" || k === "cmr" || k === "do") && !it.question && !isAsk(it);
+    if (v?.trim() && (own || !s.refs[k] || s.refs[k] === (prev ? (k === "bl" || k === "awb" || k === "cmr" || k === "do" ? prev.number : prev[k]) : undefined))) s.refs[k] = v.trim();
   };
   if (type === "DO") ref("do", doc.number);
   if (LADING_DOCS.includes(type)) ref("bl", doc.number);
@@ -3072,7 +3079,8 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   const changes = { list: [...moved("ship", etd, was.etd), ...moved("arrive", eta, was.eta)], join: "bare" as const };
   addEvent(s, now(), renderBi(msg("dates.history", { first: { key: was.etd || was.eta ? "no" : "yes" }, changes }), { st, s }), nameOf(st, a));
   // (the parties hear who moved them, as the file's history says: "By Formosa Pacific Container Line: arrived 15 Nov, not 5 Dec")
-  tellParties(st, s, a.org, msg("dates.new.title", { file: { code: s.id } }), msg("dates.new.body", { by: { org: a.org }, changes }), "update");
+  // (every supplier hears of new shipping dates: its goods are loaded with the others')
+  tellParties(st, s, a.org, msg("dates.new.title", { file: { code: s.id } }), msg("dates.new.body", { by: { org: a.org }, changes }), "update", false, undefined, true);
   if (contradicted.length) tellDeclarant(st, s, a.org, msg("notice.datesContradict.title", { file: { code: s.id } }),
     msg("notice.datesContradict.body", { by: { org: a.org }, found: { list: contradicted.map((c) => ({ text: { en: noStop(c.detail.en), ar: noStop(c.detail.ar) } })), join: "semi" } }), "update");
   agenciesOnArrival(st, s, was.eta);

@@ -11,8 +11,8 @@ import { creditNote } from "@/lib/sila/doc-words";
 import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
 import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
-import { askedOnly, suppliersOf } from "@/lib/sila/engine";
-import { askableOf, askRefusal, bankCredit, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canReturn, canWithdrawAsk, senderChoosable, shareTargets } from "@/lib/sila/policy";
+import { askedOnly } from "@/lib/sila/engine";
+import { askableOf, askRefusal, bankCredit, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canReturn, canWithdrawAsk, senderChoosable, sendersOf, shareTargets } from "@/lib/sila/policy";
 import { hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -352,7 +352,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   // a party that won't use its link: the importer or its broker adds its document as received outside Sila
   // (never one that is with the importer, not sent on to this party yet: it is the importer's and its sender's)
   const forThem = !readOnly && !mine && isOpen(it) && !keptByImporter(it) && !!onSubmit && addsFor(me.st, s, me.actor, it);
-  const choosing = !readOnly && canChooseSender(me.st, me.actor, s) && senderChoosable(s, it);
+  const choosing = !readOnly && canChooseSender(me.st, me.actor, s) && senderChoosable(s, it) && sendersOf(s, it).length > 1;
   // asked for by customs or an agency, with the importer's side to decide: ask whoever issues it, or answer it yourselves
   const passable = !readOnly && canPassOn(s, me.actor, it);
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
@@ -388,7 +388,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               // several suppliers on the file: which of them sends it, the importer's to say (also under a supplier's
               // heading, which names the sender but can't change it)
               ? <Select aria-label={say(CHECKLIST_UI.whoSendsIt)} value={issuerOf(s, it)} onChange={(e) => chooseSender(me.actor, s.id, it.key, e.target.value)} className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[12px]">
-                  {suppliersOf(s).map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
+                  {sendersOf(s, it).map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
                 </Select>
               : <span className="inline-flex items-center gap-1">{sender === me.org.id ? <span className="font-medium text-navy-800">{say(CHECKLIST_UI.you)}</span> : sender === UNNAMED_AGENT ? <span>{L(agentRoleOf(me.st, s))}</span> : <OrgLine org={me.st.orgs[sender]} />}</span>)}
             {creditCalls(it) && <span>{say(CHECKLIST_UI.forTheLetterOfCredit)}</span>}

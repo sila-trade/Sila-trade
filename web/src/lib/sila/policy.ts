@@ -4,7 +4,7 @@ import { lastDayOf, advancePending, adviceDue, dealRow, ownDeal, awaitingOrigina
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
-import { importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
+import { importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, goodsOriginOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -112,6 +112,11 @@ export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !isCancelled(s)
 export const senderChoosable = (s: Shipment, it: ChecklistItem) => !it.part && !fromQuestion(it) && stillToCome(it)
   // (a certificate of origin among them: each supplier's goods have their own origin, audit CR9-003)
   && [s.exporter, ...(s.suppliers ?? [])].includes(it.owner) && (CERTIFICATES.has(it.type) || it.type === "WEIGHT" || it.type === "COO");
+/** The suppliers that may send a certificate: those whose goods are made where the goods it certifies are (a chamber or
+ * an authority certifies the goods of its own country: a Saudi maker sends no certificate for Chinese lamps); a weight
+ * certificate, of the whole load, any of them */
+export const sendersOf = (s: Shipment, it: ChecklistItem) =>
+  suppliersOf(s).filter((o) => o === it.owner || it.type === "WEIGHT" || goodsOriginOf(s, o) === goodsOriginOf(s, it.owner));
 const CERTIFICATES = new Set(LIBRARY.filter((e) => e.family === "certificates").map((e) => e.type));
 /** With several suppliers on the file, the importer or its broker says which of them sends a document still to send. */
 export const canChooseSender = (st: St, a: Actor, s: Shipment) => !isCancelled(s) && !isClosed(s) && onImporterSide(s, a.org) && !!person(st, a) && (s.suppliers?.length ?? 0) > 0;

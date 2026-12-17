@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMAND_DESKS } from "@core/desks";
 import { BANK_REF_AT, COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
 import { formOf } from "./form";
 import { endorse } from "./endorse";
@@ -195,7 +196,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-account", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "suppliers-named", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
   // (docs/build/FACTS-PLAN.md step 5: the exceptions manual run E1 met by hand, each now met by every payment and carriage)
   "origin-differs", "price-differs", "code-differs", "wrong-slot", "returned-late"];
 /**
@@ -245,6 +246,8 @@ const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIA
   collect: ["plain", "terms"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
   pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
 /** the paces a payment's parties may keep (the picked walks keep these) */
+/** the turns that put a second supplier's goods on the file: added once it runs, or named as it opens */
+const TWO_SUPPLIERS: Pace[] = ["two-suppliers", "suppliers-named"];
 const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
 /** and the turns its file may take (the generated walks take these too) */
 const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice", "broker-declines", "customs-asks", "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves",
@@ -270,7 +273,8 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   "shared-container" as Pace,
   // (goods bought from two suppliers and loaded together: the second sends its own invoice and packing list, and the
   // certificate the importer has it send)
-  ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["two-suppliers"] as Pace[] : []),
+  // (or named, with their goods, as the file opens)
+  ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["two-suppliers", "suppliers-named"] as Pace[] : []),
   // (the importer's bank finances the goods, through a credit or a collection against payment: an import loan against a
   // trust receipt, or Murabaha, the bank selling the goods it bought to the importer before it releases the documents)
   ...(pay === "lc" || pay === "dp" ? ["trust-receipt", "murabaha"] as Pace[] : []),
@@ -475,8 +479,10 @@ validCombo.ahead = { pace: [...new Set(VALID.filter(([ks]) => ks.includes("pace"
 function openingOf(c: Combo): [Partial<NewShipment>, Setup] {
   const x = SELLERS[c.seller], place = buyerBooks(c) ? x.city : POSTS[c.post].name.en.replace(/ (Port|border)$/, "").replace("Kuwait International Airport", "Kuwait");
   const named = buyerBooks(c) ? x.locode : POSTS[c.post].locode;
-  const full = c.details === "full" ? { locode: x.locode, ...(named ? { termsCode: named } : {}), value: 1000, transportRef: "BK-778120" } : {};
-  return [{ ...PAYS[c.pay as Pay], ...CARRIAGE[c.carriage], post: c.post, exporter: x.exporter, country: x.country, from: x.from, incoterm: `${c.term} ${place}`, codes: GOODS[c.goods], ...full },
+  const full = c.details === "full" ? { locode: x.locode, ...(named ? { termsCode: named } : {}), value: 1000, transportRef: "BK-778120", invoice: "INV-2026-0418" } : {};
+  // (a seller shipping from a free zone, which the opening states: a supplier new to Sila is registered in none)
+  const zone = x.from !== x.country && x.from === "AE" ? { freeZone: true } : {};
+  return [{ ...PAYS[c.pay as Pay], ...CARRIAGE[c.carriage], post: c.post, exporter: x.exporter, country: x.country, from: x.from, incoterm: `${c.term} ${place}`, codes: GOODS[c.goods], ...zone, ...full },
     { books: c.books as Books, broker: c.broker as BrokerWay, supplier: c.supplier as Setup["supplier"], release: c.release as Setup["release"], share: c.share === "yes", dates: c.dates === "known", agencies: c.agencies as Setup["agencies"],
       bank: c.bank as Setup["bank"], sellerBank: c.sellerBank === "named", credit: c.credit as CreditTerms, collect: c.collect as Setup["collect"], agent: c.agent as Setup["agent"], line: c.line as Setup["line"],
       optional: c.optional as Setup["optional"], details: c.details === "full" }];
@@ -547,6 +553,18 @@ const MULTIMODAL = () => TERMS.filter((t) => !SEA_ONLY.includes(t)).map((term) =
 const DEALS = running !== "deals" ? []
   : (SAMPLE ? firstEach(every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })), (c) => c.term, turnValid, TERMS.length) : pairwise(DEAL_DIMS, (c) => turnValid({ ...c, pace: "as-told" })).map((c) => ({ ...c, pace: "as-told" }))).map((c) => complete(USUAL, validCombo, c)!)
     .concat(SAMPLE ? [] : MULTIMODAL());
+// The triples: every payment with every transport document and whoever opens the file (the importer, signing its broker
+// as it opens; its broker opening it for a client on Sila; its broker opening it for a client off Sila), each triple
+// the trade has, walked whole: who opens changes who reads what at every step, under each payment and each document
+const OPENER = ["signed", "opens", "alone"];
+const TRIPLE_DIMS = { pay: DIMS.pay, carriage: DIMS.carriage, broker: OPENER };
+// (and every turn with the broker opening the file, for a client on Sila and one off it: who stands in the importer's
+// seat changes who may take each turn; the pairs met each turn with the broker's other ways only. Walked so, on 17
+// December, eight defects no pair had met: six acts the server refused at the broker's desk, a declaration sheet that
+// flagged nothing missing, a notice's e-mail the catalogue lacked)
+const OPENER_TURNS = () => MORE_TURNS.flatMap((pace) => ["opens", "alone"].map((broker) => ({ pace, broker }) as Combo)).filter(turnValid);
+const TRIPLES = running !== "triples" ? []
+  : (SAMPLE ? firstEach(every(TRIPLE_DIMS).map((c) => ({ ...c, pace: "as-told" })), (c) => c.broker, turnValid, OPENER.length) : [...every(TRIPLE_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid), ...OPENER_TURNS()]).map((c) => complete(USUAL, validCombo, c)!);
 // Goods that bring in every requirement of the registry (regulation/requirements.ts), chosen by set cover over the
 // tariff, each walked pairwise with the carriage, the seller's origin, the payment, every agency on Sila or not, and
 // an arrival before or after 1 January 2027 (the Ministry of Health's nicotine rules apply from then); and files that
@@ -775,7 +793,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-after-release" | "broker-ended-prepared" | "asks-extra"
   | "origin-uncertified" | "invoice-undetailed" | "asks-around"
   | "origin-differs" | "price-differs" | "code-differs" | "wrong-slot" | "returned-late"
-  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late" | "says-paid";
+  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "suppliers-named" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late" | "says-paid";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -819,7 +837,16 @@ const withBankRef = (k: string | symbol, a: unknown[]) => {
   b[at + 1] = `${String(k).slice(0, 12).toUpperCase()}-${String(a[2] ?? "").slice(-6)}`;
   return b;
 };
-const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return (f as (...x: unknown[]) => unknown)(...withBankRef(k, a)); } finally { changes++; } } : f; } });
+// every act a company takes in the walks is one the server opens at its desk (desks.ts COMMAND_DESKS, which the server's
+// registry reads): a broker standing in the importer's seat for a client off Sila records the originals received, the
+// release, its documents' distribution at the broker's desk (the server replay, 17 December: receiveBills refused there)
+const DESK_OF: Record<string, string> = { broker: "broker", customs: "customs", agency: "agency", operator: "admin" };
+function deskOpen(name: string, a: unknown[]) {
+  const who = (a[1] as { org?: string; person?: string } | undefined), st0 = a[0] as State | undefined;
+  const o = who?.org && who.person ? st0?.orgs?.[who.org] : undefined, ds = (COMMAND_DESKS as Record<string, string[]>)[name];
+  if (o?.member && ds && !ds.includes(DESK_OF[o.kind] ?? "trade")) problems.push(`${o.name.en} takes ${name}, which the server opens only at the ${ds.join(" and ")} desk`);
+}
+const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; deskOpen(String(k), a); try { return (f as (...x: unknown[]) => unknown)(...withBankRef(k, a)); } finally { changes++; } } : f; } });
 // (a sender sends a document through its form, which the walk counts like every other command: form.ts)
 const FORM = formOf(COMMANDS);
 /** The place a step's link names (its "#anchor") on a page of the party's own: its file's page (a bare anchor, its request
@@ -2158,10 +2185,12 @@ function entered(type: string, part?: number): Entered {
   // (or two suppliers in one shipment: each invoices its own goods, as do its packing list and certificate of origin, the
   // first the lines the file opened with, the second one of its own (food where the file has any: its certificates travel
   // as originals, sent by it); the transport document carries both, whichever of their documents comes first)
-  const both = pace === "two-suppliers" && !!s.suppliers?.length, opening = s.opened ?? s.lines;
+  const both = TWO_SUPPLIERS.includes(pace) && !!s.suppliers?.length, opening = s.opened ?? s.lines;
   const second = opening.find((l) => /^(0[1-9]|1\d|2[0-4])/.test(l.hs ?? "")) ?? opening[0];
-  const own = both && ["INV", "PL", "COO"].includes(type) ? (part ? [second] : opening) : undefined;
-  const lines = (two ? opening : own ?? s.lines).map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100 / half, unit: "pcs", unitPrice: 10, value: 1000 / half, netKg: 100 / half, grossKg: 110 / half, packages: 10 / half, origin: lineOrigin ?? s.origin.country,
+  // (suppliers named with their goods as the file opened: each one's documents list its own lines, by the invoice's part)
+  const named = opening.some((l) => !!l.part);
+  const own = both && ["INV", "PL", "COO"].includes(type) ? (named ? opening.filter((l) => (l.part ?? undefined) === (part ?? undefined)) : part ? [second] : opening) : undefined;
+  const lines = (two ? opening : own ?? s.lines).map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100 / half, unit: "pcs", unitPrice: 10, value: 1000 / half, netKg: 100 / half, grossKg: 110 / half, packages: 10 / half, origin: lineOrigin ?? l.origin ?? s.origin.country,
     // (a vehicle's year of manufacture, which the law asks on its invoice: made last year)
     year: new Date(now).getUTCFullYear() - 1 }));
   const total = lines.reduce((x, l) => x + l.value, 0);
@@ -2260,7 +2289,7 @@ function entered(type: string, part?: number): Entered {
   // the credit's bank, which endorses it to the importer as it releases the documents: both common, so the walks take
   // one where the bank works on its account, the other where it works from its link. (A collecting bank isn't made
   // consignee without its prior agreement, URC 522 Art. 10(a): the shipper's order.)
-  const carried = both ? opening.length + 1 : lines.length;
+  const carried = both ? opening.length + (named ? 0 : 1) : lines.length;
   if (TRANSPORT.includes(type)) return { ...base, consignee: flaw ? planted("al-rawdah") : s.payment === "lc" || s.payment === "cad"
     ? (s.billKind === "paper" ? (s.payment === "lc" && how.bank === "link" && s.bank ? s.bank : s.exporter) : s.bank ?? s.importer) : s.importer, grossKg: 110 * carried, pol: "Origin", pod: POSTS[s.post].name.en,
     // (bulk has no packages; its charter party bill says it is subject to the charter party)
@@ -2721,8 +2750,8 @@ function moveOnce(): boolean {
   if (pace === "two-suppliers" && !turned && st.orgs[s.exporter] && rules.canAddSupplier(st, actor(imp), s)) {
     taking(imp, "adds a second supplier's invoice", () => COMMANDS.addInvoice(st, actor(imp), id, { name: "Yiwu Sunrise Trading Co., Ltd.", email: "sales@sunrise-trading.example", country: s.origin.country })); return true;
   }
-  const cert = s.suppliers?.length ? s.checklist.find((i) => i.owner === s.exporter && rules.senderChoosable(s, i)) : undefined;
-  if (pace === "two-suppliers" && turned && cert && !once.has("sender")) {
+  const cert = s.suppliers?.length ? s.checklist.find((i) => i.owner === s.exporter && rules.senderChoosable(s, i) && rules.sendersOf(s, i).includes(s.suppliers![0])) : undefined;
+  if (TWO_SUPPLIERS.includes(pace) && turned && cert && !once.has("sender")) {
     once.add("sender");
     const b = s.suppliers![0];
     taking(imp, `has ${nm(b)} send the ${cert.label.en}`, () => COMMANDS.chooseSender(st, actor(imp), id, cert.key, b)); return true;
@@ -3705,6 +3734,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // a paper bill surrendered at origin (a telex release), as the importer agreed it with the supplier at opening
   if (p === "telex") o.telex = true;
   if (p === "bulk") o.bulk = true;
+  // a second supplier named with its goods as the file opens: the Saudi maker's biscuits (a GCC origin, stated), or the
+  // Chinese maker's lamps where the first supplier is the Saudi one
+  if (p === "suppliers-named") o.others = [o.exporter === "najd" ? { exporter: "ningbo", codes: GOODS.lamps } : { exporter: "najd", codes: GOODS.biscuits, origin: "SA" }];
   // financing asked as the file opens
   if (p === "trust-receipt" || p === "murabaha") o.financing = p === "murabaha" ? "murabaha" : "trust_receipt";
   if (p === "multimodal") o.multimodal = true;
@@ -3726,6 +3758,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   id = COMMANDS.createShipment(st, actor(by), o as NewShipment) as string;
   if (p === "drawn-under-credit" && file().drawnUnder) turned = true;
   if (p === "bulk" && file().bulk) turned = true;
+  if (p === "suppliers-named" && file().suppliers?.length) turned = true;
   if (p === "multimodal" && file().multimodal) turned = true;
   if (p === "opened-arrived" || p === "opened-shipped") { askedAtOnce(); turned = !!file().shippedAtOpening; }
   handsOver();
@@ -3826,8 +3859,18 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (!s.financing?.answer?.granted) problems.push("the financing asked was never decided");
     if (pace === "murabaha" && !s.financing?.sold) problems.push("the documents went to the importer with no Murabaha sale recorded");
   }
+  // the file is found by its documents' own numbers, over those given at opening (the booking's, the proforma's): the
+  // invoice's and the transport document's
+  if (isDeclared(s)) {
+    const numberOf = (t: (x: string) => boolean) => { const i = s.checklist.find((x) => t(x.type) && !x.part && !!x.doc); return i ? st.docs[i.doc!]?.number : undefined; };
+    const inv = numberOf((t) => t === "INV"), tr = numberOf((t) => TRANSPORT.includes(t)), trType = s.checklist.find((x) => TRANSPORT.includes(x.type) && !x.part && !!x.doc)?.type;
+    if (inv && s.refs.invoice !== inv) problems.push(`the file's invoice number is ${s.refs.invoice}, its invoice's ${inv}`);
+    // (by the document: a multimodal bill by road is a bill of lading's number)
+    const ref = trType === "AWB" ? s.refs.awb : trType === "CMR" || trType === "CIM" ? s.refs.cmr : s.refs.bl;
+    if (tr && ref !== tr) problems.push(`the file's transport document number is ${ref}, its document's ${tr}`);
+  }
   // the second supplier sent its own invoice and packing list
-  if (pace === "two-suppliers" && turned && isDeclared(s)) {
+  if (TWO_SUPPLIERS.includes(pace) && turned && isDeclared(s)) {
     const b = s.suppliers?.[0];
     for (const i of s.checklist.filter((x) => x.part && x.owner === b)) if (!i.doc || st.docs[i.doc]?.submittedBy !== b) problems.push(`the second supplier's ${i.label.en} didn't come from it`);
     if (!b) problems.push("the second supplier left the file");
@@ -3983,6 +4026,22 @@ on("deals")("every deal a file can be opened on, walked", () => {
     const c = complete(USUAL, validCombo, { pay: "open", carriage });
     if (c) it(`no payment stated, ${label(c)}`, () => { const [opening, setup] = openingOf(c); const { payment: _none, ...unstated } = opening; walk(`unstated-${label(c).replace(/, /g, "-").replace(/ /g, "_")}`, unstated, c.pace as Pace, setup); });
   }
+});
+
+on("triples")("every payment with every transport document and whoever opens the file, walked", () => {
+  (SHARE === 1 && !SAMPLE ? it : it.skip)("the walks take every payment, transport document and opener that go together, every triple", () => {
+    const want = every(TRIPLE_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid);
+    expect(TRIPLES.length).toBe(want.length + OPENER_TURNS().length);
+    // every turn the broker opening the file can take, for each kind of client
+    expect(new Set(TRIPLES.filter((c) => c.pace !== "as-told").map((c) => `${c.pace}/${c.broker}`))).toEqual(new Set(OPENER_TURNS().map((c) => `${c.pace}/${c.broker}`)));
+    expect(OPENER_TURNS().length).toBeGreaterThan(200);
+    expect(TRIPLES.every((c) => validCombo(c))).toBe(true);
+    const key = (c: Combo) => `${c.pay}/${c.carriage}/${c.broker}`;
+    expect(new Set(TRIPLES.filter((c) => c.pace === "as-told").map(key))).toEqual(new Set(want.map(key)));
+    // a client off Sila: only the payments outside the banks, and no eBL issued to it; a client on Sila: every one
+    for (const b of ["signed", "opens"]) expect(TRIPLES.filter((c) => c.broker === b && c.pace === "as-told").length).toBe(DIMS.pay.length * DIMS.carriage.length);
+  });
+  for (const c of TRIPLES.filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
 });
 
 // ---- the paths that go wrong: a credit's refusal, waiver and return; a collection unpaid, instructed and returned; a

@@ -32,7 +32,7 @@ broker-runs-the-client's-file work (commits 5b6be442, 254b0228, 84386e83) and it
 | Phase 2 check | | | |
 | 3 Window spec | part 1 done, part 2 next | (this commit) | `server/test/spec/windows.json`, written from Incoterms 2020, UCP 600, URC 522, AAOIFI SS 8 and Kuwait customs. Acts: 42 by the part practice gives each, and when a step can't arise (a credit's acts only under a credit, booking the carriage only under EXW, FCA, FAS and FOB, a delivery order only by sea and air), checked on every party at every step of every walk. Never: six families of words practice keeps from some parties (the import loan, the bank's Murabaha sale to the importer, the importer's financing, customs' findings, the duty, a bank's decision on a credit), checked on the message catalogue (`windows-spec.test.ts`) and on every party's pages at every step. Both checks proved by deliberate regressions (51 and 114 findings). Found and fixed: the seller read the bank's Murabaha contract and the importer's agreement to it while waiting to be paid (its view now marks what it is shown, and a party outside the financing waits on the documents' payment); the eBL's surrender taken by the forwarder that issued a house bill is practice (spec corrected). Part 2: each agency's steps, the lead and buttons per party |
 | Phase 3 check | | | |
-| 4 Walks over the matrix, manual runs | | | |
+| 4 Walks over the matrix, manual runs | part 1 done (generated walks), manual runs next | (this commit) | Triples share (`journeys-triples-1..4`): every payment × transport document × who opens (72 walks) and every turn with the broker opening for a client on and off Sila (212), all screens with the window spec, 0 findings left. Opening fields all walked, `WAITING` empty: `others` (turn `suppliers-named`), `freeZone` (a seller shipping from a free zone, stated), `invoice` (full details); `goods`/`category` dropped from the API (the server names and classes the goods from the tariff alone and ignored them). Found and fixed at their formulas: a document's own number becomes the file's reference over one given at opening (invoice, B/L, waybill, CMR, delivery order); a further supplier hears its own documents and new dates only; a certificate is sent by a supplier of the same goods' origin; the mixed-origin certificate goes to the supplier whose goods they are; a further supplier owes no GCC or Arab certificate for goods of another origin; parted documents are compared once every part is in. Every turn walked with the broker opening for a client on and off Sila (290 walks): the server refused six acts at the broker's desk that the broker takes in the importer's seat (originals received, release, distribution, duty exemption, shipping guarantee), now open there and held by a standing walk check against `desks.ts`; for a client off Sila the declaration sheet flagged no missing document (`view.ts declaresFrom`, one fact for what the broker declares from) |
 | Phase 4 check | | | |
 | 5 Before rollout | | | |
 | 6 Release | | | |
@@ -128,8 +128,8 @@ land, an eBL or a bank's payment for a client off Sila, DDP with the importer as
 
 The opening fields no walk sets yet (`server/test/opening-walked.test.ts`, its list may only fall) are walked here:
 further suppliers named as the file opens (`others`), a free zone stated at opening for a supplier not registered in one
-(`freeZone`), the goods' name and kind given where no tariff line names them (`goods`, `category`), and an invoice
-number given at opening (`invoice`, an API client's). The list ends empty.
+(`freeZone`), and an invoice number given at opening (`invoice`, an API client's). The goods' name and kind (`goods`,
+`category`) left the opening: the server always names and classes the goods from the tariff. The list is empty.
 
 ### Coverage
 

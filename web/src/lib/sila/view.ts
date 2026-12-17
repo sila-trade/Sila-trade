@@ -228,6 +228,9 @@ const BROKER_SKIPS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMI
  */
 export const brokerUses = (st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType) => !BROKER_SKIPS.includes(type) && valuationUses(st, s, type)
   && !creditOnly(st, s, type);
+/** Does the file's broker declare from a document of this kind: whether it is sent the document (usersOf) or, running a
+ * client's file off Sila, holds it in the importer's seat (the walks, 17 December: its sheet flagged nothing missing) */
+export const declaresFrom = (st: Pick<State, "docs" | "orgs">, s: Shipment, org: string, type: DocType) => org === s.broker && brokerUses(st, s, type);
 /** What the shipper hands whoever issues the transport document, to draft it and book the cargo. */
 const SHIPPER_PAPERS: DocType[] = ["INV", "PL", "SI", "BKRQ", "VGM", "DGD"];
 const PACKING_PAPERS: DocType[] = ["PL", "SI", "VGM", "DGD"];

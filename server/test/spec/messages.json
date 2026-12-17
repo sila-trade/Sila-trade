@@ -4326,7 +4326,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Codes confirmed · {file}",
@@ -4869,7 +4871,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Halal certificate corrected · {file}",
@@ -5134,7 +5138,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Message from {name} · {file}",
@@ -5896,7 +5902,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Reviewed by customs before arrival · {file}",
@@ -5975,7 +5983,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Sea waybill corrected · {file}",
@@ -6220,7 +6230,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Weight certificate added · {file}",

@@ -679,9 +679,11 @@ export const EVENTS = {
   /** Every party on the file but those acting; `here`: only those working the goods in Kuwait, not the seller. A notice
    * with no e-mail is for the workspace: a party on a link sees it on its link and isn't e-mailed for it, nor for a plain
    * update once it has nothing left to send (the file as it stands is on its link). */
-  "parties.told": (st: Pick<State, "orgs">, x: { s: Shipment; except: string[]; title: Words; body: Words; mail?: MailKind; here: boolean; act?: string }): EventNotice[] => {
+  "parties.told": (st: Pick<State, "orgs">, x: { s: Shipment; except: string[]; title: Words; body: Words; mail?: MailKind; here: boolean; act?: string; suppliers?: boolean }): EventNotice[] => {
     const { s } = x, done = (o: string) => byLink(st, o) && !s.checklist.some((i) => owedBy(s, o, i) && isOpen(i));
-    return [...new Set(partiesOf(s).filter((o) => !x.except.includes(o) && !(x.here && o === s.exporter && o !== s.agent && o !== s.forwarder) && (!!x.mail || !byLink(st, o)) && !(x.mail === "update" && done(o))))]
+    // (a further supplier is a seller apart: it hears of its own documents, and of new shipping dates, never of the other
+    // seller's arrangements, its forwarder, line or bill)
+    return [...new Set(partiesOf(s).filter((o) => !x.except.includes(o) && (x.suppliers || !s.suppliers?.includes(o) || o === s.exporter) && !(x.here && o === s.exporter && o !== s.agent && o !== s.forwarder) && (!!x.mail || !byLink(st, o)) && !(x.mail === "update" && done(o))))]
       .map((to) => ({ to, title: x.title, body: x.body, href: "", file: s.id, ...(x.mail ? { mail: x.mail } : {}), ...(x.act ? { act: x.act } : {}) }));
   },
   /** The declaration, its duty and customs' check before release concern only the importer and its broker. */
