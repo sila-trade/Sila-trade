@@ -16,12 +16,12 @@ broker-runs-the-client's-file work (commits 5b6be442, 254b0228, 84386e83) and it
 
 | Step | State | Commit | Note |
 |---|---|---|---|
-| 1.1 Record a client | done | (this commit) | `recordClient`: name, CR, import licence with its copy and validity, importer code, authorization; refused for a company on Sila |
-| 1.2 Open a file for a client | done | (this commit) | `opensFor`; the broker is the file's broker, its appointment attached; payer as `billing.ts payerOf` |
-| 1.3 A client off Sila | done | (this commit) | `opensOn`, `Shipment.clientOff`; no notices to it; only the broker sets its documents to go on by themselves (`setsSending`) |
-| 1.4 One fact for who stands for the importer | done | (this commit) | `engine.ts importerSeat`, `importerHand`: 190 comparisons moved; ratchet `importer-hand` at 30, to 0 in 2.2 |
-| 1.5 The broker's screens | done | (this commit) | Record a client (desk), New shipment (client page), `/broker/new/?for=`: wizard with no broker step, payments and bills its client's standing allows |
-| 1.6 Walked before it ships | done | (this commit) | `broker: opens, alone` walked with all 165 turns; guard `opening-walked.test.ts` (5 opening fields wait for Phase 4: category, freeZone, goods, invoice, others) |
+| 1.1 Record a client | done | b22b64e8 | `recordClient`: name, CR, import licence with its copy and validity, importer code, authorization; refused for a company on Sila |
+| 1.2 Open a file for a client | done | b22b64e8 | `opensFor`; the broker is the file's broker, its appointment attached; payer as `billing.ts payerOf` |
+| 1.3 A client off Sila | done | b22b64e8 | `opensOn`, `Shipment.clientOff`; no notices to it; only the broker sets its documents to go on by themselves (`setsSending`) |
+| 1.4 One fact for who stands for the importer | done | b22b64e8 | `engine.ts importerSeat`, `importerHand`: 190 comparisons moved; ratchet `importer-hand` at 30, to 0 in 2.2 |
+| 1.5 The broker's screens | done | b22b64e8 | Record a client (desk), New shipment (client page), `/broker/new/?for=`: wizard with no broker step, payments and bills its client's standing allows |
+| 1.6 Walked before it ships | done | b22b64e8 | `broker: opens, alone` walked with all 165 turns; guard `opening-walked.test.ts` (5 opening fields wait for Phase 4: category, freeZone, goods, invoice, others) |
 | Phase 1 check | | | |
 | 2.1 Who may act, from one table | | | |
 | 2.2 One way to tell the importer's side | | | |
