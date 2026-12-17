@@ -59,7 +59,9 @@ export type RefOf = {
    * line's own words only where the tariff hasn't its line. `n`: a document's item by its place on it ("item 2, frozen
   * fowl cuts"), where two of its items may share a tariff line. */
   goods: { goods: { hs?: string; desc: Bi }; n?: number };
-  msg: { msg: Msg };
+  /** another message, said in its place; `inside`: a part of a line said inside it, never with a capital of its own
+   * ("Luminaires and lighting fittings · arrived 28 Sept") */
+  msg: { msg: Msg; inside?: true };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
    * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own; "dot": "A · B", the parts of a line) */
   list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" | "dot" };
@@ -227,8 +229,8 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       return n ? { text: (start: boolean) => render(msg("goods.item", { n: { n }, name: { text: name } }), lang, ctx, start) } : name[lang];
     }
     case "msg": {
-      const m = (r as RefOf["msg"]).msg;
-      return { text: (start) => render(m, lang, ctx, start) };
+      const x = r as RefOf["msg"];
+      return { text: (start) => render(x.msg, lang, ctx, x.inside ? false : start) };
     }
     case "list": {
       const x = r as RefOf["list"];

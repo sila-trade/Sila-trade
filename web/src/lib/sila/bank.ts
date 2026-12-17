@@ -552,26 +552,28 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   if (lc && k?.consignee && tr) {
     const bank = st.orgs ? creditBank(st as Pick<State, "docs" | "orgs">, s) : undefined;
     const nm = (id?: string) => (id ? st.orgs?.[id]?.short : undefined);
-    const bankName = nm(bank) ?? k.bank ?? b("the issuing bank", "البنك المصدر"), imp = nm(s.importer) ?? b("the applicant", "طالب فتح الاعتماد");
+    // (the issuing bank on Sila by its name, else as the credit names it, else by its part; the applicant the same)
+    const bankName = { org: bank ?? "", or: k.bank ? msg("lead.planOf.191", { part2: { text: k.bank } }) : msg("part.issuingBank") }, imp = { org: s.importer, or: msg("part.applicant") };
+    const ctx = { st: st as never, s };
     // made out to order: an eBL's record says it, a bill drafted in Sila its form, an uploaded one what its sender stated
     // (none assumed: audit DCT-03)
     const made = madeOutOf(tr, s), order = !orderBill(tr, s) ? false : made ? made === "to_order" : undefined;
     const toOrder = k.consignee === "order_issuing_bank" || k.consignee === "order_shipper";
-    const wanted = k.consignee === "order_issuing_bank" ? msg("bankRules.againstTerms.10", { bankName: { text: bankName } })
-      : k.consignee === "issuing_bank" ? msg("bankRules.againstTerms.11", { bankName: { text: bankName } })
-      : k.consignee === "order_shipper" ? msg("bankRules.againstTerms.orderShipper") : msg("bankRules.againstTerms.11", { bankName: { text: imp } });
-    const want = fragment(wanted);
+    const wanted = k.consignee === "order_issuing_bank" ? msg("bankRules.againstTerms.10", { bankName })
+      : k.consignee === "issuing_bank" ? msg("bankRules.againstTerms.11", { bankName })
+      : k.consignee === "order_shipper" ? msg("bankRules.againstTerms.orderShipper") : msg("bankRules.againstTerms.11", { bankName: imp });
+    const want = fragment(wanted, ctx);
     const ok = !tr.consignee ? null : k.consignee === "applicant" ? tr.consignee === s.importer
       : k.consignee === "order_shipper" ? (tr.consignee !== s.exporter ? false : order ?? null)
       : !bank ? null : tr.consignee !== bank ? false : k.consignee !== "order_issuing_bank" ? true : order ?? null;
     const named = nm(tr.consignee) ?? (tr.consignee ? b(tr.consignee, tr.consignee) : undefined);
-    const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named: { text: named } })) : fragment(msg("bankRules.againstTerms.11", { bankName: { text: named } }))) : undefined;
+    const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named: { text: named } })) : fragment(msg("bankRules.againstTerms.11", { bankName: { org: tr.consignee ?? "", or: msg("lead.planOf.191", { part2: { text: named } }) } }), ctx)) : undefined;
     rows.push({ label: b("Consignee the credit asks for", "المرسل إليه الذي يطلبه الاعتماد"), ok,
-      detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { msg: wanted }, ref: { code: `${k.ref}` } }))
+      detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { msg: wanted }, ref: { code: `${k.ref}` } }), ctx)
         : ok === false ? renderBi(msg("bankRules.againstTerms.madeOut", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { text: want }, has: { text: has ?? b("", "") } }), { s })
-        : toOrder && order === undefined && tr.consignee ? fragment(msg("bankRules.orderUnstated", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { msg: wanted } }), { s })
-        : !tr.consignee ? fragment(msg("bankRules.againstTerms.16", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), { s })
-        : fragment(msg("bankRules.againstTerms.17", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), { s }), docs: [tr.id] });
+        : toOrder && order === undefined && tr.consignee ? fragment(msg("bankRules.orderUnstated", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { msg: wanted } }), ctx)
+        : !tr.consignee ? fragment(msg("bankRules.againstTerms.16", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), ctx)
+        : fragment(msg("bankRules.againstTerms.17", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), ctx), docs: [tr.id] });
   }
   // the documents agree with one another: Sila's own checks (over a set, those that touch its documents)
   const touches = (docs: string[]) => !set || docs.some((id) => set.docs.includes(id));

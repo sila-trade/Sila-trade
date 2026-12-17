@@ -173,8 +173,9 @@ export function creditLine(st: St, s: Shipment, now: number): { lines: Msg[]; da
     : credit.latestShipment && !shipped && kwDay(credit.latestShipment) < today ? msg("lead.planOf.866", { latestShipment: { date: credit.latestShipment }, importer }) : undefined;
   const shipBy = credit.latestShipment && !shipped && !lateShip ? credit.latestShipment : undefined, expires = credit.expiry;
   const presentLate = !!presentLast && kwDay(presentLast) < today, sameDay = !!shipBy && !!expires && kwDay(shipBy) === kwDay(expires);
-  const at = creditNames(credit), presentAt = at ? { en: at, ar: at } : shortOf(st, s.bank ?? s.importer);
-  const lines: Msg[] = presentLate && presentLast ? [msg("lead.planOf.867", { ref, presentAt: { text: presentAt }, presentLast: { date: presentLast } })]
+  // (where the credit says the documents are presented, as it names it; else the bank on the file)
+  const at = creditNames(credit), presentAt = at ? { org: "", or: msg("lead.planOf.191", { part2: { text: { en: at, ar: at } } }) } : { org: s.bank ?? s.importer };
+  const lines: Msg[] = presentLate && presentLast ? [msg("lead.planOf.867", { ref, presentAt, presentLast: { date: presentLast } })]
     : fixed && presentLast ? [msg("lead.planOf.868", { ref, presentLast: { date: presentLast } })]
     : [...(sameDay ? [msg("lead.planOf.869", { ref, shipBy: { date: shipBy! } })] : shipBy ? [msg("lead.planOf.887", { ref, shipBy: { date: shipBy }, expires: { date: expires } })]
       : expires ? [msg("lead.planOf.870", { ref, expires: { date: expires } })] : []), ...(shipped || lateShip ? [] : [msg("lead.planOf.871", { importer })])];
@@ -1284,7 +1285,7 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
   // it with the order)
   "broker.name": (s) => clearanceParty(s) === s.exporter && !!s.exporter && !orderOf(s) && !openedShipped(s) ? null : { title: msg("notice.clearanceAsked.1", { org: { org: s.importer } }), mail: "clearance_asked" },
   // (the draft eBL to check, from its issuer; asked again with a change, to its issuer, with the shipper's note)
-  "bl.check": (s, st) => { const bl = draftBill(s); return bl ? { title: msg("notice.sendBlForCheck.1", { file: { code: s.id } }), body: msg("bank.callStatus.3", { who: { org: bl.issuer } }), mail: "bill_of_lading" } : undefined; },
+  "bl.check": (s) => { const bl = draftBill(s); return bl ? { title: msg("notice.sendBlForCheck.1", { file: { code: s.id } }), body: msg("bank.callStatus.3", { who: { org: bl.issuer } }), mail: "bill_of_lading" } : undefined; },
   // (or sent back because the goods on the file changed: revised to them, and checked again)
   "bl.draft": (s, st) => billRevisedForGoods(s) ? { title: msg("notice.correctDetails.1", { file: { code: s.id } }), body: msg("notice.correctDetails.2"), mail: "bill_of_lading" }
     : billStage(s) === "changes" ? { title: msg("notice.answerBl.changes", { file: { code: s.id } }), body: draftAnswer(st, s, Date.parse(draftBill(s)?.notes.at(-1)?.at ?? ""), false), mail: "bill_of_lading" } : null,

@@ -137,7 +137,7 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
       : k?.expiry ? renderBi(msg("fileWords.overviewWords.2", { expiry: { date: k.expiry } })) : undefined,
     originals: !o ? undefined : o.how === "telex" ? b("Telex release: none needed", "الإفراج البرقي: لا حاجة إليه")
       // (by road, with the truck, as the originals rule says: never "by courier" for certificates the driver carries; run C6)
-      : renderBi(msg("fileWords.originals", { where: { text: where ?? (o.how === "bank" ? b("Through the banks", "عبر البنوك") : originalsOwed(st, s)?.how === "truck" ? b("With the truck", "مع الشاحنة") : b("By courier", "بالبريد السريع")) }, issued: { code: o.issued ? `${o.issued}` : "" }, track: { code: track ?? "" } })),
+      : renderBi(msg("fileWords.originals", { how: { key: where ? "where" : o.how === "bank" ? "bank" : originalsOwed(st, s)?.how === "truck" ? "truck" : "courier" }, where: { text: where ?? { en: "", ar: "" } }, issued: { code: o.issued ? `${o.issued}` : "" }, track: { code: track ?? "" } })),
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
     // (under the row "البيان الجمركي": the goods released, said as such, never a feminine "it" beside the declaration; run I)
     declaration: releaseOf(s) ? renderBi(msg("fileWords.overviewWords.3", { on: { date: releaseOf(s)!.on } }))

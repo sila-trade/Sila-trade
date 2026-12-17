@@ -1,10 +1,8 @@
 {
  "note": "Message values still made in code, by message, value and what it is (server/scripts/check-values.mjs): each may only go, as it is typed; a new one fails.",
- "total": 22,
+ "total": 13,
  "values": {
   "bank.collectionStepsWords.2|acts|words written in code": 1,
-  "bankRules.againstTerms.10|bankName|words written in code": 1,
-  "bankRules.againstTerms.11|bankName|words written in code": 2,
   "bills.originals.where|bank|a company's name": 1,
   "check.place.same|doc|a document's name": 1,
   "check.place.same|here|a day formatted by hand": 1,
@@ -14,14 +12,8 @@
   "credit.toOrder|doc|a document's name": 1,
   "docWords.wrongTitleWords.1|r|a document's name": 1,
   "engine.declared.agree|docs|a document's name": 1,
-  "fileWords.originals|where|words written in code": 1,
-  "lead.planOf.867|presentAt|a company's name": 1,
-  "link.eblRegisterWords.1|act|words written in code": 1,
-  "link.eblRegisterWords.1|lead|words written in code": 1,
   "notice.advice.intro|request|a document's name": 1,
   "notice.adviceNotice.1|lead|words written in code": 1,
-  "originals.theBills|bills|a document's name": 1,
-  "review.registrationLines.10|who|words written in code": 1,
-  "review.registrationLines.2|who|words written in code": 1
+  "originals.theBills|bills|a document's name": 1
  }
 }

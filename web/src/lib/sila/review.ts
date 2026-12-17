@@ -77,8 +77,8 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     if (!p) return out.push(waiting(key, name, registered ? fragment(msg("review.registrationLines.1", { registered: { code: `${registered}` } })) : b("Not uploaded yet", "لم تُرفع بعد")));
     // every paper uploaded is the reviewer's to check with its issuer, whatever else Sila found on it: done, it says who
     // and when beside what was found
-    const who = ISSUER[type] ?? b("its issuer", "الجهة المصدرة"), done = v?.handChecked?.[key];
-    const checkedNote = done ? renderBi(msg("review.registrationLines.2", { who: { text: who }, by: { person: done.by, or: msg("part.silaReviewer") }, at: { date: done.at } }), { st }) : undefined;
+    const issuer = ISSUER[type], who = issuer ? msg("lead.planOf.191", { part2: { text: issuer } }) : msg("part.itsIssuer"), done = v?.handChecked?.[key];
+    const checkedNote = done ? renderBi(msg("review.registrationLines.2", { who: { msg: who }, by: { person: done.by, or: msg("part.silaReviewer") }, at: { date: done.at } }), { st }) : undefined;
     const found_ = (line: ReviewCheck): number => out.push({ ...line, ...(checkedNote && line.state === "issue" ? { note: fragment(msg("bank.collectionStepsWords.2", { dishonoured: { text: line.note }, acts: { text: checkedNote } })) } : {}), byHand: done ?? {} });
     // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer
     // found that not relevant)
@@ -95,7 +95,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     // reviewer's to check
     const until = p.validUntil ? fragment(msg("review.registrationLines.8", { validUntil: { date: p.validUntil } })) : b("", "");
     if (done && checkedNote) return found_(pass(key, name, fragment(msg("review.registrationLines.9", { number: { code: `${p.number}` }, until: { text: until }, checkedNote: { text: checkedNote } })), p.doc));
-    found_(manual(key, name, fragment(msg("review.registrationLines.10", { registered: { key: registered ? "yes" : "no" }, number: { code: `${p.number}` }, until: { text: until }, who: { text: who } })), p.doc));
+    found_(manual(key, name, fragment(msg("review.registrationLines.10", { registered: { key: registered ? "yes" : "no" }, number: { code: `${p.number}` }, until: { text: until }, who: { msg: who } })), p.doc));
   };
   papered("CR", o.ids.cr, "cr");
   // an import licence from a company that imports, not from a forwarder or an exporter on Sila (its role's papers)

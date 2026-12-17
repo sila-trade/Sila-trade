@@ -73,7 +73,7 @@ export const appointmentAskWords = (st: Pick<State, "orgs">, importer: string): 
 export const askedFilesWords = (files: { id: string }[]): Bi => (files.length === 1 ? renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${files[0].id}` } })) : files.length ? countOf("shipment", files.length) : b("No shipment yet", "لا شحنة بعد"));
 /** Under a shipment a client asked the brokerage to clear, on its desk: the goods, and when they arrive (or arrived). */
 export const askedDeskLine = (x: Pick<Asked, "goods" | "eta">, today = kwDay(clock())): Bi => {
-  return fragment(msg("line.atArrival", { what: { text: x.goods }, at: { msg: x.eta ? arrivalMsg(x.eta, today) : msg("requests.arrivalUnknown") } }));
+  return fragment(msg("line.atArrival", { what: { text: x.goods }, at: { msg: x.eta ? arrivalMsg(x.eta, today) : msg("requests.arrivalUnknown"), inside: true } }));
 };
 export const clearAskWords = (st: Pick<State, "orgs">, x: { importer: string; id: string }): Bi => fragment(msg("notice.askBroker.1", { importer: { org: x.importer }, file: { code: x.id } }), { st: { ...st, docs: {} } });
 export const inviteSentWords = (name: string): Bi => renderBi(msg("requests.inviteSentWords.1", { same: { code: `${name}` } }));

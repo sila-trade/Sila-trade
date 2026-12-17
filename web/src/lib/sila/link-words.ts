@@ -37,11 +37,8 @@ export function eblRegisterWords(s: Shipment, org: string): Bi {
   // read "Send your documents now" above "Register before you issue the eBL")
   if (org === eblIssuerOf(s)) return b("This shipment's transport document is an electronic bill of lading (eBL): it is issued, held and passed only between companies registered on Sila. Register before you issue the eBL.",
     "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. سجّلوا قبل أن تصدروا سند الشحن.");
-  const lead = b("This shipment's transport document is an electronic bill of lading (eBL): it is issued, held and passed only between companies registered on Sila. Send your documents now.",
-    "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم الآن،");
-  const act = org === (billShipper(s) ?? s.exporter) ? b("Register before the eBL is issued to you.", "وسجّلوا قبل أن يصدر سند الشحن إليكم.")
-    : b("Register before the eBL reaches you.", "وسجّلوا قبل أن يصل إليكم سند الشحن.");
-  return fragment(msg("link.eblRegisterWords.1", { lead: { text: lead }, act: { text: act } }));
+  // (the shipper is issued it; anyone after it has it reach them)
+  return fragment(msg("link.eblRegisterWords.1", { ebl: { docType: "EBL" }, short: { docType: "EBL", short: true }, to: { key: org === (billShipper(s) ?? s.exporter) ? "issued" : "reaches" } }), { s });
 }
 const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "")): Bi => (id && st.orgs[id]?.short) || or;
 
