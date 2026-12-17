@@ -4,15 +4,15 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (16 December, Production and Test at batch RR)
+## Now (17 December, Production at batch RR, Test at batch SS)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 9dce87df) | 9dce87df (app and sign-in, 16 Dec) | Test's version: batches A–RR, shipped on the owner's command (16 Dec, after release run 49607952226); the sign-in's realm change since W (the server's service account may read sign-in events, view-events) made through its admin API before the deploy |
-| **Test** | `sila-redesign` (at 9dce87df, batch RR) | 9dce87df (app, 15 Dec, release run 49607952226 passed); sign-in 00b210df (unchanged) | Batches A–RR, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
-| **Work branch** | `claude/chat-session-s8rpc7` | (not deployed) | The site's type scale as the group's other sites have it, and each product screen drawn as the platform draws it on a phone (15 Dec); signing up (/register/) and the payment pages (/pay/) out of search and the sitemap: forms with nothing to read, which Google crawls and leaves out (16 Dec) |
+| **Test** | `sila-redesign` (at 7d6a1dd9, batch SS) | 7d6a1dd9 (app, 17 Dec, release run 49939624015 passed); sign-in 00b210df (unchanged) | Batches A–SS, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
+| **Work branch** | `wip/seats-2026-12-14` | 7d6a1dd9 (on Test as SS) | Nothing waits beyond SS |
 
-## Batches, in order (nothing waits for Production)
+## Batches, in order (SS waits for Production)
 
 | Batch | Commit | Fixes | CI release run | On Test | Owner checked |
 |---|---|---|---|---|---|
@@ -83,6 +83,7 @@ updated with every release.
 | PP | 4ec21b59 | The owner's review of batch OO (11 December): a food packing list's package size asked, not required (PAFN Resolution 6/2023 Art. 54 holds a consignment for a missing packing list, not for one without it); in bulk, the summary names the bill agreed, and "In containers" the line's own sea waybill, eBL or bill of lading; headings over the opening's follow-up questions on the transport document; the file's record as one PDF from the file's header; the brief by product says each chapter's files and how many were flagged; Sila's analytics says a month's duty is not recorded yet in place of KWD 0 | run 449 passed (448, its push run, cancelled) | 11 Dec | shipped 16 Dec |
 | QQ | 9a553fb2 | Fixes found by the release runs: e-mail addresses masked on the written log line, so a request line keeps its method and path (453: the live suites' burst check read "undefined undefined"); paper-bills.ts given its coverage floor (453); the live payments suite waits until the test payment is read, not for its button (454) | run 456 passed (451 stopped by its own web job's missing parser, 453 and 454 failed, fixed; 457, its push run, stopped at the server job's 40 minutes) | 12 Dec | shipped 16 Dec |
 | RR | 9dce87df | The public site (the owner, 15 December): a new front page that follows a shipment from order to arrival, with five product screens (the agency's taken with the food authority's tests opened); new pages for the agencies (Solutions) and analytics (Platform); the eBL page names no other platforms, the security page no providers ("hosted in Kuwait"), About in plainer words; /show opens only for the site's own screens; titles for Privacy, Terms and the eBL Rulebook; the screen stills taken with the agencies on Sila, as the scenario was made | preflight passed (32 min); release run 49607952226 passed | 15 Dec | shipped 16 Dec |
+| SS | 7d6a1dd9 | The by-hand runs C1 to C29 of 14–16 December and the customs signal runs S1 to S17 (runs log N1–N284), each fixed at the formula that made it, not at the screen: one formula per fact (due days, issuer, row status, the lines a document covers), every mode and carriage word from one place, goods named by one function, the reader's confidence by evidence and its reference set of 157 documents (unsure readings left empty for the sender), a company named by e-mail found on Sila before anything is signed, customs and the agencies reading one plan, the duty at stake at the rate the file pays (anti-dumping included), the act table checked against the rules at every walk step (a cancelled file, a removed company), the seat picker by group for an account with many seats; release run 468's findings: the place picker's late blur no longer writes back over a port and consignee just picked (N285), every formula the screens draw by reached by a test; CI's database image from AWS's public mirror (Docker Hub refused the runners) | run 471 passed (466 stopped by Docker Hub's 429; 468 failed on the late blur and coverage, 470 on one coverage floor, fixed) | 17 Dec | |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
