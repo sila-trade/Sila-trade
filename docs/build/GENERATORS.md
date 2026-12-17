@@ -32,6 +32,12 @@ Progress is kept below as each closes.
 - **G3 closed.** A message names goods with the `goods` value (`msg.ts`): the tariff's words, a document's item by its
   place on it. The wording lint refuses a line's typed description in a sentence.
 - **G4, step days.** The walks check every finished step has its day.
+- **Message values typed (17 December).** A message takes each value as the thing itself, so the one formatter
+  says it one way: a document's name ({ name } for a line that outlives its row, read as `row` reads it), a company
+  ({ org }, with its part where it has no name), a day against today ({ when }: "today", "in 3 days"), an amount
+  ({ money }), another sentence ({ msg }). Values made in code (check-values.mjs) 130 to 13; the "{a}: {b}" join used
+  for a dozen different lines is a message per meaning. A document's name after a colon keeps its capital where it
+  stands as a list's item, never where a clause goes on from it (msg-format.ts), one rule where each line had its own.
 - **G5 closed.** The reference set (`server/test/fixtures/reference`, `reader-reference.test.ts`): the 157 documents the
   runs sent, each with the values its sender confirmed. A field the reader marks sure that differs from the document
   fails it; `scripts/check.sh` runs it whenever `server/src/reader` changed. On 15 December: 840 of 1,098 fields read sure

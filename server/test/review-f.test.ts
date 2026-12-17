@@ -34,7 +34,7 @@ describe("run F", () => {
     expect(eblRegisterWords(s, "line-x").en).toMatch(/ Register before you issue the eBL\.$/);
     expect(eblRegisterWords(s, "sup-x").en).toMatch(/ Register before the eBL is issued to you\.$/);
     expect(eblRegisterWords(s, "agent-x").en).toMatch(/ Register before the eBL reaches you\.$/);
-    expect(eblRegisterWords(s, "sup-x").ar).toMatch(/وسجّلوا قبل أن يصدر سند الشحن إليكم\.$/);
+    expect(eblRegisterWords(s, "sup-x").ar).toMatch(/وسجّلوا قبل أن يصدر سند الشحن الإلكتروني إليكم\.$/);
     for (const org of ["sup-x", "agent-x"]) expect(eblRegisterWords(s, org).en).not.toMatch(/you issue/);
     // (its issuer has nothing to send before it registers: the eBL is its document; manual run 10, M138)
     expect(eblRegisterWords(s, "line-x").en).not.toMatch(/Send your documents/);
