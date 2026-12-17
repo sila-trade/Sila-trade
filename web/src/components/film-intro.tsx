@@ -17,7 +17,9 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
  * move (a scroll, a swipe, a key or a tap), the whole way in one movement. The film eases larger and darker as it is
  * covered and pauses once it is; the header comes in when the sheet has nearly arrived. Every browser gets the <video>
  * first; if it is refused (iOS Low Power Mode refuses any <video>), the film plays as its own frames on a canvas: the same
- * frames at the same size and rate, looping in the same way. With reduced motion or data saver nothing moves by itself,
+ * frames at the same size and rate, looping in the same way. Until the video is actually playing its still lies over it,
+ * so the browser's play button, drawn on a video that has not started, is never seen; the video itself stays on screen
+ * under the still, because Safari will not autoplay a hidden video. With reduced motion or data saver nothing moves by itself,
  * and a link to a section further down opens there.
  */
 export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
@@ -33,6 +35,9 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
   const [covered, setCovered] = useState(false);
   const [cue, setCue] = useState(false);
   const [refusedVideo, setRefusedVideo] = useState(false);
+  /** the file whose video has shown its first moving frame: the still over it fades */
+  const [playingSrc, setPlayingSrc] = useState<string | null>(null);
+  const playing = src !== null && playingSrc === src;
   const film = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
@@ -176,8 +181,16 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
                 tried.current.add(src);
                 if (!tried.current.has(other)) setSrc(other); else refused();
               }}
+              onPlaying={() => setPlayingSrc(src)}
+              onTimeUpdate={(e) => { if (e.currentTarget.currentTime > 0) setPlayingSrc(src); }}
               className="film-video absolute inset-0 h-full w-full object-cover"
               style={{ objectPosition: pos }} />
+          )}
+          {src && (
+            <picture>
+              <source media={PORTRAIT} srcSet={reel.phone.poster} />
+              <img src={reel.desk.poster} alt="" className={cx("pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-500", playing ? "opacity-0" : "opacity-100")} style={{ objectPosition: pos }} />
+            </picture>
           )}
         </div>
         <button type="button" onClick={(e) => { e.stopPropagation(); slide(); }} aria-label={label}

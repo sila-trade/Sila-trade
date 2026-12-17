@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight, Package, Send, ShieldCheck, Ship } from "lucide-react";
+import { FilmCurtain } from "@/components/film-intro";
 import { ArrowLink, SitePage, useSiteL, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
 import { btnLg, cx } from "@/components/ui";
@@ -9,8 +10,9 @@ import { SITE_NAV } from "@/lib/site";
 import { learnMoreWords } from "@/lib/sila/site-words";
 
 /**
- * The public home page: what Sila does in a line, a shipment followed from the order to its arrival, then each part of
- * the work with the real screen that shows it, and who works in Sila. The home page names no country: Kuwait appears on
+ * The public home page: the sea film fills the first screen and the site slides up over it (components/film-intro); then
+ * what Sila does in a line, a shipment followed from the order to its arrival, each part of the work with the real
+ * screen that shows it, and who works in Sila. The home page names no country: Kuwait appears on
  * the pages where it is product fact.
  */
 export default function Home() {
@@ -64,10 +66,11 @@ export default function Home() {
   const who = SITE_NAV.find((m) => m.key === "solutions")?.items ?? [];
 
   return (
-    <SitePage>
+    <SitePage overlay>
+      <FilmCurtain focus={{ desk: "50% 55%", phone: "50% 50%" }} label={tx("Continue to the site", "تابعوا إلى الموقع", "Перейти на сайт")}>
       {/* What Sila does, and one shipment from the order to its arrival */}
-      <section className="bg-[linear-gradient(180deg,var(--color-ice-50),#ffffff)]">
-        <div className="mx-auto max-w-[1180px] px-5 pb-14 pt-12 sm:px-8 sm:pb-20 sm:pt-20">
+      <section className="rounded-t-[inherit] bg-[linear-gradient(180deg,var(--color-ice-50),#ffffff)]">
+        <div className="mx-auto max-w-[1180px] px-5 pb-14 pt-28 sm:px-8 sm:pb-20 sm:pt-36">
           <div className="sm:text-center">
             <h1 className="hx-display mx-auto max-w-[52rem] text-fg">{tx("Your shipment's paperwork, ready before the goods arrive", "مستندات شحنتكم جاهزة قبل وصول البضاعة", "Документы вашей поставки готовы до прибытия товаров")}</h1>
             <p className="mx-auto mt-5 max-w-[46rem] text-[16px] leading-relaxed text-fg/75 sm:mt-6 sm:text-[17px]">
@@ -125,6 +128,7 @@ export default function Home() {
           </ul>
         </div>
       </section>
+      </FilmCurtain>
     </SitePage>
   );
 }

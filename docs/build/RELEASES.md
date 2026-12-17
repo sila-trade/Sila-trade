@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at efd6841f) | efd6841f (app, 16 Dec); sign-in 9dce87df (unchanged) | Test's version: batches A–SS, SS shipped on the owner's command (16 Dec, "now release the sitemap fix", after release run 49764511270); the sign-in's realm change since W (view-events for the server's service account) made through its admin API before RR's deploy |
 | **Test** | `sila-redesign` (at efd6841f, batch SS) | efd6841f (app, 16 Dec, release run 49764511270 passed); sign-in 00b210df (unchanged) | Batches A–SS, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
-| **Work branch** | `claude/chat-session-s8rpc7` | (not deployed) | Nothing waiting |
+| **Work branch** | `claude/chat-session-s8rpc7` | (not deployed; held on the owner's word, 17 Dec) | The home page opens on the sea film again, the site sliding up over it (the owner, 17 Dec: dropped with the 15 December home page without his say); the film's still lies over the video until it plays, so no play button shows while it loads |
 
 ## Batches, in order (nothing waits for Production)
 
