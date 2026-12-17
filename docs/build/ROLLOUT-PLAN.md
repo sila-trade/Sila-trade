@@ -22,7 +22,7 @@ broker-runs-the-client's-file work (commits 5b6be442, 254b0228, 84386e83) and it
 | 1.4 One fact for who stands for the importer | done | b22b64e8 | `engine.ts importerSeat`, `importerHand`: 190 comparisons moved; ratchet `importer-hand` at 30, to 0 in 2.2 |
 | 1.5 The broker's screens | done | b22b64e8 | Record a client (desk), New shipment (client page), `/broker/new/?for=`: wizard with no broker step, payments and bills its client's standing allows |
 | 1.6 Walked before it ships | done | b22b64e8 | `broker: opens, alone` walked with all 165 turns; guard `opening-walked.test.ts` (5 opening fields wait for Phase 4: category, freeZone, goods, invoice, others) |
-| Phase 1 check | | | |
+| Phase 1 check | done, Test part waits for the release | (this commit) | Rig, in the browser: client off Sila recorded (licence copy, authorization on its card); wizard for it offers advance, open account, no commercial value and no eBL, speaks of "your client"; file opened on the broker's desk with the broker as "You". Client on Sila: every payment offered. Found and fixed: wizard words in the buyer's voice, the last step reading a post not chosen yet, documents set to go on to the broker itself, the customs line said to the importer. Server: no notice or e-mail to a client off Sila; the client's bank steps refused to its broker (not_importer). Walks: all 165 turns with both ways; check.sh and the db lane green. Open on Test with the next release |
 | 2.1 Who may act, from one table | | | |
 | 2.2 One way to tell the importer's side | | | |
 | 2.3 Kuwait's cast in the walks | | | |

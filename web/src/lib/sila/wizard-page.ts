@@ -13,7 +13,7 @@ import { clientOffSila } from "./view";
 import { fromQuestion } from "./rows";
 import { companyAt, foundOf, type CompanyFound } from "./parties";
 import { needOf, UI } from "./ui-words";
-import { WIZARD_UI } from "./wizard-ui";
+import { WIZARD_CLIENT_UI, WIZARD_UI as IMPORTER_UI } from "./wizard-ui";
 
 // The new-file form (components/sila/new-shipment.tsx), as data: from the importer's answers so far, what each step
 // asks, whether it is answered, who takes the file, and the documents the file will need. The form lays the steps out
@@ -86,6 +86,8 @@ export const emptyForm = (): WizardForm => ({
  * standing allows (policy.ts opensOn: a client off Sila pays outside the banks, under no eBL). */
 export function wizardModel(st: State, importer: string, f: WizardForm, supQuery: string, atBroker?: CompanyFound, by?: string) {
   const forClient = !!by && by !== importer;
+  // (the buyer's own words said of the client where its broker opens the file)
+  const WIZARD_UI = forClient ? { ...IMPORTER_UI, ...WIZARD_CLIENT_UI } as typeof IMPORTER_UI : IMPORTER_UI;
   const keys: Step[] = forClient ? ["supplier", "goods", "deal", "transport"] : ["supplier", "goods", "deal", "transport", "broker"];
   // (the payments and the bills the file may be opened on)
   const pays = PAYMENTS.filter((p) => opensOn(st, importer, { payment: p.k }));
@@ -101,7 +103,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const keepSup = f.exporter && f.exporter !== "__new" ? f.exporter : undefined;
   const allSuppliers = supplierChoices(st, importer, "", keepSup), found = supplierChoices(st, importer, supQuery, keepSup);
   const suppliers = supQuery.trim() ? found : [...found.slice(0, SUPPLIERS_SHOWN), ...found.slice(SUPPLIERS_SHOWN).filter((o) => o.id === keepSup)];
-  const pw = supplierPickWords(allSuppliers.length);
+  const pw = supplierPickWords(allSuppliers.length, forClient);
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   const brokers = st.mandates.filter((m) => m.importer === importer && m.state === "active");
   // brokerages this importer has worked with that are on Sila now: one it invited that has since registered (its
@@ -171,7 +173,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const posts = Object.entries(POSTS).filter(([, p]) => p.mode === mode);
   // a mode with one customs post arrives there; by sea the importer says which port
   const post = POSTS[f.post]?.mode === mode ? f.post : posts.length === 1 ? posts[0][0] : "";
-  const terms = mode ? incotermChoices(mode, mode === "sea" && !!f.bulk) : [];
+  const terms = mode ? incotermChoices(mode, mode === "sea" && !!f.bulk, forClient) : [];
   const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
   // the customs clearance left to another party, which names the broker: the importer's forwarder (whatever the terms),
   // the shipping line or its agent selling door delivery (by sea), or the supplier delivering under D terms
@@ -284,7 +286,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
       [asksFrom && !leaves, WIZARD_UI.whereDoTheGoodsShip], [asksMarket && !market, WIZARD_UI.localMarketOrFreeZone]]),
     goods: needOf([[!codesOk || !othersOk, WIZARD_UI.findTheGoods]]),
     deal: needOf([[!mode, WIZARD_UI.howDoTheGoodsTravel], [!incoterm, WIZARD_UI.deliveryTerms],
-      [!f.payment || (others.length > 0 && !SEVERAL.includes(f.payment)), wizardWords.howPay(newSup ? b(f.newName.trim(), f.newName.trim()) : st.orgs[f.exporter]?.short)],
+      [!f.payment || (others.length > 0 && !SEVERAL.includes(f.payment)), wizardWords.howPay(newSup ? b(f.newName.trim(), f.newName.trim()) : st.orgs[f.exporter]?.short, forClient)],
       [mode === "sea" && !f.bill, WIZARD_UI.whichTransportDocument]]),
     transport: needOf([[!post, WIZARD_UI.arrivingAt], [newFwd_ && !f.fwdName.trim(), WIZARD_UI.forwarderSCompanyName], [newFwd_ && (!isEmail(f.fwdEmail) || !f.fwdCountry), WIZARD_UI.yourForwarder]]),
     broker: brokerOk ? null : needOf([[true, WIZARD_UI.whoArrangesTheCustomsClearance]]),

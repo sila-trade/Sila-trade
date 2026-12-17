@@ -85,7 +85,7 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
     state: sharedWithCustoms(s) || pending
       ? renderBi(msg("fileWords.share.state", { when: { key: sharedWithCustoms(s) ? "now" : "pending" }, gov: { text: who }, one: { key: one ? "yes" : "no" },
         how: { key: sharedWithCustoms(s) && atCustoms(s) ? "seen" : s.autoRelease ? "invoice" : "send" }, switch: { key: onSwitch ? "yes" : "no" } }))
-      : renderBi(msg("fileWords.customsSwitchWords.1", { reader: { key: importerSeat(s, org) ? "importer" : org === s.broker ? "broker" : "other" } })),
+      : renderBi(msg("fileWords.customsSwitchWords.1", { reader: { key: org === s.broker ? "broker" : importerSeat(s, org) ? "importer" : "other" } })),
     // (and, the goods not in yet, the review before they arrive goes with it)
     stop: renderBi(msg("fileWords.share.stop", { now: { key: pending || !atCustoms(s) ? "no" : "yes" }, gov: { text: who }, arrived: { key: arrived ? "yes" : "no" } })) };
 }

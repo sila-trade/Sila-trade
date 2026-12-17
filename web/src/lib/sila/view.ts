@@ -299,7 +299,8 @@ export function needsDoc(st: St, s: Shipment, org: string, id: string): boolean 
  */
 export function autoRoute(st: St, s: Shipment, targets: string[]): { org: string; types: DocType[] }[] {
   const types = autoTypes(s);
-  return targets.map((org) => ({ org, types: types.filter((t) => usersOf(st, s, t).includes(org)) })).filter((x) => x.types.length);
+  // (never to the company in the importer's seat, which has them as they come in: engine.ts importerSeat)
+  return targets.filter((org) => !importerSeat(s, org)).map((org) => ({ org, types: types.filter((t) => usersOf(st, s, t).includes(org)) })).filter((x) => x.types.length);
 }
 const autoTypes = (s: Shipment) => [...new Set(s.checklist.filter((i) => i.owner !== s.importer && (isOpen(i) || !!i.doc)).map((i) => i.type))];
 

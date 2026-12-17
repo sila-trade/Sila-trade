@@ -235,6 +235,7 @@ export const BROKER_DESK_UI = {
 } as const;
 
 export const BROKER_CLIENTS_UI = {
+  authorization: b("Authorization", "التفويض"),
   appointment: b("Appointment", "التفويض"),
   appointmentAndPapers: b("Appointment and papers", "التفويض والأوراق"),
   backToTheDesk: b("Back to the desk", "العودة إلى المكتب"),

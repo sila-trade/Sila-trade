@@ -212,6 +212,12 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(code(() => COMMANDS.createShipment(st, broker, { ...rest, importer: client, billKind: "ebl" }))).toBe("client_off_sila");
     expect(code(() => COMMANDS.correctDetails(st, broker, id, { payment: "cad", collection: "dp" }))).toBe("client_off_sila");
     expect(st.notices.some((n) => n.org === client)).toBe(false);
+    expect(st.mails.some((m) => m.to === client)).toBe(false);
+    // a file the broker opens for a client on Sila: the client's bank and its credit stay the client's own
+    const lc = COMMANDS.createShipment(st, broker, { ...rest, importer: "gulf", payment: "lc" }) as string;
+    expect(file(lc)).toMatchObject({ importer: "gulf", broker: "mirqab", createdBy: "mirqab" });
+    const row = file(lc).checklist.find((i) => i.type === "LC")!;
+    expect(code(() => COMMANDS.shareWithBank(st, broker, lc, "qibla", [], [row.key]))).toBe("not_importer");
     // the client opens its own too, naming the broker it appointed on Sila
     const theirs = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
     expect(file(theirs)).toMatchObject({ importer: "gulf", createdBy: "gulf" });

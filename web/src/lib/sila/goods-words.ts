@@ -76,12 +76,13 @@ export const SUPPLIERS_SHOWN = 6;
  * Picking the supplier (new-shipment.tsx, name-supplier.tsx): "A new supplier" first, then the most recent ones, and a
  * search once there are more than SUPPLIERS_SHOWN (the owner, 6 November).
  */
-export function supplierPickWords(total: number) {
+export function supplierPickWords(total: number, forClient = false) {
   return {
-    search: b("Search your suppliers", "ابحثوا في مورّديكم"),
+    search: forClient ? b("Search your client's suppliers", "ابحثوا في مورّدي عميلكم") : b("Search your suppliers", "ابحثوا في مورّديكم"),
     placeholder: b("Name, e-mail or country", "الاسم أو البريد أو الدولة"),
     recent: total > SUPPLIERS_SHOWN ? renderBi(msg("goods.supplierPickWords.1", { sUPPLIERSSHOWN: { n: SUPPLIERS_SHOWN }, total: { n: total } })) : undefined,
-    none: b("None of your suppliers matches. Check the spelling, or add it as a new supplier.", "لا يطابق البحثَ أيٌّ من مورّديكم. تحقّقوا من الكتابة، أو أضيفوه مورداً جديداً.") };
+    none: forClient ? b("None of your client's suppliers matches. Check the spelling, or add it as a new supplier.", "لا يطابق البحثَ أيٌّ من مورّدي عميلكم. تحقّقوا من الكتابة، أو أضيفوه مورّداً جديداً.")
+      : b("None of your suppliers matches. Check the spelling, or add it as a new supplier.", "لا يطابق البحثَ أيٌّ من مورّديكم. تحقّقوا من الكتابة، أو أضيفوه مورداً جديداً.") };
 }
 
 /**
@@ -124,10 +125,10 @@ export const autoSendWords = (listed: number) => (listed
  * reference are set apart from the sentence's direction (a phone in Arabic showed "(sila.team.kw+sup-) … (w1@gmail.com"
  * scrambled around the name, 7 November).
  */
-export function orderGoesWords(o: { name: string; email?: string; payment: string; credit?: string; docs: number }): Bi {
+export function orderGoesWords(o: { name: string; email?: string; payment: string; credit?: string; docs: number; client?: boolean }): Bi {
   const who = { name: { text: b(o.name, isolate(o.name)) }, email: { text: b(o.email ?? "", o.email ? isolate(o.email) : "") }, named: { key: o.name ? "yes" : "no" }, mailed: { key: o.email ? "yes" : "no" } };
   const how = o.payment === "lc" && o.credit ? "credit" : o.payment === "lc" || o.payment === "advance" || o.payment === "cad" ? o.payment : "other";
-  return renderBi(msg("order.goes", { ...who, how: { key: how }, docs: { n: o.docs }, others: { n: o.docs - 1 }, credit: { text: b(o.credit ?? "", o.credit ? isolate(o.credit) : "") }, proforma: { docType: "PROFORMA" }, lc: { docType: "LC" } }));
+  return renderBi(msg("order.goes", { ...who, buyer: { key: o.client ? "client" : "you" }, how: { key: how }, docs: { n: o.docs }, others: { n: o.docs - 1 }, credit: { text: b(o.credit ?? "", o.credit ? isolate(o.credit) : "") }, proforma: { docType: "PROFORMA" }, lc: { docType: "LC" } }));
 }
 
 /**
@@ -246,7 +247,7 @@ export const wizardWords = {
     const chosen = [x.supplier, x.goods && b(lowerFirst(x.goods.en), x.goods.ar), x.way, x.terms ? b(x.terms, x.terms) : undefined, x.payment && b(lowerFirst(x.payment.en), x.payment.ar)].filter((y): y is Bi => !!y?.en.trim());
     return chosen.length ? renderBi(msg("goods.carryingOn", { chosen: { list: chosen.map((y) => ({ text: y })), join: "semi" } })) : b("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتموها.");
   },
-  howPay: (supplier?: Bi): Bi => renderBi(msg("goods.dealMeansWords.19", { named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } } })),
+  howPay: (supplier?: Bi, client = false): Bi => renderBi(msg("goods.dealMeansWords.19", { named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } }, buyer: { key: client ? "client" : "you" } })),
   underCredit: (ref: string): Bi => renderBi(msg("goods.dealMeansWords.20", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` } })),
   creditDrawn: (file: string): Bi => renderBi(msg("goods.dealMeansWords.21", { file: { code: `${file}` } })),
   /** In containers, the line's own bill: the one agreed (a sea waybill or an eBL), else its bill of lading. */

@@ -33,7 +33,7 @@ import { partyLabel } from "./release";
 import { HOME } from "@/lib/sila/home";
 import { packingAskedWords } from "@/lib/sila/doc-words";
 import { customsSwitchWords, supplierClearsWords } from "@/lib/sila/file-words";
-import { WIZARD_UI } from "@/lib/sila/wizard-ui";
+import { WIZARD_CLIENT_UI, WIZARD_UI as IMPORTER_UI } from "@/lib/sila/wizard-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 import { NewCompanyFields } from "./new-company";
 import { useCompanyAt } from "./company-at";
@@ -90,9 +90,11 @@ function Wizard({ client }: { client: string }) {
   if (!me || !st) return null;
   // the importer opens its own shipment; its customs broker opens one for a client it clears for (policy.ts opensFor)
   const forClient = !!client && me.org.kind === "broker" && opensFor(st, me.actor, client);
-  if (me.org.profile !== "importer" && !forClient) return <Card className="p-8 text-center text-muted">{say(WIZARD_UI.shipmentsAreOpenedByThe)}</Card>;
+  if (me.org.profile !== "importer" && !forClient) return <Card className="p-8 text-center text-muted">{say(IMPORTER_UI.shipmentsAreOpenedByThe)}</Card>;
 
   const importer = forClient ? client : me.org.id;
+  // (the buyer's own words said of the client where its broker opens the file: wizard-ui.ts WIZARD_CLIENT_UI)
+  const WIZARD_UI = forClient ? { ...IMPORTER_UI, ...WIZARD_CLIENT_UI } as typeof IMPORTER_UI : IMPORTER_UI;
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
   const { pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
   // (where Sila charges per file: billing.ts)
@@ -178,7 +180,7 @@ function Wizard({ client }: { client: string }) {
   } } as State;
   // (the clearance left to another party shares by its own box, f.share, as the file opens with it)
   // (with how documents go on, as the file opens with it: sent automatically, customs sees the file from the invoice; run C4)
-  const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...customsSide(draft), shared: arranging ? f.share : willShare }, ...(f.auto ? { autoRelease: { by: me.actor.person, at: "" } } : {}) };
+  const pv: Shipment = { ...draft, broker: forClient ? me.org.id : pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...customsSide(draft), shared: arranging ? f.share : willShare }, ...(f.auto ? { autoRelease: { by: me.actor.person, at: "" } } : {}) };
   // customs and the agencies are decided once, by letting customs see the file: they get what they use either way
   const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder].filter((o): o is string => !!o));
   const brokerName = signing ? L(st.orgs[signing]?.short ?? atMail?.short ?? { en: "", ar: "" }) : byEmail ? mail : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";
@@ -360,7 +362,7 @@ function Wizard({ client }: { client: string }) {
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => !buyerCarries(t.k)).map(termButton)}</div>
                 </div>
                 {incoterm && <div>
-                  <h2 className="text-[17px] font-semibold">{say(wizardWords.howPay(supplierBi))}</h2>
+                  <h2 className="text-[17px] font-semibold">{say(wizardWords.howPay(supplierBi, forClient))}</h2>
                   <p className="mt-1 text-[13px] text-muted">{say(WIZARD_UI.itDecidesWhenTheSupplier)}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {pays.filter((p) => !others.length || SEVERAL.includes(p.k)).map((p) => (
@@ -557,7 +559,7 @@ function Wizard({ client }: { client: string }) {
                 <h3 className="text-[14px] font-semibold">{say(WIZARD_UI.whatHappensWhenYouOpen)}</h3>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">
                   {/* the order first; under a credit the supplier's proforma follows, and what it ships and presents follows the credit */}
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(orderGoesWords({ name: supplierName, email: supplierEmail, payment: f.payment, credit: drawing?.ref, docs: fromSupplier }))}</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(orderGoesWords({ name: supplierName, email: supplierEmail, payment: f.payment, credit: drawing?.ref, docs: fromSupplier, client: forClient }))}</li>
                   {/* each further supplier: its own invoice, asked as the file opens, on its own link (D248) */}
                   {others.map((_, k) => <li key={`other-${k}`} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(ow.asked(otherName(k)))}</li>)}
                   {/* the importer's forwarder books once the deal stands: after the proforma, the credit, or the payment in advance */}
@@ -578,7 +580,8 @@ function Wizard({ client }: { client: string }) {
                     : say(WIZARD_UI.noBrokerYetChooseOne)}</li>
                   {/* whether customs sees the file before the goods arrive, as the file's own switch will say it (run C2, N23: with
                       the broker chosen later the box went, and the summary said nothing) */}
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(customsSwitchWords(pst, pv, importer, false).state)}</li>
+                  {/* (once the post is chosen: a broker opening its client's file has the post on this last step) */}
+                  {post && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(customsSwitchWords(pst, pv, forClient ? me.org.id : importer, false).state)}</li>}
                   {/* paid by a credit: the bank's part comes from the file, through its own link */}
                   {/* a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */}
                   {f.payment === "lc" && drawing && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.creditCopy(drawing.ref, drawing.file))}</li>}

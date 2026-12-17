@@ -152,3 +152,35 @@ export const WIZARD_UI = {
   yourSupplier: b("Your supplier", "مورّدكم"),
   yourSupplierShort: b("Your supplier", "المورد"),
 } as const;
+
+/** The same steps where a customs broker opens the file for its client (new-shipment.tsx, ?for=): the buyer's own words
+ * said of the client, never of the broker, which has no supplier, bank or forwarder in the sale. */
+export const WIZARD_CLIENT_UI: Partial<Record<keyof typeof WIZARD_UI, Bi>> = {
+  youBookTheTransport: b("Your client books the transport", "يحجز عميلكم النقل"),
+  whoIsYourSupplier: b("Who is your client's supplier?", "من مورّد عميلكم؟"),
+  theCompanySellingYouThe: b("The company selling your client the goods. It gets one request for exactly the documents this shipment needs.", "الشركة التي تبيع عميلكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط."),
+  whatAreYouImporting: b("What is your client importing?", "ماذا يستورد عميلكم؟"),
+  coveredByYourAppointmentOf: b("Covered by your client's authorization to", "يغطّيه تفويض عميلكم لـ"),
+  yourSupplier: b("The supplier", "المورد"),
+  yourForwarder: b("Your client's forwarder", "وكيل شحن عميلكم"),
+  yourForwarderIfYouVe: b("Your client's forwarder, if it has booked one", "وكيل شحن عميلكم، إن كان قد حجز معه"),
+  howTheOriginalsReachYou: b("How the originals reach your client", "كيف تصل الأصول إلى عميلكم"),
+  itDecidesWhenTheSupplier: b("It decides when the supplier is paid and how the original documents reach your client.", "يحدد متى يُدفع للمورد وكيف تصل المستندات الأصلية إلى عميلكم."),
+  youPayTheSupplierAn: b("Your client pays the supplier an agreed time after the goods leave, such as 30 or 60 days. It sends it the original documents.", "يدفع عميلكم إلى المورد بعد الشحن بمدة متفق عليها، كأن تكون 30 أو 60 يوماً، ويرسل إليه المورد المستندات الأصلية."),
+  youPayTheSupplierBefore: b("Your client pays the supplier before the goods leave. It then sends it the original documents.", "يدفع عميلكم إلى المورد قبل شحن البضاعة، ثم يرسل إليه المورد المستندات الأصلية."),
+  samplesOrGoodsReplacedFree: b("Samples, or goods replaced free of charge: your client pays nothing. The supplier's proforma invoice states their value for customs.", "عيّنات، أو بضاعة تُستبدل مجاناً: لا يدفع عميلكم شيئاً، وتذكر فاتورة المورد المبدئية قيمتها للجمارك."),
+  theSupplierSendsYouThe: b("The supplier sends your client the originals.", "يرسل المورد الأصول إلى عميلكم."),
+  asOnTheSupplierS: b("As on the supplier's proforma or your client's contract (Incoterms 2020). They decide who books and pays the transport.", "كما في فاتورة المورد المبدئية أو عقد عميلكم (إنكوترمز 2020)، وتحدد من يحجز النقل ويدفعه."),
+  asAgreedWithTheSupplier: b("As agreed with the supplier. Your client's carrier or forwarder gives it.", "كما اتُّفق مع المورد، ويعطيها ناقل عميلكم أو وكيل شحنه."),
+  unusualWithExwTheTransport: b("Unusual with EXW: the transport document is issued to your client's forwarder, not to the supplier.", "غير معتاد مع EXW: يصدر مستند النقل لوكيل شحن عميلكم لا للمورد."),
+  onYourEarlierShipments: b(" · on your client's earlier shipments", " · في شحنات عميلكم السابقة"),
+  youPayThenYourBank: b("Your client pays, then its bank hands over the documents.", "يدفع عميلكم ثم يسلّمه بنكه المستندات."),
+  yourBankIssuesItAgainst: b("Your client's bank issues it against the supplier's proforma invoice.", "يصدره بنك عميلكم مقابل فاتورة المورد المبدئية."),
+  yourBankOpensALetter: b("Your client's bank opens a letter of credit. It pays the supplier once the documents match it, then hands them to your client.", "يفتح بنك عميلكم اعتماداً مستندياً، فيدفع إلى المورد عندما تطابقه المستندات ثم يسلّمها إلى عميلكم."),
+  theSupplierSBankSends: b("The supplier's bank sends the original documents to your client's bank. Your client pays, or accepts a draft, there and it hands them over.", "يرسل بنك المورد المستندات الأصلية إلى بنك عميلكم، فيدفع عميلكم أو يقبل كمبيالة لديه ويسلّمه المستندات."),
+  theBankBuysTheGoods: b("The bank buys the goods and sells them to your client, payable later.", "يشتري البنك البضاعة ويبيعها لعميلكم بثمن مؤجل."),
+  theBankPaysReleasesThe: b("The bank pays, releases the documents against your client's trust receipt, and your client repays later.", "يدفع البنك، ويفرج عن المستندات مقابل إيصال الأمانة من عميلكم، ويسدّد عميلكم لاحقاً."),
+  doesYourBankFinanceIt: b("Does your client's bank finance it?", "هل يموّلها بنك عميلكم؟"),
+  chosenNowWithTheFile: b("Your client's bank decides. Your client can change or withdraw the request on the file until it does.", "يقرّر بنك عميلكم. ويمكن لعميلكم تغيير الطلب أو سحبه في الملف حتى يقرّر."),
+  openTheFileAndAsk: b("Open the file and ask the supplier", "افتحوا الملف واطلبوا من المورد"),
+};

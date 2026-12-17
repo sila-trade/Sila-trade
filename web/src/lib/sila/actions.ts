@@ -6138,7 +6138,8 @@ export function recordClient(st: State, a: Actor, c: { name: string; nameAr?: st
   else known.ids = { ...known.ids, importLicence: licence, customsCode: code };
   const m = st.mandates.find((x) => x.importer === id && x.broker === a.org && x.state !== "ended");
   if (m) Object.assign(m, { state: "active", outside: true, authorization: { no, on } });
-  else st.mandates.push({ id: mandateId(st), importer: id, broker: a.org, state: "active", invitedBy: a.org, from: now(), shareWithCustoms: false, outside: true, authorization: { no, on } });
+  // (in force since the client signed it)
+  else st.mandates.push({ id: mandateId(st), importer: id, broker: a.org, state: "active", invitedBy: a.org, from: new Date(`${on}T12:00:00+03:00`).toISOString(), shareWithCustoms: false, outside: true, authorization: { no, on } });
   // (the licence copy as the client's paper, kept on its record, sent by the broker for it; a new copy replaces the old)
   const t = now(), doc = uid("DOC"), cur = st.papers.find((x) => x.org === id && x.type === "IL"), old = cur ? st.docs[cur.doc] : undefined;
   st.docs[doc] = { id: doc, type: "IL", number: licence, issuer: id, submittedBy: a.org, addedFor: id, person: a.person, at: t, version: (old?.version ?? 0) + 1, ...(old ? { supersedes: old.id } : {}),
