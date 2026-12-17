@@ -1075,7 +1075,10 @@ export type Shipment = {
    */
   financing?: { kind: Financing; at: string; by: string;
     answer?: { granted: boolean; ref: string; at: string; by: string; recordedBy: string; due?: string; reason?: string };
-    sold?: { ref: string; at: string; by: string; recordedBy: string } };
+    sold?: { ref: string; at: string; by: string; recordedBy: string };
+    /** what the seller is shown of it (view.ts): that the order is bought through the buyer's bank, never the bank's sale on
+     * to the importer, so the bank's advice reads as its request for payment */
+    seen?: "seller" };
   /** opened once the goods had already left (the importer came to Sila mid-shipment): the deal was struck and, paid in
    * advance, paid, so nothing waits for the proforma or the payment (bank.ts proformaPending, advancePending) */
   shippedAtOpening?: true;

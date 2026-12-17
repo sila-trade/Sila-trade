@@ -731,7 +731,7 @@ function releasedTo(st: State, org: string, now = clock()): State {
       financing: importerSeat(s, org) || org === s.bank || st.orgs[org]?.kind === "operator" ? s.financing
         // (the supplier, under Murabaha: only that the order is bought through the buyer's bank, and whether the bank has
         // agreed; never its reference, its terms or its day: the owner, 3 November)
-        : org === s.exporter && s.financing?.kind === "murabaha" ? { kind: "murabaha" as const, at: s.financing.at, by: "",
+        : org === s.exporter && s.financing?.kind === "murabaha" ? { kind: "murabaha" as const, at: s.financing.at, by: "", seen: "seller" as const,
           ...(s.financing.answer ? { answer: { granted: s.financing.answer.granted, ref: "", at: s.financing.answer.at, by: "", recordedBy: "" } } : {}) }
         : undefined,
       guarantee: !s.guarantee || importerSeat(s, org) || org === s.agent || org === s.guarantee.bank || broker || st.orgs[org]?.kind === "operator" ? s.guarantee : undefined,

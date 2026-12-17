@@ -76,7 +76,11 @@ import { actNotices, leadWords } from "@core/workflow/act-words";
 import { orderAnswered } from "@core/stage";
 import { render as renderMsg } from "@core/msg";
 import { fileFacts, workflowMail } from "../src/mail/templates";
-import { catalogueProblems, flushRecorded } from "./catalogue";
+import { catalogueProblems, flushRecorded, partOn } from "./catalogue";
+// (who practice says acts on each step, and when a step can't arise: spec/windows.json, ROLLOUT-PLAN.md Phase 3)
+type WindowRule = { act: string; by: string[]; when?: Partial<Record<"payment" | "collection" | "mode" | "rule", string[]>>; why: string };
+const WINDOWS = new Map((JSON.parse(fs.readFileSync(new URL("./spec/windows.json", import.meta.url), "utf8")).acts as WindowRule[]).map((r) => [r.act, r]));
+const NEVER = (JSON.parse(fs.readFileSync(new URL("./spec/windows.json", import.meta.url), "utf8")).never as { family: string; match: string; parts: string[]; why: string }[]).map((n) => ({ ...n, re: new RegExp(n.match, "i") }));
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every way a file runs, walked from opening to the end of Sila's part, each step taken by the party Sila tells to take
@@ -1574,6 +1578,21 @@ function screens(where: string, notices: State["notices"]) {
       if (row ? sendRule(st, s, actor(x.org!), row) : rule?.(st, s, actor(x.org!), now, x.act.deal)) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: "early", on: x.on }) + "\n");
     }
   }
+  // every act by the part practice gives it, and none on a file whose terms rule it out: the window spec, written from
+  // Incoterms 2020, UCP 600, URC 522 and Kuwait's customs, not from the act table (spec/windows.json; ROLLOUT-PLAN.md
+  // Phase 3). A broker running a client's file off Sila stands in the importer's part.
+  {
+    const s = file(), rule = incotermOf(s.incoterm ?? "").rule;
+    for (const x of actsNow(st, s, now)) {
+      const w = WINDOWS.get(x.act.id);
+      if (!w) continue;
+      const off = w.when && Object.entries(w.when).find(([k, vs]) => { const v = k === "payment" ? s.payment : k === "collection" ? s.collection : k === "mode" ? s.mode : rule; return !!v && !vs.includes(v); });
+      if (off) problems.push(`${where}: ${x.act.id} arises on a file whose ${off[0]} is ${off[0] === "rule" ? rule : (s as unknown as Record<string, string>)[off[0]]}, which rules it out: ${w.why}`);
+      if (x.state !== "open" || x.offline || !x.org || !person(x.org)) continue;
+      const part = partOn(st, s, x.org), parts = [part, ...(importerSeat(s, x.org) ? ["importer"] : []), ...(x.org === s.bl?.issuer ? ["issuer"] : [])];
+      if (!parts.some((p) => w.by.includes(p))) problems.push(`${where}: ${x.act.id} is open for ${nm(x.org)}, the ${part}; practice gives it to the ${w.by.join(" or the ")}: ${w.why}`);
+    }
+  }
   // every act the table opens, for a company acting in Sila, is one its own rule lets it take (workflow/act-rules.ts): an
   // act open against a rule that refuses it is a lead no one can follow (the ACTS_OUT probe, 16 December: the seller's
   // sends open on a file cancelled with its credit)
@@ -1657,6 +1676,11 @@ function screens(where: string, notices: State["notices"]) {
           // (what a later step settled since leaves the list, the history keeping it: procedure.ts openNow, run C7)
           for (const w of seen.wentAhead ?? []) if (!wentKind(w.step)?.withAct) for (const o of openNow(v, seen, w))
             if (!all.includes(o.reason.en)) problems.push(`${where}: ${owns(nm(org))} pages don't say what was still open as it went ahead (${w.step}): "${o.reason.en}"`); }
+        // what practice keeps from this party never reaches its pages: the window spec's "never" (spec/windows.json), as
+        // the message catalogue is held to it (windows-spec.test.ts); a broker running a client's file off Sila reads
+        // what the importer reads
+        { const part = partOn(st, seen, org), text = pages.flatMap((pg) => pageWords(pg, "")).map((w) => w.words.en).join("\n");
+          if (!importerSeat(seen, org)) for (const n of NEVER) if (n.parts.includes(part)) { const line = text.split("\n").find((l) => n.re.test(l)); if (line) problems.push(`${where}: ${owns(nm(org))} pages read of ${n.family} ("${line.slice(0, 160)}"), which practice keeps from the ${part}: ${n.why}`); } }
         // every link the step leading it gives to a place on this same page lands on a block the page shows (D593): the
         // step's button takes the party to the act it names, never to a card that isn't there
         { const placesOn = (pg: PageBlock[]) => new Set(pg.filter((b) => b.shown).flatMap((b) => [...(b.anchor ? [b.anchor] : []), ...(b.places ?? [])]));

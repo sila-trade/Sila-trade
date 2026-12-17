@@ -750,6 +750,9 @@ function presentAgain(st: St, s: Shipment, org: string, w: LeadWords, now: numbe
   return { tone: "wait", title: msg("lead.planOf.449", { name: { org: s.exporter }, day: { date: by } }), body: msg("lead.planOf.450") };
 }
 
+/** The acts of the importer's financing with its bank (AAOIFI Shari'ah Standard No. 8; the bank's import loan): said as
+ * the documents' payment to any party outside it. */
+const FINANCING_ACTS = ["credit.advise", "importer.honour", "murabaha.sell", "financing.answer"];
 export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWords {
   const l = leadAct(st, s, now, org), w = leadWordsOf(st, s, now, org, l);
   // (the collection over for the importer, the documents returned to the seller or released to another party: that is
@@ -1139,7 +1142,13 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   // (a company waited on for several documents it owes now: all of them named, as one wait; manual run 8, M120. Owed now
   // as its lead's body counts them (owed): open, never one only waiting for its day, "the bill of lading and proforma
   // invoice … due before the goods ship" before a letter of credit was even asked; run C19b)
-  const waited = (a: ActNow): Msg => { if (!a.row || !a.act.doc || !a.org) return actMsg(s, a, "other", st);
+  const waited = (a: ActNow): Msg => {
+    // (the importer's financing is between it and its bank: a party outside it waits on the documents being paid, never
+    // on the bank's Murabaha contract or the importer's trust receipt; ROLLOUT-PLAN.md Phase 3, the window spec's "never")
+    // (the bank's own advice to the importer is its Murabaha contract or its trust receipt once financed: its sending too)
+    if ((FINANCING_ACTS.includes(a.act.id) || a.act.doc === "BANKADV") && financedBy(s) && !importerSeat(s, org) && org !== s.bank)
+      return msg("plan.honour", { form: { key: "other" }, kind: { key: s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, org: { org: a.org ?? s.importer, role: true }, bank: { org: s.bank ?? s.importer }, asked: { key: "no" }, amount: { code: "" } });
+    if (!a.row || !a.act.doc || !a.org) return actMsg(s, a, "other", st);
     // (a document sent back is a correction, waited on as such: never among those it is yet to send)
     const owed = owedNow(actsNow(st, s, now), a.org).filter((x) => !!x.row && !!x.act.doc && !sentBack(s.checklist.find((i) => i.key === x.row)));
     return owed.length > 1 && owed.some((x) => x.row === a.row) ? msg("plan.sendMany", { docs: { list: owed.map((x) => ({ docType: x.act.doc! })) } }) : actMsg(s, a, "other", st); };

@@ -29,6 +29,9 @@ export const financingKind = (s: Pick<Shipment, "financing"> | undefined) => s?.
 export const financingAnswer = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.answer;
 /** Granted (true), declined (false), not answered yet (undefined). */
 export const financingGranted = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.answer?.granted;
+/** Whether the reader is shown the bank's sale on to the importer (its Murabaha contract, its trust receipt): never the
+ * seller, shown only that the order is bought through the buyer's bank (view.ts). */
+export const financingShown = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.seen !== "seller";
 /** Under a Murabaha: the bank's sale of the goods to the importer, with its reference. */
 export const financingSold = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.sold;
 

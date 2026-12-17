@@ -1,0 +1,589 @@
+{
+ "note": "Who practice says acts on each step of a file, and when a step can't arise at all: written from the rules (Incoterms 2020, UCP 600, URC 522, Kuwait customs), not from Sila's act table, so the walks hold the table to them (server/test/journeys.test.ts, every open act at every step). A part is the company's part on the file (server/test/catalogue.ts partOn), or \"issuer\" for the company that issued the file's bill; a broker running a client's file off Sila stands in the importer's part.",
+ "acts": [
+  {
+   "act": "order.accept",
+   "by": [
+    "supplier"
+   ],
+   "why": "The seller accepts the buyer's purchase order: the contract of sale is made on its acceptance."
+  },
+  {
+   "act": "credit.apply",
+   "by": [
+    "importer"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 2: the applicant, the party on whose request the credit is issued, is the buyer."
+  },
+  {
+   "act": "credit.issue",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 2, 7: the issuing bank issues the credit at the applicant's request."
+  },
+  {
+   "act": "credit.amend",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 10(a): only the issuing bank amends, with the beneficiary's agreement."
+  },
+  {
+   "act": "amendment.answer",
+   "by": [
+    "supplier"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 10(c): the beneficiary accepts or rejects an amendment."
+  },
+  {
+   "act": "cancel.send",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 10(a): an irrevocable credit is cancelled only with the issuing bank's and the beneficiary's agreement."
+  },
+  {
+   "act": "cancel.answer",
+   "by": [
+    "supplier"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 10(a): the beneficiary agrees to the cancellation, or not."
+  },
+  {
+   "act": "cancel.record",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 10: the issuing bank records the credit cancelled."
+  },
+  {
+   "act": "credit.examine",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 14(a): the issuing bank examines a presentation to determine whether it complies."
+  },
+  {
+   "act": "credit.decide",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 15, 16: the issuing bank honours a complying presentation or refuses a discrepant one."
+  },
+  {
+   "act": "credit.return",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 16(c)(iii): the bank holds, returns or acts on the documents it refused."
+  },
+  {
+   "act": "credit.advise",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "The issuing bank tells the applicant of the documents taken up and what it owes."
+  },
+  {
+   "act": "waiver.answer",
+   "by": [
+    "importer"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 16(b): the issuing bank may approach the applicant for a waiver of the discrepancies."
+  },
+  {
+   "act": "set.again",
+   "by": [
+    "supplier"
+   ],
+   "when": {
+    "payment": [
+     "lc"
+    ]
+   },
+   "why": "UCP 600 Art. 16: the beneficiary may present again within the credit's expiry."
+  },
+  {
+   "act": "advance.pay",
+   "by": [
+    "importer"
+   ],
+   "when": {
+    "payment": [
+     "advance"
+    ]
+   },
+   "why": "Payment in advance: the buyer pays before the goods ship."
+  },
+  {
+   "act": "advance.confirm",
+   "by": [
+    "supplier"
+   ],
+   "when": {
+    "payment": [
+     "advance"
+    ]
+   },
+   "why": "The seller confirms the payment reached it before it ships."
+  },
+  {
+   "act": "collection.instruct",
+   "by": [
+    "supplier"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ]
+   },
+   "why": "URC 522 Art. 4: the principal, the seller, gives the collection instruction."
+  },
+  {
+   "act": "collection.take",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ]
+   },
+   "why": "URC 522 Art. 1(c): a bank that elects not to handle a collection advises so; the collecting bank agrees to it."
+  },
+  {
+   "act": "collection.present",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ]
+   },
+   "why": "URC 522 Art. 3, 5: the presenting bank presents the documents to the drawee; it does not examine them."
+  },
+  {
+   "act": "short.send",
+   "by": [
+    "supplier"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ]
+   },
+   "why": "URC 522 Art. 12(a): the bank advises documents missing or other than listed; the principal sends them."
+  },
+  {
+   "act": "short.receive",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ]
+   },
+   "why": "URC 522 Art. 12: the collecting bank records what it received."
+  },
+  {
+   "act": "collection.unpaid",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ]
+   },
+   "why": "URC 522 Art. 26(c)(iii): the presenting bank advises non-payment or non-acceptance without delay."
+  },
+  {
+   "act": "unpaid.instruct",
+   "by": [
+    "supplier"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ]
+   },
+   "why": "URC 522 Art. 26(c)(iii): the principal instructs on the documents after an advice of non-payment."
+  },
+  {
+   "act": "unpaid.act",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ]
+   },
+   "why": "URC 522 Art. 26: the bank acts on the principal's instruction."
+  },
+  {
+   "act": "draft.pay",
+   "by": [
+    "importer"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ],
+    "collection": [
+     "da"
+    ]
+   },
+   "why": "URC 522 Art. 7: documents against acceptance; the drawee pays the accepted draft at maturity."
+  },
+  {
+   "act": "draft.record",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ],
+    "collection": [
+     "da"
+    ]
+   },
+   "why": "The collecting bank records the accepted draft paid or not."
+  },
+  {
+   "act": "proceeds.remit",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ]
+   },
+   "why": "URC 522 Art. 16: amounts collected are made available without delay to the party from which the instruction came."
+  },
+  {
+   "act": "set.receive",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "The bank the documents go to records them received."
+  },
+  {
+   "act": "documents.release",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "The bank releases the documents to the importer on payment, acceptance or as its agreement provides."
+  },
+  {
+   "act": "financing.answer",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "The importer's own bank decides its financing: Sila records the decision with its reference."
+  },
+  {
+   "act": "murabaha.sell",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "In a Murabaha the bank buys the goods and sells them to the importer."
+  },
+  {
+   "act": "bank.settle",
+   "by": [
+    "importer"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "The importer settles with its bank: Sila carries the request, the bank decides."
+  },
+  {
+   "act": "importer.honour",
+   "by": [
+    "importer"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "The drawee pays or accepts (URC 522 Art. 2) or the applicant reimburses its issuing bank."
+  },
+  {
+   "act": "carriage.book",
+   "by": [
+    "importer",
+    "forwarder",
+    "broker"
+   ],
+   "when": {
+    "rule": [
+     "EXW",
+     "FCA",
+     "FAS",
+     "FOB"
+    ]
+   },
+   "why": "Incoterms 2020 B4 under EXW, FCA, FAS and FOB: the buyer contracts the carriage; under C and D rules the seller does (A4)."
+  },
+  {
+   "act": "line.name",
+   "by": [
+    "supplier"
+   ],
+   "when": {
+    "rule": [
+     "FCA",
+     "FAS",
+     "FOB",
+     "CPT",
+     "CIP",
+     "CFR",
+     "CIF",
+     "DAP",
+     "DPU",
+     "DDP"
+    ]
+   },
+   "why": "Under EXW the seller hands the goods over at its premises and arranges no carriage (Incoterms 2020 EXW A4)."
+  },
+  {
+   "act": "declaration.prepare",
+   "by": [
+    "broker"
+   ],
+   "why": "Kuwait customs: the declaration is lodged by a licensed customs broker for the importer."
+  },
+  {
+   "act": "declaration.approve",
+   "by": [
+    "broker"
+   ],
+   "why": "Kuwait customs: the licensed broker signs the declaration."
+  },
+  {
+   "act": "declaration.file",
+   "by": [
+    "broker"
+   ],
+   "why": "Kuwait customs: the broker files the declaration in the customs system."
+  },
+  {
+   "act": "customs.review",
+   "by": [
+    "customs"
+   ],
+   "why": "Customs reviews the file before arrival; the decision stays in its own system."
+  },
+  {
+   "act": "ebl.accept",
+   "by": [
+    "agent",
+    "line",
+    "issuer"
+   ],
+   "why": "The carrier, or its agent at the port of discharge, takes the eBL surrendered for delivery (DCSA eBL 3.0 surrender); under a house bill the forwarder that issued it is the carrier on it."
+  },
+  {
+   "act": "ebl.surrender",
+   "by": [
+    "importer",
+    "broker"
+   ],
+   "why": "The holder of the eBL surrenders it to the carrier to take delivery."
+  },
+  {
+   "act": "do.collect",
+   "by": [
+    "importer",
+    "broker"
+   ],
+   "when": {
+    "mode": [
+     "sea",
+     "air"
+    ]
+   },
+   "why": "The consignee, or its broker, collects the delivery order from the carrier's agent; no delivery order is issued by road."
+  }
+ ],
+ "never": [
+  {
+   "family": "the importer's import loan",
+   "match": "trust receipt|import loan",
+   "parts": [
+    "supplier",
+    "supplier's bank",
+    "customs",
+    "agency",
+    "forwarder",
+    "line",
+    "agent",
+    "broker"
+   ],
+   "why": "An import loan against a trust receipt is between the importer and its bank: the seller, its bank, customs and the carriers have no part in it."
+  },
+  {
+   "family": "the bank's Murabaha sale to the importer",
+   "match": "Murabaha (contract|sale)|agree the Murabaha|sells (it|them) the goods",
+   "parts": [
+    "supplier",
+    "supplier's bank",
+    "customs",
+    "agency",
+    "forwarder",
+    "line",
+    "agent",
+    "broker"
+   ],
+   "why": "Under Murabaha the bank buys the goods from the seller and sells them on to the importer (AAOIFI Shari'ah Standard No. 8): the seller knows its buyer is the bank, never the bank's sale to the importer."
+  },
+  {
+   "family": "the importer's financing",
+   "match": "Murabaha|trust receipt|financ",
+   "parts": [
+    "customs",
+    "agency",
+    "forwarder",
+    "line",
+    "agent",
+    "broker"
+   ],
+   "why": "How the importer pays its bank is no concern of customs, the agencies or the carriers."
+  },
+  {
+   "family": "customs' findings on the file",
+   "match": "customs (asks|question|review|found|held)|reviewed by customs",
+   "parts": [
+    "supplier",
+    "supplier's bank",
+    "importer's bank",
+    "forwarder",
+    "line",
+    "agent"
+   ],
+   "why": "What customs asks or finds before arrival is for the declarant and the importer (KGAC's procedures): never the seller, the banks or the carriers."
+  },
+  {
+   "family": "the duty owed",
+   "match": "\\\\bduty\\\\b|duties",
+   "parts": [
+    "supplier",
+    "supplier's bank",
+    "importer's bank",
+    "forwarder",
+    "line",
+    "agent"
+   ],
+   "why": "The duty is the importer's to pay through its broker; Sila shows it to no one else."
+  },
+  {
+   "family": "a bank's decision on a credit",
+   "match": "honoured|discrepan|complying presentation",
+   "parts": [
+    "customs",
+    "agency",
+    "forwarder",
+    "line",
+    "agent",
+    "broker"
+   ],
+   "why": "A bank's examination and decision under UCP 600 is for the applicant and the beneficiary and their banks."
+  }
+ ]
+}
