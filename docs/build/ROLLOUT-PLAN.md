@@ -1,0 +1,131 @@
+# Rollout plan: one consolidated product, proven in every configuration from every seat
+
+17 December 2026. The plan from here to a product we can roll out knowing it works: every shipment configuration run
+as the importer, as the broker and as every other party, every window checked against what practice says it should
+show. Each phase ends with `scripts/check.sh` passed and its commits pushed; the whole ends with CI's release run, Test,
+and Production on the owner's word.
+
+Sources: this repo's guards and walks; the Russian adaptation (`sila-trade/Silatraderussia`, branch `sila-ru`): its
+broker-runs-the-client's-file work (commits 5b6be442, 254b0228, 84386e83) and its consolidation roadmap
+(`docs/build/CONSOLIDATION.md`, root causes RC-A to RC-F), which found the same kinds of defect we keep finding.
+
+## Phase 1. A broker opens and runs files for its clients
+
+Today a Kuwaiti broker can't open a file: `createShipment` refuses it ("Your client opens its own shipments", the
+owner's rule of 3 November). The owner, 17 December: brokers open files for their clients, as in the Russian platform.
+
+Practice (decided here): a customs broker clears in its client's name under the client's authorization to it, which
+Kuwait customs registers; the client stays the importer of record and keeps what is its own (its bank, its money, its
+choice of broker).
+
+| # | Step | Done when |
+|---|---|---|
+| 1.1 | **Record a client.** The brokerage records a client by its name, commercial registration number, customs importer code and the authorization it signed outside Sila (number, date, the file); in force at once. A client on Sila appoints its broker there, as now. (Russia: `recordClient`.) | A walk records one and the server takes it on Postgres. |
+| 1.2 | **Open a file for a client.** `createShipment` from the importer or its broker under an authorization in force (`opensFor`). The broker is the file's broker; the authorization is its appointment; the broker pays the opening. | Rule tests and the server's command test. |
+| 1.3 | **A client off Sila.** What a broker can't do for it in Sila: its bank's steps and an eBL (both need the client itself). The opening offers advance or open account, and a paper bill, telex release or waybill (`opensOn`). A notice never goes to a company not on Sila (`clientOffSila`). | The walks of both. |
+| 1.4 | **One fact for who stands for the importer.** `importerSide` (view.ts): the importer, or the broker running its client's file off Sila. The act table, the importer's-side rules (release, originals received, exemption, the refusal of a request) and the notices read it; a guard (`importer-hand`) holds the hand-written `s.importer` comparisons and may only let them fall. | Guard in place, its count recorded. |
+| 1.5 | **The broker's screens.** Clients page: record a client, see each as under authorization. "New shipment" for a client (`/broker/new/`): the wizard runs for the client with no broker step; the file opens on the broker's desk; its steps speak to the broker as "you" where it acts for the client. | Screens built from the page models; live suite for the broker opening a file. |
+| 1.6 | **Walked before it ships.** `broker: "opens"` (client on Sila) and `broker: "alone"` (client off Sila) are walk choices, walked pairwise with every other choice; a guard fails when an opening field has no walk choice. | Walks green; guard in place. |
+
+## Phase 2. One source for every fact, word and right (consolidation)
+
+| # | Step | Done when |
+|---|---|---|
+| 2.1 | **Who may act, from one table** (RC-A). `policy.ts COMMAND_DESKS` read by the server's registry; the hand-written `ws` lists go; guard `hand-desks`. The server replay records each command once per desk. | No `ws` list left in the registry. |
+| 2.2 | **One way to tell the importer's side** (RC-D). `tellImporter`; requests for documents from the act table's open rows; guards `hand-asks`, `importer-hand` to 0. | Both at 0. |
+| 2.3 | **Kuwait's cast in the walks** (RC-E). Half the walks run with every company named as its people type it: Arabic with its legal form (شركة … ذ.م.م، ش.م.ك), W.L.L. and K.S.C. in English, quotes inside a name, suppliers in their own form, people in Arabic script. | Walks green in every lane. |
+| 2.4 | **Every message from the catalogue, typed.** Values made in code 13 → 0; messages moved as written 273 → 0. | Both at 0. |
+| 2.5 | **Every other count to 0.** Core texts naming a port, airport, flight or sailing (126), sentences composed by hand (19), notices outside the tables (4), choices starting on the first (1), mode words outside mode-words.ts (1). | All 0. |
+| 2.6 | **Freeze.** Every guard at 0 and locked: no baseline left to grow; a new case fails CI. | `facts-baseline`, `wording-baseline`, `values-baseline` all zero. |
+
+## Phase 3. How every window should be (the window spec)
+
+The walks check invariants (who acts, the act table against the rules, the server replay, Arabic, words). They don't
+yet check each window against what practice says it should show. This phase writes that down, as data the tests read.
+
+For every party and every step of a file:
+
+- **Parties:** importer (owner, staff), supplier, second supplier, the supplier's forwarder at origin, the importer's
+  forwarder, shipping line, shipping agent, air cargo agent, land carrier, broker (licensed, unlicensed staff), broker
+  running a client's file, importer's bank, seller's bank, customs post, each agency (PAFN, PAAF, PAI, MOH, KUCAS, KDIPA,
+  the others on Sila), Sila's staff.
+- **For each:** what the window leads with (where things stand, the one thing to do), the buttons it has and why each
+  waits, what it must not see (another party's money, a bank's decision before it is made), the e-mails and notices it
+  gets, the history lines.
+- **Grounded in practice:** Incoterms 2020 per rule (who books, insures, pays freight, clears export and import), UCP 600
+  and ISBP 821 (credits: documents examined), URC 522 (collections: documents only presented), KGAC's procedures, each
+  agency's own steps.
+- **As data:** `server/test/spec/windows.json`, one row per party, step and configuration family; a walk check reads it on
+  every party's screen at every step.
+
+## Phase 4. Every configuration, from every seat
+
+### The matrix
+
+| Dimension | Values |
+|---|---|
+| Who opens the file | importer; broker for a client on Sila; broker for a client off Sila |
+| Incoterms 2020 | EXW, FCA, FAS, FOB, CFR, CIF (sea only for FAS, FOB, CFR, CIF), CPT, CIP, DAP, DPU, DDP |
+| Payment | advance, open account, no commercial value, letter of credit (sight, usance), documents against payment, documents against acceptance |
+| Financing | none, import loan against trust receipt, Murabaha |
+| Carriage | sea FCL, sea in a shared container (house bill), bulk under charter, air, land, multimodal |
+| Transport document | paper bill of lading, telex release, sea waybill, eBL, house bill, air waybill and house air waybill, CMR |
+| Who books | supplier, importer's forwarder, the line door to door, the importer itself |
+| Broker | named at opening, later, declines, ends, the forwarder or line names it |
+| Suppliers | one, two; on Sila, invited by link, new |
+| Agencies | none, each authority alone, several |
+| Post | Shuwaikh, Shuaiba, Doha, the airport, Abdali, Nuwaiseeb |
+| Origin | GCC, non-GCC |
+| Turns | corrections, declines, cancellations, bans, returns, late presentation, discrepancies, questions from customs |
+
+Combinations practice rules out are left out by rule, and the reason is written beside each: FOB/CFR/CIF/FAS by air or
+land, an eBL or a bank's payment for a client off Sila, DDP with the importer as declarant.
+
+### Coverage
+
+| Layer | What | Bar |
+|---|---|---|
+| Generated walks | Every pair of values at least once; payment × transport document × who opens, every triple; every turn on every payment it applies to; the window spec checked on every party's screen at every step | 100% of pairs and named triples, in CI's release run |
+| Live suites | The browser on the real stack: each party's sign-in and its main acts, the broker opening a file for each kind of client | All green on Test |
+| Manual runs on Test | Real documents (the packs), every window of every party, read against the spec by a person | The run list below, every finding closed |
+
+### The manual run list
+
+Each run is done from every party's seat, window by window, on Test, with a document pack (`scripts/packs`):
+
+1. Each Incoterms rule once (11 runs), spread over the payments and carriages.
+2. Each payment twice more, with each financing (8 runs).
+3. Each carriage and transport document not yet met (6 runs).
+4. Broker-opened: client on Sila, and off Sila, by sea, air and land (6 runs).
+5. Agencies: each authority with a hold, a test and a refusal (5 runs).
+6. Turns: correction after declaration, supplier declines, broker declines, discrepant presentation waived, ban during
+   shipment, cancellation after arrival (6 runs).
+
+About 42 runs. Each finding is fixed at its formula with a guard or a walk that catches its class, and the run is
+repeated.
+
+## Phase 5. Before rollout
+
+| Area | Check |
+|---|---|
+| Security | Seat rights (every command from every desk), sign-in, uploads (ClamAV), the evidence ledger, a review of the diff since the last one |
+| Load | The nightly load run on `main`, and a test of the reader under several uploads at once |
+| Data | Backups and a restore tried on Neon; retention |
+| Language | Arabic read through on every window (a person), e-mails in both languages, PDFs |
+| Devices | Phone widths on every window |
+| Hosting | Where Production runs against the principle of hosting in Kuwait: the owner's decision, recorded |
+
+## Phase 6. Release
+
+CI's release run green on one commit; Test running it; the owner sees it there; `main` fast-forwards and Production
+gets it on the owner's word (`docs/build/RELEASES.md`).
+
+## Rollout criteria
+
+All guards at 0 and locked; every pair and named triple walked with the window spec checked; every live suite green;
+every manual run done with no finding open; phase 5 checked; the release run green on the commit that ships.
+
+## Order
+
+Phase 1 first (the feature the owner asked for, walked from its first commit), Phase 2 beside it (2.1 to 2.3 are what
+make phase 1 safe), Phase 3 before Phase 4's manual runs, Phase 5 alongside Phase 4.
