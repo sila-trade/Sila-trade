@@ -442,7 +442,7 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   // it can be verified with the authority that issued it
   out.push({ key: "hc-verify", doc: "HEALTH", ...by(art6("19", "54.3")), label: b("Health certificate can be verified with the issuing authority", "يمكن التحقق من الشهادة الصحية لدى الجهة المصدرة"),
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
-      : hc.verifyRef ? { state: "pass" as const, detail: renderBi(msg("history.answerPresentation.reason", { said: { text: hc.issuingBody ?? b("Issuing authority", "الجهة المصدرة") }, reason: { code: `${hc.verifyRef}` } })) }
+      : hc.verifyRef ? { state: "pass" as const, detail: renderBi(msg("agency.verifiedRef", { body: { key: hc.issuingBody ? "named" : "none" }, name: { text: hc.issuingBody ?? { en: "", ar: "" } }, ref: { code: `${hc.verifyRef}` } })) }
         : { state: "fail" as const, detail: b("No reference number or QR code to verify it with the authority that issued it", "لا رقم مرجعي ولا رمز QR للتحقق منها لدى الجهة التي أصدرتها") }) });
   // issued after the goods were made and before they shipped
   const made = hc?.produced ?? food.map((l) => l.produced).filter(Boolean).sort().pop();
@@ -779,7 +779,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // ---- CITRA: no equipment without its type approval
   "type-fails": (x, step) => {
     const bad = agencyChecks(x.st, x.s, x.o).filter((c) => c.doc === "TYPE" && c.state === "fail");
-    return bad.length ? stepCall(x, step, bad.map((c) => ({ text: fragment(msg("check.place.same", { doc: { text: c.label }, here: { text: c.detail, noun: true } })), cite: c.cite }))) : undefined;
+    return bad.length ? stepCall(x, step, bad.map((c) => ({ text: renderBi(msg("line.docSays", { doc: { name: c.label }, said: { text: c.detail, noun: true } })), cite: c.cite }))) : undefined;
   },
   // ---- PAFN (Resolution 6/2023)
   "pafn-ban": (x) => { const f = pafnFacts(x); return f.ban ? { why: f.text(f.ban), basis: res("57", "58"), cite: art6("57", "58"), set: true, required: b("Not admitted: the consignment is re-exported", "لا تُقبل: يعاد تصدير الإرسالية"), triggers: [{ text: f.text(f.ban), cite: art6("57", "58") }], seizure: f.seizure, always: f.always } : undefined; },
@@ -821,7 +821,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   "pai-gmark": (x) => {
     const g = paiChecks(x.st, x.s, x.o).find((c) => c.key === CHECK.gmark);
     return g && g.state !== "pass" ? { path: "inspection", set: true, why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها"), basis: paiRule("pai-gmark").basis, cite: cite("gso-lvd"),
-      required: PAI_LOCAL, triggers: [{ text: fragment(msg("check.place.same", { doc: { text: g.label }, here: { text: g.detail, noun: true } })), cite: g.cite }], always: x.d.always } : undefined;
+      required: PAI_LOCAL, triggers: [{ text: renderBi(msg("line.docSays", { doc: { name: g.label }, said: { text: g.detail, noun: true } })), cite: g.cite }], always: x.d.always } : undefined;
   },
   // a report that fails a check decides it, whatever is still to check on it
   "pai-fails": (x) => {
@@ -840,7 +840,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     if (!pending.length) return undefined;
     return { ...base, why: tir ? b("The inspection report can't be fully checked yet: the local route applies unless it passes", "لا يمكن فحص تقرير الفحص كاملاً بعد: يُطبق المسار المحلي ما لم يجتز الفحص")
       : b("No inspection report from a PAI-approved body yet: the local route applies unless one arrives", "لا تقرير فحص من جهة معتمدة لدى الهيئة بعد: يُطبق المسار المحلي ما لم يصل"),
-    triggers: pending.map((c) => ({ text: fragment(msg("check.place.same", { doc: { text: c.label }, here: { text: c.detail, noun: true } })), cite: c.cite })) };
+    triggers: pending.map((c) => ({ text: renderBi(msg("line.docSays", { doc: { name: c.label }, said: { text: c.detail, noun: true } })), cite: c.cite })) };
   },
   "pai-in-order": (x) => {
     const proc = x.lines.filter((l) => kucasClass(l.hs) === "process");

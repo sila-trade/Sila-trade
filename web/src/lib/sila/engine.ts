@@ -2644,7 +2644,7 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
     });
     // (nothing to match line by line: the totals, the one figure both give)
     if (!matched && pf.total && inv.total && Math.abs(pf.total - inv.total) > Math.max(0.01, pf.total * 0.0001)) {
-      said.push(fragment(msg("engine.proformaCheck.2", { ic: { code: `${ic}` }, ic2: { code: `${money(inv.total, ic)}` }, ic3: { code: `${cur || ic}` }, ic4: { code: `${money(pf.total, cur || ic)}` } })));
+      said.push(fragment(msg("engine.proformaCheck.2", { invoice: { money: inv.total, currency: ic }, proforma: { money: pf.total, currency: cur || ic } })));
       keys.push(`total ${ic} ${inv.total} ${pf.total}`);
     }
   }
@@ -3137,7 +3137,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
       : exp?.freeZone && producer ? { state: "open" as const, detail: fragment(msg("engine.originClaim.3", { exp: { text: exp.short }, freeZone: { text: exp.freeZone }, producer: { text: producer.short, owns: true } }), { st }) }
         : { state: "ok" as const }) });
   const bad = proofs.filter((p) => p.state === "fails"), unsure = proofs.filter((p) => p.state === "open" || (p.state === "missing" && p.key !== "form"));
-  const said = (p: OriginProof): Bi => (p.detail ? fragment(msg("check.place.same", { doc: { text: p.need, noun: true }, here: { text: p.detail } })) : p.need);
+  const said = (p: OriginProof): Bi => (p.detail ? renderBi(msg("line.docSays", { doc: { name: p.need }, said: { text: p.detail } })) : p.need);
   return { country, group, lines, goods, stake, producer, proofs, rule,
     problems: bad.map(said), cautions: unsure.map(said),
     // (the claim stands as its proofs do, and on nothing else: it waits while the proof of its form is missing, whatever

@@ -158,7 +158,7 @@ export const recordedByWords = (st: Pick<State, "people" | "orgs">, by: string, 
 /** On an approval, for the importer and the broker: what the agency plans, the day expected, and its documents checked. */
 export function agencyNoteWords(st: Pick<State, "orgs">, o: Pick<Org, "id" | "agencies" | "short">, side: AgencySide): Bi | undefined {
   const parts: Bi[] = [];
-  if (side.plan) { const p = pathShort(o, side.plan.path); parts.push(fragment(msg("check.place.same", { doc: { text: o.short }, here: { text: p } }))); }
+  if (side.plan) { const p = pathShort(o, side.plan.path); parts.push(fragment(msg("line.orgSays", { org: { org: o.id }, said: { text: p } }), { st })); }
   if (side.booked) parts.push(fragment(msg("agency.bookedExpected", { kind: { text: BOOKING[side.booked.kind] }, on: { date: side.booked.on }, place: { text: side.booked.place } })));
   if (side.checked) parts.push(fragment(msg("title.markAgencyChecked.1", { o: { org: o.id } }), { st }));
   return parts.length ? b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · ")) : undefined;

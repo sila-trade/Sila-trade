@@ -25,7 +25,8 @@ export type MsgNode =
  * document's name opens a sentence with its capital, `start`), a count with the number to show (`n`, `text`), or a
  * choice's key (`key`) with its words.
  */
-export type MsgArg = string | number | { text: string | ((start: boolean) => string); n?: number; key?: string };
+/** `noun`: a document's name, which takes its capital after a colon as where a sentence starts */
+export type MsgArg = string | number | { text: string | ((start: boolean) => string); n?: number; key?: string; noun?: true };
 
 export class MessageSyntaxError extends Error {
   constructor(public pattern: string, public at: number, why: string) {
@@ -146,10 +147,13 @@ export function formatMessage(pattern: string, lang: string, args: Record<string
 }
 
 const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a));
-/** where a sentence starts: nothing before it, or a full stop, a question or an exclamation and a space; and where a
- * line's field starts, after " · " ("SF-26-0412 · Commercial invoice") */
+/** where a sentence starts: nothing before it, or a full stop, a question or an exclamation and a space; where a
+ * line's field starts, after " · " ("SF-26-0412 · Commercial invoice"). A document's name takes its capital after a
+ * colon too, where it opens a list ("Also needed: Packing list", "No longer needed: Certificate of origin"); a sentence
+ * after a colon stays inside the one it continues ("By Gulf Horizon: arrives 28 Nov") */
 // (a value marked for render, \uE000…\uE001, reads as its text)
 const atStart = (raw: string) => { const before = raw.replace(/[\uE000\uE001]/g, ""); return !before.trim() || /[.!?؟·]\s+$/.test(before); };
+const afterColon = (raw: string) => /:\s+$/.test(raw.replace(/[\uE000\uE001]/g, ""));
 
 function formatNodes(nodes: MsgNode[], lang: string, args: Record<string, MsgArg>, count: { n: number; text: string } | undefined, before: string): string {
   let out = "";
@@ -159,7 +163,7 @@ function formatNodes(nodes: MsgNode[], lang: string, args: Record<string, MsgArg
     else {
       const a = args[node.name];
       if (a === undefined) throw new Error(`the message needs {${node.name}}`);
-      if (node.t === "arg") out += textOf(a, atStart(before + out));
+      if (node.t === "arg") out += textOf(a, atStart(before + out) || (typeof a === "object" && !!a.noun && afterColon(before + out)));
       else if (node.t === "plural") {
         const n = typeof a === "number" ? a : typeof a === "object" && typeof a.n === "number" ? a.n : NaN;
         if (Number.isNaN(n)) throw new Error(`{${node.name}} is counted and isn't a number`);

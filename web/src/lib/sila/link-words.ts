@@ -321,7 +321,7 @@ export function requestedLine(st: Pick<State, "orgs" | "docs">, it: ChecklistIte
  * The documents released to this party by another company on the file (party-screen.tsx ReleasedToYou): the card for the
  * company they came from, what this bank asked the importer for, and each document's line.
  */
-export const sentFromTitle = (st: Pick<State, "orgs">, from: string): Bi => { const n = short(st, from); return renderBi(msg("bank.callStatus.3", { who: { text: n } })); };
+export const sentFromTitle = (st: Pick<State, "orgs">, from: string): Bi => renderBi(msg("bank.callStatus.3", { who: { org: from } }), { st });
 export const youAskedLine = (it: ChecklistItem): Bi => (rowAskedAt(it) ? renderBi(msg("link.requestedLine.4", { askedAt: { date: rowAskedAt(it) } })) : b("You asked for it", "طلبتموه"));
 export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, from: string, at: string) {
   // issued by another company than the one that sent it here (a supplier's pro-forma the importer sent on)

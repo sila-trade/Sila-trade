@@ -1284,7 +1284,7 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
   // it with the order)
   "broker.name": (s) => clearanceParty(s) === s.exporter && !!s.exporter && !orderOf(s) && !openedShipped(s) ? null : { title: msg("notice.clearanceAsked.1", { org: { org: s.importer } }), mail: "clearance_asked" },
   // (the draft eBL to check, from its issuer; asked again with a change, to its issuer, with the shipper's note)
-  "bl.check": (s, st) => { const bl = draftBill(s); return bl ? { title: msg("notice.sendBlForCheck.1", { file: { code: s.id } }), body: msg("bank.callStatus.3", { who: { text: shortOf(st, bl.issuer) } }), mail: "bill_of_lading" } : undefined; },
+  "bl.check": (s, st) => { const bl = draftBill(s); return bl ? { title: msg("notice.sendBlForCheck.1", { file: { code: s.id } }), body: msg("bank.callStatus.3", { who: { org: bl.issuer } }), mail: "bill_of_lading" } : undefined; },
   // (or sent back because the goods on the file changed: revised to them, and checked again)
   "bl.draft": (s, st) => billRevisedForGoods(s) ? { title: msg("notice.correctDetails.1", { file: { code: s.id } }), body: msg("notice.correctDetails.2"), mail: "bill_of_lading" }
     : billStage(s) === "changes" ? { title: msg("notice.answerBl.changes", { file: { code: s.id } }), body: draftAnswer(st, s, Date.parse(draftBill(s)?.notes.at(-1)?.at ?? ""), false), mail: "bill_of_lading" } : null,
@@ -1323,7 +1323,7 @@ export const billsInLine = (st: Partial<Pick<State, "orgs">>, s: Shipment): Msg 
 };
 /** The shipment a brokerage is asked to clear, for its request's e-mail: its goods, and from whom. */
 export const askBrokerLine = (st: Partial<Pick<State, "orgs">>, s: Shipment): Bi => renderBi(msg("act.askBroker.1", { id: { code: s.id }, goods: { text: s.goods },
-  from: { text: s.exporter ? edged(fragment(msg("bank.collectionStepsWords.9", { owner: { text: shortOf(st, s.exporter) } })), " ", "") : { en: "", ar: "" } } }));
+  from: { text: s.exporter ? edged(fragment(msg("bank.collectionStepsWords.9", { owner: { org: s.exporter } }), { st: { orgs: st.orgs ?? {} } }), " ", "") : { en: "", ar: "" } } }), { st: { orgs: st.orgs ?? {} } });
 /** The brokerage named by the party the importer left the clearance to, to the importer: its broker already, asked at
  * once; one to appoint; or one Sila invited, to appoint once it registers. */
 const brokerNamedNews = (st: St, s: Shipment): Form | undefined => {
@@ -1629,7 +1629,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // (the eBL issued, to the importer and its shipper: its number and who holds it, under the title that names it)
   "bl.issue": (s, st, to) => { const d = eblDocsOf(st, s)[0], holder = eblActiveHolder(st, s);
     if (!d || !holder || (to !== s.importer && to !== billShipper(s))) return null;
-    return { title: msg("notice.toldTaken.1", { what: { text: renderBi(msg("wentAhead.issued", { type: { docType: "EBL", short: true } }), { st: st as never, s }) }, file: { code: s.id } }),
+    return { title: msg("notice.saidOnFile", { what: { msg: msg("wentAhead.issued", { type: { docType: "EBL", short: true } }) }, file: { code: s.id } }),
       body: to === holder ? msg("notice.eblIssued.heldYou", { number: { code: d.number } }) : msg("notice.eblIssued.held", { number: { code: d.number }, holder: { org: holder } }), mail: "bill_of_lading" }; },
   // (the eBL handed to the importer: the new holder by e-mail, who has to act; the others see where title is, on the
   // file, no e-mail, nor those on a link)

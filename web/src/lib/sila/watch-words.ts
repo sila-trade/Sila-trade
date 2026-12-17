@@ -35,7 +35,7 @@ export const changeDecidedWords = (state: string, note?: string, rules: string[]
 
 /** A circular as read: what it lifts, or the measure, goods, origins and hazard. */
 export const liftsWords = (refs: string[]): Bi => fragment(msg("watch.lifts", { refs: { list: refs.map((r) => ({ code: r })), join: "bare" } }));
-export const fromCountriesWords = (countries: Bi[]): Bi => fragment(msg("bank.collectionStepsWords.9", { owner: { text: list(countries) } }));
+export const fromCountriesWords = (countries: Bi[]): Bi => fragment(msg("watch.fromCountries", { countries: { list: countries.map((c) => ({ text: c })) } }));
 export const couldntReadWords = (fields: Bi[]): Bi => renderBi(msg("watch.couldntReadWords.1", { fields: { text: list(fields) } }));
 export const removeCountryWords = (country: Bi): Bi => renderBi(msg("watch.removeCountryWords.1", { country: { text: country } }));
 export const liftingCircularWords = (body: string): Bi => fragment(msg("watch.liftingCircularWords.1", { body: { code: `${body}` } }));

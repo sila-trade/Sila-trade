@@ -152,10 +152,11 @@ export const wordsOf = (w: Words, ctx: MsgCtx = {}): Bi => (isMessage(w) ? rende
 // an English sentence opens with its capital, but a word with a capital inside it keeps its own ("eBL")
 export const capital = (s: string) => s.replace(/^(\s*)([a-z])(?=[a-z]*(?:[^A-Za-z]|$))/, (_, sp: string, c: string) => `${sp}${c.toUpperCase()}`);
 
-const docName = (name: Bi, lang: Lang, number?: string): MsgArg => ({
+const docName = (name: Bi, lang: Lang, number?: string): { text: (start: boolean) => string; key: string; noun: true } => ({
   // (a document's name is a common noun: lower case inside an English sentence, its capital where it opens one)
   text: (start) => `${lang === "en" && !start ? lowerFirst(name.en) : name[lang]}${number?.trim() ? ` ${number.trim()}` : ""}`,
   key: arFem(name.ar) ? "f" : "m",
+  noun: true,
 });
 const dayOf = (iso: string, lang: Lang) => dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso));
 
@@ -209,7 +210,9 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       const x = r as RefOf["text"];
       // (`clause`: words that end a sentence of their own, placed inside another: without their full stop)
       const t = x.clause ? { en: x.text.en.trim().replace(/[.\s]+$/, ""), ar: x.text.ar.trim().replace(/[.\s]+$/, "") } : x.text;
-      return x.noun ? docName(t, lang) : lang === "en" && x.owns ? owns(t.en) : t[lang];
+      // (words read as a noun keep their case inside a sentence as a name does, but take no capital after a colon: they
+      // may be a clause, "Invoice NB-INV-2: lines total …", where a document's name opens a list, "Also needed: Packing list")
+      return x.noun ? { text: docName(t, lang).text, key: docName(t, lang).key } : lang === "en" && x.owns ? owns(t.en) : t[lang];
     }
     case "goods": {
       const x = r as RefOf["goods"], name = tariffNamed(x.goods);

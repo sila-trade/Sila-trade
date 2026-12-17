@@ -21,12 +21,12 @@ const bodyOf = (body: string): Bi => (BODY[body as keyof typeof BODY] ? bodyName
 
 /** One requirement on the line: what, who, when, where it applies, what follows if unmet, and its document. */
 const requirementRow = (x: Requirement, conditional: boolean) => {
-  const body = bodyOf(x.body), by = fragment(msg("requests.askedDeskLine.1", { goods: { text: body }, at: { text: STAGE[x.stage] } }));
+  const body = bodyOf(x.body), by = msg("requests.askedDeskLine.1", { goods: { text: body }, at: { text: STAGE[x.stage] } });
   const where = conditional ? triggerText(x.when) : undefined, unmet = x.unmet?.what;
   return {
     data: { id: x.id, cite: x.cite },
     what: x.what,
-    line: fragment(msg("libraryPage.requirementRow.1", { by: { text: by }, where: { text: where ?? { en: "", ar: "" } }, unmet: { text: unmet ?? { en: "", ar: "" } }, where2: { key: where ? "yes" : "no" }, unmet2: { key: unmet ? "yes" : "no" } })),
+    line: fragment(msg("libraryPage.requirementRow.1", { by: { msg: by }, where: { text: where ?? { en: "", ar: "" } }, unmet: { text: unmet ?? { en: "", ar: "" } }, where2: { key: where ? "yes" : "no" }, unmet2: { key: unmet ? "yes" : "no" } })),
     doc: x.doc && DOC[x.doc] ? (() => { const d = x.ask?.label ?? DOC[x.doc].name; return renderBi(msg("libraryPage.requirementRow.2", { d: { name: d } })); })() : undefined,
     list: x.onList ? renderBi(msg("libraryPage.requirementRow.3", { onList: { text: x.onList } })) : undefined,
   };

@@ -638,8 +638,8 @@ export function releaseGoods(st: State, a: Actor, shipId: string, ref: string, t
   const held = other ? undefined : (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === a.org && !x.replacedBy && nextActs(s, x, st.bankSets).includes("released"));
   if (held) return recordBankAct(st, a, s.id, held.id, "released", ref);
   bankReleased(st, s, a, ref.trim(), other || undefined);
-  const whom = other ? b(other, other) : orgName(st, s.importer);
-  audit(st, a, "trade", renderBi(msg("audit.releaseGoods.1", { id: { code: `${s.id}` }, whom: { text: whom }, trim: { code: `${refIn(ref.trim())}` } })));
+  audit(st, a, "trade", other ? renderBi(msg("audit.releaseGoods.other", { id: { code: s.id }, whom: { code: other }, trim: { code: refIn(ref.trim()) } }))
+    : renderBi(msg("audit.releaseGoods.1", { id: { code: s.id }, whom: { org: s.importer }, trim: { code: refIn(ref.trim()) } }), { st }));
 }
 
 /**
@@ -905,7 +905,7 @@ function audit(st: State, a: Actor, ws: Ws, what: Bi, post?: string) {
   const who = nameOf(st, a), org = orgName(st, a.org);
   // the server acting for Sila (publishing its rules, the daily screening) is Sila, not someone at it
   // (a company's contact no one has named yet, on its request link, is the company itself: named once, manual run 4, M41)
-  st.audit.unshift({ id: uid("AU"), at: now(), who: st.people[a.person] && !st.people[a.person].unnamed ? fragment(msg("engine.originCheck.1", { what: { text: who }, cite: { text: org } })) : b(org.en, org.ar), what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
+  st.audit.unshift({ id: uid("AU"), at: now(), who: st.people[a.person] && !st.people[a.person].unnamed ? fragment(msg("audit.personOf", { person: { person: a.person }, org: { org: a.org } }), { st }) : b(org.en, org.ar), what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
 }
 const wsOf = (st: State, org: string): Ws => {
   const k = st.orgs[org]?.kind;
@@ -4507,7 +4507,7 @@ export function presentBankSet(st: State, a: Actor, shipId: string, setId: strin
   // a set without every document called for, or one Sila's pre-check found something in: the seller's call, on the
   // file, and the bank examines it as it would any presentation (UCP 600 Art. 14, 16; URC 522 Art. 12)
   const held = againstTerms(st, s, { docs: set.docs, at: now() }).filter((r) => r.ok === false);
-  if (held.length) goneAhead(st, s, a, "bank:present", held.map((r, i) => flagSaid(`precheck_${i}`, msg("check.place.same", { doc: { text: r.label }, here: { text: r.detail } }))));
+  if (held.length) goneAhead(st, s, a, "bank:present", held.map((r, i) => flagSaid(`precheck_${i}`, msg("line.docSays", { doc: { name: r.label }, said: { text: r.detail } }))));
   presentSet(st, a, s, set, through);
 }
 
@@ -4633,7 +4633,7 @@ export function presentAsTheyAre(st: State, a: Actor, shipId: string, withEbl = 
     need(eblReady(st, a.org) && eblReady(st, ebl.to), "not_verified", "An eBL passes only between companies Sila has verified", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة");
     need(acceptTerms || rulebookAccepted(st.orgs[a.org]), "no_terms", "Accept Sila's eBL Rulebook first: your signature accepts it", "اقبلوا قواعد صلة لسند الشحن الإلكتروني أولاً: يقبلها توقيعكم");
   }
-  if (due.held.length) goneAhead(st, s, a, "bank:present", due.held.map((r, i) => flagSaid(`precheck_${i}`, msg("check.place.same", { doc: { text: r.label }, here: { text: r.detail } }))));
+  if (due.held.length) goneAhead(st, s, a, "bank:present", due.held.map((r, i) => flagSaid(`precheck_${i}`, msg("line.docSays", { doc: { name: r.label }, said: { text: r.detail } }))));
   presentDocs(st, a, s, due.docs, false);
   if (ebl) transferEbl(st, a, shipId, ebl.doc, ebl.to, "", "", acceptTerms);
 }
@@ -4719,7 +4719,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // the refused documents go back for correction (UCP 600, Art. 16(c)): the refusal is the presenter's to hear, with the
   // bank's words; a document the seller didn't issue (the carrier's) it asks its issuer to amend, who sees only that an
   // amended copy is asked for (view.ts)
-  for (const it of returned) { it.state = "needs_correction"; it.reason = fragment(msg("history.answerPresentation.reason", { said: { text: bank }, reason: { code: `${note.trim()}` } })); it.returnedBy = a.person; it.returnedAt = now(); it.bankReturn = a.org; }
+  for (const it of returned) { it.state = "needs_correction"; it.reason = fragment(msg("line.orgNote", { org: { org: a.org }, note: { code: note.trim() } }), { st }); it.returnedBy = a.person; it.returnedAt = now(); it.bankReturn = a.org; }
   // (open again, each is due as the credit has it: by the last day to present (UCP 600 Art. 14(c)), never the day it
   // was first due; run C15, N186: the packing list read "Due 19 Aug 2027", the sailing day, beside "present by 9 Sept")
   if (returned.length) redue(st, s);
@@ -7092,26 +7092,27 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
   const t = now(), on = d.on ?? t, who = { by: a.person, org: a.org, at: t };
   const note = d.note?.trim(), ref = d.ref && latinDigits(d.ref).trim().toUpperCase();
   const wasFree = endingOf(st, s).find((x) => x.id === "free")?.state === "done";
-  let what: Bi;
+  // what was recorded, and its head as the declarant's notice and the post's desk read it
+  let whatMsg: Msg;
   if (kind === "examination") {
     need(d.result === "matches" || d.result === "differs", "no_result", "Say whether the goods matched the declaration", "حدّدوا إن طابقت البضاعة البيان");
     need(d.result === "matches" || !!note, "no_note", "Say what differed from the declaration", "اذكروا ما اختلف عن البيان");
     s.declaration.examination = { result: d.result!, ...(note ? { note } : {}), on, ...who };
-    what = d.result === "matches" ? b("Physical examination: the goods match the declaration", "المعاينة: البضاعة مطابقة للبيان")
-      : renderBi(msg("act.recordAfterFiling.1", { note: { code: `${note}` } }));
+    whatMsg = d.result === "matches" ? msg("act.recordAfterFiling.matches") : msg("act.recordAfterFiling.1", { note: { code: `${note}` } });
   } else {
     need(!s.declaration.release, "not_now", "The goods are marked released already", "سُجّل الإفراج عن البضاعة بالفعل");
     need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the release reference the customs system shows", "أدخلوا مرجع الإفراج كما يظهر في النظام الجمركي");
     s.declaration.release = { ref: ref!, on, ...who };
     servedOutLeave(s);
-    what = renderBi(msg("act.recordAfterFiling.2", { ref: { code: `${ref}` } }));
+    whatMsg = msg("act.recordAfterFiling.2", { ref: { code: `${ref}` } });
   }
+  const what = renderBi(whatMsg), head = kind === "examination" ? msg("act.afterFiling.examined") : msg("lead.planOf.476");
   addEvent(s, t, what, nameOf(st, a), "gov");
-  tellDeclarant(st, s, a.org, msg("notice.toldTaken.1", { what: { text: b(what.en.split(/[:·]/)[0].trim(), what.ar.split(/[:·]/)[0].trim()) }, file: { code: s.id } }), what, kind === "examination" && d.result === "differs" ? "decision" : "update");
+  tellDeclarant(st, s, a.org, msg("notice.saidOnFile", { what: { msg: head }, file: { code: s.id } }), what, kind === "examination" && d.result === "differs" ? "decision" : "update");
   // recorded by the broker: the post reads it on its desk, without an e-mail (the release in its own words: its own act)
   const toPost = kind === "release" ? renderBi(msg("notice.recordRelease.2", { file: { code: `${ref}` } })) : what;
-  if (a.org === s.broker && atCustoms(s)) tell(st, "post.toldRecorded", { s, head: b(toPost.en.split(/[:·]/)[0].trim(), toPost.ar.split(/[:·]/)[0].trim()), what: toPost });
-  audit(st, a, a.org === s.broker ? "broker" : "customs", renderBi(msg("audit.recordAfterFiling.1", { id: { code: `${s.id}` }, what: { text: what } })), a.org === s.broker ? undefined : s.post);
+  if (a.org === s.broker && atCustoms(s)) tell(st, "post.toldRecorded", { s, head: renderBi(kind === "release" ? msg("act.afterFiling.releaseRecorded") : head), what: toPost });
+  audit(st, a, a.org === s.broker ? "broker" : "customs", renderBi(msg("audit.recordAfterFiling.1", { id: { code: `${s.id}` }, what: { msg: whatMsg } })), a.org === s.broker ? undefined : s.post);
   tellIfFree(st, s, wasFree);
 }
 
@@ -7139,13 +7140,13 @@ export function recordStep(st: State, a: Actor, shipId: string, step: string, d:
   s.after = { ...s.after, [step]: { ...(ref ? { ref } : {}), on, by: a.person, org: a.org, at: t, ...(decision ? { kind: d.kind } : {}), ...(note ? { note } : {}) } };
   // the step as it now reads (a body's decision in its own terms: the Ministry of Health's release is to the warehouse)
   const done = endingOf(st, s).find((x) => x.id === step)?.done ?? it!.done;
-  const what = fragment(msg("act.recordStep.1", { done: { text: done }, ref: { code: ref ? `${ref}` : "" } }));
+  const whatMsg = msg("act.recordStep.1", { done: { text: done }, ref: { code: ref ? `${ref}` : "" } }), what = fragment(whatMsg);
   addEvent(s, t, what, nameOf(st, a), "gov");
   tellDeclarant(st, s, a.org, msg("notice.toldTaken.1", { what: { text: done }, file: { code: s.id } }), what, decision && d.kind !== "released" ? "decision" : "update");
   // customs releases on the bodies' decisions: the post reads a recorded one on its desk (a hold after the release is
   // the importer's business, not the post's)
   if (step.startsWith("decision:") && atCustoms(s)) tell(st, "post.toldRecorded", { s, head: done, what });
-  audit(st, a, a.org === s.broker ? "broker" : "trade", renderBi(msg("audit.recordAfterFiling.1", { id: { code: `${s.id}` }, what: { text: what } })));
+  audit(st, a, a.org === s.broker ? "broker" : "trade", renderBi(msg("audit.recordAfterFiling.1", { id: { code: `${s.id}` }, what: { msg: whatMsg } })));
   tellIfFree(st, s, wasFree);
 }
 
@@ -7669,7 +7670,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
   // (each document by its name: its row's label adds who asked, which the notice says already; manual run E3, "Kuwait
   // General Administration of Customs asks for the sales contract, asked by customs")
   const named = (it: ChecklistItem): Bi => (s.checklist.some((i) => i.type === it.type && !i.question && !!i.doc) ? againName(it.type) : docOn(s, it.type));
-  const line = (it: ChecklistItem): Bi => fragment(msg("check.place.same", { doc: { text: named(it) }, here: { text: { en: bare(it.reason!.en), ar: bare(it.reason!.ar) } } }));
+  const line = (it: ChecklistItem): Bi => renderBi(msg("line.docSays", { doc: { name: named(it) }, said: { text: { en: bare(it.reason!.en), ar: bare(it.reason!.ar) } } }));
   const what = (its: ChecklistItem[]): Bi => (its.length === 1 ? theDoc(named(its[0])) : docsAsked(its.length));
   // the importer and its broker, only: what was asked and by when; the supplier hears once the importer passes it on
   const issuers = [...new Set(items.map((i) => i.from).filter((x): x is string => !!x))].map((o) => orgName(st, o));
@@ -7697,7 +7698,7 @@ export function passOn(st: State, a: Actor, shipId: string, keys: string[]) {
     const what = theirs.length === 1 ? theDoc(theirs[0].label) : docsAsked(theirs.length);
     const due = theirs.map((i) => i.dueAt).filter((x): x is string => !!x).sort()[0];
     tell(st, "question.passedOn", { s, to, what, askers: { en: askers.map((x) => x.en).join(" and the "), ar: listIn(askers.map((x) => x.ar), "ar") }, due,
-      lines: theirs.map((i) => fragment(msg("check.place.same", { doc: { text: i.label }, here: { text: { en: bare(i.reason?.en ?? ""), ar: bare(i.reason?.ar ?? "") } } }))) });
+      lines: theirs.map((i) => renderBi(msg("line.docSays", { doc: { name: i.label }, said: { text: { en: bare(i.reason?.en ?? ""), ar: bare(i.reason?.ar ?? "") } } }))) });
     addEvent(s, now(), renderBi(msg("history.passOn.1", { actor: { org: a.org, role: true }, to: { org: to }, theirs: { list: theirs.map((i) => ({ text: i.label, noun: true as const })) } }), { st, s }), nameOf(st, a));
   }
 }
@@ -8024,7 +8025,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
     exp.refused = [...(exp.refused ?? []).filter((r) => r.file !== s.id || r.org !== o.id), { org: o.id, at: now(), ref: ref.trim(), outcome: kind, goods: s.goods, file: s.id }];
   }
   // a refusal, a re-test or a release under undertaking changes what the importer and its broker do: told at once
-  if (shared) tellImporter(st, s, fileTitle(s, renderBi(msg("check.place.same", { doc: { text: o.short }, here: { text: outcomeName(o, kind) } }))), what, isRefusal(kind) || !finalFor(o, kind) ? "decision" : "update");
+  if (shared) tellImporter(st, s, fileTitle(s, renderBi(msg("line.orgSays", { org: { org: o.id }, said: { text: outcomeName(o, kind) } }), { st })), what, isRefusal(kind) || !finalFor(o, kind) ? "decision" : "update");
   // customs releases the goods after the agencies: it hears of the decision at the post, without an e-mail, until its own
   // release (the permission to circulate that follows it is the importer's business, not the post's)
   if (shared && atCustoms(s) && !s.declaration.release) tell(st, "post.toldOutcome", { s, agency: o.id, outcome: outcomeName(o, kind), what });
@@ -8908,9 +8909,8 @@ export function regulationChanged(st: State, a: Actor, c: RegFound) {
   // what the lines it added order, read by fixed rules: Sila's proposal, for the reviewer to approve or correct
   const read = c.file || !c.added.length ? undefined : readCircular(st, c.added.join("\n"), c.source);
   const proposal = read && proposes(read) ? read : undefined;
-  const found = proposal ? proposal.action === "lift" ? b(" Sila read a lift of a measure in it.", " قرأت صلة فيه رفع إجراء.") : b(" Sila read a measure in it.", " قرأت صلة فيه إجراءً.") : b("", "");
-  const lines = renderBi(msg("reg.linesChanged", { n: { n } }));
-  const said = c.file ? b("Its document changed.", "تغيّر مستنده.") : fragment(msg("act.bankAct.5", { said: { text: lines }, next: { text: found } }));
+  const said = c.file ? b("Its document changed.", "تغيّر مستنده.")
+    : renderBi(msg("reg.linesChangedRead", { lines: { msg: msg("reg.linesChanged", { n: { n } }) }, found: { key: !proposal ? "none" : proposal.action === "lift" ? "lift" : "measure" } }));
   (st.regChanges ??= []).unshift({ ...c, id: uid("RC"), at: now(), state: "open", ...(proposal ? { proposal } : {}) });
   tell(st, "regulation.changed", { title: c.title, publisher: c.publisher, said });
   audit(st, a, "admin", renderBi(msg("audit.regulationChanged.1", { title: { text: c.title }, publisher: { text: c.publisher } })));
@@ -8991,14 +8991,14 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
     .map((m) => m.by).find((p) => st.people[p]?.org === to && !st.people[p].left);
   const waiting = st.messages.some((m) => m.from === a.org && m.to === to && m.shipment === shipment && m.toPerson === person && !m.read);
   st.messages.push({ id: uid("M"), from: a.org, by: a.person, to, at: now(), text, shipment, type, ...(person ? { toPerson: person } : {}), read: false });
-  const subject = renderBi(msg("act.sendMessage.1", { actor: { org: a.org } }), { st });
+  const subjectMsg = msg("act.sendMessage.1", { actor: { org: a.org } }), subject = renderBi(subjectMsg, { st });
   // someone without an inbox hears about it by e-mail, with their link; someone in Sila by e-mail too; either once
   // until they read the conversation
   if (waiting) return;
   if (shipment && byLink(st, to)) tell(st, "message.sent", { to, file: shipment, subject, text });
   else if (!byLink(st, to)) {
     const ws = wsOf(st, to);
-    mailPeople(st, to, shipment && !subject.en.includes(shipment) ? fragment(msg("notice.toldTaken.1", { what: { text: subject }, file: { code: `${shipment}` } })) : subject, text,
+    mailPeople(st, to, shipment && !subject.en.includes(shipment) ? fragment(msg("notice.saidOnFile", { what: { msg: subjectMsg }, file: { code: `${shipment}` } }), { st }) : subject, text,
       // the conversation itself: the shipment's folder in Messages, with the one who wrote
       ws === "broker" || ws === "trade" ? `/${ws}/messages/?file=${shipment ?? GENERAL}&with=${a.org}${person && st.people[a.person] ? `&person=${a.person}` : ""}` : ws === "admin" ? `/admin/help/?file=${GENERAL}&with=${a.org}` : HOME_OF[ws], "message", shipment,
       mailTo ? { person: mailTo } : undefined);

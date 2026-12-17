@@ -43,8 +43,8 @@ const arrivalWords = (eta: string, today: string): Bi => (reached(eta, today) ? 
 export function askedLine(st: Pick<State, "orgs">, x: Asked, client: boolean, today = kwDay(clock())): Bi {
   const imp = short(st, x.importer), exp = short(st, x.exporter), post = POSTS[x.post]?.name ?? b(x.post, x.post);
   const at = x.eta ? arrivalWords(x.eta, today) : undefined;
-  return fragment(msg("check.validity.pass", { certs: { list: [...(client ? [{ text: imp }] : []), ...(x.exporter ? [{ msg: msg("bank.collectionStepsWords.9", { owner: { text: exp } }) }] : []),
-    { text: post }, ...(at ? [{ text: at }] : [])], join: "dot" } }));
+  return fragment(msg("check.validity.pass", { certs: { list: [...(client ? [{ text: imp }] : []), ...(x.exporter ? [{ msg: msg("bank.collectionStepsWords.9", { owner: { org: x.exporter } }) }] : []),
+    { text: post }, ...(at ? [{ text: at }] : [])], join: "dot" } }), { st });
 }
 
 /** What the broker reads of a shipment before it accepts: who, the route, the dates, and customs before arrival.

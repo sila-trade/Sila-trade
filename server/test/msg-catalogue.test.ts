@@ -229,7 +229,7 @@ describe("each kind of value reads one way", () => {
   it("a row's own label reads as a document's name: lower case inside an English sentence, its capital where it opens one, its Arabic agreeing", () => {
     const sent = renderBi(msg("history.sendDoc.1", { from: { org: "gulf" }, what: { text: { en: "Packing list", ar: "قائمة التعبئة" }, noun: true }, no: { code: " PL-7" }, names: { list: [{ org: "ships" }] } }), { st });
     expect(sent.en).toBe("Gulf Trading sent the packing list PL-7 to Bahar Ships");
-    const corrected = (what: { en: string; ar: string }) => renderBi(msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file: { code: "SF-1" } }));
+    const corrected = (what: { en: string; ar: string }) => renderBi(msg("notice.submitDocument.fixed", { what: { name: what }, file: { code: "SF-1" } }));
     expect(corrected({ en: "eBL", ar: "سند الشحن الإلكتروني" })).toEqual({ en: "eBL corrected · SF-1", ar: "صُحّح سند الشحن الإلكتروني · SF-1" });
     expect(corrected({ en: "Air waybill", ar: "وثيقة الشحن الجوي" })).toEqual({ en: "Air waybill corrected · SF-1", ar: "صُحّحت وثيقة الشحن الجوي · SF-1" });
   });
@@ -368,8 +368,14 @@ describe("every count from the catalogue", () => {
       ["notice.askDocuments.1", "notice.passOn.1"],
       // (a day something is due by, and the modes goods come by)
       ["lead.planOf.785", "regulation.byMode"],
-      // (from a company, and from a day on)
-      ["bank.collectionStepsWords.9", "regulation.triggerText.2"],
+      // (from a company, from a day on, and from the origins a circular names)
+      ["bank.collectionStepsWords.9", "regulation.triggerText.2", "watch.fromCountries"],
+      // (a company on Sila, and a party on another eBL platform by the name that platform gives)
+      ["bank.presentationAnswerWords.5", "ebl.sendTo"],
+      // (a company on Sila, and the first supplier as the opening form names it, which may not be on Sila yet)
+      ["bank.callStatus.3", "goods.firstSupplier"],
+      // (the goods released to the file's importer, and to a company named as typed, not on Sila)
+      ["audit.releaseGoods.1", "audit.releaseGoods.other"],
       // (a day said as the reader's clock has it, a time today or "in 3 days", and a day as a date)
       ["lead.asksOf.4", "lead.planOf.853"],
       ["guide.guideItemLine.4", "broker.dueWords.1"],

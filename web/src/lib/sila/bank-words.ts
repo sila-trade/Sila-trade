@@ -259,7 +259,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
           : fragment(msg("bank.collectionStepsWords.30", { length: { key: (listed.length === 1) ? "yes" : "no" }, da: { key: da ? "yes" : "no" }, count: counted("document", listed.length) }))
         : renderBi(msg("bank.collectionStepsWords.inOf", { in: { n: inCount }, total: { n: listed.length }, one: { key: inCount === 1 ? "yes" : "no" }, instr: { key: s.collectionTerms ? "no" : "yes" } })),
       // each listed document, and who it comes from where that isn't the seller
-      list: listed.map((c, i) => ({ name: names[i], from: !c.in && c.item && c.item.owner !== s.exporter ? renderBi(msg("bank.collectionStepsWords.9", { owner: { text: short(st, c.item.owner) } })) : undefined })),
+      list: listed.map((c, i) => ({ name: names[i], from: !c.in && c.item && c.item.owner !== s.exporter ? renderBi(msg("bank.collectionStepsWords.9", { owner: { org: c.item.owner } }), { st }) : undefined })),
     },
     present: {
       name: renderBi(msg("bank.collectionStepsWords.10", { imp: { org: s.importer }, da: { key: da ? "yes" : "no" } }), { st }), done: renderBi(msg("bank.setStandingWords.3", { to: { org: s.importer } }), { st }),
@@ -436,7 +436,7 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
       : ask === "settle" ? renderBi(msg("bank.presentationAnswerWords.10", { total: { code: total ? `${total}` : "" }, bank: { org: set.to ?? "" } }), { st })
       : renderBi(msg("bank.presentationAnswerWords.paid", { total: { code: total || "" }, bank: { org: set.to ?? "" } }), { st }),
     why: renderBi(msg("bank.presentationAnswerWords.4", { bank: { org: set.to ?? "" }, seller: { org: s.exporter } }), { st }),
-    sendTo: renderBi(msg("bank.presentationAnswerWords.5", { bank: { text: short(st, set.to) } })),
+    sendTo: renderBi(msg("bank.presentationAnswerWords.5", { bank: { org: set.to ?? "" } }), { st }),
     // no advice yet: nothing to pay against (the accepted draft at maturity is paid on the advice given with it)
     waiting: !adv && ask !== "maturity" ? { title: renderBi(msg("lead.planOf.164", { owns: { org: set.to ?? "", owns: true }, requestName: { docType: "BANKADV", short: true } }), { st, s }), body: renderBi(msg("bank.presentationAnswerWords.7", { bank: { org: set.to ?? "" }, requestName: { docType: "BANKADV", short: true } }), { s, st }) } : undefined,
     what: !adv && ask !== "maturity" ? undefined
@@ -662,7 +662,7 @@ export function callStatus(st: Pick<State, "orgs">, c: { item?: ChecklistItem; i
     // (from the company the block over the rows names already, `named`: the row says only that it isn't in; manual run
     // M1, F8: "Marmara Boru Sanayi's documents reach you …" over four rows "From Marmara Boru Sanayi")
     // (its own, held until the order, the deal or the payment it waits for: not asked of it yet, manual run 26)
-    : mine ? (held ? b("Not asked yet", "لم يُطلب بعد") : b("To send", "للإرسال")) : it && it.owner === named ? b("Not in yet", "لم يصل بعد") : it && who.en ? renderBi(msg("bank.callStatus.3", { who: { text: who } })) : b("Not asked yet", "لم يُطلب بعد");
+    : mine ? (held ? b("Not asked yet", "لم يُطلب بعد") : b("To send", "للإرسال")) : it && it.owner === named ? b("Not in yet", "لم يصل بعد") : it && who.en ? renderBi(msg("bank.callStatus.3", { who: { org: it.owner } }), { st }) : b("Not asked yet", "لم يُطلب بعد");
 }
 
 /** The latest set presented to the file's bank, not replaced by a later one. */

@@ -98,7 +98,7 @@ export function otherSuppliersWords(first: string) {
     newOne: b("A new supplier", "مورد جديد"),
     remove: b("Remove this supplier", "احذفوا هذا المورد"),
     // (the first supplier's goods, once another's are on the form too)
-    firstGoods: renderBi(msg("bank.callStatus.3", { who: { text: { en: String(first), ar: String(first) } } })),
+    firstGoods: renderBi(msg("goods.firstSupplier", { name: { code: first } })),
     goods: b("Find its goods", "ابحثوا عن بضاعته"),
     // (its own country unless that is a GCC or Arab one: that origin is a duty-free claim, stated, never assumed)
     madeIn: b("Where its goods are made", "أين تُصنع بضاعته"),
