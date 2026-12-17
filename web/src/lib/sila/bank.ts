@@ -2,7 +2,7 @@ import { modeTerms } from "./mode-words";
 import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, listBi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
+import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
 import { closedOn, fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -1087,5 +1087,5 @@ export function titleNextNow(st: Pick<State, "orgs" | "bankSets">, s: Shipment, 
   const next = banked?.set ? nextActs(s, banked.set, st.bankSets) : [];
   if (next.length && !next.includes("returned")) steps = steps.filter((x) => x.kind !== "return");
   if (e.holder !== s.bank || !throughBanks(s) || mayRelease(st, s, e.holder)) return steps;
-  return steps.filter((x) => !(x.to === s.importer && x.kind === "endorse"));
+  return steps.filter((x) => !(importerSeat(s, x.to) && x.kind === "endorse"));
 }

@@ -6,6 +6,7 @@ import { agenciesOn } from "./env";
 import { appointmentAskedWords, askedBriefWords, askedLine } from "./requests-words";
 import { approvalsOf, lineName, lineOf } from "./tariff";
 import type { Asked, Mandate, Me, State } from "./types";
+import { importerItself } from "./types";
 import { askedBrief } from "./view";
 import type { PageBlock } from "./page";
 import { listBi } from "../i18n";
@@ -89,7 +90,7 @@ export function briefCard(st: State, x: Asked, now: number) {
  */
 export const toAppoint = (me: Pick<Me, "st" | "org">) => me.org.profile !== "importer" ? [] : me.st.mandates.filter((m) => m.importer === me.org.id && m.state === "pending" && me.st.orgs[m.broker]?.member);
 /** The files waiting for a brokerage the importer invited. */
-export const waitingFor = (me: Pick<Me, "st" | "org">, broker: string) => me.st.shipments.filter((s) => s.importer === me.org.id && brokerAwaited(s) === broker && !s.broker && !isCancelled(s));
+export const waitingFor = (me: Pick<Me, "st" | "org">, broker: string) => me.st.shipments.filter((s) => importerItself(s, me.org.id) && brokerAwaited(s) === broker && !s.broker && !isCancelled(s));
 /** Brokerages to sign with no file waiting for them (one waiting for a file shows under that file instead). */
 export const toAppointAlone = (me: Pick<Me, "st" | "org">) => toAppoint(me).filter((m) => !waitingFor(me, m.broker).length);
 

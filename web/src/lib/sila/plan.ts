@@ -413,7 +413,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
       primary: { kind: "dates", label: inLang(words.tx, msg("lead.bookCarriage.dates", { booking: { text: modeTerms(s).booking } }), { st: me.st, s }) }, also: [read(p.title), ...(p.also ?? [])] };
   // under Murabaha the importer took delivery against the bank's shipping guarantee as its agent: whatever it does next
   // (the delivery order to customs, the declaration), the goods are the bank's until it sells them (the owner, 3 November)
-  if (me.org.id === s.importer && collectedForBank(s) && p.tone === "do" && !/Murabaha/.test(unnamed(me.st, s, en.title))) {
+  if (importerSeat(s, me.org.id) && collectedForBank(s) && p.tone === "do" && !/Murabaha/.test(unnamed(me.st, s, en.title))) {
     p = { ...p, body: `${p.body} ${inLang(words.tx, msg("lead.planFor.3", { bank: { org: s.bank ?? "", owns: true, or: msg("part.bank") } }), { st: me.st, s })}` };
   }
   const body = leadSaysOnce(s, me, p, words.lang, now);
@@ -462,7 +462,7 @@ function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
   // the importer's import licence runs out before the goods arrive: renewed with the Ministry of Commerce and Industry
   // and added to its account's papers, the file takes it; told once nothing else on the file is its to do now
   const lic = s.checks.find((c) => c.key === CHECK.licence && c.state === "fail");
-  if (!lic || me.org.id !== s.importer || isCancelled(s) || isDeclared(s) || p.tone === "do" || p.tone === "fix") return p;
+  if (!lic || !importerSeat(s, me.org.id) || isCancelled(s) || isDeclared(s) || p.tone === "do" || p.tone === "fix") return p;
   return { tone: "fix", title: words.tx("Renew your import licence", "جدّدوا رخصة الاستيراد"),
     body: `${words.L(lic.detail).replace(/: [^:]*$/, ".")} ${words.tx("Renew it with the Ministry of Commerce and Industry and add the renewed licence to your company's papers: the file takes it, and the declaration can be approved.", "جدّدوها لدى وزارة التجارة والصناعة وأضيفوا الرخصة المجدّدة إلى أوراق شركتكم: يأخذها الملف، ويمكن اعتماد البيان.")}`,
     primary: { kind: "link", href: "/trade/papers/", label: words.tx("Renew the licence", "جدّدوا الرخصة") } };

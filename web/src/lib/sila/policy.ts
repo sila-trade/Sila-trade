@@ -735,7 +735,7 @@ export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   // the importer sends on to the parties on its file (never the credit, which its bank issues to the beneficiary's), its
   // bank among them for a new version of what it sent it (view.ts needsDoc: a bank uses nothing else from the release)
   // customs and the agencies the file hasn't reached yet: customs from the commercial set, an agency from its milestone (view.ts getsLater)
-  if (importerSeat(s, a.org)) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !getsLater(st, s, o));
+  if (importerSeat(s, a.org)) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank, CUSTOMS, ...agencies])].filter((o): o is string => !!o && !importerSeat(s, o) && !!st.orgs[o] && !getsLater(st, s, o));
   if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !getsLater(st, s, o));
   return [];
 }

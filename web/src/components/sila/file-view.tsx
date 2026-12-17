@@ -37,7 +37,7 @@ import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
 import { WentAheadCard } from "./went-ahead";
-import { addDays, customsDeclined, customsQuestions, customsReview, DAY, declarationOf, docOf, hasArrived, houseBillExpected, inParts, isOpen, partDocs, partnersOf, sharedWithCustoms, shipped, issuerOf, owedBy } from "@/lib/sila/engine";
+import { importerSeat, addDays, customsDeclined, customsQuestions, customsReview, DAY, declarationOf, docOf, hasArrived, houseBillExpected, inParts, isOpen, partDocs, partnersOf, sharedWithCustoms, shipped, issuerOf, owedBy } from "@/lib/sila/engine";
 import { approvalsOf, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -519,7 +519,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const [arr, setArr] = useState<"forwarder" | "line" | "supplier" | null>(null);
   const [arrOrg, setArrOrg] = useState("");
   const [arrNew, setArrNew] = useState(newCompany());
-  const arranges = !changing && !brokerAwaited(s) && !clearanceOf(s) && me.org.id === s.importer;
+  const arranges = !changing && !brokerAwaited(s) && !clearanceOf(s) && importerSeat(s, me.org.id);
   const fwds = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   const lines = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && (!o.modes || o.modes.includes("sea")));
   const arrPick = arr === "forwarder" ? arrOrg || s.forwarder || "" : arrOrg;
@@ -660,7 +660,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   // the supplier is the importer's to change, among the suppliers it has shipped with (there is no public directory)
   const usual = partnersOf(st, s.importer);
   const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && (usual.has(o.id) || o.id === s.exporter));
-  const ownSupplier = me.org.id === s.importer && !!s.exporter;
+  const ownSupplier = importerSeat(s, me.org.id) && !!s.exporter;
   // (not one that declined this file's booking)
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed && !turnedDownBy(s, o.id, "forwarder"));
   // a supplier or forwarder new to the importer, named by its e-mail: it gets its own link
@@ -699,7 +699,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const [telex, setTelex] = useState(telexRelease(s));
   const telexOpen = way.mode === "sea" && (bill || "paper") === "paper" && !!f.payment && !throughBanks(f) && !billFixed;
   // under a letter of credit, a further shipment under one already issued to this supplier, while this file's own isn't in
-  const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && docIn(i)) && me.org.id === s.importer ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
+  const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && docIn(i)) && importerSeat(s, me.org.id) ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
   const [credit, setCredit] = useState("");
   const save = async () => {
     if (codesOnly) { if (!recoded || await correctDetails(me.actor, s.id, { codes: f.codes })) onClose(); return; }
@@ -873,7 +873,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const [dating, setDating] = useState(false);
   const [closing, setClosing] = useState(false);
   // a link to #broker (the home's "Confirm the broker for shipment …") opens the shipment on its broker choice
-  const choosable = !s.broker && s.importer === me.org.id;
+  const choosable = !s.broker && importerSeat(s, me.org.id);
   useEffect(() => {
     const onHash = () => { if (window.location.hash === "#broker" && choosable) setChoosing(true); };
     onHash();
@@ -930,7 +930,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
       case "the file's facts": return <Facts s={s} me={me} card={b.card as FactsCard} />;
       case "the originals back": return <OriginalsBackCard s={s} me={me} block={b} />;
-      case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />;
+      case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || importerSeat(s, me.org.id) ? setReturnKey : undefined} onRemind={remind} />;
       case "steps taken with something open": return <WentAheadCard block={b} />;
       case "the checks": return <Checks s={s} st={me.st} me={me} onView={setViewDoc} card={b.card} />;
       case "who is on the file": return <PartiesCard s={s} me={me} card={b.card} />;

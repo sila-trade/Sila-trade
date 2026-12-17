@@ -1,3 +1,4 @@
+import { importerItself } from "./types";
 import { arrivalCome, arrivesWithin } from "./arrival";
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
@@ -415,7 +416,7 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
  * file's suppliers (manual run M8 F78: the second supplier was offered only the general list), the forwarder. */
 export function fileRoleOf(s: Pick<Shipment, "importer" | "exporter" | "suppliers" | "forwarder">, org: string, ws?: string): FileRole | undefined {
   if (ws === "broker") return "broker";
-  if (org === s.importer) return "importer";
+  if (importerItself(s, org)) return "importer";
   if (org === s.exporter || !!s.suppliers?.includes(org)) return "exporter";
   if (s.forwarder === org) return "forwarder";
   return undefined;

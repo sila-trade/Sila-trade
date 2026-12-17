@@ -1964,7 +1964,7 @@ function askBack(st: State, s: Shipment, a: Actor, doc: Doc & { ebl: Ebl }, why:
  * and the delivery order is issued against one handed in. */
 function onPaper(s: Shipment, holder: string) {
   s.billKind = "paper";
-  s.originals = { how: throughBanks(s) && holder !== s.importer ? "bank" : "courier" };
+  s.originals = { how: throughBanks(s) && !importerSeat(s, holder) ? "bank" : "courier" };
 }
 
 /**
@@ -2738,7 +2738,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   const viaBanks = st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank";
   // (the new holder has its own notice, above)
   // (an act of the table, ebl.*: the others hear it from its row)
-  if (!act && viaBanks && !importerSeat(s, to)) tellParties(st, s, [a.org, to, ...partiesOf(s).filter((p) => p !== s.importer && p !== s.exporter)],
+  if (!act && viaBanks && !importerSeat(s, to)) tellParties(st, s, [a.org, to, ...partiesOf(s).filter((p) => !importerSeat(s, p) && p !== s.exporter)],
     msg("notice.transferEbl.2", { how: { key: moved }, file: { code: s.id } }), msg("notice.transferEbl.3", { toName: { org: to } }));
   else if (!act) tellParties(st, s, [a.org, to], msg("notice.transferEbl.2", { how: { key: moved }, file: { code: s.id } }), msg("notice.transferEbl.3", { toName: { org: to } }));
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.transferEbl.moved", { how: { key: step.kind === "return" ? "return" : straight ? "transfer" : hand ? "hand" : "endorse" }, id: { code: s.id }, to: { org: to } }), { st }));
@@ -3872,7 +3872,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   };
   // (a classification alone is told on the importer's side: the supplier, its forwarder and the carrier send nothing new)
   const onlyClassified = classified && changed.every((x) => x.en === "goods");
-  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p) && !fresh.has(p) && !(via === "agreed" && p === s.exporter) && !(onlyClassified && p !== s.importer)) tellOne(p, "shared");
+  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p) && !fresh.has(p) && !(via === "agreed" && p === s.exporter) && !(onlyClassified && !importerSeat(s, p))) tellOne(p, "shared");
   for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tellOne(p, "all");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.correctDetails.1", { list: { text: list }, id: { code: `${s.id}` } })));
 }
@@ -4312,7 +4312,7 @@ export function sendOriginals(st: State, a: Actor, shipId: string, courier = "",
   addEvent(s, now(), renderBi(msg("history.sendOriginals.1", { from: { org: a.org, role: true }, what: { text: what }, via: { text: via } }), { st, s }), nameOf(st, a));
   // (the main sender's, to the importer and its broker, told from the act's row: originals.send)
   for (const p of [...new Set([owed.to, s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
-    if (other || (p !== s.importer && p !== s.broker)) tell(st, "originals.sent", { s, to: p, by: a.org, what, via });
+    if (other || (!importerSeat(s, p) && p !== s.broker)) tell(st, "originals.sent", { s, to: p, by: a.org, what, via });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendOriginals.1", { id: { code: `${s.id}` }, via: { text: via } })));
 }
 /**
@@ -4821,7 +4821,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   }
   // the seller and the buyer each hear it, with the bank's reference (the goods' release reaches the agent on its own),
   // and the seller's bank the documents came through, when it is on Sila
-  for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(kind === "discrepant" && x === s.exporter) && !(presenting && x === s.importer) && !(unpaid && x === s.exporter) && !(applicant && x === s.importer) && !(handed && x === s.importer)))])
+  for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(kind === "discrepant" && x === s.exporter) && !(presenting && importerSeat(s, x)) && !(unpaid && x === s.exporter) && !(applicant && importerSeat(s, x)) && !(handed && importerSeat(s, x))))])
     tell(st, "bank.actedTold", { s, to: [p], bank: a.org, what, set: set.id, ref: ref.trim(), also, note: note.trim(), act: BANK_ACT_OF[kind] });
   audit(st, a, "trade", renderBi(msg("audit.bankAct.1", { id: { code: `${set.id}` }, what: { text: what }, trim: { code: `${refIn(ref.trim())}` } })));
 }
@@ -4967,7 +4967,7 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   addEvent(s, t, renderBi(msg("history.receiveOriginals.6", { bank: { org: a.org }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } }), { st }), bank, "banks");
   advise();
   // (the importer reads that they are presented to it)
-  const then = (p: string) => s.payment === "lc" || p === s.importer ? renderBi(msg("act.receiveOriginals.then", { lc: { key: s.payment === "lc" ? "yes" : "no" } })) : renderBi(msg("act.receiveOriginals.1", { importer: { org: s.importer } }), { st });
+  const then = (p: string) => s.payment === "lc" || importerSeat(s, p) ? renderBi(msg("act.receiveOriginals.then", { lc: { key: s.payment === "lc" ? "yes" : "no" } })) : renderBi(msg("act.receiveOriginals.1", { importer: { org: s.importer } }), { st });
   // (the seller, and its bank, hear of documents not as listed in the advice above, which says it all)
   for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(listed.length && (x === s.exporter || x === set.via))))])
     tell(st, "set.received", { s, to: p, bank: a.org, set: set.id, yours, then: then(p) });

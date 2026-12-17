@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowRightLeft, BellRing, ChevronDown, Eye, FilePlus, FileUp, Handshake, MessageSquareText, Plus, RotateCcw, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC } from "@/lib/sila/catalog";
-import { dueOf, exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote, UNNAMED_AGENT, agentRoleOf, issuerOf, owedBy, senderOf } from "@/lib/sila/engine";
+import { importerSeat, dueOf, exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote, UNNAMED_AGENT, agentRoleOf, issuerOf, owedBy, senderOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { addInvoice, answerBrokerAsk, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
@@ -74,7 +74,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const card = (model as ReturnType<typeof checklistCard> | undefined) ?? checklistCard(me.st, s, me.org.id, now, party);
   const { open, done, held, toConfirm, mineNow, othersNow, later, extra, owners, surrender } = card.data, { ownerOf } = card;
   const say = useSay(), hw = card.words;
-  const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
+  const canRemind = party && !!onRemind && (me.ws === "broker" || importerSeat(s, me.org.id));
   const reminded = (org: string) => remindedToday(me.st.requests, s, org, now);
   // the owner shows on a row only where no heading names it already ("Your turn", a supplier's group)
   const row = (it: ChecklistItem, isLaterRow = false, owner = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} onBroker={onBroker} readOnly={readOnly} lang={lang} later={isLaterRow} owner={owner} surrender={it.type === "DO" && issuerOf(s, it) === s.agent ? surrender : undefined} />;
@@ -357,7 +357,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const passable = !readOnly && canPassOn(s, me.actor, it);
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(me.st, s) : undefined;
-  const isImporter = me.org.id === s.importer, say = useSay(), rw = checklistRowWords(me.st, s, it, me.actor, { later, surrender });
+  const isImporter = importerSeat(s, me.org.id), say = useSay(), rw = checklistRowWords(me.st, s, it, me.actor, { later, surrender });
   const appointing = !readOnly && isImporter && !!onBroker && (stage === "choose" || stage === "sign");
   // (a row under "Later" says already when the goods arrive: the refusal saying only that isn't said again)
   const refusal = submitRefusal(me.st, s, me.actor, it), why = refusal?.reason, whySaid = later && onlyArrivalDate(refusal);
@@ -431,7 +431,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {!readOnly && canWithdrawAsk(it, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{say(UI.withdraw)}</button>}
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
           {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={say(CHECKLIST_UI.sendACorrectedVersion)} aria-label={say(CHECKLIST_UI.sendACorrectedVersion)}><FileUp className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.correct)}</span></button>}
-          {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && rowChecked(it) && !it.fromPapers && it.type !== "MANDATE" && !owedBy(s, me.org.id, it) && canReturn(me.st, me.actor, s, it) && (
+          {!readOnly && (me.ws === "broker" || importerSeat(s, me.org.id)) && onReturn && doc && rowChecked(it) && !it.fromPapers && it.type !== "MANDATE" && !owedBy(s, me.org.id, it) && canReturn(me.st, me.actor, s, it) && (
             // (a credit's amendment, the importer's to ask of its bank, named on the button: an icon alone hid it, the
             // owner, 8 November)
             bankCredit(me.st, it)

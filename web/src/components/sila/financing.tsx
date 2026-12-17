@@ -16,6 +16,7 @@ import { FINANCING_UI } from "@/lib/sila/bank-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { financingGranted, financingKind, financingOf } from "@/lib/sila/money";
 import { DateField } from "@/components/date-field";
+import { importerSeat } from "@/lib/sila/engine";
 
 /**
  * The bank's financing of the goods (types.ts FINANCING): chosen once, as the file opens (the owner, 3 November); the
@@ -61,7 +62,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
         {/* (asked afresh while the first bank's credit request is out; named where none is bound; never once a credit is
             issued, which binds its bank) */}
         {/* (declined by its bank outside Sila too: the importer names another, no decline recorded; OD-11) */}
-        {!isBank && f && !financingGranted(s) && me.org.id === s.importer && other && (
+        {!isBank && f && !financingGranted(s) && importerSeat(s, me.org.id) && other && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button onClick={() => other === "ask" ? setAsking(true) : setNaming(true)} className={cx(btn.secondary, "px-3 py-1.5")}>{say(FINANCING_UI.nameAnotherBank)}</button>
             {financingKind(s) === "murabaha" && <span className="text-muted">{say(FINANCING_UI.orCloseThisFileAnd)}</span>}

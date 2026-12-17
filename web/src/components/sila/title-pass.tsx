@@ -10,6 +10,7 @@ import { Cites } from "./law";
 import { SellerBankLine } from "./bank-space";
 import { RulebookNote, useRulebookField } from "./rulebook";
 import { eblReady } from "@/lib/sila/policy";
+import { importerSeat } from "@/lib/sila/engine";
 import { byHand, rulebookAccepted, type TitleStep } from "@/lib/sila/parties";
 import { maturityDiffers, titleNextNow } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
@@ -72,7 +73,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const against = decided === "discrepant" || decided === "unpaid";
   const lead = (x: TitleStep) => (set && !decided ? false : against ? x.kind === "return" : decided ? x.kind !== "return" && x.expected : x.expected || x.kind === "return");
   // a step that asks nothing more (no reference, no reasons, no maturity) goes straight to the signature
-  const plain = (x: TitleStep) => !x.ref && x.kind !== "return" && !(x.to === s.importer && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da");
+  const plain = (x: TitleStep) => !x.ref && x.kind !== "return" && !(importerSeat(s, x.to) && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da");
   const choose = (x: TitleStep) => { setPick(x); if (plain(x)) setSign(true); };
   const unverified = (x: TitleStep) => (!ready(x.to) || !ready(me.org.id) ? titleStepWords(me.st, doc, x, me.org.id).notVerified : undefined);
   return (

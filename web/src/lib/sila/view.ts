@@ -271,7 +271,7 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string, known?:
   const asked = !!id && !!askerOfDoc(st, s, id);
   if (asked && !importersAsk(st, s, id!)) return [];
   return [...new Set([...(broker ? [s.broker!] : []), ...(asked ? [] : [...carrier, ...seller, ...(issuesBl && SHIPPER_PAPERS.includes(type) && !sellerCarries(s.incoterm) ? [s.forwarder!] : [])]), ...gov, ...askers])]
-    .filter((o) => o !== s.importer && o !== sender && !!st.orgs[o]);
+    .filter((o) => !importerSeat(s, o) && o !== sender && !!st.orgs[o]);
 }
 
 /** The agencies whose goods the file carries (`among`: the agencies on Sila, when they are already listed). */
@@ -364,7 +364,7 @@ export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] 
     // (a party that had the earlier version gets the new one while it still has a part on the file: not an agency the
     // goods left the scope of, nor a forwarder or agent replaced)
     const had = hadEarlier(st, s, id).filter((o) => onFile(st, s, o));
-    const to = [...new Set([...usersOf(st, s, d.type, id, agencies), ...had])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !getsLater(st, s, o));
+    const to = [...new Set([...usersOf(st, s, d.type, id, agencies), ...had])].filter((o) => !importerSeat(s, o) && !seesDoc(st, s, o, id) && !getsLater(st, s, o));
     if (to.length) out.push({ doc: id, to });
   }
   return out;

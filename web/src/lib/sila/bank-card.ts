@@ -97,7 +97,7 @@ export function comingCard(st: State, s: Shipment, org: string) {
 export function importerBanksCard(st: State, s: Shipment, org: string, a: Actor) {
   if (!importerSeat(s, org) || isCancelled(s)) return undefined;
   // the importer's own banks: the seller's bank has its link from the seller, never the importer's to manage
-  const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && r.from === s.importer && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
+  const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && importerSeat(s, r.from) && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
   if (!banks.length && !throughBanks(s)) return undefined;
   // paid through the banks: the bank the credit or the collection goes through, named first
   const unnamed = canNameBank(st, s, a) && !s.bank;

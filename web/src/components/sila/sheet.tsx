@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Send, Wrench } from "lucide-react";
-import { houseBillExpected, isDueSoon, isOpen, isOverdue, ruleNote, owedBy, senderOf } from "@/lib/sila/engine";
+import { importerSeat, houseBillExpected, isDueSoon, isOpen, isOverdue, ruleNote, owedBy, senderOf } from "@/lib/sila/engine";
 import { agentFieldFor } from "@/lib/sila/mode-words";
 import { askForOrder, passOn } from "@/lib/sila/store";
 import { canPassOn } from "@/lib/sila/policy";
@@ -53,7 +53,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const still = submitOpen(me.st, s, me.actor, it)[0];
   const open = isOpen(it);
   const doc = rowDoc(me.st, it);
-  const canChase = !mine && open && !later && (me.ws === "broker" || me.org.id === s.importer);
+  const canChase = !mine && open && !later && (me.ws === "broker" || importerSeat(s, me.org.id));
   // another party's document the reader has from it outside Sila (the supplier's pro-forma by e-mail): added for it, as
   // on the file's list (procedure.ts addsFor), recorded as added by the reader and not signed by its sender
   const forThem = !mine && open && !keptByImporter(it) && addsFor(me.st, s, me.actor, it) && !why;
@@ -63,7 +63,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   // the one asked (the line on the file by default, or another agent by its company and e-mail: sheet-words.ts)
   const askable = !!sw.askAgent;
   const appoint = sw.appoint;
-  const isImporter = me.org.id === s.importer;
+  const isImporter = importerSeat(s, me.org.id);
   const appointing = isImporter && !!onBroker && (appoint === "choose" || appoint === "sign");
   const steps = sw.steps.map((x) => ({ text: say(x.text), when: x.when && say(x.when), state: x.state }));
   const nowText = say(sw.now);

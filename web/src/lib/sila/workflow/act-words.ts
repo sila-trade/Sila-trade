@@ -299,7 +299,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     ...(guaranteeOf(s) && guaranteeLine(st, s, s.importer) ? [say(guaranteeLine(st, s, s.importer)!)] : [])]; },
   // (who sent what is to go on, unless some are the importer's own: then the title alone)
   "documents.sendOn": (st, s) => { const g = releasePlan(st, s), docs = (g?.docs ?? []).map((id) => st.docs[id]).filter((d) => !!d);
-    if (!docs.length || docs.some((d) => d.submittedBy === s.importer)) return undefined;
+    if (!docs.length || docs.some((d) => importerSeat(s, d.submittedBy))) return undefined;
     const kinds = [...new Set(docs.map((d) => d.type))];
     // (a list of more than two kinds, named in the title where they all go to the same parties, ACT_VALUES below: said
     // here as "they", never the list again; one or two are named again with who they came from, as their rows read)
@@ -961,7 +961,7 @@ function eblThroughBanks(s: Shipment, st: St, to: string, from: string | undefin
   if (!d || !step || !holder) return SILENT;
   if (to === holder) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { org: step.by } }), mail: "ebl" };
   if (byLink(st as never, to) || !partiesOf(s).includes(to)) return SILENT;
-  if (holder !== s.importer && !importerSeat(s, to) && to !== s.exporter) return SILENT;
+  if (!importerSeat(s, holder) && !importerSeat(s, to) && to !== s.exporter) return SILENT;
   return { title: msg("notice.transferEbl.2", { how: { key: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { org: holder } }), mail: null };
 }
 /** The letter of credit its bank issued, or its amendment, as the importer is told it (actions.ts submitDocument). */
@@ -1381,8 +1381,8 @@ const bankActNews = (act: string) => (s: Shipment, st: St, to: string, by: strin
   const unpaid = s.payment === "cad" && (kind === "unpaid" || kind === "dishonoured") && known(s.exporter);
   const applicant = s.payment === "lc" && set.to === s.bank && (kind === "complying" || kind === "discrepant") && known(s.importer);
   const handed = kind === "delivered" && instructionKind(set) === "deliver";
-  const told = [s.exporter, s.importer, set.via].filter((o): o is string => known(o) && o !== by && !(kind === "discrepant" && o === s.exporter) && !(presenting && o === s.importer)
-    && !(unpaid && o === s.exporter) && !(applicant && o === s.importer) && !(handed && o === s.importer));
+  const told = [s.exporter, s.importer, set.via].filter((o): o is string => known(o) && o !== by && !(kind === "discrepant" && o === s.exporter) && !(presenting && importerSeat(s, o))
+    && !(unpaid && o === s.exporter) && !(applicant && importerSeat(s, o)) && !(handed && importerSeat(s, o)));
   if (!told.includes(to)) return null;
   const what = actName(s, kind, actsOf(set)), ref = k.ref.trim(), note = k.note?.trim() ?? "";
   const also = kind === "discrepant" && k.disposal ? fragment(msg("act.bankAct.disposal", { what: { text: DISPOSAL[k.disposal] } }))
@@ -1688,7 +1688,7 @@ function sentForm(s: Shipment, st: St, to: string, by: string, row: ChecklistIte
   const what = row.type === "OTHER" ? row.label : docOn(s, row.type), file = { code: s.id }, ask = isAsk(row);
   if (importerSeat(s, to)) {
     // (another company's ask: the importer hears it only where it asked or sent it itself, engine.ts isAsk)
-    if (ask && row.asker !== s.importer && row.owner !== s.importer) return null;
+    if (ask && !importerSeat(s, row.asker) && row.owner !== s.importer) return null;
     const was = doc.version > 1 && st.docs ? previousVersion({ docs: st.docs }, doc) : undefined;
     // (a corrected version replacing one the importer had: said as a correction, with what it changed; the owner, 7 Nov)
     if (was) { const changed = versionChanges(was, doc, s.mode);

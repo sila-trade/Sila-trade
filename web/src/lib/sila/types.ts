@@ -313,6 +313,9 @@ export const throughBanks = (s: { payment?: string }) => s.payment === "lc" || s
  *  file whose payment isn't stated is outside the banks too (workflow/flows.ts holds). */
 /** A sale's payments: every one but goods of no commercial value, which nobody pays for (the proforma, the deal's steps). */
 export const SALES: Payment[] = PAYMENT_KINDS.filter((p) => p !== "ncv");
+/** The file's importer itself, as a company: its name and the part it plays. Who stands for it on the file, sees and
+ * does its part, is engine.ts importerSeat; this is only for naming it. */
+export const importerItself = (s: Partial<Pick<Shipment, "importer">>, org?: string) => !!org && org === s.importer;
 export const OUTSIDE_BANKS: Payment[] = PAYMENT_KINDS.filter((p) => !throughBanks({ payment: p }));
 /** A file its bank may finance: paid through a credit, or a collection against payment (FINANCING below). */
 export const financeable = (s: { payment?: string; collection?: string }) => s.payment === "lc" || (s.payment === "cad" && s.collection !== "da");

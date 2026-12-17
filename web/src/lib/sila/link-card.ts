@@ -1,6 +1,6 @@
 import { docOn } from "./catalog";
 import { amendmentNote, creditNote } from "./doc-words";
-import { askedOfImporter, isOpen, releasesOf } from "./engine";
+import { askedOfImporter, importerSeat, isOpen, releasesOf } from "./engine";
 import { releasedDocWords, sentFromTitle, youAskedLine } from "./link-words";
 import type { Doc, Shipment, State } from "./types";
 import { isEbl } from "./bills";
@@ -35,7 +35,7 @@ export function releasedCard(st: State, s: Shipment, org: string) {
       return {
         data: { org: o }, title: sentFromTitle(st, o), count: mine.length,
         // asked of the importer and not in yet
-        asked: (o === s.importer ? asks : []).map((i) => ({ data: { item: i }, name: docOn(s, i.type), line: youAskedLine(i) })),
+        asked: (importerSeat(s, o) ? asks : []).map((i) => ({ data: { item: i }, name: docOn(s, i.type), line: youAskedLine(i) })),
         docs: mine.map((d) => {
           const w = releasedDocWords(st, s, d, o, sent(d).at);
           return { data: { doc: d }, name: docOn(s, d.type), line: w.line, returned: w.returned, amendment: ((row) => (row ? creditNote(st, s, row, org === s.exporter) : amendmentNote(d, org === s.exporter)))(s.checklist.find((i) => i.type === "LC" && rowDocId(i) === d.id)),

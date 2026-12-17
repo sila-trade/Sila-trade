@@ -1,3 +1,4 @@
+import { importerItself } from "./types";
 import { msg, renderBi } from "./msg";
 import { modeTerms } from "./mode-words";
 import { nameWords } from "./legal-forms";
@@ -320,7 +321,7 @@ export function surrenderee(st: Pick<State, "orgs">, s: Pick<Shipment, "agent">,
  */
 export function partAr(s: Partial<Pick<Shipment, "mode" | "bulk" | "importer" | "exporter" | "broker" | "awaitingBroker" | "suppliers" | "forwarder" | "agent" | "line" | "bank" | "sellerBank">> | undefined, org: string | undefined, kind?: string): string {
   if (s && org) {
-    if (org === s.importer) return "المستورد";
+    if (importerItself(s, org)) return "المستورد";
     if (org === s.exporter || s.suppliers?.includes(org)) return "المورد";
     if (org === s.broker || org === brokerAwaited(s)) return "المخلّص";
     if (org === s.forwarder) return "وكيل الشحن";

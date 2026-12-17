@@ -1148,7 +1148,7 @@ const partyBi = (st: Pick<State, "orgs">, id: string): Bi & { org?: string } => 
  * given to the carrier's agent for it (`other`: the party the seller named after its collection went unpaid). */
 export function releaseHow(st: Pick<State, "orgs" | "docs">, s: Shipment, p?: string, other?: string): Bi {
   const imp = other ? b(other, other) : partyBi(st, s.importer), agent = s.agent ? partyBi(st, s.agent) : undefined, tr = transportDoc(st as never, s);
-  const you = { key: !other && p === s.importer ? "yes" : "no" }, forI = msg("notice.release.for", { you, imp: { text: imp } });
+  const you = { key: !other && importerSeat(s, p) ? "yes" : "no" }, forI = msg("notice.release.for", { you, imp: { text: imp } });
   return (tr ? orderBill(tr, s) : billOfTitle(s)) ? fragment(msg("notice.release.how", { endorsed: { key: "yes" }, bill: { docType: tr?.type ?? billType(s) }, you, imp: { text: imp }, agentYou: { key: "no" }, agent: { text: b("", "") } }), { st, s })
     : agent ? fragment(msg("notice.release.how", { endorsed: { key: "no" }, bill: { docType: tr?.type ?? billType(s) }, you, imp: { text: imp }, agentYou: { key: p === s.agent ? "yes" : "no" }, agent: { text: agent } }), { st, s }) : fragment(msg("act.bankReleased.2", { forI: { msg: forI } }));
 }

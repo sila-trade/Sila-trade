@@ -185,7 +185,7 @@ const rules = {
   confirms: (src, f) => !/^web\/src\/(components|app)\//.test(f) ? 0 : [...src.matchAll(/tx\("Confirm", /g)].length,
   // (who stands for the importer on a file is engine.ts importerSeat, importerHand: a company compared to the file's
   // importer by hand misses the broker running a client's file off Sila; ROLLOUT-PLAN.md 1.4, CONSOLIDATION.md RC-C)
-  "importer-hand": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/(?<![\w.])(?:a\.|x\.)?(?:org|to|viewer|mine|by|who|holder|o|p|x)\s*[!=]==\s*(?:x\.)?s\.importer\b|(?:x\.)?s\.importer\s*[!=]==\s*(?:a\.)?(?:org|to|viewer|mine|by|who|holder)\b/g)].length,
+  "importer-hand": (src, f) => f === ENGINE || f === "web/src/lib/sila/types.ts" ? 0 : [...src.matchAll(/(?<![\w.])(?:a\.|x\.)?(?:org|to|viewer|mine|by|who|holder|o|p|x)\s*[!=]==\s*(?:x\.)?s\.importer\b|(?:x\.)?s\.importer\s*[!=]==\s*(?:a\.|x\.)?(?:org|to|viewer|mine|by|who|holder)\b|me\.org\.id\s*[!=]==\s*s\.importer\b|s\.importer\s*[!=]==\s*me\.org\.id\b/g)].length,
   "display-surgery": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
     .map((l) => [...l.matchAll(/\b(?:L|say)\((?:[^()\n]|\([^()\n]*\))*\)(?:\.(?:split|slice|substring|substr|charAt|charCodeAt|at)\(|\[\d+\])/g)].length).reduce((a, b) => a + b, 0),
   "arabic-agreement": (src, f) => !/^web\/src\/.*\.tsx?$/.test(f) || /msg-catalogue\.ts$/.test(f) ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))

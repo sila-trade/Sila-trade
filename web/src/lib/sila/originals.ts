@@ -3,7 +3,7 @@ import { fragment, msg } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { bankCalls, eucp } from "./bank";
 import { billOn, CARRIAGE_TYPES, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catalog";
-import { importerHand, originalsHow } from "./engine";
+import { importerHand, importerSeat, originalsHow } from "./engine";
 import type { DocType, OriginalsSet, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 import { authoritiesOf, bodyShort, type BodyId } from "./law";
@@ -39,14 +39,14 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
   const paper = bill?.ebl?.state === "paper" ? bill.ebl : undefined;
   // (the carrier, or a forwarder issuing its own bill, issues the full set to the shipper, which sends it on: the
   // supplier, or the company it handed its documents to; TRADE-FLOWS S9, S11, Maritime Law Art. 176–178)
-  const shipper = (by?: string) => (!by || by === s.importer || by === s.exporter || s.handedTo?.some((h) => h.from === s.exporter && h.to === by) ? by : s.exporter);
+  const shipper = (by?: string) => (!by || importerSeat(s, by) || by === s.exporter || s.handedTo?.some((h) => h.from === s.exporter && h.to === by) ? by : s.exporter);
   const holder = paper ? (paper.holder === s.importer ? paper.carrier : paper.holder) : shipper(bill?.submittedBy);
   // (a bill the importer's own carrier issued to it, under EXW, is in its hands already: Incoterms 2020 EXW B6)
   // (a bill found wrong before its originals go out, its consignee not the licence holder or sent back, is corrected first:
   // its set goes once the carrier issues the corrected bill, never a set it must take back. Already out, the set goes
   // back to its sender for the corrected bill: actions.ts returnItem, B5 by hand on Test, 8 Nov)
   const correcting = bl?.state === "needs_correction" && !s.originalsSent;
-  const bills = !!bill && (!bill.ebl || !!paper) && s.billKind !== "swb" && !!s.originals && s.originals.how !== "telex" && holder !== s.importer && !correcting;
+  const bills = !!bill && (!bill.ebl || !!paper) && s.billKind !== "swb" && !!s.originals && s.originals.how !== "telex" && !importerSeat(s, holder) && !correcting;
   // (the original certificates the file's own sender has: another supplier sends its own, above)
   // (the draft only through the banks, where it is presented: under an eUCP credit, sent beside the presentation)
   const certs = (s.bank && throughBanks(s) ? PAPER_ONLY : ORIGINAL_CERTS).filter((t) => s.checklist.some((i) => i.type === t && !!i.doc && !s.suppliers?.includes(i.owner)));

@@ -263,7 +263,7 @@ export function eblParties(s: Shipment): string[] {
   // (the shipper it is issued to: a straight eBL's too, which it transfers to the consignee it names, R22b)
   const shipper = s.bl?.shipper ?? s.exporter;
   const banks = throughBanks(s) ? [s.sellerBank, s.bank, s.bankHold?.bank] : [];
-  return [...new Set([issuer, shipper, ...banks, s.agent].filter((x): x is string => !!x && x !== s.importer && x !== s.broker))];
+  return [...new Set([issuer, shipper, ...banks, s.agent].filter((x): x is string => !!x && !importerSeat(s, x) && x !== s.broker))];
 }
 
 // ---- the records behind the originals' facts: a reader takes the record from here for what it states (a guarantee's
@@ -330,7 +330,7 @@ export const draftBill = (s: Pick<Shipment, "bl">) => s.bl;
  * to (actions.ts askLine). */
 export const billIssuerOnFile = (s: Pick<Shipment, "bl" | "checklist" | "exporter" | "importer" | "mode" | "billKind">) => {
   const o = billRow(s as Shipment)?.owner;
-  return billIssuer(s) ?? (o && o !== s.exporter && o !== s.importer ? o : undefined);
+  return billIssuer(s) ?? (o && o !== s.exporter && !importerSeat(s, o) ? o : undefined);
 };
 /** The file's bill is an eBL issued in Sila (research/13): never uploaded, drafted, checked and issued here. */
 export const eblInSila = (s: Pick<Shipment, "billKind">) => s.billKind === "ebl";
