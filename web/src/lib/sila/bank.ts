@@ -760,9 +760,8 @@ export const payByOf = (iso?: string): Bi => !iso ? b("", "") : kwDay(iso) < kwD
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
 /** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself (in
  * Arabic, in the plural of respect, as Sila addresses every reader). */
-export function adviceLine(a: Advice, bank: Bi): Bi {
-  const by = payByOf(a.payBy);
-  return renderBi(msg("bankRules.adviceLine.1", { adviceTotal: { code: `${adviceTotal(a)}` }, by: { text: by }, bank: { text: bank } }));
+export function adviceLine(a: Advice, bank: string): Msg {
+  return msg("bankRules.adviceLine.1", { adviceTotal: { code: `${adviceTotal(a)}` }, by: { text: payByOf(a.payBy) }, bank: { org: bank } });
 }
 
 /**
@@ -815,24 +814,28 @@ export const inDue = (st: Pick<State, "docs">, set: Pick<BankSet, "docs">, n: nu
  * The seller's instruction on unpaid documents, in words, as the bank acts on it: "present the documents again for
  * USD 45,000", "release the documents and the goods consigned to it to Gulf Foods, against payment of USD 40,000".
  */
-export function instructionWhat(st: Pick<State, "docs">, s: Pick<Shipment, "bankHold">, set: Pick<BankSet, "docs" | "acts" | "to">, ins: NonNullable<BankSet["instruction"]>): Bi {
+export function instructionWhat(st: Pick<State, "docs">, s: Pick<Shipment, "bankHold" | "importer">, set: Pick<BankSet, "docs" | "acts" | "to">, ins: NonNullable<BankSet["instruction"]>): Bi {
   return fragment(instructionSaid(st, s, set, ins));
 }
 /** The same, as a message (instructionWhat renders it). */
-export function instructionSaid(st: Pick<State, "docs">, s: Pick<Shipment, "bankHold">, set: Pick<BankSet, "docs" | "acts" | "to">, ins: NonNullable<BankSet["instruction"]>): Msg {
+export function instructionSaid(st: Pick<State, "docs">, s: Pick<Shipment, "bankHold" | "importer">, set: Pick<BankSet, "docs" | "acts" | "to">, ins: NonNullable<BankSet["instruction"]>): Msg {
   const dishonoured = unpaidAdvice(set)?.kind === "dishonoured", goods = !!s.bankHold && s.bankHold.bank === set.to;
-  const amt = ins.amount !== undefined ? inDue(st, set, ins.amount) : "", against = ins.against !== undefined ? inDue(st, set, ins.against) : "";
+  // (the amounts in the currency the documents ask them in)
+  const currency = dueFrom(st, set)?.currency;
   switch (ins.kind) {
     case "hold": case "return": case "protest": return msg("bankRules.instructionWhat.unpaid", { kind: { key: ins.kind }, draft: { key: dishonoured ? "yes" : "no" } });
-    case "amend": return msg("bankRules.instructionWhat.2", { amt: { key: amt ? "yes" : "no" }, waiveCharges: { key: ins.waiveCharges ? "yes" : "no" }, amt2: { code: amt ? `${amt}` : "" }, waiveCharges2: { key: ins.waiveCharges ? "yes" : "no" } });
-    case "deliver": return msg("bankRules.instructionWhat.3", { against: { key: against ? "yes" : "no" }, goods: { key: goods ? "yes" : "no" }, to: { code: `${ins.to}` }, against2: { code: `${against}` } });
+    case "amend": return msg("bankRules.instructionWhat.2", { amt: { key: ins.amount !== undefined ? "yes" : "no" }, waiveCharges: { key: ins.waiveCharges ? "yes" : "no" }, sum: { money: ins.amount ?? 0, currency } });
+    // (released to the importer itself, the drawee, by its name on Sila; else to the party the seller named, as it named it)
+    case "deliver": return msg("bankRules.instructionWhat.3", { against: { key: ins.against !== undefined ? "yes" : "no" }, goods: { key: goods ? "yes" : "no" },
+      to: ins.drawee ? { org: s.importer } : { org: "", named: ins.to ?? "" }, sum: { money: ins.against ?? 0, currency } });
   }
 }
 /** The seller's instruction on goods consigned to the bank, once its collection ended unpaid, as the bank acts on it
  * (actions.ts instructBankOnGoods). */
-export const goodsInstructionWhat = (ins: { kind: "release" | "keep"; to?: string }): Bi => ins.kind === "release"
-  ? fragment(msg("bankRules.instructionWhat.1", { to: { code: `${ins.to}` } }))
-  : b("keep the goods consigned to it at the seller's disposal", "الاحتفاظ بالبضاعة المرسلة إليه تحت تصرّف البائع");
+export const goodsInstructionSaid = (ins: { kind: "release" | "keep"; to?: string }): Msg => ins.kind === "release"
+  ? msg("bankRules.instructionWhat.1", { to: { org: "", named: ins.to ?? "" } }) : msg("bankRules.instructionWhat.keep");
+/** The same, in words. */
+export const goodsInstructionWhat = (ins: { kind: "release" | "keep"; to?: string }): Bi => fragment(goodsInstructionSaid(ins));
 /** The day after which, without the seller's instruction, the bank may return the documents. */
 export const returnFreeFrom = (set: Pick<BankSet, "acts">) => { const a = unpaidAdvice(set); return a ? addDays(a.at, UNPAID_WAIT_DAYS) : undefined; };
 export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind, acts?: { kind: BankActKind; protested?: true }[],

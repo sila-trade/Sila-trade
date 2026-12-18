@@ -5,10 +5,10 @@ import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, customsAt, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType, billType, termsWords } from "../catalog";
-import { actName, actTo, dealView, eucp, goodsInstructionWhat, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortRef, bankActAlso, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered } from "../bank";
+import { actName, actTo, dealView, eucp, goodsInstructionSaid, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortRef, bankActAlso, shortSentOf, instructionSaid, payByOf, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered } from "../bank";
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, creditRequestGoes, heldNext, releaseHow, tenorOff } from "../bank-words";
-import { fileTitle } from "../titles";
+import { fileTitled } from "../titles";
 import { billRevisedForGoods, doAgainstWords, endorsedMsg, eblOnFile, eblHeldDoc, eblPasser, lastEblStep, handOverBy, handedFor, originalsAt, originalsRecord, originalsSending, originalsLine, originalsSaid, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
 import { actsOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAccepted, cancelOutcome, collectingAnswer, collectingOf, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, presentedOn, waiverOf, waives } from "../money";
 import { byDue, stepTitle, type StepKey } from "../process";
@@ -361,13 +361,13 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     }
     // (under a credit, the bank honoured the documents, or the applicant's waiver of them, and asks to be reimbursed; UCP 600 Art. 7, 16(b))
     if (s.payment === "lc") return msg("plan.honour.credit.body", { waived: { key: (actsOf(x) ?? []).some((k) => k.kind === "discrepant") ? "yes" : "no" },
-      line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: { code: adviceTotal(adv) }, by: { text: payByOf(adv.payBy) }, bank: { text: { en: lowerFirst(renderBi(msg("part.bank")).en), ar: renderBi(msg("part.bank")).ar } } }) } });
+      line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: { code: adviceTotal(adv) }, by: { text: payByOf(adv.payBy) }, bank: { org: "", or: msg("part.bank") } }) } });
     if (s.payment !== "cad") return undefined;
     const ebl = (x.docs ?? []).some((d) => !!eblOf(st.docs[d]) && !eblBackOnPaper(st.docs[d]));
     return msg("plan.honour.body", { anew: { key: (actsOf(x) ?? []).some((k) => k.kind === "unpaid") ? "yes" : "no" }, sellerOwns: { org: s.exporter, owns: true },
       count: counted("document", x.docs.length), day: { date: last.at }, request: { docType: "BANKADV", short: true }, hasNo: { key: last.ref ? "yes" : "no" }, no: { code: last.ref ?? "" },
       kind: { key: s.collection === "da" ? "da" : "other" }, payBy: { text: payByOf(adv.payBy) }, ebl: { key: ebl ? "yes" : "no" },
-      line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: { code: adviceTotal(adv) }, by: { text: payByOf(adv.payBy) }, bank: { text: { en: lowerFirst(renderBi(msg("part.bank")).en), ar: renderBi(msg("part.bank")).ar } } }) },
+      line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: { code: adviceTotal(adv) }, by: { text: payByOf(adv.payBy) }, bank: { org: "", or: msg("part.bank") } }) },
       charges: { key: chargesOnImporter(s, x) ? "yes" : "no" } }); },
   // (the collection unpaid, or the draft not accepted or unpaid at maturity: what the bank recorded, the importer's reason,
   // what the seller may instruct, and the day the bank may return them without its word; URC 522 Art. 26(c)(iii))
@@ -377,11 +377,11 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     return msg("plan.unpaid.instruct.body", { day: { date: a.at }, hasRef: { key: a.ref ? "yes" : "no" }, ref: { code: a.ref ?? "" },
       hasReason: { key: why ? "yes" : "no" }, reason: { text: { en: why, ar: why } }, draft: { key: onDraft(x) ? "yes" : "no" }, until: { date: returnFreeFrom(x) },
       // (what its collection instruction already says the bank does with them unpaid, and the seller may change)
-      ...((k) => ({ standing: { key: k ? "yes" : "no" }, said: { text: k ? instructionWhat(st, s, x, { kind: k, at: "", by: "" }) : { en: "", ar: "" } } }))(unpaidCalls(s, x)) }); },
+      ...((k) => ({ standing: { key: k ? "yes" : "no" }, said: { msg: instructionSaid(st, s, x, { kind: k ?? "hold", at: "", by: "" }) } }))(unpaidCalls(s, x)) }); },
   // (the seller's instruction on the documents unpaid, as the bank acts on it; URC 522 Art. 26(c)(iii))
   "unpaid.act": (st, s) => { const x = setAtBank(st, s), ins = x ? unpaidInstruction(x) : undefined; if (!x || !ins) return undefined;
     // (what the seller instructed is the step's heading: here only how the bank records it)
-    return msg("plan.unpaid.act.body", { what: { text: instructionWhat(st, s, x, ins) }, kind: { key: unpaidInstructionKind(x) === "amend" ? "amend" : "other" }, request: { docType: "BANKADV", short: true } }); },
+    return msg("plan.unpaid.act.body", { what: { msg: instructionSaid(st, s, x, ins) }, kind: { key: unpaidInstructionKind(x) === "amend" ? "amend" : "other" }, request: { docType: "BANKADV", short: true } }); },
   // (paid, by the importer or the party the seller had the documents released to: the proceeds to the seller's account, less
   // the bank's charges unless the importer bears them; URC 522 Art. 16, 21)
   "proceeds.remit": (st, s) => { const x = setAtBank(st, s), last = x ? actsOf(x)?.at(-1) : undefined; if (!x) return undefined;
@@ -941,7 +941,7 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number, 
   // tell it; URC 522 Art. 26(c)(iii))
   "unpaid.act": (st, s, org) => { const x = org === s.exporter ? setAtBank(st, s) : undefined, ins = x ? unpaidInstruction(x) : undefined; if (!x) return undefined;
     if (!ins) return ACT_BODY["unpaid.instruct"]?.(st, s, Date.now()) as Msg | undefined;
-    return msg("plan.unpaid.instructed", { day: { date: ins.at }, what: { text: instructionWhat(st, s, x, ins) } }); },
+    return msg("plan.unpaid.instructed", { day: { date: ins.at }, what: { msg: instructionSaid(st, s, x, ins) } }); },
 };
 
 /** The importer's answer to its bank, as the bank is told it (actions.ts answerPresentation): at maturity, or before. */
@@ -951,7 +951,7 @@ function answered(s: Shipment, st: St, to: string, maturity: boolean): Form | ty
   const ask = askAnswered(s, x, maturity);
   if (!ask || (ask === "maturity") !== maturity) return SILENT;
   const w = answerNoticeWords(st as never, s, x, ask, answer);
-  return { title: say(fileTitle(s, w.head)), body: say(w.then), mail: "bank_act" };
+  return { title: fileTitled(s, w.head), body: w.then, mail: "bank_act" };
 }
 /** The eBL passed through the banks to `holder`: it holds it (e-mailed), and the parties that read where title is see it
  * moved, without an e-mail: through the banks only the sale's two parties, to the importer every party (actions.ts
@@ -974,7 +974,7 @@ function creditIn(s: Shipment, st: St, to: string, by: string, amended: boolean)
   const am = amendmentOf(doc);
   const title = am ? msg("title.submitDocument.1", { credit: { docType: "LC", short: true }, no: { code: `${am.no}` }, number: { code: `${doc.number}` }, bank: { org: sender } })
     : msg("title.submitDocument.2", { credit: { docType: "LC", short: true }, number: { code: `${doc.number}` }, bank: { org: sender } });
-  return { title: say(fileTitle(s, renderBi(title, { st: st as never, s }))), body: am ? msg("notice.submitDocument.10", { exporter: { org: s.exporter } }) : msg("notice.submitDocument.11", { bank: { org: sender } }), mail: "update" };
+  return { title: fileTitled(s, title), body: am ? msg("notice.submitDocument.10", { exporter: { org: s.exporter } }) : msg("notice.submitDocument.11", { bank: { org: sender } }), mail: "update" };
 }
 /** The letter of credit on the file as it stands: the latest the bank sent, its amendment if it is one. */
 const latestLc = (st: St, s: Shipment): Doc | undefined => { const it = s.checklist.find((i) => i.type === "LC"), id = it ? rowDocId(it) : undefined; return id ? st.docs?.[id] : undefined; };
@@ -1306,21 +1306,19 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
 /** One line for each part said, each a sentence of its own, the empty ones left out. */
 const lines = (parts: Bi[]): Msg | undefined => { const ms = parts.filter((x) => !!x.en.trim()).map((x) => msg("notice.applyRules.2", { note: { text: x, clause: true } }));
   return ms.length ? joined(ms) : undefined; };
-const shortOf = (st: Partial<Pick<State, "orgs">>, org: string): Bi => st.orgs?.[org]?.short ?? { en: org, ar: org };
 /** The declaration approved, to the importer: its broker files it, and what each agency decided. */
 const approvedNews = (st: Partial<Pick<State, "orgs">>, s: Shipment, by: string): Form => ({ title: msg("notice.approveDeclaration.1", { file: { code: s.id } }),
   body: lines([renderBi(msg("notice.approveDeclaration.2", { broker: { org: by } }), { st: st as never, s }), agencyDecides(st as never, s)]), mail: "update" });
 /** How the originals went: through the banks to whom, with the truck, or by the courier named, with its tracking number. */
-export const originalsVia = (st: Partial<Pick<State, "orgs">>, owed: { how: "courier" | "bank" | "truck"; to: string }, sent?: { courier?: string; ref?: string }): Bi =>
-  owed.how === "bank" ? fragment(msg("act.sendOriginals.1", { to: { org: owed.to } }), { st: st as never })
-    : owed.how === "truck" ? { en: "with the truck", ar: "مع الشاحنة" }
-    : fragment(msg("act.sendOriginals.2", { trim: { code: sent?.courier ?? "" }, trim2: { code: sent?.ref ?? "" } }));
+export const originalsVia = (owed: { how: "courier" | "bank" | "truck"; to: string }, sent?: { courier?: string; ref?: string }): Msg =>
+  owed.how === "bank" ? msg("act.sendOriginals.1", { to: { org: owed.to } }) : owed.how === "truck" ? msg("act.sendOriginals.truck")
+    : msg("act.sendOriginals.2", { trim: { code: sent?.courier ?? "" }, trim2: { code: sent?.ref ?? "" } });
 /** The originals sent, as their sender recorded them: who sent them, what they are, and how they went. */
 const originalsSentNews = (st: St, s: Shipment): Form | undefined => {
   const owed = originalsOwed(st, s), sent = originalsSending(s);
   if (!owed) return undefined;
   return { title: msg("notice.sendOriginals.1", { from: { org: owed.from, role: true }, file: { code: s.id } }),
-    body: msg("notice.sendOriginals.2", { what: { text: originalsWhat(s, sentSet(sent, owed)) }, via: { text: originalsVia(st, owed, sent) } }), mail: "update" };
+    body: msg("notice.sendOriginals.2", { what: originalsWhatList(s, sentSet(sent, owed)), via: { msg: originalsVia(owed, sent) } }), mail: "update" };
 };
 /** The original bills in the importer's hands, to its broker: one goes to the agent against the bank's shipping guarantee
  * given meanwhile, else the broker is given one, endorsed, to collect the delivery order. */
@@ -1459,7 +1457,7 @@ const originalsNews = (st: St, s: Shipment, to: string, by: string, step: Origin
   return { title: msg("notice.receiveOriginals.5", { bank: { org: bank ?? "" }, file }), body: msg("notice.receiveOriginals.6", { file: { code: set.id }, r: { key: ref ? "yes" : "no" }, ref: { code: ref }, then: { text: renderBi(then, { st: st as never }) } }), mail: "update" };
 };
 /** A file's title for a notice: what it says, then the file. */
-const titled = (st: St, s: Shipment, m: Msg): Msg => msg("notice.toldTaken.1", { what: { text: renderBi(m, { st: st as never, s }) }, file: { code: s.id } });
+const titled = (_st: St, s: Shipment, m: Msg): Msg => fileTitled(s, m);
 /** The documents presented to the importer's bank (actions.ts presentSet), as each told hears it. */
 const presentedNews = (st: St, s: Shipment, to: string, by: string): Form | null => {
   const set = presentedSet(st, s), bank = set?.to;
@@ -1518,12 +1516,12 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     const ins = instructionOf(set);
     if (!set || !ins || to !== set.to) return null;
     const note = ins.note?.trim() ?? "";
-    return { title: msg("notice.instructBankOnGoods.1", { seller: { org: by }, what: { text: instructionWhat(st as never, s, set, ins) }, file: { code: s.id } }), body: msg("notice.instructCollection.1", { file: { code: set.id }, part2: { code: note ? ` ${note}` : "" } }), mail: "bank_act" };
+    return { title: msg("notice.instructed", { seller: { org: by }, what: { msg: instructionSaid(st as never, s, set, ins) }, file: { code: s.id } }), body: msg("notice.instructCollection.1", { file: { code: set.id }, part2: { code: note ? ` ${note}` : "" } }), mail: "bank_act" };
   },
   "goods.instruct": (s, st, to, by) => {
     const ins = holdInstruction(s), bank = holdingBank(s);
     if (!ins || !bank || to !== bank) return null;
-    return { title: msg("notice.instructBankOnGoods.1", { seller: { org: by }, what: { text: goodsInstructionWhat(ins) }, file: { code: s.id } }), body: msg("notice.instructBankOnGoods.2", { kind: { key: ins.kind } }), mail: "bank_act" };
+    return { title: msg("notice.instructed", { seller: { org: by }, what: { msg: goodsInstructionSaid(ins) }, file: { code: s.id } }), body: msg("notice.instructBankOnGoods.2", { kind: { key: ins.kind } }), mail: "bank_act" };
   },
   // (the importer's bank deciding the financing asked: the importer, when the bank records it; the supplier, under a
   // Murabaha its order waited on; and the goods sold to the importer under Murabaha, as the bank records it)
@@ -1553,8 +1551,8 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   "credit.amend": (s, st, to, by) => creditIn(s, st, to, by, true),
   // (the issuing bank's advice to the applicant of the documents it took up and what it asks: the importer; UCP 600 Art. 7(c), 13)
   "credit.advise": (s, st, to, by) => { const x = importerSeat(s, to) && s.payment === "lc" ? setAtBank(st, s) : undefined;
-    const bank = { ...shortOf(st, by), org: by }, w = x && st.orgs && st.docs ? adviceNoticeWords(st as never, s, x, bank) : undefined;
-    return w ? { title: say(w.title), body: w.body, href: w.href, mail: "presented" } : SILENT; },
+    const w = x && st.orgs && st.docs ? adviceNoticeWords(st as never, s, x, by) : undefined;
+    return w ? { title: w.title, body: w.body, href: w.href, mail: "presented" } : SILENT; },
   // (the importer's answer to its bank: paid, accepted or settled, or the accepted draft paid at maturity, with the day it
   // did it at the bank and its reference: the bank; URC 522 Art. 10-11, UCP 600 Art. 7)
   "importer.honour": (s, st, to) => answered(s, st, to, false),
