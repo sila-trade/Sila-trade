@@ -104,7 +104,8 @@ export const GOODS_UI = {
   noExchangeRateForOne: b("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير."),
   noneOnTheFile: b("none on the file", "لا يوجد في الملف"),
   notALineInKuwait: b("not a line in Kuwait's tariff", "ليس بنداً في التعرفة الكويتية"),
-  releasedBy: b("Released by", "تُفرج عنه"),
+  // (whose release the goods need, said as a rule of the line, never as a release done)
+  releasedBy: b("Release by", "تُفرج عنه"),
   text: b(", ", "، "),
   theCustomsSystemMakesThe: b("The customs system makes the final calculation.", "ويجري النظام الجمركي الحساب النهائي."),
   theCustomsSystemSFigure: b("The customs system's figure", "رقم النظام الجمركي"),
@@ -132,7 +133,7 @@ export const TARIFF_CODES_UI = {
   notALineOfKuwait: b("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية"),
   notInKuwaitSTariff: b("not in Kuwait's tariff", "غير موجود في التعرفة الكويتية"),
   orBrowseTheTariffBy: b("Or browse the tariff by category", "أو تصفّحوا التعرفة حسب الفئة"),
-  releasedBy: b("released by", "تُفرج عنه"),
+  releasedBy: b("release by", "تُفرج عنه"),
   specificDuty: b("specific duty", "رسوم نوعية"),
   text: b("; ", "، "),
   text2: b(", ", "، "),

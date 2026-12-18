@@ -171,7 +171,7 @@ export const owns = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'
 const BODY = /^[A-Z][a-z]+(?: (?:of|and|for|the|[A-Z][a-z]+))* [A-Z][a-z]+ \([A-Z][A-Za-z]+\)/;
 // (the article "A" before an abbreviation is a word like any other: "a GCC certificate", never "Not shown: A GCC
 // certificate"; manual run 6, M86)
-export const lowerFirst = (name: string) => ((/^[A-Z][a-z]/.test(name) || /^A\s/.test(name)) && !/^(Arab|Kuwait|Islamic|Gulf|European|Chinese|Indian|Saudi|Emirati|Turkish|Egyptian|Iraqi|Murabaha|Atlantic|Pacific|Arctic|Antarctic|Baltic|Mediterranean|Caspian|Alaska|Spanish|Japanese|American|African|Australian|Argentine|Patagonian|Greenland|Danube|Nile)\b/.test(name) && !BODY.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
+export const lowerFirst = (name: string) => ((/^[A-Z][a-z]/.test(name) || /^A\s/.test(name)) && !/^(Arab|Kuwait|Islamic|Gulf|European|Chinese|Indian|Saudi|Emirati|Turkish|Egyptian|Iraqi|Murabaha|Atlantic|Pacific|Arctic|Antarctic|Baltic|Mediterranean|Caspian|Alaska|Spanish|Japanese|American|African|Australian|Argentine|Patagonian|Greenland|Danube|Nile|Sudan)\b/.test(name) && !BODY.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
 export const upperFirst = (s: string) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}` : s);
 /**
  * A list as one sentence says it, in both languages: "A, B and C", "A وB وC". `things`: the items are common nouns
@@ -192,9 +192,12 @@ type ListHow = { things?: boolean; and?: boolean; or?: boolean; serial?: boolean
 export function listIn(xs: readonly unknown[], lang: "en" | "ar", o: ListHow = {}): string {
   // (each part as a join writes it: a number as its digits, nothing for a missing one)
   const ys = xs.map((x, i) => { const y = x === undefined || x === null ? "" : String(x); return i && lang === "en" && o.things ? lowerFirst(y) : y; });
-  if (o.and === false) return ys.join(lang === "ar" ? "، " : ", ");
-  if (lang === "ar") return o.or ? ys.join(" أو ") : o.serial ? ys.join("، و") : ys.join(" و");
-  return ys.length < 2 ? ys.join("") : `${ys.slice(0, -1).join(", ")}${o.serial ? "," : ""} ${o.or ? "or" : "and"} ${ys[ys.length - 1]}`;
+  // (three or more items, one holding a comma of its own: semicolons between them, so each item reads whole. "Fails on
+  // lead and other heavy metals, sudan I and Para red dyes, in ground red pepper and label…" read as one run: run 4.3)
+  const semi = ys.length > 2 && ys.some((y) => (lang === "ar" ? /[،؛]/ : /[,;]/).test(y));
+  if (o.and === false) return ys.join(lang === "ar" ? (semi ? "؛ " : "، ") : semi ? "; " : ", ");
+  if (lang === "ar") return o.or ? ys.join(" أو ") : semi ? ys.join("؛ و") : o.serial ? ys.join("، و") : ys.join(" و");
+  return ys.length < 2 ? ys.join("") : `${ys.slice(0, -1).join(semi ? "; " : ", ")}${semi ? ";" : o.serial ? "," : ""} ${o.or ? "or" : "and"} ${ys[ys.length - 1]}`;
 }
 /** A name as written, without the full stop it may end on (a tariff description), to put before a colon or a comma. */
 export const noStop = (s: string) => s.replace(/\.\s*$/, "");

@@ -331,7 +331,7 @@ jobs:
           - group: imports-sea-air
             suites: everyone everyone-air clearance
           - group: imports-road-meat
-            suites: everyone-road everyone-meat consolidation agency-desk
+            suites: everyone-road everyone-meat consolidation agency-desk agency-outcomes
           - group: imports-plant
             suites: plant crawl broker-quits account payments
           - group: defects

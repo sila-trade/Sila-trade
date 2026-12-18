@@ -109,7 +109,7 @@ export const GROUPS: Group[] = [
     ], inspect: [], sources: [] },
   { id: "spices", agency: "pafn", scheme: "food", hs: ["0904", "0905", "0906", "0907", "0908", "0909", "0910"], goods: b("Spices", "التوابل"),
     tests: [
-      test(b("Aflatoxins (B1 and total); ochratoxin A in chillies and paprika", "الأفلاتوكسينات (B1 والكلية)، والأوكراتوكسين A في الفلفل الحار والبابريكا"), r6("2.1", "2.11"), gso("193")),
+      test(b("Aflatoxins (B1 and total) and ochratoxin A, in chillies and paprika", "الأفلاتوكسينات (B1 والكلية)، والأوكراتوكسين A في الفلفل الحار والبابريكا"), r6("2.1", "2.11"), gso("193")),
       METALS(b("Lead and other heavy metals", "الرصاص والمعادن الثقيلة الأخرى")),
       PESTICIDES,
       MICRO(b("Salmonella and the other microbiological limits", "السالمونيلا وبقية الحدود الميكروبيولوجية")),
