@@ -8,7 +8,7 @@ import { agentRoleOf, docOf, makers, goodsLines, hash, inParts, invoiceCurrency,
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
-import { carriageOf, dischargedField, loadedField, modeTerms, sheetCraftField } from "./mode-words";
+import { carriageOf, dischargedField, loadedField, modeTerms, sheetCraftField, termOf } from "./mode-words";
 import { GOODS_UI } from "./broker-ui";
 import { currentDocs, SALE_CHECKS } from "./view";
 import { declRates } from "./stage";
@@ -271,7 +271,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       // the ship's agent at the port: the one that issued the delivery order, where it names itself (the carrier's agent,
       // whoever booked the carriage: the owner, OD-77); else the agent on the file
       ...(dO?.issuingBody?.en?.trim() ? [((role) => ({ k: tx(role.en, role.ar), v: L(dO.issuingBody!), from: dO }))(agentRoleOf(st, s))]
-        : s.agent && st.orgs[s.agent] ? [((role) => ({ k: tx(role.en, role.ar), v: L(st.orgs[s.agent!].name) }))(s.agent === s.forwarder ? renderBi(msg("parties.forwarderAndAgent", { where: { text: modeTerms(s).arrivalAt } })) : agentRoleOf(st, s))] : []),
+        : s.agent && st.orgs[s.agent] ? [((role) => ({ k: tx(role.en, role.ar), v: L(st.orgs[s.agent!].name) }))(s.agent === s.forwarder ? renderBi(msg("parties.forwarderAndAgent", { where: termOf(s, "arrivalAt") })) : agentRoleOf(st, s))] : []),
       // (the carrier: by road the transport document's issuer, by air the airline that issued the air waybill, box 11;
       // where the waybill doesn't name it, the box says why, NOT_ON_SHEET_BY_MODE; audit DT-11)
       ...((s.mode === "land" || s.mode === "air") && tr?.issuingBody?.en ? [{ k: tx("Carrier", "الناقل"), v: L(tr.issuingBody), from: tr, box: ["11"] as const }] : []),

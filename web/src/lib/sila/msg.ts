@@ -1,7 +1,8 @@
 import { dateFormat, fmtDate, fmtFils, fmtHomeAt, fmtMoney, fmtWhen, numberFormat, relDays } from "../format";
 import { type Bi, type Lang, arFem, listIn, lowerFirst, owns, tidy } from "../i18n";
-import { COUNTRY, customsAt, docNamed, docOn, type OnFile } from "./catalog";
+import { COUNTRY, customsAt, docNamed, docOn, type OnFile, POSTS } from "./catalog";
 import { HOME } from "./home";
+import { type Carried, modeTerms, type TermKey } from "./mode-words";
 import { partAr } from "./parties";
 import { tariffNamed } from "./tariff";
 import { formatMessage, type MsgArg } from "./msg-format";
@@ -34,16 +35,17 @@ export type RefOf = {
    * thing it is ("Sinotrans'", "Gulf Line's"); `role`: an Arabic sentence's subject, the part it plays on the file
    * before its name ("المورد …"; English is its name alone); `or`: the part it plays, said where it isn't named yet ("the
    * supplier", a message of the catalogue's parts); `named`: a company not on Sila, by the name the file gives it (a
-   * release to a party the seller named) */
-  org: { org: string; owns?: true; role?: true; or?: Msg; named?: string };
+   * release to a party the seller named); `full`: its full name, as a document writes it ("To the order of …") */
+  org: { org: string; owns?: true; role?: true; or?: Msg; named?: string; full?: true };
   /** `or`: the part the person plays, from the catalogue, where none is named yet ("the broker"); `owns`: as the one whose
    * thing it is ("Khalid's") */
   person: { person: string; or?: Msg; org?: string; owns?: true };
   /** an amount: with `currency`, as documents write it ("USD 12,400.50"); without, in the home currency, in fils
    * (`fils`) or to `digits` decimals ("KWD 1,234") */
   money: { money: number; currency?: string; digits?: number; fils?: true };
-  /** a day (`year: false`: without its year, for a date this season); none yet (`date` unset) chooses `none` */
-  date: { date: string | undefined; year?: false; time?: true };
+  /** a day (`year: false`: without its year, for a date this season; `month`: the month alone, "September 2026", of a
+   * day or a month "2026-09"); none yet (`date` unset) chooses `none` */
+  date: { date: string | undefined; year?: false; time?: true; month?: true };
   /** a day said against today, as the reader's clock has it: "today", "3 Dec" (`time`: with the time where it is today),
    * or by `days`: "tomorrow", "in 3 days", "2 days ago" */
   when: { when: string | undefined; now: number; days?: true; time?: true };
@@ -52,6 +54,10 @@ export type RefOf = {
   code: { code: string };
   /** a country, by its ISO code: named as Sila names it in each language */
   country: { country: string };
+  /** a post of entry, by its code: named as Sila names it ("Shuwaikh Port") */
+  post: { post: string };
+  /** a word of the carriage's own, by the file's mode ("the line", "the airline"; mode-words.ts termOf) */
+  term: { term: TermKey; of: Carried };
   /** a choice's key */
   key: { key: string };
   /** words given in both languages (what a person typed, a row's own label). `noun`: a document's or a thing's
@@ -66,8 +72,9 @@ export type RefOf = {
   goods: { goods: { hs?: string; desc: Bi }; n?: number };
   /** another message, said in its place; `inside`: a part of a line said inside it, never with a capital of its own
    * ("Luminaires and lighting fittings · arrived 28 Sept"); `opens`: it opens the sentence, with its capital, though the
-   * line around it is said as a part (a lead's body: "The original bills of lading come to you …") */
-  msg: { msg: Msg; inside?: true; opens?: true };
+   * line around it is said as a part (a lead's body: "The original bills of lading come to you …"); `clause`: a sentence
+   * of its own placed inside another, without its full stop ("… gave the shipment to another broker · SF-26-0417") */
+  msg: { msg: Msg; inside?: true; opens?: true; clause?: true };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
    * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own; "dot": "A · B", the parts of a line) */
   list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" | "dot" };
@@ -197,7 +204,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       // (not named yet: the part it plays, as the catalogue says it, a sentence's capital where it opens one)
       if (!o && x.named?.trim()) return { text: lang === "en" && x.owns ? owns(x.named.trim()) : x.named.trim(), key: "other" };
       if (!o && x.or) { const or = x.or; return { text: (start) => { const t = render(or, lang, ctx, start); return lang === "en" && x.owns ? owns(t) : t; }, key: "other" }; }
-      const name = (o?.kind === "customs" && ctx.s && "post" in ctx.s && ctx.s.post ? customsAt(ctx.s.post as string)[lang] : undefined) ?? o?.short[lang] ?? "—";
+      const name = (x.full ? o?.name[lang] : undefined) ?? (o?.kind === "customs" && ctx.s && "post" in ctx.s && ctx.s.post ? customsAt(ctx.s.post as string)[lang] : undefined) ?? o?.short[lang] ?? "—";
       const text = lang === "en" ? (x.owns ? owns(name) : name) : x.role ? `${partAr(ctx.s ?? undefined, x.org, o?.kind)} ${name}` : name;
       return { text, key: ctx.viewer === x.org ? "you" : "other" };
     }
@@ -206,6 +213,14 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       const x = r as RefOf["person"], name = ctx.st?.people?.[x.person]?.name[lang] ?? (x.org ? ctx.st?.orgs[x.org]?.short[lang] : undefined);
       if (!name && x.or) { const or = x.or; return { text: (start) => { const t = render(or, lang, ctx, start); return lang === "en" && x.owns ? owns(t) : t; } }; }
       return lang === "en" && x.owns && name ? owns(name) : name ?? "—";
+    }
+    case "term": {
+      const x = r as RefOf["term"];
+      return (modeTerms(x.of)[x.term] as Bi)[lang];
+    }
+    case "post": {
+      const x = r as RefOf["post"];
+      return POSTS[x.post]?.name[lang] ?? x.post;
     }
     case "country": {
       const x = r as RefOf["country"];
@@ -221,7 +236,8 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     }
     case "date": {
       const x = r as RefOf["date"];
-      return { text: x.date ? (x.year === false ? dayOf(x.date, lang) : fmtDate(x.date, lang, !!x.time)) : fmtDate(undefined, lang), key: x.date ? "other" : "none" };
+      const month = (d: string) => dateFormat(HOME.locale[lang], { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${d.slice(0, 7)}-15T00:00:00Z`));
+      return { text: x.date ? (x.month ? month(x.date) : x.year === false ? dayOf(x.date, lang) : fmtDate(x.date, lang, !!x.time)) : fmtDate(undefined, lang), key: x.date ? "other" : "none" };
     }
     // (a count as the reader's numbers write it: "1,200")
     case "n": return { text: numberFormat(HOME.locale[lang]).format((r as RefOf["n"]).n), n: (r as RefOf["n"]).n };
@@ -243,7 +259,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     }
     case "msg": {
       const x = r as RefOf["msg"];
-      return { text: (start) => render(x.msg, lang, ctx, x.inside ? false : x.opens || start) };
+      return { text: (start) => { const t = render(x.msg, lang, ctx, x.inside ? false : x.opens || start); return x.clause ? t.trim().replace(/[.\s]+$/, "") : t; } };
     }
     case "list": {
       const x = r as RefOf["list"];
@@ -261,5 +277,5 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
 }
 /** an item of a list: its kind from its shape */
 const kindOf = (r: Ref): MsgKind => ("goods" in r ? "goods" : "doc" in r ? "doc" : "docType" in r ? "docType" : "row" in r ? "row" : "name" in r ? "name" : "org" in r ? "org" : "person" in r ? "person" : "money" in r ? "money" : "date" in r ? "date" : "when" in r ? "when" : "n" in r ? "n"
-  : "country" in r ? "country" : "code" in r ? "code" : "key" in r ? "key" : "text" in r ? "text" : "msg" in r ? "msg" : "list");
+  : "country" in r ? "country" : "post" in r ? "post" : "term" in r ? "term" : "code" in r ? "code" : "key" in r ? "key" : "text" in r ? "text" : "msg" in r ? "msg" : "list");
 const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a));

@@ -8,7 +8,7 @@ import { partyLabel } from "./plan";
 import { canReturn, clearanceOpen, isLive, releaseTargets, type Actor } from "./policy";
 import { receivedWarnings } from "./doc-words";
 import { agencyOf } from "./process";
-import { modeTerms } from "./mode-words";
+import { termOf } from "./mode-words";
 import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { billAmending, billInDraft, billStage, eblHolderOf, eblOf, eblStage } from "./bills";
@@ -128,7 +128,7 @@ export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipmen
 // (by the file's mode: a file by road read "the shipping line's agent at the port of discharge")
 // (a chartered vessel has no line: its agent at the port is the ship's, appointed for the call; run C18)
 export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist"> & Partial<Pick<Shipment, "bulk">>): Bi =>
-  renderBi(msg("checklist.agentAt", { house: { key: underHouseBill(st, s) ? "yes" : "no" }, agent: { text: modeTerms(s).agent }, where: { text: modeTerms(s).arrivalAt } }));
+  renderBi(msg("checklist.agentAt", { house: { key: underHouseBill(st, s) ? "yes" : "no" }, agent: termOf(s, "agent"), where: termOf(s, "arrivalAt") }));
 
 /**
  * Under a credit, the broker's request to the importer on a document presented to the bank (policy.ts canAskImporter):

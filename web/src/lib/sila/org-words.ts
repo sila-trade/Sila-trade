@@ -1,7 +1,7 @@
 import { countOf, msg, renderBi, fragment, edged, type MsgCtx } from "./msg";
 import type { Bi } from "../i18n";
 import { regimeOf } from "./agency";
-import { POSTS } from "./catalog";
+
 import { PARTY, roleOf } from "./parties";
 import type { Me, Perm, State } from "./types";
 import { permsOf } from "./roles";
@@ -117,7 +117,7 @@ export const brokerageTakesWords = (st: Pick<State, "orgs">, importer: string): 
 export function seatWords(me: Pick<Me, "ws" | "org" | "person">): Bi {
   return me.ws === "trade" && me.org.profile === "importer" ? (me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : PARTY.importer.name)
     : me.ws === "broker" ? fragment(msg("org.brokerLicence", { licence: { code: me.org.ids.brokerLicence ?? "" } }))
-    : me.ws === "customs" ? (me.person.post ? fragment(msg("org.postCustoms", { post: { text: POSTS[me.person.post].name } })) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
+    : me.ws === "customs" ? (me.person.post ? fragment(msg("org.postCustoms", { post: { post: me.person.post } })) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
     : me.ws === "agency" ? (regimeOf(me.org)?.desk ?? me.org.short)
     // a supplier, a forwarder, a bank, a shipping line or a ship agent in the trade workspace: what it is, named as on its seat
     : me.ws === "trade" ? (() => { const r = roleOf(me.org); return r ? PARTY[r].name : b("", ""); })()

@@ -6,7 +6,7 @@ import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
 import { docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
-import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, POSTS, RULES, VEHICLES } from "./catalog";
+import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
 import { KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
@@ -643,9 +643,8 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
   entry: (st, s, o, c) => {
     const live = agencyLines(st, s, o).filter((l) => onList(LIVE_ANIMALS, l.hs));
     if (!live.length) return [];
-    const post = POSTS[s.post]?.name ?? b(s.post, s.post);
-    return [check(c, VET_POSTS.includes(s.post) ? { state: "pass", detail: spelled(renderBi(msg("agencyRules.CHECKS.1", { post: { text: post } }))) }
-      : { state: "fail", fixed: false, detail: renderBi(msg("engine.entry.noQuarantine", { post: { text: post }, posts: { list: VET_POSTS.map((p) => ({ text: POSTS[p].name })) } })) })];
+    return [check(c, VET_POSTS.includes(s.post) ? { state: "pass", detail: spelled(renderBi(msg("agencyRules.CHECKS.1", { post: { post: s.post } }))) }
+      : { state: "fail", fixed: false, detail: renderBi(msg("engine.entry.noQuarantine", { post: { post: s.post }, posts: { list: VET_POSTS.map((p) => ({ post: p })) } })) })];
   },
 };
 

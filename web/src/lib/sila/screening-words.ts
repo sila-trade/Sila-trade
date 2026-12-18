@@ -2,7 +2,7 @@ import { fragment, msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 import { fmtTime } from "../format";
 import { DD_NAME } from "./diligence";
-import { usListsOf } from "./kyb";
+import { usListsSaid } from "./kyb";
 import type { DdKey, KybAlert } from "./types";
 
 // What Sila's screening page says to its reviewer (app/admin/monitoring/page.tsx): when the parties were last screened,
@@ -26,8 +26,7 @@ export function screeningActWords(act: ScreeningAct, org?: Bi): Bi {
 }
 /** What confirming a match on a US export-control list does: recorded, never a suspension. */
 export const listingMeansWords = (a: KybAlert): Bi => {
-  const lists = usListsOf(a);
-  return renderBi(msg("screening.listingMeansWords.1", { lists: { text: lists } }));
+  return renderBi(msg("screening.listingMeansWords.1", { lists: { msg: usListsSaid(a) } }));
 };
 
 /** What the last screening covered, and what it raised. */

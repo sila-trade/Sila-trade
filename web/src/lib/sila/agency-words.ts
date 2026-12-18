@@ -1,7 +1,7 @@
 import { countOf, msg, renderBi, fragment, counted } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
-import { againName, DOC, POSTS, reissuedByIssuer } from "./catalog";
+import { againName, DOC, reissuedByIssuer } from "./catalog";
 import { hasArrived, isOpen } from "./engine";
 import { afterFilingOn } from "./env";
 import { releaseOf as customsRelease } from "./declared";
@@ -29,8 +29,8 @@ export const outcomeShort = (o: Pick<Org, "id" | "agencies"> | undefined, k: Out
 /** Where the agency checks the goods: the arrival post's inspection yard, or the importer's warehouse. */
 export const placesFor = (s: Pick<Shipment, "post">, path?: AgencyPath): Bi[] => path === "quarantine"
   // live animals go to the post's veterinary quarantine (Decree 151/2015, Arts. 5, 7)
-  ? [renderBi(msg("agency.quarantineAt", { post: { text: POSTS[s.post].name } }))]
-  : [renderBi(msg("agency.yardAt", { post: { text: POSTS[s.post].name } })), PLACES[1]];
+  ? [renderBi(msg("agency.quarantineAt", { post: { post: s.post } }))]
+  : [renderBi(msg("agency.yardAt", { post: { post: s.post } })), PLACES[1]];
 
 /** The checks by what they are about: each document in turn, then the goods themselves (shelf life, a measure). */
 export type About = { key: string; name: Bi; doc?: DocType; checks: AgencyCheck[] };

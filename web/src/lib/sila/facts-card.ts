@@ -1,10 +1,10 @@
-import { modeTerms } from "./mode-words";
+import { termOf } from "./mode-words";
 import { fragment, msg } from "./msg";
 import type { Bi } from "../i18n";
 import { fmtDate } from "../format";
 import { financingWords } from "./acts-words";
 import { creditOf } from "./bank";
-import { BILL_KINDS, BILLS, DOC, docOn, paymentOf, POSTS, termsWords } from "./catalog";
+import { BILL_KINDS, BILLS, DOC, docOn, paymentOf, termsWords } from "./catalog";
 import { importerSeat, beingPrepared, declarationOf, docOf, goodsLines, hasArrived, releaseOf } from "./engine";
 import { brokerLineWords, brokerMovingWords, dutyAboutWords, overviewWords } from "./file-words";
 import { dutySaid, ownDuty, sheetDuty } from "./filing";
@@ -50,7 +50,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
       act: asked ? b("Change the broker", "غيّروا المخلّص") : awaited?.member ? b("Confirm the broker", "أكّدوا المخلّص") : b("Choose the broker", "اختاروا المخلّص"),
     } : undefined,
     changeBroker: change ? { moving: brokerAskedOn(s) && awaited ? brokerMovingWords(awaited.short) : undefined } : undefined,
-    arrives: { label: s.eta && hasArrived(s) ? b("Arrived", "الوصول") : b("Arrives", "الوصول"), value: fragment(msg("facts.arrivesAt", { eta: { date: s.eta }, post: { text: POSTS[s.post].name }, booking: { text: modeTerms(s).booking } })) },
+    arrives: { label: s.eta && hasArrived(s) ? b("Arrived", "الوصول") : b("Arrives", "الوصول"), value: fragment(msg("facts.arrivesAt", { eta: { date: s.eta }, post: { post: s.post }, booking: termOf(s, "booking") })) },
     freeUntil: s.freeUntil ? bi((lang) => fmtDate(s.freeUntil, lang)) : undefined,
     terms: termsWords(s),
     payment: pay?.name,

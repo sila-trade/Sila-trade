@@ -2123,13 +2123,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     // (a place typed rather than picked is read by its name in either language: audit DCT-04)
     const at = postNamed(tr.pod?.en, tr.podCode);
     if (at) {
-      const doc = { text: docOn(s, tr.type, "short") }, there = { text: POSTS[at].name }, here = { text: POSTS[s.post]?.name ?? b(s.post, s.post) };
+      const doc = { text: docOn(s, tr.type, "short") }, there = { post: at }, here = { post: s.post };
       checks.push({ key: "place", label: b("Transport document names the file's port of entry", "مستند النقل يذكر منفذ الدخول في الملف"), state: at === s.post ? "pass" : "fail",
-        detail: renderBi(at === s.post ? msg("check.place.same", { doc, here }) : msg("check.place.other", { doc, there, here })), docs: [tr.id] });
+        detail: renderBi(at === s.post ? msg("check.place.match", { doc, here }) : msg("check.place.other", { doc, there, here })), docs: [tr.id] });
     } else if (tr.pod?.en && !s.multimodal)
       // a place that is none of the posts, where the document's carriage ends in Kuwait: said, for its sender to check
       checks.push({ key: "place", label: b("Transport document names the file's port of entry", "مستند النقل يذكر منفذ الدخول في الملف"), state: "warn",
-        detail: renderBi(msg("check.place.none", { doc: { docType: tr.type }, there: { text: tr.pod }, here: { text: POSTS[s.post]?.name ?? b(s.post, s.post) } }), { s }), docs: [tr.id] });
+        detail: renderBi(msg("check.place.none", { doc: { docType: tr.type }, there: { text: tr.pod }, here: { post: s.post } }), { s }), docs: [tr.id] });
   }
   // 4. Kuwaiti licence holder named as consignee; licence valid. Goods the Import Law leaves outside it (fresh produce,
   //    live animals for meat: Law 43/1964 Art. 4) need no licence: nothing asked of it where the file holds only them
@@ -2448,9 +2448,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const live = goodsLines(st, s).filter((l) => (lineOf(l.hs)?.agencies ?? []).includes(24) && onList(LIVE_ANIMALS, l.hs));
     if (live.length && !VET_POSTS.includes(s.post)) {
-      const post = POSTS[s.post]?.name ?? b(s.post, s.post);
       checks.push({ key: "entry", label: b("Live animals enter at a post with a veterinary quarantine", "الحيوانات الحية تدخل من منفذ فيه محجر بيطري"), state: "fail",
-        detail: renderBi(msg("engine.entry.noQuarantine", { post: { text: post }, posts: { list: VET_POSTS.map((p) => ({ text: POSTS[p].name })) } })), docs: [] });
+        detail: renderBi(msg("engine.entry.noQuarantine", { post: { post: s.post }, posts: { list: VET_POSTS.map((p) => ({ post: p })) } })), docs: [] });
     }
   }
   // 5d. an approval, permit or release only one body issues names that body as its issuer, or came from it on Sila

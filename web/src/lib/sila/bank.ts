@@ -1,4 +1,4 @@
-import { modeTerms } from "./mode-words";
+import { termOf } from "./mode-words";
 import { counted, msg, renderBi, fragment, edged, type Msg, type RefOf } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
@@ -508,7 +508,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     rows.push({ label: b("Electronic presentation (eUCP)", "التقديم الإلكتروني (eUCP)"), ok,
       detail: !r ? renderBi(msg("bankRules.againstTerms.5", { ref: { code: `${k.ref}` } }))
         : ok ? fragment(msg("bankRules.againstTerms.6", { ref: { code: `${k.ref}` }, r: { code: `${r}` } }))
-        : fragment(msg("bankRules.againstTerms.7", { carrier: { text: modeTerms(s).carrier }, ref: { code: `${k.ref}` }, r: { code: `${r}` } })),
+        : fragment(msg("bankRules.againstTerms.7", { carrier: termOf(s, "carrier"), ref: { code: `${k.ref}` }, r: { code: `${r}` } })),
       docs: tr ? [tr.id] : [], credit: true });
   }
   // bulk on a chartered vessel: a charter party bill of lading says it is subject to a charter party, which the banks
@@ -551,7 +551,6 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   // (ISBP 821 E5, E6). Sila's warning before presenting: the seller decides, the bank examines (the owner, 5 November)
   if (lc && k?.consignee && tr) {
     const bank = st.orgs ? creditBank(st as Pick<State, "docs" | "orgs">, s) : undefined;
-    const nm = (id?: string) => (id ? st.orgs?.[id]?.short : undefined);
     // (the issuing bank on Sila by its name, else as the credit names it, else by its part; the applicant the same)
     const bankName = { org: bank ?? "", or: k.bank ? msg("lead.planOf.191", { part2: { text: k.bank } }) : msg("part.issuingBank") }, imp = { org: s.importer, or: msg("part.applicant") };
     const ctx = { st: st as never, s };
@@ -566,8 +565,9 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     const ok = !tr.consignee ? null : k.consignee === "applicant" ? tr.consignee === s.importer
       : k.consignee === "order_shipper" ? (tr.consignee !== s.exporter ? false : order ?? null)
       : !bank ? null : tr.consignee !== bank ? false : k.consignee !== "order_issuing_bank" ? true : order ?? null;
-    const named = nm(tr.consignee) ?? (tr.consignee ? b(tr.consignee, tr.consignee) : undefined);
-    const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named: { text: named } })) : fragment(msg("bankRules.againstTerms.11", { bankName: { org: tr.consignee ?? "", or: msg("lead.planOf.191", { part2: { text: named } }) } }), ctx)) : undefined;
+    // (the consignee on Sila by its name, else as the document names it)
+    const named = tr.consignee ? { org: tr.consignee, named: tr.consignee } : undefined;
+    const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named }), ctx) : fragment(msg("bankRules.againstTerms.11", { bankName: named }), ctx)) : undefined;
     rows.push({ label: b("Consignee the credit asks for", "المرسل إليه الذي يطلبه الاعتماد"), ok,
       detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { msg: wanted }, ref: { code: `${k.ref}` } }), ctx)
         : ok === false ? renderBi(msg("bankRules.againstTerms.madeOut", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { text: want }, has: { text: has ?? b("", "") } }), { s })
@@ -758,10 +758,12 @@ export const payByOf = (iso?: string): Bi => !iso ? b("", "") : kwDay(iso) < kwD
   : edged(fragment(msg("lead.planOf.785", { dueAt: { date: iso } })), " ", "");
 /** What the bank's request asks, in one line: "USD 50,000". */
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
+/** The same, as a message's value: the amount in the currency the bank asks it in. */
+export const adviceSum = (a: Pick<Advice, "amount" | "currency">) => ({ money: a.amount, currency: a.currency });
 /** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself (in
  * Arabic, in the plural of respect, as Sila addresses every reader). */
 export function adviceLine(a: Advice, bank: string): Msg {
-  return msg("bankRules.adviceLine.1", { adviceTotal: { code: `${adviceTotal(a)}` }, by: { text: payByOf(a.payBy) }, bank: { org: bank } });
+  return msg("bankRules.adviceLine.1", { adviceTotal: adviceSum(a), by: { text: payByOf(a.payBy) }, bank: { org: bank } });
 }
 
 /**

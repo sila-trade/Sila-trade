@@ -92,6 +92,9 @@ const TERMS: Record<Carriage, ModeTerms> = {
 };
 
 /** A mode's words; before the mode is chosen, words that hold for any ("where the goods leave from"). */
+/** A word of the carriage's own, as a message's value: said by the file's carriage when the message is (msg.ts "term"). */
+export type TermKey = NonNullable<{ [K in keyof ModeTerms]-?: ModeTerms[K] extends Bi ? K : never }[keyof ModeTerms]>;
+export const termOf = (m: Carried, term: TermKey) => ({ term, of: (typeof m === "object" && m ? { mode: m.mode, bulk: m.bulk } : m) as Carried });
 export const modeTerms = (m?: Carried): ModeTerms => { const c = carriageOf(m); return c ? TERMS[c] : ANY; };
 /** The buyer's carrier collects the goods from the seller's premises, with no terminal or cut-off to deliver them to: a
  * truck, loaded by the seller under FCA there (Incoterms 2020 FCA A2; run C23: "the cut-off and where to deliver the

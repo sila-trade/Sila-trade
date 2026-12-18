@@ -4,7 +4,7 @@ import { WIZARD_UI } from "./wizard-ui";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { financeable, throughBanks } from "./types";
 import { buyerCarries } from "./incoterms";
-import { BULK_CARGO, modeTerms } from "./mode-words";
+import { BULK_CARGO, termOf } from "./mode-words";
 import { billForm } from "./catalog";
 import { dueOf } from "./engine";
 import { codesConfirmed, keptByImporter, sentBack } from "./rows";
@@ -202,7 +202,7 @@ export const openingWords = {
   /** the sailing dates come with the booking, from whoever books: the importer's forwarder, the importer itself with
    * none (manual run 7, M101: "your forwarder adds them" with "None, or not yet" chosen), or the supplier's side */
   bookingDates: (doc: Bi, youBook: boolean, supplier?: Bi, forwarder = true, carried?: { mode?: Mode; bulk?: boolean }): Bi => {
-    return renderBi(msg("wizard.bookingDates", { who: { key: !youBook ? "supplier" : forwarder ? "forwarder" : "you" }, named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } }, doc: { text: doc }, booking: { text: modeTerms(carried).booking } }));
+    return renderBi(msg("wizard.bookingDates", { who: { key: !youBook ? "supplier" : forwarder ? "forwarder" : "you" }, named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } }, doc: { text: doc }, booking: termOf(carried, "booking") }));
   },
   /** what the importer needn't send: its company papers, from its account, and the broker's appointment, signed before
    * or signed now as the file opens (never "already signed" before it is: run K, 10 November) */
@@ -246,5 +246,5 @@ export const wizardWords = {
   underCredit: (ref: string): Bi => renderBi(msg("goods.dealMeansWords.20", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` } })),
   creditDrawn: (file: string): Bi => renderBi(msg("goods.dealMeansWords.21", { file: { code: `${file}` } })),
   /** In containers, the line's own bill: the one agreed (a sea waybill or an eBL), else its bill of lading. */
-  lineBill: (bill?: BlKind | ""): Bi => renderBi(msg("goods.lineBill", { carrier: { text: modeTerms("sea").carrier }, doc: { docType: billForm({ mode: "sea", billKind: bill || undefined }, "BL") } })),
+  lineBill: (bill?: BlKind | ""): Bi => renderBi(msg("goods.lineBill", { carrier: termOf("sea", "carrier"), doc: { docType: billForm({ mode: "sea", billKind: bill || undefined }, "BL") } })),
   asAgreed: (supplier?: Bi): Bi => renderBi(msg("goods.dealMeansWords.22", { named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } } })) };

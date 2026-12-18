@@ -1,7 +1,7 @@
 import { counted, fragment, msg, renderBi } from "./msg";
 import { checked as ddChecked, domainOf } from "./diligence";
 import type { Bi } from "../i18n";
-import { DOC, POSTS, RULES } from "./catalog";
+import { DOC, RULES } from "./catalog";
 import { forAgency, pathName } from "./agency";
 import { placesFor } from "./agency-words";
 import { BANK_DOCS, creditAsks } from "./bank";
@@ -569,7 +569,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   if (throughBanks(d)) { s.originals = { how: "bank" }; if (d.exporter) s.presentConsent = { at: s.createdAt, by: signer(d.exporter) }; }
   if (d.shared) {
     s.customs.shared = true; s.customs.sharedAt = s.createdAt; s.customs.sharedBy = signer(d.importer);
-    addEvent(s, s.createdAt, renderBi(msg("history.shareOpened.1", { name: { text: POSTS[s.post].name } })), imp.short, "gov");
+    addEvent(s, s.createdAt, renderBi(msg("history.shareOpened.1", { name: { post: s.post } })), imp.short, "gov");
   }
   for (const sub of d.submit) {
     let it = s.checklist.find((i) => i.type === sub.type);

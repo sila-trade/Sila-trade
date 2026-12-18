@@ -5,7 +5,7 @@ import { landIn, landInMsg } from "./engine";
 import { HOME } from "./home";
 import { INCOTERMS } from "./incoterms";
 import type { Mode } from "./types";
-import { modeTerms } from "./mode-words";
+import { modeTerms, termOf } from "./mode-words";
 
 // What the new-shipment form says of each Incoterms 2020 rule (components/sila/new-shipment.tsx): who does what under
 // it, for the way the goods travel, as a function of the mode and the home country.
@@ -19,10 +19,10 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  */
 /** a sea rule on a file by air or road: said to be one, with the rule for any transport in its place */
 const seaRule = (m: Mode, h: Bi, instead: string): Bi => m === "sea" ? h
-  : renderBi(msg("incoterm.seaRule", { h: { text: h }, instead: { code: instead }, by: { text: modeTerms(m).transport } }));
+  : renderBi(msg("incoterm.seaRule", { h: { text: h }, instead: { code: instead }, by: termOf(m, "transport") }));
 // the supplier pays the main carriage to Kuwait (CFR, CPT), and the insurance too (CIF, CIP)
 // (`client`: said to the customs broker opening the file for its client)
-const supplierPays = (m: Mode, insured: boolean, client = false): Bi => renderBi(msg("incoterm.supplierPays", { carriage: { text: modeTerms(m).freight }, insured: { key: insured ? "yes" : "no" }, land: { text: landIn(HOME.country) }, buyer: { key: client ? "client" : "you" } }));
+const supplierPays = (m: Mode, insured: boolean, client = false): Bi => renderBi(msg("incoterm.supplierPays", { carriage: termOf(m, "freight"), insured: { key: insured ? "yes" : "no" }, land: { text: landIn(HOME.country) }, buyer: { key: client ? "client" : "you" } }));
 // (the F rules by sea name the vessel the buyer books, or charters for goods in bulk: run C18, where the buyer's
 // charter read as a booking; mode-words.ts carriageOf)
 const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode, bulk: boolean, client: boolean) => Bi> = {

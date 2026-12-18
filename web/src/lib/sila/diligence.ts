@@ -2,7 +2,7 @@ import { countOf, msg, renderBi, fragment, type Msg } from "./msg";
 import type { Bi } from "../i18n";
 import { HOME as HOME_SITE } from "./home";
 import { COUNTRY, DOC } from "./catalog";
-import { alertsOf, usListsOf, usListsOnly } from "./kyb";
+import { alertsOf, usListsSaid, usListsOnly } from "./kyb";
 import type { DdCheck, DdKey, Org, PaperFinding } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -373,10 +373,10 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   // the sanctions and restricted-party lists: an open or confirmed possible match
   for (const a of alertsOf(o).filter((x) => x.kind === "sanctions" && x.state !== "cleared")) {
     // the US export-control and investment lists: a risk, not a sanctions match (kyb.ts usListsOnly)
-    const us = usListsOnly(a), on = us ? usListsOf(a) : undefined;
+    const us = usListsOnly(a), on = us ? usListsSaid(a) : undefined;
     f.push({ risk: "high", on: "lists", text: a.state === "open"
-      ? (on ? renderBi(msg("diligence.riskOf.1", { on: { text: on } })) : b("A possible match on a sanctions list, not yet reviewed", "تطابق محتمل في قائمة عقوبات لم يُراجع بعد"))
-      : (on ? renderBi(msg("diligence.riskOf.2", { on: { text: on } })) : b("A sanctions match confirmed by Sila's reviewer", "تطابق في قائمة عقوبات أكّده مراجع صلة")) });
+      ? (on ? renderBi(msg("diligence.riskOf.1", { on: { msg: on } })) : b("A possible match on a sanctions list, not yet reviewed", "تطابق محتمل في قائمة عقوبات لم يُراجع بعد"))
+      : (on ? renderBi(msg("diligence.riskOf.2", { on: { msg: on } })) : b("A sanctions match confirmed by Sila's reviewer", "تطابق في قائمة عقوبات أكّده مراجع صلة")) });
   }
   // the company's own country
   const cr = countryRisk(o.country);

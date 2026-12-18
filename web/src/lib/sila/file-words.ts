@@ -1,4 +1,4 @@
-import { modeTerms } from "./mode-words";
+import { termOf } from "./mode-words";
 import { originalsOwed } from "./originals";
 import { countOf, msg, renderBi, counted, fragment } from "./msg";
 import { type Bi, listBi, upperFirst } from "../i18n";
@@ -52,7 +52,7 @@ export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
   return {
     status: canShare ? undefined : atCustoms(s) ? b("Sent to customs", "أُرسل إلى الجمارك") : sharedWithCustoms(s) ? renderBi(msg("fileWords.customsCardWords.1", { set: { text: set } })) : b("Not sent to customs", "لم يُرسل إلى الجمارك"),
     // (the review before arrival said while it can still come)
-    post: post.pilot && !arrived ? fragment(msg("fileWords.customsCardWords.2", { post: { text: post.name } })) : post.name,
+    post: post.pilot && !arrived ? fragment(msg("fileWords.customsCardWords.2", { post: { post: s.post } })) : post.name,
     viewed: last ? renderBi(msg("fileWords.viewed", { times: { text: countOf("time", views.length) }, when: { text: { en: relDays(last, "en", now), ar: relDays(last, "ar", now) } } })) : b("not yet", "ليس بعد"),
     // an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached
     agencyWhen: sharedWithCustoms(s) ? agencies.filter((o) => !customsSide(s).agencies?.includes(o.id)).map((o) => agencyWhen(st, o)) : [],
@@ -201,7 +201,7 @@ export const supplierClearsWords = (rule: string): Bi => /^(DAP|DPU)\b/i.test(ru
   : renderBi(msg("fileWords.brokerModalWords.4", { rule: { code: `${rule}` } }));
 
 /** Correcting the file's details (file-view.tsx DetailsModal): what is fixed and why, and the choices that name the file. */
-export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { rule, place }: { rule: string; place?: string }) {
+export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { place }: { rule: string; place?: string }) {
   return {
     // the order the supplier accepted changes only as it agrees
     toSupplier: renderBi(msg("fileWords.amendWords.2", { seller: { org: s.exporter, or: msg("part.supplier") } }), { st }),
@@ -237,7 +237,7 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
         "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
       : c.bank ? fragment(msg("fileWords.closeWords.3", { bank: { org: c.bank, or: msg("part.bank") } }), { st })
       : c.goods ? ((g: Bi) => fragment(msg("fileWords.closeWords.4", { g: { text: g }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st }))(short(st, c.goods, b("The bank", "البنك")))
-      : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { carrier: { text: modeTerms(s).carrier }, holder: { key: holder ? "yes" : "no" }, holder2: { org: c.holder ?? "", or: msg("part.holder") } }), { st })
+      : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { carrier: termOf(s, "carrier"), holder: { key: holder ? "yes" : "no" }, holder2: { org: c.holder ?? "", or: msg("part.holder") } }), { st })
       : c.seller && !k ? renderBi(msg("fileWords.close.seller", { importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { org: s.exporter, or: msg("part.supplier"), owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : b("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",

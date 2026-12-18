@@ -1,4 +1,4 @@
-import { msg, fragment } from "./msg";
+import { msg, fragment, type Msg } from "./msg";
 import type { Bi } from "../i18n";
 import type { KybAlert, KybKey, Org, SanctionMatch, State, Verification } from "./types";
 
@@ -88,9 +88,14 @@ export const usListsOnly = (a: KybAlert) => a.kind === "sanctions" && !!a.matche
 
 /** Which US lists an alert's matches are on, by name: "Entity List and CMIC list". */
 export function usListsOf(a: KybAlert): Bi {
+  return fragment(usListsSaid(a));
+}
+/** The same, as a message. */
+export function usListsSaid(a: KybAlert): Msg {
   const codes = [...new Set((a.matches ?? []).filter((m) => m.list === "us").map((m) => m.programs?.[0] ?? /^US-([A-Z-]+?)-/.exec(m.ref)?.[1] ?? ""))].filter(Boolean);
   const names = codes.map((c) => US_LIST[c] ?? b(c, c));
-  return names.length ? fragment(msg("kyb.usLists", { lists: { list: names.map((n, i) => ({ msg: msg("kyb.usList", { the: { key: i && i === names.length - 1 ? "yes" : "no" }, name: { text: n } }) })) } })) : SANCTION_LIST.us;
+  return names.length ? msg("kyb.usLists", { lists: { list: names.map((n, i) => ({ msg: msg("kyb.usList", { the: { key: i && i === names.length - 1 ? "yes" : "no" }, name: { text: n } }) })) } })
+    : msg("kyb.usConsolidated");
 }
 
 /**

@@ -1,4 +1,4 @@
-import { modeTerms } from "./mode-words";
+import { termOf } from "./mode-words";
 import { countOf, counted, msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
 import { billType, packageKindOf, PACKAGE_KINDS, termsWords } from "./catalog";
@@ -48,7 +48,7 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
       : stage === "approved" ? fragment(msg("blWords.blIssueWords.4", { shipper: { org: bl.shipper }, choose: { key: s.billKind ? "no" : "yes" } }), { st })
       : stage === "issued" ? renderBi(msg("bl.issued", { as: { text: { en: issuedAs, ar: blKindName(bl.kind ?? "ebl", bl.toOrder).ar } }, on: { date: issued?.at }, holder: { key: !holderNow ? "none" : eblStage(issued) === "surrendered" ? (isEbl(issued) && eblHolderOf(issued) === org ? "surrenderedYou" : "surrendered") : "held" }, h: { org: isEbl(issued) ? eblHolderOf(issued) ?? "" : "" } }), { st })
       : amending ? renderBi(msg("bl.amendAsked", { named: { key: asker ? "yes" : "no" }, asker: { org: issued ? eblHolderOf(issued) ?? "" : "" }, asked: { key: billAmendAsked(s) ? "yes" : "no" }, text: { code: billAmendAsked(s) ? billAmendText(s)!.replace(/[.\s]+$/, "") : "" }, v: { code: String(billVersion(s) + 1) } }), { st })
-      : renderBi(msg("bl.draftToCheck", { pdf: { key: bl.source === "pdf" ? "yes" : "no" }, vessel: { text: modeTerms("sea").booked }, shipper: { org: bl.shipper } }), { st }),
+      : renderBi(msg("bl.draftToCheck", { pdf: { key: bl.source === "pdf" ? "yes" : "no" }, vessel: termOf("sea", "booked"), shipper: { org: bl.shipper } }), { st }),
     amendTitle: renderBi(msg("blWords.blIssueWords.5", { billOn: { docType: billType(s) } }), { s }),
     early: renderBi(msg("blWords.blIssueWords.6", { shipper: { org: bl.shipper } }), { st }),
     // the form the deal suggests, when the file doesn't record one agreed
@@ -78,7 +78,7 @@ export const originalsWords = (n: number): Bi => fragment(msg("word.numbered", {
 /** The clause an eBL carries: issued in Sila under its rulebook, not valid on paper unless the carrier switches it. */
 export const eblClauseWords = (version: string): Bi => renderBi(msg("blWords.eblClauseWords.1", { version: { code: `${version}` } }));
 /** A bill made out to the shipper's order (its short name). */
-export const shipperOrderWords = (shipper: Bi): Bi => renderBi(msg("blWords.shipperOrderWords.1", { shipper: { text: shipper } }));
+export const shipperOrderWords = (st: Pick<State, "orgs">, shipper: string): Bi => renderBi(msg("blWords.shipperOrderWords.1", { shipper: { org: shipper } }), { st });
 /**
  * How a bill to the shipper's own order reaches the importer: endorsed by the shipper, through the banks where the file
  * is paid through them (types.ts throughBanks), else directly (manual run E7, file D: an open-account eBL to the

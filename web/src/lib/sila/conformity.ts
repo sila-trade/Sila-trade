@@ -10,7 +10,7 @@ import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } fr
 import { lineOf, tariffNamed } from "./tariff";
 import { clock } from "./env";
 import type { AgencyPath, AgencyResult, DocType, Line, Org, Shipment, State } from "./types";
-import { modeTerms } from "./mode-words";
+import { termOf } from "./mode-words";
 
 // Proof of conformity: for each kind of regulated goods on a file, the rule Kuwait applies, the proof it accepts in
 // place of testing again, what of it is on the file and what is missing. Testing is the exception: Kuwait accepts the
@@ -147,7 +147,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   const consignment = regimeOf(o)?.scheme !== "conformity" || !all.length || (!tir && localProcedure(all.flatMap((g) => g.lines))) ? undefined : tir
     ? { onFile: { doc: "KTIR" as const, what: spelled(renderBi(msg("conformity.standingOf.1", { number: { code: `${tir.number}` } }))),
       ...(tir.body ?? tir.issuingBody ? { detail: b(tir.body ?? tir.issuingBody?.en ?? "", tir.body ?? tir.issuingBody?.ar ?? "") } : {}) } }
-    : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: spelled(renderBi(msg("conformity.standingOf.2", { arrivalAt: { text: modeTerms(s).arrivalAt } }))) } };
+    : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: spelled(renderBi(msg("conformity.standingOf.2", { arrivalAt: termOf(s, "arrivalAt") }))) } };
   const groups = all.map(({ group, lines }): Standing => {
     const missing: Proof[] = [], onFile: Proof[] = [];
     const sampled = () => kucasClass(lines[0].hs) === "process"
@@ -155,7 +155,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
       : b("No test needed. PAI may take a random sample.", "لا يلزم اختبار. قد تسحب هيئة الصناعة عينة عشوائية.");
     if ((group.scheme === "kucas" || group.scheme === "gcc") && localProcedure(lines))
       return { group, lines, missing, onFile, tests: "needed" as const, local: true as const,
-        testing: spelled(renderBi(msg("conformity.localProcedure", { arrivalAt: { text: modeTerms(s).arrivalAt } }))) };
+        testing: spelled(renderBi(msg("conformity.localProcedure", { arrivalAt: termOf(s, "arrivalAt") }))) };
     if (group.scheme === "gmark") {
       const g = docOf(st, s, "GTEC");
       const lapsed = g?.validUntil && kwDay(g.validUntil) < kwDay(arrival);

@@ -53,13 +53,13 @@
   "files": {}
  },
  "literal": {
-  "total": 2104,
+  "total": 2092,
   "files": {
    "web/src/lib/sila/bank-words.ts": 151,
    "web/src/lib/sila/desk.ts": 123,
    "web/src/lib/sila/engine.ts": 119,
    "web/src/lib/sila/agency.ts": 105,
-   "web/src/lib/sila/actions.ts": 96,
+   "web/src/lib/sila/actions.ts": 84,
    "web/src/lib/sila/diligence.ts": 80,
    "web/src/lib/sila/filing.ts": 74,
    "web/src/lib/sila/terms.ts": 70,
@@ -140,5 +140,5 @@
    "web/src/lib/sila/watch-words.ts": 1
   }
  },
- "moved": 135
+ "moved": 102
 }

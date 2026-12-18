@@ -8,7 +8,7 @@ import { laterWords, notYet } from "./item-words";
 import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
-import { modeTerms } from "./mode-words";
+import { termOf } from "./mode-words";
 import { fragment, msg, renderBi, type Msg } from "./msg";
 import { partyRef } from "./parties";
 import { holdingBank, holdReleased } from "./money";
@@ -111,7 +111,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   if (eblHere) GETS.BL = it.owner === s.line
     ? v("issue the eBL in Sila once the goods are on board", "أصدروا سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة", "issues the eBL in Sila once the goods are on board", "يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة")
     // (who carries by the file's carriage, mode-words.ts carrier: a chartered vessel's shipowner, never a line)
-    : { you: renderBi(msg("sheet.nameCarrierEbl", { you: { key: "yes" }, carrier: { text: modeTerms(s).carrier } })), they: renderBi(msg("sheet.nameCarrierEbl", { you: { key: "no" }, carrier: { text: modeTerms(s).carrier } })) };
+    : { you: renderBi(msg("sheet.nameCarrierEbl", { you: { key: "yes" }, carrier: termOf(s, "carrier") })), they: renderBi(msg("sheet.nameCarrierEbl", { you: { key: "no" }, carrier: termOf(s, "carrier") })) };
   // (what follows getting it: submitting it, except an eBL, issued in Sila)
   const submit = { key: eblHere ? "no" : "yes" };
   const how = GETS[it.type] ?? (isApproval(it.type) ? v(`get it from ${agency.en}`, `احصلوا عليه من ${agency.ar}`, `gets it from ${agency.en}`, `يحصل عليه من ${agency.ar}`) : v("get it", "احصلوا عليه", "provides it", "يقدّمه"));
@@ -128,7 +128,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       : s.billKind === "swb" || telexRelease(s) ? renderBi(msg("sheetWords.sheetWords.3", { doc: { docType: "DO" }, agentIs: agentV, against: { msg: deliveredAgainstSaid(s, st) } }), { st, s })
       : brokerIsMe ? renderBi(msg("sheetWords.sheetWords.4", { doc: { docType: "DO" }, agentIs: agentV }), { st }) : fragment(msg("sheetWords.sheetWords.5", { doc: { docType: "DO" }, brokerName: { org: s.broker ?? "", or: msg("part.broker") }, agentIs: agentV }), { st }),
     EBL: renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: agentV }), { st }),
-    DO: fragment(msg("sheetWords.sheetWords.7", { declares, arrivalAt: { text: modeTerms(s).arrivalAt } }), { st }),
+    DO: fragment(msg("sheetWords.sheetWords.7", { declares, arrivalAt: termOf(s, "arrivalAt") }), { st }),
     CMR: b("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: b("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
     LC: b("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),

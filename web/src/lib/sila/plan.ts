@@ -1,4 +1,4 @@
-import { carriageOf, modeTerms } from "./mode-words";
+import { carriageOf, termOf } from "./mode-words";
 import { msg, inLang } from "./msg";
 import { collectionDue, dealRow, instructionSaid, maturityOf, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { kwDay } from "../format";
@@ -410,7 +410,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (once booked: the line asked for the bill; before that the deal or the payment it waits on leads)
   if (dated?.ship && !s.etd && !!s.line && p.tone === "wait" && !p.hold)
     p = { tone: "do", title: inLang(words.tx, msg("lead.datesToGive"), { st: me.st, s }), body: inLang(words.tx, msg("lead.datesToGive.body", { bulk: { key: carriageOf(s) === "bulk" ? "yes" : "no" } }), { st: me.st, s }),
-      primary: { kind: "dates", label: inLang(words.tx, msg("lead.bookCarriage.dates", { booking: { text: modeTerms(s).booking } }), { st: me.st, s }) }, also: [read(p.title), ...(p.also ?? [])] };
+      primary: { kind: "dates", label: inLang(words.tx, msg("lead.bookCarriage.dates", { booking: termOf(s, "booking") }), { st: me.st, s }) }, also: [read(p.title), ...(p.also ?? [])] };
   // under Murabaha the importer took delivery against the bank's shipping guarantee as its agent: whatever it does next
   // (the delivery order to customs, the declaration), the goods are the bank's until it sells them (the owner, 3 November)
   if (importerSeat(s, me.org.id) && collectedForBank(s) && p.tone === "do" && !/Murabaha/.test(unnamed(me.st, s, en.title))) {

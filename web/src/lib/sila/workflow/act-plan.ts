@@ -1,4 +1,4 @@
-import { modeTerms } from "../mode-words";
+import { termOf } from "../mode-words";
 import { capital, inLang, msg, type Msg } from "../msg";
 import { isLicensed, teamOf } from "../roles";
 import { surrenderee } from "../parties";
@@ -176,7 +176,7 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
       if (s.etd && s.checklist.some((i) => i.owner === s.exporter && TRANSPORT_ITEMS.includes(i.type) && !docIn(i))) return { primary: message(s.exporter) };
       // (naming a forwarder is the importer's, booking it itself: the forwarder booking for it isn't asked to name one;
       // manual run of 1 December, air)
-      return { primary: { kind: "dates", label: label(msg("lead.bookCarriage.dates", { booking: { text: modeTerms(s).booking } })) }, ...(me.org.id !== s.forwarder ? { secondary: { kind: "details", label: label(msg("lead.planOf.643")), only: "forwarder" } } : {}) }; }
+      return { primary: { kind: "dates", label: label(msg("lead.bookCarriage.dates", { booking: termOf(s, "booking") })) }, ...(me.org.id !== s.forwarder ? { secondary: { kind: "details", label: label(msg("lead.planOf.643")), only: "forwarder" } } : {}) }; }
     case "order.accept": return { primary: { kind: "link", href: "#order", label: label(msg("lead.planOf.653")) } };
     // (the link to a bank not on Sila: the importer sends it as it reaches that bank)
     case "bank.link": { const bank = bankToLink(st, s), r = bank ? st.requests.filter((x) => x.shipment === s.id && x.to === bank && requestOpen(x) && !!x.token).pop() : undefined;
@@ -227,7 +227,7 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
       return { primary: { kind: "link", href: "/trade/papers/", label: label(msg("lead.planOf.229")) } };
     }
     case "issuer.verify": case "shipper.verify": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#verify` : "/trade/papers/", label: label(msg("lead.planOf.231")) } };
-    case "line.name": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#line` : "#line", label: label(msg("checklist.nameAgentWords.1", { as: { msg: msg("lead.planOf.191", { part2: { text: modeTerms(s).carrier } }) } })) } };
+    case "line.name": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#line` : "#line", label: label(msg("checklist.nameAgentWords.1", { as: { msg: msg("word.term", { term: termOf(s, "carrier") }) } })) } };
     case "bl.draft": case "bl.issue": case "bl.amend": return { primary: { kind: "link", href: req ? `/request/bl/?t=${req.token}` : `/trade/bl/?id=${s.id}`, label: label(msg(id === "bl.issue" ? "lead.planOf.730" : "lead.planOf.722")) } };
     case "bl.check": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#draft` : `/trade/bl/?id=${s.id}`, label: label(msg("lead.planOf.openDraft")) } };
     case "ebl.release": case "ebl.give": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };

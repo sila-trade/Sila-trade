@@ -8,7 +8,7 @@ import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
 import { goodsRules } from "./regulation/checklist";
-import { type Carried, houseAgentName, modeTerms } from "./mode-words";
+import { type Carried, houseAgentName, modeTerms, termOf } from "./mode-words";
 import { ANTI_DUMPING, namedOrigins } from "./regulation/antidumping";
 import type { BlKind, CheckState, ChecklistItem, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
 import { financeable, SALES } from "./types";
@@ -246,7 +246,7 @@ export const hasAgent = (m: Mode): m is "sea" | "air" => m !== "land";
  * airline's cargo agent at the airport) or, under a forwarder's house bill, the forwarder's own agent there, which takes
  * the goods from the carrier against the master bill and releases them against the house bill (engine.ts underHouseBill).
  */
-export const agentPart = (m: Carried, house = false) => msg("part.agent", { as: { key: house ? "house" : "carrier" }, agent: { text: modeTerms(m).theAgent },
+export const agentPart = (m: Carried, house = false) => msg("part.agent", { as: { key: house ? "house" : "carrier" }, agent: termOf(m, "theAgent"),
   // (by road, the carrier's agent where the goods cross: no port to name)
   houseAgent: { text: houseAgentName(m) } });
 export const agentName = (m: Carried, house = false): Bi => fragment(agentPart(m, house));
