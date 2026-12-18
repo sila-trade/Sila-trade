@@ -2,6 +2,7 @@ import { dateFormat, fmtDate, fmtFils, fmtHomeAt, fmtMoney, fmtWhen, numberForma
 import { type Bi, type Lang, arFem, listIn, lowerFirst, owns, tidy } from "../i18n";
 import { COUNTRY, customsAt, docNamed, docOn, type OnFile, POSTS } from "./catalog";
 import { HOME } from "./home";
+import { bodyName, bodyShort, type BodyId } from "./law";
 import { type Carried, modeTerms, type TermKey } from "./mode-words";
 import { partAr } from "./parties";
 import { tariffNamed } from "./tariff";
@@ -56,6 +57,9 @@ export type RefOf = {
   country: { country: string };
   /** a post of entry, by its code: named as Sila names it ("Shuwaikh Port") */
   post: { post: string };
+  /** a public body whose rules the file follows, by its id (law.ts BODY): by its short name ("PAFN"), or in full;
+   * `owns`: as the one whose thing it is ("PAFN's") */
+  body: { body: BodyId; full?: true; owns?: true };
   /** a word of the carriage's own, by the file's mode ("the line", "the airline"; mode-words.ts termOf) */
   term: { term: TermKey; of: Carried };
   /** a choice's key */
@@ -73,8 +77,10 @@ export type RefOf = {
   /** another message, said in its place; `inside`: a part of a line said inside it, never with a capital of its own
    * ("Luminaires and lighting fittings · arrived 28 Sept"); `opens`: it opens the sentence, with its capital, though the
    * line around it is said as a part (a lead's body: "The original bills of lading come to you …"); `clause`: a sentence
-   * of its own placed inside another, without its full stop ("… gave the shipment to another broker · SF-26-0417") */
-  msg: { msg: Msg; inside?: true; opens?: true; clause?: true };
+   * of its own placed inside another, without its full stop ("… gave the shipment to another broker · SF-26-0417");
+   * `noun`: read as a name is, lower case inside an English sentence, its capital where it opens one ("Gulf Bank:
+   * documents released to you") */
+  msg: { msg: Msg; inside?: true; opens?: true; clause?: true; noun?: true };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
    * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own; "dot": "A · B", the parts of a line) */
   list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" | "dot" };
@@ -222,6 +228,10 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       const x = r as RefOf["post"];
       return POSTS[x.post]?.name[lang] ?? x.post;
     }
+    case "body": {
+      const x = r as RefOf["body"], n = (x.full ? bodyName(x.body) : bodyShort(x.body))[lang];
+      return lang === "en" && x.owns ? owns(n) : n;
+    }
     case "country": {
       const x = r as RefOf["country"];
       return (COUNTRY[x.country] ?? { en: x.country, ar: x.country })[lang];
@@ -259,7 +269,10 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     }
     case "msg": {
       const x = r as RefOf["msg"];
-      return { text: (start) => { const t = render(x.msg, lang, ctx, x.inside ? false : x.opens || start); return x.clause ? t.trim().replace(/[.\s]+$/, "") : t; } };
+      return { text: (start) => {
+        const t = x.noun ? (lang === "en" && !start ? lowerFirst(render(x.msg, lang, ctx, true)) : render(x.msg, lang, ctx, start)) : render(x.msg, lang, ctx, x.inside ? false : x.opens || start);
+        return x.clause ? t.trim().replace(/[.\s]+$/, "") : t;
+      } };
     }
     case "list": {
       const x = r as RefOf["list"];
@@ -277,5 +290,5 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
 }
 /** an item of a list: its kind from its shape */
 const kindOf = (r: Ref): MsgKind => ("goods" in r ? "goods" : "doc" in r ? "doc" : "docType" in r ? "docType" : "row" in r ? "row" : "name" in r ? "name" : "org" in r ? "org" : "person" in r ? "person" : "money" in r ? "money" : "date" in r ? "date" : "when" in r ? "when" : "n" in r ? "n"
-  : "country" in r ? "country" : "post" in r ? "post" : "term" in r ? "term" : "code" in r ? "code" : "key" in r ? "key" : "text" in r ? "text" : "msg" in r ? "msg" : "list");
+  : "country" in r ? "country" : "post" in r ? "post" : "body" in r ? "body" : "term" in r ? "term" : "code" in r ? "code" : "key" in r ? "key" : "text" in r ? "text" : "msg" in r ? "msg" : "list");
 const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a));

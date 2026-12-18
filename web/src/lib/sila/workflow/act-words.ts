@@ -5,7 +5,7 @@ import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, customsAt, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType, billType, termsWords } from "../catalog";
-import { actName, actTo, dealView, eucp, goodsInstructionSaid, originalsLast, type OriginalsStep, adviceSum, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortRef, bankActAlso, shortSentOf, instructionSaid, payByOf, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered } from "../bank";
+import { actName, dealView, eucp, goodsInstructionSaid, originalsLast, type OriginalsStep, adviceSum, chargesOnImporter, creditNames, creditOf, financedBy, refIn, heldOn, shortAsked, shortRef, bankActAlso, shortSentOf, instructionSaid, payByOf, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered, actSaid, disposalSaid } from "../bank";
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, creditRequestGoes, heldNext, releaseHow, tenorOff } from "../bank-words";
 import { fileTitled } from "../titles";
@@ -730,10 +730,10 @@ function refusalHeld(st: St, s: Shipment, org: string, w: LeadWords, now: number
   if (org !== s.bank || s.payment !== "lc" || w.tone !== "wait" || !creditHeld(st, s)) return undefined;
   const x = setAtBank(st, s), last = x ? [...(actsOf(x) ?? [])].reverse().find((k) => k.kind === "discrepant") : undefined;
   if (!x || !last || waiverOf(x)) return undefined;
-  const disposal = DISPOSAL[last.disposal ?? "holding"], back = (last.docs ?? []).filter((id) => !!st.docs[id]);
+  const disposal = disposalSaid(last.disposal ?? "holding"), back = (last.docs ?? []).filter((id) => !!st.docs[id]);
   const by = presentBy(st as never, s), live = !!by && kwDay(new Date(now).toISOString()) <= kwDay(by);
   return { tone: "wait", title: msg("plan.waitingFor", { org: { org: s.importer }, act: { msg: msg("plan.waiver.answer", { form: { key: "other" }, org: { org: s.importer }, bank: { org }, waive: { key: "no" } }) } }),
-    body: msg("notice.applyRules.2", { note: { text: disposal } }),
+    body: msg("notice.said", { what: { msg: disposal } }),
     also: [...(back.length ? [msg("lead.planOf.sentBack", { who: { key: "you" }, bank: { org }, docs: { list: back.map((id) => ({ docType: st.docs[id]!.type })) }, seller: { org: s.exporter } })] : []),
       last.disposal === "waiver" ? msg("lead.planOf.415", { named: { key: "yes" }, buyer: { org: s.importer } }) : msg("lead.planOf.416", { named: { key: "yes" }, buyer: { org: s.importer }, seller: { org: s.exporter } }),
       ...(live ? [msg("lead.planOf.852", { by: { date: by } })] : [])] };
@@ -1226,7 +1226,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     // (the money the goods wait for, between companies it doesn't deal with: the importer's payment to its supplier, or
     // the letter of credit; the forwarder's runs)
     if (mine && l.act.on.includes("advance:received")) return { tone: "wait", title: msg("lead.planOf.614", { owns: { org: s.importer, owns: true }, name: { org: s.exporter } }) };
-    if (mine && l.act.on.includes("credit:in")) return { tone: "wait", title: msg("engine.originWaitWords.2", { c: { name: docOn(s, "LC") } }) };
+    if (mine && l.act.on.includes("credit:in")) return { tone: "wait", title: msg("engine.originWaitWords.2", { c: { list: [{ docType: "LC" }] } }) };
     // (the importer's payment in advance, between the two companies of the deal: who acts on it next, and that the
     // supplier is asked for its shipping documents once it confirms the money reached it; card-names, run H on Test)
     if (on.act.id === "advance.pay" || on.act.id === "advance.confirm") { const sent = on.act.id === "advance.confirm", seller = st.orgs?.[s.exporter]?.short;
@@ -1391,9 +1391,9 @@ const bankActNews = (act: string) => (s: Shipment, st: St, to: string, by: strin
   const told = [s.exporter, s.importer, set.via].filter((o): o is string => known(o) && o !== by && !(kind === "discrepant" && o === s.exporter) && !(presenting && importerSeat(s, o))
     && !(unpaid && o === s.exporter) && !(applicant && importerSeat(s, o)) && !(handed && importerSeat(s, o)));
   if (!told.includes(to)) return null;
-  const what = actName(s, kind, actsOf(set)), ref = k.ref.trim(), note = k.note?.trim() ?? "";
+  const ref = k.ref.trim(), note = k.note?.trim() ?? "";
   const also = bankActAlso(kind, k);
-  return { title: msg("notice.instructBankOnGoods.1", { seller: { org: by }, what: { text: actTo(what, importerSeat(s, to) ? "importer" : to === s.exporter ? "seller" : undefined), noun: true }, file: { code: s.id } }),
+  return { title: msg("notice.instructed", { seller: { org: by }, what: { msg: actSaid(s, kind, actsOf(set), undefined, importerSeat(s, to) ? "importer" : to === s.exporter ? "seller" : undefined), noun: true }, file: { code: s.id } }),
     body: msg("notice.bankAct.11", { file: { code: set.id }, r: { key: ref ? "yes" : "no" }, ref: { code: ref }, also: { msg: also, inside: true }, note: { code: note } }), mail: "update" };
 };
 /** The set the seller presented last, to the importer's bank. */
@@ -1698,7 +1698,7 @@ function sentForm(s: Shipment, st: St, to: string, by: string, row: ChecklistIte
     const was = doc.version > 1 && st.docs ? previousVersion({ docs: st.docs }, doc) : undefined;
     // (a corrected version replacing one the importer had: said as a correction, with what it changed; the owner, 7 Nov)
     if (was) { const changed = versionChanges(was, doc, s.mode);
-      return { title: msg("notice.submitDocument.fixed", { what: { name: what }, file }), body: changed ? msg("notice.submitDocument.12", { by: { org: by }, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: { org: by } }) }; }
+      return { title: msg("notice.submitDocument.fixed", { what: { name: what }, file }), body: changed ? msg("notice.submitDocument.12", { by: { org: by }, changed: { msg: changed } }) : msg("notice.submitDocument.13", { by: { org: by } }) }; }
     if (s.autoRelease && !ask) return { title: msg("notice.submitDocument.in", { what: { name: what }, file }), body: msg("act.submitDocument.2", { fem: { key: arFem(what.ar) ? "yes" : "no" }, by: { org: by } }), mail: null };
     return { title: msg("notice.submitDocument.in", { what: { name: what }, file }), body: msg("notice.addDocument.1", { org: { org: by } }), mail: "received" };
   }

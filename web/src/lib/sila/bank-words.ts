@@ -3,7 +3,7 @@ import { fileTitled } from "./titles";
 import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock, nowIso } from "./env";
-import { actName, actTo, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { actName, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { issuedByOf } from "./doc-words";
@@ -103,7 +103,7 @@ export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
   const orig = originalsWords(st, s, set, set.to === org, waitSaid);
   if (!last) { const w = set.to === org ? toBankYou(s) : toBank(st, s, { org: set.to }); return renderBi(msg("bank.setStandingWords.2", { w: { text: w }, presentedAt: { date: presentedOn(set) }, orig: { text: orig } })); }
   const reader = importerSeat(s, org) ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
-  const act = actTo(actName(s, last.kind, actsOf(set)), reader);
+  const act = actName(s, last.kind, actsOf(set), undefined, reader);
   return both((l) => `${set.to === org ? "" : `${bank[l]}: `}${act[l]}${last.ref ? ` · ${last.ref}` : ""}`);
 }
 
@@ -151,13 +151,9 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
     // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step)
     received: receivedOf(set) ? (onReg ? b("eBL received", "استُلمت سند الشحن الإلكتروني") : eucp(st, s) ? b("Presentation received", "استُلم التقديم") : b("Originals received", "استُلمت الأصول")) : undefined,
     // (each act as the reader reads it: the importer is presented to, the others read the bank's record)
-    acts: (actsOf(set) ?? []).map((x, i, all) => x.kind === "presented" && importerSeat(s, org)
-      ? s.collection === "da" ? b("Presented to you for acceptance", "قُدّمت إليكم للقبول")
-        : financedBy(s) === "murabaha" ? b("Presented to you with the bank's Murabaha contract", "قُدّمت إليكم مع عقد المرابحة من البنك")
-        : financedBy(s) === "trust_receipt" ? b("Presented to you against a trust receipt", "قُدّمت إليكم مقابل إيصال الأمانة") : b("Presented to you for payment", "قُدّمت إليكم للسداد")
-      // (and the party an act names reads itself as "you": "documents released to you", "returned to you", as its
-      // e-mail says it; the importer's page read "released to the importer", audit of 15 November)
-      : actTo(actName(s, x.kind, all.slice(0, i + 1)), importerSeat(s, org) ? "importer" : org === set.org ? "seller" : undefined)),
+    // (and the party an act names reads itself as "you": "presented to you", "documents released to you", "returned to
+    // you", as its e-mail says it; the importer's page read "released to the importer", audit of 15 November)
+    acts: (actsOf(set) ?? []).map((x, i, all) => actName(s, x.kind, all.slice(0, i + 1), undefined, importerSeat(s, org) ? "importer" : org === set.org ? "seller" : undefined)),
     // (the applicant's own answer, read by it, is its own: "You waive", the full walks of 10 November)
     waiver: waiverOf(set) ? (importerSeat(s, org)
       ? waives(set) ? b("You waive the discrepancies", "تتنازلون عن أوجه عدم المطابقة") : b("You don't waive the discrepancies", "لا تتنازلون عن أوجه عدم المطابقة")
@@ -812,7 +808,7 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
   const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((a, z) => z.at.localeCompare(a.at))[0];
   const shared = currentDocs(st, s).filter((d) => released(s, bank, d)).length;
   const owed = itemsNamed(s, s.checklist.filter((i) => i.owner === bank && isOpen(i)), "short");
-  const parts = [shared ? renderBi(msg("bank.importerBankRow.1", { shared: { n: shared } })) : undefined, owed.length ? renderBi(msg("engine.originWaitWords.2", { c: { name: { en: listIn(owed.map((x) => lowerFirst(x.en)), "en"), ar: listIn(owed.map((x) => x.ar), "ar") } } })) : undefined].filter((x): x is Bi => !!x);
+  const parts = [shared ? renderBi(msg("bank.importerBankRow.1", { shared: { n: shared } })) : undefined, owed.length ? renderBi(msg("engine.originWaitWords.2", { c: { list: owed.map((x) => ({ name: x })) } })) : undefined].filter((x): x is Bi => !!x);
   return {
     state: finished ? renderBi(msg("bank.importerBankRow.2", { bankSettled: { date: bankSettledAt(s) } })) : !space ? b("Closed", "مغلقة")
       : requestUntil(space) && !bankRole(s, space.to) ? renderBi(msg("bank.importerBankRow.3", { until: { date: requestUntil(space) } })) : b("Open", "مفتوحة"),

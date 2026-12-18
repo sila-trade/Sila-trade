@@ -48,7 +48,7 @@ export const claimWords = (unbacked: number, problems?: Bi[]): Bi => problems
   : edged(renderBi(msg("filing.duty.claim", { met: { key: "unshown" }, duty: { money: unbacked, fils: true }, coo: { docType: "COO" } })), "", ".");
 
 /** The customs system's figure against Sila's estimate. `gap`: the share it differs by. */
-export const dutyGapWords = (gap: number): Bi => { const pct = Math.round(Math.abs(gap) * 100); return fragment(msg("goods.dutyGapWords.1", { gap: { key: (gap > 0) ? "yes" : "no" }, pct: { code: `${pct}` } })); };
+export const dutyGapWords = (gap: number): Bi => { const pct = Math.round(Math.abs(gap) * 100); return fragment(msg("goods.dutyGapWords.1", { gap: { key: (gap > 0) ? "yes" : "no" }, pct: { n: pct } })); };
 
 /** The codes the broker confirmed, by whom and when. */
 export function codesConfirmedWords(st: Pick<State, "people" | "orgs">, s: Shipment): Bi | undefined {

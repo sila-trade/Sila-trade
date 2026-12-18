@@ -3,7 +3,7 @@ import { counted, msg, renderBi, fragment, edged, type Msg, type RefOf } from ".
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
-import { financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
+import { DISPOSALS, financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
 import { closedOn, fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
@@ -602,51 +602,20 @@ export function heldBy(st: Pick<State, "orgs" | "bankSets">, s: Shipment, holder
   return renderBi(msg("ebl.eblTitleWords.1", { holder: h }), { st });
 }
 
-/** What a bank records on a set presented to it, by what the file is paid under (the decision is the bank's). */
-export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: Bi }> = {
-  complying: { name: b("Complying presentation, honoured", "تقديم مطابق، تم الوفاء به") },
-  discrepant: { name: b("Discrepant, refused", "غير مطابق، مرفوض") },
-  presented: { name: b("Presented to the importer for payment", "قُدّمت إلى المستورد للسداد"), da: b("Presented to the importer for acceptance", "قُدّمت إلى المستورد للقبول") },
-  released: { name: b("Documents released to the importer", "أُفرج عن المستندات للمستورد"), cad: b("Paid, documents released to the importer", "سُدّدت وأُفرج عن المستندات للمستورد") },
-  accepted: { name: b("Draft accepted, documents released to the importer", "قُبلت الكمبيالة وأُفرج عن المستندات للمستورد") },
-  unpaid: { name: b("Not paid by the importer", "لم يسدّد المستورد"), da: b("Draft not accepted by the importer", "لم يقبل المستورد الكمبيالة") },
-  // (a credit's go back to the presenter, UCP 600 Art. 16; a collection's, unpaid, to the seller who sent them, URC 522 Art. 26)
-  returned: { name: b("Documents returned to the presenter", "أُعيدت المستندات إلى مقدّمها"), cad: b("Documents returned to the seller", "أُعيدت المستندات إلى البائع") },
-  // (paid at maturity, or before it: the drawee may pay an accepted draft early)
-  paid: { name: b("Draft paid", "سُدّدت الكمبيالة") },
-  dishonoured: { name: b("Draft not paid at maturity", "لم تُسدَّد الكمبيالة في موعد استحقاقها") },
-  remitted: { name: b("Proceeds remitted to the seller", "حُوّلت الحصيلة إلى البائع") },
-  delivered: { name: b("Released on the seller's instruction", "أُفرج عنها بتعليمات البائع") },
-};
-/** A bank's act as the importer or the seller it names reads it: "documents released to you" (the bank's own record
- * keeps "to the importer"). The Arabic addresses the reader in the plural, as every screen does ("لم تسدّدوا": it read
- * "لم تسدّد", audit of 15 November). */
-export const actTo = (name: Bi, reader?: "importer" | "seller"): Bi => {
-  if (!reader) return name;
-  const en = reader === "importer"
-    ? name.en.replace(/ (to|by) the importer\b/g, " $1 you")
-    : name.en.replace(/ to the seller\b/g, " to you").replace(/the seller's instruction/g, "your instruction");
-  const ar = reader === "importer"
-    ? name.ar.replace("لم يسدّد المستورد", "لم تسدّدوا").replace("لم يقبل المستورد", "لم تقبلوا").replace("إلى المستورد", "إليكم").replace("للمستورد", "إليكم")
-    : name.ar.replace("إلى البائع", "إليكم").replace("بتعليمات البائع", "بتعليماتكم");
-  return { en, ar };
-};
+/** Who reads a bank's act: the importer or the seller it names reads "you" (catalogue "bank.act"); the bank's own record
+ * names the party. */
+export type ActReader = "importer" | "seller" | undefined;
 /** What a refusing bank does with the documents, as its notice states it (UCP 600 Art. 16 c iii). */
-export const DISPOSAL: Record<Disposal, Bi> = {
-  holding: b("Holding the documents pending further instructions from the presenter", "يحتفظ بالمستندات بانتظار تعليمات مقدّمها"),
-  waiver: b("Holding the documents until the applicant waives the discrepancies and the bank accepts the waiver", "يحتفظ بالمستندات حتى يتنازل طالب الاعتماد عن أوجه عدم المطابقة ويقبل البنك التنازل"),
-  returning: b("Returning the documents", "يعيد المستندات"),
-  instructions: b("Acting on instructions received earlier from the presenter", "يتصرف وفق تعليمات سابقة من مقدّمها"),
-};
+export const disposalSaid = (d: Disposal): Msg => msg("bank.disposal", { d: { key: d } });
+/** The same, in words, for the bank's form (bank-acts.tsx). */
+export const DISPOSAL = Object.fromEntries(DISPOSALS.map((d) => [d, renderBi(disposalSaid(d))])) as Record<Disposal, Bi>;
 /** What a bank's act adds after its name: what it does with documents it refuses (UCP 600 Art. 16(c)(iii)), or the day
  * an accepted draft or a deferred payment matures; said by the history line and the notice alike. */
 export const bankActAlso = (kind: BankActKind, k: { disposal?: Disposal; maturity?: string }, matures = kind === "accepted" || kind === "complying") =>
-  msg("act.bankAct.also", { also: { key: kind === "discrepant" && k.disposal ? "disposal" : matures && k.maturity ? "maturing" : "none" }, disposal: { text: k.disposal ? DISPOSAL[k.disposal] : { en: "", ar: "" } }, maturity: { date: k.maturity } });
+  msg("act.bankAct.also", { also: { key: kind === "discrepant" && k.disposal ? "disposal" : matures && k.maturity ? "maturing" : "none" }, disposal: { msg: disposalSaid(k.disposal ?? "holding") }, maturity: { date: k.maturity } });
 /** What a collecting bank says of a document it didn't receive as the collection instruction lists it (URC 522 Art. 12(a)). */
-export const SHORT: Record<Short, Bi> = {
-  missing: b("Missing", "ناقص"),
-  other: b("Other than listed", "غير ما تذكره التعليمات"),
-};
+export const shortSaid = (how: Short): Msg => msg("bank.short", { how: { key: how } });
+export const SHORT = Object.fromEntries(SHORTS.map((k) => [k, renderBi(shortSaid(k))])) as Record<Short, Bi>;
 /** A collecting bank's advice on what it received (URC 522 Art. 12(a)): each document it names is of this set, and one
  * other than listed says how, in the bank's own words ("2 of the 3 original bills of lading"), so the seller knows what to
  * send and the importer what it is asked to accept against (manual run E6, file D). The action and its button read it. */
@@ -667,7 +636,7 @@ export const shortIn = (set: Pick<BankSet, "short"> | undefined) => !!set?.short
 export const shortRef = (st: Pick<State, "docs">, set: Pick<BankSet, "short">, said = true): RefOf["list"] => ({ join: "bare", list: (set.short?.docs ?? []).map((x) => {
   // (with how it differs, in the bank's words: "bill of lading BL-1 (other than listed: 2 of the 3 original bills)")
   const d = st.docs[x.doc];
-  return { msg: msg("bank.shortItem", { doc: { docType: d?.type ?? "OTHER" }, number: { code: d?.number ?? "" }, said: { key: said ? "yes" : "no" }, how: { key: x.how }, note: { code: x.note?.trim() ?? "" } }) }; }) });
+  return { msg: msg("bank.shortItem", { doc: { docType: d?.type ?? "OTHER" }, number: { code: d?.number ?? "" }, said: { key: said ? "yes" : "no" }, how: { msg: shortSaid(x.how), noun: true }, note: { code: x.note?.trim() ?? "" } }) }; }) });
 export const shortList = (st: Pick<State, "orgs" | "docs">, s: Shipment, set: Pick<BankSet, "short">, said = true): Bi => renderBi(msg("check.validity.pass", { certs: shortRef(st, set, said) }), { st, s });
 /**
  * What the importer is asked to answer on the documents its bank holds for it: under a collection, to pay (or accept the
@@ -840,16 +809,27 @@ export const goodsInstructionSaid = (ins: { kind: "release" | "keep"; to?: strin
 export const goodsInstructionWhat = (ins: { kind: "release" | "keep"; to?: string }): Bi => fragment(goodsInstructionSaid(ins));
 /** The day after which, without the seller's instruction, the bank may return the documents. */
 export const returnFreeFrom = (set: Pick<BankSet, "acts">) => { const a = unpaidAdvice(set); return a ? addDays(a.at, UNPAID_WAIT_DAYS) : undefined; };
-export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind, acts?: { kind: BankActKind; protested?: true }[],
+/** Which of an act's names the file reads it by (catalogue "bank.act"): a credit honoured on the applicant's waiver
+ * (UCP 600 Art. 16(b)); an accepted draft unpaid at maturity back to the seller, protested or not, the documents having
+ * gone to the drawee on its acceptance (URC 522 Art. 7); the draft protested then the documents returned (URC 522 Art.
+ * 24); else by what the file is paid under. */
+const actForm = (s: Pick<Shipment, "payment" | "collection"> & Partial<Pick<Shipment, "financing">>, k: BankActKind, acts: { kind: BankActKind; protested?: true }[] | undefined, protest: boolean, reader?: ActReader) =>
+  // (presented for payment with the bank's financing, against its Murabaha contract or a trust receipt: said to the
+  // importer alone, the financing being between it and its bank; the seller and the others read it presented for payment,
+  // server/test/spec/windows.json)
+  k === "presented" && s.collection !== "da" && financedBy(s) && reader === "importer" ? (financedBy(s) === "murabaha" ? "murabaha" : "trustReceipt")
+  : k === "complying" && s.payment === "lc" && acts?.some((x) => x.kind === "discrepant") ? "waived"
+    : k === "returned" && acts?.some((x) => x.kind === "dishonoured") ? protest ? "draftBackProtested" : "draftBack"
+    : k === "returned" && protest && s.payment === "cad" ? "protestedReturned"
+    : s.payment === "cad" ? (s.collection === "da" ? "da" : "cad") : s.payment === "lc" ? "lc" : "name";
+/** A bank's act, as a message for the one who reads it (the importer, the seller, or the bank's record). */
+export const actSaid = (s: Pick<Shipment, "payment" | "collection"> & Partial<Pick<Shipment, "financing">>, k: BankActKind, acts?: { kind: BankActKind; protested?: true }[],
   // (returned protested: as recorded, or, before it is, as the seller called for it: protestOnReturn)
-  protest = !!acts?.some((x) => x.kind === "returned" && x.protested)): Bi =>
-  // honoured after a refusal: on the applicant's waiver, which the bank accepted (UCP 600 Art. 16 (b))
-  k === "complying" && s.payment === "lc" && acts?.some((x) => x.kind === "discrepant") ? b("Honoured on the applicant's waiver", "سُدّدت بناءً على تنازل طالب الاعتماد")
-    // unpaid at maturity, what goes back is the accepted draft: the documents went to the drawee on its acceptance (URC 522 Art. 7)
-    : k === "returned" && acts?.some((x) => x.kind === "dishonoured") ? protest ? b("Accepted draft protested and returned to the seller", "احتُجّ على الكمبيالة المقبولة وأُعيدت إلى البائع") : b("Accepted draft returned to the seller", "أُعيدت الكمبيالة المقبولة إلى البائع")
-    // (the draft protested as the seller instructed, then the documents returned: URC 522 Art. 24)
-    : k === "returned" && protest && s.payment === "cad" ? b("Draft protested, documents returned to the seller", "احتُجّ على الكمبيالة وأُعيدت المستندات إلى البائع")
-    : (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
+  protest = !!acts?.some((x) => x.kind === "returned" && x.protested), reader?: ActReader): Msg =>
+  msg("bank.act", { act: { key: k }, form: { key: actForm(s, k, acts, protest, reader) }, you: { key: reader ?? "no" } });
+/** The same, in words. */
+export const actName = (s: Pick<Shipment, "payment" | "collection"> & Partial<Pick<Shipment, "financing">>, k: BankActKind, acts?: { kind: BankActKind; protested?: true }[],
+  protest = !!acts?.some((x) => x.kind === "returned" && x.protested), reader?: ActReader): Bi => fragment(actSaid(s, k, acts, protest, reader));
 
 /** What the seller calls for once its documents go unpaid (or the draft unaccepted), or its accepted draft unpaid at
  * maturity: its instruction to the bank since, else its collection instruction's (URC 522 Art. 24, 26). */

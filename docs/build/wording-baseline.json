@@ -53,20 +53,19 @@
   "files": {}
  },
  "literal": {
-  "total": 2092,
+  "total": 1974,
   "files": {
-   "web/src/lib/sila/bank-words.ts": 151,
+   "web/src/lib/sila/bank-words.ts": 147,
    "web/src/lib/sila/desk.ts": 123,
-   "web/src/lib/sila/engine.ts": 119,
-   "web/src/lib/sila/agency.ts": 105,
-   "web/src/lib/sila/actions.ts": 84,
-   "web/src/lib/sila/diligence.ts": 80,
+   "web/src/lib/sila/agency.ts": 97,
+   "web/src/lib/sila/engine.ts": 93,
+   "web/src/lib/sila/actions.ts": 82,
    "web/src/lib/sila/filing.ts": 74,
    "web/src/lib/sila/terms.ts": 70,
    "web/src/lib/sila/mail.ts": 69,
    "web/src/lib/sila/party-words.ts": 60,
-   "web/src/lib/sila/bank.ts": 59,
    "web/src/lib/sila/process.ts": 59,
+   "web/src/lib/sila/diligence.ts": 55,
    "web/src/lib/sila/workflow/acts.ts": 53,
    "web/src/lib/sila/check-law.ts": 45,
    "web/src/lib/sila/link-words.ts": 44,
@@ -75,11 +74,11 @@
    "web/src/lib/sila/connections.ts": 36,
    "web/src/lib/sila/parties.ts": 36,
    "web/src/lib/sila/exemptions.ts": 35,
+   "web/src/lib/sila/bank.ts": 34,
    "web/src/lib/sila/customs-card.ts": 32,
    "web/src/lib/sila/kyb.ts": 32,
    "web/src/lib/sila/conformity.ts": 30,
    "web/src/lib/sila/step-help.ts": 30,
-   "web/src/lib/sila/ending.ts": 29,
    "web/src/lib/sila/party-cards.ts": 26,
    "web/src/lib/sila/roles.ts": 26,
    "web/src/lib/sila/file-words.ts": 25,
@@ -133,6 +132,7 @@
    "web/src/lib/sila/regulation/checklist.ts": 2,
    "web/src/lib/sila/account-words.ts": 1,
    "web/src/lib/sila/brief-words.ts": 1,
+   "web/src/lib/sila/ending.ts": 1,
    "web/src/lib/sila/review-words.ts": 1,
    "web/src/lib/sila/screening-words.ts": 1,
    "web/src/lib/sila/store.ts": 1,
@@ -140,5 +140,5 @@
    "web/src/lib/sila/watch-words.ts": 1
   }
  },
- "moved": 102
+ "moved": 81
 }

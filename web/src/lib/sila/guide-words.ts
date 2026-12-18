@@ -1,6 +1,6 @@
 import { msg, renderBi, fragment, counted } from "./msg";
 import { type Bi, upperFirst } from "../i18n";
-import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, unpaidInstructionKind } from "./bank";
+import { actName, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, unpaidInstructionKind } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
 import { importerSeat, availableFrom, customsQuestions, dueOf, isLater, isOpen } from "./engine";
@@ -131,7 +131,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     if (!adviceOf(last) && act.kind === "presented") return { text: renderBi(msg("lead.planOf.164", { owns: { ...bankOrg, owns: true }, requestName: { docType: "BANKADV", short: true } }), { st, s }) };
     // (held on the seller's instruction while the importer may still pay, the bank's request opens from here: URC 522 Art.
     // 26(c)(iii); run of 11 December, the file offered no way back to it)
-    if (act.kind === "unpaid") { const n = actTo(actName(s, act.kind), "importer"), text = fragment(msg("guide.paymentStepWords.9", { bank: bankOrg, n: { text: n }, ref: { code: act.ref?.trim() ?? "" } }), { st });
+    if (act.kind === "unpaid") { const n = actName(s, act.kind, undefined, undefined, "importer"), text = fragment(msg("guide.paymentStepWords.9", { bank: bankOrg, n: { text: n }, ref: { code: act.ref?.trim() ?? "" } }), { st });
       return unpaidInstructionKind(last) === "hold" ? { ask: last.id, text } : { text }; }
     if (said) return { text: da ? b("You refused to accept the draft", "رفضتم قبول الكمبيالة") : b("You refused the documents", "رفضتم المستندات") };
     // what the bank asks, and for how much, once: here unless the step at the top of the file says it
@@ -140,7 +140,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   }
   // (the bank reading it is "you": its own acts need no name; and the importer or the seller its act names reads "you")
   const mine = org === s.bank, reader = importerSeat(s, org) ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
-  if (act) { const n = actTo(actName(s, act.kind, actsOf(last)), reader); return { text: fragment(msg("guide.paymentStepWords.13", { mine: { key: mine ? "yes" : "no" }, bank: bankOrg, n: { text: n }, ref: { code: act.ref?.trim() ?? "" } }), { st }) }; }
+  if (act) { const n = actName(s, act.kind, actsOf(last), undefined, reader); return { text: fragment(msg("guide.paymentStepWords.13", { mine: { key: mine ? "yes" : "no" }, bank: bankOrg, n: { text: n }, ref: { code: act.ref?.trim() ?? "" } }), { st }) }; }
   const w = mine ? toBankYou(s) : toBank(st, s, bankOrg);
   return { text: fragment(msg("guide.paymentStepWords.11", { w: { text: w }, presentedAt: { date: presentedOn(last)! } })) };
 }

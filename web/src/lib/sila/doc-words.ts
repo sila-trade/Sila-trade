@@ -1,9 +1,9 @@
 import { CHECK, ownWord } from "./engine";
-import { type Bi, lowerFirst, unitIn, upperFirst } from "../i18n";
-import { dischargedField } from "./mode-words";
-import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
+import { placeField, type PlaceField } from "./mode-words";
+import { type Bi, unitIn, upperFirst } from "../i18n";
+import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { CARRIAGE_TYPES, DOC_GROUPS, termsWords } from "./catalog";
-import { fragment, msg, renderBi } from "./msg";
+import { fragment, msg, renderBi, type Msg } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
 import { amendmentDeclined, docIn, previousVersion, rowDocId, rowReason, sentBack } from "./rows";
@@ -88,24 +88,30 @@ export function creditNote(st: Pick<State, "orgs" | "docs">, s: Pick<Shipment, "
  * ("unit price 0.58 → 0.85, total 13,920 → 20,400"): the details entered from the document, the first four, the rest
  * counted. `undefined` where nothing entered changed (a new file of the same document).
  */
-export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined {
-  const out: Bi[] = [];
-  // (counts as counted, money as the documents write it in their currency: "unit price USD 9.60 → USD 9.65")
+export function versionChanges(was: Doc, now: Doc, mode?: Mode): Msg | undefined {
+  const out: Msg[] = [];
+  // (counts as counted, money as the documents write it in its currency's units: "unit price 9.60 → 9.65"; a day as each
+  // language writes it, never "8 Oct 2026" in an Arabic line)
   const cur = (now.currency ?? was.currency ?? "").trim().toUpperCase();
   const n = (x?: number) => (x === undefined || x === null ? "" : fmtNum(x, "en"));
   const price = (x?: number) => (x === undefined || x === null ? "" : fmtPrice(x, cur, "en")), amount = (x?: number) => (x === undefined || x === null ? "" : fmtAmount(x, cur, "en"));
-  const day = (x?: string) => (x ? fmtDate(x, "en") : "");
-  // (a value each language may name in its own words, a place: "منفذ السالمي", never the English name in an Arabic line)
-  const add = (en: string, ar: string, a: string | Bi, z: string | Bi) => {
-    const x = typeof a === "string" ? b(a, a) : a, y = typeof z === "string" ? b(z, z) : z;
-    if (x.en !== y.en && (x.en || y.en)) out.push(fragment(msg("doc.changed", { field: { text: b(en, ar) }, from: { text: b(x.en, x.ar || x.en) }, to: { text: b(y.en, y.ar || y.en) },
-      hadEn: { key: x.en ? "yes" : "no" }, hadAr: { key: x.ar || x.en ? "yes" : "no" }, hasEn: { key: y.en ? "yes" : "no" }, hasAr: { key: y.ar || y.en ? "yes" : "no" } })));
+  // the field by its key (a line's with its number), the values typed: a code or a day as each language writes it
+  const PLACES = ["vessel", "flight", "truck", "loaded", "discharged", "containers"];
+  const field = (f: string, line = "") => ({ msg: msg("doc.field", { f: { key: PLACES.includes(f) ? "place" : f }, line: { code: line }, place: { text: PLACES.includes(f) ? placeField(f as PlaceField, mode ?? "sea") : b("", "") } }) });
+  const add = (f: string, a: string | undefined, z: string | undefined, line = "") => {
+    const x = (a ?? "").trim(), y = (z ?? "").trim();
+    if (x !== y) out.push(msg("doc.changed", { field: field(f, line), from: { code: x }, to: { code: y } }));
   };
-  add("number", "الرقم", was.number ?? "", now.number ?? "");
-  add("date", "التاريخ", day(was.date), day(now.date));
-  add("currency", "العملة", (was.currency ?? "").toUpperCase(), (now.currency ?? "").toUpperCase());
+  add("number", was.number, now.number);
+  if ((was.date ?? "") !== (now.date ?? "")) out.push(msg("doc.changedDay", { field: field("date"), from: { date: was.date || undefined }, to: { date: now.date || undefined } }));
+  add("currency", was.currency?.toUpperCase(), now.currency?.toUpperCase());
   // (the terms through termsWords, their place in Arabic where Sila can: "CIF الشويخ", never "CIF Shuwaikh" in an Arabic line)
-  add("delivery terms", "شرط التسليم", was.incoterm ? termsWords({ incoterm: was.incoterm }) : "", now.incoterm ? termsWords({ incoterm: now.incoterm }) : "");
+  // (and a place as each language names it: "منفذ السالمي", never the English name in an Arabic line)
+  const words = (f: string, a: Bi | undefined, z: Bi | undefined) => {
+    if ((a?.en ?? "").trim() !== (z?.en ?? "").trim()) out.push(msg("doc.changedText", { field: field(f), had: { key: a?.en.trim() ? "yes" : "no" }, has: { key: z?.en.trim() ? "yes" : "no" },
+      from: { text: a ? { en: a.en, ar: a.ar || a.en } : b("", "") }, to: { text: z ? { en: z.en, ar: z.ar || z.en } : b("", "") } }));
+  };
+  words("terms", was.incoterm ? termsWords({ incoterm: was.incoterm }) : undefined, now.incoterm ? termsWords({ incoterm: now.incoterm }) : undefined);
   const wl = was.lines ?? [], nl = now.lines ?? [], many = Math.max(wl.length, nl.length) > 1;
   // (a line's amount where it changed on its own, not as its quantity times its price: "line 2 amount 16,300 →
   // 13,600", the figure the supplier corrected; and then no total that only sums the lines, "total 33,700 → 31,000",
@@ -113,30 +119,29 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined 
   const off = (l: { qty?: number; unitPrice?: number; value?: number }) => l.value !== undefined && l.qty !== undefined && l.unitPrice !== undefined && Math.abs(l.qty * l.unitPrice - l.value) > 0.005;
   const sums = (d: Doc, ls: typeof wl) => ls.length > 0 && d.total !== undefined && Math.abs(ls.reduce((a, l) => a + (l.value ?? 0), 0) - d.total) <= 0.005;
   let amounts = false;
-  if (wl.length !== nl.length) out.push(fragment(msg("docWords.versionChanges.1", { length: { n: wl.length }, length2: { n: nl.length } })));
+  if (wl.length !== nl.length) out.push(msg("docWords.versionChanges.1", { length: { n: wl.length }, length2: { n: nl.length } }));
   else wl.forEach((l, i) => {
-    const p = many ? `line ${i + 1} ` : "", pa = many ? `البند ${i + 1}: ` : "";
-    add(`${p}HS code`, `${pa}البند الجمركي`, l.hs ?? "", nl[i].hs ?? "");
-    add(`${p}quantity`, `${pa}الكمية`, n(l.qty), n(nl[i].qty));
-    add(`${p}unit price`, `${pa}سعر الوحدة`, price(l.unitPrice), price(nl[i].unitPrice));
-    if (amount(l.value) !== amount(nl[i].value) && (off(l) || off(nl[i]))) { add(`${p}amount`, `${pa}القيمة`, amount(l.value), amount(nl[i].value)); amounts = true; }
+    const p = many ? `${i + 1}` : "";
+    add("hs", l.hs, nl[i].hs, p);
+    add("quantity", n(l.qty), n(nl[i].qty), p);
+    add("price", price(l.unitPrice), price(nl[i].unitPrice), p);
+    if (amount(l.value) !== amount(nl[i].value) && (off(l) || off(nl[i]))) { add("amount", amount(l.value), amount(nl[i].value), p); amounts = true; }
   });
-  if (!(amounts && sums(was, wl) && sums(now, nl))) add("total", "الإجمالي", amount(was.total), amount(now.total));
-  add("packages", "الطرود", n(was.packages), n(now.packages));
-  add("gross weight", "الوزن القائم", n(was.grossKg), n(now.grossKg));
-  add("vessel", "السفينة", [was.vessel, was.voyage].filter(Boolean).join(" "), [now.vessel, now.voyage].filter(Boolean).join(" "));
+  if (!(amounts && sums(was, wl) && sums(now, nl))) add("total", amount(was.total), amount(now.total));
+  add("packages", n(was.packages), n(now.packages));
+  add("gross", n(was.grossKg), n(now.grossKg));
+  add("vessel", [was.vessel, was.voyage].filter(Boolean).join(" "), [now.vessel, now.voyage].filter(Boolean).join(" "));
   // (the flight or the truck the goods travel on: a truck changed on the way is a new version of its CMR)
-  add("flight", "الرحلة", was.flight ?? "", now.flight ?? "");
-  add("truck", "الشاحنة", was.plate ?? "", now.plate ?? "");
-  add("loaded at", "مكان الشحن", was.pol ?? "", now.pol ?? "");
+  add("flight", was.flight, now.flight);
+  add("truck", was.plate, now.plate);
+  words("loaded", was.pol, now.pol);
   // (and where it brings the goods in, as its form names it: manual run 8, M129, a bill corrected from Nuwaiseeb to Salmi
   // was told as "a new copy, the same details")
-  const pod = dischargedField(mode ?? "sea");
-  add(lowerFirst(pod.en), pod.ar, was.pod ?? "", now.pod ?? "");
-  add("containers", "الحاويات", was.container ?? "", now.container ?? "");
+  words("discharged", was.pod, now.pod);
+  add("containers", was.container, now.container);
   if (!out.length) return undefined;
   const more = out.length - 4;
-  return fragment(msg("said.bareMore", { items: { list: out.slice(0, 4).map((x) => ({ text: x })), join: "bare" }, more: { code: more > 0 ? `${more}` : "" } }));
+  return msg("said.bareMore", { items: { list: out.slice(0, 4).map((x) => ({ msg: x })), join: "bare" }, more: { code: more > 0 ? `${more}` : "" } });
 }
 
 /** The kinds of document one slot takes under its own names: a bill of lading, a house bill or a sea waybill; a master or

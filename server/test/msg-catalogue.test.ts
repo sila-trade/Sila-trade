@@ -124,8 +124,8 @@ const ONE_DOCUMENT: Record<string, Record<string, string>> = {
   "bank.collectionStepsWords.12": { requestName: "BANKADV" }, "bank.sendAdviceWords.5": { what: "BANKADV" }, "plan.collection.present.body": { request: "BANKADV" },
   "goods.dealMeansWords.11": { doc: "LC" }, "plan.cancel.answer": { doc: "LC" },
 };
-// (the pronoun points elsewhere: the originals, an item, the goods)
-const NOT_THE_DOCUMENT = new Set(["notice.receiveBills.2", "plan.originals.receive.body", "lead.originals.why.agent", "lead.planOf.756", "customs.exportDecl.notOnFile", "agencyRules.plDated"]);
+// (the pronoun points elsewhere: the originals, an item, the goods, the part of the goods a shipment carries)
+const NOT_THE_DOCUMENT = new Set(["notice.receiveBills.2", "plan.originals.receive.body", "lead.originals.why.agent", "lead.planOf.756", "customs.exportDecl.notOnFile", "agencyRules.plDated", "pl.owed"]);
 describe("Arabic agreement with a document", () => {
   it.each(entries.filter(([id]) => !NOT_THE_DOCUMENT.has(id)))("%s: a pronoun after a document agrees with it", (id, e) => {
     for (const n of Object.keys(e.p ?? {}).filter((x) => e.p![x] === "docType" || e.p![x] === "doc")) {
@@ -227,7 +227,7 @@ describe("each kind of value reads one way", () => {
     expect(back).toEqual({ en: "Gulf Trading took its documents back from Bahar Ships", ar: "استعاد المستورد الخليج للتجارة مستنداته من سفن البحر" });
   });
   it("a row's own label reads as a document's name: lower case inside an English sentence, its capital where it opens one, its Arabic agreeing", () => {
-    const sent = renderBi(msg("history.sendDoc.1", { from: { org: "gulf" }, what: { text: { en: "Packing list", ar: "قائمة التعبئة" }, noun: true }, no: { code: " PL-7" }, names: { list: [{ org: "ships" }] } }), { st });
+    const sent = renderBi(msg("history.sendDoc.1", { from: { org: "gulf" }, what: { name: { en: "Packing list", ar: "قائمة التعبئة" } }, no: { code: " PL-7" }, names: { list: [{ org: "ships" }] } }), { st });
     expect(sent.en).toBe("Gulf Trading sent the packing list PL-7 to Bahar Ships");
     const corrected = (what: { en: string; ar: string }) => renderBi(msg("notice.submitDocument.fixed", { what: { name: what }, file: { code: "SF-1" } }));
     expect(corrected({ en: "eBL", ar: "سند الشحن الإلكتروني" })).toEqual({ en: "eBL corrected · SF-1", ar: "صُحّح سند الشحن الإلكتروني · SF-1" });

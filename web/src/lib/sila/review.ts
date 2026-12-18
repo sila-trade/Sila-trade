@@ -5,7 +5,7 @@ import { paperNumber } from "./paper-number";
 import { isHome } from "./home";
 import type { Bi } from "../i18n";
 import { DOC, papersFor } from "./catalog";
-import { checked as ddChecked, DD_NAME, givenProblems, paperNote, riskOf } from "./diligence";
+import { checked as ddChecked, DD_NAME, ddSaid, givenProblems, paperNote, riskOf } from "./diligence";
 import { alertsOf, kybByHand, kybKeysOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
 
@@ -205,7 +205,7 @@ function diligenceLines(o: Org): ReviewCheck[] {
   const out: ReviewCheck[] = (riskOf(o)?.factors ?? []).filter((f) => f.on !== "lists" && f.on !== "papers").map((f, i) => issue(`dd-${f.on}-${i}`, label(f.on), f.risk, f.text));
   const failed = dd.checks.filter((c) => c.state === "failed");
   if (failed.length) {
-    out.push(waiting("dd-retry", DD, renderBi(msg("review.ddRetry", { names: { list: failed.map((c) => ({ text: DD_NAME[c.key] })), join: "bare" } }))));
+    out.push(waiting("dd-retry", DD, renderBi(msg("review.ddRetry", { names: { list: failed.map((c) => ({ msg: ddSaid(c.key) })), join: "bare" } }))));
   }
   if (!out.length) out.push(pass("dd", DD, b("Nothing found on public office holders, the LEI register, ownership or the e-mail domain", "لا شيء في أصحاب المناصب العامة وسجل LEI والملكية ونطاق البريد")));
   return out;

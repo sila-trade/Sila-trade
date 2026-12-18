@@ -96,7 +96,7 @@ export const attachmentOfWords = (i: number, n: number): Bi => renderBi(msg("bro
 export const waitingOnWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("broker.waitingOnWords.1", { same: { org } }), { st });
 export const youOweWords = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));
 export const stillNeededDocsWords = (n: number): Bi => fragment(msg("broker.stillNeededDocsWords.1", { count: counted("document", n) }));
-export const preparedApprovedWords = (prepared: number, approved: number): Bi => fragment(msg("broker.preparedApprovedWords.1", { prepared: { code: `${prepared}` }, approved: { code: `${approved}` } }));
+export const preparedApprovedWords = (prepared: number, approved: number): Bi => fragment(msg("broker.preparedApprovedWords.1", { prepared: { n: prepared }, approved: { n: approved } }));
 
 // The brokerage's desk (app/broker): its client files, and each file's next step on the card.
 /** The broker's next step on a file, in plain words (shown on the desk cards). */

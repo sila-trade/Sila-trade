@@ -158,7 +158,8 @@ export type KybGiven = { at: string; extract?: string; letter?: string; auth?: s
  * politically exposed people among those who act for it, its record at the Global LEI register, who owns it, adverse
  * media, and its contact domain. Country risk and the bank account are read from what Sila already holds.
  */
-export type DdKey = "pep" | "registry" | "ownership" | "media" | "domain" | "papers";
+export const DD_KEYS = ["pep", "registry", "ownership", "media", "domain", "papers"] as const;
+export type DdKey = (typeof DD_KEYS)[number];
 /**
  * What the papers check found on one paper, from the files Sila holds: a file Sila made itself, not one the issuer
  * issued (`made`); a file another company gave Sila first (`copied`); a registry extract issued more than six months

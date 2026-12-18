@@ -3,7 +3,7 @@ import type { Bi } from "../i18n";
 import { HOME as HOME_SITE } from "./home";
 import { COUNTRY, DOC } from "./catalog";
 import { alertsOf, usListsSaid, usListsOnly } from "./kyb";
-import type { DdCheck, DdKey, Org, PaperFinding } from "./types";
+import { DD_KEYS, type DdCheck, type DdKey, type Org, type PaperFinding } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -19,14 +19,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export const DD_KINDS: Org["kind"][] = ["trading", "broker", "carrier", "bank"];
 export const checked = (o?: Org) => !!o && DD_KINDS.includes(o.kind);
 
-export const DD_NAME: Record<DdKey, Bi> = {
-  pep: b("Politically exposed people", "الأشخاص المعرّضون سياسياً"),
-  registry: b("Company registry", "سجل الشركة"),
-  ownership: b("Ownership", "الملكية"),
-  media: b("Adverse media", "الأخبار السلبية"),
-  domain: b("E-mail address", "عنوان البريد"),
-  papers: b("Company papers", "أوراق الشركة"),
-};
+/** A due diligence check by its name, as the reviewer's desk, the audit and the notices name it. */
+export const ddSaid = (k: DdKey): Msg => msg("dd.check", { k: { key: k } });
+export const DD_NAME = Object.fromEntries(DD_KEYS.map((k) => [k, renderBi(ddSaid(k))])) as Record<DdKey, Bi>;
 
 /**
  * What a due diligence check found, in plain words for Sila's reviewer: what was found, item by item, and what it would
@@ -34,6 +29,7 @@ export const DD_NAME: Record<DdKey, Bi> = {
  */
 export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?: Bi } {
   const domain = (o?.email ?? "").split("@")[1]?.toLowerCase() ?? "";
+  const f = (kind: string, part: "title" | "means"): Bi => renderBi(msg("dd.finding", { kind: { key: kind }, part: { key: part } }));
   if (c.key === "papers" && c.items?.length) {
     const named = (i: NonNullable<DdCheck["items"]>[number]): Msg => {
       // (the paper by its name in each language and its number: a check made before the number was kept reads it off the label)
@@ -48,28 +44,28 @@ export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?
       if (i.finding === "old") return fragment(msg("diligence.findingOf.3", { n, detail: { code: `${i.detail ?? ""}` } }));
       return fragment(msg("diligence.findingOf.4", { n, detail: { code: i.detail ? `${i.detail}` : "" } }));
     };
-    return { title: b("Papers that may not be the company's own", "أوراق قد لا تكون أوراق الشركة نفسها"), lines: c.items.map(line),
-      means: b("A company's papers are files issued to it and held by it. Ask it for its own before relying on them.", "أوراق الشركة ملفات صادرة لها وتحتفظ بها. اطلبوا منها أوراقها قبل الاعتماد عليها.") };
+    return { title: f("papers", "title"), lines: c.items.map(line),
+      means: f("papers", "means") };
   }
   if (c.key === "domain" && c.state === "found") {
-    if (c.freeMail) return { title: b("Writes from a free mail service", "تراسل من خدمة بريد مجانية"), lines: [fragment(msg("diligence.findingOf.5", { domain: { code: `${domain}` } }))],
-      means: b("The address doesn't show the company is who it says it is.", "لا يُثبت العنوان أن الشركة هي من تقول إنها هي.") };
-    if (c.reserved) return { title: b("E-mail address no company can hold", "عنوان بريد لا تملكه أي شركة"), lines: [fragment(msg("diligence.findingOf.6", { domain: { code: `${domain}` } }))],
-      means: b("The address is made up.", "العنوان مختلق.") };
-    if (c.exists === false) return { title: b("E-mail domain doesn't exist", "نطاق البريد غير موجود"), lines: [fragment(msg("diligence.findingOf.7", { domain: { code: `${domain}` } }))],
-      means: b("The address can't be the company's.", "لا يمكن أن يكون العنوان للشركة.") };
-    if (c.throwaway) return { title: b("E-mail on a throwaway service", "بريد على خدمة مؤقتة"), lines: [renderBi(msg("diligence.findingOf.8", { domain: { code: `${domain}` }, throwaway: { code: `${c.throwaway}` } }))],
-      means: b("The address isn't a company's.", "العنوان ليس لشركة.") };
-    if (c.ageDays !== undefined) return { title: b("New e-mail domain", "نطاق بريد جديد"), lines: [fragment(msg("diligence.domainAge", { domain: { code: domain }, days: { text: daysAfter(c.ageDays) } }))],
-      means: b("An established company's domain is usually years old; a new one is worth asking about.", "نطاق الشركة القائمة يكون عادةً قديماً بسنوات، والجديد يستحق السؤال عنه.") };
+    if (c.freeMail) return { title: f("freeMail", "title"), lines: [fragment(msg("diligence.findingOf.5", { domain: { code: `${domain}` } }))],
+      means: f("freeMail", "means") };
+    if (c.reserved) return { title: f("reserved", "title"), lines: [fragment(msg("diligence.findingOf.6", { domain: { code: `${domain}` } }))],
+      means: f("reserved", "means") };
+    if (c.exists === false) return { title: f("missing", "title"), lines: [fragment(msg("diligence.findingOf.7", { domain: { code: `${domain}` } }))],
+      means: f("missing", "means") };
+    if (c.throwaway) return { title: f("throwaway", "title"), lines: [renderBi(msg("diligence.findingOf.8", { domain: { code: `${domain}` }, throwaway: { code: `${c.throwaway}` } }))],
+      means: f("throwaway", "means") };
+    if (c.ageDays !== undefined) return { title: f("newDomain", "title"), lines: [fragment(msg("diligence.domainAge", { domain: { code: domain }, days: { text: daysAfter(c.ageDays) } }))],
+      means: f("newDomain", "means") };
   }
-  if (c.key === "pep" && c.state === "found") return { title: b("Someone at the company may hold public office", "قد يشغل شخص في الشركة منصباً عاماً"), lines: [c.note],
-    means: b("Compare the names and dates below. If it's the same person, it counts as a risk and enhanced checks apply.", "قارنوا الأسماء والتواريخ أدناه. إن كان الشخص نفسه، يُحتسب خطراً وتنطبق العناية المعزّزة.") };
-  if (c.key === "ownership" && c.state === "found") return { title: b("A parent company may be on a sanctions list", "قد تكون شركة أم في قائمة عقوبات"), lines: [c.note],
-    means: b("Compare the names below with the listing. If it's the same company, it counts as a risk.", "قارنوا الأسماء أدناه بالإدراج. إن كانت الشركة نفسها، تُحتسب خطراً.") };
-  if (c.key === "media" && c.state === "found") return { title: b("News reports about the company", "أخبار عن الشركة"), lines: [c.note],
-    means: b("Read the reports below. If they're about this company and concern crime or fraud, it counts as a risk.", "اقرؤوا الأخبار أدناه. إن كانت عن هذه الشركة وتتعلق بجريمة أو احتيال، تُحتسب خطراً.") };
-  if (c.state === "failed") return { title: DD_NAME[c.key], lines: [c.note], means: b("The source couldn't be read this time; Sila tries again on its next round.", "تعذّرت قراءة المصدر هذه المرة، وتعيد صلة المحاولة في جولتها التالية.") };
+  if (c.key === "pep" && c.state === "found") return { title: f("pep", "title"), lines: [c.note],
+    means: f("pep", "means") };
+  if (c.key === "ownership" && c.state === "found") return { title: f("ownership", "title"), lines: [c.note],
+    means: f("ownership", "means") };
+  if (c.key === "media" && c.state === "found") return { title: f("media", "title"), lines: [c.note],
+    means: f("media", "means") };
+  if (c.state === "failed") return { title: DD_NAME[c.key], lines: [c.note], means: f("failed", "means") };
   return { title: DD_NAME[c.key], lines: [c.note] };
 }
 

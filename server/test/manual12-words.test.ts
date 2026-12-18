@@ -1,6 +1,7 @@
 import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { fragment } from "@core/msg";
 import { FORM } from "./form";
 import { customsSwitchWords } from "@core/file-words";
 import { dutyOnFiling, sheetRows } from "@core/filing";
@@ -896,7 +897,7 @@ describe("a corrected transport document says the place it now brings the goods 
     const { versionChanges } = await import("@core/doc-words");
     const was = { type: "FBL", number: "HMLSZX2611038", pod: { en: "Nuwaiseeb border", ar: "منفذ النويصيب" } } as never;
     const now = { type: "FBL", number: "HMLSZX2611038", pod: { en: "Salmi border", ar: "منفذ السالمي" } } as never;
-    expect(versionChanges(was, now, "land")).toEqual({ en: "place of delivery Nuwaiseeb border → Salmi border", ar: "مكان التسليم من منفذ النويصيب إلى منفذ السالمي" });
+    expect(fragment(versionChanges(was, now, "land")!)).toEqual({ en: "place of delivery Nuwaiseeb border → Salmi border", ar: "مكان التسليم من منفذ النويصيب إلى منفذ السالمي" });
   });
 });
 

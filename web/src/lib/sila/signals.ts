@@ -230,7 +230,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     // (nothing at stake, duty-free goods included: no signal. Comtrade's prices, by six-digit code and per kilo, are too
     // coarse to say goods are other than declared: the owner, 30 October)
     if (!v || v.ratio >= level || v.stake <= 0) continue;
-    out.push({ key: `valuation-${l.hs}`, level: "high", why: renderBi(msg("signals.signalsOf.6", { pct: { code: `${pct}` } })), text: valuationText(l, v), stake: v.stake });
+    out.push({ key: `valuation-${l.hs}`, level: "high", why: renderBi(msg("signals.signalsOf.6", { pct: { n: pct } })), text: valuationText(l, v), stake: v.stake });
   }
   // an approval still missing close to arrival
   // (only once the arrival date is known)

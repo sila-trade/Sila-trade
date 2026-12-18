@@ -3,6 +3,7 @@ import { COMMANDS, blEdits } from "@core/actions";
 import { FORM } from "./form";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
+import { fragment } from "@core/msg";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -475,6 +476,6 @@ describe("money is written by one formatter, prices to their own decimals (manua
     expect(goods.v.en).toMatch(/ at USD 9\.60( · |$)/);
     expect(goods.v.ar).toMatch(/بسعر USD 9\.60( · |$)/);
     const now = { ...(pf as object), lines: [{ desc: { en: "Dried apricots", ar: "مشمش مجفف" }, qty: 1800, unit: "carton", unitPrice: 9.65, value: 17370 }], total: 17370 } as never;
-    expect(versionChanges(pf, now)?.en).toMatch(/unit price 9\.60 → 9\.65/);
+    expect(fragment(versionChanges(pf, now)!).en).toMatch(/unit price 9\.60 → 9\.65/);
   });
 });

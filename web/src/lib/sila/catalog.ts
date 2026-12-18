@@ -26,14 +26,14 @@ export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name
  * A document as it is, where its own copy is shown (a bank's lists, a set's cover sheet): a certificate of origin by the
  * form its sender gave it (the GCC's, the Arab one under GAFTA, or a general one), which needn't be the one the file's
  * checklist asked for (a general certificate sent where the GCC's was asked: the origin check says what that means);
- * any other document as docOn names it. `t`: the type to name when there is no copy yet.
+ * any other document as docNamed names it on its file. `t`: the type to name when there is no copy yet.
  */
-export function docAs(s: Parameters<typeof docOn>[0], d: { type: DocType; form?: "gcc" | "arab" | "general" } | undefined, t: DocType = "OTHER"): Bi {
-  const rule = d?.type === "COO" ? (d.form === "gcc" ? "O-COO-GCC" : d.form === "arab" ? "O-COO-ARAB" : undefined) : undefined;
+export const docAs = (s: OnFile, d: { id?: string; type: DocType; form?: "gcc" | "arab" | "general" } | undefined, t: DocType = "OTHER"): Bi => {
+  if (!d) return docOn(s, t);
   // (a certificate not stated to be the GCC's or the Arab one is a general one, whatever the file asked for)
-  if (d?.type === "COO") return (rule && RULES.find((r) => r.id === rule)?.label) || DOC.COO.name;
-  return docOn(s, d?.type ?? t);
-}
+  const rule = d.type === "COO" ? (d.form === "gcc" ? "O-COO-GCC" : d.form === "arab" ? "O-COO-ARAB" : undefined) : undefined;
+  return d.type === "COO" ? (rule && RULES.find((r) => r.id === rule)?.label) || DOC.COO.name : docNamed(s, d);
+};
 
 /** A checklist item's document by the name its rule gives it (the GCC certificate of origin), else by its kind: what a
  * further supplier's copy of it is numbered from ("GCC certificate of origin 2"). */
@@ -69,13 +69,13 @@ export const docRef = (name: Bi, number?: string): Bi => (number?.trim() ? fragm
 export type OnFile = (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; transit?: true; financing?: Shipment["financing"]; checklist?: FileRow[] }) | null | undefined;
 
 /**
- * One document named on its file: as its type is (docOn), but an agency's approval by its own row, as a file asking
- * two agencies for theirs holds one row for each (the declaration sheet's permits, the checks' documents, the documents
- * attached one by one).
+ * One document named on its file: as its type is (docOn), but an agency's approval, or one Sila doesn't know by its
+ * kind, by the row it was asked by, as a file asking two agencies for theirs holds one row for each (the declaration
+ * sheet's permits, the checks' documents, the documents attached one by one). The notice that sends it and the history
+ * line that records it read this too; a copy as presented reads by docAs.
  */
-export function docNamed(s: OnFile, d: { id: string; type: DocType }, form: "name" | "short" = "name"): Bi {
-  // (an agency's document, or one Sila doesn't know by its kind, by the name it was asked by)
-  const own = d.type === "AGENCY" || d.type === "OTHER" ? s?.checklist?.find((i) => i.doc === d.id && i.label)?.label : undefined;
+export function docNamed(s: OnFile, d: { id?: string; type: DocType }, form: "name" | "short" = "name"): Bi {
+  const own = d.id && (d.type === "AGENCY" || d.type === "OTHER") ? s?.checklist?.find((i) => i.doc === d.id && i.label)?.label : undefined;
   return own ?? docOn(s, d.type, form);
 }
 

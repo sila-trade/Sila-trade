@@ -1018,7 +1018,7 @@ export function agencyRef(id: number): Bi {
 function agencyShort(id: number): Bi {
   // by the body the tariff's number stands for (law.ts): PAI's departments as the one KUCAS approval
   const body = BODY_BY_KGAC[id];
-  if (body && authorityOf(body) === "pai") return fragment(msg("tariff.paiKucas", { pai: { text: bodyShort("pai") } }));
+  if (body && authorityOf(body) === "pai") return fragment(msg("tariff.paiKucas", { pai: { body: "pai" } }));
   if (body === "pafn" || body === "paaf") return bodyShort(body);
   const n = agencyName(id);
   return { en: n.en, ar: n.ar.split(/\s+[–-]\s+/)[0] };

@@ -32,7 +32,7 @@ import { linesFor } from "@core/parties";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { ChecklistItem, DocType, Line, Org, State } from "@core/types";
-import { msg, renderBi } from "@core/msg";
+import { fragment, msg, renderBi } from "@core/msg";
 import { viewFor } from "@core/view";
 import { checklistCard } from "@core/checklist-card";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -623,11 +623,11 @@ describe("a corrected version, said as one (owner, 7 Nov: small)", () => {
     const first = st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!];
     send(8.5, "e");
     const now = st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!];
-    expect(versionChanges(first, now)?.en).toBe("unit price 5.80 → 8.50, total 58 → 85");
+    expect(fragment(versionChanges(first, now)!).en).toBe("unit price 5.80 → 8.50, total 58 → 85");
     // (run K, 10 November: a line's amount corrected on its own, 2,000 × 6.80 printed 16,300, is named as such, never as
     // the sum of the lines, "total 33,700 → 31,000", which the paper never printed)
     const two = (v: number) => ({ ...first, total: 17400 + v, lines: [{ ...line(14.5), qty: 1200, value: 17400 }, { ...line(6.8), qty: 2000, unitPrice: 6.8, value: v }] }) as typeof first;
-    expect(versionChanges(two(16300), two(13600))).toEqual({ en: "line 2 amount 16,300 → 13,600", ar: "البند 2: القيمة من 16,300 إلى 13,600" });
+    expect(fragment(versionChanges(two(16300), two(13600))!)).toEqual({ en: "line 2 amount 16,300 → 13,600", ar: "البند 2: القيمة من 16,300 إلى 13,600" });
     const told = st.notices.filter((x) => x.org === "gulf" && /corrected/.test(x.title.en));
     expect(told.at(-1)?.title.en).toMatch(/^Commercial invoice corrected · /);
     expect(told.at(-1)?.body.en).toMatch(/: unit price 5\.80 → 8\.50, total 58 → 85$/);
@@ -637,9 +637,9 @@ describe("a corrected version, said as one (owner, 7 Nov: small)", () => {
   // and the e-mail to the importer was held as a copy
   it("tells what changed when the truck, the flight or the place of loading does", () => {
     const base = { id: "D1", type: "CMR", shipment: "SF-1", number: "NRF-1", packages: 42, grossKg: 4860 } as unknown as Parameters<typeof versionChanges>[0];
-    expect(versionChanges({ ...base, plate: "Truck ABC 4417" }, { ...base, plate: "Truck XYZ 9020" })?.en).toBe("truck Truck ABC 4417 → Truck XYZ 9020");
-    expect(versionChanges({ ...base, flight: "CL 741" }, { ...base, flight: "CL 743" })?.en).toBe("flight CL 741 → CL 743");
-    expect(versionChanges({ ...base, pol: b("Riyadh") }, { ...base, pol: b("Dammam") })?.en).toBe("loaded at Riyadh → Dammam");
+    expect(fragment(versionChanges({ ...base, plate: "Truck ABC 4417" }, { ...base, plate: "Truck XYZ 9020" })!).en).toBe("truck Truck ABC 4417 → Truck XYZ 9020");
+    expect(fragment(versionChanges({ ...base, flight: "CL 741" }, { ...base, flight: "CL 743" })!).en).toBe("flight CL 741 → CL 743");
+    expect(fragment(versionChanges({ ...base, pol: b("Riyadh") }, { ...base, pol: b("Dammam") })!).en).toBe("loaded at Riyadh → Dammam");
     expect(versionChanges({ ...base, plate: "Truck ABC 4417" }, { ...base, plate: "Truck ABC 4417" })).toBeUndefined();
   });
 });
