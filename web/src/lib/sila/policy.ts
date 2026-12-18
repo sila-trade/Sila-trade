@@ -19,6 +19,7 @@ import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, seesDoc, sentFro
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
+import { catalogued } from "./catalogued";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -543,8 +544,8 @@ export const canAskDocument = (st: St, s: Shipment, a: Actor) => !!person(st, a)
  * supplier has sent are a sale of a file of their own.
  */
 export function paymentFixed(st: Pick<State, "docs" | "bankSets">, s: Shipment): Bi | undefined {
-  if (s.bank && bankAtWork(st, s, s.bank)) return { en: "The bank is acting on this file's credit or collection: the payment stays as it is", ar: "يعمل البنك على اعتماد هذا الملف أو تحصيله: يبقى الدفع كما هو" };
-  if (s.payment === "ncv" && s.checklist.some((i) => i.owner === s.exporter && docIn(i))) return { en: "The supplier has sent its documents for goods of no commercial value: a sale of them is a file of its own", ar: "أرسل المورد مستنداته لبضاعة بدون قيمة تجارية: بيعها ملف مستقل" };
+  if (s.bank && bankAtWork(st, s, s.bank)) return catalogued("policy.t1");
+  if (s.payment === "ncv" && s.checklist.some((i) => i.owner === s.exporter && docIn(i))) return catalogued("policy.t2");
   return undefined;
 }
 /**
@@ -553,7 +554,7 @@ export function paymentFixed(st: Pick<State, "docs" | "bankSets">, s: Shipment):
  * correction form shows the terms fixed with this reason, and correctDetails holds the same.
  */
 export function termsFixed(st: Pick<State, "docs">, s: Shipment): Bi | undefined {
-  if (s.payment === "lc" && creditOf(st as State, s)) return { en: "The letter of credit is issued on these delivery terms: ask its bank to amend the credit, and they change with it", ar: "صدر الاعتماد المستندي بشروط التسليم هذه: اطلبوا من البنك تعديل الاعتماد، فتتغير معه" };
+  if (s.payment === "lc" && creditOf(st as State, s)) return renderBi(msg("policy.n1", { d: { docType: "LC" } }));
   return undefined;
 }
 /** Whom a company on the file asks for a document: any other company on it; one on it only by what it was asked, those who asked it. */
@@ -592,15 +593,15 @@ export const sendTargets = (st: St, s: Shipment, a: Actor, id: string) => sendRe
  * after pressing (the owner, 31 October, from hosted: "It is already asked of them on this file").
  */
 export function askRefusal(st: St, s: Shipment, a: Actor, type: DocType, from: string | undefined, name = "", byEmail = false): (Bi & { code: string }) | undefined {
-  if (!canAskDocument(st, s, a)) return { code: "not_on_file", en: "Only a company on the file asks for a document", ar: "لا يطلب المستندَ إلا شركةٌ في الملف" };
-  if (type === "OTHER" && !name.trim()) return { code: "no_name", en: "Name the document", ar: "سمّوا المستند" };
-  if (PAPER_TYPES.includes(type)) return { code: "company_paper", en: "A company's papers are on its account, not asked on a file", ar: "أوراق الشركة في حسابها، ولا تُطلب في ملف" };
+  if (!canAskDocument(st, s, a)) return { code: "not_on_file", ...catalogued("policy.ask.onFileOnly") };
+  if (type === "OTHER" && !name.trim()) return { code: "no_name", ...catalogued("policy.ask.noName") };
+  if (PAPER_TYPES.includes(type)) return { code: "company_paper", ...catalogued("policy.ask.companyPaper") };
   // (one on the file only by what it was asked asks those who asked it, and brings in nobody)
-  if (byEmail && askedOnly(s, a.org)) return { code: "not_on_file", en: "Ask the company that asked you", ar: "اطلبوه من الشركة التي طلبت منكم" };
+  if (byEmail && askedOnly(s, a.org)) return { code: "not_on_file", ...catalogued("policy.ask.askedYou") };
   // (`from` undefined: a company named by its e-mail that is new to Sila, nothing asked of it yet)
   if (from === undefined) return undefined;
   // (`byEmail`: a company named by its e-mail, which joins the file by what it is asked; never the asker, nor a public body)
-  if (byEmail ? from === a.org || !st.orgs[from] || gov(st, from) : !askableOf(st, s, a).includes(from)) return { code: "not_on_file", en: "Ask a company on the file", ar: "اطلبوه من شركة في الملف" };
+  if (byEmail ? from === a.org || !st.orgs[from] || gov(st, from) : !askableOf(st, s, a).includes(from)) return { code: "not_on_file", ...catalogued("policy.ask.onFile") };
   // (asked already where the asker gets it: its own ask, or a document the file's rules ask that reaches it; another
   // company's ask is that company's, and the asker asks for its own copy)
   const open = s.checklist.find((i) => i.type === type && i.owner === from && isOpen(i) && (type !== "OTHER" || i.label.en === name.trim().slice(0, 80))

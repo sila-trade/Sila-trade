@@ -44,7 +44,7 @@ import { endingOf, type Recorded, recordable } from "./ending";
 import { lateCerts, originalsFor, originalsOwed, originalsSentBy, originalsWhatList, certsToBank, sentSet } from "./originals";
 import type { Request, CarrierProvider, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms, PdfPart } from "./types";
 import { fileLine, fileTitle, fileTitled, readyTitle } from "./titles";
-import { countOf, counted, fragment, isMessage, type Msg, type MsgCtx, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
+import { countOf, counted, fragment, isMessage, type Msg, type MsgCtx, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged,  } from "./msg";
 import { banHolding, flagsFor } from "./open";
 import { flagTitle } from "./flag-words";
 import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack, stillToCome } from "./rows";
@@ -56,6 +56,7 @@ import { bankReleaseOf, presentedOn } from "./money";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, releaseHow } from "./bank-words";
 import { actNotices, eblMoved, originalsVia } from "./workflow/act-words";
 import { type EventKey, type EventNotice, EVENTS, sellerBankRoleSaid, theEach } from "./workflow/events";
+import { catalogued } from "./catalogued";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -482,8 +483,8 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   for (const owner of [...new Set(askedNow.map((i) => i.owner))]) requestOf(st, s, owner, s.importer, askedNow.filter((i) => i.owner === owner).map((i) => i.key));
   const withPl = added.some((i) => i.type === "PL");
   // (the certificate by the name the file's rules ask it by: "its GCC certificate of origin", the walks of 14 November)
-  const cooName = coo && coo.label.en !== DOC.COO.name.en ? { en: lowerFirst(coo.label.en), ar: coo.label.ar } : { en: "certificate of origin", ar: "شهادة منشئها" };
-  const what = withPl ? renderBi(msg("act.addInvoice.withPl", { n: { n: n }, pl: { docType: "PL" }, coo: { key: coo ? "yes" : "no" }, cooName: { name: cooName } }))
+  const cooName = coo && coo.label.en !== DOC.COO.name.en ? { en: lowerFirst(coo.label.en), ar: coo.label.ar } : fragment(msg("diligence.paperNamed", { doc: { docType: "COO", of: "her" } }));
+  const what = withPl ? renderBi(msg("act.addInvoice.withPl", { n: { n: n }, pl: { docType: "PL", of: "her" }, coo: { key: coo ? "yes" : "no" }, cooName: { name: cooName } }))
     : coo ? renderBi(msg("act.addInvoice.3", { n: { n: n }, cooName: { name: cooName } }))
     : renderBi(msg("act.addInvoice.5", { n: { n: n } }));
   addEvent(s, now(), what, nameOf(st, a));
@@ -587,13 +588,13 @@ function consignedToBank(st: State, s: Shipment, bank: string) {
   if (s.payment !== "cad") return;
   const took = s.collecting?.org === bank && s.collecting.answer === "accepted";
   if (took) return;
-  const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find((d) => d?.consignee === bank), what = tr ? docOn(s, tr.type, "short") : b("transport document", "مستند النقل");
+  const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find((d) => d?.consignee === bank), what = tr ? docOn(s, tr.type, "short") : catalogued("actions.t1");
   const declined = s.collecting?.org === bank && s.collecting.answer === "declined";
   // (the fact whole in the title, the line what follows from it: the line said the title again, run of 10 November)
   const ok = bank === s.bank && !declined;
   const title = fileTitled(s, msg("title.consignedToBank.1", { what: { name: what }, nm: { org: bank } }));
   const line = ok
-    ? b("It need not take delivery of them without its agreement. It agrees by taking on the collection, then releases them once paid.", "ولا يلزمه استلامها دون موافقته. ويوافق بقبوله التحصيل، ثم يفرج عنها بعد السداد.")
+    ? catalogued("actions.t2")
     : renderBi(msg("act.consigned.notCollecting", { declined: { key: declined ? "yes" : "no" }, named: { org: s.bank || s.importer }, nm: { org: bank } }), { st });
   tell(st, "goods.consignedToBank", { s, title, line, agreed: ok });
 }
@@ -710,7 +711,7 @@ const stillOpen = (s: Shipment) => {
 };
 // someone on a link Sila knows only by e-mail is named by its company, until it signs with its own name
 // who took a step, as it reads, with the company it took it for (the history tells the companies apart by it)
-const nameOf = (st: State, a: Actor): Bi & { org: string } => ({ ...((st.people[a.person] && !st.people[a.person].unnamed ? st.people[a.person].name : undefined) ?? st.orgs[a.org]?.short ?? b("Someone", "طرف")), org: a.org });
+const nameOf = (st: State, a: Actor): Bi & { org: string } => ({ ...((st.people[a.person] && !st.people[a.person].unnamed ? st.people[a.person].name : undefined) ?? st.orgs[a.org]?.short ?? catalogued("actions.t3")), org: a.org });
 
 /**
  * A step taken past what the procedure still had open (its flags), at the discretion of whoever took it: kept on the
@@ -1114,9 +1115,8 @@ function needPapers(st: State, org: string) {
 
 /** Where eBLs are off (env.ts): a bill is on paper or a sea waybill. */
 /** A multimodal bill is the forwarder's, on paper, for goods in containers or packages (UCP 600 Art. 19). */
-const MULTIMODAL_PAPER = b("A multimodal bill of lading is issued on paper by the forwarder, for goods in containers or packages: not with bulk, a sea waybill or an eBL",
-  "يصدر وكيل الشحن سند الشحن متعدد الوسائط ورقياً لبضاعة في حاويات أو طرود: لا مع البضاعة السائبة ولا مع مستند الشحن البحري غير القابل للتداول أو سند الشحن الإلكتروني");
-const EBL_OFF = b("eBLs aren't issued in Sila yet: the bill is on paper or a sea waybill", "لا تصدر سندات الشحن الإلكترونية في صلة بعد: يكون مستند النقل سند شحن ورقياً أو مستند شحن بحرياً غير قابل للتداول");
+const MULTIMODAL_PAPER = renderBi(msg("actions.multimodalPaper", { bl: { docType: "BL", a: true }, swb: { docType: "SWB", a: true }, ebl: { docType: "EBL", short: true, a: true } }));
+const EBL_OFF = renderBi(msg("actions.eblOff", { bl: { docType: "BL", a: true }, swb: { docType: "SWB", a: true } }));
 
 /** The order's delivery terms as the file opens: the rule and the place the importer named, or else the place Sila
  * fills by the rule (catalog.ts openingPlace), marked so the invoice's own place or a change of carriage replaces it. */
@@ -2386,7 +2386,7 @@ export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string |
  * can't carry the carrier's authority. An eBL is the one bill issued in Sila, by the line or the forwarder (its house
  * bill), between companies Sila has verified, and its title passes on Sila's register.
  */
-export const UPLOAD_ONLY = b("A paper bill or a sea waybill is uploaded as the line or forwarder issued it; only an eBL is issued in Sila", "يُرفع سند الشحن الورقي أو مستند الشحن البحري غير القابل للتداول كما أصدره الخط أو وكيل الشحن؛ ولا يصدر في صلة إلا سند الشحن الإلكتروني");
+export const UPLOAD_ONLY = renderBi(msg("actions.n1", { d: { docType: "SWB" } }));
 
 /** The line or forwarder starts the eBL in Sila: from Sila's form, pre-filled from the file. */
 export function startBl(st: State, a: Actor, shipId: string, source: BlForm["source"]) {
@@ -2539,7 +2539,7 @@ function billDates(s: Shipment, bl: { onBoard?: string; eta?: string }) {
 /** The desk at a carrier or a bank that isn't on Sila: named by its mailbox until someone claims the account. */
 const contactFor = (org: string, mail: string, kind: "carrier" | "bank" = "carrier"): Person => {
   const at = mail.trim().toLowerCase().split("@")[0];
-  return { id: `p-${org}`, org, name: { en: at, ar: at }, role: kind === "bank" ? b("Trade finance", "تمويل التجارة") : b("Documentation", "المستندات"), admin: true, email: mail.trim(), unnamed: true };
+  return { id: `p-${org}`, org, name: { en: at, ar: at }, role: kind === "bank" ? catalogued("actions.t4") : catalogued("actions.t5"), admin: true, email: mail.trim(), unnamed: true };
 };
 
 export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, acceptTerms = false, agent?: string | NewParty, onBoard?: string) {
@@ -2944,8 +2944,8 @@ function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
   };
   const missing = formRequires(st, s, type, { lines: e?.lines }).filter((r) => !has(r.key));
   if (!missing.length) return;
-  const field = (k: string): Bi => k.endsWith(".year") ? b("year of manufacture", "سنة الصنع") : k.endsWith(".batch") ? b("batch", "رقم التشغيلة") : k.endsWith(".packSize") ? b("package size", "حجم العبوة") : k.endsWith(".produced") ? b("production date", "تاريخ الإنتاج") : k.endsWith(".expires") ? b("expiry date", "تاريخ الانتهاء") : k === "verifyRef" ? b("reference to verify it with its issuer", "مرجع التحقق منها لدى مصدرها")
-    : k.endsWith(".origin") ? b("origin", "المنشأ") : k.endsWith(".packages") ? b("packages", "عدد الطرود") : k.endsWith(".netKg") ? b("net weight", "الوزن الصافي") : k.endsWith(".grossKg") ? b("gross weight", "الوزن القائم") : k === "marks" ? b("shipping marks", "علامات الشحن") : b(k, k);
+  const field = (k: string): Bi => k.endsWith(".year") ? catalogued("actions.t6") : k.endsWith(".batch") ? catalogued("actions.t7") : k.endsWith(".packSize") ? catalogued("actions.t8") : k.endsWith(".produced") ? catalogued("actions.t9") : k.endsWith(".expires") ? catalogued("actions.t10") : k === "verifyRef" ? catalogued("actions.t11")
+    : k.endsWith(".origin") ? catalogued("actions.t12") : k.endsWith(".packages") ? catalogued("actions.t13") : k.endsWith(".netKg") ? catalogued("actions.t14") : k.endsWith(".grossKg") ? catalogued("actions.t15") : k === "marks" ? catalogued("actions.t16") : b(k, k);
   const lines = [...new Set(missing.map((r) => r.key.match(/^lines\.(\d+)\./)?.[1]).filter((x): x is string => !!x))].map((i) => Number(i) + 1);
   const what = [...new Map(missing.map((r) => [field(r.key).en, field(r.key)])).values()];
   const why = [...new Map(missing.map((r) => [r.why.en, r.why])).values()];
@@ -3461,7 +3461,7 @@ export function clearFiles(st: State, a: Actor, reason: string) {
   return { docs: [...out.docs].sort(), files: [...out.files].sort(), mails: [...out.mails].sort() };
 }
 
-const TELEX = b("released by telex at origin", "إفراج برقي في بلد الشحن");
+const TELEX = catalogued("actions.t17");
 
 /** `awaiting`: a brokerage the importer invited, not on Sila yet, that the file is to wait for */
 export type Correction = { codes?: string[]; payment?: Payment; collection?: Collection;
@@ -3528,7 +3528,7 @@ function changeLine(field: ChangeField | Bi, from: Bi, to: Bi): Bi | undefined {
 function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; lines: Bi[]; fields: ChangeField[] } | undefined {
   const out: OrderTerms = {}, lines: Bi[] = [], fields: ChangeField[] = [];
   const line = (field: ChangeField, from: Bi, to: Bi) => { const said = changeLine(field, from, to); if (said) { lines.push(said); fields.push(field); } return !!said; };
-  const unset = b("not set", "غير محدد");
+  const unset = catalogued("actions.t18");
   // (the goods ordered, while they are the file's own lines; once the supplier's invoice lists them, new codes classify
   // the same goods again: the importer's and its broker's to decide for customs, not a change to the order)
   const codes = c.codes?.map((x) => x.replace(/\D/g, ""));
@@ -3555,7 +3555,7 @@ function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; l
     out.billKind = c.billKind; line("transport", name(s.billKind), name(c.billKind));
   }
   if (c.telex !== undefined && c.telex !== (s.originals?.how === "telex")) {
-    const how = (t: boolean) => (t ? TELEX : b("by courier", "بالبريد السريع"));
+    const how = (t: boolean) => (t ? TELEX : catalogued("actions.t19"));
     out.telex = c.telex; line("originals", how(!c.telex), how(c.telex));
   }
   return lines.length ? { c: out, lines, fields } : undefined;
@@ -3844,9 +3844,9 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   addEvent(s, now(), renderBi(msg("history.correctDetails.9", { list, recoded: { key: recoded.length ? "yes" : "no" }, recodedIn: { msg: recodedIn, inside: true } }), { st, s }), nameOf(st, a));
   // each party hears what concerns it, each change from what to what: the goods, the terms and the parties go to
   // everyone on the file, the importer's choice of broker to the brokers alone (the one it goes to hears of the file)
-  const none = b("none", "لا أحد"), name = (id?: string) => (id ? orgName(st, id) : none);
-  const pay = (k?: Payment) => PAYMENTS.find((x) => x.k === k)?.name ?? b("not set", "غير محدد");
-  const billName = (k?: BlKind) => BILL_KINDS.find((x) => x.k === k)?.name ?? b("not set", "غير محدد");
+  const none = catalogued("actions.t20"), name = (id?: string) => (id ? orgName(st, id) : none);
+  const pay = (k?: Payment) => PAYMENTS.find((x) => x.k === k)?.name ?? catalogued("actions.t18");
+  const billName = (k?: BlKind) => BILL_KINDS.find((x) => x.k === k)?.name ?? catalogued("actions.t18");
   // (a line from a value to the same value isn't a change: a code changed under the same heading keeps the goods' name,
   // and read "Goods: Flags and paving, hearth or wall tiles → Flags and paving, hearth or wall tiles"; manual run E1)
   const line = changeLine;
@@ -3855,14 +3855,14 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     recoded.length > 0 && line(recoded.length > 1 ? "codes" : "code", b(codesWas, codesWas), b(codesNow, codesNow)),
     changed.includes("payment") && line("payment", pay(before.payment), pay(s.payment)),
     changed.includes("transport") && line("transport", billName(before.billKind), billName(s.billKind)),
-    changed.includes("originals") && line("originals", before.telex ? TELEX : b("by courier", "بالبريد السريع"), s.originals?.how === "telex" ? TELEX : b("by courier", "بالبريد السريع")),
+    changed.includes("originals") && line("originals", before.telex ? TELEX : catalogued("actions.t19"), s.originals?.how === "telex" ? TELEX : catalogued("actions.t19")),
     changed.includes("credit") && renderBi(msg("act.drawnUnder", { lc: { docType: "LC", short: true }, ref: { code: s.drawnUnder?.ref ?? "" } }), { s }),
     changed.includes("origin") && line("origin", land(before.origin), land(s.origin.country)),
     changed.includes("supplier") && line("supplier", name(before.exporter), name(s.exporter)),
     changed.includes("forwarder") && line("forwarder", name(before.forwarder), name(s.forwarder)),
     changed.includes("agent") && line(agentRoleOf(st, s), name(before.agent), name(s.agent)),
     which === "all" && changed.includes("broker") && line("broker", name(before.broker), name(s.broker ?? s.awaitingBroker)),
-    which === "all" && reprepare && b("Declaration: prepared → to prepare again, from the corrected file", "البيان: مُعَدّ ← يُعَدّ مجدداً من الملف المصحّح"),
+    which === "all" && reprepare && catalogued("actions.t21"),
   ].filter((x): x is Bi => !!x);
   const shared = changed.filter((x) => x !== "broker"), brokers = [...new Set([was, s.broker].filter((x): x is string => !!x))];
   // (the act whole in the title; the line the file, and the list what changed: the line said the title again)
@@ -5810,7 +5810,7 @@ export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) 
   need(m, "no_appointment", "There is no such appointment", "لا يوجد هذا التفويض");
   need(canSetMandateSharing(m, a), "not_importer", "Only the importer changes what its appointment consents to", "لا يغيّر ما يجيزه التفويض إلا المستورد");
   m.shareWithCustoms = on;
-  audit(st, a, "trade", on ? renderBi(msg("audit.setMandateSharing.on", { broker: { org: m?.broker ?? "" } }), { st }) : b("Withdrew consent to send files to customs", "سحب الموافقة على إرسال الملفات إلى الجمارك"));
+  audit(st, a, "trade", on ? renderBi(msg("audit.setMandateSharing.on", { broker: { org: m?.broker ?? "" } }), { st }) : catalogued("actions.t22"));
 }
 
 /** A renewed company paper: the new version is used on every file from now on. */
@@ -5843,23 +5843,23 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
   // (its own line, beside the paper's: "Import licence number IL-1 → IL-2")
   if (key && verified) change(renderBi(msg("act.docNumber", { doc: { docType: type } })), o.ids[key], d.number, (v) => { o.ids = { ...o.ids, [key]: v }; });
   if (type === "CR" && details) {
-    change(b("Legal name", "الاسم القانوني"), o.name.en, details.name, (v) => {
+    change(catalogued("actions.t23"), o.name.en, details.name, (v) => {
       if (o.short.en === o.short.ar && o.short.en === o.name.en) o.short = { en: v, ar: v };
       o.name = { en: v, ar: o.name.ar === o.name.en ? v : o.name.ar };
     });
-    change(b("Registered address", "العنوان المسجّل"), o.city.en, details.address, (v) => { o.city = { en: v, ar: v }; });
+    change(catalogued("actions.t24"), o.city.en, details.address, (v) => { o.city = { en: v, ar: v }; });
   }
   // the identifiers a bank's licence and a carrier's terms carry: their form is checked as given (parties.ts); the
   // registers that issue them (SWIFT, GLEIF, SMDG, NMFTA) are for Sila's checks and its reviewer
   if (type === "BANKLIC" && details) {
-    change(b("BIC (SWIFT code)", "رمز BIC (سويفت)"), o.ids.bic, details.bic?.toUpperCase(), (v) => { o.ids = { ...o.ids, bic: v }; });
-    change(b("Legal entity identifier (LEI)", "معرّف الكيان القانوني (LEI)"), o.ids.lei, details.lei?.toUpperCase(), (v) => { o.ids = { ...o.ids, lei: v }; });
+    change(catalogued("actions.t25"), o.ids.bic, details.bic?.toUpperCase(), (v) => { o.ids = { ...o.ids, bic: v }; });
+    change(catalogued("actions.t26"), o.ids.lei, details.lei?.toUpperCase(), (v) => { o.ids = { ...o.ids, lei: v }; });
   }
   if (type === "CARRIAGE" && details?.code)
-    change(b("Carrier code", "رمز الناقل"), o.carrier?.code, details.code.toUpperCase(), (v) => { o.carrier = { ...o.carrier, code: v, provider: details.provider ?? o.carrier?.provider ?? "SMDG" }; });
+    change(catalogued("actions.t27"), o.carrier?.code, details.code.toUpperCase(), (v) => { o.carrier = { ...o.carrier, code: v, provider: details.provider ?? o.carrier?.provider ?? "SMDG" }; });
   // who the authority names as signing for the company: its signer on a request link is one of them
   const names = NAMES_SIGNERS.includes(type) ? signerNames(details?.signatories) : [];
-  if (names.length) change(b("Authorised to sign", "المفوضون بالتوقيع"), o.signatories && listIn(o.signatories, "en", { and: false }), listIn(names, "en", { and: false }), () => { o.signatories = names; });
+  if (names.length) change(catalogued("actions.t28"), o.signatories && listIn(o.signatories, "en", { and: false }), listIn(names, "en", { and: false }), () => { o.signatories = names; });
   if (!verified) {
     // still being verified: what it gave goes beside its papers on the application
     const open = st.verifications.find((x) => x.org === a.org && !x.person && x.state === "pending_review");
@@ -6074,7 +6074,7 @@ export function inviteOrg(st: State, a: Actor, name: string, country: string, em
       ...(profile === "exporter" && !isHome(country) ? { kyb: { checks: UNCHECKED(), alerts: [] } } : {}) };
     st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, admin: true, email, unnamed: true,
       // (a company asked for a document on a file, of no profile yet: an inspection company, an insurer)
-      role: profile === "forwarder" ? b("Forwarder contact", "جهة اتصال وكيل الشحن") : profile ? b("Supplier contact", "جهة اتصال المورد") : b("Contact", "جهة الاتصال") };
+      role: profile === "forwarder" ? catalogued("actions.t29") : profile ? catalogued("actions.t30") : catalogued("actions.t31") };
     audit(st, a, "trade", renderBi(msg("audit.inviteOrg.1", { name: { code: `${name}` }, email: { code: `${email}` } })));
   }
   return id;
@@ -6404,7 +6404,7 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
   // (named, the person is no longer the mailbox the link went to: "Supplier contact" said only that, never their title;
   // the one they sign for the company under is the title the company gives, giveKyb; run C10)
   if (p && contactName.trim()) nameContact(p, contactName);
-  audit(st, a, wsOf(st, orgId), b("Registered the company from a request link", "سجّل الشركة من رابط طلب"));
+  audit(st, a, wsOf(st, orgId), catalogued("actions.t32"));
   // a foreign supplier's application is the checklist it gives (giveKyb); one it already gave is under review
   if (o.kyb) { if (o.kyb.given && !o.kyb.since) applicationOf(st, o); return; }
   if (!st.verifications.some((v) => v.org === orgId && v.state === "pending_review")) {
@@ -6413,9 +6413,9 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
     // vouched for only by a verified Kuwaiti company that sent it its link (a supplier abroad naming its bank vouches nothing)
     const by = st.requests.filter((r) => r.to === orgId).map((r) => st.orgs[r.from]).find((x) => isHome(x?.country) && x.verified === "verified");
     st.verifications.unshift({ id: uid("KYB"), org: orgId, at: now(), state: "pending_review", evidence: [
-      ...(papers.length ? papers : ["EXTRACT" as DocType]).map((t) => ({ label: DOC[t].name, ok: null, note: fabricating() ? b("Uploaded at sign-up; to be checked", "رُفع عند التسجيل؛ للتحقق") : b("Not uploaded yet", "لم يُرفع بعد") })),
-      ...(papers.length ? [] : [{ label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b("To be checked", "للتحقق") }]),
-      ...(by ? [{ label: b("Vouched for by a Kuwaiti party", "تزكية من طرف كويتي"), ok: true, note: renderBi(msg("act.claimAccount.1", { by: { text: by.name } })) }] : []),
+      ...(papers.length ? papers : ["EXTRACT" as DocType]).map((t) => ({ label: DOC[t].name, ok: null, note: fabricating() ? catalogued("actions.t33") : catalogued("actions.t34") })),
+      ...(papers.length ? [] : [{ label: catalogued("actions.t35"), ok: null, note: catalogued("actions.t36") }]),
+      ...(by ? [{ label: catalogued("actions.t37"), ok: true, note: renderBi(msg("act.claimAccount.1", { by: { text: by.name } })) }] : []),
       NOT_SCREENED(),
     ] });
   }
@@ -6454,12 +6454,12 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     // the numbers it registers with; the papers themselves are the registration's next step (addPaper), before it
     // opens a file or takes an appointment (papersMissing)
     st.verifications.unshift({ id: uid("KYB"), org, at: t, state: "pending_review", evidence: [
-      { label: b("Commercial registration", "السجل التجاري"), ok: null, note: fragment(msg("act.registerCompany.1", { trim: { code: `${r.cr.trim()}` } })) },
+      { label: DOC.CR.name, ok: null, note: fragment(msg("act.registerCompany.1", { trim: { code: `${r.cr.trim()}` } })) },
       r.kind === "broker"
-        ? { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: fragment(msg("act.registerCompany.2", { trim: { code: `${r.licence.trim()}` } })) }
-        : { label: b("Import licence", "رخصة الاستيراد"), ok: r.licence.trim() ? null : false, note: r.licence.trim() ? fragment(msg("act.registerCompany.3", { trim: { code: `${r.licence.trim()}` } })) : b("Not given yet", "لم تُقدَّم بعد") },
-      ...(r.kind === "trading" ? [{ label: b("Customs code", "الكود الجمركي"), ok: r.customsCode?.trim() ? null : false, note: r.customsCode?.trim() ? fragment(msg("act.registerCompany.2", { trim: { code: `${r.customsCode.trim()}` } })) : b("Not given yet", "لم يُقدَّم بعد") }] : []),
-      { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: fragment(msg("act.registerCompany.5", { trim: { code: `${r.person.name.trim()}` }, trim2: { code: `${r.person.email.trim()}` } })) },
+        ? { label: DOC.CBL.name, ok: null, note: fragment(msg("act.registerCompany.2", { trim: { code: `${r.licence.trim()}` } })) }
+        : { label: DOC.IL.name, ok: r.licence.trim() ? null : false, note: r.licence.trim() ? fragment(msg("act.registerCompany.3", { trim: { code: `${r.licence.trim()}` } })) : catalogued("actions.t38") },
+      ...(r.kind === "trading" ? [{ label: catalogued("actions.t39"), ok: r.customsCode?.trim() ? null : false, note: r.customsCode?.trim() ? fragment(msg("act.registerCompany.2", { trim: { code: `${r.customsCode.trim()}` } })) : catalogued("actions.t40") }] : []),
+      { label: catalogued("actions.t35"), ok: null, note: fragment(msg("act.registerCompany.5", { trim: { code: `${r.person.name.trim()}` }, trim2: { code: `${r.person.email.trim()}` } })) },
       NOT_SCREENED(),
     ] });
     // Sila's reviewers hear of it once its papers are all given and Sila's checks are in (applicationReady, checksIn)
@@ -6467,7 +6467,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     // the importer who invited its broker hears it is on Sila (the appointment waits for its signature), and so does one
     // that signed as it invited them (asked of the brokerage once Sila has verified it, appointmentAsked)
     tell(st, "company.registered", { org, name: r.name });
-    st.audit.unshift({ at: t, who: fragment(msg("act.registerCompany.6", { trim: { code: `${r.person.name.trim()}` }, trim2: { code: `${r.name.trim()}` } })), what: b("Registered the company", "سجّل الشركة"), ws: r.kind === "broker" ? "broker" : "trade", org, id: uid("AU") });
+    st.audit.unshift({ at: t, who: fragment(msg("act.registerCompany.6", { trim: { code: `${r.person.name.trim()}` }, trim2: { code: `${r.name.trim()}` } })), what: catalogued("actions.t41"), ws: r.kind === "broker" ? "broker" : "trade", org, id: uid("AU") });
   }
   return { org, person };
 }
@@ -6483,8 +6483,8 @@ function checkLicence(st: State, p: Person) {
   const o = st.orgs[p.org];
   const id = uid("KYB");
   st.verifications.unshift({ id, org: p.org, person: p.id, at: now(), state: "pending_review", evidence: [
-    { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: fragment(msg("act.registerCompany.2", { trim: { code: `${p.licence ?? ""}` } })) },
-    { label: b("Added by", "أضافه"), ok: true, note: renderBi(msg("act.checkLicence.2", { o: { org: o.id } }), { st }) },
+    { label: DOC.CBL.name, ok: null, note: fragment(msg("act.registerCompany.2", { trim: { code: `${p.licence ?? ""}` } })) },
+    { label: catalogued("actions.t42"), ok: true, note: renderBi(msg("act.checkLicence.2", { o: { org: o.id } }), { st }) },
   ] });
   p.checking = id;
   tell(st, "licence.toCheck", { short: o.short, person: p.name });
@@ -6575,7 +6575,7 @@ export function closeJoinLink(st: State, a: Actor, link: string) {
   need(canCloseJoinLink(st, a, link), "not_yours", "Only who made the link, or a head, switches it off", "لا يوقف الرابط إلا منشئه أو رئيس");
   const l = st.orgs[a.org].joins!.links.find((x) => x.id === link)!;
   l.off = { at: now(), by: a.person };
-  audit(st, a, "customs", b("Switched off a link to join", "أوقف رابط انضمام"));
+  audit(st, a, "customs", catalogued("actions.t43"));
 }
 
 /**
@@ -6617,7 +6617,7 @@ export function decideJoin(st: State, a: Actor, ask: string, ok: boolean): strin
   need(!Object.values(st.people).some((p) => p.org === a.org && !p.left && p.email.trim().toLowerCase() === low), "already_on_team", "Someone at customs already has this e-mail", "لدى أحد العاملين في الجمارك هذا البريد الإلكتروني");
   const id = `p-${uid("").toLowerCase().slice(1, fabricating() ? 9 : undefined)}`;
   st.people[id] = { id, org: a.org, name: { en: x.name, ar: x.name }, email: x.email, invited: at,
-    role: x.title ? { en: x.title, ar: x.title } : b("Officer", "موظف جمركي") };
+    role: x.title ? { en: x.title, ar: x.title } : catalogued("actions.t44") };
   x.decided = { ok: true, by: a.person, at, person: id };
   audit(st, a, "customs", renderBi(msg("audit.decideJoin.1", { name: { code: `${x.name}` }, email: { code: `${x.email}` } })));
   return id;
@@ -6646,7 +6646,7 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   // (another seat on a company's own team is no one's head: the title it is given, if any)
   const team = o.kind === "trading" || o.kind === "broker";
   st.people[id] = { ...(desk ?? {}), id, org, name, email: m.email.trim(), invited: now(), admin: true,
-    role: title ? { en: title, ar: title } : team ? b("", "") : o.kind === "customs" ? (m.post ? fragment(msg("people.customsRole", { head: { key: "yes" }, post: { post: m.post } })) : b("Head · Pre-arrival desk, all posts", "رئيس مكتب ما قبل الوصول، كل المراكز")) : b("Head", "الرئيس"),
+    role: title ? { en: title, ar: title } : team ? b("", "") : o.kind === "customs" ? (m.post ? fragment(msg("people.customsRole", { head: { key: "yes" }, post: { post: m.post } })) : catalogued("actions.t45")) : catalogued("actions.t46"),
     post: o.kind === "customs" ? m.post : undefined };
   delete st.people[id].unnamed;
   // the company hears that someone was added to its team other than by its own admins
@@ -6865,7 +6865,7 @@ export function closeAccount(st: State, a: Actor) {
   need(onTeam(st, a, a.person), "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
   leavesBehind(st, p, "own");
   seatEnds(st, p);
-  audit(st, a, wsOf(st, a.org), b("Deleted their account", "حذف الحساب"), p.post);
+  audit(st, a, wsOf(st, a.org), catalogued("actions.t47"), p.post);
 }
 
 /**
@@ -6911,7 +6911,7 @@ export function closeCompany(st: State, a: Actor) {
     const waiting = st.shipments.filter((s) => !s.cancelled && s.importer === m.importer && s.broker === m.broker && s.declaration.state === "approved").map((s) => s.id);
     if (st.orgs[to] && !st.orgs[to].removed) tell(st, "company.closed", { org: a.org, to, waiting });
   }
-  audit(st, a, wsOf(st, a.org), b("Closed the company's account", "أغلق حساب الشركة"));
+  audit(st, a, wsOf(st, a.org), catalogued("actions.t48"));
 }
 
 /** An invited colleague signing in for the first time. */
@@ -7648,7 +7648,7 @@ export function markReviewed(st: State, a: Actor, shipId: string) {
   // (the screen's rule: a review before arrival, never after it or the approval; audit CR8-003)
   need(canReview(s), "too_late", "The goods have arrived or the declaration is approved: a review before arrival can't be marked now", "وصلت البضاعة أو اعتُمد البيان: لا يمكن تسجيل مراجعة قبل الوصول الآن");
   s.customs.reviewed = { by: a.person, at: now() };
-  addEvent(s, now(), renderBi(msg("history.markReviewed")), { ...b("Customs", "الجمارك"), org: a.org }, "gov");
+  addEvent(s, now(), renderBi(msg("history.markReviewed")), { ...catalogued("actions.t49"), org: a.org }, "gov");
   // (the act whole in the title, the line the file: the line said the title again)
   // (the importer and the broker hear it from the act table: customs.review)
   audit(st, a, "customs", renderBi(msg("audit.markReviewed.1", { id: { code: `${s.id}` } })), s.post);
@@ -7659,7 +7659,7 @@ export function undoReview(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(canUndoReview(s, a), "not_yours", "Only the officer who marked it reviewed takes the mark back, the same day", "لا يسحب علامة المراجعة إلا الموظف الذي وضعها، في اليوم نفسه");
   delete s.customs.reviewed;
-  addEvent(s, now(), renderBi(msg("history.undoReview")), { ...b("Customs", "الجمارك"), org: a.org }, "gov");
+  addEvent(s, now(), renderBi(msg("history.undoReview")), { ...catalogued("actions.t49"), org: a.org }, "gov");
   audit(st, a, "customs", renderBi(msg("audit.undoReview.1", { id: { code: `${s.id}` } })), s.post);
 }
 
@@ -7676,7 +7676,7 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف"); // (customs and the agencies ask on the declaration too)
   need(text.en.trim(), "no_text", "Write the question", "اكتبوا السؤال");
   const agency = st.orgs[a.org]?.kind === "agency" ? st.orgs[a.org] : undefined;
-  const who = agency?.short ?? b("Customs", "الجمارك");
+  const who = agency?.short ?? catalogued("actions.t49");
   s.customs.questions.push({ id: uid("Q"), by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, state: "open" });
   // a question in words is answered in words, in the file's conversation with the officer
   addEvent(s, now(), renderBi(msg("history.askQuestion.1", { who: { org: agency?.id ?? CUSTOMS }, text: { text } }), { st }), who, "gov");
@@ -7699,7 +7699,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
   need(asks.length && asks.every((x) => x.text.en.trim()), "no_text", "Say what is wrong with each document", "اذكروا ما في كل مستند");
   need(!answerBy || kwDay(answerBy) >= kwDay(now()), "bad_day", "The day to answer by is today or later", "يوم الرد اليوم أو بعده");
   const agency = st.orgs[a.org]?.kind === "agency" ? st.orgs[a.org] : undefined;
-  const who = agency?.short ?? b("Customs", "الجمارك");
+  const who = agency?.short ?? catalogued("actions.t49");
   const by = { org: agency?.id ?? "", or: msg("part.customs") };
   const items = asks.map(({ type, text }) => {
     const qid = uid("Q");
@@ -7950,7 +7950,7 @@ export function markAgencyChecked(st: State, a: Actor, shipId: string) {
   need(!decided || !finalFor(o, decided.kind), "already_decided", "The outcome on the goods is recorded: there is nothing left to check or plan", "سُجّلت النتيجة على البضاعة: لم يبق ما يُراجع أو يُخطط له");
   sideOf(s, a.org).checked = { by: a.person, at: now() };
   addEvent(s, now(), renderBi(msg("history.markAgencyChecked.1", { short: { org: o.id } }), { st }), deskActor(o), deskAudience(o));
-  if (sideShared(authority(o))) tellImporter(st, s, fileTitled(s, msg("title.markAgencyChecked.1", { o: { org: o.id } })), b("Checked before arrival.", "رُوجعت قبل الوصول."));
+  if (sideShared(authority(o))) tellImporter(st, s, fileTitled(s, msg("title.markAgencyChecked.1", { o: { org: o.id } })), catalogued("actions.t50"));
   audit(st, a, "agency", renderBi(msg("audit.markAgencyChecked.1", { id: { code: `${s.id}` } })));
 }
 
@@ -8270,12 +8270,12 @@ function accountsByRules(st: State, o: Org, read: (LetterRead & { id: string })[
     if (acc.check.state === "ok") continue;
     const ask = (source: Bi, severity: "high" | "medium") => { acc.check = { state: "missing", at: now(), source, severity }; };
     const at = accountOf(acc.iban, acc.bank);
-    if (accountProblem(acc.iban, o.country) || at.problem || !at.country) { ask(at.problem ?? b("Not a valid account number", "رقم حساب غير صالح"), "high"); continue; }
+    if (accountProblem(acc.iban, o.country) || at.problem || !at.country) { ask(at.problem ?? catalogued("actions.t51"), "high"); continue; }
     const letter = read.find((x) => x.id === acc.id);
     if (!letter) continue;
-    if (papers?.items?.some((i) => i.paper === "BANKREF" && i.doc === acc.letter && (i.finding === "made" || i.finding === "copied"))) { ask(b("The bank's letter is a file Sila made, or another company's", "خطاب البنك ملف أنشأته صلة أو يخص شركة أخرى"), "high"); continue; }
-    if (!letter.read) { ask(b("Sila couldn't read the bank's letter (a scan or a photo): give the PDF the bank issued", "تعذّر على صلة قراءة خطاب البنك (صورة أو مسح ضوئي): قدّموا ملف PDF الذي أصدره البنك"), "medium"); continue; }
-    if (!letter.account) { ask(b("This account isn't on the bank's letter", "هذا الحساب غير موجود في خطاب البنك"), "high"); continue; }
+    if (papers?.items?.some((i) => i.paper === "BANKREF" && i.doc === acc.letter && (i.finding === "made" || i.finding === "copied"))) { ask(catalogued("actions.t52"), "high"); continue; }
+    if (!letter.read) { ask(catalogued("actions.t53"), "medium"); continue; }
+    if (!letter.account) { ask(catalogued("actions.t54"), "high"); continue; }
     if (!letter.name) { ask(renderBi(msg("act.accountsByRules.1", { o: { text: o.name } })), "high"); continue; }
     // (its row names the account: the check says only what Sila found)
     acc.check = { state: "ok", at: now(), ref: acc.iban, source: fragment(msg("act.accountsByRules.3", { bic: { key: at.bic ? "yes" : "no" }, bic2: { code: at.bic ? `${at.bic}` : "" }, c: { country: at.country } })) };
@@ -8301,7 +8301,7 @@ export function addAccount(st: State, a: Actor, account: string, bank: string, l
   need(plainAccount(o.kyb.given?.iban) !== acct && !(o.kyb.accounts ?? []).some((x) => plainAccount(x.iban) === acct), "already_given", "That account is already on your record", "هذا الحساب مسجّل لديكم بالفعل");
   const letter = bankLetter(st, a, o, acct, bank, letterFile);
   (o.kyb.accounts ??= []).push({ id: uid("AC"), iban: acct, bank: bank.trim() || undefined, letter, at: now(), by: a.person,
-    check: { state: "pending", at: now(), source: b("To be checked against the bank's letter", "للتحقق مقابل خطاب البنك") } });
+    check: { state: "pending", at: now(), source: catalogued("actions.t55") } });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.addAccount.1", { acct: { code: `${acct}` } })));
 }
 
@@ -8361,9 +8361,9 @@ function bankLetter(st: State, a: Actor, o: Org, account: string, bank: string |
 /** What one screening of a company or its signatory against the sanctions lists found (sent by the server). */
 /** `person`: one who acts for the company on Sila; `signatory`: the person a supplier named as signing for it. */
 export type Screened = { person?: string; signatory?: boolean; name: string; matches: SanctionMatch[] };
-const SCREENING = b("Sanctions lists", "قوائم العقوبات");
+const SCREENING = catalogued("actions.t56");
 /** a new verification's sanctions line until the screening has run, so the reviewer sees it hasn't */
-function NOT_SCREENED() { return { label: SCREENING, ok: null, note: b("Not screened yet", "لم تُفحص بعد") }; }
+function NOT_SCREENED() { return { label: SCREENING, ok: null, note: catalogued("actions.t57") }; }
 
 /**
  * Sanctions screening found possible matches for a company or the person who signs for it, or nothing. A match is only
@@ -8505,7 +8505,7 @@ function kybByRules(st: State, o: Org, r: Diligenced) {
   const ask = (key: KybKey, source: Bi, severity: "high" | "medium") => { if (k.checks[key].state !== "missing" || k.checks[key].source.en !== source.en) k.checks[key] = { state: "missing", at: now(), source, severity }; };
   // a file Sila made, or another company's, refuses the supplier (verdict); nothing is made from it
   const usable = !found("made") && !found("copied");
-  const unread = b("Sila couldn't read the extract's text (a scan or a photo): give the PDF the registry issued", "تعذّر على صلة قراءة نص المستخرج (صورة أو مسح ضوئي): قدّموا ملف PDF الذي أصدره السجل");
+  const unread = catalogued("actions.t58");
   if (open("registry")) {
     if (r.vat?.valid && r.vat.fits) make("registry", renderBi(msg("act.viesValid", { number: { code: r.vat.number ?? "" }, name: { code: r.vat.name ?? "" } })), `VAT ${r.vat.number}`);
     else if (x?.read && x.number && x.name && usable && !found("old"))
@@ -8513,7 +8513,7 @@ function kybByRules(st: State, o: Org, r: Diligenced) {
     else if (x && !x.read) ask("registry", unread, "medium");
     else if (x && !x.number) ask("registry", renderBi(msg("act.kybByRules.2", { registryNo: { code: `${g.registryNo}` } })), "high");
     else if (x && !x.name) ask("registry", renderBi(msg("act.kybByRules.3", { o: { text: o.name } })), "high");
-    else if (x && found("old")) ask("registry", b("The extract was issued more than six months ago: give a recent one", "صدر المستخرج قبل أكثر من ستة أشهر: قدّموا مستخرجاً حديثاً"), "medium");
+    else if (x && found("old")) ask("registry", catalogued("actions.t59"), "medium");
   }
   if (open("signatory") && x && usable) {
     if (x.read && x.signatory) make("signatory", fragment(msg("act.kybByRules.4", { signatory: { code: `${g.signatory}` }, title: { code: g.title ? `${g.title}` : "" } })));
@@ -8544,11 +8544,11 @@ function bankByRules(st: State, o: Org, letter?: LetterRead): KybKey[] {
   const ask = (source: Bi, severity: "high" | "medium") => { if (c0.source.en !== source.en || c0.severity !== severity) k.checks.bank = { ...c0, state: "missing", at: now(), source, severity }; return []; };
   const at = accountOf(g.iban, g.bank);
   if (at.problem || !at.country) return ask(at.problem ?? b("", ""), at.country ? "high" : "medium");
-  if (!g.letter) return ask(b("Give the letter from your bank that confirms the account is in the company's name", "قدّموا خطاب البنك الذي يؤكد أن الحساب باسم الشركة"), "medium");
+  if (!g.letter) return ask(catalogued("actions.t60"), "medium");
   if (!letter) return [];
   const papers = o.dd?.checks.find((x) => x.key === "papers");
   if (papers?.items?.some((i) => i.paper === "BANKREF" && (i.finding === "made" || i.finding === "copied"))) return [];
-  if (!letter.read) return ask(b("Sila couldn't read the bank's letter (a scan or a photo): give the PDF the bank issued", "تعذّر على صلة قراءة خطاب البنك (صورة أو مسح ضوئي): قدّموا ملف PDF الذي أصدره البنك"), "medium");
+  if (!letter.read) return ask(catalogued("actions.t53"), "medium");
   if (!letter.account) return ask(renderBi(msg("act.bankByRules.1", { iban: { code: `${g.iban}` } })), "high");
   if (!letter.name) return ask(renderBi(msg("act.accountsByRules.1", { o: { text: o.name } })), "high");
   const source = fragment(msg("act.bankByRules.3", { iban: { code: `${g.iban}` }, bic: { code: at.bic ? `${at.bic}` : "" }, c: { country: at.country } }));
@@ -8579,7 +8579,7 @@ export function reviewFinding(st: State, a: Actor, org: string, key: DdKey, rele
 
 // ------------------------------------------------------------------ Sila's automatic checks: the verdict acted on
 
-const AUTO = b("Sila's automatic checks", "فحوص صلة الآلية");
+const AUTO = catalogued("actions.t61");
 const sentence = (xs: Bi[]) => b(xs.map((x) => x.en).join(". "), xs.map((x) => x.ar).join(". "));
 /** A link party's latest file, so what Sila e-mails it carries its link. */
 const lastFileOf = (st: State, org: string) => [...st.requests].reverse().find((r) => r.to === org)?.shipment;
@@ -8671,7 +8671,7 @@ export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" 
   applicationOf(st, o);
   // (the files it is on no longer show the refusal: those loaded now, its others once Sila carries it, kybCarried)
   if (again) for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
-  audit(st, a, wsOf(st, a.org), b("Gave what verifies the company", "قدّم ما يوثّق الشركة"));
+  audit(st, a, wsOf(st, a.org), catalogued("actions.t62"));
 }
 
 /** A supplier's application, from the checklist it gave: open for Sila's reviewer, Sila's checks running on it. */
@@ -8691,7 +8691,7 @@ function askKyb(st: State, o: Org, mail = true) {
   if (!why) return;
   o.kyb.asked = { at: now() };
   const file = lastFileOf(st, o.id);
-  const reason = b("An electronic bill of lading passes only between verified companies", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة");
+  const reason = renderBi(msg("actions.n5", { d: { docType: "BL" } }));
   if (mail && file) tell(st, "kyb.askedForEbl", { org: o.id, file, reason });
 }
 
@@ -8763,7 +8763,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
     if (approve) {
       // what the reviewer checked with its issuer, the rules not having made it: made, on the company's record
       for (const key of KYB_KEYS) if (k.checks[key].state === "pending" && v.handChecked?.[key])
-        k.checks[key] = { state: "ok", at: v.handChecked[key].at, source: kybByHand(o, key, b("Sila's reviewer", "مراجع صلة")) };
+        k.checks[key] = { state: "ok", at: v.handChecked[key].at, source: kybByHand(o, key, catalogued("part.silaReviewer")) };
       k.since ??= now();
       delete k.refused;
       o.verified = "verified";
@@ -8964,7 +8964,7 @@ export function regulationChanged(st: State, a: Actor, c: RegFound) {
   // what the lines it added order, read by fixed rules: Sila's proposal, for the reviewer to approve or correct
   const read = c.file || !c.added.length ? undefined : readCircular(st, c.added.join("\n"), c.source);
   const proposal = read && proposes(read) ? read : undefined;
-  const said = c.file ? b("Its document changed.", "تغيّر مستنده.")
+  const said = c.file ? catalogued("actions.t63")
     : renderBi(msg("reg.linesChangedRead", { lines: { msg: msg("reg.linesChanged", { n: { n } }) }, found: { key: !proposal ? "none" : proposal.action === "lift" ? "lift" : "measure" } }));
   (st.regChanges ??= []).unshift({ ...c, id: uid("RC"), at: now(), state: "open", ...(proposal ? { proposal } : {}) });
   tell(st, "regulation.changed", { title: c.title, publisher: c.publisher, said });

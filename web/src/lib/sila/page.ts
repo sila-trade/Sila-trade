@@ -1,5 +1,6 @@
 import { type Bi, tidy } from "../i18n";
 import { DOC } from "./catalog";
+import { dottedIn } from "./msg";
 import type { Shipment, State } from "./types";
 import { leftToSay } from "./workflow/text-props";
 
@@ -16,7 +17,7 @@ export type Meta = { who?: Bi; status?: Bi; ref?: string; at?: string; extra?: B
 
 /** A finished step's line, in one language, as the screens show it (steps.tsx MetaLine): its parts joined by " · ". */
 export function metaLine(m: Meta, lang: "en" | "ar", day: (iso: string) => string): string {
-  return [m.who?.[lang], m.status?.[lang], m.ref, m.at ? day(m.at) : undefined, m.extra?.[lang]].filter(Boolean).join(" · ");
+  return dottedIn([m.who?.[lang], m.status?.[lang], m.ref, m.at ? day(m.at) : undefined, m.extra?.[lang]], lang);
 }
 /** A step of a step list, as the list lays it out. */
 export type PageStep = { key: string; name: Bi; done: Bi; state: "done" | "current" | "later" | "skipped"; meta?: Meta; hint?: Bi; text?: Bi[];

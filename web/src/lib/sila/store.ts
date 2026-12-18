@@ -154,6 +154,7 @@ type Out<N extends CommandName> = ReturnType<Fn<N>>;
 const QUIET = new Set<string>(["openedLink", "viewPack", "viewAgencyFile", "readMessages", "markRead", "openAsked"]);
 
 import { notDone, sent, type Tried } from "./outcome";
+import { catalogued } from "./catalogued";
 export { NOT_DONE } from "./outcome";
 
 /** Run an action, and say whether it was done: refused here, refused or not reached by the server, it wasn't (audit
@@ -162,7 +163,7 @@ function attempt<N extends CommandName>(name: N, a: Actor | null, ...args: Args<
   if (LIVE && !transport) return notDone();
   // Sila's admin viewing a customs or agency desk: nothing is done from it (what only marks a read is let go quietly)
   if (LIVE && preview()) {
-    if (!QUIET.has(name)) reportProblem({ en: "You're viewing this desk as its officer: acting stays with them.", ar: "تطّلع على هذا المكتب كما يراه موظفه، والتصرّف يبقى له." });
+    if (!QUIET.has(name)) reportProblem(catalogued("store.t1"));
     return notDone();
   }
   const run = (st: State) => (COMMANDS[name] as (st: State, a: Actor | null, ...args: unknown[]) => Out<N>)(st, a, ...args);

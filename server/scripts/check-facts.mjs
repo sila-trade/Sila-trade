@@ -169,7 +169,9 @@ const disabledConditions = (src) => [...src.matchAll(/\bdisabled=\{/g)].filter((
  * the step before still waits for). */
 const QUIET_DISABLED = /^(?:!!?)?(?:busy|saving|pending|loading|sending|readOnly|disabled|off|opts\.disabled)$|^(?:a\.)?(?:fill|phase|state) [!=]== "(?:reading|checking|idle|sending)"$|^at === (?:0|pages - 1)$|^readOnly \|\| opts\.disabled$|^(?:LIVE && )?preview$|^!!viewing && tab !== "documents"$|^i === step \|\| /;
 const rules = {
-  "doc-lists": (src, f) => f === CATALOG || f === TYPES ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
+  // (a document a sentence names, as a message's value, `docType: "BL"`, is no list: "issued on paper, not with a sea
+  // waybill or an eBL" names each by the catalogue's own name)
+  "doc-lists": (src, f) => f === CATALOG || f === TYPES ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.replace(/\bdocType: "[A-Z_0-9]+"/g, "").matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
   "check-picks": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\.key [!=]== "([a-z][a-z0-9-]*)"/g)].filter((m) => CHECK_KEYS.has(m[1])).length
     + [...src.matchAll(/\[("[a-z][a-z0-9-]*"(?:, "[a-z][a-z0-9-]*")+)\]/g)].filter((m) => m[1].split(", ").every((k) => CHECK_KEYS.has(k.slice(1, -1)))).length,
   // (and the planned sailing date the same way, a number of days to either worked out by hand, or either compared

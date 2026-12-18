@@ -2,7 +2,7 @@ import { travelsBy, termOf } from "./mode-words";
 import { type Bi, arFem, kgIn, listBi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
 import { kwDay, relDays } from "../format";
-import { counted, msg, renderBi, fragment, edged, dotted, type MsgCtx } from "./msg";
+import { counted, msg, renderBi, fragment, edged, dotted, type MsgCtx,  } from "./msg";
 import { COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, billType } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
@@ -19,6 +19,7 @@ import { cancellationOf, clearanceNaming, clearanceParty, isCancelled, namedBrok
 import { actsOf, amendmentOf, bankSettledAt, financingGranted, financingKind, replacementOf } from "./money";
 import { setStandingWords } from "./bank-words";
 import { placeInArabic } from "./places";
+import { catalogued } from "./catalogued";
 
 // What a party's page on a file says (party-screen.tsx), as functions of the file and of the party reading it: the
 // screen lays these out and composes none of its own (the owner, 5 November). The walks call them for every party at
@@ -35,8 +36,7 @@ export function eblRegisterWords(s: Shipment, org: string): Bi {
   // (the eBL named once in full, then as the eBL: never a bill of lading as well, D491)
   // its issuer has nothing it can send before it registers: its document is the eBL itself (manual run 10, M138: the line
   // read "Send your documents now" above "Register before you issue the eBL")
-  if (org === eblIssuerOf(s)) return b("This shipment's transport document is an electronic bill of lading (eBL): it is issued, held and passed only between companies registered on Sila. Register before you issue the eBL.",
-    "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. سجّلوا قبل أن تصدروا سند الشحن.");
+  if (org === eblIssuerOf(s)) return renderBi(msg("link.eblIssuerRegister", { ebl: { docType: "EBL" } }));
   // (the shipper is issued it; anyone after it has it reach them)
   return fragment(msg("link.eblRegisterWords.1", { ebl: { docType: "EBL" }, short: { docType: "EBL", short: true }, to: { key: org === (billShipper(s) ?? s.exporter) ? "issued" : "reaches" } }), { s });
 }
@@ -68,12 +68,12 @@ export function linkClosedWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick<
     } : undefined,
     // not signed in: the company's account, where this file is
     // (read by the company the link is for: its own account, never named as someone else's)
-    signedOut: { title: b("Open it in your Sila account", "افتحوه من حسابكم في صلة"), sub: renderBi(msg("link.linkClosedWords.3", { id: { code: `${s.id}` } })) },
+    signedOut: { title: catalogued("linkWords.t1"), sub: renderBi(msg("link.linkClosedWords.3", { id: { code: `${s.id}` } })) },
     // a bank's space closed: the importer may send the file again; or the bank's part ended with the credit or the
     // collection, said once with its last act and reference, and nothing to send again (manual run C26: Qibla Bank,
     // the proceeds remitted, read "Gulf Horizon Trading can send you the file again")
     spaceClosed: bankPartDone(st, s, org.id) ?? {
-      title: b("This space is closed", "هذه المساحة مغلقة"),
+      title: catalogued("linkWords.t2"),
       sub: fragment(msg("link.linkClosedWords.4", { buyer: { org: s.importer } }), { st }),
     },
   };
@@ -103,7 +103,7 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
       // the shipping agent asked only for the delivery order (and its arrival notice) is titled by it: never a forwarder
       // that gives it with its own transport document and freight invoice, whatever it has still to send (manual run 5,
       // M70: the forwarder's page turned "The delivery order" once only that was left)
-      : agentOnly(s, org.id) ? b("The delivery order", "إذن التسليم")
+      : agentOnly(s, org.id) ? renderBi(msg("linkWords.n1", { d: { docType: "DO" } }))
       : renderBi(msg("link.linkHeadWords.documentsFor", { org: { org: from && st.orgs[from] ? from : s.importer } }), { st }),
     openUntil: space?.until ? renderBi(msg("link.linkHeadWords.6", { until: { date: space.until } })) : undefined,
     accepted: org.id === s.exporter && order && orderAnswer(s) === "accepted" ? order.sent ? renderBi(msg("link.linkHeadWords.7", { at: { date: order.at } }))
@@ -115,13 +115,13 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
     whenDay: isReleased(s) ? undefined : s.eta,
     when: isReleased(s) ? RELEASED : s.eta ? day(s.eta) ? renderBi(msg("link.linkHeadWords.10", { eta: { date: s.eta } })) : renderBi(msg("link.linkHeadWords.11", { eta: { date: s.eta } }))
       : s.etd ? day(s.etd) ? renderBi(msg("link.linkHeadWords.12", { etd: { date: s.etd } })) : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }))
-      : bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد"),
+      : bookedOn(s) ?? catalogued("deskCard.t1"),
     // the shipper answered the draft bill: where it stands until it is issued
     draft: billShipper(s) === org.id && !billIssuedOnce(s) && (billStage(s) === "changes" || billStage(s) === "approved") ? billStage(s) === "changes"
       // (a draft in Sila is an eBL's, said so as the lead says it; the eBL issued is masculine in Arabic, D463, D473)
-      ? { title: b("You asked for a change to the draft eBL", "طلبتم تعديلاً على مسودة سند الشحن الإلكتروني"), sub: renderBi(msg("link.draft.next", { issuer: { text: { en: issuer("The issuer").en, ar: issuer("المُصدِر").ar } }, changes: { key: "yes" } })) }
+      ? { title: catalogued("linkWords.t3"), sub: renderBi(msg("link.draft.next", { issuer: { text: { en: issuer("The issuer").en, ar: issuer("المُصدِر").ar } }, changes: { key: "yes" } })) }
       // (said as the wait it is: under a lead that waits on the issue too, the page says it once, page.ts onePage)
-      : { title: b("You approved the draft eBL", "اعتمدتم مسودة سند الشحن الإلكتروني"), sub: renderBi(msg("link.draft.next", { issuer: { text: { en: issuer("the issuer").en, ar: issuer("المُصدِر").ar } }, changes: { key: "no" } })) } : undefined,
+      : { title: catalogued("linkWords.t4"), sub: renderBi(msg("link.draft.next", { issuer: { text: { en: issuer("the issuer").en, ar: issuer("المُصدِر").ar } }, changes: { key: "no" } })) } : undefined,
   };
 }
 
@@ -136,15 +136,15 @@ export function lineIssuesWords(st: Pick<State, "orgs">, s: Shipment, owner: str
 /** The list of what is asked of this party: its title, and how much is left (one due day said once when most share it). */
 export function askedWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { space, items, held, left, fixes, oneDue, dueCount, now }: { space?: { from?: string }; items: number; held?: "credit" | "advance" | "proforma"; left: number; fixes: number; oneDue?: string; dueCount?: number; now: number }) {
   return {
-    title: org.kind === "bank" ? renderBi(msg("link.askedWords.1", { by: { org: space?.from ?? s.importer } }), { st }) : b("Asked of you", "المطلوب منكم"),
+    title: org.kind === "bank" ? renderBi(msg("link.askedWords.1", { by: { org: space?.from ?? s.importer } }), { st }) : catalogued("linkWords.t5"),
     // nothing asked yet: its documents wait for the payment or the supplier's proforma invoice
-    sub: org.kind === "bank" ? undefined : !items ? held === "advance" ? b("Nothing yet. Your documents are asked once the supplier confirms the payment reached it.", "لا شيء بعد. تُطلب مستنداتكم بعد أن يؤكّد المورد وصول الدفعة إليه.")
-      : held === "proforma" ? b("Nothing yet. Your documents are asked once the supplier's proforma invoice is in.", "لا شيء بعد. تُطلب مستنداتكم بعد ورود الفاتورة المبدئية من المورد.")
+    sub: org.kind === "bank" ? undefined : !items ? held === "advance" ? catalogued("linkWords.t6")
+      : held === "proforma" ? renderBi(msg("linkWords.n2", { d: { docType: "PROFORMA" } }))
       : held === "credit" ? renderBi(msg("link.askedWords.heldCredit", { credit: { docType: "LC" } }))
       // (the list holds documents: a party asked only to act, as an agent naming the broker, read "Nothing asked of
       // you yet" under a lead asking it to, and again once it had; manual run 4, M52)
-      : b("No documents asked of you", "لا مستندات مطلوبة منكم")
-      : !left ? b("All submitted", "قُدّمت كلها")
+      : catalogued("linkWords.t7")
+      : !left ? catalogued("linkWords.t8")
       // (said of every item the list holds, an eBL the line issues among them: "not submitted yet", as "All submitted"
       // says once they are in, never "to upload", manual run 4, M38)
       : oneDue && !fixes ? renderBi(msg("link.asked.left", { left: { n: left }, items: { code: `${items}` }, some: { key: dueCount! < left ? "yes" : "no" }, due: { code: `${dueCount}` }, date: { date: oneDue }, rel: { text: { en: relDays(oneDue, "en", now), ar: relDays(oneDue, "ar", now) } } }))
@@ -215,7 +215,7 @@ export function declineAskedWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
   // 10 November: "If you don't act for the carrier of these goods" to the agent a forwarder's air waybill named)
   const fwd = as !== "forwarder" && as !== "line" && s.forwarder && houseBillExpected(st, s) ? st.orgs[s.forwarder]?.short : undefined;
   return {
-    title: as === "forwarder" ? renderBi(msg("link.declineBooking", { booking: termOf(s, "booking") })) : as === "line" ? renderBi(msg("link.declineAskedWords.1", { billOn: { docType: billType(s) } }), { s }) : b("Decline the delivery order", "اعتذروا عن إذن التسليم"),
+    title: as === "forwarder" ? renderBi(msg("link.declineBooking", { booking: termOf(s, "booking") })) : as === "line" ? renderBi(msg("link.declineAskedWords.1", { billOn: { docType: billType(s) } }), { s }) : renderBi(msg("link.declineAskedWords.1", { billOn: { docType: "DO" } })),
     body: renderBi(msg("link.decline.body", { carrier: termOf(s, "carrier"), as: { key: as === "forwarder" ? "forwarder" : as === "line" ? "line" : fwd ? "fwdAgent" : "agent" }, them: { org: namer, role: true }, fwd: { text: fwd ?? b("", "") } }), { st, s }),
     why: renderBi(msg("decline.why", { who: { org: namer, role: true } }), { st, s }),
     // once declined: the link closes, and the page says so instead of the link's end
@@ -233,7 +233,7 @@ function namerOf(st: Pick<State, "orgs">, s: Shipment, as: "forwarder" | "line" 
 export function declinedWords(st: Pick<State, "orgs">, s: Shipment, as: "forwarder" | "line" | "agent") {
   const { namer } = namerOf(st, s, as);
   return {
-    title: as === "forwarder" ? renderBi(msg("link.declinedBooking", { booking: termOf(s, "booking") })) : as === "line" ? renderBi(msg("link.declinedWords.1", { billOn: { docType: billType(s) } }), { s }) : b("You declined the delivery order", "اعتذرتم عن إذن التسليم"),
+    title: as === "forwarder" ? renderBi(msg("link.declinedBooking", { booking: termOf(s, "booking") })) : as === "line" ? renderBi(msg("link.declinedWords.1", { billOn: { docType: billType(s) } }), { s }) : renderBi(msg("link.declinedWords.1", { billOn: { docType: "DO" } })),
     sub: renderBi(msg("link.declined.sub", { carrier: termOf(s, "carrier"), them: { org: namer, role: true }, as: { key: as }, id: { code: s.id } }), { st: st as never, s }),
   };
 }
@@ -276,7 +276,7 @@ export function askedByWords(st: Pick<State, "orgs" | "people">, s: Shipment, it
   const q = questionByWords(st, s, it);
   if (q || !sentBack(it) || !sentBackBy(it) || refusingBank(it)) return q;
   const o = st.people[sentBackBy(it)!]?.org;
-  return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : st.orgs[o] ? edged(fragment(msg("link.askedByWords.1", { n: { org: o } }), { st }), "", " ") : undefined;
+  return !o ? undefined : o === org ? edged(catalogued("link.youAskedCorrection"), "", " ") : st.orgs[o] ? edged(fragment(msg("link.askedByWords.1", { n: { org: o } }), { st }), "", " ") : undefined;
 }
 export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): Bi | undefined {
   if (!fromQuestion(it)) return undefined;
@@ -319,7 +319,7 @@ export function requestedLine(st: Pick<State, "orgs" | "docs">, it: ChecklistIte
  * company they came from, what this bank asked the importer for, and each document's line.
  */
 export const sentFromTitle = (st: Pick<State, "orgs">, from: string): Bi => renderBi(msg("bank.callStatus.3", { who: { org: from } }), { st });
-export const youAskedLine = (it: ChecklistItem): Bi => (rowAskedAt(it) ? renderBi(msg("link.requestedLine.4", { askedAt: { date: rowAskedAt(it) } })) : b("You asked for it", "طلبتموه"));
+export const youAskedLine = (it: ChecklistItem): Bi => (rowAskedAt(it) ? renderBi(msg("link.requestedLine.4", { askedAt: { date: rowAskedAt(it) } })) : catalogued("linkWords.t9"));
 export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, from: string, at: string) {
   // issued by another company than the one that sent it here (a supplier's pro-forma the importer sent on)
   const by = d.issuer && d.issuer !== from && st.orgs[d.issuer] ? short(st, d.issuer) : undefined;
@@ -342,13 +342,13 @@ export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, f
  * day passed reads as done, as the header says it. `today`: the Kuwait day. */
 /** What the dates card says under its title: that the new dates were saved. The dates themselves are in its fields and in
  * the shipment's header above it (the agent's page said "Arrived 11 Nov 2026" three times, run L6 on Test, D453). */
-export const datesNowWords = (saved: boolean): Bi | undefined => saved ? b("Saved. Everyone on the file is told.", "حُفظت، وأُبلغ كل من على الملف.") : undefined;
+export const datesNowWords = (saved: boolean): Bi | undefined => saved ? catalogued("linkWords.t10") : undefined;
 
 /** The originals on paper this party sends (party-screen.tsx OriginalsCard): to whom, and how they went or go. */
 export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string) {
   // surrendered at origin and released by telex: the shipper's card says so, with the carrier's reference, where it had
   // simply gone (B4, 8 November)
-  if (telexRelease(s) && org === s.exporter) return { telex: true as const, title: b("The original bills of lading", "أصول سندات الشحن"),
+  if (telexRelease(s) && org === s.exporter) return { telex: true as const, title: catalogued("linkWords.t11"),
     sent: renderBi(msg("link.telex.sent", { ref: { code: (originalsRecord(s)?.ref)?.trim() ?? "" }, agent: { text: { en: upperFirst(agentOf(st, s).en), ar: agentOf(st, s).ar } } })),
     how: b("", "") };
   const owed = originalsFor(st, s, org);
@@ -363,13 +363,13 @@ export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">
     // a paper bill surrendered at origin instead, at the office of whoever issued it: under a forwarder's house bill the
     // forwarder's, which releases it to its own agent at the port (run I, 10 November: "the carrier's office")
     ...(underHouseBill(st, s)
-      ? { surrender: b("Or surrender them at the forwarder's office at origin.", "أو سلّموها في مكتب وكيل الشحن في بلد الشحن."), releaseRef: b("Forwarder's release reference (optional)", "مرجع إفراج وكيل الشحن (اختياري)") }
-      : { surrender: b("Or surrender them at the carrier's office at origin.", "أو سلّموها في مكتب الناقل في بلد الشحن."), releaseRef: b("Carrier's release reference (optional)", "مرجع إفراج الناقل (اختياري)") }),
+      ? { surrender: catalogued("linkWords.t12"), releaseRef: catalogued("linkWords.t13") }
+      : { surrender: catalogued("linkWords.t14"), releaseRef: catalogued("linkWords.t15") }),
   };
 }
 
 /** A bill drafted in Sila: always an eBL (actions.ts draftBl, upload_only otherwise), named so wherever its draft is. */
-export const DRAFT_EBL: Bi = b("The draft eBL", "مسودة سند الشحن الإلكتروني");
+export const DRAFT_EBL: Bi = catalogued("linkWords.t16");
 
 /** The shipper checks the draft eBL (party-screen.tsx DraftCheck): what to check, and where the draft's packages or
  * gross weight differ from what the shipper's own packing list and invoice state (from whom the lead says). */
@@ -383,7 +383,7 @@ export function draftCheckWords(st: State, s: Shipment, org: string) {
   return {
     // (the draft itself, under the lead that says to check it and from whom: a bill drafted in Sila is always an eBL, D473)
     title: DRAFT_EBL,
-    sub: b("Check the names, the goods, the weights and the marks before it's issued.", "راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصداره."),
+    sub: catalogued("linkWords.t17"),
     // (one sentence: the draft's figures once, then what the shipper's own documents state; each said apart ended on the
     // same "The draft states …", D478)
     differs: (() => {
@@ -418,9 +418,9 @@ export const claimedWords = (org: Pick<Org, "email">): Bi => renderBi(msg("link.
  * go through its forwarder, a further supplier's too (D250); a forwarder's or carrier's through its agent. The carrier's
  * agent on the file, when it isn't the forwarder too, is that agent: no example (run C, D348). */
 export const handOverAskWords = (s: Shipment, org: string): Bi => org === s.exporter || !!s.suppliers?.includes(org)
-  ? b("Does another company send your documents for you, such as your forwarder?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيل الشحن؟")
-  : org === s.agent && org !== s.forwarder ? b("Does another company send your documents for you?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم؟")
-  : b("Does another company send your documents for you, such as your agent?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيلكم؟");
+  ? catalogued("linkWords.t18")
+  : org === s.agent && org !== s.forwarder ? catalogued("linkWords.t19")
+  : catalogued("linkWords.t20");
 
 /** A person at another company, gone from it, in a conversation with them (messages.tsx): what was written stays, and one
  * writes to someone else there. */
@@ -435,8 +435,8 @@ export function leftWords(st: MsgCtx["st"], person: string, org: string) {
  */
 export function issuerWords(s: Pick<Shipment, "bulk">) {
   const words = s.bulk
-    ? { who: b("The owners or their agent", "ملاك السفينة أو وكيلهم"), list: b("Owners or their agent", "ملاك السفينة أو وكيلهم"), other: b("Others", "آخرون"), name: b("Company name", "اسم الشركة") }
-    : { who: b("The shipping line", "الخط الملاحي"), list: b("Shipping line", "الخط الملاحي"), other: b("Another line", "خط آخر"), name: b("Line's name", "اسم الخط") };
+    ? { who: catalogued("linkWords.t21"), list: catalogued("linkWords.t22"), other: catalogued("linkWords.t23"), name: catalogued("linkWords.t24") }
+    : { who: catalogued("linkWords.t25"), list: catalogued("linkWords.t26"), other: catalogued("linkWords.t27"), name: catalogued("linkWords.t28") };
   // (the button names whom it asks, the issuer or the supplier's forwarder: a company is never "them", run H, D379)
   const ask = (by: "line" | "forwarder", ebl: boolean): Bi => {
     const to = { key: by === "forwarder" ? "forwarder" : s.bulk ? "owners" : "line" };
@@ -449,24 +449,22 @@ export function issuerWords(s: Pick<Shipment, "bulk">) {
  * declaration is approved, and the broker still files it in the customs system. It said "declared" ("قُدّم البيان",
  * filed) on an approved declaration not yet filed (run L9 on Test, 11 November; D462). */
 export function linkDoneWords(): { title: Bi; sub: Bi } {
-  return { title: b("Nothing more is needed from you", "لا شيء مطلوب منكم بعد الآن"),
+  return { title: catalogued("linkWords.t29"),
     // (the seller's link stays open past the approval while its credit or collection runs, and closes once the bank
     // settles: the page gave the approval as the reason there too, audit of 15 November)
-    sub: b("The declaration for this shipment is approved and your part in it is finished, so this link has closed.", "اعتُمد البيان لهذه الشحنة وانتهى دوركم فيها، فأُغلق هذا الرابط.") };
+    sub: catalogued("linkWords.t30") };
 }
 
 /** A link its party declined, opened again (D247): it says so, and opens nothing of the file. */
 export function declinedLinkWords(): { title: Bi; sub: Bi } {
-  return { title: b("You declined this request", "رفضتم هذا الطلب"),
-    sub: b("Your reason went to whoever asked you, and this link has closed. Nothing more is needed from you on this shipment.",
-      "وصل سببكم إلى من طلب منكم، وأُغلق هذا الرابط. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.") };
+  return { title: catalogued("linkWords.t31"),
+    sub: catalogued("linkWords.t32") };
 }
 
 /** A link closed because the company it sent documents for took them back (actions.ts takeBack): it says so. */
 export function takenBackWords(): { title: Bi; sub: Bi } {
-  return { title: b("The documents were taken back", "استُعيدت المستندات"),
-    sub: b("The company you sent documents for took them back and sends them itself, and this link has closed. Nothing more is needed from you on this shipment.",
-      "استعادت الشركة التي كنتم ترسلون مستنداتها عنها مستنداتها وترسلها بنفسها، وأُغلق هذا الرابط. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.") };
+  return { title: catalogued("linkWords.t33"),
+    sub: catalogued("linkWords.t34") };
 }
 
 /** A party's own document it handed to another company (handOver): that company sends it for it. */
@@ -474,9 +472,8 @@ export const handedRowWords = (st: Pick<State, "orgs">, to: string): Bi => fragm
 
 /** A link whose request was withdrawn by whoever asked it (D244): the importer asked another bank for the credit. */
 export function withdrawnWords(): { title: Bi; sub: Bi } {
-  return { title: b("This request was withdrawn", "سُحب هذا الطلب"),
-    sub: b("The importer withdrew its request, and this link has closed. Nothing more is needed from you on this shipment.",
-      "سحب المستورد طلبه، وأُغلق هذا الرابط. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.") };
+  return { title: catalogued("linkWords.t35"),
+    sub: catalogued("linkWords.t36") };
 }
 
 /**
@@ -485,5 +482,5 @@ export function withdrawnWords(): { title: Bi; sub: Bi } {
  * its acceptance, so nothing more is offered to send; undefined where the order isn't what waits.
  */
 export function emailCorrectedWords(s: Shipment | undefined, org: string): Bi | undefined {
-  return s && s.exporter === org && !orderOf(s) && !openedShipped(s) ? b("The order went to the new address.", "أُرسل الطلب إلى العنوان الجديد.") : undefined;
+  return s && s.exporter === org && !orderOf(s) && !openedShipped(s) ? catalogued("linkWords.t37") : undefined;
 }

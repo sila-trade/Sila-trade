@@ -8,6 +8,7 @@ import type { Shipment, State } from "../types";
 import { REQUIREMENTS } from "./requirements";
 import { meets } from "./trigger";
 import { isCancelled } from "../stage";
+import { catalogued } from "../catalogued";
 
 // What a government text touches in Sila (docs/build/REGULATORY-GAPS.md): a circular the watcher found changed at its
 // source, or one Sila's reviewer pastes. Fixed rules only, no reading for meaning: the tariff codes the text prints, the
@@ -19,16 +20,16 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** Goods circulars name by word, each with the tariff codes the word stands for. */
 const GOODS_WORDS: { name: Bi; en: string[]; ar: string[]; codes: string[] }[] = [
-  { name: b("Poultry and birds, their meat and eggs", "الدواجن والطيور ولحومها وبيضها"), en: ["poultry", "birds", "chicken", "chickens", "hatching eggs", "table eggs", "eggs"], ar: ["الدواجن", "دواجن", "الطيور", "طيور", "الدجاج", "دجاج", "البيض", "بيض"], codes: ["0105", "010632", "010633", "010639", "0207", "0407", "0408", "160231", "160232", "160239"] },
-  { name: b("Cattle and beef", "الأبقار ولحومها"), en: ["cattle", "beef", "bovine", "cows", "calves"], ar: ["الأبقار", "أبقار", "البقر", "العجول", "عجول"], codes: ["0102", "0201", "0202", "020610", "020621", "020622", "020629", "160250"] },
-  { name: b("Sheep and goats and their meat", "الأغنام والماعز ولحومها"), en: ["sheep", "goats", "mutton", "lamb"], ar: ["الأغنام", "أغنام", "الماعز", "ماعز", "الضأن", "ضأن"], codes: ["0104", "0204"] },
-  { name: b("Camels", "الإبل"), en: ["camels", "camel"], ar: ["الإبل", "إبل", "الجمال"], codes: ["010613"] },
-  { name: b("Meat and meat products", "اللحوم ومنتجاتها"), en: ["meat", "meats"], ar: ["اللحوم", "لحوم"], codes: ["0201", "0202", "0204", "0206", "0207", "0208", "0210", "1601", "1602"] },
-  { name: b("Fish and seafood", "الأسماك والمأكولات البحرية"), en: ["fish", "seafood", "shrimp", "prawns", "shellfish"], ar: ["الأسماك", "أسماك", "السمك", "الروبيان", "المأكولات البحرية"], codes: ["03", "1604", "1605"] },
-  { name: b("Milk and dairy products", "الحليب ومنتجات الألبان"), en: ["milk", "dairy"], ar: ["الألبان", "ألبان", "الحليب", "حليب"], codes: ["0401", "0402", "0403", "0404", "0405", "0406"] },
-  { name: b("Fruit and vegetables", "الفواكه والخضروات"), en: ["fruit", "fruits", "vegetables"], ar: ["الفواكه", "فواكه", "الفاكهة", "الخضروات", "خضروات", "الخضار", "خضار"], codes: ["07", "08"] },
-  { name: b("Live animals", "الحيوانات الحية"), en: ["live animals", "livestock"], ar: ["الحيوانات الحية", "المواشي", "مواشي"], codes: ["01"] },
-  { name: b("Animal feed", "الأعلاف"), en: ["animal feed", "fodder", "feed"], ar: ["الأعلاف", "أعلاف"], codes: ["2309", "1214"] },
+  { name: catalogued("regulationImpact.t1"), en: ["poultry", "birds", "chicken", "chickens", "hatching eggs", "table eggs", "eggs"], ar: ["الدواجن", "دواجن", "الطيور", "طيور", "الدجاج", "دجاج", "البيض", "بيض"], codes: ["0105", "010632", "010633", "010639", "0207", "0407", "0408", "160231", "160232", "160239"] },
+  { name: catalogued("regulationImpact.t2"), en: ["cattle", "beef", "bovine", "cows", "calves"], ar: ["الأبقار", "أبقار", "البقر", "العجول", "عجول"], codes: ["0102", "0201", "0202", "020610", "020621", "020622", "020629", "160250"] },
+  { name: catalogued("regulationImpact.t3"), en: ["sheep", "goats", "mutton", "lamb"], ar: ["الأغنام", "أغنام", "الماعز", "ماعز", "الضأن", "ضأن"], codes: ["0104", "0204"] },
+  { name: catalogued("regulationImpact.t4"), en: ["camels", "camel"], ar: ["الإبل", "إبل", "الجمال"], codes: ["010613"] },
+  { name: catalogued("regulationImpact.t5"), en: ["meat", "meats"], ar: ["اللحوم", "لحوم"], codes: ["0201", "0202", "0204", "0206", "0207", "0208", "0210", "1601", "1602"] },
+  { name: catalogued("regulationImpact.t6"), en: ["fish", "seafood", "shrimp", "prawns", "shellfish"], ar: ["الأسماك", "أسماك", "السمك", "الروبيان", "المأكولات البحرية"], codes: ["03", "1604", "1605"] },
+  { name: catalogued("regulationImpact.t7"), en: ["milk", "dairy"], ar: ["الألبان", "ألبان", "الحليب", "حليب"], codes: ["0401", "0402", "0403", "0404", "0405", "0406"] },
+  { name: catalogued("regulationImpact.t8"), en: ["fruit", "fruits", "vegetables"], ar: ["الفواكه", "فواكه", "الفاكهة", "الخضروات", "خضروات", "الخضار", "خضار"], codes: ["07", "08"] },
+  { name: catalogued("desk.t48"), en: ["live animals", "livestock"], ar: ["الحيوانات الحية", "المواشي", "مواشي"], codes: ["01"] },
+  { name: catalogued("regulationImpact.t9"), en: ["animal feed", "fodder", "feed"], ar: ["الأعلاف", "أعلاف"], codes: ["2309", "1214"] },
 ];
 
 /** Words that say the number after them is a tariff code (a chapter, heading or line), not a year or a count. */

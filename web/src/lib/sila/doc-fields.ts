@@ -12,6 +12,7 @@ import { ACTUAL_FLIGHT_DATE, BORDER_OF_ENTRY, craftField, orderIssuerField, orde
 import type { DocType, Line, Mode, Payment, Shipment, State } from "./types";
 import { roundTo } from "../format";
 import { throughBanks } from "./types";
+import { catalogued } from "./catalogued";
 
 // What each document states, one table (docs/build/FACTS-PLAN.md step 7, the owner, 18 November: "ensure that the
 // system around it works identically"). Each type's rows: the field, how the form asks it, when it shows, when signing
@@ -27,7 +28,6 @@ export const COMMERCIAL = G.commercial, PACKING = G.packing, SEA = G.sea, AIR = 
 export const TRANSPORT = [...SEA, ...AIR, ...ROAD];
 /** The documents whose form requires the date printed on them (audit DCT-02). */
 export const DATED: DocType[] = [...COMMERCIAL, ...PACKING, ...TRANSPORT, "DO"];
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** What a row's rules read: the document's type, what is on its form, and, where the form is open, its file. */
 export type FieldCtx = { type: DocType; value: Entered; payment?: Payment;
@@ -99,10 +99,10 @@ const carriedBy = (c: FieldCtx): Mode | { mode: Mode; bulk?: boolean } => (c.s?.
  * (MT700 field 32B), the freight's, a bank's request's (what it asks), a bill of exchange's (a sum certain in money:
  * Geneva Uniform Law on Bills of Exchange, Art. 1(2)), which a collection's amount is taken from (manual run E6, F12). */
 export const STATES_AMOUNT: Partial<Record<DocType, Bi>> = {
-  LC: b("Enter the credit's currency and amount.", "أدخلوا عملة الاعتماد ومبلغه."),
-  FREIGHT: b("Enter the freight's currency and amount.", "أدخلوا عملة أجور الشحن ومبلغها."),
-  BANKADV: b("Enter the amount the request asks, and its currency.", "أدخلوا المبلغ المطلوب في الطلب وعملته."),
-  BOE: b("Enter the bill of exchange's currency and amount.", "أدخلوا عملة الكمبيالة ومبلغها."),
+  LC: catalogued("docFields.t1"),
+  FREIGHT: catalogued("docFields.t2"),
+  BANKADV: catalogued("docFields.t3"),
+  BOE: renderBi(msg("docFields.n1", { d: { docType: "BOE" } })),
 };
 const ofInvoice = (t: DocType) => COMMERCIAL.includes(t) || t === "EXPORTDECL";
 /**
@@ -111,14 +111,14 @@ const ofInvoice = (t: DocType) => COMMERCIAL.includes(t) || t === "EXPORTDECL";
  * always (an exchange house, a cheque), and a credit's advising bank is the applicant's to name to its own bank.
  */
 const bankNeed = (c: FieldCtx): Bi | undefined => !asksBank(c.type, c.payment) || c.type !== "INV" ? undefined
-  : c.seller ? b("Enter your bank, its SWIFT code and your account, as your invoice states them.", "أدخلوا بنككم ورمز السويفت وحسابكم كما تذكرها فاتورتكم.")
-    : b("Enter the seller's bank, its SWIFT code and the account, as the invoice states them.", "أدخلوا بنك البائع ورمز السويفت والحساب كما تذكرها الفاتورة.");
+  : c.seller ? catalogued("docFields.t4")
+    : catalogued("docFields.t5");
 const currencyRow = (need?: (c: FieldCtx) => Bi | undefined): Row => ({ key: "currency", widget: "currency", label: ui(ENTRY_UI.currency), read: "currency", start: () => "",
   ...(need ? { need, why: "An amount the document states means nothing without its currency: the declaration converts it at the customs rate, the bank pays it in it." } : {}) });
 // (the bank's request, its trust receipt and its Murabaha contract are one type, told apart by the file's financing: the
 // prompt names the same document its label does; run C19b, a trust receipt asked "the amount the request asks")
-const amountNeed = (c: FieldCtx) => c.type === "BANKADV" && c.s && financedBy(c.s) === "trust_receipt" ? b("Enter the trust receipt's currency and amount.", "أدخلوا عملة إيصال الأمانة ومبلغه.")
-  : c.type === "BANKADV" && c.s && financedBy(c.s) === "murabaha" ? b("Enter the contract's currency and amount.", "أدخلوا عملة العقد ومبلغه.") : STATES_AMOUNT[c.type];
+const amountNeed = (c: FieldCtx) => c.type === "BANKADV" && c.s && financedBy(c.s) === "trust_receipt" ? catalogued("docFields.t6")
+  : c.type === "BANKADV" && c.s && financedBy(c.s) === "murabaha" ? catalogued("docFields.t7") : STATES_AMOUNT[c.type];
 /** the documents whose amount is what they are: a credit's limits what it pays (UCP 600 Art. 18(b)), a bill of exchange
  * orders a sum certain, a bank's advice asks one, and the freight to Kuwait is part of the customs value (CIF) */
 const AMOUNT_WHY = "The amount is what the document is for: a credit's limits what it pays, a bill of exchange orders a sum certain, a bank's advice asks one, the freight is part of the customs value, and a repair's charge is what goods returned after repair pay duty on.";
@@ -137,11 +137,11 @@ export function docFields(type: DocType): Row[] {
   const rows: Row[] = [];
   const add = (...r: Row[]) => rows.push(...r);
   const inv = ofInvoice(type);
-  add(text("number", ui(type === "SDS" ? ENTRY_UI.revision : type === "SETTLE" ? ENTRY_UI.sendersReference : ENTRY_UI.numberOnTheDocument), { ltr: true, why: "Every check, the declaration sheet and a bank's examination name a document by its number.", need: () => (type === "SDS" ? b("Enter the revision the sheet states.", "أدخلوا رقم الإصدار الوارد في الصحيفة.") : b("Enter the number on the document.", "أدخلوا الرقم الوارد في المستند.")), start: () => "" }));
+  add(text("number", ui(type === "SDS" ? ENTRY_UI.revision : type === "SETTLE" ? ENTRY_UI.sendersReference : ENTRY_UI.numberOnTheDocument), { ltr: true, why: "Every check, the declaration sheet and a bank's examination name a document by its number.", need: () => (type === "SDS" ? catalogued("docFields.t8") : catalogued("docFields.t9")), start: () => "" }));
   // the date printed on the invoice, the packing list, the transport document and the delivery order: never the day it
   // was sent (audit DCT-02: the declaration prints the invoice's, and a credit's periods count from the bill's)
-  add(day("date", ui(ENTRY_UI.dateOnTheDocument), DATED.includes(type) ? { why: "The declaration prints the invoice's date; a credit's periods count from the transport document's date of shipment (UCP 600 Arts. 14(c), 20(a)(ii)).", need: () => b("Enter the date printed on the document.", "أدخلوا التاريخ المطبوع على المستند.") } : {}));
-  if (COMMERCIAL.includes(type)) add(currencyRow(() => b("Pick the currency the document is in.", "اختاروا عملة المستند.")),
+  add(day("date", ui(ENTRY_UI.dateOnTheDocument), DATED.includes(type) ? { why: "The declaration prints the invoice's date; a credit's periods count from the transport document's date of shipment (UCP 600 Arts. 14(c), 20(a)(ii)).", need: () => catalogued("docFields.t10") } : {}));
+  if (COMMERCIAL.includes(type)) add(currencyRow(() => catalogued("docFields.t11")),
     { key: "incoterm", widget: "incoterm", label: ui(ENTRY_UI.incotermAndPlace), read: "incoterm", start: () => "" });
   // the total the document prints, which its lines are checked against (engine.ts "Invoice adds up"): shown for its sender
   // to confirm, never kept unseen (manual run 29)
@@ -153,7 +153,7 @@ export function docFields(type: DocType): Row[] {
     // (named as the file's own transport document: a sea waybill's file reads "Number of the sea waybill …", never "Bill
     // of lading …"; run C3, 14 December)
     text("releases", (c) => releasesUnder(c), { ltr: true, start: () => "",
-      why: "A delivery order releases the goods under one transport document; Sila checks it is the file's (audit DCT-05).", need: () => b("Enter the number of the transport document the order releases the goods under.", "أدخلوا رقم مستند النقل الذي يُفرج الإذن بموجبه عن البضاعة.") }),
+      why: "A delivery order releases the goods under one transport document; Sila checks it is the file's (audit DCT-05).", need: () => catalogued("docFields.t12") }),
     { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.releasedTo), wide: true, read: "consigneeName", empty: (v) => v === undefined },
     text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }),
     // what the order was issued against, as its issuer states it: under a bill of title the line or its agent delivers
@@ -163,11 +163,11 @@ export function docFields(type: DocType): Row[] {
       show: (c) => carried(c) === "sea" && !!c.s && c.s.billKind !== "swb",
       options: () => [{ value: "original", label: ENTRY_UI.againstOriginal }, { value: "telex", label: ENTRY_UI.againstTelex }, { value: "ebl", label: ENTRY_UI.againstEbl }, { value: "guarantee", label: ENTRY_UI.againstGuarantee }],
       why: "Under a bill of title the carrier delivers only against an original surrendered, or what stands for it; the order says which (Hague-Visby Rules; the carriers' practice).",
-      need: (c) => (c.s?.billKind === "paper" ? b("Say what the order is issued against.", "حدّدوا مقابل ماذا صدر الإذن.") : undefined) },
+      need: (c) => (c.s?.billKind === "paper" ? catalogued("docFields.t13") : undefined) },
     // what landed: the packages and gross weight it releases, against the transport document's (a short or excess
     // landing, Common Customs Law Arts. 33-34; audit HRD-05). Where the order states them.
     num("packages", ui(ENTRY_UI.packagesItReleases), { show: (c) => !c.s?.bulk }), num("grossKg", ui(ENTRY_UI.grossWeightItReleases)));
-  if (type === "EXPORTDECL") add(currencyRow(() => b("Pick the currency the document is in.", "اختاروا عملة المستند.")));
+  if (type === "EXPORTDECL") add(currencyRow(() => catalogued("docFields.t11")));
   // the marks printed on the packages: the declaration's "marks and numbers"
   if (PACKING.includes(type) && type !== "WEIGHT") add(text("marks", ui(ENTRY_UI.shippingMarksAsPrintedOn), { ltr: true, wide: true, placeholder: "AL-SANABEL / KUWAIT / 1-900", start: () => "" }));
   // (by sea, the containers the packing list names, where it names them: checked against the transport document's, data
@@ -206,13 +206,13 @@ export function docFields(type: DocType): Row[] {
       // audit DOC-005)
       { key: "boarding", widget: "choice", label: ui(ENTRY_UI.shippedOrReceived), unpicked: ENTRY_UI.notStated, read: "boarding", put: (v) => ({ boarding: (v || undefined) as Entered["boarding"] }),
         options: () => [{ value: "shipped", label: ENTRY_UI.shippedOnBoard }, { value: "received", label: ENTRY_UI.receivedForShipment }],
-        why: "Under a bank, a bill of lading must indicate that the goods are shipped on board (UCP 600 Art. 20(a)(ii)).", need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? b("Say whether the bill is shipped on board or received for shipment.", "حدّدوا هل سند الشحن مشحون على متن السفينة أم مستلم برسم الشحن.") : undefined) },
+        why: "Under a bank, a bill of lading must indicate that the goods are shipped on board (UCP 600 Art. 20(a)(ii)).", need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? catalogued("docFields.t14") : undefined) },
       day("onBoard", ui(ENTRY_UI.onBoardNotationDated), { start: () => "",
-        why: "A bill received for shipment is shipped on the date of its on-board notation (UCP 600 Art. 20(a)(ii)).", need: (c) => (c.value.boarding === "received" ? b("A bill received for shipment is shipped on the day of its on-board notation: enter that date.", "سند الشحن المستلم برسم الشحن يُشحن في يوم تأشيرة الشحن على متن السفينة: أدخلوا ذلك التاريخ.") : undefined) }));
+        why: "A bill received for shipment is shipped on the date of its on-board notation (UCP 600 Art. 20(a)(ii)).", need: (c) => (c.value.boarding === "received" ? catalogued("docFields.t15") : undefined) }));
     if (NEGOTIABLE_BILLS.includes(type) && type !== "EBL") add(
       { key: "madeOut", widget: "choice", label: ui(ENTRY_UI.toOrderOrStraight), unpicked: ENTRY_UI.notStated, read: "madeOut", put: (v) => ({ madeOut: (v || undefined) as Entered["madeOut"] }),
         options: () => [{ value: "to_order", label: ENTRY_UI.toOrder }, { value: "straight", label: ENTRY_UI.straightToTheConsignee }],
-        why: "Under a bank, whether the bill is to order decides whether it passes by endorsement and so who can take the goods with it.", need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? b("Say whether the bill is made out to order or straight to the consignee.", "حدّدوا هل سند الشحن صادر لأمر أم باسم المرسل إليه.") : undefined) });
+        why: "Under a bank, whether the bill is to order decides whether it passes by endorsement and so who can take the goods with it.", need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? catalogued("docFields.t16") : undefined) });
     add({ key: "freight", widget: "choice", label: ui(ENTRY_UI.freightAsStated), read: "freight", unpicked: ENTRY_UI.notStated, put: (v) => ({ freight: (v || undefined) as Entered["freight"] }),
       options: () => [{ value: "prepaid", label: ENTRY_UI.freightPrepaid }, { value: "collect", label: ENTRY_UI.freightCollect }] });
     if (AIR.includes(type)) add(text("flight", () => craftField("air"), { ltr: true, start: () => "" }));
@@ -224,7 +224,7 @@ export function docFields(type: DocType): Row[] {
     // the particulars the manifest carries (Common Customs Law Art. 30(b): packages, gross weight, port of loading; audit
     // DCT-04), required as the date is
     add({ key: "pol", widget: "port", label: ui(ENTRY_UI.loadedAt), read: "pol", start: () => "",
-        why: "A transport document states where the goods were loaded or taken in charge (UCP 600 Arts. 19-24); the checks compare it with the file's route.", need: (c) => (c.value.polCode ? undefined : b("Pick the place the goods were loaded at.", "اختاروا مكان تحميل البضاعة.")) },
+        why: "A transport document states where the goods were loaded or taken in charge (UCP 600 Arts. 19-24); the checks compare it with the file's route.", need: (c) => (c.value.polCode ? undefined : catalogued("docFields.t17")) },
       // (where the goods come in: the ports by sea, the airport by air, the border posts by land; by air Kuwait's one airport)
       { key: "pod", widget: "post", label: (c) => carried(c) === "land" ? BORDER_OF_ENTRY : carried(c) === "air" ? ENTRY_UI.arrivesAt : ENTRY_UI.dischargedAt, read: "pod",
         start: () => { const air = AIR.includes(type) ? Object.values(POSTS).filter((p) => p.mode === "air") : []; return air.length === 1 ? air[0].name.en : ""; } });
@@ -239,10 +239,10 @@ export function docFields(type: DocType): Row[] {
     if (SEA.includes(type)) add(text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, placeholder: "MSKU1234565, MSKU7654321", start: () => "", show: (c) => !c.s?.bulk }));
     // (on a chartered vessel, the bags or other packages the charter party bill states, where it states any: OD-80)
     add(num("packages", ui(ENTRY_UI.packages), { empty: positive,
-        why: "The declaration states the number of packages, and the checks compare it across the transport document, packing list and delivery order.", need: (c) => ((c.bulk ?? c.s?.bulk) ? undefined : b("Enter the number of packages the document states.", "أدخلوا عدد الطرود الوارد في المستند.")) }),
-      num("grossKg", ui(ENTRY_UI.grossWeightKg), { empty: positive, why: "The declaration states the gross weight, and the checks compare it across the transport document, packing list and delivery order.", need: () => b("Enter the gross weight the document states.", "أدخلوا الوزن القائم الوارد في المستند.") }),
+        why: "The declaration states the number of packages, and the checks compare it across the transport document, packing list and delivery order.", need: (c) => ((c.bulk ?? c.s?.bulk) ? undefined : catalogued("docFields.t18")) }),
+      num("grossKg", ui(ENTRY_UI.grossWeightKg), { empty: positive, why: "The declaration states the gross weight, and the checks compare it across the transport document, packing list and delivery order.", need: () => catalogued("docFields.t19") }),
       { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.consigneeNamedOnIt), read: "consigneeName", wide: true, empty: (v) => v === undefined,
-        why: "The consignee is who may take delivery; Sila checks it is the importer or the bank the payment names.", need: () => b("Pick the consignee the document names.", "اختاروا المرسل إليه المذكور في المستند.") },
+        why: "The consignee is who may take delivery; Sila checks it is the importer or the bank the payment names.", need: () => catalogued("docFields.t20") },
       // (the expected arrival, from the carrier's schedule, is confirmed in the sending step: sailing.tsx)
       { key: "eta", widget: "date", label: ui(BILL_UI.expectedArrival), read: "eta", confirmed: "sending" });
     // (a paper bill states how many originals were issued, UCP 600 Art. 20(a)(iv): confirmed in the sending step)
@@ -253,7 +253,7 @@ export function docFields(type: DocType): Row[] {
   // runs between, with the goods' packages and weight its manifest lists
   if (TRANSIT.includes(type)) add(
     text("issuingBody", ui(ENTRY_UI.issuingAssociation), { wide: true, start: () => "" }),
-    text("haulier", ui(ENTRY_UI.carnetHolder), { wide: true, start: () => "", why: "A TIR carnet is issued to its holder, who answers for the goods under it (TIR Convention 1975, Art. 1(o)).", need: () => b("Enter the carnet's holder, as it names it.", "أدخلوا صاحب الدفتر كما يذكره.") }),
+    text("haulier", ui(ENTRY_UI.carnetHolder), { wide: true, start: () => "", why: "A TIR carnet is issued to its holder, who answers for the goods under it (TIR Convention 1975, Art. 1(o)).", need: () => catalogued("docFields.t21") }),
     day("validUntil", ui(ENTRY_UI.carnetValidUntil), { start: () => "" }),
     text("plate", ui(ENTRY_UI.truckPlate), { ltr: true, start: () => "" }),
     text("seals", ui(ENTRY_UI.customsSeals), { ltr: true, wide: true, start: () => "" }),
@@ -270,48 +270,48 @@ export function docFields(type: DocType): Row[] {
     // Instruction 104/2017; asked of the sender wherever the declaration shows the duty paid; run C8)
     text("entitlement", ui(ENTRY_UI.entitlementNumberFromTheBarcode), { ltr: true,
       why: "The duty paid at the first point of entry is transferred to Kuwait against its entitlement number, which the broker enters from the declaration's barcode (Customs Instruction 104/2017).",
-      need: (c) => (c.value.dutyPaid ? b("Enter the entitlement number printed with the declaration's barcode.", "أدخلوا رقم الاستحقاق المطبوع مع باركود البيان.") : undefined) }),
+      need: (c) => (c.value.dutyPaid ? catalogued("docFields.t22") : undefined) }),
     // (paid there, or carried on in transit under seal and paid in Kuwait: the sender picks, nothing preset)
     { key: "dutyPaid", widget: "choice", label: ui(ENTRY_UI.dutyThere), read: "dutyPaid", empty: (v) => v === undefined,
       options: () => [{ value: "paid", label: ENTRY_UI.theDutyWasPaidThere }, { value: "transit", label: ENTRY_UI.inTransitThere }],
       get: (e) => (e.dutyPaid === undefined ? "" : e.dutyPaid ? "paid" : "transit"), put: (v) => ({ dutyPaid: v === "" ? undefined : v === "paid" }),
-      why: "Goods entering through another GCC state either paid the duty there or passed in transit; Kuwait's declaration differs between the two.", need: () => b("Say whether the duty was paid there or the goods passed in transit.", "حدّدوا هل سُدّدت الرسوم هناك أم مرّت البضاعة عبوراً.") });
+      why: "Goods entering through another GCC state either paid the duty there or passed in transit; Kuwait's declaration differs between the two.", need: () => catalogued("docFields.t23") });
   if (type === "COO") add(
     { key: "form", widget: "choice", label: ui(ENTRY_UI.form), read: "form", unpicked: "none", get: (e) => e.form ?? "general", put: (v) => ({ form: v as Entered["form"] }),
       options: () => [{ value: "general", label: ENTRY_UI.generalCertificateOfOrigin }, { value: "gcc", label: ENTRY_UI.gccCertificateOfOrigin }, { value: "arab", label: ENTRY_UI.arabGaftaCertificateOfOrigin }] },
     // (a GCC or an Arab certificate is issued in the State the goods are of: the origin check asks where it was; run C17)
     { key: "issuedIn", widget: "country", label: ui(ENTRY_UI.issuedIn), read: "issuedIn", start: () => "",
       why: "A GCC or an Arab certificate of origin must be issued in the State the goods are of (GCC Unified Economic Agreement Art. 3(2); GAFTA rules of origin).",
-      need: (c) => (c.value.form === "gcc" || c.value.form === "arab" ? b("Pick the country the certificate was issued in.", "اختاروا الدولة التي صدرت فيها الشهادة.") : undefined) },
+      need: (c) => (c.value.form === "gcc" || c.value.form === "arab" ? catalogued("docFields.t24") : undefined) },
     text("issuingBody", (c) => originIssuerLabel(c.value.form), { start: () => "" }),
     // (the producer the certificate names: the supplier sending it where it made the goods, else its name as printed)
     { key: "producer", widget: "producer", label: (c) => namesProducerWords(c.st?.orgs[formSeller(c.s!, c.by)]?.name), wide: true, show: (c) => !!c.s },
     text("producerName", ui(ENTRY_UI.producerAsTheCertificateNames), { wide: true, show: (c) => !!c.s && c.value.producer !== formSeller(c.s, c.by) }),
     { key: "legalised", widget: "check", label: ui(ENTRY_UI.stampedAndLegalised), read: "legalised" });
   if (CERTIFICATE.includes(type)) add(type === "KTIR"
-    ? { key: "body", widget: "body", label: ui(ENTRY_UI.inspectionBody), read: "issuingBody", start: () => "", put: (v) => ({ body: v, issuingBody: v }), why: "An inspection report is the inspection body's; the file and the agency's review name who inspected.", need: () => b("Name the inspection body.", "اذكروا جهة الفحص.") }
+    ? { key: "body", widget: "body", label: ui(ENTRY_UI.inspectionBody), read: "issuingBody", start: () => "", put: (v) => ({ body: v, issuingBody: v }), why: "An inspection report is the inspection body's; the file and the agency's review name who inspected.", need: () => catalogued("docFields.t25") }
     : text("issuingBody", ui(type === "DOCONF" ? ENTRY_UI.signedByTheManufacturer : ENTRY_UI.issuedBy), { start: () => "" }),
     ...(type !== "DOCONF" ? [day("validUntil", ui(ENTRY_UI.validUntil), { start: () => "" })] : []));
   if (type === "DOCONF") add(
     { key: "basis", widget: "choice", label: ui(ENTRY_UI.whatItRestsOn), put: (v) => ({ basis: (v || undefined) as Entered["basis"] }),
       options: () => [{ value: "ce", label: ENTRY_UI.ceMarkingTheEuDeclaration }, { value: "lab", label: ENTRY_UI.testReportsFromAnIso }, { value: "mra", label: ENTRY_UI.certificateFromAnIsoIec }],
-      why: "A supplier's declaration of conformity rests on a test report, a certification body's certificate or the CE marking, which the agency verifies.", need: () => b("Pick what the declaration rests on.", "اختاروا ما يستند إليه الإعلان.") },
+      why: "A supplier's declaration of conformity rests on a test report, a certification body's certificate or the CE marking, which the agency verifies.", need: () => catalogued("docFields.t26") },
     { key: "body", widget: "text", label: (c) => c.value.basis === "lab" ? ENTRY_UI.laboratory : ENTRY_UI.certificationBody, start: () => "",
       show: (c) => !!c.value.basis && c.value.basis !== "ce",
-      why: "A test report or certificate is verified with the body that issued it.", need: (c) => !c.value.basis || c.value.basis === "ce" ? undefined : c.value.basis === "lab" ? b("Name the laboratory that tested the equipment.", "اذكروا المختبر الذي فحص الجهاز.") : b("Name the certification body.", "اذكروا جهة الاعتماد.") },
+      why: "A test report or certificate is verified with the body that issued it.", need: (c) => !c.value.basis || c.value.basis === "ce" ? undefined : c.value.basis === "lab" ? catalogued("docFields.t27") : catalogued("docFields.t28") },
     { key: "ter.number", widget: "text", ltr: true, label: (c) => c.value.basis === "mra" ? ENTRY_UI.certificateNumber : c.value.basis === "lab" ? ENTRY_UI.testReportNumber : ENTRY_UI.testReportNumberIfIt,
       show: (c) => !!c.value.basis,
-      why: "A test report or certificate is verified by its number.", need: (c) => !c.value.basis || c.value.basis === "ce" ? undefined : c.value.basis === "lab" ? b("Enter the test report's number.", "أدخلوا رقم تقرير الاختبار.") : b("Enter the certificate's number.", "أدخلوا رقم الشهادة.") },
+      why: "A test report or certificate is verified by its number.", need: (c) => !c.value.basis || c.value.basis === "ce" ? undefined : c.value.basis === "lab" ? catalogued("docFields.t29") : catalogued("docFields.t30") },
     { key: "ter.tested", widget: "date", label: (c) => c.value.basis === "mra" ? ENTRY_UI.issuedOn : ENTRY_UI.reportDate, show: (c) => !!c.value.ter?.number?.trim(),
-      why: "A test report or certificate is valid for a period counted from its date.", need: (c) => !c.value.ter?.number?.trim() ? undefined : c.value.basis === "mra" ? b("Enter the date the certificate was issued.", "أدخلوا تاريخ إصدار الشهادة.") : b("Enter the date of the test report.", "أدخلوا تاريخ تقرير الفحص.") });
+      why: "A test report or certificate is valid for a period counted from its date.", need: (c) => !c.value.ter?.number?.trim() ? undefined : c.value.basis === "mra" ? catalogued("docFields.t31") : catalogued("docFields.t32") });
   if (type === "GTEC") add(text("verifyRef", ui(ENTRY_UI.gctsNumberUnderItsQr), { ltr: true, start: () => "" }));
   if (type === "HEALTH") add(text("verifyRef", ui(ENTRY_UI.referenceToVerifyItWith), { ltr: true, start: () => "" }), day("produced", ui(ENTRY_UI.latestProductionDateItCovers), { start: () => "" }));
   if (type === "KTIR") add(day("inspectedAt", ui(ENTRY_UI.inspectedOn), { start: () => "" }),
     // (KUCAS: the inspection rests on a technical evaluation of the product, or on a GCC conformity certificate instead)
     { key: "ter.number", widget: "text", ltr: true, label: ui(ENTRY_UI.technicalEvaluationReportNumber),
-      why: "The inspection report rests on a technical evaluation report or a GCC conformity certificate, which the agency verifies.", need: (c) => c.value.gcc?.trim() ? undefined : b("Enter the technical evaluation report it rests on, or the GCC conformity certificate.", "أدخلوا تقرير التقييم الفني الذي يستند إليه، أو شهادة المطابقة الخليجية.") },
+      why: "The inspection report rests on a technical evaluation report or a GCC conformity certificate, which the agency verifies.", need: (c) => c.value.gcc?.trim() ? undefined : catalogued("docFields.t33") },
     { key: "ter.tested", widget: "date", label: ui(ENTRY_UI.testedOn), show: (c) => !!c.value.ter?.number?.trim(),
-      why: "A technical evaluation is valid for a period counted from its test date.", need: (c) => c.value.ter?.number?.trim() ? b("Enter the date the technical evaluation was tested.", "أدخلوا تاريخ اختبار التقييم الفني.") : undefined },
+      why: "A technical evaluation is valid for a period counted from its test date.", need: (c) => c.value.ter?.number?.trim() ? catalogued("docFields.t34") : undefined },
     { key: "gcc", widget: "text", ltr: true, label: ui(ENTRY_UI.orTheGccConformityCertificate), show: (c) => !c.value.ter?.number?.trim() });
   if (PAPER.includes(type)) add(text("issuingBody", ui(ENTRY_UI.issuedBy), { start: () => "" }), day("validUntil", ui(ENTRY_UI.validUntil), { start: () => "" }),
     // (a bank's licence names its BIC, confirmed with the company's identifiers on its papers page)
@@ -355,9 +355,9 @@ export function docFields(type: DocType): Row[] {
       options: (c) => [{ value: "sight", label: ENTRY_UI.afterSight },
         { value: "bl", label: renderBi(msg("entry.usanceFromDoc", { known: { key: c.s ? "yes" : "no" }, doc: { docType: c.s ? transportDocType(c.s) : "BL" } })) }] },
     { key: "rules", widget: "choice", label: ui(ENTRY_UI.applicableRulesField40e), read: "rules", ltr: true, put: (v) => ({ rules: v || undefined }),
-      options: () => [{ value: "UCP LATEST VERSION", label: b("UCP LATEST VERSION", "UCP LATEST VERSION") }, { value: "EUCP LATEST VERSION", label: b("EUCP LATEST VERSION", "EUCP LATEST VERSION") }, { value: "OTHR", label: ENTRY_UI.other }] },
+      options: () => [{ value: "UCP LATEST VERSION", label: catalogued("docFields.t38") }, { value: "EUCP LATEST VERSION", label: catalogued("docFields.t39") }, { value: "OTHR", label: ENTRY_UI.other }] },
     day("latestShipment", ui(ENTRY_UI.latestShipmentDate), { start: () => "" }),
-    day("validUntil", ui(ENTRY_UI.expiry), { start: () => "", why: "A credit must state an expiry date for presentation (UCP 600 Art. 6(d)(i)).", need: () => b("Enter the credit's expiry date.", "أدخلوا تاريخ انتهاء الاعتماد.") }),
+    day("validUntil", ui(ENTRY_UI.expiry), { start: () => "", why: "A credit must state an expiry date for presentation (UCP 600 Art. 6(d)(i)).", need: () => catalogued("docFields.t35") }),
     // (field 39A states the two apart, "10/05": more, then less; audit INT-010)
     num("tolerance", ui(ENTRY_UI.toleranceOnTheAmountEither)),
     num("toleranceLess", ui(ENTRY_UI.toleranceLess)),
@@ -371,7 +371,7 @@ export function docFields(type: DocType): Row[] {
       options: () => [{ value: "origin_packing", label: ENTRY_UI.invoiceStatesOriginPacking }, { value: "origin", label: ENTRY_UI.invoiceStatesOrigin }, { value: "packing", label: ENTRY_UI.invoiceStatesPacking }, { value: "neither", label: ENTRY_UI.invoiceStatesNeither }] },
     num("presentationDays", () => presentationDaysWords()),
     num("cover", ui(ENTRY_UI.insuranceCoverItCallsFor)),
-    { key: "calls", widget: "calls", label: ui(ENTRY_UI.other), read: "calls", place: "calls", start: () => [], why: "Documents are examined against those the credit calls for (UCP 600 Art. 14(a)).", need: () => b("Tick the documents the credit calls for.", "حدّدوا المستندات التي يطلبها الاعتماد.") });
+    { key: "calls", widget: "calls", label: ui(ENTRY_UI.other), read: "calls", place: "calls", start: () => [], why: "Documents are examined against those the credit calls for (UCP 600 Art. 14(a)).", need: () => catalogued("docFields.t36") });
   // what it covers: a certificate on the consignment its packages, weight and batches; one on equipment its models
   if (COVERS_GOODS.includes(type)) add(
     { key: "covers.packages", widget: "number", label: ui(ENTRY_UI.packages), place: "covers" },
@@ -383,7 +383,7 @@ export function docFields(type: DocType): Row[] {
   // (a type approval covers every unit of the types it names, CITRA Decision 153/2021, Art. 11: the goods' models are
   // checked against them, 5j)
   if (type === "TYPE") add({ key: "covers.models", widget: "list", label: ui(ENTRY_UI.modelsItApproves), place: "covers", placeholder: "FW-AX3000, FW-AX3600", ltr: true, start: () => [],
-    why: "A type approval covers only the models it lists; the check compares them with the goods.", need: () => b("List the models it approves.", "اذكروا الطرازات التي يعتمدها.") });
+    why: "A type approval covers only the models it lists; the check compares them with the goods.", need: () => catalogued("docFields.t37") });
   if (type === "GTEC") add({ key: "covers.models", widget: "list", label: ui(ENTRY_UI.modelsItLists), place: "covers", placeholder: "FW-AX3000, FW-AX3600", ltr: true, start: () => [] });
   if (type === "KTIR") add({ key: "covers.qty", widget: "number", label: ui(ENTRY_UI.quantityItCovers), place: "covers" });
   // the marks printed on the packages: with each line's packages and weights the invoice stands for the packing list

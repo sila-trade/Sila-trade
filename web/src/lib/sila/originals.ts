@@ -1,4 +1,4 @@
-import { fragment, msg } from "./msg";
+import { fragment, msg, renderBi } from "./msg";
 
 import { type Bi, listBi } from "../i18n";
 import { bankCalls, eucp } from "./bank";
@@ -7,6 +7,7 @@ import { importerHand, importerSeat, originalsHow } from "./engine";
 import type { DocType, OriginalsSet, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 import { authoritiesOf, bodyShort, type BodyId } from "./law";
+import { catalogued } from "./catalogued";
 
 
 export { ORIGINAL_CERTS };
@@ -116,9 +117,9 @@ const theBills = (s: Shipment) => msg("originals.theBills", { issued: { code: s.
 /** How a paper bill's originals travel, as the file has it (actions.ts originalsHow): through the banks under a credit
  * or a collection, else by courier or, as the importer agreed with the supplier, surrendered at origin. */
 export const originalsRoute = (s: Pick<Shipment, "payment" | "originals">): Bi => ({
-  bank: { en: "Sent through the banks, under the file's payment terms", ar: "تُرسل عبر البنوك، وفق شروط الدفع في الملف" },
-  courier: { en: "Sent by courier, as agreed on the file", ar: "تُرسل بالبريد السريع، كما اتُّفق في الملف" },
-  telex: { en: "Surrendered at origin (telex release), as agreed on the file", ar: "تُسلَّم في بلد الشحن (إفراج برقي)، كما اتُّفق في الملف" },
+  bank: catalogued("originals.t1"),
+  courier: catalogued("originals.t2"),
+  telex: renderBi(msg("originals.telexAgreed", { telex: { docType: "TELEX", a: true } })),
 })[originalsHow(s)];
 
 /** The one body that takes the original certificates owed, by the agencies the file's rows for them name ("PAFN"), for

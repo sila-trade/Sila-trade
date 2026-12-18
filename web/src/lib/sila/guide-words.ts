@@ -13,6 +13,7 @@ import type { ChecklistItem, Shipment, State } from "./types";
 import { fromQuestion, rowQuestion, toAskOf, stillToCome } from "./rows";
 import { brokerAwaited } from "./stage";
 import { actsOf, adviceOf, bankReleaseOf, collectingAnswer, maturityAnswer, presentedOn, replacementOf } from "./money";
+import { catalogued } from "./catalogued";
 
 // What the file's guide says at each step of the import (guide.tsx): where the money stands, where the goods and the
 // original bills are, the declaration, and each document's line, as functions of the file and of who reads it (the owner,
@@ -25,7 +26,7 @@ const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "
 /** The goods in: where the original bills of lading are (bills.ts, one answer for every screen). */
 export function arrivedWords(st: Parameters<typeof originalsLine>[0], s: Shipment, org: string): Bi {
   const line = originalsLine(st, s, org);
-  return line ? renderBi(msg("guide.arrivedWords.1", { line: { text: line } })) : b("The goods are in.", "وصلت البضاعة.");
+  return line ? renderBi(msg("guide.arrivedWords.1", { line: { text: line } })) : catalogued("guideWords.t1");
 }
 
 /** The declaration step to the broker, with documents in the importer hasn't sent it yet. */
@@ -44,7 +45,7 @@ export const industryCoverWords = (n: number): Bi => renderBi(msg("guide.industr
 /** A step's documents, folded: how many, all in; or what happens, with how many. */
 export const stepDocsWords = (n: number) => ({
   allIn: renderBi(msg("guide.allIn", { n: { n } })),
-  whatHappens: n ? renderBi(msg("guide.stepDocsWords.1", { count: counted("document", n) })) : b("What happens", "ما يحدث") });
+  whatHappens: n ? renderBi(msg("guide.stepDocsWords.1", { count: counted("document", n) })) : catalogued("guideWords.t2") });
 
 /**
  * A document's line under its step: who asked for it again (customs or an agency, named in full), who issues it or sends
@@ -66,7 +67,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   if (fromQuestion(it) && isOpen(it)) { const o = st.orgs[customsQuestions(s).find((q) => q.id === rowQuestion(it))?.org ?? CUSTOMS]; if (o) { const n = govName(o); parts.push(renderBi(msg("guide.guideItemLine.2", { n: { text: n } }))); } }
   // a request the importer holds names who issues it; the step names who sends, a row only when it is someone else
   if (toAskOf(it) && it.owner === org && st.orgs[toAskOf(it)!]) parts.push(renderBi(msg("guide.issuedBy", { by: { org: toAskOf(it)!, role: true } }), { st, s }));
-  else if (!(step.who.length === 1 && (step.who[0] === it.owner || step.who[0] === UNNAMED_AGENT))) parts.push(it.owner === org ? b("From you", "منكم") : short(st, it.owner));
+  else if (!(step.who.length === 1 && (step.who[0] === it.owner || step.who[0] === UNNAMED_AGENT))) parts.push(it.owner === org ? catalogued("guideWords.t3") : short(st, it.owner));
   // (the step's date is the row's unless it has its own)
   if (isOpen(it) && (wait || dueOf(it)) && !(!wait && dueOf(it) === step.when))
   {
@@ -95,7 +96,7 @@ function financedWords(s: Shipment, bank: Bi, said: { on?: string; at: string })
 }
 
 export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: string): { text?: Bi; open?: string; ask?: string } | undefined {
-  const bank = short(st, s.bank, importerSeat(s, org) ? b("your bank", "بنككم") : b("the importer's bank", "بنك المستورد"));
+  const bank = short(st, s.bank, importerSeat(s, org) ? catalogued("part.yourBank") : catalogued("part.importersBank"));
   const bankOrg = { org: s.bank ?? "", or: msg(importerSeat(s, org) ? "part.yourBank" : "part.importersBank") };
   // released by a bank not on Sila, in its own system: the bank's act, as the importer recorded it with its reference
   const r = bankReleaseOf(s);
@@ -133,7 +134,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     // 26(c)(iii); run of 11 December, the file offered no way back to it)
     if (act.kind === "unpaid") { const n = actName(s, act.kind, undefined, undefined, "importer"), text = fragment(msg("guide.paymentStepWords.9", { bank: bankOrg, n: { text: n }, ref: { code: act.ref?.trim() ?? "" } }), { st });
       return unpaidInstructionKind(last) === "hold" ? { ask: last.id, text } : { text }; }
-    if (said) return { text: da ? b("You refused to accept the draft", "رفضتم قبول الكمبيالة") : b("You refused the documents", "رفضتم المستندات") };
+    if (said) return { text: da ? catalogued("guideWords.t4") : catalogued("guideWords.t5") };
     // what the bank asks, and for how much, once: here unless the step at the top of the file says it
     const due = adviceOf(last) ? adviceTotal(adviceOf(last)!) : collectionDue(st, last);
     return { ask: last.id, text: da ? fragment(msg("guide.paymentStepWords.10", { bank: bankOrg, due: { code: due ? `${due}` : "" } }), { st }) : fragment(msg("guide.paymentStepWords.12", { due: { key: due ? "yes" : "no" }, bank: bankOrg, due2: { code: due ? `${due}` : "" } }), { st }) };

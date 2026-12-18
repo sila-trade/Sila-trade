@@ -1,10 +1,11 @@
 import { termOf } from "./mode-words";
-import { countOf, counted, msg, renderBi, fragment } from "./msg";
+import { countOf, counted, msg, renderBi, fragment,  } from "./msg";
 import type { Bi } from "../i18n";
-import { billType, packageKindOf, PACKAGE_KINDS, termsWords } from "./catalog";
+import { billType, packageKindOf, PACKAGE_KINDS, termsWords, DOC } from "./catalog";
 import { eblReady } from "./kyb";
 import { throughBanks, type BlKind, type Shipment, type State } from "./types";
 import { billAmendAsked, billAmending, billAmendText, billStage, billVersion, draftBill, eblHolderOf, eblStage, isEbl, issuedBillDoc } from "./bills";
+import { catalogued } from "./catalogued";
 
 // What the carrier's screen for the bill prepared in Sila says (bl-screen.tsx): where the draft stands with the shipper,
 // how it is issued, and what the eBL needs first, as functions of the file and of the issuer reading it (the owner,
@@ -15,12 +16,12 @@ const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "
 
 /** A bill's form by name: an eBL to order, or a straight one made out to its consignee (passed on by hand-over, never by
  * endorsement), a sea waybill, or a paper bill. */
-export const blKindName = (k: BlKind, toOrder = true): Bi => (k === "ebl" ? (toOrder ? b("eBL to order", "سند شحن إلكتروني لأمر") : b("Straight eBL", "سند شحن إلكتروني اسمي"))
-  : k === "swb" ? b("Sea waybill", "مستند الشحن البحري غير القابل للتداول") : b("Paper bill of lading", "سند شحن ورقي"));
+export const blKindName = (k: BlKind, toOrder = true): Bi => (k === "ebl" ? (toOrder ? catalogued("blWords.t1") : catalogued("blWords.t2"))
+  : k === "swb" ? DOC.SWB.name : renderBi(msg("blWords.paper", { bl: { docType: "BL", a: true } })));
 
 const PAID: Record<string, Bi> = {
-  advance: b("paid in advance", "مدفوعة مقدماً"), open: b("paid on open account", "تُدفع بحساب مفتوح"), cad: b("paid on a documentary collection", "تُدفع بتحصيل مستندي"),
-  lc: b("paid by letter of credit", "تُدفع باعتماد مستندي"), ncv: b("of no commercial value", "بدون قيمة تجارية"),
+  advance: catalogued("blWords.t3"), open: catalogued("blWords.t4"), cad: catalogued("blWords.t5"),
+  lc: fragment(msg("blWords.paidByLc", { lc: { docType: "LC", a: true } })), ncv: catalogued("blWords.t6"),
 };
 
 /** The issuer's screen for the bill before its form is started (no bill on the file yet): its title. */
@@ -41,7 +42,7 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
   const issuedAs = { ebl: bl.toOrder ? "as an eBL to order" : "as a straight eBL", swb: "as a sea waybill", paper: "on paper" }[bl.kind ?? "ebl"];
   return {
     // the eBL passes only between verified companies: its issuer, and the shipper it is issued to
-    eblBlocked: !eblReady(st, org) ? b("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم")
+    eblBlocked: !eblReady(st, org) ? catalogued("blWords.t7")
       : holder && !eblReady(st, holder) ? fragment(msg("blWords.blIssueWords.1", { holder: { org: holder } }), { st }) : undefined,
     status: stage === "checking" ? renderBi(msg("blWords.blIssueWords.2", { shipper: { org: bl.shipper } }), { st })
       : stage === "changes" ? fragment(msg("blWords.blIssueWords.3", { shipper: { org: bl.shipper }, text: { code: `${lastNote?.text ?? ""}` }, lastNote: { key: lastNote ? "yes" : "no" } }), { st })

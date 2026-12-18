@@ -221,36 +221,36 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   const said = (x?: { say: Bi }) => (x ? tx(x.say.en, x.say.ar) : null);
   if (needs[0]?.key === "number") return said(needs[0]);
   // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)
-  if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The document is dated after today: correct the date to sign it.", "تاريخ المستند بعد اليوم: صحّحوا التاريخ لتوقيعه.");
+  if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return inLang(tx, msg("entryRules.x1"));
   const k = kindOf(type);
   if (k) {
     const lines = e.lines ?? [];
-    if (!lines.length) return tx("Add the goods lines the document lists.", "أضيفوا بنود البضاعة الواردة في المستند.");
+    if (!lines.length) return inLang(tx, msg("entryRules.x2"));
     // what each line still needs, as LINE_NEEDS has it, said by the first line short of it
     const short = (keys: LineNeedKey[]) => lines.findIndex((l, i) => lineNeeds(type, codes, i).some((n) => keys.includes(n.key) && n.missing(l)));
     const bad = short(["desc", "hs"]);
     if (bad >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(bad + 1) }, needs: { key: !lines[bad].desc.en.trim() || !codedOn(type, codes, bad) ? "desc" : codes[bad] ? "codeIfGiven" : "code" } }));
     const noOrigin = short(["origin"]);
     if (noOrigin >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(noOrigin + 1) }, needs: { key: "origin" } }));
-    if (short(["qty", "value"]) >= 0) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
-    if (short(["weight"]) >= 0) return tx("Each line needs its weight.", "يحتاج كل بند إلى وزنه.");
-    if (short(["packages", "grossKg"]) >= 0) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
+    if (short(["qty", "value"]) >= 0) return inLang(tx, msg("entryRules.x3"));
+    if (short(["weight"]) >= 0) return inLang(tx, msg("entryRules.x4"));
+    if (short(["packages", "grossKg"]) >= 0) return inLang(tx, msg("entryRules.x5"));
     // the gross weight is the goods and their packing: never less than the net (manual run E1 again: a packing list read
     // as printed, 13,976 kg gross against 14,400 net on one line, was signed into the file)
     const light = lines.findIndex((l) => l.grossKg > 0 && l.netKg > 0 && l.grossKg < l.netKg);
     if (light >= 0) { const m = renderBi(msg("entry.grossBelowNet", { n: { code: `${light + 1}` } })); return tx(m.en, m.ar); }
   }
-  if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختاروا شرط التسليم الوارد في المستند.");
+  if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return inLang(tx, msg("entryRules.x6"));
   if (needs.length) return said(needs[0]);
-  if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختاروا مكان الشحن من القائمة.");
-  if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode && !kuwaitPost(e.pod)))) return tx("Pick the places of the voyage from the list.", "اختاروا أماكن الرحلة من القائمة.");
+  if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return inLang(tx, msg("entryRules.x7"));
+  if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode && !kuwaitPost(e.pod)))) return inLang(tx, msg("entryRules.x8"));
   // an IBAN carries its own check digits: one that fails them has a mistyped character
-  if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return tx("The IBAN's check digits don't match: check each character.", "رقما التحقق في الآيبان لا يطابقان: راجعوا كل حرف ورقم.");
-  if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return tx("A SWIFT code is 8 or 11 letters and digits: bank, country, place, and an optional branch.", "رمز السويفت من 8 أو 11 حرفاً ورقماً: البنك والبلد والمكان وفرع اختياري.");
-  if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return tx("Enter the currency of the amounts.", "أدخلوا عملة المبالغ.");
-  if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return tx("Enter the premium's amount.", "أدخلوا مبلغ قسط التأمين.");
-  if (type === "LC" && e.latestShipment && e.latestShipment > e.validUntil!) return tx("The latest shipment date is after the expiry.", "آخر موعد للشحن بعد تاريخ الانتهاء.");
-  if (type === "LC" && e.cover !== undefined && !(Number(e.cover) >= 100 && Number(e.cover) <= 200)) return tx("The insurance cover is a percentage from 100 to 200.", "تغطية التأمين نسبة من 100 إلى 200.");
+  if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return inLang(tx, msg("entryRules.x9"));
+  if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return inLang(tx, msg("entryRules.x10"));
+  if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return inLang(tx, msg("entryRules.x11"));
+  if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return inLang(tx, msg("entryRules.x12"));
+  if (type === "LC" && e.latestShipment && e.latestShipment > e.validUntil!) return inLang(tx, msg("entryRules.x13"));
+  if (type === "LC" && e.cover !== undefined && !(Number(e.cover) >= 100 && Number(e.cover) <= 200)) return inLang(tx, msg("entryRules.x14"));
   return null;
 }
 /** A goods line's code is wrong when given and not 6 to 12 digits, or missing where neither the file nor a packing list has one. */

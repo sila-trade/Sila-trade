@@ -33,6 +33,7 @@ import { datesInOrder, departureCome } from "../arrival";
 import { isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, deliveredAgainstSaid, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms, canClose } from "../policy";
 import { CUSTOMS } from "../gov";
+import { catalogued } from "../catalogued";
 
 /**
  * The words of the act table (docs/build/PROCESS-MODEL.md, step 3): a party's lead and the file's step list, drawn from
@@ -1339,9 +1340,9 @@ const brokerNamedNews = (st: St, s: Shipment): Form | undefined => {
   if (!by || !id) return undefined;
   const appointed = st.mandates.some((m) => m.importer === s.importer && m.broker === id && m.state === "active");
   return { title: msg("notice.nameBroker.1", { org: { org: by, role: true }, file: { org: id } }), mail: appointed ? "update" : "broker_named",
-    body: lines([appointed ? { en: "It is your broker already: the shipment goes to it once it accepts.", ar: "هو مخلّصكم بالفعل، وتُسلَّم إليه الشحنة عند قبوله." }
-      : st.orgs?.[id]?.member ? { en: "Sign its appointment: the shipment goes to it once it accepts.", ar: "وقّعوا تفويضه، وتُسلَّم إليه الشحنة عند قبوله." }
-      : { en: "It isn't on Sila yet: Sila invited it. Once it registers, you sign its appointment.", ar: "ليس في صلة بعد، وقد دعته صلة. وعند تسجيله توقّعون تفويضه." }]) };
+    body: lines([appointed ? catalogued("workflowActWords.t1")
+      : st.orgs?.[id]?.member ? catalogued("workflowActWords.t2")
+      : catalogued("workflowActWords.t3")]) };
 };
 /** How title passed on an eBL, by the step that passed it: a straight bill transferred, one to a named party's order
  * handed over to that party, endorsed from there on (parties.ts byHand). */

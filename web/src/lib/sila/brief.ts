@@ -7,36 +7,37 @@ import type { Shipment, State } from "./types";
 import { HOME } from "./home";
 import { kwDay } from "../format";
 import { isCancelled } from "./stage";
+import { catalogued } from "./catalogued";
+import { msg, renderBi } from "./msg";
 
 // The integrity brief for the head of a post (07 §8.2): what the files shared with the post show, counted from the
 // files themselves. The head's page counts the post's current files; each month Sila keeps the month's brief, counted
 // from the files shared during it (`server/src/ops/briefs.ts`).
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** The problems the checks catch, as the brief names them. */
 export const PROBLEMS = {
-  weights: b("Weights or packages disagree", "عدم تطابق الأوزان أو الطرود"),
-  hs: b("HS code not in Kuwait's tariff, or goods prohibited", "رمز غير موجود في التعرفة الكويتية أو بضاعة ممنوعة"),
-  math: b("Invoice doesn't add up", "خطأ في حساب الفاتورة"),
-  consignee: b("Consignee isn't the licence holder", "المرسل إليه ليس صاحب الرخصة"),
-  duplicate: b("Documents reused from another file", "مستندات مكررة من ملف آخر"),
-  declared: b("Documents differ from what the file declares", "مستندات تخالف ما يصرّح به الملف"),
-  origin: b("Origin disagrees, or a duty-free origin isn't backed", "منشأ غير متطابق أو منشأ معفى غير مُثبت"),
-  export: b("Invoice under the export declaration", "فاتورة دون بيان التصدير"),
-  issuer: b("Sender not yet verified", "مرسل غير موثّق بعد"),
+  weights: catalogued("brief.t1"),
+  hs: catalogued("brief.t2"),
+  math: catalogued("brief.t3"),
+  consignee: catalogued("brief.t4"),
+  duplicate: catalogued("brief.t5"),
+  declared: catalogued("brief.t6"),
+  origin: catalogued("brief.t7"),
+  export: renderBi(msg("brief.n1", { d: { docType: "EXPORTDECL" } })),
+  issuer: catalogued("brief.t8"),
 } satisfies Record<string, Bi>;
 export type Problem = keyof typeof PROBLEMS;
 
 /** The signals on shared files, as the brief names them. */
 export const SIGNALS = {
-  valuation: b("Value well under Kuwait's imports of the same goods", "قيمة دون واردات الكويت من السلع نفسها"),
-  overvalue: b("Value far above Kuwait's imports of the same goods", "قيمة تفوق كثيراً واردات الكويت من السلع نفسها"),
-  antidumping: b("Goods under a GCC anti-dumping duty", "بضاعة يشملها رسم خليجي لمكافحة الإغراق"),
-  supplier: b("Supplier on a sanctions list or changed in its registry", "مورد في قائمة عقوبات أو تغيّر في سجله التجاري"),
-  approval: b("Approval missing near arrival", "موافقة ناقصة قرب الوصول"),
-  notice: b("Sent later than the post asks", "أُرسل متأخراً عمّا يطلبه المركز"),
-  check: b("A check failed", "فحص لم ينجح"),
+  valuation: catalogued("brief.t9"),
+  overvalue: catalogued("brief.t10"),
+  antidumping: catalogued("brief.t11"),
+  supplier: catalogued("brief.t12"),
+  approval: catalogued("brief.t13"),
+  notice: catalogued("brief.t14"),
+  check: catalogued("brief.t15"),
 } satisfies Record<string, Bi>;
 export type SignalKind = keyof typeof SIGNALS;
 

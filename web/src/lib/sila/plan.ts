@@ -1,5 +1,5 @@
 import { carriageOf, termOf } from "./mode-words";
-import { msg, inLang } from "./msg";
+import { fragment, msg, inLang } from "./msg";
 import { collectionDue, dealRow, instructionSaid, maturityOf, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { kwDay } from "../format";
 import { customsAt } from "./catalog";
@@ -54,8 +54,8 @@ export const partyLabel = (st: Pick<State, "orgs">, s: Shipment, org: string): B
  * Al-Mirqab Brokerage", never "your broker, Al-Mirqab Brokerage", which in a list reads as one more party (run G, 10
  * November). */
 export function partiesUsingWords(st: Pick<State, "orgs">, s: Shipment, to: string[]): Bi {
-  const one = (o: string, l: "en" | "ar") => (o === s.broker ? (l === "en" ? `your broker ${partyLabel(st, s, o).en}` : `مخلّصكم ${partyLabel(st, s, o).ar}`) : partyLabel(st, s, o)[l]);
-  const en = to.map((o) => one(o, "en")), ar = to.map((o) => one(o, "ar"));
+  const one = (o: string): Bi => (o === s.broker ? fragment(msg("plan.yourBroker", { broker: { text: partyLabel(st, s, o) } })) : partyLabel(st, s, o));
+  const en = to.map((o) => one(o).en), ar = to.map((o) => one(o).ar);
   return { en: listIn(en, "en"), ar: listIn(ar, "ar") };
 }
 
@@ -391,10 +391,10 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   const flags = flagsFor(me.st, s, me.org.id);
   const priced = canConfirmPriceChange(me.st, s, me.actor) ? flags.find((f) => f.kind === "price")?.check : undefined;
   if (priced) {
-    const title = words.tx("The invoice's prices differ from the proforma", "أسعار الفاتورة تختلف عن الفاتورة المبدئية");
+    const title = inLang(words.tx, msg("flags.price"));
     const ask = inLang(words.tx, msg("plan.priceChange.ask", { sup: { org: s.exporter ?? "", or: msg("part.supplier") }, inv: { docType: "INV" } }), { st: me.st, s });
     p = p.tone === "wait" && !p.hold
-      ? { tone: "do", title, body: `${noStop(words.L(priced.detail))}. ${ask}`, primary: { kind: "link", href: "#documents", label: words.tx("Review the prices", "راجعوا الأسعار") }, also: [read(p.title), ...(p.also ?? [])] }
+      ? { tone: "do", title, body: `${noStop(words.L(priced.detail))}. ${ask}`, primary: { kind: "link", href: "#documents", label: inLang(words.tx, msg("plan.x1")) }, also: [read(p.title), ...(p.also ?? [])] }
       : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(priced.detail))}. ${ask}`)] };
   }
   // the rest of what the checks leave this party to settle, never a hold: said under its step as the prices are (manual
@@ -448,10 +448,10 @@ function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (until the release: released, the bare fact every party's view carries (view.ts), the file is done for them and the
   // act table says so; run C23, the forwarder read "The file stays open in case more is asked" after it)
   if (away && !atBank && !guaranteeBack && !isCancelled(s) && !isReleased(s) && p.tone === "done" && partDone(s, me.org.id))
-    return { tone: "done", title: words.tx("Nothing needed from you right now", "لا شيء مطلوب منكم الآن"),
+    return { tone: "done", title: inLang(words.tx, msg("lead.planOf.757")),
       // (true whatever stage the clearance is at: these parties' views don't carry customs' side, so the release isn't
       // theirs to be told here, and "until the goods are released" read on after it; D189)
-      body: words.tx("Everything asked of you is in. The file stays open in case more is asked.", "وصل كل ما طُلب منكم. ويبقى الملف مفتوحاً تحسّباً لطلب المزيد.") };
+      body: inLang(words.tx, msg("plan.x2")) };
   // a bank's part on the file isn't done while its shipping guarantee is out with the carrier's agent: its liability under
   // it runs until an original bill is handed in in its place and the guarantee comes back to it, cancelled (manual run
   // E7: Gulf Bank read "Your part on this file is done" over its guarantee GB-SG-26-00418, still out). It waits for it.
@@ -463,7 +463,7 @@ function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
   // and added to its account's papers, the file takes it; told once nothing else on the file is its to do now
   const lic = s.checks.find((c) => c.key === CHECK.licence && c.state === "fail");
   if (!lic || !importerSeat(s, me.org.id) || isCancelled(s) || isDeclared(s) || p.tone === "do" || p.tone === "fix") return p;
-  return { tone: "fix", title: words.tx("Renew your import licence", "جدّدوا رخصة الاستيراد"),
-    body: `${words.L(lic.detail).replace(/: [^:]*$/, ".")} ${words.tx("Renew it with the Ministry of Commerce and Industry and add the renewed licence to your company's papers: the file takes it, and the declaration can be approved.", "جدّدوها لدى وزارة التجارة والصناعة وأضيفوا الرخصة المجدّدة إلى أوراق شركتكم: يأخذها الملف، ويمكن اعتماد البيان.")}`,
-    primary: { kind: "link", href: "/trade/papers/", label: words.tx("Renew the licence", "جدّدوا الرخصة") } };
+  return { tone: "fix", title: inLang(words.tx, msg("plan.renewLicence", { il: { docType: "IL", of: "you" } }), { s }),
+    body: `${words.L(lic.detail).replace(/: [^:]*$/, ".")} ${inLang(words.tx, msg("plan.x3"))}`,
+    primary: { kind: "link", href: "/trade/papers/", label: inLang(words.tx, msg("lead.brokerLicence.renewLink")) } };
 }

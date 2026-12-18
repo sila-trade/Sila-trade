@@ -1,4 +1,4 @@
-import { edged, msg, renderBi, fragment, type RefOf, dotted } from "./msg";
+import { edged, msg, renderBi, fragment, type RefOf, dotted,  } from "./msg";
 import { type Bi, isolate, lowerFirst } from "../i18n";
 import { WIZARD_UI } from "./wizard-ui";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
@@ -8,6 +8,7 @@ import { BULK_CARGO, termOf } from "./mode-words";
 import { billForm } from "./catalog";
 import { dueOf } from "./engine";
 import { codesConfirmed, keptByImporter, sentBack } from "./rows";
+import { catalogued } from "./catalogued";
 
 // What the goods and duty card says (goods.tsx): the invoice it waits for, each line's code and duty, the duty-free claim,
 // the customs system's figure against the estimate, and the codes confirmed, as functions of the file (the owner,
@@ -23,7 +24,7 @@ export function goodsWaitingWords(st: Pick<State, "orgs">, s: Shipment) {
     return { title: renderBi(msg("goods.goodsWaitingWords.1", { imp: { org: s.importer, or: msg("part.importer") } }), { st }), sub: renderBi(msg("goods.goodsWaitingWords.2", { imp: { org: s.importer, or: msg("part.importer") } }), { st }) };
   }
   const by = it?.owner ?? s.exporter;
-  return { title: b("Waiting for the supplier's invoice", "بانتظار فاتورة المورد"),
+  return { title: catalogued("goodsWords.t1"),
     // (its due day once the dates set it: before then, none is said)
     sub: renderBi(msg("goods.waiting.sub", { who: { org: by, role: true }, due: { date: dueOf(it) } }), { st: st as never, s }) };
 }
@@ -31,11 +32,11 @@ export function goodsWaitingWords(st: Pick<State, "orgs">, s: Shipment) {
 /** A part of the customs value the delivery terms already include. */
 export const inPriceWords = (rule: string): Bi => fragment(msg("goods.goodsWaitingWords.3", { rule: { code: `${rule}` } }));
 /** The invoice form's field for a D-term price's costs after import, shown apart on the invoice (value.ts afterImport). */
-export const afterImportField: Bi = b("Duty and delivery after import included in the price, if the invoice shows them apart", "الرسوم والتوصيل بعد الاستيراد المشمولة في السعر، إن فصلتها الفاتورة");
+export const afterImportField: Bi = catalogued("goodsWords.t2");
 /** A D-term price's costs after import, shown apart on the invoice and taken off the customs value (value.ts afterImport). */
 export const afterImportWords = (a: { amount: number; currency: string }): { line: Bi; note: Bi } => ({
   line: renderBi(msg("goods.afterImportOff", { amount: { money: a.amount, currency: a.currency } })),
-  note: b("The duty and the delivery after import that the invoice shows apart are taken off the value. ", "وتُطرح من القيمة الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة. ") });
+  note: catalogued("goods.afterImportNote") });
 /** A line's code that isn't Kuwait's twelve digits, and a specific duty estimated at 5%. */
 /** A line customs' own HS search splits into others: the broker picks the subdivision. */
 export const unlistedCodeWords = (): Bi => renderBi(msg("goods.unlistedCode"));
@@ -61,7 +62,7 @@ export const ratesWords = (date: string): Bi => renderBi(msg("goods.codesConfirm
 
 /** The file's checks, counted (checks.tsx): what failed, what to note, what passed, what waits for documents. */
 export function checksCountWords({ fails, warns, passed, waiting }: { fails: number; warns: number; passed: number; waiting: number }): Bi {
-  const head = fails ? fragment(msg("goods.checksCountWords.1", { fails: { n: fails } })) : warns ? fragment(msg("goods.checksCountWords.2", { warns: { n: warns } })) : waiting ? fragment(msg("goods.checksCountWords.3", { passed: { n: passed } })) : b("All passed", "اجتازت كلها");
+  const head = fails ? fragment(msg("goods.checksCountWords.1", { fails: { n: fails } })) : warns ? fragment(msg("goods.checksCountWords.2", { warns: { n: warns } })) : waiting ? fragment(msg("goods.checksCountWords.3", { passed: { n: passed } })) : catalogued("goodsWords.t3");
   const parts = [head, fails > 0 && warns > 0 ? fragment(msg("goods.checksCountWords.2", { warns: { n: warns } })) : undefined, waiting > 0 ? fragment(msg("goods.checksCountWords.5", { waiting: { n: waiting } })) : undefined].filter((x): x is Bi => !!x);
   return dotted(parts);
 }
@@ -78,11 +79,11 @@ export const SUPPLIERS_SHOWN = 6;
  */
 export function supplierPickWords(total: number, forClient = false) {
   return {
-    search: forClient ? b("Search your client's suppliers", "ابحثوا في مورّدي عميلكم") : b("Search your suppliers", "ابحثوا في مورّديكم"),
-    placeholder: b("Name, e-mail or country", "الاسم أو البريد أو الدولة"),
+    search: forClient ? catalogued("goodsWords.t4") : catalogued("goodsWords.t5"),
+    placeholder: catalogued("goodsWords.t6"),
     recent: total > SUPPLIERS_SHOWN ? renderBi(msg("goods.supplierPickWords.1", { sUPPLIERSSHOWN: { n: SUPPLIERS_SHOWN }, total: { n: total } })) : undefined,
-    none: forClient ? b("None of your client's suppliers matches. Check the spelling, or add it as a new supplier.", "لا يطابق البحثَ أيٌّ من مورّدي عميلكم. تحقّقوا من الكتابة، أو أضيفوه مورّداً جديداً.")
-      : b("None of your suppliers matches. Check the spelling, or add it as a new supplier.", "لا يطابق البحثَ أيٌّ من مورّديكم. تحقّقوا من الكتابة، أو أضيفوه مورداً جديداً.") };
+    none: forClient ? catalogued("goodsWords.t7")
+      : catalogued("goodsWords.t8") };
 }
 
 /**
@@ -92,20 +93,19 @@ export function supplierPickWords(total: number, forClient = false) {
  */
 export function otherSuppliersWords(first: string) {
   return {
-    title: b("Goods from another supplier", "بضاعة من مورد آخر"),
-    hint: b("Goods bought from more than one supplier and loaded together: each supplier sends its own invoice for its goods. Paid on open account, in advance or of no commercial value; under a letter of credit or a documentary collection, one supplier.",
-      "بضاعة اشتُريت من أكثر من مورد وشُحنت معاً: يرسل كل مورد فاتورته عن بضاعته. بالدفع بالحساب المفتوح أو مقدماً أو دون قيمة تجارية؛ وفي الاعتماد المستندي أو التحصيل المستندي مورد واحد."),
-    add: b("Add another supplier", "أضيفوا مورداً آخر"),
-    which: b("Which supplier", "أي مورد"),
-    newOne: b("A new supplier", "مورد جديد"),
-    remove: b("Remove this supplier", "احذفوا هذا المورد"),
+    title: catalogued("goodsWords.t9"),
+    hint: renderBi(msg("goodsWords.n1", { d: { docType: "LC" } })),
+    add: catalogued("goodsWords.t10"),
+    which: catalogued("goodsWords.t11"),
+    newOne: catalogued("goodsWords.t12"),
+    remove: catalogued("goodsWords.t13"),
     // (the first supplier's goods, once another's are on the form too)
     firstGoods: renderBi(msg("goods.firstSupplier", { name: { code: first } })),
-    goods: b("Find its goods", "ابحثوا عن بضاعته"),
+    goods: catalogued("goodsWords.t14"),
     // (its own country unless that is a GCC or Arab one: that origin is a duty-free claim, stated, never assumed)
-    madeIn: b("Where its goods are made", "أين تُصنع بضاعته"),
-    madeInOwn: b("Its own country", "بلده"),
-    moreGoods: b("Add more of its goods", "أضيفوا بضاعة أخرى له"),
+    madeIn: catalogued("goodsWords.t15"),
+    madeInOwn: catalogued("goodsWords.t16"),
+    moreGoods: catalogued("goodsWords.t17"),
     // (the form's preview: each further supplier owes its own invoice, asked as the file opens, on its own link; D248)
     owner: (name: string) => b(name || "Your other supplier", name || "المورد الآخر"),
     asked: (name: string) => renderBi(msg("goods.supplier.asked", { name: { code: name }, inv: { docType: "INV" } })) };
@@ -116,8 +116,8 @@ export function otherSuppliersWords(first: string) {
  * before a broker or forwarder is named there is nobody to list, so the sentence ends there.
  */
 export const autoSendWords = (listed: number) => (listed
-  ? b("Each goes to the parties that use it as soon as it comes in:", "يذهب كل مستند فور وصوله إلى الأطراف التي تستخدمه:")
-  : b("Each goes to the parties that use it as soon as it comes in.", "يذهب كل مستند فور وصوله إلى الأطراف التي تستخدمه."));
+  ? catalogued("goodsWords.t18")
+  : catalogued("goodsWords.t19"));
 
 /**
  * The opening form's first line of "What happens when you open the file" (new-shipment.tsx): the order goes to the
@@ -138,42 +138,40 @@ export function orderGoesWords(o: { name: string; email?: string; payment: strin
  */
 export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; collection?: "dp" | "da"; drawing?: { ref: string }; financing?: Financing;
   mode?: Mode | ""; bill?: BlKind | ""; telex?: boolean; multimodal?: boolean; bulk?: boolean }, supplier?: Bi): Bi[] {
-  const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد");
+  const sup = supplier?.en.trim() ? supplier : catalogued("part.supplier");
   // (the supplier by its name where the form has it, in both languages)
   const named = { named: { key: supplier?.en.trim() ? "yes" : "no" }, supplier: { text: sup } };
   const out: Bi[] = [];
   if (d.incoterm) out.push(buyerCarries(d.incoterm)
-    ? b("You book and pay the main transport. Name your forwarder on the next step if you have one.", "تحجزون أنتم النقل الرئيسي وتدفعونه. اذكروا وكيل شحنكم في الخطوة التالية إن وُجد.")
+    ? catalogued("goodsWords.t20")
     : renderBi(msg("goods.deal.sellerBooks", { ...named, terms: { key: d.incoterm === "DDP" ? "ddp" : d.incoterm === "CIF" || d.incoterm === "CIP" ? "insured" : "other" } })));
   if (d.payment === "lc" && d.drawing) out.push(renderBi(msg("goods.deal.furtherDrawing", { ...named, lc: { docType: "LC", short: true }, ref: { code: d.drawing.ref }, pro: { docType: "PROFORMA" } })));
-  else if (d.payment === "lc") out.push(b("The supplier accepts the order and sends its proforma invoice. Your bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ويصدر بنككم الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع."));
+  else if (d.payment === "lc") out.push(renderBi(msg("goods.deal.lc", { pro: { docType: "PROFORMA", of: "it" } })));
   // the deal first under every payment: the supplier's proforma states it, and its shipping documents follow
-  else if (d.payment === "cad" && d.collection === "da") out.push(b("The supplier accepts the order and sends its proforma invoice. Its documents then go through the banks with its collection instruction: your bank presents them to you, and hands them over when you accept the draft.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ثم تُرسل مستنداته عبر البنوك مع تعليمات التحصيل: يقدّمها بنككم إليكم ويسلّمها عند قبولكم الكمبيالة."));
-  else if (d.payment === "cad") out.push(b("The supplier accepts the order and sends its proforma invoice. Its documents then go through the banks with its collection instruction: your bank presents them to you, and hands them over when you pay.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ثم تُرسل مستنداته عبر البنوك مع تعليمات التحصيل: يقدّمها بنككم إليكم ويسلّمها عند الدفع."));
-  else if (d.payment === "advance") out.push(b("The supplier accepts the order and sends its proforma invoice: you pay against it, and the supplier ships once the money is in. No bank handles the documents: the supplier sends them to you.", "يقبل المورد الطلب ويرسل فاتورته المبدئية: تدفعون بموجبها، ويشحن المورد بعد وصول المبلغ. ولا يتولى أي بنك المستندات: يرسلها المورد إليكم."));
+  else if (d.payment === "cad" && d.collection === "da") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "acceptance" } })));
+  else if (d.payment === "cad") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "payment" } })));
+  else if (d.payment === "advance") out.push(renderBi(msg("goods.deal.advance", { pro: { docType: "PROFORMA", of: "it" } })));
   // (nothing sold: no deal comes first; the supplier sends its proforma invoice for customs with its shipping documents)
-  else if (d.payment === "ncv") out.push(b("Nothing is paid: the supplier sends its proforma invoice, stating the goods' value for customs, with its shipping documents. Customs charges duty on that value.", "لا يُدفع شيء: يرسل المورد فاتورته المبدئية التي تذكر قيمة البضاعة للجمارك مع مستندات الشحن، وتُحتسب الرسوم الجمركية على تلك القيمة."));
-  else if (d.payment) out.push(b("The supplier accepts the order and sends its proforma invoice, then its shipping documents. No bank handles the documents: the supplier sends them to you.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ثم مستندات الشحن. ولا يتولى أي بنك المستندات: يرسلها المورد إليكم."));
+  else if (d.payment === "ncv") out.push(renderBi(msg("goods.deal.ncv", { pro: { docType: "PROFORMA", of: "it" } })));
+  else if (d.payment) out.push(renderBi(msg("goods.deal.open", { pro: { docType: "PROFORMA", of: "it" } })));
   // financed by the bank, as chosen with the file: what it means in practice, the bank deciding it
   const financed = d.financing && financeable(d) ? d.financing : undefined;
-  if (financed === "murabaha") out.push(b("With Murabaha, the supplier accepts the order subject to your bank's financing. Your bank decides it, then buys the goods and sells them to you, payable later.", "وفي المرابحة يقبل المورد الطلب رهناً بتمويل بنككم. يقرّر البنك التمويل، ثم يشتري البضاعة ويبيعها لكم بثمن مؤجل."));
-  else if (financed === "trust_receipt") out.push(b("With the import loan, your bank decides it, then pays for the documents and releases them to you against your trust receipt. You repay the loan later.", "وفي قرض الاستيراد يقرّر بنككم التمويل، ثم يدفع قيمة المستندات ويفرج عنها إليكم مقابل إيصال الأمانة. وتسدّدون القرض لاحقاً."));
+  if (financed === "murabaha") out.push(catalogued("goodsWords.t21"));
+  else if (financed === "trust_receipt") out.push(catalogued("goodsWords.t22"));
   // by sea, how the bill reaches the importer follows the form agreed
   const banks = throughBanks(d);
   if (d.payment && d.mode === "sea" && d.bill) out.push(d.bill === "ebl"
-    ? banks ? b("The eBL passes through the banks in Sila, with nothing to courier.", "يمر سند الشحن الإلكتروني عبر البنوك في صلة دون بريد.")
-      : b("The eBL passes to you in Sila, with nothing to courier.", "ينتقل سند الشحن الإلكتروني إليكم في صلة دون بريد.")
+    ? banks ? catalogued("goodsWords.t23")
+      : catalogued("goodsWords.t24")
     : d.bill === "paper"
-      ? banks ? b("The paper originals travel through the banks.", "تمر الأصول الورقية عبر البنوك.")
-        : d.telex ? b("The supplier surrenders the originals at origin (telex release): the shipping agent releases the goods to you without one.", "يسلّم المورد الأصول في بلد الشحن (إفراج برقي): يسلّم الوكيل الملاحي البضاعة إليكم دون أصل.")
-        : b("The paper originals come to you by courier.", "تصلكم الأصول الورقية بالبريد السريع.")
-      : b("No originals: the goods are released to you as named consignee.", "لا أصول: تُسلَّم إليكم البضاعة بصفتكم المرسل إليه المسمّى."));
+      ? banks ? catalogued("goodsWords.t25")
+        : d.telex ? renderBi(msg("goods.deal.telex", { telex: { docType: "TELEX", a: true } }))
+        : catalogued("goodsWords.t26")
+      : catalogued("goodsWords.t27"));
   // (into a Kuwaiti port or the airport, the forwarder's agent there takes the goods from the last carrier and releases
   // them to the holder of this bill: engine.ts underHouseBill)
-  if (d.multimodal && d.mode !== "land") out.push(b("One multimodal bill of lading from origin covers every leg to Kuwait. The forwarder's agent where the goods arrive releases them against it. Its originals come by courier or through the banks.",
-    "يغطي سند شحن متعدد الوسائط واحد من بلد المنشأ كل مراحل النقل حتى الكويت، ويفرج وكيل الشحن حيث تصل البضاعة عنها مقابله. وتصل أصوله بالبريد السريع أو عبر البنوك."));
-  if (d.mode === "land" && d.multimodal) out.push(b("One multimodal bill of lading from origin covers the sea leg to the GCC port and the road leg to the border. Its originals come by courier or through the banks, not with the truck.",
-    "يغطي سند شحن متعدد الوسائط واحد من بلد المنشأ الرحلة البحرية إلى الميناء الخليجي والرحلة البرية حتى المنفذ، وتصل أصوله بالبريد السريع أو عبر البنوك لا مع الشاحنة."));
+  if (d.multimodal && d.mode !== "land") out.push(renderBi(msg("goods.deal.multimodal", { bl: { docType: "BL", a: true }, land: { key: "no" } })));
+  if (d.mode === "land" && d.multimodal) out.push(renderBi(msg("goods.deal.multimodal", { bl: { docType: "BL", a: true }, land: { key: "yes" } })));
   // (in bulk, the bill the parties agreed: a charter party bill on paper, or the sea waybill or eBL, with no containers on it)
   if (d.bulk) out.push(d.bill === "swb" || d.bill === "ebl"
     ? renderBi(msg("goods.deal.bulkOn", { bulk: { text: BULK_CARGO }, doc: { docType: billForm({ mode: "sea", billKind: d.bill }, "BL") }, supplier: { text: sup }, weight: { docType: "WEIGHT" }, pl: { docType: "PL" } }))
@@ -211,8 +209,8 @@ export const openingWords = {
   byEmail: (email: string): Bi => renderBi(msg("goods.dealMeansWords.8", { email: { code: `${email}` } })),
   /** the clearance left to another party: it names the broker (`who`: its name; the party's role where it has none yet) */
   /** the button that asks whoever arranges the clearance: named, never "them" (run H, D384) */
-  askArrange: (as: "supplier" | "line" | "forwarder"): Bi => (as === "forwarder" ? b("Ask your forwarder to arrange it", "اطلبوا من وكيل شحنكم ترتيبه")
-    : as === "line" ? b("Ask the shipping line to arrange it", "اطلبوا من الخط الملاحي ترتيبه") : b("Ask the supplier to arrange it", "اطلبوا من المورد ترتيبه")),
+  askArrange: (as: "supplier" | "line" | "forwarder"): Bi => (as === "forwarder" ? catalogued("goodsWords.t28")
+    : as === "line" ? catalogued("goodsWords.t29") : catalogued("goodsWords.t30")),
   arranging: (as: "supplier" | "line" | "forwarder", who?: string): Bi => {
     // (the line by its part, as the opening form names it: its words are the carriage's, wizard-ui.ts)
     const named = who?.trim() ? b(who.trim(), who.trim()) : as === "line" ? b(lowerFirst(WIZARD_UI.theShippingLineOrIts.en), WIZARD_UI.theShippingLineOrIts.ar) : undefined;
@@ -240,7 +238,7 @@ export const wizardWords = {
    * payment in the sentence's own case (the run of 10 November) */
   carryingOn: (x: { supplier?: Bi; goods?: Bi; way?: Bi; terms?: string; payment?: Bi }): Bi => {
     const chosen = [x.supplier, x.goods && b(lowerFirst(x.goods.en), x.goods.ar), x.way, x.terms ? b(x.terms, x.terms) : undefined, x.payment && b(lowerFirst(x.payment.en), x.payment.ar)].filter((y): y is Bi => !!y?.en.trim());
-    return chosen.length ? renderBi(msg("goods.carryingOn", { chosen: { list: chosen.map((y) => ({ text: y })), join: "semi" } })) : b("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتموها.");
+    return chosen.length ? renderBi(msg("goods.carryingOn", { chosen: { list: chosen.map((y) => ({ text: y })), join: "semi" } })) : catalogued("goodsWords.t31");
   },
   howPay: (supplier?: Bi, client = false): Bi => renderBi(msg("goods.dealMeansWords.19", { named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } }, buyer: { key: client ? "client" : "you" } })),
   underCredit: (ref: string): Bi => renderBi(msg("goods.dealMeansWords.20", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` } })),

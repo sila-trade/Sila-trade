@@ -1,12 +1,11 @@
-import type { Bi } from "../i18n";
 import { cmpDate, customsReview } from "./engine";
 import type { PageBlock } from "./page";
 import { agencyChecks, checkSummary, deskTab } from "./agency";
 import { attentionOf, signalsOf } from "./signals";
 import type { Org, Shipment, State } from "./types";
 import { daysToArrival } from "./arrival";
+import { catalogued } from "./catalogued";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 // The regulators' desks (customs/page.tsx, agency/page.tsx) as data (page.ts): their files in groups, each a card with its
 // title and a row per file (its key the file's number). The desks draw them and decide nothing: which group a file is
@@ -20,12 +19,12 @@ const rowsOf = (files: Shipment[]): PageBlock["rows"] => files.map((s) => ({ key
 export function arrivalGroups(files: Shipment[], now: number, past = false): PageBlock[] {
   const at = (x: Shipment) => daysToArrival(x.eta, now);
   return [
-    ...(past ? [{ key: "past", title: b("Arrived", "وصلت"), files: files.filter((s) => at(s) !== undefined && at(s)! < 0) }] : []),
-    { key: "today", title: b("Today", "اليوم"), files: files.filter((s) => at(s) === 0) },
-    { key: "tomorrow", title: b("Tomorrow", "غداً"), files: files.filter((s) => at(s) === 1) },
-    { key: "week", title: b("This week", "هذا الأسبوع"), files: files.filter((s) => at(s) !== undefined && at(s)! > 1 && at(s)! <= 7) },
-    { key: "later", title: b("Later", "لاحقاً"), files: files.filter((s) => at(s) !== undefined && at(s)! > 7) },
-    { key: "unknown", title: b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد"), files: files.filter((s) => !s.eta) },
+    ...(past ? [{ key: "past", title: catalogued("customsCard.t21"), files: files.filter((s) => at(s) !== undefined && at(s)! < 0) }] : []),
+    { key: "today", title: catalogued("deskGroups.t1"), files: files.filter((s) => at(s) === 0) },
+    { key: "tomorrow", title: catalogued("deskGroups.t2"), files: files.filter((s) => at(s) === 1) },
+    { key: "week", title: catalogued("deskGroups.t3"), files: files.filter((s) => at(s) !== undefined && at(s)! > 1 && at(s)! <= 7) },
+    { key: "later", title: catalogued("deskGroups.t4"), files: files.filter((s) => at(s) !== undefined && at(s)! > 7) },
+    { key: "unknown", title: catalogued("agencyWords.t8"), files: files.filter((s) => !s.eta) },
   ].filter((d) => d.files.length).map((d) => ({ id: "a group", key: d.key, shown: true, title: d.title, rows: rowsOf(d.files) }));
 }
 
@@ -34,10 +33,10 @@ export function arrivalGroups(files: Shipment[], now: number, past = false): Pag
 export function signalGroups(st: State, files: Shipment[], now: number): PageBlock[] {
   const level = (x: Shipment) => attentionOf(signalsOf(st, x, now));
   return [
-    { key: "close", title: b("Look closely", "يستحق التدقيق"), files: files.filter((x) => level(x) === "high") },
-    { key: "check", title: b("Worth a check", "يستحق التحقق"), files: files.filter((x) => level(x) === "medium") },
-    { key: "low", title: b("Minor signals", "مؤشرات طفيفة"), files: files.filter((x) => level(x) === "low") },
-    { key: "none", title: b("No signals", "لا مؤشرات"), files: files.filter((x) => !["high", "medium", "low"].includes(level(x) ?? "")) },
+    { key: "close", title: catalogued("customsCard.t27"), files: files.filter((x) => level(x) === "high") },
+    { key: "check", title: catalogued("customsCard.t7"), files: files.filter((x) => level(x) === "medium") },
+    { key: "low", title: catalogued("deskGroups.t5"), files: files.filter((x) => level(x) === "low") },
+    { key: "none", title: catalogued("deskGroups.t6"), files: files.filter((x) => !["high", "medium", "low"].includes(level(x) ?? "")) },
   ].filter((r) => r.files.length).map((d) => ({ id: "a group", key: d.key, shown: true, title: d.title, rows: rowsOf(d.files) }));
 }
 
@@ -59,7 +58,7 @@ export function customsDesk(st: State, files: Shipment[], now: number) {
   // minor one, "Minor signals" where each has one, both names otherwise (manual run M1 F34: the tab read "Minor or no
   // signals 12" over a group headed "No signals 12")
   const minor = lists.none.filter((x) => level(x) === "low").length;
-  const noneLabel = minor === 0 ? b("No signals", "لا مؤشرات") : minor === lists.none.length ? b("Minor signals", "مؤشرات طفيفة") : b("Minor or no signals", "مؤشرات طفيفة أو لا مؤشرات");
+  const noneLabel = minor === 0 ? catalogued("deskGroups.t6") : minor === lists.none.length ? catalogued("deskGroups.t5") : catalogued("deskGroups.t7");
   return { lists, noneLabel, toReview: (xs: Shipment[]) => xs.filter((x) => !customsReview(x)).length,
     // all of them: one card per level, in rank order; a tab by arrival day
     groups: (tab: keyof typeof lists) => (tab === "all" ? signalGroups(st, open, now) : arrivalGroups(lists[tab], now)) };

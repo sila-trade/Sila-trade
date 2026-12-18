@@ -1,4 +1,4 @@
-import { counted, fragment, msg, renderBi, inLang } from "./msg";
+import { counted, dottedIn, fragment, msg, renderBi, inLang } from "./msg";
 import { fmtAmount, fmtDate, fmtFils, fmtNum, roundTo } from "../format";
 import { HOME } from "./home";
 import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
@@ -20,6 +20,7 @@ import { customsValue, type ValuePart, valueRestsOn, valueUplift } from "./value
 import { draftBill, isSilaBill } from "./bills";
 import { docIn, fromQuestion, rowDoc, rowDocId } from "./rows";
 import { boxLabel, type FormBox } from "./declaration-form";
+import { catalogued } from "./catalogued";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono).
  * `box`: the boxes of the customs declaration it goes in (declaration-form.ts), none where the form has none for it. */
@@ -33,17 +34,17 @@ export const sheetSource = (s: Pick<Shipment, "checklist">, r: Pick<SheetRow, "k
   const name = many ?? docOn(s as Shipment, r.from.type, "short");
   return L(name).toLowerCase() === r.k.toLowerCase() ? undefined : L(name);
 };
-const SOURCES: Partial<Record<DocType, Bi>> = { INV: { en: "Invoices", ar: "الفواتير" }, PL: { en: "Packing lists", ar: "قوائم التعبئة" } };
+const SOURCES: Partial<Record<DocType, Bi>> = { INV: catalogued("filing.t1"), PL: catalogued("filing.t2") };
 
 /** The declaration's parts, as the customs declaration groups them. */
 export type SheetGroup = "declaration" | "parties" | "transport" | "goods" | "value" | "documents";
 export const SHEET_GROUPS: Record<SheetGroup, Bi> = {
-  declaration: { en: "Declaration", ar: "البيان" },
-  parties: { en: "Parties", ar: "الأطراف" },
-  transport: { en: "Transport", ar: "النقل" },
-  goods: { en: "Goods and packages", ar: "البضاعة والطرود" },
-  value: { en: "Value and duty", ar: "القيمة والرسوم" },
-  documents: { en: "Certificates and permits", ar: "الشهادات والتصاريح" },
+  declaration: catalogued("filing.t3"),
+  parties: catalogued("filing.t4"),
+  transport: catalogued("filing.t5"),
+  goods: catalogued("filing.t6"),
+  value: catalogued("filing.t7"),
+  documents: catalogued("filing.t8"),
 };
 
 type Words = { L: (b: Bi) => string; tx: (en: string, ar: string) => string; lang: Lang };
@@ -54,16 +55,16 @@ export const reportIdOf = (s: Shipment) =>
 
 /** What the importer reads about the duty once the declaration is filed: none to pay where Sila's estimate puts none on the goods. */
 function dutyOnFilingNow(st: State, s: Shipment): Bi {
-  if (paidAtEntry(st, s)) return { en: "The duty was paid at the goods' first point of entry into the GCC; the customs system doesn't charge it again.", ar: "سُدّدت الرسوم في منفذ دخول البضاعة الأول إلى دول المجلس، ولا يحصّلها النظام الجمركي مرة أخرى." };
+  if (paidAtEntry(st, s)) return catalogued("filing.t18");
   const est = sheetDuty(st, s);
   return est.rated && est.each.length && !est.unknown && est.kwd === 0
     // (Sila's estimate, never customs' assessment, which is customs' own and comes after filing: manual run M9 F118)
-    ? { en: "Sila's estimate puts no duty on these goods. The customs system assesses it; any duty payment request comes to you on Customs eServices.", ar: "لا رسوم على هذه البضائع في تقدير صلة. ويقدّرها النظام الجمركي، وأي طلب لدفع الرسوم يصلكم على الخدمات الإلكترونية للجمارك." }
+    ? catalogued("filing.dutyNone")
     // (delivered duty paid: the request still comes to the importer of record, and the supplier bears the duty: Incoterms
     // 2020 DDP A9)
     : termsOf(s.incoterm)?.sellerClears
-      ? { en: "The duty payment request comes to you on Customs eServices; under DDP the supplier bears the duty.", ar: "يصلكم طلب دفع الرسوم على الخدمات الإلكترونية للجمارك، ويتحمّل المورد الرسوم بموجب شرط DDP." }
-      : { en: "The duty payment request comes to you on Customs eServices.", ar: "يصلكم طلب دفع الرسوم على الخدمات الإلكترونية للجمارك." };
+      ? renderBi(msg("filing.dutyRequest", { ddp: { key: "yes" } }))
+      : renderBi(msg("filing.dutyRequest", { ddp: { key: "no" } }));
 }
 
 
@@ -159,9 +160,9 @@ function dutySaidNow(st: State, s: Shipment, { tx, lang }: Words, part: "all" | 
   // (the customs duty alone at none, beside an anti-dumping duty in box 48C: none of it is "duty-free")
   if (part === "customs" && all.antiDumpingKwd > 0 && est.rated && est.kwd === 0) return fmtFils(0, lang);
   // 0% on every line in the tariff (and no origin claim behind it): nothing to convert into dinars
-  if (est.each.every((x) => x.tariff && !x.gcc && !x.arab && !x.specific && x.rate === 0)) return tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة");
+  if (est.each.every((x) => x.tariff && !x.gcc && !x.arab && !x.specific && x.rate === 0)) return inLang(tx, msg("filing.x1"));
   // (GCC goods, and Arab goods under GAFTA: the sheet reads either claim as the check does; OD-76)
-  if (!est.each.every((x) => x.gcc || x.arab)) return !est.rated ? undefined : est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة") : fmtFils(est.kwd, lang);
+  if (!est.each.every((x) => x.gcc || x.arab)) return !est.rated ? undefined : est.kwd === 0 && !est.each.some((x) => !x.tariff) ? inLang(tx, msg("filing.x1")) : fmtFils(est.kwd, lang);
   // GCC goods whose certificate bears the claim out owe none, whatever the invoice's currency: no rate needed to say so
   // (each group's claim on a file with goods of both: the duty is what the claims not borne out leave owed; engine.ts originClaims)
   const coo = docOf(st, s, "COO"), claims = originClaims(st, s), claim = claims[0], unmet = claims.filter((c) => c.state !== "pass" && c.state !== "warn"), met = !unmet.length;
@@ -221,12 +222,12 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
     const rated = curs.some((c) => c !== HOME.currency.code && hasRate(c));
     return !rated ? inLang(tx, msg("check.validity.pass", { certs: { list: each, join: "semi" } }))
       : inLang(tx, msg("filing.rateSource", { rates: { list: each, join: "semi" }, fx: { key: fx ? "yes" : "no" }, kept: { key: declRates(s) ? "yes" : "no" },
-        source: { text: fx ? fragment(msg("filing.sheetRows.2", { source: { text: fx.source === FX_CBK ? bodyName("cbk") : fx.source === FX_CBK_MIRROR ? { en: "the Central Bank of Kuwait's table as Frankfurter (frankfurter.dev) republishes it", ar: "جدول بنك الكويت المركزي كما يعيد نشره موقع Frankfurter" } : { en: fx.source, ar: fx.source } }, date: { date: fx.date } })) : { en: "", ar: "" } } }));
+        source: { text: fx ? fragment(msg("filing.sheetRows.2", { source: { text: fx.source === FX_CBK ? bodyName("cbk") : fx.source === FX_CBK_MIRROR ? catalogued("filing.fxMirror") : { en: fx.source, ar: fx.source } }, date: { date: fx.date } })) : { en: "", ar: "" } } }));
   };
   const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${fmtAmount(p.amount ?? 0, p.currency ?? "", lang)}`, from: p.doc }
-    : { v: p.state === "included" ? inLang(tx, msg("filing.sheetRows.1", { rule: { code: `${v.rule}` } })) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
-      : p.doc ? tx("Not stated on the insurance document", "غير مذكور في مستند التأمين") : tx("None on the file", "لا يوجد في الملف"), from: p.doc };
-  const means = s.mode === "sea" ? [tr?.vessel, tr?.voyage].filter(Boolean).join(" · ")
+    : { v: p.state === "included" ? inLang(tx, msg("filing.sheetRows.1", { rule: { code: `${v.rule}` } })) : p.state === "owed" ? inLang(tx, msg("engine.originWaitWords.2", { c: { list: [{ docType: "FREIGHT" }] } }), { s })
+      : p.doc ? inLang(tx, msg("filing.x2")) : inLang(tx, msg("filing.x3")), from: p.doc };
+  const means = s.mode === "sea" ? dottedIn([tr?.vessel, tr?.voyage], lang)
     : s.mode === "air" ? tr?.flight ?? "" : tr?.plate ?? "";
   const place = (p?: Bi, code?: string) => (p ? `${L(p)}${code ? ` (${code})` : ""}` : code ?? "—");
   const gcc = est.each.length > 0 && est.each.every((x) => x.gcc);
@@ -249,23 +250,23 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
   const kept = keptParties(s);
   const rows: Omit<SheetRow, "group">[][] = [
     [
-      { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي"), box: ["3"] },
-      { k: tx("Customs post", "المركز الجمركي"), v: L(POSTS[s.post].name), box: ["4"] },
+      { k: inLang(tx, msg("filing.x4")), v: inLang(tx, msg("filing.x5")), box: ["3"] },
+      { k: inLang(tx, msg("filing.x6")), v: L(POSTS[s.post].name), box: ["4"] },
       // in the declaration's remarks: any officer gets from the declaration back to the file and its checked documents
-      { k: tx("Sila reference (remarks)", "مرجع صلة (الملاحظات)"), v: s.id, id: true, box: ["45"] },
+      { k: inLang(tx, msg("filing.x7")), v: s.id, id: true, box: ["45"] },
     ],
     [
-      { k: tx("Importer", "المستورد"), v: L(imp.name), box: ["6"] },
-      { k: tx("Commercial registration", "السجل التجاري"), v: (kept ? kept.cr : imp.ids.cr) ?? "—", id: true, box: ["12"] },
-      { k: tx("Import licence", "رخصة الاستيراد"), v: il?.number ?? (kept ? kept.importLicence : imp.ids.importLicence) ?? "—", from: il, id: true },
+      { k: inLang(tx, msg("partiesCard.t1")), v: L(imp.name), box: ["6"] },
+      { k: L(docOn(s, "CR")), v: (kept ? kept.cr : imp.ids.cr) ?? "—", id: true, box: ["12"] },
+      { k: L(docOn(s, "IL")), v: il?.number ?? (kept ? kept.importLicence : imp.ids.importLicence) ?? "—", from: il, id: true },
       // the code the declaration names the importer by in Kuwait Customs' system, from its account
-      { k: tx("Importer's customs code", "الكود الجمركي للمستورد"), v: (kept ? kept.customsCode : imp.ids.customsCode) ?? "—", id: true, box: ["43"] },
+      { k: inLang(tx, msg("filing.x8")), v: (kept ? kept.customsCode : imp.ids.customsCode) ?? "—", id: true, box: ["43"] },
       // its GCC authorised economic operator certificate, where it holds one (audit LKW-014)
-      ...((kept ? kept.aeo : imp.ids.aeo) ? [{ k: tx("Authorised economic operator", "المشغل الاقتصادي المعتمد"), v: `${(kept ? kept.aeo : imp.ids.aeo)!} · ${country((kept ? kept.aeoBy : imp.ids.aeoBy) ?? "")}`, id: true, box: ["44"] as FormBox[] }] : []),
+      ...((kept ? kept.aeo : imp.ids.aeo) ? [{ k: inLang(tx, msg("filing.x9")), v: `${(kept ? kept.aeo : imp.ids.aeo)!} · ${country((kept ? kept.aeoBy : imp.ids.aeoBy) ?? "")}`, id: true, box: ["44"] as FormBox[] }] : []),
       // (each invoice's seller: a file with two suppliers has two exporters)
-      { k: tx("Exporter", "المصدّر"), v: sellers.length ? sellers.map((o) => `${L(o.name)} · ${country(o.country)}`).join("; ") : "—", from: inv },
-      { k: tx("Customs broker", "المخلّص الجمركي"), v: L(broker.name), box: ["38"] },
-      { k: tx("Broker licence", "رخصة المخلّص"), v: (kept ? kept.brokerLicence : broker.ids.brokerLicence) ?? "—", id: true, box: ["39"] },
+      { k: inLang(tx, msg("filing.x10")), v: sellers.length ? sellers.map((o) => `${L(o.name)} · ${country(o.country)}`).join("; ") : "—", from: inv },
+      { k: inLang(tx, msg("partiesCard.t2")), v: L(broker.name), box: ["38"] },
+      { k: inLang(tx, msg("filing.x11")), v: (kept ? kept.brokerLicence : broker.ids.brokerLicence) ?? "—", id: true, box: ["39"] },
       // (the forwarder that is its own agent at arrival named as the parties card names it, not as "Forwarder's agent":
       // manual run of 1 December, air)
       // the ship's agent at the port: the one that issued the delivery order, where it names itself (the carrier's agent,
@@ -274,59 +275,59 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
         : s.agent && st.orgs[s.agent] ? [((role) => ({ k: tx(role.en, role.ar), v: L(st.orgs[s.agent!].name) }))(s.agent === s.forwarder ? renderBi(msg("parties.forwarderAndAgent", { where: termOf(s, "arrivalAt") })) : agentRoleOf(st, s))] : []),
       // (the carrier: by road the transport document's issuer, by air the airline that issued the air waybill, box 11;
       // where the waybill doesn't name it, the box says why, NOT_ON_SHEET_BY_MODE; audit DT-11)
-      ...((s.mode === "land" || s.mode === "air") && tr?.issuingBody?.en ? [{ k: tx("Carrier", "الناقل"), v: L(tr.issuingBody), from: tr, box: ["11"] as const }] : []),
+      ...((s.mode === "land" || s.mode === "air") && tr?.issuingBody?.en ? [{ k: inLang(tx, msg("filing.x12")), v: L(tr.issuingBody), from: tr, box: ["11"] as const }] : []),
     ],
     [
-      { k: tx("Mode of transport", "وسيلة النقل"), v: L(modeTerms(s.mode).name) },
+      { k: inLang(tx, msg("filing.x13")), v: L(modeTerms(s.mode).name) },
       { k: L(sheetCraftField(s)), v: means || "—", from: tr, id: !!means, box: s.mode === "sea" ? ["11", "14"] : s.mode === "air" ? ["14"] : ["8"] },
-      { k: `${tx("Transport document", "مستند النقل")} (${L(modeTerms(s.mode).name)})`, v: tr?.number ?? "—", from: tr, id: true, box: ["17"] },
+      { k: `${inLang(tx, msg("filing.x14"))} (${L(modeTerms(s.mode).name)})`, v: tr?.number ?? "—", from: tr, id: true, box: ["17"] },
       // (a house air waybill's master, which the airline's manifest carries: the owner, OD-79)
-      ...(tr?.masterNo?.trim() ? [{ k: tx("Master air waybill", "بوليصة الشحن الجوي الرئيسية"), v: tr.masterNo.trim(), from: tr, id: true }] : []),
+      ...(tr?.masterNo?.trim() ? [{ k: inLang(tx, msg("filing.masterAwb", { d: { docType: "AWB" } }), { s }), v: tr.masterNo.trim(), from: tr, id: true }] : []),
       { k: L(loadedField(s)), v: place(tr?.pol ?? (tr && isSilaBill(s, tr.id) && draftBill(s)!.pol.trim() ? { en: draftBill(s)!.pol.trim(), ar: draftBill(s)!.pol.trim() } : undefined), tr?.polCode ?? (tr && isSilaBill(s, tr.id) ? draftBill(s)!.polCode : undefined)), from: tr, box: ["18"] },
       { k: L(dischargedField(s)), v: place(tr?.pod, tr?.podCode), from: tr, box: ["20"] },
-      { k: tx("Country of export", "بلد التصدير"), v: country(s.origin.from ?? s.origin.country) },
-      { k: tx("Departure", "المغادرة"), v: s.etd ? fmtDate(s.etd, lang) : tx("Not known yet", "غير معروف بعد"), from: tr },
-      { k: tx("Arrival", "الوصول"), v: s.eta ? fmtDate(s.eta, lang) : tx("Not known yet", "غير معروف بعد") },
-      ...(carriageOf(s) === "sea" ? [{ k: tx("Containers", "الحاويات"), v: tr?.container ?? "—", from: tr, id: true }] : []),
+      { k: inLang(tx, msg("filing.x15")), v: country(s.origin.from ?? s.origin.country) },
+      { k: inLang(tx, msg("filing.x16")), v: s.etd ? fmtDate(s.etd, lang) : inLang(tx, msg("filing.x17")), from: tr },
+      { k: inLang(tx, msg("filing.x18")), v: s.eta ? fmtDate(s.eta, lang) : inLang(tx, msg("filing.x17")) },
+      ...(carriageOf(s) === "sea" ? [{ k: inLang(tx, msg("partyWords.t31")), v: tr?.container ?? "—", from: tr, id: true }] : []),
       s.mode === "land"
-        ? { k: tx("Pre-clearance reference", "مرجع التخليص المسبق"), v: pre?.number ?? tx("The declaration's own number", "رقم البيان نفسه"), from: pre, id: !!pre }
-        : { k: tx("Delivery order", "إذن التسليم"), v: dO?.number ?? "—", from: dO, id: true, box: ["5"] },
+        ? { k: inLang(tx, msg("filing.x19")), v: pre?.number ?? inLang(tx, msg("filing.x20")), from: pre, id: !!pre }
+        : { k: L(docOn(s, "DO")), v: dO?.number ?? "—", from: dO, id: true, box: ["5"] },
       // the duty paid at the goods' first point of entry: its entitlement number, which the broker enters in the customs
       // system from the declaration's barcode (Customs Instruction 104/2017)
-      ...(entry ? [{ k: tx("Entitlement number (first point of entry)", "رقم الاستحقاق (منفذ الدخول الأول)"), v: entry.entitlement || "—", from: entry, id: !!entry.entitlement }] : []),
+      ...(entry ? [{ k: inLang(tx, msg("filing.x21")), v: entry.entitlement || "—", from: entry, id: !!entry.entitlement }] : []),
     ],
     [
       // (goods of more than one origin: each item's is on its line)
-      { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? inLang(tx, msg("filing.origin.byItem", { cs: { list: cs.map((c) => ({ text: COUNTRY[c] ?? { en: c, ar: c } })), join: "bare" } })) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv, box: ["24"] },
-      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: s.bulk && packedAll.total.grossKg && !packedAll.total.packages ? `${tx("In bulk", "سائبة")} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
+      { k: inLang(tx, msg("filing.x22")), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? inLang(tx, msg("filing.origin.byItem", { cs: { list: cs.map((c) => ({ text: COUNTRY[c] ?? { en: c, ar: c } })), join: "bare" } })) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv, box: ["24"] },
+      { k: inLang(tx, msg("filing.x23")), v: s.bulk && packedAll.total.grossKg && !packedAll.total.packages ? `${inLang(tx, msg("filing.inBulk"))} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
         : packedAll.total.packages || packedAll.total.grossKg ? `${packagesIn(packedAll.total.packages ?? 0, kind, lang)} · ${n(packedAll.total.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packedAll.total.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: packed ?? bulkWeight?.doc, box: ["16", "10", "7"] },
-      ...(outturn ? [{ k: tx("Landed, as the delivery order releases: packages · gross", "الواصل كما يُفرج عنه إذن التسليم: الطرود · القائم"),
+      ...(outturn ? [{ k: inLang(tx, msg("filing.landedAsReleased", { do: { docType: "DO" } }), { s }),
         v: `${outturn.packages ? packagesIn(outturn.packages, kind, lang) : "—"} · ${outturn.grossKg ? `${n(outturn.grossKg)} ${unitIn("kg", lang)}` : "—"}`, from: outturn }] : []),
-      { k: tx("Marks and numbers", "العلامات والأرقام"), v: marked?.marks || "—", from: marked, id: !!marked, box: ["19"] },
-      { k: tx("Lines", "البنود"), v: String((shippedInvoice(st, s) ?? inv)?.lines?.length ?? 0), from: inv },
+      { k: inLang(tx, msg("filing.x25")), v: marked?.marks || "—", from: marked, id: !!marked, box: ["19"] },
+      { k: inLang(tx, msg("filing.x26")), v: String((shippedInvoice(st, s) ?? inv)?.lines?.length ?? 0), from: inv },
     ],
     [
-      { k: tx("Invoice number", "رقم الفاتورة"), v: inv?.number ?? "—", from: inv, id: true },
-      { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
+      { k: inLang(tx, msg("filing.x27")), v: inv?.number ?? "—", from: inv, id: true },
+      { k: inLang(tx, msg("filing.x28")), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
       // (the invoice that doesn't state its terms isn't their source: the file's apply, and the check says so)
-      { k: tx("Terms of delivery", "شروط التسليم"), v: termsWords({ incoterm: inv?.incoterm ?? s.incoterm ?? "—" })[lang], from: inv?.incoterm ? inv : undefined },
+      { k: inLang(tx, msg("filing.x29")), v: termsWords({ incoterm: inv?.incoterm ?? s.incoterm ?? "—" })[lang], from: inv?.incoterm ? inv : undefined },
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
-      ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(paymentOf(s)!.name) }] : []),
+      ...(s.payment ? [{ k: inLang(tx, msg("filing.x30")), v: L(paymentOf(s)!.name) }] : []),
       // (invoices in more than one currency: each with its own rate)
-      ...(v.invoice?.byCurrency ? [{ k: tx("Currencies", "العملات"), v: rates(v.invoice.byCurrency.map((x) => x.currency), true), box: ["26", "27"] as const }] : [
-      { k: tx("Currency", "العملة"), v: cur ? rates([cur], false) : "—", from: inv, box: ["26", "27"] as const }]),
+      ...(v.invoice?.byCurrency ? [{ k: inLang(tx, msg("filing.x31")), v: rates(v.invoice.byCurrency.map((x) => x.currency), true), box: ["26", "27"] as const }] : [
+      { k: inLang(tx, msg("filing.x32")), v: cur ? rates([cur], false) : "—", from: inv, box: ["26", "27"] as const }]),
       // a partial shipment declares the part it carries, at the invoice's prices
-      { k: tx("Invoice value", "قيمة الفاتورة"), v: !v.invoice ? (inParts(st, s) ? tx("Waiting for the packing list", "بانتظار قائمة التعبئة") : "—")
+      { k: inLang(tx, msg("filing.x33")), v: !v.invoice ? (inParts(st, s) ? inLang(tx, msg("engine.originWaitWords.2", { c: { list: [{ docType: "PL" }] } }), { s }) : "—")
         : inParts(st, s) && inv?.total !== undefined ? inLang(tx, msg("filing.value.partOf", { part: { code: `${v.invoice.currency} ${n(v.invoice.amount)}` }, whole: { code: `${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}` } }))
         : v.invoice.byCurrency ? v.invoice.byCurrency.map((x) => `${x.currency} ${fmtAmount(x.amount, x.currency, lang)}`).join(" + ")
         : `${v.invoice.currency} ${fmtAmount(v.invoice.amount, v.invoice.currency, lang)}`, from: inv, box: ["25"] },
-      { k: tx("Freight", "أجور الشحن"), ...part(v.freight) },
-      { k: tx("Insurance", "التأمين"), ...part(v.insurance) },
-      { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? inLang(tx, msg("filing.cif", { value: { money: v.kwd, fils: true }, freight: { key: v.complete ? "in" : "without" }, after: { key: v.afterImport ? "apart" : v.dutyInPrice ? "ddp" : "none" },
+      { k: inLang(tx, msg("filing.x34")), ...part(v.freight) },
+      { k: inLang(tx, msg("bank.t9")), ...part(v.insurance) },
+      { k: inLang(tx, msg("filing.x35")), v: v.invoice && v.rated ? inLang(tx, msg("filing.cif", { value: { money: v.kwd, fils: true }, freight: { key: v.complete ? "in" : "without" }, after: { key: v.afterImport ? "apart" : v.dutyInPrice ? "ddp" : "none" },
         apart: { money: v.afterImport?.amount ?? 0, currency: v.afterImport?.currency } })) : "—", box: ["28"] },
       // the customs duty (box 48), and the anti-dumping duty apart from it (48C) where a measure in force covers an item;
       // VAT and excise (48A, 48B) empty: Kuwait levies neither, and Sila never computes them
-      { k: tx("Duty, Sila's estimate", "الرسوم، تقدير صلة"), v: dutySaid(st, s, { L, tx, lang }, "customs") ?? "—", from: gcc ? coo : undefined, box: ["48"] },
+      { k: inLang(tx, msg("filing.x36")), v: dutySaid(st, s, { L, tx, lang }, "customs") ?? "—", from: gcc ? coo : undefined, box: ["48"] },
       { k: L(boxLabel("48A")), v: "—", box: ["48A"] },
       { k: L(boxLabel("48B")), v: "—", box: ["48B"] },
       ...(est.antiDumpingKwd > 0 ? [{ k: inLang(tx, msg("declForm.antiDumpingRow")), v: est.rated ? fmtFils(est.antiDumpingKwd, lang) : "—", box: ["48C"] as const }] : []),
@@ -335,10 +336,10 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       ...papers.map((d) => ({ k: L(docNamed(s, d, "short")), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
       // a body's duty exemption, which it sent to the customs system (goods returned: their export declaration): the
       // declaration claims it under its reference
-      ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: [s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [inLang(tx, msg("filing.sheetRows.3", { cert: { code: `${s.dutyExempt.cert}` } }))] : []),
-        ...(repairAdded(st, s) !== undefined ? [inLang(tx, msg("filing.exempt.added", { amount: { money: repairAdded(st, s)!, currency: invoiceCurrency(st, s) } }))] : [])].join(" · "), id: true }] : []),
+      ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: dottedIn([s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [inLang(tx, msg("filing.sheetRows.3", { cert: { code: `${s.dutyExempt.cert}` } }))] : []),
+        ...(repairAdded(st, s) !== undefined ? [inLang(tx, msg("filing.exempt.added", { amount: { money: repairAdded(st, s)!, currency: invoiceCurrency(st, s) } }))] : [])], lang), id: true }] : []),
       // commercial samples of no commercial value within the limit: the declaration claims their exemption, customs decides
-      ...(samplesClaim(st, s) ? [{ k: tx("Exemption claimed", "الإعفاء المطلوب"), v: inLang(tx, msg("filing.sheetRows.4", { uS: { n: SAMPLES_LIMIT_SAR } })) }] : []),
+      ...(samplesClaim(st, s) ? [{ k: inLang(tx, msg("filing.x37")), v: inLang(tx, msg("filing.sheetRows.4", { uS: { n: SAMPLES_LIMIT_SAR } })) }] : []),
     ],
   ];
   const groups: SheetGroup[] = ["declaration", "parties", "transport", "goods", "value", "documents"];
@@ -424,10 +425,10 @@ export function packedLines(st: Pick<State, "docs"> & Partial<Pick<State, "paper
  */
 export type DeclarationGap = { field: "hs" | "desc" | "origin" | "qty" | "value" | "packages" | "grossKg" | "netKg" | "invoiceNo" | "transportNo"; line?: number };
 const GAP_WORDS: Record<DeclarationGap["field"], Bi> = {
-  hs: { en: "12-digit tariff code", ar: "رمز التعريفة من 12 رقماً" }, desc: { en: "description", ar: "الوصف" }, origin: { en: "origin", ar: "بلد المنشأ" },
-  qty: { en: "quantity", ar: "الكمية" }, value: { en: "value", ar: "القيمة" }, packages: { en: "number of packages", ar: "عدد الطرود" },
-  grossKg: { en: "gross weight", ar: "الوزن القائم" }, netKg: { en: "net weight", ar: "الوزن الصافي" },
-  invoiceNo: { en: "the invoice number", ar: "رقم الفاتورة" }, transportNo: { en: "the transport document's number", ar: "رقم مستند النقل" },
+  hs: catalogued("filing.t9"), desc: catalogued("filing.t10"), origin: catalogued("filing.t11"),
+  qty: catalogued("filing.t12"), value: catalogued("filing.t13"), packages: catalogued("filing.t14"),
+  grossKg: catalogued("actions.t15"), netKg: catalogued("actions.t14"),
+  invoiceNo: catalogued("filing.t15"), transportNo: catalogued("filing.t16"),
 };
 export function declarationGaps(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): DeclarationGap[] {
   const inv = docOf(st, s, "INV");
@@ -467,7 +468,7 @@ export function gapsSaid(gaps: DeclarationGap[], items: number): Bi {
   }
   const said = [...groups.values()].map(({ at, fields }): Bi => {
     const both = fields.includes("grossKg") && fields.includes("netKg");
-    const words = listBi(fields.filter((f) => !(both && f === "netKg")).map((f) => (both && f === "grossKg" ? { en: "gross and net weight", ar: "الوزن القائم والصافي" } : GAP_WORDS[f])));
+    const words = listBi(fields.filter((f) => !(both && f === "netKg")).map((f) => (both && f === "grossKg" ? catalogued("filing.t17") : GAP_WORDS[f])));
     if (!at.length) return words;
     return fragment(msg("filing.gaps.at", { at: { key: at.length === items && items > 1 ? "every" : at.length > 1 ? "items" : "item" }, words: { text: words }, nums: { list: at.map((n) => ({ code: String(n) })) } }));
   });

@@ -1,4 +1,4 @@
-import { fragment, msg, renderBi, type Msg } from "./msg";
+import { fragment, msg, renderBi, type Msg,  } from "./msg";
 import { type Bi, listIn } from "../i18n";
 import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
@@ -15,8 +15,8 @@ import { telexRelease } from "./bills";
 import { askedByBank, isRequested, rowDocId } from "./rows";
 import { clearanceOf, clearanceRole, openedShipped, orderAnswer } from "./stage";
 import { actsOf, bankReleaseOf, financingKind, financingOf, presentedOn, releasedToImporter, replacementOf } from "./money";
+import { catalogued } from "./catalogued";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export type StepKey = "papers" | "order" | "proforma" | "credit" | "advance" | "supplier" | "asked" | "approvals" | "shipping" | "payment" | "arrival" | "declaration";
 export type StepState = "done" | "now" | "upcoming";
@@ -65,12 +65,12 @@ export function stepOfRow(s: Shipment, i: ChecklistItem): StepKey {
 }
 /** The agency that grants each approval. */
 export const AGENCY: Partial<Record<DocType, Bi>> = {
-  COC: b("the Public Authority for Industry (KUCAS)", "الهيئة العامة للصناعة (KUCAS)"),
-  TYPE: b("the Communication and Information Technology Regulatory Authority (CITRA)", "هيئة الاتصالات وتقنية المعلومات"),
-  CHEM: b("the Environment Public Authority", "الهيئة العامة للبيئة"),
-  FOOD: b("the Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"),
-  PAAF: b("the Public Authority for Agriculture and Fish Resources", "الهيئة العامة لشؤون الزراعة والثروة السمكية"),
-  MOH: b("the Ministry of Health", "وزارة الصحة"),
+  COC: catalogued("process.t1"),
+  TYPE: catalogued("process.t2"),
+  CHEM: catalogued("process.t3"),
+  FOOD: catalogued("process.t4"),
+  PAAF: catalogued("process.t5"),
+  MOH: catalogued("process.t6"),
 };
 /** Who grants an approval: the agencies Kuwait's tariff names for the goods, or the usual one for its type. */
 export function agencyOf(it: Pick<ChecklistItem, "type" | "agencies">): Bi | undefined {
@@ -340,115 +340,109 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   order: {
     // (the step is the supplier's, "By" it: named for its act, the order's acceptance, never "The purchase order", which
     // read as the supplier's own order, run F, 10 November)
-    title: b("Order acceptance", "قبول الطلب"),
-    detail: b("The supplier reads the order and accepts it, or declines it with its reason. Once it accepts, its proforma invoice follows.", "يطّلع المورد على الطلب فيقبله، أو يعتذر عنه مع ذكر السبب. وبعد قبوله تأتي فاتورته المبدئية."),
+    title: catalogued("process.t7"),
+    detail: renderBi(msg("process.order.detail", { pro: { docType: "PROFORMA", of: "it" } })),
   },
   papers: {
     // (the step is the broker's, "By" it, and its one row is the appointment: named for the party, never the row's own
     // name, which read twice on the importer's file, run H, 10 November)
-    title: b("The customs broker", "المخلّص الجمركي"),
-    detail: b("Your appointment of your broker, signed once in Sila, covers this shipment; the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "تفويضكم لمخلّصكم، يُوقَّع مرة واحدة في صلة ويغطّي هذه الشحنة، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
+    title: catalogued("process.t8"),
+    detail: catalogued("process.t9"),
   },
   proforma: {
-    title: b("The proforma invoice", "الفاتورة المبدئية"),
-    detail: b("Once the supplier accepts the order, its proforma invoice comes first: the goods, the price, the terms and the supplier's bank. The import permit the goods need is applied for with it, then the letter of credit.", "بعد قبول المورد الطلب تأتي فاتورته المبدئية أولاً: البضاعة والسعر والشروط وبنك المورد. ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة، ثم الاعتماد المستندي."),
+    title: renderBi(msg("linkWords.n1", { d: { docType: "PROFORMA" } })),
+    detail: renderBi(msg("process.proforma.lc", { pro: { docType: "PROFORMA", of: "it" }, permit: { docType: "PAAF", short: true }, lc: { docType: "LC" } })),
   },
   credit: {
-    title: b("The letter of credit", "الاعتماد المستندي"),
-    detail: b("Once the supplier accepts the order, its proforma invoice comes first: the importer applies to its bank for the credit with it, and with the import permit where the goods need one. Once the bank issues the credit, the supplier ships and presents its documents under it, and the banks examine them.", "بعد قبول المورد الطلب تأتي فاتورته المبدئية أولاً، ويتقدّم المستورد بها إلى بنكه لفتح الاعتماد، ومعها إذن الاستيراد إن احتاجت البضاعة إليه. بعد أن يصدر البنك الاعتماد يشحن المورد ويقدّم مستنداته بموجبه، وتفحصها البنوك."),
+    title: renderBi(msg("linkWords.n1", { d: { docType: "LC" } })),
+    detail: renderBi(msg("process.lc.detail", { pro: { docType: "PROFORMA", of: "it" }, permit: { docType: "PAAF", short: true } })),
   },
   advance: {
-    title: b("Payment in advance", "الدفع المقدّم"),
-    detail: b("Once the supplier accepts the order, its proforma invoice comes first, with the product's own papers, and the import permit the goods need is applied for with it. The importer then pays against it through its bank and uploads the transfer confirmation; once the money reaches the supplier, it confirms here, then makes and ships the goods.", "بعد قبول المورد الطلب تأتي فاتورته المبدئية أولاً، مع أوراق المنتج، ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة. ثم يدفع المستورد بموجبها عبر بنكه ويرفع تأكيد التحويل، وبعد وصول المبلغ إلى المورد يؤكّد ذلك هنا، ثم يجهّز البضاعة ويشحنها."),
+    title: catalogued("process.t10"),
+    detail: renderBi(msg("process.advance.detail", { pro: { docType: "PROFORMA", of: "it" }, permit: { docType: "PAAF", short: true }, settle: { docType: "SETTLE", short: true } })),
   },
   supplier: {
-    title: b("The supplier's documents", "مستندات المورد"),
-    detail: b("The supplier sends its invoice before the goods ship, with the packing list and certificates the file asks for; an invoice that gives each line's packages and gross and net weight stands for the packing list. Each is checked against the others as it arrives.", "يرسل المورد فاتورته قبل الشحن مع قائمة التعبئة والشهادات التي يطلبها الملف، وتغني الفاتورة التي تذكر طرود كل بند ووزنه القائم والصافي عن قائمة التعبئة. ويُطابَق كل منها مع البقية فور وصوله."),
+    title: catalogued("process.t11"),
+    detail: renderBi(msg("process.documents.detail", { pl: { docType: "PL" } })),
   },
   asked: {
-    title: b("Documents the parties asked for", "مستندات طلبها الأطراف"),
-    detail: b("Documents a company on the file asked another for, beyond what the rules ask: each goes to whoever asked for it, and none holds up the declaration.", "مستندات طلبتها شركة في الملف من أخرى، زيادةً على ما تطلبه القواعد: يصل كلٌّ منها إلى من طلبه، ولا يؤخّر أيٌّ منها البيان."),
+    title: catalogued("process.t12"),
+    detail: catalogued("process.t13"),
   },
   approvals: {
-    title: b("Permits and approvals", "التصاريح والموافقات"),
-    detail: b("What the goods need before they ship or are declared: an import permit (PAAF's, for animals and plants), a type approval or a chemicals approval. The agencies' release of the goods follows the declaration, in their own systems.", "ما تحتاجه البضاعة قبل شحنها أو التصريح عنها: إذن استيراد (من الهيئة العامة للزراعة للحيوانات والنباتات)، أو اعتماد نوع، أو موافقة على المواد الكيميائية. ويأتي إفراج الجهات عن البضاعة بعد البيان، في أنظمتها."),
+    title: catalogued("process.t14"),
+    detail: catalogued("process.t28"),
   },
   shipping: {
-    title: b("Loading", "التحميل"),
-    sea: b("Loading and the bill of lading", "التحميل وسند الشحن"),
-    swb: b("Loading and the sea waybill", "التحميل ومستند الشحن البحري غير القابل للتداول"),
-    air: b("The flight and the air waybill", "الرحلة ووثيقة الشحن الجوي"),
-    land: b("The truck and the road consignment note", "الشاحنة وسند النقل البري"),
-    detail: b("When the goods are loaded, the transport document is issued and comes into the file.", "عند تحميل البضاعة يصدر مستند النقل ويصل إلى الملف."),
+    title: catalogued("process.t15"),
+    sea: renderBi(msg("process.n3", { d: { docType: "BL" } })),
+    swb: renderBi(msg("process.n3", { d: { docType: "SWB" } })),
+    air: renderBi(msg("process.n5", { d: { docType: "AWB" } })),
+    land: catalogued("process.t16"),
+    detail: catalogued("process.t17"),
   },
   payment: {
-    title: b("Payment under the letter of credit", "السداد بموجب الاعتماد المستندي"),
-    detail: b("The documents the credit calls for reach the importer's bank as they come into the file, and are presented to it with the last one, after the goods ship (within the last day the credit allows). The bank checks them against the credit within five banking days: if they comply, it pays the supplier and charges the importer; if not, it asks the importer whether to accept them anyway. The decision is the bank's, recorded here with its reference.",
-      "تصل المستندات التي يطلبها الاعتماد إلى بنك المستورد عند ورودها إلى الملف، وتُقدَّم إليه مع آخرها بعد شحن البضاعة (في موعد أقصاه آخر يوم يسمح به الاعتماد). ويفحصها البنك مقابل الاعتماد خلال خمسة أيام عمل مصرفية: إن طابقت سدّد للمورد وقيّد المبلغ على المستورد، وإن لم تطابق سأل المستورد إن كان يقبلها رغم ذلك. القرار للبنك، ويُسجَّل هنا بمرجعه."),
+    title: renderBi(msg("process.n6", { d: { docType: "LC" } })),
+    detail: catalogued("process.t18"),
   },
   arrival: {
-    title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),
+    title: renderBi(msg("process.n7", { d: { docType: "DO" } })),
     // (by road no delivery order is issued and no shipping agent acts: the truck reaches the border post)
-    land: b("Arrival at the border", "الوصول إلى المنفذ الحدودي"),
+    land: catalogued("process.t19"),
 
-    detail: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the original bill of lading, or the electronic one, is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل سند الشحن أو سند الشحن الإلكتروني."),
-    swb: b("When the goods arrive, the shipping agent issues the delivery order to the consignee the sea waybill names once its charges are paid: no original to hand over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم للمرسل إليه المسمّى في مستند الشحن البحري بعد دفع رسومه، دون أصل يُسلَّم."),
-    ebl: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the eBL is surrendered for delivery.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليم سند الشحن الإلكتروني لاستلام البضاعة."),
-    telex: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid: the bill was surrendered at origin (telex release), so no original is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه: سُلّم سند الشحن في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
+    detail: renderBi(msg("process.release.detail", { do: { docType: "DO" }, bl: { docType: "BL" }, swb: { docType: "SWB", short: true }, telex: { docType: "TELEX", a: true }, how: { key: "original" } })),
+    swb: renderBi(msg("process.release.detail", { do: { docType: "DO" }, bl: { docType: "BL" }, swb: { docType: "SWB", short: true }, telex: { docType: "TELEX", a: true }, how: { key: "swb" } })),
+    ebl: renderBi(msg("process.n8", { d: { docType: "DO" } })),
+    telex: renderBi(msg("process.release.detail", { do: { docType: "DO" }, bl: { docType: "BL" }, swb: { docType: "SWB", short: true }, telex: { docType: "TELEX", a: true }, how: { key: "telex" } })),
   },
   declaration: {
-    title: b("The customs declaration", "البيان الجمركي"),
-    land: b("The customs declaration and pre-clearance", "البيان الجمركي والتخليص المسبق"),
+    title: renderBi(msg("linkWords.n1", { d: { docType: "DECL" } })),
+    land: renderBi(msg("process.n10", { d: { docType: "DECL" } })),
 
-    detail: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. The customs system takes it only after the ship arrives, against the delivery order the shipping agent issues: the licensed broker approves it and it is filed in the customs system then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. ولا يقبله النظام الجمركي إلا بعد وصول السفينة، مقابل إذن التسليم الذي يصدره الوكيل الملاحي: فيعتمده المخلّص المرخّص ويُقدَّم في النظام الجمركي عندها."),
+    detail: renderBi(msg("process.n11", { d: { docType: "DO" } })),
   },
 };
 
 /** Paid in advance, the proforma is what the importer pays against: no credit, and the bank is the importer's own business. */
-const PROFORMA_ADVANCE = b("Once the supplier accepts the order, its proforma invoice comes first: the goods, the price, the terms and where to pay. The import permit the goods need is applied for with it, then the payment.", "بعد قبول المورد الطلب تأتي فاتورته المبدئية أولاً: البضاعة والسعر والشروط وجهة الدفع. ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة، ثم الدفع.");
+const PROFORMA_ADVANCE = renderBi(msg("process.proforma.advance", { pro: { docType: "PROFORMA", of: "it" }, permit: { docType: "PAAF", short: true } }));
 /** By collection or on open account, the proforma is the deal's: no credit, no payment before shipping. */
-const PROFORMA_DEAL = b("Once the supplier accepts the order, its proforma invoice comes first: the goods, the price, the Incoterm and the payment term. Its shipping documents follow it.", "بعد قبول المورد الطلب تأتي فاتورته المبدئية أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع، وتليها مستندات الشحن.");
-const PROFORMA_COLLECTION = b("Once the supplier accepts the order, its proforma invoice comes first: the goods, the price, the Incoterm and the payment term, documents through the importer's bank. Its shipping documents and its collection instruction follow it.", "بعد قبول المورد الطلب تأتي فاتورته المبدئية أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع، والمستندات عبر بنك المستورد، وتليها مستندات الشحن وتعليمات التحصيل.");
+const PROFORMA_DEAL = renderBi(msg("process.proforma.deal", { pro: { docType: "PROFORMA", of: "it" }, collection: { key: "no" } }));
+const PROFORMA_COLLECTION = renderBi(msg("process.proforma.deal", { pro: { docType: "PROFORMA", of: "it" }, collection: { key: "yes" } }));
 /** Under a collection the banks pass the documents on against payment: no credit, no examination. */
 /** Under one multimodal bill from origin: by road, the forwarder carries the goods by sea to a GCC port and on by truck;
  * by sea or air, every leg to the Kuwaiti port or the airport. */
 const MULTIMODAL = {
-  title: b("Carriage and the multimodal bill of lading", "النقل وسند الشحن متعدد الوسائط"),
-  detail: b("The forwarder takes the goods in charge at origin and issues one multimodal bill of lading, for the sea leg to a GCC port and the road leg to the border. The goods are declared at the first GCC port they enter, and the duty is paid there.",
-    "يتسلّم وكيل الشحن البضاعة في بلد المنشأ ويصدر سند شحن متعدد الوسائط واحد، للرحلة البحرية إلى ميناء خليجي والرحلة البرية حتى المنفذ. وتُعلن البضاعة في أول منفذ خليجي تدخله، وتُسدَّد الرسوم فيه."),
+  title: renderBi(msg("process.n12", { d: { docType: "BL" } })),
+  detail: renderBi(msg("process.multimodal.land", { bl: { docType: "BL", a: true } })),
   // (into a Kuwaiti port or the airport: the forwarder's agent there takes the goods from the last carrier against its
   // bill, and releases them against this one, as under a house bill: engine.ts underHouseBill)
-  arrives: b("The forwarder takes the goods in charge at origin and issues one multimodal bill of lading for every leg to Kuwait. Its agent where the goods arrive takes them from the last carrier and issues the delivery order against this bill.",
-    "يتسلّم وكيل الشحن البضاعة في بلد المنشأ ويصدر سند شحن متعدد الوسائط واحد لكل مراحل النقل حتى الكويت. ويستلم وكيله حيث تصل البضاعة من آخر ناقل ويصدر إذن التسليم مقابل هذا السند."),
+  arrives: renderBi(msg("process.multimodal.arrives", { bl: { docType: "BL", a: true }, do: { docType: "DO" } })),
 };
 const COLLECTION = {
-  title: b("Payment under the documentary collection", "السداد بموجب التحصيل المستندي"),
-  detail: b("The importer's bank agrees to handle the collection, and the supplier's documents go to it with the supplier's collection instruction once the last one is in. The bank presents them to the importer with the amount due: the importer opens them here and pays, or accepts a bill of exchange, or says why not. The bank then releases the documents and sends the payment to the supplier. What each bank does is recorded here with its reference.",
-    "يقبل بنك المستورد التحصيل، وتُرسل إليه مستندات المورد مع تعليمات التحصيل منه بعد ورود آخرها. ويقدّمها البنك إلى المستورد مع المبلغ المستحق، فيفتحها المستورد هنا ويسدّد، أو يقبل كمبيالة، أو يذكر سبب عدم ذلك. ثم يفرج البنك عن المستندات ويحوّل السداد إلى المورد. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
+  title: catalogued("process.t20"),
+  detail: renderBi(msg("process.collection.detail", { boe: { docType: "BOE", a: true } })),
   // against payment, or against acceptance: the documents released on the bill accepted, paid when it falls due (URC 522 Art. 7)
-  dp: b("The importer's bank agrees to handle the collection, and the supplier's documents go to it with the supplier's collection instruction once the last one is in. The bank presents them to the importer with the amount due: the importer opens them here and pays, or says why not. The bank then releases the documents and sends the payment to the supplier. What each bank does is recorded here with its reference.",
-    "يقبل بنك المستورد التحصيل، وتُرسل إليه مستندات المورد مع تعليمات التحصيل منه بعد ورود آخرها. ويقدّمها البنك إلى المستورد مع المبلغ المستحق، فيفتحها المستورد هنا ويسدّد، أو يذكر سبب عدم ذلك. ثم يفرج البنك عن المستندات ويحوّل السداد إلى المورد. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
-  da: b("The importer's bank agrees to handle the collection, and the supplier's documents go to it with the supplier's collection instruction once the last one is in. The bank presents them to the importer with the bill of exchange to accept: the importer opens them here and accepts it, or says why not. The bank then releases the documents; the importer pays the bill when it falls due, and the bank sends the payment to the supplier. What each bank does is recorded here with its reference.",
-    "يقبل بنك المستورد التحصيل، وتُرسل إليه مستندات المورد مع تعليمات التحصيل منه بعد ورود آخرها. ويقدّمها البنك إلى المستورد مع الكمبيالة لقبولها، فيفتحها المستورد هنا ويقبلها، أو يذكر سبب عدم ذلك. ثم يفرج البنك عن المستندات، ويسدّد المستورد الكمبيالة في تاريخ استحقاقها، ويحوّل البنك السداد إلى المورد. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
+  dp: catalogued("process.t21"),
+  da: renderBi(msg("process.collection.da", { boe: { docType: "BOE" } })),
 };
 /** The supplier's documents under a credit: worded as the credit says, due by the last day to present them under it. */
-const SUPPLIER_CREDIT = b("The supplier makes the invoice and the other documents the credit calls for as the credit words them, and sends them as they are ready, by the last day to present them under the credit (sooner where customs needs them before arrival). Each is checked against the others, and against the credit, as it arrives.", "يُعدّ المورد الفاتورة والمستندات الأخرى التي يطلبها الاعتماد وفق صيغته، ويرسلها عند جاهزيتها، في موعد أقصاه آخر يوم لتقديمها بموجب الاعتماد (أو قبله إن احتاجتها الجمارك قبل الوصول)، ويُطابَق كل منها مع البقية ومع الاعتماد فور وصوله.");
+const SUPPLIER_CREDIT = catalogued("process.t22");
 /** On a file opened once the goods had shipped: the supplier's documents are for goods on their way. */
-const SUPPLIER_SHIPPED = b("The goods have shipped: the supplier sends the invoice it made for them, with the packing list and certificates the file asks for. Each is checked against the others as it arrives.", "شُحنت البضاعة: يرسل المورد الفاتورة التي أعدّها لها مع قائمة التعبئة والشهادات التي يطلبها الملف، ويُطابَق كل منها مع البقية فور وصوله.");
+const SUPPLIER_SHIPPED = renderBi(msg("process.n13", { d: { docType: "PL" } }));
 /** By sea on a paper bill, where the original the delivery order is issued against comes from: the importer's bank, through the banks; else by courier from the shipper. */
-const ARRIVAL_BANKS = b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over: the importer's bank releases the originals against payment or acceptance, or its shipping guarantee stands in for one until then.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل سند الشحن: يفرج بنك المستورد عن الأصول مقابل السداد أو القبول، أو يقوم ضمانه الملاحي مقامها إلى حينه.");
-const ARRIVAL_COURIER = b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over: the shipper sends the originals by courier, and one is handed in, endorsed by the importer.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل سند الشحن: يرسل الشاحن الأصول بالبريد السريع، ويُسلَّم أحدها مظهّراً من المستورد.");
+const ARRIVAL_BANKS = renderBi(msg("process.n14", { d: { docType: "BL" }, d2: { docType: "DO" } }));
+const ARRIVAL_COURIER = renderBi(msg("process.n15", { d: { docType: "BL" }, d2: { docType: "DO" } }));
 /** The broker's appointment where another party arranges the clearance: it names the brokerage; one the importer
  * appointed already takes the shipment under that appointment, one new to it the importer appoints first. */
 const PAPERS_ARRANGED: Record<ClearanceBy, Bi> = {
-  forwarder: b("The forwarder arranges the clearance and names the brokerage; your appointment of it covers the shipment (one new to you, you appoint in Sila first), and the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "يتولى وكيل الشحن ترتيب التخليص ويسمّي مكتب التخليص، ويغطّي تفويضكم له الشحنة (ومكتب جديد عليكم تفوّضونه في صلة أولاً)، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
-  line: b("The shipping line or its agent arranges the clearance and names the brokerage; your appointment of it covers the shipment (one new to you, you appoint in Sila first), and the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "يتولى الخط الملاحي أو وكيله ترتيب التخليص ويسمّي مكتب التخليص، ويغطّي تفويضكم له الشحنة (ومكتب جديد عليكم تفوّضونه في صلة أولاً)، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
-  supplier: b("The supplier arranges the clearance and names the brokerage; your appointment of it covers the shipment (one new to you, you appoint in Sila first), and the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "يتولى المورد ترتيب التخليص ويسمّي مكتب التخليص، ويغطّي تفويضكم له الشحنة (ومكتب جديد عليكم تفوّضونه في صلة أولاً)، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
+  forwarder: catalogued("process.t23"),
+  line: catalogued("process.t24"),
+  supplier: catalogued("process.t25"),
 };
 /** The importer's bank financing the payment, as asked: decided by the bank under its own reference. */
 const FINANCED: Record<Financing, Bi> = {
-  trust_receipt: b("The importer asked its bank for an import loan against a trust receipt: the bank decides it under its own reference, and releases the documents against the trust receipt.", "طلب المستورد من بنكه قرض استيراد مقابل إيصال أمانة: يقرّره البنك بمرجعه، ويفرج عن المستندات مقابل إيصال الأمانة."),
-  murabaha: b("The importer asked its bank to finance it by Murabaha: the bank decides it under its own reference, and sells the goods to the importer before it releases the documents.", "طلب المستورد من بنكه تمويلها بالمرابحة: يقرّره البنك بمرجعه، ويبيع البضاعة للمستورد قبل الإفراج عن المستندات."),
+  trust_receipt: catalogued("process.t26"),
+  murabaha: catalogued("process.t27"),
 };
 /** A step's name on a file, by its mode (a sea waybill named as one) and how it is paid for. */
 export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment"> & Partial<Pick<Shipment, "multimodal">>, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title)

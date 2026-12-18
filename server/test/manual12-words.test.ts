@@ -73,7 +73,7 @@ describe("the duty on filing a file Sila puts none on: Sila's estimate, never cu
     send(id, "INV", { number: "KAE-1", date: "2026-09-30", currency: "KWD", incoterm: "CFR Shuwaikh",
       lines: [{ desc: { en: "Basmati rice", ar: "أرز بسمتي" }, hs: "100630000000", qty: 40, unit: "TNE", unitPrice: 1000, value: 40_000, netKg: 40_000, grossKg: 40_200, packages: 1600, origin: "IN" }] });
     const d = dutyOnFiling(st, file(id));
-    expect(d.en).toBe("Sila's estimate puts no duty on these goods. The customs system assesses it; any duty payment request comes to you on Customs eServices.");
+    expect(d.en).toBe("Sila's estimate puts no duty on these goods. The customs system assesses it; any request to pay duty comes to you on Customs eServices.");
     expect(d.en).not.toMatch(/confirms/);
   });
 });

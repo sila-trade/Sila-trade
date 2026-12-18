@@ -7,6 +7,7 @@ import { modeTerms, termOf } from "./mode-words";
 import type { Doc, EblElsewhere, EblStep, OtherPlatformParty, Shipment, State } from "./types";
 import { billAmendAsked, billAmendText, billIssuedOnce, billShipper, billStage, eblHolderOf, eblOf, eblStage, eblSurrender } from "./bills";
 import { madeOutOf } from "./engine";
+import { catalogued } from "./catalogued";
 
 // What an eBL's title says (paper.tsx EblTitle): who holds it, every step it passed through, and what its holder can do,
 // as functions of the eBL and of the file (the owner, 5 November: every sentence about a file is a function in the core,
@@ -19,7 +20,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export function consigneeBox(st: Pick<State, "orgs"> & Partial<Pick<State, "shipments">>, doc: Pick<Doc, "id" | "shipment" | "consignee" | "ebl" | "madeOut">): Bi | undefined {
   const o = doc.consignee ? st.orgs[doc.consignee]?.name ?? b(doc.consignee, doc.consignee) : undefined;
   // (how it is made out, as every reader takes it: engine.ts madeOutOf)
-  if (madeOutOf(doc, st.shipments?.find((x) => x.id === doc.shipment)) === "to_order") return o ? renderBi(msg("ebl.consigneeBox.1", { o: { org: doc.consignee!, named: doc.consignee!, full: true } }), { st }) : b("To order", "لأمر");
+  if (madeOutOf(doc, st.shipments?.find((x) => x.id === doc.shipment)) === "to_order") return o ? renderBi(msg("ebl.consigneeBox.1", { o: { org: doc.consignee!, named: doc.consignee!, full: true } }), { st }) : catalogued("eblWords.t1");
   return o;
 }
 
@@ -78,8 +79,8 @@ export function eblTitleWords(st: Pick<State, "orgs" | "bankSets">, doc: Doc, sh
       : stage === "surrendered" ? renderBi(msg("ebl.eblTitleWords.2", { holder: { org: holder, or: msg("part.holder") } }), { st })
       : asked ? (asked.why === "paper" ? renderBi(msg("ebl.eblTitleWords.3", { to: { org: asked.to, or: msg("word.term", { term: termOf(ship, "carrier") }) } }), { st }) : renderBi(msg("ebl.eblTitleWords.4", { to: { org: asked.to, or: msg("word.term", { term: termOf(ship, "carrier") }) } }), { st }))
       : stage === "transferring" || stage === "elsewhere" ? renderBi(msg("ebl.away", { stage: { key: stage }, name: { code: to?.name ?? "" }, platform: { code: to?.platform ?? "" } }))
-      : b("Switched to paper", "حُوّلت إلى ورقية"),
-    form: e.form === "to_order" ? b("to order", "لأمر") : b("straight", "لاسم محدد"),
+      : catalogued("eblWords.t2"),
+    form: e.form === "to_order" ? catalogued("eblWords.t3") : catalogued("eblWords.t4"),
     issuedOn: renderBi(msg("ebl.eblTitleWords.5", { platform: { text: e.platform } })),
     before: (n: number) => renderBi(msg("ebl.eblTitleWords.6", { count: counted("step", n) })),
   };
@@ -103,7 +104,7 @@ export function eblHolderWords(st: Pick<State, "orgs">, doc: Doc, ship: Shipment
       : agent && unregistered ? fragment(msg("ebl.eblHolderWords.5", { carrier: termOf(ship, "carrier"), agent: { org: ship.agent! }, agent2: { org: agent } }), { st })
       : agent && agent === e.carrier ? renderBi(msg("ebl.eblHolderWords.6", { carrier: termOf(ship, "carrier"), doc: { docType: "DO" }, agent: { org: agent } }), { st })
       : agent ? fragment(msg("ebl.eblHolderWords.7", { doc: { docType: "DO" }, agent: { org: agent } }), { st })
-      : b("Name the carrier's agent in Kuwait on this file first.", "أضيفوا وكيل الناقل في الكويت إلى هذا الملف أولاً."),
+      : catalogued("eblWords.t5"),
     paper: fragment(msg("ebl.eblHolderWords.8", { carrier: { org: e.carrier, or: msg("word.term", { term: termOf(ship, "carrier") }) } }), { st }),
     amendAsked: billAmendAsked(ship) ? renderBi(msg("history.askAmendment.1", { trim: { code: `${billAmendText(ship)}` } })) : undefined,
     signTitle: (act: "surrender" | "paper") => act === "surrender" ? renderBi(msg("ebl.eblHolderWords.10", { id: { code: `${ship.id}` } })) : renderBi(msg("ebl.eblHolderWords.11", { id: { code: `${ship.id}` } })),
@@ -114,19 +115,19 @@ export function eblHolderWords(st: Pick<State, "orgs">, doc: Doc, ship: Shipment
 /** The other platform doesn't know the code given. */
 /** What an eBL still needs before it can leave Sila as a DCSA transport document (server/src/dcsa/td.ts). */
 export const EBL_NEEDS = {
-  carrierCode: b("the issuer's carrier code", "رمز الناقل لجهة الإصدار"),
-  street: b("the issuer's street address", "عنوان جهة الإصدار"),
-  booking: b("the booking reference", "رقم الحجز"),
-  terms: b("the terms and conditions", "الشروط والأحكام"),
+  carrierCode: catalogued("eblWords.t6"),
+  street: catalogued("eblWords.t7"),
+  booking: catalogued("eblWords.t8"),
+  terms: catalogued("eblWords.t9"),
   // (a DCSA transport document is the sea bill: its vessel is the sea mode's booked word, mode-words.ts)
   vessel: modeTerms("sea").booked,
-  voyage: b("the voyage number", "رقم الرحلة"),
-  email: b("the issuing person's e-mail", "البريد الإلكتروني للشخص المُصدِر"),
-  number20: b("a bill number of at most 20 characters, as DCSA takes it", "رقم بوليصة لا يتجاوز 20 حرفاً كما تقبله DCSA"),
-  containers: b("the container numbers (cargo in a shared container needs the consolidator's container)", "أرقام الحاويات (البضاعة في حاوية مشتركة تحتاج حاوية المجمّع)"),
-  notSilaBill: b("this document isn't a bill of lading issued in Sila", "هذا المستند ليس بوليصة شحن صادرة في صلة"),
-  attachFirst: b("attach the eBL to its shipment file first", "أرفقوا البوليصة الإلكترونية بملف شحنتها أولاً"),
-  noSuchEbl: b("no such eBL", "لا توجد بوليصة إلكترونية بهذا الرقم"),
+  voyage: catalogued("eblWords.t10"),
+  email: catalogued("eblWords.t11"),
+  number20: catalogued("eblWords.t12"),
+  containers: catalogued("eblWords.t13"),
+  notSilaBill: fragment(msg("ebl.notSilaBill", { bl: { docType: "BL", a: true } })),
+  attachFirst: catalogued("eblWords.t14"),
+  noSuchEbl: catalogued("eblWords.t15"),
 } as const;
 /** A goods line whose container the bill doesn't say. */
 export const goodsLineContainerWords = (n: number): Bi => renderBi(msg("ebl.needsLineContainer", { n: { n } }));
@@ -151,7 +152,7 @@ export function eblWhereWords(st: Pick<State, "orgs">, d: Pick<Doc, "ebl">, carr
   if (stage === "active") return fragment(msg("ebl.eblWhereWords.1", { holder: { org: holder ?? "", or: msg("part.holder") } }), { st });
   if (asked) return fragment(msg("ebl.eblWhereWords.3", { paper: { key: asked.why === "paper" ? "yes" : "no" }, holder: { org: holder ?? "", or: msg("part.holder") }, to: { org: asked.to ?? "", or: msg("word.term", { term: termOf(carried, "carrier") }) } }), { st });
   if (stage === "surrendered") return fragment(msg("ebl.eblWhereWords.2", { holder: { org: holder ?? "", or: msg("part.holder") } }), { st });
-  return stage === "paper" ? b("switched to paper", "حُوّلت إلى ورقية") : b("on another platform", "على منصة أخرى");
+  return stage === "paper" ? catalogued("eblWords.t16") : catalogued("eblWords.t17");
 }
 /** An eBL in the importer's documents: who issued it (or the platform it came from), and the vessel. */
 export const issuedByVesselWords = (issuer: string, vessel?: string): Bi => renderBi(msg("ebl.issuedByVesselWords.1", { issuer: { code: `${issuer}` }, vessel: { code: `${vessel ?? ""}` } }));

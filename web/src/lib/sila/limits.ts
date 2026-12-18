@@ -9,9 +9,9 @@ export function overLimit(e: Entered, tx: (en: string, ar: string) => string): s
   if ((e.lines?.length ?? 0) > L.lines) return inLang(tx, msg("limits.overLimit.1", { lines: { n: L.lines } }));
   const bad = (e.lines ?? []).findIndex((l) => l.packages !== undefined && !Number.isInteger(l.packages));
   if (bad >= 0) return inLang(tx, msg("limits.overLimit.2", { bad: { n: bad + 1 } }));
-  if (e.packages !== undefined && !Number.isInteger(e.packages)) return tx("The packages are a whole number.", "عدد الطرود عدد صحيح.");
+  if (e.packages !== undefined && !Number.isInteger(e.packages)) return inLang(tx, msg("limits.x1"));
   const c = e.covers;
-  if (c?.packages !== undefined && !Number.isInteger(c.packages)) return tx("The packages it covers are a whole number.", "عدد الطرود التي تغطيها عدد صحيح.");
+  if (c?.packages !== undefined && !Number.isInteger(c.packages)) return inLang(tx, msg("limits.x2"));
   if ((c?.batches?.length ?? 0) > L.batches) return inLang(tx, msg("limits.overLimit.3", { batches: { n: L.batches } }));
   const longBatch = c?.batches?.find((x) => x.length > LINE_MAX.batch);
   if (longBatch) return inLang(tx, msg("limits.overLimit.4", { count: counted("character", LINE_MAX.batch), slice: { code: `${longBatch.slice(0, 20)}` } }));

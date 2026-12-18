@@ -20,7 +20,10 @@ const CHOICES: Partial<Record<MsgKind, RegExp>> = { org: /^(you|other)$/, doc: /
 /** Latin words an Arabic sentence keeps as the trade writes them */
 // (and the codes the trade writes in Latin in Arabic too: an Incoterm, a SWIFT message type, the registers and standards
 // named by their own initials: LEI, VIES, SHA-256, UN Comtrade)
-const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|LEI|VIES|CB|SHA|UN|Comtrade|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3})\b/g;
+// (the codes a credit's fields carry as written, field 40E's "EUCP LATEST VERSION"; a QR code, ISO/IEC 17025, the
+// screening lists and registers by their initials, D-U-N-S, SDN, WAHIS, CMIC; the exchange-rate site Frankfurter, Gmail, and MicroClear, the customs system by its name; the Institute Cargo Clauses (A) and (C), the
+// Gulf conformity mark G)
+const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|LEI|VIES|CB|SHA|UN|Comtrade|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3}|QR|ISO|IEC|OpenSanctions|D-U-N-S|EUCP|LATEST|VERSION|SDN|WAHIS|CMIC|Frankfurter|Gmail|MicroClear|[ABCG]|\d{2}[A-Z])\b/g;
 /** the documents' names, which a message takes as a value (doc, docType) rather than typing */
 // ("other document" is the library's name for a document of no kind of its own, and plain English: "its other documents")
 const NAMES = [...new Set(Object.values(DOC).map((d) => d.name.en.toLowerCase()))].filter((n) => n.split(" ").length > 1 && n !== "other document");
@@ -123,6 +126,9 @@ const ONE_DOCUMENT: Record<string, Record<string, string>> = {
   "lead.planOf.536": { order: "DO" }, "lead.planOf.559": { order: "DO" }, "lead.planOf.560": { order: "DO" }, "broker.doFirst": { do: "DO" },
   "bank.collectionStepsWords.12": { requestName: "BANKADV" }, "bank.sendAdviceWords.5": { what: "BANKADV" }, "plan.collection.present.body": { request: "BANKADV" },
   "goods.dealMeansWords.11": { doc: "LC" }, "plan.cancel.answer": { doc: "LC" },
+  "actions.n1": { d: "SWB" }, "checkLaw.n6": { d: "PL" }, "checkLaw.n8": { d: "BL", d2: "DO", d3: "AWB" }, "checkLaw.n9": { d: "DO" },
+  "checkLaw.n10": { d: "INV" }, "checkLaw.n14": { d: "HEALTH" }, "process.n11": { d: "DO" }, "process.n13": { d: "PL" }, "stepHelp.n2": { d: "DO" },
+  "process.proforma.lc": { permit: "PAAF" }, "process.advance.detail": { permit: "PAAF" }, "process.proforma.advance": { permit: "PAAF" }, "process.documents.detail": { pl: "PL" }, "checkLaw.origin": { coo: "COO" },
 };
 // (the pronoun points elsewhere: the originals, an item, the goods, the part of the goods a shipment carries)
 const NOT_THE_DOCUMENT = new Set(["notice.receiveBills.2", "plan.originals.receive.body", "lead.originals.why.agent", "lead.planOf.756", "customs.exportDecl.notOnFile", "agencyRules.plDated", "pl.owed"]);
@@ -307,6 +313,33 @@ describe("every count from the catalogue", () => {
     // sent it and who has the step; a document "from" its seller and the importer's own; "Message" a party, and a
     // message to it; a tariff's lines and a table's)
     const TWO_MEANINGS = [
+      // (words the core said as written: the same English with another Arabic, a form for its place (a verb or a noun, a
+      // gender, a step or an act); each kept as written for the language read-through, docs/build/ROLLOUT-PLAN.md 5)
+      ["lead.originalsIn", "bankWords.t38", "workflowActs.t12"],
+      ["notice.supplierRejected.1", "kyb.t28"],
+      ["lead.asksOf.18", "actsWords.t1"],
+      ["lead.planOf.239", "mail.t33"],
+      ["lead.planOf.491", "customsWords.t1"],
+      ["rule.when.every", "regulationWords.t4"],
+      ["actions.t12", "filing.t11"],
+      ["actions.t34", "review.t5"],
+      ["actions.t38", "actions.t40"],
+      ["actions.t46", "roles.t11"],
+      ["actions.t57", "screeningWords.t1"],
+      ["agency.t15", "diligence.t35"],
+      ["agency.t16", "diligence.t34"],
+      ["agency.t17", "diligence.t33"],
+      ["agency.t31", "desk.t44"],
+      ["bankCard.t5", "bankWords.t111", "ownCards.t13"],
+      ["bankWords.t115", "workflowActs.t41"],
+      ["checklistWords.t6", "fileWords.t6"],
+      ["customsCard.t21", "factsCard.t2"],
+      ["customsCard.t22", "journey.t5"],
+      ["fileWords.t13", "workflowActs.t35"],
+      ["filing.t3", "journey.t6"],
+      ["journey.t2", "partyWords.t14"],
+      ["journey.t4", "partyWords.t15"],
+      ["review.t6", "roles.t6"],
       // (", and 3 more" of a sanctions list's matches, and of any list: the Arabic names the matches, or "others")
       ["act.andMoreMatches", "countWords.andMoreWords.1"],
       ["lead.asksOf.2", "bank.adviceWords.2", "link.eblRegisterWords.1", "filePage.stepStatus.1"],
@@ -349,6 +382,33 @@ describe("every count from the catalogue", () => {
     // day it was; a document sent, and a count sent; a field changed to a value, and a request to a buyer; a file, and
     // a day; the documents delivered to the parties)
     const TWO_MEANINGS = [
+      // (words the core said as written: the same English with another Arabic, a form for its place (a verb or a noun, a
+      // gender, a step or an act); each kept as written for the language read-through, docs/build/ROLLOUT-PLAN.md 5)
+      ["lead.originalsIn", "bankWords.t38", "workflowActs.t12"],
+      ["notice.supplierRejected.1", "kyb.t28"],
+      ["lead.asksOf.18", "actsWords.t1"],
+      ["lead.planOf.239", "mail.t33"],
+      ["lead.planOf.491", "customsWords.t1"],
+      ["rule.when.every", "regulationWords.t4"],
+      ["actions.t12", "filing.t11"],
+      ["actions.t34", "review.t5"],
+      ["actions.t38", "actions.t40"],
+      ["actions.t46", "roles.t11"],
+      ["actions.t57", "screeningWords.t1"],
+      ["agency.t15", "diligence.t35"],
+      ["agency.t16", "diligence.t34"],
+      ["agency.t17", "diligence.t33"],
+      ["agency.t31", "desk.t44"],
+      ["bankCard.t5", "bankWords.t111", "ownCards.t13"],
+      ["bankWords.t115", "workflowActs.t41"],
+      ["checklistWords.t6", "fileWords.t6"],
+      ["customsCard.t21", "factsCard.t2"],
+      ["customsCard.t22", "journey.t5"],
+      ["fileWords.t13", "workflowActs.t35"],
+      ["filing.t3", "journey.t6"],
+      ["journey.t2", "partyWords.t14"],
+      ["journey.t4", "partyWords.t15"],
+      ["review.t6", "roles.t6"],
       // ("with" the bank holding the originals, لدى; "with" the booking or charter the dates come with, مع)
       ["bills.originalsWhere.2", "requests.withBooking"],
       ["check.issuers.addedBy", "upload.docForFileWords.1", "request.subject.credit"],

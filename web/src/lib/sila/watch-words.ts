@@ -1,6 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi, arFor, listIn } from "../i18n";
 import { docAs, originGroup } from "./catalog";
+import { catalogued } from "./catalogued";
 
 
 // What the rules library says (regulation.tsx, circulars.tsx, law-corpus.tsx, kb.tsx): what the regulation watcher read
@@ -29,7 +30,7 @@ export const researchLoadedWords = (loaded: number, left: number): Bi => fragmen
 /** Why a research record made no decision for review (regulation/research.ts Skip). */
 export const researchSkipWords = (why: string): Bi => fragment(msg("watch.researchSkip", { why: { key: why } }));
 /** What the reviewer decided on a change: no change to the rules, a ban recorded, or the rules it touches. */
-export const changeDecidedWords = (state: string, note?: string, rules: string[] = []): Bi => state === "no_change" ? b("no change to the rules", "لا تغيير في القواعد")
+export const changeDecidedWords = (state: string, note?: string, rules: string[] = []): Bi => state === "no_change" ? catalogued("watchWords.t1")
   : state === "measure" ? fragment(msg("watch.changeDecidedWords.1", { note: { code: `${note ?? ""}` } }))
   : fragment(msg("watch.rules", { rules: { list: rules.map((r) => ({ code: r })), join: "bare" } }));
 

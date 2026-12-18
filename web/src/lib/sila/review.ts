@@ -8,6 +8,7 @@ import { DOC, papersFor } from "./catalog";
 import { checked as ddChecked, DD_NAME, ddSaid, givenProblems, paperNote, riskOf } from "./diligence";
 import { alertsOf, kybByHand, kybKeysOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
+import { catalogued } from "./catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -40,9 +41,9 @@ const waiting = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck =>
 const manual = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "manual", note, ...(doc ? { doc } : {}) });
 /** Who issues each Kuwaiti company paper: Sila can't ask any of them, so the reviewer checks the paper with them */
 const ISSUER: Partial<Record<DocType, Bi>> = {
-  CR: b("the Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), IL: b("the Ministry of Commerce and Industry", "وزارة التجارة والصناعة"),
-  CBL: b("the General Administration of Customs", "الإدارة العامة للجمارك"), SIG: b("the Public Authority for Manpower or the Ministry of Social Affairs", "الهيئة العامة للقوى العاملة أو وزارة الشؤون الاجتماعية"),
-  KCCI: b("the Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"),
+  CR: catalogued("review.t1"), IL: catalogued("review.t1"),
+  CBL: catalogued("review.t2"), SIG: catalogued("review.t3"),
+  KCCI: catalogued("review.t4"),
 };
 
 /** The registrations Sila reviews line by line: a Kuwaiti trading company's or brokerage's own (not a person's licence, not a foreign supplier). */
@@ -74,7 +75,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   const papered = (type: DocType, registered: string | undefined, key: string) => {
     const found = paper(type), name = DOC[type].name;
     const p = found && st.docs[found.doc]?.file ? found : undefined;
-    if (!p) return out.push(waiting(key, name, registered ? fragment(msg("review.registrationLines.1", { registered: { code: `${registered}` } })) : b("Not uploaded yet", "لم تُرفع بعد")));
+    if (!p) return out.push(waiting(key, name, registered ? fragment(msg("review.registrationLines.1", { registered: { code: `${registered}` } })) : catalogued("review.t5")));
     // every paper uploaded is the reviewer's to check with its issuer, whatever else Sila found on it: done, it says who
     // and when beside what was found
     const issuer = ISSUER[type], who = issuer ? msg("lead.planOf.191", { part2: { text: issuer } }) : msg("part.itsIssuer"), done = v?.handChecked?.[key];
@@ -107,9 +108,9 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   // a brokerage: its licence is the one its licensed broker holds (the paper itself is the row above)
   if (o.kind === "broker") {
     const lic = o.ids.brokerLicence, holder = Object.values(st.people).find((p) => p.org === o.id && !p.left && !!p.licence);
-    const label = b("Licensed broker", "المخلّص المرخّص");
+    const label = catalogued("review.t6");
     out.push(!lic
-      ? issue("licence", label, "high", b("No licence number registered", "لم يُسجَّل رقم رخصة"))
+      ? issue("licence", label, "high", catalogued("review.t7"))
       : holder && sameNumber(holder.licence, lic)
         ? pass("licence", label, fragment(msg("review.registrationLines.11", { lic: { code: `${lic}` }, holder: { text: holder.name } })))
         : issue("licence", label, "high", fragment(msg("review.registrationLines.12", { lic: { code: `${lic}` } }))));
@@ -121,7 +122,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   const dupCr = twin((x) => x.ids.cr, o.ids.cr), dupLic = o.kind === "broker" ? twin((x) => x.ids.brokerLicence, o.ids.brokerLicence) : undefined;
   // the code its declarations are filed under in the customs system (audit DAT-07)
   const dupCode = twin((x) => x.ids.customsCode, o.ids.customsCode);
-  const unique = b("Not on Sila already", "غير مسجّلة في صلة من قبل");
+  const unique = catalogued("review.t8");
   const named = sameNameOn(st, o);
   out.push(dupCr || dupLic || dupCode
     ? issue("unique", unique, "high", dupCr
@@ -129,7 +130,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
       : dupLic ? renderBi(msg("review.registrationLines.14", { brokerLicence: { code: `${o.ids.brokerLicence}` }, dupLic: { text: dupLic.name, owns: true } }))
       : renderBi(msg("review.customsCodeTaken", { number: { code: o.ids.customsCode ?? "" }, name: { text: dupCode!.name, owns: true } })))
     : named ? sameNameLine(named)
-    : pass("unique", unique, b("No other company on Sila holds its registration, licence, customs code or name", "لا تحمل شركة أخرى في صلة سجلها أو رخصتها أو كودها الجمركي أو اسمها")));
+    : pass("unique", unique, catalogued("review.t9")));
   return out;
 }
 
@@ -140,7 +141,7 @@ export function sameNameOn(st: Pick<State, "orgs">, o: Org): Org | undefined {
   const key = nameKey(o.name.en);
   return key ? Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && nameKey(x.name.en) === key) : undefined;
 }
-const sameNameLine = (x: Org): ReviewCheck => issue("unique", b("Not on Sila already", "غير مسجّلة في صلة من قبل"), "high",
+const sameNameLine = (x: Org): ReviewCheck => issue("unique", catalogued("review.t8"), "high",
   fragment(msg("review.sameNameLine.1", { v: { text: x.name } })));
 
 /**
@@ -160,7 +161,7 @@ export function highOn(st: State, v: Verification, today?: string) {
   return reviewSummary(reviewOf(st, v, today)).high + (!checked && !v.person && o && sameNameOn(st, o) ? 1 : 0);
 }
 
-const SANCTIONS = b("Sanctions lists", "قوائم العقوبات");
+const SANCTIONS = catalogued("actions.t56");
 /**
  * The sanctions screening of a company hasn't run yet: verified before it, it takes the reviewer's reason, on the record
  * (Law 106/2013 and FATF Recommendations 6 and 10: a party is screened before the relationship starts; run C3, 14 December,
@@ -187,11 +188,11 @@ function sanctionsLine(st: State, o: Org, v: Verification | undefined, now: numb
   const on = st.screening || !v ? screenedOn(st, o, now) : undefined;
   if (line?.ok === true || on) return pass("sanctions", SANCTIONS, on
     ? renderBi(msg("review.sanctionsLine.2", { lists: { text: on.lists }, at: { date: on.at } }))
-    : b("No match for the company or its people on the UN, EU, US and UK lists", "لا تطابق للشركة أو موظفيها في قوائم الأمم المتحدة والاتحاد الأوروبي والولايات المتحدة والمملكة المتحدة"));
-  return waiting("sanctions", SANCTIONS, b("Screening runs within minutes", "يجري الفحص خلال دقائق"));
+    : catalogued("review.t10"));
+  return waiting("sanctions", SANCTIONS, catalogued("review.t11"));
 }
 
-const DD = b("Due diligence", "العناية الواجبة");
+const DD = catalogued("review.t12");
 /**
  * What the due diligence found, each on its own line with its weight (diligence.ts riskOf): politically exposed people,
  * the LEI register, ownership, the e-mail domain, the country and the bank account. The sanctions and the papers have
@@ -200,14 +201,14 @@ const DD = b("Due diligence", "العناية الواجبة");
 function diligenceLines(o: Org): ReviewCheck[] {
   if (!ddChecked(o)) return [];
   const dd = o.dd;
-  if (!dd) return [waiting("dd", DD, b("Runs within minutes", "تجري خلال دقائق"))];
-  const label = (on: string) => (on === "country" ? b("Country", "البلد") : on === "bank" ? KYB_NAME.bank : DD_NAME[on as keyof typeof DD_NAME]);
+  if (!dd) return [waiting("dd", DD, catalogued("review.t13"))];
+  const label = (on: string) => (on === "country" ? catalogued("review.t14") : on === "bank" ? KYB_NAME.bank : DD_NAME[on as keyof typeof DD_NAME]);
   const out: ReviewCheck[] = (riskOf(o)?.factors ?? []).filter((f) => f.on !== "lists" && f.on !== "papers").map((f, i) => issue(`dd-${f.on}-${i}`, label(f.on), f.risk, f.text));
   const failed = dd.checks.filter((c) => c.state === "failed");
   if (failed.length) {
     out.push(waiting("dd-retry", DD, renderBi(msg("review.ddRetry", { names: { list: failed.map((c) => ({ msg: ddSaid(c.key) })), join: "bare" } }))));
   }
-  if (!out.length) out.push(pass("dd", DD, b("Nothing found on public office holders, the LEI register, ownership or the e-mail domain", "لا شيء في أصحاب المناصب العامة وسجل LEI والملكية ونطاق البريد")));
+  if (!out.length) out.push(pass("dd", DD, catalogued("review.t15")));
   return out;
 }
 
@@ -223,7 +224,7 @@ function supplierLines(st: State, o: Org, now: number, v?: Verification): Review
     const c = k.checks[key], label = KYB_NAME[key], wrong = key === "registry" ? given.registry : key === "bank" ? given.bank : undefined;
     // given, and not made by the rules (yet): the reviewer's to check with its issuer before verifying, as any other
     // application's papers; done, it says who and when
-    const done = v?.handChecked?.[key], by = done ? st.people[done.by]?.name ?? b("Sila's reviewer", "مراجع صلة") : undefined;
+    const done = v?.handChecked?.[key], by = done ? st.people[done.by]?.name ?? catalogued("part.silaReviewer") : undefined;
     if (wrong) out.push(issue(key, label, "high", wrong, doc[key]));
     else if (c.state === "ok") out.push(pass(key, label, c.source, doc[key]));
     else if (c.state === "suspended") out.push(issue(key, label, "high", c.source, doc[key]));
@@ -236,7 +237,7 @@ function supplierLines(st: State, o: Org, now: number, v?: Verification): Review
   const papers = o.dd?.checks.find((c) => c.key === "papers");
   if (papers && !(papers.review && !papers.review.relevant)) for (const it of papers.items ?? []) if (it.finding && it.paper) {
     const bare = (x: string) => x.replace(/\s*\([^)]*\)/g, ""), n = DOC[it.paper]?.name ?? b(it.paper, it.paper), name = b(bare(n.en), bare(n.ar));
-    out.push(issue(`paper-${it.paper}-${it.finding}`, b("Company papers", "أوراق الشركة"), it.finding === "old" ? "medium" : "high",
+    out.push(issue(`paper-${it.paper}-${it.finding}`, catalogued("review.t16"), it.finding === "old" ? "medium" : "high",
       renderBi(msg("line.docSays", { doc: { name }, said: { text: paperNote(it.finding), noun: true } })), it.paper === "EXTRACT" ? k.given?.extract : it.paper === "BANKREF" ? k.given?.letter : undefined));
   }
   out.push(sanctionsLine(st, o, undefined, now));

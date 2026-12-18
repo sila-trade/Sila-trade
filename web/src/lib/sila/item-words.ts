@@ -8,6 +8,7 @@ import type { Actor } from "./policy";
 import { submitBlockers } from "./procedure";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { docIn, rowQuestion } from "./rows";
+import { catalogued } from "./catalogued";
 
 // What a document asked on a file says about when it can be sent, as a function of the file (the owner, 5 November:
 // every sentence about a file is a function in the core, the screens lay it out). The checklist, the declaration sheet,
@@ -37,7 +38,7 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
     return fragment(msg("item.laterWords.1", { v: { key: short ? "yes" : "no" }, who: { org: pre.owner, owns: true, or: msg("part.supplier") }, label: { row: pre.key } }), { st, s, viewer });
   }
   // an agency's release, or a pre-clearance that follows the filing: given on the declaration, in the agency's own system
-  if (gateOf(it) === "release") return short ? b("after the declaration", "بعد البيان الجمركي") : b("After the declaration, in the agency's own system", "بعد البيان الجمركي، في نظام الجهة");
+  if (gateOf(it) === "release") return short ? catalogued("itemWords.t1") : catalogued("itemWords.t2");
   if (fromFiling(it)) return fragment(msg("item.laterWords.8", { v: { key: short ? "yes" : "no" } }));
   // what follows the transport document (engine.ts isActionable, in its order): what the carrier gives once the goods are
   // in, the freight invoice that follows the booking, the delivery order against the bill, a multimodal bill's declaration

@@ -1,5 +1,5 @@
 import { msg, renderBi, fragment } from "./msg";
-import { spellOut, spelled } from "./spell";
+import { spelled } from "./spell";
 import type { Bi } from "../i18n";
 import { closedOn } from "../format";
 import { afterFilingOn, clock } from "./env";
@@ -11,6 +11,7 @@ import { termOf } from "./mode-words";
 import { docOn } from "./catalog";
 import { lineOf } from "./tariff";
 import type { Outcome, Shipment, State } from "./types";
+import { catalogued } from "./catalogued";
 
 // What follows the declaration, to the goods free to sell (docs/build/STAGE-B-PLAN.md §4.3, decided 26 October): each
 // body's decision, customs' release (the duty paid in the customs system with it: Sila only estimates it, before the
@@ -21,7 +22,6 @@ import type { Outcome, Shipment, State } from "./types";
 // here decides: the file says where the goods stand.
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
-const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 /** What the broker or the importer may record of a body's decision or hold, from its notice. */
 export type Recorded = "released" | "refused" | "temporary";
@@ -58,7 +58,7 @@ export function workingDaysAfter(iso: string, n: number): string {
 /** The steps the broker or the importer may record (a body's decision as `decision:<body>`, its hold as `hold:<body>`). */
 export const RECORDED = ["gate", "delivered", "deposit", "antiquity"] as const;
 export const recordable = (step: string) => (RECORDED as readonly string[]).includes(step) || step.startsWith("decision:") || step.startsWith("hold:");
-const REFUSED = { kind: "refused" as const, name: b("Refused", "مرفوضة") };
+const REFUSED = { kind: "refused" as const, name: catalogued("agency.t4") };
 
 const numbersOn = (s: Shipment) => new Set(s.lines.flatMap((l) => lineOf(l.hs)?.agencies ?? []));
 /** a release kind: the body lets the goods go (under undertaking, or to the licensed warehouse, they stay held after) */

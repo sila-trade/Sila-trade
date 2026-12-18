@@ -247,9 +247,10 @@ const wasComposed = was.composed ?? { total: totalComposed, files: nowComposed }
 // the core: words written in its sentence code, a b( or tx( with words of its own or { en: "…", ar: … }, each a sentence
 // the catalogue is to say (the owner, 18 December: "things come from one set of formulas"). The label tables a screen
 // draws from (*-ui.ts, *-page.ts, ui-words.ts) and the reference data (the law, the library, the tariff's chapters, the
-// document catalogue, the demo's seed, the agencies' requirements and tests, the guide, mode-words.ts's terms) hold
-// words by design. (LITERALS=1 lists them, each by its line.)
-const WORD_TABLES = /(?:-ui|-page)\.ts$|\/(?:ui-words|law|library|seed|hs-chapters|catalog|mode-words|guide)\.ts$|\/regulation\/(?:requirements|tests)\.ts$|msg(?:-format|-catalogue)?\.ts$|\.test\.ts$/;
+// document catalogue, the demo's seed, the agencies' requirements and tests, the guide, mode-words.ts's terms, the home
+// country's settings and calendar, the eBL parties' legal table, the anti-dumping list and the rules' requirement names)
+// hold words by design. (LITERALS=1 lists them, each by its line.)
+const WORD_TABLES = /(?:-ui|-page)\.ts$|\/(?:ui-words|law|library|seed|hs-chapters|catalog|mode-words|guide|home|parties)\.ts$|\/regulation\/(?:requirements|tests|antidumping|checklist)\.ts$|msg(?:-format|-catalogue)?\.ts$|\.test\.ts$/;
 // (and a line joined by hand in each language: its parts joined with " · " per language, or a template that picks its
 // words by the language, l === "en" ? …; one helper says it, msg.ts dotted, and the catalogue the rest)
 const LITERAL = [/\b(?:b|tx)\(\s*(?:"[^"\n]*[A-Za-z]{2}[^"\n]*"|`[^`$]*[A-Za-z]{2}[^`$]*`|'[^'\n]*[A-Za-z]{2}[^'\n]*')/g, /\ben:\s*"[^"\n]*[A-Za-z]{2}[^"\n]*",\s*ar:/g,

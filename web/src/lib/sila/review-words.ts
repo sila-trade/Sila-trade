@@ -2,6 +2,7 @@ import { msg, renderBi, fragment, counted, type MsgCtx } from "./msg";
 import type { Bi } from "../i18n";
 import type { reviewSummary } from "./review";
 import type { State } from "./types";
+import { catalogued } from "./catalogued";
 
 // What Sila's reviewer reads on a company's or a broker's application (app/admin/verifications/page.tsx): who is still
 // completing one, what Sila's checks found, what is to check by hand, and what a high finding asks of the reviewer, as
@@ -13,7 +14,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** Applications still being completed, folded to one line. */
 export const stillCompletingWords = (n: number): Bi => renderBi(msg("review.stillCompleting", { n: { n } }));
 /** What an application still being completed lacks: a supplier its checklist, a Kuwaiti company its papers. */
-export const stillToGiveWords = (supplier: boolean, papersLeft: number): Bi => supplier ? b("hasn't given its checklist yet", "لم تقدّم قائمتها بعد")
+export const stillToGiveWords = (supplier: boolean, papersLeft: number): Bi => supplier ? catalogued("reviewWords.t1")
   : fragment(msg("reviewWords.stillToGiveWords.1", { count: counted("paper", papersLeft) }));
 /** A broker's own licence, confirmed for the person. */
 export const brokerLicenceWords = (st: MsgCtx["st"], person: string): Bi => fragment(msg("reviewWords.brokerLicenceWords.1", { person: { person, owns: true } }), { st });

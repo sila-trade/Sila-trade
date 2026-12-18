@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment, counted, edged, dotted, type Msg } from "./msg";
+import { countOf, msg, renderBi, fragment, counted, edged, dotted, type Msg,  } from "./msg";
 import { fileTitled } from "./titles";
 import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
@@ -21,6 +21,7 @@ import { permitsFirst } from "./process";
 import { bankRole, bankSpace, currentDocs, released } from "./view";
 import { awaitsConfirm, docIn, keptByImporter, requestUntil, sentBack } from "./rows";
 import { actsOf, adviceOf, amendmentOf, autoPresented, bankDeclined, bankHoldOf, bankSettledAt, collectingAnswer, financingAnswer, financingGranted, financingKind, holdingBank, holdInstruction, holdReleased, instructionOf, lastAct, maturityAnswer, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortSent, waiverOf, waives } from "./money";
+import { catalogued } from "./catalogued";
 
 // What the bank's screens say, as functions of the file and of the bank reading it: the screens lay these out and
 // compose none of their own (the owner, 5 November: every sentence about a file is a function in the rules core). The
@@ -86,9 +87,9 @@ function originalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet, you:
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received; the bank reads
   // it of itself, and not at all beside a status that already says it waits for it: run L12, D476)
   const onReg = eblOnFile(st, s) && !certsToBank(st, s, set.docs).length;
-  return receivedOf(set) ? b("", "") : onReg ? waitSaid ? b("", "") : you ? b(". Received once the eBL reaches you", "، وتُعدّ مستلمة حين يصلكم سند الشحن الإلكتروني") : b(". Received once the eBL reaches it", "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني")
+  return receivedOf(set) ? b("", "") : onReg ? waitSaid ? b("", "") : you ? catalogued("bankWords.t1") : catalogued("bankWords.t2")
     : setOriginalsSent(set) ? fragment(msg("bank.originalsWords.1", { courier: { code: `${setOriginalsSent(set)!.courier ?? ""}` }, at: { date: setOriginalsSent(set)!.at } }))
-    : waitSaid ? b("", "") : b(". Originals not sent yet", "، ولم تُرسل الأصول بعد");
+    : waitSaid ? b("", "") : catalogued("bankWords.t3");
 }
 
 /** Where a presented set stands, in one line: the bank, and its latest act with its reference (bank-acts.tsx setStanding). */
@@ -112,7 +113,7 @@ export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
 export const toBank = (st: Pick<State, "orgs">, s: Pick<Shipment, "payment">, to: { org: string; or?: Msg }): Bi =>
   s.payment === "lc" ? renderBi(msg("bank.setStandingWords.3", { to }), { st }) : renderBi(msg("bank.setStandingWords.4", { to }), { st });
 /** The label for the buyer's bank on the seller's set: the bank presented to, under a credit; the collecting bank. */
-export const toBankLabel = (s: Pick<Shipment, "payment">): Bi => s.payment === "lc" ? b("Presented to", "يُقدَّم إلى") : b("Collecting bank", "البنك المحصِّل");
+export const toBankLabel = (s: Pick<Shipment, "payment">): Bi => s.payment === "lc" ? catalogued("bankWords.t4") : catalogued("bankWords.t5");
 /**
  * Whether a company on the file works on Sila, as its card says it (party.tsx): a bank that hasn't joined the file is
  * never e-mailed by Sila, and works from the link its customer sends it (B7, 8 November: its card said Sila e-mailed it).
@@ -120,14 +121,14 @@ export const toBankLabel = (s: Pick<Shipment, "payment">): Bi => s.payment === "
 export function onSilaWords(st: Pick<State, "orgs" | "requests" | "bankSets" | "docs">, s: Shipment, id: string, viewer: string): { on: Bi; email: Bi } {
   const o = st.orgs[id];
   if (o?.kind === "bank" && !o.member && !bankJoined(st, s, id)) return {
-    on: importerSeat(s, viewer) ? b("Not yet: works from the link you send it", "ليس بعد: يعمل من الرابط الذي ترسلونه إليه")
+    on: importerSeat(s, viewer) ? catalogued("bankWords.t6")
       : renderBi(msg("bank.onSilaWords.1", { importer: { org: s.importer } }), { st }),
-    email: b("Its e-mail", "بريده") };
-  return { on: o?.member ? b("Yes", "نعم") : b("Not yet: works from the links Sila e-mails", "ليس بعد: يعمل من الروابط التي ترسلها صلة"), email: b("Sila e-mails", "تراسل صلة") };
+    email: catalogued("bankWords.t7") };
+  return { on: o?.member ? catalogued("bankWords.t8") : catalogued("bankWords.t9"), email: catalogued("bankWords.t10") };
 }
 /** The same, to the bank itself. */
 export const toBankYou = (s: Pick<Shipment, "payment">): Bi =>
-  s.payment === "lc" ? b("Presented to you", "قُدّمت إليكم") : b("Sent to you for collection", "أُرسلت إليكم للتحصيل");
+  s.payment === "lc" ? catalogued("bankWords.t11") : catalogued("bankWords.t12");
 
 /**
  * A set's way through the banks as one party reads it (bank-acts.tsx SetAtBank): presented to the buyer's bank, its
@@ -146,14 +147,14 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
     presentedBy: renderBi(msg("bank.presentedBy", { org: { org: set.org }, through: { code: set.through ?? "" } }), { st }),
     originalsSent: setOriginalsSent(set) ? renderBi(msg("bank.setAtBankWords.9", { courier: { code: `${setOriginalsSent(set)!.courier ?? ""}` } })) : undefined,
     // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step)
-    received: receivedOf(set) ? (onReg ? b("eBL received", "استُلمت سند الشحن الإلكتروني") : eucp(st, s) ? b("Presentation received", "استُلم التقديم") : b("Originals received", "استُلمت الأصول")) : undefined,
+    received: receivedOf(set) ? (onReg ? catalogued("bankWords.t13") : eucp(st, s) ? catalogued("bankWords.t14") : catalogued("bankWords.t15")) : undefined,
     // (each act as the reader reads it: the importer is presented to, the others read the bank's record)
     // (and the party an act names reads itself as "you": "presented to you", "documents released to you", "returned to
     // you", as its e-mail says it; the importer's page read "released to the importer", audit of 15 November)
     acts: (actsOf(set) ?? []).map((x, i, all) => actName(s, x.kind, all.slice(0, i + 1), undefined, importerSeat(s, org) ? "importer" : org === set.org ? "seller" : undefined)),
     // (the applicant's own answer, read by it, is its own: "You waive", the full walks of 10 November)
     waiver: waiverOf(set) ? (importerSeat(s, org)
-      ? waives(set) ? b("You waive the discrepancies", "تتنازلون عن أوجه عدم المطابقة") : b("You don't waive the discrepancies", "لا تتنازلون عن أوجه عدم المطابقة")
+      ? waives(set) ? catalogued("bankWords.t16") : catalogued("bankWords.t17")
       : waives(set) ? renderBi(msg("bank.setAtBankWords.3", { imp: { org: s.importer } }), { st }) : renderBi(msg("bank.setAtBankWords.4", { imp: { org: s.importer } }), { st })) : undefined,
     shortSent: shortSent(set) ? renderBi(msg("bank.setAtBankWords.5", { courier: { code: `${shortSent(set)!.courier}` } })) : undefined,
     replaced: replacementOf(set) ? renderBi(msg("bank.setAtBankWords.6", { replacedBy: { code: `${replacementOf(set)}` } })) : undefined,
@@ -225,7 +226,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     ? renderBi(msg("bank.collectionStepsWords.2", { dishonoured: { msg: actSaid(s, "dishonoured") }, acts: { msg: actSaid(s, "returned", acts) } }))
     : actName(s, "dishonoured");
   return {
-    title: da ? b("Documents against acceptance", "المستندات مقابل القبول") : b("Documents against payment", "المستندات مقابل الدفع"),
+    title: da ? catalogued("bankWords.t18") : catalogued("bankWords.t19"),
     instructed,
     // the set as it came in: who sent it, and when
     // (each signed by the company that sent it into Sila: the seller's own, the carrier's bill its carrier's; manual run
@@ -241,7 +242,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     printSet: set ? renderBi(msg("bank.collectionStepsWords.5", { id: { code: `${set.id}` } })) : undefined,
     noHold: noHold ? renderBi(msg("bank.collectionStepsWords.6", { type: { docType: tr!.type }, imp: { org: s.importer } }), { st, s }) : undefined,
     matures: (["accepted"] as const).map((k) => actMatures(act(k))),
-    agree: { name: b("Agree to handle the collection", "قبول التحصيل"), done: b("You agreed to handle the collection", "قبلتم التحصيل") },
+    agree: { name: catalogued("bankWords.t20"), done: catalogued("bankWords.t21") },
     docs: {
       name: renderBi(msg("bank.collectionStepsWords.7", { sel: { org: s.exporter, owns: true } }), { st }), done: renderBi(msg("bank.collectionStepsWords.8", { sel: { org: s.exporter, owns: true } }), { st }),
       // (only what they are: when they reach it the lead says, comingAsReadyWords; manual run M9 F99, 13 November)
@@ -261,22 +262,22 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     },
     // the importer's answer: accepts the draft (D/A), or pays, or takes the bank's financing in place of paying (D/P)
     settle: da ? {
-      name: renderBi(msg("bank.collectionStepsWords.13", { imp: { org: s.importer, owns: true } }), { st }), done: b("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
-      hint: b("You release the documents against the importer's acceptance of the draft, with its maturity date.", "تفرجون عن المستندات مقابل قبول المستورد للكمبيالة، مع تاريخ استحقاقها."),
-      recorded: b("Recorded not accepted", "سُجّلت غير مقبولة"), ended: settleEnded,
+      name: renderBi(msg("bank.collectionStepsWords.13", { imp: { org: s.importer, owns: true } }), { st }), done: catalogued("bankWords.t22"),
+      hint: catalogued("bankWords.t23"),
+      recorded: catalogued("bankWords.t24"), ended: settleEnded,
       record: viaEbl ? renderBi(msg("bank.collectionStepsWords.14", { imp: { org: s.importer, owns: true } }), { st }) : renderBi(msg("bank.collectionStepsWords.15", { imp: { org: s.importer, owns: true } }), { st }),
     } : {
       name: fin === "murabaha" ? renderBi(msg("bank.collectionStepsWords.16", { imp: { org: s.importer } }), { st }) : fin === "trust_receipt" ? renderBi(msg("bank.collectionStepsWords.17", { imp: { org: s.importer, owns: true } }), { st }) : renderBi(msg("bank.collectionStepsWords.18", { imp: { org: s.importer, owns: true } }), { st }),
       done: fin === "murabaha" ? renderBi(msg("bank.collectionStepsWords.19", { imp: { org: s.importer } }), { st }) : fin === "trust_receipt" ? renderBi(msg("bank.collectionStepsWords.20", { imp: { org: s.importer } }), { st }) : renderBi(msg("bank.collectionStepsWords.21", { imp: { org: s.importer } }), { st }),
-      hint: fin === "murabaha" ? b("You release the documents once you have sold the goods to the importer.", "تفرجون عن المستندات بعد بيعكم البضاعة إلى المستورد.") : fin === "trust_receipt" ? b("You release the documents against the importer's signed trust receipt.", "تفرجون عن المستندات مقابل إيصال الأمانة الذي وقّعه المستورد.") : b("You hand over the documents once the importer pays.", "تسلّمون المستندات عند سداد المستورد."),
-      recorded: b("Recorded unpaid", "سُجّلت غير مسددة"), ended: settleEnded,
+      hint: fin === "murabaha" ? catalogued("bankWords.t25") : fin === "trust_receipt" ? catalogued("bankWords.t26") : catalogued("bankWords.t27"),
+      recorded: catalogued("bankWords.t28"), ended: settleEnded,
       record: viaEbl ? renderBi(msg("bank.collectionStepsWords.14", { imp: { org: s.importer, owns: true } }), { st }) : renderBi(msg("bank.collectionStepsWords.23", { imp: { org: s.importer, owns: true } }), { st }),
     },
     // (D/A) the accepted draft at maturity: paid, or dishonoured; none for a draft never accepted whose collection ended
     // (the documents returned, or released on the seller's instruction): the list ends where the collection did, as the
     // remittance's does (run C25, "Payment of the draft" under documents returned unaccepted)
     draft: !da || (!act(take) && !!endedBy) ? undefined : {
-      name: b("Payment of the draft", "سداد الكمبيالة"), done: b("Draft paid", "سُدّدت الكمبيالة"), recorded: b("Recorded dishonoured", "سُجّلت غير مسدّدة"), ended: draftEnded,
+      name: catalogued("bankWords.t29"), done: catalogued("bankWords.t30"), recorded: catalogued("bankWords.t31"), ended: draftEnded,
       body: act("dishonoured") ? undefined
         : due ? due.pay ? renderBi(msg("bank.maturity.markedPaid", { imp: { org: s.importer }, on: { date: due.on ?? due.at }, ref: { code: due.ref ?? "" } }), { st })
           : fragment(msg("bank.collectionStepsWords.28", { imp: { org: s.importer }, reason: { code: `${due.reason ?? ""}` } }), { st })
@@ -288,9 +289,9 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     remit: {
       name: renderBi(msg("bank.collectionStepsWords.25", { sel: { org: s.exporter } }), { st }), done: renderBi(msg("bank.collectionStepsWords.26", { sel: { org: s.exporter } }), { st }),
       // (in full where the collection charges are the importer's, as the step in hand says it: plan.ts, manual run 23)
-      hint: fin ? b("From your financing, without delay, less your charges.", "من تمويلكم ودون تأخير، بعد خصم رسومكم.")
-        : chargesOnImporter(s, set) ? b("Once paid, without delay, in full: the collection charges are the importer's.", "فور السداد ودون تأخير، كاملةً لأن رسوم التحصيل على المستورد.")
-        : b("Once paid, without delay, less your charges.", "فور السداد ودون تأخير، بعد خصم رسومكم."),
+      hint: fin ? catalogued("bankWords.t32")
+        : chargesOnImporter(s, set) ? catalogued("bankWords.t33")
+        : catalogued("bankWords.t34"),
     },
   };
 }
@@ -308,7 +309,7 @@ export function sendOriginalsWords(st: Pick<State, "orgs" | "docs">, s: Shipment
     also: renderBi(msg("bank.sendOriginalsWords.1", { bank: { org: set.to ?? "" } }), { st }),
     title: owed ? renderBi(msg("bank.sendOriginalsWords.2", { bank: { org: set.to ?? "" } }), { st }) : renderBi(msg("bank.sendOriginalsWords.3", { bank: { org: set.to ?? "" } }), { st }),
     sub: owed ? shortList(st, s, set) : s.payment === "lc" ? renderBi(msg("bank.sendOriginalsWords.4", { by: { date: by } }))
-      : b("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد."),
+      : catalogued("bankWords.t35"),
   };
 }
 
@@ -319,9 +320,9 @@ export function receiveOriginalsWords(st: Pick<State, "orgs" | "docs">, s: Shipm
   if (inSteps) return {};
   const later = shortDue(set), paper = s.payment === "lc" && eucp(st, s);
   return {
-    title: later ? b("Record the documents you advised of received", "سجّلوا استلام المستندات التي أبلغتم عنها") : paper ? b("Record the paper originals received", "سجّلوا استلام الأصول الورقية") : b("Record the originals received", "سجّلوا استلام الأصول"),
-    sub: later ? shortList(st, s, set, false) : paper ? b("The seller sent them beside the documents presented here under eUCP. You may examine at once; your five banking days run from their receipt.", "أرسلها البائع إلى جانب المستندات المقدّمة هنا بموجب eUCP. ويمكنكم الفحص فوراً، وتُحسب أيام العمل المصرفية الخمسة من استلامها.")
-      : s.payment === "lc" ? b("You examine them within five banking days of receipt.", "وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.") : b("Then present them to the importer.", "ثم قدّموها إلى المستورد."),
+    title: later ? catalogued("bankWords.t36") : paper ? catalogued("bankWords.t37") : catalogued("bankWords.t38"),
+    sub: later ? shortList(st, s, set, false) : paper ? catalogued("bankWords.t39")
+      : s.payment === "lc" ? catalogued("bankWords.t40") : catalogued("bankWords.t41"),
   };
 }
 
@@ -335,13 +336,13 @@ export function draweeSaidWords(st: Pick<State, "orgs">, s: Shipment, set: BankS
   // the day it says it did it, only where that isn't the day it marked it: its row's line gives who marked it and when
   // (run K3 on Test, 10 November: "You marked the request as paid on 11 Nov 2026" over "Karim Al-Qurain · 11 Nov 2026, 01:56")
   const onDay = !!d.on && fmtDate(d.on, "en") !== fmtDate(d.at, "en");
-  const on = (l: "en" | "ar") => (!onDay ? "" : l === "en" ? ` on ${fmtDate(d.on!, "en")}` : ` في ${fmtDate(d.on!, "ar")}`), theirs = d.ref ? renderBi(msg("bank.draweeSaidWords.1", { ref: { code: `${d.ref}` } })) : b("", "");
+  const theirs = d.ref ? renderBi(msg("bank.draweeSaidWords.1", { ref: { code: `${d.ref}` } })) : b("", "");
   const you = importerSeat(s, org);
   // who marked it, refuses or won't pay: the importer by name, or "you" on its own screens
   // (a done row, in the past as every other: "You refused to accept the draft"; manual run M3, F38)
   const what = d.pay ? (due ? "paidDraft" : da ? "accepted" : fin === "trust_receipt" ? "trust" : fin ? "murabaha" : lc ? "settled" : "paid")
     : due ? "refusedDue" : da ? "refusedAccept" : "refused";
-  return renderBi(msg("bank.drawee.said", { you: { key: you ? "yes" : "no" }, imp: { org: s.importer }, what: { key: what }, on: { text: { en: on("en"), ar: on("ar") } }, theirs: { text: theirs } }), { st });
+  return renderBi(msg("bank.drawee.said", { you: { key: you ? "yes" : "no" }, imp: { org: s.importer }, what: { key: what }, on: { date: onDay ? d.on : undefined }, theirs: { text: theirs } }), { st });
 }
 
 /** The bank's advice on a set, as a line among its acts: what it asks and by when, and the document to open. */
@@ -356,7 +357,7 @@ export function adviceWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet) 
   const asks = asked(false);
   return {
     asks,
-    open: fin === "trust_receipt" ? b("Open the trust receipt", "افتحوا إيصال الأمانة") : fin === "murabaha" ? b("Open the contract", "افتحوا العقد") : b("Open the request", "افتحوا الطلب"),
+    open: fin === "trust_receipt" ? catalogued("bankWords.t42") : fin === "murabaha" ? catalogued("bankWords.t43") : catalogued("lead.planOf.177"),
     // (with the presentation it went with)
     inline: asked(true),
     title: renderBi(msg("bank.adviceWords.2", { bank: { org: set.to ?? "", owns: true }, what: { docType: "BANKADV", short: true } }), { st, s }),
@@ -377,21 +378,21 @@ export function sendAdviceWords(st: Pick<State, "orgs" | "bankSets">, s: Shipmen
     // (in a step list the form says no title, and its line only when a new one would take the last one's place)
     anew,
     title: presenting ? again ? renderBi(msg("bank.sendAdviceWords.1", { buyer: { org: s.importer } }), { st }) : renderBi(msg("bank.sendAdviceWords.2", { buyer: { org: s.importer } }), { st })
-      : adviceOf(set) ? (fin ? renderBi(msg("bank.sendAdviceWords.3", { what: { docType: "BANKADV", short: true } }), { s }) : b("Send a new request", "أرسلوا طلباً جديداً")) : renderBi(msg("bank.sendAdviceWords.4", { buyer: { org: s.importer }, what: { docType: "BANKADV", short: true } }), { st, s }),
+      : adviceOf(set) ? (fin ? renderBi(msg("bank.sendAdviceWords.3", { what: { docType: "BANKADV", short: true } }), { s }) : catalogued("bankWords.t44")) : renderBi(msg("bank.sendAdviceWords.4", { buyer: { org: s.importer }, what: { docType: "BANKADV", short: true } }), { st, s }),
     sub: presenting ? renderBi(msg("bank.sendAdviceWords.5", { what: { docType: "BANKADV", short: true } }), { s })
       // (until the importer answers it, a new one can replace the last)
       : adviceOf(set) ? renderBi(msg("bank.advice.replace", { ref: { code: adviceOf(set)!.ref ?? "" }, fin: { key: fin ? "yes" : "no" }, what: { docType: "BANKADV", short: true } }), { s })
-      : fin === "trust_receipt" ? b("Upload it as your system issues it. The importer signs it with you and marks it here, then you release the documents against it.", `ارفعوه كما يصدره نظامكم. يوقّعه المستورد لديكم ويعلّمه هنا، ثم تفرجون عن المستندات مقابله.`)
-      : fin === "murabaha" ? b("Upload it as your system issues it. The importer agrees it with you here, then you record the sale and release the documents.", `ارفعوه كما يصدره نظامكم. يوافق عليه المستورد معكم هنا، ثم تسجّلون البيع وتفرجون عن المستندات.`)
+      : fin === "trust_receipt" ? catalogued("bank.advice.uploadTrust")
+      : fin === "murabaha" ? catalogued("bank.advice.uploadMurabaha")
       : renderBi(msg("bank.advice.upload", { how: { key: lc ? "lc" : da ? "da" : "pay" } })),
-    button: anew ? (fin ? renderBi(msg("bank.sendAdviceWords.6", { what: { docType: "BANKADV", short: true } }), { s }) : b("Upload a new request", "ارفعوا طلباً جديداً")) : fin ? renderBi(msg("bank.sendAdviceWords.7", { what: { docType: "BANKADV", short: true } }), { s }) : b("Upload the request", "ارفعوا الطلب"),
+    button: anew ? (fin ? renderBi(msg("bank.sendAdviceWords.6", { what: { docType: "BANKADV", short: true } }), { s }) : catalogued("bankWords.t45")) : fin ? renderBi(msg("bank.sendAdviceWords.7", { what: { docType: "BANKADV", short: true } }), { s }) : catalogued("bankWords.t46"),
     sheetTitle: renderBi(msg("bank.sendAdviceWords.8", { what: { docType: "BANKADV", short: true }, buyer: { org: s.importer } }), { st, s }),
     // (named as what it is: a request for payment or for acceptance, the trust receipt, the Murabaha contract)
     sheetName: b(upperFirst(what.en), what.ar),
     about: fin === "trust_receipt" ? renderBi(msg("bank.sendAdviceWords.9", { lc: { key: lc ? "yes" : "no" }, buyer: { org: s.importer } }), { st })
       : fin ? renderBi(msg("bank.advice.murabaha", { lc: { key: lc ? "yes" : "no" }, buyer: { org: s.importer } }), { st })
-      : da ? b("The bank's request to accept the draft, as its system issues it. It goes to the importer with the documents.", "طلب البنك قبول الكمبيالة كما يصدره نظامه. يصل إلى المستورد مع المستندات.") : undefined,
-    withIt: !presenting ? undefined : fin === "murabaha" ? b("The documents, for your Murabaha sale", "المستندات، لبيع المرابحة") : fin === "trust_receipt" ? b("The documents, released against the trust receipt", "المستندات، يُفرج عنها مقابل إيصال الأمانة")
+      : da ? catalogued("bankWords.t47") : undefined,
+    withIt: !presenting ? undefined : fin === "murabaha" ? catalogued("bankWords.t48") : fin === "trust_receipt" ? catalogued("bankWords.t49")
       : renderBi(msg("bank.sendAdviceWords.10", { da: { key: da ? "yes" : "no" } })),
   };
 }
@@ -417,9 +418,9 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
   // (under financing, the day on the bank's document is the day the loan, or the Murabaha price, is repaid: never a day to sign by)
   const repaid = adv?.payBy ?? financingAnswer(s)?.due;
   return {
-    refuse: ask === "maturity" ? b("Tell the bank you won't pay", "أبلغوا البنك أنكم لن تسدّدوا") : ask === "accept" ? b("Refuse to accept", "ارفضوا القبول") : b("Refuse the documents", "ارفضوا المستندات"),
-    mark: fin0 === "murabaha" ? b("Mark it agreed", "علّموه موافقاً عليه") : fin0 === "trust_receipt" ? b("Mark it signed", "علّموه موقّعاً")
-      : ask === "accept" ? b("Mark it accepted", "علّموها مقبولة") : ask === "settle" ? b("Mark it settled", "علّموه مسوّى") : b("Mark it paid", "علّموه مسدّداً"),
+    refuse: ask === "maturity" ? catalogued("bankWords.t50") : ask === "accept" ? catalogued("bankWords.t51") : catalogued("bankWords.t52"),
+    mark: fin0 === "murabaha" ? catalogued("bankWords.t53") : fin0 === "trust_receipt" ? catalogued("bankWords.t54")
+      : ask === "accept" ? catalogued("bankWords.t55") : ask === "settle" ? catalogued("bankWords.t56") : catalogued("bankWords.t57"),
     // asked before the mark goes, in place of what it is asked (the bank acts on it): what was done, and what follows (run
     // K3 on Test, 10 November: a bare "Confirm" under the same instruction)
     confirm: fin0 === "murabaha" ? renderBi(msg("bank.presentationAnswerWords.1", { bank: { org: set.to ?? "", owns: true } }), { st })
@@ -447,9 +448,9 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
 }
 
 const UNPAID_DO: Record<NonNullable<Shipment["collectionTerms"]>["onUnpaid"], Bi> = {
-  hold: b("Keep holding the documents", "الاحتفاظ بالمستندات"),
-  return: b("Return the documents", "إعادة المستندات"),
-  protest: b("Have the draft protested and return the documents", "الاحتجاج على الكمبيالة وإعادة المستندات"),
+  hold: catalogued("bankWords.t58"),
+  return: catalogued("bankWords.t59"),
+  protest: catalogued("bankWords.t60"),
 };
 /** What the seller's collection instruction tells the bank to do if unpaid (or the draft not accepted). */
 export const unpaidDo = (k: NonNullable<Shipment["collectionTerms"]>["onUnpaid"]): Bi => UNPAID_DO[k];
@@ -500,9 +501,9 @@ export function goodsInstructionWords(st: Pick<State, "orgs">, s: Shipment) {
   return {
     title: renderBi(msg("bank.goodsInstructionWords.1", { bank }), { st }),
     sub: renderBi(msg("bank.goodsInstructionWords.2", { bank }), { st }),
-    release: b("Release them to a party you name", "الإفراج عنها إلى طرف تسمّونه"),
-    keep: b("Keep them at your disposal", "الاحتفاظ بها تحت تصرّفكم"),
-    to: b("Released to: name and address", "يُفرج عنها إلى: الاسم والعنوان"),
+    release: catalogued("bankWords.t61"),
+    keep: catalogued("bankWords.t62"),
+    to: catalogued("bankWords.t63"),
     importer: imp,
     signTitle: renderBi(msg("bank.goodsInstructionWords.3", { bank, id: { code: `${s.id}` } }), { st }),
     what: (kind: "release" | "keep", to?: string) => goodsInstructionWhat({ kind, to }),
@@ -515,13 +516,13 @@ export function instructBankWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
     sub: renderBi(msg("bank.instructBankWords.2", { bank: { org: set.to ?? "" } }), { st }),
     signTitle: renderBi(msg("bank.instructBankWords.3", { bank: { org: set.to ?? "" }, id: { code: `${set.id}` } }), { st }),
     kinds: {
-      hold: dishonoured ? b("Hold the draft", "الاحتفاظ بالكمبيالة") : b("Hold the documents", "الاحتفاظ بالمستندات"),
-      amend: b("Present again on new terms", "التقديم مجدداً بشروط جديدة"),
-      deliver: b("Release to a party you name", "الإفراج لطرف تسمّونه"),
-      return: dishonoured ? b("Return the draft", "إعادة الكمبيالة") : b("Return the documents", "إعادة المستندات"),
+      hold: dishonoured ? catalogued("bankWords.t64") : catalogued("bankWords.t65"),
+      amend: catalogued("bankWords.t66"),
+      deliver: catalogued("bankWords.t67"),
+      return: dishonoured ? catalogued("bankWords.t68") : catalogued("bankWords.t59"),
       // (unpaid under D/P the documents are still at the bank, and go back with the protested draft; dishonoured at
       // maturity only the accepted draft is left to return: audit of 15 November)
-      protest: dishonoured ? b("Protest the draft and return it", "الاحتجاج على الكمبيالة وإعادتها") : b("Protest the draft and return the documents", "الاحتجاج على الكمبيالة وإعادة المستندات"),
+      protest: dishonoured ? catalogued("bankWords.t69") : catalogued("bankWords.t70"),
     },
     newAmount: renderBi(msg("bank.instructBankWords.4", { cur: { code: cur ? `${cur}` : "" } })),
     against: renderBi(msg("bank.instructBankWords.5", { cur: { code: cur ? `${cur}` : "" } })),
@@ -585,16 +586,16 @@ export function recordActWords(st: Pick<State, "orgs" | "docs">, s: Shipment, se
 export function decisionWords(st: Pick<State, "orgs">, s: Shipment, acts: BankActKind[]) {
   if (!acts.includes("complying") || !acts.includes("discrepant")) return undefined;
   const options: Partial<Record<BankActKind, { name: Bi; sub: Bi }>> = {
-    complying: { name: b("They comply: honour", "مطابقة: الوفاء"),
+    complying: { name: catalogued("bankWords.t71"),
       sub: renderBi(msg("bank.decisionWords.1", { imp: { org: s.importer } }), { st }) },
-    discrepant: { name: b("They don't comply: refuse", "غير مطابقة: الرفض"),
-      sub: b("List every discrepancy in this one notice, and say what you do with the documents.", "اذكروا كل أوجه عدم المطابقة في هذا الإشعار الواحد، وما تفعلونه بالمستندات.") },
+    discrepant: { name: catalogued("bankWords.t72"),
+      sub: catalogued("bankWords.t73") },
   };
-  return { title: b("Your decision on the documents", "قراركم بشأن المستندات"), options };
+  return { title: catalogued("bankWords.t74"), options };
 }
 
 /** Who a credit asks the transport document to be made out to (field 46A), in words. */
-const CONSIGNEE_ASKED = { order_issuing_bank: b("To the order of the issuing bank", "لأمر البنك المصدر"), issuing_bank: b("The issuing bank", "البنك المصدر"), applicant: b("The applicant", "طالب فتح الاعتماد"), order_shipper: b("To the shipper's order, endorsed", "لأمر الشاحن، مظهَّراً") } as const;
+const CONSIGNEE_ASKED = { order_issuing_bank: catalogued("bankWords.t75"), issuing_bank: catalogued("bankWords.t76"), applicant: catalogued("bankWords.t77"), order_shipper: catalogued("bankWords.t78") } as const;
 /**
  * What an amended credit changes against the credit as it stood, field by field as the documents state them, its
  * partial shipments (field 43P) and its tolerance on the amount (39A) included (B1, 8 Nov: an amendment allowing
@@ -606,18 +607,18 @@ export function creditChanges(was: Doc, now: Doc): { label: Bi; was: Bi; now: Bi
   const day = (v?: string) => (v ? b(fmtDate(v, "en"), fmtDate(v, "ar")) : none);
   const calls = (x: Doc) => (x.calls?.length ? b(listIn(x.calls.map((t) => docOn(null, t).en), "en", { things: true, and: false }), listIn(x.calls.map((t) => docOn(null, t).ar), "ar", { and: false })) : none);
   const rows: [Bi, (x: Doc) => Bi, (x: Doc) => string][] = [
-    [b("Amount", "المبلغ"), amount, (x) => `${x.currency ?? ""}${x.total ?? ""}`],
-    [b("Tolerance on the amount", "التفاوت في المبلغ"), (x) => (x.tolerance ? same(`±${x.tolerance}%`) : none), (x) => String(x.tolerance ?? "")],
-    [b("Rules", "القواعد"), (x) => (x.rules ? same(x.rules) : none), (x) => x.rules ?? ""],
-    [b("Latest shipment", "آخر موعد للشحن"), (x) => day(x.latestShipment), (x) => x.latestShipment?.slice(0, 10) ?? ""],
-    [b("Expiry", "الانتهاء"), (x) => day(x.validUntil), (x) => x.validUntil?.slice(0, 10) ?? ""],
-    [b("Partial shipments", "الشحن الجزئي"), (x) => (x.partials === "allowed" ? b("Allowed", "مسموح") : x.partials === "not allowed" ? b("Not allowed", "غير مسموح") : none), (x) => x.partials ?? ""],
-    [b("Available with", "متاح لدى"), (x) => (x.availableWith ? same(x.availableWith) : none), (x) => x.availableWith ?? ""],
+    [catalogued("bankWords.t79"), amount, (x) => `${x.currency ?? ""}${x.total ?? ""}`],
+    [catalogued("bankWords.t80"), (x) => (x.tolerance ? same(`±${x.tolerance}%`) : none), (x) => String(x.tolerance ?? "")],
+    [catalogued("bankWords.t81"), (x) => (x.rules ? same(x.rules) : none), (x) => x.rules ?? ""],
+    [catalogued("bankWords.t82"), (x) => day(x.latestShipment), (x) => x.latestShipment?.slice(0, 10) ?? ""],
+    [catalogued("bankWords.t83"), (x) => day(x.validUntil), (x) => x.validUntil?.slice(0, 10) ?? ""],
+    [catalogued("bankWords.t84"), (x) => (x.partials === "allowed" ? catalogued("bankWords.t85") : x.partials === "not allowed" ? catalogued("bankWords.t86") : none), (x) => x.partials ?? ""],
+    [catalogued("bankWords.t87"), (x) => (x.availableWith ? same(x.availableWith) : none), (x) => x.availableWith ?? ""],
     // (the documents called for are a set: the same ones in another order change nothing)
-    [b("Documents called for", "المستندات المطلوبة"), calls, (x) => [...(x.calls ?? [])].sort().join()],
-    [b("Insurance cover", "التغطية التأمينية"), (x) => (x.cover ? same(`${x.cover}%`) : none), (x) => String(x.cover ?? "")],
-    [b("Days to present", "أيام التقديم"), (x) => (x.presentationDays ? same(String(x.presentationDays)) : none), (x) => String(x.presentationDays ?? "")],
-    [b("Consignee asked for", "المرسل إليه المطلوب"), (x) => (x.consigneeAsked ? CONSIGNEE_ASKED[x.consigneeAsked] : none), (x) => x.consigneeAsked ?? ""],
+    [catalogued("bankWords.t88"), calls, (x) => [...(x.calls ?? [])].sort().join()],
+    [catalogued("bankWords.t89"), (x) => (x.cover ? same(`${x.cover}%`) : none), (x) => String(x.cover ?? "")],
+    [catalogued("bankWords.t90"), (x) => (x.presentationDays ? same(String(x.presentationDays)) : none), (x) => String(x.presentationDays ?? "")],
+    [catalogued("bankWords.t91"), (x) => (x.consigneeAsked ? CONSIGNEE_ASKED[x.consigneeAsked] : none), (x) => x.consigneeAsked ?? ""],
   ];
   return rows.filter(([, , key]) => key(was) !== key(now)).map(([label, f]) => ({ label, was: f(was), now: f(now) }));
 }
@@ -649,14 +650,14 @@ export function callStatus(st: Pick<State, "orgs">, c: { item?: ChecklistItem; i
   const it = c.item, who = it ? short(st, it.owner) : b("", "");
   // the reader's own documents: what it still does, not its own name
   const mine = !!it && it.owner === org;
-  return c.in ? b("In", "وصل")
-    : sentBack(it) ? (mine ? b("To correct", "للتصحيح") : renderBi(msg("bank.callStatus.1", { who: { org: it?.owner ?? "" } }), { st }))
+  return c.in ? catalogued("bankWords.t92")
+    : sentBack(it) ? (mine ? catalogued("bankWords.t93") : renderBi(msg("bank.callStatus.1", { who: { org: it?.owner ?? "" } }), { st }))
     // in, with a read its sender still confirms: it counts once confirmed
-    : awaitsConfirm(it) ? (mine ? b("To confirm", "للتأكيد") : renderBi(msg("bank.callStatus.2", { who: { org: it?.owner ?? "" } }), { st }))
+    : awaitsConfirm(it) ? (mine ? catalogued("bankWords.t94") : renderBi(msg("bank.callStatus.2", { who: { org: it?.owner ?? "" } }), { st }))
     // (from the company the block over the rows names already, `named`: the row says only that it isn't in; manual run
     // M1, F8: "Marmara Boru Sanayi's documents reach you …" over four rows "From Marmara Boru Sanayi")
     // (its own, held until the order, the deal or the payment it waits for: not asked of it yet, manual run 26)
-    : mine ? (held ? b("Not asked yet", "لم يُطلب بعد") : b("To send", "للإرسال")) : it && it.owner === named ? b("Not in yet", "لم يصل بعد") : it && who.en ? renderBi(msg("bank.callStatus.3", { who: { org: it.owner } }), { st }) : b("Not asked yet", "لم يُطلب بعد");
+    : mine ? (held ? catalogued("bankWords.t95") : catalogued("bankWords.t96")) : it && it.owner === named ? catalogued("bankWords.t97") : it && who.en ? renderBi(msg("bank.callStatus.3", { who: { org: it.owner } }), { st }) : catalogued("bankWords.t95");
 }
 
 /** The latest set presented to the file's bank, not replaced by a later one. */
@@ -701,20 +702,20 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
   const held = due?.held ?? [];
   return {
     presented: false as const,
-    title: s.bank ? renderBi(msg("bank.presentToBankWords.2", { bank: { org: s.bank } }), { st }) : b("Your documents for the bank", "مستنداتكم إلى البنك"),
+    title: s.bank ? renderBi(msg("bank.presentToBankWords.2", { bank: { org: s.bank } }), { st }) : catalogued("bankWords.t98"),
     sub: !s.bank ? renderBi(msg("bank.set.toBuyersBank", { buyer: { org: s.importer ?? "", or: msg("part.buyer"), owns: true }, known: { key: s.importer && st.orgs[s.importer] ? "yes" : "no" } }), { st })
       // (held: the step leading the page says what Sila found, the rows each finding: D475)
       : held.length ? undefined
-      : due ? b("All in.", "اكتملت.")
-      : !lc && collectingAnswer(s) !== "accepted" ? b("They go to the bank once it agrees to handle the collection.", "تُرسل إلى البنك بعد أن يقبل التحصيل.")
+      : due ? catalogued("bankWords.t99")
+      : !lc && collectingAnswer(s) !== "accepted" ? catalogued("bankWords.t100")
       // (a collection's documents go with the seller's instruction, URC 522 Art. 4)
-      : !lc && !s.collectionTerms ? b("They go to the bank with your collection instruction, once you give it.", "تُرسل إلى البنك مع تعليمات التحصيل بعد أن تعطوها.")
+      : !lc && !s.collectionTerms ? catalogued("bankWords.t101")
       : renderBi(msg("bank.set.eachGoes", { lc: { key: lc ? "yes" : "no" }, ref: { code: ref ?? "" }, last: { date: last } })),
     // held by the pre-check: correct, have the credit amended, or present them as they are (the bank decides)
     heldWhat: held.length ? heldNext(held, st, s.importer) : undefined,
-    button: !lc ? held.length ? (eblGoes ? b("Send them as they are, with the eBL", "أرسلوها كما هي مع سند الشحن الإلكتروني") : b("Send them as they are", "أرسلوها كما هي"))
+    button: !lc ? held.length ? (eblGoes ? catalogued("bankWords.t102") : catalogued("bankWords.t103"))
         : eblGoes ? renderBi(msg("bank.presentToBankWords.4", { named, bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.presentToBankWords.5", { named, bank: { org: s.bank ?? "" } }), { st })
-      : held.length ? (eblGoes ? b("Present them as they are, with the eBL", "قدّموها كما هي مع سند الشحن الإلكتروني") : b("Present them as they are", "قدّموها كما هي"))
+      : held.length ? (eblGoes ? catalogued("bankWords.t104") : catalogued("bankWords.t105"))
       : eblGoes ? renderBi(msg("bank.presentToBankWords.6", { bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.presentToBankWords.7", { bank: { org: s.bank ?? "" } }), { st }),
     signTitle: !lc ? held.length ? renderBi(msg("bank.presentToBankWords.8", { named, bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.presentToBankWords.9", { named, bank: { org: s.bank ?? "" } }), { st })
       : held.length ? renderBi(msg("bank.presentToBankWords.10", { bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.sendAdviceWords.2", { buyer: { org: s.bank ?? "" } }), { st }),
@@ -733,7 +734,7 @@ export function comingToBankWords(st: Pick<State, "docs" | "orgs">, s: Shipment)
   const calls = callsOnFile(st, s), inNow = calls.filter((c) => c.in).length, lc = s.payment === "lc";
   const how = comingAsReadyWords(s.exporter, lc);
   return {
-    title: lc ? b("Documents under the credit", "المستندات بموجب الاعتماد") : b("Documents for collection", "مستندات التحصيل"),
+    title: lc ? catalogued("bankWords.t106") : catalogued("bankWords.t107"),
     sub: renderBi(msg("bank.comingToBankWords.1", { inNow: { n: inNow }, length: { n: calls.length }, how: { msg: how } }), { st }),
   };
 }
@@ -754,10 +755,10 @@ export const calledForBy = (ref: string): Bi => renderBi(msg("bank.setCardSub.2"
 
 /** Making a set: a document called for that isn't among the seller's to pick (on the file, the importer holding it back, or not in yet). */
 export function notToPick(st: Pick<State, "orgs">, s: Shipment, t: DocType): Bi {
-  const buyer = s.importer && st.orgs[s.importer] ? short(st, s.importer) : b("the buyer", "المشتري");
+  const buyer = s.importer && st.orgs[s.importer] ? short(st, s.importer) : catalogued("part.buyer");
   return s.checklist.some((i) => i.type === t && keptByImporter(i) && !sentBack(i))
     ? renderBi(msg("bank.doc.notSentYet", { buyer: { text: { en: upperFirst(buyer.en), ar: buyer.ar } } }))
-    : b("Not in the file yet", "لم يصل إلى الملف بعد");
+    : catalogued("bankWords.t108");
 }
 
 /** A set's page (bank-set.tsx): what it is, for the importer it was presented to or for the others who see it. `org`: the reader. */
@@ -766,7 +767,7 @@ export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet,
   const toDrawee = s.payment === "cad" && importerSeat(s, org) && set.to === s.bank ? lastAct(set, "presented") : undefined;
   return {
     // (the act whole in the title, the line what it adds: the line said "presented" again, the walks' heading check)
-    title: toDrawee ? renderBi(msg("bank.set.presentedToYou", { bank: { org: set.to ?? "" }, count: counted("document", docs) }), { st }) : b("Document set for the bank", "مجموعة مستندات للبنك"),
+    title: toDrawee ? renderBi(msg("bank.set.presentedToYou", { bank: { org: set.to ?? "" }, count: counted("document", docs) }), { st }) : catalogued("bankWords.t109"),
     sub: toDrawee ? renderBi(msg("bank.setPageWords.1", { set: { org: set.org ?? "" }, at: { date: toDrawee.at } }), { st })
       : renderBi(msg("bank.set.made", { count: counted("document", docs), at: { date: set.at }, by: { org: set.org ?? "" } }), { st }),
   };
@@ -794,7 +795,7 @@ export function importerBanksSub(st: Pick<State, "orgs">, s: Shipment, unnamed: 
   // (a credit's documents are presented to the bank; a collection's are sent to it for collection, and the bank presents
   // them, URC 522 Art. 2: the card said "presents" for both, audit of 15 November)
   return s.bank || unnamed ? renderBi(msg("bank.space.sub", { named: { key: s.bank ? "yes" : "no" }, bank: { org: s.bank ?? "" }, lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" }, known: { key: seller ? "yes" : "no" }, seller: { text: seller ?? b("", "") } }), { st })
-    : s.payment === "lc" ? b("Send documents to your bank and ask it for the letter of credit, through a link that stays open while the credit runs.", "أرسلوا المستندات إلى بنككم واطلبوا منه الاعتماد المستندي عبر رابط يبقى مفتوحاً ما دام الاعتماد سارياً.")
+    : s.payment === "lc" ? renderBi(msg("bankWords.n1", { d: { docType: "LC" } }))
     : renderBi(msg("bank.importerBanksSub.1", { bankSpaceDays: { msg: periodMsg(PERIODS.bankSpaceDays) } }));
 }
 
@@ -807,14 +808,13 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
   const owed = itemsNamed(s, s.checklist.filter((i) => i.owner === bank && isOpen(i)), "short");
   const parts = [shared ? renderBi(msg("bank.importerBankRow.1", { shared: { n: shared } })) : undefined, owed.length ? renderBi(msg("engine.originWaitWords.2", { c: { list: owed.map((x) => ({ name: x })) } })) : undefined].filter((x): x is Bi => !!x);
   return {
-    state: finished ? renderBi(msg("bank.importerBankRow.2", { bankSettled: { date: bankSettledAt(s) } })) : !space ? b("Closed", "مغلقة")
-      : requestUntil(space) && !bankRole(s, space.to) ? renderBi(msg("bank.importerBankRow.3", { until: { date: requestUntil(space) } })) : b("Open", "مفتوحة"),
-    what: parts.length ? dotted(parts) : b("Nothing waiting", "لا شيء بالانتظار"),
+    state: finished ? renderBi(msg("bank.importerBankRow.2", { bankSettled: { date: bankSettledAt(s) } })) : !space ? catalogued("bankWords.t110")
+      : requestUntil(space) && !bankRole(s, space.to) ? renderBi(msg("bank.importerBankRow.3", { until: { date: requestUntil(space) } })) : catalogued("bankWords.t111"),
+    what: parts.length ? dotted(parts) : catalogued("bankWords.t112"),
     closed: !space && requestUntil(last) ? renderBi(msg("bank.closedOn", { on: { date: requestUntil(last) } })) : undefined,
   };
 }
 
-const permitsNamed = (s: Shipment, xs: ChecklistItem[], l: "en" | "ar") => xs.map((i) => (l === "en" ? `the ${lowerFirst(docOn(s, i.type).en)}` : docOn(s, i.type).ar)).join(l === "en" ? ", " : "، ");
 /**
  * What goes to the importer's bank with its request for the credit (actions.ts shareWithBank: the sale's proforma
  * invoice or contract, the import licence from the importer's papers, the permits the goods need before they ship), and
@@ -825,8 +825,8 @@ const permitsNamed = (s: Shipment, xs: ChecklistItem[], l: "en" | "ar") => xs.ma
 export function creditRequestGoes(s: Shipment): Bi {
   const sale = s.checklist.find((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && docIn(i));
   const permitsIn = permitsFirst(s).filter((i) => !isOpen(i));
-  return renderBi(msg("bank.credit.sends", { items: { list: [...(sale ? [{ text: fragment(msg("plan.owed.docs", { docs: { list: [{ docType: sale.type }] } }), { s }) }] : []), { text: b("your import licence", "رخصة استيرادكم") },
-    ...(permitsIn.length ? [{ text: { en: permitsNamed(s, permitsIn, "en"), ar: permitsNamed(s, permitsIn, "ar") } }] : [])], join: "and" } }));
+  return renderBi(msg("bank.credit.sends", { items: { list: [...(sale ? [{ text: fragment(msg("plan.owed.docs", { docs: { list: [{ docType: sale.type }] } }), { s }) }] : []), { docType: "IL", of: "you" },
+    ...permitsIn.map((i) => ({ text: fragment(msg("plan.owed.docs", { docs: { list: [{ docType: i.type }] } }), { s }) }))], join: "and" } }), { s });
 }
 
 /** Naming the importer's bank (bank-space.tsx NameBank): under a credit, what goes to the bank with the request, and a
@@ -838,9 +838,9 @@ export function nameBankWords(s: Shipment) {
   const goes = creditRequestGoes(s);
   return {
     body: s.payment === "lc" ? renderBi(msg("bank.credit.issuer", { credit: { docType: "LC" }, goes: { text: goes } }))
-      : s.collection === "da" ? b("The bank that collects for the supplier: it holds the documents and hands them to you when you accept the draft, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليكم عند قبولكم الكمبيالة، ويسجّل هنا كل خطوة بمرجعها.")
-      : b("The bank that collects for the supplier: it holds the documents and hands them to you when you pay, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليكم عند السداد، ويسجّل هنا كل خطوة بمرجعها."),
-    permitsOut: permitsOut.length ? renderBi(msg("bank.permits.out", { permits: { text: { en: permitsNamed(s, permitsOut, "en"), ar: permitsNamed(s, permitsOut, "ar") } } })) : undefined,
+      : s.collection === "da" ? catalogued("bankWords.t113")
+      : catalogued("bankWords.t114"),
+    permitsOut: permitsOut.length ? renderBi(msg("bank.permits.out", { permits: { msg: msg("plan.owed.docs", { docs: { list: permitsOut.map((i) => ({ docType: i.type })) } }) } }), { s }) : undefined,
   };
 }
 
@@ -857,7 +857,7 @@ export function bankReleaseWords(st: Pick<State, "orgs">, s: Shipment) {
 /** The importer records its bank's shipping guarantee (bank-space.tsx RecordGuarantee). (Where the originals are, with the
  * bank or not sent to it yet, the step that opens it says already.) */
 export function recordGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
-  const bank = (s.bank && st.orgs[s.bank]?.short) || b("your bank", "بنككم");
+  const bank = (s.bank && st.orgs[s.bank]?.short) || catalogued("part.yourBank");
   return {
     body: renderBi(msg("bank.guarantee.body", { bl: { docType: "BL" }, bank: { text: { en: upperFirst(owns(bank.en)), ar: bank.ar } }, agent: agentIs(st, s), named: { key: s.agent ? "yes" : "no" }, do: { docType: "DO" } }), { st, s }),
     signTitle: renderBi(msg("bank.recordGuaranteeWords.1", { bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
@@ -871,22 +871,22 @@ export function recordGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipme
 export function returnGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): { title: Bi; body: Bi } | undefined {
   const g = guaranteeOf(s);
   if (!g) return undefined;
-  if (guaranteeGivenBack(s) && org === g.bank) return { title: b("Record the shipping guarantee cancelled", "سجّلوا إلغاء الضمان الملاحي"),
+  if (guaranteeGivenBack(s) && org === g.bank) return { title: catalogued("bankWords.t115"),
     body: renderBi(msg("bank.returnGuaranteeWords.1", { ref: { code: `${g.ref}` } })) };
-  if (guaranteeGivenBack(s)) return { title: b("Record the shipping guarantee returned", "سجّلوا إعادة الضمان الملاحي"),
+  if (guaranteeGivenBack(s)) return { title: catalogued("bankWords.t116"),
     body: renderBi(msg("bank.returnGuaranteeWords.2", { ref: { code: `${g.ref}` }, bank: { org: g.bank ?? "", or: msg("part.bank") } }), { st }) };
-  return org === s.agent ? { title: b("Record the original bill of lading taken", "سجّلوا تسلّم أصل سند الشحن"),
+  return org === s.agent ? { title: renderBi(msg("bankWords.n2", { d: { docType: "BL" } })),
     body: renderBi(msg("bank.returnGuaranteeWords.3", { bill: { docType: "BL" }, imp: { org: s.importer, or: msg("part.importer") }, bank: { org: g.bank ?? "", or: msg("part.bank"), owns: true }, ref: { code: `${g.ref}` } }), { st, s }) }
-    : { title: b("Record the original bill of lading handed in", "سجّلوا تسليم أصل سند الشحن"),
+    : { title: renderBi(msg("bankWords.n3", { d: { docType: "BL" } })),
       body: renderBi(msg("bank.returnGuaranteeWords.4", { endorsed: { msg: endorsedMsg(st, s, true) }, bill: { docType: "BL" }, agent: agentIs(st, s), bank: { org: g.bank ?? "", or: msg("part.bank"), owns: true }, ref: { code: `${g.ref}` } }), { st, s }) };
 }
 
 /** Asking another bank for the credit, before one is issued (bank-space.tsx AnotherBank): the first bank's request is
  * withdrawn, and the other is asked with what the first was sent. */
 export function anotherBankWords(st: Pick<State, "orgs">, s: Shipment): { title: Bi; body: Bi; cta: Bi } {
-  return { title: b("Ask another bank for the credit", "اطلبوا الاعتماد من بنك آخر"),
+  return { title: catalogued("bankWords.t117"),
     body: renderBi(msg("bank.anotherBankWords.1", { was: { org: s.bank ?? "", or: msg("part.bank") } }), { st }),
-    cta: b("Ask this bank", "اطلبوه من هذا البنك") };
+    cta: catalogued("bankWords.t118") };
 }
 
 /** The bank the seller presents through (bank-space.tsx SellerBankLine): named, not on Sila yet, or the one the credit names. */
@@ -894,7 +894,7 @@ export function sellerBankWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
   const named = s.sellerBank ? st.orgs[s.sellerBank] : undefined, said = creditNames(creditOf(st, s));
   return {
     through: named ? renderBi(msg("bank.sellerBank.through", { bank: { text: named.name }, verified: { key: named.verified === "verified" ? "yes" : "no" } })) : undefined,
-    notOnSila: named ? b("It isn't on Sila and Sila doesn't e-mail it, so send it the link to this file.", "وهو غير مسجّل في صلة ولا ترسل إليه صلة بريداً، فأرسلوا إليه رابط هذا الملف.") : undefined,
+    notOnSila: named ? catalogued("bankWords.t119") : undefined,
     availableWith: said ? renderBi(msg("bank.sellerBankWords.1", { said: { code: `${said}` } })) : undefined,
   };
 }
@@ -921,8 +921,8 @@ export function titlePassWords(st: Pick<State, "orgs"> & Partial<Pick<State, "ba
       ? s.collection === "da" ? renderBi(msg("bank.titlePassWords.3", { id: { code: `${set.id}` } }))
         : renderBi(msg("bank.titlePassWords.4", { id: { code: `${set.id}` } }))
       : renderBi(msg("bank.titlePassWords.5", { id: { code: `${set.id}` } })),
-    presented: coll && decided === "presented" ? s.collection === "da" ? b("Once the buyer accepts the draft, endorse the eBL to it with the draft's maturity: that releases the documents and the goods, under your reference.", "عند قبول المشتري الكمبيالة ظهّروا سند الشحن إليه مع تاريخ استحقاقها: بذلك تُفرج المستندات والبضاعة، بمرجعكم.")
-      : b("Once the buyer pays, endorse the eBL to it: that releases the documents and the goods, under your reference.", "عند سداد المشتري ظهّروا سند الشحن إليه: بذلك تُفرج المستندات والبضاعة، بمرجعكم.") : undefined,
+    presented: coll && decided === "presented" ? s.collection === "da" ? catalogued("bankWords.t120")
+      : catalogued("bankWords.t121") : undefined,
   };
 }
 
@@ -943,12 +943,12 @@ export function titleStepWords(st: Pick<State, "orgs" | "docs">, doc: Doc, x: { 
     // (the holder's own first: its button greyed says why, R22e)
     // a holder working from its link registers first: the server refuses its act until then (policy: mustRegister, R22b)
     notRegistered: holder && s && mustRegister(st, s, holder) ? (st.orgs[holder]?.kind === "bank"
-      ? b("Sila's team opens your bank's account on Sila: you pass the eBL on once it has.", "يفتح فريق صلة حساب بنككم في صلة: تنقلون سند الشحن الإلكتروني بعد فتحه.")
+      ? catalogued("bankWords.t122")
       // (registered from its link, the password e-mail not used yet: that e-mail is its step, as its lead says, never
       // "Register" again; manual run 10, M141, the supplier read both)
-      : claimSent ? b("Set your password from Sila's e-mail first: you pass the eBL on once you have.", "عيّنوا كلمة المرور من رسالة صلة أولاً: تنقلون سند الشحن الإلكتروني بعد ذلك.")
-        : b("Register your company on Sila from this link first: you pass the eBL on once you have.", "سجّلوا شركتكم في صلة من هذا الرابط أولاً: تنقلون سند الشحن الإلكتروني بعد التسجيل.")) : undefined,
-    notVerified: holder && !eblReady(st, holder) ? b("Your company isn't verified on Sila yet: you pass the eBL on once it is.", "شركتكم غير موثّقة في صلة بعد: تنقلون سند الشحن الإلكتروني بعد توثيقها.")
+      : claimSent ? catalogued("bankWords.t123")
+        : catalogued("bankWords.t124")) : undefined,
+    notVerified: holder && !eblReady(st, holder) ? catalogued("bankWords.t125")
       : eblReady(st, x.to) ? undefined : renderBi(msg("bank.titleStepWords.13", { n }), { st }),
   };
 }
@@ -1002,11 +1002,11 @@ export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bank
     // (as its steps stand: none before its decision on the documents, the steps say why; honoured it passes it on, refused
     // it returns it, UCP 600 Art. 15–16: run L12, D480)
     ? bank ? (() => { const k = new Set(titleNextNow({ orgs: st.orgs, bankSets: st.bankSets ?? [] }, s, e, doc.consignee).map((x) => (x.kind === "return" ? "return" : "on")));
-        return k.has("on") && k.has("return") ? b("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوه أو أعيدوه إلى من قدّمه، بمرجعكم.")
-          : k.has("on") ? b("Pass it on under your own reference.", "انقلوه بمرجعكم.") : k.has("return") ? b("Return it to whoever presented it, under your own reference.", "أعيدوه إلى من قدّمه، بمرجعكم.") : undefined; })()
+        return k.has("on") && k.has("return") ? catalogued("bankWords.t126")
+          : k.has("on") ? catalogued("bankWords.t127") : k.has("return") ? catalogued("bankWords.t128") : undefined; })()
       : backFrom ? renderBi(msg("bank.eblCardWords.1", { backFrom: { org: backFrom }, at: { date: back!.at }, imp: { org: s.importer } }), { st })
       // (going with the documents now: the step under the card says to whom and how, D475)
-      : banks ? goesTo ? undefined : b("Pass it to the bank with the documents.", "انقلوه إلى البنك مع المستندات.")
+      : banks ? goesTo ? undefined : catalogued("bankWords.t129")
       // paid in advance, or on open account with the documents (a straight eBL passes unendorsed)
       : e.form === "straight" ? renderBi(msg("bank.eblCardWords.2", { imp: { org: s.importer } }), { st })
       // (made out to the buyer's order, it goes to the buyer by hand, unendorsed: parties.ts byHand)
@@ -1023,7 +1023,7 @@ export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bank
       ? renderBi(msg("bank.eblCardWords.9", { at: { date: paperBy.at }, by: { org: paperBy.by } }), { st })
       : paperBy.by === org ? renderBi(msg("bank.eblCardWords.10", { at: { date: paperBy.at }, to: { org: paperBy.to } }), { st })
       : renderBi(msg("bank.eblCardWords.11", { at: { date: paperBy.at }, by: { org: paperBy.by }, to: { org: paperBy.to } }), { st }))
-    : stage !== "active" ? b("No longer active on Sila.", "لم يعد سارياً في صلة.")
+    : stage !== "active" ? catalogued("bankWords.t130")
     : had || org === s.exporter ? renderBi(msg("bank.eblCardWords.12", { holder: { org: holderId ?? "" } }), { st })
     // (its issuer: it comes back to it only on surrender, when no agent of its is on Sila to take it)
     : org === e.carrier ? (surrenderee(st, s, e) === org
@@ -1031,10 +1031,10 @@ export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bank
       : renderBi(msg("bank.eblCardWords.14", { holder: { org: holderId ?? "" } }), { st }))
     : renderBi(msg("bank.eblCardWords.15", { holder: { org: holderId ?? "" } }), { st });
   return {
-    title: held ? b("You hold the eBL for this shipment", "لديكم سند الشحن الإلكتروني لهذه الشحنة")
+    title: held ? catalogued("bankWords.t131")
       // (surrendered, or paper originals asked, to this party: its step leading the page says so, from whom; the card
       // is the eBL itself, under its plain name: run 4 of the page model on the eBL card, 11 November: D483)
-      : b("The eBL for this shipment", "سند الشحن الإلكتروني لهذه الشحنة"),
+      : catalogued("bankWords.t132"),
     sub,
   };
 }
@@ -1148,8 +1148,8 @@ export function releaseHow(st: Pick<State, "orgs" | "docs">, s: Shipment, p?: st
 /** What the seller hears of the bank the importer named for its collection: what comes first, and what goes to it then
  * (actions.ts nameBank; the act table's notice, workflow/act-words.ts "collection.bank"). */
 export function collectingBankLine(s: Shipment): Bi {
-  return orderAwaited(s) ? b("Once you accept the order, your proforma invoice comes first. Your shipping documents and your collection instruction follow it, and go to this bank for collection.", "بعد قبولكم الطلب تأتي فاتورتكم المبدئية أولاً، وتليها مستندات الشحن وتعليمات التحصيل، وتُرسل إلى هذا البنك للتحصيل.")
-    : proformaPending(s) ? b("Send your proforma invoice first. Your shipping documents and your collection instruction follow it, and go to this bank for collection.", "أرسلوا فاتورتكم المبدئية أولاً، وتليها مستندات الشحن وتعليمات التحصيل، وتُرسل إلى هذا البنك للتحصيل.")
-    : !s.collectionTerms ? b("Give it your collection instruction on the file, with your shipping documents: they go to it for collection once it agrees to handle the collection.", "أعطوه تعليمات التحصيل في الملف مع مستندات الشحن: تُرسل إليه للتحصيل بعد قبوله التحصيل.")
-    : b("The documents for collection go to it once it agrees to handle the collection.", "تُرسل إليه مستندات التحصيل بعد قبوله التحصيل.");
+  return orderAwaited(s) ? renderBi(msg("bank.collecting.first", { pro: { docType: "PROFORMA", of: "you" }, order: { key: "awaited" } }), { s })
+    : proformaPending(s) ? renderBi(msg("bank.collecting.first", { pro: { docType: "PROFORMA", of: "you" }, order: { key: "accepted" } }), { s })
+    : !s.collectionTerms ? catalogued("bankWords.t133")
+    : catalogued("bankWords.t134");
 }

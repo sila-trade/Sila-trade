@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment } from "./msg";
+import { msg, renderBi, fragment,  } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { lowerFirst, type Bi } from "../i18n";
 import { kwDay } from "../format";
@@ -11,6 +11,7 @@ import { lineOf, tariffNamed } from "./tariff";
 import { clock } from "./env";
 import type { AgencyPath, AgencyResult, DocType, Line, Org, Shipment, State } from "./types";
 import { termOf } from "./mode-words";
+import { catalogued } from "./catalogued";
 
 // Proof of conformity: for each kind of regulated goods on a file, the rule Kuwait applies, the proof it accepts in
 // place of testing again, what of it is on the file and what is missing. Testing is the exception: Kuwait accepts the
@@ -54,25 +55,25 @@ const halalGoods = (hs: string) => onList(HALAL_HS, hs);
 export function acceptedFor(group: Group, lines: Line[]): Bi[] {
   switch (group.scheme) {
     case "gmark": return [
-      b("G-mark certificate from a GSO notified body", "شهادة علامة G من جهة مُخطَرة لدى الهيئة الخليجية"),
-      b("The maker's declaration of conformity", "إقرار المطابقة من الصانع"),
-      b("Test reports only if there is doubt", "تقارير الاختبار عند الشك فقط"),
+      renderBi(msg("conformity.n1", { d: { docType: "GTEC", short: true } })),
+      catalogued("conformity.t1"),
+      catalogued("conformity.t2"),
     ];
     case "kucas": return [
-      b("Kuwait Quality Mark: no tests", "علامة الجودة الكويتية: دون اختبارات"),
-      b("CB certificate: valid 3 years", "شهادة CB: صالحة 3 سنوات"),
-      b("Accredited lab test report (ISO/IEC 17025): valid 2 years", "تقرير اختبار من مختبر معتمد (ISO/IEC 17025): صالح سنتين"),
-      b("Inspection report for each shipment", "تقرير فحص لكل شحنة"),
+      catalogued("conformity.t3"),
+      catalogued("conformity.t4"),
+      catalogued("conformity.t21"),
+      catalogued("conformity.t5"),
     ];
     case "gcc": return [
-      b("GCC conformity certificate", "شهادة المطابقة الخليجية"),
-      b("Or an accredited lab test report: valid 2 years", "أو تقرير اختبار من مختبر معتمد: صالح سنتين"),
-      b("Inspection report for each shipment", "تقرير فحص لكل شحنة"),
+      catalogued("conformity.t6"),
+      catalogued("conformity.t7"),
+      catalogued("conformity.t5"),
     ];
     case "food": return [
-      b("Health certificate from the exporting country", "شهادة صحية من بلد التصدير"),
-      ...(lines.some((l) => halalGoods(l.hs)) ? [b("Halal certificate", "شهادة حلال")] : []),
-      b("Lab analysis certificate: helps, but PAFN may still sample", "شهادة تحليل مخبري: تساعد، وقد تسحب هيئة الغذاء عينة مع ذلك"),
+      renderBi(msg("conformity.healthFrom", { hc: { docType: "HEALTH", a: true } })),
+      ...(lines.some((l) => halalGoods(l.hs)) ? [renderBi(msg("diligence.paperNamed", { doc: { docType: "HALAL", a: true } }))] : []),
+      catalogued("conformity.t8"),
     ];
     case "law": return group.accepts ?? [];
   }
@@ -147,12 +148,12 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   const consignment = regimeOf(o)?.scheme !== "conformity" || !all.length || (!tir && localProcedure(all.flatMap((g) => g.lines))) ? undefined : tir
     ? { onFile: { doc: "KTIR" as const, what: spelled(renderBi(msg("conformity.standingOf.1", { number: { code: `${tir.number}` } }))),
       ...(tir.body ?? tir.issuingBody ? { detail: b(tir.body ?? tir.issuingBody?.en ?? "", tir.body ?? tir.issuingBody?.ar ?? "") } : {}) } }
-    : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: spelled(renderBi(msg("conformity.standingOf.2", { arrivalAt: termOf(s, "arrivalAt") }))) } };
+    : { missing: { doc: "KTIR" as const, what: catalogued("conformity.t9"), detail: spelled(renderBi(msg("conformity.standingOf.2", { arrivalAt: termOf(s, "arrivalAt") }))) } };
   const groups = all.map(({ group, lines }): Standing => {
     const missing: Proof[] = [], onFile: Proof[] = [];
     const sampled = () => kucasClass(lines[0].hs) === "process"
-      ? b("No test needed. PAI often samples these.", "لا يلزم اختبار. تسحب هيئة الصناعة منها عينات كثيراً.")
-      : b("No test needed. PAI may take a random sample.", "لا يلزم اختبار. قد تسحب هيئة الصناعة عينة عشوائية.");
+      ? catalogued("conformity.t10")
+      : catalogued("conformity.t11");
     if ((group.scheme === "kucas" || group.scheme === "gcc") && localProcedure(lines))
       return { group, lines, missing, onFile, tests: "needed" as const, local: true as const,
         testing: spelled(renderBi(msg("conformity.localProcedure", { arrivalAt: termOf(s, "arrivalAt") }))) };
@@ -161,43 +162,43 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
       const lapsed = g?.validUntil && kwDay(g.validUntil) < kwDay(arrival);
       if (g && !lapsed) onFile.push({ doc: "GTEC", what: renderBi(msg("check.doc", { doc: { doc: g.id, numbered: true } }), { st, s }),
         detail: renderBi(msg("conformity.bodyValidTo", { hasBody: { key: g.issuingBody ? "yes" : "no" }, body: { text: g.issuingBody ?? b("", "") }, both: { key: g.issuingBody && g.validUntil ? "yes" : "no" }, until: { date: g.validUntil } })) });
-      else missing.push({ doc: "GTEC", what: b("G-mark certificate", "شهادة علامة G"),
+      else missing.push({ doc: "GTEC", what: DOC.GTEC.short,
         detail: lapsed ? renderBi(msg("conformity.expiredOn", { fem: { key: "yes" }, number: { code: `${g!.number}` }, on: { date: g!.validUntil } })) : undefined });
       const ok = !missing.length;
       return { group, lines, missing, onFile, tests: ok ? "if-sampled" as const : "needed" as const,
-        testing: ok ? b("No test needed.", "لا يلزم اختبار.") : b("Can't be sold without it.", "لا يجوز بيعها دونها.") };
+        testing: ok ? catalogued("conformity.t12") : catalogued("conformity.t13") };
     }
     if (group.scheme === "gcc" && tir?.gcc) {
       onFile.push({ doc: "KTIR", what: spelled(renderBi(msg("conformity.standingOf.4", { gcc: { code: `${tir.gcc}` } }))) });
-      return { group, lines, missing, onFile, tests: "if-sampled" as const, testing: b("No test needed.", "لا يلزم اختبار.") };
+      return { group, lines, missing, onFile, tests: "if-sampled" as const, testing: catalogued("conformity.t12") };
     }
     if (group.scheme === "kucas" || group.scheme === "gcc") {
       const ter = tir?.ter;
       const until = ter ? yearsAfter(ter.tested, ter.cb ? 3 : 2) : undefined;
       if (ter && until && kwDay(until) >= kwDay(arrival)) onFile.push({ doc: "KTIR", what: renderBi(msg("conformity.terNumbered", { cb: { key: ter.cb ? "yes" : "no" }, number: { code: `${ter.number}` } })),
         detail: renderBi(msg("conformity.terValidTo", { until: { date: until } })) });
-      else missing.push({ doc: "KTIR", what: group.scheme === "gcc" ? b("GCC certificate or lab test report", "شهادة خليجية أو تقرير اختبار") : b("Lab test report or CB certificate", "تقرير اختبار أو شهادة CB"),
+      else missing.push({ doc: "KTIR", what: group.scheme === "gcc" ? catalogued("conformity.t14") : catalogued("conformity.t15"),
         detail: ter ? renderBi(msg("conformity.expiredOn", { fem: { key: "no" }, number: { code: `${ter.number}` }, on: { date: until } })) : undefined });
       const ok = !missing.length;
       return { group, lines, missing, onFile, tests: ok ? "if-sampled" as const : "needed" as const,
         // (what PAI does without it is its plan's, the one its desk and every party read: agency.ts suggestPath)
-        testing: ok ? sampled() : suggestPath(st, s, o)?.required ?? b("Test needed: PAI tests a sample on arrival.", "يلزم اختبار: تختبر هيئة الصناعة عينة عند الوصول.") };
+        testing: ok ? sampled() : suggestPath(st, s, o)?.required ?? catalogued("conformity.t16") };
     }
     // any other body: what its law asks of the goods; the tests, where its law sets them, are its own, in its system
     if (group.scheme === "law") {
       const asked = askedProofs(st, s, auth, lines);
       return { group, lines, ...asked, tests: "if-sampled" as const,
-        testing: group.tests.length ? b("Tested before release as its law sets; decided in its own system.", "تُختبر قبل الإفراج كما ينص قانونها، ويُبتّ فيها في نظامها.") : b("Decided in its own system.", "يُبتّ فيها في نظامها.") };
+        testing: group.tests.length ? catalogued("conformity.t17") : catalogued("agency.t2") };
     }
     // food: the documents are the proof; sampling by risk, PAFN's decision
     const hc = docOf(st, s, "HEALTH");
     if (hc) onFile.push({ doc: "HEALTH", what: renderBi(msg("check.doc", { doc: { doc: hc.id, numbered: true } }), { st, s }),
       ...(hc.issuingBody ? { detail: hc.issuingBody } : {}) });
-    else missing.push({ doc: "HEALTH", what: b("Health certificate", "الشهادة الصحية") });
+    else missing.push({ doc: "HEALTH", what: DOC.HEALTH.name });
     if (lines.some((l) => halalGoods(l.hs))) {
       const h = docOf(st, s, "HALAL");
       if (h) onFile.push({ doc: "HALAL", what: renderBi(msg("check.doc", { doc: { doc: h.id, numbered: true } }), { st, s }) });
-      else missing.push({ doc: "HALAL", what: b("Halal certificate", "شهادة حلال") });
+      else missing.push({ doc: "HALAL", what: renderBi(msg("diligence.paperNamed", { doc: { docType: "HALAL", a: true } })) });
     }
     // the other documents PAFN's rules ask of these goods (temperature records, PAAF's permit for fish, the Sudan-dye
     // certificate, the CITES permit for caviar)
@@ -211,7 +212,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     // as the plan's rules read (agency.ts PLAN_RULES): a measure or high risk has the food sampled and held (Art. 6, 34,
     // 49); otherwise samples after the visual inspection (Art. 34), or that inspection alone where PAFN's risk programme
     // for the food provides for it (Art. 35)
-    const testing = every ? b("Samples from every shipment (a PAFN measure on these goods); the food held until the results.", "عينات من كل شحنة (إجراء من الهيئة على هذه البضاعة)، ويُتحفظ على الغذاء حتى ظهور النتائج.")
+    const testing = every ? catalogued("conformity.t18")
       : top.risk === "high" ? renderBi(msg("conformity.highRisk", { reason: { text: { en: sentence(top.reason.en), ar: sentence(top.reason.ar) } } }))
         : top.risk === "unset" ? spelled(renderBi(msg("conformity.standingOf.9")))
           : renderBi(msg("conformity.riskLevel", { level: { key: top.risk === "medium" ? "medium" : "low" } }));
@@ -265,9 +266,9 @@ function sentence(t: string): string {
 // ------------------------------------------------------------------ the desk's samples and results
 
 /** Where the agency's groups list no test for the goods: the laboratory's analysis, as its own report says it. */
-const ANALYSIS: TestItem = { what: b("Laboratory analysis", "التحليل المخبري"), basis: "" };
+const ANALYSIS: TestItem = { what: catalogued("conformity.t19"), basis: "" };
 /** Where the agency's groups list no inspection point: the goods inspected against the documents. */
-const INSPECTED: Bi = b("The goods match the documents", "البضاعة مطابقة للمستندات");
+const INSPECTED: Bi = catalogued("conformity.t20");
 
 /** The group a goods line falls in at the agency: its own groups (regulation/tests.ts). */
 const groupOfLine = (o: Org, l: Line): Group | undefined => groupFor(authority(o), l.hs);

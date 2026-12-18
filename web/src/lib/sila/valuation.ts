@@ -5,6 +5,7 @@ import { fabricating } from "./env";
 import { kgPer } from "./units";
 import { dutyLine, hasRate, toKwd } from "./tariff";
 import type { Line, Shipment } from "./types";
+import { catalogued } from "./catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -54,7 +55,7 @@ export const LOOK_CLOSELY = 0.5;
  */
 export const FAR_ABOVE = 3;
 
-const PER: Record<"kg" | "item" | "m2", Bi> = { kg: b("a kilo", "للكيلو"), item: b("each", "للقطعة"), m2: b("a square metre", "للمتر المربع") };
+const PER: Record<"kg" | "item" | "m2", Bi> = { kg: catalogued("valuation.t1"), item: catalogued("valuation.t2"), m2: catalogued("valuation.t3") };
 const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²": "m2" };
 
 /**
@@ -101,11 +102,11 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
  * are signals; the rest says where it is.
  */
 export function priceStand(ratio: number): { state: "ok" | "bad"; word: Bi } {
-  return ratio < LOOK_CLOSELY ? { state: "bad", word: b("Well below Kuwait's import price", "أقل بكثير من سعر واردات الكويت") }
-    : ratio > FAR_ABOVE ? { state: "bad", word: b("Far above Kuwait's import price", "أعلى بكثير من سعر واردات الكويت") }
-    : ratio < 0.9 ? { state: "ok", word: b("Below Kuwait's import price", "أقل من سعر واردات الكويت") }
-      : ratio <= 1.1 ? { state: "ok", word: b("On par with Kuwait's import price", "مماثل لسعر واردات الكويت") }
-        : { state: "ok", word: b("Above Kuwait's import price", "أعلى من سعر واردات الكويت") };
+  return ratio < LOOK_CLOSELY ? { state: "bad", word: catalogued("valuation.t4") }
+    : ratio > FAR_ABOVE ? { state: "bad", word: catalogued("valuation.t5") }
+    : ratio < 0.9 ? { state: "ok", word: catalogued("valuation.t6") }
+      : ratio <= 1.1 ? { state: "ok", word: catalogued("valuation.t7") }
+        : { state: "ok", word: catalogued("valuation.t8") };
 }
 
 /** The signal's words: the line, where its price stands, the benchmark, and the duty at stake where there is some. */

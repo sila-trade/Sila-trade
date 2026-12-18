@@ -1,7 +1,7 @@
 import { customsValue, valueUplift } from "./value";
 import { carriageOf, houseAgentRole } from "./mode-words";
 import { hasArrived } from "./arrival";
-import { countOf, counted, fragment, msg, renderBi, type Msg } from "./msg";
+import { countOf, counted, fragment, msg, renderBi, type Msg,  } from "./msg";
 import { paperNumber } from "./paper-number";
 /** "batch" or "batches" before their numbers, in both languages */
 const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
@@ -119,6 +119,7 @@ export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "fi
 export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, onOrAfterFiling, releaseOf, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
 export { orderOf } from "./stage";
 import { declaredAt } from "./stage";
+import { catalogued } from "./catalogued";
 
 /** A rule about the goods: it reads the tariff once the codes are known, the type of goods until then. */
 const aboutGoods = (r: Rule) => !!(r.when.goods || r.when.trigger || r.when.agencies || r.when.hs || r.when.conformity);
@@ -441,13 +442,13 @@ export function permitsFor(l: KwLine): Bi[] {
 
 /** The proforma invoice, by how the goods are paid for: what the importer does against it. */
 const PROFORMA_NOTE: Partial<Record<Payment, Bi>> = {
-  lc: { en: "The goods, quantities, prices, the Incoterm and the payment term: the importer applies for its letter of credit against it", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: يطلب المستورد اعتماده المستندي بموجبها" },
-  advance: { en: "The goods, quantities, prices, the Incoterm and the payment term: the importer pays in advance against it", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: يدفع المستورد مقدّماً بموجبها" },
+  lc: renderBi(msg("engine.proformaNote.lc", { lc: { docType: "LC", of: "it" } })),
+  advance: catalogued("engine.t64"),
   // (whose terms: the sale's, these; manual run M2, F28)
-  cad: { en: "The goods, quantities, prices, the Incoterm and the payment term: the documents are then collected through the banks under these terms", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: ثم تُحصَّل المستندات عبر البنوك بموجب هذه الشروط" },
-  open: { en: "The goods, quantities, prices, the Incoterm and the payment term: the sale's terms, on which the supplier ships and is paid later", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: شروط البيع التي يشحن عليها المورد ويُسدَّد له لاحقاً" },
+  cad: catalogued("engine.t65"),
+  open: catalogued("engine.t66"),
 };
-const SWB_NOTE: Bi = { en: "Not a document of title and not negotiable: the goods are delivered to the consignee it names, the Kuwaiti licence holder, without an original. Shows the on-board note", ar: "ليس مستند ملكية ولا يُتداول: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيه، صاحب الترخيص الكويتي، دون نسخة أصلية. ويبيّن تأشيرة الشحن" };
+const SWB_NOTE: Bi = catalogued("engine.t67");
 /** A rule's note as it reads on a file: the note of the requirement its goods meet, where only one does (askedHere); the
  * proforma's, by how the file is paid for. */
 // (closed with its stop, as a sentence: the notes are kept without one, and shown alone the upload form's line read "…,
@@ -1017,7 +1018,7 @@ export const momentPassed = (s: Shipment, m: Milestone | undefined, now: number 
 export const shippedByWords = (it: Pick<ChecklistItem, "dueFrom">, at: string | undefined, passed: boolean, one = false) =>
   at && dueReason(it) === "shipBy" ? msg(one ? "due.shippedBy.one" : "due.shippedBy", { passed: { key: passed ? "yes" : "no" }, dueAt: { date: at } }) : undefined;
 export const rowDueWords = (s: Shipment, it: ChecklistItem, now: number = clock()): Bi | undefined =>
-  isOpen(it) && !dueOf(it) && momentPassed(s, it.due, now) ? b("Needed now", "مطلوب الآن") : dueWords(it);
+  isOpen(it) && !dueOf(it) && momentPassed(s, it.due, now) ? catalogued("engine.t1") : dueWords(it);
 /**
  * What the importer's forwarder is asked for when it books: what it issues that is still open, all but its freight
  * invoice, asked once the goods are loaded (actions.ts askFreight). One rule for every ask and for the new-file wizard's
@@ -1824,7 +1825,7 @@ function modelYears(s: Shipment, inv?: Doc): Check[] {
     .map((x) => ({ ...x, m: x.k && modelYearOf(x.k) }))
     .filter((x): x is typeof x & { k: KwLine; m: (typeof MODEL_YEAR)[number] } => !!x.k && !!x.m);
   if (!lines.length) return [];
-  const label = b("Model years match their tariff lines", "سنوات الموديل تطابق بنود التعرفة");
+  const label = catalogued("engine.t2");
   const by = Number(kwDay(s.eta ?? clock()).slice(0, 4));
   const unknown = lines.filter((x) => !x.l.year), wrong = lines.filter((x) => !!x.l.year && !x.m.fits(x.l.year, by));
   if (wrong.length) {
@@ -1857,11 +1858,11 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
     const max = r.maxAge;
     if (max === undefined) { conditions.push(r); continue; }
     // the vehicles on the invoice, by the file's code for each line (or the invoice's own)
-    const label = b("Vehicles within the age limit", "المركبات ضمن حد العمر");
+    const label = catalogued("engine.t3");
     const codes = new Set(hit.map((l) => l.code));
     const lines = (inv?.lines ?? []).map((l, i) => ({ l, n: i + 1, code: s.lines[i]?.hs || l.hs })).filter((x) => codes.has(x.code));
     const by = Number(kwDay(s.eta ?? clock()).slice(0, 4)), law = citeText(r.cite);
-    if (!inv || !lines.length) { out.push({ key: "vehicle-age", label, state: "pending", detail: b("Waiting for the invoice and the vehicles' year of manufacture", "بانتظار الفاتورة وسنة صنع المركبات"), docs: [] }); continue; }
+    if (!inv || !lines.length) { out.push({ key: "vehicle-age", label, state: "pending", detail: catalogued("engine.t68"), docs: [] }); continue; }
     const old = lines.filter((x) => !!x.l.year && by - x.l.year > max), unknown = lines.filter((x) => !x.l.year);
     const made = (xs: typeof lines) => listIn([...new Set(xs.map((x) => x.l.year))], "en", { and: false });
     const num = (xs: typeof lines) => listIn(xs.map((x) => x.n), "en", { and: false });
@@ -1874,7 +1875,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
         detail: renderBi(msg("engine.vehicleAge.exempted", { lines: { code: num(old) }, made: { code: made(old) }, years: { text: years }, by: { code: `${by}` }, decision: { code: ex.number }, law: { text: law } })) }
       : old.length
       ? { key: "vehicle-age", label, state: "fail", docs: [inv.id],
-        bars: b("The Ministry of Commerce and Industry's exemption lifts it, recorded with its decision; an invoice that states the year wrongly is corrected by the supplier.", "يرفعه استثناء وزارة التجارة والصناعة مسجلاً بقرارها، ويصحح المورد الفاتورة إن ذكرت سنة الصنع خطأً."),
+        bars: catalogued("engine.t4"),
         detail: renderBi(msg("engine.vehicleAge.old", { lines: { code: num(old) }, made: { code: made(old) }, years: { text: years }, by: { code: `${by}` }, what: { text: r.unmet?.what ?? b("", "") }, law: { text: law } })) }
       : unknown.length
         ? { key: "vehicle-age", label, state: "pending", docs: [inv.id], detail: renderBi(msg("engine.lawBars.1", { unknown: { code: `${num(unknown)}` } })) }
@@ -1886,7 +1887,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
     hazard: { text: m.hazard }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ?? b("", "") } });
   if (bans.length) {
     const said = bans.map((m) => renderBi(msg("engine.measureBan", { ...banWords(m), from: { key: m.country ? "land" : "any" } }), { st }));
-    out.push({ key: "measures", label: checkLabel("measures"), state: "fail", docs: [], ban: true, bars: b("Only the body that imposed it can lift it.", "لا يرفعه إلا الجهة التي فرضته."), detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
+    out.push({ key: "measures", label: checkLabel("measures"), state: "fail", docs: [], ban: true, bars: catalogued("engine.t5"), detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
   }
   // a ban on some of a country's regions, or one the goods can meet a condition of: the file doesn't say which, so the
   // body that applies it decides, on the certificate that says where and how the goods were produced
@@ -1912,8 +1913,8 @@ export const priceDecision = (s: Pick<Shipment, "checks">) => s.checks.find((c) 
 const MEANING: Partial<Record<CheckKey, Pick<Check, "early" | "parties" | "apart" | "weighs" | "warnSignals">>> = {
   origin: { early: true, warnSignals: true },
   export: { early: true },
-  duplicate: { early: true, weighs: { level: "high", why: b("Because the same document is on another file", "لأن المستند نفسه في ملف آخر") } },
-  math: { weighs: { level: "high", why: b("Because the document's own figures do not add up", "لأن أرقام المستند نفسه لا تتطابق") } },
+  duplicate: { early: true, weighs: { level: "high", why: catalogued("engine.t6") } },
+  math: { weighs: { level: "high", why: catalogued("engine.t7") } },
   credit: { parties: true },
   measures: { apart: true },
 };
@@ -1929,8 +1930,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // the batches shipped, as the packing list gives them, else as the invoice does: a food, medical or cosmetic line gives
   // its batch on either, and the certificates are matched to it (PAFN Resolution 6/2023 Art. 15; MOH Resolution
   // 340/2025 Art. 3)
-  const batched = (pl?.lines ?? []).some((l) => !!l.batch?.trim()) ? { lines: pl?.lines ?? [], ...b("the packing list", "قائمة التعبئة") }
-    : { lines: inv?.lines ?? [], ...b("the invoice", "الفاتورة") };
+  const batched = (pl?.lines ?? []).some((l) => !!l.batch?.trim()) ? { lines: pl?.lines ?? [], ...fragment(msg("plan.owed.docs", { docs: { list: [{ docType: "PL" }] } })) }
+    : { lines: inv?.lines ?? [], ...catalogued("engine.t8") };
   const tr = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean);
   const il = docOf(st, s, "IL");
   const checks: Check[] = [];
@@ -1943,8 +1944,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     // November: bulk cement's check waited on documents a bulk file never has, "1 waiting" beside "All in 8/8")
     const ds = ([inParts(st, s) ? undefined : wholeDocOf(st, s, "INV"), wholeDocOf(st, s, "PL"), s.bulk ? docOf(st, s, "WEIGHT") : undefined, tr].filter(Boolean) as Doc[]).filter((d) => kgOf(d) > 0 || pkOf(d) > 0);
     if (ds.length < 2) checks.push({ key: "weights", label: checkLabel("weights"), state: "pending", detail: s.bulk
-      ? b("Needs the weight certificate and the transport document", "يلزم شهادة الوزن ومستند النقل")
-      : b("Needs at least two of invoice, packing list and transport document", "يلزم مستندان على الأقل من الفاتورة وقائمة التعبئة ومستند النقل"), docs: [] });
+      ? renderBi(msg("engine.n2", { d: { docType: "WEIGHT" } }))
+      : renderBi(msg("engine.n3", { d: { docType: "PL" } })), docs: [] });
     else {
       const ok = weightsAgree(ds);
       // (each document by its name, its weight and its packages: "Invoice 4,860 kg / 42 pkgs · Packing list …")
@@ -1955,8 +1956,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 2. HS codes are lines of Kuwait's 12-digit tariff (the format alone until the tariff has loaded)
   {
-    const label = b("HS codes are in Kuwait's tariff", "رموز النظام المنسق موجودة في التعرفة الكويتية");
-    if (!inv) checks.push({ key: "hs", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
+    const label = catalogued("engine.t9");
+    if (!inv) checks.push({ key: "hs", label, state: "pending", detail: catalogued("bank.t1"), docs: [] });
     else {
       const lines = inv.lines ?? [];
       const short = lines.filter((l) => !/^\d{12}$/.test(l.hs));
@@ -1969,7 +1970,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const fileBad = s.lines.filter((l) => !l.estimate && (!/^\d{12}$/.test(l.hs) || (tariffReady() && !lineOf(l.hs))));
       const n = lines.length;
       const detail = fileBad.length
-        ? renderBi(msg("engine.hs.fileBad", { codes: { list: fileBad.map((l) => (l.hs ? { code: l.hs } : { text: b("No code", "بلا رمز") })), join: "bare" }, one: { key: fileBad.length === 1 ? "yes" : "no" } }))
+        ? renderBi(msg("engine.hs.fileBad", { codes: { list: fileBad.map((l) => (l.hs ? { code: l.hs } : { text: catalogued("engine.t10") })), join: "bare" }, one: { key: fileBad.length === 1 ? "yes" : "no" } }))
         : short.length
         ? renderBi(msg("engine.hs.short", { codes: { list: short.map((l) => ({ msg: msg("engine.hs.digits", { hs: { code: l.hs }, count: counted("digit", l.hs.length) }) })), join: "bare" } }))
         : unknown.length
@@ -1994,8 +1995,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //    total (the owner, 28 October)
   {
     const invs = partDocs(st, s, "INV");
-    const label = b("Invoice adds up", "حسابات الفاتورة صحيحة");
-    if (!invs.length) checks.push({ key: "math", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
+    const label = catalogued("engine.t11");
+    if (!invs.length) checks.push({ key: "math", label, state: "pending", detail: catalogued("bank.t1"), docs: [] });
     else {
       const many = invs.length > 1;
       const each = invs.map((d) => {
@@ -2058,7 +2059,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const uncoded = (pl?.lines ?? []).filter((l) => l.fileCode);
     if (pl && (pl.lines?.length ?? 0) > 1 && uncoded.length)
-      checks.push({ key: CHECK.packingCodes, label: b("Packing list states each item's HS code", "قائمة التعبئة تذكر رمز كل صنف"), state: "warn",
+      checks.push({ key: CHECK.packingCodes, label: renderBi(msg("engine.n4", { d: { docType: "PL" } })), state: "warn",
         detail: renderBi(msg("engine.packingCodes", { pl: { docType: "PL" }, number: { code: pl.number }, n: { n: uncoded.length } }), { st, s }), docs: [pl.id] });
   }
   // 3b'. the delivery order against the transport document it releases the goods under, the party it releases them to
@@ -2083,7 +2084,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       ...(extra.length ? [msg("engine.orderBoxes", { order: named, number: no, boxes: { list: extra.map((c) => ({ code: c })), join: "and" }, tr: { docType: tr.type } })] : []),
     ];
     if (order.releases?.trim() || order.consignee || boxes.length)
-      checks.push({ key: CHECK.deliveryOrder, label: b("Delivery order matches the transport document", "إذن التسليم يطابق مستند النقل"), state: wrong.length ? "fail" : "pass",
+      checks.push({ key: CHECK.deliveryOrder, label: renderBi(msg("engine.n5", { d: { docType: "DO" } })), state: wrong.length ? "fail" : "pass",
         detail: wrong.length ? renderBi(msg("check.validity.pass", { certs: { list: wrong.map((m) => ({ msg: m })), join: "semi" } }), { st, s })
           : renderBi(msg("engine.orderMatches", { order: named, number: no, tr: { docType: tr.type }, theirs: { code: tr.number } }), { st, s }), docs: [order.id] });
     // (the order is right: the difference is the carrier's to explain, so the transport document leads and nothing is
@@ -2100,7 +2101,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const listed = containerList(pl.container), onBill = containerList(tr.container);
     const off = onBill.length ? listed.filter((c) => !onBill.includes(c)) : [];
     if (listed.length && onBill.length)
-      checks.push({ key: CHECK.packingBoxes, label: b("Packing list names the transport document's containers", "قائمة التعبئة تذكر حاويات مستند النقل"), state: off.length ? "fail" : "pass",
+      checks.push({ key: CHECK.packingBoxes, label: renderBi(msg("engine.n6", { d: { docType: "PL" } })), state: off.length ? "fail" : "pass",
         detail: renderBi(off.length ? msg("engine.packingBoxes.off", { pl: { docType: "PL" }, number: { code: pl.number }, boxes: { list: off.map((c) => ({ code: c })), join: "and" }, tr: { docType: tr.type }, theirs: { list: onBill.map((c) => ({ code: c })), join: "and" } })
           : msg("engine.packingBoxes.ok", { pl: { docType: "PL" }, number: { code: pl.number }, boxes: { list: listed.map((c) => ({ code: c })), join: "and" }, tr: { docType: tr.type } }), { st, s }),
         docs: [pl.id, tr.id] });
@@ -2131,10 +2132,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     // the importer's to renew on its account, nothing on the file to send back
     const runsOut = !!il?.validUntil && kwDay(il.validUntil) < kwDay(s.eta ?? clock());
     const ran = !!il?.validUntil && kwDay(il.validUntil) < kwDay(clock());
-    if (il && runsOut && licensed) checks.push({ key: "licence", label: b("Import licence in force on arrival", "رخصة الاستيراد سارية عند الوصول"), state: "fail",
+    if (il && runsOut && licensed) checks.push({ key: "licence", label: renderBi(msg("engine.n7", { d: { docType: "IL" } })), state: "fail",
       detail: renderBi(msg("engine.licenceRunsOut", { licence: { docType: "IL" }, number: { code: il.number }, ran: { key: ran ? "yes" : "no" }, date: { date: il.validUntil! },
         before: { key: s.eta && !ran ? "yes" : "no" }, importer: { org: s.importer } }), { st, s }), docs: [] });
-    if (!tr || !il) checks.push({ key: "consignee", label: checkLabel("consignee"), state: "pending", detail: !il ? b("Needs the importer's import licence on its account", "يلزم رخصة استيراد المستورد في حسابه") : b("Waiting for the transport document", "بانتظار مستند النقل"), docs: [] });
+    if (!tr || !il) checks.push({ key: "consignee", label: checkLabel("consignee"), state: "pending", detail: !il ? renderBi(msg("engine.consignee.noLicence", { il: { docType: "IL", a: true } })) : catalogued("bank.t13"), docs: [] });
     else {
       // under a letter of credit (or a collection) the bill is made out to the order of the issuing (or collecting) bank, which endorses it to the importer
       const bank = creditBank(st, s);
@@ -2181,7 +2182,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const ran = (d: Doc) => kwDay(validTo(d)!) < kwDay(clock());
       const said = { st, s }, doc = (d: Doc) => ({ doc: d.id, short: true as const, numbered: true as const });
       const unsaid = undated.map((d) => ({ msg: msg("check.validity.undated", { doc: doc(d) }) }));
-      checks.push({ key: "validity", label: b("Certificates in force on arrival", "الشهادات سارية عند الوصول"), state: out.length ? "fail" : undated.length ? "warn" : "pass",
+      checks.push({ key: "validity", label: catalogued("engine.t12"), state: out.length ? "fail" : undated.length ? "warn" : "pass",
         // each by name and date, as the one that runs out is: never a count, as the check is the file's and a viewer's
         // list names only the certificates released to it
         detail: out.length
@@ -2216,7 +2217,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const meat = batched.lines.filter((l, i) => { const g = answers[i] !== undefined ? goods[answers[i]!] : undefined; const hs = g?.hs || l.hs; return !!hs && onList(MEAT_HS, hs); });
       const first = meat.map((l) => l.produced).filter((x): x is string => !!x).sort()[0];
       const late = !!left && kwDay(halal.date) > kwDay(left), early = !!first && kwDay(halal.date) < kwDay(first);
-      checks.push({ key: "halal-dates", label: meat.length ? b("Halal slaughter certificate issued after production and by shipping", "شهادة الذبح الحلال صادرة بعد الإنتاج وبحلول الشحن") : b("Halal certificate issued before shipping", "شهادة الحلال صادرة قبل الشحن"),
+      checks.push({ key: "halal-dates", label: meat.length ? catalogued("agency.t38") : renderBi(msg("agency.n7", { d: { docType: "HALAL" } })),
         state: late || early ? "fail" : "pass",
         detail: late ? renderBi(msg("agencyRules.issuedAfterShipped", { at: { date: halal.date }, etd: { date: left! } }))
           : early ? renderBi(msg("agencyRules.issuedBeforeMeat", { at: { date: halal.date }, made: { date: first! } }))
@@ -2263,7 +2264,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     // (said only where the certificate states what it covers: one that states neither is said so on PAFN's desk)
     const c = healthCover(st, s);
-    if (c && (c.hc.covers?.packages || c.hc.covers?.netKg || c.hc.covers?.grossKg)) checks.push({ key: CHECK.certificateCover, label: b("Health certificate covers the quantity shipped", "الشهادة الصحية تشمل الكمية المشحونة"), state: c.short.length ? "fail" : "pass",
+    if (c && (c.hc.covers?.packages || c.hc.covers?.netKg || c.hc.covers?.grossKg)) checks.push({ key: CHECK.certificateCover, label: renderBi(msg("engine.n8", { d: { docType: "HEALTH" } })), state: c.short.length ? "fail" : "pass",
       detail: c.shortSaid ?? c.said, docs: [c.hc.id] });
   }
   // 5d. a certificate of analysis reports on one batch: every batch the packing list ships has one naming it, and none
@@ -2312,7 +2313,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           : fragment(msg("engine.transfer.sent", { cur: { code: sent }, total: { code: fmt(tf.total ?? 0) }, account: { code: tf.payAccount ?? "" } })),
         docs: [tf.id, pf.id] });
     };
-    if (s.payment === "advance" && deposit) check("transfer", deposit, b("Transfer went to the proforma's account", "التحويل ذهب إلى حساب الفاتورة المبدئية"));
+    if (s.payment === "advance" && deposit) check("transfer", deposit, catalogued("engine.t13"));
     // (a further supplier's, under its own deal, against its own proforma: audit SCN-007)
     if (s.payment === "advance") for (const [seller, d] of Object.entries(s.advances ?? {})) {
       const tf = transferOf(s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && i.part === d.part && !!i.doc));
@@ -2332,9 +2333,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const undated = medical.filter((x) => !x.l.batch?.trim() || !x.l.produced || !x.l.expires);
     const lines = listIn(undated.map((x) => x.n), "en", { and: false });
     const gaps = [
-      ...(maker ? [] : [b("the maker", "الشركة المصنعة")]),
+      ...(maker ? [] : [catalogued("engine.t14")]),
       // (the local agent, distributor or licensed branch the release is made to: Art. 3(1); audit DOC-009)
-      ...(agent ? [] : [b("the local agent or distributor", "الوكيل أو الموزع المحلي")]),
+      ...(agent ? [] : [catalogued("engine.t15")]),
       ...(undated.length ? [fragment(msg("engine.runChecks.10", { lines: { code: `${lines}` } }))] : []),
     ];
     checks.push({ key: "invoice-maker", label: checkLabel("invoice-maker"), state: gaps.length ? "warn" : "pass",
@@ -2382,11 +2383,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const tested = r.ter?.tested, years = r.ter?.cb ? 3 : 2;
       const valid = !!tested && validYearsFrom(tested, years, s.eta ?? clock());
       const bad: Bi[] = [
-        ...(approvedBody(r.body) ? [] : !r.body?.trim() ? [b("it names no inspection body", "لا يذكر جهة الفحص")]
+        ...(approvedBody(r.body) ? [] : !r.body?.trim() ? [catalogued("engine.t16")]
           : [fragment(msg("engine.inspection.body", { body: { code: r.body }, bodies: { list: APPROVED_BODIES.map((x) => ({ code: x })), join: "bare" } }))]),
         ...(notCovered.length ? [fragment(msg("engine.inspection.models", { models: { list: notCovered.map((x) => ({ code: x })), join: "bare" } }))] : []),
         ...(r.covers?.qty !== undefined && r.covers.qty < qty ? [fragment(msg("engine.inspection.qty", { covered: { code: r.covers.qty.toLocaleString("en") }, qty: { code: qty.toLocaleString("en") } }))] : []),
-        ...(r.gcc ? [] : !r.ter ? [b("it names no technical evaluation (test) report behind it", "لا يذكر تقرير التقييم الفني (الاختبار) الذي يستند إليه")]
+        ...(r.gcc ? [] : !r.ter ? [catalogued("engine.t17")]
           : !valid ? [fragment(msg("engine.runChecks.15", { number: { code: `${r.ter.number}` }, tested: { date: tested } }))] : []),
       ];
       const after = !!r.inspectedAt && !!s.etd && kwDay(r.inspectedAt) > kwDay(s.etd);
@@ -2410,7 +2411,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const lapsed = !!g.validUntil && kwDay(g.validUntil) < kwDay(s.eta ?? clock());
       const doc = { doc: g.id, short: true as const, numbered: true as const }, said = { st, s };
       // (one that gives no expiry is never said to be in force: audit DOP-07)
-      checks.push({ key: "gmark", label: b("Type-examination certificate for the models, in force on arrival", "شهادة فحص النوع للطرازات، سارية عند الوصول"), state: lapsed || missing.length ? "fail" : unnamed || !g.validUntil ? "warn" : "pass",
+      checks.push({ key: "gmark", label: catalogued("engine.t18"), state: lapsed || missing.length ? "fail" : unnamed || !g.validUntil ? "warn" : "pass",
         detail: renderBi(lapsed ? msg("check.validity.out", { doc, ran: { key: kwDay(g.validUntil!) < kwDay(clock()) ? "yes" : "no" }, until: { date: g.validUntil } })
           : missing.length ? msg("check.models.missing", { doc, models: { list: missing.map((m) => ({ code: m })), join: "bare" } })
             : unnamed ? msg("check.models.unnamed", { doc, models: { list: g.covers!.models!.map((m) => ({ code: m })), join: "bare" } })
@@ -2455,7 +2456,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     }).filter((x) => x.stated);
     if (said.length) {
       const wrong = said.filter((x) => !x.ok);
-      checks.push({ key: CHECK.permitIssuer, label: b("Permits issued by the body that issues them", "الأذونات صادرة من الجهة التي تصدرها"), state: wrong.length ? "fail" : "pass",
+      checks.push({ key: CHECK.permitIssuer, label: catalogued("engine.t19"), state: wrong.length ? "fail" : "pass",
         detail: renderBi(msg("check.validity.pass", { certs: { list: (wrong.length ? wrong : said).map((x) => {
           const doc = { docType: x.d.type }, number = { code: x.d.number ?? "" }, body = { body: x.id, full: true as const };
           return { msg: x.ok ? msg("engine.permitIssuer.by", { doc, number, body }) : msg("engine.permitIssuer.other", { doc, number, named: { text: { en: x.named, ar: x.named } }, body }) };
@@ -2467,14 +2468,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //    of origin, and its quantity on the invoice (the others state packages and weights; no quantity where the importer
   //    gave estimates when opening the file)
   {
-    const label = b("Documents match what the file declares", "المستندات تطابق ما يصرّح به الملف");
+    const label = catalogued("engine.t20");
     const coo = docOf(st, s, "COO");
     // (an invoice shipped in parts lists the whole order: the file declares the part its packing list lists, at the
     // invoice's prices, and the reuse check holds the parts to the invoice)
     // (and invoices in several parts compared once all of them are in)
     const ds = ([inParts(st, s) ? undefined : wholeDocOf(st, s, "INV"), wholeDocOf(st, s, "PL"), wholeDocOf(st, s, "COO")].filter(Boolean) as Doc[]).filter((d) => d.lines?.length);
-    if (!inv || !s.lines.length) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
-    else if (!shippedInvoice(st, s)) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the packing list: it lists the part of the invoice this shipment carries", "بانتظار قائمة التعبئة: تذكر جزء الفاتورة الذي تحمله هذه الشحنة"), docs: [] });
+    if (!inv || !s.lines.length) checks.push({ key: "declared", label, state: "pending", detail: catalogued("bank.t1"), docs: [] });
+    else if (!shippedInvoice(st, s)) checks.push({ key: "declared", label, state: "pending", detail: renderBi(msg("engine.n9", { d: { docType: "PL" } })), docs: [] });
     else {
       // (a code that differs is the importer's and its broker's to weigh, never the supplier's to correct: the
       // classification is theirs, so it is flagged and nothing is sent back for it, the owner, 8 November)
@@ -2564,7 +2565,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const outside = renderBi(msg("check.issuers.outside", { docs: { list: added.map((d) => ({ docType: d.type, short: true as const })), join: "bare" }, who: { list: byWhom, join: "semi" } }), said);
     const notes = [...(unverified.length ? [pending] : []), ...(added.length ? [outside] : [])];
     checks.push({ key: "issuer", label: checkLabel("issuer"), state: !ds.length ? "pending" : notes.length ? "warn" : "pass",
-      detail: !ds.length ? b("No documents yet", "لا مستندات بعد")
+      detail: !ds.length ? catalogued("engine.t21")
         : notes.length ? b(notes.map((x) => x.en).join(". "), notes.map((x) => x.ar).join(". "))
           // (no count: the check is the file's, each viewer's list names only the documents released to it)
           : renderBi(msg("check.issuers.pass")), docs: ds.map((d) => d.id) });
@@ -2624,7 +2625,7 @@ export function samePlace(a: string, b: string) {
 export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, invs: Doc[]): Check | undefined {
   const pf = docOf(st, s, "PROFORMA");
   if (!pf || !invs.length || (!pf.lines?.some((l) => l.unitPrice > 0) && !pf.total)) return undefined;
-  const label = b("Invoice agrees with the proforma", "الفاتورة تطابق الفاتورة المبدئية");
+  const label = catalogued("engine.t22");
   // (both prices written alike, each with its currency: "USD 1.25 on the invoice, USD 1.10 on the proforma")
   const price = (n: number, c: string) => fmtPrice(n, c, "en");
   const cur = (pf.currency ?? "").trim().toUpperCase();
@@ -2694,8 +2695,8 @@ function termsCheck(s: Shipment, inv?: Doc, number?: string): Check {
   // (`number`: one of several invoices, named by its number in its own sentence, "Invoice JSF-INV-26-0814 doesn't state
   // its delivery terms", never "Invoice …: the invoice doesn't state…"; audit of 15 November)
   const which = { named: { key: number ? "yes" : "no" }, number: { code: number ?? "" } };
-  const label = b("Invoice on the deal's terms", "الفاتورة على شروط الصفقة");
-  if (!inv) return { key: "terms", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
+  const label = catalogued("engine.t23");
+  if (!inv) return { key: "terms", label, state: "pending", detail: catalogued("bank.t1"), docs: [] };
   const f = incotermOf(s.incoterm), i = incotermOf(inv.incoterm);
   if (!i.rule) return { key: "terms", label, state: "warn", docs: [inv.id],
     detail: renderBi(msg("engine.termsCheck.1", { ...which, incoterm: { text: termsWords(s) } })) };
@@ -2841,9 +2842,9 @@ const onOther = (s: Shipment, other: Shipment, what: Bi, many: boolean): Bi => o
   : fragment(msg("engine.onOther.2", { many: { key: many ? "yes" : "no" }, what: { text: what } }));
 
 function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
-  const label = b("Documents not used on another file", "المستندات غير مستخدمة في ملف آخر");
+  const label = catalogued("engine.t24");
   const mine = s.checklist.filter((i) => i.doc && !isAsk(i) && issuedOnce(s, i.type) && refOf(st.docs[i.doc]?.number)).map((i) => st.docs[i.doc!]!);
-  if (!mine.length) return { key: "duplicate", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
+  if (!mine.length) return { key: "duplicate", label, state: "pending", detail: catalogued("bank.t1"), docs: [] };
   const found = reusedOn(st, s), over = lotsOver(st, s);
   // the same PDF as another paper, where the number didn't already say so
   const pdf = samePdfOn(st, s).filter((p) => !found.some((f) => f.doc.id === p.doc.id));
@@ -2936,10 +2937,10 @@ function creditCheck(st: Pick<State, "docs" | "orgs" | "shipments">, s: Shipment
   if (s.payment !== "lc") return undefined;
   const lc = creditDoc(st, s);
   // Sila's own comparison, for the supplier and the importer: the bank examines the presentation and decides
-  const label = b("Sila's check against the credit", "فحص صلة مقابل الاعتماد");
+  const label = catalogued("engine.t25");
   if (!lc) return undefined;
   // (the credit among its documents: whoever doesn't see the credit doesn't see the check)
-  if (!inv && !tr) return { key: "credit", label, state: "pending", detail: b("Waiting for the invoice and the transport document", "بانتظار الفاتورة ومستند النقل"), docs: [lc.id] };
+  if (!inv && !tr) return { key: "credit", label, state: "pending", detail: catalogued("engine.t26"), docs: [lc.id] };
   const cur = lc.currency?.trim().toUpperCase() || s.currency;
   const bad: { m: Bi; doc: string }[] = [], good: Bi[] = [];
   if (inv) {
@@ -3110,8 +3111,8 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
   // (a national invoice stands for the GCC certificate: Customs Instruction 58/2015, nationalInvoice)
   const national = !coo && group === "gcc" && !!s.gccInvoice;
   proofs.push({ key: "form", cite: group === "gcc" ? [...uea("3.2"), ...ccl("25"), ...(national ? cite("kgac-instr-58-2015") : [])] : [...roo, ...ccl("25")],
-    need: group === "gcc" ? b("A GCC certificate of origin, authenticated by the producing State's competent government agency", "شهادة منشأ خليجية مصدقة من الجهة الحكومية المختصة في الدولة المنتجة")
-      : b("An Arab certificate of origin under GAFTA's rules of origin", "شهادة منشأ عربية وفق قواعد المنشأ لمنطقة التجارة الحرة العربية الكبرى"),
+    need: group === "gcc" ? renderBi(msg("engine.originNeed.gcc", { coo: { docType: "COO", a: true } }))
+      : renderBi(msg("engine.originNeed.arab", { coo: { docType: "COO", a: true } })),
     ...(national ? { state: "ok" as const, detail: renderBi(msg("origin.nationalInvoice", { inv: { docType: "INV" }, at: { text: at } })) }
       : !coo ? { state: "missing" as const }
       : coo.form !== group ? { state: "fails" as const, detail: renderBi(msg("engine.cooForm", { number: { code: coo.number ?? "" }, form: { key: coo.form ?? "general" }, coo: { docType: "COO" } })) }
@@ -3124,7 +3125,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
   // issued in the State the goods are of
   if (coo) proofs.push({ key: "issued", cite: group === "gcc" ? uea("3.2") : roo,
     need: renderBi(msg("engine.origin.issuedNeed", { at: { text: at } })),
-    ...(!coo.issuedIn ? { state: "open" as const, detail: b("The certificate's place of issue isn't on Sila", "مكان إصدار الشهادة غير مسجل في صلة") }
+    ...(!coo.issuedIn ? { state: "open" as const, detail: catalogued("engine.t27") }
       : coo.issuedIn !== country ? { state: "fails" as const, detail: renderBi(msg("engine.origin.issuedIn", { at: { text: landIn(coo.issuedIn) } })) }
         : { state: "ok" as const, detail: land(country) }) });
   // produced there: the producer it names, a plant in that State
@@ -3133,18 +3134,18 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
     need: renderBi(msg("engine.origin.producerNeed", { at: { text: at } })),
     // a producer that isn't a company on Sila rests on the certificate naming it: the issuing chamber vouches for it
     ...(!producer && coo.producerName?.trim() ? { state: "ok" as const, detail: b(coo.producerName.trim(), coo.producerName.trim()) }
-      : !producer ? { state: "fails" as const, detail: b("The certificate names no producer", "لا تذكر الشهادة المنتِج") }
+      : !producer ? { state: "fails" as const, detail: catalogued("engine.t28") }
       : producer.country && producer.country !== country ? { state: "fails" as const, detail: renderBi(msg("engine.origin.producerAbroad", { producer: { org: producer.id }, at: { text: landIn(producer.country) } }), { st }) }
         : { state: "ok" as const, detail: producer.short }) });
   // that the producer makes goods: the chamber that issued the certificate vouches for it, and customs checks with the
   // chamber; Sila adds only what it already knows of the producer's registration, and asks the producer for nothing
   if (coo && producer && producer.activity && (!producer.country || producer.country === country)) proofs.push({ key: "maker", cite: group === "gcc" ? uea("3.1") : roo,
-    need: b("The producer is registered to manufacture, not only to trade", "المنتِج مسجّل للتصنيع، لا للتجارة فقط"),
+    need: catalogued("engine.t29"),
     ...(producer.activity === "maker" ? { state: "ok" as const, detail: fragment(msg("engine.originClaim.1", { producer: { org: producer.id } }), { st }) }
       : { state: "fails" as const, detail: fragment(msg("engine.originClaim.2", { producer: { org: producer.id } }), { st }) }) });
   // not out of a free zone
   if (coo) proofs.push({ key: "zone", cite: ccl("85", "88"),
-    need: b("Shipped from outside a free zone (goods from one count as foreign goods)", "شُحنت من خارج المنطقة الحرة (تُعامل البضائع الخارجة منها معاملة الأجنبية)"),
+    need: catalogued("engine.t30"),
     // (the file's own answer first: the goods leave from a free zone, whatever the companies' records say; OD-76, M18)
     ...(s.origin.freeZone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.fileFreeZone", { from: { text: landIn(s.origin.from ?? country) } })) }
       : zone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.freeZone", { who: { org: (producer?.freeZone ? producer : exp)?.id ?? "", or: msg("part.seller") }, zone: { text: zone } }), { st }) }
@@ -3233,7 +3234,7 @@ function originDiffs(file: Line[], inv: Doc, coo: Doc | undefined): { text: Bi; 
   const diffs: { text: Bi; docs: string[] }[] = [];
   const onCoo = coo ? cooLines(coo, file) : [];
   file.forEach((l, i) => {
-    const said = [{ on: b("the file", "الملف"), cc: l.origin }, { on: b("the invoice", "الفاتورة"), cc: inv.lines?.[i]?.origin, doc: inv.id }, ...(coo ? [{ on: b("the certificate of origin", "شهادة المنشأ"), cc: onCoo[i]?.origin, doc: coo.id }] : [])]
+    const said = [{ on: catalogued("engine.t31"), cc: l.origin }, { on: catalogued("engine.t8"), cc: inv.lines?.[i]?.origin, doc: inv.id }, ...(coo ? [{ on: fragment(msg("plan.owed.docs", { docs: { list: [{ docType: "COO" }] } })), cc: onCoo[i]?.origin, doc: coo.id }] : [])]
       .filter((x) => x.cc);
     const ccs = [...new Set(said.map((x) => x.cc!))];
     if (ccs.length < 2) return;
@@ -3343,7 +3344,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   // (customs needs no certificate of origin but for a duty-free origin: the invoice states the origin, Customs Instruction
   // 43/2024; one asked for anyway, by an agency, a credit or a party, is waited for)
   const owed = !coo && s.checklist.some((i) => i.type === "COO" && !i.question && !isAsk(i) && isOpen(i));
-  const label = coo || owed ? b("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة") : b("Origin agrees", "المنشأ متطابق");
+  const label = coo || owed ? catalogued("engine.t32") : catalogued("engine.t33");
   const file = originFile(s, inv);
   const origins = new Set([...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].map((l) => l.origin));
   // (a full ban on the goods, where they are made or shipped from, or who sells them: the file's lines and the
@@ -3353,7 +3354,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     ?? [...origins].filter((c): c is string => !!c).map((c) => fullBanAt([], { ...facts, origin: c })).find(Boolean);
   if (barred) return { key: "origin", label, state: "fail", docs: [], ban: true,
     detail: fragment(fullBanWords(barred)),
-    bars: b("Only a document that states the origin, the place of loading or the supplier wrongly, corrected by its sender, lifts it.", "لا يرفعه إلا تصحيح مرسل المستند لمستند يذكر المنشأ أو مكان الشحن أو المورد خطأً.") };
+    bars: catalogued("engine.t34") };
   if (!inv || owed) return { key: "origin", label, state: "pending", docs: [],
     detail: originWaitWords(s, !inv, owed) };
   const diffs = originDiffs(file, inv, coo);
@@ -3460,7 +3461,7 @@ export function exportGaps(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State
 function exportCheck(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers">>, s: Shipment, inv?: Doc): Check | undefined {
   const g = exportGaps(st, s);
   if (!g || !inv) return undefined;
-  const label = b("Invoice matches the export declaration", "الفاتورة تطابق بيان التصدير");
+  const label = renderBi(msg("engine.n11", { d: { docType: "EXPORTDECL" } }));
   const from = land(s.origin.from ?? s.origin.country);
   const diffs: Msg[] = [
     ...g.qty.map((x) => msg("engine.exportCheck.1", { doc: { docType: "EXPORTDECL" }, desc: { goods: x }, exportQty: { n: x.exportQty }, unit: { code: x.unit }, invoiceQty: { n: x.invoiceQty } })),
@@ -3948,15 +3949,15 @@ export function readDocument(
     case "PL": return { ...base, lines: food, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };
     case "HEALTH": {
       const covered = food.filter((l) => l.batch);
-      return { ...base, issuingBody: FOOD_AUTHORITY[s.origin.country] ?? b("Food safety authority of the exporting country", "جهة سلامة الغذاء في بلد التصدير"), verifyRef: `HC-${s.origin.country}-${hash(`${s.id}hc`).slice(-6).toUpperCase()}`,
+      return { ...base, issuingBody: FOOD_AUTHORITY[s.origin.country] ?? catalogued("engine.t35"), verifyRef: `HC-${s.origin.country}-${hash(`${s.id}hc`).slice(-6).toUpperCase()}`,
         produced: covered.map((l) => l.produced!).sort().pop(), covers: { packages, netKg: net, batches: covered.map((l) => l.batch!) }, ...opts.extra };
     }
     case "COO": {
       // a GCC or Arab certificate, for goods of those origins, names the exporter as the producer
       const where = lines[0]?.origin ?? s.origin.country, group = originGroup(where);
       // (a GCC certificate from the State's government agency, never a chamber: UEA Art. 3.2, guide.ts cooIssuer)
-      const issuer = group === "gcc" ? (where === "SA" ? b("Ministry of Industry and Mineral Resources", "وزارة الصناعة والثروة المعدنية") : b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"))
-        : CHAMBER[where] ?? b("Chamber of commerce", "غرفة التجارة");
+      const issuer = group === "gcc" ? (where === "SA" ? catalogued("engine.t36") : catalogued("engine.t37"))
+        : CHAMBER[where] ?? catalogued("engine.t38");
       return { ...base, lines, legalised: !flaws.includes("legalisation"), issuingBody: issuer,
         form: group === "other" ? "general" : group, issuedIn: where, ...(group !== "other" ? { producer: s.exporter } : {}), ...opts.extra };
     }
@@ -3979,12 +3980,12 @@ export function readDocument(
       return { ...base, issuingBody: fragment(msg("engine.readDocument.3", { body: { code: `${body}` } })),
         verifyRef: `GCTS-${hash(`${s.id}gcts`).slice(-10).toUpperCase()}`, validUntil: addDays(at, 365), covers: { models: lines.map((l) => l.model).filter(Boolean) as string[] }, ...opts.extra };
     }
-    case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(eta, 10), ...opts.extra };
+    case "DO": return { ...base, issuingBody: catalogued("engine.t39"), validUntil: addDays(eta, 10), ...opts.extra };
     // the importer's copy of its credit: a little over the goods' value, shipment soon after the sailing, expiry after arrival
-    case "LC": return { ...base, issuingBody: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), currency: s.currency, total: Math.ceil((total * 1.05) / 100) * 100,
+    case "LC": return { ...base, issuingBody: catalogued("engine.t40"), currency: s.currency, total: Math.ceil((total * 1.05) / 100) * 100,
       latestShipment: addDays(etd, 2), validUntil: addDays(eta, 15), calls: bankDocsFor(s), ...opts.extra };
     // the forwarder's freight to Kuwait, in the file's currency: a share of the goods' value (illustrative)
-    case "FREIGHT": return { ...base, issuingBody: b("Al-Wafra Logistics", "الوفرة للخدمات اللوجستية"), currency: s.currency, total: Math.round(total * (s.mode === "air" ? 0.12 : 0.06)), ...opts.extra };
+    case "FREIGHT": return { ...base, issuingBody: catalogued("engine.t41"), currency: s.currency, total: Math.round(total * (s.mode === "air" ? 0.12 : 0.06)), ...opts.extra };
     case "INSCERT": case "INSPOL": return { ...base, currency: s.currency, premium: Math.round(total * 1.1 * 0.0015 * 100) / 100, ...opts.extra };
     case "ARRIVAL": {
       const boxes = (s.refs.container ?? "").split(",").filter((x) => x.trim()).length || 1;
@@ -4000,10 +4001,10 @@ export function readDocument(
 const VESSEL = ["COSCO Shipping Taurus", "MSC Aurora", "Al Murabba", "Maersk Kensington"];
 /** Who issues food export health certificates, by exporting country. */
 const FOOD_AUTHORITY: Record<string, Bi> = {
-  IN: b("Export Inspection Council of India", "مجلس فحص الصادرات الهندي"),
-  SA: b("Saudi Food and Drug Authority", "الهيئة العامة للغذاء والدواء السعودية"),
-  CN: b("General Administration of Customs of China", "الإدارة العامة للجمارك الصينية"),
-  TR: b("Ministry of Agriculture and Forestry, Türkiye", "وزارة الزراعة والغابات التركية"),
+  IN: catalogued("engine.t42"),
+  SA: catalogued("engine.t43"),
+  CN: catalogued("engine.t44"),
+  TR: catalogued("engine.t45"),
 };
 /** The GSO notified body that certified the models, by exporting country (demo). */
 const NOTIFIED_BODY: Record<string, string> = { CN: "SGS", TR: "Intertek", ES: "Bureau Veritas", TH: "Intertek", AE: "Intertek", DE: "TÜV Rheinland" };
@@ -4057,27 +4058,27 @@ export function goodsOf(kw: KwLine[]): Goods {
 }
 /** The customs administration that takes export declarations, by exporting country. */
 const EXPORT_CUSTOMS: Record<string, Bi> = {
-  ES: b("Spanish Tax Agency, Customs (AEAT)", "الوكالة الضريبية الإسبانية، الجمارك"),
-  TH: b("Thai Customs Department", "إدارة الجمارك التايلاندية"),
-  CN: b("General Administration of Customs of China", "الإدارة العامة للجمارك الصينية"),
-  TR: b("Ministry of Trade, Customs, Türkiye", "وزارة التجارة، الجمارك، تركيا"),
-  IN: b("Central Board of Indirect Taxes and Customs, India", "المجلس المركزي للضرائب غير المباشرة والجمارك، الهند"),
-  DE: b("German Customs (Zoll)", "الجمارك الألمانية"),
-  AE: b("Dubai Customs", "جمارك دبي"),
-  SA: b("Zakat, Tax and Customs Authority, Saudi Arabia", "هيئة الزكاة والضريبة والجمارك، السعودية"),
+  ES: catalogued("engine.t46"),
+  TH: catalogued("engine.t47"),
+  CN: catalogued("engine.t44"),
+  TR: catalogued("engine.t48"),
+  IN: catalogued("engine.t49"),
+  DE: catalogued("engine.t50"),
+  AE: catalogued("engine.t51"),
+  SA: catalogued("engine.t52"),
 };
 const CHAMBER: Record<string, Bi> = {
-  CN: b("CCPIT Ningbo (China Council for the Promotion of International Trade)", "المجلس الصيني لتنمية التجارة الدولية، نينغبو"),
-  IN: b("Federation of Indian Export Organisations", "اتحاد منظمات التصدير الهندية"),
-  TR: b("Izmir Chamber of Commerce", "غرفة تجارة إزمير"),
-  AE: b("Dubai Chamber", "غرفة دبي"),
-  SA: b("Federation of Saudi Chambers", "اتحاد الغرف السعودية"),
-  DE: b("IHK Hamburg", "غرفة تجارة هامبورغ"),
-  TH: b("Board of Trade of Thailand", "مجلس التجارة التايلاندي"),
-  ES: b("Cámara de Comercio de Valencia", "غرفة تجارة فالنسيا"),
-  EG: b("Federation of Egyptian Chambers of Commerce", "الاتحاد العام للغرف التجارية المصرية"),
-  JO: b("Amman Chamber of Industry", "غرفة صناعة عمّان"),
-  OM: b("Oman Chamber of Commerce and Industry", "غرفة تجارة وصناعة عُمان"),
+  CN: catalogued("engine.t53"),
+  IN: catalogued("engine.t54"),
+  TR: catalogued("engine.t55"),
+  AE: catalogued("engine.t56"),
+  SA: catalogued("engine.t57"),
+  DE: catalogued("engine.t58"),
+  TH: catalogued("engine.t59"),
+  ES: catalogued("engine.t60"),
+  EG: catalogued("engine.t61"),
+  JO: catalogued("engine.t62"),
+  OM: catalogued("engine.t63"),
 };
 
 export function docNumber(s: Shipment, type: DocType) {

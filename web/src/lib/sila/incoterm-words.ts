@@ -6,11 +6,11 @@ import { HOME } from "./home";
 import { INCOTERMS } from "./incoterms";
 import type { Mode } from "./types";
 import { modeTerms, termOf } from "./mode-words";
+import { catalogued } from "./catalogued";
 
 // What the new-shipment form says of each Incoterms 2020 rule (components/sila/new-shipment.tsx): who does what under
 // it, for the way the goods travel, as a function of the mode and the home country.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /**
  * Every Incoterms 2020 rule, whatever the way the goods travel, each in a line, by who books and pays the main
@@ -26,7 +26,7 @@ const supplierPays = (m: Mode, insured: boolean, client = false): Bi => renderBi
 // (the F rules by sea name the vessel the buyer books, or charters for goods in bulk: run C18, where the buyer's
 // charter read as a booking; mode-words.ts carriageOf)
 const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode, bulk: boolean, client: boolean) => Bi> = {
-  EXW: (_m, _b, client) => client ? b("Your client collects the goods at the supplier's premises", "يستلم عميلكم البضاعة من مقر المورد") : b("You collect the goods at the supplier's premises", "تستلمون البضاعة من مقر المورد"),
+  EXW: (_m, _b, client) => client ? catalogued("incotermWords.t1") : catalogued("incotermWords.t2"),
   FCA: (m, _b, client) => renderBi(msg("incoterm.handed", { to: { text: client ? modeTerms(m).clientHandedTo : modeTerms(m).handedTo } })),
   FAS: (m, bulk, client) => seaRule(m, renderBi(msg("incoterm.alongside", { craft: { text: modeTerms(m === "sea" ? { mode: m, bulk } : undefined)[client ? "clientBooks" : "youBook"] } })), "FCA"),
   FOB: (m, bulk, client) => seaRule(m, renderBi(msg("incoterm.onBoard", { craft: { text: modeTerms(m === "sea" ? { mode: m, bulk } : undefined)[client ? "clientBooks" : "youBook"] } })), "FCA"),

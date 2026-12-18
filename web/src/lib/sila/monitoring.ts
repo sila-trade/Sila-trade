@@ -1,13 +1,14 @@
 import type { Bi } from "../i18n";
 import { SANCTION_LIST } from "./kyb";
 import type { SanctionList } from "./types";
+import { catalogued } from "./catalogued";
 
 /** A check of the server's own running (server/src/ops/status.ts), by its name ("outbox:mail") in words: the admin's
  * monitoring page and its alerts. */
 export function checkLabel(n: string): Bi {
   const [kind, what] = n.split(":");
   if (kind === "sanctions" && what in SANCTION_LIST) return SANCTION_LIST[what as SanctionList];
-  if (kind === "regulation") return what === "review" ? { en: "Regulation changes to review", ar: "تغييرات نظامية للمراجعة" } : { en: "Regulation watcher", ar: "مراقب الأنظمة" };
+  if (kind === "regulation") return what === "review" ? catalogued("monitoring.t1") : catalogued("monitoring.t2");
   const known: Record<string, [string, string]> = {
     "outbox:mail": ["E-mail", "البريد الإلكتروني"], "outbox:read": ["Reading uploads", "قراءة الملفات المرفوعة"], "outbox:ebl": ["eBL transfers", "نقل سندات الشحن الإلكترونية"], "outbox:account": ["Account e-mails", "رسائل الحسابات"],
     "security:refusals": ["Refused requests and failed sign-ins", "الطلبات المرفوضة ومحاولات الدخول الفاشلة"], "ledger:batches": ["Ledger batches", "دفعات السجل"], "ledger:anchors": ["Anchoring on the chain", "التثبيت على السلسلة"],

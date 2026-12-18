@@ -23,8 +23,9 @@ export type RefOf = {
    * with its number after its name, where it has one */
   doc: { doc: string; short?: true; numbered?: true };
   /** a kind of document on the file: named as the file names it; `number`: with its number after its name, where it
-   * has one ("Health certificate HC-2291") */
-  docType: { docType: DocType; short?: true; title?: true; number?: string };
+   * has one ("Health certificate HC-2291"); `a`: one of its kind, the Arabic without its article ("a certificate of
+   * origin", "شهادة منشأ": the English says its own "a"); `of`: whose it is, "its proforma invoice", "فاتورته المبدئية" */
+  docType: { docType: DocType; short?: true; title?: true; number?: string; a?: true; of?: Owner };
   /** a row of the file's checklist, by its key: its own label, read as a document's name (lower case inside an English
    * sentence, its capital where it opens one, its Arabic gender) */
   row: { row: string };
@@ -161,6 +162,8 @@ export const fragment = (m: Msg, ctx: MsgCtx = {}): Bi => ({ en: render(m, "en",
 /** Parts said one after another with a middle dot between them ("SF-26-0417 · Lamps · Shuwaikh Port"), each as it
  * is: the one way a line joins its parts, never a join written per language. */
 export const dotted = (parts: Bi[]): Bi => fragment(msg("check.validity.pass", { certs: { list: parts.map((x) => ({ text: x })), join: "dot" } }));
+/** The same for parts that read alike in each language (numbers, references, names as written), in one language. */
+export const dottedIn = (parts: (string | undefined)[], lang: Lang): string => dotted(parts.filter((x): x is string => !!x).map((x) => ({ en: x, ar: x })))[lang];
 
 /**
  * A count of a thing in both languages, from the catalogue's count message for its noun: "3 documents", "3 مستندات",
@@ -179,12 +182,28 @@ export const wordsOf = (w: Words, ctx: MsgCtx = {}): Bi => (isMessage(w) ? rende
 // an English sentence opens with its capital, but a word with a capital inside it keeps its own ("eBL")
 export const capital = (s: string) => s.replace(/^(\s*)([a-z])(?=[a-z]*(?:[^A-Za-z]|$))/, (_, sp: string, c: string) => `${sp}${c.toUpperCase()}`);
 
-const docName = (name: Bi, lang: Lang, number?: string): { text: (start: boolean) => string; key: string; noun: true } => ({
+const docName = (name: Bi, lang: Lang, number?: string, form: { a?: true; of?: Owner } = {}): { text: (start: boolean) => string; key: string; noun: true } => ({
   // (a document's name is a common noun: lower case inside an English sentence, its capital where it opens one)
-  text: (start) => `${lang === "en" && !start ? lowerFirst(name.en) : name[lang]}${number?.trim() ? ` ${number.trim()}` : ""}`,
+  text: (start) => `${form.of ? owned(name, lang, form.of) : lang === "en" && !start ? lowerFirst(name.en) : lang === "ar" && form.a ? arIndefinite(name.ar) : name[lang]}${number?.trim() ? ` ${number.trim()}` : ""}`,
   key: arFem(name.ar) ? "f" : "m",
   noun: true,
 });
+/** Whose a document is, by the pronoun that says it: "it" a company or a bank (its, ـه), "her" customs or an agency,
+ * feminine by name (its, ـها), "you" the reader (your, ـكم), "them" (their, ـهم). */
+export type Owner = "it" | "her" | "you" | "them";
+const OWNER: Record<Owner, Bi> = { it: { en: "its", ar: "ه" }, her: { en: "its", ar: "ها" }, you: { en: "your", ar: "كم" }, them: { en: "their", ar: "هم" } };
+// (Arabic: one of a kind drops the article from each word, "شهادة المنشأ" → "شهادة منشأ", "الشهادة الصحية" → "شهادة
+// صحية"; a body named in brackets keeps its own, "موافقة استيراد (الهيئة العامة للبيئة)")
+const arIndefinite = (ar: string) => ar.replace(/^[^(]*/, (head) => head.replace(/(^|\s)ال(?=[\u0621-\u064a]{2})/g, "$1"));
+// (Arabic: the pronoun joins the noun that owns the name. A noun and its adjective, "الفاتورة المبدئية": the noun takes
+// it and the adjective keeps its article, "فاتورته المبدئية"; two nouns, "رخصة الاستيراد": the second, "رخصة استيراده".
+// A closing ة is written ت before it, a closing أ after a still letter ئ, "شهادة منشئه")
+const owned = (name: Bi, lang: Lang, of: Owner) => {
+  if (lang === "en") return `${OWNER[of].en} ${lowerFirst(name.en)}`;
+  const ws = name.ar.split(" "), i = ws[0].startsWith("ال") || ws.length === 1 ? 0 : 1;
+  ws[i] = `${ws[i].replace(/^ال/, "").replace(/ة$/, "ت").replace(/أ$/, "ئ")}${OWNER[of].ar}`;
+  return ws.join(" ");
+};
 const dayOf = (iso: string, lang: Lang) => dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso));
 
 /** How each kind of value reads: the one place it is decided. */
@@ -199,7 +218,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       const x = r as RefOf["docType"];
       const n = docOn(ctx.s, x.docType, x.short ? "short" : "name");
       // (`title`: quoted as a title, as written: "This file is titled "Packing list""; never put in lower case)
-      return x.title ? { text: () => n[lang], key: arFem(n.ar) ? "f" : "m", noun: true } : docName(n, lang, x.number);
+      return x.title ? { text: () => n[lang], key: arFem(n.ar) ? "f" : "m", noun: true } : docName(n, lang, x.number, { a: x.a, of: x.of });
     }
     case "name": return docName((r as RefOf["name"]).name, lang);
     case "row": {

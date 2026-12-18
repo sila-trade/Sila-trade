@@ -7,6 +7,7 @@ import { afterFilingOn } from "./env";
 import { releaseOf as customsRelease } from "./declared";
 import { agencyDecides, outcomeBlockers } from "./procedure";
 import type { AgencyPath, AgencySample, AgencySide, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
+import { catalogued } from "./catalogued";
 
 // What the agency's desk says (components/sila/agency.tsx): where a file stands for the agency, what is wrong with its
 // documents and what it asks for, its plan and its outcome, as functions of the file and of the agency reading it (the
@@ -39,7 +40,7 @@ export function byDocument(checks: AgencyCheck[]): About[] {
   for (const c of checks) {
     const goods = !c.doc || c.fixed === false;
     const key = goods ? "goods" : c.doc!;
-    const a = out.get(key) ?? { key, name: goods ? b("The goods", "البضاعة") : DOC[c.doc!].name, doc: goods ? undefined : c.doc, checks: [] };
+    const a = out.get(key) ?? { key, name: goods ? catalogued("agencyWords.t1") : DOC[c.doc!].name, doc: goods ? undefined : c.doc, checks: [] };
     a.checks.push(c);
     out.set(key, a);
   }
@@ -69,7 +70,7 @@ export const docProblemsWords = (n: number): Bi => countOf("docProblem", n);
 /** Where the documents stand, on the documents card: the problems, what is still to come, or all in order. */
 export const docsStandWords = (sum: { fail: number; pending: number }, checked: boolean): Bi | undefined => sum.fail ? countOf("problem", sum.fail)
   : sum.pending ? waitingForWords(sum.pending)
-  : checked ? b("In order", "سليمة") : undefined;
+  : checked ? catalogued("agencyWords.t2") : undefined;
 const waitingForWords = (n: number): Bi => renderBi(msg("lead.planOf.453", { anOriginal: counted("document", n, "of") }));
 /** Every check Sila ran on the documents, on demand. */
 export const checkedCountWords = (n: number): Bi => renderBi(msg("agency.checkedCountWords.1", { n: { n: n } }));
@@ -107,7 +108,7 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
   if (!outcomeBlockers(st, s, org.id, "-").length) {
     const filed = s.declaration.finalNo ?? s.declaration.tempNo;
     return filed ? renderBi(msg("agency.agencyStatusWords.3", { filed: { code: `${filed}` } }))
-      : b("Arrived. The outcome is decided in your system. You may record it", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها");
+      : catalogued("agencyWords.t3");
   }
   if (before) {
     // the problems it hasn't asked about yet, then what it asked for and is still owed
@@ -120,13 +121,13 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
     }
     // a body without its own scheme here has no plan step: it decides in its own system
     const plans = (agencyScope(org)?.paths.length ?? 0) > 0;
-    if (plans && !side?.plan) return hasArrived(s, now) ? b("To plan", "للتخطيط") : s.eta ? renderBi(msg("agency.agencyStatusWords.4", { eta: { date: s.eta } })) : b("To plan before arrival", "للتخطيط قبل الوصول");
-    if (!side?.checked) return sum.pending ? waitingForWords(sum.pending) : b("Documents to sign off", "مستندات للمراجعة");
+    if (plans && !side?.plan) return hasArrived(s, now) ? catalogued("agencyWords.t4") : s.eta ? renderBi(msg("agency.agencyStatusWords.4", { eta: { date: s.eta } })) : catalogued("agencyWords.t5");
+    if (!side?.checked) return sum.pending ? waitingForWords(sum.pending) : catalogued("agencyWords.t6");
   }
   if (s.eta && hasArrived(s, now)) {
     return renderBi(msg("agency.agencyStatusWords.5", { eta: { date: s.eta }, has: { key: side?.booked ? "yes" : "no" }, kind: { text: side?.booked ? BOOKING[side.booked.kind] : NO_NAME }, on: { date: side?.booked?.on } }));
   }
-  return s.eta ? renderBi(msg("agency.agencyStatusWords.6", { eta: { date: s.eta } })) : b("Ready for arrival", "جاهز للوصول");
+  return s.eta ? renderBi(msg("agency.agencyStatusWords.6", { eta: { date: s.eta } })) : catalogued("agencyWords.t7");
 }
 
 /** Where the file stands while agencies only view on Sila, before its decision is recorded: filed, arrived, arriving. */
@@ -136,7 +137,7 @@ export function agencyViewWords(s: Shipment, now: number | string, st?: Pick<Sta
   if (out) return renderBi(msg("lead.planOf.478", { part2: { org: out.org, or: msg("part.importer") }, day: { date: out.on }, ref: { code: out.ref || "none" } }), { ...(st ? { st } : {}), s });
   const filed = s.declaration.finalNo ?? s.declaration.tempNo;
   if (filed) return renderBi(msg("agency.agencyViewWords.1", { filed: { code: `${filed}` } }));
-  if (!s.eta) return b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد");
+  if (!s.eta) return catalogued("agencyWords.t8");
   return hasArrived(s, now) ? renderBi(msg("agency.agencyViewWords.2", { d: { date: s.eta } })) : renderBi(msg("agency.agencyViewWords.3", { d: { date: s.eta } }));
 }
 /** Who records the agency's decision: the broker or the importer, from its notice; once recorded, who did. */
@@ -145,9 +146,9 @@ export function decisionRecordWords(st: Pick<State, "orgs">, s: Shipment, rec?: 
   // here, the importer marks the goods released; demo run 5, 10 December, PAFN's desk was told the broker would)
   // (and once the importer has marked them released, the file's customs part is done: no one records a decision on it
   // after, whoever would have; never told it will, run C16)
-  if (!rec && customsRelease(s)) return b("You decide in your own system; Sila doesn't record your decision.", "تبتّون في نظامكم، ولا تسجّل صلة قراركم.");
-  if (!rec && !afterFilingOn()) return b("You decide in your own system; Sila doesn't record your decision. The importer marks the goods released once customs releases them.", "تبتّون في نظامكم، ولا تسجّل صلة قراركم. ويؤشّر المستورد على الإفراج عن البضاعة بعد أن تفرج عنها الجمارك.");
-  if (!rec) return b("You decide in your own system. The broker records your decision here, with its reference, from your notice.", "تبتّون في نظامكم، ويسجّل المخلّص قراركم هنا بمرجعه من إشعاركم.");
+  if (!rec && customsRelease(s)) return catalogued("agencyWords.t9");
+  if (!rec && !afterFilingOn()) return catalogued("agencyWords.t10");
+  if (!rec) return catalogued("agencyWords.t11");
   return renderBi(msg("agency.recordedBy", { who: { org: rec.org ?? "", role: true } }), { st: { ...st, docs: {} }, s });
 }
 /** Who recorded a body's decision from its notice: the person, or its company where the reader doesn't see its people. */

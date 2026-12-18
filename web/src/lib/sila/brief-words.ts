@@ -3,6 +3,7 @@ import type { Bi } from "../i18n";
 import type { BriefFigures } from "./brief";
 import { POSTS } from "./catalog";
 import type { Brief, State } from "./types";
+import { catalogued } from "./catalogued";
 
 // What the integrity brief says to the head of a post (app/customs/brief/page.tsx): its summary, the hints under its
 // figures and each month's brief in one line, as functions of the brief's figures (the owner, 5 November: every
@@ -28,7 +29,7 @@ export const stakeOnWords = (staked: number): Bi => fragment(msg("brief.stakeOnW
  */
 export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[] {
   // (with no files, nothing to average: never "sent on the day of arrival on average" over none; audit 15 November, N14)
-  if (!g.files) return [b("No files were sent in.", "لم تُرسل أي ملفات.")];
+  if (!g.files) return [catalogued("briefWords.t1")];
   const out: Bi[] = [];
   const avg = g.noticeDays;
   out.push(renderBi(msg("brief.sentAhead", { when: { key: avg > 0 ? "before" : avg < 0 ? "after" : "on" }, days: { text: countAfter("day", Math.abs(avg)) } })));

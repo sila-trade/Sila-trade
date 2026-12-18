@@ -1,9 +1,9 @@
-import type { Bi } from "../i18n";
 import { DOC } from "./catalog";
 import { matchesForWords } from "./count-words";
 import type { Shipment, State } from "./types";
 import { declarationOf } from "./engine";
 import { paperNumber } from "./paper-number";
+import { catalogued } from "./catalogued";
 
 // Looking a number up on a customs or agency desk (components/sila/lookup.tsx), as the screen matches it and as the
 // server finds files at posts the desk doesn't hold (server: core/projection.ts, lookupFiles).
@@ -29,17 +29,16 @@ export function lookupPage(st: State, visible: Shipment[], q: string, agency: bo
   const k = q.trim().toLowerCase();
   if (!k) return undefined;
   const files = visible.filter((s) => carries(st, s, lookupKey(k)));
-  const b = (en: string, ar: string): Bi => ({ en, ar });
   // (customs: a file whose importer withdrew its access shows by its number alone, "Access withdrawn"; audit PRC-02)
   const withdrawn = agency ? [] : (st.noAccess ?? []).filter((w) => !!w.withdrawnAt).filter((w) => !files.some((s) => s.id === w.id) && lookupKey(w.id).includes(lookupKey(k))).map((w) => w.id);
   return {
     data: { files: files.map((s) => s.id), withdrawn },
     title: matchesForWords(files.length, q),
-    none: agency ? b("No file sent to you carries this number.", "لا يحمل أي ملف مرسل إليكم هذا الرقم.") : b("No file sent to customs carries this number.", "لا يحمل أي ملف مرسل إلى الجمارك هذا الرقم."),
+    none: agency ? catalogued("lookup.t1") : catalogued("lookup.t2"),
     docs: registered(st, k).map((d) => ({
       data: { doc: d.id, open: visible.some((x) => x.id === d.shipment) || !d.shipment },
       name: DOC[d.type].name, from: st.orgs[d.submittedBy]?.short,
-      closed: agency ? b("Registered on Sila. File not sent to you", "مسجّل في صلة، والملف غير مرسل إليكم") : b("Registered on Sila. File not sent to customs", "مسجّل في صلة، والملف غير مرسل إلى الجمارك"),
+      closed: agency ? catalogued("lookup.t3") : catalogued("lookup.t4"),
     })),
   };
 }

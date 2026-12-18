@@ -1,6 +1,7 @@
 import type { Bi } from "../../i18n";
 import type { Measure, State } from "../types";
 import { codesIn, countriesIn, goodsIn, impactOf } from "./impact";
+import { catalogued } from "../catalogued";
 
 // A body's circular read into the measure it orders (docs/build/GOVERNMENT-WORKFLOWS.md §8), by fixed rules, never for
 // meaning: the words that say what it orders (imports suspended, every consignment sampled, an earlier measure lifted),
@@ -9,7 +10,6 @@ import { codesIn, countriesIn, goodsIn, impactOf } from "./impact";
 // leaves out and says so. Nothing is recorded on the reading: Sila's reviewer approves it, or corrects it, and the
 // measure goes on the files with the body's reference only then.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** What Sila read in a circular: the measure it orders, or the earlier one it lifts, and what it couldn't read. */
 export type CircularReading = {
@@ -44,27 +44,27 @@ const says = (rx: RegExp[], text: string) => rx.some((x) => x.test(text));
 
 /** The hazards circulars give as the reason, by the names they use, as they read inside a sentence ("sampled for aflatoxins"). */
 const HAZARDS: { name: Bi; words: RegExp }[] = [
-  { name: b("avian influenza", "إنفلونزا الطيور"), words: /avian (?:influenza|flu)|bird flu|\bH5N\d\b|\bHPAI\b|[إا]نفلونزا الطيور|انفلونزا الطيور/iu },
-  { name: b("foot-and-mouth disease", "الحمى القلاعية"), words: /foot[- ]and[- ]mouth|\bFMD\b|الحمى القلاعية/iu },
-  { name: b("African swine fever", "حمى الخنازير الأفريقية"), words: /african swine fever|\bASF\b|حمى الخنازير الأفريقية/iu },
-  { name: b("bovine spongiform encephalopathy", "مرض جنون البقر"), words: /bovine spongiform|\bBSE\b|mad cow|جنون البقر/iu },
-  { name: b("lumpy skin disease", "مرض الجلد العقدي"), words: /lumpy skin|الجلد العقدي/iu },
-  { name: b("peste des petits ruminants", "طاعون المجترات الصغيرة"), words: /peste des petits ruminants|\bPPR\b|طاعون المجترات الصغيرة/iu },
-  { name: b("Newcastle disease", "مرض نيوكاسل"), words: /newcastle disease|نيوكاسل/iu },
-  { name: b("Rift Valley fever", "حمى الوادي المتصدع"), words: /rift valley fever|حمى الوادي المتصدع/iu },
-  { name: b("sheep and goat pox", "جدري الأغنام والماعز"), words: /sheep (?:and goat )?pox|جدري الأغنام/iu },
-  { name: b("cholera", "الكوليرا"), words: /cholera|الكوليرا/iu },
-  { name: b("radioactive contamination", "التلوث الإشعاعي"), words: /radioactiv|radiation|[إا]شعاع/iu },
-  { name: b("aflatoxins", "الأفلاتوكسين"), words: /aflatoxin|الأفلاتوكسين|الافلاتوكسين/iu },
-  { name: b("salmonella", "السالمونيلا"), words: /salmonell|السالمونيلا/iu },
-  { name: b("Listeria monocytogenes", "الليستيريا المستوحدة"), words: /listeria|الليستيريا/iu },
-  { name: b("ethylene oxide", "أكسيد الإيثيلين"), words: /ethylene oxide|أكسيد الإيثيلين|اكسيد الايثيلين/iu },
-  { name: b("melamine", "الميلامين"), words: /melamine|الميلامين/iu },
-  { name: b("pesticide residues", "متبقيات المبيدات"), words: /pesticide residues?|متبقيات المبيدات|بقايا المبيدات/iu },
-  { name: b("Sudan dyes", "أصباغ السودان"), words: /sudan (?:dye|red|I\b)|صبغ(?:ة|ات) السودان/iu },
+  { name: catalogued("regulationCircular.t1"), words: /avian (?:influenza|flu)|bird flu|\bH5N\d\b|\bHPAI\b|[إا]نفلونزا الطيور|انفلونزا الطيور/iu },
+  { name: catalogued("regulationCircular.t2"), words: /foot[- ]and[- ]mouth|\bFMD\b|الحمى القلاعية/iu },
+  { name: catalogued("regulationCircular.t3"), words: /african swine fever|\bASF\b|حمى الخنازير الأفريقية/iu },
+  { name: catalogued("regulationCircular.t4"), words: /bovine spongiform|\bBSE\b|mad cow|جنون البقر/iu },
+  { name: catalogued("regulationCircular.t5"), words: /lumpy skin|الجلد العقدي/iu },
+  { name: catalogued("regulationCircular.t6"), words: /peste des petits ruminants|\bPPR\b|طاعون المجترات الصغيرة/iu },
+  { name: catalogued("regulationCircular.t7"), words: /newcastle disease|نيوكاسل/iu },
+  { name: catalogued("regulationCircular.t8"), words: /rift valley fever|حمى الوادي المتصدع/iu },
+  { name: catalogued("regulationCircular.t9"), words: /sheep (?:and goat )?pox|جدري الأغنام/iu },
+  { name: catalogued("regulationCircular.t10"), words: /cholera|الكوليرا/iu },
+  { name: catalogued("regulationCircular.t11"), words: /radioactiv|radiation|[إا]شعاع/iu },
+  { name: catalogued("regulationCircular.t12"), words: /aflatoxin|الأفلاتوكسين|الافلاتوكسين/iu },
+  { name: catalogued("regulationCircular.t13"), words: /salmonell|السالمونيلا/iu },
+  { name: catalogued("regulationCircular.t14"), words: /listeria|الليستيريا/iu },
+  { name: catalogued("regulationCircular.t15"), words: /ethylene oxide|أكسيد الإيثيلين|اكسيد الايثيلين/iu },
+  { name: catalogued("regulationCircular.t16"), words: /melamine|الميلامين/iu },
+  { name: catalogued("regulationCircular.t17"), words: /pesticide residues?|متبقيات المبيدات|بقايا المبيدات/iu },
+  { name: catalogued("regulationCircular.t18"), words: /sudan (?:dye|red|I\b)|صبغ(?:ة|ات) السودان/iu },
   // lead chromate, added to turmeric and other ground spices for their colour
-  { name: b("lead chromate", "كرومات الرصاص"), words: /lead chromate|كرومات الرصاص/iu },
-  { name: b("heavy metals", "المعادن الثقيلة"), words: /heavy metals?|\blead (?:content|levels?|contamination)\b|المعادن الثقيلة|الرصاص/iu },
+  { name: catalogued("regulationCircular.t19"), words: /lead chromate|كرومات الرصاص/iu },
+  { name: catalogued("regulationCircular.t20"), words: /heavy metals?|\blead (?:content|levels?|contamination)\b|المعادن الثقيلة|الرصاص/iu },
 ];
 
 const MONTHS: Record<string, number> = {

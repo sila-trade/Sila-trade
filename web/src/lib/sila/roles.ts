@@ -1,9 +1,9 @@
 import type { Bi } from "../i18n";
 import type { Me, Perm, Person, State, Ws } from "./types";
 import { PERMS } from "./types";
-import { dotted } from "./msg";
+import { dotted, dottedIn, msg, renderBi } from "./msg";
+import { catalogued } from "./catalogued";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /**
  * What people can do. Sila is business to business: every account belongs to a registered company (or, for
@@ -14,25 +14,25 @@ export type Access = { member: { name: Bi; can: Bi }; admin: { name: Bi; can: Bi
 
 export const ACCESS: Record<Ws, Access> = {
   trade: {
-    member: { name: b("Everyone", "الجميع"), can: b("Opens shipment files, requests and checks documents, and messages the parties.", "يفتح ملفات الشحن ويطلب المستندات ويراجعها ويراسل الأطراف.") },
-    admin: { name: b("Admin", "مسؤول"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
+    member: { name: catalogued("roles.t1"), can: catalogued("roles.t2") },
+    admin: { name: catalogued("roles.t3"), can: catalogued("roles.t4") },
   },
   broker: {
-    member: { name: b("Everyone", "الجميع"), can: b("Works every client file: checks documents, prepares declaration sheets and records the customs system's number.", "يعمل على كل ملفات العملاء: يراجع المستندات ويعدّ أوراق البيان ويسجّل رقم النظام الجمركي.") },
-    admin: { name: b("Admin", "مسؤول"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
-    licensed: { name: b("Licensed broker", "مخلّص مرخّص"), can: b("Also approves declarations. Needs their own customs broker licence, which Sila checks.", "ويعتمد البيانات أيضاً، ويلزمه رخصة تخليص جمركي باسمه تتحقق منها صلة.") },
+    member: { name: catalogued("roles.t1"), can: catalogued("roles.t5") },
+    admin: { name: catalogued("roles.t3"), can: catalogued("roles.t4") },
+    licensed: { name: catalogued("roles.t6"), can: renderBi(msg("roles.licensedCan", { cbl: { docType: "CBL", a: true } })) },
   },
   customs: {
-    member: { name: b("Officer", "موظف جمركي"), can: b("Looks up and verifies, reviews the files shared for the post, asks brokers.", "يبحث ويتحقق ويراجع الملفات المرسلة إلى المركز ويسأل المخلّصين.") },
-    admin: { name: b("Head of post", "رئيس المركز"), can: b("Also signs the post's document rules and notice, assigns files to officers, sees the post's numbers and brief, and gives and removes officers' access. Appointed by the customs administration.", "ويوقّع قواعد المستندات والإشعار المسبق للمركز، ويُسند الملفات إلى الموظفين، ويطّلع على أرقام المركز وتقريره، ويمنح صلاحيات الموظفين ويلغيها. وتعيّنه إدارة الجمارك.") },
+    member: { name: catalogued("actions.t44"), can: catalogued("roles.t7") },
+    admin: { name: catalogued("roles.t8"), can: catalogued("roles.t17") },
   },
   agency: {
-    member: { name: b("Inspector", "مفتش"), can: b("Sees the shared files whose goods the agency approves, checks their certificates, plans sampling or inspection, records the agency's decisions and asks the broker.", "يطّلع على الملفات المرسلة التي تعتمد الجهة بضائعها، ويراجع شهاداتها، ويخطط للعينات أو المعاينة، ويسجّل قرارات الجهة، ويسأل المخلّص.") },
-    admin: { name: b("Head", "رئيس"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
+    member: { name: catalogued("roles.t9"), can: catalogued("roles.t10") },
+    admin: { name: catalogued("roles.t11"), can: catalogued("roles.t4") },
   },
   admin: {
-    member: { name: b("Everyone", "الجميع"), can: b("Reviews verifications and readings, and turns document rules on and off.", "يراجع التوثيقات والقراءات ويفعّل قواعد المستندات ويوقفها.") },
-    admin: { name: b("Admin", "مسؤول"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
+    member: { name: catalogued("roles.t1"), can: catalogued("roles.t12") },
+    admin: { name: catalogued("roles.t3"), can: catalogued("roles.t4") },
   },
 };
 
@@ -66,7 +66,7 @@ export function teamOf(st: State, p: Pick<Person, "org" | "post">): Person[] {
 export function accessOf(ws: Ws, p: Person): Bi {
   const a = ACCESS[ws];
   const parts = [p.admin ? a.admin.name : undefined, ws === "broker" && p.licence ? a.licensed?.name : undefined].filter(Boolean) as Bi[];
-  if (!parts.length) return ws === "customs" ? a.member.name : b("Member", "عضو");
+  if (!parts.length) return ws === "customs" ? a.member.name : catalogued("roles.t13");
   return dotted(parts);
 }
 
@@ -83,8 +83,8 @@ export function titleOf(ws: Ws, p: Person): Bi {
   const keep = en.map((x, i) => !en.slice(0, i).some((y) => words(x).every((w) => words(y).includes(w))));
   // "Member" only when there's nothing else to say
   const kept = keep.filter(Boolean).length;
-  const pick = (xs: string[], lang: "en" | "ar") => xs.filter((x, i) => (xs.length === en.length ? keep[i] : true) && !(kept > 1 && x === (lang === "en" ? "Member" : "عضو")));
-  return { en: pick(en, "en").join(" · "), ar: pick(ar, "ar").join(" · ") };
+  const pick = (xs: string[], lang: "en" | "ar") => xs.filter((x, i) => (xs.length === en.length ? keep[i] : true) && !(kept > 1 && x === catalogued("roles.t1")[lang]));
+  return { en: dottedIn(pick(en, "en"), "en"), ar: dottedIn(pick(ar, "ar"), "ar") };
 }
 
 /**
@@ -93,9 +93,9 @@ export function titleOf(ws: Ws, p: Person): Bi {
  * line read "Buyers and partners" in its menu and "Partners and broker" on the page, 7 November).
  */
 export function partnersName(org: { kind: string; profile?: string }): Bi {
-  if (org.profile === "importer") return b("Partners and broker", "الشركاء والمخلّص");
-  if (org.kind === "carrier" || org.profile === "forwarder") return b("Customers and partners", "العملاء والشركاء");
-  return b("Buyers and partners", "المشترون والشركاء");
+  if (org.profile === "importer") return catalogued("roles.t14");
+  if (org.kind === "carrier" || org.profile === "forwarder") return catalogued("roles.t15");
+  return catalogued("roles.t16");
 }
 
 /**

@@ -1,5 +1,5 @@
 import { fragment, msg, renderBi } from "./msg";
-import { arFem, type Bi } from "../i18n";
+import { arFem } from "../i18n";
 import { advanceWords, financingWords } from "./acts-words";
 import { askedByWords, askedOnWords } from "./bank-words";
 import { docOn } from "./catalog";
@@ -13,12 +13,12 @@ import type { Shipment, State } from "./types";
 import { financeable } from "./types";
 import { newerIn, offChecklist, questionOpen, rowAskedAt, rowDoc } from "./rows";
 import { advanceReceivedOf, advanceSentOf, financingAnswer, furtherSellers, financingGranted, financingOf } from "./money";
+import { catalogued } from "./catalogued";
 
 // The own file's other cards (file-view.tsx and its parts), as one reader on the importer's side sees them: each one's
 // words, said where the card says them. The screens lay them out with their forms and decide nothing; the walks read
 // the same with the page (own-page.ts).
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** Paid in advance, the importer's "I have paid" (advance-payment.tsx): only where the file's next step isn't already
  * the payment (`inStep`), and until it has said so. */
@@ -30,7 +30,7 @@ export function advanceCard(st: State, s: Shipment, a: Actor, inStep: boolean) {
   const seller = first ? s.exporter : furtherSellers(s).find((o) => canMarkPaid(st, s, a, o));
   if (!seller) return undefined;
   const w = advanceWords(st, s, seller);
-  return { data: { seller: seller === s.exporter ? undefined : seller }, title: b("Your payment", "دفعتكم"), line: w.paid, ask: w.askPaid };
+  return { data: { seller: seller === s.exporter ? undefined : seller }, title: catalogued("ownCards.t1"), line: w.paid, ask: w.askPaid };
 }
 export type AdvanceCard = NonNullable<ReturnType<typeof advanceCard>>;
 
@@ -39,10 +39,10 @@ export function declarationCard(st: State, s: Shipment) {
   const d = declarationOf(s), w = declarationCardWords(s), name = (p?: string) => (p ? st.people[p]?.name : undefined);
   return {
     data: { prepared: name(d.preparedBy), approved: name(d.approvedBy) },
-    title: b("Declaration", "البيان الجمركي"),
+    title: catalogued("journey.t6"),
     // (who files it, said until it is filed: then its state says it, "Filed in the customs system · Filed by the licensed
     // broker in the customs system" said it twice; run C7)
-    label: w.label, by: d.filedAt ? undefined : b("Filed by the licensed broker in the customs system", "يقدّمه المخلّص المرخّص في النظام الجمركي"), note: w.note,
+    label: w.label, by: d.filedAt ? undefined : catalogued("ownCards.t2"), note: w.note,
   };
 }
 export type DeclarationCardModel = ReturnType<typeof declarationCard>;
@@ -54,8 +54,8 @@ export function endingCard(st: State, s: Shipment, now: number) {
   const cur = stepNow(steps), free = steps.find((x) => x.id === "free")?.state === "done", held = steps.filter((x) => x.state === "held");
   return {
     data: { steps, cur: cur?.id },
-    title: b("To the goods free to sell", "حتى تصبح البضاعة حرة للبيع"),
-    status: free ? b("Free to sell", "حرة للبيع") : cur ? nowWords(cur.name) : held.length ? heldByWords(held.map((x) => x.name)) : b("After the filing", "بعد التقديم"),
+    title: catalogued("ownCards.t3"),
+    status: free ? catalogued("ownCards.t4") : cur ? nowWords(cur.name) : held.length ? heldByWords(held.map((x) => x.name)) : catalogued("ownCards.t5"),
     // (each step as it reads: its name done once done, what it waits on, and what a body decided so far)
     steps: steps.map((x) => ({ data: { id: x.id }, name: x.state === "done" ? x.done : x.name, hint: x.hint, held: x.state === "held" ? x.rec?.what : undefined })),
   };
@@ -72,8 +72,8 @@ export function otherDocsCard(st: State, s: Shipment, org: string, ws?: string) 
   const newer = (id: string) => newerIn(s.docs.map((x) => st.docs[x]), id);
   return {
     data: { canAdd },
-    title: b("Other documents", "مستندات أخرى"), sub: b("Added beyond the checklist, and earlier versions.", "ما أُضيف خارج القائمة، والإصدارات السابقة."),
-    empty: docs.length ? undefined : b("None yet. Add any other document the parties need, such as a contract or an inspection report.", "لا شيء بعد. أضيفوا أي مستند آخر تحتاجه الأطراف، مثل عقد أو تقرير فحص."),
+    title: catalogued("ownCards.t6"), sub: catalogued("ownCards.t7"),
+    empty: docs.length ? undefined : catalogued("ownCards.t8"),
     rows: docs.map((d) => { const n = newer(d.id); return { data: { doc: d.id, versioned: d.version > 1 || !!n }, name: docOn(s, d.type), after: n ? versionNote(n) : undefined }; }),
   };
 }
@@ -91,7 +91,7 @@ export function creditRequestCard(st: State, s: Shipment, org: string) {
       rows: asked.map((i) => {
         const d = rowDoc(st, i);
         return { data: { key: i.key, open: isOpen(i) }, name: docOn(s, i.type),
-          line: isOpen(i) || !d ? (rowAskedAt(i) ? askedOnWords(rowAskedAt(i)!) : b("Asked", "مطلوب")) : renderBi(msg("link.askedItemLine.5", { fem: { key: arFem(i.label.ar) ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } })) };
+          line: isOpen(i) || !d ? (rowAskedAt(i) ? askedOnWords(rowAskedAt(i)!) : catalogued("ownCards.t9")) : renderBi(msg("link.askedItemLine.5", { fem: { key: arFem(i.label.ar) ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } })) };
       }),
     } : undefined,
   };
@@ -117,13 +117,13 @@ export function questionsCard(st: State, s: Shipment, org: string, ws?: string) 
   const qs = customsQuestions(s).filter((q) => (ws === "customs" ? !q.org : ws === "agency" ? q.org === org : true)).reverse();
   const open = qs.filter((q) => questionOpen(q)).length;
   return {
-    title: ws === "customs" ? b("Customs questions", "أسئلة الجمارك") : ws === "agency" ? b("Questions", "الأسئلة") : b("Government questions", "أسئلة الجهات الحكومية"),
+    title: ws === "customs" ? catalogued("ownCards.t10") : ws === "agency" ? catalogued("ownCards.t11") : catalogued("ownCards.t12"),
     count: qs.length ? openOfWords(open, qs.length) : undefined,
     rows: qs.map((q) => ({
       data: { id: q.id },
-      asker: gov ? undefined : q.org ? st.orgs[q.org]?.short : b("Customs", "الجمارك"),
+      asker: gov ? undefined : q.org ? st.orgs[q.org]?.short : catalogued("actions.t49"),
       about: q.type ? aboutDocWords(docOn(s, q.type)) : undefined,
-      state: questionOpen(q) ? b("Open", "مفتوح") : b("Answered", "تمت الإجابة"),
+      state: questionOpen(q) ? catalogued("ownCards.t13") : catalogued("ownCards.t14"),
     })),
   };
 }
@@ -136,7 +136,7 @@ export function invoicesCard(st: State, s: Shipment) {
   return {
     rows: invs.map((inv) => {
       const by = st.people[inv.person]?.name, org = st.orgs[inv.submittedBy ?? s.exporter] ?? st.orgs[s.exporter];
-      return { data: { doc: inv.id, org: org?.id }, title: b("Exporter's invoice", "فاتورة المصدّر"),
+      return { data: { doc: inv.id, org: org?.id }, title: catalogued("ownCards.t15"),
         signed: fragment(msg("own.signedBy", { by: { text: by ?? { en: "", ar: "" } }, org: { text: org?.short ?? { en: "", ar: "" } }, on: { date: inv.at } })) };
     }),
   };

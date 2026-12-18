@@ -1,4 +1,4 @@
-import { msg, render, renderBi } from "./msg";
+import { dottedIn, msg, render, renderBi } from "./msg";
 import type { Bi, Lang } from "../i18n";
 import { FORM_PLACE_BOXES } from "./mode-words";
 
@@ -94,11 +94,11 @@ export function boxesSaid(boxes: readonly FormBox[] | undefined, lang: Lang, fie
       ? render(msg("declForm.boxNo", { box: { code: box } }), lang)
       : render(msg("declForm.boxIs", { box: { code: box }, label: { text: label } }), lang);
   };
-  return boxes.map(one).join(" · ");
+  return dottedIn(boxes.map(one), lang);
 }
 
 /** A column's boxes by number alone ("Box 22", "Box 32 · Box 33"), for a table whose heading names the field. */
-export const boxNumbers = (boxes: readonly FormBox[], lang: Lang): string => boxes.map((box) => render(msg("declForm.boxNo", { box: { code: box } }), lang)).join(" · ");
+export const boxNumbers = (boxes: readonly FormBox[], lang: Lang): string => dottedIn(boxes.map((box) => render(msg("declForm.boxNo", { box: { code: box } }), lang)), lang);
 
 /** The boxes of each item's values, as the sheet's items table and its filing package lay them out. */
 export const ITEM_BOXES = {

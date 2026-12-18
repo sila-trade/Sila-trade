@@ -4,13 +4,13 @@ import { paperOf } from "./engine";
 import { kwDay } from "../format";
 import { clock } from "./env";
 import type { DocType, OrgKind, State } from "./types";
+import { catalogued } from "./catalogued";
 
 // What a person's own account page says (app/account/page.tsx): their company's papers, how they sign in, their API
 // keys, their e-mail and their time zone, as functions of what Sila holds for them (the owner, 5 November: every
 // sentence a screen shows from data is a function in the core, the screens lay it out). Names come in as the reader's
 // language shows them.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** The company's papers Sila holds: a brokerage's licence, a trader's import licence and chamber membership. */
 export const companyPapersWords = (broker: boolean, org: string): Bi => broker
@@ -43,7 +43,7 @@ export const keyDatesWords = (k: { expiresAt: string; lastUsedAt: string | null 
 export const revokeKeyWords = (name: string): Bi => renderBi(msg("account.revokeKeyWords.1", { same: { code: `${name}` } }));
 
 /** A change of e-mail: the link went to the new address, and Sila writes to the current one until it is opened. */
-export const emailLinkSentWords = (to?: string | null): Bi => to ? renderBi(msg("account.emailLinkSentWords.1", { to: { code: `${to}` } })) : b("Open the link sent to the new address", "افتحوا الرابط المرسل إلى العنوان الجديد");
+export const emailLinkSentWords = (to?: string | null): Bi => to ? renderBi(msg("account.emailLinkSentWords.1", { to: { code: `${to}` } })) : catalogued("accountWords.t1");
 export const emailUntilWords = (current: string): Bi => renderBi(msg("account.emailUntilWords.1", { current: { code: `${current}` } }));
 
 /** The device's own time zone, by its name where the browser gives it. */

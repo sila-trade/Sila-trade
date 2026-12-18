@@ -1,6 +1,6 @@
 import { termOf } from "./mode-words";
 import { originalsOwed } from "./originals";
-import { countOf, msg, renderBi, counted, fragment, dotted } from "./msg";
+import { countOf, msg, renderBi, counted, fragment, dotted,  } from "./msg";
 import { type Bi, listBi, upperFirst } from "../i18n";
 import { relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
@@ -19,6 +19,7 @@ import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 import { fileTitle } from "./titles";
 import { brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, namedBroker, orderAnswer, orderChange } from "./stage";
 import { amendmentOf, amendmentState, cancelOutcome, creditCancelled, holdingBank } from "./money";
+import { catalogued } from "./catalogued";
 
 // What the importer's (and its broker's) view of a file says (file-view.tsx), as functions of the file and of who reads
 // it: the screen lays these out and composes none of its own (the owner, 5 November). The walks call them at every step
@@ -50,10 +51,10 @@ export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
   // what turning it on sends, while it is off (on, or on once the broker accepts, the switch says what customs sees)
   const sends = sharesOnAccept(s) ? [] : [...new Set((share?.docs ?? []).map((d) => st.docs[d].type))];
   return {
-    status: canShare ? undefined : atCustoms(s) ? b("Sent to customs", "أُرسل إلى الجمارك") : sharedWithCustoms(s) ? renderBi(msg("fileWords.customsCardWords.1", { set: { text: set } })) : b("Not sent to customs", "لم يُرسل إلى الجمارك"),
+    status: canShare ? undefined : atCustoms(s) ? catalogued("fileWords.t1") : sharedWithCustoms(s) ? renderBi(msg("fileWords.customsCardWords.1", { set: { text: set } })) : catalogued("fileWords.t2"),
     // (the review before arrival said while it can still come)
     post: post.pilot && !arrived ? fragment(msg("fileWords.customsCardWords.2", { post: { post: s.post } })) : post.name,
-    viewed: last ? renderBi(msg("fileWords.viewed", { times: { text: countOf("time", views.length) }, when: { text: { en: relDays(last, "en", now), ar: relDays(last, "ar", now) } } })) : b("not yet", "ليس بعد"),
+    viewed: last ? renderBi(msg("fileWords.viewed", { times: { text: countOf("time", views.length) }, when: { text: { en: relDays(last, "en", now), ar: relDays(last, "ar", now) } } })) : catalogued("fileWords.t3"),
     // an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached
     agencyWhen: sharedWithCustoms(s) ? agencies.filter((o) => !customsSide(s).agencies?.includes(o.id)).map((o) => agencyWhen(st, o)) : [],
     alsoSeen: atCustoms(s) && agencies.length && !canShare ? renderBi(msg("fileWords.alsoSeen", { arrived: { key: arrived ? "yes" : "no" }, bodies: { list: agencies.map((o) => ({ text: govName(o) })), join: "and" }, many: { key: agencies.length > 1 ? "yes" : "no" } })) : undefined,
@@ -98,16 +99,16 @@ export function partyOwesWords(st: Pick<State, "orgs">, s: Shipment, o: string):
   // (the party arranging the clearance owes the broker's name, not a document)
   if (o === clearanceParty(s)) {
     if (clearanceNaming(s)) return renderBi(msg("fileWords.partyOwesWords.1", { n: { org: namedBroker(s) ?? "" } }), { st });
-    return s.broker || brokerAwaited(s) ? b("Nothing to name: the shipment has its broker", "لا شيء لتسميته: للشحنة مخلّصها") : b("Names the customs broker", "يسمّي المخلّص الجمركي");
+    return s.broker || brokerAwaited(s) ? catalogued("fileWords.t4") : catalogued("fileWords.t5");
   }
-  return b("All in", "اكتملت كلها");
+  return catalogued("fileWords.t6");
 }
 /** A party reached by a link: whether it opened it, whether Sila e-mailed it, and the link to see what it sees. */
 export function partyLinkWords(st: Pick<State, "orgs">, r: { to: string; opened?: string; sent?: string }, now: number) {
   return {
-    opened: r.opened ? renderBi(msg("fileWords.opened", { when: { text: { en: relDays(r.opened, "en", now), ar: relDays(r.opened, "ar", now) } } })) : b("Not opened yet", "لم يُفتح بعد"),
+    opened: r.opened ? renderBi(msg("fileWords.opened", { when: { text: { en: relDays(r.opened, "en", now), ar: relDays(r.opened, "ar", now) } } })) : catalogued("fileWords.t7"),
     // only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see
-    emailed: r.sent ? renderBi(msg("fileWords.emailed", { when: { text: { en: relDays(r.sent, "en", now), ar: relDays(r.sent, "ar", now) } } })) : b("Not e-mailed by Sila", "لم ترسله صلة بالبريد"),
+    emailed: r.sent ? renderBi(msg("fileWords.emailed", { when: { text: { en: relDays(r.sent, "en", now), ar: relDays(r.sent, "ar", now) } } })) : catalogued("fileWords.t8"),
     seesWhat: renderBi(msg("fileWords.partyLinkWords.1", { n: { org: r.to } }), { st }) };
 }
 /** How many of the documents a party uses it has been sent. */
@@ -135,7 +136,7 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
     // audit of 15 November)
     creditExpires: creditCancelled(s) ? renderBi(msg("fileWords.overviewWords.1", { at: { date: cancelOutcome(s)!.at } }))
       : k?.expiry ? renderBi(msg("fileWords.overviewWords.2", { expiry: { date: k.expiry } })) : undefined,
-    originals: !o ? undefined : o.how === "telex" ? b("Telex release: none needed", "الإفراج البرقي: لا حاجة إليه")
+    originals: !o ? undefined : o.how === "telex" ? renderBi(msg("fileWords.n1", { d: { docType: "TELEX" } }))
       // (by road, with the truck, as the originals rule says: never "by courier" for certificates the driver carries; run C6)
       : renderBi(msg("fileWords.originals", { how: { key: where ? "where" : o.how === "bank" ? "bank" : originalsOwed(st, s)?.how === "truck" ? "truck" : "courier" }, where: { text: where ?? { en: "", ar: "" } }, issued: { code: o.issued ? `${o.issued}` : "" }, track: { code: track ?? "" } })),
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
@@ -172,7 +173,7 @@ export function brokerLineWords(st: Pick<State, "orgs">, s: Shipment, asked: boo
   }
   // the clearance left to another party, which names the broker
   if (clearanceOf(s) && !clearanceNaming(s)) return renderBi(msg("fileWords.broker.namesIt", { by: { text: { en: byName.en, ar: byAr } } }));
-  return b("Not chosen yet", "لم يُختر بعد");
+  return catalogued("fileWords.t9");
 }
 /** Another broker asked to take the file on: it goes to that one once it accepts. */
 export const brokerMovingWords = (n: Bi): Bi => fragment(msg("fileWords.brokerLineWords.4", { n: { text: n } }));
@@ -197,7 +198,7 @@ export function brokerModalWords(st: Pick<State, "orgs">, s: Shipment, { changin
  * pays the duty (the owner, 8 November).
  */
 export const supplierClearsWords = (rule: string): Bi => /^(DAP|DPU)\b/i.test(rule)
-  ? b("Your supplier's forwarder clears the goods for you, and names the broker. You remain the importer and pay the duty", "يخلّص وكيل شحن المورد البضاعة لكم، ويسمّي المخلّص. وتبقون أنتم المستورد وتدفعون الرسوم")
+  ? catalogued("fileWords.t10")
   : renderBi(msg("fileWords.brokerModalWords.4", { rule: { code: `${rule}` } }));
 
 /** Correcting the file's details (file-view.tsx DetailsModal): what is fixed and why, and the choices that name the file. */
@@ -205,7 +206,7 @@ export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { plac
   return {
     // the order the supplier accepted changes only as it agrees
     toSupplier: renderBi(msg("fileWords.amendWords.2", { seller: { org: s.exporter, or: msg("part.supplier") } }), { st }),
-    place: place ? renderBi(msg("fileWords.amendWords.3", { place: { code: `${place}` } })) : b("Its place, if the contract names it", "مكانه، إن ذكره العقد"),
+    place: place ? renderBi(msg("fileWords.amendWords.3", { place: { code: `${place}` } })) : catalogued("fileWords.t11"),
     agentStays: s.mode === "land" ? undefined : renderBi(msg("fileWords.amendWords.4", { agentOf: { msg: agentPartOf(st, s) }, agent: { org: s.agent ?? "" } }), { st }) };
 }
 /** A credit the importer already drew under on another file, offered for this one. */
@@ -229,23 +230,21 @@ export function closeOf(st: State, s: Shipment, a: Actor) {
 }
 export function closeWords(st: State, s: Shipment, a: Actor) {
   const c = closeOf(st, s, a), k = c.credit;
-  const holder = c.holder === a.org ? undefined : short(st, c.holder, b("Its holder", "حامله"));
+  const holder = c.holder === a.org ? undefined : short(st, c.holder, catalogued("fileWords.t12"));
   return {
     title: renderBi(msg("fileWords.closeWords.1", { id: { code: `${s.id}` } })),
-    button: k ? renderBi(msg("fileWords.closeWords.2", { issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") } }), { st }) : b("Close the file", "أغلقوا الملف"),
-    body: c.deletes ? b("Nobody else has worked on this file yet, so it is deleted: its documents, requests and messages go, and its links stop working. Your company's papers stay on your account. This can't be undone.",
-        "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
+    button: k ? renderBi(msg("fileWords.closeWords.2", { issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") } }), { st }) : catalogued("fileWords.t13"),
+    body: c.deletes ? catalogued("fileWords.t14")
       : c.bank ? fragment(msg("fileWords.closeWords.3", { bank: { org: c.bank, or: msg("part.bank") } }), { st })
       : c.goods ? renderBi(msg("fileWords.closeWords.4", { g: { org: c.goods, or: msg("part.bank") }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st })
       : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { carrier: termOf(s, "carrier"), holder: { key: holder ? "yes" : "no" }, holder2: { org: c.holder ?? "", or: msg("part.holder") } }), { st })
       : c.seller && !k ? renderBi(msg("fileWords.close.seller", { importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { org: s.exporter, or: msg("part.supplier"), owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
-      : b("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",
-        "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه.") };
+      : catalogued("fileWords.t15") };
 }
 
 /** The file's history window. */
-export const historyTitle = (s: Pick<Shipment, "id">): Bi => fileTitle(s, b("History", "السجل"));
+export const historyTitle = (s: Pick<Shipment, "id">): Bi => fileTitle(s, catalogued("fileWords.t16"));
 
 /** Returning a document for correction: who sees the reason and sends a corrected version. */
 /**
@@ -259,7 +258,7 @@ export function correctionAskWords(st: State, s: Shipment, a: Actor, it: Checkli
   return { kind: "return" as const, title: FILE_UI.returnForCorrection, button: FILE_UI.sendBack, hint: returnReasonWords(st, it, a.org), field: FILE_UI.whatNeedsCorrecting };
 }
 export function returnReasonWords(st: Pick<State, "orgs">, it: ChecklistItem, org: string): Bi {
-  if (it.owner === org) return b("You see your reason on the checklist and send a corrected version.", "ترون السبب في قائمة المستندات وترسلون نسخة مصححة.");
+  if (it.owner === org) return catalogued("fileWords.t17");
   return fragment(msg("fileWords.returnReasonWords.1", { by: { org: it.owner } }), { st });
 }
 
@@ -272,8 +271,8 @@ export function returnReasonWords(st: Pick<State, "orgs">, it: ChecklistItem, or
 export function declarationCardWords(s: Shipment): { label: Bi; note?: Bi } {
   if (declStage(s) !== "not_ready") return { label: DECL_STATE[declStage(s)].label };
   return preparable(s)
-    ? { label: { en: "Ready to prepare", ar: "جاهز للإعداد" }, note: { en: "Every document it is made from is in and checked: the broker prepares it from the sheet.", ar: "وصلت كل المستندات التي يُعدّ منها وتم التحقق منها: يُعدّه المخلّص من ورقة البيان." } }
-    : { label: DECL_STATE.not_ready.label, note: { en: "Starts when every checklist item is checked.", ar: "يبدأ عند التحقق من جميع بنود القائمة." } };
+    ? { label: catalogued("fileWords.t20"), note: catalogued("fileWords.t21") }
+    : { label: DECL_STATE.not_ready.label, note: catalogued("fileWords.t22") };
 }
 
 /** Under a credit or a collection, the seller's document also reaches the buyer's bank, with the last of them. */
@@ -283,7 +282,7 @@ export const alsoToBankWords = (st: Pick<State, "orgs">, s: Pick<Shipment, "bank
 };
 /** Whom a document goes to, and who sees it already. */
 export const toPartiesWords = (names: Bi[]): Bi => renderBi(msg("fileWords.toParties", { names: { list: names.map((x) => ({ text: x })) } }));
-export const seenByWords = (names: Bi[]): Bi => names.length ? renderBi(msg("fileWords.seenBy", { names: { list: names.map((x) => ({ text: x })) } })) : b("Not sent on yet", "لم يُرسل بعد");
+export const seenByWords = (names: Bi[]): Bi => names.length ? renderBi(msg("fileWords.seenBy", { names: { list: names.map((x) => ({ text: x })) } })) : catalogued("checklistWords.t5");
 
 /** Documents sent on as they come in: to whom, and when customs (and the agencies) get theirs. */
 // (customs' part a sentence of its own: "Customs from the supplier's invoice" read as a fragment, run L6 on Test, D452)
@@ -319,11 +318,11 @@ export const containersAsOnWords = (bill: Bi): Bi => renderBi(msg("fileWords.con
  */
 export function sharedWithWords(st: State, a: Actor, s: Shipment, type: DocType): { label: Bi; value: Bi }[] {
   if (a.org === s.exporter && s.bank && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && bankCalls(st, s).some((t) => answersCall(t, type)))
-    return [{ label: b("Also goes to", "ويصل أيضاً إلى"), value: alsoToBankWords(st, s) }];
+    return [{ label: catalogued("fileWords.t18"), value: alsoToBankWords(st, s) }];
   if (!importerSeat(s, a.org)) return [];
   const targets = releaseTargets(st, a, s);
   const to = usersOf(st, s, type).filter((o) => targets.includes(o)).map((o) => partyLabel(st, s, o));
-  return to.length ? [{ label: b("Then seen by", "ثم يطّلع عليه"), value: listBi(to) }] : [];
+  return to.length ? [{ label: catalogued("fileWords.t19"), value: listBi(to) }] : [];
 }
 /** Who, besides the importer, sees a document on the file. */
 export const seenByOf = (st: State, s: Shipment, docId: string, a: Actor) => releaseTargets(st, a, s).filter((o) => seesDoc(st, s, o, docId));

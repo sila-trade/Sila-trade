@@ -6,12 +6,12 @@ import { billOn, billRow, billType } from "./catalog";
 import type { Msg } from "./msg";
 import type { BankSet, Doc, Shipment, State } from "./types";
 import { throughBanks } from "./types";
+import { catalogued } from "./catalogued";
 
 // Where the original bills of lading stand, and where the bank's shipping guarantee in their place stands: one answer
 // each, that every screen, form, notice and check reads. The run of 5 November found the two told seven ways, each from
 // its own reading of the file, and four of them wrong at some point (RUN-PLAN D185–D188).
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /**
  * Where a paper bill's originals are. Through the banks: with the seller still, on their way to the importer's bank,
@@ -114,14 +114,14 @@ export function originalsWhere(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
   const bank = { org: r === "importer" ? "" : s.bank ?? "", or: msg(r === "importer" ? "part.yourBank" : "part.bank") };
   const agentV = agentIs(st, s);
   switch (at) {
-    case "seller": return b("Not sent to the bank yet", "لم تُرسل إلى البنك بعد");
-    case "toBank": return r === "bank" ? b("On their way to you", "في طريقها إليكم") : renderBi(msg("bills.originalsWhere.1", { bank }), { st });
-    case "bank": return r === "bank" ? b("With you", "لديكم") : renderBi(msg("bills.originalsWhere.2", { bank }), { st });
-    case "viaBank": return b("Through the banks", "عبر البنوك");
-    case "toImporter": return s.originalsSent ? (r === "importer" ? b("On their way to you", "في طريقها إليكم") : renderBi(msg("bills.originalsWhere.1", { bank: imp }), { st }))
-      : r === "importer" ? b("Coming to you by courier", "تصلكم بالبريد السريع") : renderBi(msg("bills.originalsWhere.4", { imp: { org: s.importer, or: msg("part.importer") } }), { st });
-    case "importer": return r === "importer" ? b("With you", "لديكم") : renderBi(msg("bills.originalsWhere.2", { bank: imp }), { st });
-    case "agent": return r === "agent" ? b("One handed in to you", "سُلّم إليكم أصل منها") : renderBi(msg("bills.originalsWhere.6", { agent: agentV }), { st });
+    case "seller": return catalogued("bills.t1");
+    case "toBank": return r === "bank" ? catalogued("bills.t2") : renderBi(msg("bills.originalsWhere.1", { bank }), { st });
+    case "bank": return r === "bank" ? catalogued("bills.t3") : renderBi(msg("bills.originalsWhere.2", { bank }), { st });
+    case "viaBank": return catalogued("bills.t4");
+    case "toImporter": return s.originalsSent ? (r === "importer" ? catalogued("bills.t2") : renderBi(msg("bills.originalsWhere.1", { bank: imp }), { st }))
+      : r === "importer" ? catalogued("bills.t5") : renderBi(msg("bills.originalsWhere.4", { imp: { org: s.importer, or: msg("part.importer") } }), { st });
+    case "importer": return r === "importer" ? catalogued("bills.t3") : renderBi(msg("bills.originalsWhere.2", { bank: imp }), { st });
+    case "agent": return r === "agent" ? catalogued("bills.t6") : renderBi(msg("bills.originalsWhere.6", { agent: agentV }), { st });
   }
 }
 

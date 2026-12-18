@@ -6,6 +6,7 @@ import { agenciesOn, clock } from "./env";
 import type { Asked, State } from "./types";
 import { placeInArabic } from "./places";
 import { travelsBy, termOf } from "./mode-words";
+import { catalogued } from "./catalogued";
 
 // What the broker's requests say (broker/requests/page.tsx): the shipments and appointments asked of it, its answer, and
 // what it reads of a shipment before it accepts, as functions of what was asked (the owner, 5 November: every sentence
@@ -63,14 +64,14 @@ export function askedBriefWords(st: Pick<State, "orgs">, x: Asked, today = kwDay
       return dotted([left, at].filter((x): x is Bi => !!x?.en));
     })() : renderBi(msg("requests.withBooking", { booking: termOf(x, "booking") })),
     customs: x.customs === undefined ? undefined : x.customs ? (agenciesOn() ? fragment(msg("requests.askedBriefWords.5", { imp: { org: x.importer } }), { st })
-      : fragment(msg("requests.askedBriefWords.6", { imp: { org: x.importer } }), { st })) : b("Not before arrival", "ليس قبل الوصول") };
+      : fragment(msg("requests.askedBriefWords.6", { imp: { org: x.importer } }), { st })) : catalogued("requestsWords.t1") };
 }
 
 /** The broker's desk (broker/page.tsx): what is asked of it, what it owes, and each client's card. */
 export const oweLabel = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));
 export const unreadLabel = (n: number): Bi => renderBi(msg("label.newMessages", { n: { n } }));
 export const appointmentAskWords = (st: Pick<State, "orgs">, importer: string): Bi => fragment(msg("notice.appointmentAsked.1", { importer: { org: importer } }), { st: { ...st, docs: {} } });
-export const askedFilesWords = (files: { id: string }[]): Bi => (files.length === 1 ? renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${files[0].id}` } })) : files.length ? countOf("shipment", files.length) : b("No shipment yet", "لا شحنة بعد"));
+export const askedFilesWords = (files: { id: string }[]): Bi => (files.length === 1 ? renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${files[0].id}` } })) : files.length ? countOf("shipment", files.length) : catalogued("requestsWords.t2"));
 /** Under a shipment a client asked the brokerage to clear, on its desk: the goods, and when they arrive (or arrived). */
 export const askedDeskLine = (x: Pick<Asked, "goods" | "eta">, today = kwDay(clock())): Bi => {
   return fragment(msg("line.atArrival", { what: { text: x.goods }, at: { msg: x.eta ? arrivalMsg(x.eta, today) : msg("requests.arrivalUnknown"), inside: true } }));
@@ -79,7 +80,7 @@ export const clearAskWords = (st: Pick<State, "orgs">, x: { importer: string; id
 export const inviteSentWords = (name: string): Bi => renderBi(msg("requests.inviteSentWords.1", { same: { code: `${name}` } }));
 export function clientCardWords({ open, past, outstanding, invited, now }: { open: number; past: number; outstanding: number; invited?: string; now: number }) {
   return {
-    open: open === 0 ? b("No open files", "لا ملفات مفتوحة") : countOf("openFile", open),
+    open: open === 0 ? catalogued("requestsWords.t3") : countOf("openFile", open),
     past: open === 0 && past > 0 ? countOf("pastFile", past) : undefined,
     // what is still needed only: "nothing outstanding" beside the card's own "1 ready to declare" read as nothing to do
     // (manual run 2, M23)

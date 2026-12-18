@@ -3,11 +3,12 @@ import { placeField, type PlaceField } from "./mode-words";
 import { type Bi, unitIn, upperFirst } from "../i18n";
 import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { CARRIAGE_TYPES, DOC_GROUPS, termsWords } from "./catalog";
-import { fragment, msg, renderBi, type Msg } from "./msg";
+import { fragment, msg, renderBi, type Msg,  } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
 import { amendmentDeclined, docIn, previousVersion, rowDocId, rowReason, sentBack } from "./rows";
 import { amendmentOf, amendmentState, cancelAccepted, cancelAnswer, cancelOutcome, creditCancelled } from "./money";
+import { catalogued } from "./catalogued";
 
 // What a document says of itself on its page (paper.tsx): who signed it and where, how it reached the file, its version,
 // what Sila waits for its sender to confirm, and its figures, as functions of the document (the owner, 5 November: every
@@ -40,8 +41,8 @@ export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc
     // a file's copy of a broker's appointment signed before Sila recorded who signed it (8 November): the importer signed it
     signedFor: doc.type === "MANDATE" && !person ? st.orgs[doc.issuer]?.name : undefined,
     arrived: doc.addedFor ? renderBi(msg("docWords.docDetailsWords.2", { issuer, from }), { st })
-      : isEbl(doc) ? (eblOf(doc)!.steps[0]?.kind === "issued" ? b("Issued in Sila by the carrier, as an eBL", "أصدره الناقل في صلة سندَ شحن إلكترونياً") : renderBi(msg("docWords.docDetailsWords.3", { platform: { text: eblOf(doc)!.platform } })))
-      : doc.source === "papers" ? b("From company papers", "من أوراق الشركة") : doc.source === "link" ? b("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : b("Inside Sila, from a verified account", "داخل صلة من حساب موثّق"),
+      : isEbl(doc) ? (eblOf(doc)!.steps[0]?.kind === "issued" ? catalogued("docWords.t1") : renderBi(msg("docWords.docDetailsWords.3", { platform: { text: eblOf(doc)!.platform } })))
+      : doc.source === "papers" ? catalogued("docWords.t2") : doc.source === "link" ? catalogued("docWords.t3") : catalogued("docWords.t4"),
     version: prev ? renderBi(msg("doc.versionReplaces", { n: { code: String(doc.version) }, was: { code: String(prev.version) } })) : versionWords(doc.version),
     signature: elsewhere && isEbl(doc) ? renderBi(msg("docWords.docDetailsWords.5", { platform: { text: eblOf(doc)!.platform } })) : renderBi(msg("docWords.docDetailsWords.6", { signer: { text: signer } })),
   };
@@ -166,8 +167,8 @@ export function wrongTitleWords(s: (Pick<Shipment, "mode" | "billKind"> & { paym
  * invoice is the supplier's proforma (Y8, 8 Nov: it said "the commercial invoice", which such a file never has).
  */
 export const packingAskedWords = (s: { payment?: Shipment["payment"] }): Bi => s.payment === "ncv"
-  ? b("Asked only if the proforma invoice doesn't give each line's packages and weights, and the shipping marks", "تُطلب فقط إذا لم تذكر الفاتورة المبدئية طرود كل بند ووزنه، وعلامات الشحن")
-  : b("Asked only if the commercial invoice doesn't give each line's packages and weights, and the shipping marks", "تُطلب فقط إذا لم تذكر الفاتورة التجارية طرود كل بند ووزنه، وعلامات الشحن");
+  ? renderBi(msg("docWords.n1", { d: { docType: "PROFORMA" } }))
+  : renderBi(msg("docWords.n1", { d: { docType: "INV" } }));
 
 /** An invoice's prices that differ from its proforma's (engine.ts proformaCheck), said to the supplier that sent both. */
 export const proformaDiffWords = (c: Check, fix = true): Bi => renderBi(msg("docWords.proformaDiffWords.1", { detail: { text: c.detail, noun: true }, fix: { key: fix ? "yes" : "no" } }));
@@ -215,8 +216,8 @@ export function receivedWarnings(s: Pick<Shipment, "checks" | "checklist">, it: 
  * party sends any document): the answer uploads it, adds it to the file, and sends it with the answer.
  */
 export const uploadForAnswerWords = {
-  button: b("Upload a document", "ارفعوا مستنداً"),
-  hint: b("It is added to the file and sent with your answer.", "يُضاف إلى الملف ويُرسل مع إجابتكم."),
+  button: catalogued("docWords.t5"),
+  hint: catalogued("docWords.t6"),
 };
 
 /** The documents a seller issues itself: its own papers, by its name. */

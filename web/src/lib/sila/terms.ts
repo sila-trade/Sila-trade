@@ -1,34 +1,34 @@
-import { docOn, type OnFile, transportDocType } from "./catalog";
-import { spellOut } from "./spell";
+import { docOn, type OnFile, transportDocType, DOC } from "./catalog";
 import type { Bi } from "../i18n";
 import { SHEET, sheetAs } from "./guide";
 import { LIBRARY } from "./library";
 import type { DocType, Shipment } from "./types";
+import { catalogued } from "./catalogued";
+import { msg, renderBi } from "./msg";
 
 // What a word on the screen means, for whoever meets it for the first time (behind a "?" next to it,
 // components/sila/explain.tsx): each term in a sentence or two, the Incoterms 2020 rules, and each document from the
 // library. Plain facts about the trade and Kuwait's procedure, not advice.
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
-const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 /** The Incoterms 2020 rules: where the seller's costs and risk end. */
 export const INCOTERM_HELP: Record<string, Bi> = {
-  EXW: b("Ex Works: the seller makes the goods available at its premises. The buyer arranges and pays for everything from there, including export clearance and loading.", "تسليم المصنع: يضع البائع البضاعة تحت التصرف في مقره، ويتولى المشتري كل شيء بعدها وعلى نفقته، بما في ذلك التخليص للتصدير والتحميل."),
-  FCA: b("Free Carrier: the seller hands the goods, cleared for export, to the carrier the buyer names at the agreed place. The risk passes to the buyer there.", "التسليم للناقل: يسلّم البائع البضاعة مخلّصة للتصدير إلى الناقل الذي يسميه المشتري في المكان المتفق عليه، وتنتقل المخاطر إلى المشتري هناك."),
-  FAS: b("Free Alongside Ship: the seller places the goods, cleared for export, alongside the vessel at the port of shipment. Sea freight only.", "التسليم بجانب السفينة: يضع البائع البضاعة مخلّصة للتصدير بجانب السفينة في ميناء الشحن. للشحن البحري فقط."),
-  FOB: b("Free On Board: the seller loads the goods on board at the port of shipment, cleared for export. The buyer pays the sea freight; the risk passes once the goods are on board, and insuring them from there is the buyer's choice.", "التسليم على ظهر السفينة: يحمّل البائع البضاعة على السفينة في ميناء الشحن مخلّصة للتصدير، ويدفع المشتري أجرة الشحن البحري؛ وتنتقل المخاطر بمجرد تحميلها، والتأمين عليها من هناك اختيار المشتري."),
-  CFR: b("Cost and Freight: the seller pays the sea freight to the named port of destination, but the risk passes to the buyer once the goods are on board at shipment; insuring them from there is the buyer's choice.", "التكلفة وأجرة الشحن: يدفع البائع أجرة الشحن البحري إلى ميناء الوصول المسمى، لكن المخاطر تنتقل إلى المشتري بمجرد التحميل في ميناء الشحن، والتأمين عليها من هناك اختيار المشتري."),
-  CIF: b("Cost, Insurance and Freight: as CFR, and the seller also insures the goods to the port of destination (minimum cover). Sea freight only.", "التكلفة والتأمين وأجرة الشحن: كما في CFR، ويؤمّن البائع أيضاً على البضاعة حتى ميناء الوصول (بالحد الأدنى من التغطية). للشحن البحري فقط."),
-  CPT: b("Carriage Paid To: the seller pays the carriage to the named destination; the risk passes when the goods are handed to the first carrier. Any mode.", "أجرة النقل مدفوعة إلى: يدفع البائع أجرة النقل إلى الوجهة المسماة، وتنتقل المخاطر عند تسليم البضاعة لأول ناقل. لكل وسائل النقل."),
-  CIP: b("Carriage and Insurance Paid To: as CPT, and the seller also insures the goods to the destination, with full cover. Any mode.", "أجرة النقل والتأمين مدفوعة إلى: كما في CPT، ويؤمّن البائع أيضاً على البضاعة حتى الوجهة بتغطية كاملة. لكل وسائل النقل."),
-  DAP: b("Delivered at Place: the seller bears the cost and risk until the goods arrive at the named place, ready to unload. The buyer clears them for import and pays the duty.", "التسليم في المكان: يتحمل البائع التكلفة والمخاطر حتى وصول البضاعة إلى المكان المسمى جاهزة للتفريغ، ويخلّصها المشتري للاستيراد ويدفع الرسوم."),
-  DPU: b("Delivered at Place Unloaded: as DAP, and the seller also unloads the goods at the named place. The buyer clears them for import.", "التسليم في المكان مع التفريغ: كما في DAP، ويفرّغ البائع البضاعة أيضاً في المكان المسمى، ويخلّصها المشتري للاستيراد."),
-  DDP: b("Delivered Duty Paid: the seller delivers the goods cleared for import, with the duty paid. The most the seller can take on.", "التسليم مع دفع الرسوم: يسلّم البائع البضاعة مخلّصة للاستيراد ومدفوعة الرسوم، وهو أقصى ما يتحمله البائع."),
+  EXW: catalogued("terms.t1"),
+  FCA: catalogued("terms.t2"),
+  FAS: catalogued("terms.t3"),
+  FOB: catalogued("terms.t4"),
+  CFR: catalogued("terms.t5"),
+  CIF: catalogued("terms.t6"),
+  CPT: catalogued("terms.t7"),
+  CIP: catalogued("terms.t8"),
+  DAP: catalogued("terms.t9"),
+  DPU: catalogued("terms.t10"),
+  DDP: catalogued("terms.t11"),
 };
 
 /** Kuwait values goods for duty at their cost delivered to the port of entry (GCC Common Customs Law). */
-export const VALUE_NOTE = b("For duty, customs values the goods at their cost delivered to Kuwait (cost, insurance and freight): where the price doesn't include freight or insurance, they are added.", "لأغراض الرسوم تقدّر الجمارك قيمة البضاعة بتكلفتها حتى وصولها إلى الكويت (التكلفة والتأمين وأجرة الشحن)، فإن لم يشملهما السعر أُضيفا إليه.");
+export const VALUE_NOTE = catalogued("terms.t12");
 
 export type Term =
   | "hs" | "kucas" | "release" | "consignee" | "licence" | "mandate" | "legalised" | "ebl" | "endorse" | "surrender" | "deliveryOrder"
@@ -36,35 +36,35 @@ export type Term =
   | "filingPackage" | "lc" | "collection" | "dutyEstimate" | "screening" | "fingerprint" | "riskLevel" | "onChain";
 
 export const TERM: Record<Term, { title: Bi; body: Bi }> = {
-  hs: { title: b("HS code", "رمز النظام المنسق"), body: b("The goods' code in the customs tariff. Kuwait uses the GCC's 12-digit codes: the first six are the world's Harmonized System, the rest the GCC's own lines. The code sets the duty and the approvals the goods need.", "رمز البضاعة في التعرفة الجمركية. تستخدم الكويت رموز دول الخليج المكوّنة من 12 رقماً: الستة الأولى من النظام المنسق العالمي، والباقي بنود خليجية. ويحدد الرمز الرسوم والموافقات المطلوبة.") },
-  kucas: { title: b("KUCAS", "نظام KUCAS"), body: b("The Kuwait Conformity Assessment Scheme of the Public Authority for Industry. Regulated products (electrical goods, tyres, toys, building materials) need a technical inspection report from an approved body and a certificate of conformity before release.", "نظام تقييم المطابقة الكويتي لدى الهيئة العامة للصناعة. تحتاج المنتجات الخاضعة له (الأجهزة الكهربائية والإطارات والألعاب ومواد البناء) إلى تقرير فحص فني من جهة معتمدة وشهادة مطابقة قبل الإفراج.") },
-  release: { title: b("Sending documents on", "إرسال المستندات"), body: b("Documents sent into a file reach the importer first. The importer sends each one on to the parties that use it (its broker, customs, the agencies, the supplier for the credit), by hand or automatically as they come in. Nobody else sees it before, and nobody gets a document it has no use for.", "تصل المستندات المرسلة إلى الملف إلى المستورد أولاً، ثم يرسل كل مستند إلى الأطراف التي تستخدمه (مخلّصه والجمارك والجهات والمورد للاعتماد)، يدوياً أو تلقائياً عند وصوله. ولا يراه أحد قبل ذلك، ولا يصل مستند إلى من لا يحتاجه.") },
-  consignee: { title: b("Consignee", "المرسل إليه"), body: b("The party the goods are shipped to, named on the bill of lading or air waybill. In Kuwait it must be the holder of the import licence.", "الطرف الذي تُشحن إليه البضاعة، ويُذكر في سند الشحن أو وثيقة الشحن الجوي. ويجب في الكويت أن يكون صاحب رخصة الاستيراد.") },
-  licence: { title: b("Import licence", "رخصة الاستيراد"), body: b("The Ministry of Commerce and Industry's licence to import, held by the Kuwaiti company. Customs checks that its holder is the consignee and that it is valid on the day of the declaration.", "رخصة وزارة التجارة والصناعة للاستيراد، وتحملها الشركة الكويتية. وتتحقق الجمارك من أن صاحبها هو المرسل إليه ومن سريانها يوم البيان.") },
-  mandate: { title: b("Broker appointment", "تفويض المخلّص"), body: b("The importer's authorisation for a licensed customs broker to declare its goods. It sends the importer's company papers to the broker, and can let the broker send files to customs.", "تفويض المستورد لمخلّص جمركي مرخّص ليقدّم البيان عن بضاعته. ويرسل أوراق الشركة إلى المخلّص، ويمكن أن يجيز له إرسال الملفات إلى الجمارك.") },
-  legalised: { title: b("Legalised", "مصدّق"), body: b("Stamped by the chamber of commerce in the exporting country (and, where required, the Kuwaiti embassy), confirming the document and its signature.", "مختوم من غرفة التجارة في بلد التصدير (ومن السفارة الكويتية حيث يُطلب)، تأكيداً للمستند وتوقيعه.") },
-  ebl: { title: b("Electronic bill of lading", "سند الشحن الإلكتروني"), body: b("A bill of lading that exists only electronically and carries title to the goods. One company holds it at a time; it passes on by endorsement and is surrendered to the carrier's agent to collect the goods.", "سند شحن إلكتروني يمثل ملكية البضاعة، تحمله شركة واحدة في كل مرة، وينتقل بالتظهير، ويُسلَّم إلى وكيل الناقل لاستلام البضاعة.") },
-  endorse: { title: b("Endorsing", "التظهير"), body: b("The holder of a bill of lading made out to order passes title to the next holder, usually the buyer or its bank. In Sila it is a signed act, on the record.", "ينقل حامل سند الشحن لأمر الملكية إلى الحامل التالي، وعادة المشتري أو بنكه. وهو في صلة إجراء موقّع ومسجل.") },
-  surrender: { title: b("Surrender for delivery", "التسليم لاستلام البضاعة"), body: b("The holder hands the bill of lading back to the carrier's agent at the port of discharge, which then issues the delivery order. After it, nobody holds title on the bill.", "يعيد الحامل سند الشحن إلى وكيل الناقل في ميناء التفريغ، فيصدر إذن التسليم، ولا يحمل أحد الملكية بعدها.") },
-  deliveryOrder: { title: b("Delivery order", "إذن التسليم"), body: b("The shipping agent's instruction to the port or terminal to hand the goods to the importer or its broker, issued once the bill of lading is surrendered and its charges are paid.", "تعليمات الوكيل الملاحي للميناء أو المحطة بتسليم البضاعة للمستورد أو مخلّصه، ويصدر بعد تسليم سند الشحن ودفع رسومه.") },
-  arrivalNotice: { title: b("Arrival notice", "إشعار الوصول"), body: b("The shipping agent's notice that the goods have arrived or are about to, with its charges and the free time at the port.", "إشعار الوكيل الملاحي بأن البضاعة وصلت أو أوشكت، مع رسومه والمدة المجانية في الميناء.") },
-  originals: { title: b("Original documents", "المستندات الأصلية"), body: b("The paper originals the bank or the courier carries, such as the bill of lading and the certificate of origin. Where a file still needs them, the goods can't be collected until they are in.", "الأصول الورقية التي يحملها البنك أو البريد السريع، مثل سند الشحن وشهادة المنشأ. وحين يحتاجها الملف لا تُستلم البضاعة قبل وصولها.") },
-  telex: { title: b("Telex release", "الإفراج البرقي"), body: b("The carrier releases the goods at destination without paper originals, because they were surrendered at origin.", "يُفرج الناقل عن البضاعة في بلد الوصول دون أصول ورقية لأنها سُلّمت في بلد الشحن.") },
-  freeTime: { title: b("Free time", "المدة المجانية"), body: b("The days the port or the line allows before storage and demurrage charges start.", "الأيام التي يسمح بها الميناء أو الخط الملاحي قبل بدء رسوم التخزين والتأخير.") },
-  preArrival: { title: b("Pre-arrival review", "المراجعة قبل الوصول"), body: b("Customs looks at a file sent to it before the goods land: the documents, the checks and the signals. Its decisions stay in the customs system; the review is recorded here.", "تطّلع الجمارك على الملف المرسل إليها قبل وصول البضاعة: المستندات والفحوصات والمؤشرات. وتبقى قراراتها في النظام الجمركي، وتُسجَّل المراجعة هنا.") },
-  dutyAtStake: { title: b("Duty at stake", "الرسوم المعرّضة للخطر"), body: b("The duty that would be lost if a value or an origin that looks wrong were accepted: from invoice prices well under what the same goods are imported at, and duty-free origins without the certificate behind them.", "الرسوم التي تضيع لو قُبلت قيمة أو منشأ يبدوان غير صحيحين: من أسعار فواتير أقل بكثير مما تُستورد به البضاعة نفسها، ومن منشأ معفى دون شهادة تثبته.") },
-  signals: { title: b("Signals", "المؤشرات"), body: b("Fixed rules that point to something worth a look: a value far below the benchmark, a supplier not yet verified, a document reused on another file. A signal is never a decision.", "قواعد ثابتة تشير إلى ما يستحق النظر: قيمة أقل كثيراً من المرجع، أو مورد لم يُوثّق بعد، أو مستند استُخدم في ملف آخر. والمؤشر ليس قراراً أبداً.") },
-  microclear: { title: b("The customs system", "النظام الجمركي"), body: b("Kuwait customs' declaration system. The broker files the declaration there; customs' decisions (the channel, inspection, release) are made there and recorded in Sila with their reference.", "نظام البيانات في الإدارة العامة للجمارك الكويتية. يقدّم المخلّص البيان فيه، وتُتخذ فيه قرارات الجمارك (المسار والمعاينة والإفراج) وتُسجَّل في صلة بمرجعها.") },
-  wco: { title: b("WCO data", "بيانات منظمة الجمارك العالمية"), body: b("The declaration's data in the World Customs Organization's data model, so a customs system can read it without retyping.", "بيانات البيان وفق نموذج بيانات منظمة الجمارك العالمية، ليقرأها النظام الجمركي دون إعادة إدخال.") },
-  checkReport: { title: b("Check report", "تقرير فحص صلة"), body: b("Sila's signed report of every check on the file and its documents, verifiable at Sila by its reference.", "تقرير صلة الموقّع بكل فحص على الملف ومستنداته، ويمكن التحقق منه في صلة برقمه المرجعي.") },
-  filingPackage: { title: b("Filing package", "ملف التقديم"), body: b("One PDF for the broker to attach to the declaration in the customs system: the check report, the declaration's values and every signed document.", "ملف PDF واحد يرفقه المخلّص بالبيان في النظام الجمركي: تقرير الفحص وقيم البيان وكل مستند موقّع.") },
-  lc: { title: b("Letter of credit", "الاعتماد المستندي"), body: b("The importer's bank undertakes to pay the supplier when the supplier presents documents that meet the credit's terms. The banks examine the documents (UCP 600). Sila carries copies and records each bank's decision with its reference.", "يتعهد بنك المستورد بالدفع للمورد عندما يقدّم مستندات تطابق شروط الاعتماد. وتفحص البنوك المستندات (UCP 600)، وتنقل صلة نسخها وتسجّل قرار كل بنك بمرجعه.") },
-  collection: { title: b("Documentary collection", "التحصيل المستندي"), body: b("The supplier's bank sends the documents to the importer's bank, which hands them over when the importer pays (or accepts a bill). The banks present the documents without examining them (URC 522).", "يرسل بنك المورد المستندات إلى بنك المستورد، فيسلّمها عند الدفع (أو قبول الكمبيالة). وتقدّم البنوك المستندات دون فحصها (URC 522).") },
-  dutyEstimate: { title: b("Duty estimate", "تقدير الرسوم"), body: b("Worked out from the invoice lines at Kuwait's tariff rates, on the value delivered to Kuwait. The duty to pay is what customs sets on the declaration.", "يُحسب من بنود الفاتورة وفق نسب التعرفة الكويتية على القيمة حتى الوصول إلى الكويت. والرسوم الواجبة هي ما تحدده الجمارك على البيان.") },
-  screening: { title: b("Due diligence", "العناية الواجبة"), body: b("Every party is checked when it comes into a file and again at regular intervals: sanctions and restricted-party lists, people in public office, its registry record and owners, its domain and bank account. Each check names its source.", "يُفحص كل طرف عند دخوله الملف ثم على فترات منتظمة: قوائم العقوبات والأطراف المقيّدة، وأصحاب المناصب العامة، وسجله التجاري ومالكوه، ونطاقه وحسابه المصرفي. ويذكر كل فحص مصدره.") },
-  fingerprint: { title: b("Digital fingerprint", "البصمة الرقمية"), body: b("A SHA-256 value worked out from the file itself. Change one character and it changes completely, so a copy with the same fingerprint is exactly the file that was signed.", "قيمة SHA-256 تُحسب من الملف نفسه. وإن تغيّر حرف واحد تغيّرت كلياً، فالنسخة التي لها البصمة نفسها هي الملف الذي وُقّع تماماً.") },
-  onChain: { title: b("On the public chain", "على السلسلة العامة"), body: b("Each time a document reaches a company through Sila, a token for it is recorded on a public blockchain, held at that company's address and carrying the file's fingerprint; each move of an eBL's title is recorded the same way, signed by the person who made it. Anyone can check them there without Sila.", "في كل مرة يصل فيها مستند إلى شركة عبر صلة، يُسجَّل له رمز على سلسلة كتل عامة، محفوظ في عنوان تلك الشركة ويحمل بصمة الملف؛ وتُسجَّل كل نقلة لملكية سند الشحن الإلكتروني بالطريقة نفسها، موقّعة ممن قام بها. ويمكن لأي أحد التحقق منها هناك دون صلة.") },
-  riskLevel: { title: b("Risk and diligence level", "مستوى المخاطر والعناية"), body: b("Set by fixed rules from the checks: a match on a list, a country under FATF monitoring, an open finding. Enhanced diligence asks for more before the party is relied on.", "يُحدَّد بقواعد ثابتة من الفحوصات: تطابق في قائمة، أو بلد تحت رقابة مجموعة العمل المالي، أو نتيجة مفتوحة. وتطلب العناية المعززة المزيد قبل الاعتماد على الطرف.") },
+  hs: { title: catalogued("terms.t13"), body: catalogued("terms.t53") },
+  kucas: { title: catalogued("desk.t18"), body: catalogued("terms.t15") },
+  release: { title: catalogued("terms.t16"), body: catalogued("terms.t17") },
+  consignee: { title: catalogued("partyWords.t33"), body: renderBi(msg("terms.n1", { d: { docType: "BL" }, d2: { docType: "IL" }, d3: { docType: "AWB" } })) },
+  licence: { title: DOC.IL.name, body: catalogued("terms.t18") },
+  mandate: { title: DOC.MANDATE.short, body: catalogued("terms.t19") },
+  legalised: { title: catalogued("terms.t20"), body: catalogued("terms.t21") },
+  ebl: { title: renderBi(msg("terms.n2", { d: { docType: "BL" } })), body: renderBi(msg("terms.eblBody", { bl: { docType: "BL", a: true } })) },
+  endorse: { title: catalogued("terms.t22"), body: renderBi(msg("terms.n3", { d: { docType: "BL" } })) },
+  surrender: { title: catalogued("terms.t23"), body: renderBi(msg("terms.n4", { d: { docType: "BL" }, d2: { docType: "DO" } })) },
+  deliveryOrder: { title: DOC.DO.name, body: renderBi(msg("terms.n6", { d: { docType: "BL" } })) },
+  arrivalNotice: { title: DOC.ARRIVAL.name, body: catalogued("terms.t24") },
+  originals: { title: catalogued("terms.t25"), body: renderBi(msg("terms.n8", { d: { docType: "COO" }, d2: { docType: "BL" } })) },
+  telex: { title: DOC.TELEX.name, body: catalogued("terms.t26") },
+  freeTime: { title: catalogued("terms.t27"), body: catalogued("terms.t28") },
+  preArrival: { title: catalogued("customsWords.t6"), body: catalogued("terms.t29") },
+  dutyAtStake: { title: catalogued("terms.t30"), body: catalogued("terms.t31") },
+  signals: { title: catalogued("terms.t32"), body: catalogued("terms.t33") },
+  microclear: { title: catalogued("terms.t34"), body: catalogued("terms.t54") },
+  wco: { title: catalogued("terms.t35"), body: catalogued("terms.t36") },
+  checkReport: { title: catalogued("terms.t37"), body: catalogued("terms.t38") },
+  filingPackage: { title: catalogued("terms.t39"), body: catalogued("terms.t40") },
+  lc: { title: DOC.LC.name, body: catalogued("terms.t41") },
+  collection: { title: catalogued("terms.t42"), body: catalogued("terms.t43") },
+  dutyEstimate: { title: catalogued("terms.t44"), body: catalogued("terms.t45") },
+  screening: { title: catalogued("review.t12"), body: catalogued("terms.t46") },
+  fingerprint: { title: catalogued("terms.t47"), body: catalogued("terms.t48") },
+  onChain: { title: catalogued("terms.t49"), body: catalogued("terms.t50") },
+  riskLevel: { title: catalogued("terms.t51"), body: catalogued("terms.t52") },
 };
 
 /**

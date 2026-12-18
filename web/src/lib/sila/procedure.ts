@@ -19,11 +19,12 @@ import { customsQuestions } from "./declared";
 import { permitsFirst } from "./process";
 import { declarationGaps, gapsSaid } from "./filing";
 import { lowerFirst, noStop } from "../i18n";
-import { fragment, msg, renderBi, type Msg, type MsgCtx } from "./msg";
+import { fragment, msg, renderBi, type Msg, type MsgCtx,  } from "./msg";
 import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, questionOpen, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
 import { filedNumber, isCancelled, orderAnswer, wentAheadOf } from "./stage";
 import { paperNumber } from "./paper-number";
 import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementOf, unsentCollectionSet } from "./money";
+import { catalogued } from "./catalogued";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -186,17 +187,17 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   if (it.type === "MANDATE") out.push(blocker("signed_in_sila", "The broker's appointment is signed in Sila as you choose your broker, not uploaded", "يوقَّع تفويض المخلّص في صلة عند اختيار مخلّصكم، ولا يُرفع"));
   // under a credit still to count the supplier isn't asked for these yet: sending them is its call
   if ((a.org === s.exporter || a.org === s.forwarder) && heldForCredit(st, s, it)) out.push(flag("before_credit", "The letter of credit isn't in yet: what you present under it follows its terms", "لم يرد الاعتماد المستندي بعد: ما تقدّمونه بموجبه يتبع شروطه",
-    { en: "The letter of credit isn't in yet", ar: "لم يرد الاعتماد المستندي بعد" }));
+    renderBi(msg("procedure.n1", { d: { docType: "LC" } }))));
   // paid in advance, the seller ships once the money is in its account: sending before it confirms that is its call
   if ((a.org === s.exporter || a.org === s.forwarder) && heldForAdvance(s, it)) out.push(flag("before_payment", a.org === s.exporter
     ? "You haven't confirmed the payment reached you yet: you're asked for this once you do" : "The seller hasn't confirmed the importer's payment yet: you're asked for this once it does",
     a.org === s.exporter ? "لم تؤكّدوا بعد وصول الدفعة إليكم: يُطلب منكم هذا بعد تأكيدها" : "لم يؤكّد البائع بعد وصول دفعة المستورد: يُطلب منكم هذا بعد تأكيده",
-    { en: "The seller hasn't confirmed the importer's payment yet", ar: "لم يؤكّد البائع بعد وصول دفعة المستورد" }));
+    catalogued("procedure.t1")));
   // by collection or on open account, the deal comes first: sending before the proforma is in is the sender's call
   if ((a.org === s.exporter || a.org === s.forwarder) && heldForProforma(s, it)) out.push(flag("before_proforma", a.org === s.exporter
     ? "Your proforma invoice isn't in yet: you're asked for this once it is" : "The seller's proforma invoice isn't in yet: you're asked for this once it is",
     a.org === s.exporter ? "لم ترد فاتورتكم المبدئية بعد: يُطلب منكم هذا بعد ورودها" : "لم ترد الفاتورة المبدئية من البائع بعد: يُطلب منكم هذا بعد ورودها",
-    { en: "The seller's proforma invoice isn't in yet", ar: "لم ترد الفاتورة المبدئية من البائع بعد" }));
+    renderBi(msg("procedure.n2", { d: { docType: "PROFORMA" } }))));
   // the bank issues its credit when it decides: what it asked the importer for and is still out is said, not enforced
   if (it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank" && isOpen(it)) {
     const asked = askedOfImporter(s, a.org).filter(isOpen);
@@ -398,7 +399,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const tr = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
   // (a transport document not in yet is said once, as missing)
   if (!s.eta && !(tr && !docIn(tr) && out.some((x) => x.code === "missing" && x.reason.en.includes(lower(tr.label.en))))) {
-    out.push(holds("no_arrival", msg("decl.noArrival", { sent: { key: rowDocId(tr) ? "yes" : "no" }, who: { org: tr?.owner ?? "", or: msg("part.sender") }, doc: tr ? { text: tr.label, noun: true } : { text: { en: "transport document", ar: "مستند النقل" }, noun: true } }), { st, s }));
+    out.push(holds("no_arrival", msg("decl.noArrival", { sent: { key: rowDocId(tr) ? "yes" : "no" }, who: { org: tr?.owner ?? "", or: msg("part.sender") }, doc: tr ? { text: tr.label, noun: true } : { text: catalogued("actions.t1"), noun: true } }), { st, s }));
   }
   out.push(...beforeGoods(s), ...ownedByBank(st, s), ...docsAtBank(st, s), ...certsComing(s));
   return out;
@@ -467,7 +468,7 @@ function beforeGoods(s: Shipment): Blocker[] {
   const dlv = s.checklist.find((i) => i.type === "DO");
   // (its fact alone where the sheet's line already says to approve once the order is in: D471)
   if (dlv && isOpen(dlv)) out.push({ ...blocker("no_delivery_order", "The delivery order isn't in yet. The declaration is filed against it, so approve it once the order is in", "لم يرد إذن التسليم بعد. ويُقدَّم البيان مقابله، فيُعتمد بعد وروده"),
-    fact: { en: "The delivery order isn't in yet, and the declaration is filed against it", ar: "لم يرد إذن التسليم بعد، ويُقدَّم البيان مقابله" } });
+    fact: renderBi(msg("procedure.n3", { d: { docType: "DO" } })) });
   return out;
 }
 

@@ -1,7 +1,7 @@
 import { termOf } from "./mode-words";
-import { counted, msg, renderBi, fragment, edged, type Msg, type RefOf } from "./msg";
+import { counted, msg, renderBi, fragment, edged, type Msg, type RefOf,  } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
-import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS, DOC } from "./catalog";
 import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { DISPOSALS, financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
 import { closedOn, fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
@@ -10,6 +10,7 @@ import { PERIODS } from "./periods";
 import { byHand, titleNext, type TitleStep } from "./parties";
 import { advanceReceivedOf, collectingAnswer, releasedToImporter, unsentCollectionSet } from "./money";
 import { orderAwaited } from "./stage";
+import { catalogued } from "./catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a file's carriage is shown by, any of which a credit's call for one accepts (UCP 600, Art. 19–25). */
@@ -451,7 +452,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   // everything the credit calls for (or a credit or a collection usually lists) is in the set
   if (set) {
     const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length;
-    rows.push({ label: b("Documents called for", "المستندات المطلوبة"), ok: !gone.length,
+    rows.push({ label: catalogued("bankWords.t88"), ok: !gone.length,
       detail: gone.length ? renderBi(msg("bankRules.notInSet", { docs: { list: gone.map((t) => ({ docType: t })), join: "bare" } }), { s })
         : k?.calls ? renderBi(msg("bankRules.againstTerms.1", { n: { n: n }, ref: { code: `${k.ref}` } })) : renderBi(msg("bankRules.againstTerms.2", { n: { n: n } })), docs: [] });
   }
@@ -461,17 +462,17 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   const drawnSum = drawn.reduce((n, x) => n + x.amount, 0), drawnOn = listIn(drawn.map((x) => x.file), "en", { and: false });
   const left = k?.amount !== undefined ? Math.max(0, creditCeiling(k)! - drawnSum) : 0;
   if (k?.amount !== undefined) rows.push(!inv
-    ? { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] }
+    ? { label: catalogued("bankWords.t79"), ok: null, detail: catalogued("bank.t1"), docs: [] }
     : ic !== k.currency
-      ? { label: b("Amount", "المبلغ"), ok: false, detail: renderBi(msg("bankRules.amount.currency", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` } })), docs: [inv.id, k.doc] }
+      ? { label: catalogued("bankWords.t79"), ok: false, detail: renderBi(msg("bankRules.amount.currency", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` } })), docs: [inv.id, k.doc] }
       : !drawn.length
-      ? { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: renderBi(msg("bankRules.amount.within", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" } })), docs: [inv.id, k.doc] }
+      ? { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: renderBi(msg("bankRules.amount.within", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" } })), docs: [inv.id, k.doc] }
       // (drawn on the importer's other files too: what they draw comes off it, partial shipments, UCP 600 Art. 31 a)
-      : { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= left + 0.005,
+      : { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= left + 0.005,
         detail: renderBi(msg("bankRules.amount.drawn", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" },
           drawn: { code: fmt(drawnSum) }, on: { code: drawnOn }, left: { code: fmt(left) } })), docs: [inv.id, k.doc] });
   // a credit drawn on more than one file: one that allows partial shipments (field 43P; unstated, it does)
-  if (lc && k && others.length) rows.push({ label: b("Partial shipments", "الشحن الجزئي"), ok: k.partials,
+  if (lc && k && others.length) rows.push({ label: catalogued("bankWords.t84"), ok: k.partials,
     detail: k.partials ? renderBi(msg("bankRules.partials.allowed", { ref: { code: `${k.ref}` }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } }))
       : renderBi(msg("bankRules.partials.refused", { ref: { code: k.ref }, field: { code: "43P" }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } })),
     docs: [k.doc], credit: true });
@@ -482,30 +483,30 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   const at = tr?.transhipAt?.trim();
   if (lc && k && !k.tranship && tr && at) {
     const passes = tr.type === "FBL" ? "multimodal" : tr.container?.trim() ? "containers" : undefined;
-    rows.push({ label: b("Transhipment", "إعادة الشحن"), ok: !!passes,
+    rows.push({ label: catalogued("bank.t2"), ok: !!passes,
       detail: renderBi(msg(passes ? "bankRules.tranship.passes" : "bankRules.tranship.refused", { ref: { code: k.ref }, field: { code: "43T" }, type: { docType: tr.type }, port: { code: at }, ...(passes ? { why: { key: passes } } : {}) }), { s }),
       docs: [tr.id, k.doc], credit: true });
   }
   if (lc && k?.latestShipment) rows.push(tr
-    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: renderBi(msg("bankRules.shipped.latest", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, latest: { date: k.latestShipment } }), { s }), docs: [tr.id], credit: true }
-    : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: renderBi(msg("bankRules.shipped.waiting", { latest: { date: k.latestShipment } })), docs: [] });
+    ? { label: catalogued("bank.t3"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: renderBi(msg("bankRules.shipped.latest", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, latest: { date: k.latestShipment } }), { s }), docs: [tr.id], credit: true }
+    : { label: catalogued("bank.t3"), ok: null, detail: renderBi(msg("bankRules.shipped.waiting", { latest: { date: k.latestShipment } })), docs: [] });
   // the bill's freight under terms where the seller pays the carriage: prepaid, as the invoice's terms have it; a bill
   // marked freight collect there conflicts with the invoice and the credit (UCP 600 Art. 14(d))
   // (a bill drafted in Sila says it on its form; an uploaded one as its sender stated it: audit DCT-03)
   const freight = !tr ? undefined : s.bl?.doc === tr.id ? s.bl.freight : tr.freight;
   if (lc && k && tr && freight && sellerCarries(s.incoterm)) {
     const rule = incotermOf(s.incoterm).rule, collect = freight === "collect";
-    rows.push({ label: b("Freight on the bill", "أجرة الشحن في سند الشحن"), ok: !collect,
+    rows.push({ label: catalogued("bank.t4"), ok: !collect,
       detail: collect ? renderBi(msg("bankRules.againstTerms.3", { rule: { code: `${rule}` } }))
         : renderBi(msg("bankRules.againstTerms.4", { rule: { code: `${rule}` } })), docs: [tr.id], credit: true });
   }
   if (lc && k?.expiry) rows.push(presented
-    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(lastDayOf(k, k.expiry)), detail: renderBi(msg("bankRules.expiry.presented", { at: { date: presented }, expiry: { date: k.expiry } })), docs: [], credit: true }
-    : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: renderBi(msg("bankRules.expiry.only", { expiry: { date: k.expiry } })), docs: [] });
+    ? { label: catalogued("bank.t5"), ok: kwDay(presented) <= kwDay(lastDayOf(k, k.expiry)), detail: renderBi(msg("bankRules.expiry.presented", { at: { date: presented }, expiry: { date: k.expiry } })), docs: [], credit: true }
+    : { label: catalogued("bank.t5"), ok: null, detail: renderBi(msg("bankRules.expiry.only", { expiry: { date: k.expiry } })), docs: [] });
   // an eBL is presented electronically, which the bank takes only under a credit subject to eUCP (field 40E; eUCP 2.1 Art. e1)
   if (lc && k && s.billKind === "ebl") {
     const r = k.rules, ok = r ? /^EUCP/i.test(r) : null;
-    rows.push({ label: b("Electronic presentation (eUCP)", "التقديم الإلكتروني (eUCP)"), ok,
+    rows.push({ label: catalogued("bank.t6"), ok,
       detail: !r ? renderBi(msg("bankRules.againstTerms.5", { ref: { code: `${k.ref}` } }))
         : ok ? fragment(msg("bankRules.againstTerms.6", { ref: { code: `${k.ref}` }, r: { code: `${r}` } }))
         : fragment(msg("bankRules.againstTerms.7", { carrier: termOf(s, "carrier"), ref: { code: `${k.ref}` }, r: { code: `${r}` } })),
@@ -513,9 +514,9 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   }
   // bulk on a chartered vessel: a charter party bill of lading says it is subject to a charter party, which the banks
   // don't examine (UCP 600 Art. 22 a, b)
-  if (lc && k && s.bulk && tr) rows.push({ label: b("Charter party", "مشارطة الإيجار"), ok: !!tr.charterParty,
+  if (lc && k && s.bulk && tr) rows.push({ label: DOC.CHARTER.name, ok: !!tr.charterParty,
     detail: tr.charterParty ? renderBi(msg("bankRules.charterParty", { cp: { docType: "CHARTER" }, on: { date: tr.charterParty } }), { s })
-      : b("The bill doesn't state that it is subject to a charter party, as a charter party bill of lading must", "لا يذكر سند الشحن أنه خاضع لمشارطة إيجار، كما يجب أن يذكر سند الشحن الصادر بموجب مشارطة إيجار"),
+      : renderBi(msg("bank.charterNotStated", { cp: { docType: "CHARTER", a: true }, bl: { docType: "BL" } })),
     docs: [tr.id] });
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {
@@ -527,26 +528,26 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   const norm = (x: string) => x.replace(/[\s\-/]/g, "").toUpperCase();
   if (lc && k && inv?.creditRef?.trim()) {
     const same = norm(inv.creditRef) === norm(k.ref);
-    rows.push({ label: b("Credit number on the invoice", "رقم الاعتماد في الفاتورة"), ok: same,
+    rows.push({ label: catalogued("bank.t7"), ok: same,
       detail: same ? renderBi(msg("bankRules.againstTerms.8", { ref: { code: `${k.ref}` } })) : renderBi(msg("bankRules.againstTerms.9", { creditRef: { code: `${inv.creditRef}` }, ref: { code: `${k.ref}` } })), docs: [inv.id, k.doc] });
   }
   // the invoice made out to the applicant, where it names its buyer (UCP 600 Art. 18(a)(ii))
   const buyer = lc && k ? madeOutTo(st, s, inv) : undefined;
-  if (buyer && inv) rows.push({ label: b("Invoice made out to the applicant", "الفاتورة باسم طالب فتح الاعتماد"), ok: buyer.ok, detail: b(buyer.m.en.charAt(0).toUpperCase() + buyer.m.en.slice(1), buyer.m.ar), docs: [inv.id] });
+  if (buyer && inv) rows.push({ label: catalogued("bank.t8"), ok: buyer.ok, detail: b(buyer.m.en.charAt(0).toUpperCase() + buyer.m.en.slice(1), buyer.m.ar), docs: [inv.id] });
   // the insurance against the credit: its currency, cover, date and voyage (UCP 600 Art. 28)
   const ins = set ? set.docs.map((id) => st.docs[id]).find((d) => d?.type === "INSCERT" || d?.type === "INSPOL") : insuranceDoc(st, s);
   if (lc && k && ins) {
     const parts = insuranceAgainst(s, ins, inv, tr, { currency: k.currency, cover: k.cover }), bad = parts.filter((x) => !x.ok), said = bad.length ? bad : parts;
     const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-    rows.push({ label: b("Insurance", "التأمين"), ok: parts.length ? !bad.length : null,
+    rows.push({ label: catalogued("bank.t9"), ok: parts.length ? !bad.length : null,
       detail: parts.length ? b(cap(said.map((x) => x.m.en).join("; ")), said.map((x) => x.m.ar).join("؛ "))
-        : !inv?.total ? b("Waiting for the invoice", "بانتظار الفاتورة") : b("The sum insured isn't given", "مبلغ التأمين غير مذكور"), docs: [ins.id] });
+        : !inv?.total ? catalogued("bank.t1") : catalogued("bank.t10"), docs: [ins.id] });
   }
   // the buyer must be the consignee (or notify party) on the transport document
   const consignee = s.checks.find((c) => c.key === CHECK.consignee);
   rows.push(set && !tr
-    ? { label: b("Buyer on the transport document", "المشتري في مستند النقل"), ok: null, detail: b("No transport document in this set", "لا مستند نقل في هذه المجموعة"), docs: [] }
-    : { label: b("Buyer on the transport document", "المشتري في مستند النقل"), ok: consignee ? (consignee.state === "pending" ? null : consignee.state === "pass") : null, detail: consignee?.detail ?? b("Waiting for the transport document", "بانتظار مستند النقل"), docs: consignee?.docs ?? [] });
+    ? { label: catalogued("bank.t11"), ok: null, detail: catalogued("bank.t12"), docs: [] }
+    : { label: catalogued("bank.t11"), ok: consignee ? (consignee.state === "pending" ? null : consignee.state === "pass") : null, detail: consignee?.detail ?? catalogued("bank.t13"), docs: consignee?.docs ?? [] });
   // the consignee the credit asks for (field 46A): the transport document made out as it says, which a bank checks first
   // (ISBP 821 E5, E6). Sila's warning before presenting: the seller decides, the bank examines (the owner, 5 November)
   if (lc && k?.consignee && tr) {
@@ -568,7 +569,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     // (the consignee on Sila by its name, else as the document names it)
     const named = tr.consignee ? { org: tr.consignee, named: tr.consignee } : undefined;
     const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named }), ctx) : fragment(msg("bankRules.againstTerms.11", { bankName: named }), ctx)) : undefined;
-    rows.push({ label: b("Consignee the credit asks for", "المرسل إليه الذي يطلبه الاعتماد"), ok,
+    rows.push({ label: catalogued("bank.t14"), ok,
       detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { msg: wanted }, ref: { code: `${k.ref}` } }), ctx)
         : ok === false ? renderBi(msg("bankRules.againstTerms.madeOut", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { text: want }, has: { text: has ?? b("", "") } }), { s })
         : toOrder && order === undefined && tr.consignee ? fragment(msg("bankRules.orderUnstated", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { msg: wanted } }), ctx)
@@ -580,8 +581,8 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   // (the file's credit check is the rows above, said once)
   const fails = s.checks.filter((c) => c.state === "fail" && c.key !== CHECK.consignee && !meant(c).parties && touches(c.docs));
   const pending = s.checks.some((c) => c.state === "pending");
-  rows.push({ label: b("Documents agree with each other", "اتساق المستندات فيما بينها"), ok: fails.length ? false : pending ? null : true,
-    detail: fails.length ? { en: fails.map((c) => c.detail.en).join("; "), ar: fails.map((c) => c.detail.ar).join("؛ ") } : pending ? b("Some checks wait for documents", "بعض الفحوصات بانتظار مستندات") : b("Weights, packages, codes and arithmetic agree", "الأوزان والطرود والرموز والحسابات متطابقة"),
+  rows.push({ label: catalogued("bank.t15"), ok: fails.length ? false : pending ? null : true,
+    detail: fails.length ? { en: fails.map((c) => c.detail.en).join("; "), ar: fails.map((c) => c.detail.ar).join("؛ ") } : pending ? catalogued("bank.t16") : catalogued("bank.t17"),
     docs: [...new Set((fails.length ? fails : s.checks.filter((c) => c.key === CHECK.weights || c.key === CHECK.math)).flatMap((c) => c.docs))] });
   return rows;
 }
@@ -1012,13 +1013,13 @@ export function setFooter(s: NonNullable<Parameters<typeof docOn>[0]> & Pick<Shi
   const bill = transport ? docOn(s, transport.type) : undefined;
   const parts: Bi[] = [
     renderBi(msg("bank.setFooter.signed", { pdf: { key: pdf ? "yes" : "no" }, id: { code: setId } })),
-    lc ? { en: "The bank examines the presentation against the credit.", ar: "يفحص البنك المستندات المقدّمة مقابل الاعتماد." } : { en: "The bank presents the documents as listed.", ar: "يقدّم البنك المستندات كما هي مذكورة." },
+    lc ? catalogued("bank.t18") : catalogued("bank.t19"),
   ];
   // (an eBL its holder had switched to paper since: title now passes with the paper originals the carrier issued, R22b)
   // (the eBL by its own name, never a bill of lading as well: the set's page and PDF, run L12, D479)
-  if (transport?.ebl?.state === "paper") parts.push({ en: "The eBL here is a copy, switched to paper since: title passes with the paper originals the carrier issued in its place.", ar: "سند الشحن الإلكتروني هنا نسخة، وقد حُوّل إلى ورقي بعد ذلك: تنتقل الملكية بالأصول الورقية التي أصدرها الناقل بدلاً منه." });
-  else if (transport?.ebl) parts.push({ en: "The eBL here is a copy: title passes only by its transfer in Sila.", ar: "سند الشحن الإلكتروني هنا نسخة: تنتقل الملكية فقط بنقله في صلة." });
-  else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "The sea waybill is not a document of title: the carrier delivers the goods to the consignee it names, without it being presented.", ar: "مستند الشحن البحري غير القابل للتداول ليس سند ملكية: يسلّم الناقل البضاعة إلى المرسل إليه المسمّى فيه دون تقديمه." });
+  if (transport?.ebl?.state === "paper") parts.push(catalogued("bank.t20"));
+  else if (transport?.ebl) parts.push(catalogued("bank.t21"));
+  else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push(renderBi(msg("bank.n2", { d: { docType: "SWB" } })));
   else if (bill && s.originals?.how === "telex") parts.push(renderBi(msg("bank.setFooter.telex", { bill: { docType: transport!.type }, telex: { docType: "TELEX" } }), { s }));
   else if (bill) parts.push(renderBi(msg("bank.setFooter.copy", { bill: { docType: transport!.type }, issued: { code: s.originals?.issued ? String(s.originals.issued) : "" }, lc: { key: lc ? "yes" : "no" } }), { s }));
   return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };

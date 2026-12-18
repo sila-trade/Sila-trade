@@ -43,7 +43,7 @@ describe("the duty on goods whose duty-free origin claim isn't met", () => {
     const est = sheetDuty(st, s);
     expect(est.each[0]).toMatchObject({ gcc: true, free: false, rate: 5 });
     expect(est.kwd).toBeGreaterThan(0);
-    expect(dutyOnFiling(st, s).en).toBe("The duty payment request comes to you on Customs eServices.");
+    expect(dutyOnFiling(st, s).en).toBe("The request to pay the duty comes to you on Customs eServices.");
     expect(dutySaid(st, s, words as never)).toMatch(/^About KWD\s[\d,.]+: the duty-free claim isn't met$/);
   });
 

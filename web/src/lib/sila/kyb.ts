@@ -1,6 +1,7 @@
 import { msg, fragment, type Msg } from "./msg";
 import type { Bi } from "../i18n";
 import type { KybAlert, KybKey, Org, SanctionMatch, State, Verification } from "./types";
+import { catalogued } from "./catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -20,9 +21,9 @@ export const KYB_KEYS: KybKey[] = ["registry", "signatory", "bank"];
 export const kybKeysOf = (o?: Pick<Org, "kyb">): KybKey[] => (o?.kyb?.given?.iban ? KYB_KEYS : ["registry", "signatory"]);
 
 export const KYB_NAME: Record<KybKey, Bi> = {
-  registry: b("Company registry", "السجل التجاري"),
-  signatory: b("Signatory", "المفوض بالتوقيع"),
-  bank: b("Bank account", "الحساب المصرفي"),
+  registry: catalogued("kyb.t1"),
+  signatory: catalogued("kyb.t2"),
+  bank: catalogued("kyb.t3"),
 };
 
 /** What a foreign supplier gave for one check: its registry and number, its signatory, its account. */
@@ -44,14 +45,14 @@ export function kybByHand(o: Org, key: KybKey, who: Bi): Bi {
 }
 
 export const ALERT_KIND: Record<KybAlert["kind"], Bi> = {
-  registry: b("Registry change", "تغيير في السجل"),
-  bank: b("New bank account", "حساب مصرفي جديد"),
-  signer: b("New signer", "مفوض جديد بالتوقيع"),
-  sanctions: b("Sanctions screening", "فحص قوائم العقوبات"),
+  registry: catalogued("kyb.t4"),
+  bank: catalogued("kyb.t5"),
+  signer: catalogued("kyb.t6"),
+  sanctions: catalogued("kyb.t7"),
 };
 
 /** The lists every company is screened against each morning. */
-export const LISTS = b("UN, EU, US and UK sanctions and restricted-party lists", "قوائم العقوبات والجهات المقيّدة للأمم المتحدة والاتحاد الأوروبي والولايات المتحدة والمملكة المتحدة");
+export const LISTS = catalogued("kyb.t8");
 
 /** Each sanctions list Sila screens against, by name. */
 /** Closer matches first: more words the same, then more words matched, then fewer left over (an order, never a number shown). */
@@ -61,21 +62,21 @@ export const closerMatch = (a: SanctionMatch, b: SanctionMatch) => {
   return same(b) - same(a) || (b.words?.length ?? 0) - (a.words?.length ?? 0) || left(a) - left(b);
 };
 export const SANCTION_LIST: Record<SanctionMatch["list"], Bi> = {
-  un: b("UN Security Council list", "قائمة مجلس الأمن"),
-  eu: b("EU sanctions list", "قائمة عقوبات الاتحاد الأوروبي"),
-  ofac: b("US SDN list", "قائمة SDN الأمريكية"),
-  uk: b("UK Sanctions List", "قائمة العقوبات البريطانية"),
-  us: b("US Consolidated Screening List", "القائمة الأمريكية الموحدة للفحص"),
+  un: catalogued("kyb.t9"),
+  eu: catalogued("kyb.t10"),
+  ofac: catalogued("kyb.t30"),
+  uk: catalogued("kyb.t11"),
+  us: catalogued("kyb.t12"),
 };
 
 /** The US export-control and investment lists on the Consolidated Screening List, by the code Sila keeps for each. */
 const US_LIST: Record<string, Bi> = {
-  EL: b("Entity List", "قائمة الكيانات"),
-  MEU: b("Military End-User List", "قائمة المستخدمين النهائيين العسكريين"),
-  UVL: b("Unverified List", "القائمة غير المتحقق منها"),
-  DPL: b("Denied Persons List", "قائمة الأشخاص المحرومين"),
-  CMIC: b("Chinese Military-Industrial Complex Companies List", "قائمة شركات المجمع الصناعي العسكري الصيني"),
-  SSI: b("Sectoral Sanctions Identifications List", "قائمة العقوبات القطاعية"),
+  EL: catalogued("kyb.t13"),
+  MEU: catalogued("kyb.t14"),
+  UVL: catalogued("kyb.t15"),
+  DPL: catalogued("kyb.t16"),
+  CMIC: catalogued("kyb.t17"),
+  SSI: catalogued("kyb.t18"),
 };
 
 /**
@@ -124,9 +125,7 @@ export type KybStatus = "verified" | "hold" | "review" | "none" | "refused";
  * it is verified, and on its own after; nobody else sees it, and nothing waits on it (the owner, 3 November).
  */
 /** What verifying gives a supplier that nothing requires to verify (engine.ts verifyAsk "offered"). */
-export const verifyOfferWords = b(
-  "Optional: once Sila verifies your company, your buyers see your documents as from a verified company.",
-  "اختياري: بعد أن توثّق صلة شركتكم، يرى مشتروكم مستنداتكم صادرة عن شركة موثّقة.");
+export const verifyOfferWords = catalogued("kyb.t19");
 
 export function kybStatus(o?: Org): KybStatus {
   if (!o) return "none";
@@ -140,11 +139,11 @@ export function kybStatus(o?: Org): KybStatus {
 }
 
 export const KYB_STATUS: Record<KybStatus, Bi> = {
-  verified: b("Verified", "موثّقة"),
-  hold: b("Suspended", "معلّقة"),
-  review: b("Being verified", "قيد التوثيق"),
-  none: b("Not verified", "غير موثّقة"),
-  refused: b("Couldn't be verified", "تعذّر توثيقها"),
+  verified: catalogued("kyb.t20"),
+  hold: catalogued("kyb.t21"),
+  review: catalogued("kyb.t22"),
+  none: catalogued("kyb.t23"),
+  refused: catalogued("kyb.t24"),
 };
 export { kybTone } from "./tones";
 
@@ -178,9 +177,9 @@ export const monitored = (o: Org) => !!o.kyb;
 
 /** The checks of a foreign company Sila hasn't checked yet (a supplier the importer just added); its account, if it gives one. */
 export const UNCHECKED = (): Record<KybKey, { state: "missing"; source: Bi }> => ({
-  registry: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },
-  signatory: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },
-  bank: { state: "missing", source: b("Not given yet", "لم يُقدَّم بعد") },
+  registry: { state: "missing", source: catalogued("kyb.t25") },
+  signatory: { state: "missing", source: catalogued("kyb.t25") },
+  bank: { state: "missing", source: catalogued("actions.t40") },
 });
 
 /** A company title can go to or come from: verified by Sila, and not suspended. */
@@ -211,9 +210,9 @@ export function turnedDown(st: Pick<State, "verifications">, o: Pick<Org, "id" |
  */
 export function verifyingWords(st: Pick<State, "verifications">, o: Pick<Org, "id" | "verified">): { title: Bi; banner: Bi; why?: Bi[] } {
   const t = turnedDown(st, o);
-  if (!t) return { title: b("Verification pending", "التوثيق قيد المراجعة"), banner: b("Sila is verifying your company. You work on shipments once it is verified.", "تتحقق صلة من شركتكم. تعملون على الشحنات بعد توثيقها.") };
+  if (!t) return { title: catalogued("kyb.t26"), banner: catalogued("kyb.t27") };
   const why = t.reasons?.length ? t.reasons : t.note?.trim() ? [b(t.note.trim(), t.note.trim())] : undefined;
-  return { title: b("Sila couldn't verify your company", "لم تتمكن صلة من توثيق شركتكم"),
-    banner: b("Sila couldn't verify your company. Upload the corrected paper on its row: Sila checks the company again.", "لم تتمكن صلة من توثيق شركتكم. ارفعوا الورقة المصحّحة في سطرها، فتراجع صلة الشركة مجدداً."),
+  return { title: catalogued("kyb.t28"),
+    banner: catalogued("kyb.t29"),
     ...(why ? { why } : {}) };
 }

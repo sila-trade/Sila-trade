@@ -15,6 +15,7 @@ import { seesGovSide } from "./view";
 import { docIn } from "./rows";
 import { brokerAskedOn, brokerAwaited, orderAnswer, orderChange } from "./stage";
 import { financingOf } from "./money";
+import { catalogued } from "./catalogued";
 
 // The file's facts (file-view.tsx Facts), as one reader on the importer's side sees them: the order's answer and a change
 // put to the supplier, the broker this file waits for, and the key facts that say where it stands. The screen lays them
@@ -38,7 +39,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
   const est = lines.length ? sheetDuty(st, s) : undefined;
   // (no duty, or none worked out yet: why, as the declaration sheet says it (a GCC origin needs no rate), one reason everywhere: "None, as the goods are of GCC origin under
   // certificate …", never "None, as the goods are duty-free" beside it; manual run 6, M96)
-  const said = lines.length ? bi((lang) => (est && !(est.kwd > 0) ? dutySaid : ownDuty)(st, s, { L: (x) => x[lang], tx: (en, ar) => lang === "en" ? en : ar, lang })) : undefined;
+  const said = lines.length ? bi((lang) => (est && !(est.kwd > 0) ? dutySaid : ownDuty)(st, s, { L: (x) => x[lang], tx: (en, ar) => ({ en, ar })[lang], lang })) : undefined;
   return {
     data: { importerSide, amend, estimate: gov && !!est?.rated },
     // the supplier's answer to the order, and a change put to it: the order stands as accepted until it answers
@@ -47,10 +48,10 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
     // the broker this file waits for: invited, registered (its appointment to sign) or asked (its answer to come)
     broker: !s.broker && importerSeat(s, org) && amend ? {
       line: brokerLineWords(st, s, asked), invite: !!awaited && !awaited.member && !asked,
-      act: asked ? b("Change the broker", "غيّروا المخلّص") : awaited?.member ? b("Confirm the broker", "أكّدوا المخلّص") : b("Choose the broker", "اختاروا المخلّص"),
+      act: asked ? catalogued("factsCard.t1") : awaited?.member ? catalogued("lead.planOf.589") : catalogued("lead.planOf.687"),
     } : undefined,
     changeBroker: change ? { moving: brokerAskedOn(s) && awaited ? brokerMovingWords(awaited.short) : undefined } : undefined,
-    arrives: { label: s.eta && hasArrived(s) ? b("Arrived", "الوصول") : b("Arrives", "الوصول"), value: fragment(msg("facts.arrivesAt", { eta: { date: s.eta }, post: { post: s.post }, booking: termOf(s, "booking") })) },
+    arrives: { label: s.eta && hasArrived(s) ? catalogued("factsCard.t2") : catalogued("customsCard.t22"), value: fragment(msg("facts.arrivesAt", { eta: { date: s.eta }, post: { post: s.post }, booking: termOf(s, "booking") })) },
     freeUntil: s.freeUntil ? bi((lang) => fmtDate(s.freeUntil, lang)) : undefined,
     terms: termsWords(s),
     payment: pay?.name,

@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { inSandbox } from "./env";
+import { catalogued } from "./catalogued";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /**
  * The banks licensed in Kuwait, as the Central Bank of Kuwait's chart of the banking sector lists them (30 Sep 2025):
@@ -10,31 +10,31 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  * own e-mail: an address at one of the bank's domains, so that what Sila sends the bank reaches the bank.
  */
 export const KW_BANKS: { id: string; name: Bi; domains: string[] }[] = [
-  { id: "nbk", name: b("National Bank of Kuwait", "بنك الكويت الوطني"), domains: ["nbk.com"] },
-  { id: "cbk", name: b("Commercial Bank of Kuwait", "البنك التجاري الكويتي"), domains: ["cbk.com"] },
-  { id: "gulf", name: b("Gulf Bank", "بنك الخليج"), domains: ["gulfbank.com.kw", "e-gulfbank.com"] },
-  { id: "abk", name: b("Al Ahli Bank of Kuwait", "البنك الأهلي الكويتي"), domains: ["abkuwait.com", "eahli.com"] },
-  { id: "burgan", name: b("Burgan Bank", "بنك برقان"), domains: ["burgan.com"] },
-  { id: "kfh", name: b("Kuwait Finance House", "بيت التمويل الكويتي"), domains: ["kfh.com"] },
-  { id: "boubyan", name: b("Boubyan Bank", "بنك بوبيان"), domains: ["bankboubyan.com"] },
-  { id: "kib", name: b("Kuwait International Bank", "بنك الكويت الدولي"), domains: ["kib.com.kw"] },
-  { id: "warba", name: b("Warba Bank", "بنك وربة"), domains: ["warbabank.com"] },
-  { id: "ibk", name: b("Industrial Bank of Kuwait", "بنك الكويت الصناعي"), domains: ["ibkuwt.com"] },
-  { id: "bbk", name: b("Bank of Bahrain and Kuwait", "بنك البحرين والكويت"), domains: ["bbkonline.com"] },
-  { id: "bnpp", name: b("BNP Paribas", "بي إن بي باريبا"), domains: ["bnpparibas.com"] },
-  { id: "hsbc", name: b("HSBC Bank Middle East", "إتش إس بي سي الشرق الأوسط"), domains: ["hsbc.com"] },
-  { id: "fab", name: b("First Abu Dhabi Bank", "بنك أبوظبي الأول"), domains: ["bankfab.com"] },
-  { id: "citi", name: b("Citibank", "سيتي بنك"), domains: ["citi.com"] },
-  { id: "qnb", name: b("Qatar National Bank", "بنك قطر الوطني"), domains: ["qnb.com"] },
-  { id: "doha", name: b("Doha Bank", "بنك الدوحة"), domains: ["dohabank.com.kw", "dohabank.com.qa", "dohabank.com"] },
-  { id: "mashreq", name: b("Mashreq Bank", "بنك المشرق"), domains: ["mashreq.com", "mashreqbank.com"] },
-  { id: "muscat", name: b("Bank Muscat", "بنك مسقط"), domains: ["bankmuscat.com"] },
-  { id: "icbc", name: b("Industrial and Commercial Bank of China", "البنك الصناعي والتجاري الصيني"), domains: ["icbc.com.cn"] },
-  { id: "rajhi", name: b("Al Rajhi Bank", "مصرف الراجحي"), domains: ["alrajhibank.com.kw", "alrajhibank.com.sa", "alrajhibank.com"] },
+  { id: "nbk", name: catalogued("banks.t1"), domains: ["nbk.com"] },
+  { id: "cbk", name: catalogued("banks.t2"), domains: ["cbk.com"] },
+  { id: "gulf", name: catalogued("banks.t3"), domains: ["gulfbank.com.kw", "e-gulfbank.com"] },
+  { id: "abk", name: catalogued("banks.t4"), domains: ["abkuwait.com", "eahli.com"] },
+  { id: "burgan", name: catalogued("banks.t5"), domains: ["burgan.com"] },
+  { id: "kfh", name: catalogued("banks.t6"), domains: ["kfh.com"] },
+  { id: "boubyan", name: catalogued("banks.t7"), domains: ["bankboubyan.com"] },
+  { id: "kib", name: catalogued("banks.t8"), domains: ["kib.com.kw"] },
+  { id: "warba", name: catalogued("banks.t9"), domains: ["warbabank.com"] },
+  { id: "ibk", name: catalogued("banks.t10"), domains: ["ibkuwt.com"] },
+  { id: "bbk", name: catalogued("banks.t11"), domains: ["bbkonline.com"] },
+  { id: "bnpp", name: catalogued("banks.t12"), domains: ["bnpparibas.com"] },
+  { id: "hsbc", name: catalogued("banks.t13"), domains: ["hsbc.com"] },
+  { id: "fab", name: catalogued("banks.t14"), domains: ["bankfab.com"] },
+  { id: "citi", name: catalogued("banks.t15"), domains: ["citi.com"] },
+  { id: "qnb", name: catalogued("banks.t16"), domains: ["qnb.com"] },
+  { id: "doha", name: catalogued("banks.t17"), domains: ["dohabank.com.kw", "dohabank.com.qa", "dohabank.com"] },
+  { id: "mashreq", name: catalogued("banks.t18"), domains: ["mashreq.com", "mashreqbank.com"] },
+  { id: "muscat", name: catalogued("banks.t19"), domains: ["bankmuscat.com"] },
+  { id: "icbc", name: catalogued("banks.t20"), domains: ["icbc.com.cn"] },
+  { id: "rajhi", name: catalogued("banks.t21"), domains: ["alrajhibank.com.kw", "alrajhibank.com.sa", "alrajhibank.com"] },
 ];
 
 /** Sila's test bank: in a sandbox only, reached at any e-mail, so a bank's part can be played through in a test run. */
-export const TEST_BANK = { id: "sila-test", name: b("Sila Test Bank", "بنك صلة التجريبي"), domains: [] as string[] };
+export const TEST_BANK = { id: "sila-test", name: catalogued("banks.t22"), domains: [] as string[] };
 /** The banks an importer picks from here: the licensed ones, and in a sandbox Sila's test bank. */
 export const banksHere = () => (inSandbox() ? [...KW_BANKS, TEST_BANK] : KW_BANKS);
 
