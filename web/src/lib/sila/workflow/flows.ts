@@ -294,6 +294,7 @@ export const EVENTS: Record<string, string> = {
   "broker:licensed": "someone at the broker holds a customs broker's licence in force",
   "docs:with-broker": "no document in is still with the importer to send on to its broker",
   "sheet:clear": "no document the declaration is made from is back with its sender for correction",
+  "in:declared": "every document whose absence holds the declaration's approval is in, whoever sends it",
   "goods:free": "no bank holds the goods: none was consigned them, or it released them",
   "originals:held": "the importer's bank holds the originals it examines or presents (or none go to it on paper)",
   "matured": "the accepted draft falls due",

@@ -142,7 +142,9 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
     preparing: declStage(s) === "not_ready" ? pw.preparing : undefined,
     rows,
     // what the licensed broker signed it past: what to weigh against the declaration in the customs system
-    past: wentAheadOf(s).filter((w) => w.step === "approve").flatMap((w) => w.open).map((x) => x.reason),
+    // (what Sila's signals already say, on the same page, is said once: run origin-differs, 18 December)
+    past: (() => { const said = new Set(signalsOf(st, s).flatMap((x) => [x.text.en, x.why.en, x.more?.en].filter(Boolean)));
+      return wentAheadOf(s).filter((w) => w.step === "approve").flatMap((w) => w.open).map((x) => x.reason).filter((r) => !said.has(r.en)); })(),
     // (in the MVP the file's part ends at the filing: what customs decides after it is the customs system's)
     // (and once released, nothing more: the title says it, with customs' reference)
     after: declared && !releaseOf(s) && (!d.tempNo || afterFilingOn()) ? (d.tempNo ? b("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.") : pw.files) : undefined,

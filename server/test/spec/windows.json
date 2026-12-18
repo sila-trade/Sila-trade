@@ -475,7 +475,8 @@
    "by": [
     "agent",
     "line",
-    "issuer"
+    "issuer",
+    "carrier"
    ],
    "why": "The carrier, or its agent at the port of discharge, takes the eBL surrendered for delivery (DCSA eBL 3.0 surrender); under a house bill the forwarder that issued it is the carrier on it."
   },
@@ -500,6 +501,321 @@
     ]
    },
    "why": "The consignee, or its broker, collects the delivery order from the carrier's agent; no delivery order is issued by road."
+  },
+  {
+   "act": "broker.name",
+   "by": [
+    "importer",
+    "forwarder",
+    "line",
+    "supplier",
+    "clearance"
+   ],
+   "why": "Goods are cleared in Kuwait by a licensed customs broker acting for the importer: the importer names it, or the party it left the clearance to (its forwarder, the line, or the seller under D terms) names it for the importer."
+  },
+  {
+   "act": "broker.join",
+   "by": [
+    "broker"
+   ],
+   "why": "A brokerage named by its e-mail takes the file on by registering: only the broker itself can."
+  },
+  {
+   "act": "broker.appoint",
+   "by": [
+    "importer"
+   ],
+   "why": "The broker acts for the importer under the importer's authorization (its appointment); only the importer gives it."
+  },
+  {
+   "act": "broker.accept",
+   "by": [
+    "broker"
+   ],
+   "why": "A broker named for a shipment accepts or declines it: an appointment binds only once it accepts."
+  },
+  {
+   "act": "collection.bank",
+   "by": [
+    "importer"
+   ],
+   "when": {
+    "payment": [
+     "cad"
+    ]
+   },
+   "why": "URC 522 Art. 3: the collecting bank presents the documents to the drawee; the buyer names its own bank in the sale for the seller's instruction."
+  },
+  {
+   "act": "bank.link",
+   "by": [
+    "importer"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "The bank works on the file at its customer's request: the importer, the credit's applicant or the collection's drawee, brings it in."
+  },
+  {
+   "act": "set.present",
+   "by": [
+    "supplier"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "UCP 600 Art. 14, 15: the beneficiary presents the documents under a credit; URC 522 Art. 4: the principal hands them to its remitting bank under a collection."
+  },
+  {
+   "act": "set.originals",
+   "by": [
+    "supplier"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "The originals go through the banks under a credit or a collection, from the seller who presents them (UCP 600 Art. 14, URC 522 Art. 4)."
+  },
+  {
+   "act": "documents.sendOn",
+   "by": [
+    "importer"
+   ],
+   "why": "The documents are the importer's: it sends them on to its broker and whoever else uses them."
+  },
+  {
+   "act": "consignee.change",
+   "by": [
+    "supplier"
+   ],
+   "why": "The shipper is the carrier's contracting party: only it instructs the carrier to name another consignee."
+  },
+  {
+   "act": "goods.instruct",
+   "by": [
+    "supplier"
+   ],
+   "why": "URC 522 Art. 10: goods consigned to a bank without its agreement are at the principal's risk, and the principal instructs on them."
+  },
+  {
+   "act": "ebl.issuePaper",
+   "by": [
+    "issuer",
+    "line",
+    "forwarder",
+    "agent"
+   ],
+   "why": "The carrier, or the forwarder that issued its own bill, issues paper originals in place of the eBL; no one else issues the carrier's document."
+  },
+  {
+   "act": "originals.return",
+   "by": [
+    "importer"
+   ],
+   "why": "A corrected bill is issued against the full set of originals surrendered to the carrier, by whoever holds them: the importer, once they reached it."
+  },
+  {
+   "act": "file.close",
+   "by": [
+    "importer"
+   ],
+   "why": "The file is the importer's record of its own shipment: it closes it."
+  },
+  {
+   "act": "ebl.toPaper",
+   "by": [
+    "supplier",
+    "importer",
+    "importer's bank",
+    "supplier's bank"
+   ],
+   "why": "The holder asks the carrier for paper in place of the eBL: the seller, its bank, the buyer's bank or the buyer, whoever holds it then."
+  },
+  {
+   "act": "guarantee.handIn",
+   "by": [
+    "importer"
+   ],
+   "why": "Delivered against a bank's shipping guarantee, the importer hands the carrier's agent an original bill once it has the set, to have the guarantee returned."
+  },
+  {
+   "act": "guarantee.toBank",
+   "by": [
+    "importer"
+   ],
+   "why": "The guarantee is returned to the bank that issued it by its customer, the importer, once the carrier releases it."
+  },
+  {
+   "act": "guarantee.cancel",
+   "by": [
+    "importer's bank"
+   ],
+   "why": "Only the issuing bank cancels its own guarantee, once it has it back."
+  },
+  {
+   "act": "originals.send",
+   "by": [
+    "supplier",
+    "forwarder",
+    "supplier's agent"
+   ],
+   "why": "The shipper sends the original bills to the buyer when no bank handles them: the seller, or the forwarder or agent at origin that sends its documents for it."
+  },
+  {
+   "act": "originals.receive",
+   "by": [
+    "importer"
+   ],
+   "why": "The originals reach the buyer: it records them received."
+  },
+  {
+   "act": "issuer.verify",
+   "by": [
+    "issuer",
+    "line",
+    "forwarder",
+    "agent"
+   ],
+   "why": "An eBL platform verifies the company issuing on it: the carrier or the forwarder issuing its own bill."
+  },
+  {
+   "act": "shipper.verify",
+   "by": [
+    "supplier",
+    "forwarder",
+    "supplier's agent"
+   ],
+   "why": "An eBL platform verifies the shipper before the bill is issued to it: the seller, or the forwarder shipping for it."
+  },
+  {
+   "act": "bl.draft",
+   "by": [
+    "issuer",
+    "line",
+    "forwarder",
+    "agent"
+   ],
+   "why": "The carrier, or the forwarder issuing its own bill, drafts the bill from the shipper's instructions."
+  },
+  {
+   "act": "bl.check",
+   "by": [
+    "supplier",
+    "forwarder",
+    "supplier's agent"
+   ],
+   "why": "The shipper checks the draft bill before it is issued: the seller, or the forwarder shipping for it."
+  },
+  {
+   "act": "bl.amend",
+   "by": [
+    "issuer",
+    "line",
+    "forwarder",
+    "agent"
+   ],
+   "why": "Only the carrier, or the forwarder that issued its own bill, amends the bill it issued."
+  },
+  {
+   "act": "ebl.amendAsk",
+   "by": [
+    "supplier"
+   ],
+   "why": "The shipper asks the carrier to amend the eBL while it holds it."
+  },
+  {
+   "act": "bl.issue",
+   "by": [
+    "issuer",
+    "line",
+    "forwarder",
+    "agent"
+   ],
+   "why": "The carrier issues its bill of lading, or a forwarder its own house bill, once the goods are loaded (Hague-Visby Rules Art. III(3), (7))."
+  },
+  {
+   "act": "holder.verify",
+   "by": [
+    "supplier"
+   ],
+   "why": "An eBL platform verifies the holder it issues to: the seller as shipper."
+  },
+  {
+   "act": "bank.account",
+   "by": [
+    "importer's bank",
+    "supplier's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "A bank that takes title to an eBL holds an account on its platform: the issuing or collecting bank, or the seller's bank."
+  },
+  {
+   "act": "ebl.forward",
+   "by": [
+    "supplier's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "The seller's bank, nominated or remitting, forwards the eBL to the issuing or collecting bank (UCP 600 Art. 15, URC 522 Art. 5)."
+  },
+  {
+   "act": "ebl.pass",
+   "by": [
+    "supplier"
+   ],
+   "why": "The holder passes title on: the seller, to its bank or to the buyer."
+  },
+  {
+   "act": "ebl.release",
+   "by": [
+    "importer's bank"
+   ],
+   "when": {
+    "payment": [
+     "lc",
+     "cad"
+    ]
+   },
+   "why": "The issuing or collecting bank releases the documents to the buyer against payment or acceptance (UCP 600 Art. 7, URC 522 Art. 7)."
+  },
+  {
+   "act": "ebl.give",
+   "by": [
+    "supplier"
+   ],
+   "why": "The seller gives the eBL on to whoever the sale names, while it holds it."
+  },
+  {
+   "act": "goods.release",
+   "by": [
+    "importer's bank"
+   ],
+   "why": "Goods consigned to a bank are delivered on the bank's release (URC 522 Art. 10)."
+  },
+  {
+   "act": "release.record",
+   "by": [
+    "importer"
+   ],
+   "why": "Customs releases the goods in its own system (MicroClear): the importer's side records it on the file with customs' reference."
   }
  ],
  "never": [
@@ -535,7 +851,7 @@
   },
   {
    "family": "the importer's financing",
-   "match": "Murabaha|trust receipt|financ",
+   "match": "Murabaha|trust receipt|financing|financed",
    "parts": [
     "customs",
     "agency",

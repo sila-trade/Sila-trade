@@ -437,7 +437,7 @@ export const ACTS: Act[] = [
   { id: "customs.review", tells: ["importer", "broker"], name: b("Review the file before arrival", "مراجعة الملف قبل الوصول"), source: "Kuwait customs pre-arrival processing; WCO SAFE Framework (advance information)",
     by: "customs", stage: "arrival", done: "customs:reviewed", optional: true, if: (_st, s) => atCustoms(s), fromRow: true },
   { id: "declaration.approve", tells: ["customs"], name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
-    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free", "sheet:clear", "docs:with-broker", "broker:licensed"], fromRow: true, quietOpen: true },
+    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free", "sheet:clear", "docs:with-broker", "in:declared", "broker:licensed"], fromRow: true, quietOpen: true },
   { id: "release.record", tells: ["broker", "customs"], name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
     // (marked once the declaration is filed in the customs system, its number on the file: never before it is in customs'
     // hands; the owner, 5 December, audit PRC-01; filed.test)
@@ -763,7 +763,8 @@ export function producers(s: Shipment, acts: ActNow[], e: string): ActNow[] {
     || (x === "in:permits-first" && permitsFirst(s).some((p) => p.key === i.key))
     // (the documents for the bank, each still to come or to correct; those the declaration is made from, one back with its
     // sender for correction: what it waits on)
-    || (x === "in:bank-docs" && (seller(i) || transport(i.type))) || (x === "sheet:clear" && sentBack(i) && SHEET_TYPES.includes(i.type)))).map(({ a }) => a).sort(byStage(s, acts));
+    || (x === "in:bank-docs" && (seller(i) || transport(i.type))) || (x === "sheet:clear" && sentBack(i) && SHEET_TYPES.includes(i.type))
+    || (x === "in:declared" && (SHEET_TYPES.includes(i.type) || i.type === "FREIGHT")))).map(({ a }) => a).sort(byStage(s, acts));
 }
 
 /** An approval the declaration needs: one due before the goods are released is the release's, after it. */

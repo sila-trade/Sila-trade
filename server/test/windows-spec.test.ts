@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
+import { ACTS } from "@core/workflow/acts";
 
 // What practice keeps from each party, held against every notice and e-mail Sila sends about a file
 // (spec/messages.json, which every walk is checked against): the window spec's "never" (spec/windows.json,
@@ -15,6 +16,13 @@ describe("the window spec: what each party never reads", () => {
     const re = new RegExp(n.match, "i");
     const wrong = rows.filter((r) => re.test(r.en)).flatMap((r) => r.to.filter((t) => n.parts.includes(t)).map((t) => `"${r.en}" goes to the ${t}`));
     expect(wrong, n.why).toEqual([]);
+  });
+  // (every act of the table has its part by practice, and the spec names no act the table doesn't have: the walks hold
+  // each act open to the part named here, at every step)
+  it("gives every act of the table the part practice gives it", () => {
+    const ids = new Set(spec.acts.map((a) => a.act));
+    expect(ACTS.map((a) => a.id).filter((id) => !ids.has(id))).toEqual([]);
+    expect([...ids].filter((id) => !ACTS.some((a) => a.id === id))).toEqual([]);
   });
   it("names every act once", () => {
     const ids = spec.acts.map((a) => a.act);

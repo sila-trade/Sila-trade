@@ -265,6 +265,16 @@ export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment, org?: str
  * refusal of a document in the seller's presentation (the sale's matter, not customs'), or the appointment (signed in
  * Sila, approveBlockers).
  */
+/** A document the declaration is made from that, not in, only flags its approval: one no rule requires, that the importer
+ * chose to add, or one whose figures fill no box of the declaration (a certificate or permit not in yet: the owner,
+ * OD-05). The freight invoice fills box 28 where the value adds the freight (EXW, FCA, FAS, FOB): missing, it holds the
+ * approval (the owner, 7 December; audit DT-02) */
+const onlyFlags = (st: St, s: Shipment, it: ChecklistItem) => optionalAsked(s, it.rule) || (!SHEET_TYPES.includes(it.type) && !(it.type === "FREIGHT" && valuationUses(st, s, "FREIGHT")));
+/** The documents the declaration is made from whose absence holds its approval (approveBlockers "missing"): the act table's
+ * approval waits on them, as the sheet does (the walks, 17 December: a client off Sila's freight invoice, the broker's
+ * to send in its seat, held the sheet while the table had the approval open) */
+export const approvalAwaits = (st: St, s: Shipment) => !s.broker ? [] : declaredFrom(st, s, s.broker)
+  .filter((it) => !sentBack(it) && gateOf(it) !== "release" && !fromFiling(it) && !onlyFlags(st, s, it) && !keptByImporter(it) && !awaitsConfirm(it) && !rowChecked(it));
 const declaredFrom = (st: St, s: Shipment, broker: string) => s.checklist.filter((it) => (it.owner === broker || declaresFrom(st, s, broker, it.type))
   && !askingBank(it) && !isAsk(it) && (it.type !== "DO" || sentBack(it)) && !(refusingBank(it) && sentBack(it)) && it.type !== "MANDATE");
 
@@ -331,18 +341,16 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     // a required document the declaration is made from that isn't in, or isn't with the broker: approved once it is
     for (const it of declaredFrom(st, s, a.org)) {
       if (sentBack(it) || gateOf(it) === "release" || fromFiling(it)) continue;
-      const owner = { org: it.owner ?? "", or: msg("part.sender") }, n = out.length;
-      // a document no rule requires, that the importer chose to add, flags only; so does one whose figures fill no box of
-      // the declaration (a certificate or permit not in yet: the owner, OD-05). The freight invoice fills box 28 where the
-      // value adds the freight (EXW, FCA, FAS, FOB): missing, it holds the approval (the owner, 7 December; audit DT-02)
-      const optional = optionalAsked(s, it.rule) || (!SHEET_TYPES.includes(it.type) && !(it.type === "FREIGHT" && valuationUses(st, s, "FREIGHT")));
+      // (who sends it: the broker itself, for a client off Sila whose document it is: "you", never the client's name)
+      const owner = { org: rowSender(s, it) ?? "", or: msg("part.sender") }, n = out.length;
+      const optional = onlyFlags(st, s, it);
       // (what stands, and what to do about it where it holds the approval: a document only flagged never says to wait for
       // it, under "Signing doesn't wait for these", D466)
       // (the fact alone, and with what to do about it: the step waits on it)
       const held = (code: string, said: (yes: boolean) => Msg) => { const fact = renderBi(said(false), { st, s }); out.push(optional ? { ...flag(code, fact.en, fact.ar), fact } : { ...holds(code, said(true), { st, s }), fact }); };
       if (keptByImporter(it) || (rowDocId(it) && !seesDoc(st, s, a.org, rowDocId(it)!))) held("not_released", (yes) => msg("decl.notReleased", { doc: labelOf(it), imp: { org: s.importer, or: msg("part.importer") }, then: then(yes) }));
       else if (awaitsConfirm(it)) out.push(notes("to_confirm", msg("decl.toConfirm", { doc: labelOf(it), owner }), { st, s }));
-      else if (!rowChecked(it)) held("missing", (yes) => msg("decl.notSent", { you: { key: it.owner === a.org ? "you" : "other" }, owner, doc: labelOf(it), then: then(yes) }));
+      else if (!rowChecked(it)) held("missing", (yes) => msg("decl.notSent", { you: { key: rowSender(s, it) === a.org ? "you" : "other" }, owner, doc: labelOf(it), then: then(yes) }));
       for (const x of out.slice(n)) x.on = it.key;
     }
     // a plain error a check found (the invoice doesn't add up, another consignee, a document used on another file, a

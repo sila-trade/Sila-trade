@@ -8,7 +8,7 @@ import { isApproval, permitsFirst } from "../process";
 import { BANK_ACTS, throughBanks, type BankSet, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
 import { customsReview } from "../declared";
-import { SHEET_TYPES } from "../procedure";
+import { approvalAwaits, SHEET_TYPES } from "../procedure";
 import { releasePlan } from "../view";
 import { isLicensed } from "../roles";
 import { licenceLapsed } from "../policy";
@@ -119,6 +119,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   { const team = Object.values(st.people ?? {}).filter((p) => p.org === s.broker && !p.left);
     if (!s.broker || !team.length || (team.some((p) => isLicensed(p)) && !licenceLapsed(st, s.broker))) e.add("broker:licensed"); }
   if (!s.checklist.some((i) => holdsApproval(i) && SHEET_TYPES.includes(i.type) && !askingBank(i) && !isAsk(i) && !refusingBank(i))) e.add("sheet:clear");
+  // (every document whose absence holds the approval is in, whoever sends it: the importer's own freight invoice too,
+  // procedure.ts approvalAwaits)
+  if (!st.orgs || !st.people || !st.mandates || !approvalAwaits(st as Parameters<typeof approvalAwaits>[0], s).length) e.add("in:declared");
   // the broker has the documents: none in is still with the importer to send on to it (view.ts releasePlan). Its
   // declaration is approved from them; run C5, 14 December, the broker was led to approve while six documents waited
   // with the importer and its own sheet said signing waited for them
