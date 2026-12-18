@@ -1,6 +1,5 @@
 import { countOf, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, lowerFirst, noStop } from "../i18n";
-import { fmtHomeAt } from "../format";
 import { declarationOf, declStage, isDeclared, landIn, progress, releaseOf } from "./engine";
 import type { Shipment, State } from "./types";
 import { sentBack } from "./rows";
@@ -10,7 +9,6 @@ import { sentBack } from "./rows";
 // the core, the screens lay it out).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const kwd = (n: number, whole = true): Bi => ({ en: fmtHomeAt(n, "en", whole ? 0 : undefined), ar: fmtHomeAt(n, "ar", whole ? 0 : undefined) });
 
 /** Under the file's row on customs' desk: where its documents stand, and the declaration once filed. */
 export function customsNotesWords(s: Shipment): Bi[] {
@@ -24,11 +22,11 @@ export function customsNotesWords(s: Shipment): Bi[] {
 }
 
 /** Duty at stake on a signal, on the value, or on a line the export declaration states otherwise. */
-export const atStakeWords = (n: number): Bi => { const k = kwd(n); return edged(fragment(msg("customs.atStakeWords.1", { k: { text: k } })), " ", ""); };
-export const dutyAtStakeWords = (n: number): Bi => { const k = kwd(n); return renderBi(msg("customs.dutyAtStakeWords.1", { k: { text: k } })); };
-export const lineAtStakeWords = (n: number): Bi => { const k = kwd(n); return fragment(msg("customs.lineAtStakeWords.1", { k: { text: k } })); };
+export const atStakeWords = (n: number): Bi => edged(fragment(msg("customs.atStakeWords.1", { k: { money: n, digits: 0 } })), " ", "");
+export const dutyAtStakeWords = (n: number): Bi => renderBi(msg("customs.dutyAtStakeWords.1", { k: { money: n, digits: 0 } }));
+export const lineAtStakeWords = (n: number): Bi => fragment(msg("customs.lineAtStakeWords.1", { k: { money: n, digits: 0 } }));
 /** What a duty-free claim waives, or leaves at stake. */
-export const claimStakeWords = (n: number, pass: boolean): Bi => { const k = kwd(n, false); return pass ? fragment(msg("customs.claimStakeWords.1", { k: { text: k } })) : fragment(msg("customs.claimStakeWords.2", { k: { text: k } })); };
+export const claimStakeWords = (n: number, pass: boolean): Bi => fragment(msg(pass ? "customs.claimStakeWords.1" : "customs.claimStakeWords.2", { k: { money: n } }));
 
 /** Customs' request for proof of the price paid: answered, or asked on its day. */
 export const remitAskedWords = (q: { state: string; at: string; answer?: { at: string } }): Bi => (q.state === "answered"
@@ -73,8 +71,8 @@ export const askSendWords = (n: number): Bi => (n === 0 ? b("Send", "أرسلو�
 /** The notice customs had before arrival, in days. */
 export const noticeDaysWords = (n: number): Bi => countOf("day", n);
 /** The duty at stake across the signals, and a signal's own beside others'. */
-export const signalsStakeWords = (n: number): Bi => renderBi(msg("customs.dutyAtStakeWords.1", { k: { text: kwd(n, false) } }));
-export const signalStakeWords = (n: number): Bi => edged(fragment(msg("customs.signalStake", { k: { text: kwd(n) } })), " ", "");
+export const signalsStakeWords = (n: number): Bi => renderBi(msg("customs.dutyAtStakeWords.1", { k: { money: n } }));
+export const signalStakeWords = (n: number): Bi => edged(fragment(msg("customs.signalStake", { k: { money: n, digits: 0 } })), " ", "");
 /** No signals: the checks still waiting for documents, or what they note. */
 export function noSignalsWords(waiting: number, checks: number, noted: Bi[]): Bi {
   if (waiting) return renderBi(msg("customs.noSignals.waiting", { waiting: { n: waiting }, checks: { n: checks } }));

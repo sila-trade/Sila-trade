@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment, counted } from "./msg";
+import { msg, renderBi, fragment, counted, type MsgCtx } from "./msg";
 import type { Bi } from "../i18n";
 import type { reviewSummary } from "./review";
 import type { State } from "./types";
@@ -16,7 +16,7 @@ export const stillCompletingWords = (n: number): Bi => renderBi(msg("review.stil
 export const stillToGiveWords = (supplier: boolean, papersLeft: number): Bi => supplier ? b("hasn't given its checklist yet", "لم تقدّم قائمتها بعد")
   : fragment(msg("reviewWords.stillToGiveWords.1", { count: counted("paper", papersLeft) }));
 /** A broker's own licence, confirmed for the person. */
-export const brokerLicenceWords = (person: Bi): Bi => fragment(msg("reviewWords.brokerLicenceWords.1", { person: { text: person, owns: true } }));
+export const brokerLicenceWords = (st: MsgCtx["st"], person: string): Bi => fragment(msg("reviewWords.brokerLicenceWords.1", { person: { person, owns: true } }), { st });
 /** Another company on Sila by the same name: the same one twice, or one passing as another. */
 export const sameNameWords = (other: Bi): Bi => fragment(msg("review.sameNameLine.1", { v: { text: other } }));
 /** A paper Sila can't check with its issuer, checked by the reviewer: who, and when. */

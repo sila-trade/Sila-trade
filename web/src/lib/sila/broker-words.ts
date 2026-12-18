@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment, counted } from "./msg";
+import { countOf, msg, renderBi, fragment, counted, type MsgCtx } from "./msg";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { itemsNamed } from "./catalog";
@@ -72,7 +72,7 @@ export const askedOfYouWords = (id: string) => ({
 
 /** A client's past files, folded; who issues a document; when it is due (the relative day as the reader reads it). */
 export const pastFilesWords = (n: number): Bi => renderBi(msg("broker.pastFilesWords.1", { n: { n: n } }));
-export const issuedByWords = (org: Bi): Bi => fragment(msg("broker.issuedByWords.1", { v: { text: org } }));
+export const issuedByWords = (st: MsgCtx["st"], org: string): Bi => fragment(msg("broker.issuedByWords.1", { v: { org } }), { st });
 export const dueWords = (when: Bi): Bi => fragment(msg("broker.dueWords.1", { when: { text: when } }));
 /** The customs system's printout the declaration number was taken from. */
 export const printoutWords = (name: string): Bi => renderBi(msg("broker.printoutWords.1", { same: { code: `${name}` } }));

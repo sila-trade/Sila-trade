@@ -130,7 +130,8 @@ describe("the lines a supplier may name for its transport document (D232)", () =
 
 describe("a colleague who left (D235)", () => {
   it("what was written stays, and one writes to someone else at the company", () => {
-    expect(leftWords(b("Ali Al-Enezi"), b("Doha Port Clearance")).note.en)
+    const st = { orgs: { dpc: { short: b("Doha Port Clearance") } }, people: { ali: { name: b("Ali Al-Enezi") } } } as never;
+    expect(leftWords(st, "ali", "dpc").note.en)
       .toBe("Ali Al-Enezi no longer works at Doha Port Clearance. What you wrote to each other stays here; to write, choose someone at Doha Port Clearance above.");
   });
 });

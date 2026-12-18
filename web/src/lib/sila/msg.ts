@@ -1,6 +1,6 @@
 import { dateFormat, fmtDate, fmtFils, fmtHomeAt, fmtMoney, fmtWhen, numberFormat, relDays } from "../format";
 import { type Bi, type Lang, arFem, listIn, lowerFirst, owns, tidy } from "../i18n";
-import { customsAt, docNamed, docOn, type OnFile } from "./catalog";
+import { COUNTRY, customsAt, docNamed, docOn, type OnFile } from "./catalog";
 import { HOME } from "./home";
 import { partAr } from "./parties";
 import { tariffNamed } from "./tariff";
@@ -50,6 +50,8 @@ export type RefOf = {
   n: { n: number };
   /** a number or a reference, as written */
   code: { code: string };
+  /** a country, by its ISO code: named as Sila names it in each language */
+  country: { country: string };
   /** a choice's key */
   key: { key: string };
   /** words given in both languages (what a person typed, a row's own label). `noun`: a document's or a thing's
@@ -205,6 +207,10 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       if (!name && x.or) { const or = x.or; return { text: (start) => { const t = render(or, lang, ctx, start); return lang === "en" && x.owns ? owns(t) : t; } }; }
       return lang === "en" && x.owns && name ? owns(name) : name ?? "—";
     }
+    case "country": {
+      const x = r as RefOf["country"];
+      return (COUNTRY[x.country] ?? { en: x.country, ar: x.country })[lang];
+    }
     case "money": {
       const x = r as RefOf["money"];
       return "currency" in x ? fmtMoney(x.money, x.currency, lang) : x.fils ? fmtFils(x.money, lang) : fmtHomeAt(x.money, lang, x.digits);
@@ -255,5 +261,5 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
 }
 /** an item of a list: its kind from its shape */
 const kindOf = (r: Ref): MsgKind => ("goods" in r ? "goods" : "doc" in r ? "doc" : "docType" in r ? "docType" : "row" in r ? "row" : "name" in r ? "name" : "org" in r ? "org" : "person" in r ? "person" : "money" in r ? "money" : "date" in r ? "date" : "when" in r ? "when" : "n" in r ? "n"
-  : "code" in r ? "code" : "key" in r ? "key" : "text" in r ? "text" : "msg" in r ? "msg" : "list");
+  : "country" in r ? "country" : "code" in r ? "code" : "key" in r ? "key" : "text" in r ? "text" : "msg" in r ? "msg" : "list");
 const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a));

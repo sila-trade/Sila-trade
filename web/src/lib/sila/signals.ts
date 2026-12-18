@@ -110,7 +110,7 @@ export function valueReview(st: State, s: Shipment) {
       else {
         const stand = priceStand(v.ratio), state = stand.state, pct = Math.round(v.ratio * 100);
         // (from every country where the line's own has no price)
-        const src = v.world ? fragment(msg("signals.valueReview.1", { from: { text: from } })) : from;
+        const src = v.world ? fragment(msg("signals.valueReview.1", { from: { country: l.origin ?? "" } })) : from;
         // where it stands first, then the two prices it rests on; duty-free goods have no duty at stake however low
         const free = lineOf(l.hs)?.rate === 0 && v.ratio < LOOK_CLOSELY;
         const atMsg = msg("signals.benchmark", { stand: { text: stand.word }, pct: { code: String(pct) }, declared: { money: v.declared, digits: 2 }, per: { text: v.per }, src: { text: src },
@@ -184,7 +184,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   for (const a of exp ? [...openAlerts(exp).filter((x) => x.kind === "registry"), ...confirmed] : []) {
     const why = a.kind === "sanctions" ? b("Because the supplier is on a sanctions list, as Sila's reviewer confirmed", "لأن المورد مدرج في قائمة عقوبات، كما أكّد مراجع صلة")
       : b("Because the supplier's registry record changed and nobody has cleared the change", "لأن سجل المورد التجاري تغيّر ولم يُراجع التغيير أحد");
-    out.push({ key: `supplier-${a.id}`, level: "high", why, text: fragment(msg("signals.signalsOf.3", { exp: { text: exp!.short }, text: { text: a.text, noun: true }, sure: { key: a.state === "confirmed" ? "yes" : "no" } })) });
+    out.push({ key: `supplier-${a.id}`, level: "high", why, text: fragment(msg("signals.signalsOf.3", { exp: { org: s.exporter }, text: { text: a.text, noun: true }, sure: { key: a.state === "confirmed" ? "yes" : "no" } }), { st }) });
   }
   // a GCC anti-dumping duty in force on the goods, from the file's codes and origin as soon as it opens, well before the
   // declaration: its rate, whose rate it is and the instruction, and its amount once the invoice gives the value

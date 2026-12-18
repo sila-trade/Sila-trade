@@ -3009,7 +3009,7 @@ export const leavesFrom = (s: Shipment): Bi => {
   return at.ar.includes(country.ar) ? at : { en: at.en, ar: `${at.ar}، ${country.ar}` };
 };
 /** A country inside a sentence: "the United Arab Emirates", "Spain". */
-export const landInMsg = (cc: string) => msg("word.landIn", { land: { text: land(cc) }, the: { key: ["AE", "GB", "US"].includes(cc) ? "yes" : "no" } });
+export const landInMsg = (cc: string) => msg("word.landIn", { land: { country: cc }, the: { key: ["AE", "GB", "US"].includes(cc) ? "yes" : "no" } });
 export const landIn = (cc: string): Bi => fragment(landInMsg(cc));
 /** The full bans (regulation/requirements.ts, `full`): the boycott law, the UN's goods bans. */
 const FULL_BANS = REQUIREMENTS.filter((r) => r.kind === "prohibition" && r.full);
@@ -3160,7 +3160,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
     // (the file's own answer first: the goods leave from a free zone, whatever the companies' records say; OD-76, M18)
     ...(s.origin.freeZone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.fileFreeZone", { from: { text: landIn(s.origin.from ?? country) } })) }
       : zone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.freeZone", { who: { org: (producer?.freeZone ? producer : exp)?.id ?? "", or: msg("part.seller") }, zone: { text: zone } }), { st }) }
-      : exp?.freeZone && producer ? { state: "open" as const, detail: fragment(msg("engine.originClaim.3", { exp: { text: exp.short }, freeZone: { text: exp.freeZone }, producer: { text: producer.short, owns: true } }), { st }) }
+      : exp?.freeZone && producer ? { state: "open" as const, detail: fragment(msg("engine.originClaim.3", { exp: { org: exp.id }, freeZone: { text: exp.freeZone }, producer: { org: producer.id, owns: true } }), { st }) }
         : { state: "ok" as const }) });
   const bad = proofs.filter((p) => p.state === "fails"), unsure = proofs.filter((p) => p.state === "open" || (p.state === "missing" && p.key !== "form"));
   const said = (p: OriginProof): Bi => (p.detail ? renderBi(msg("line.docSays", { doc: { name: p.need }, said: { text: p.detail } })) : p.need);
@@ -3218,7 +3218,7 @@ function originOpened(s: Shipment, inv: Doc): Check | undefined {
   const said = [...new Set((inv.lines ?? []).filter((l) => (l.part ?? 1) === 1).map((l) => l.origin).filter(Boolean))];
   if (said.length !== 1 || !COUNTRY[s.origin.country] || said[0] === s.origin.country) return undefined;
   return { key: "origin", label: b("Origin agrees", "المنشأ متطابق"), state: "warn", docs: [inv.id],
-    detail: renderBi(msg("engine.originOpened", { said: { text: land(said[0]) }, file: { text: land(s.origin.country) } })) };
+    detail: renderBi(msg("engine.originOpened", { said: { country: said[0] }, file: { country: s.origin.country } })) };
 }
 
 /**
@@ -3252,7 +3252,7 @@ function originDiffs(file: Line[], inv: Doc, coo: Doc | undefined): { text: Bi; 
     const parts = ccs.map((cc) => ({ cc, on: joinBi(said.filter((x) => x.cc === cc).map((x) => x.on)) }));
     diffs.push({ docs: said.filter((x) => x.doc && x.cc !== l.origin).map((x) => x.doc!),
       // (the goods line named where the file has several: one alone is the file's goods, named beside it already)
-      text: (() => { const on = parts.map((p) => fragment(msg("engine.origin.on", { land: { text: land(p.cc) }, on: { text: p.on } })));
+      text: (() => { const on = parts.map((p) => fragment(msg("engine.origin.on", { land: { country: p.cc }, on: { text: p.on } })));
         return fragment(msg("engine.origin.lines", { many: { key: file.length > 1 ? "yes" : "no" }, goods: { text: b(noStop(l.desc.en), noStop(l.desc.ar)) }, origins: { text: { en: listIn(on.map((x) => x.en), "en", { and: false }), ar: on.map((x) => x.ar).join("، و") } } })); })() });
   });
   return diffs;
@@ -3381,7 +3381,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     const unstated = (inv.lines ?? []).filter((l) => !l.origin);
     if (unstated.length) return { key: "origin", label, state: "warn", docs: [inv.id],
       detail: renderBi(msg("engine.origin.unstated", { inv: { docType: "INV", short: true }, items: { list: unstated.slice(0, 2).map((l) => ({ text: { en: l.desc?.en ? lowerFirst(noStop(l.desc.en)) : l.hs, ar: l.desc?.ar ? noStop(l.desc.ar) : l.hs } })), join: "bare" }, more: { code: unstated.length > 2 ? `${unstated.length - 2}` : "" } }), { s }) };
-    return originOpened(s, inv) ?? { key: "origin", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [...new Set(file.map((l) => l.origin))].map((cc) => ({ text: land(cc) })) } })) };
+    return originOpened(s, inv) ?? { key: "origin", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [...new Set(file.map((l) => l.origin))].map((cc) => ({ country: cc })) } })) };
   }
   // (of a file with goods of both groups, the claim that falls short, else the file's own: cooIn)
   const claims = originClaims(st, s), claim = claims.find((c) => c.state === "fail") ?? claims.find((c) => c.state === "warn") ?? claims[0];
@@ -3978,7 +3978,7 @@ export function readDocument(
       const out = lines.map((l) => ({ ...l, value: Math.round(l.value * fob * 100) / 100 }));
       const eu = ["ES", "DE", "IT", "FR", "NL", "BE", "PL", "PT"].includes(cc);
       const ref = hash(`${s.id}ex`).slice(-12).toUpperCase();
-      return { ...base, number: eu ? `26${cc}${ref.slice(0, 4)}E${ref.slice(4)}7` : `EX-${cc}-26-${ref.slice(-8)}`, issuingBody: EXPORT_CUSTOMS[cc] ?? renderBi(msg("engine.readDocument.1", { cc: { text: land(cc) } })),
+      return { ...base, number: eu ? `26${cc}${ref.slice(0, 4)}E${ref.slice(4)}7` : `EX-${cc}-26-${ref.slice(-8)}`, issuingBody: EXPORT_CUSTOMS[cc] ?? renderBi(msg("engine.readDocument.1", { cc: { country: cc } })),
         currency: s.currency, lines: out, total: sumBy(out, "value"), packages, grossKg: gross, netKg: net, date: addDays(etd, -2), ...opts.extra };
     }
     case "KTIR": {

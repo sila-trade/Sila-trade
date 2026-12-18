@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment, edged } from "./msg";
+import { countOf, msg, renderBi, fragment, edged, type MsgCtx } from "./msg";
 import type { Bi } from "../i18n";
 import { regimeOf } from "./agency";
 import { POSTS } from "./catalog";
@@ -80,7 +80,7 @@ export const officerCountsWords = (views: number, reviews: number, questions: nu
 ];
 
 /** Adding the first person at a company opens its account. */
-export const opensAccountWords = (org: Bi): Bi => edged(fragment(msg("orgWords.opensAccountWords.1", { v: { text: org, owns: true } })), " ", "");
+export const opensAccountWords = (st: MsgCtx["st"], org: string): Bi => edged(fragment(msg("orgWords.opensAccountWords.1", { v: { org, owns: true } }), { st }), " ", "");
 /** Signing a brokerage's appointment. */
 export const signAppointmentWords = (broker: string): Bi => renderBi(msg("org.signAppointment", { broker: { text: { en: broker, ar: broker }, owns: true } }));
 /** A broker the importer invited or appointed, until it registers; then, on Sila, its appointment to sign. */

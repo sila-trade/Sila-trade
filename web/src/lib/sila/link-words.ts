@@ -2,7 +2,7 @@ import { modeTerms, travelsBy } from "./mode-words";
 import { type Bi, arFem, kgIn, listBi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
 import { fmtDate, kwDay, relDays } from "../format";
-import { counted, msg, renderBi, fragment, edged } from "./msg";
+import { counted, msg, renderBi, fragment, edged, type MsgCtx } from "./msg";
 import { COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, billType } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
@@ -424,8 +424,8 @@ export const handOverAskWords = (s: Shipment, org: string): Bi => org === s.expo
 
 /** A person at another company, gone from it, in a conversation with them (messages.tsx): what was written stays, and one
  * writes to someone else there. */
-export function leftWords(person: Bi, org: Bi) {
-  return { note: fragment(msg("link.leftWords.1", { person: { text: person }, v: { text: org } })) };
+export function leftWords(st: MsgCtx["st"], person: string, org: string) {
+  return { note: fragment(msg("link.leftWords.1", { person: { person }, v: { org } }), { st }) };
 }
 
 /**

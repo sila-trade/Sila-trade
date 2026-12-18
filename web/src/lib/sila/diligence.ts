@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment } from "./msg";
+import { countOf, msg, renderBi, fragment, type Msg } from "./msg";
 import type { Bi } from "../i18n";
 import { HOME as HOME_SITE } from "./home";
 import { COUNTRY, DOC } from "./catalog";
@@ -35,17 +35,18 @@ export const DD_NAME: Record<DdKey, Bi> = {
 export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?: Bi } {
   const domain = (o?.email ?? "").split("@")[1]?.toLowerCase() ?? "";
   if (c.key === "papers" && c.items?.length) {
-    const named = (i: NonNullable<DdCheck["items"]>[number]): Bi => {
+    const named = (i: NonNullable<DdCheck["items"]>[number]): Msg => {
       // (the paper by its name in each language and its number: a check made before the number was kept reads it off the label)
       const d = i.paper ? DOC[i.paper]?.name : undefined;
-      return i.paper && d ? renderBi(msg("diligence.paperNamed", { doc: { docType: i.paper, number: i.number ?? i.label.slice(d.en.length).trim() } })) : b(i.label, i.label);
+      return i.paper && d ? msg("diligence.paperNamed", { doc: { docType: i.paper, number: i.number ?? i.label.slice(d.en.length).trim() } }) : msg("diligence.paperLabel", { label: { name: b(i.label, i.label) } });
     };
     const line = (i: NonNullable<DdCheck["items"]>[number]): Bi => {
-      const n = named(i);
-      if (i.finding === "made") return fragment(msg("diligence.findingOf.1", { n: { text: n } }));
-      if (i.finding === "copied") return fragment(msg("diligence.findingOf.2", { n: { text: n } }));
-      if (i.finding === "old") return fragment(msg("diligence.findingOf.3", { n: { text: n }, detail: { code: `${i.detail ?? ""}` } }));
-      return fragment(msg("diligence.findingOf.4", { n: { text: n }, detail: { code: i.detail ? `${i.detail}` : "" } }));
+      // (each line opens with the paper, its capital kept)
+      const n = { msg: named(i), opens: true as const };
+      if (i.finding === "made") return fragment(msg("diligence.findingOf.1", { n }));
+      if (i.finding === "copied") return fragment(msg("diligence.findingOf.2", { n }));
+      if (i.finding === "old") return fragment(msg("diligence.findingOf.3", { n, detail: { code: `${i.detail ?? ""}` } }));
+      return fragment(msg("diligence.findingOf.4", { n, detail: { code: i.detail ? `${i.detail}` : "" } }));
     };
     return { title: b("Papers that may not be the company's own", "أوراق قد لا تكون أوراق الشركة نفسها"), lines: c.items.map(line),
       means: b("A company's papers are files issued to it and held by it. Ask it for its own before relying on them.", "أوراق الشركة ملفات صادرة لها وتحتفظ بها. اطلبوا منها أوراقها قبل الاعتماد عليها.") };
@@ -117,7 +118,6 @@ export function countryRisk(code?: string): CountryRisk | undefined {
   if (c !== HOME && fatf.monitored.includes(c)) return "monitored";
   return undefined;
 }
-const countryName = (c: string) => COUNTRY[c] ?? b(c, c);
 // (a count of days after a preposition in Arabic: "قبل 12 يوماً")
 const daysAfter = (n: number): Bi => ({ en: countOf("day", n).en, ar: countOf("day", n, "of").ar });
 const RISK_TEXT: Record<CountryRisk, Bi> = {
@@ -224,7 +224,7 @@ export function accountOf(given: string, bank: string | undefined): { country?: 
   // an IBAN that fails its own digits: accountProblem says so
   if (form && !a?.valid) return {};
   if (a && c && c.country !== a.country)
-    return { country: a.country, bic: c.bic, problem: renderBi(msg("diligence.accountOf.1", { bic: { code: `${c.bic}` }, country: { text: countryName(c.country) }, country2: { text: countryName(a.country) } })) };
+    return { country: a.country, bic: c.bic, problem: renderBi(msg("diligence.accountOf.1", { bic: { code: `${c.bic}` }, country: { country: c.country }, country2: { country: a.country } })) };
   if (a) return { country: a.country, ...(c ? { bic: c.bic } : {}) };
   if (!c) return { problem: b("Give the bank's SWIFT code beside an account number that isn't an IBAN", "أدخلوا رمز سويفت البنك بجانب رقم حساب ليس رقم آيبان") };
   return { country: c.country, bic: c.bic };
@@ -330,7 +330,7 @@ export function givenProblems(o: Org): { registry?: Bi; bank?: Bi } {
   // (an account in a country FATF calls countermeasures on and the US embargoes: no buyer in Kuwait pays into it. One under
   // a US embargo alone is a risk the bank weighs: riskOf, audit LWC-03)
   const embargo = at?.country && countryRisk(at.country) === "embargo" && fatf.callForAction.includes(at.country)
-    ? renderBi(msg("diligence.givenProblems.1", { country: { text: countryName(at.country) }, embargo: { text: riskText(at.country, "embargo") } })) : undefined;
+    ? renderBi(msg("diligence.givenProblems.1", { country: { country: at.country }, embargo: { text: riskText(at.country, "embargo") } })) : undefined;
   const bank = acct ?? at?.problem ?? embargo;
   return { ...(registry ? { registry } : {}), ...(bank ? { bank } : {}) };
 }
@@ -380,21 +380,21 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   }
   // the company's own country
   const cr = countryRisk(o.country);
-  if (cr) f.push({ risk: cr === "monitored" ? "medium" : "high", on: "country", text: renderBi(msg("diligence.risk", { on: { key: "country" }, country: { text: countryName(o.country) }, risk: { text: riskText(o.country ?? "", cr) } })) });
+  if (cr) f.push({ risk: cr === "monitored" ? "medium" : "high", on: "country", text: renderBi(msg("diligence.risk", { on: { key: "country" }, country: { country: o.country }, risk: { text: riskText(o.country ?? "", cr) } })) });
   // the bank account on its record
   const acct = o.kyb && o.kyb.checks.bank.state !== "missing" ? iban(o.kyb.checks.bank.source.en) : undefined;
   if (acct && !acct.valid) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.3", { iban: { code: `${acct.iban}` } })) });
   else if (acct) {
     const ar = countryRisk(acct.country);
-    if (ar) f.push({ risk: ar === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { text: countryName(acct.country) }, risk: { text: riskText(acct.country!, ar) } })) });
-    else if (o.country && acct.country !== o.country) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.4", { country: { text: countryName(acct.country) } })) });
+    if (ar) f.push({ risk: ar === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { country: acct.country }, risk: { text: riskText(acct.country!, ar) } })) });
+    else if (o.country && acct.country !== o.country) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.4", { country: { country: acct.country } })) });
   }
   // the account it gave, where its record holds none at risk and it doesn't fail on its own (givenProblems): by its IBAN,
   // or the SWIFT code beside it. An account under a US embargo alone is said here (audit LWC-03)
   const g = o.kyb?.given;
   if (g?.iban && !f.some((x) => x.on === "bank") && !givenProblems(o).bank) {
     const at = accountOf(g.iban, g.bank), gr = at.country && !at.problem ? countryRisk(at.country) : undefined;
-    if (gr) f.push({ risk: gr === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { text: countryName(at.country!) }, risk: { text: riskText(at.country!, gr) } })) });
+    if (gr) f.push({ risk: gr === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { country: at.country! }, risk: { text: riskText(at.country!, gr) } })) });
   }
   // politically exposed people
   const pep = check(o, "pep");
@@ -412,7 +412,7 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   else if (relevant(own)) f.push({ risk: "high", on: "ownership", text: b("A parent company is on a sanctions list", "شركة أم في قائمة عقوبات") });
   for (const c of new Set(own?.countries ?? [])) {
     const r = countryRisk(c);
-    if (r) f.push({ risk: r === "monitored" ? "medium" : "high", on: "ownership", text: renderBi(msg("diligence.risk", { on: { key: "parent" }, country: { text: countryName(c) }, risk: { text: riskText(c, r) } })) });
+    if (r) f.push({ risk: r === "monitored" ? "medium" : "high", on: "ownership", text: renderBi(msg("diligence.risk", { on: { key: "parent" }, country: { country: c }, risk: { text: riskText(c, r) } })) });
   }
   // the contact domain
   const dom = check(o, "domain");

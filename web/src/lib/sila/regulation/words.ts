@@ -46,6 +46,6 @@ export function antiDumpingSaid(ad: { law: string; rate: number; named?: string;
   const by = INSTRUMENT[ad.law]?.short ?? { en: ad.law, ar: ad.law };
   return renderBi(msg("ad.rate", { rate: { code: String(ad.rate) }, whose: { key: ad.named ? "named" : ad.one ? "one" : ad.annex !== undefined ? "annex" : "other" }, named: { code: ad.named ?? "" },
     annex: { code: ad.annex !== undefined ? String(ad.annex) : "" }, limited: { key: ad.only ? "yes" : "no" }, only: { text: ad.only ?? b("", "") },
-    via: { key: ad.exportedFrom ? "yes" : "no" }, land: { text: ad.exportedFrom ? fragment(msg("word.landIn", { land: { text: COUNTRY[ad.exportedFrom] ?? b(ad.exportedFrom, ad.exportedFrom) }, the: { key: ["AE", "GB", "US"].includes(ad.exportedFrom) ? "yes" : "no" } })) : b("", "") }, by: { text: by },
+    via: { key: ad.exportedFrom ? "yes" : "no" }, land: { text: ad.exportedFrom ? fragment(msg("word.landIn", { land: { country: ad.exportedFrom }, the: { key: ["AE", "GB", "US"].includes(ad.exportedFrom) ? "yes" : "no" } })) : b("", "") }, by: { text: by },
     kuwait: { key: ad.noInstruction ? "no" : "yes" } }));
 }

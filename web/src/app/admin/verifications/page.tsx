@@ -83,7 +83,7 @@ export default function Verifications() {
             const inviter = st.requests.find((r) => r.to === v.org);
             return (
               <div key={v.id} data-row className="grid"><Card>
-                <CardHeader title={<OrgLine org={o} />} sub={[v.person && say(brokerLicenceWords(st.people[v.person]?.name ?? { en: "", ar: "" })), v.id, fmtDate(v.at, lang),
+                <CardHeader title={<OrgLine org={o} />} sub={[v.person && say(brokerLicenceWords(st, v.person)), v.id, fmtDate(v.at, lang),
                   o.kind === "broker" ? say(AD_VERIFICATIONS_UI.customsBrokerage) : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (o.carrier?.provider === "SMDG" ? say(PARTY.line.name) : say(AD_VERIFICATIONS_UI.carrierOrAgent)) : o.kind === "bank" ? say(PARTY.bank.name) : "",
                   L(COUNTRY[o.country] ?? { en: o.country, ar: o.country }), o.email].filter(Boolean).join(" · ")} action={v.state !== "pending_review" && <Badge tone={verifiedTone(v.state)}>{v.state === "verified" ? say(AD_VERIFICATIONS_UI.verified) : say(AD_VERIFICATIONS_UI.rejected)}</Badge>} />
                 {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} onView={setView} onCheck={canCheckByHand(st, me.actor, v) ? (key) => checkByHand(me.actor, v.id, key) : undefined} /> : <ul className="divide-y divide-line">

@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment, edged } from "./msg";
+import { countOf, counted, msg, renderBi, fragment, edged } from "./msg";
 import type { Bi } from "../i18n";
 import type { BriefFigures } from "./brief";
 import { POSTS } from "./catalog";
@@ -20,7 +20,7 @@ export const thisWeekWords = (n: number): Bi => fragment(msg("brief.thisWeekWord
 export const productRowWords = (n: number, flagged: number): Bi => fragment(msg("brief.productRow", { n: { n }, flagged: { n: flagged } }));
 export const reviewedOfWords = (reviewed: number, of: number): Bi => fragment(msg("brief.reviewedOf", { reviewed: { n: reviewed }, of: { n: of } }));
 /** On how many files the duty at stake rests, and from what. */
-export const stakeOnWords = (staked: number): Bi => fragment(msg("brief.stakeOnWords.1", { staked: { text: files(staked) } }));
+export const stakeOnWords = (staked: number): Bi => fragment(msg("brief.stakeOnWords.1", { staked: counted("file", staked, "of") }));
 
 /**
  * The brief's summary, one line each: how far ahead of arrival the files came; the problems the checks found; the duty
