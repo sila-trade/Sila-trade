@@ -106,7 +106,7 @@ describe("run F", () => {
   it("the bank's desk reads its step on the file: the credit settled, it releases the documents; nothing else of its own", () => {
     const bank = Object.values(st.orgs).find((o) => o.kind === "bank")!.id;
     const s = Object.assign(st.shipments[0], { payment: "lc", bank }) as Shipment;
-    st.bankSets = [...(st.bankSets ?? []), { id: "BS-F2", shipment: s.id, to: bank, from: s.exporter, docs: [], at: AT, presentedAt: AT, received: true,
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-F2", shipment: s.id, to: bank, org: s.exporter, docs: [], at: AT, presentedAt: AT, received: true,
       acts: [{ kind: "complying", at: AT, ref: "STB-HON-F2" }], advice: { at: AT, ref: "STB-PAY-F2", currency: "USD", amount: 33900 }, drawee: { pay: true, at: AT, by: "p-x" } } as never];
     expect(desk(s, Date.parse(AT))).toBe(`Release the documents to ${st.orgs[s.importer].short.en}`);
   });
@@ -114,7 +114,7 @@ describe("run F", () => {
   it("the collecting bank's desk: nothing to act on for a draft accepted and not due yet; due, it records the payment", () => {
     const bank = Object.values(st.orgs).find((o) => o.kind === "bank")!.id;
     const s = Object.assign(st.shipments[0], { payment: "cad", collection: "da", bank }) as Shipment;
-    st.bankSets = [...(st.bankSets ?? []), { id: "BS-F1", shipment: s.id, to: bank, from: s.exporter, docs: [], at: AT, presentedAt: AT, received: true,
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-F1", shipment: s.id, to: bank, org: s.exporter, docs: [], at: AT, presentedAt: AT, received: true,
       acts: [{ kind: "accepted", at: AT, ref: "STB-ACC-F1", maturity: "2027-01-09T00:00:00.000Z" }] } as never];
     expect(desk(s, Date.parse(AT))).toBeUndefined();
     expect(desk(s, Date.parse("2027-01-09T09:00:00.000Z"))).toBe("Record the draft's payment");

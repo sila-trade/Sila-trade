@@ -49,7 +49,7 @@ describe("goods consigned to the importer under a collection", () => {
     s.payment = "cad"; s.bank = "qibla";
     s.wentAhead = [{ step: "consigned", type: "AWB", at: "2026-10-01T09:00:00.000Z", org: s.exporter, by: "x",
       open: [{ code: "consigned_to_buyer", reason: b("The air waybill names the importer as consignee", "-") }] }];
-    st.bankSets = [...(st.bankSets ?? []), { id: "BS-T", shipment: s.id, to: "qibla", docs: [], acts: [{ kind, at: "2026-10-02T09:00:00.000Z" }] } as never];
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-T", shipment: s.id, org: s.exporter, to: "qibla", docs: [], acts: [{ kind, at: "2026-10-02T09:00:00.000Z" }] } as never];
     return { st, s };
   };
   it("stays listed until the seller is paid, and while the documents came back unpaid", () => {

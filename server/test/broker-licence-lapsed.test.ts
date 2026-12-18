@@ -86,7 +86,7 @@ describe("a brokerage's customs broker licence that has run out", () => {
     expect(lead().title).toBe("Renew your customs broker licence");
     // the documents returned to the seller unaccepted, the importer closes the file: no approval comes, and nothing is
     // asked of the broker for it (the broker's view carries no collection: it learns it as the file closes; view.ts)
-    st.bankSets = [...(st.bankSets ?? []), { id: "BS-T", shipment: id, to: bank, docs: [], acts: [{ kind: "returned", at: AT }] } as never];
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-T", shipment: id, org: st.shipments.find((x) => x.id === id)!.exporter, to: bank, docs: [], acts: [{ kind: "returned", at: AT }] } as never];
     s().bankSettled = AT;
     COMMANDS.cancelShipment(st, imp, id, "The documents came back unaccepted");
     expect(lead().title).not.toBe("Renew your customs broker licence");

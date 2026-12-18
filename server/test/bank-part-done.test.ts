@@ -15,7 +15,7 @@ describe("a bank's file once its space closed", () => {
     const s = st.shipments.find((x) => x.id === "SF-26-0389")!;
     s.payment = "cad"; s.bank = "qibla";
     if (settled) s.bankSettled = "2026-10-03T09:00:00.000Z";
-    st.bankSets = [...(st.bankSets ?? []), { id: "BS-T", shipment: s.id, to: "qibla", docs: [],
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-T", shipment: s.id, org: s.exporter, to: "qibla", docs: [],
       acts: [{ kind: "paid", at: "2026-10-02T09:00:00.000Z", ref: "QB-PAY-1" }, { kind: "remitted", at: "2026-10-03T09:00:00.000Z", ref: "QB-REM-1" }] } as never];
     return linkClosedWords(st, s, st.orgs.qibla).spaceClosed;
   };

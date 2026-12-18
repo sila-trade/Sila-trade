@@ -33,7 +33,7 @@ describe("where the original bills are", () => {
   it("follows them from the seller to the bank, and the bank's release, as each party reads it", () => {
     // (Qibla Bank, the issuing bank, works outside Sila: where they are is its to know)
     expect(originalsAt(st, file())).toBe("viaBank");
-    const set = { id: "BDS-T", shipment: FILE, to: "qibla", docs: [], presentedAt: AT, by: "p-somchai" } as never as NonNullable<State["bankSets"]>[number];
+    const set = { id: "BDS-T", shipment: FILE, org: file().exporter, to: "qibla", docs: [], presentedAt: AT, by: "p-somchai" } as never as NonNullable<State["bankSets"]>[number];
     st.bankSets = [set];
     expect(originalsAt(st, file())).toBe("seller");
     expect(originalsLine(st, file(), "kap")?.en).toBe("the original bills of lading haven't been sent to your bank yet");

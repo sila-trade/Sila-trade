@@ -83,7 +83,7 @@ describe("the release by a bank not on Sila", () => {
     st.orgs[file().bank!].member = true;
     // nothing presented to it on Sila yet: it doesn't have them to release
     expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(false);
-    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: file().bank!, docs: file().checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai" } as never];
+    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, org: file().exporter, to: file().bank!, docs: file().checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai" } as never];
     // presented there but the paper originals not in yet: nothing it can release (R1 by hand on Test, 5 November)
     expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(false);
     st.bankSets!.find((x) => x.id === "BDS-TEST")!.received = { at: AT, by: "p-x" } as never;
@@ -103,7 +103,7 @@ describe("the release by a bank not on Sila", () => {
   it("while a bank on Sila holds the documents it honoured, the importer waits on it with the release from its notice to hand", () => {
     st.orgs[file().bank!].member = true;
     const s = file();
-    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai", received: { at: AT, by: "p-x" }, acts: [{ kind: "complying", ref: "QB-EX-1", at: AT, by: "p-x" }] } as never];
+    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, org: s.exporter, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai", received: { at: AT, by: "p-x" }, acts: [{ kind: "complying", ref: "QB-EX-1", at: AT, by: "p-x" }] } as never];
     const v = viewFor(st, "kap"), p = planFor(v.shipments.find((x) => x.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never);
     expect(p.tone).toBe("wait");
     expect(p.secondary?.kind).toBe("bankRelease");
@@ -128,7 +128,7 @@ describe("the release by a bank not on Sila", () => {
   it("once recorded, the importer's step no longer waits on a set presented in Sila", () => {
     // the seller presented its documents to the bank's link, and the bank recorded nothing there
     const s = file();
-    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai" } as never];
+    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, org: s.exporter, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai" } as never];
     const planOf = () => { const v = viewFor(st, "kap"); return planFor(v.shipments.find((x) => x.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never); };
     expect(planOf()).toMatchObject({ title: "Settle with Qibla Bank to receive the documents", primary: { kind: "bankRelease" } });
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
