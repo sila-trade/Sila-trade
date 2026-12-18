@@ -2220,6 +2220,8 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- link-words.ts, as it says each
   "link.eblRegisterWords.1": { en: "This shipment's transport document is an {ebl}: it is issued, held and passed only between companies registered on Sila. Send your documents now. Register before the {short} {to, select, issued {is issued to you} other {reaches you}}.", ar: "مستند نقل هذه الشحنة هو {ebl}: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم الآن، وسجّلوا قبل أن {to, select, issued {يصدر {short} إليكم} other {يصل إليكم {short}}}.", p: { ebl: "docType", short: "docType", to: "key" } },
   "link.linkClosedWords.1": { en: "{reason}. Contact Sila to reinstate it.", ar: "{reason}. تواصلوا مع صلة لإعادة تفعيله.", p: { reason: "code" } },
+  // (the cancelled file's lead, under its date: who closed it and why, as each party reads it; act-words.ts leadWordsOf)
+  "lead.cancelledBy": { en: "{you, select, yes {You} other {{by}}} cancelled it: {why}.", ar: "{you, select, yes {ألغيتموه} other {ألغاه {by}}}: {why}.", p: { you: "key", by: "org", why: "text" } },
   "link.linkClosedWords.2": { en: "Cancelled on {at}", ar: "أُلغي في {at}", p: { at: "date" } },
   "link.linkClosedWords.3": { en: "Your company works in Sila: sign in to open {id} there.", ar: "تعمل شركتكم في صلة: سجّلوا الدخول لفتح {id} هناك.", p: { id: "code" } },
   // a bank's file once its part ended: its last act, with its reference, and when (link-words.ts bankPartDone)

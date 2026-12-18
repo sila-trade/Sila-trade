@@ -361,8 +361,8 @@ export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
   const where = { from: { key: m.exporter && st.orgs[m.exporter] ? "exp" : m.country ? "land" : "any" }, exp: { org: m.exporter ?? "" }, land: { text: m.country ? m.regions?.length ? fragment(msg("word.regionsIn", { regions: { list: m.regions.map((r) => ({ text: r })) }, land: { text: landIn(m.country) } })) : landIn(m.country) : { en: "", ar: "" } } };
   const p = lower(m.product);
   return m.action === "ban"
-    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, ...where, hazard: { text: m.hazard }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ?? { en: "", ar: "" } } }), { st }))
-    : spelled(renderBi(msg("agencyRules.measureText.2", { p: { text: p }, ...where, hazard: { text: m.hazard } }), { st }));
+    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, ...where, hazard: { text: lower(m.hazard) }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ? lower(m.except) : { en: "", ar: "" } } }), { st }))
+    : spelled(renderBi(msg("agencyRules.measureText.2", { p: { text: p }, ...where, hazard: { text: lower(m.hazard) } }), { st }));
 }
 
 /** The instrument a measure rests on, where the corpus registers it (MOCI 216/2026), and the customs instruction that

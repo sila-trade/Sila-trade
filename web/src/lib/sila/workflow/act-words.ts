@@ -24,7 +24,7 @@ import { arFem, lowerFirst, upperFirst } from "../../i18n";
 import { versionChanges } from "../doc-words";
 import { collectsAtPremises, modeTerms, termOf } from "../mode-words";
 import { certBody, originalsOwed, originalsWhat, originalsWhatList, sentSet } from "../originals";
-import { brokerAwaited, brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
+import { brokerAwaited, brokerDeclinedOf, cancellationOf, cancelledBy, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
@@ -1015,7 +1015,11 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   const s = deal ? dealView(file, deal) : file;
   // (a file cancelled: the day it was, as every party reads it)
   const cancelled = cancellationOf(s);
-  if (cancelled) return { tone: "done", title: msg("link.linkClosedWords.2", { at: { date: cancelled.at } }) };
+  // (and who closed it, with the reason everyone on it was promised: "Cancelled on 18 Dec" alone, manual run 4.4)
+  if (cancelled) {
+    const by = cancelledBy(st as Partial<Pick<State, "people">>, s)!, why = (l: "en" | "ar") => cancelled.reason[l].trim().replace(/[.\s]+$/, "");
+    return { tone: "done", title: msg("link.linkClosedWords.2", { at: { date: cancelled.at } }), body: msg("lead.cancelledBy", { you: { key: by === org ? "yes" : "no" }, by: { org: by }, why: { text: { en: why("en"), ar: why("ar") } } }) };
+  }
   const account = accountWords(st, org);
   if (account) return account;
   // (the file being closed through its credit's cancellation: that is where it stands, whatever held it before)

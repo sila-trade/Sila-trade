@@ -3293,7 +3293,8 @@ function sharing(st: State, s: Shipment): Shipment[] {
 function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, told: Bi = why, gone?: string) {
   // (filed and never released: the goods weren't cleared, said so in the history; audit SCN-003)
   const uncleared = filedInCustoms(s) && !isReleased(s);
-  s.cancelled = { at: now(), by, reason: why };
+  // (the company that closed it, read by everyone on the file with its reason: manual run 4.4)
+  s.cancelled = { at: now(), by, org: a.org, reason: why };
   dropUnsigned(st, s);
   for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
   // the files whose checks named this one, and every other live file carrying one of its papers (another importer's

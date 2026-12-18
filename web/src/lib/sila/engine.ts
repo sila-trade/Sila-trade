@@ -494,6 +494,9 @@ export function exemptible(st: Pick<State, "rules" | "posts">, s: Shipment, it: 
 /** The optional documents that would help this file's goods through, not asked for yet and not sent by everyone who
  * would send one (goodToAddFrom): shown as good to add. */
 export function goodToAdd(st: Pick<State, "rules" | "posts" | "docs">, s: Shipment): Rule[] {
+  // (filed in the customs system, nothing on the file changes: the owner, 6 December, DOC-001; a filed file still offered
+  // "Add it to the list" for an insurance certificate, manual run 4.4)
+  if (filedInCustoms(s)) return [];
   const kw = tariffLines(s.lines);
   return rulesAt(st).filter((r) => r.optional && ruleApplies(r, s, kw) && !wanted(r, s) && goodToAddFrom(st, s, r).length > 0);
 }
@@ -1884,7 +1887,9 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   // a ban the deciding body put on these goods: its measure, with its reference; the decision stays the body's
   const inForce = measuresOn(st, s).filter((m) => m.action === "ban"), bans = inForce.filter((m) => wholeBan(st, s, m));
   const banWords = (m: Measure) => ({ body: { text: measureBody(st, m) }, ref: { code: m.ref }, product: { text: b(lowerFirst(m.product.en), m.product.ar) }, land: { text: m.country ? COUNTRY[m.country] ? landIn(m.country) : b(m.country, m.country) : { en: "", ar: "" } },
-    hazard: { text: m.hazard }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ?? b("", "") } });
+    // (the reason and the exception sit inside the sentence, in lower case as the goods do: "suspended (Pending a safety
+    // review)", manual run 4.5)
+    hazard: { text: b(lowerFirst(m.hazard.en), m.hazard.ar) }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ? b(lowerFirst(m.except.en), m.except.ar) : b("", "") } });
   if (bans.length) {
     const said = bans.map((m) => renderBi(msg("engine.measureBan", { ...banWords(m), from: { key: m.country ? "land" : "any" } }), { st }));
     out.push({ key: "measures", label: checkLabel("measures"), state: "fail", docs: [], ban: true, bars: catalogued("engine.t5"), detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
@@ -3939,9 +3944,10 @@ export function readDocument(
     ? { ...l, batch: `${l.hs.slice(0, 4)}-${hash(`${l.hs}|${s.id}|${i}`).slice(-5).toUpperCase()}`, produced: addDays(etd, -30 - i * 7), expires: addDays(etd, 365 - i * 60) } : l));
   const kucasQty = lines.reduce((n, l) => n + l.qty, 0);
   // a transport document, the sea waybill as much as the bills (catalog.ts TRANSPORT_ITEMS): its vessel and voyage on one by
-  // sea (SEA_BILLS), its flight on an air waybill
+  // sea (SEA_BILLS), its flight on an air waybill; where the goods are discharged, the file's post (the sheet's box 20 read
+  // "—" on every file made here: manual run 4.4)
   if (TRANSPORT_ITEMS.includes(type))
-    return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: leavesFrom(s), container: s.refs.container, plate: s.refs.plate, vessel: SEA_BILLS.includes(type) ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: SEA_BILLS.includes(type) ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined,
+    return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: leavesFrom(s), ...(POSTS[s.post] ? { pod: { ...POSTS[s.post].name } } : {}), container: s.refs.container, plate: s.refs.plate, vessel: SEA_BILLS.includes(type) ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: SEA_BILLS.includes(type) ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined,
       // (a bill of title under a credit or a collection, made out to order as those usually ask: audit DCT-03)
       ...(TITLE_BILLS.includes(type) && throughBanks(s) ? { madeOut: "to_order" as const } : {}), ...opts.extra };
   switch (type) {

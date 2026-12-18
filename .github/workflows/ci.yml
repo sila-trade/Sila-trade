@@ -337,7 +337,7 @@ jobs:
           - group: defects
             suites: defects defects-money choices broker-clients
           - group: turns
-            suites: advance-paper sharing everyone-exceptions functions
+            suites: advance-paper sharing everyone-exceptions functions turns
           - group: documents
             suites: exempt samples transport functions-demo regulated
     name: live (${{ matrix.group }})
