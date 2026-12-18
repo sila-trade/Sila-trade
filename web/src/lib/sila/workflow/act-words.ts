@@ -1359,8 +1359,8 @@ const draftAnswer = (st: St, s: Shipment, now?: number, approved = true): Msg =>
   const bl = draftBill(s), note = bl?.notes.at(-1);
   if (note && now !== undefined && Date.parse(note.at) === now) return msg("notice.applyRules.2", { note: { text: { en: note.text.replace(/[.\s]+$/, ""), ar: note.text.replace(/[.\s]+$/, "") } } });
   const waits = bl && approved ? [bl.issuer, bl.shipper].find((o) => !eblReady(st as never, o)) : undefined;
-  return !waits ? msg("notice.applyRules.2", { note: { text: { en: "Ready to issue", ar: "جاهزة للإصدار" } } })
-    : waits === bl!.issuer ? msg("notice.applyRules.2", { note: { text: { en: "Issued once Sila has verified your company", ar: "يصدر بعد أن توثّق صلة شركتكم" } } })
+  return !waits ? msg("notice.draftAnswer.ready")
+    : waits === bl!.issuer ? msg("notice.draftAnswer.verified")
     : msg("act.answerBl.1", { waits: { org: waits } });
 };
 /** The bank's kinds of act each act of the table is recorded as (actions.ts bankAct). */

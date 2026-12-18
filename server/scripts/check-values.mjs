@@ -31,6 +31,8 @@ const CLASSES = [
   ["a number turned into text", "{ n: number }", /^`\$\{[\w.!?]*\b(?:length|count)\}`$/],
   ["a message rendered and passed as text", "{ msg: msg(\"…\") }", /^(?:spelled\()?(?:fragment|renderBi)\((?:msg\(|MSG\b)/],
   ["words written in code", "a message of the catalogue ({ msg: msg(\"…\") }) or a choice of the message ({ key })", /\bb\(\s*["'`][^"'`]*[A-Za-zء-ي]{2}|^["'][^"']*[A-Za-zء-ي]{2}[^"']*["']$|^`(?:[^`$]|\$(?!\{))*[A-Za-zء-ي]{2}/],
+  // (or written straight into the two languages: { en: "Sent to the bank", ar: … }, the planted case of 18 December)
+  ["words written in code", "a message of the catalogue ({ msg: msg(\"…\") }) or a choice of the message ({ key })", /^\{\s*en:\s*(?:"[^"]*[A-Za-z]{2}|'[^']*[A-Za-z]{2}|`[^`]*[A-Za-z]{2})/],
 ];
 
 const closeAt = (src, j) => { let depth = 1, q = j;

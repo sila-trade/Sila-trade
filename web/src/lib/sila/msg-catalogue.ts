@@ -434,6 +434,8 @@ export const MESSAGES = {
   "notice.applyInvoice.1": { en: "Also needed: {label} · {file}", ar: "مطلوب أيضاً: {label} · {file}", p: { label: "text", file: "code" } },
   "notice.applyGoods.1": { en: "Kuwait's tariff calls for it on these goods", ar: "تشترطه التعرفة الكويتية لهذه البضاعة" },
   "notice.applyRules.1": { en: "Documents needed changed · {file}", ar: "تغيّرت المستندات المطلوبة · {file}", p: { file: "code" } },
+  "notice.draftAnswer.ready": { en: "Ready to issue.", ar: "جاهزة للإصدار." },
+  "notice.draftAnswer.verified": { en: "Issued once Sila has verified your company.", ar: "يصدر بعد أن توثّق صلة شركتكم." },
   "notice.applyRules.2": { en: "{note}.", ar: "{note}.", p: { note: "text" }, moved: true },
   "notice.creditDocs.1": { en: "Also asked under the {credit}: {names} · {file}", ar: "مطلوب أيضاً بموجب {credit}: {names} · {file}", p: { names: "text", file: "code", credit: "docType" }, moved: true },
   "notice.creditDocs.2": { en: "The credit {ref} calls for {n, plural, one {it} other {them}}{by, select, none {} other {: present by {by}}}", ar: "{n, plural, zero {يطلبها} one {يطلبه} two {يطلبها} few {يطلبها} many {يطلبها} other {يطلبها}} الاعتماد {ref}{by, select, none {} other {: يُقدَّم بحلول {by}}}", p: { ref: "code", n: "n", by: "date" } },
