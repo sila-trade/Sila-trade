@@ -440,7 +440,7 @@
      "DDP"
     ]
    },
-   "why": "Under EXW the seller hands the goods over at its premises and arranges no carriage (Incoterms 2020 EXW A4)."
+   "why": "The seller, as shipper, gets the bill and sends it: under C and D rules as the transport document it provides (Incoterms 2020 A6), under F rules as the usual proof of delivery it provides, the buyer having booked the line (FCA, FAS, FOB A6, B4); it names the line that issues it. Under EXW the seller hands the goods over at its premises and is no shipper (EXW A4, A6)."
   },
   {
    "act": "declaration.prepare",

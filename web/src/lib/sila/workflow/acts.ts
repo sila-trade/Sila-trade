@@ -368,7 +368,7 @@ export const ACTS: Act[] = [
     // received; the owner's runs: the forwarder waits for the proforma, then the payment or the credit)
     by: "booking", stage: "shipping", done: "loaded|in:transport", entry: ["loaded"], when: { books: ["buyer"] }, outside: true },
   // (an eBL the seller's carriage brings: the seller names the line that issues it in Sila)
-  { id: "line.name", fromRow: true, quietOpen: true, source: "Incoterms 2020 A4 (the seller contracts for carriage); DCSA eBL 3.0 (the carrier issues)",
+  { id: "line.name", fromRow: true, quietOpen: true, source: "Incoterms 2020 A6 (the seller provides the transport document, or under F rules the usual proof of delivery); DCSA eBL 3.0 (the carrier issues)",
     by: "supplier", asks: "importer", stage: "shipping", done: "bill:issuer", entry: ["asked:seller-docs"], if: (st, s) => issuingInSila(st, s) && (billRow(s)?.owner === s.exporter || (!!s.line && billRow(s)?.owner === s.line)) },
   // (an eBL is issued only between companies Sila has verified: the issuer before it drafts, the shipper before the issue;
   // the company gives its papers, Sila's reviewer verifies them)
