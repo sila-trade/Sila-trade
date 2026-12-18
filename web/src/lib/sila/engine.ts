@@ -1761,25 +1761,16 @@ export function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[
   const kgs = all.map(kgOf).filter((x) => x > 0), pks = all.map(pkOf).filter((x) => x > 0);
   const kgOff = kgs.length > 1 && !kgAgree(Math.max(...kgs), Math.min(...kgs)), pkOff = new Set(pks).size > 1;
   const ds = all.filter((d) => (kgOff && kgOf(d) > 0) || (pkOff && pkOf(d) > 0));
-  const says = (d: Doc) => ({
-    en: listIn([kgOff && kgOf(d) ? `${fmt(kgOf(d))} kg` : "", pkOff && pkOf(d) ? countOf("package", pkOf(d)).en : ""].filter(Boolean), "en"),
-    ar: listIn([kgOff && kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", pkOff && pkOf(d) ? countOf("package", pkOf(d)).ar : ""].filter(Boolean), "ar"),
-  });
-  const name = (d: Doc) => ({ en: docOn(s, d.type).en.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()), ar: docOn(s, d.type).ar });
+  // what a document states: its weight and its packages, where they are what disagrees
+  const says = (d: Doc): Msg => msg("check.validity.pass", { certs: { list: [...(kgOff && kgOf(d) ? [{ msg: msg("engine.kg", { kg: { code: fmt(kgOf(d)) } }) }] : []), ...(pkOff && pkOf(d) ? [counted("package", pkOf(d))] : [])], join: "and" } });
   // the odd one out: matches none of the others, while the others all match each other
   const odd = oddWeights(ds);
-  if (!odd) {
-    return {
-      en: listIn(ds.map((d) => `the ${name(d).en} states ${says(d).en}`), "en").replace(/^t/, "T") + ".",
-      // "stated in": a document's name is masculine or feminine, the verb would have to agree
-      ar: ds.map((d) => `الوارد في ${name(d).ar} ${says(d).ar}`).join("، و") + ".",
-    };
-  }
+  if (!odd) return renderBi(msg("notice.applyRules.lines", { lines: { list: ds.map((d) => ({ msg: msg("engine.weights.states", { doc: { docType: d.type }, says: { msg: says(d) } }) })), join: "each" } }), { s });
   const rest = ds.filter((d) => d !== odd), ref = rest[0];
   const dkg = kgOff && kgOf(odd) && kgOf(ref) ? kgOf(odd) - kgOf(ref) : 0, dpk = pkOff && pkOf(odd) && pkOf(ref) ? pkOf(odd) - pkOf(ref) : 0;
-  const diffEn = listIn([dkg ? `${fmt(Math.abs(dkg))} kg ${dkg > 0 ? "more" : "less"}` : "", dpk ? `${countOf("package", Math.abs(dpk)).en} ${dpk > 0 ? "more" : "fewer"}` : ""].filter(Boolean), "en");
-  const diffAr = listIn([dkg ? `${dkg > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dkg))} كغ` : "", dpk ? `${dpk > 0 ? "بزيادة" : "بنقص"} ${countOf("package", Math.abs(dpk), "of").ar}` : ""].filter(Boolean), "ar");
-  return fragment(msg("engine.weights.odd", { odd: { text: name(odd) }, says: { text: says(odd) }, rest: { text: { en: listIn(rest.map((d) => name(d).en), "en"), ar: listIn(rest.map((d) => name(d).ar), "ar") } }, refSays: { text: says(ref) }, diff: { text: { en: diffEn, ar: diffAr } } }));
+  const diff = { list: [...(dkg ? [{ msg: msg("engine.weights.diffKg", { kg: { code: fmt(Math.abs(dkg)) }, more: { key: dkg > 0 ? "yes" : "no" } }) }] : []),
+    ...(dpk ? [{ msg: msg("engine.weights.diffPk", { pk: counted("package", Math.abs(dpk), "of"), more: { key: dpk > 0 ? "yes" : "no" } }) }] : [])], join: "and" as const };
+  return fragment(msg("engine.weights.odd", { odd: { docType: odd.type }, says: { msg: says(odd) }, rest: { list: rest.map((d) => ({ docType: d.type })), join: "and" }, refSays: { msg: says(ref) }, diff }), { s });
 }
 
 /**
@@ -1956,9 +1947,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       : b("Needs at least two of invoice, packing list and transport document", "يلزم مستندان على الأقل من الفاتورة وقائمة التعبئة ومستند النقل"), docs: [] });
     else {
       const ok = weightsAgree(ds);
-      const parts = ds.map((d) => `${docOn(s, d.type, "short").en} ${[kgOf(d) ? `${fmt(kgOf(d))} kg` : "", d.packages ? `${d.packages} pkgs` : ""].filter(Boolean).join(" / ")}`).join(" · ");
-      const partsAr = ds.map((d) => `${docOn(s, d.type, "short").ar} ${[kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", d.packages ? `${d.packages} طرد` : ""].filter(Boolean).join(" / ")}`).join(" · ");
-      let detail = b(parts, partsAr);
+      // (each document by its name, its weight and its packages: "Invoice 4,860 kg / 42 pkgs · Packing list …")
+      let detail = renderBi(msg("check.validity.pass", { certs: { list: ds.map((d) => ({ msg: msg("engine.weighs", { doc: { docType: d.type, short: true, title: true }, kg: { code: kgOf(d) ? fmt(kgOf(d)) : "" }, pk: { code: d.packages ? `${d.packages}` : "" } }) })), join: "dot" } }), { s });
       if (!ok) detail = weightMismatch(s, ds);
       checks.push({ key: "weights", label: checkLabel("weights"), state: ok ? "pass" : "fail", detail, docs: ds.map((d) => d.id) });
     }
@@ -2844,10 +2834,7 @@ const paperNamed = (item: ChecklistItem, doc: Doc, first: boolean): Bi => {
   const n = item.type === "INV" ? DOC.INV.short : item.label ?? DOC[item.type].name;
   return docRef(first ? n : b(lowerFirst(n.en), n.ar), doc.number);
 };
-const listOf = (xs: Bi[]): Bi => ({
-  en: listIn(xs.map((x) => x.en), "en"),
-  ar: listIn(xs.map((x) => x.ar), "ar", { serial: true }),
-});
+const listOf = (xs: Bi[]): Bi => fragment(msg("check.validity.pass", { certs: { list: xs.map((x) => ({ text: x })), join: "each" } }));
 /** Where else a paper is: the file by its number when it is the same importer's; another importer's file is not named. */
 const onOther = (s: Shipment, other: Shipment, what: Bi, many: boolean): Bi => other.importer === s.importer
   ? fragment(msg("engine.onOther.1", { many: { key: many ? "yes" : "no" }, what: { text: what }, id: { code: `${other.id}` } }))

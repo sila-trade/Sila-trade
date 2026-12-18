@@ -1,8 +1,8 @@
 import { travelsBy, termOf } from "./mode-words";
 import { type Bi, arFem, kgIn, listBi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
-import { fmtDate, kwDay, relDays } from "../format";
-import { counted, msg, renderBi, fragment, edged, type MsgCtx } from "./msg";
+import { kwDay, relDays } from "../format";
+import { counted, msg, renderBi, fragment, edged, dotted, type MsgCtx } from "./msg";
 import { COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, billType } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
@@ -191,7 +191,6 @@ export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: Checklis
   // (sent back for correction once its deadline had passed: none of it left to say, engine.ts dueOf; manual run E1)
   if (deadlineLapsed(it)) return undefined;
   const at = dueOf(it);
-  const day = (l: "en" | "ar") => (at ? `${fmtDate(at, l)} (${relDays(at, l, now)})` : "");
   // (its day as the one formula set it and why, actions.ts redue: by the credit's last day to present, the seller's to
   // meet, said so, as for a line or forwarder issuing it for the seller (runs C15, N180, N183); by the credit's latest
   // shipment date (MT700 44C); before arrival, where customs needs it before its own milestone (manual run 14, M153);
@@ -201,8 +200,9 @@ export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: Checklis
   // latest shipment date it doesn't see: view.ts, run C15, N183)
   if (at && (dueReason(it) === "presentBy" || (dueReason(it) === "shipBy" && s.payment !== "lc"))) return renderBi(msg("link.due.by", { seller: { key: it.owner === s.exporter ? "yes" : "no" }, fem: { key: fem ? "yes" : "no" }, day: { date: at }, rel: { when: at, now, days: true } }));
   const m = at && dueReason(it) === "shipBy" ? renderBi(msg("link.due.shipBy")) : at && dueReason(it) === "arrival" ? MILESTONE.before_arrival.label : rowDueWords(s, it, now);
-  const parts = (l: "en" | "ar") => [m?.[l] ?? "", day(l)].filter(Boolean).join(" · ");
-  return m || at ? b(parts("en"), parts("ar")) : undefined;
+  // (the milestone, then the day and how far off it is: "Before arrival · 14 Oct 2026 (in 3 days)")
+  const day = at ? fragment(msg("link.dueDay", { on: { date: at }, rel: { when: at, now, days: true } })) : undefined;
+  return m || at ? dotted([m, day].filter((x): x is Bi => !!x?.en)) : undefined;
 }
 
 /** A forwarder, line or agent asked on a file declines what it was asked, saying why (party-screen.tsx DeclineAsked):

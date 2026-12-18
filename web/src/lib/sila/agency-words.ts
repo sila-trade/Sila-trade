@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment, counted } from "./msg";
+import { countOf, msg, renderBi, fragment, counted, dotted } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
 import { againName, DOC, reissuedByIssuer } from "./catalog";
@@ -161,7 +161,7 @@ export function agencyNoteWords(st: Pick<State, "orgs">, o: Pick<Org, "id" | "ag
   if (side.plan) { const p = pathShort(o, side.plan.path); parts.push(fragment(msg("line.orgSays", { org: { org: o.id }, said: { text: p } }), { st })); }
   if (side.booked) parts.push(fragment(msg("agency.bookedExpected", { kind: { text: BOOKING[side.booked.kind] }, on: { date: side.booked.on }, place: { text: side.booked.place } })));
   if (side.checked) parts.push(fragment(msg("title.markAgencyChecked.1", { o: { org: o.id } }), { st }));
-  return parts.length ? b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · ")) : undefined;
+  return parts.length ? dotted(parts) : undefined;
 }
 
 /** What a refusal does to the supplier: it goes on its record; under the food scheme two make its food high risk. */

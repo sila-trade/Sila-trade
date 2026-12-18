@@ -10,7 +10,7 @@ import { importerItself } from "./types";
 import { askedBrief } from "./view";
 import type { PageBlock } from "./page";
 import { listBi } from "../i18n";
-import { msg, renderBi, fragment } from "./msg";
+import { msg, renderBi, fragment, dotted } from "./msg";
 import { brokerAskedOn, brokerAwaited, isCancelled } from "./stage";
 
 // The broker's requests (broker/requests/page.tsx), as the brokerage reads them: the shipments its clients asked it to
@@ -72,7 +72,7 @@ export function briefCard(st: State, x: Asked, now: number) {
       { label: b("Route", "المسار"), value: w.route },
       { label: b("Dates", "المواعيد"), value: w.dates },
       { label: b("Terms", "الشروط"), data: { terms: x.incoterm ? termsWords(x) : undefined } },
-      { label: b("Approvals", "الموافقات"), value: approvals && agenciesOn() ? (approvals.length ? b(approvals.map((a) => a.en).join(" · "), approvals.map((a) => a.ar).join(" · ")) : b("None needed", "لا تحتاج إلى موافقات")) : undefined },
+      { label: b("Approvals", "الموافقات"), value: approvals && agenciesOn() ? (approvals.length ? dotted(approvals) : b("None needed", "لا تحتاج إلى موافقات")) : undefined },
       // (once the goods are in, the review before arrival is past: nothing to say of it)
       { label: b("Customs before arrival", "الجمارك قبل الوصول"), value: arrivalCome(x.eta, now) ? undefined : w.customs },
     ] as { label: Bi; value?: Bi; data?: { terms?: Bi } }[]).filter((r) => !!(r.value?.en || r.data?.terms?.en)),

@@ -48,8 +48,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   if (exp) rows.push({ k: b("Beneficiary", "المستفيد"), v: b(listIn([exp.name.en, ...place("en")].filter(Boolean), "en", { and: false }), listIn([exp.name.ar, ...place("ar")].filter(Boolean), "ar", { and: false })) });
   // the beneficiary's bank, as its pro-forma states it: the bank the credit is advised to it through, and paid to
   if (pf?.payBank?.trim()) {
-    const parts = (l: "en" | "ar") => [pf.payBank!.trim(), pf.payBic?.trim() && `SWIFT ${pf.payBic.trim().toUpperCase()}`, pf.payAccount?.trim() && `${l === "en" ? "account" : "الحساب"} ${pf.payAccount.trim()}`].filter(Boolean).join(" · ");
-    rows.push({ k: b("Beneficiary's bank (advising bank)", "بنك المستفيد (البنك المبلِّغ)"), v: b(parts("en"), parts("ar")) });
+    rows.push({ k: b("Beneficiary's bank (advising bank)", "بنك المستفيد (البنك المبلِّغ)"), v: fragment(msg("credit.payBank", { bank: { code: pf.payBank.trim() }, bic: { code: pf.payBic?.trim().toUpperCase() ?? "" }, account: { code: pf.payAccount?.trim() ?? "" } })) });
   }
   if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: fragment(msg("credit.amountAsProforma", { cur: { code: cur }, amount: { text: amount(pf.total) }, pro: { docType: "PROFORMA" }, number: { code: pf.number ?? "" } }), { s }) });
   // the goods as the proforma offers them; their codes and origin as the file has them (the proforma asks neither)

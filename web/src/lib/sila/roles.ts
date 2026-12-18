@@ -1,6 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Me, Perm, Person, State, Ws } from "./types";
 import { PERMS } from "./types";
+import { dotted } from "./msg";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -66,7 +67,7 @@ export function accessOf(ws: Ws, p: Person): Bi {
   const a = ACCESS[ws];
   const parts = [p.admin ? a.admin.name : undefined, ws === "broker" && p.licence ? a.licensed?.name : undefined].filter(Boolean) as Bi[];
   if (!parts.length) return ws === "customs" ? a.member.name : b("Member", "عضو");
-  return { en: parts.map((x) => x.en).join(" · "), ar: parts.map((x) => x.ar).join(" · ") };
+  return dotted(parts);
 }
 
 /** Job title and access in one line, each word once: "Declarations · Admin", "Licensed broker · Admin", "Member". */

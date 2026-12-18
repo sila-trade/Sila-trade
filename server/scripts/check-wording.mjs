@@ -250,7 +250,10 @@ const wasComposed = was.composed ?? { total: totalComposed, files: nowComposed }
 // document catalogue, the demo's seed, the agencies' requirements and tests, the guide, mode-words.ts's terms) hold
 // words by design. (LITERALS=1 lists them, each by its line.)
 const WORD_TABLES = /(?:-ui|-page)\.ts$|\/(?:ui-words|law|library|seed|hs-chapters|catalog|mode-words|guide)\.ts$|\/regulation\/(?:requirements|tests)\.ts$|msg(?:-format|-catalogue)?\.ts$|\.test\.ts$/;
-const LITERAL = [/\b(?:b|tx)\(\s*(?:"[^"\n]*[A-Za-z]{2}[^"\n]*"|`[^`$]*[A-Za-z]{2}[^`$]*`|'[^'\n]*[A-Za-z]{2}[^'\n]*')/g, /\ben:\s*"[^"\n]*[A-Za-z]{2}[^"\n]*",\s*ar:/g];
+// (and a line joined by hand in each language: its parts joined with " · " per language, or a template that picks its
+// words by the language, l === "en" ? …; one helper says it, msg.ts dotted, and the catalogue the rest)
+const LITERAL = [/\b(?:b|tx)\(\s*(?:"[^"\n]*[A-Za-z]{2}[^"\n]*"|`[^`$]*[A-Za-z]{2}[^`$]*`|'[^'\n]*[A-Za-z]{2}[^'\n]*')/g, /\ben:\s*"[^"\n]*[A-Za-z]{2}[^"\n]*",\s*ar:/g,
+  /\.join\(" · "\)/g, /\b(?:l|lang) === "en" \?/g];
 const uncommented = (src) => src.replace(/^\s*(\/\/|\*).*$/gm, "");
 const literalsIn = (src) => LITERAL.reduce((n, re) => n + [...uncommented(src).matchAll(re)].length, 0);
 const nowLiteral = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !WORD_TABLES.test(f))

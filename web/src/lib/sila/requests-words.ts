@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment, counted, edged } from "./msg";
+import { countOf, msg, renderBi, fragment, counted, edged, dotted } from "./msg";
 import type { Bi } from "../i18n";
 import { kwDay, relDays } from "../format";
 import { COUNTRY, POSTS } from "./catalog";
@@ -60,7 +60,7 @@ export function askedBriefWords(st: Pick<State, "orgs">, x: Asked, today = kwDay
     dates: x.etd || x.eta ? (() => {
       const left = x.etd ? (reached(x.etd, today) ? renderBi(msg("requests.askedBriefWords.3", { etd: { date: x.etd } })) : renderBi(msg("requests.askedBriefWords.4", { etd: { date: x.etd } }))) : undefined;
       const at = x.eta ? arrivalWords(x.eta, today) : undefined;
-      return b([left?.en ?? "", at?.en ?? ""].filter(Boolean).join(" · "), [left?.ar ?? "", at?.ar ?? ""].filter(Boolean).join(" · "));
+      return dotted([left, at].filter((x): x is Bi => !!x?.en));
     })() : renderBi(msg("requests.withBooking", { booking: termOf(x, "booking") })),
     customs: x.customs === undefined ? undefined : x.customs ? (agenciesOn() ? fragment(msg("requests.askedBriefWords.5", { imp: { org: x.importer } }), { st })
       : fragment(msg("requests.askedBriefWords.6", { imp: { org: x.importer } }), { st })) : b("Not before arrival", "ليس قبل الوصول") };

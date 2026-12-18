@@ -1,5 +1,5 @@
-import { fragment, msg } from "./msg";
-import { type Bi, lowerFirst, listIn } from "../i18n";
+import { fragment, msg, renderBi, type Msg } from "./msg";
+import { type Bi, listIn } from "../i18n";
 import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
 import { AGENT_ISSUES, cmpDate, declarationOf, dueOf, fromFiling, orderOf } from "./engine";
@@ -95,35 +95,23 @@ export function agencyOf(it: Pick<ChecklistItem, "type" | "agencies">): Bi | und
 /** When a rule applies, in words: transport, origin and terms, then the goods (the tariff's agencies, and the type of goods until the codes are known). */
 export function whenOf(r: Rule): Bi {
   const w = r.when;
-  const list = (xs: string[], lang: "en" | "ar") => listIn(xs, lang, { or: true });
-  const goodsEn = [
-    w.agencies?.length ? `released by ${list(agencyNames(w.agencies).map((a) => a.en), "en")}` : "",
-    w.hs?.length ? `under ${listIn(w.hs, "en", { and: false })}` : "",
-    w.conformity ? "on PAI's conformity list" : "",
-    w.trigger ? lowerFirst(triggerText(w.trigger).en) : "",
-  ].filter(Boolean);
-  const goodsAr = [
-    w.agencies?.length ? `تُفرج عنها ${list(agencyNames(w.agencies).map((a) => a.ar), "ar")}` : "",
-    w.hs?.length ? `ضمن ${listIn(w.hs, "ar", { and: false })}` : "",
-    w.conformity ? "في قائمة المطابقة لدى الهيئة العامة للصناعة" : "",
-    w.trigger ? triggerText(w.trigger).ar : "",
-  ].filter(Boolean);
-  const before = w.goods?.length ? { en: w.goods.map((g) => GOODS[g].name.en).join(" / "), ar: w.goods.map((g) => GOODS[g].name.ar).join(" / ") } : undefined;
-  const en = [
-    w.modes?.map((m) => modeTerms(m).name.en).join(" / "),
-    w.origin === "gcc" ? "GCC origin" : w.origin === "non_gcc" ? "Non-GCC origin" : "",
-    w.from === "gcc" ? "Leaving from a GCC country" : "",
-    w.incoterms?.join(" / "),
-    goodsEn.length ? `Goods ${listIn(goodsEn, "en", { or: true })}${before ? ` (before the codes are known: ${before.en})` : ""}` : before?.en,
-  ].filter(Boolean).join(" · ");
-  const ar = [
-    w.modes?.map((m) => modeTerms(m).name.ar).join(" / "),
-    w.origin === "gcc" ? "منشأ خليجي" : w.origin === "non_gcc" ? "منشأ غير خليجي" : "",
-    w.from === "gcc" ? "مشحونة من دولة خليجية" : "",
-    w.incoterms?.join(" / "),
-    goodsAr.length ? `بضائع ${goodsAr.join(" أو ")}${before ? ` (قبل معرفة الرموز: ${before.ar})` : ""}` : before?.ar,
-  ].filter(Boolean).join(" · ");
-  return en ? { en, ar } : b("Every import", "جميع عمليات الاستيراد");
+  // the goods: released by these bodies, under these codes, on PAI's conformity list, or what the trigger names
+  const goods: Msg[] = [
+    ...(w.agencies?.length ? [msg("rule.when.released", { by: { list: agencyNames(w.agencies).map((a) => ({ text: a })), join: "or" } })] : []),
+    ...(w.hs?.length ? [msg("rule.when.under", { codes: { list: w.hs.map((c) => ({ code: c })), join: "bare" } })] : []),
+    ...(w.conformity ? [msg("rule.when.conformity")] : []),
+    ...(w.trigger ? [msg("check.validity.pass", { certs: { list: [{ text: triggerText(w.trigger) }] } })] : []),
+  ];
+  const before = w.goods?.length ? { list: w.goods.map((g) => ({ text: GOODS[g].name })), join: "slash" as const } : undefined;
+  const parts: Msg[] = [
+    ...(w.modes?.length ? [msg("check.validity.pass", { certs: { list: w.modes.map((m) => ({ text: modeTerms(m).name })), join: "slash" } })] : []),
+    ...(w.origin === "gcc" || w.origin === "non_gcc" ? [msg("rule.when.origin", { o: { key: w.origin } })] : []),
+    ...(w.from === "gcc" ? [msg("rule.when.fromGcc")] : []),
+    ...(w.incoterms?.length ? [msg("check.validity.pass", { certs: { list: w.incoterms.map((t) => ({ code: t })), join: "slash" } })] : []),
+    ...(goods.length ? [msg("rule.when.goods", { goods: { list: goods.map((m) => ({ msg: m, noun: true as const })), join: "or" }, before: before ?? { list: [] }, known: { key: before ? "no" : "yes" } })]
+      : before ? [msg("check.validity.pass", { certs: before })] : []),
+  ];
+  return parts.length ? fragment(msg("check.validity.pass", { certs: { list: parts.map((m) => ({ msg: m })), join: "dot" } })) : renderBi(msg("rule.when.every"));
 }
 /** what the carrier's agent gives on arrival: the delivery order, the journey's temperature records, the master's report on live animals */
 const ARRIVAL: DocType[] = AGENT_ISSUES;

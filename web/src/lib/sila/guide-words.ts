@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment, counted } from "./msg";
+import { msg, renderBi, fragment, counted, dotted } from "./msg";
 import { type Bi, upperFirst } from "../i18n";
 import { actName, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, unpaidInstructionKind } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
@@ -77,7 +77,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
     if (wait && !from) said?.here.add(when.en);
   }
   const shown = parts.filter((x) => x.en);
-  return shown.length ? b(shown.map((x) => x.en).join(" · "), shown.map((x) => x.ar).join(" · ")) : undefined;
+  return shown.length ? dotted(shown) : undefined;
 }
 
 /**

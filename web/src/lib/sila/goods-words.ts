@@ -1,4 +1,4 @@
-import { edged, msg, renderBi, fragment, type RefOf } from "./msg";
+import { edged, msg, renderBi, fragment, type RefOf, dotted } from "./msg";
 import { type Bi, isolate, lowerFirst } from "../i18n";
 import { WIZARD_UI } from "./wizard-ui";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
@@ -63,7 +63,7 @@ export const ratesWords = (date: string): Bi => renderBi(msg("goods.codesConfirm
 export function checksCountWords({ fails, warns, passed, waiting }: { fails: number; warns: number; passed: number; waiting: number }): Bi {
   const head = fails ? fragment(msg("goods.checksCountWords.1", { fails: { n: fails } })) : warns ? fragment(msg("goods.checksCountWords.2", { warns: { n: warns } })) : waiting ? fragment(msg("goods.checksCountWords.3", { passed: { n: passed } })) : b("All passed", "اجتازت كلها");
   const parts = [head, fails > 0 && warns > 0 ? fragment(msg("goods.checksCountWords.2", { warns: { n: warns } })) : undefined, waiting > 0 ? fragment(msg("goods.checksCountWords.5", { waiting: { n: waiting } })) : undefined].filter((x): x is Bi => !!x);
-  return b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · "));
+  return dotted(parts);
 }
 /** The checks folded away: the others, with how many. */
 export const moreChecksWords = (rest: number, issues: boolean): Bi => (issues ? renderBi(msg("goods.checksCountWords.6", { rest: { n: rest } })) : renderBi(msg("goods.checksCountWords.7", { rest: { n: rest } })));

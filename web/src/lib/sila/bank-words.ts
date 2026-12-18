@@ -1,9 +1,9 @@
-import { countOf, msg, renderBi, fragment, counted, edged, type Msg } from "./msg";
+import { countOf, msg, renderBi, fragment, counted, edged, dotted, type Msg } from "./msg";
 import { fileTitled } from "./titles";
 import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock, nowIso } from "./env";
-import { actName, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { actName, actSaid, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { issuedByOf } from "./doc-words";
@@ -80,7 +80,6 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
 }
 
 type Readable = Pick<State, "orgs" | "docs" | "people">;
-const both = (f: (l: "en" | "ar") => string): Bi => ({ en: f("en"), ar: f("ar") });
 
 /** Where a set's originals are before the bank holds them, to follow a line ("…. Originals not sent yet"); nothing once it does. */
 function originalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet, you: boolean, waitSaid: boolean): Bi {
@@ -96,15 +95,13 @@ function originalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet, you:
 export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet, org: string, waitSaid = false): Bi {
   if (!set.to) return b("", "");
   if (replacementOf(set)) return renderBi(msg("bank.setStandingWords.1", { replacedBy: { code: `${replacementOf(set)}` } }));
-  const bank = short(st, set.to);
   const last = actsOf(set)?.[actsOf(set)!.length - 1];
   // before the bank holds the originals: where they are
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
   const orig = originalsWords(st, s, set, set.to === org, waitSaid);
   if (!last) { const w = set.to === org ? toBankYou(s) : toBank(st, s, { org: set.to }); return renderBi(msg("bank.setStandingWords.2", { w: { text: w }, presentedAt: { date: presentedOn(set) }, orig: { text: orig } })); }
   const reader = importerSeat(s, org) ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
-  const act = actName(s, last.kind, actsOf(set), undefined, reader);
-  return both((l) => `${set.to === org ? "" : `${bank[l]}: `}${act[l]}${last.ref ? ` · ${last.ref}` : ""}`);
+  return renderBi(msg("bank.setStanding", { own: { key: set.to === org ? "yes" : "no" }, bank: { org: set.to }, act: { msg: actSaid(s, last.kind, actsOf(set), undefined, reader) }, ref: { code: last.ref ?? "" } }), { st });
 }
 
 /**
@@ -146,7 +143,7 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
       : renderBi(msg("bank.setAtBankWords.unnamed", { named: { key: s.importer && st.orgs[s.importer] ? "yes" : "no" }, imp: { org: s.importer }, credit: { key: credit ? "yes" : "no" } }), { st }),
     // (once it is presented: to the bank it went to; a set made for a bank outside Sila goes to none here)
     presentedTo: set.to ? toBank(st, s, { org: set.to }) : undefined,
-    presentedBy: both((l) => `${short(st, set.org)[l]}${set.through ? (l === "en" ? `, through ${set.through}` : `، عبر ${set.through}`) : ""}`),
+    presentedBy: renderBi(msg("bank.presentedBy", { org: { org: set.org }, through: { code: set.through ?? "" } }), { st }),
     originalsSent: setOriginalsSent(set) ? renderBi(msg("bank.setAtBankWords.9", { courier: { code: `${setOriginalsSent(set)!.courier ?? ""}` } })) : undefined,
     // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step)
     received: receivedOf(set) ? (onReg ? b("eBL received", "استُلمت سند الشحن الإلكتروني") : eucp(st, s) ? b("Presentation received", "استُلم التقديم") : b("Originals received", "استُلمت الأصول")) : undefined,
@@ -161,7 +158,7 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
     shortSent: shortSent(set) ? renderBi(msg("bank.setAtBankWords.5", { courier: { code: `${shortSent(set)!.courier}` } })) : undefined,
     replaced: replacementOf(set) ? renderBi(msg("bank.setAtBankWords.6", { replacedBy: { code: `${replacementOf(set)}` } })) : undefined,
     instructionBy: instructionOf(set) ? renderBi(msg("bank.setAtBankWords.7", { seller: { org: s.exporter, owns: true } }), { st }) : undefined,
-    instruction: instructionOf(set) ? both((l) => `${upperFirst(instructionWhat(st, s, set, instructionOf(set)!)[l])}${instructionOf(set)!.note ? ` · ${instructionOf(set)!.note}` : ""}`) : undefined,
+    instruction: instructionOf(set) ? renderBi(msg("bank.instructionLine", { what: { msg: instructionSaid(st, s, set, instructionOf(set)!) }, note: { code: instructionOf(set)!.note ?? "" } }), { st }) : undefined,
     // (with an eBL on the file the documents are released by endorsing it to the importer)
     toEndorse: renderBi(msg("bank.setAtBankWords.8", { imp: { org: s.importer } }), { st }),
     standing: setStandingWords(st, s, set, org),
@@ -225,7 +222,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
   const endedBy = back ?? act("delivered");
   const settleEnded = !act(take) && endedBy ? actName(s, endedBy.kind, acts) : undefined;
   const draftEnded = !act("dishonoured") ? undefined : back
-    ? renderBi(msg("bank.collectionStepsWords.2", { dishonoured: { text: actName(s, "dishonoured") }, acts: { text: actName(s, "returned", acts) } }))
+    ? renderBi(msg("bank.collectionStepsWords.2", { dishonoured: { msg: actSaid(s, "dishonoured") }, acts: { msg: actSaid(s, "returned", acts) } }))
     : actName(s, "dishonoured");
   return {
     title: da ? b("Documents against acceptance", "المستندات مقابل القبول") : b("Documents against payment", "المستندات مقابل الدفع"),
@@ -568,15 +565,15 @@ export function presentSetWords(st: Pick<State, "orgs" | "docs">, s: Shipment, s
 /** The bank records what it did with a set (bank-acts.tsx RecordAct): the last day to examine, the seller's instruction
  * it acts on, and what it signs. `pick`: the act it records. */
 export function recordActWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet, pick: BankActKind) {
-  const ins = unpaidInstruction(set), seller = short(st, s.exporter);
+  const ins = unpaidInstruction(set);
   // (a collection's documents returned where the seller called for the draft to be protested: the bank signs to both)
-  const name = actName(s, pick, actsOf(set), pick === "returned" && protestOnReturn(s, set));
+  const said = actSaid(s, pick, actsOf(set), pick === "returned" && protestOnReturn(s, set)), name = fragment(said);
   return {
     name,
-    instruction: ins && (pick === "delivered" || (pick === "presented" && unpaidInstructionKind(set) === "amend")) ? both((l) => `${l === "en" ? `${owns(seller.en)} instruction` : `تعليمات ${seller.ar}`}: ${instructionWhat(st, s, set, ins)[l]}.`) : undefined,
+    instruction: ins && (pick === "delivered" || (pick === "presented" && unpaidInstructionKind(set) === "amend")) ? renderBi(msg("bank.instructionOf", { seller: { org: s.exporter, owns: true }, what: { msg: instructionSaid(st, s, set, ins) } }), { st }) : undefined,
     // (goods consigned to this bank go to the importer with the documents' release: what it signs says so, as the act
     // does it; manual run 16, M164: "Documents released to the importer" released the air cargo consigned to it too)
-    signTitle: renderBi(msg("bank.recordActWords.1", { v: { text: name }, id: { code: `${set.id}` },
+    signTitle: renderBi(msg("bank.recordActWords.1", { v: { msg: said }, id: { code: `${set.id}` },
       goods: { key: (pick === "released" || pick === "accepted") && !!bankHoldOf(s) && !holdReleased(s) && holdingBank(s) === set.to ? "yes" : "no" } })),
   };
 }
@@ -812,8 +809,8 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
   return {
     state: finished ? renderBi(msg("bank.importerBankRow.2", { bankSettled: { date: bankSettledAt(s) } })) : !space ? b("Closed", "مغلقة")
       : requestUntil(space) && !bankRole(s, space.to) ? renderBi(msg("bank.importerBankRow.3", { until: { date: requestUntil(space) } })) : b("Open", "مفتوحة"),
-    what: parts.length ? b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · ")) : b("Nothing waiting", "لا شيء بالانتظار"),
-    closed: !space && requestUntil(last) ? both((l) => (l === "en" ? `Closed ${fmtDate(requestUntil(last), "en")}` : `أُغلقت ${fmtDate(requestUntil(last), "ar")}`)) : undefined,
+    what: parts.length ? dotted(parts) : b("Nothing waiting", "لا شيء بالانتظار"),
+    closed: !space && requestUntil(last) ? renderBi(msg("bank.closedOn", { on: { date: requestUntil(last) } })) : undefined,
   };
 }
 

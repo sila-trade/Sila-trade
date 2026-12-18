@@ -83,7 +83,7 @@ export type RefOf = {
   msg: { msg: Msg; inside?: true; opens?: true; clause?: true; noun?: true };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
    * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own; "dot": "A · B", the parts of a line) */
-  list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" | "dot" };
+  list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" | "dot" | "slash" | "each" };
 };
 export type Ref = RefOf[MsgKind];
 
@@ -158,6 +158,9 @@ export const edged = (m: Bi, before: string | Bi = "", after: string | Bi = ""):
 /** A message that is part of a sentence, not its start ("the corrected original" inside "Send Qibla Bank …"): no
  * sentence capital. */
 export const fragment = (m: Msg, ctx: MsgCtx = {}): Bi => ({ en: render(m, "en", ctx, false), ar: render(m, "ar", ctx, false) });
+/** Parts said one after another with a middle dot between them ("SF-26-0417 · Lamps · Shuwaikh Port"), each as it
+ * is: the one way a line joins its parts, never a join written per language. */
+export const dotted = (parts: Bi[]): Bi => fragment(msg("check.validity.pass", { certs: { list: parts.map((x) => ({ text: x })), join: "dot" } }));
 
 /**
  * A count of a thing in both languages, from the catalogue's count message for its noun: "3 documents", "3 مستندات",
@@ -281,7 +284,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       // (documents agree as Arabic agrees with things: one by its own gender, several as a feminine singular)
       const things = x.list.every((item) => "doc" in item || "docType" in item || "row" in item || "name" in item);
       return {
-        text: (start) => (x.join === "dot" ? items(start).join(" · ") : x.join === "stop" ? items(start).join(". ") : x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : x.join === "serial" ? { serial: true } : {})),
+        text: (start) => (x.join === "dot" ? items(start).join(" · ") : x.join === "slash" ? items(start).join(" / ") : x.join === "stop" ? items(start).join(". ") : x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : x.join === "serial" ? { serial: true } : x.join === "each" && lang === "ar" ? { serial: true } : {})),
         n: x.list.length,
         key: !things ? "other" : args.length === 1 && typeof args[0] === "object" ? args[0].key ?? "other" : "f",
       };

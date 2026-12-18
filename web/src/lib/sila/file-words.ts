@@ -1,6 +1,6 @@
 import { termOf } from "./mode-words";
 import { originalsOwed } from "./originals";
-import { countOf, msg, renderBi, counted, fragment } from "./msg";
+import { countOf, msg, renderBi, counted, fragment, dotted } from "./msg";
 import { type Bi, listBi, upperFirst } from "../i18n";
 import { relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
@@ -94,7 +94,7 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
 export const waitingWords = (n: number): Bi | undefined => (n ? fragment(msg("fileWords.customsSwitchWords.2", { count: counted("document", n) })) : undefined);
 export function partyOwesWords(st: Pick<State, "orgs">, s: Shipment, o: string): Bi {
   const owed = s.checklist.filter((i) => rowSender(s, i) === o && isOpen(i));
-  if (owed.length) { const names = itemsNamed(s, owed); return b(names.map((x) => x.en).join(" · "), names.map((x) => x.ar).join(" · ")); }
+  if (owed.length) { const names = itemsNamed(s, owed); return dotted(names); }
   // (the party arranging the clearance owes the broker's name, not a document)
   if (o === clearanceParty(s)) {
     if (clearanceNaming(s)) return renderBi(msg("fileWords.partyOwesWords.1", { n: { org: namedBroker(s) ?? "" } }), { st });
@@ -236,7 +236,7 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
     body: c.deletes ? b("Nobody else has worked on this file yet, so it is deleted: its documents, requests and messages go, and its links stop working. Your company's papers stay on your account. This can't be undone.",
         "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
       : c.bank ? fragment(msg("fileWords.closeWords.3", { bank: { org: c.bank, or: msg("part.bank") } }), { st })
-      : c.goods ? ((g: Bi) => fragment(msg("fileWords.closeWords.4", { g: { text: g }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st }))(short(st, c.goods, b("The bank", "البنك")))
+      : c.goods ? renderBi(msg("fileWords.closeWords.4", { g: { org: c.goods, or: msg("part.bank") }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st })
       : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { carrier: termOf(s, "carrier"), holder: { key: holder ? "yes" : "no" }, holder2: { org: c.holder ?? "", or: msg("part.holder") } }), { st })
       : c.seller && !k ? renderBi(msg("fileWords.close.seller", { importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { org: s.exporter, or: msg("part.supplier"), owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
