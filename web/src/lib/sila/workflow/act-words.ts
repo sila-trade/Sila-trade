@@ -28,7 +28,7 @@ import { brokerAwaited, brokerDeclinedOf, cancellationOf, clearanceParty, isCanc
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
-import { importerSeat, amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
+import { importerHand, importerSeat, amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
 import { isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, deliveredAgainstSaid, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms, canClose } from "../policy";
@@ -244,8 +244,9 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // "Release the eBL to Gulf Horizon Trading" with nothing of the importer's payment it waits for)
   "ebl.release": (st, s) => releaseBody(st, s),
   // (the broker files the approved declaration: who approved it and when, and that the importer marks the goods released)
+  // (said of whoever holds the importer's seat: the broker itself for a client off Sila)
   "declaration.file": (_st, s) => { const d = declarationOf(s);
-    return msg("lead.planOf.488", { by: { person: d.approvedBy ?? "", org: s.broker ?? "" }, on: { date: d.approvedAt }, name: { org: s.importer } }); },
+    return msg("lead.planOf.488", { by: { person: d.approvedBy ?? "", org: s.broker ?? "" }, on: { date: d.approvedAt }, name: { org: importerHand(s) }, you: { key: importerHand(s) === s.broker ? "yes" : "no" } }); },
   // (the originals on paper, by courier or with the truck: what they are, and who acts on one of them; manual run 9, M134)
   "originals.send": (st, s) => { const o = originalsOwed(st, s); if (!o) return undefined;
     const what = originalsWhatList(s, o), one = !o.bills && o.certs.length === 1;
@@ -1032,7 +1033,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   // (filed in the customs system: the broker's part ends there, while the importer marks the goods released)
   const decl = declarationOf(s);
   if (org === s.broker && decl.filedAt && !rel && l.tone !== "do") return { tone: "done", title: msg("lead.planOf.484"),
-    body: msg("lead.planOf.485", { no: { code: decl.tempNo ?? "" }, at: { date: decl.filedAt }, name: { org: s.importer } }) };
+    body: msg("lead.planOf.485", { no: { code: decl.tempNo ?? "" }, at: { date: decl.filedAt }, name: { org: importerHand(s) }, you: { key: importerHand(s) === org ? "yes" : "no" } }) };
   // (a party that handed its documents to another company to send for it, nothing of its own to do: that company sends
   // them, and it may take them back; seller-forwarder)
   const hand = l.tone !== "do" ? handOverBy(s, org) : undefined;

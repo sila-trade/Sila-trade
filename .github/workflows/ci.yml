@@ -335,7 +335,7 @@ jobs:
           - group: imports-plant
             suites: plant crawl broker-quits account payments
           - group: defects
-            suites: defects defects-money choices
+            suites: defects defects-money choices broker-clients
           - group: turns
             suites: advance-paper sharing everyone-exceptions functions
           - group: documents

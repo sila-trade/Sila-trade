@@ -134,40 +134,43 @@ export function orderGoesWords(o: { name: string; email?: string; payment: strin
 /**
  * What the deal chosen in the new-file wizard means for the file (new-shipment.tsx), a line each: who books the main
  * transport (Incoterms 2020: the buyer under E and F rules), the payment's course and any bank's part, a bank's
- * financing, how the bill reaches the importer, and bulk or multimodal carriage. `supplier`: its name once chosen.
+ * financing, how the bill reaches the importer, and bulk or multimodal carriage. `supplier`: its name once chosen;
+ * `client`: a broker opens it for its client.
  */
 export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; collection?: "dp" | "da"; drawing?: { ref: string }; financing?: Financing;
-  mode?: Mode | ""; bill?: BlKind | ""; telex?: boolean; multimodal?: boolean; bulk?: boolean }, supplier?: Bi): Bi[] {
+  mode?: Mode | ""; bill?: BlKind | ""; telex?: boolean; multimodal?: boolean; bulk?: boolean; client?: boolean }, supplier?: Bi): Bi[] {
+  // (said to whoever opens the file: the importer, or a broker opening it for its client, as the order line is)
+  const buyer = { key: d.client ? "client" : "you" };
   const sup = supplier?.en.trim() ? supplier : catalogued("part.supplier");
   // (the supplier by its name where the form has it, in both languages)
   const named = { named: { key: supplier?.en.trim() ? "yes" : "no" }, supplier: { text: sup } };
   const out: Bi[] = [];
   if (d.incoterm) out.push(buyerCarries(d.incoterm)
-    ? catalogued("goodsWords.t20")
-    : renderBi(msg("goods.deal.sellerBooks", { ...named, terms: { key: d.incoterm === "DDP" ? "ddp" : d.incoterm === "CIF" || d.incoterm === "CIP" ? "insured" : "other" } })));
+    ? renderBi(msg("goodsWords.t20", { buyer }))
+    : renderBi(msg("goods.deal.sellerBooks", { ...named, buyer, terms: { key: d.incoterm === "DDP" ? "ddp" : d.incoterm === "CIF" || d.incoterm === "CIP" ? "insured" : "other" } })));
   if (d.payment === "lc" && d.drawing) out.push(renderBi(msg("goods.deal.furtherDrawing", { ...named, lc: { docType: "LC", short: true }, ref: { code: d.drawing.ref }, pro: { docType: "PROFORMA" } })));
-  else if (d.payment === "lc") out.push(renderBi(msg("goods.deal.lc", { pro: { docType: "PROFORMA", of: "it" } })));
+  else if (d.payment === "lc") out.push(renderBi(msg("goods.deal.lc", { pro: { docType: "PROFORMA", of: "it" }, buyer })));
   // the deal first under every payment: the supplier's proforma states it, and its shipping documents follow
-  else if (d.payment === "cad" && d.collection === "da") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "acceptance" } })));
-  else if (d.payment === "cad") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "payment" } })));
-  else if (d.payment === "advance") out.push(renderBi(msg("goods.deal.advance", { pro: { docType: "PROFORMA", of: "it" } })));
+  else if (d.payment === "cad" && d.collection === "da") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "acceptance" }, buyer })));
+  else if (d.payment === "cad") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "payment" }, buyer })));
+  else if (d.payment === "advance") out.push(renderBi(msg("goods.deal.advance", { pro: { docType: "PROFORMA", of: "it" }, buyer })));
   // (nothing sold: no deal comes first; the supplier sends its proforma invoice for customs with its shipping documents)
   else if (d.payment === "ncv") out.push(renderBi(msg("goods.deal.ncv", { pro: { docType: "PROFORMA", of: "it" } })));
-  else if (d.payment) out.push(renderBi(msg("goods.deal.open", { pro: { docType: "PROFORMA", of: "it" } })));
+  else if (d.payment) out.push(renderBi(msg("goods.deal.open", { pro: { docType: "PROFORMA", of: "it" }, buyer })));
   // financed by the bank, as chosen with the file: what it means in practice, the bank deciding it
   const financed = d.financing && financeable(d) ? d.financing : undefined;
-  if (financed === "murabaha") out.push(catalogued("goodsWords.t21"));
-  else if (financed === "trust_receipt") out.push(catalogued("goodsWords.t22"));
+  if (financed === "murabaha") out.push(renderBi(msg("goodsWords.t21", { buyer })));
+  else if (financed === "trust_receipt") out.push(renderBi(msg("goodsWords.t22", { buyer })));
   // by sea, how the bill reaches the importer follows the form agreed
   const banks = throughBanks(d);
   if (d.payment && d.mode === "sea" && d.bill) out.push(d.bill === "ebl"
     ? banks ? catalogued("goodsWords.t23")
-      : catalogued("goodsWords.t24")
+      : renderBi(msg("goodsWords.t24", { buyer }))
     : d.bill === "paper"
       ? banks ? catalogued("goodsWords.t25")
-        : d.telex ? renderBi(msg("goods.deal.telex", { telex: { docType: "TELEX", a: true } }))
-        : catalogued("goodsWords.t26")
-      : catalogued("goodsWords.t27"));
+        : d.telex ? renderBi(msg("goods.deal.telex", { telex: { docType: "TELEX", a: true }, buyer }))
+        : renderBi(msg("goodsWords.t26", { buyer }))
+      : renderBi(msg("goodsWords.t27", { buyer })));
   // (into a Kuwaiti port or the airport, the forwarder's agent there takes the goods from the last carrier and releases
   // them to the holder of this bill: engine.ts underHouseBill)
   if (d.multimodal && d.mode !== "land") out.push(renderBi(msg("goods.deal.multimodal", { bl: { docType: "BL", a: true }, land: { key: "no" } })));

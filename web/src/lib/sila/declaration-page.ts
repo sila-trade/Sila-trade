@@ -6,7 +6,7 @@ import { dutySaid } from "./filing";
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 import { canRecordRelease, type Actor } from "./policy";
 import type { Shipment, State } from "./types";
-import { declarationOf, declStage, releaseOf } from "./engine";
+import { declarationOf, declStage, importerHand, releaseOf } from "./engine";
 import { docOn } from "./catalog";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -24,6 +24,8 @@ const dutyBi = (st: State, s: Shipment): Bi | undefined => {
 
 /** The sheet's steps: approve and sign, file in the customs system, the release; each as the step list lays it out. */
 export function declarationSteps(st: State, s: Shipment, a: Actor): PageStep[] {
+  // (the broker standing in a client off Sila's seat marks the release itself)
+  const inSeat = !!s.clientOff && importerHand(s) === a.org;
   const c = declarationCard(st, s, a), d = declarationOf(s);
   // (a file recorded further along before Sila stopped at the approval: every step done; filed, the release is the step
   // in hand until the importer or the broker marks it)
@@ -52,15 +54,16 @@ export function declarationSteps(st: State, s: Shipment, a: Actor): PageStep[] {
           : b("Before you create the declaration, send the invoice for the Ministry of Foreign Affairs' electronic attestation through the customs system, and attach the attested request to the declaration (Customs Instruction 24/2024).",
             "قبل إنشاء البيان، أرسلوا الفاتورة للتصديق الإلكتروني لدى وزارة الخارجية من خلال النظام الجمركي، وأرفقوا طلب التصديق المعتمد بالبيان (التعليمات الجمركية 24/2024)."),
       ] },
-    // (the file stays open until the importer marks its goods released: the owner, 6 November; the day customs released
+    // (the file stays open until the importer marks its goods released, or its broker in its place for a client off Sila:
+    // the owner, 6 November; the day customs released
     // them, as recorded, a day, never a time)
     { key: "release", name: docOn(s, "RELEASE"), done: b("Released by customs", "أفرجت الجمارك عن البضاعة"), state: state(2),
-      hint: releaseByImporterWords(),
+      hint: releaseByImporterWords(inSeat),
       // (finished work in one line, who, when and the customs reference: manual run E1 again, the broker's sheet left
       // the reference out)
       meta: releaseOf(s) ? { who: st.orgs[releaseOf(s)!.org]?.short, at: releaseOf(s)!.on, ref: releaseOf(s)!.ref } : undefined,
       // (the broker's, while it waits: who marks it, as the hint says before it is the step in hand)
-      text: canRecordRelease(st, a, s) || releaseOf(s) ? [] : [releaseByImporterWords()] },
+      text: canRecordRelease(st, a, s) || releaseOf(s) ? [] : [releaseByImporterWords(inSeat)] },
   ];
 }
 

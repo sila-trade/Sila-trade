@@ -138,7 +138,8 @@ function Wizard({ client }: { client: string }) {
       // with a broker still to accept, the file is shared once they do
       // (a broker invited now: its appointment, signed once it registers, carries the consent)
       // (the clearance left to another party: the importer's own answer, for the broker it names)
-      share: forClient ? f.share && !!st.mandates.find((m) => m.importer === importer && m.broker === me.org.id && m.state === "active")?.shareWithCustoms : arranging ? f.share : (!!to || !!waiting) && f.share && (pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
+      // (a client off Sila: its broker holds its seat, and its choice stands, as the importer's does for its own file)
+      share: forClient ? f.share && (clientOffSila(st, importer) || !!st.mandates.find((m) => m.importer === importer && m.broker === me.org.id && m.state === "active")?.shareWithCustoms) : arranging ? f.share : (!!to || !!waiting) && f.share && (pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
       ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
       ...(telex ? { telex: true } : {}),
@@ -172,7 +173,7 @@ function Wizard({ client }: { client: string }) {
   const sub = tx(knownLaterWords({ mode, bulk }).en, knownLaterWords({ mode, bulk }).ar);
   // where documents would go if they were sent on automatically: each party, with what it uses (the parties the file
   // will name stand in under their own ids, so a new supplier or forwarder, or a broker still to accept, shows by name)
-  const willShare = f.share && (mandate ? !!mandate.shareWithCustoms : mailedYours ? !!brokers.find((m) => m.broker === onSila)?.shareWithCustoms : signing || byEmail ? f.shareNew : false);
+  const willShare = f.share && (forClient && clientOffSila(st, importer) ? true : mandate ? !!mandate.shareWithCustoms : mailedYours ? !!brokers.find((m) => m.broker === onSila)?.shareWithCustoms : signing || byEmail ? f.shareNew : false);
   const stand = (id: string, en: string, ar: string, kind: Org["kind"]) => ({ [id]: { ...(st.orgs[id] ?? {}), id, kind, short: { en, ar }, name: { en, ar } } as Org });
   const pst = { ...st, orgs: { ...st.orgs,
     ...stand("__broker", broker ? st.orgs[broker].short.en : WIZARD_UI.yourBroker.en, broker ? st.orgs[broker].short.ar : WIZARD_UI.yourBroker.ar, "broker"),
@@ -202,7 +203,7 @@ function Wizard({ client }: { client: string }) {
 
   // what this deal means for the file: who books the transport, whether a bank is in it, how the originals travel (goods-words.ts)
   const supplierBi = f.exporter === "__new" ? { en: f.newName.trim(), ar: f.newName.trim() } : st.orgs[f.exporter]?.short;
-  const means = dealMeansWords({ incoterm, payment: f.payment as Payment | "", collection: f.collection, drawing, financing: f.financing || undefined, mode, bill: f.bill, telex, multimodal, bulk }, supplierBi);
+  const means = dealMeansWords({ incoterm, payment: f.payment as Payment | "", collection: f.collection, drawing, financing: f.financing || undefined, mode, bill: f.bill, telex, multimodal, bulk, client: forClient }, supplierBi);
   // a bank holds title to the goods through the documents: under a credit or a collection
   const banks = throughBanks(f);
 

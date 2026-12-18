@@ -46,7 +46,8 @@ export const deliveryOrderFirstWords = (st: Pick<State, "docs" | "orgs">, s: Pic
 };
 
 /** The release, on the broker's sheet: the importer marks it, its goods and its file to close (the owner, 6 November). */
-export const releaseByImporterWords = (): Bi => catalogued("brokerWords.t3");
+/** Who marks the goods released, to the broker: the importer, or the broker itself in a client off Sila's seat. */
+export const releaseByImporterWords = (inSeat = false): Bi => renderBi(msg("brokerWords.t3", { you: { key: inSeat ? "yes" : "no" } }));
 
 /** Without the licence: the sheet goes to the brokerage's licensed brokers, who are told. */
 export const onlyLicensedWords = (approver?: Bi): Bi => renderBi(msg("broker.onlyLicensedWords.1", { approver: { text: approver ?? { en: "", ar: "" } }, approver2: { key: approver ? "yes" : "no" } }));

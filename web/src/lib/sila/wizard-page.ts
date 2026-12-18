@@ -284,7 +284,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     supplier: needOf([[barred, WIZARD_UI.goodsBarred, "said"], [!f.exporter, WIZARD_UI.whoIsYourSupplier], [newSup && !f.newName.trim(), WIZARD_UI.supplierSCompanyName],
       [newSup && !isEmail(f.newEmail), UI.itsEmail], [newSup && !f.newCountry, WIZARD_UI.country], [!country, WIZARD_UI.goodsMadeIn],
       [asksFrom && !leaves, WIZARD_UI.whereDoTheGoodsShip], [asksMarket && !market, WIZARD_UI.localMarketOrFreeZone]]),
-    goods: needOf([[!codesOk || !othersOk, WIZARD_UI.findTheGoods]]),
+    goods: needOf([[!codesOk || !othersOk, WIZARD_UI.whatAreYouImporting]]),
     deal: needOf([[!mode, WIZARD_UI.howDoTheGoodsTravel], [!incoterm, WIZARD_UI.deliveryTerms],
       [!f.payment || (others.length > 0 && !SEVERAL.includes(f.payment)), wizardWords.howPay(newSup ? b(f.newName.trim(), f.newName.trim()) : st.orgs[f.exporter]?.short, forClient)],
       [mode === "sea" && !f.bill, WIZARD_UI.whichTransportDocument]]),
