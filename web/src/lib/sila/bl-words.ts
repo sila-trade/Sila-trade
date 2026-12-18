@@ -64,7 +64,6 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
 }
 
 // The bill as the carrier drafts and shows it (bill.tsx): its version, totals, originals and the clause it carries.
-const COUNT = { en: ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"], ar: ["واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"] };
 /** A bill's version, past the first. */
 export const billVersionWords = (v: number): Bi => renderBi(msg("notice.issueBl.2", { version: { code: `${v}` } }));
 /** The packages the bill covers, in total (the figure as the bill prints it). */
@@ -75,7 +74,7 @@ export const packagesWords = (n: number, kinds: string[] = []): Bi => {
   return k ? renderBi(msg("filing.packagesOfKind", { count: counted("package", n), kind: { text: { en: k.name.en.toLowerCase(), ar: k.name.ar } } })) : countOf("package", n);
 };
 /** The originals of a paper bill, in words and figures as bills state them ("Three (3)"). */
-export const originalsWords = (n: number): Bi => fragment(msg("word.numbered", { goods: { text: { en: COUNT.en[n - 1] ?? String(n), ar: COUNT.ar[n - 1] ?? String(n) } }, n: { code: String(n) } }));
+export const originalsWords = (n: number): Bi => fragment(msg("bill.originalsCount", { count: { key: ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n - 1] ?? "other" }, n: { code: String(n) } }));
 /** The clause an eBL carries: issued in Sila under its rulebook, not valid on paper unless the carrier switches it. */
 export const eblClauseWords = (version: string): Bi => renderBi(msg("blWords.eblClauseWords.1", { version: { code: `${version}` } }));
 /** A bill made out to the shipper's order (its short name). */

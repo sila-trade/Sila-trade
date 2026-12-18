@@ -1,5 +1,5 @@
 import { termOf } from "./mode-words";
-import { counted, msg, renderBi, fragment, edged, type Msg, type RefOf,  } from "./msg";
+import { counted, msg, renderBi, fragment, type Msg, type RefOf } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS, DOC } from "./catalog";
 import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
@@ -553,7 +553,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   if (lc && k?.consignee && tr) {
     const bank = st.orgs ? creditBank(st as Pick<State, "docs" | "orgs">, s) : undefined;
     // (the issuing bank on Sila by its name, else as the credit names it, else by its part; the applicant the same)
-    const bankName = { org: bank ?? "", or: k.bank ? msg("lead.planOf.191", { part2: { text: k.bank } }) : msg("part.issuingBank") }, imp = { org: s.importer, or: msg("part.applicant") };
+    const bankName = { org: bank ?? "", named: k.bank, or: msg("part.issuingBank") }, imp = { org: s.importer, or: msg("part.applicant") };
     const ctx = { st: st as never, s };
     // made out to order: an eBL's record says it, a bill drafted in Sila its form, an uploaded one what its sender stated
     // (none assumed: audit DCT-03)
@@ -721,11 +721,10 @@ export const financedBy = (s: Pick<Shipment, "payment" | "collection"> & Partial
 export const requestName = (s: OnFile): Bi => { const d = docOn(s, "BANKADV", "short"); return { en: lowerFirst(d.en), ar: d.ar }; };
 /**
  * The day a bank's request asks to pay or accept by, as the request prints it: said as passed once it has, never
- * refused (the owner, 31 October: a past day is flagged, no judgement for the parties). " by 23 Oct 2026".
+ * refused (the owner, 31 October: a past day is flagged, no judgement for the parties): "by 23 Oct 2026", nothing when
+ * the request gives none (the sentence around it holds its space).
  */
-export const payByOf = (iso?: string): Bi => !iso ? b("", "") : kwDay(iso) < kwDay(nowIso())
-  ? edged(fragment(msg("bankRules.payByOf.1", { iso: { date: iso } })), " ", "")
-  : edged(fragment(msg("lead.planOf.785", { dueAt: { date: iso } })), " ", "");
+export const payBySaid = (iso?: string): Msg => msg("bank.payBy", { when: { key: !iso ? "none" : kwDay(iso) < kwDay(nowIso()) ? "past" : "due" }, on: { date: iso } });
 /** What the bank's request asks, in one line: "USD 50,000". */
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
 /** The same, as a message's value: the amount in the currency the bank asks it in. */
@@ -733,7 +732,7 @@ export const adviceSum = (a: Pick<Advice, "amount" | "currency">) => ({ money: a
 /** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself (in
  * Arabic, in the plural of respect, as Sila addresses every reader). */
 export function adviceLine(a: Advice, bank: string): Msg {
-  return msg("bankRules.adviceLine.1", { adviceTotal: adviceSum(a), by: { text: payByOf(a.payBy) }, bank: { org: bank } });
+  return msg("bankRules.adviceLine.1", { adviceTotal: adviceSum(a), by: { msg: payBySaid(a.payBy) }, bank: { org: bank } });
 }
 
 /**

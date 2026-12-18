@@ -6,7 +6,7 @@ import { ScreenMini } from "@/components/site/product-shot";
 import { btnLg, cx } from "@/components/ui";
 import type { SceneId } from "@/lib/scenes";
 import { SITE_NAV } from "@/lib/site";
-import { learnMoreWords } from "@/lib/sila/site-words";
+import { learnMoreWords } from "@/lib/site-words";
 
 /**
  * The public home page: what Sila does in a line, a shipment followed from the order to its arrival, then each part of

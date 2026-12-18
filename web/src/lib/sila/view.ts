@@ -329,7 +329,7 @@ export function hadEarlier(st: St, s: Shipment, id: string): string[] {
 }
 
 /** The importer's documents not sent yet, and to whom each goes: the parties that use it, and every party that had its earlier version. */
-export { invoiceIn, commercialSet, commercialIn } from "./reach";
+export { invoiceIn, commercialSet, commercialSetSaid, commercialIn } from "./reach";
 import { reachesBodies } from "./reach";
 
 /**

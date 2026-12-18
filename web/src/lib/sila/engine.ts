@@ -1,7 +1,7 @@
 import { customsValue, valueUplift } from "./value";
 import { carriageOf, houseAgentRole } from "./mode-words";
 import { hasArrived } from "./arrival";
-import { countOf, counted, fragment, msg, renderBi, type Msg,  } from "./msg";
+import { countOf, counted, fragment, listed, msg, renderBi, type Msg } from "./msg";
 import { paperNumber } from "./paper-number";
 /** "batch" or "batches" before their numbers, in both languages */
 const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
@@ -2835,7 +2835,7 @@ const paperNamed = (item: ChecklistItem, doc: Doc, first: boolean): Bi => {
   const n = item.type === "INV" ? DOC.INV.short : item.label ?? DOC[item.type].name;
   return docRef(first ? n : b(lowerFirst(n.en), n.ar), doc.number);
 };
-const listOf = (xs: Bi[]): Bi => fragment(msg("check.validity.pass", { certs: { list: xs.map((x) => ({ text: x })), join: "each" } }));
+const listOf = (xs: Bi[]): Bi => listed(xs, "each");
 /** Where else a paper is: the file by its number when it is the same importer's; another importer's file is not named. */
 const onOther = (s: Shipment, other: Shipment, what: Bi, many: boolean): Bi => other.importer === s.importer
   ? fragment(msg("engine.onOther.1", { many: { key: many ? "yes" : "no" }, what: { text: what }, id: { code: `${other.id}` } }))
@@ -3242,7 +3242,7 @@ function originDiffs(file: Line[], inv: Doc, coo: Doc | undefined): { text: Bi; 
     diffs.push({ docs: said.filter((x) => x.doc && x.cc !== l.origin).map((x) => x.doc!),
       // (the goods line named where the file has several: one alone is the file's goods, named beside it already)
       text: (() => { const on = parts.map((p) => fragment(msg("engine.origin.on", { land: { country: p.cc }, on: { text: p.on } })));
-        return fragment(msg("engine.origin.lines", { many: { key: file.length > 1 ? "yes" : "no" }, goods: { text: b(noStop(l.desc.en), noStop(l.desc.ar)) }, origins: { text: { en: listIn(on.map((x) => x.en), "en", { and: false }), ar: on.map((x) => x.ar).join("، و") } } })); })() });
+        return fragment(msg("engine.origin.lines", { many: { key: file.length > 1 ? "yes" : "no" }, goods: { text: b(noStop(l.desc.en), noStop(l.desc.ar)) }, origins: { text: listed(on, "side") } })); })() });
   });
   return diffs;
 }

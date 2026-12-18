@@ -9,7 +9,8 @@ import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { termOf } from "./mode-words";
-import { fragment, msg, renderBi, type Msg,  } from "./msg";
+import { fragment, msg, renderBi, type Msg, type Ref } from "./msg";
+import type { MsgId } from "./msg-catalogue";
 import { partyRef } from "./parties";
 import { holdingBank, holdReleased } from "./money";
 import { telexRelease } from "./bills";
@@ -56,7 +57,10 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
 
   // how whoever owes it gets it, before it reaches the file: as "you" (the reader owes it) and as a third person
   const group = originGroup(s.origin.country);
-  const v = (youEn: string, youAr: string, theyEn: string, theyAr: string) => ({ you: b(youEn, youAr), they: b(theyEn, theyAr) });
+  // (each as the catalogue says it, to the reader that owes it and of another: `sheet.gets.*`)
+  // (the ids are this table's own, `sheet.gets.*`, each taking `who` and the values it names)
+  const said = msg as unknown as (id: MsgId, p: Record<string, Ref>) => Msg;
+  const w = (id: MsgId, p: Record<string, Ref> = {}): { you: Bi; they: Bi } => ({ you: fragment(said(id, { who: { key: "you" }, ...p }), { st, s }), they: fragment(said(id, { who: { key: "they" }, ...p }), { st, s }) });
   const against = deliveredAgainst(s, st), againstYou = deliveredAgainst(s, st, true);
   const agentName = agentOf(st, s);
   const issuer = it.owner === s.agent;
@@ -64,45 +68,44 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const loaded = departurePassed(s.etd, now);
   const bodies = { en: listIn(APPROVED_BODIES, "en", { or: true }), ar: listIn(APPROVED_BODIES, "ar", { or: true }) };
   const GETS: Partial<Record<string, { you: Bi; they: Bi }>> = {
-    INV: v("issue and sign it", "أصدروها ووقّعوها", "issues and signs it", "يصدرها ويوقّعها"),
-    PL: v("issue and stamp it", "أصدروها واختموها", "issues and stamps it", "يصدرها ويختمها"),
-    COO: group === "gcc" ? v("get the GCC certificate from the chamber", "احصلوا على الشهادة الخليجية من الغرفة", "gets the GCC certificate from the chamber", "يحصل على الشهادة الخليجية من الغرفة")
-      : group === "arab" ? v("get the Arab certificate from the chamber", "احصلوا على الشهادة العربية من الغرفة", "gets the Arab certificate from the chamber", "يحصل على الشهادة العربية من الغرفة")
+    INV: w("sheet.gets.1"),
+    PL: w("sheet.gets.2"),
+    COO: group === "gcc" ? w("sheet.gets.3")
+      : group === "arab" ? w("sheet.gets.4")
         // (PAAF's veterinary quarantine asks it attested by Kuwait's embassy, for animals and their products)
-        : it.rule === "G-COO-VET" ? v("get it from the chamber, attested by Kuwait's embassy", "احصلوا عليها من الغرفة معتمدة من سفارة الكويت", "gets it from the chamber, attested by Kuwait's embassy", "يحصل عليها من الغرفة معتمدة من سفارة الكويت")
-          : v("get it from the chamber", "احصلوا عليها من الغرفة", "gets it from the chamber", "يحصل عليها من الغرفة"),
+        : it.rule === "G-COO-VET" ? w("sheet.gets.5")
+          : w("sheet.gets.6"),
     // (the line that carries the goods issues it; anyone else gets it from the line; once loaded, no more "once")
     // (in bulk on a chartered vessel, the vessel's owners or their agent for the master, as its help says: guide.ts,
     // CHARTER_BILL_ISSUER; manual run 7, M112)
     BL: s.bulk && s.mode === "sea" && it.owner !== s.line
-      ? v("get it from the vessel's owners or their agent", "احصلوا عليه من ملاك السفينة أو وكيلهم", "gets it from the vessel's owners or their agent", "يحصل عليه من ملاك السفينة أو وكيلهم")
+      ? w("sheet.gets.7")
       : it.owner === s.line
-      ? loaded ? v("issue it", "أصدروها", "issues it", "يصدرها") : v("issue it once the goods are loaded", "أصدروها بعد تحميل البضاعة", "issues it once the goods are loaded", "يصدرها بعد تحميل البضاعة")
-      : loaded ? v("get it from the shipping line", "احصلوا عليها من الخط الملاحي", "gets it from the shipping line", "يحصل عليها من الخط الملاحي")
-      : v("get it from the shipping line once the goods are loaded", "احصلوا عليها من الخط الملاحي بعد تحميل البضاعة", "gets it from the shipping line once the goods are loaded", "يحصل عليها من الخط الملاحي بعد تحميل البضاعة"),
-    EBL: v("pass the eBL on in Sila", "انقلوا سند الشحن الإلكتروني في صلة", "passes the eBL on in Sila", "ينقل سند الشحن الإلكتروني في صلة"),
-    AWB: v("get it from the airline when the goods fly", "احصلوا عليها من شركة الطيران عند الإقلاع", "gets it from the airline when the goods fly", "يحصل عليها من شركة الطيران عند الإقلاع"),
-    CMR: v("fill it in with the road carrier as the truck leaves", "عبّئوه مع الناقل البري عند انطلاق الشاحنة", "fills it in with the road carrier as the truck leaves", "يعبّئه مع الناقل البري عند انطلاق الشاحنة"),
+      ? loaded ? w("sheet.gets.8") : w("sheet.gets.9")
+      : loaded ? w("sheet.gets.10")
+      : w("sheet.gets.11"),
+    EBL: w("sheet.gets.12"),
+    AWB: w("sheet.gets.13"),
+    CMR: w("sheet.gets.14"),
     // against what the file's transport document calls for: the bill surrendered, a waybill's named consignee, the
     // origin office's telex release, the air waybill's consignee, or the bank's release; the agent issues it, and the
     // broker or the importer, with no agent asked for it, collects it from the agent
-    DO: issuer ? v(`issue it against ${againstYou.en}, once the charges are paid`, `أصدروه مقابل ${againstYou.ar} بعد دفع الرسوم`, `issues it against ${against.en}, once the charges are paid`, `يصدره مقابل ${against.ar} بعد دفع الرسوم`)
-      : v(`collect it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `استلموه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`,
-        `collects it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `يستلمه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`),
+    DO: issuer ? w("sheet.gets.doIssue", { againstYou: { text: againstYou }, against: { text: against } })
+      : w("sheet.gets.doCollect", { agent: { text: agentName }, against: { text: against } }),
     // the freight invoice from whoever carries the goods, or books their carriage (manual run 7, M112: "get it")
-    FREIGHT: it.owner === s.forwarder ? v("issue it", "أصدروها", "issues it", "يصدرها")
-      : s.bulk && s.mode === "sea" ? v("get it from the vessel's owners", "احصلوا عليها من ملاك السفينة", "gets it from the vessel's owners", "يحصل عليها من ملاك السفينة")
-      : s.forwarder ? v("get it from your forwarder", "احصلوا عليها من وكيل الشحن", "gets it from its forwarder", "يحصل عليها من وكيل الشحن")
-      : s.mode === "air" ? v("get it from the airline", "احصلوا عليها من شركة الطيران", "gets it from the airline", "يحصل عليها من شركة الطيران")
-      : s.mode === "land" ? v("get it from the road carrier", "احصلوا عليها من الناقل البري", "gets it from the road carrier", "يحصل عليها من الناقل البري")
-      : v("get it from the shipping line", "احصلوا عليها من الخط الملاحي", "gets it from the shipping line", "يحصل عليها من الخط الملاحي"),
+    FREIGHT: it.owner === s.forwarder ? w("sheet.gets.8")
+      : s.bulk && s.mode === "sea" ? w("sheet.gets.15")
+      : s.forwarder ? w("sheet.gets.16")
+      : s.mode === "air" ? w("sheet.gets.17")
+      : s.mode === "land" ? w("sheet.gets.18")
+      : w("sheet.gets.10"),
     // (one list with "and submit it" after it: "insures the goods, gets the certificate and submits it", never
     // "… and sends the certificate and submits it"; manual run 13, M147)
-    INSCERT: v("insure the goods, get the certificate", "أمّنوا البضاعة واحصلوا على الشهادة", "insures the goods, gets the certificate", "يؤمّن البضاعة ويحصل على الشهادة"),
-    KTIR: v(`book the inspection with a PAI-approved body (${bodies.en})`, `احجزوا الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`, `books the inspection with a PAI-approved body (${bodies.en})`, `يحجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`),
-    COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّموا إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
-    PRE: v("file the pre-clearance in the customs system", "قدّموا التخليص المسبق في النظام الجمركي", "files the pre-clearance in the customs system", "يقدّم التخليص المسبق في النظام الجمركي"),
-    LC: v("have your bank issue it (the bank can upload it through its own link)", "اطلبوا من بنككم إصداره (ويمكن للبنك رفعه عبر رابطه الخاص)", "has its bank issue it", "يطلب من بنكه إصداره"),
+    INSCERT: w("sheet.gets.19"),
+    KTIR: w("sheet.gets.ktir", { bodies: { text: bodies } }),
+    COC: w("sheet.gets.20"),
+    PRE: w("sheet.gets.21"),
+    LC: w("sheet.gets.22"),
   };
   // an approval is the agency's to issue: the file takes the one issued, nothing about the application
   const agency = agencyOf(it) ?? catalogued("part.agency");
@@ -110,12 +113,12 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   // the item); its holder surrenders it for the delivery order
   const eblHere = eblBill(s, it.type);
   if (eblHere) GETS.BL = it.owner === s.line
-    ? v("issue the eBL in Sila once the goods are on board", "أصدروا سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة", "issues the eBL in Sila once the goods are on board", "يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة")
+    ? w("sheet.gets.23")
     // (who carries by the file's carriage, mode-words.ts carrier: a chartered vessel's shipowner, never a line)
     : { you: renderBi(msg("sheet.nameCarrierEbl", { you: { key: "yes" }, carrier: termOf(s, "carrier") })), they: renderBi(msg("sheet.nameCarrierEbl", { you: { key: "no" }, carrier: termOf(s, "carrier") })) };
   // (what follows getting it: submitting it, except an eBL, issued in Sila)
   const submit = { key: eblHere ? "no" : "yes" };
-  const how = GETS[it.type] ?? (isApproval(it.type) ? v(`get it from ${agency.en}`, `احصلوا عليه من ${agency.ar}`, `gets it from ${agency.en}`, `يحصل عليه من ${agency.ar}`) : v("get it", "احصلوا عليه", "provides it", "يقدّمه"));
+  const how = GETS[it.type] ?? (isApproval(it.type) ? w("sheet.gets.fromAgency", { agency: { text: agency } }) : w("sheet.gets.24"));
   // what the reader does, getting it and then submitting it (an eBL is issued in Sila: nothing to submit)
   const youDo = msg("sheet.youDo", { act: { text: how.you }, submit });
   // who uses it next, and for what
@@ -151,7 +154,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   // signed: the copy on the file is dated as the appointment was; one asked and not answered yet, as it was signed
   const signedOn = doc?.date ?? (mandate?.state === "active" || mandate?.state === "requested" ? mandate.signed?.at ?? mandate.from : undefined);
   const appointSteps: { text: Bi; when?: Bi; state: SheetStepState }[] = [
-    { text: isImporter ? catalogued("sheetWords.t6") : fragment(msg("sheetWords.sheetWords.10", { impName: { org: s.importer, or: msg("part.importer") } }), { st }),
+    { text: isImporter ? catalogued("sheetWords.t6") : fragment(msg("sheetWords.sheetWords.10", { impName: { org: s.importer, or: msg("part.importer"), role: true } }), { st }),
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
     // the broker accepts each shipment
     ...(appoint === "in" ? [] : [{ text: named ? fragment(msg("sheetWords.sheetWords.11", { bName: { org: named ?? "", or: msg("part.broker") } }), { st }) : catalogued("sheetWords.t7"), state: appoint === "asked" ? "now" as const : "next" as const }]),

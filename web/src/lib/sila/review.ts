@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment } from "./msg";
+import { msg, renderBi, fragment, type Msg } from "./msg";
 import { nameWords } from "./legal-forms";
 import { kwDay } from "../format";
 import { paperNumber } from "./paper-number";
@@ -40,10 +40,10 @@ const issue = (key: string, label: Bi, severity: Severity, note: Bi, doc?: strin
 const waiting = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "waiting", note, ...(doc ? { doc } : {}) });
 const manual = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "manual", note, ...(doc ? { doc } : {}) });
 /** Who issues each Kuwaiti company paper: Sila can't ask any of them, so the reviewer checks the paper with them */
-const ISSUER: Partial<Record<DocType, Bi>> = {
-  CR: catalogued("review.t1"), IL: catalogued("review.t1"),
-  CBL: catalogued("review.t2"), SIG: catalogued("review.t3"),
-  KCCI: catalogued("review.t4"),
+const ISSUER: Partial<Record<DocType, Msg>> = {
+  CR: msg("review.t1"), IL: msg("review.t1"),
+  CBL: msg("review.t2"), SIG: msg("review.t3"),
+  KCCI: msg("review.t4"),
 };
 
 /** The registrations Sila reviews line by line: a Kuwaiti trading company's or brokerage's own (not a person's licence, not a foreign supplier). */
@@ -78,7 +78,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     if (!p) return out.push(waiting(key, name, registered ? fragment(msg("review.registrationLines.1", { registered: { code: `${registered}` } })) : catalogued("review.t5")));
     // every paper uploaded is the reviewer's to check with its issuer, whatever else Sila found on it: done, it says who
     // and when beside what was found
-    const issuer = ISSUER[type], who = issuer ? msg("lead.planOf.191", { part2: { text: issuer } }) : msg("part.itsIssuer"), done = v?.handChecked?.[key];
+    const who = ISSUER[type] ?? msg("part.itsIssuer"), done = v?.handChecked?.[key];
     const checkedNote = done ? msg("review.registrationLines.2", { who: { msg: who }, by: { person: done.by, or: msg("part.silaReviewer") }, at: { date: done.at } }) : undefined;
     const found_ = (line: ReviewCheck): number => out.push({ ...line, ...(checkedNote && line.state === "issue" ? { note: fragment(msg("check.notes", { was: { text: line.note }, now: { msg: checkedNote } }), { st }) } : {}), byHand: done ?? {} });
     // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer

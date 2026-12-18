@@ -7,7 +7,7 @@ import type { BankActKind, BankSet, DdKey, Disposal, ChecklistItem, DocType, Man
 import { docOn, itemsNamed, billType } from "../catalog";
 import { actSaid, disposalSaid } from "../bank";
 import { ddSaid } from "../diligence";
-import { fileLine, fileTitle, fileTitled } from "../titles";
+import { fileLine, fileLineSaid, fileTitle, fileTitled } from "../titles";
 import { importerHand, importerSeat, isOpen, owedBy, partiesOf } from "../engine";
 import { atCustoms, byLink } from "../policy";
 import { billIssuer, endorsedMsg } from "../bills";
@@ -138,12 +138,12 @@ export const EVENTS = {
     [...x.told, ...(x.customs ? [CUSTOMS] : [])].map((to) => ({ to, title: msg("notice.clearFiles.1"), body: msg("act.clearFiles.1", { why: { code: x.why } }), href: (ws: Ws) => `/${ws}/` })),
   /** The file reached customs' post with the first documents it was sent: one notice on the desk, no e-mail (the desk is
    * where a post's files are); customs' pre-arrival review is its own to take, told by no act. */
-  "file.reachedCustoms": (_st: unknown, x: { s: Pick<Shipment, "id" | "post" | "goods">; docs: Bi }): EventNotice[] =>
-    [{ to: CUSTOMS, title: msg("notice.reachCustoms.1"), body: msg("notice.reachCustoms.2", { part2: { text: fileLine(x.s) }, part3: { post: x.s.post }, docs: { text: x.docs } }),
+  "file.reachedCustoms": (_st: unknown, x: { s: Pick<Shipment, "id" | "post" | "goods">; docs: Bi[] }): EventNotice[] =>
+    [{ to: CUSTOMS, title: msg("notice.reachCustoms.1"), body: msg("notice.reachCustoms.2", { part2: { msg: fileLineSaid(x.s) }, part3: { post: x.s.post }, docs: { list: x.docs.map((n) => ({ name: n })), join: "bare", noun: true } }),
       href: `/customs/pack/?id=${x.s.id}`, post: x.s.post }],
   /** The file reached an agency with the first documents it uses, its goods the agency's: one notice on its desk. */
-  "file.reachedAgency": (_st: unknown, x: { s: Pick<Shipment, "id" | "post" | "goods">; agency: string; docs: Bi }): EventNotice[] =>
-    [{ to: x.agency, title: msg("notice.reachAgency.1", { goods: { text: x.s.goods } }), body: msg("notice.reachAgency.2", { file: { code: x.s.id }, part2: { post: x.s.post }, docs: { text: x.docs } }),
+  "file.reachedAgency": (_st: unknown, x: { s: Pick<Shipment, "id" | "post" | "goods">; agency: string; docs: Bi[] }): EventNotice[] =>
+    [{ to: x.agency, title: msg("notice.reachAgency.1", { goods: { text: x.s.goods } }), body: msg("notice.reachAgency.2", { file: { code: x.s.id }, part2: { post: x.s.post }, docs: { list: x.docs.map((n) => ({ name: n })), join: "bare", noun: true } }),
       href: "", file: x.s.id }],
   /** The invoice no longer gives an agency the file's goods: it hears so, once, and the file leaves its desk. */
   "file.leftAgency": (_st: unknown, x: { s: Pick<Shipment, "id" | "goods">; agency: string }): EventNotice[] =>
@@ -747,7 +747,7 @@ export const EVENTS = {
     [{ to: x.agent, title: msg("notice.receiveBills.1", { file: { code: x.s.id } }), body: msg("notice.receiveBills.2", { order: { docType: "DO" }, who: { org: x.s.broker ?? x.by, role: true }, endorsed: { msg: endorsedMsg(st, x.s) } }),
       href: "", file: x.s.id, mail: "update", act: "originals.receive" }],
   /** The seller hears which bank collects (its collection instruction names it, its documents go to it: URC 522 Art. 4). */
-  "collectingBank.named": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter" | "payment">; by: string; bank: string; line: Bi }): EventNotice[] =>
+  "collectingBank.named": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter" | "payment">; by: string; bank: string; line: Msg }): EventNotice[] =>
     [{ to: x.s.exporter, title: msg("notice.nameBank.3", { who: { org: x.by, owns: true }, file: { org: x.bank }, fileId: { code: x.s.id } }), body: x.line, href: "", file: x.s.id, mail: "update",
       ...(x.s.payment === "cad" ? { act: "collection.bank" } : {}) }],
   /** A collecting bank is asked to take the collection on, or decline it (URC 522 Art. 1(c)): what comes, never what to do. */

@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment } from "../msg";
+import { msg, renderBi, fragment, listed } from "../msg";
 import type { Bi } from "../../i18n";
 import { COUNTRY } from "../catalog";
 
@@ -8,11 +8,10 @@ import type { AntiDumping } from "./antidumping";
 import { catalogued } from "../catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const join = (xs: Bi[], en: string, ar: string): Bi => b(xs.map((x) => x.en).join(en), xs.map((x) => x.ar).join(ar));
 const MODE: Record<string, Bi> = { sea: catalogued("regulationWords.t1"), air: catalogued("regulationWords.t2"), land: catalogued("regulationWords.t3") };
 
 /** The agencies a list of KGAC numbers names, by their short names. */
-const agencies = (ns: number[]): Bi => join([...new Map(ns.map((n) => { const id = BODY_BY_KGAC[n]; return [id ?? `${n}`, id ? bodyShort(id) : fragment(msg("regulation.agencies.1", { n: { n: n } }))] as const; })).values()], ", ", "، ");
+const agencies = (ns: number[]): Bi => listed([...new Map(ns.map((n) => { const id = BODY_BY_KGAC[n]; return [id ?? `${n}`, id ? bodyShort(id) : fragment(msg("regulation.agencies.1", { n: { n: n } }))] as const; })).values()], "bare");
 const codes = (hs: readonly string[]): Bi => fragment(msg("regulation.codes", { codes: { list: hs.slice(0, 6).map((h) => ({ code: h })), join: "bare" }, more: { key: hs.length > 6 ? "yes" : "no" } }));
 
 /** A trigger in words: what on a file brings the requirement in. */
@@ -32,7 +31,7 @@ export function triggerText(t: Trigger): Bi {
   if ("firstImport" in t) return catalogued("regulationWords.t11");
   if ("not" in t) return fragment(msg("regulation.triggerText.3", { not: { text: triggerText(t.not) } }));
   const parts = ("all" in t ? t.all : t.any).map(triggerText);
-  return "all" in t ? join(parts, ", ", "، ") : join(parts.map((p) => fragment(msg("regulation.triggerText.4", { p: { text: p } }))), " or ", " أو ");
+  return "all" in t ? listed(parts, "bare") : listed(parts.map((p) => fragment(msg("regulation.triggerText.4", { p: { text: p } }))), "or");
 }
 
 // (the anti-dumping duty in words: here, beside the catalogue, never in the measures table, which the catalog reads as it

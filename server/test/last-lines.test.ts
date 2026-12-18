@@ -4,7 +4,7 @@ import { filesWords, matchesForWords, pageRangeWords, quietChecksWords } from "@
 import { billsReachedWords, heldByWords, sendsForYouWords, sentOnToWords } from "@core/file-words";
 import { datesNowWords } from "@core/link-words";
 import { notAskedUntilWords } from "@core/sign-words";
-import { learnMoreWords } from "@core/site-words";
+import { learnMoreWords } from "../../web/src/lib/site-words";
 import { autofillWords } from "@core/upload-words";
 import { fmtDate } from "../../web/src/lib/format";
 import type { Shipment, State } from "@core/types";

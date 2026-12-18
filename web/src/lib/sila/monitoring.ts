@@ -2,6 +2,7 @@ import type { Bi } from "../i18n";
 import { SANCTION_LIST } from "./kyb";
 import type { SanctionList } from "./types";
 import { catalogued } from "./catalogued";
+import { fragment, msg } from "./msg";
 
 /** A check of the server's own running (server/src/ops/status.ts), by its name ("outbox:mail") in words: the admin's
  * monitoring page and its alerts. */
@@ -9,12 +10,6 @@ export function checkLabel(n: string): Bi {
   const [kind, what] = n.split(":");
   if (kind === "sanctions" && what in SANCTION_LIST) return SANCTION_LIST[what as SanctionList];
   if (kind === "regulation") return what === "review" ? catalogued("monitoring.t1") : catalogued("monitoring.t2");
-  const known: Record<string, [string, string]> = {
-    "outbox:mail": ["E-mail", "البريد الإلكتروني"], "outbox:read": ["Reading uploads", "قراءة الملفات المرفوعة"], "outbox:ebl": ["eBL transfers", "نقل سندات الشحن الإلكترونية"], "outbox:account": ["Account e-mails", "رسائل الحسابات"],
-    "security:refusals": ["Refused requests and failed sign-ins", "الطلبات المرفوضة ومحاولات الدخول الفاشلة"], "ledger:batches": ["Ledger batches", "دفعات السجل"], "ledger:anchors": ["Anchoring on the chain", "التثبيت على السلسلة"],
-    benchmarks: ["Valuation benchmarks (UN Comtrade)", "مراجع القيمة (كومتريد)"], "reference:tariff": ["Kuwait's tariff", "التعريفة الجمركية الكويتية"], "reference:country-risk": ["Country risk (FATF lists)", "مخاطر الدول (قوائم مجموعة العمل المالي)"], "reference:fx": ["Exchange rates (Central Bank of Kuwait)", "أسعار الصرف (بنك الكويت المركزي)"], "reference:rules": ["Document rules", "قواعد المستندات"],
-    "registry:lei": ["LEI register watch", "مراقبة سجل LEI"], diligence: ["Due diligence", "العناية الواجبة"], verification: ["Company verification", "توثيق الشركات"], storage: ["Storage", "التخزين"],
-  };
-  const k = known[n];
-  return k ? { en: k[0], ar: k[1] } : { en: n, ar: n };
+  // (by the check's own name, each as the catalogue says it; one added later reads as its name)
+  return fragment(msg("ops.check", { k: { key: n.replace(/[^A-Za-z0-9]/g, "_") }, raw: { code: n } }));
 }

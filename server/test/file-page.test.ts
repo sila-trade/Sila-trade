@@ -285,7 +285,7 @@ describe("a failing check on the declaration sheet", () => {
 
 describe("what holds the signing, on the declaration sheet (D466, release run 353's walks)", () => {
   it("several documents still to come: each one's fact, and what to do said once", () => {
-    const one = (doc: string, ar: string) => ({ ...blocker("missing", `Ningbo Everbright Lighting hasn't sent the ${doc} yet. Approve the declaration once it is in`, `لم يرسل نينغبو ${ar} بعد. ويُعتمد البيان بعد ورودها`),
+    const one = (doc: string, ar: string) => ({ ...blocker("missing", { en: `Ningbo Everbright Lighting hasn't sent the ${doc} yet. Approve the declaration once it is in`, ar: `لم يرسل نينغبو ${ar} بعد. ويُعتمد البيان بعد ورودها` }),
       fact: { en: `Ningbo Everbright Lighting hasn't sent the ${doc} yet`, ar: `لم يرسل نينغبو ${ar} بعد` } });
     const two = heldWords([one("certificate of conformity", "شهادة المطابقة"), one("commercial invoice", "الفاتورة التجارية")]);
     expect(two.map((x) => x.en)).toEqual(["Ningbo Everbright Lighting hasn't sent the certificate of conformity yet", "Ningbo Everbright Lighting hasn't sent the commercial invoice yet", "Approve the declaration once these are in"]);

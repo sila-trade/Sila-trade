@@ -45,18 +45,17 @@ type St = Pick<State, "orgs" | "people" | "mandates" | "docs"> & Partial<Pick<St
 const lower = lowerFirst;
 // a reason in the catalogue's words, for the step it holds or only flags; a document's row by its label, Arabic agreeing
 // with its name ("مقدّمة" under "الفاتورة التجارية", "مقدّم" under "سند الشحن")
-const holds = (code: string, m: Msg, ctx?: MsgCtx): Blocker => { const r = renderBi(m, ctx); return blocker(code, r.en, r.ar); };
-const notes = (code: string, m: Msg, ctx?: MsgCtx): Blocker => { const r = renderBi(m, ctx); return flag(code, r.en, r.ar); };
+const holds = (code: string, m: Msg, ctx?: MsgCtx): Blocker => { const r = renderBi(m, ctx); return blocker(code, r); };
+const notes = (code: string, m: Msg, ctx?: MsgCtx): Blocker => { const r = renderBi(m, ctx); return flag(code, r); };
 /** The documents whose figures fill the declaration's boxes (filing.ts): the invoice, packing list, certificate of
  * origin, transport document, delivery order, land pre-clearance and weight certificate. Only these, out or out for
  * correction, hold the approval; a certificate or permit not in yet flags (the owner, OD-04, OD-05). */
 export const SHEET_TYPES: DocType[] = ["INV", "PL", "COO", "DO", "PRE", "WEIGHT", ...TRANSPORT_ITEMS];
 /** A message in both languages, as a flag takes them beside the line it records. */
-const inBoth = (m: Msg, ctx: MsgCtx): [string, string] => { const r = renderBi(m, ctx); return [r.en, r.ar]; };
 const labelOf = (it: ChecklistItem) => ({ row: it.key });
 const then = (yes: boolean) => ({ key: yes ? "yes" : "no" });
 
-const cancelled = (s: Shipment): Blocker[] => (isCancelled(s) ? [blocker("cancelled", "The file was cancelled", "أُلغي الملف")] : []);
+const cancelled = (s: Shipment): Blocker[] => (isCancelled(s) ? [blocker("cancelled", catalogued("refuse.cancelled"))] : []);
 
 /**
  * Goods consigned to a bank and not released by it yet: the carrier gives them to the importer only on the bank's
@@ -159,12 +158,12 @@ export function openNow(st: St, s: Shipment, w: WentAhead): WentAhead["open"] {
 export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem): Blocker[] {
   const out = cancelled(s);
   // a supplier that declined the order sends nothing more on it
-  if (a.org === s.exporter && orderAnswer(s) === "declined") out.push(blocker("order_declined", "You declined this order", "اعتذرتم عن هذا الطلب"));
+  if (a.org === s.exporter && orderAnswer(s) === "declined") out.push(blocker("order_declined", catalogued("block.orderDeclined")));
   if (it.owner !== a.org && !addsFor(st, s, a, it) && !sendsFor(s, a, it)) out.push(holds("not_yours", msg("decl.notYours", { doc: labelOf(it), owner: { org: it.owner ?? "", owns: true, or: msg("part.anotherParty") } }), { st, s }));
   // (a credit's issuing bank sends its amendments, or corrects its upload, as a new version at any time, until it took
   // up the documents under it and released them: the credit is used)
   const amending = it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank";
-  if (it.type === "LC" && docIn(it) && bankSettledAt(s)) out.push(blocker("credit_used", "The credit is used: its bank took up the documents and released them", "استُخدم الاعتماد: تسلّم بنكه المستندات وأفرج عنها"));
+  if (it.type === "LC" && docIn(it) && bankSettledAt(s)) out.push(blocker("credit_used", catalogued("refuse.creditUsed")));
   // (a credit's documents the bank refused, or returned, are corrected as new versions and presented again, whether or
   // not the refusal named them: UCP 600 Art. 16)
   const refused = s.payment === "lc" && docIn(it) && it.owner === a.org && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)
@@ -181,28 +180,24 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // an eBL is issued in Sila by the line or forwarder, and its title passes on Sila's register: never uploaded (a bill
   // the line won't issue in Sila is paper or a sea waybill: the importer changes the form on the file)
   if (isBill(it.type) && s.billKind === "ebl") out.push(s.forwarder
-    ? blocker("ebl_in_sila", "An eBL is issued in Sila by the line or forwarder, not uploaded", "يصدر سند الشحن الإلكتروني في صلة من الخط أو وكيل الشحن، ولا يُرفع")
-    : blocker("ebl_in_sila", "An eBL is issued in Sila by the shipping line, not uploaded", "يصدر سند الشحن الإلكتروني في صلة من الخط الملاحي، ولا يُرفع"));
+    ? blocker("ebl_in_sila", catalogued("block.eblInSila"))
+    : blocker("ebl_in_sila", catalogued("block.eblInSila.2")));
   // the broker's appointment is signed in Sila as the importer chooses its broker, and the broker accepts it: never uploaded
-  if (it.type === "MANDATE") out.push(blocker("signed_in_sila", "The broker's appointment is signed in Sila as you choose your broker, not uploaded", "يوقَّع تفويض المخلّص في صلة عند اختيار مخلّصكم، ولا يُرفع"));
+  if (it.type === "MANDATE") out.push(blocker("signed_in_sila", catalogued("block.signedInSila")));
   // under a credit still to count the supplier isn't asked for these yet: sending them is its call
-  if ((a.org === s.exporter || a.org === s.forwarder) && heldForCredit(st, s, it)) out.push(flag("before_credit", "The letter of credit isn't in yet: what you present under it follows its terms", "لم يرد الاعتماد المستندي بعد: ما تقدّمونه بموجبه يتبع شروطه",
+  if ((a.org === s.exporter || a.org === s.forwarder) && heldForCredit(st, s, it)) out.push(flag("before_credit", renderBi(msg("block.beforeCredit", { lc: { docType: "LC" } })),
     renderBi(msg("procedure.n1", { d: { docType: "LC" } }))));
   // paid in advance, the seller ships once the money is in its account: sending before it confirms that is its call
-  if ((a.org === s.exporter || a.org === s.forwarder) && heldForAdvance(s, it)) out.push(flag("before_payment", a.org === s.exporter
-    ? "You haven't confirmed the payment reached you yet: you're asked for this once you do" : "The seller hasn't confirmed the importer's payment yet: you're asked for this once it does",
-    a.org === s.exporter ? "لم تؤكّدوا بعد وصول الدفعة إليكم: يُطلب منكم هذا بعد تأكيدها" : "لم يؤكّد البائع بعد وصول دفعة المستورد: يُطلب منكم هذا بعد تأكيده",
+  if ((a.org === s.exporter || a.org === s.forwarder) && heldForAdvance(s, it)) out.push(flag("before_payment", a.org === s.exporter ? catalogued("block.beforePayment.you") : catalogued("block.beforePayment.seller"),
     catalogued("procedure.t1")));
   // by collection or on open account, the deal comes first: sending before the proforma is in is the sender's call
-  if ((a.org === s.exporter || a.org === s.forwarder) && heldForProforma(s, it)) out.push(flag("before_proforma", a.org === s.exporter
-    ? "Your proforma invoice isn't in yet: you're asked for this once it is" : "The seller's proforma invoice isn't in yet: you're asked for this once it is",
-    a.org === s.exporter ? "لم ترد فاتورتكم المبدئية بعد: يُطلب منكم هذا بعد ورودها" : "لم ترد الفاتورة المبدئية من البائع بعد: يُطلب منكم هذا بعد ورودها",
+  if ((a.org === s.exporter || a.org === s.forwarder) && heldForProforma(s, it)) out.push(flag("before_proforma", renderBi(a.org === s.exporter ? msg("block.beforeProforma.you", { pro: { docType: "PROFORMA", of: "you" } }) : msg("block.beforeProforma.seller", { pro: { docType: "PROFORMA" } })),
     renderBi(msg("procedure.n2", { d: { docType: "PROFORMA" } }))));
   // the bank issues its credit when it decides: what it asked the importer for and is still out is said, not enforced
   if (it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank" && isOpen(it)) {
     const asked = askedOfImporter(s, a.org).filter(isOpen);
     if (asked.length) { const r = renderBi(msg("decl.asksOpen", { imp: { org: s.importer, or: msg("part.importer") }, docs: { list: asked.map((x) => ({ msg: msg("plan.owed.docs", { docs: { list: [{ docType: x.type }] } }) })), join: "bare" } }), { st, s });
-      out.push(flag("asks_open", r.en, r.ar,
+      out.push(flag("asks_open", r,
       renderBi(msg("wentAhead.record.asksOpen", { bank: { org: a.org }, importer: { org: s.importer }, what: { list: asked.map((x) => ({ docType: x.type })) } }), { st, s }))); }
   }
   // paid in advance, the money goes before the permits the goods need are in: the importer's call, said
@@ -212,7 +207,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   }
   const pre = waitsFor(it, s);
   // (a transfer is paid against the proforma; a certificate or a credit is issued from what it is made from)
-  if (pre) out.push(it.type === "SETTLE" ? flag("made_from", ...inBoth(msg("decl.madeFrom.settle", { pre: labelOf(pre) }), { s }),
+  if (pre) out.push(it.type === "SETTLE" ? flag("made_from", renderBi(msg("decl.madeFrom.settle", { pre: labelOf(pre) }), { s }),
       renderBi(msg("wentAhead.record.paidAgainst", { doc: { row: pre.key } }), { s }))
     : it.type === "PAAF" || it.type === "CHEM" ? notes("made_from", msg("decl.madeFrom.applied", { doc: labelOf(it), pre: labelOf(pre) }), { s })
     : notes("made_from", msg("decl.madeFrom.made", { doc: labelOf(it), pre: labelOf(pre) }), { s }));
@@ -220,9 +215,9 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // against its charges and the bill as it decides), the temperature records of the journey, the master's report
   if (ON_ARRIVAL.includes(it.type) && !fabricating() && !(s.eta && hasArrived(s))) out.push(it.type === "DO"
     ? (s.eta ? holds("do_before_arrival", msg("decl.doOnArrival", { do: { docType: "DO" }, eta: { date: s.eta } }), { s })
-      : blocker("do_before_arrival", "The delivery order is issued once the goods have arrived, so their arrival date is needed first", "يصدر إذن التسليم بعد وصول البضاعة، فيلزم موعد وصولها أولاً"))
+      : blocker("do_before_arrival", renderBi(msg("block.doBeforeArrival", { do: { docType: "DO" } }))))
     : s.eta ? holds("before_arrival", msg("decl.carrierOnArrival", { eta: { date: s.eta } }))
-      : blocker("before_arrival", "The carrier gives this once the goods have arrived, so their arrival date is needed first", "يقدّمه الناقل بعد وصول البضاعة، فيلزم موعد وصولها أولاً"));
+      : blocker("before_arrival", catalogued("block.beforeArrival")));
   // the delivery order is issued against the transport document; Sila holds it back for nothing else but a bank the
   // goods are consigned to, and an eBL not surrendered
   // (one in and sent back for correction is in: the carrier's side may not see it, but it was issued)
@@ -245,14 +240,12 @@ export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment, org?: str
   // surrendered, for the line or its agent to accept
   const to = eblSurrenderedTo(e);
   // (to the one that accepts it, its own act: "you")
-  if (to && to === org) return [blocker("ebl_not_surrendered", "The delivery order is issued once you accept the eBL's surrender for delivery",
-    "يصدر إذن التسليم بعد أن تقبلوا تسلّم سند الشحن الإلكتروني لاستلام البضاعة")];
+  if (to && to === org) return [blocker("ebl_not_surrendered", renderBi(msg("block.eblToAccept", { do: { docType: "DO" } })))];
   if (to) {
     return [holds("ebl_not_surrendered", msg("decl.eblAccept", { do: { docType: "DO" }, them: { org: to, or: msg("word.term", { term: termOf(s, "carrier") }) } }), { st })];
   }
   // (to the holder itself, "you": manual run M6 F120 read "Hawally Test Imports still holds it" on Hawally's own file)
-  if (by === org) return [blocker("ebl_not_surrendered", "The delivery order is issued against the eBL's surrender for delivery, and you still hold it",
-    "يصدر إذن التسليم مقابل تسليم سند الشحن الإلكتروني لاستلام البضاعة، وما زال لديكم")];
+  if (by === org) return [blocker("ebl_not_surrendered", renderBi(msg("block.eblYouHold", { do: { docType: "DO" } })))];
   return [holds("ebl_not_surrendered", msg("decl.eblHeld", { do: { docType: "DO" }, holder: { org: by ?? "", or: msg("part.theHolder") } }), { st })];
 };
 
@@ -281,9 +274,9 @@ const declaredFrom = (st: St, s: Shipment, broker: string) => s.checklist.filter
 
 export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const out = cancelled(s);
-  if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker prepares its declaration", "لا يُعدّ البيان إلا مخلّص الملف")];
+  if (a.org !== s.broker) return [...out, blocker("not_the_broker", catalogued("block.notTheBroker"))];
   if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
-  if (declStage(s) !== "not_ready") return [...out, blocker("already_prepared", "The declaration is already prepared", "البيان مُعدّ بالفعل")];
+  if (declStage(s) !== "not_ready") return [...out, blocker("already_prepared", catalogued("block.alreadyPrepared"))];
   for (const it of s.checklist) {
     const owner = { org: it.owner ?? "", or: msg("part.sender") }, n = out.length;
     // only what the broker declares from: a document it has no use for (the letter of credit, the bank's papers) never
@@ -298,7 +291,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     if (refusingBank(it) && sentBack(it)) continue;
     if (sentBack(it)) out.push(notes("correction", msg("decl.sentBackOf", { doc: labelOf(it), owner }), { st, s }));
     else if (gateOf(it) === "release" || fromFiling(it)) continue; // follows the declaration, outside Sila (files from before)
-    else if (keptByImporter(it) || (rowDocId(it) && !seesDoc(st, s, a.org, rowDocId(it)!))) out.push(flag("not_released", ...inBoth(msg("decl.withImporter", { doc: labelOf(it), imp: { org: s.importer, or: msg("part.importer") } }), { st, s }),
+    else if (keptByImporter(it) || (rowDocId(it) && !seesDoc(st, s, a.org, rowDocId(it)!))) out.push(flag("not_released", renderBi(msg("decl.withImporter", { doc: labelOf(it), imp: { org: s.importer, or: msg("part.importer") } }), { st, s }),
       renderBi(msg("wentAhead.record.withImporter", { doc: { row: it.key }, importer: { org: s.importer }, to: { org: a.org } }), { st, s })));
     else if (awaitsConfirm(it)) out.push(notes("to_confirm", msg("decl.toConfirm", { doc: labelOf(it), owner }), { st, s }));
     else if (!rowChecked(it)) out.push(notes("missing", msg("decl.notInOf", { doc: labelOf(it), owner }), { st, s }));
@@ -306,7 +299,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   }
   // a check on the credit is the sale's and its banks' (it never holds up, or reaches, the declaration), and the broker
   // is flagged only on checks of documents it sees
-  for (const c of s.checks) if (c.state === "fail" && !meant(c).parties && c.docs.every((d) => seesDoc(st, s, a.org, d))) out.push({ ...flag("check_fails", c.detail.en, c.detail.ar), check: c.key });
+  for (const c of s.checks) if (c.state === "fail" && !meant(c).parties && c.docs.every((d) => seesDoc(st, s, a.org, d))) out.push({ ...flag("check_fails", c.detail), check: c.key });
   return out;
 }
 
@@ -321,13 +314,13 @@ const flaggedOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st
 /** The licensed broker approving the prepared declaration. */
 export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const out = cancelled(s);
-  if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker approves its declaration", "لا يعتمد البيان إلا مخلّص الملف")];
+  if (a.org !== s.broker) return [...out, blocker("not_the_broker", catalogued("block.notTheBroker.2"))];
   if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
-  if (!isLicensedOn(st, a, s)) out.push(blocker("not_licensed", "Only a licensed broker approves a declaration", "لا يعتمد البيان إلا مخلّص مرخّص"));
+  if (!isLicensedOn(st, a, s)) out.push(blocker("not_licensed", catalogued("block.notLicensed")));
   const lapsed = licenceLapsed(st, a.org);
   if (lapsed) out.push(holds("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));
-  if (declStage(s) === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
-  else if (declStage(s) !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
+  if (declStage(s) === "not_ready") out.push(blocker("not_prepared", catalogued("block.notPrepared")));
+  else if (declStage(s) !== "draft") out.push(blocker("already_approved", catalogued("block.alreadyApproved")));
   else {
     // (the importer's appointment in force is the owner's authorisation the broker declares on, GCC Common Customs Law
     // Art. 111: checked above, and on the file as its copy since the broker took it)
@@ -337,7 +330,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       const owner = { org: it.owner ?? "", or: msg("part.sender") };
       const said = (yes: boolean) => msg("decl.backForCorrection", { doc: labelOf(it), owner, then: then(yes) });
       const fact = renderBi(said(false), { st, s });
-      out.push(SHEET_TYPES.includes(it.type) ? { ...holds("correction_open", said(true), { st, s }), on: it.key, fact } : { ...flag("correction_open", fact.en, fact.ar), on: it.key, fact });
+      out.push(SHEET_TYPES.includes(it.type) ? { ...holds("correction_open", said(true), { st, s }), on: it.key, fact } : { ...flag("correction_open", fact), on: it.key, fact });
     }
     // a required document the declaration is made from that isn't in, or isn't with the broker: approved once it is
     for (const it of declaredFrom(st, s, a.org)) {
@@ -348,7 +341,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       // (what stands, and what to do about it where it holds the approval: a document only flagged never says to wait for
       // it, under "Signing doesn't wait for these", D466)
       // (the fact alone, and with what to do about it: the step waits on it)
-      const held = (code: string, said: (yes: boolean) => Msg) => { const fact = renderBi(said(false), { st, s }); out.push(optional ? { ...flag(code, fact.en, fact.ar), fact } : { ...holds(code, said(true), { st, s }), fact }); };
+      const held = (code: string, said: (yes: boolean) => Msg) => { const fact = renderBi(said(false), { st, s }); out.push(optional ? { ...flag(code, fact), fact } : { ...holds(code, said(true), { st, s }), fact }); };
       if (keptByImporter(it) || (rowDocId(it) && !seesDoc(st, s, a.org, rowDocId(it)!))) held("not_released", (yes) => msg("decl.notReleased", { doc: labelOf(it), imp: { org: s.importer, or: msg("part.importer") }, then: then(yes) }));
       else if (awaitsConfirm(it)) out.push(notes("to_confirm", msg("decl.toConfirm", { doc: labelOf(it), owner }), { st, s }));
       else if (!rowChecked(it)) held("missing", (yes) => msg("decl.notSent", { you: { key: rowSender(s, it) === a.org ? "you" : "other" }, owner, doc: labelOf(it), then: then(yes) }));
@@ -362,7 +355,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       const back = outForCorrection(st, s, a.org).find((it) => docIn(it) && c.docs.includes(rowDocId(it)!));
       const owner = { org: back?.owner ?? "", or: msg("part.sender") };
       const said = (yes: boolean) => msg("decl.askedCorrected", { detail: { text: { en: noStop(c.detail.en), ar: noStop(c.detail.ar) } }, owner, doc: labelOf(back!), then: then(yes) });
-      out.push({ ...(back ? holds("plain_error", said(true), { st, s }) : blocker("plain_error", c.detail.en, c.detail.ar)), check: c.key, ...(back ? { fact: renderBi(said(false), { st, s }) } : {}) });
+      out.push({ ...(back ? holds("plain_error", said(true), { st, s }) : blocker("plain_error", c.detail)), check: c.key, ...(back ? { fact: renderBi(said(false), { st, s }) } : {}) });
     }
     // what the law asks the declaration to state, once the documents it comes from are in (filing.ts declarationGaps):
     // no sheet is signed with an item at 0 kg, without its packages, origin, value or 12-digit code (manual runs M1 and
@@ -392,7 +385,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     // fails its own check digit (keyed into MicroClear as it stands it won't match the carrier's manifest). One already
     // asked for correction is said with its row above (the prices are the importer's to confirm whatever the invoice)
     for (const f of flags.filter((x) => !x.holds))
-      if (f.kind === "price" || !asked.some((it) => docIn(it) && f.check.docs.includes(rowDocId(it)!))) out.push({ ...flag("flagged", f.check.detail.en, f.check.detail.ar), check: f.check.key });
+      if (f.kind === "price" || !asked.some((it) => docIn(it) && f.check.docs.includes(rowDocId(it)!))) out.push({ ...flag("flagged", f.check.detail), check: f.check.key });
   }
   // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known. The
   // arrival comes with the transport document, from whoever books the carriage under the terms
@@ -452,7 +445,7 @@ function ownedByBank(st: Pick<State, "orgs">, s: Shipment): Blocker[] {
 }
 
 /** A broker files under the importer's appointment only (Common Customs Law, Art. 108–110): one ended or expired authorises nothing. */
-const NOT_APPOINTED = blocker("not_appointed", "The importer's appointment of this broker has ended. The importer has to appoint a broker again first", "انتهى تفويض المستورد لهذا المخلّص. ويلزم أن يفوّض المستورد مخلّصاً من جديد أولاً");
+const NOT_APPOINTED = blocker("not_appointed", catalogued("block.notAppointed"));
 
 /**
  * By sea and by air the declaration is filed against the carrier's manifest and the delivery order, once the goods are
@@ -462,12 +455,12 @@ const NOT_APPOINTED = blocker("not_appointed", "The importer's appointment of th
 function beforeGoods(s: Shipment): Blocker[] {
   if (s.mode === "land") return [];
   const out: Blocker[] = [];
-  if (s.eta && !hasArrived(s)) out.push(flag("not_arrived", "The goods haven't arrived yet, and the declaration is filed against the arrival", "لم تصل البضاعة بعد، ويُقدَّم البيان على الوصول"));
+  if (s.eta && !hasArrived(s)) out.push(flag("not_arrived", catalogued("block.notArrived")));
   // by sea and air the declaration is filed against the delivery order (MicroClear takes it with the bill or air
   // waybill): it is approved once the order is in, as the broker's steps say
   const dlv = s.checklist.find((i) => i.type === "DO");
   // (its fact alone where the sheet's line already says to approve once the order is in: D471)
-  if (dlv && isOpen(dlv)) out.push({ ...blocker("no_delivery_order", "The delivery order isn't in yet. The declaration is filed against it, so approve it once the order is in", "لم يرد إذن التسليم بعد. ويُقدَّم البيان مقابله، فيُعتمد بعد وروده"),
+  if (dlv && isOpen(dlv)) out.push({ ...blocker("no_delivery_order", renderBi(msg("block.noDeliveryOrder", { do: { docType: "DO" } }))),
     fact: renderBi(msg("procedure.n3", { d: { docType: "DO" } })) });
   return out;
 }
@@ -478,20 +471,20 @@ function beforeGoods(s: Shipment): Blocker[] {
  */
 export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blocker[] {
   const out = cancelled(s);
-  if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker records its filing", "لا يسجّل تقديم البيان إلا مخلّص الملف")];
+  if (a.org !== s.broker) return [...out, blocker("not_the_broker", catalogued("block.notTheBroker.3"))];
   // the appointment counts when the declaration was approved under it: one that lapses before MicroClear's number is
   // keyed in doesn't undo the approval
   // a full ban on the goods published after the approval: the filing is customs' fact in its system, recorded as made;
   // the ban is flagged to the broker and kept on the file with the filing (the owner, HLD-001: whether the goods shipped
   // before it pass is the body's and customs' to say)
   const ban = banHolding(st, s);
-  if (ban) out.push({ ...flag("banned", ban.detail.en, ban.detail.ar), check: ban.key });
+  if (ban) out.push({ ...flag("banned", ban.detail), check: ban.key });
   out.push(...beforeGoods(s), ...ownedByBank(st, s));
   const lapsed = licenceLapsed(st, a.org);
   if (lapsed) out.push(holds("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));
-  if (beingPrepared(s)) out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
-  else if (declStage(s) !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
-  if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", "Give the temporary declaration number the customs system shows", "أدخلوا رقم البيان كما يظهر في النظام الجمركي"));
+  if (beingPrepared(s)) out.push(blocker("not_approved", catalogued("block.notApproved")));
+  else if (declStage(s) !== "approved") out.push(blocker("already_filed", catalogued("block.alreadyFiled")));
+  if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", catalogued("block.badNumber")));
   // the customs system gives each declaration its own number: one already on another live file is a mistyped number
   // (audit DAT-05). The other file is named where it is the broker's or the same importer's.
   const other = (st.shipments ?? []).find((o) => o.id !== s.id && !isCancelled(o) && !!filedNumber(o) && paperNumber(filedNumber(o)) === paperNumber(number));
@@ -518,13 +511,13 @@ export function agencyDecides(s: Shipment, org: string | undefined, st: Pick<Sta
 /** An agency recording, on its own desk, the outcome it gave in its own system: once the goods are here. */
 export function outcomeBlockers(st: Pick<State, "orgs">, s: Shipment, org: string, ref: string): Blocker[] {
   const out = cancelled(s);
-  if (!hasArrived(s)) { out.push(s.eta ? notes("not_arrived", msg("decl.notArrived", { eta: { date: s.eta } })) : flag("not_arrived", "The goods aren't here yet: their arrival date isn't known", "لم تصل البضاعة بعد: موعد وصولها غير معروف")); }
+  if (!hasArrived(s)) { out.push(s.eta ? notes("not_arrived", msg("decl.notArrived", { eta: { date: s.eta } })) : flag("not_arrived", catalogued("block.notArrived.2"))); }
   // an agency decides on the broker's declaration, in its own system: not before MicroClear has it (the broker's approval
   // in Sila comes first, its filing after)
-  if (!filedInCustoms(s)) out.push(flag("not_declared", "Not filed in the customs system yet: the decision is on the filed declaration", "لم يُقدَّم البيان في النظام الجمركي بعد: يكون القرار على البيان المقدَّم"));
+  if (!filedInCustoms(s)) out.push(flag("not_declared", catalogued("block.notDeclared")));
   const o = s.agencies?.[org]?.outcome;
   if (o && finalFor(st.orgs[org], o.kind)) out.push(holds("already_decided", msg("decl.alreadyDecided", { outcome: { text: outcomeName(st.orgs[org], o.kind) }, ref: { code: o.ref } })));
-  if (!ref.trim()) out.push(blocker("no_reference", "Give the reference the decision has in the agency's own system", "أدخلوا مرجع القرار في نظام الجهة"));
+  if (!ref.trim()) out.push(blocker("no_reference", catalogued("block.noReference")));
   return out;
 }
 
@@ -559,14 +552,14 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
       const w = Date.parse(when), o = t(docAt(order));
       return (o !== undefined && o <= w) || arrivalCome(s.eta, when);
     };
-    if (!datesInOrder(s.etd, s.eta)) bad(blocker("dates_order", "The goods arrive before they leave", "تصل البضاعة قبل مغادرتها"));
+    if (!datesInOrder(s.etd, s.eta)) bad(blocker("dates_order", catalogued("block.datesOrder")));
 
     // the declaration: prepared (past what was open, at the broker's call), then approved by a licensed broker
     if (declStage(s) === "draft" || declStage(s) === "approved")
       for (const it of s.checklist) if (gateOf(it) === "declaration" && !fromFiling(it) && !fromQuestion(it) && it.type !== "DO" && toSend(it))
         past(["prepare"], holds("prepared_without", msg("decl.preparedWithout", { doc: labelOf(it) }), { s }));
-    if (declStage(s) === "approved" && !d.approvedBy) bad(blocker("approved_unsigned", "Approved without a licensed broker", "اعتُمد دون مخلّص مرخّص"));
-    if (early(d.approvedAt, d.preparedAt)) bad(blocker("approved_before_prepared", "Approved before it was prepared", "اعتُمد قبل إعداده"));
+    if (declStage(s) === "approved" && !d.approvedBy) bad(blocker("approved_unsigned", catalogued("block.approvedUnsigned")));
+    if (early(d.approvedAt, d.preparedAt)) bad(blocker("approved_before_prepared", catalogued("block.approvedBeforePrepared")));
 
     // an agency records the outcome it gave, in its own system, once the goods are here
     for (const [org, side] of Object.entries(s.agencies ?? {})) {
@@ -578,7 +571,7 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
     const orderDoc = rowDoc(st, order);
     if (bankHoldOf(s) && orderDoc && orderDoc.submittedBy === s.agent) {
       const rel = bankReleasedAt(s);
-      if (!rel || early(orderDoc.at, rel)) past(["submit:DO"], blocker("order_before_bank", "The delivery order issued before the bank the goods are consigned to released them", "صدر إذن التسليم قبل أن يفرج البنك المرسلة إليه البضاعة عنها"));
+      if (!rel || early(orderDoc.at, rel)) past(["submit:DO"], blocker("order_before_bank", renderBi(msg("block.orderBeforeBank", { do: { docType: "DO" } }))));
     }
   }
   return out;

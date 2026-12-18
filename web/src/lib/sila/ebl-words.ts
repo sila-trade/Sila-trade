@@ -56,13 +56,9 @@ export function eblStepWords(st: Pick<State, "orgs">, doc: Doc, x: EblStep, i: n
 }
 
 /** A transaction on another platform, before the eBL came to Sila, in words. */
-const VERB: Record<string, [string, string]> = {
-  ISSUE: ["Issued", "أصدرها"], TRANSFER: ["Transferred", "نقلها"], ENDORSE: ["Endorsed", "ظهّرها"], ENDORSE_TO_ORDER: ["Endorsed to order", "ظهّرها لأمر"], BLANK_ENDORSE: ["Endorsed in blank", "ظهّرها على بياض"],
-  SIGN: ["Signed", "وقّعها"], SURRENDER_FOR_DELIVERY: ["Surrendered for delivery", "سلّمها لاستلام البضاعة"], SURRENDER_FOR_AMENDMENT: ["Surrendered for amendment", "سلّمها للتعديل"], SACC: ["Surrender accepted", "قُبل التسليم"], SREJ: ["Surrender refused", "رُفض التسليم"],
-};
+// (by the platform's own action code, DCSA's: one it adds later reads as its code)
 export function eblElsewhereWords(h: EblElsewhere): Bi {
-  const [en, ar] = VERB[h.action] ?? [h.action, h.action];
-  return fragment(msg("ebl.elsewhereStep", { act: { text: b(en, ar) }, by: { code: h.by }, to: { code: h.to ?? "" }, on: { code: h.on } }));
+  return fragment(msg("ebl.elsewhereStep", { act: { msg: msg("ebl.dcsaAction", { a: { key: h.action }, raw: { code: h.action } }) }, by: { code: h.by }, to: { code: h.to ?? "" }, on: { code: h.on } }));
 }
 
 /**

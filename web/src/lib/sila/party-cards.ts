@@ -73,22 +73,22 @@ export type CollectionInstructionCard = NonNullable<ReturnType<typeof collection
 export function verifyCard(st: State, a: Actor, onLink = true) {
   const o = st.orgs[a.org], k = o?.kyb, ask = o ? verifyAsk(st, o) : undefined;
   if (!o || !verifiedAsSupplier(st, a) || !k || !ask) return undefined;
-  const ta = (en: string, plural: string, one: string) => b(en, onLink ? plural : one);
+  const ta = (id: "partyCards.verify" | "partyCards.verifyRefused" | "partyCards.giveAgain" | "partyCards.giveDetails") => renderBi(msg(id, { to: { key: onLink ? "company" : "person" } }));
   const given = k.given;
   // given again since the reviewer rejected it: under review again
   const again = !!k.refused && !!given && given.at > k.refused.at;
   const refused = !!k.refused && !again;
   // a check the rules couldn't make from what was given says what to give instead
   const asked = !!given && kybKeysOf(o).some((x) => k.checks[x].state === "missing");
-  if (ask === "offered" && !given) return { data: { offer: true, refused, again, given: !!given }, line: verifyOfferWords, act: ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم") };
+  if (ask === "offered" && !given) return { data: { offer: true, refused, again, given: !!given }, line: verifyOfferWords, act: ta("partyCards.verify") };
   return {
     data: { offer: false, refused, again, given: !!given },
-    title: ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم"),
-    sub: refused ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتكم. صحّح ما يلي وقدّمه مجدداً.")
+    title: ta("partyCards.verify"),
+    sub: refused ? ta("partyCards.verifyRefused")
       : given ? givenOnWords(given.at)
         : renderBi(msg("partyCards.eblVerified", { ebl: { docType: "EBL" }, extract: { docType: "EXTRACT", short: true, of: "you" } })),
     reasons: refused ? k.refused!.reasons : [],
-    act: !given || refused || asked ? (given ? ta("Give it again", "قدّموه مجدداً", "قدّمه مجدداً") : ta("Give the details", "قدّموا البيانات", "قدّم البيانات")) : undefined,
+    act: !given || refused || asked ? (given ? ta("partyCards.giveAgain") : ta("partyCards.giveDetails")) : undefined,
   };
 }
 export type VerifyCard = NonNullable<ReturnType<typeof verifyCard>>;

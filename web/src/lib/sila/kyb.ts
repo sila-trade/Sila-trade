@@ -1,4 +1,4 @@
-import { msg, fragment, type Msg } from "./msg";
+import { msg, fragment, listed, type Msg } from "./msg";
 import type { Bi } from "../i18n";
 import type { KybAlert, KybKey, Org, SanctionMatch, State, Verification } from "./types";
 import { catalogued } from "./catalogued";
@@ -108,8 +108,8 @@ export function screenedOn(st: Pick<State, "screening">, o: Org, now: number): {
   const at = st.screening.orgs[o.id];
   const ls = st.screening.lists.filter((l) => l.published);
   if (!at || !ls.length) return undefined;
-  const join = (xs: string[], and: string, sep: string) => (xs.length < 2 ? xs[0] : `${xs.slice(0, -1).join(sep)}${and}${xs[xs.length - 1]}`);
-  return { at, lists: { en: join(ls.map((l) => SANCTION_LIST[l.id].en), " and the ", ", the "), ar: join(ls.map((l) => SANCTION_LIST[l.id].ar), " و", "، ") } };
+  // (every list after the first named with "the", as the sentence it sits in names the first: one list rule, one list join)
+  return { at, lists: listed(ls.map((l, i) => fragment(msg("kyb.screenList", { the: { key: i ? "yes" : "no" }, name: { text: SANCTION_LIST[l.id] } })))) };
 }
 
 /**

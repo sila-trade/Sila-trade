@@ -38,7 +38,7 @@ export type RefOf = {
    * before its name ("المورد …"; English is its name alone); `or`: the part it plays, said where it isn't named yet ("the
    * supplier", a message of the catalogue's parts); `named`: a company not on Sila, by the name the file gives it (a
    * release to a party the seller named); `full`: its full name, as a document writes it ("To the order of …") */
-  org: { org: string; owns?: true; role?: true; or?: Msg; named?: string; full?: true };
+  org: { org: string; owns?: true; role?: true; or?: Msg; named?: string | Bi; full?: true };
   /** `or`: the part the person plays, from the catalogue, where none is named yet ("the broker"); `owns`: as the one whose
    * thing it is ("Khalid's") */
   person: { person: string; or?: Msg; org?: string; owns?: true };
@@ -83,8 +83,9 @@ export type RefOf = {
    * documents released to you") */
   msg: { msg: Msg; inside?: true; opens?: true; clause?: true; noun?: true };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
-   * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own; "dot": "A · B", the parts of a line) */
-  list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" | "dot" | "slash" | "each" };
+   * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own; "dot": "A · B", the parts of a line;
+   * "side": findings said side by side, "China on the file, Vietnam on the certificate", Arabic joining them with و) */
+  list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" | "dot" | "slash" | "each" | "side"; noun?: true };
 };
 export type Ref = RefOf[MsgKind];
 
@@ -161,7 +162,12 @@ export const edged = (m: Bi, before: string | Bi = "", after: string | Bi = ""):
 export const fragment = (m: Msg, ctx: MsgCtx = {}): Bi => ({ en: render(m, "en", ctx, false), ar: render(m, "ar", ctx, false) });
 /** Parts said one after another with a middle dot between them ("SF-26-0417 · Lamps · Shuwaikh Port"), each as it
  * is: the one way a line joins its parts, never a join written per language. */
-export const dotted = (parts: Bi[]): Bi => fragment(msg("check.validity.pass", { certs: { list: parts.map((x) => ({ text: x })), join: "dot" } }));
+export const dotted = (parts: Bi[]): Bi => listed(parts, "dot");
+/** Two parts one after the other, a space between ("Asked by the Public Authority for Food and Nutrition: the label …"). */
+export const together = (a: Bi, b: Bi): Bi => fragment(msg("part.together", { a: { text: a }, b: { text: b } }));
+/** Parts as one list, joined as each language joins them ("A, B and C", "A و B و C"; `or`, `bare` and the rest as a
+ * list value takes): the one list join a module needs, never one written per language. */
+export const listed = (parts: Bi[], join: RefOf["list"]["join"] = "and"): Bi => fragment(msg("check.validity.pass", { certs: { list: parts.map((x) => ({ text: x })), join } }));
 /** The same for parts that read alike in each language (numbers, references, names as written), in one language. */
 export const dottedIn = (parts: (string | undefined)[], lang: Lang): string => dotted(parts.filter((x): x is string => !!x).map((x) => ({ en: x, ar: x })))[lang];
 
@@ -230,7 +236,8 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       // (customs by the post the file's goods enter at, "Customs at Shuwaikh Port", where the file says)
       const x = r as RefOf["org"], o = ctx.st?.orgs[x.org];
       // (not named yet: the part it plays, as the catalogue says it, a sentence's capital where it opens one)
-      if (!o && x.named?.trim()) return { text: lang === "en" && x.owns ? owns(x.named.trim()) : x.named.trim(), key: "other" };
+      const named = (typeof x.named === "string" ? x.named : x.named?.[lang])?.trim();
+      if (!o && named) return { text: lang === "en" && x.owns ? owns(named) : named, key: "other" };
       if (!o && x.or) { const or = x.or; return { text: (start) => { const t = render(or, lang, ctx, start); return lang === "en" && x.owns ? owns(t) : t; }, key: "other" }; }
       const name = (x.full ? o?.name[lang] : undefined) ?? (o?.kind === "customs" && ctx.s && "post" in ctx.s && ctx.s.post ? customsAt(ctx.s.post as string)[lang] : undefined) ?? o?.short[lang] ?? "—";
       const text = lang === "en" ? (x.owns ? owns(name) : name) : x.role ? `${partAr(ctx.s ?? undefined, x.org, o?.kind)} ${name}` : name;
@@ -303,9 +310,13 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       // (documents agree as Arabic agrees with things: one by its own gender, several as a feminine singular)
       const things = x.list.every((item) => "doc" in item || "docType" in item || "row" in item || "name" in item);
       return {
-        text: (start) => (x.join === "dot" ? items(start).join(" · ") : x.join === "slash" ? items(start).join(" / ") : x.join === "stop" ? items(start).join(". ") : x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : x.join === "serial" ? { serial: true } : x.join === "each" && lang === "ar" ? { serial: true } : {})),
+        text: (start) => (x.join === "dot" ? items(start).join(" · ") : x.join === "slash" ? items(start).join(" / ") : x.join === "stop" ? items(start).join(". ") : x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : x.join === "serial" ? { serial: true } : (x.join === "each" || x.join === "side") && lang === "ar" ? { serial: true } : x.join === "side" ? { and: false } : {})),
         n: x.list.length,
         key: !things ? "other" : args.length === 1 && typeof args[0] === "object" ? args[0].key ?? "other" : "f",
+        // (`noun`: a list that is its line's own value, after a label and its colon, opens with its capital as one
+        // document does: "Shuwaikh Port: Broker appointment, commercial invoice"; inside a sentence it stays in lower case,
+        // "Sent 2 documents to Al-Mirqab Brokerage: broker appointment, commercial invoice", D671)
+        ...(x.noun ? { noun: true as const } : {}),
       };
     }
   }

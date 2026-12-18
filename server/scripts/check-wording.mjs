@@ -263,6 +263,29 @@ const totalLiteral = Object.values(nowLiteral).reduce((a, b) => a + b, 0);
 const wasLiteral = was.literal ?? { total: totalLiteral, files: nowLiteral };
 const overLiteral = Object.entries(nowLiteral).filter(([f, n]) => n > (wasLiteral.files[f] ?? 0));
 if (process.env.LITERALS) for (const f of files(path.join(root, CORE)).filter((f) => !WORD_TABLES.test(f))) uncommented(fs.readFileSync(f, "utf8")).split("\n").forEach((l, i) => { if (LITERAL.some((re) => new RegExp(re.source).test(l))) console.log(`${path.relative(root, f)}:${i + 1}`); });
+// and any Arabic the core's code still writes itself, as a string or a template, in any helper (a refusal's need(), a
+// blocker, a table of words): counted by the parser, outside the label tables and the reference data above and the data
+// Sila reads with (country and place names, the tariff's own names and the words people search it by, legal forms, the
+// patterns that read a document's text). Each may only fall (the owner, 18 December: "things come from one set of
+// formulas"). (ARABIC=1 lists them, each by its line.)
+const READING_DATA = /\/(?:countries|place-names|tariff|tariff-core|legal-forms)\.ts$|\/regulation\/impact\.ts$|\/workflow\/text-props\.ts$/;
+const arabicIn = (f) => {
+  const sf = ts.createSourceFile(f, fs.readFileSync(f, "utf8"), ts.ScriptTarget.Latest, true);
+  const lines = [];
+  const visit = (n) => {
+    if ((ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) && /[\u0621-\u064a]/.test(n.text)) lines.push(sf.getLineAndCharacterOfPosition(n.getStart()).line + 1);
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return lines;
+};
+const nowArabic = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !WORD_TABLES.test(f) && !READING_DATA.test(f))
+  .map((f) => [path.relative(root, f), arabicIn(f)]).filter(([, l]) => l.length).map(([f, l]) => [f, l.length]));
+if (process.env.ARABIC) for (const f of files(path.join(root, CORE)).filter((f) => !WORD_TABLES.test(f) && !READING_DATA.test(f))) for (const l of new Set(arabicIn(f))) console.log(`${path.relative(root, f)}:${l}`);
+const totalArabic = Object.values(nowArabic).reduce((a, b) => a + b, 0);
+const wasArabic = was.arabic ?? { total: totalArabic, files: nowArabic };
+const overArabic = Object.entries(nowArabic).filter(([f, n]) => n > (wasArabic.files[f] ?? 0));
+for (const [f, n] of overArabic) console.error(`${f}: ${n} Arabic words written in the code, ${wasArabic.files[f] ?? 0} allowed: say them from the catalogue (catalogued, msg) with typed values`);
 // the catalogue: messages moved into it as code wrote them, their values still words made in code (`moved: true`), each
 // rewritten with typed values as its class is migrated
 const totalMoved = (fs.readFileSync(path.join(root, CORE, "msg-catalogue.ts"), "utf8").match(/\bmoved: true\b/g) ?? []).length;
@@ -315,7 +338,7 @@ const arabicOwn = scanned.map(([f, t]) => [f, t.filter(([, x]) => ARABIC.test(x)
 for (const [f, t] of arabicOwn) console.error(`${f}: ${t.length} Arabic texts of its own (${t[0].slice(0, 60)}…): draw the Arabic from the word table or catalogue the English comes from`);
 const jsxOwn = scanned.map(([f, t]) => [f, t.filter(([k, x]) => k === "jsx" && ownJsx(x)).map(([, x]) => x.trim())]).filter(([, t]) => t.length);
 for (const [f, t] of jsxOwn) console.error(`${f}: ${t.length} words written into the page itself (${t[0].slice(0, 60)}…): say it from the word table or catalogue (say(…))`);
-if (arabicOwn.length || jsxOwn.length || own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || overNotices.length || overLiteral.length || totalMoved > wasMoved) process.exit(1);
+if (arabicOwn.length || jsxOwn.length || own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || overNotices.length || overLiteral.length || overArabic.length || totalMoved > wasMoved) process.exit(1);
 if (process.argv.includes("--update")) {
   const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
   fs.writeFileSync(BASELINE, `${JSON.stringify({
@@ -326,10 +349,11 @@ if (process.argv.includes("--update")) {
     history: { total: totalHistory, files: sort(nowHistory) },
     notices: { total: totalNotices, files: sort(nowNotices) },
     literal: { total: totalLiteral, files: sort(nowLiteral) },
+    arabic: { total: totalArabic, files: sort(nowArabic) },
     moved: totalMoved,
   }, null, 1)}\n`);
-  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand, ${totalHistory} history lines with words of their own, ${totalNotices} notices sent outside the tables, ${totalLiteral} words written in sentence code, ${totalMoved} messages moved as written`);
+  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand, ${totalHistory} history lines with words of their own, ${totalNotices} notices sent outside the tables, ${totalLiteral} words written in sentence code, ${totalArabic} Arabic words written in the code, ${totalMoved} messages moved as written`);
   process.exit(0);
 }
 const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced, fewer = (wasComposed.total ?? totalComposed) - totalComposed, counted = (wasCounts.total ?? totalCounts) - totalCounts, typed = wasMoved - totalMoved, historyFell = (wasHistory.total ?? totalHistory) - totalHistory, noticesFell = (wasNotices.total ?? totalNotices) - totalNotices;
-console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}; ${totalHistory} history lines with words of their own${historyFell > 0 ? ` (${historyFell} fewer than recorded)` : ""}; ${totalNotices} notices sent outside the tables${noticesFell > 0 ? ` (${noticesFell} fewer than recorded)` : ""}; ${totalLiteral} words written in sentence code${wasLiteral.total > totalLiteral ? ` (${wasLiteral.total - totalLiteral} fewer than recorded)` : ""}; ${totalMoved} messages moved as written${typed > 0 ? ` (${typed} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 || historyFell > 0 || noticesFell > 0 || typed > 0 || wasLiteral.total > totalLiteral ? ": run with --update to hold the gain" : ""}`);
+console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}; ${totalHistory} history lines with words of their own${historyFell > 0 ? ` (${historyFell} fewer than recorded)` : ""}; ${totalNotices} notices sent outside the tables${noticesFell > 0 ? ` (${noticesFell} fewer than recorded)` : ""}; ${totalLiteral} words written in sentence code${wasLiteral.total > totalLiteral ? ` (${wasLiteral.total - totalLiteral} fewer than recorded)` : ""}; ${totalArabic} Arabic words written in the code${wasArabic.total > totalArabic ? ` (${wasArabic.total - totalArabic} fewer than recorded)` : ""}; ${totalMoved} messages moved as written${typed > 0 ? ` (${typed} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 || historyFell > 0 || noticesFell > 0 || typed > 0 || wasLiteral.total > totalLiteral || wasArabic.total > totalArabic ? ": run with --update to hold the gain" : ""}`);

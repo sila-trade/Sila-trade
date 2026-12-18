@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment } from "./msg";
+import { dotted, msg, renderBi, fragment, together } from "./msg";
 import { listBi, type Bi } from "../i18n";
 import { pageOpens } from "./page-opens";
 import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, orderAnswerCard, orderChangeCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
@@ -329,7 +329,7 @@ function askedBlock(st: State, s: Shipment, org: string, a: Actor, now: number, 
  * party's own document, and why a document is sent back or what customs or an agency asks of it. */
 export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string, a: Actor): Bi[] {
   const q = askedByWords(st, s, it, org);
-  const why = reasonNow(it), reason = why ? (q ? fragment(msg("act.bankAct.5", { said: { text: q }, next: { text: why } })) : why) : undefined;
+  const why = reasonNow(it), reason = why ? (q ? together(q, why) : why) : undefined;
   // a document another company on the file asked of it: who asked (manual run E1 again: the broker's request for a
   // packing list reached the supplier as "Submit the packing list", no word of who wanted it)
   const asker = isAsk(it) && isOpen(it) && !!it.asker && it.asker !== org ? st.orgs[it.asker]?.short : undefined;
@@ -344,7 +344,7 @@ function presentedBlock(st: State, s: Shipment, org: string): PageBlock {
   // (a collecting bank reads its collection's steps in its place: party-screen.tsx)
   const m = st.orgs[org]?.kind === "bank" && !collectsHere(st, s, org) ? presentedCard(st, s, org) : undefined;
   return { id: "the sets at the bank", shown: !!m, title: m?.title, card: m,
-    rows: m?.sets.flatMap((x) => [{ heading: b(x.set.id, x.set.id), line: fragment(msg("requests.askedDeskLine.1", { goods: { text: x.count }, at: { text: x.standing } })) },
+    rows: m?.sets.flatMap((x) => [{ heading: b(x.set.id, x.set.id), line: dotted([x.count, x.standing]) },
       ...(x.todo ? [{ heading: x.todo, sentence: true as const }] : [])]) };
 }
 
@@ -456,7 +456,7 @@ function stepStatus(st: State, s: Shipment, org: string, a: Actor, x: Step, now:
     : x.state === "now" && isBroker && held.length ? brokerWaitsWords(st, s) : undefined;
   const ind = s.dutyExempt && (importerSeat(s, org) || isBroker) ? dutyExemptWords(s)
     : canRecordIndustry(st, s, a) ? industryCoverWords(s.lines.filter((l) => industryLines(st, s).includes(l.hs)).length) : undefined;
-  return base && ind ? fragment(msg("filePage.stepStatus.1", { base: { text: base }, ind: { text: ind } })) : base ?? ind;
+  return base && ind ? together(base, ind) : base ?? ind;
 }
 
 /** The declaration prepared by an unlicensed hand, waiting on the licensed broker (guide.tsx). */
@@ -496,7 +496,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
     const l = line(it);
     if (!l) return oneDue && dueOf(it) === oneDue ? undefined : askedDueWords(st, s, it, now);
     const d = !isOpen(it) && rowDoc(st, it), am = d && d.addedFor !== org ? creditNote(st, s, it) : undefined;
-    return am ? fragment(msg("requests.askedDeskLine.1", { goods: { text: l }, at: { text: am } })) : l;
+    return am ? dotted([l, am]) : l;
   };
   return { items, held, left, fixes, oneDue, words, line, rowLine };
 }

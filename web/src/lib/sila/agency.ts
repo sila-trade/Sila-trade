@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment, counted,  } from "./msg";
+import { msg, renderBi, fragment, counted, type Msg } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, clock, deskActs, deskOn, deskPreview, sideShared } from "./env";
@@ -47,7 +47,7 @@ const OWN: Regime = {
   scheme: "own", desk: catalogued("agency.t1"), uses: ["AGENCY"], certificates: [], bookOnDocuments: true, measures: false, decreeLines: false, paths: {}, plan: [], checks: [],
   onDocuments: catalogued("agency.t2"),
   outcomes: { released: { name: catalogued("agency.t3"), final: true }, refused: { name: catalogued("agency.t4"), final: true } },
-  decides: (o) => renderBi(msg("agency.decidesOwn", { o: { text: called(o) } })),
+  decides: (o) => msg("agency.decidesOwn", { o: { text: called(o) } }),
 };
 /** An agency's desk: by the authority it is, whatever its record's id; OWN for an agency without one. */
 export const regimeOf = (o?: Pick<Org, "id" | "agencies">): Regime | undefined => (o?.agencies?.length ? DESK[authority(o)] ?? OWN : undefined);
@@ -165,17 +165,16 @@ export function decisionOf(st: Pick<State, "docs">, s: Shipment, x: { id: string
  * Department takes the original health certificate). Who opens an agency's transaction is the importer's or its
  * broker's business there, so the wording stays neutral on it.
  */
-export function agencyDecides(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi {
+export function agencyDecidesSaid(st: Pick<State, "docs" | "orgs">, s: Shipment): Msg[] {
   // a body that recorded its decision from its system: what it decided, with its reference; a re-test or a release under
   // undertaking keeps the goods held until the results
-  const lines = deciders(st, s).map((d): Bi => {
+  return deciders(st, s).map((d): Msg => {
     const out = decisionOf(st, s, d);
     if (!out) return (d.org ? regimeOf(d.org) ?? OWN : OWN).decides({ short: d.name, name: d.org?.name }, s);
     const what = outcomeName(d.org, out.kind);
     const then = finalFor(d.org, out.kind) ? undefined : HELD[out.kind] ?? HELD.retest!;
-    return renderBi(msg("agency.decided", { o: { text: { en: called({ short: d.name, name: d.org?.name }).en, ar: d.name.ar } }, what: { text: what, noun: true }, ref: { code: `${out.ref}` }, has: { key: then ? "yes" : "no" }, then: { text: then ?? b("", "") } }));
+    return msg("agency.decided", { o: { text: { en: called({ short: d.name, name: d.org?.name }).en, ar: d.name.ar } }, what: { text: what, noun: true }, ref: { code: `${out.ref}` }, has: { key: then ? "yes" : "no" }, then: { text: then ?? b("", "") } });
   });
-  return { en: lines.map((x) => x.en).join(" "), ar: lines.map((x) => x.ar).join(" ") };
 }
 
 /** The files an agency sees: ones that reached it before arrival (policy: atAgency), not cancelled, with goods it approves. */

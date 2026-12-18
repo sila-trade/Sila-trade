@@ -117,13 +117,13 @@ export function countryRisk(code?: string): CountryRisk | undefined {
 }
 // (a count of days after a preposition in Arabic: "قبل 12 يوماً")
 const daysAfter = (n: number): Bi => ({ en: countOf("day", n).en, ar: countOf("day", n, "of").ar });
-const RISK_TEXT: Record<CountryRisk, Bi> = {
-  embargo: catalogued("diligence.t2"),
-  callForAction: catalogued("diligence.t3"),
-  monitored: catalogued("diligence.t4"),
+const RISK_TEXT: Record<CountryRisk, Msg> = {
+  embargo: msg("diligence.t2"),
+  callForAction: msg("diligence.t3"),
+  monitored: msg("diligence.t4"),
 };
 /** A country's risk as said: FATF's call for action where it and a US embargo both stand, the stronger for a buyer in Kuwait. */
-const riskText = (c: string, r: CountryRisk): Bi => (r === "embargo" && fatf.callForAction.includes(c) ? RISK_TEXT.callForAction : RISK_TEXT[r]);
+const riskText = (c: string, r: CountryRisk): Msg => (r === "embargo" && fatf.callForAction.includes(c) ? RISK_TEXT.callForAction : RISK_TEXT[r]);
 
 /** IBAN lengths by country (SWIFT's IBAN registry), for the countries Sila's parties bank in most. */
 const IBAN_LENGTH: Record<string, number> = {
@@ -327,23 +327,19 @@ export function givenProblems(o: Org): { registry?: Bi; bank?: Bi } {
   // (an account in a country FATF calls countermeasures on and the US embargoes: no buyer in Kuwait pays into it. One under
   // a US embargo alone is a risk the bank weighs: riskOf, audit LWC-03)
   const embargo = at?.country && countryRisk(at.country) === "embargo" && fatf.callForAction.includes(at.country)
-    ? renderBi(msg("diligence.givenProblems.1", { country: { country: at.country }, embargo: { text: riskText(at.country, "embargo") } })) : undefined;
+    ? renderBi(msg("diligence.givenProblems.1", { country: { country: at.country }, embargo: { msg: riskText(at.country, "embargo") } })) : undefined;
   const bank = acct ?? at?.problem ?? embargo;
   return { ...(registry ? { registry } : {}), ...(bank ? { bank } : {}) };
 }
 
-/** What an LEI record that isn't kept up says: the company no longer active, its LEI lapsed (not renewed) or retired. */
-const LEI_STATUS: Record<string, Bi> = {
-  LAPSED: catalogued("diligence.t27"), RETIRED: catalogued("diligence.t28"), ANNULLED: catalogued("diligence.t29"),
-  MERGED: catalogued("diligence.t30"), DUPLICATE: catalogued("diligence.t31"), INACTIVE: catalogued("diligence.t32"),
-};
+/** What an LEI record that isn't kept up says: the company no longer active, its LEI lapsed (not renewed) or retired; a
+ * status GLEIF adds later by its own code. */
+const leiStatus = (x: string): Msg => msg("diligence.lei.status", { status: { key: x }, raw: { text: { en: x.toLowerCase().replace(/_/g, " "), ar: x } } });
 function leiState(entity?: string, registration?: string): Bi {
-  const said = (x: string) => LEI_STATUS[x] ?? b(x.toLowerCase().replace(/_/g, " "), x);
-  const parts: Bi[] = [];
-  if (entity && entity !== "ACTIVE") parts.push(fragment(msg("diligence.leiState.1", { entity: { text: said(entity) } })));
-  if (registration && !["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(registration)) parts.push(fragment(msg("diligence.lei.registration", { said: { text: said(registration) } })));
-  const en = parts.map((p) => p.en).join("; "), ar = parts.map((p) => p.ar).join("؛ ");
-  return b(en.charAt(0).toUpperCase() + en.slice(1), ar);
+  const parts: Msg[] = [];
+  if (entity && entity !== "ACTIVE") parts.push(msg("diligence.leiState.1", { entity: { msg: leiStatus(entity) } }));
+  if (registration && !["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(registration)) parts.push(msg("diligence.lei.registration", { said: { msg: leiStatus(registration) } }));
+  return renderBi(msg("check.validity.pass", { certs: { list: parts.map((m) => ({ msg: m })), join: "semi" } }));
 }
 
 export const RISK_NAME: Record<Risk, Bi> = { low: catalogued("diligence.t33"), medium: catalogued("diligence.t34"), high: catalogued("diligence.t35") };
@@ -377,13 +373,13 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   }
   // the company's own country
   const cr = countryRisk(o.country);
-  if (cr) f.push({ risk: cr === "monitored" ? "medium" : "high", on: "country", text: renderBi(msg("diligence.risk", { on: { key: "country" }, country: { country: o.country }, risk: { text: riskText(o.country ?? "", cr) } })) });
+  if (cr) f.push({ risk: cr === "monitored" ? "medium" : "high", on: "country", text: renderBi(msg("diligence.risk", { on: { key: "country" }, country: { country: o.country }, risk: { msg: riskText(o.country ?? "", cr) } })) });
   // the bank account on its record
   const acct = o.kyb && o.kyb.checks.bank.state !== "missing" ? iban(o.kyb.checks.bank.source.en) : undefined;
   if (acct && !acct.valid) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.3", { iban: { code: `${acct.iban}` } })) });
   else if (acct) {
     const ar = countryRisk(acct.country);
-    if (ar) f.push({ risk: ar === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { country: acct.country }, risk: { text: riskText(acct.country!, ar) } })) });
+    if (ar) f.push({ risk: ar === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { country: acct.country }, risk: { msg: riskText(acct.country!, ar) } })) });
     else if (o.country && acct.country !== o.country) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.4", { country: { country: acct.country } })) });
   }
   // the account it gave, where its record holds none at risk and it doesn't fail on its own (givenProblems): by its IBAN,
@@ -391,7 +387,7 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   const g = o.kyb?.given;
   if (g?.iban && !f.some((x) => x.on === "bank") && !givenProblems(o).bank) {
     const at = accountOf(g.iban, g.bank), gr = at.country && !at.problem ? countryRisk(at.country) : undefined;
-    if (gr) f.push({ risk: gr === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { country: at.country! }, risk: { text: riskText(at.country!, gr) } })) });
+    if (gr) f.push({ risk: gr === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { country: at.country! }, risk: { msg: riskText(at.country!, gr) } })) });
   }
   // politically exposed people
   const pep = check(o, "pep");
@@ -409,7 +405,7 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   else if (relevant(own)) f.push({ risk: "high", on: "ownership", text: catalogued("diligence.t45") });
   for (const c of new Set(own?.countries ?? [])) {
     const r = countryRisk(c);
-    if (r) f.push({ risk: r === "monitored" ? "medium" : "high", on: "ownership", text: renderBi(msg("diligence.risk", { on: { key: "parent" }, country: { country: c }, risk: { text: riskText(c, r) } })) });
+    if (r) f.push({ risk: r === "monitored" ? "medium" : "high", on: "ownership", text: renderBi(msg("diligence.risk", { on: { key: "parent" }, country: { country: c }, risk: { msg: riskText(c, r) } })) });
   }
   // the contact domain
   const dom = check(o, "domain");

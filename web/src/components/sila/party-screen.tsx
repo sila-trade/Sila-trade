@@ -272,7 +272,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
                 {r.amend && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(r.amend)}</span></div>}
                 {/* a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings) */}
                 {r.warnings.map((w) => <div key={w.en} className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(w)}</span></div>)}
-                {r.reason && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", r.reason.customs ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{r.reason.by && <span className="font-medium">{say(r.reason.by)}</span>}{L(r.reason.text)}</span></div>}
+                {r.reason && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", r.reason.customs ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{r.reason.by && <><span className="font-medium">{say(r.reason.by)}</span>{" "}</>}{L(r.reason.text)}</span></div>}
                 {r.also && <div className="mt-2 flex items-start gap-2 rounded-lg bg-bad-soft px-3 py-2 text-[12.5px] text-bad"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(r.also)}</span></div>}
               </div>
               {/* an amended or replacement copy asked for: its own row carries the status */}

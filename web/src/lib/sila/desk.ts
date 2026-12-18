@@ -1,4 +1,4 @@
-import { msg, renderBi } from "./msg";
+import { msg, renderBi, type Msg } from "./msg";
 import type { Bi } from "../i18n";
 import { type Cite, cite, citeText, nameWithShort } from "./law";
 import { CARRIAGE_TYPES, DOC } from "./catalog";
@@ -71,7 +71,7 @@ export type Desk = {
   /** its checks on the documents, for the trade, before the goods arrive */
   checks: DeskCheck[];
   /** where it decides, after the declaration, and what it takes there */
-  decides: (o: Pick<Org, "short"> & { name?: Bi }, s: Shipment) => Bi;
+  decides: (o: Pick<Org, "short"> & { name?: Bi }, s: Shipment) => Msg;
 };
 
 const rule = (when: Bi, then: Bi, cs: Cite[]): PlanRule => ({ when, then, cite: cs, basis: citeText(cs) });
@@ -114,7 +114,7 @@ export const DESK: Record<string, Desk> = {
     ],
     checks: [{ kind: "pafn", label: catalogued("desk.t17"), cite: art6("15", "19", "54") }],
     // (Art. 18 items 6–7: the original health certificate, and the halal certificate where the goods need one)
-    decides: (o, s) => renderBi(msg("desk.decidesFood", { o: { text: called(o) }, halal: { key: s.checklist.some((i) => i.type === "HALAL") ? "yes" : "no" } })),
+    decides: (o, s) => msg("desk.decidesFood", { o: { text: called(o) }, halal: { key: s.checklist.some((i) => i.type === "HALAL") ? "yes" : "no" } }),
   },
 
   pai: {
@@ -139,7 +139,7 @@ export const DESK: Record<string, Desk> = {
     always: [{ text: catalogued("desk.t33"), cite: ks("4") }],
     checks: [{ kind: "pai", label: catalogued("desk.t34"), cite: ks("1", "3", "4") }],
     // (KUCAS §4: on the application made on PAI's portal with the declaration's details, the inspection report's and the undertakings)
-    decides: (o) => renderBi(msg("desk.decidesPortal", { o: { text: called(o) } })),
+    decides: (o) => msg("desk.decidesPortal", { o: { text: called(o) } }),
   },
 
   paaf: {
@@ -181,7 +181,7 @@ export const DESK: Record<string, Desk> = {
       { kind: "after-permit", doc: "VET", label: renderBi(msg("desk.n6", { d: { docType: "HEALTH" }, d2: { docType: "PAAF", short: true } })), cite: [...vetReg("2"), ...vet("5")] },
       { kind: "entry", label: catalogued("desk.t56"), cite: vetReg("5") },
     ],
-    decides: (o) => renderBi(msg("desk.decidesAtEntry", { o: { text: called(o) } })),
+    decides: (o) => msg("desk.decidesAtEntry", { o: { text: called(o) } }),
   },
 
   moh: {
@@ -218,7 +218,7 @@ export const DESK: Record<string, Desk> = {
       { kind: "covers-batches", doc: "COA", label: renderBi(msg("desk.n7", { d: { docType: "COA" } })), cite: moh("3") },
       { kind: "on-file", doc: "RELREQ", label: catalogued("desk.t79"), cite: moh("3") },
     ],
-    decides: (o) => renderBi(msg("desk.releasesInvoice", { o: { text: called(o) } })),
+    decides: (o) => msg("desk.releasesInvoice", { o: { text: called(o) } }),
   },
 
   epa: {
@@ -243,7 +243,7 @@ export const DESK: Record<string, Desk> = {
       { kind: "in-force", doc: "CHEM", label: renderBi(msg("desk.epa.inForce", { chem: { docType: "CHEM", short: true } })), cite: [...epa("23"), ...epaRelease] },
       { kind: "on-file", doc: "SDS", label: catalogued("desk.t87"), cite: epaRelease },
     ],
-    decides: (o) => renderBi(msg("desk.signsInvoice", { o: { text: called(o) }, licence: { docType: "IL" } })),
+    decides: (o) => msg("desk.signsInvoice", { o: { text: called(o) }, licence: { docType: "IL" } }),
   },
 
   citra: {
@@ -264,7 +264,7 @@ export const DESK: Record<string, Desk> = {
       { kind: "covers-models", doc: "TYPE", label: catalogued("desk.t99"), cite: citra("11") },
       { kind: "in-force", doc: "TYPE", label: catalogued("desk.t100"), cite: citra("11") },
     ],
-    decides: (o) => renderBi(msg("desk.decidesTypeApproval", { o: { text: called(o) } })),
+    decides: (o) => msg("desk.decidesTypeApproval", { o: { text: called(o) } }),
   },
 };
 

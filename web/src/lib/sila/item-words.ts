@@ -14,7 +14,6 @@ import { catalogued } from "./catalogued";
 // every sentence about a file is a function in the core, the screens lay it out). The checklist, the declaration sheet,
 // a client's list, the guide and a party's page all say it from here.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 // (what a step waits for: a tail of another sentence, or a line of its own with its capital)
 const onceIn = (m: Msg, short: boolean | undefined, s?: Shipment): Bi => (short ? fragment(m, { s }) : renderBi(m, { s }));
 
@@ -46,12 +45,12 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
   // (the delivery order waits for a bill not in yet; the freight invoice and the declaration for one not checked either)
   const transport = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && (it.type !== "DO" || !docIn(i)));
   const waitTransport = () => fragment(msg("item.laterWords.2", { v: { key: short ? "yes" : "no" }, t: { docType: transport!.type } }), { s });
-  if (ON_ARRIVAL.includes(it.type) && (!s.eta || !hasArrived(s))) return short || !s.eta ? b(short ? "when the goods arrive" : "When the goods arrive", "عند وصول البضاعة") : renderBi(msg("item.laterWords.3", { eta: { date: s.eta } }));
+  if (ON_ARRIVAL.includes(it.type) && (!s.eta || !hasArrived(s))) return short || !s.eta ? (short ? fragment(msg("requestMessage.x1")) : renderBi(msg("requestMessage.x1"))) : renderBi(msg("item.laterWords.3", { eta: { date: s.eta } }));
   if (transport && (it.type === "DO" || it.type === "FREIGHT" || it.type === "ENTRYDECL")) return waitTransport();
   if (it.type === "DO" && heldByBank(s)) return fragment(msg("item.laterWords.9", { v: { key: short ? "yes" : "no" } }));
   if (it.type === "DO" && billsAwaited(s)) return onceIn(msg("item.onceOriginalIn", { bl: { docType: "BL" } }), short, s);
   // the transport document itself, and a multimodal bill's declaration before the goods sail: once the goods are loaded
-  return short || !s.etd ? b(short ? "once the goods are loaded" : "Once the goods are loaded", "بعد تحميل البضاعة") : renderBi(msg("item.laterWords.4", { etd: { date: s.etd } }));
+  return short || !s.etd ? (short ? fragment(msg("requestMessage.x2")) : renderBi(msg("requestMessage.x2"))) : renderBi(msg("item.laterWords.4", { etd: { date: s.etd } }));
 }
 
 /**

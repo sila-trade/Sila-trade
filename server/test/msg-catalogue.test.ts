@@ -21,9 +21,9 @@ const CHOICES: Partial<Record<MsgKind, RegExp>> = { org: /^(you|other)$/, doc: /
 // (and the codes the trade writes in Latin in Arabic too: an Incoterm, a SWIFT message type, the registers and standards
 // named by their own initials: LEI, VIES, SHA-256, UN Comtrade)
 // (the codes a credit's fields carry as written, field 40E's "EUCP LATEST VERSION"; a QR code, ISO/IEC 17025, the
-// screening lists and registers by their initials, D-U-N-S, SDN, WAHIS, CMIC; the exchange-rate site Frankfurter, Gmail, and MicroClear, the customs system by its name; the Institute Cargo Clauses (A) and (C), the
+// screening lists and registers by their initials, D-U-N-S, SDN, WAHIS, CMIC; the exchange-rate site Frankfurter, Gmail, and MicroClear, the customs system by its name; the registers of places and carriers by their initials, UN/LOCODE, SMDG, SCAC, NVOCC, IATA; the Incoterms' groups (C and D terms), the Institute Cargo Clauses (A) and (C), the
 // Gulf conformity mark G)
-const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|LEI|VIES|CB|SHA|UN|Comtrade|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3}|QR|ISO|IEC|OpenSanctions|D-U-N-S|EUCP|LATEST|VERSION|SDN|WAHIS|CMIC|Frankfurter|Gmail|MicroClear|[ABCG]|\d{2}[A-Z])\b/g;
+const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|LEI|VIES|CB|SHA|UN|Comtrade|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3}|QR|ISO|IEC|OpenSanctions|D-U-N-S|EUCP|LATEST|VERSION|SDN|WAHIS|CMIC|Frankfurter|Gmail|MicroClear|LOCODE|SMDG|SCAC|NVOCC|IATA|[A-DG]|\d{2}[A-Z])\b/g;
 /** the documents' names, which a message takes as a value (doc, docType) rather than typing */
 // ("other document" is the library's name for a document of no kind of its own, and plain English: "its other documents")
 const NAMES = [...new Set(Object.values(DOC).map((d) => d.name.en.toLowerCase()))].filter((n) => n.split(" ").length > 1 && n !== "other document");
@@ -128,7 +128,7 @@ const ONE_DOCUMENT: Record<string, Record<string, string>> = {
   "goods.dealMeansWords.11": { doc: "LC" }, "plan.cancel.answer": { doc: "LC" },
   "actions.n1": { d: "SWB" }, "checkLaw.n6": { d: "PL" }, "checkLaw.n8": { d: "BL", d2: "DO", d3: "AWB" }, "checkLaw.n9": { d: "DO" },
   "checkLaw.n10": { d: "INV" }, "checkLaw.n14": { d: "HEALTH" }, "process.n11": { d: "DO" }, "process.n13": { d: "PL" }, "stepHelp.n2": { d: "DO" },
-  "process.proforma.lc": { permit: "PAAF" }, "process.advance.detail": { permit: "PAAF" }, "process.proforma.advance": { permit: "PAAF" }, "process.documents.detail": { pl: "PL" }, "checkLaw.origin": { coo: "COO" },
+  "process.proforma.lc": { permit: "PAAF" }, "process.advance.detail": { permit: "PAAF" }, "process.proforma.advance": { permit: "PAAF" }, "process.documents.detail": { pl: "PL" }, "checkLaw.origin": { coo: "COO" }, "refuse.telexBanks": { bl: "BL" },
 };
 // (the pronoun points elsewhere: the originals, an item, the goods, the part of the goods a shipment carries)
 const NOT_THE_DOCUMENT = new Set(["notice.receiveBills.2", "plan.originals.receive.body", "lead.originals.why.agent", "lead.planOf.756", "customs.exportDecl.notOnFile", "agencyRules.plDated", "pl.owed"]);
@@ -315,6 +315,8 @@ describe("every count from the catalogue", () => {
     const TWO_MEANINGS = [
       // (words the core said as written: the same English with another Arabic, a form for its place (a verb or a noun, a
       // gender, a step or an act); each kept as written for the language read-through, docs/build/ROLLOUT-PLAN.md 5)
+      // (a list named with "the" after the first: the US lists take "الأمريكية" in Arabic, the sanctions lists nothing)
+      ["kyb.screenList", "kyb.usList"],
       ["lead.originalsIn", "bankWords.t38", "workflowActs.t12"],
       ["notice.supplierRejected.1", "kyb.t28"],
       ["lead.asksOf.18", "actsWords.t1"],

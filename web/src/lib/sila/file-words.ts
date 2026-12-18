@@ -14,7 +14,7 @@ import { atCustoms, bankCredit, bankHolds, bankKeepsGoods, canAskImporter, close
 import { FILE_UI } from "./file-ui";
 import { brokerAskWords } from "./checklist-words";
 import { partyLabel } from "./plan";
-import { commercialSet, seesDoc, usersOf } from "./view";
+import { commercialSetSaid, seesDoc, usersOf } from "./view";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 import { fileTitle } from "./titles";
 import { brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, namedBroker, orderAnswer, orderChange } from "./stage";
@@ -46,12 +46,12 @@ const agenciesFor = (st: Pick<State, "orgs" | "docs">, s: Shipment) => Object.va
  * `share`: the documents in now that go with sharing it.
  */
 export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { canShare, share, now }: { canShare: boolean; share?: { docs: string[] }; now: number }) {
-  const post = POSTS[s.post], views = customsSide(s).views, agencies = agenciesFor(st, s), set = commercialSet(s), arrived = hasArrived(s);
+  const post = POSTS[s.post], views = customsSide(s).views, agencies = agenciesFor(st, s), set = commercialSetSaid(s), arrived = hasArrived(s);
   const last = views[views.length - 1]?.at;
   // what turning it on sends, while it is off (on, or on once the broker accepts, the switch says what customs sees)
   const sends = sharesOnAccept(s) ? [] : [...new Set((share?.docs ?? []).map((d) => st.docs[d].type))];
   return {
-    status: canShare ? undefined : atCustoms(s) ? catalogued("fileWords.t1") : sharedWithCustoms(s) ? renderBi(msg("fileWords.customsCardWords.1", { set: { text: set } })) : catalogued("fileWords.t2"),
+    status: canShare ? undefined : atCustoms(s) ? catalogued("fileWords.t1") : sharedWithCustoms(s) ? renderBi(msg("fileWords.customsCardWords.1", { set: { msg: set.said } })) : catalogued("fileWords.t2"),
     // (the review before arrival said while it can still come)
     post: post.pilot && !arrived ? fragment(msg("fileWords.customsCardWords.2", { post: { post: s.post } })) : post.name,
     viewed: last ? renderBi(msg("fileWords.viewed", { times: { text: countOf("time", views.length) }, when: { text: { en: relDays(last, "en", now), ar: relDays(last, "ar", now) } } })) : catalogued("fileWords.t3"),

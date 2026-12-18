@@ -1,13 +1,13 @@
 // The document form's rules, apart from its screen (components/sila/entry.tsx): where a form starts, what it asks and
 // refuses, and what it sends. In the core, so the rules are tested where they are kept.
-import { countOf, inLang, msg, renderBi } from "./msg";
+import { counted, inLang, msg, renderBi } from "./msg";
 import { homeAt, kwDay } from "../format";
 import type { Entered } from "./actions";
 import { DOC_GROUPS, incotermOf, isBill, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { asksBank, creditBank } from "./engine";
 import { clock } from "./env";
 import { validIban } from "./parties";
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi } from "../i18n";
 import { STATES_AMOUNT, stillNeeded } from "./doc-fields";
 import { overLimit } from "./limits";
 import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Payment, type Shipment, type State } from "./types";
@@ -155,17 +155,10 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
 
 /** What has to be there before the sender can sign: the number, and for goods documents, goods lines that hold up. */
 /** The fields as the form names them, for one longer than Sila takes (ENTERED_MAX, LINE_MAX). */
-export const FIELD_NAMES: Record<keyof typeof ENTERED_MAX | keyof typeof LINE_MAX, [string, string]> = {
-  number: ["The number", "الرقم"], incoterm: ["The Incoterm", "شرط التسليم"], vessel: ["The vessel", "السفينة"], voyage: ["The voyage", "الرحلة البحرية"],
-  flight: ["The flight", "الرحلة الجوية"], plate: ["The plate", "رقم اللوحة"], haulier: ["The carnet's holder", "صاحب الدفتر"], seals: ["The seals", "الأختام"], container: ["The containers", "الحاويات"], issuingBody: ["The issuing body", "الجهة المصدرة"],
-  entitlement: ["The entitlement number", "رقم الاستحقاق"], producerName: ["The producer", "المنتج"], agentName: ["The local agent", "الوكيل المحلي"], verifyRef: ["The verification code", "رمز التحقق"], body: ["The body", "الجهة"],
-  gcc: ["The GCC certificate", "الشهادة الخليجية"], pol: ["The place of loading", "مكان الشحن"], pod: ["The place of discharge", "مكان التفريغ"], creditRef: ["The credit's reference", "مرجع الاعتماد"],
-  buyerName: ["The buyer", "المشتري"], availableWith: ["Available with", "متاح لدى"], rules: ["The rules", "القواعد"], amendment: ["The amendment", "التعديل"],
-  marks: ["The shipping marks", "علامات الشحن"], payBank: ["The bank", "البنك"], payAccount: ["The account", "الحساب"],
-  desc: ["The description", "الوصف"], unit: ["The unit", "الوحدة"], batch: ["The batch", "التشغيلة"], packSize: ["The package size", "حجم العبوة"], model: ["The model", "الطراز"],
-};
+/** The fields Sila holds a length for, each named as the form names it (`entry.fieldName`). */
+export type FieldName = keyof typeof ENTERED_MAX | keyof typeof LINE_MAX;
 /** The first field longer than Sila takes, with its line where it is a line's. */
-export function tooLong(e: Entered): { key: keyof typeof FIELD_NAMES; max: number; line?: number } | undefined {
+export function tooLong(e: Entered): { key: FieldName; max: number; line?: number } | undefined {
   for (const [k, max] of Object.entries(ENTERED_MAX) as [keyof typeof ENTERED_MAX, number][]) {
     const v = (e as Record<string, unknown>)[k];
     if (typeof v === "string" && v.length > max) return { key: k, max };
@@ -211,8 +204,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   // as the server holds them: a field that ran on (a reading of a whole routing as its flight) is shortened before signing
   const long = tooLong(e);
   if (long) {
-    const [en, ar] = FIELD_NAMES[long.key];
-    return inLang(tx, msg("entry.tooLong", { line: { code: long.line !== undefined ? String(long.line + 1) : "" }, field: { text: { en: long.line !== undefined ? lowerFirst(en) : en, ar } }, max: { text: countOf("character", long.max) } }));
+    return inLang(tx, msg("entry.tooLong", { line: { code: long.line !== undefined ? String(long.line + 1) : "" }, field: { msg: msg("entry.fieldName", { f: { key: long.key } }), noun: true }, max: counted("character", long.max) }));
   }
   const over = overLimit(e, tx);
   if (over) return over;

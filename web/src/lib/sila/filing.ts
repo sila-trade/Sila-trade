@@ -499,12 +499,9 @@ export function tariffQty(l: Line, packed?: Packed): { qty: number; unit: Bi } |
 
 /** A tariff unit as a count says it: "700 units", "1 pair", "2.5 thousand pieces"; the unit itself stays the tariff's
  * name, the code the declaration data carries (run I, 10 November: "700 unit" on the broker's sheet). */
-const UNIT_COUNT: Record<string, [string, string, string]> = {
-  unit: ["unit", "units", "وحدة"], litre: ["litre", "litres", "لتر"], metre: ["metre", "metres", "متر"], carat: ["carat", "carats", "قيراط"],
-  pairs: ["pair", "pairs", "زوج"], packages: ["package", "packages", "طرد"], kg: ["kg", "kg", "كغ"], "m³": ["m³", "m³", "م³"], "m²": ["m²", "m²", "م²"],
-  "1,000 kWh": ["thousand kWh", "thousand kWh", "ألف كيلوواط ساعة"], "1,000 pieces": ["thousand pieces", "thousand pieces", "ألف قطعة"],
-};
-export const tariffUnitWord = (qty: number, unit: Bi): Bi => { const w = UNIT_COUNT[unit.en]; return w ? { en: qty === 1 ? w[0] : w[1], ar: w[2] } : unit; };
+// (the tariff's unit by its key in the catalogue, `tariff.unitCount`; one it adds later reads as its name)
+const UNIT_KEY: Record<string, string> = { "unit": "unit", "litre": "litre", "metre": "metre", "carat": "carat", "pairs": "pairs", "packages": "packages", "kg": "kg", "m³": "m3", "m²": "m2", "1,000 kWh": "kwh1000", "1,000 pieces": "pieces1000" };
+export const tariffUnitWord = (qty: number, unit: Bi): Bi => (UNIT_KEY[unit.en] ? fragment(msg("tariff.unitCount", { u: { key: UNIT_KEY[unit.en] }, one: { key: qty === 1 ? "yes" : "no" }, raw: { text: unit } })) : unit);
 
 /** The cross-checks the filing package reports: those that read only documents customs uses (not the credit's terms). */
 export const filingChecks = (st: State, s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key) && !SALE_CHECKS.includes(c.key) && c.docs.every((id) => govNeeds(st, s, CUSTOMS, id)));

@@ -1,8 +1,8 @@
 import { travelsBy, termOf } from "./mode-words";
-import { type Bi, arFem, kgIn, listBi, lowerFirst, upperFirst, listIn } from "../i18n";
+import { type Bi, arFem, kgIn, lowerFirst, upperFirst, listIn } from "../i18n";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
 import { kwDay, relDays } from "../format";
-import { counted, msg, renderBi, fragment, edged, dotted, type MsgCtx,  } from "./msg";
+import { counted, msg, renderBi, fragment, dotted, type MsgCtx } from "./msg";
 import { COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, billType } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
@@ -91,7 +91,6 @@ const agentOnly = (s: Shipment, org: string) => {
  */
 export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { from, space, now }: { from?: string; space?: { from?: string; until?: string }; now: number }) {
   const bank = org.kind === "bank", order = orderOf(s);
-  const issuer = (or: string) => short(st, billIssuer(s), b(or, "المُصدِر"));
   const day = (iso: string) => kwDay(iso) <= kwDay(now);
   return {
     preview: renderBi(msg("link.linkHeadWords.1", { v: { org: org.id }, id: { code: `${s.id}` } }), { st: { docs: {}, ...st } }),
@@ -119,9 +118,9 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
     // the shipper answered the draft bill: where it stands until it is issued
     draft: billShipper(s) === org.id && !billIssuedOnce(s) && (billStage(s) === "changes" || billStage(s) === "approved") ? billStage(s) === "changes"
       // (a draft in Sila is an eBL's, said so as the lead says it; the eBL issued is masculine in Arabic, D463, D473)
-      ? { title: catalogued("linkWords.t3"), sub: renderBi(msg("link.draft.next", { issuer: { text: { en: issuer("The issuer").en, ar: issuer("المُصدِر").ar } }, changes: { key: "yes" } })) }
+      ? { title: catalogued("linkWords.t3"), sub: renderBi(msg("link.draft.next", { issuer: { org: billIssuer(s) ?? "", or: msg("part.theIssuer") }, changes: { key: "yes" } }), { st }) }
       // (said as the wait it is: under a lead that waits on the issue too, the page says it once, page.ts onePage)
-      : { title: catalogued("linkWords.t4"), sub: renderBi(msg("link.draft.next", { issuer: { text: { en: issuer("the issuer").en, ar: issuer("المُصدِر").ar } }, changes: { key: "no" } })) } : undefined,
+      : { title: catalogued("linkWords.t4"), sub: renderBi(msg("link.draft.next", { issuer: { org: billIssuer(s) ?? "", or: msg("part.theIssuer") }, changes: { key: "no" } }), { st }) } : undefined,
   };
 }
 
@@ -276,14 +275,14 @@ export function askedByWords(st: Pick<State, "orgs" | "people">, s: Shipment, it
   const q = questionByWords(st, s, it);
   if (q || !sentBack(it) || !sentBackBy(it) || refusingBank(it)) return q;
   const o = st.people[sentBackBy(it)!]?.org;
-  return !o ? undefined : o === org ? edged(catalogued("link.youAskedCorrection"), "", " ") : st.orgs[o] ? edged(fragment(msg("link.askedByWords.1", { n: { org: o } }), { st }), "", " ") : undefined;
+  return !o ? undefined : o === org ? catalogued("link.youAskedCorrection") : st.orgs[o] ? fragment(msg("link.askedByWords.1", { n: { org: o } }), { st }) : undefined;
 }
 export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): Bi | undefined {
   if (!fromQuestion(it)) return undefined;
   const o = st.orgs[customsQuestions(s).find((q) => q.id === rowQuestion(it))?.org ?? CUSTOMS];
   if (!o) return undefined;
   const n = govName(o);
-  return edged(renderBi(msg("link.questionByWords.1", { n: { text: n } })), "", " ");
+  return renderBi(msg("link.questionByWords.1", { n: { text: n } }));
 }
 
 /** A document the supplier's forwarder sends for it (the seller contracting the carriage): who sends it, or sent it, or
@@ -391,15 +390,9 @@ export function draftCheckWords(st: State, s: Shipment, org: string) {
       const docs = own.map((d) => ({ d, ks: off(d) })).filter((x) => x.ks.length);
       if (!docs.length) return [];
       const ks = (["packages", "grossKg"] as const).filter((k) => docs.some((x) => x.ks.includes(k)));
-      const en = (k: "packages" | "grossKg", v: number) => (k === "packages" ? `${n(v)} packages` : `${n(v)} kg gross`);
-      const ar = (k: "packages" | "grossKg", v: number) => (k === "packages" ? `عدد الطرود ${n(v)}` : `الوزن الإجمالي ${n(v)} كغ`);
-      const figures = (f: (k: "packages" | "grossKg") => number, kinds: readonly ("packages" | "grossKg")[]) => listBi(kinds.map((k) => b(en(k, f(k)), ar(k, f(k)))));
-      const theirs = listBi(docs.map((x, i) => {
-        const said = figures((k) => sum(x.d, k), x.ks);
-        return fragment(msg("link.draftCheckWords.3", { i: { key: i ? "yes" : "no" }, type: { docType: x.d.type, short: true }, number: { code: `${x.d.number}` }, said: { text: said } }), { st, s });
-      }));
-      const draft = figures((k) => bill[k], ks);
-      return [renderBi(msg("link.draftCheckWords.1", { draft: { text: draft }, theirs: { text: theirs } }))];
+      const figures = (f: (k: "packages" | "grossKg") => number, kinds: readonly ("packages" | "grossKg")[]) => ({ list: kinds.map((k) => ({ msg: msg("link.draftFigure", { k: { key: k }, v: { code: n(f(k)) } }) })) });
+      const theirs = { list: docs.map((x, i) => ({ msg: msg("link.draftCheckWords.3", { i: { key: i ? "yes" : "no" }, type: { docType: x.d.type, short: true }, number: { code: `${x.d.number}` }, said: figures((k) => sum(x.d, k), x.ks) }) })) };
+      return [renderBi(msg("link.draftCheckWords.1", { draft: figures((k) => bill[k], ks), theirs }), { st, s })];
     })(),
   };
 }

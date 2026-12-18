@@ -1,5 +1,5 @@
 import { msg, renderBi, fragment } from "./msg";
-import { type Bi, arFor, listIn } from "../i18n";
+import { type Bi, arFor } from "../i18n";
 import { docAs, originGroup } from "./catalog";
 import { catalogued } from "./catalogued";
 
@@ -9,8 +9,6 @@ import { catalogued } from "./catalogued";
 // (the owner, 5 November: every sentence a screen shows from data is a function in the core, the screens lay it out).
 // Names come in as the reader's language shows them.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
-const list = (xs: Bi[]) => b(listIn(xs.map((x) => x.en), "en", { and: false }), listIn(xs.map((x) => x.ar), "ar", { and: false }));
 
 /** How many lines of a source changed, and how many more are left at the source. */
 export const linesChangedWords = (n: number): Bi => fragment(msg("watch.linesChanged", { n: { n } }));
@@ -37,7 +35,7 @@ export const changeDecidedWords = (state: string, note?: string, rules: string[]
 /** A circular as read: what it lifts, or the measure, goods, origins and hazard. */
 export const liftsWords = (refs: string[]): Bi => fragment(msg("watch.lifts", { refs: { list: refs.map((r) => ({ code: r })), join: "bare" } }));
 export const fromCountriesWords = (countries: Bi[]): Bi => fragment(msg("watch.fromCountries", { countries: { list: countries.map((c) => ({ text: c })) } }));
-export const couldntReadWords = (fields: Bi[]): Bi => renderBi(msg("watch.couldntReadWords.1", { fields: { text: list(fields) } }));
+export const couldntReadWords = (fields: Bi[]): Bi => renderBi(msg("watch.couldntReadWords.1", { fields: { list: fields.map((x) => ({ text: x })), join: "bare" } }));
 export const removeCountryWords = (country: Bi): Bi => renderBi(msg("watch.removeCountryWords.1", { country: { text: country } }));
 export const liftingCircularWords = (body: string): Bi => fragment(msg("watch.liftingCircularWords.1", { body: { code: `${body}` } }));
 

@@ -3,7 +3,7 @@ import { fileTitled } from "./titles";
 import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock, nowIso } from "./env";
-import { actName, actSaid, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { actName, actSaid, adviceLine, askVsInvoice, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payBySaid, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { issuedByOf } from "./doc-words";
@@ -407,7 +407,7 @@ export function sendAdviceWords(st: Pick<State, "orgs" | "bankSets">, s: Shipmen
 export const answerLine = (w: { what?: Bi; confirm: Bi }, mode: "" | "done" | "refuse"): Bi | undefined =>
   mode === "refuse" ? undefined : mode === "done" ? w.confirm : w.what;
 
-export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet) {
+export function presentationAnswerWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet) {
   const ask = importerAsk(s, set);
   if (!ask) return undefined;
   const adv = adviceOf(set), matures = maturityOf(set), total = adv ? adviceTotal(adv) : "";
@@ -438,8 +438,8 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
       : fin === "trust_receipt" ? renderBi(msg("bank.importer.trust", { bank: { org: set.to ?? "", owns: true }, total: { code: `${total}` }, repaid: { date: repaid } }), { st })
       : fin === "murabaha" ? renderBi(msg("bank.importer.murabaha", { bank: { org: set.to ?? "", owns: true }, repaid: { date: repaid } }), { st })
       : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.11", { total: { code: `${total}` }, matures: { date: matures }, bank: { org: set.to ?? "" }, adv: { key: adv ? "yes" : "no" } }), { st })
-      : ask === "accept" ? renderBi(msg("bank.importer.accept", { bank: { org: set.to ?? "" }, by: { text: payByOf(adv?.payBy) } }), { st })
-      : renderBi(msg("bank.importer.pay", { total: { code: `${total}` }, by: { text: payByOf(adv?.payBy) }, bank: { org: set.to ?? "" }, settle: { key: ask === "settle" ? "yes" : "no" } }), { st }),
+      : ask === "accept" ? renderBi(msg("bank.importer.accept", { bank: { org: set.to ?? "" }, by: { msg: payBySaid(adv?.payBy) }, vs: { msg: askVsInvoiceSaid(st, s, set, "importer") } }), { st })
+      : renderBi(msg("bank.importer.pay", { total: { code: `${total}` }, by: { msg: payBySaid(adv?.payBy) }, bank: { org: set.to ?? "" }, settle: { key: ask === "settle" ? "yes" : "no" }, vs: { msg: askVsInvoiceSaid(st, s, set, "importer") } }), { st }),
     // (refused before: under acceptance the documents went to the importer with its acceptance, the bank holds the accepted draft)
     // (the refusal itself is the row above it, with its day: draweeSaidWords; F38)
     refused: !said || said.pay ? undefined : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.8", { bank: { org: set.to ?? "" } }), { st })
@@ -677,10 +677,12 @@ export const presentedSetOf = (st: Partial<Pick<State, "bankSets">>, s: Shipment
  * to have the credit amended for the rest" (manual run E5, F36).
  */
 export function heldNext(held: { credit?: boolean }[], st: Pick<State, "orgs">, buyer: string | undefined): Bi {
+  return renderBi(heldNextSaid(held, buyer), { st });
+}
+/** The same, as a message. */
+export function heldNextSaid(held: { credit?: boolean }[], buyer: string | undefined): Msg {
   const name = { org: buyer ?? "", or: msg("part.buyer") };
-  return held.every((r) => r.credit) ? renderBi(msg("lead.planOf.748", { name }), { st })
-    : held.some((r) => r.credit) ? renderBi(msg("lead.planOf.749", { name }), { st })
-    : renderBi(msg("lead.planOf.750"));
+  return held.every((r) => r.credit) ? msg("lead.planOf.748", { name }) : held.some((r) => r.credit) ? msg("lead.planOf.749", { name }) : msg("lead.planOf.750");
 }
 
 export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string, due: { held: { credit?: boolean }[] } | undefined, eblGoes: boolean) {
@@ -823,10 +825,14 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
  * link", which a bank working on Sila doesn't (manual run E5, F30).
  */
 export function creditRequestGoes(s: Shipment): Bi {
+  return renderBi(creditRequestSaid(s), { s });
+}
+/** The same, as a message. */
+export function creditRequestSaid(s: Shipment): Msg {
   const sale = s.checklist.find((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && docIn(i));
   const permitsIn = permitsFirst(s).filter((i) => !isOpen(i));
-  return renderBi(msg("bank.credit.sends", { items: { list: [...(sale ? [{ text: fragment(msg("plan.owed.docs", { docs: { list: [{ docType: sale.type }] } }), { s }) }] : []), { docType: "IL", of: "you" },
-    ...permitsIn.map((i) => ({ text: fragment(msg("plan.owed.docs", { docs: { list: [{ docType: i.type }] } }), { s }) }))], join: "and" } }), { s });
+  return msg("bank.credit.sends", { items: { list: [...(sale ? [{ msg: msg("plan.owed.docs", { docs: { list: [{ docType: sale.type }] } }) }] : []), { docType: "IL", of: "you" },
+    ...permitsIn.map((i) => ({ msg: msg("plan.owed.docs", { docs: { list: [{ docType: i.type }] } }) }))], join: "and" } });
 }
 
 /** Naming the importer's bank (bank-space.tsx NameBank): under a credit, what goes to the bank with the request, and a
@@ -1043,10 +1049,12 @@ export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bank
  * The note when a collection asks another amount than the invoice (bank.ts askVsInvoice): to the importer, before it
  * accepts or pays, to settle the difference with its seller; to the seller, what its buyer is asked against its invoice.
  */
-export function askVsInvoiceWords(d: { asked: string; invoiced: string }, req: Bi, other: string, to: "importer" | "seller", da: boolean): Bi {
+export function askVsInvoiceSaid(st: Pick<State, "docs">, s: Shipment, set: BankSet | undefined, to: "importer" | "seller"): Msg {
+  const vs = s.payment === "cad" && set ? askVsInvoice(st, s, set) : undefined;
+  const has = { key: vs ? "yes" : "no" }, asked = { code: vs?.asked ?? "" }, invoiced = { code: vs?.invoiced ?? "" }, req = { docType: "BANKADV" as const, short: true as const };
   return to === "importer"
-    ? renderBi(msg("bank.askVsInvoiceWords.3", { da: { key: da ? "yes" : "no" }, invoiced: { code: `${d.invoiced}` }, req: { text: req }, asked: { code: `${d.asked}` }, other: { code: `${other}` } }))
-    : renderBi(msg("bank.askVsInvoice.seller", { other: { text: { en: upperFirst(owns(other)), ar: other } }, req: { text: req }, asked: { code: `${d.asked}` }, invoiced: { code: `${d.invoiced}` } }));
+    ? msg("bank.askVsInvoice.importer", { has, invoiced, req, asked, seller: { org: s.exporter }, da: { key: s.collection === "da" ? "yes" : "no" } })
+    : msg("bank.askVsInvoice.seller", { has, bank: { org: set?.to ?? "", owns: true }, req, asked, invoiced });
 }
 
 /** The credit the importer asks for, to its bank; and what the bank asked the importer for, and when. */
@@ -1092,11 +1100,11 @@ export function adviceNoticeWords(st: Pick<State, "orgs" | "docs" | "bankSets">,
     : lc ? fileTitled(s, msg("title.adviceNotice.5", { bank: bk, seller: sl, total: { code: `${total}` } }))
     : da ? fileTitled(s, msg("title.adviceNotice.6", { bank: bk, total: { code: `${total}` } }))
     : fileTitled(s, msg("title.adviceNotice.7", { bank: bk, total: { code: `${total}` }, seller: sl }));
-  const by = fa?.due ? edged(fragment(msg("lead.planOf.785", { dueAt: { date: fa.due } })), " ", "") : b("", ""), fr = fa?.ref?.trim();
+  const fr = fa?.ref?.trim();
   const what = fin === "trust_receipt"
     ? msg("act.adviceNotice.1", { intro: { msg: introMsg }, fr: { code: fr ? `${fr}` : "" }, bank: bk, by: { date: fa?.due } })
     : fin === "murabaha"
-    ? msg("notice.advice.murabaha", { intro: { msg: introMsg }, hasRef: { key: fr ? "yes" : "no" }, fr: { code: fr ?? "" }, hasBy: { key: by.en ? "yes" : "no" }, by: { text: by }, bank: bk })
+    ? msg("notice.advice.murabaha", { intro: { msg: introMsg }, hasRef: { key: fr ? "yes" : "no" }, fr: { code: fr ?? "" }, hasBy: { key: fa?.due ? "yes" : "no" }, by: { date: fa?.due }, bank: bk })
     : da
     ? msg("act.adviceNotice.2", { intro: { msg: introMsg }, bank: bk, payBy: { date: adv.payBy } })
     : msg("notice.advice.settle", { intro: { msg: introMsg }, line: { msg: line }, lc: { key: lc ? "yes" : "no" } });
@@ -1148,8 +1156,12 @@ export function releaseHow(st: Pick<State, "orgs" | "docs">, s: Shipment, p?: st
 /** What the seller hears of the bank the importer named for its collection: what comes first, and what goes to it then
  * (actions.ts nameBank; the act table's notice, workflow/act-words.ts "collection.bank"). */
 export function collectingBankLine(s: Shipment): Bi {
-  return orderAwaited(s) ? renderBi(msg("bank.collecting.first", { pro: { docType: "PROFORMA", of: "you" }, order: { key: "awaited" } }), { s })
-    : proformaPending(s) ? renderBi(msg("bank.collecting.first", { pro: { docType: "PROFORMA", of: "you" }, order: { key: "accepted" } }), { s })
-    : !s.collectionTerms ? catalogued("bankWords.t133")
-    : catalogued("bankWords.t134");
+  return renderBi(collectingBankSaid(s), { s });
+}
+/** The same, as a message. */
+export function collectingBankSaid(s: Shipment): Msg {
+  return orderAwaited(s) ? msg("bank.collecting.first", { pro: { docType: "PROFORMA", of: "you" }, order: { key: "awaited" } })
+    : proformaPending(s) ? msg("bank.collecting.first", { pro: { docType: "PROFORMA", of: "you" }, order: { key: "accepted" } })
+    : !s.collectionTerms ? msg("bankWords.t133")
+    : msg("bankWords.t134");
 }

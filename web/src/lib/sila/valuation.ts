@@ -1,4 +1,4 @@
-import { msg, renderBi } from "./msg";
+import { listed, msg, renderBi } from "./msg";
 import { type Bi, lowerFirst, noStop } from "../i18n";
 import { COUNTRY } from "./catalog";
 import { fabricating } from "./env";
@@ -24,7 +24,7 @@ export type Benchmarks = Record<string, Benchmark>;
  */
 export type BenchmarkStates = Record<string, { state: "none" } | { state: "failed"; at: string }>;
 /** A benchmark's years in words: a span ("2024–2025"), or each where a year between had no figures ("2023, 2025"). */
-export const yearsSaid = (years: string): Bi => b(years.replace(", ", " and "), years.replace(", ", " و"));
+export const yearsSaid = (years: string): Bi => listed(years.split(", ").map((y) => ({ en: y, ar: y })));
 const BENCHMARK: Benchmarks = {
   "080410-SA": { usdKg: 1.63, years: "2023–2024" },
   "090421-IN": { usdKg: 2.64, years: "2023–2024" },

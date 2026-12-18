@@ -22,7 +22,8 @@ import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from 
 import { askedDueWords } from "@core/link-words";
 import { askedRowCard } from "@core/file-page";
 import { askVsInvoice, chargesOnImporter, heldForProforma, heldOn, instructionChoices, nextActs, presetAct, setGoods } from "@core/bank";
-import { askVsInvoiceWords, answerLine } from "@core/bank-words";
+import { askVsInvoiceSaid, answerLine, presentationAnswerWords } from "@core/bank-words";
+import { setAtBank } from "@core/workflow/act-rules";
 import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
 import { govChecks, packagesIn } from "@core/filing";
@@ -840,11 +841,24 @@ describe("a collection asking another amount than the invoice is noted for the i
     expect(chargesOnImporter({ collectionTerms: { charges: "drawer" } } as never)).toBe(false);
   });
   it("the importer is told to settle the difference with its seller before accepting; the seller, what its buyer is asked", () => {
-    const d = { asked: "USD 29,600", invoiced: "USD 29,800" }, req = { en: "request for acceptance", ar: "طلب القبول" };
-    expect(askVsInvoiceWords(d, req, "Delta Lighting", "importer", true)).toEqual({
-      en: "The invoice is for USD 29,800, the request for acceptance for USD 29,600: check the difference with Delta Lighting before you accept.",
-      ar: "الفاتورة بمبلغ USD 29,800، وطلب القبول بمبلغ USD 29,600: تحقّقوا من الفرق مع Delta Lighting قبل القبول." });
-    expect(askVsInvoiceWords(d, req, "Sila Test Bank", "seller", true).en).toBe("Sila Test Bank's request for acceptance is for USD 29,600, your invoice for USD 29,800.");
+    // (said on the steps themselves, not only by the words: the hand-written lead that said it was deleted on 29 November
+    // and the note went with it, its words left unused, until 18 December)
+    const s = st.shipments.find((x) => x.payment === "cad")!;
+    Object.assign(s, { collection: "da", bank: s.bank ?? Object.values(st.orgs).find((o) => o.kind === "bank")!.id });
+    st.docs["inv-y7"] = { id: "inv-y7", type: "INV", total: 29800, currency: "USD", shipment: s.id, org: s.exporter, by: "p", at: AT } as never;
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-Y7", shipment: s.id, org: s.exporter, by: "p", at: AT, docs: ["inv-y7"], terms: [], to: s.bank, presentedAt: AT,
+      advice: { amount: 29600, currency: "USD", at: AT, by: "p" }, acts: [{ kind: "presented", at: AT, by: "p" }] } as never];
+    const set = setAtBank(st, s)!;
+    const said = (to: "importer" | "seller") => renderBi(askVsInvoiceSaid(st, s, set, to), { st, s });
+    expect(said("importer").en).toMatch(/^The invoice is for USD 29,800, the request for acceptance for USD 29,600: check the difference with .+ before you accept\.$/);
+    expect(said("importer").ar).toMatch(/^الفاتورة بمبلغ USD 29,800، وطلب القبول بمبلغ USD 29,600: تحقّقوا من الفرق مع .+ قبل القبول\.$/);
+    expect(said("seller").en).toMatch(/^.+'s request for acceptance is for USD 29,600, your invoice for USD 29,800\.$/);
+    // the importer's step at its bank says it
+    expect(presentationAnswerWords(st, s, set)!.what!.en).toContain("check the difference with");
+    // the same amounts: nothing said
+    (st.docs["inv-y7"] as { total: number }).total = 29600;
+    expect(said("importer").en).toBe("");
+    expect(presentationAnswerWords(st, s, set)!.what!.en).not.toContain("difference");
   });
 });
 

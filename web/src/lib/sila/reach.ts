@@ -1,5 +1,5 @@
 import type { Shipment } from "./types";
-import { fragment, msg } from "./msg";
+import { fragment, msg, type Msg } from "./msg";
 
 // When a file reaches the bodies (customs and the agencies): one moment for all of them, the owner, 14 December
 // ("agencies see goods the same way customs does, same trigger"). A fact module of its own, importing types only, so
@@ -15,9 +15,11 @@ export const invoiceIn = (s: Shipment) => { const xs = s.checklist.filter((i) =>
  * The commercial set, as the file asks it: the supplier's invoice, and its packing list where the file asks one (an
  * invoice giving each line's packages and weights stands for it, Customs Instruction 43/2024).
  */
-export const commercialSet = (s: Pick<Shipment, "checklist">) => {
+export const commercialSet = (s: Pick<Shipment, "checklist">) => { const x = commercialSetSaid(s); return { ...fragment(x.said), many: x.many }; };
+/** The same, as a message. */
+export const commercialSetSaid = (s: Pick<Shipment, "checklist">): { said: Msg; many: boolean } => {
   const many = s.checklist.some((i) => i.type === "PL" && !i.question);
-  return { ...fragment(msg("reach.commercialSet", { pl: { docType: "PL" }, many: { key: many ? "yes" : "no" } })), many };
+  return { said: msg("reach.commercialSet", { pl: { docType: "PL" }, many: { key: many ? "yes" : "no" } }), many };
 };
 /** The commercial set is in: the supplier's invoice, and its packing list where the file asks one. */
 export const commercialIn = (s: Shipment) => invoiceIn(s) && s.checklist.filter((i) => i.type === "PL" && !i.question).every((i) => !!i.doc || !!i.held);

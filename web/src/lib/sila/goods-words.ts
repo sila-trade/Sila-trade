@@ -107,7 +107,7 @@ export function otherSuppliersWords(first: string) {
     madeInOwn: catalogued("goodsWords.t16"),
     moreGoods: catalogued("goodsWords.t17"),
     // (the form's preview: each further supplier owes its own invoice, asked as the file opens, on its own link; D248)
-    owner: (name: string) => b(name || "Your other supplier", name || "المورد الآخر"),
+    owner: (name: string) => renderBi(msg("goods.supplier.owner", { name: { code: name } })),
     asked: (name: string) => renderBi(msg("goods.supplier.asked", { name: { code: name }, inv: { docType: "INV" } })) };
 }
 
