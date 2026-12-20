@@ -9,7 +9,7 @@ import { fileSteps } from "./workflow/act-plan";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { importerSeat, agentOf, declStage, dueOf, handable, handOf, hasArrived, isAsk, isDeclared, isOpen, owedBy, reasonNow, ruleNote, verifyAsk } from "./engine";
+import { importerSeat, orderBill, transportDoc, agentOf, declStage, dueOf, handable, handOf, hasArrived, isAsk, isDeclared, isOpen, owedBy, reasonNow, ruleNote, verifyAsk } from "./engine";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
@@ -188,14 +188,16 @@ function creditTermsBlock(st: State, s: Shipment, org: string): PageBlock {
   return { id: "the credit asked for", shown: !!c, title: c?.title, line: c?.sub, rows: c?.rows.map((r) => ({ heading: r.k, line: r.v })) };
 }
 /** The goods consigned to the bank (bank-acts.tsx GoodsAtBank): released, or what it says until it releases them. */
-export const GOODS_CONSIGNED = { title: b("Goods consigned to you", "بضاعة مرسلة إليكم"), sub: b("The transport document names you as consignee.", "يذكركم مستند النقل مرسلاً إليه.") };
+export const GOODS_CONSIGNED = { title: b("Goods consigned to you", "بضاعة مرسلة إليكم") };
 /** The goods consigned to the bank as its card says it (bank-acts.tsx GoodsAtBank): released, or what it says until it
  * releases them, and the release itself where the bank may give it (said once under the step leading its page: page.ts
  * onePage; "Goods consigned to you" said by the step and again by the card, D487). */
 export function goodsAtBankCard(st: State, s: Shipment, org: string, a: Actor) {
   const m = bankHoldOf(s) ? goodsCard(st, s, org, a) : undefined;
   if (!m) return undefined;
-  return { m, title: GOODS_CONSIGNED.title, sub: m.released ? undefined : GOODS_CONSIGNED.sub, line: m.released ? m.words.released : m.words.body };
+  // (a bill to its order is made out to the bank's order, not to the bank as consignee: pack 58 on Test, 20 December)
+  const tr = transportDoc(st, s), how = tr && orderBill(tr, s) ? "order" : "named";
+  return { m, title: GOODS_CONSIGNED.title, sub: m.released ? undefined : renderBi(msg("card.goodsConsigned.sub", { how: { key: how } }), { st }), line: m.released ? m.words.released : m.words.body };
 }
 function goodsBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
   const c = goodsAtBankCard(st, s, org, a);

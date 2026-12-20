@@ -49,7 +49,7 @@ const S58 = {
   health: { number: "EIC-KOC-26-HC-118204", verify: "EIC-V-7QK3-58TD", date: at(-15), body: "Export Inspection Council of India, Kochi" },
   phyto: { number: "PPQS-MUN-26-61937", date: at(-14), body: "Directorate of Plant Protection, Quarantine and Storage, Mundra" },
   coo: { number: "FIEO-CO-26-0412886", date: at(-15), chamber: "Federation of Indian Export Organisations (FIEO)" },
-  release: "QB-REL-26-0958",
+  release: "QB-REL-26-0958", received: "QB-DOC-26-0958", honoured: "QB-PAY-26-0958", request: "QB-RFP-26-0958",
   dates: { pi: at(-31), inv: at(-15), bl: at(-13), do: at(0), eta: at(0) },
 };
 S58.total = Math.round(C.total(S58.lines) * 100) / 100; S58.packages = sum(S58.lines, "packages"); S58.net = sum(S58.lines, "net"); S58.gross = sum(S58.lines, "gross");
@@ -105,13 +105,29 @@ function letterOfCredit(f) {
     signer: { name: "Trade finance operations", role: BANK.name }, stamp: { text: `${BANK.name.toUpperCase()} · TRADE FINANCE`, color: BANK.color }, place: "Kuwait City", date: c.date,
   };
 }
+/** Qibla Bank's request to Gulf Horizon to settle the credit it honoured, as its system issues one (UCP 600 Art. 7). */
+function requestForPayment(f) {
+  return {
+    issuer: { name: BANK.name, lines: [...BANK.addr, `SWIFT ${BANK.bic}`], color: BANK.color, mark: BANK.mark },
+    title: "Request for payment · import documentary credit", subtitle: "Complying presentation honoured (UCP 600)",
+    meta: [["Our reference", f.request], ["Credit no.", f.credit.number], ["Date", DAY], ["Amount", `USD ${num(f.total)}`]],
+    parties: [{ label: "Applicant", lines: party(f.importer) }, { label: "Beneficiary", lines: party(f.supplier) }],
+    table: { cols: [["Document", "l"], ["Number", "l"], ["Originals", "r"]], rows: [["Commercial invoice", f.invoiceNo, "3"], ["Packing list", f.plNo, "1"], ["Bill of lading", f.bl, "3/3"],
+      ["Certificate of origin", f.coo.number, "1"], ["Health certificate", f.health.number, "1"], ["Phytosanitary certificate", f.phyto.number, "1"]] },
+    cert: `We have honoured the complying presentation above under our credit ${f.credit.number} (our reference ${f.honoured}). Please settle the amount shown, with our charges, and we release the documents to you.`,
+    signer: { name: "Trade finance operations", role: BANK.name }, stamp: { text: `${BANK.name.toUpperCase()} · TRADE FINANCE`, color: BANK.color }, place: "Kuwait City", date: DAY,
+  };
+}
 function billOfLading(f, consignee) {
   const c = f.carrier;
   return {
     issuer: { name: c.name, lines: c.addr, color: c.color, mark: c.mark },
     title: "Bill of lading", subtitle: "Port to port shipment · ORIGINAL", meta: [["B/L no.", f.bl], ["Booking", f.booking], ["Shipped on board", f.dates.bl], ["Freight", "Prepaid"]],
     meta2: [["Vessel / voyage", `${f.vessel} ${f.voyage}`], ["Port of loading", f.pol], ["Port of discharge", f.pod], ["Originals issued", "3 (three)"]],
-    parties: [{ label: "Shipper", lines: party(f.supplier) }, { label: "Consignee", lines: consignee }, { label: "Notify party", lines: party(f.importer) }],
+    // (the agent at the port of discharge, as a line's bill names it: the importer and the bank know where the delivery
+    // order comes from; run on Test, 20 December)
+    parties: [{ label: "Shipper", lines: party(f.supplier) }, { label: "Consignee", lines: consignee }, { label: "Notify party", lines: party(f.importer) },
+      { label: "For delivery, apply to", lines: [SEA_AGENT.name, ...SEA_AGENT.addr] }],
     table: { cols: [["Container / seal", "l"], ["Marks", "l"], ["Packages", "r"], ["Description of goods", "l"], ["Gross kg", "r"]],
       rows: [[`${f.container} / ${f.seal}`, f.marks, num(f.packages, 0), `1 x 40' said to contain: ${f.goods}, ${num(f.net, 0)} kg net. Documentary credit ${f.credit.number}`, num(f.gross, 0)]] },
     cert: "Shipped on board in apparent good order and condition, unless otherwise noted, the goods described above for carriage to the port of discharge. One original bill of lading, duly endorsed, must be surrendered in exchange for the goods or a delivery order.",
@@ -186,15 +202,16 @@ const SELECT58 = {
       ["Phytosanitary certificate", `${S58.phyto.number}, ${day(S58.phyto.date)}`],
       ["Certificate of origin", `${S58.coo.number}, ${S58.coo.chamber}, India`],
       ["PAAF import permit (Gulf Horizon's)", `${S58.permit.number}, ${day(S58.permit.date)}, valid until ${day(S58.permit.until)}`],
-      [`Bill of lading (${LINE.name})`, `${S58.bl}, container ${S58.container} (its check digit holds), ${S58.vessel} ${S58.voyage}, shipped ${day(S58.dates.bl)}, ${num(S58.packages, 0)} packages, ${num(S58.gross, 0)} kg; v1 consignee: to order of the shipper; corrected: to the order of Qibla Bank; agent at arrival ${SEA_AGENT.name}`],
-      ["As Qibla Bank, once the set is presented", `Examine it against the credit, honour it, ask Gulf Horizon to settle, then release the documents (${S58.release})`],
+      [`Bill of lading (${LINE.name})`, `${S58.bl}, container ${S58.container} (its check digit holds), ${S58.vessel} ${S58.voyage}, shipped ${day(S58.dates.bl)}, ${num(S58.packages, 0)} packages, ${num(S58.gross, 0)} kg; v1 consignee: to order of the shipper; corrected: to the order of Qibla Bank; agent at arrival ${SEA_AGENT.name} (as the bill prints it, "For delivery, apply to"); expected arrival, from the line's schedule: ${day(S58.dates.eta)}`],
+      ["As Jebel Ali Distribution, once the set is presented", "Send the paper originals to Qibla Bank: DHL Express, tracking 4417 2958 6610"],
+      ["As Qibla Bank, once the set is presented", `Record the originals received (your reference ${S58.received}), examine the set against the credit and honour it (${S58.honoured}), upload \`10 Request for payment\` (${S58.request}) asking Gulf Horizon to settle, then release the documents (${S58.release})`],
       ["Before the delivery order", "It comes once the bank has released the documents and the goods have arrived: on the file, Change dates, arrival today"],
     ] },
     { heading: "Who uploads which file", rows: [
       [SUPPLIER.name, "01 proforma, 04 invoice, 05 packing list, 06 health certificate, 07 phytosanitary certificate, 08 certificate of origin, 09 → 09 corrected bill of lading"],
       ["Gulf Horizon Trading", "02 PAAF import permit"],
-      ["Qibla Bank", "03 letter of credit"],
-      [SEA_AGENT.name, "10 delivery order, once the bank has released the documents"],
+      ["Qibla Bank", "03 letter of credit, 10 request for payment, once it has honoured the set"],
+      [SEA_AGENT.name, "11 delivery order, once the bank has released the documents"],
     ] },
     { heading: "What Sila should catch", rows: [
       ["09 bill of lading v1", "Against the credit's terms, Consignee the credit asks for: the bill is made out to the shipper's order, the credit calls for the order of Qibla Bank"],
@@ -220,7 +237,7 @@ Checked: the shipment was replayed through Sila's rules with these answers and d
 - **The credit:** as Gulf Horizon, name Qibla Bank on the file and send it the proforma, asking for the credit. As Qibla Bank, upload \`03 Letter of credit\` with its terms. The supplier then sees what the credit calls for and when.
 - **Agencies:** rice is food (PAFN: India's health certificate, \`06\`) and a plant product (PAAF: India's phytosanitary certificate, \`07\`, and PAAF's import permit, Gulf Horizon's, \`02\`).
 - **Defect:** the bill of lading is made out to the shipper's order; the credit calls for one to the order of Qibla Bank. On the credit's terms, "Consignee the credit asks for" fails. Send \`09 Bill of lading (corrected)\`.
-- **Payment and release:** as Qibla Bank, examine the presented set, honour it, ask Gulf Horizon to settle, then release the documents (${S58.release}). **Delivery order:** Gulf Maritime Agencies, after the release.
+- **Payment and release:** as Qibla Bank, record the originals received, examine the presented set and honour it, upload \`10 Request for payment\` asking Gulf Horizon to settle, then release the documents (${S58.release}). **Delivery order:** Gulf Maritime Agencies, after the release.
 
 All papers are invented. The container number and the IBAN carry valid check digits.
 `;
@@ -239,7 +256,8 @@ const shipments = [
     ["08 Certificate of origin.pdf", C.origin(S58, { number: S58.coo.number, date: S58.coo.date, chamber: S58.coo.chamber, issuedIn: "India", place: "Mumbai" })],
     ["09 Bill of lading (DEFECT - to the shipper's order, not Qibla Bank's).pdf", billOfLading(S58, SHIPPER_ORDER)],
     ["09 Bill of lading (corrected).pdf", billOfLading(S58, QIBLA_ORDER)],
-    ["10 Delivery order (shipping agent).pdf", deliveryOrder(S58, { number: "GMA-DO-26-9258", date: S58.dates.do })],
+    ["10 Request for payment (Qibla Bank).pdf", requestForPayment(S58)],
+    ["11 Delivery order (shipping agent).pdf", deliveryOrder(S58, { number: "GMA-DO-26-9258", date: S58.dates.do })],
   ] },
 ];
 

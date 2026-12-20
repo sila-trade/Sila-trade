@@ -5,6 +5,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { againstTerms } from "@core/bank";
+import { goodsAtBankCard } from "@core/file-page";
 import { runChecks } from "@core/engine";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -64,6 +65,9 @@ describe("pack 58 through Sila's rules", () => {
     bl("qibla", "bl-v2");
     const v2 = asks(); log(`58 v2 ${v2?.ok} ${v2?.detail.en}`);
     expect(v2?.ok).toBe(true);
+    // (the bank's card of the goods it holds says the bill is made out to its order, not that it names the bank as
+    // consignee: run on Test, 20 December)
+    expect(goodsAtBankCard(st, file(id), "qibla", qibla)?.sub?.en).toBe("The transport document is made out to your order.");
     log(`58 bank rows: ${againstTerms(st, file(id)).map((r) => `${r.ok} ${r.label.en}: ${r.detail.en}`).join(" | ")}`);
     expect(againstTerms(st, file(id)).filter((r) => r.ok === false).map((r) => `${r.label.en}: ${r.detail.en}`)).toEqual([]);
     all(id, "58 at the end");
