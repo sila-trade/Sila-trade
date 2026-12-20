@@ -4236,8 +4236,6 @@ export const MESSAGES = {
     p: { act: "msg", time: "key" }, note: "A party's own act that waits only for a time: the act in its `do` form, and the time." },
   "plan.onceIn": { en: "{act} once the {doc} arrives", ar: "{act} بعد وصول {doc}", p: { act: "msg", doc: "docType" },
     note: "A party's own act whose wait runs through acts it doesn't read (a bank's): the act in its `do` form, and the document it waits for." },
-  "plan.byWhom": { en: "{org}: {act}", ar: "{org}: {act}", p: { org: "org", act: "msg" },
-    note: "An act of the step under way, in the step list: who does it, and the act in its `other` form." },
   "notice.advice.intro": {
     en: "{bank} {lc, select, yes {took up {seller} {count} and sent its {request}{ref}.} other {presented {seller} {count} with its {request}{ref}{hasTenor, select, yes {, the draft at {tenor}} other {}}.}}",
     ar: "{lc, select, yes {قبل {bank} مستندات {seller}{count} وأرسل {request}{ref}.} other {قدّم {bank} مستندات {seller}{count} مع {request}{ref}{hasTenor, select, yes {، والكمبيالة لأجل {tenor}} other {}}.}}",

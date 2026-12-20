@@ -11,11 +11,11 @@ import { adviceNoticeWords, answerNoticeWords, askVsInvoiceSaid, collectingBankS
 import { fileTitled } from "../titles";
 import { billRevisedForGoods, doAgainstSaid, endorsedMsg, eblOnFile, eblHeldDoc, eblPasser, lastEblStep, handOverBy, handedFor, originalsAt, originalsRecord, originalsSending, originalsLine, originalsSaid, originalsReceived, guaranteeStage, guaranteeSaid, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
 import { actsOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAccepted, cancelOutcome, collectingAnswer, collectingOf, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, presentedOn, waiverOf, waives } from "../money";
-import { byDue, stepTitle, type StepKey } from "../process";
+import { byDue } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
 import { issueDeliveryMsg } from "../sheet-words";
-import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
+import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, heldFromBroker, releasePlan, seesDoc, usersOf } from "../view";
 import { dueReason, previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
@@ -24,7 +24,7 @@ import { arFem, lowerFirst, upperFirst } from "../../i18n";
 import { versionChanges } from "../doc-words";
 import { collectsAtPremises, modeTerms, termOf } from "../mode-words";
 import { certBody, originalsOwed, originalsWhat, originalsWhatList, sentSet } from "../originals";
-import { brokerAwaited, brokerDeclinedOf, cancellationOf, cancelledBy, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
+import { brokerAwaited, brokerDeclinedOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
@@ -1018,6 +1018,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   // (and who closed it, with the reason everyone on it was promised: "Cancelled on 18 Dec" alone, manual run 4.4)
   if (cancelled) {
     const by = cancelledBy(st as Partial<Pick<State, "people">>, s)!, why = (l: "en" | "ar") => cancelled.reason[l].trim().replace(/[.\s]+$/, "");
+    if (closedByRemoval(s) === org) return { tone: "done", title: msg("link.linkClosedWords.2", { at: { date: cancelled.at } }) };
     return { tone: "done", title: msg("link.linkClosedWords.2", { at: { date: cancelled.at } }), body: msg("lead.cancelledBy", { you: { key: by === org ? "yes" : "no" }, by: { org: by }, why: { text: { en: why("en"), ar: why("ar") } } }) };
   }
   const account = accountWords(st, org);
@@ -1269,14 +1270,6 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     : on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: waited(on) } })
     : !mine && l.act.org ? msg("plan.waitingFor", { org: { org: l.act.org }, act: { msg: waited(l.act) } }) : actMsg(s, l.act, "do", st);
   return { tone: "wait", title, ...(mine && on && on.act.id !== l.act.act.id ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "next", st) } }) } : {}) };
-}
-
-/** One step of the file's list: its title, where it stands, and, while it is under way, who does what in it now. */
-export type StepWords = { key: StepKey; title: Bi; state: "done" | "now" | "upcoming"; now: Msg[] };
-
-export function stepWords(st: St, s: Shipment, now: number): StepWords[] {
-  return stepsNow(st, s, now).map((x) => ({ key: x.key, title: stepTitle(s, x.key), state: x.state,
-    now: x.state === "now" ? x.acts.filter((a) => a.state === "open" && !!a.org).map((a) => msg("plan.byWhom", { org: { org: a.org! }, act: { msg: actMsg(s, a, "other", st) } })) : [] }));
 }
 
 /** An act's notice form, where its opening is news to its doer before it is a task: who sends what (the order). */

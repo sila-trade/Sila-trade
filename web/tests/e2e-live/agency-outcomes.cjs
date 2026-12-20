@@ -21,11 +21,17 @@ let t;
   const shows = async (p, ref) => { for (let i = 0; i < 20 && !(await text(p)).includes(ref); i++) await p.waitForTimeout(400); return (await text(p)).includes(ref); };
   const waitN = async (name, n) => { for (let i = 0; i < 30 && (await acts(name)) < n; i++) await new Promise((r) => setTimeout(r, 400)); return (await acts(name)) >= n; };
   const at = (p) => p.locator("main");
+  /** A form on the desk: open already (its field there), else opened by its enabled button, once the page has drawn either. */
+  const opened = async (p, field, name) => {
+    const button = at(p).getByRole("button", { name }).and(p.locator(":enabled"));
+    for (let i = 0; i < 40 && !(await p.locator(field).count()) && !(await button.count()); i++) await p.waitForTimeout(250);
+    if (!(await p.locator(field).count())) { await button.first().click(); await p.locator(field).first().waitFor({ timeout: 10000 }); }
+  };
   const text = async (p) => (await at(p).innerText()).replace(/\s+/g, " ");
   // the decision form: the outcome by its name in the body's own terms, its reference, and the reason where it refuses
   const decide = async (p, name, ref, reason) => {
     // (the form opens by itself once results ask for a decision; otherwise its button opens it)
-    if (!(await p.locator("#out-ref").count())) { await at(p).getByRole("button", { name: "Record it now" }).first().click(); await p.waitForTimeout(500); }
+    await opened(p, "#out-ref", "Record it now");
     await at(p).locator("label").filter({ hasText: name }).locator('input[type=radio][name="outcome"]').first().check();
     await p.fill("#out-ref", ref);
     if (reason && (await p.locator("#out-note").count())) await p.fill("#out-note", reason);
@@ -39,7 +45,9 @@ let t;
   const pafn = await page("PAFN");
   await signIn(pafn, "d.alshatti@pafn.example.com", PW, /\/agency\//);
   await pafn.goto(`${B}/agency/file/?id=SF-26-0398`); await pafn.waitForTimeout(2000);
-  if (!(await pafn.locator("#sm-qty").count())) { await at(pafn).getByRole("button", { name: "Record the sample" }).first().click(); await pafn.waitForTimeout(500); }
+  // (the form is open by itself once a sample is planned, its own submit named as its opener is: wait for the page to
+  // draw either, and open it only where the form isn't there; release run 474 read the page before it was drawn)
+  await opened(pafn, "#sm-qty", "Record the sample");
   await pafn.fill("#sm-qty", "3 × 500 g"); await pafn.fill("#sm-seal", "PAFN-S-26-1190"); await pafn.fill("#sm-lab", "PAFN central laboratory");
   if (await pafn.locator("#sm-day").count() && !(await pafn.locator("#sm-day").inputValue())) await pafn.fill("#sm-day", day(0));
   await at(pafn).getByRole("button", { name: "Record the sample" }).last().click();
@@ -47,7 +55,7 @@ let t;
   await pafn.waitForTimeout(1200);
   await decide(pafn, "Released under undertaking", "PAFN-UND-26-0611");
   ok(await waitN("recordOutcome", 1), "it releases the goods under the importer's undertaking, pending the results, with its own reference");
-  ok(/Released under undertaking/.test(await text(pafn)) && /PAFN-UND-26-0611/.test(await text(pafn)), "its desk shows the goods held under the undertaking, with the reference");
+  ok(await shows(pafn, "PAFN-UND-26-0611") && /Released under undertaking/.test(await text(pafn)), "its desk shows the goods held under the undertaking, with the reference");
 
   // the importer reads none of the desk's work while its side isn't shared (env.ts sideShared)
   const imp = await page("importer");
@@ -59,9 +67,8 @@ let t;
   ok(!/Released by Public Authority for Food/.test(held), "its goods lines name whose release they need, never a release not given");
 
   // ---- the results, then a re-test the owner asked for, then the refusal: re-export
-  const results = at(pafn).getByRole("button", { name: /Record the results|Record the laboratory/ });
   // (the form opens by itself once a sample waits for its results; otherwise its button opens it)
-  if (!(await at(pafn).locator('input[type=radio][name^="r-"]').count()) && await results.count()) await results.first().click(); await pafn.waitForTimeout(500);
+  await opened(pafn, 'input[type=radio][name^="r-"]', /Record the results|Record the laboratory/);
   // (the last choice of each result: outside the limits)
   for (const r of await at(pafn).locator('input[type=radio][name^="r-"]').all()) { const name = await r.getAttribute("name"); await at(pafn).locator(`input[type=radio][name="${name}"]`).last().check(); }
   for (const rp of await at(pafn).locator('input[id^="rp-"]').all()) await rp.fill("PAFN-LAB-26-9201");

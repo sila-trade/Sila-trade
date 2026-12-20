@@ -1120,7 +1120,7 @@ export type Shipment = {
   clientOff?: true;
   demoFlaws?: string[]; // sample documents carry these until corrected (demo only)
   /** Cancelled before it was declared (opened by mistake, the order fell through): kept, with the reason. */
-  cancelled?: { at: string; by: string; reason: Bi; org?: string };
+  cancelled?: { at: string; by: string; reason: Bi; org?: string; gone?: string };
   /**
    * The file's credit cancelled by agreement, as the file's cancellation asks while the credit stands (UCP 600 Art.
    * 10(a)): the importer asks its bank, the bank sends the cancellation to the beneficiary under its reference, the

@@ -148,7 +148,10 @@ export function render(m: Msg, lang: Lang, ctx: MsgCtx = {}, start = true): stri
  * catalogue writes them, nothing trimmed or put in capitals (the module joins and tidies its own sentence). The bridge
  * for modules that build each language apart (plan.ts, `{ L, lang, tx }`) while their sentences move into the catalogue.
  */
-export const inLang = (tx: (en: string, ar: string) => string, m: Msg, ctx: MsgCtx = {}): string => formatted(m, tx("en", "ar") as Lang, ctx, false);
+export const inLang = (tx: (en: string, ar: string) => string, m: Msg, ctx: MsgCtx = {}): string => gapless(formatted(m, tx("en", "ar") as Lang, ctx, false));
+/** No gap where a value had nothing to say, as `render` leaves none: "at the bank , then" read on the importer's step,
+ * the request naming no day (release run 474). Ends are left as the module wrote them. */
+const gapless = (x: string) => x.replace(/(\S) {2,}(?=\S)/g, "$1 ").replace(/(\S) ([,;،؛])(?=\s|$)/g, "$1$2");
 /** A message in both languages. */
 export const renderBi = (m: Msg, ctx: MsgCtx = {}): Bi => ({ en: render(m, "en", ctx), ar: render(m, "ar", ctx) });
 /** A message with the space (or stop) that joins it to the words around it, kept by the code that joins them: the

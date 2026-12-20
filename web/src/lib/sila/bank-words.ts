@@ -1155,10 +1155,6 @@ export function releaseHow(st: Pick<State, "orgs" | "docs">, s: Shipment, p?: st
 
 /** What the seller hears of the bank the importer named for its collection: what comes first, and what goes to it then
  * (actions.ts nameBank; the act table's notice, workflow/act-words.ts "collection.bank"). */
-export function collectingBankLine(s: Shipment): Bi {
-  return renderBi(collectingBankSaid(s), { s });
-}
-/** The same, as a message. */
 export function collectingBankSaid(s: Shipment): Msg {
   return orderAwaited(s) ? msg("bank.collecting.first", { pro: { docType: "PROFORMA", of: "you" }, order: { key: "awaited" } })
     : proformaPending(s) ? msg("bank.collecting.first", { pro: { docType: "PROFORMA", of: "you" }, order: { key: "accepted" } })
