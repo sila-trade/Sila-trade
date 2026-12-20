@@ -63,9 +63,12 @@ afterAll(async () => { await close(); });
 describe("SC-03 a large brokerage's whole state", () => {
   it("never holds the server's thread for more than a second", async () => {
     const person = (await pool.query<{ id: string }>("select id from people where org = $1 and not \"left\" order by id limit 1", [ORG])).rows[0].id;
-    // how late a timer that should fire every 50 ms fires: the time the thread was held
-    let last = performance.now(), worst = 0;
-    const tick = setInterval(() => { const now = performance.now(); worst = Math.max(worst, now - last - 50); last = now; }, 50);
+    // the time the thread was held: its own CPU time between two ticks of a timer that should fire every 50 ms (not the
+    // clock between them, which counts the time the machine gave other work: 1407 ms on CI's two cores with both test
+    // lanes running, push run 475, where this machine reads under 200)
+    const used = () => { const u = (process as unknown as { threadCpuUsage?: () => NodeJS.CpuUsage }).threadCpuUsage?.() ?? process.cpuUsage(); return (u.user + u.system) / 1000; };
+    let last = used(), worst = 0;
+    const tick = setInterval(() => { const now = used(); worst = Math.max(worst, now - last); last = now; }, 50);
     const st = await projection(pool, { kind: "seat", ws: "broker", org: ORG, person });
     clearInterval(tick);
     expect(st.shipments.length).toBeGreaterThanOrEqual(FILES);

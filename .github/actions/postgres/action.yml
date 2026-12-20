@@ -1,0 +1,26 @@
+name: Postgres 16
+description: >-
+  The job's database, Docker Hub's official postgres:16 from the first registry that gives it. A job's `services` image
+  comes from one registry, with no other to turn to: Docker Hub refused GitHub's runners (429, release run 466, 16
+  December), then AWS's public mirror did ("Data limit exceeded", push run 477, 20 December).
+inputs:
+  db:
+    description: The database to create (user and password sila)
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        DB: ${{ inputs.db }}
+      run: |
+        got=
+        for img in public.ecr.aws/docker/library/postgres:16 mirror.gcr.io/library/postgres:16 docker.io/library/postgres:16; do
+          for try in 1 2; do docker pull -q "$img" && { got=$img; break 2; }; sleep 5; done
+          echo "::warning::$img could not be pulled; the next registry"
+        done
+        [ -n "$got" ] || { echo "::error::no registry gave postgres:16"; exit 1; }
+        docker run -d --name postgres -p 5432:5432 -e POSTGRES_USER=sila -e POSTGRES_PASSWORD=sila -e POSTGRES_DB="$DB" "$got"
+        # (over TCP: while the image sets itself up its server listens on the socket alone, then restarts)
+        for i in $(seq 1 90); do docker exec postgres pg_isready -h 127.0.0.1 -U sila -d "$DB" -q && exit 0; sleep 1; done
+        docker logs postgres; exit 1

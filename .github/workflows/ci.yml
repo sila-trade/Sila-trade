@@ -49,24 +49,15 @@ jobs:
       matrix:
         part: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.release) && '[1, 2]' || '[1]') }}
     name: server${{ (github.event_name == 'workflow_dispatch' && inputs.release) && format(' ({0} of 2)', matrix.part) || '' }}
-    services:
-      postgres:
-        # (Docker Hub's official image from AWS's public mirror: Docker Hub refused GitHub's runners with 429 Too Many
-        # Requests and stopped release run 466 before any test ran, 16 December)
-        image: public.ecr.aws/docker/library/postgres:16
-        env:
-          POSTGRES_USER: sila
-          POSTGRES_PASSWORD: sila
-          POSTGRES_DB: sila_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: server
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
+      # (the database: .github/actions/postgres, from the first registry that gives the image)
+      - uses: ./.github/actions/postgres
+        with: { db: sila_test }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -215,19 +206,12 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16
-        env:
-          POSTGRES_USER: sila
-          POSTGRES_PASSWORD: sila
-          POSTGRES_DB: sila_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
+      # (the database: .github/actions/postgres, from the first registry that gives the image)
+      - uses: ./.github/actions/postgres
+        with: { db: sila_test }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -341,16 +325,6 @@ jobs:
           - group: documents
             suites: exempt samples transport functions-demo regulated
     name: live (${{ matrix.group }})
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16
-        env:
-          POSTGRES_USER: sila
-          POSTGRES_PASSWORD: sila
-          POSTGRES_DB: sila_live
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_live
       APP_SECRET: ci-only-secret-ci-only-secret-0123456789abcdef  # secret-scan: test
@@ -364,6 +338,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
+      # (the database: .github/actions/postgres, from the first registry that gives the image)
+      - uses: ./.github/actions/postgres
+        with: { db: sila_live }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
