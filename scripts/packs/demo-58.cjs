@@ -12,7 +12,7 @@
 //   node scripts/packs/demo-58.cjs <out dir> [yyyy-mm-dd]   (writes <out dir> and <out dir>.zip)
 const path = require("path");
 const { C, num, container, sum, party, day, writePack } = require("./kit.cjs");
-const { SUPPLIER, IMPORTER, BANK, SELLER_BANK } = require("./demo-53-57.cjs");
+const { SUPPLIER, SUPPLIER_PICK, IMPORTER, BANK, SELLER_BANK } = require("./demo-53-57.cjs");
 
 // ------------------------------------------------------------------ the run's day
 
@@ -158,7 +158,7 @@ const SELECT58 = {
   sub: `${SUPPLIER.name} sells Indian basmati rice to Gulf Horizon Trading, ${S58.incoterm}, USD ${num(S58.total)}, under Qibla Bank's irrevocable letter of credit at sight (UCP 600). The supplier ships from Mundra; Qibla Bank issues the credit from its desk, examines the documents against it and releases them once Gulf Horizon pays.`,
   sections: [
     { heading: "New shipment, as Gulf Horizon Trading", rows: [
-      ["Supplier", "Who is your supplier?", SUPPLIER.name],
+      ["Supplier", "Who is your supplier?", SUPPLIER_PICK],
       ["Supplier", "Goods made in", `India (${SUPPLIER.short} resells them)`],
       ["Supplier", "Where do the goods ship from?", "India"],
       ["Goods", "Find the goods", "100630000000 (Basmati rice)"],

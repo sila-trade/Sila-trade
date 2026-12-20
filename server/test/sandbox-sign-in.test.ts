@@ -84,6 +84,23 @@ describe("the sandbox's own sign-in", () => {
     await pool.query("update users set username = null where email = 'fatima@gulfhorizon.example.com'");
   });
 
+  it("counts wrong passwords against an account, not good sign-ins (a shared demo account isn't shut by its use)", async () => {
+    const tries = async (password: string, n: number) => {
+      const codes: number[] = [];
+      for (let i = 0; i < n; i++) {
+        // (the address's own limit, 30 in 15 minutes, held apart: this is about the account's)
+        await pool.query("delete from rate_limits where key like 'testsignin:%' and key not like 'testsignin:account:%'");
+        codes.push((await new On().call("POST", "/api/auth/test-sign-in", { email: "fatima@gulfhorizon.example.com", password })).statusCode);
+      }
+      return codes;
+    };
+    await pool.query("delete from rate_limits where key like 'testsignin:%'");
+    expect(new Set(await tries(PW, 12))).toEqual(new Set([200]));
+    expect(await tries(`${PW}x`, 11)).toEqual([...Array(10).fill(401), 429]);
+    expect(await tries(PW, 1)).toEqual([429]);
+    await pool.query("delete from rate_limits where key like 'testsignin:%'");
+  });
+
   it("opens nothing for a person Keycloak has switched off", async () => {
     await pool.query(`update ${SCHEMA}.user_entity set enabled = false`);
     const r = await new On().call("POST", "/api/auth/test-sign-in", { email: "fatima@gulfhorizon.example.com", password: PW });

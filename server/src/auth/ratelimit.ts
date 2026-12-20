@@ -31,6 +31,11 @@ export async function hit(pool: Pool, { key, max, windowSeconds }: Limit): Promi
   return rows[0].count <= max;
 }
 
+/** Whether `limit` is used up in its window, counting nothing (for a limit that counts only failures: `hit` on each). */
+export async function spent(pool: Pool, { key, max, windowSeconds }: Limit): Promise<boolean> {
+  const { rows } = await pool.query<{ count: number }>("select count from rate_limits where key = $1 and \"window\" = $2", [key, windowStart(windowSeconds)]);
+  return (rows[0]?.count ?? 0) >= max;
+}
 export const LIMITS = {
   // signing in and the second factor are held off by Keycloak's brute-force protection (docs/adr/0015)
   // (a per-address limit is shared by everyone behind one address: a large company's office, a ministry, a hotel at a
@@ -50,7 +55,9 @@ export const LIMITS = {
   companyAt: (org: string): Limit => ({ key: `companyat:${org}`, max: 120, windowSeconds: 3600 }),
   /** the sandbox's own sign-ins tried, per address (routes/test-sign-in.ts) */
   testSignIn: (ip: string): Limit => ({ key: `testsignin:${ip}`, max: 30, windowSeconds: 900 }),
-  /** and per account, an hour */
+  /** and wrong passwords per account, an hour, as Keycloak's brute-force protection counts them: a good sign-in counts
+   * none, so an account several people share (the demo account) isn't shut by its own use (20 December: ten good
+   * sign-ins in an hour shut it) */
   testSignInAccount: (email: string): Limit => ({ key: `testsignin:account:${email}`, max: 10, windowSeconds: 3600 }),
   /** sign-ins started, per address (a flow is kept ten minutes for each) */
   oidc: (ip: string): Limit => ({ key: `oidc:${ip}`, max: 3000, windowSeconds: 600 }),

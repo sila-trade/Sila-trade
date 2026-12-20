@@ -36,6 +36,9 @@ const SUPPLIER = {
   addr: ["Jebel Ali Free Zone, South Zone, Plot S30412", "Dubai, United Arab Emirates"], reg: "JAFZA licence 184772",
   bank: { name: "Emirates Gulf Bank, Jebel Ali Branch", bic: "EGBKAEAD", account: spaced(iban("AE", "0340001029384756102")) },
 };
+// (the importer's list holds the suppliers of its earlier shipments, not every exporter on Sila: the first time, the
+// supplier is added by its e-mail, which Sila matches to the company registered with it; run on Test, 20 December)
+const SUPPLIER_PICK = `${SUPPLIER.name}: in your list once it has shipped to you; the first time, "A new supplier" with its e-mail from its proforma, ${SUPPLIER.email}, United Arab Emirates, and Sila shows it "On Sila"`;
 const IMPORTER = { name: "Gulf Horizon Trading Co. W.L.L.", nameAr: "شركة الأفق الخليجي للتجارة ذ.م.م", addr: ["Shuwaikh Industrial Area, Block 1, Street 15", "Kuwait"], cr: "CR 412086", licence: "IL-2026-118834" };
 const BROKER = "Al-Mirqab Customs Brokerage";
 const BANK = { name: "Qibla Bank K.S.C.P.", short: "Qibla Bank", addr: ["Trade Finance Department", "Kuwait City, Kuwait"], color: "#1d3557", mark: "QB", bic: "QIBLKWKW" };
@@ -320,7 +323,7 @@ function requestForPayment(f) {
 // ------------------------------------------------------------------ the select sheets
 
 const deal = (f, { pay, how, doc, at: arriving, from, more = [] }) => [
-  ["Supplier", "Who is your supplier?", SUPPLIER.name],
+  ["Supplier", "Who is your supplier?", SUPPLIER_PICK],
   ["Supplier", "Goods made in", `${COUNTRY[f.lines[0].origin]} (${SUPPLIER.short} resells them)`],
   ["Supplier", "Where do the goods ship from?", from ?? COUNTRY[f.lines[0].origin]],
   ...f.lines.map((l, i) => ["Goods", i ? "Add more goods" : "Find the goods", `${l.hs} (${l.desc.split(",")[0]})`]).filter((r, i, a) => a.findIndex((x) => x[2].slice(0, 12) === r[2].slice(0, 12)) === i),
@@ -593,7 +596,7 @@ const shipments = [
   ] },
 ];
 
-module.exports = { DAY, SUPPLIER, OTHER_ACCOUNT, S53, S54, S55, S56, S57, IMPORTER, BANK, SELLER_BANK, COUNTRY };
+module.exports = { DAY, SUPPLIER, OTHER_ACCOUNT, S53, S54, S55, S56, S57, IMPORTER, BANK, SELLER_BANK, COUNTRY, SUPPLIER_PICK };
 if (require.main === module) {
   const OUT = path.resolve(process.argv[2] ?? "Sila-demo-pack-53-57");
   writePack({ out: OUT, readme: README, shipments }).then((zip) => console.log(zip)).catch((e) => { console.error(e.message ?? e); process.exit(1); });
