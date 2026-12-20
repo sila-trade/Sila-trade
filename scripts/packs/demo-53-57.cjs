@@ -33,7 +33,7 @@ const yearsOn = (d, y) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCFullYe
 
 const SUPPLIER = {
   name: "Jebel Ali Distribution FZE", short: "Jebel Ali Distribution", email: "shipping@jadist.example.com", country: "AE", contact: "Rashid Khan", role: "Shipping manager", color: "#6b3a12",
-  addr: ["Jebel Ali Free Zone, South Zone, Plot S30412", "Dubai, United Arab Emirates"], reg: "JAFZA licence 184772",
+  addr: ["Jebel Ali Free Zone, South Zone, Plot S30412", "Dubai, United Arab Emirates"], reg: "JAFZA licence 184402", // (as Sila has it registered: seed.ts, the company papers)
   bank: { name: "Emirates Gulf Bank, Jebel Ali Branch", bic: "EGBKAEAD", account: spaced(iban("AE", "0340001029384756102")) },
 };
 // (the importer's list holds the suppliers of its earlier shipments, not every exporter on Sila: the first time, the

@@ -217,6 +217,25 @@ describe("a medicine's invoice: currency over two lines, month-year batch dates,
   });
 });
 
+// Pack 58 on Test (20 December): a proforma's amount headings in brackets, "Unit price" over "(USD/kg)" and "Amount" over
+// "(USD)", left the currency unsure; it was read only by how often "USD" is printed.
+describe("a currency in brackets under its amount heading, and a price per unit (pack 58, 20 December)", () => {
+  it("reads the currency as sure", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 40, s: "Jebel Ali Distribution FZE", size: 14 }, { x: 40, y: 90, s: "Proforma invoice", size: 16 },
+      ...row(120, [[40, "Proforma no."], [200, "Date"]]), ...row(132, [[40, "PI-JAD-26-0758"], [200, "2026-11-19"]]),
+      ...row(196, [[420, "Unit price"], [500, "Amount"]]).map((p) => ({ ...p, size: 7 })),
+      ...row(200, [[40, "Description"], [300, "HS code"], [370, "Quantity"]]).map((p) => ({ ...p, size: 7 })),
+      ...row(204, [[420, "(USD/kg)"], [500, "(USD)"]]).map((p) => ({ ...p, size: 7 })),
+      ...row(220, [[40, "Basmati rice 1121, steamed"], [300, "100630000000"], [370, "16,000 kg"], [420, "1.42"], [500, "22,720.00"]]).map((p) => ({ ...p, size: 7 })),
+      ...row(236, [[420, "Total"], [500, "22,720.00"]]),
+    ]);
+    const { reading } = await readWithRules("PROFORMA", bytes);
+    expect(reading.currency).toMatchObject({ value: "USD" });
+    expect(reading.currency!.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+});
+
 // Run C11: the invoice's local agent wrapped as "Gulf Horizon Trading Co." over "W.L.L." was read without its second
 // legal form.
 describe("a name broken before its second legal form (run C11, 14 December)", () => {

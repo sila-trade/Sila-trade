@@ -1369,8 +1369,9 @@ function swiftTable(rows: Row[]): string[] {
  */
 function stackedHeadings(rows: Row[]): Row[] {
   const out = rows.map((r) => ({ ...r, cells: [...r.cells] }));
-  // (an amount's heading naming its currency, "Unit" over "USD", "Amount" over "USD": run C11)
-  const amountHead = /^(?:amount|total|unit price|unit|price|value)\s+[A-Z]{3}$/i;
+  // (an amount's heading naming its currency, "Unit" over "USD", "Amount" over "USD": run C11; in brackets, and a price's
+  // per unit, "Amount" over "(USD)", "Unit price" over "(USD/kg)": pack 58's proforma on Test, 20 December)
+  const amountHead = /^(?:amount|total|unit price|unit|price|value)\s+\(?[A-Z]{3}(?:\/[a-z]{1,5})?\)?$/i;
   for (let i = 1; i < out.length - 1; i++) {
     const up = out[i - 1], row = out[i], down = out[i + 1];
     if (row.cells.length < 2 || !up.cells.length || !down.cells.length || up.page !== row.page || down.page !== row.page) continue;
@@ -1548,7 +1549,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // the code the amounts' own heading prints: "Amount KWD", "Unit price (USD)", one code in every such heading (run C5,
     // 14 December: a freight invoice's "Amount KWD" read as the code printed most, unsure)
     const heads = !c || (!CURRENCIES.has(c.s.trim().toUpperCase()) && !currencyNamed(c.s)) ? rows.flatMap((x) => x.cells)
-      .map((x) => ({ x, m: /^(?:amount|total|unit price|unit|price|value|rate|charges?|montant|prix|betrag|preis|importe|precio|tutar|fiyat|المبلغ|القيمة|السعر)(?!\p{L})[^\d]*?\(?(?<![A-Za-z])([A-Za-z]{3})\)?\s*$/iu.exec(x.s.trim()) }))
+      .map((x) => ({ x, m: /^(?:amount|total|unit price|unit|price|value|rate|charges?|montant|prix|betrag|preis|importe|precio|tutar|fiyat|المبلغ|القيمة|السعر)(?!\p{L})[^\d]*?\(?(?<![A-Za-z])([A-Za-z]{3})(?:\/[a-z]{1,5})?\)?\s*$/iu.exec(x.s.trim()) }))
       .filter((h) => h.m && h.m[1] === h.m[1].toUpperCase() && CURRENCIES.has(h.m[1]) && h.m[1] !== "ALL") : [];
     const headed = [...new Set(heads.map((h) => h.m![1]))];
     if (headed.length === 1) put("currency", headed[0], "box", Math.min(0.95, ...heads.map((h) => h.x.c)));
