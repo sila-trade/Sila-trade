@@ -154,10 +154,13 @@ jobs:
   # what each party is told in its walks (the audit's rules read each text on its own, so six sixths are the whole).
   # A job lasts as long as its longest file or its files' total over the runner's two cores, so the turns' walks are in
   # eight files and the pairs' in six (test/journeys-turns-*, journeys-pairs-*): 16 to 35 minutes a job (runs 433 to 449).
+  # (60 minutes: the same file takes half to twice as long from one run to the next on the same code, by the runner it
+  # gets, so a part takes 0.8 to 1.5 times what test/weights.json deals it, about 25 minutes: 43 minutes in run 480,
+  # cancelled at 45 in run 474. The weights are the mean of runs 476 and 480.)
   walks:
     if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
