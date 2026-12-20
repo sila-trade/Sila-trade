@@ -236,6 +236,37 @@ describe("a currency in brackets under its amount heading, and a price per unit 
   });
 });
 
+// Pack 58 on Test (20 December): a bank's printed credit heads each box with the field's name and its tag ("Credit no.
+// (20)" over the number, four boxes to a row; "Documents required (46A)" alone over its clauses). The tag was read as
+// the number, and the rules, the availability and the documents not at all.
+describe("a credit printed as boxes headed by name and tag (pack 58, 20 December)", () => {
+  it("reads each box as the field its tag names, a wrapped value as one", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 40, s: "Qibla Bank K.S.C.P.", size: 14 }, { x: 40, y: 90, s: "Documentary credit", size: 16 },
+      ...row(120, [[40, "Credit no. (20)"], [170, "Date of issue (31C)"], [300, "Expiry (31D)"], [430, "Amount (32B)"]]),
+      ...row(132, [[40, "QB-ILC-26-0958"], [170, "2026-11-27"], [300, "2027-01-05, Dubai"], [430, "USD 49,968.00"]]),
+      ...row(156, [[40, "Form (40A)"], [170, "Rules (40E)"], [300, "Available (41A)"], [430, "Drafts (42C)"]]),
+      ...row(168, [[40, "Irrevocable"], [170, "UCP latest version"], [300, "With any bank, by"], [430, "At sight"]]),
+      ...row(180, [[300, "payment"]]),
+      ...row(210, [[40, "Shipment (44E, 44C)"]]), ...row(222, [[40, "From Mundra to Shuwaikh Port, latest 2026-12-16."]]),
+      ...row(252, [[40, "Documents required (46A)"]]),
+      ...row(264, [[40, "1. Signed commercial invoice in 3 originals."]]),
+      ...row(276, [[40, "2. Full set of clean on board bills of lading made out to the order of Qibla Bank K.S.C.P."]]),
+      ...row(306, [[40, "Period for presentation (48)"]]), ...row(318, [[40, "21 days after the date of shipment."]]),
+    ]);
+    const { reading } = await readWithRules("LC", bytes);
+    expect(reading.number).toMatchObject({ value: "QB-ILC-26-0958", confidence: 1 });
+    expect(reading.validUntil).toMatchObject({ value: "2027-01-05" });
+    expect(reading.rules).toMatchObject({ value: "UCP LATEST VERSION" });
+    expect(reading.availableWith).toMatchObject({ value: "Any bank" });
+    expect(reading.availableBy).toMatchObject({ value: "sight" });
+    expect(reading.presentationDays).toMatchObject({ value: 21 });
+    expect(String(reading.calls?.value)).toMatch(/^1\. Signed commercial invoice in 3 originals\.; 2\. Full set/);
+    // (a heading naming several tags is no one field's: its words aren't taken for the latest day to ship)
+    expect(reading.latestShipment).toBeUndefined();
+  });
+});
+
 // Run C11: the invoice's local agent wrapped as "Gulf Horizon Trading Co." over "W.L.L." was read without its second
 // legal form.
 describe("a name broken before its second legal form (run C11, 14 December)", () => {

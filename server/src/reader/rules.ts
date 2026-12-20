@@ -1362,6 +1362,43 @@ function swiftTable(rows: Row[]): string[] {
   return out;
 }
 
+/** A field's name with its SWIFT tag in brackets, as a bank's printed credit heads its boxes ("Credit no. (20)") */
+const GRID_HEAD = /^\S.{0,58}?\s*\((\d{2}[A-Z]?)\)$/;
+/** a heading naming several tags at once ("Shipment (44E, 44F, 44C)"): its words are no one field's */
+const GRID_MANY = /\(\d{2}[A-Z]?(?:\s*,\s*\d{2}[A-Z]?)+\)$/;
+/**
+ * A credit printed as boxes headed by each field's name and tag ("Credit no. (20)" over "QB-ILC-26-0958", four to a row;
+ * "Documents required (46A)" over its clauses, a heading alone on its row): given back as SWIFT's own lines (":20:
+ * QB-ILC-26-0958"), for swiftFields. A value stands in its heading's column, below it, and may wrap onto more rows; a
+ * heading alone runs on to the next heading or a gap (pack 58 on Test, 20 December: Qibla Bank's credit read with the
+ * tag "(20)" as its number, and without its rules, its availability or its documents).
+ */
+function swiftGrid(rows: Row[]): string[] {
+  const out: string[] = [];
+  let cols: { x: number; tag: string; lines: string[] }[] = [], last: Row | undefined;
+  // (a box beside others holds one value, wrapped: its lines are one; a heading alone over its clauses keeps them apart)
+  const flush = () => { for (const c of cols) if (c.lines.length) out.push(...(cols.length > 1 ? [`:${c.tag}: ${c.lines.join(" ")}`] : [`:${c.tag}: ${c.lines[0]}`, ...c.lines.slice(1)])); cols = []; };
+  for (const row of rows) {
+    const heads = row.cells.map((c) => GRID_HEAD.exec(c.s.trim()));
+    const gap = !last || row.page !== last.page || Math.abs(last.y - row.y) > 2.2 * Math.max(row.h, last.h);
+    if (heads.every(Boolean) && row.cells.length) {
+      flush();
+      cols = row.cells.map((c, i) => ({ x: c.x0, tag: heads[i]![1], lines: [] }));
+      last = row; continue;
+    }
+    if (row.cells.length === 1 && GRID_MANY.test(row.cells[0].s.trim())) { flush(); last = row; continue; }
+    if (!cols.length || (gap && cols.some((c) => c.lines.length))) { flush(); last = row; continue; }
+    if (cols.length === 1) cols[0].lines.push(row.cells.map((c) => c.s.trim()).join(" "));
+    else for (const cell of row.cells) {
+      const col = [...cols].reverse().find((c) => c.x <= cell.x0 + 4);
+      if (col) col.lines.push(cell.s.trim());
+    }
+    last = row;
+  }
+  flush();
+  return out;
+}
+
 /**
  * A table's heading printed on two lines beside headings on one ("Gross" over "kg", with "Marks", "Packages" set between
  * them): read as one cell of the heading row, where the two lines together are a label Sila knows and nothing else of
@@ -1416,7 +1453,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // a credit printed as its SWIFT message: its fields by their tags, before any label is looked for (each tag says
   // which field it is; the documents and the bank it is available with are its own words, for the bank to check)
   // (as the message prints, tags in colons, or as a table of its fields: swiftTable)
-  const sw = kind === "credit" ? swiftFields(lines.map((l) => l.text)) ?? swiftFields(swiftTable(rows)) : undefined;
+  const sw = kind === "credit" ? swiftFields(lines.map((l) => l.text)) ?? swiftFields(swiftTable(rows)) ?? swiftFields(swiftGrid(rows)) : undefined;
   if (sw) {
     const at = (t: string) => sw.get(t);
     const day = (k: Scalar, ...tags: string[]) => { const d = tags.map((x) => fieldDay(at(x))).find(Boolean); if (d) put(k, d.s, "box", d.conf); };
@@ -1431,8 +1468,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // 1,250.375, audit CR11-001)
     const swiftAmount = (x: string) => { const n = Number(x.replace(",", ".")); return /^\d+,?\d*$/.test(x) && Number.isFinite(n) ? n : undefined; };
     if (amt && CURRENCIES.has(amt[1])) { put("currency", amt[1], "box", 1); put("total", swiftAmount(amt[2]), "box", 1); }
-    const avail = (at("41A") ?? at("41D"))?.split(/\n|\bby (?:negotiation|payment|acceptance|def(?:erred)? payment|mixed p(?:ay)?me?nt)\b/i)[0].trim();
-    if (avail) put("availableWith", /^any bank\b/i.test(avail) ? "Any bank" : avail, "box", 0.9);
+    // ("ANY BANK BY NEGOTIATION", or as a bank's print words it, "With any bank, by payment")
+    const avail = (at("41A") ?? at("41D"))?.split(/\n|\bby (?:negotiation|payment|acceptance|def(?:erred)? payment|mixed p(?:ay)?me?nt)\b/i)[0].trim().replace(/[,;]$/, "").trim();
+    if (avail) put("availableWith", /^(?:with\s+)?any bank\b/i.test(avail) ? "Any bank" : avail, "box", 0.9);
     put("rules", at("40E")?.split("\n")[0].trim().toUpperCase(), "box", 1);
     put("amendment", /^\d{1,3}\b/.exec(at("26E")?.trim() ?? "")?.[0], "box", 1);
     // the days to present in (:48:), partial shipments (:43P:: allowed, or not allowed or prohibited; conditional is the

@@ -168,7 +168,7 @@ function packing(f, { number, date }) {
     signer: { name: s.contact, role: s.role }, stamp: { text: `${s.name.toUpperCase()} · PACKED AND CHECKED` }, place: f.place, date,
   };
 }
-function origin(f, { number, date, chamber, chamberColor, form = "general", issuedIn }) {
+function origin(f, { number, date, chamber, chamberColor, form = "general", issuedIn, place }) {
   const s = f.supplier;
   return {
     issuer: { name: chamber, lines: [form === "gcc" ? "Certificate of origin for national products of the GCC states" : "Issued under the international convention on customs formalities", issuedIn], color: chamberColor ?? "#36454f", mark: "CO" },
@@ -179,16 +179,16 @@ function origin(f, { number, date, chamber, chamberColor, form = "general", issu
     table: { cols: [["Marks", "l"], ["Description of goods", "l"], ["HS code", "l"], ["Quantity", "r"], ["Gross kg", "r"]],
       rows: f.lines.map((l) => [f.marks ?? f.importer.name.toUpperCase(), l.desc, l.hs.slice(0, 6), `${num(l.qty, 0)} ${l.unit}`, num(l.gross, 0)]) },
     cert: `The undersigned authority certifies that the goods described above originate in ${issuedIn}${form === "gcc" ? " and were produced by the producer named, in accordance with the rules of origin of the GCC customs union" : ""}.`,
-    signer: { name: "Certifying officer", role: chamber }, stamp: { text: `${chamber.toUpperCase()} · CERTIFIED`, color: "#3d3f8f" }, place: f.place, date, qr: `Verify ${number}`,
+    signer: { name: "Certifying officer", role: chamber }, stamp: { text: `${chamber.toUpperCase()} · CERTIFIED`, color: "#3d3f8f" }, place: place ?? f.place, // (where the chamber issued it, where it isn't the exporter's town) date, qr: `Verify ${number}`,
   };
 }
-function certificate(f, { title, titleAr, number, date, issuer, issuerColor, lines, text, signer, extra = [], table }) {
+function certificate(f, { title, titleAr, number, date, issuer, issuerColor, lines, text, signer, extra = [], table, place }) {
   return {
     issuer: { name: issuer, lines: lines ?? [], color: issuerColor ?? "#2d4a3e", mark: issuer.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join("") },
     title, titleAr, meta: [["Certificate no.", number], ["Date", date], ...extra],
     parties: f ? [{ label: "Exporter", lines: party(f.supplier) }, { label: "Consignee", lines: party(f.importer) }] : [],
     table: table ?? (f ? { cols: [["Product", "l"], ["Quantity", "r"], ["Batch", "l"], ["Net kg", "r"]], rows: f.lines.map((l) => [l.desc, `${num(l.qty, 0)} ${l.unit}`, l.batch ?? "", num(l.net, 0)]) } : undefined),
-    cert: text, signer: signer ?? { name: "Authorised officer", role: issuer }, stamp: { text: `${issuer.toUpperCase()} · OFFICIAL`, color: "#7a1f1f" }, place: f?.place ?? "Kuwait", date, qr: `Verify ${number}`,
+    cert: text, signer: signer ?? { name: "Authorised officer", role: issuer }, stamp: { text: `${issuer.toUpperCase()} · OFFICIAL`, color: "#7a1f1f" }, place: place ?? f?.place ?? "Kuwait", date, qr: `Verify ${number}`,
   };
 }
 /** A Kuwaiti company paper (Ministry of Commerce, the Chamber, KGAC), in Arabic and English */

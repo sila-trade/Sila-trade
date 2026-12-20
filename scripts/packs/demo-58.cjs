@@ -85,7 +85,10 @@ function letterOfCredit(f) {
     meta2: [["Form (40A)", "Irrevocable"], ["Rules (40E)", "UCP latest version"], ["Available (41A)", "With any bank, by payment"], ["Drafts (42C)", "At sight"]],
     parties: [{ label: "Applicant (50)", lines: party(f.importer) }, { label: "Beneficiary (59)", lines: [...party(f.supplier), `IBAN ${f.supplier.bank.account}`] }, { label: "Advising bank (57A)", lines: [SELLER_BANK.name, ...SELLER_BANK.addr, `SWIFT ${SELLER_BANK.bic}`] }],
     blocks: [
-      { heading: "Shipment (44E, 44F, 44C, 43P, 43T)", text: `From ${f.pol} to ${f.pod}, latest ${c.latest}. Partial shipments not allowed; transhipment allowed.` },
+      // (each field under its own tag, as a credit prints them, so each is read as the field it is)
+      { heading: "Port of loading (44E)", text: f.pol }, { heading: "Port of discharge (44F)", text: f.pod },
+      { heading: "Latest date of shipment (44C)", text: c.latest },
+      { heading: "Partial shipments (43P)", text: "Not allowed" }, { heading: "Transhipment (43T)", text: "Allowed" },
       { heading: "Goods (45A)", text: `${num(f.lines.reduce((a, l) => a + l.qty, 0), 0)} kg Indian basmati rice 1121 (steamed, 16,000 kg; golden sella, 20,800 kg), ${f.incoterm} (Incoterms 2020), as per proforma invoice ${f.proformaNo}.` },
       { heading: "Documents required (46A)", html: [
         "1. Signed commercial invoice in 3 originals, showing the credit number.",
@@ -95,7 +98,8 @@ function letterOfCredit(f) {
         "5. Health certificate issued by the Export Inspection Council of India, naming each batch.",
         "6. Phytosanitary certificate issued by India's plant protection organisation.",
       ].map((x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;")).join("<br>").replace(/^/, "<p>").replace(/$/, "</p>") },
-      { heading: "Additional conditions (47A)", text: "Insurance is covered by the applicant. Documents must be presented within 21 days after the date of shipment, and within the validity of the credit (48)." },
+      { heading: "Additional conditions (47A)", text: "Insurance is covered by the applicant." },
+      { heading: "Period for presentation (48)", text: "21 days after the date of shipment, within the validity of the credit." },
     ],
     cert: "We hereby issue this irrevocable documentary credit in your favour. It is subject to the Uniform Customs and Practice for Documentary Credits, 2007 revision, ICC Publication No. 600.",
     signer: { name: "Trade finance operations", role: BANK.name }, stamp: { text: `${BANK.name.toUpperCase()} · TRADE FINANCE`, color: BANK.color }, place: "Kuwait City", date: c.date,
@@ -116,7 +120,7 @@ function billOfLading(f, consignee) {
 }
 function healthCertificate(f) {
   return C.certificate(f, {
-    title: "Health certificate for food of non-animal origin", number: f.health.number, date: f.health.date,
+    title: "Health certificate for food of non-animal origin", number: f.health.number, date: f.health.date, place: "Kochi",
     issuer: f.health.body, issuerColor: "#1d5c2e", lines: ["Ministry of Commerce and Industry, Government of India", `Packer: ${f.miller.name}, ${f.miller.fssai}`],
     extra: [["Batches", f.lines.map((l) => l.batch).join(", ")], ["Verification code", f.health.verify]],
     table: { cols: [["Product", "l"], ["Batch", "l"], ["Produced", "l"], ["Best before", "l"], ["Net kg", "r"]], rows: f.lines.map((l) => [l.desc, l.batch, l.produced, l.expires, num(l.net, 0)]) },
@@ -125,7 +129,7 @@ function healthCertificate(f) {
 }
 function phytosanitary(f) {
   return C.certificate(f, {
-    title: "Phytosanitary certificate", number: f.phyto.number, date: f.phyto.date,
+    title: "Phytosanitary certificate", number: f.phyto.number, date: f.phyto.date, place: "Mundra",
     issuer: f.phyto.body, issuerColor: "#3f6212", lines: ["Plant Protection Organization of India", "To: the Plant Protection Organization of Kuwait"],
     extra: [["Place of origin", "Haryana, India"], ["Means of conveyance", `${f.vessel} ${f.voyage}`], ["Point of entry", "Shuwaikh Port"]],
     table: { cols: [["Commodity", "l"], ["Botanical name", "l"], ["Packages", "r"], ["Net kg", "r"]], rows: f.lines.map((l) => [l.desc, "Oryza sativa L.", num(l.packages, 0), num(l.net, 0)]) },
@@ -133,7 +137,7 @@ function phytosanitary(f) {
   });
 }
 function importPermit(f) {
-  return C.kuwaitPaper({ name: f.importer.name, nameAr: f.importer.nameAr, cr: f.importer.cr, person: "Import manager", role: f.importer.name }, {
+  return C.kuwaitPaper({ name: f.importer.name, nameAr: f.importer.nameAr, cr: f.importer.cr, person: "Fatima Al-Mutawa", role: "General manager" }, {
     title: "Import permit for plant products", titleAr: "إذن استيراد منتجات نباتية", number: f.permit.number, date: f.permit.date, validUntil: f.permit.until,
     issuer: "Public Authority for Agriculture Affairs and Fish Resources (PAAF), Plant Quarantine", issuerAr: "الهيئة العامة لشؤون الزراعة والثروة السمكية، الحجر الزراعي",
     text: `Permit to import ${num(f.net, 0)} kg of milled rice (Oryza sativa, HS 1006.30) from India through Shuwaikh Port, with India's phytosanitary certificate.`,
@@ -232,7 +236,7 @@ const shipments = [
     ["05 Packing list.pdf", C.packing({ ...S58, lines: S58.lines.map((l) => ({ ...l })) }, { number: S58.plNo, date: S58.dates.inv })],
     ["06 Health certificate.pdf", healthCertificate(S58)],
     ["07 Phytosanitary certificate.pdf", phytosanitary(S58)],
-    ["08 Certificate of origin.pdf", C.origin(S58, { number: S58.coo.number, date: S58.coo.date, chamber: S58.coo.chamber, issuedIn: "India" })],
+    ["08 Certificate of origin.pdf", C.origin(S58, { number: S58.coo.number, date: S58.coo.date, chamber: S58.coo.chamber, issuedIn: "India", place: "Mumbai" })],
     ["09 Bill of lading (DEFECT - to the shipper's order, not Qibla Bank's).pdf", billOfLading(S58, SHIPPER_ORDER)],
     ["09 Bill of lading (corrected).pdf", billOfLading(S58, QIBLA_ORDER)],
     ["10 Delivery order (shipping agent).pdf", deliveryOrder(S58, { number: "GMA-DO-26-9258", date: S58.dates.do })],
