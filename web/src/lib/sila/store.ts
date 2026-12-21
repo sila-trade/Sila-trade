@@ -174,9 +174,23 @@ function attempt<N extends CommandName>(name: N, a: Actor | null, ...args: Args<
   const local = update(run);
   // refused here: the server would refuse it too, so it isn't sent
   if (local.refused) return notDone();
-  if (transport) return sent(transport.send(name, args as unknown[]));
+  if (transport) {
+    // shown at once, and kept only once Sila has it: an act Sila refused or never got is taken back off the screen,
+    // which shows Sila's own copy again, and the problem says why (audit t3b-02: "Filed" stayed on the sheet through a
+    // restart that lost it, when the fetch after the failed send failed too)
+    const kept = sent<Out<N>>(transport.send(name, args as unknown[]).catch((e: unknown) => { unshow(); throw e; }));
+    return kept.then((r) => { if (!r.ok) unshow(); return r; });
+  }
   return Promise.resolve({ ok: true, out: local.out });
 }
+/** Live: what this browser applied ahead of Sila, dropped; the screens show the server's last copy (the transport's). */
+function unshow() {
+  if (!transport) return;
+  state = null;
+  emit();
+}
+/** What the screens show now, for code outside React. */
+export const shownState = (): State => load();
 function command<N extends CommandName>(name: N, a: Actor | null, ...args: Args<N>): Promise<Out<N> | undefined> {
   return attempt(name, a, ...args).then((r) => r.out);
 }

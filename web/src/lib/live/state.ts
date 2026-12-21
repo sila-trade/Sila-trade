@@ -236,8 +236,9 @@ export function ensureState(force = false): Promise<void> {
             const out = await api<{ result: unknown; changed: boolean; refresh?: Refresh }>("POST", `/api/commands/${name}`, { args, key, ...(signature ? { signature } : {}) });
             // done: what changed is fetched, and a fetch that fails after it (a link the act itself closed, a dropped
             // connection) leaves the act done, never reported as not done; it is tried again, and the screen is told
-            // it isn't up to date if it still fails (audit t2-01, t4-15: it stayed on the old state, saying nothing)
-            await refetchChanged(out.refresh ?? { all: true }).catch(() => fetchAgain());
+            // it isn't up to date if it still fails (audit t2-01, t4-15: it stayed on the old state, saying nothing); the
+            // act is answered done meanwhile, its dialog never held open through the tries
+            await refetchChanged(out.refresh ?? { all: true }).catch(() => { void fetchAgain(); });
             return out.result;
           } catch (e) {
             // (said first: the fetch after it may wait on the same server that didn't answer; audit t2-01)
