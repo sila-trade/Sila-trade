@@ -37,8 +37,8 @@ Rules of the run:
   e-mail, Sila Test Bank in the bank list) is on purpose. The demo companies and their files belong to the owner's
   demos: don't change them, never "clear all files", and use the demo account's staff seat only to verify your own
   companies.
-- The chain after filing in customs' own system and the agencies' decisions are outside Sila; the agencies' desks are
-  a view-only preview.
+- The chain after filing in customs' own system and the agencies' decisions are outside Sila: Sila records no agency's
+  decision (the owner, 11 December); the agencies' desks are a view-only preview, and see only files shared with customs.
 - The owner's decisions of 21 December: anyone on a company's team signs for it; only the company's admin changes its
   customs code, AEO and industrial exemption certificates; no top-up before Sila verifies the company; for a client off
   Sila the broker chooses, file by file, whether customs sees it before arrival; the bank releases goods returned to the
@@ -46,7 +46,7 @@ Rules of the run:
   claim stays; the Gmail contact is changed later. A step that does something other than these decisions is a finding.
 - What can't run on Test, because its clock can't move: D/A maturity, papers running out after a year, a credit's
   expiry passing, the monthly brief, reminders more than a few hours away. Note what the screens say about those days;
-  the lead checks them on the local copy, with the "link used by someone else" check.
+  t8 checks them on the local copy, with the "link used by someone else" check.
 
 ## Earlier findings: check they hold on Test
 Last night's audit (`docs/build/AUDIT-KW-2026-12-21.md`, the registers in `docs/build/audit-kw/`) fixed about 40
@@ -86,6 +86,19 @@ The packs in `scripts/packs` (each has "00 What to select.pdf"); they print fixe
 pack prints, or make a pack for your company with `scripts/packs/kit.cjs` / `web/tests/e2e-live/scenario/cast.cjs`, or
 note the consignee flags Sila rightly raises. Dates in old packs may have passed: make fresh ones where a credit or
 certificate has expired.
+
+## Before the run (the lead)
+- Fresh packs for each workstream (`scripts/packs/kit.cjs`): its own company names, CRs and licences, and dates that
+  haven't passed, so nothing collides with the companies already on Test (Humoud, Nour, Vas) and no credit has expired.
+- The local copy up for t7 and t8: the second server on :8095 with `sila_load_test`, never `sila_manual`.
+- After the run: the audit's companies on Test listed, for the owner to keep or remove.
+
+## What the audit can't settle alone (people, and the owner)
+- Someone in Kuwait reads the tariff sample in customs' HS search (about 450 lines) and what customs and the agencies
+  published after 29 October 2026.
+- Licensed brokers answer the broker questions and replay real declarations against Sila's sheet.
+- A native reader of Kuwaiti trade Arabic signs off the wording.
+- The owner decides what is switched on at launch (eBL, live payments, the agency desks) and who sees price flags.
 
 ## What to ask at every step (besides now against should be)
 1. Does it work at all, and does the server allow what the screen offers (and refuse what it doesn't)?
@@ -215,7 +228,7 @@ carriers' link pages (request/bank-set, request/bl, trade/bl); the customs tools
 brief, questions, pack); the agency desk preview (look-up, measures, questions); the admin seat (reviews of the reader,
 organisations, verifications, rules, suggestions, monitoring, audit, team, desks, analytics).
 
-## Five workstreams (one agent each; its own companies, inboxes and browsers)
+## Eight workstreams (one agent each; its own companies, inboxes and browsers)
 - **t1, joining (stages A, B, C):** the public site in both languages; an importer and a brokerage registering from
   cold, with good and bad input; every other way in (invited by a broker, invited on a file, a supplier, forwarder,
   line or agent claiming from its link); papers, Sila's verification and its mail; colleagues, roles, the account page.
@@ -232,10 +245,116 @@ organisations, verifications, rules, suggestions, monitoring, audit, team, desks
 Across t3, t4 and t5, every Incoterms 2020 family appears at least once: the buyer carrying (EXW, FCA, FOB), the seller
 carrying (CFR, CPT), the seller insuring (CIF, CIP: the insurance certificate asked only here), and delivered (DAP, DPU,
 DDP): who books the carriage, who insures, what the importer is asked for and what customs adds to the value.
+Three more, for the areas of docs/build/SHIP-READY.md the flow of a file doesn't prove (the legal database, what
+customs and each agency see for given goods, the values and price flags, volume, the clock, every message, Production's
+settings):
+
+**t6, the legal database (reading data and code against sources; no Test writes, no e-mail).** Write scripts in your
+own folder; never change the repository. Grade every row Text (the official text), Copy (an unofficial copy), Practice,
+or Not found.
+1. **The tariff (13,467 lines).** (a) By script, every line: twelve digits; a unit; a duty; each agency number one of
+   the 35 the data names, each mapped to a body in `law.ts`; each prohibition mark with its instrument; the KUCAS decree
+   index valid; Arabic present; no "Other" without its full description. (b) Every line customs' own HS search shows
+   (`scripts/tariff/kgac-hs-search-2026-10.tsv`, 969 lines): duty and Arabic equal. (c) The code set against the GCC
+   Integrated Customs Tariff (Dubai Customs' HS master, as `scripts/tariff/build.py` reads it): lines in one and not
+   the other. (d) A sample for someone in Kuwait to read in customs' HS search, agencies first: one line per chapter
+   (97), every line of each agency number with under 20 lines and 5 of each other, every line marked agency 99 (123),
+   every prohibited line (123), the 18 marked, 20 added and 9 unlisted lines: about 450 lines, as a sheet with the
+   page to open. A stratum with more than 2% wrong is checked whole. (e) Specific and minimum duties: none in the copy;
+   check the tobacco and alcohol lines against the GCC tariff.
+2. **The registry's texts.** For each of the 83 instruments the registry, test groups and desks cite, say whether its
+   text is in `web/public/law`. For the 56 that aren't, fetch the public ones (the UN Security Council resolutions,
+   CITES, Stockholm, Rotterdam, GCC bulletins) and list the rest for Kuwait (customs' instructions and circulars, MOCI
+   and PAFN decisions, the boycott law) or as sold (GSO).
+3. **The corpus (43 texts).** Fetch each `source.url`; compare with `source.sha256`; note any change and any amendment
+   since `source.read`; for each text a hold or required document rests on, find the official publication (Kuwait
+   Al-Youm, the body's own site) and say if the copy matches.
+4. **Circulars.** The 262 Sila holds against the list of 841: which of 2007 to 2021 still in force touch imports (by
+   title), and which Sila lacks. List everything customs and the agencies published after 29 October 2026 that someone
+   in Kuwait must read.
+5. **Anti-dumping (8 measures).** Each: goods, lines, origins, every producer's rate, the rate for others, the start
+   and end days, against customs' instruction and the GCC bulletin; the two not yet instructed, still not instructed.
+6. **Bans and lifts.** Read admin/rules on Test as Sila's admin, read only: every ban and lift in force; compare each
+   with `research/kuwait/T1-*.json`, `T2-*.json`, `T3-*.json` and its source. The goods lists in `regulation/lists.ts`
+   (North Korea, Iran's arms, ivory, asbestos and the rest) against the resolution or law each cites.
+7. **Requirements and tests.** Every requirement in `regulation/requirements.ts` (134): its trigger, document, who gives
+   it, when, what follows when unmet, against the article it cites. Every test and inspection point in
+   `regulation/tests.ts` (28 groups) and every plan rule in `desk.ts`: its article or standard, and its grade.
+8. **Over and under asking.** From `docs/build/REQUIREMENTS-TABLE.md`, for each rule: three lines it fires on and the
+   two neighbouring codes it doesn't, each judged against the law's scope words.
+9. **Holds.** Every `blocker` and `flag` in `procedure.ts` and every refusal in `actions.ts` that stops a party: the law
+   that makes it a hold, or none. Only a full prohibition blocks; a hold no law justifies is a finding.
+10. **Calendars and places.** The holidays against the Central Bank's announcements; the posts and their UN/LOCODEs.
+Hand back `t6.md` (findings as the prompt's format) and `t6/*.csv` (one per item, a row per unit, its grade and source).
+
+**t7, what customs and each agency see for given goods, and the values (Test for PAFN, PAI and customs; the local copy
+for the other desks and the boundary cases).** One importer of your own on Test, one broker; every sample file shared
+with customs.
+1. **The sample.** For each of the 28 goods groups in `regulation/tests.ts` one tariff line inside it and, for the PAFN
+   general food group, one cereal, one fruit, one oil and one drink; one line per body with no desk (Interior,
+   Information, Fire Force, NCCAL, Civil Aviation, Defence, MOCI's precious metals). About 40 lines, a few per file.
+2. **The expected table.** By script from `regulation/` and `conformity.ts`, for each line: the desk, its group, what
+   Kuwait accepts, the points checked on arrival, the tests with their citations, and the line every party reads
+   (`testsOwed`). t6 judges the law in it; you prove the screens show it.
+3. **The screens.** Open each file through admin/desks as the PAFN and PAI officers on Test, and as the PAAF, Ministry of
+   Health, EPA and CITRA officers on the local copy (Sila's admin opens those bodies in admin/organisations there). The
+   desk's details panel against the table, word for word, in English and Arabic; the line the importer, the broker and
+   customs read; nothing listed that the table lacks.
+4. **Anti-dumping on a file.** Coated aluminium sheet from China (760612100002) by a producer the measure names, then by
+   one it doesn't: the duty and rate on the declaration sheet; a measure customs hasn't instructed shown beside, not
+   added.
+5. **Bans on a file.** Goods and origin under a ban t6 found in force: the file says so with its instrument; after a
+   lift (local copy), it goes.
+6. **Worked examples (local script, then Test).** Every Incoterms rule; invoices in USD, EUR and CNY and one in two
+   currencies; freight and insurance in another currency; a D-term with after-import costs shown apart; DDP; GCC and
+   Arab origin, with the certificate and with the claim failing; an industrial exemption; a nicotine line (postponed
+   rate); anti-dumping. Each: the customs value and duty by hand at the sheet's rate and day, against the sheet, to the
+   fils. On the local copy, approve on one day and file the next: which rate the sheet keeps.
+7. **Price flags.** Local copy: put benchmarks in `ref_benchmarks` for a product and origin and its world price; lines
+   at 0.49, 0.50, 0.51, 0.9, 1.1, 2.99, 3.00 and 3.01 times the benchmark; duty-free goods; no commercial value; no
+   packing list; an FOB invoice without its freight invoice; a country price over three times the world's. The signal
+   fires where the rule says and not elsewhere, with its basis and the duty at stake. On Test: one file under half,
+   one over three times, one on par, read as customs (wait for admin/monitoring to show the benchmark fetched); then
+   confirm the importer and the broker can't see the signals by screen or by API.
+8. **Customs' tools for these files.** The pre-arrival view, the checks, the declared values, the signals and the pack,
+   against the documents.
+Hand back `t7.md` and `t7/expected-tests.csv` with each line's result.
+
+**t8, volume, time, messages and Production settings (the local copy only).** Where: a second server on :8095 with its
+own database `sila_load_test` (the scale script empties a database's public schema and refuses one not named for
+tests: never point it at `sila_manual`), `MAIL_TRANSPORT=log`, background jobs on; sessions from `npm run load --
+prepare` (no Keycloak needed), set as the `sila_session` cookie in the browser. Never on Test.
+1. **Data at size.** `npm run scale -- prepare --files 500 --people 50`, then the same grown for an importer (500 files,
+   200 suppliers), a customs post (2,000 shared files), admin (300 companies waiting). Record `npm run scale --
+   measure` and a load run as the nightly job does it.
+2. **Every list at size.** Each list page as its party at 1360 and 390 px: how long to show, paging, sort, search and
+   filter, the counts against the list. Those with no pages (customs arrivals, broker clients and papers, admin reviews
+   and suggestions, customs officers, a message thread of 1,000 messages) first. Notices past 300 and messages past
+   1,000: what the screens say about older ones.
+3. **One big file.** A file of 3,000 lines by the API (as `server/test/large-invoice.test.ts`), and one of 5,000 with
+   500-character descriptions: the file screen, the declaration sheet, the checks, the Record PDF, the filing package,
+   the WCO download, the customs pack, the agency desk's lines. A 40-page invoice PDF through the reader. A file with
+   200 documents and 1,000 history entries.
+4. **Mail at size.** With the log transport, one day's work on 500 files: e-mails per address and per company, the
+   ones held by the limits, the digest.
+5. **Every message once.** Build the mail register from `web/src/lib/sila/mail.ts` (40 kinds, link and seat forms) and
+   `server/src/mail/templates.ts` (13 account e-mails), in English and Arabic; mark what t1 to t7 met on Test; meet the
+   rest here and read each through `GET /api/test/mail?to=<address>&all=1`, its HTML at 390 px too. Agencies' questions
+   with a desk acting (`AGENCY_DESKS=pafn=act`).
+6. **Changes to the law reaching files.** As Sila's admin: read a circular, publish a ban, lift it, add a rule: every
+   open file it touches is told, and only those.
+7. **The clock forward** (the test clock route): D/A maturity and protest; papers running out after a year and their
+   reminders; a credit's expiry passing and one falling on a holiday; a request link expiring; the monthly brief; the
+   daily digest at its hour; free-time warnings; Kuwait's midnight on a deadline.
+8. **Production settings.** `SANDBOX=off`, `TEST_SIGN_IN=off`, `AGENCY_PREVIEW=off`, `CLAMAV` on where available: a link
+   used by someone else is refused, the test bank and the demo sign-in are gone, the agencies see nothing, an upload
+   with active content is refused. `PAYMENTS=tap` with Tap's test key if the owner gives one.
+Hand back `t8.md`, with the measurements as tables and the mail register with each row met or not.
+
 Each workstream names its companies with its prefix (e.g. "T3 Al-Noor Trading"), so nothing collides.
 
-Then a sixth agent, **the verifier**, takes every blocking and major finding and reproduces it on Test from its text
-alone: confirmed, not reproduced (with what it saw), or already fixed. Only confirmed findings reach the report as bugs.
+Then a ninth agent, **the verifier**, takes every blocking and major finding and reproduces it from its text alone, on
+Test or on the local copy where it was found: confirmed, not reproduced (with what it saw), or already fixed. Only confirmed findings reach the report as bugs.
 
 ## What to hand back
 `/tmp/claude-0/-home-user-CargoX/a988bc70-5995-5730-88fe-3e0400997532/scratchpad/audit-az/<ws>.md`:
