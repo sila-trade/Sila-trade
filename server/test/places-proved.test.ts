@@ -16,6 +16,8 @@ describe("a place proved by its own code", () => {
     expect(placeProved(list("KW"), "Kuwait International Airport (KWI)")?.code).toBe("KWKWI");
     expect(placeProved(list("NO"), "Oslo Gardermoen (OSL)")?.code).toBe("NOOSL");
     expect(placeProved(list("NO"), "Bergen (NOBGO)")?.code).toBe("NOBGO");
+    // (an apostrophe inside the name, which UN/LOCODE writes without: "Shenzhen Baoan International Apt"; pack 53)
+    expect(placeProved(list("CN"), "Shenzhen Bao'an International Airport (CNSZX)")?.code).toBe("CNSZX");
     // (a code naming another place than the words, or none, or no code at all: the sender's to confirm)
     expect(placeProved(list("NO"), "Bergen (OSL)")).toBeUndefined();
     expect(placeProved(list("KW"), "Kuwait International Airport (DOH)")).toBeUndefined();

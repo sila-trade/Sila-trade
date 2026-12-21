@@ -1,5 +1,5 @@
 // Reads one file the way Sila's reader does (reader/rules.ts) and prints what it found, for checking the reader by hand:
-//   npx tsx scripts/read-file.ts <TYPE> <file> [--lines | --ocr]
+//   npx tsx scripts/read-file.ts <TYPE> <file> [--lines | --ocr | --full]  (--full: each value whole, not cut at 160)
 // Through Sila's own OCR as the server would (READER_OCR=off: without; READER_OCR_URL: through the OCR service).
 import fs from "node:fs";
 import { readWithRules } from "../src/reader/rules";
@@ -21,6 +21,6 @@ const ocr = process.env.READER_OCR_URL ? { url: process.env.READER_OCR_URL, toke
   }
   try {
     const { reading } = await readWithRules(type as never, bytes, ocr);
-    for (const [k, v] of Object.entries(reading)) console.log(k.padEnd(14), JSON.stringify((v as { value?: unknown })?.value ?? v).slice(0, 160), (v as { confidence?: number })?.confidence ?? "");
+    for (const [k, v] of Object.entries(reading)) console.log(k.padEnd(14), JSON.stringify((v as { value?: unknown })?.value ?? v).slice(0, flag === "--full" ? undefined : 160), (v as { confidence?: number })?.confidence ?? "");
   } catch (e) { console.log("ERROR", (e as Error).message); }
 })();

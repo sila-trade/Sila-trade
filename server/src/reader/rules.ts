@@ -872,6 +872,10 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
         const more = by.get(k), was = raw.get(prev)?.[k];
         if (more && was !== undefined) raw.get(prev)![k] = /[-/.]$/.test(was) ? `${was}${more}` : `${was} ${more}`;
       }
+      // a model the cell broke after its hyphen ("JD-" over "AX5400") runs on under it, as a batch does: read "JD-" and
+      // sure, it named no model (pack 53 on Test, 21 December)
+      const moreModel = by.get("model")?.trim(), wasModel = prev.model?.value;
+      if (moreModel && typeof wasModel === "string" && /[-/.]$/.test(wasModel)) prev.model = rv(`${wasModel}${moreModel}`, Math.min(prev.model!.confidence, sure.get("model") ?? 1));
       // a country's name the cell wrapped ("Saudi" over "Arabia", run D on Test, 10 November) is read whole
       const moreOrigin = by.get("origin"), wasOrigin = raw.get(prev)?.origin;
       if (moreOrigin && wasOrigin !== undefined) {

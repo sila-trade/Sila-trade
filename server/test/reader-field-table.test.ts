@@ -217,6 +217,24 @@ describe("a medicine's invoice: currency over two lines, month-year batch dates,
   });
 });
 
+// Pack 53 on Test (21 December): the invoice's model column broke each model after its hyphen ("JD-" over "AX5400"); the
+// reader took "JD-" for the model, sure.
+describe("a model broken after its hyphen in a narrow column (pack 53, 21 December)", () => {
+  it("reads the model whole", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 40, s: "Jebel Ali Distribution FZE", size: 14 }, { x: 40, y: 90, s: "Commercial invoice", size: 16 },
+      ...row(120, [[40, "Invoice no."], [200, "Date"]]), ...row(132, [[40, "JAD-INV-26-2053"], [200, "2026-12-17"]]),
+      ...row(200, [[40, "Description"], [160, "HS code"], [240, "Origin"], [290, "Model"], [350, "Quantity"], [420, "Unit price"], [490, "Amount"]]).map((p) => ({ ...p, size: 7 })),
+      ...row(220, [[40, "Wi-Fi 6 router, tri"], [160, "851762200004"], [240, "China"], [290, "JD-"], [350, "1,200"], [420, "38.40"], [490, "46,080.00"]]).map((p) => ({ ...p, size: 7 })),
+      ...row(230, [[40, "band"], [290, "AX5400"], [350, "pcs"]]).map((p) => ({ ...p, size: 7 })),
+      ...row(246, [[40, "Wireless access"], [160, "851762200005"], [240, "China"], [290, "JD-"], [350, "600"], [420, "29.75"], [490, "17,850.00"]]).map((p) => ({ ...p, size: 7 })),
+      ...row(256, [[40, "point"], [290, "AP3000"], [350, "pcs"]]).map((p) => ({ ...p, size: 7 })),
+    ]);
+    const { reading } = await readWithRules("INV", bytes);
+    expect(reading.lines?.map((l) => l.model?.value)).toEqual(["JD-AX5400", "JD-AP3000"]);
+  });
+});
+
 // Pack 58 on Test (20 December): a proforma's amount headings in brackets, "Unit price" over "(USD/kg)" and "Amount" over
 // "(USD)", left the currency unsure; it was read only by how often "USD" is printed.
 describe("a currency in brackets under its amount heading, and a price per unit (pack 58, 20 December)", () => {

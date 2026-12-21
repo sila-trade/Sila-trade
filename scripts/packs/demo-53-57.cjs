@@ -230,7 +230,7 @@ function typeApproval(f, models) {
   };
 }
 function moiApproval(f) {
-  return C.kuwaitPaper({ name: f.importer.name, nameAr: f.importer.nameAr, cr: f.importer.cr, person: "Import manager", role: f.importer.name }, {
+  return C.kuwaitPaper({ name: f.importer.name, nameAr: f.importer.nameAr, cr: f.importer.cr, person: "Fatima Al-Mutawa", role: "General manager" }, {
     title: "Import approval for wireless equipment", titleAr: "موافقة استيراد أجهزة لاسلكية", number: f.moi.number, date: f.moi.date, validUntil: "2027-04-26",
     issuer: "Ministry of Information, Engineering Affairs Sector", issuerAr: "وزارة الإعلام، قطاع الشؤون الهندسية",
     text: `Approval to import ${num(f.lines[0].qty, 0)} Wi-Fi routers (model ${f.lines[0].model}) and ${num(f.lines[1].qty, 0)} wireless access points (model ${f.lines[1].model}) by air through Kuwait International Airport, invoice ${f.invoiceNo}.`,
@@ -302,7 +302,7 @@ function gmark(f, { number, date, until, gcts }) {
   });
 }
 function epaApproval(f) {
-  return C.kuwaitPaper({ name: f.importer.name, nameAr: f.importer.nameAr, cr: f.importer.cr, person: "Import manager", role: f.importer.name }, {
+  return C.kuwaitPaper({ name: f.importer.name, nameAr: f.importer.nameAr, cr: f.importer.cr, person: "Fatima Al-Mutawa", role: "General manager" }, {
     title: "Import approval for equipment containing controlled refrigerants", titleAr: "موافقة استيراد معدات تحتوي على غازات تبريد خاضعة للرقابة", number: f.epa.number, date: f.epa.date, validUntil: "2027-04-26",
     issuer: "Environment Public Authority, Ozone Unit", issuerAr: "الهيئة العامة للبيئة، وحدة الأوزون",
     text: `Approval to import ${num(f.lines[0].qty + f.lines[1].qty, 0)} split air conditioners pre-charged with R410A (an HFC), models ${f.lines.map((l) => l.model).join(" and ")}, invoice ${f.invoiceNo}.`,

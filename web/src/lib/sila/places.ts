@@ -102,7 +102,9 @@ export function placeGroups(list: Place[], mode: Mode): { region?: string; borde
  * "Kuwait International Airport" Kuwait. How a document's name for a place meets the list's, in the picker and in Autofill
  * alike (manual runs M2 F31 and M3 F37: "Shuwaikh Port" found nothing, "Nansha, Guangzhou" matched the city). */
 const GENERIC_PLACE = new Set(["port", "pt", "seaport", "harbour", "harbor", "airport", "apt", "international", "intl", "terminal", "the"]);
-export const bareName = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+// (an apostrophe inside a name is part of the word, as UN/LOCODE writes it without one: "Bao'an" is its "Baoan", "Ra's
+// al Khaimah" its "Ras al Khaimah"; pack 53 on Test, 21 December, an air waybill's "(CNSZX)" left unproved)
+export const bareName = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/(\p{L})['\u2019\u02bc](\p{L})/gu, "$1$2").replace(/[^\p{L}\p{N}]+/gu, " ").trim()
   .split(" ").filter((w) => w && !GENERIC_PLACE.has(w)).join(" ");
 /**
  * The one place a document's words name, as it prints them ("Frankfurt (FRA)", "Nansha, Guangzhou", "Shuwaikh Port"): by the
