@@ -420,6 +420,9 @@ const MULTIMODAL = {
 };
 const COLLECTION = {
   title: catalogued("process.t20"),
+  // (the proforma's step, where the importer names the collecting bank and the bank takes the collection on: named for
+  // both, never "The proforma invoice · By Qibla Bank", pack 55 on Test, 21 December)
+  deal: renderBi(msg("process.collection.deal", { pro: { docType: "PROFORMA" } })),
   detail: renderBi(msg("process.collection.detail", { boe: { docType: "BOE", a: true } })),
   // against payment, or against acceptance: the documents released on the bill accepted, paid when it falls due (URC 522 Art. 7)
   dp: catalogued("process.t21"),
@@ -446,6 +449,7 @@ const FINANCED: Record<Financing, Bi> = {
 };
 /** A step's name on a file, by its mode (a sea waybill named as one) and how it is paid for. */
 export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment"> & Partial<Pick<Shipment, "multimodal">>, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title)
+  || (k === "proforma" && s.payment === "cad" && COLLECTION.deal)
   || (s.multimodal && k === "shipping" && MULTIMODAL.title) || (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;
 /**
  * What happens in a step on a file, by its mode and its bill (a sea waybill has no original to hand over, an eBL is

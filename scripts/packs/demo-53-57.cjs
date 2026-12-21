@@ -82,7 +82,7 @@ const S54 = {
   health: { number: "BR-CSI-26-1102318", date: at(0), verify: "BR-EC-9H2P-41LM", fixed: { number: "BR-CSI-26-1102356", verify: "BR-EC-9H2R-58QT" } },
   halal: { number: "BHCC-26-81144", date: at(0), body: "Brazil Halal Certification Centre" },
   coo: { number: "FIESC-CO-26-338417", date: at(0), chamber: "Federation of Industries of the State of Santa Catarina (FIESC)" },
-  dates: { pi: at(-21), inv: at(0), bl: at(0), temp: at(0), eta: at(18) },
+  dates: { pi: at(-21), inv: at(0), bl: at(0), temp: at(0), eta: at(18) }, tempNo: "PGL-RF-26-05521",
 };
 const S55 = {
   key: "55-air-conditioners-sea-collection", goods: "Split air conditioners", supplier: SUPPLIER, importer: IMPORTER,
@@ -206,13 +206,14 @@ function consignmentNote(f, packages = f.packages) {
     signer: { name: f.driver, role: `For the carrier, ${h.name}` }, stamp: { text: `${h.name.toUpperCase()} · LOADED`, color: h.color }, place: f.polCity, date: f.dates.cmr,
   };
 }
-function deliveryOrder(f, { number, agent, date, ref }) {
+function deliveryOrder(f, { number, agent, date, ref, against }) {
   return {
     issuer: { name: agent.name, lines: agent.addr, color: agent.color },
     title: "Delivery order", titleAr: "إذن تسليم", meta: [["Delivery order no.", number], ["Date", date], [f.awb ? "Air waybill" : "Bill of lading", ref], [f.awb ? "Flight" : "Vessel / voyage", f.awb ? f.flight : `${f.vessel} ${f.voyage}`]],
     parties: [{ label: "Deliver to", lines: party(f.importer) }, { label: f.awb ? "Pieces" : "Container / seal", lines: f.awb ? [`${num(f.packages, 0)} pieces`, `${num(f.gross, 0)} kg`] : [f.container, `Seal ${f.seal}`] }],
     table: { cols: [["Marks", "l"], ["Packages", "r"], ["Description", "l"], ["Gross kg", "r"]], rows: [[f.marks, num(f.packages, 0), f.goods, num(f.gross, 0)]] },
-    cert: "Please deliver the goods above to the party named, against customs release. Freight and local charges settled.",
+    // (what it is issued against, as an agent's order says it: the agent records it on the form; run on Test, 21 December)
+    cert: `${against ?? (f.awb ? "Released to the consignee the air waybill names, on its identification." : "Original bill of lading surrendered, signed by the consignee.")} Please deliver the goods above to the party named, against customs release. Freight and local charges settled.`,
     signer: { name: "Operations desk", role: agent.name }, stamp: { text: `${agent.name.toUpperCase()} · RELEASED`, color: agent.color }, place: "Kuwait", date,
   };
 }
@@ -244,6 +245,8 @@ function healthCertificate(f, batches) {
     extra: [["Batches", batches.join(", ")], ["Verification code", f.health.verify]],
     table: { cols: [["Product", "l"], ["Batch", "l"], ["Produced", "l"], ["Net kg", "r"]], rows: f.lines.map((l, i) => [l.desc, batches[i], l.produced, num(l.net, 0)]) },
     text: `The official veterinarian certifies that the poultry meat described above comes from birds slaughtered at establishment ${f.producer.sif}, approved for export, inspected ante and post mortem and found fit for human consumption; that it was frozen to -18 °C or below and kept so; and that the batches named are those loaded in container ${f.container}.`,
+    // (signed by the official veterinarian where the establishment is, never in the reseller's town: run on Test, 21 December)
+    place: "Chapeco",
   });
 }
 function halalCertificate(f) {
@@ -251,6 +254,7 @@ function halalCertificate(f) {
     title: "Halal certificate", titleAr: "شهادة حلال", number: f.halal.number, date: f.halal.date, issuer: f.halal.body, issuerColor: "#14532d",
     lines: ["Sao Paulo, Brazil", "Accredited by the GCC Accreditation Center"], extra: [["Producer", f.producer.name]],
     text: `We certify that the poultry was slaughtered according to Islamic rites at ${f.producer.name} (${f.producer.sif}) under our supervision, and that the products above are halal.`,
+    place: "Sao Paulo",
   });
 }
 function reeferRecord(f) {
@@ -258,7 +262,8 @@ function reeferRecord(f) {
   return {
     issuer: { name: f.carrier.name, lines: [...f.carrier.addr, "Reefer monitoring"], color: f.carrier.color, mark: f.carrier.mark },
     title: "Reefer temperature record", subtitle: `Container ${f.container} · set point -18.0 °C · from loading`,
-    meta: [["Container", f.container], ["Bill of lading", f.bl], ["Vessel / voyage", `${f.vessel} ${f.voyage}`], ["Set point", "-18.0 °C"]],
+    // (the line's own report number: every document goes into the file under the number printed on it, run on Test, 21 December)
+    meta: [["Report no.", f.tempNo], ["Container", f.container], ["Bill of lading", f.bl], ["Vessel / voyage", `${f.vessel} ${f.voyage}`]],
     table: { cols: [["Day", "l"], ["Supply air min.", "r"], ["Supply air max.", "r"], ["Alarms", "l"]], rows: days.slice(0, 1).map((d) => [d, "-19.1 °C", "-18.2 °C", "None"]) },
     cert: "The container's controller held the set point from loading; the record continues to discharge and is sent again on arrival.",
     signer: { name: "Reefer desk", role: f.carrier.name }, stamp: { text: `${f.carrier.name.toUpperCase()} · REEFER`, color: f.carrier.color }, place: "Santos", date: f.dates.temp,
@@ -266,7 +271,7 @@ function reeferRecord(f) {
 }
 // 54: the certificate of origin a Brazilian federation of industries issues for an export
 function brazilOrigin(f) {
-  return C.origin(f, { number: f.coo.number, date: f.coo.date, chamber: f.coo.chamber, chamberColor: "#2e5d1f", issuedIn: "Brazil" });
+  return C.origin(f, { number: f.coo.number, date: f.coo.date, chamber: f.coo.chamber, chamberColor: "#2e5d1f", issuedIn: "Brazil", place: "Florianopolis" });
 }
 // 56: Saudi customs' declaration for the goods crossing in transit from the UAE to Kuwait: the duty suspended, Kuwait
 // collects it (GCC Common Customs Law, transit); and the inspection company's report
@@ -314,7 +319,9 @@ function requestForPayment(f) {
     title: "Request for payment · documentary collection", subtitle: "Documents against payment (URC 522)",
     meta: [["Our reference", f.collection.request], ["Collection no.", f.collection.ref], ["Date", f.collection.date], ["Amount", `USD ${num(f.total)}`]],
     parties: [{ label: "Drawee", lines: party(f.importer) }, { label: "Drawer", lines: party(f.supplier) }, { label: "Remitting bank", lines: [SELLER_BANK.name, `SWIFT ${SELLER_BANK.bic}`] }],
-    table: { cols: [["Document", "l"], ["Number", "l"], ["Originals", "r"]], rows: [["Commercial invoice", f.invoiceNo, "3"], ["Bill of lading", f.bl, "3/3"], ["G-mark certificate", f.gmark.renewed.number, "1"]] },
+    // (the documents the collection instruction lists, as Sila's set has them: the G-mark is verified on GCTS for customs,
+    // never an original through the banks; run on Test, 21 December)
+    table: { cols: [["Document", "l"], ["Number", "l"], ["Originals", "r"]], rows: [["Commercial invoice", f.invoiceNo, "3"], ["Bill of lading", f.bl, "3/3"]] },
     cert: "We hold the documents above for collection against payment. On payment of the amount shown we release them to you; we act under URC 522 and examine nothing beyond the documents received.",
     signer: { name: "Trade finance operations", role: BANK.name }, stamp: { text: `${BANK.name.toUpperCase()} · COLLECTIONS`, color: BANK.color }, place: "Kuwait City", date: f.collection.date,
   };
@@ -376,18 +383,18 @@ const SELECT54 = {
       ["Proforma: number, date, the lines, currency, delivery terms", `PI-JAD-26-0754, ${day(S54.dates.pi)}, as printed`],
       ["Proforma: the seller's bank, SWIFT code, account", `${SUPPLIER.bank.name}, ${SUPPLIER.bank.bic}, ${SUPPLIER.bank.account}`],
       ["Gulf Horizon: Your payment, I have paid", `Paid on: ${day(DAY)}, the day you open the file (no document)`],
-      [`${SUPPLIER.short}: Confirm the payment arrived`, "The same day, then \"It settles what I asked\""],
+      [`${SUPPLIER.short}: Confirm the payment arrived`, "The same day: Confirm"],
       ...linesRows(S54, (l) => `batch ${l.batch}, made ${day(l.produced)}, best before ${day(l.expires)}`),
       ["Health certificate: number, reference to verify it, latest production, batches", `v1 ${S54.health.number}, ${S54.health.verify}, ${day(S54.health.date)}, SA-2611-B and SA-2601-T; corrected ${S54.health.fixed.number}, ${S54.health.fixed.verify}, the same date, SA-2611-B and SA-2611-T`],
       ["Certificate of origin", `${S54.coo.number}, ${S54.coo.chamber}, Brazil`],
       ["Halal certificate", `${S54.halal.number}, ${S54.halal.body}`],
       seaBill(S54, "Gulf Horizon Trading"),
+      [`${SUPPLIER.short}: the originals`, "By courier: Aramex, tracking AMX 6620 4417 054; then, as Gulf Horizon, Record them received"],
       ["Before 08 and 09", "The reefer record and the delivery order come once the goods have arrived: on the file, Change dates, arrival today"],
     ] },
     { heading: "Who uploads which file", rows: [
       [SUPPLIER.name, "01 proforma, then (after you pay and it confirms) 02 invoice, 03 packing list, 04 → 04 corrected health certificate, 05 certificate of origin, 06 halal certificate, 07 bill of lading"],
-      ["Gulf Horizon Trading", "08 reefer temperature record"],
-      [SEA_AGENT.name, "09 delivery order"],
+      [SEA_AGENT.name, "08 reefer temperature record (the line's, through its agent), 09 delivery order"],
     ] },
     { heading: "What Sila should catch", rows: [
       ["04 health certificate v1", "Health certificate is for these goods: it names batch SA-2601-T, not on the packing list, and leaves out SA-2611-T"],
@@ -459,6 +466,7 @@ const SELECT57 = {
       [`${SUPPLIER.short}: Confirm the payment arrived`, "Once the corrected confirmation is in"],
       ...linesRows(S57),
       seaBill(S57, "Gulf Horizon Trading"),
+      [`${SUPPLIER.short}: the originals`, "By courier: Aramex, tracking AMX 6620 4417 093; then, as Gulf Horizon, Record them received"],
       arrived,
     ] },
     { heading: "Who uploads which file", rows: [
@@ -516,7 +524,7 @@ ${SUPPLIER.name}, ${SUPPLIER.addr.join(", ")}. Contact ${SUPPLIER.contact}, ${SU
 - **Payment:** in full before shipment. Press **I have paid** with the day; upload nothing. As ${SUPPLIER.short}, press **Confirm the payment arrived** and **Confirm**; it is then asked for its shipping documents.
 - **Defect:** the health certificate names batch SA-2601-T; the packing list's batches are SA-2611-B and SA-2611-T. "Health certificate is for these goods" fails. Send \`04 Health certificate (corrected)\`.
 - **Certificate of origin:** FIESC's, from the supplier (\`05\`).
-- **Importer's:** the line's reefer temperature record (Sila asks Gulf Horizon for it). **Delivery order:** Gulf Maritime Agencies.
+- **The line's agent's:** the reefer temperature record and the delivery order (Sila asks Gulf Maritime Agencies for both, as the bill names it the agent at arrival).
 
 ## ${SELECT55.title}
 
@@ -576,7 +584,7 @@ const shipments = [
     ["04 EPA approval (refrigerant).pdf", epaApproval(S55)],
     ["05 Bill of lading.pdf", billOfLading(S55, { consignee: ["To the order of Qibla Bank K.S.C.P.", "Kuwait City, Kuwait"] })],
     ["06 Request for payment (Qibla Bank).pdf", requestForPayment(S55)],
-    ["07 Delivery order (shipping agent).pdf", deliveryOrder(S55, { number: "GMA-DO-26-9231", agent: SEA_AGENT, date: S55.dates.do, ref: S55.bl })],
+    ["07 Delivery order (shipping agent).pdf", deliveryOrder(S55, { number: "GMA-DO-26-9231", agent: SEA_AGENT, date: S55.dates.do, ref: S55.bl, against: "Original bill of lading surrendered, endorsed by Qibla Bank K.S.C.P. (release QB-REL-26-0522)." })],
   ] },
   { key: S56.key, select: SELECT56, docs: [
     ["01 Proforma invoice.pdf", proforma(S56, { number: "PI-JAD-26-0756", date: S56.dates.pi, validUntil: at(18), payment: OPEN(30, "consignment note") })],

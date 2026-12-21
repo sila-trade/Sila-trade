@@ -331,8 +331,10 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // document names, whoever collects it; manual run E7, D889)
   // (through the banks, the importer's bank releases the originals: by its name, or to a broker that isn't shown it, as
   // the importer's bank; D579, M3 F24)
+  // (said to whoever collects it, the broker or else the importer itself: the importer collecting signs as "you", never by
+  // its own name, as its originals' lead just told it; pack 54 on Test, 21 December)
   "do.collect": (st, s) => { if (!paperBill(st, s)) return guaranteeOf(s) ? undefined : msg("lead.planOf.551", { order: { docType: "DO" } });
-    const body = msg("plan.do.collect.body", { bill: { docType: billType(s) }, endorsed: { msg: endorsedMsg(st, s) }, order: { docType: "DO" } });
+    const body = msg("plan.do.collect.body", { bill: { docType: billType(s) }, endorsed: { msg: endorsedMsg(st, s, !s.broker) }, order: { docType: "DO" } });
     if (originalsRecord(s)?.how !== "bank") return body;
     const x = setAtBank(st, s), gave = !!actsOf(x)?.some((k) => k.kind === "released") || originalsAt(st, s) === "importer" || !!originalsReceived(s);
     return [body, s.bank ? msg("plan.do.bankReleases", { bank: { org: s.bank }, gave: { key: gave ? "yes" : "no" }, importer: { org: s.importer } }) : msg("plan.do.importerBank", { gave: { key: gave ? "yes" : "no" } })]; },

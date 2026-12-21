@@ -182,6 +182,28 @@ describe("the broker's delivery order on a paper bill the importer's bank releas
   });
 });
 
+describe("the importer collecting the delivery order itself signs the bill as you (pack 54 on Test, 21 December)", () => {
+  it("\"… hand in an original bill of lading signed by you, the consignee it names, on taking delivery\", never by its own name", () => {
+    const day = (d: string) => setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(`${d}T09:00:00.000Z`) });
+    const lamps = { hs: "940542000000", desc: { en: "LED lamps", ar: "مصابيح ليد" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10_000, origin: "CN", packages: 100, grossKg: 2000, netKg: 1800 };
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper", etd: "2026-10-10", eta: "2026-10-30" } as never) as string;
+    // (the broker asked and not yet accepting, as on the file: the importer collects)
+    send(id, "PROFORMA", { number: "PI-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, lines: [lamps] });
+    send(id, "INV", { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, marks: "GULF / KUWAIT / 1-100", lines: [lamps] });
+    day("2026-10-11");
+    send(id, "BL", { number: "BL-1", date: "2026-10-10", consignee: "gulf", madeOut: "straight" });
+    expect(file(id).broker).toBeUndefined();
+    day("2026-10-31");
+    file(id).originals = { ...(file(id).originals ?? {}), receivedAt: "2026-10-29T09:00:00.000Z" } as never;
+    COMMANDS.askForOrder(st, imp, id, "gma");
+    const p = planOf("gulf", id);
+    expect(p.title).toBe("Collect the delivery order from Gulf Maritime Agencies");
+    expect(p.body).toMatch(/signed by you, the consignee it names, on taking delivery/);
+    expect(p.body).not.toMatch(/Gulf Horizon Trading/);
+  });
+});
+
 describe("the credit's documents and their rows name the beneficiary once (D572, M1 F7, F8)", () => {
   it("\"What Marmara Boru Sanayi presents to you after shipment. Sila asks for them once the credit is in.\"", () => {
     expect(times(callsForWords({ en: "Marmara Boru Sanayi", ar: "مرمرة" }).en, "Marmara Boru Sanayi")).toBe(1);
