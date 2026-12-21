@@ -6352,6 +6352,7 @@ export const MESSAGES = {
   "refuse.notABody": { en: "Pick a body that acts on a file before the goods arrive: only those have a desk on Sila", ar: "اختاروا جهة تعمل على الملف قبل وصول البضاعة: لا مكتب على صلة إلا لها" },
   "refuse.notAdmin.2": { en: "Only an admin of the brokerage assigns its clients", ar: "لا يُسند عملاءَ المكتب إلا مسؤولُه" },
   "refuse.notColleague": { en: "That person isn't on your team", ar: "هذا الشخص ليس في فريقكم" },
+  "refuse.notJoinedYet": { en: "That colleague hasn't accepted the invitation yet: assign them once they have signed in", ar: "لم يقبل هذا الزميل الدعوة بعد: أسندوا إليه العميل بعد أن يسجّل دخوله", note: "a client assigned to someone with no access yet (audit t1-32)" },
   "refuse.ownAccess": { en: "Admins change others' access, not their own", ar: "يغيّر المسؤول صلاحيات غيره لا صلاحياته" },
   "refuse.appointed": { en: "At customs, the heads of post are appointed, not switched on here", ar: "رؤساء المراكز الجمركية يُعيَّنون ولا تُمنح صلاحيتهم هنا" },
   "refuse.notInvited.3": { en: "Only an admin sends a colleague's invitation again, while they haven't joined", ar: "لا يعيد إرسال دعوة زميل إلا المسؤول، ما دام لم ينضم" },

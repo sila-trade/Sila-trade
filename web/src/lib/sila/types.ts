@@ -38,6 +38,12 @@ export type Org = {
   profile?: Profile;
   verified: Verify;
   member: boolean; // false: reached only by request links so far
+  /**
+   * Registered, and no one has confirmed its address yet (when): nobody's company until then. Its numbers and name
+   * don't count against another registration's, and a registration with the same address takes its place (audit t2-02,
+   * t3-10). Cleared the first time one of its people signs in from a confirmed address.
+   */
+  unconfirmed?: string;
   email: string;
   ids: { cr?: string; importLicence?: string; brokerLicence?: string; vat?: string; chamber?: string;
     /** an importer's code in Kuwait Customs' system (MicroClear), from registering with customs before its first import */

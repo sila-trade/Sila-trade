@@ -71,11 +71,15 @@ export async function createAccount(q: Q, c: Config, a: NewAccount): Promise<{ i
   }
 }
 
-/** A sign-in at Keycloak for a Sila user who has none (one made before Keycloak, or whose username changed). */
+/**
+ * A sign-in at Keycloak for a Sila user who has none (one made before Keycloak, or whose username changed), or for one
+ * whose address was never confirmed, taken over by a new registration: the account is the new registrant's, with the
+ * name and language it gave (audit t1-30: the account page read the first registrant's name, the header the second's).
+ */
 export async function giveSignIn(q: Q, c: Config, userId: string, a: NewAccount): Promise<string> {
   const kcId = await newSignIn(q, c, a, userId);
   try {
-    await q.query("update users set kc_id = $2, username = $3 where id = $1", [userId, kcId, a.username?.toLowerCase() ?? null]);
+    await q.query("update users set kc_id = $2, username = $3, name = $4, lang = coalesce($5, lang) where id = $1", [userId, kcId, a.username?.toLowerCase() ?? null, a.name, a.lang ?? null]);
     return kcId;
   } catch (e) {
     await deleteKcUser(c, kcId).catch(() => undefined);

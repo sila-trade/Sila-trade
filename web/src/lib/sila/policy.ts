@@ -245,6 +245,12 @@ export const takesBack = (st: St, s: Pick<Shipment, "handedTo">, a: Actor) => !!
 /** Changes its company's team (adds, changes access, removes) or closes its account: an admin of the company. */
 export const isTeamAdmin = (st: St, a: Actor) => kind(st, a) === "operator" ? staffCan(st, a, "admins") : isAdmin(person(st, a));
 /** Someone on the actor's own team, still on it. */
+/**
+ * A person working at their company: one who accepted the invitation (signed in) and hasn't left. Only they get its
+ * e-mail, its digest, a client to handle, or stand as its contact (audit t2-03, t1-32: an invited colleague who never
+ * signed in was mailed the company's files and offered as a client's handler).
+ */
+export const working = (p?: Pick<Person, "left" | "invited">) => !!p && !p.left && !p.invited;
 export const onTeam = (st: St, a: Actor, personId: string) => { const p = st.people[personId]; return !!p && !p.left && p.org === a.org; };
 /** Changes a colleague's access or removes them: an admin, for someone else on the team (never its own access). */
 export const changesAccess = (st: St, a: Actor, personId: string) =>

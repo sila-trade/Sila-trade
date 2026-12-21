@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { addPaper, registerCompany, screened } from "@core/actions";
+import { addPaper, joined, registerCompany as register, screened } from "@core/actions";
 import { resetEnv } from "@core/env";
 import { registrationNumberOk, reviewOf, reviewSummary } from "@core/review";
 import type { State } from "@core/types";
@@ -17,6 +17,8 @@ const lines = (s: State, org: string) => reviewOf(s, s.verifications.find((v) =>
 const states = (s: State, org: string) => Object.fromEntries(lines(s, org).map((c) => [c.key, c.state === "issue" ? c.severity : c.state]));
 
 beforeAll(() => { resetEnv(); installServerEnv(); st = scenarioState("base"); });
+// (a registration whose address its registrant confirmed: someone's company, signed in from that address)
+const registerCompany = (...a: Parameters<typeof register>) => { const x = register(...a); joined(a[0], x); return x; };
 
 describe("Sila's review of a brokerage's registration", () => {
   it("checks its papers against what it registered, as they come in", () => {
@@ -54,6 +56,17 @@ describe("Sila's review of a brokerage's registration", () => {
     const second = registerCompany(st, null, { ...trader, name: "Salmiya Fine Foods", cr: "CR 99001", licence: "IL-2026-7781", customsCode: "٤٤٥١٢٠", email: "office@salmiya-fine.example", person: { ...trader.person, email: "noor@salmiya-fine.example" } }).org;
     expect(states(st, second).unique).toBe("high");
     expect(lines(st, second).find((c) => c.key === "unique")?.note.en).toBe("Customs code 445120 is Jahra Foodstuff Trading's on Sila");
+  });
+
+  it("counts no registration nobody confirmed: another's numbers and name are checked against it only once it is (audit t2-02, t3-10)", () => {
+    const squat = register(st, null, { ...brokerage, name: "Mangaf Clearing", cr: "CR 551199", licence: "CB-2026-551", email: "x@mangaf.example", person: { ...brokerage.person, email: "y@mangaf.example" } });
+    expect(st.orgs[squat.org].unconfirmed).toBeTruthy();
+    const real = registerCompany(st, null, { ...brokerage, name: "Mangaf Clearing Co", cr: "551199", licence: "CB-2026-552", email: "office@mangaf-clearing.example", person: { ...brokerage.person, email: "owner@mangaf-clearing.example" } });
+    expect(st.orgs[real.org].unconfirmed).toBeUndefined();
+    expect(states(st, real.org).unique).toBe("pass");
+    // its registrant confirms after all: two companies hold one registration, and the review says so
+    joined(st, squat);
+    expect(states(st, real.org).unique).toBe("high");
   });
 
   it("takes as a registration number only what can be one: three letters or digits at least, one a digit", () => {

@@ -128,7 +128,8 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   // the same registration or licence already on Sila, under another company
   // (not a company whose application Sila rejected and never verified: the genuine company's renewal read as a duplicate
   // of the impostor it was told apart from: readiness audit ws1-24)
-  const others = Object.values(st.orgs).filter((x) => x.id !== o.id && x.member && !x.removed && !refusedOrg(st, x));
+  // (nor one registered from an address no one confirmed: nobody's company, taken over by the address's owner; t2-02)
+  const others = Object.values(st.orgs).filter((x) => x.id !== o.id && x.member && !x.removed && !x.unconfirmed && !refusedOrg(st, x));
   const twin = (pick: (x: Org) => string | undefined, mine?: string) => (mine ? others.find((x) => sameNumber(pick(x), mine)) : undefined);
   const dupCr = twin((x) => x.ids.cr, o.ids.cr), dupLic = o.kind === "broker" ? twin((x) => x.ids.brokerLicence, o.ids.brokerLicence) : undefined;
   // the code its declarations are filed under in the customs system (audit DAT-07)
@@ -157,7 +158,7 @@ function refusedOrg(st: Partial<Pick<State, "verifications">>, x: Org) {
 }
 export function sameNameOn(st: Pick<State, "orgs"> & Partial<Pick<State, "verifications">>, o: Org): Org | undefined {
   const key = nameKey(o.name.en);
-  return key ? Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && !refusedOrg(st, x) && nameKey(x.name.en) === key) : undefined;
+  return key ? Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && !x.unconfirmed && !refusedOrg(st, x) && nameKey(x.name.en) === key) : undefined;
 }
 const sameNameLine = (x: Org): ReviewCheck => issue("unique", catalogued("review.t8"), "high",
   fragment(msg("review.sameNameLine.1", { v: { text: x.name } })));

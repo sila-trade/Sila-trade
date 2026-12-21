@@ -159,6 +159,10 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const t = await useAuthToken(pool, "verify", b.token);
     if (!t?.user_id) throw new HttpError(410, "link_expired");
     await confirmEmail(pool as never, config, t.user_id);
+    // the company it registered is someone's now: its numbers and name count (audit t2-02)
+    for (const seat of await seatsOf(t.user_id)) {
+      heard(await execute(pool, { kind: "system", actor: { org: seat.org.id, person: seat.person.id } }, "joined", [], `joined:${seat.person.id}`, { publicUrl: config.PUBLIC_URL }));
+    }
     const u = await userById(t.user_id);
     return { ok: true, ...signInNext(u) };
   });

@@ -69,9 +69,9 @@ describe("changing the sign-in address", () => {
 
 describe("an account nobody confirmed", () => {
   it("is taken over by a registration with the same address: the squatter's password and seats go", async () => {
-    const reg = (password: string, company: string) => new Browser().call("POST", "/api/auth/register", {
+    const reg = (password: string, company: string, name = "Thuraya Al-Sabah", lang?: "ar") => new Browser().call("POST", "/api/auth/register", {
       kind: "trading", company: { name: company, cr: `CR-${company.length}0077`, city: "Kuwait", email: `info@${company.split(" ")[0].toLowerCase()}.example`, licence: "IL-77", customsCode: "100077" },
-      person: { name: "Thuraya Al-Sabah", role: "Owner", email: "thuraya@thuraya.example" }, password,
+      person: { name, role: "Owner", email: "thuraya@thuraya.example" }, password, ...(lang ? { lang } : {}),
     });
     // a trading company registers with its code in Kuwait Customs' system: the one its declarations are filed under
     const noCode = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "No Code Co", cr: "CR-1", city: "Kuwait", email: "info@nocode.example", licence: "IL-1" },
@@ -89,7 +89,9 @@ describe("an account nobody confirmed", () => {
     expect((await reg("squatter-pass-2026-xx", "Squatter Co")).statusCode).toBe(201);
     const squatterSeat = (await pool.query<{ id: string }>("select p.id from people p join users u on u.id = p.user_id where lower(u.email) = 'thuraya@thuraya.example'")).rows[0].id;
     // the owner of the address registers: the same answer, and the account is theirs to confirm from the mailbox
-    expect((await reg("owner-pass-2026-yyy", "Thuraya Trading")).statusCode).toBe(201);
+    expect((await reg("owner-pass-2026-yyy", "Thuraya Trading", "Thuraya Salem Al-Sabah", "ar")).statusCode).toBe(201);
+    // the account is the new registrant's: its name and language, the ones the account page reads (audit t1-30)
+    expect((await pool.query("select name, lang from users where lower(email) = 'thuraya@thuraya.example'")).rows[0]).toEqual({ name: "Thuraya Salem Al-Sabah", lang: "ar" });
     expect((await pool.query("select user_id from people where id = $1", [squatterSeat])).rows[0].user_id).toBeNull();
     const signIn = async (password: string) => { const b = new Browser(); const r = await b.login("thuraya@thuraya.example", password); return r; };
     // unconfirmed, nobody signs in; the squatter's password no longer works at Keycloak at all

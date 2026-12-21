@@ -13,7 +13,7 @@ import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { assignClient, endMandate } from "@/lib/sila/store";
-import { canAssignClient, opensFor } from "@/lib/sila/policy";
+import { canAssignClient, opensFor, working } from "@/lib/sila/policy";
 import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
 import { listIn } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
@@ -121,7 +121,7 @@ function Profile() {
                   </div>
                   {canAssignClient(st, me.actor, m) && (picking ? <div className="mt-2 space-y-2">
                     <p className="text-muted">{say(BROKER_CLIENTS_UI.tickWhoHandlesThis)}</p>
-                    {Object.values(st.people).filter((p) => p.org === me.actor.org && !p.left).map((p) => (
+                    {Object.values(st.people).filter((p) => p.org === me.actor.org && working(p)).map((p) => (
                       <label key={p.id} className="flex items-center gap-2">
                         <input type="checkbox" checked={picking.includes(p.id)} onChange={(e) => setPicking(e.target.checked ? [...picking, p.id] : picking.filter((x) => x !== p.id))} />
                         <span>{L(p.name)}</span>
