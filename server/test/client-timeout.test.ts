@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError } from "../../web/src/lib/live/api";
-import { fetchAgain } from "../../web/src/lib/live/state";
-import { PROBLEM } from "../../web/src/lib/problems";
+
+// (the browser's own modules, loaded by a path the server's typecheck doesn't follow: they are typed for the browser)
+const browser = (path: string) => import(/* @vite-ignore */ new URL(`../../web/src/lib/${path}.ts`, import.meta.url).pathname);
+type ApiError = Error & { status: number; code: string };
+const { api, ApiError } = (await browser("live/api")) as {
+  api: <T = unknown>(method: "GET" | "POST", path: string, body?: unknown) => Promise<T>; ApiError: new (...a: never[]) => ApiError };
+const { fetchAgain } = (await browser("live/state")) as { fetchAgain: (fetch: () => Promise<void>, waits: number[]) => Promise<boolean> };
+const { PROBLEM } = (await browser("problems")) as { PROBLEM: string };
 import { LIVE_UI, REFUSAL_UI } from "../../web/src/lib/sila/live-ui";
 
 // Audit t2-01 cause 3, t4-15: the browser hid a dead server. A request with no answer hung for ever ("Opening the
