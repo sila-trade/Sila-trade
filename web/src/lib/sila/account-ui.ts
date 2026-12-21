@@ -168,9 +168,9 @@ export const A_RESET_PASSWORD_UI = {
 export const PASSWORD_RULE_AR: Record<string, string> = {
   "at least 12 characters": "12 حرفاً على الأقل",
   "at most 200 characters": "200 حرف على الأكثر",
-  "not one character repeated": "لا حرفاً واحداً مكرّراً",
+  "not one character repeated": "ليست حرفاً واحداً مكرّراً",
   "not your e-mail name": "لا تتضمن اسم بريدكم الإلكتروني",
-  "not a common password": "لا كلمة مرور شائعة",
+  "not a common password": "ليست من كلمات المرور الشائعة",
 };
 
 export const A_AUTH_UI = {

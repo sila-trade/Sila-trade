@@ -18,8 +18,8 @@ import { buyerCarries } from "@/lib/sila/incoterms";
 import { currencies } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
-import { fileFee, payerOf } from "@/lib/sila/billing";
-import { fileFeeWords } from "@/lib/sila/billing-words";
+import { billing, fileFee, payerOf } from "@/lib/sila/billing";
+import { clientPaysWords, fileFeeWords } from "@/lib/sila/billing-words";
 import { PaymentBack, PayButton, usePaymentReturn } from "./billing";
 import { appointBroker, appointBrokerByEmail, createShipment, inviteOrg } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
@@ -98,7 +98,10 @@ function Wizard({ client }: { client: string }) {
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
   const { pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
   // (where Sila charges per file: billing.ts)
-  const fee = fileFee(st, payerOf(st, importer, me.org.id));
+  // (where Sila charges per file: billing.ts; a broker opening for its client on Sila sees only that the client pays,
+  // its view carries no client's account: readiness audit ws4-02, ws4-07)
+  const payer = payerOf(st, importer, me.org.id), clientPays = !!payer && payer !== me.org.id;
+  const fee = clientPays ? { kind: "off" as const } : fileFee(st, payer);
   const at = keys[step];
   // (the parties by name, in the reader's language)
   const setOther = (k: number, x: Partial<Other>) => set({ others: others.map((o, j) => (j === k ? { ...o, ...x } : o)) });
@@ -542,7 +545,7 @@ function Wizard({ client }: { client: string }) {
                 )}
                 {pick === "invite" && (
                   <div className="mt-3 max-w-sm">
-                    <div><label className={label} htmlFor="ib-email">{say(UI.itsEmail)}</label><input id="ib-email" autoComplete="off" type="email" value={f.ibEmail} onChange={(e) => set({ ibEmail: e.target.value })} className={cx(field, "ltr")} /></div>
+                    <div><label className={label} htmlFor="ib-email">{say(UI.brokerEmail)}</label><input id="ib-email" autoComplete="off" type="email" value={f.ibEmail} onChange={(e) => set({ ibEmail: e.target.value })} className={cx(field, "ltr")} /></div>
                   </div>
                 )}
               </div>
@@ -622,6 +625,7 @@ function Wizard({ client }: { client: string }) {
           </div>}
 
           {/* what setting up the file takes, where Sila charges (billing.ts): short of the fee, a payment first */}
+          {step === last && clientPays && billing() && <p className="mt-6 text-[13px] text-muted">{say(clientPaysWords(payer!))}</p>}
           {step === last && fee.kind !== "off" && <div className="mt-6 space-y-2 text-[13px]">
             <PaymentBack state={paidBack} />
             <p className={fee.kind === "short" ? "text-warn" : "text-muted"}>{say(fileFeeWords(fee)!)}</p>

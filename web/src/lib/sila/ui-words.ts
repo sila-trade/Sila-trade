@@ -36,6 +36,8 @@ export const UI = {
   company: b("Company", "الشركة"),
   email: b("E-mail", "البريد"),
   itsEmail: b("Its e-mail", "بريدها الإلكتروني"),
+  // (a broker's, named in the masculine as the field's button names it: "أضيفوا مخلّصكم · ببريده", ws5-17)
+  brokerEmail: b("Its e-mail", "بريده الإلكتروني"),
   /** a company named by its e-mail that is on Sila: the form takes its own name and country (new-company.tsx) */
   onSilaAs: b("On Sila", "على صلة"),
   country: b("Country", "الدولة"),

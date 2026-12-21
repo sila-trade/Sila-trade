@@ -222,7 +222,9 @@ export const closedAt = (s: Pick<Shipment, "declaration" | "cancelled">) =>
 /** The answer the file's collecting bank gave to the collection (one a bank no longer on the file gave doesn't count). */
 export { collectingOf } from "./money";
 /** A check by its name, as the catalogue gives it (check.label). */
-const checkLabel = (k: string): Bi => renderBi(msg("check.label", { k: { key: k } }));
+// (by the last word of its key, as the catalogue keys it: "shelf-life" is "life"; a hyphenated key passed whole matched
+// none, and seven checks went unnamed on the file's Record and the filing package: readiness audit ws3-05, 21 December)
+const checkLabel = (k: string): Bi => renderBi(msg("check.label", { k: { key: k.split("-").pop()! } }));
 
 /**
  * What a party never hands to another company: its own word or signature, its payment, or a bank's. The proforma (the

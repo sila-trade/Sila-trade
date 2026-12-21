@@ -1154,6 +1154,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const importer = d.importer ?? a.org;
   // the importer opens its own shipments, or its customs broker opens one for it under an appointment in force: the broker
   // clears in the importer's name under its authorization and may run the file for it (the owner, 17 December)
+  // (a company that isn't an importer, opening a file as its own importer: the wizard's own words, ws6-01)
+  need(importer !== a.org || st.orgs[a.org]?.kind === "broker" || invitesBroker(st, a), "not_importer", catalogued("refuse.importerOpens"));
   need(opensFor(st, a, importer), "client_opens",
     catalogued("refuse.clientOpens"));
   // (the broker opening it is the file's broker, under the appointment that lets it open the file)
@@ -1241,6 +1243,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // where Sila charges per file (billing.ts; OD-42): the payer's free files, or the fee from its balance; short of it, the
   // file waits for a payment (the draft kept: the new file's last step offers it)
   const payer = payerOf(st, importer, a.org), fee = fileFee(st, payer);
+  // (a broker opening its client's file is told only that the client's balance falls short, never its balance: the
+  // client pays, on its own account; readiness audit ws4-03, 21 December)
+  needSaid(fee.kind !== "short" || payer === a.org, "payment_needed", msg("billing.clientShort", { org: { org: importer } }));
   needSaid(fee.kind !== "short", "payment_needed", fee.kind === "short" ? msg("billing.short", { fee: { money: fee.fee / 1000, fils: true }, balance: { money: fee.balance / 1000, fils: true } }) : msg("billing.short", { fee: { money: 0, fils: true }, balance: { money: 0, fils: true } }));
   // the server numbers files from a sequence; the demo counts its own
   id = fileRef() ?? "";
@@ -1758,7 +1763,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const banks = BANK_DOCS.includes(type) || type === "BOE" || it.addedBy === "credit" ? "banks" as const : undefined;
   if (forOwner) addEvent(s, doc.at, renderBi(msg("history.submitDocument.2", { type: { docType: type }, owner: { org: it.owner }, org: { org: a.org } }), { st, s }), nameOf(st, a), banks, type);
   // (an amendment to the credit says so in its own event below, not as a resubmission)
-  else if (!doc.amendment) addEvent(s, doc.at, renderBi(doc.version > 1 ? msg("history.submitDocument.resubmitted", { type: { docType: type }, version: { code: String(doc.version) } }) : msg("history.submitDocument.submitted", { type: { docType: type } }), { st, s }), nameOf(st, a), banks, type);
+  // (a document asked for by its name, under no kind of its own: by that name, never "Other document"; ws5-03)
+  else if (!doc.amendment) addEvent(s, doc.at, renderBi(doc.version > 1 ? msg("history.submitDocument.resubmitted", { type: { docType: type }, version: { code: String(doc.version) } })
+    : type === "OTHER" && it.label ? msg("history.submitDocument.submittedNamed", { type: { name: it.label } }) : msg("history.submitDocument.submitted", { type: { docType: type } }), { st, s }), nameOf(st, a), banks, type);
   // (sending before the credit is in is the seller's and its buyer's matter: kept with the banks' steps)
   // an invoice dated after the day it is sent in Sila: off the banks, flagged for its sender and kept with the file
   // (under a credit, UCP 600 Art. 14 settles what its examiner does with it; OD-75)

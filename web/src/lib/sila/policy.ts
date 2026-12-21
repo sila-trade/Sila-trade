@@ -207,8 +207,10 @@ export const recordsClients = (st: St, a: Actor) => kind(st, a) === "broker" && 
  */
 export const opensOn = (st: St, importer: string, d: { payment?: Payment; billKind?: string }) =>
   !clientOffSila(st, importer) || (OUTSIDE_BANKS.includes((d.payment ?? "open") as Payment) && d.billKind !== "ebl");
+// (its own file: a Kuwaiti importer, as the wizard has it, never a supplier, bank or line opening one with itself as
+// the importer, which the screen refuses and the server took: readiness audit ws6-01, 21 December)
 export const opensFor = (st: St, a: Actor, importer: string) => !!person(st, a)
-  && (importer === a.org ? kind(st, a) !== "broker" : kind(st, a) === "broker" && st.mandates.some((m) => m.importer === importer && m.broker === a.org && m.state === "active"));
+  && (importer === a.org ? invitesBroker(st, a) : kind(st, a) === "broker" && st.mandates.some((m) => m.importer === importer && m.broker === a.org && m.state === "active"));
 /** Changes what a standing appointment consents to: its importer. */
 export const canSetMandateSharing = (m: { importer: string }, a: Actor) => m.importer === a.org;
 /** Ends a standing appointment, or withdraws or declines one asked: either side of it. */

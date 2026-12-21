@@ -54,3 +54,17 @@ export function dayWritten(day: string, lang: Lang): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return "";
   return new Intl.DateTimeFormat(HOME.locale[lang], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 }
+
+/**
+ * The day a date field holds for what is typed in it: the day, where the text reads as one within the dates allowed;
+ * else none (""). Never the day it held before: a day the field refuses (not a day, before `min`, after `max`) left the
+ * old value standing, and a form saved it unseen (the release marked on today for "25 Dec 2026" typed in the future:
+ * readiness audit ws5-01, ws4-13, 21 December). `whole`: only a day typed with its whole year (while typing; on leaving
+ * the field a two-digit year is read too).
+ */
+export function dayHeld(typed: string, o: { min?: string; max?: string; whole?: boolean } = {}): string {
+  if (!typed.trim() || (o.whole && !wholeYear(typed))) return "";
+  const d = dayFromTyped(typed);
+  if (!d || (o.min && d < o.min.slice(0, 10)) || (o.max && d > o.max.slice(0, 10))) return "";
+  return d;
+}

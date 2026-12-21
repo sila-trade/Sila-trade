@@ -14,15 +14,15 @@ export default function Security() {
     <SitePage>
       <PageHero
         title={tx("A permanent record of every document", "سجل دائم لكل مستند", "Постоянная запись каждого документа")}
-        sub={tx("Every document and step on a shipment is kept for good, so anyone can check that a document is genuine and unchanged. No one, Sila included, can alter or remove a record without it showing.",
-          "يُحفظ كل مستند وكل خطوة في الشحنة بشكل دائم، فيستطيع أي شخص التحقق من أن المستند أصلي ولم يتغير. ولا يستطيع أحد، ولا صلة نفسها، تعديل سجل أو حذفه دون أن يظهر ذلك.", "Каждый документ и каждый шаг поставки сохраняются навсегда, поэтому любой может проверить, что документ подлинный и не изменён. Никто, включая саму Sila, не может изменить или удалить запись незаметно.")}
+        sub={tx("Every document and step on a shipment is kept for good, so customs and the parties on the file can check that a document is genuine and unchanged. No one, Sila included, can alter or remove a record without it showing.",
+          "يُحفظ كل مستند وكل خطوة في الشحنة بشكل دائم، فتستطيع الجمارك والأطراف في الملف التحقق من أن المستند أصلي ولم يتغير. ولا يستطيع أحد، ولا صلة نفسها، تعديل سجل أو حذفه دون أن يظهر ذلك.", "Каждый документ и каждый шаг поставки сохраняются навсегда, поэтому таможня и участники поставки могут проверить, что документ подлинный и не изменён. Никто, включая саму Sila, не может изменить или удалить запись незаметно.")}
         visual={<ScreenMini scene="history" />} />
       <Section tone="white" title={tx("How the record holds", "كيف يبقى السجل ثابتاً", "Как сохраняется запись")}>
         <Stepper items={[
           { title: tx("Fingerprinted when signed", "بصمة تُؤخذ عند التوقيع", "Цифровой отпечаток при подписании"), body: tx("Change one character and it no longer matches.", "إن تغيّر حرف واحد لم تعد تطابقه.", "Измените один символ — и отпечаток перестанет совпадать.") },
           { title: tx("Chained, step by step", "متسلسل خطوة بخطوة", "Цепочка шаг за шагом"), body: tx("Each step carries the fingerprint of the one before, so none can be removed unseen.", "تحمل كل خطوة بصمة ما قبلها، فلا تُحذف خطوة دون أن يظهر ذلك.", "Каждый шаг содержит отпечаток предыдущего, поэтому ни один нельзя удалить незаметно.") },
           { title: tx("Anchored to a public blockchain", "مثبّت على سلسلة كتل عامة", "Закрепление в публичном блокчейне"), body: tx("Only fingerprints go on the chain, never trade data.", "لا يُكتب على السلسلة إلا البصمات، لا بيانات التجارة.", "В блокчейн попадают только отпечатки, никогда не торговые данные.") },
-          { title: tx("Provable by anyone", "يستطيع أي شخص إثباته", "Проверить может любой"), body: tx("On Sila Verify, without taking Sila's word for it.", "عبر صفحة التحقق، دون الحاجة إلى الوثوق بكلام صلة.", "В сервисе проверки Sila, не полагаясь на слово самой Sila.") },
+          { title: tx("Looked up by customs", "تبحث عنه الجمارك", "Поиск таможней"), body: tx("Customs finds a document by its number, signed by its sender and unchanged since it was uploaded.", "تجد الجمارك المستند برقمه، موقّعاً من مرسله ولم يتغير منذ رفعه.", "Таможня находит документ по номеру, подписанный отправителем и не изменённый с момента загрузки.") },
         ]} />
       </Section>
       <Section title={tx("Protection at every layer", "حماية في كل طبقة", "Защита на каждом уровне")}>

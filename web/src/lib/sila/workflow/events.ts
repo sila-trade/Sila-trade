@@ -127,7 +127,7 @@ export const EVENTS = {
    * files not yet declared; manual run E2). */
   "appointment.ended": (_st: unknown, x: { m: Pick<Mandate, "importer" | "broker">; by: string }): EventNotice[] => x.by === x.m.broker
     ? [{ to: x.m.importer, title: msg("notice.endMandate.1", { by: { org: x.by } }), body: msg("notice.endMandate.2"), href: "/trade/partners/", mail: "appointment_answered" }]
-    : [{ to: x.m.broker, title: msg("notice.endMandate.3", { by: { org: x.by } }), body: msg("notice.endMandate.4"), href: "/broker/", mail: "appointment_answered" }],
+    : [{ to: x.m.broker, title: msg("notice.endMandate.3", { by: { org: x.by, role: true } }), body: msg("notice.endMandate.4"), href: "/broker/", mail: "appointment_answered" }],
   /** A broker came off a file not yet declared (its appointment ended, or one nobody signed was withdrawn): the importer
    * hears the file waits for a broker again (Common Customs Law, Art. 108-110). */
   "broker.off": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; broker: string }): EventNotice[] =>
@@ -416,9 +416,9 @@ export const EVENTS = {
       : { to: x.to, title: msg("notice.endBlAmendment.3", { number: { code: x.number } }), body: msg("notice.endBlAmendment.4", { who: { org: x.who } }), href: "", file: x.s.id, mail: "update" }],
   /** A file opened: the broker it was given to at once, and the importer it was opened for, hear of it (one only asked
    * hears of it in the ask, and gets it once it accepts). */
-  "file.opened": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker" | "goods">; by: string }): EventNotice[] => [
+  "file.opened": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker" | "goods"> & Partial<Pick<Shipment, "exporter">>; by: string }): EventNotice[] => [
     ...(x.s.broker && x.s.broker !== x.by ? [{ to: x.s.broker, title: msg("notice.createShipment.1", { org: { org: x.by } }), body: msg("notice.createShipment.2", { file: { code: x.s.id }, goods: { text: x.s.goods } }), href: "", file: x.s.id, mail: "new_file" as const }] : []),
-    ...(!importerSeat(x.s, x.by) ? [{ to: importerHand(x.s), title: msg("notice.createShipment.3", { org: { org: x.by } }), body: msg("notice.createShipment.2", { file: { code: x.s.id }, goods: { text: x.s.goods } }), href: "", file: x.s.id, mail: "new_file" as const }] : []),
+    ...(!importerSeat(x.s, x.by) ? [{ to: importerHand(x.s), title: msg("notice.createShipment.3", { org: { org: x.by }, named: { key: x.s.exporter ? "yes" : "no" } }), body: msg("notice.createShipment.2", { file: { code: x.s.id }, goods: { text: x.s.goods } }), href: "", file: x.s.id, mail: "new_file" as const }] : []),
   ],
   /** The importer gave its file to a broker it has an appointment with: the broker has it now. */
   "file.givenToBroker": (_st: unknown, x: { s: Shipment; broker: string }): EventNotice[] =>

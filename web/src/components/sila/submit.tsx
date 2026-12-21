@@ -11,6 +11,7 @@ import { DOC_GROUPS, givesSailing, issuesOriginals } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { shareAsk, submitDocument } from "@/lib/sila/store";
 import { ShareAsked } from "./checklist";
+import { shareTargets } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
@@ -217,7 +218,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               {isRequested(it) && <ShareAsked s={s} me={me} it={it} pick={{ value: shareTo, onChange: setShareTo }} />}
               {/* (a document a party asked for isn't checked, and goes only to its asker and those ticked above: manual run E1
                   again, the form said both "Nobody else sees it" and "Everyone on the file sees the result") */}
-              <p className="mt-3 text-[12px] text-muted">{say(isRequested(it) ? SUBMIT_UI.afterYouSignAsked : SUBMIT_UI.afterYouSignTheChecks)}</p>
+              <p className="mt-3 text-[12px] text-muted">{say(!isRequested(it) ? SUBMIT_UI.afterYouSignTheChecks : shareTargets(me.st, s, me.actor, it).length ? SUBMIT_UI.afterYouSignAsked : SUBMIT_UI.afterYouSignAskedOnly)}</p>
             </div>
           )}
         </div>

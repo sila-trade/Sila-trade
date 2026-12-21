@@ -160,7 +160,7 @@ export const WIZARD_CLIENT_UI: Partial<Record<keyof typeof WIZARD_UI, Bi>> = {
   whoIsYourSupplier: b("Who is your client's supplier?", "من مورّد عميلكم؟"),
   theCompanySellingYouThe: b("The company selling your client the goods. It gets one request for exactly the documents this shipment needs.", "الشركة التي تبيع عميلكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط."),
   whatAreYouImporting: b("What is your client importing?", "ماذا يستورد عميلكم؟"),
-  coveredByYourAppointmentOf: b("Covered by your client's authorization to", "يغطّيه تفويض عميلكم لـ"),
+  coveredByYourAppointmentOf: b("Covered by your client's authorization to", "يغطّيه تفويض عميلكم الممنوح إلى"),
   yourSupplier: b("The supplier", "المورد"),
   yourForwarder: b("Your client's forwarder", "وكيل شحن عميلكم"),
   yourForwarderIfYouVe: b("Your client's forwarder, if it has booked one", "وكيل شحن عميلكم، إن كان قد حجز معه"),
