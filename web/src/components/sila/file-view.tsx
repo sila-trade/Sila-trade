@@ -14,7 +14,7 @@ import { AgenciesCard } from "./agency";
 import { EndingCard } from "./ending";
 import { HasOwnBack } from "../shell";
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { download } from "@/lib/live/api";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Download, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
@@ -342,7 +342,9 @@ const HISTORY = ["history", "details"];
 
 
 /** Who is on the file, the dates that matter and the references: the facts beside the guide (facts-card.ts). */
-function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
+function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onParty }: { s: Shipment; me: Me; card?: FactsCard;
+  /** the dialogs it opens, held by the file's page, which a live update doesn't redraw from scratch (audit t3-19) */
+  onDates: () => void; onDetails: () => void; onBroker: () => void; onCloseFile: () => void; onParty: (id: string) => void }) {
   // the approvals and the duty come from Kuwait's whole tariff: loaded here, and drawn again once it is in
   useTariff();
   const { L } = useT();
@@ -355,10 +357,6 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
   const blDoc = blItem ? rowDoc(me.st, blItem) : undefined;
   // the letter of credit, as its copy in the file states it
   const credit = creditOf(me.st, s), f = card ?? factsCard(me.st, s, me.org.id, me.actor);
-  const [dates, setDates] = useState(false);
-  const [fix, setFix] = useState<"details" | "close" | "broker" | null>(null);
-  // a party on the file, opened to its profile
-  const [party, setParty] = useState<string | null>(null);
   const awaited = brokerAwaited(s) ? me.st.orgs[brokerAwaited(s)!] : undefined;
   const canDate = mayDate(s, me.actor);
   // the importer (or the broker who opened it) corrects or closes the file until it is declared
@@ -400,7 +398,7 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
     <div className="space-y-6">
       <Card>
         <CardHeader title={say(FILE_UI.whoSOnThisFile)} />
-        <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} onParty={setParty} /></div>
+        <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} onParty={onParty} /></div>
         {f.accepted && (
           <div className="border-t border-line px-5 py-2.5 text-[12.5px]"><span className="text-muted">{say(FILE_UI.order)}</span> <span className="ms-3 text-fg">{say(f.accepted)}</span></div>
         )}
@@ -417,13 +415,12 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
             </div>
           );
         })()}
-        {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
         {canAmend && <CustomsSwitch s={s} me={me} />}
         {/* a broker on the file is changed to another appointed one until the declaration is approved */}
         {f.changeBroker && (
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-line px-5 py-2.5">
             {f.changeBroker.moving && <span className="me-auto text-[12.5px] text-muted">{say(f.changeBroker.moving)}</span>}
-            <button onClick={() => setFix("broker")} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(FILE_UI.changeTheBroker)}</button>
+            <button onClick={onBroker} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(FILE_UI.changeTheBroker)}</button>
           </div>
         )}
         {f.broker && (
@@ -431,35 +428,31 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
             <span><span className="text-muted">{say(FILE_UI.broker)}</span> <span className="ms-3 text-fg">{say(f.broker.line)}</span>
               {awaited && f.broker.invite && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
             {/* (a plain button: choosing or confirming the broker is the banner's act, the screen's one primary) */}
-            <button onClick={() => setFix("broker")} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(f.broker.act)}</button>
+            <button onClick={onBroker} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(f.broker.act)}</button>
           </div>
         )}
       </Card>
       <Card id="dates">
         <CardHeader title={say(FILE_UI.keyFacts)}
-          action={canDate && <button onClick={() => setDates(true)} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}</button>} />
+          action={canDate && <button onClick={onDates} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}</button>} />
         <dl className="divide-y divide-line text-[12.5px]">
           {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="inline-flex shrink-0 items-center text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>
         {/* (the file's broker gives the goods their codes, nothing else of the file) */}
         {!canAmend && canReclassify(me.st, s, me.actor) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
-            <button onClick={() => setFix("details")} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text")}><PencilLine className="size-3.5" />{say(FILE_UI.changeTheCodes)}</button>
+            <button onClick={onDetails} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text")}><PencilLine className="size-3.5" />{say(FILE_UI.changeTheCodes)}</button>
           </div>
         )}
         {/* (after the declaration, closing alone: the goods weren't cleared; policy.ts closesUncleared) */}
         {(canAmend || canClose(me.st, s, me.actor)) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
-            {canAmend && <button onClick={() => setFix("details")} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text")}><PencilLine className="size-3.5" />{say(FILE_UI.correctTheDetails)}</button>}
+            {canAmend && <button onClick={onDetails} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text")}><PencilLine className="size-3.5" />{say(FILE_UI.correctTheDetails)}</button>}
             {/* (asked of the credit's bank, the cancellation is its to record: the file closes then) */}
-            {!(creditCancelOf(s) && !cancelOutcome(s)) && canClose(me.st, s, me.actor) && <button onClick={() => setFix("close")} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad")}><XCircle className="size-3.5" />{say(FILE_UI.closeThisFile)}</button>}
+            {!(creditCancelOf(s) && !cancelOutcome(s)) && canClose(me.st, s, me.actor) && <button onClick={onCloseFile} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad")}><XCircle className="size-3.5" />{say(FILE_UI.closeThisFile)}</button>}
           </div>
         )}
       </Card>
-      {dates && <DatesModal s={s} me={me} onClose={() => setDates(false)} />}
-      {fix === "details" && <DetailsModal s={s} me={me} onClose={() => setFix(null)} />}
-      {fix === "broker" && <BrokerModal s={s} me={me} onClose={() => setFix(null)} />}
-      {fix === "close" && <CloseModal s={s} me={me} onClose={() => setFix(null)} />}
     </div>
   );
 }
@@ -875,6 +868,11 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   // (the booking's dates, from the step leading the page: the same form the file's facts open)
   const [dating, setDating] = useState(false);
   const [closing, setClosing] = useState(false);
+  // (a party on the file, opened to its profile from the file's facts; and whether the checklist shows what is done:
+  // held here, with every dialog the page's cards open, so a live update that draws a card again neither closes a
+  // dialog nor folds the list; audit t3-19)
+  const [party, setParty] = useState<string | null>(null);
+  const [showDone, setShowDone] = useState(false);
   // a link to #broker (the home's "Confirm the broker for shipment …") opens the shipment on its broker choice
   const choosable = !s.broker && importerSeat(s, me.org.id);
   useEffect(() => {
@@ -931,9 +929,9 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       // (paid in advance: the importer's "I have paid", where the next step isn't already the payment)
       case "the advance payment": return <AdvancePayment s={s} me={me} card={b.card as AdvanceCard} />;
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
-      case "the file's facts": return <Facts s={s} me={me} card={b.card as FactsCard} />;
+      case "the file's facts": return <Facts s={s} me={me} card={b.card as FactsCard} onDates={() => setDating(true)} onDetails={() => setDetails("all")} onBroker={() => setChoosing(true)} onCloseFile={() => setClosing(true)} onParty={setParty} />;
       case "the originals back": return <OriginalsBackCard s={s} me={me} block={b} />;
-      case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || importerSeat(s, me.org.id) ? setReturnKey : undefined} onRemind={remind} />;
+      case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" showDone={showDone} onShowDone={setShowDone} onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || importerSeat(s, me.org.id) ? setReturnKey : undefined} onRemind={remind} />;
       case "steps taken with something open": return <WentAheadCard block={b} />;
       case "the checks": return <Checks s={s} st={me.st} me={me} onView={setViewDoc} card={b.card} />;
       case "who is on the file": return <PartiesCard s={s} me={me} card={b.card} />;
@@ -953,9 +951,9 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     }
   };
   // (where a step's link takes it: the block's anchor, as its model gives it; own-page.ts OWN_ANCHORS)
-  const drawn = (b: PageBlock) => b.anchor
-    ? <div key={`${b.id}|${b.key ?? ""}`} id={b.anchor} className="scroll-mt-20">{draw(b)}</div>
-    : <Fragment key={`${b.id}|${b.key ?? ""}`}>{draw(b)}</Fragment>;
+  // (one element for every block, its anchor or none, so a block is never drawn anew from scratch as the anchor comes
+  // or goes; one that draws nothing takes no room: audit t3-19)
+  const drawn = (b: PageBlock) => <div key={`${b.id}|${b.key ?? ""}`} id={b.anchor} className={cx("empty:hidden", b.anchor && "scroll-mt-20")}>{draw(b)}</div>;
 
   return (
     <>
@@ -1005,6 +1003,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {details && <DetailsModal s={s} me={me} only={details === "forwarder" ? "forwarder" : undefined} onClose={() => setDetails(false)} />}
       {dating && <DatesModal s={s} me={me} onClose={() => setDating(false)} />}
       {closing && <CloseModal s={s} me={me} onClose={() => setClosing(false)} />}
+      {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
       <Modal open={!!asking} onClose={() => setReturnKey(null)} title={<>{asking ? say(asking.title) : ""} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
