@@ -39,7 +39,8 @@ function Inner() {
       <PartyScreen token={req.token} seat={me} onDeclined={setDeclined} />
     </>
   );
-  return <FileView s={s} me={me} back={{ href: "/trade/shipments/", label: say(T_SHIPMENT_UI.allShipments) }} />;
+  // (keyed by the file: what its page holds open, its dialogs and folds, is its own; audit t3-19)
+  return <FileView key={s.id} s={s} me={me} back={{ href: "/trade/shipments/", label: say(T_SHIPMENT_UI.allShipments) }} />;
 }
 
 export default function Page() {

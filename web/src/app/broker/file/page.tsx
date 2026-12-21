@@ -29,7 +29,8 @@ function Inner() {
   const gone = !s ? deletedNotice(me.st, me.org.id, id) : undefined;
   if (!s) return waiting ? null : <Card><Empty icon="queue" title={say(gone?.title ?? BROKER_FILE_UI.fileNotFound)} sub={say(gone?.body ?? BROKER_FILE_UI.itMayBelongToAnother)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_FILE_UI.backToTheDesk)}</Link>} /></Card>;
   const k = stage(s);
-  return <FileView s={s} me={me} back={{ href: "/broker/", label: say(BROKER_FILE_UI.clientFiles) }}
+  // (keyed by the file: what its page holds open, its dialogs and folds, is its own; audit t3-19)
+  return <FileView key={s.id} s={s} me={me} back={{ href: "/broker/", label: say(BROKER_FILE_UI.clientFiles) }}
     // until it is declared the next step leads to the sheet; after, the sheet stays a tap away, outlined: the lead holds
     // the screen's one filled act (audit SCR-009)
     actions={k === "declared" && <Link href={`/broker/declaration/?id=${s.id}`} className={btn.secondary}><FileSignature className="size-4" />{say(BROKER_FILE_UI.declarationSheet)}</Link>} />;

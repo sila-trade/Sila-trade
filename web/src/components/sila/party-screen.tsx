@@ -773,6 +773,10 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
   const [etd, setEtd] = useState(kwDayOf(s.etd));
   const [eta, setEta] = useState(kwDayOf(s.eta));
   const [saved, setSaved] = useState(false);
+  // (the dates the fields started from, sent with the new ones: another party's change made meanwhile is said, never
+  // written over in silence; then the dates saved; audit t2-11. Once said, the dates the file has then are the ones
+  // saved over.)
+  const [seen, setSeen] = useState<{ etd?: string; eta?: string } | null>(() => ({ etd: s.etd, eta: s.eta }));
   // (the arrival field moves with the sailing until the party sets the arrival itself: what it shows is what is sent)
   const [etaSet, setEtaSet] = useState(false);
   const changed = etd !== kwDayOf(s.etd) || eta !== kwDayOf(s.eta);
@@ -790,7 +794,8 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
         {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><DateField id="d-arrive" min={etd} value={eta} onChange={(v) => { setEta(v); setEtaSet(true); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
         {/* (the arrival tested is the one the click sends: a later sailing moves it by the same days; audit CR7-001) */}
         <Btn wait={needOf([[!changed, UI.nothingChanged, "said"], [!sent.ok, SUBMIT_UI.theArrivalCanTBe, "said"]])} onClick={async () => {
-          if (await updateDates(me.actor, s.id, sent.etd, sent.eta)) setSaved(true);
+          const from = seen ?? { etd: s.etd, eta: s.eta };
+          if (await updateDates(me.actor, s.id, sent.etd, sent.eta, from)) { setSaved(true); setSeen({ etd: sent.etd ?? from.etd, eta: sent.eta ?? from.eta }); } else setSeen(null);
         }} className={btn.secondary}>{say(UI.update)}</Btn>
       </div>
     </div>

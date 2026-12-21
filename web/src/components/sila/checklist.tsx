@@ -54,6 +54,9 @@ type Props = {
   readOnly?: boolean;
   /** "open" starts on the documents still needed, with a switch to every item. */
   initial?: "open" | "all";
+  /** whether what is done shows, held by the page around it (a file's page keeps it through live updates: audit t3-19) */
+  showDone?: boolean;
+  onShowDone?: (show: boolean) => void;
 };
 
 /**
@@ -63,10 +66,11 @@ type Props = {
  * Reminders are offered only for what is due within a week and wasn't reminded today. Customs sees the same groups,
  * read-only.
  */
-export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen, onBroker, readOnly, initial = "all", card: model }: Props) {
+export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen, onBroker, readOnly, initial = "all", card: model, ...lifted }: Props) {
   const { L, lang } = useT();
   const now = useNow();
-  const [showDone, setShowDone] = useState(initial === "all");
+  const [ownShowDone, setOwnShowDone] = useState(initial === "all");
+  const showDone = lifted.showDone ?? ownShowDone, setShowDone = lifted.onShowDone ?? setOwnShowDone;
   const rules = me.st.rules;
   const party = !readOnly;
   // which documents are the reader's to do now, which wait on others, which come later: the file's checklist as this

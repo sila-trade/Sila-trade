@@ -48,18 +48,26 @@ export function ShareLink({ url, chat, title, className }: {
  */
 export function InvitationLink({ st, from, org, className }: { st: State; from: string; org: string; className?: string }) {
   const [url, setUrl] = useState<string | null>();
+  // (asked again from "Try again": each try a new request)
+  const [tries, setTries] = useState(0);
   const say = useSay();
   useEffect(() => {
     let on = true;
+    // (a request Sila doesn't answer is given up after its time, api.ts ANSWER_MS, and said as not made)
     const got = isLive()
       ? api<{ url: string }>("POST", `/api/invitations/${encodeURIComponent(org)}/link`).then((r) => r.url).catch(() => null)
       : Promise.resolve(`${location.origin}/register/?invite=${org}`);
     got.then((u) => { if (on) setUrl(u); });
     return () => { on = false; };
-  }, [org]);
-  // (a link Sila couldn't make is said, never a button that silently isn't there: audit CR10-004)
-  if (url === null) return <p role="alert" className={cx("text-[12px] text-muted", className)}>{say(T_SHARE_LINK_UI.linkNotMade)}</p>;
-  if (!url) return null;
+  }, [org, tries]);
+  // (a link Sila couldn't make is said, never a button that silently isn't there: audit CR10-004; with the way to ask
+  // again, t2-07)
+  if (url === null) return (
+    <p role="alert" className={cx("text-[12px] text-muted", className)}>{say(T_SHARE_LINK_UI.linkNotMade)}{" "}
+      <button type="button" onClick={() => { setUrl(undefined); setTries((n) => n + 1); }} className="font-medium text-accent-text underline">{say(T_SHARE_LINK_UI.tryAgain)}</button></p>
+  );
+  // (while Sila makes it: said, never nothing under "send it the link yourself:", audit t2-07)
+  if (!url) return <p role="status" className={cx("text-[12px] text-muted", className)}>{say(T_SHARE_LINK_UI.makingLink)}</p>;
   return <ShareLink url={url} chat={inviteChat(st, from, org, url)} className={className} />;
 }
 

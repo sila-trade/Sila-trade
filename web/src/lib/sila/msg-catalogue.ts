@@ -1068,6 +1068,9 @@ export const MESSAGES = {
   "live.bankByContact": { en: "Sila's team opens a bank's account on Sila. Write to {contact}.", ar: "يفتح فريق صلة حسابات البنوك في صلة. راسلونا على {contact}.", p: { contact: "code" } },
   "live.uploadBudget": { en: "You have uploaded as much as Sila takes in a day. Try again tomorrow, or write to {contact}.", ar: "رفعتم أقصى ما تقبله صلة في يوم. حاولوا غداً أو راسلونا على {contact}.", p: { contact: "code" } },
   "live.storageFull": { en: "Sila can't keep more files for now. Try again later, or write to {contact}.", ar: "لا تستطيع صلة حفظ ملفات أخرى الآن. حاولوا لاحقاً أو راسلونا على {contact}.", p: { contact: "code" } },
+  // (an invitation's one-time link while Sila makes it, and when it couldn't: audit t2-07)
+  "live.makingLink": { en: "Making the link…", ar: "جارٍ إنشاء الرابط…" },
+  "live.linkNotMade": { en: "Sila couldn't make the link just now.", ar: "تعذّر على صلة إنشاء الرابط الآن." },
   "live.notSaved": { en: "Sila couldn't save this. Try again, or write to {contact}.", ar: "تعذّر على صلة حفظ هذا. حاولوا مجدداً أو راسلونا على {contact}.", p: { contact: "code" } },
   "ebl.needsLineContainer": { en: "which container goods line {n} is in", ar: "الحاوية التي فيها بند البضاعة {n}", p: { n: "n" } },
   "ebl.dcsaRefuses": { en: "DCSA's schema refuses {path}: {why}", ar: "يرفض مخطط DCSA الحقل {path}: {why}", p: { path: "code", why: "code" } },
@@ -6124,6 +6127,11 @@ export const MESSAGES = {
   "refuse.notTheirs": { en: "Ask each party only for the documents it still owes on this file", ar: "اطلبوا من كل طرف المستندات التي لا تزال عليه في هذا الملف فقط" },
   "refuse.notOnFile.4": { en: "Only the parties on the file move its dates", ar: "لا يغيّر مواعيد الملف إلا أطرافه" },
   "refuse.released": { en: "The goods are released: the dates stand as they were", ar: "أُفرج عن البضاعة: تبقى المواعيد كما كانت" },
+  "refuse.datesChanged": {
+    en: "The dates were changed meanwhile: now {changes}. Check them and save again", ar: "تغيّرت المواعيد في هذه الأثناء، وهي الآن: {changes}. راجعوها واحفظوا مجدداً",
+    p: { changes: "list" },
+    note: "A form opened on dates another party changed before it was saved (audit t2-11): each date as it now stands (dates.moved without `from`), listed without \"and\".",
+  },
   "refuse.datesFiled": { en: "The declaration is filed: only the carrier, its agent at arrival or the broker corrects the dates", ar: "قُدّم البيان: لا يصحّح المواعيد إلا الناقل أو وكيله عند الوصول أو المخلّص" },
   "refuse.datesShipped": { en: "The goods have shipped: the dates follow the transport document, and the carrier, the importer or the broker moves them", ar: "شُحنت البضاعة: تتبع المواعيد مستند النقل، ويغيّرها الناقل أو المستورد أو المخلّص" },
   "refuse.noDates": { en: "Give the date the goods ship or arrive", ar: "حدّدوا موعد الشحن أو الوصول" },

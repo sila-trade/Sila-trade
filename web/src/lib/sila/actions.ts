@@ -3052,7 +3052,9 @@ function agenciesOnArrival(st: State, s: Shipment, was?: string) {
  */
 /** The dates the goods ship and arrive: set once known, or moved, until the goods are released (a declaration filed
  *  before arrival leaves the truck, flight or ship to come early or late). A date left out stays as it is. */
-export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string, setEta?: string) {
+/** `seen`: the dates the form showed when it opened; another party's change made meanwhile is said, never written over
+ *  in silence (audit t2-11). Left out, the new dates are taken as they come. */
+export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string, setEta?: string, seen?: { etd?: string; eta?: string }) {
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", catalogued("refuse.cancelled"));
   need(isParty(s, a.org), "not_on_file", catalogued("refuse.notOnFile.4"));
@@ -3063,6 +3065,13 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   need(closed !== "filed", "dates_filed", catalogued("refuse.datesFiled"));
   need(closed !== "shipped", "dates_shipped", catalogued("refuse.datesShipped"));
   const etd = setEtd ?? s.etd, eta = setEta ?? s.eta;
+  // (dates another party changed since the form opened: said as they now stand, for the reader to look again, unless
+  // they are already the ones asked for)
+  const meanwhile = !!seen && (seen.etd !== s.etd || seen.eta !== s.eta) && (s.etd !== etd || s.eta !== eta);
+  // (each as the history says a date: in the past once its day has come, its year named when it isn't this year's)
+  const standing = (which: "ship" | "arrive", d?: string): Ref[] => (d ? [{ msg: msg("dates.moved", { which: { key: which }, tense: { key: arrivalCome(d, now()) ? "past" : "future" },
+    to: { date: d, ...(kwDay(d).slice(0, 4) === kwDay(now()).slice(0, 4) ? { year: false as const } : {}) }, from: { date: undefined } }) }] : []);
+  needSaid(!meanwhile, "dates_changed", () => msg("refuse.datesChanged", { changes: { list: [...standing("ship", s.etd), ...standing("arrive", s.eta)], join: "bare" } }), { st, s });
   need(!!etd || !!eta, "no_dates", catalogued("refuse.noDates"));
   // (a day more than a year before the file was opened is a year typed short, "4/12/202": audit UI-02)
   const far = (d?: string) => !!d && d !== s.etd && d !== s.eta && Date.parse(d) < Date.parse(s.createdAt) - 365 * DAY;
