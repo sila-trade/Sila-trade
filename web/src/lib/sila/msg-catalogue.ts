@@ -6120,6 +6120,7 @@ export const MESSAGES = {
   "refuse.notNow.8": { en: "Only the credit's beneficiary answers its cancellation, once its bank has sent it", ar: "لا يجيب على إلغاء الاعتماد إلا المستفيد منه، بعد أن يرسله البنك" },
   "refuse.bankAtWork.2": { en: "Documents were presented to you under the credit: you settle them under it", ar: "قُدّمت إليكم مستندات بموجب الاعتماد: تسوّونها بموجبه" },
   "refuse.notImporter.3": { en: "Only the importer, or the broker who opened the file, deletes it", ar: "لا يحذف الملف إلا المستورد أو المخلّص الذي فتحه" },
+  "refuse.brokerOnFile": { en: "{broker} is this file's customs broker and keeps its record of it: close the file instead, and it is cancelled", ar: "المخلّص الجمركي لهذا الملف {broker}، وسجلّ الملف محفوظ لدى المخلّص: أغلقوا الملف بدلاً من حذفه، فيُلغى", p: { broker: "org" } },
   "refuse.documentsOut": { en: "Documents on this file went to other parties, who keep their record of it: close the file instead, and it is cancelled", ar: "ذهبت مستندات من هذا الملف إلى أطراف أخرى تحتفظ بسجلها: أغلقوا الملف بدلاً من حذفه، فيُلغى" },
   "refuse.titleOnFile": { en: "An eBL's title is on the file: it stays with its holder", ar: "على الملف ملكية سند شحن إلكتروني: تبقى مع حامله" },
   "refuse.notExemptible": { en: "The importer records a body's exemption, for a document its law lets the body lift, while the document is still to come", ar: "يسجّل المستورد إعفاء الجهة، لمستند يجيز قانونها رفعه، ما دام المستند لم يصل بعد" },

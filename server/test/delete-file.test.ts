@@ -5,6 +5,7 @@ import { FORM } from "./form";
 import { partnersOf, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { closeDeletes } from "@core/policy";
+import { deletedNotice } from "@core/rows";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { execute, type Caller } from "../src/core/execute";
@@ -25,10 +26,14 @@ const file = (st: State, id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (st: State, id: string, t: string) => file(st, id).checklist.find((i) => i.type === t)!;
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.repeat(64).slice(0, 64) });
 
+// (SF-26-0412 as a file its broker was only asked to take on: once a broker accepted a file, opened it or was given it,
+// closing cancels it for the broker, never deletes it from under it; A to Z audit t2-09, ws2-11)
+const onlyAsked = (st: State) => { const s = file(st, "SF-26-0412"); s.awaitingBroker = s.broker; delete s.broker; return st; };
+
 describe("deleting a file, in the rules", () => {
   let st: State;
   beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-  beforeEach(() => { resetEnv(); setEnv({ fabricate: false }); st = seed(AT); });
+  beforeEach(() => { resetEnv(); setEnv({ fabricate: false }); st = onlyAsked(seed(AT)); });
 
   it("takes the file with its documents, links, messages, e-mails and notices; the company's papers stay", () => {
     const id = "SF-26-0412";
@@ -47,8 +52,11 @@ describe("deleting a file, in the rules", () => {
     expect(st.mails.some((m) => m.shipment === id)).toBe(false);
     expect(st.notices.some((n) => n.href.includes(`id=${id}`))).toBe(false);
     expect(out.files).toContain(pdf("a").sha256);
-    // the broker, working in Sila, is told it is gone, without a link to it
+    // the broker asked to take it on, working in Sila, is told it is gone, without a link to it
     expect(st.notices.find((n) => n.org === "mirqab" && n.title.en === `${id} was deleted`)?.href).toBe("/broker/");
+    // and its page for the file, no longer finding it, says it was deleted and by whom (audit t2-09)
+    expect(deletedNotice(st, "mirqab", id)?.body.en).toMatch(/deleted the file/);
+    expect(deletedNotice(st, "mirqab", "SF-26-0418")).toBeUndefined();
     expect(st.audit.some((x) => x.what.en === `Deleted ${id}` && x.org === "gulf")).toBe(true);
   });
 
@@ -77,9 +85,9 @@ describe("deleting a file, in the rules", () => {
     expect(dup()?.state ?? "pass").toBe("pass");
   });
 
-  it("leaves its companies on each other's accounts: the importer's supplier and broker stay in its lists", () => {
+  it("leaves its companies on each other's accounts: the importer's supplier stays in its lists", () => {
     const id = "SF-26-0412", s = file(st, id);
-    const on = [s.importer, s.exporter, s.broker].filter((x): x is string => !!x);
+    const on = [s.importer, s.exporter].filter((x): x is string => !!x);
     COMMANDS.deleteShipment(st, imp, id);
     expect(st.shipments.some((x) => x.id === id)).toBe(false);
     for (const o of on) for (const x of on.filter((y) => y !== o)) expect(partnersOf(st, o).has(x)).toBe(true);
@@ -100,6 +108,15 @@ describe("deleting a file, in the rules", () => {
     expect(closeDeletes(answered, file(answered, id), imp)).toBe(false);
     // a file the supplier has sent into: the seeded SF-26-0418 (Jebel Ali's documents in it) closes by being cancelled
     expect(closeDeletes(st, file(st, "SF-26-0418"), imp)).toBe(false);
+    // nor a broker that accepted the file: it has worked on it, and the file is cancelled for it, its page saying so,
+    // never "not found" (audit t2-09, ws2-11)
+    // (the seed's SF-26-0412 as it stands: Al-Mirqab its broker)
+    const accepted = seed(AT);
+    expect(file(accepted, id).broker).toBe("mirqab");
+    expect(closeDeletes(accepted, file(accepted, id), imp)).toBe(false);
+    expect(() => COMMANDS.deleteShipment(accepted, imp, id)).toThrow(expect.objectContaining({ code: "broker_on_file" }));
+    COMMANDS.cancelShipment(accepted, imp, id, "The order fell through");
+    expect(file(accepted, id).cancelled?.reason.en).toBe("The order fell through");
     // never one already cancelled, nor anyone but who changes the file
     expect(closeDeletes(st, file(st, id), supplier)).toBe(false);
     COMMANDS.cancelShipment(st, imp, id, "Opened twice");
@@ -196,6 +213,8 @@ describe("deleting a file, on the server", () => {
     installServerEnv();
     loadTariffFile(tariffPath());
     await loadScenario(pool, "demo", { at: AT });
+    // (SF-26-0412's broker only asked to take it on, as in the rules' tests above: audit t2-09)
+    await pool.query("update shipments set data = (data - 'broker') || jsonb_build_object('awaitingBroker', data->'broker') where id = 'SF-26-0412'");
   });
   afterAll(async () => { await close(); });
 
