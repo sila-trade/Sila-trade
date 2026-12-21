@@ -255,8 +255,20 @@ export class Slice {
       if (docs.length) await this.rows("docs", "id = any($1)", [docs]);
     }
     if (need.orgs?.length) await this.orgs(need.orgs);
-    if (need.orgsByCr) await this.orgs((await this.q.query<{ id: string }>(`select id from orgs where kind = 'trading' and regexp_replace(${paperNumberSql("data->'ids'->>'cr'")}, '[^0-9]', '', 'g') = $1`,
-      [paperNumber(need.orgsByCr).replace(/[^0-9]/g, "")])).rows.map((r) => r.id));
+    if (need.orgsByCr) {
+      const ids = (await this.q.query<{ id: string }>(`select id from orgs where kind = 'trading' and regexp_replace(${paperNumberSql("data->'ids'->>'cr'")}, '[^0-9]', '', 'g') = $1`,
+        [paperNumber(need.orgsByCr).replace(/[^0-9]/g, "")])).rows.map((r) => r.id);
+      await this.orgs(ids);
+      // (a client another brokerage recorded first: its licence copy, which a new one replaces, and its open files, whose
+      // checks read it again; without them the command wrote over what it hadn't read, and every second brokerage got
+      // "Someone changed this at the same time": readiness audit ws2-29, 21 December)
+      if (ids.length) {
+        const papers = await this.rows("papers", "org = any($1)", [ids]);
+        const docs = papers.map((r) => (r.data as { doc?: string }).doc).filter((d): d is string => !!d && !this.st.docs[d]);
+        if (docs.length) await this.rows("docs", "id = any($1)", [docs]);
+        await this.filesWhere("importer = any($1) and not cancelled", [ids]);
+      }
+    }
     if (need.files?.length) await this.loadFiles(need.files);
     for (const f of need.filesWhere ?? []) await this.filesWhere(f.where, f.params);
     // the appointments, and the companies on their other side with their people (who is told of an answer, or of a

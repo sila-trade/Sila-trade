@@ -1836,6 +1836,24 @@
    ]
   },
   {
+   "en": "{name} opened a file for you",
+   "ar": "فتح {name} ملفاً لكم",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} opened a file for you · {file}",
+   "ar": "فتح {name} ملفاً لكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "new_file"
+   ]
+  },
+  {
    "en": "{name} paid against your proforma invoice",
    "ar": "دفع المستورد {name} بموجب فاتورتكم المبدئية",
    "to": [

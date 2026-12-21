@@ -6101,9 +6101,12 @@ export function recordClient(st: State, a: Actor, c: { name: string; nameAr?: st
   need(recordsClients(st, a), "not_broker", catalogued("refuse.notBroker.2"));
   // (a number as its paper prints it, a label or a dash aside: "CR 412086" and "412086" are one registration)
   const digits = (x?: string) => paperNumber(x).replace(/[^0-9]/g, "");
+  // (the registration as its paper prints it, its "CR" label aside: letters in it are refused, never dropped, as "ABC-12"
+  // was recorded "CR 12": readiness audit ws4-17)
+  const crTyped = paperNumber(c.cr).replace(/^CR/, "");
   const name = c.name.trim(), nameAr = c.nameAr?.trim() || name, cr = digits(c.cr), code = c.customsCode.replace(/\s/g, ""), email = c.email?.trim() ?? "", licence = c.licence.trim();
   need(name, "no_name", catalogued("refuse.noName"));
-  need(/^\d{1,12}$/.test(cr), "bad_cr", renderBi(msg("refuse.badCr", { cr: { docType: "CR" } })));
+  need(/^\d{1,12}$/.test(crTyped), "bad_cr", renderBi(msg("refuse.badCr", { cr: { docType: "CR" } })));
   // (the import licence the declaration names the importer by, as an importer's own account gives it: wco.ts)
   need(/^[A-Za-z0-9/-]{3,30}$/.test(licence), "bad_licence", renderBi(msg("refuse.badLicence", { il: { docType: "IL" } })));
   need(/^[A-Za-z0-9-]{3,20}$/.test(code), "bad_code", catalogued("refuse.badCode"));
@@ -6113,6 +6116,9 @@ export function recordClient(st: State, a: Actor, c: { name: string; nameAr?: st
   const until = copy?.validUntil.trim().slice(0, 10) ?? "";
   need(fabricating() || !!copy?.file?.sha256, "no_file", renderBi(msg("refuse.noFile.2", { il: { docType: "IL" } })));
   need(/^\d{4}-\d{2}-\d{2}$/.test(until) && !Number.isNaN(Date.parse(until)), "bad_until", renderBi(msg("refuse.badUntil", { il: { docType: "IL" } })));
+  // (a client imports under a licence in force: one run out is refused with its day, never recorded as in force,
+  // readiness audit ws4-18, ws2-06)
+  need(until >= kwDay(now()), "licence_expired", renderBi(msg("refuse.licenceRanOut", { il: { docType: "IL" }, on: { date: until } })));
   need(no && /^\d{4}-\d{2}-\d{2}$/.test(on) && !Number.isNaN(Date.parse(on)) && on <= kwDay(now()), "bad_authorization", catalogued("refuse.badAuthorization"));
   // (the same client, by its commercial registration, is recorded once: one on Sila appoints its broker there)
   const known = Object.values(st.orgs).find((o) => !o.removed && o.kind === "trading" && !!o.ids.cr && digits(o.ids.cr) === cr);

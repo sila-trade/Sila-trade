@@ -6,6 +6,8 @@ import { dayHeld } from "@core/day-typed";
 import { billsInLine } from "@core/workflow/act-words";
 import { chargeWords } from "@core/billing-words";
 import { FORM } from "./form";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
 import { fragment, msg, renderBi } from "@core/msg";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -112,5 +114,33 @@ describe("ws5-03: a document asked of another company by its name is named so in
     const said = JSON.stringify(s().history ?? s().events ?? []);
     expect(said).toMatch(/Pre-shipment inspection report submitted and signed/);
     expect(said).not.toMatch(/Other document submitted/);
+  });
+});
+
+describe("ws4-17, ws4-18, ws2-06: recording a client takes its registration as printed and a licence in force", () => {
+  const rec = (cr: string, until: string) => code(() => COMMANDS.recordClient(st, seat("mirqab"), { name: "Al-Rayyan General Trading Co.", cr, licence: "IL-2026-561207", customsCode: "118734",
+    authorization: { no: "TF-2026/311", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: until }));
+  it("letters in the CR are refused, never dropped; its CR label and separators are not letters", () => {
+    expect(rec("ABC-12", "2027-12-31")).toBe("bad_cr");
+    expect(rec("CR 561207", "2027-12-31")).toBeUndefined();
+    expect(rec("561-207", "2027-12-31")).toBeUndefined();
+  });
+  it("an import licence that ran out is refused with its day; one running to today is in force", () => {
+    expect(rec("561207", "2025-01-31")).toBe("licence_expired");
+    expect(rec("561207", "2026-12-21")).toBeUndefined();
+  });
+});
+
+describe("ws2-05: the broker of a client off Sila whose licence runs out before arrival is told the client renews it", () => {
+  it("\"… renews its import licence\", the client recorded again, never \"your company's papers\"", () => {
+    const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
+    const client = COMMANDS.recordClient(st, seat("mirqab"), { name: "Al-Waha Trading Co.", cr: "644520", licence: "IL-2026-551200", customsCode: "118799",
+      authorization: { no: "TF-2026/400", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2026-12-25" }) as string;
+    const id = COMMANDS.createShipment(st, seat("mirqab"), { ...FILE, importer: client } as NewShipment) as string;
+    const v = viewFor(st, "mirqab"), s = v.shipments.find((x) => x.id === id)!, o = v.orgs.mirqab, p = Object.values(v.people).find((x) => x.org === "mirqab")!;
+    expect(s.checks.find((c) => c.key === "licence")?.state, JSON.stringify(s.checks.map((c) => [c.key, c.state]))).toBe("fail");
+    const plan = planFor(s, { ws: "broker", org: o, person: p, actor: { org: "mirqab", person: p.id }, admin: true, licensed: true, st: v } as never, Date.parse(AT), words as never)!;
+    expect(plan.title).toMatch(/renews its import licence/);
+    expect(`${plan.title} ${plan.body}`).not.toMatch(/your company's papers/);
   });
 });

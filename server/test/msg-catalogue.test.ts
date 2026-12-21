@@ -459,7 +459,7 @@ describe("every count from the catalogue", () => {
     const groups = [...by.entries()].filter(([s, ids]) => ids.length > 1 && !ids.every((id) => id.startsWith("n.")) && !bare(s)).map(([, ids]) => ids);
     const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
     const known = [...TWO_MEANINGS, ...TO_FOLD];
-    const NAMED = [["lead.asksOf.2", "bank.adviceWords.2", "link.eblRegisterWords.1", "filePage.stepStatus.1"], ["notice.submitDocument.8", "filePage.guideBy.1"], ["lead.planOf.612", "lead.planOf.779"], ["lead.planOf.3", "talkWords.messageToWords.1"], ["n.tariffLine", "n.row"]];
+    const NAMED = [["history.submitDocument.submitted", "history.submitDocument.submittedNamed"], ["lead.asksOf.2", "bank.adviceWords.2", "link.eblRegisterWords.1", "filePage.stepStatus.1"], ["notice.submitDocument.8", "filePage.guideBy.1"], ["lead.planOf.612", "lead.planOf.779"], ["lead.planOf.3", "talkWords.messageToWords.1"], ["n.tariffLine", "n.row"]];
     expect(groups.filter((g) => !known.some((k) => same(g, k)) && !NAMED.some((t) => g.every((id) => t.includes(id))))).toEqual([]);
     // (one folded leaves the list)
     expect(TO_FOLD.filter((k) => !groups.some((g) => same(g, k)))).toEqual([]);

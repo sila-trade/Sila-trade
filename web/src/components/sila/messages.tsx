@@ -160,7 +160,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
   const self = me.person.id;
   // the people there one writes to (none at Sila's desk, on a request link, or at a company working from a link)
   const people = other === OPERATOR || me.org.id === OPERATOR || me.via || !o || byLink(me.st, other) ? []
-    : Object.values(me.st.people).filter((p) => p.org === other && !p.left).sort((x, y) => Number(!!y.admin) - Number(!!x.admin) || L(x.name).localeCompare(L(y.name)));
+    // (never one only invited, not yet signed in: no one reads there; readiness audit ws1-26)
+    : Object.values(me.st.people).filter((p) => p.org === other && !p.left && !p.invited).sort((x, y) => Number(!!y.admin) - Number(!!x.admin) || L(x.name).localeCompare(L(y.name)));
   // and those gone from it whom this person wrote with: their conversation stays to read, written to no more
   const talked = new Set(me.st.messages.filter((m) => (m.from === other && m.to === me.org.id && m.toPerson === self) || (m.from === me.org.id && m.to === other && m.by === self && !!m.toPerson))
     .map((m) => (m.from === other ? m.by : m.toPerson)));

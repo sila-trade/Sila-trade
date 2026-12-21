@@ -496,6 +496,8 @@ for the file's particulars.
 | {name} named {name} to clear the shipment · {file} | سمّى الناقل {name} {name} لتخليص الشحنة · {file} | broker_named, update |
 | {name} opened a file for you: name your supplier | فتح {name} ملفاً لكم: سمّوا مورّدكم | notice only |
 | {name} opened a file for you: name your supplier · {file} | فتح {name} ملفاً لكم: سمّوا مورّدكم · {file} | new_file |
+| {name} opened a file for you | فتح {name} ملفاً لكم | notice only |
+| {name} opened a file for you · {file} | فتح {name} ملفاً لكم · {file} | new_file |
 | {name} pays for {name}' documents: sign its trust receipt for EUR {n}{ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file} | presented |
 | {name} pays for {name}' documents: sign its trust receipt for USD {n}{ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file} | presented |
 | {name} pays for {name}' documents: sign its trust receipt for USD {ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file} | presented |

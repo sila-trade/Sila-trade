@@ -344,6 +344,9 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     .filter((x) => x.status === "failed" || x.status === "expired").map((x) => x.person)) : new Set<string>();
   for (const p of people) {
     if (!govSide && shared(st.orgs[p.org]) && st.orgs[p.org]?.kind !== "operator") continue;
+    // (another company's person only invited, not signed in yet: no one to write to or name, and its invitation is that
+    // company's own business; readiness audit ws1-26: offered as a contact in Messages)
+    if (!admin && p.org !== v.org && p.invited) continue;
     const gone = p.org === v.org && p.invited ? notSent.get(p.email.trim().toLowerCase()) : undefined;
     if (gone) p.inviteMail = gone;
     if (p.org === v.org && bounced.has(p.id)) p.mailFailed = true;
