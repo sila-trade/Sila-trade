@@ -120,4 +120,5 @@ export const COMMAND_DESKS: Record<string, Ws[]> = {
   loadResearch: ["admin"],
   publishBan: ["admin"],
   liftBan: ["admin"],
+  withdrawMeasure: ["admin"],
 };

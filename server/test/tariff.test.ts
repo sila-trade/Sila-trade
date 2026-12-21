@@ -238,6 +238,22 @@ describe("a ban or its lift reaches the files a page at a time after the act (au
     await drainPages(pool);
     expect(await lifted()).toBe(1);
   });
+
+  it("a measure entered in error is withdrawn by Sila's reviewer, with why: it leaves Sila, and the files it was on hear it", async () => {
+    const SILA = seat("admin", "sila", "p-mariam");
+    await run(SILA, "publishBan", [{ body: "pafn", ref: "PAFN-M-2026-095", issued: "2026-10-01T09:00:00+03:00", hs: ["0910"], countries: ["IN"], action: "test",
+      product: { en: "Turmeric", ar: "كركم" }, hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]);
+    await drainPages(pool);
+    await expect(run(SILA, "withdrawMeasure", [{ body: "pafn", ref: "PAFN-M-2026-095", why: " " }])).rejects.toMatchObject({ refused: "no_reason" });
+    await expect(run(seat("agency", "pafn", "p-dana"), "withdrawMeasure", [{ body: "pafn", ref: "PAFN-M-2026-095", why: "no such circular" }])).rejects.toBeTruthy();
+    await run(SILA, "withdrawMeasure", [{ body: "pafn", ref: "PAFN-M-2026-095", why: "no such circular: entered in a test run" }]);
+    expect((await dbState(pool)).measures?.some((x) => x.ref === "PAFN-M-2026-095")).toBe(false);
+    const told = async () => (await fileOf("SF-26-0398")).events.filter((e) => /PAFN-M-2026-095/.test(e.action.en) && /in error/.test(e.action.en)).length;
+    expect(await told()).toBe(0);
+    await drainPages(pool);
+    expect(await told()).toBe(1);
+    expect((await dbState(pool)).audit.some((x) => /Withdrew .*PAFN-M-2026-095, entered on Sila in error: no such circular/.test(x.what.en))).toBe(true);
+  });
 });
 
 describe("a measure from an agency's circular names codes of Kuwait's tariff", () => {

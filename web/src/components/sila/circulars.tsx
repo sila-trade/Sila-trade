@@ -13,7 +13,7 @@ import { REQUIREMENT } from "@/lib/sila/regulation";
 import { type CircularReading, proposes, readCircular } from "@/lib/sila/regulation/circular";
 import { filesUnder, impactOf } from "@/lib/sila/regulation/impact";
 import { useMe } from "@/lib/sila/me";
-import { liftBan, publishBan } from "@/lib/sila/store";
+import { liftBan, publishBan, withdrawMeasure } from "@/lib/sila/store";
 import { dotted } from "@/lib/sila/tariff";
 import type { Measure, RegChange, State } from "@/lib/sila/types";
 import { couldntReadWords, fromCountriesWords, liftingCircularWords, liftsWords, removeCountryWords } from "@/lib/sila/watch-words";
@@ -241,6 +241,7 @@ export function Circulars({ st }: { st: State }) {
   const [checking, setChecking] = useState(false);
   const [recording, setRecording] = useState(false);
   const [lifting, setLifting] = useState<{ body: string; lifts: string[]; reading?: CircularReading } | null>(null);
+  const [withdrawing, setWithdrawing] = useState<{ ms: Measure[]; why: string } | null>(null);
   const reading = useMemo(() => (text.trim() ? readCircular(st, text) : undefined), [st, text]);
   if (!me) return null;
   // one line per circular: its body and number, with what it covers
@@ -266,7 +267,10 @@ export function Circulars({ st }: { st: State }) {
                   <div className="mt-0.5 text-muted">{m.action === "test" ? say(L_CIRCULARS_UI.everyConsignmentSampled2) : say(L_CIRCULARS_UI.importsSuspended2)} · {L(m.product)} · {upperFirst(L(m.hazard))} · {fmtDate(m.since, lang)}</div>
                   <div className="mt-0.5 text-faint"><span className="ltr font-mono">{listIn(codes.map(dotted), "en", { and: false })}</span>{lands.length ? ` · ${lands.map((c) => L(country(c))).join(say(L_CIRCULARS_UI.text))}` : ""}</div>
                 </div>
-                <button onClick={() => setLifting({ body: m.org, lifts: [m.ref] })} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(L_CIRCULARS_UI.theBodyLiftedIt)}</button>
+                <div className="flex gap-2">
+                  <button onClick={() => setLifting({ body: m.org, lifts: [m.ref] })} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(L_CIRCULARS_UI.theBodyLiftedIt)}</button>
+                  <button onClick={() => setWithdrawing({ ms, why: "" })} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(L_CIRCULARS_UI.enteredInError)}</button>
+                </div>
               </li>
             );
           })}
@@ -282,6 +286,21 @@ export function Circulars({ st }: { st: State }) {
         {text.trim() && <div className="mt-3"><ImpactOf st={st} text={text} /></div>}
       </Modal>
       {recording && <BanFormFor st={st} text={text} onClose={() => { setRecording(false); close(); }} />}
+      {withdrawing && (() => {
+        const m = withdrawing.ms[0], o = st.orgs[m.org];
+        const changes = [...new Set(withdrawing.ms.map((x) => x.circular?.change).filter((x): x is string => !!x))];
+        const go = () => { withdrawMeasure(me.actor, { body: m.org, ref: m.ref, why: withdrawing.why.trim(), ...(changes.length ? { changes } : {}) }); setWithdrawing(null); };
+        return (
+          <Modal open onClose={() => setWithdrawing(null)} title={say(L_CIRCULARS_UI.withdrawTitle)}
+            footer={<><button onClick={() => setWithdrawing(null)} className={btn.ghost}>{say(L_CIRCULARS_UI.close)}</button>
+              <Btn wait={needOf([[!withdrawing.why.trim(), L_CIRCULARS_UI.whyWithdrawn]])} onClick={go} className={btn.primary}>{say(L_CIRCULARS_UI.withdraw)}</Btn></>}>
+            <p className="text-[13.5px] font-semibold">{o ? L(o.short) : m.org} {m.ref}</p>
+            <p className="mt-1 text-[12.5px] text-muted">{say(L_CIRCULARS_UI.withdrawNote)}</p>
+            <label htmlFor="withdraw-why" className={cx(label, "mt-3")}>{say(L_CIRCULARS_UI.whyWithdrawn)}</label>
+            <textarea id="withdraw-why" dir="auto" rows={3} value={withdrawing.why} onChange={(e) => setWithdrawing({ ...withdrawing, why: e.target.value })} className={field} />
+          </Modal>
+        );
+      })()}
       {lifting && <LiftForm st={st} body={lifting.body} lifts={lifting.lifts} reading={lifting.reading} onClose={() => { setLifting(null); close(); }} />}
     </Card>
   );

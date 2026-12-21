@@ -63,6 +63,20 @@ describe("research records loaded for review", () => {
     expect(st.audit.some((x) => x.what.en === "Loaded 4 decisions from 4 research records for review")).toBe(true);
   });
 
+  it("a measure entered in error is withdrawn, with why: the file is no longer held, and its change waits for the reviewer again", () => {
+    const raw = open(["020714000015"], "PT");
+    const pt = change(COMMANDS.loadResearch(st, reviewer, { records: T2 }).loaded[0]);
+    approve(pt);
+    expect(runChecks(st, file(raw)).find((x) => x.key === "measures")).toMatchObject({ ban: true });
+    expect(() => COMMANDS.withdrawMeasure(st, importer, { body: "pafn", ref: "138/2026", why: "wrong" })).toThrow();
+    COMMANDS.withdrawMeasure(st, reviewer, { body: "pafn", ref: "138/2026", why: "recorded against the wrong decision", changes: [pt.id] });
+    expect((st.measures ?? []).some((m) => m.ref === "138/2026")).toBe(false);
+    expect(runChecks(st, file(raw)).find((x) => x.key === "measures")).toBeUndefined();
+    expect(change(pt.id)).toMatchObject({ state: "open" });
+    expect(file(raw).events.at(-1)!.action.en).toMatch(/entered on Sila in error \(recorded against the wrong decision\)/);
+    expect(st.audit[0].what.en).toMatch(/^Withdrew MOCI 138\/2026, entered on Sila in error/);
+  });
+
   it("a file loaded twice adds nothing; a decision recorded is not offered again", () => {
     const first = COMMANDS.loadResearch(st, reviewer, { records: T2 });
     approve(change(first.loaded[0]));

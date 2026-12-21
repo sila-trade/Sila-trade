@@ -192,6 +192,9 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
   publishBan: reach((c) => ({ command: "measureReaches", args: [c.result as string[]], where: "unreleased" })),
   liftBan: reach((c) => { const r = c.result as { lifted: string[]; kept: string[] }; const a = c.args[0] as { ref: string; body: string };
     return { command: "liftReaches", args: [r.lifted, r.kept, a.ref.trim(), a.body], where: "unreleased" }; }),
+  withdrawMeasure: reach((c) => {
+    const a = c.args[0] as { body: string; ref: string; why: string }, gone = (c.before?.measures ?? []).filter((m) => m.org === a.body && m.ref === a.ref.trim() && !m.lifted);
+    return gone.length ? { command: "withdrawReaches", args: [gone.map((m) => ({ hs: m.hs, ...(m.country ? { country: m.country } : {}), ...(m.exporter ? { exporter: m.exporter } : {}) })), a.body, a.ref.trim(), a.why.trim()], where: "unreleased" } : undefined; }),
   addRule: reach((c) => (rulesMoved(c) ? { command: "rulesReach", args: [rulesWere(c)], where: "undeclared" } : undefined)),
   toggleRule: reach((c) => (rulesMoved(c) ? { command: "rulesReach", args: [rulesWere(c)], where: "undeclared" } : undefined)),
   publishRules: reach((c) => (rulesMoved(c) ? { command: "rulesReach", args: [rulesWere(c)], where: "undeclared" } : undefined)),

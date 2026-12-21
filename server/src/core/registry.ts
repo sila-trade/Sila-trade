@@ -425,6 +425,8 @@ export const TYPED = {
   // what an act over the rules or the bans did, reaching the files a page at a time (actions.ts measureReaches, liftReaches, rulesReach)
   measureReaches: spec(t(PAGE_IDS, z.array(id).min(1).max(2000)), (a) => page(a[0] as string[]), { system: true }),
   liftReaches: spec(t(PAGE_IDS, z.array(id).min(1).max(2000), z.array(id).max(2000), text(80), id), (a) => page(a[0] as string[]), { system: true }),
+  withdrawReaches: spec(t(PAGE_IDS, z.array(z.object({ hs: z.string().regex(/^\d{2,12}$/), country: z.string().length(2).optional(), exporter: id.optional() }).strict()).min(1).max(2000), id, text(80), text(500)),
+    (a) => page(a[0] as string[]), { system: true }),
   rulesReach: spec(t(PAGE_IDS, z.object({ rules: z.array(z.unknown()).max(5000), posts: z.unknown() }).passthrough()), (a) => page(a[0] as string[]), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] })),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional(), perms: z.array(z.enum(PERMS)).max(PERMS.length).optional() }).strict()), () => ({})),
@@ -597,6 +599,10 @@ export const TYPED = {
   }).strict()), (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}) })),
   // the body's circular lifting its measure, recorded by Sila's reviewer: every file it can be on, its goods not released,
   // a page at a time after the act (ops/pages.ts liftReaches)
+  // Sila's reviewer withdraws a circular's measures entered on Sila in error; the files they were on hear it a page at a
+  // time after the act (ops/pages.ts withdrawReaches)
+  withdrawMeasure: spec(t(z.object({ body: id, ref: text(80), why: text(500), changes: z.array(id).max(50).optional() }).strict()),
+    (a) => ({ ...((a[0] as { changes?: string[] }).changes?.length ? { regChanges: (a[0] as { changes: string[] }).changes } : {}) })),
   liftBan: spec(t(z.object({ body: id, lifts: z.array(text(80)).min(1).max(20), ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(),
     // the part of the circulars it ends, where it ends only part (audit CR9-001): their goods, countries and regions
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).max(100).optional(), countries: z.array(z.string().length(2)).max(250).optional(),

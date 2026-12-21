@@ -8190,6 +8190,44 @@ export function liftReaches(st: State, _a: Actor | null, _ids: string[] | undefi
   }
 }
 
+/**
+ * Sila's reviewer withdraws a circular's measures entered on Sila in error (no such circular, or not what it says): they
+ * leave Sila, in force or lifted, the change they were recorded from waits for the reviewer again, and the audit keeps
+ * who entered them and who withdrew them, and why. A body's measure ends only by the body's own lift (liftBan): this
+ * undoes Sila's own entry, never the body's decision.
+ */
+export function withdrawMeasure(st: State, a: Actor, c: { body: string; ref: string; why: string; changes?: string[] }) {
+  need(canReviewRegulation(st, a), "not_sila", catalogued("refuse.notSila.3"));
+  const ref = c.ref.trim(), why = c.why.trim();
+  need(why, "no_reason", catalogued("refuse.noReason.11"));
+  const ms = (st.measures ?? []).filter((m) => m.org === c.body && m.ref === ref);
+  need(ms.length, "no_measure", catalogued("refuse.noMeasure"));
+  const by = measureBody(st, ms[0]);
+  // what those in force covered: the files they reached hear they no longer apply (those loaded, as measureReaches)
+  const scope = ms.filter((m) => !m.lifted).map((m) => ({ hs: m.hs, ...(m.country ? { country: m.country } : {}), ...(m.exporter ? { exporter: m.exporter } : {}) }));
+  st.measures = (st.measures ?? []).filter((m) => !ms.includes(m));
+  // (the change they were recorded from, named by the reviewer's screen: it waits again, to be recorded as it should be)
+  const from = new Set(ms.map((m) => m.circular?.change).filter((x): x is string => !!x));
+  for (const ch of (st.regChanges ?? []).filter((x) => from.has(x.id) && (c.changes ?? []).includes(x.id) && x.state === "measure")) { ch.state = "open"; delete ch.decided; }
+  withdrawReaches(st, a, undefined, scope, c.body, ref, why);
+  audit(st, a, "admin", renderBi(msg("audit.withdrawMeasure.1", { body: { text: by }, ref: { code: ref }, why: { code: why } }), { st }));
+  return ms.map((m) => m.id);
+}
+
+/**
+ * A measure withdrawn as entered in error, reaching the open files loaded it was on: on each file's history, to its
+ * importer and broker, and its checks run again; on the server a page of files at a time after the act (ops/pages.ts).
+ */
+export function withdrawReaches(st: State, _a: Actor | null, _ids: string[] | undefined, scope: { hs: string; country?: string; exporter?: string }[], bodyId: string, ref: string, why: string) {
+  if (!scope.length) return;
+  const short = st.orgs[bodyId]?.short ?? b(bodyId, bodyId), sila = { ...(st.orgs[OPERATOR]?.short ?? short), org: OPERATOR };
+  const what = renderBi(msg("act.measureWithdrawn", { body: { org: bodyId, named: bodyId }, ref: { code: ref }, why: { code: why } }), { st });
+  for (const s of st.shipments.filter((x) => scope.some((m) => measureCovers(st, x, m as Measure)))) {
+    if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, sila, "gov"); tell(st, "measure.withdrawn", { s, body: short, ref, what }); }
+    recheck(st, s);
+  }
+}
+
 /** What a circular's measures are, by the trade's name: a ban on the goods' import, or (sampling every consignment) a
  * precautionary measure (PAFN Resolution 6/2023 Art. 57–58). */
 /** A ban, or a precautionary measure short of one, as its notices name it (title.publishBan.1, title.liftBan.1). */
@@ -9168,13 +9206,13 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, measureReaches, liftReaches, rulesReach, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, measureReaches, liftReaches, withdrawReaches, rulesReach, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, addAccount, pickAccount,
   decideVerification, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
-  regulationChanged, decideRegChange, loadResearch, publishBan, liftBan, setDistribution, giveKyb, kybCarried } as const;
+  regulationChanged, decideRegChange, loadResearch, publishBan, liftBan, withdrawMeasure, setDistribution, giveKyb, kybCarried } as const;
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */
 const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "registerCompany", "joined", "addPaper", "renewPaper", "papersToAccounts", "recheckFiles", "retariffFiles",
@@ -9234,6 +9272,8 @@ export const NOT_BANK_ACTS: Partial<Record<keyof typeof RAW, string>> = {
   publishBan: "the banning body's instrument",
   liftBan: "the banning body's instrument",
   liftReaches: "the banning body's instrument, as liftBan recorded it, on each page of files it reaches",
+  withdrawMeasure: "the banning body's instrument Sila entered in error, withdrawn by Sila's reviewer",
+  withdrawReaches: "the banning body's instrument Sila withdrew, on each page of files it reaches",
 };
 export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) => [name, (st: State, ...rest: unknown[]) => {
   // an importer or a brokerage acts only once Sila has verified it

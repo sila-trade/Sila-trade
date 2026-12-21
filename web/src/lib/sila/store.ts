@@ -435,5 +435,6 @@ export const decideRegChange = (a: Actor, ...args: Args<"decideRegChange">) => d
 export const publishBan = (a: Actor, ...args: Args<"publishBan">) => done("publishBan", a, ...args);
 export const loadResearch = (a: Actor, ...args: Args<"loadResearch">) => command("loadResearch", a, ...args);
 export const liftBan = (a: Actor, ...args: Args<"liftBan">) => done("liftBan", a, ...args);
+export const withdrawMeasure = (a: Actor, ...args: Args<"withdrawMeasure">) => done("withdrawMeasure", a, ...args);
 export const sendMessage = (a: Actor, ...args: Args<"sendMessage">) => done("sendMessage", a, ...args);
 export const submitDocument = (a: Actor, ...args: Args<"submitDocument">) => done("submitDocument", a, ...args);

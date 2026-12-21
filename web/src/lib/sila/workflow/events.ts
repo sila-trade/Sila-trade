@@ -188,6 +188,10 @@ export const EVENTS = {
    * with its link to the file. */
   "sellerBank.named": (_st: unknown, x: { s: Pick<Shipment, "id" | "goods" | "payment">; seller: string; bank: string }): EventNotice[] =>
     [{ to: x.bank, title: msg("notice.nameSellerBank.1", { org: { org: x.seller }, role: { msg: sellerBankRoleSaid(x.s) }, file: { code: x.s.id } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "bank" }],
+  /** ...or withdrawn by Sila's reviewer, entered in error: the same, on each open file it was on. */
+  "measure.withdrawn": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; body: Bi; ref: string; what: Bi }): EventNotice[] =>
+    [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to,
+      title: fileTitled(x.s, msg("title.withdrawMeasure.1", { v: { text: x.body }, ref: { code: x.ref } })), body: x.what, href: "", file: x.s.id, mail: "update" as const })),
   /** A forwarder, a line or an agent declined what it was asked on a file: whoever names the next one (the supplier under
    * its terms, else the importer) hears why and what to do; the importer and its broker hear who names another. */
   "request.declined": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "broker">; by: string; as: string; namer: string; title: Words; why: string; next: Msg }): EventNotice[] =>

@@ -14,7 +14,7 @@ updated with every release.
 
 **Bans and measures in force** (the platform health page's "Bans and measures in force" line; audit t6-01): **Test**
 575 from the 75 decisions of the research, each read from its own text and recorded by Sila's reviewer on 21 December
-(KGAC 213, PAFN 362). Two more on Test are not real: a turmeric measure from India (PAFN-M-2026-048, and 044 lifted), entered through the reviewer's form during a by-hand run on 6 November with no circular behind it; to be removed. **Production**: none yet; the same 75 are recorded there at
+(KGAC 213, PAFN 362). A turmeric measure from India (PAFN-M-2026-044 and 048), entered by hand in a run on 6 November with no circular behind it, was deleted from Test's database on 21 December on the owner's word; such an entry is now withdrawn by Sila's reviewer as entered in error. **Production**: none yet; the same 75 are recorded there at
 launch, on the owner's word.
 
 ## Batches, in order (SS, TT, UU, VV and WW wait for Production)
