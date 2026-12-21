@@ -56,6 +56,19 @@ const round3 = (n: number) => roundTo(HOME.currency.code, n);
 const latest = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: Doc["type"]) =>
   docOf(st, s, type) ?? s.docs.map((id) => st.docs[id]).filter((d): d is Doc => d?.type === type).sort((a, b) => b.at.localeCompare(a.at))[0];
 
+/**
+ * What a D-rule invoice shows apart in its total after import (Kuwait's duty and taxes, the delivery after import): the
+ * one reading of the field, for the customs value (which takes it off the price once) and for the invoice's arithmetic
+ * (its lines and this make its total). 0 where the invoice shows nothing apart. Audit t3b-01: the arithmetic read the
+ * lines against the whole total and sent a correct invoice back; the correction it steered to under-valued the goods.
+ */
+export function shownAfterImport(d: Pick<Doc, "afterImport" | "total" | "incoterm"> | undefined, s: Pick<Shipment, "incoterm">): number {
+  if (!d) return 0;
+  const rule = incotermOf(d.incoterm).rule || incotermOf(s.incoterm).rule;
+  const off = d.afterImport, total = d.total ?? 0;
+  return /^D/.test(rule) && off !== undefined && off > 0 && off < total ? off : 0;
+}
+
 function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue {
   // (of an invoice shipped in partial shipments, the part this file carries: the goods imported are what customs values)
   const inv = shippedInvoice(st, s);
@@ -90,8 +103,8 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
   const insurance = part(insuranceInPrice(rule), ins, ins?.premium, false, ins?.premiumCurrency);
   // a D-term price that shows apart what it includes after import (Kuwait's duty and taxes, the delivery after import):
   // customs values the goods without it (WTO Valuation Agreement, note to Art. 1, which the GCC rules follow)
-  const off = inv?.afterImport;
-  const afterImport = inv && /^D/.test(rule) && off !== undefined && off > 0 && off < amount ? { kwd: kwdOf(off, cur(inv)), amount: off, currency: cur(inv) } : undefined;
+  const off = shownAfterImport(inv, s);
+  const afterImport = inv && off ? { kwd: kwdOf(off, cur(inv)), amount: off, currency: cur(inv) } : undefined;
   return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) - (afterImport?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed", rated,
     ...(termsOf(rule)?.sellerClears ? { dutyInPrice: true as const } : {}), ...(afterImport ? { afterImport } : {}) };
 }

@@ -12,7 +12,8 @@ import { deltaHolds, everyone } from "./delta";
 
 // No bursts of e-mail: the same e-mail to the same address goes once in half an hour, a conversation e-mails once until
 // it is read, an address gets a bounded number of Sila's e-mails an hour and a company has a bounded number sent for it.
-// Past these an e-mail is held, not sent; the work itself goes on.
+// Past an hour's number an e-mail waits for the next hour and goes with the others held for that person, as one; the
+// same e-mail again is held, never sent twice. The work itself goes on.
 
 let pool: Pool, close: () => Promise<void>;
 beforeAll(async () => {
@@ -30,7 +31,7 @@ let k = 0;
 // (every step: each company's screen brought up to date from the files it changed is its screen read again; delta.ts)
 const run = async (c: Caller, name: string, args: unknown[]) => deltaHolds(pool, await everyone(pool), () => execute(pool, c, name as never, args, `burst-${k++}`));
 /** what the outbox holds for these mails: going out, or held and why */
-const fate = async (ids: string[]) => (await pool.query<{ status: string; held: string | null }>("select status, payload->>'held' as held from outbox where kind = 'mail' and ref = any($1) order by id", [ids])).rows;
+const fate = async (ids: string[]) => (await pool.query<{ status: string; held: string | null; batch: string | null; later: boolean }>("select status, payload->>'held' as held, payload->>'batch' as batch, next_at > now() as later from outbox where kind = 'mail' and ref = any($1) order by id", [ids])).rows;
 
 describe("e-mail without bursts", () => {
   it("sends the same e-mail to the same address once in half an hour", async () => {
@@ -68,7 +69,7 @@ describe("e-mail without bursts", () => {
     expect(four.mails.length).toBeGreaterThan(0);
   });
 
-  it("holds an address's e-mails past its hourly number, and a company's past its own", async () => {
+  it("holds an address's e-mails past its hourly number, and a company's past its own, for the next hour", async () => {
     const insert = (n: number, email: (i: number) => string, token?: (i: number) => string) => tx(pool, async (q) => {
       const ids: string[] = [];
       for (let i = 0; i < n; i++) {
@@ -83,11 +84,18 @@ describe("e-mail without bursts", () => {
     // one address, many different e-mails in the hour
     const many = await insert(RECIPIENT_HOURLY + 5, () => "ops@burst-one.example");
     expect(await tx(pool, (q) => queueWorkflowMails(q, many, "org:burst-a"))).toBe(RECIPIENT_HOURLY);
-    expect((await fate(many)).filter((r) => r.held === "recipient")).toHaveLength(5);
+    // (held past the hour's number, never dropped: they wait for the next hour, together, as one e-mail; audit t8-10)
+    const waiting = (await fate(many)).filter((r) => r.held === "recipient");
+    expect(waiting).toHaveLength(5);
+    expect(waiting.every((r) => r.status === "pending" && r.later)).toBe(true);
+    expect(new Set(waiting.map((r) => r.batch)).size).toBe(1);
     // one company, many addresses
     const wide = await insert(SENDER_HOURLY + 3, (i) => `p${i}@burst-wide.example`);
     expect(await tx(pool, (q) => queueWorkflowMails(q, wide, "org:burst-b"))).toBe(SENDER_HOURLY);
-    expect((await fate(wide)).filter((r) => r.held === "sender")).toHaveLength(3);
+    expect((await fate(wide)).filter((r) => r.held === "sender" && r.status === "pending" && r.later)).toHaveLength(3);
+    // Sila's own acts (a ban its staff record) tell everyone at once: no company's budget
+    const told = await insert(SENDER_HOURLY + 3, (i) => `s${i}@burst-sila.example`);
+    expect(await tx(pool, (q) => queueWorkflowMails(q, told, "org:sila"))).toBe(SENDER_HOURLY + 3);
     // a party's link to a file goes whatever the hour brought it: a busy shipping agent asked on many files
     const links = await insert(RECIPIENT_HOURLY + 5, () => "ops@burst-agent.example", (i) => `tok-burst-${i}`);
     expect(await tx(pool, (q) => queueWorkflowMails(q, links, "org:burst-c"))).toBe(RECIPIENT_HOURLY + 5);

@@ -123,7 +123,9 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
     const person = m.person ? (await pool.query<{ data: Person; lang: string | null }>("select p.data, u.lang from people p left join users u on u.id = p.user_id where p.id = $1", [m.person])).rows[0] : undefined;
     const ship = m.shipment ? (await pool.query<{ data: Shipment }>("select data from shipments where id = $1", [m.shipment])).rows[0]?.data : undefined;
     const lang: "en" | "ar" = person?.lang === "ar" || person?.lang === "en" ? person.lang : langOfCountry(org?.country);
-    const url = m.token ? `${c.PUBLIC_URL}/request/?t=${encodeURIComponent(m.token)}` : `${c.PUBLIC_URL}${m.href ?? "/"}`;
+    const mixed = ms.some((x) => x.shipment !== m.shipment);
+    // (e-mails about several files open the reader's own desk, never one of the files)
+    const url = m.token ? `${c.PUBLIC_URL}/request/?t=${encodeURIComponent(m.token)}` : `${c.PUBLIC_URL}${mixed ? /^\/[a-z]+\//.exec(m.href ?? "")?.[0] ?? "/" : m.href ?? "/"}`;
     // (a contact who gave the company's name as their own is greeted as the company, by its own name on Sila)
     const asOrg = !!person && !!org && [org.name.en, org.short.en].some((n) => n.trim().toLowerCase() === person.data.name.en.trim().toLowerCase());
     // (a brokerage invited by its e-mail alone goes by it until it registers: greeted without a name)
@@ -131,9 +133,10 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
     // (a supplier of several reads its own goods, as on its screen: its invoices' lines once sent)
     const own = ship?.suppliers?.length ? ship.checklist.filter((i) => i.type === "INV" && i.owner === m.to && rowDocId(i)).map((i) => rowDocId(i)!) : [];
     const docs = own.length ? Object.fromEntries((await pool.query<{ id: string; data: Doc }>("select id, data from docs where id = any($1)", [own])).rows.map((r) => [r.id, r.data])) : {};
-    const file = ship ? fileFacts(docs, ship, m.to) : undefined;
+    const file = ship && !mixed ? fileFacts(docs, ship, m.to) : undefined;
     // the shipment's conversation for this person: from the importer's supplier, to the supplier's buyer, else the importer's
-    const threaded = !!ship && !ON_ITS_OWN.has(mailKind(m));
+    // (e-mails held past an hour's limit go together whatever their files, burst.ts: in no one file's conversation)
+    const threaded = !!ship && !ON_ITS_OWN.has(mailKind(m)) && !mixed;
     const side = !ship ? "of" : m.to === ship.importer ? "from" : m.to === ship.exporter || ship.suppliers?.includes(m.to) ? "to" : "of";
     const other = !threaded ? undefined : (await pool.query<{ data: Org }>("select data from orgs where id = $1", [side === "from" ? ship!.exporter : ship!.importer])).rows[0]?.data;
     const topic = threaded ? fileTopic(ship!.id, side, other?.short) : undefined;

@@ -139,6 +139,32 @@ describe("the duty at stake, as the file pays duty", () => {
   });
 });
 
+describe("a D-term invoice that shows apart what it includes after import (audit t3b-01)", () => {
+  // DAP Al-Rai: goods USD 16,120, the delivery after import USD 280 on a line of its own, total USD 16,400
+  const dap = (n: string, goods: number, after: number, total: number) => ({ number: n, currency: "USD", incoterm: "DAP Al-Rai", total, afterImport: after, grossKg: 2000, packages: 100,
+    lines: [{ ...fans("CN"), qty: 1000, unitPrice: goods / 1000, value: goods, netKg: 1800, grossKg: 2000, packages: 100 }] });
+  const math = (id: string) => file(id).checks.find((c) => c.key === "math");
+
+  it("its arithmetic holds whichever way it is written, and the goods are valued without the charge, once", () => {
+    const apart = open({ incoterm: "DAP Al-Rai" });
+    send(apart, "INV", dap(`NB-INV-${apart}`, 16120, 280, 16400));
+    expect(math(apart)?.state).toBe("pass");
+    expect(customsValue(st, file(apart)).invoice?.amount).toBe(16400);
+    expect(customsValue(st, file(apart)).afterImport?.amount).toBe(280);
+    // (the goods priced with it: the lines make the total)
+    const within = open({ incoterm: "DAP Al-Rai" });
+    send(within, "INV", dap(`NB-INV-${within}`, 16400, 280, 16400));
+    expect(math(within)?.state).toBe("pass");
+    expect(customsValue(st, file(within)).kwd).toBe(customsValue(st, file(apart)).kwd);
+  });
+
+  it("a total that is neither the lines nor the lines and the charge is sent back", () => {
+    const id = open({ incoterm: "DAP Al-Rai" });
+    send(id, "INV", dap(`NB-INV-${id}`, 16000, 280, 16400));
+    expect(math(id)?.state).toBe("fail");
+  });
+});
+
 describe("the export declaration's signal (G4)", () => {
   // the export declaration states USD 15,000 FOB: the invoice's USD 10,000 CIF is lower on a rule that includes more
   const declared = (id: string) => {

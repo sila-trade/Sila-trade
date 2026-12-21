@@ -1,4 +1,4 @@
-import { customsValue, valueUplift } from "./value";
+import { customsValue, shownAfterImport, valueUplift } from "./value";
 import { carriageOf, houseAgentRole } from "./mode-words";
 import { hasArrived } from "./arrival";
 import { countOf, counted, fragment, listed, msg, renderBi, type Msg } from "./msg";
@@ -2016,12 +2016,15 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         const half = 0.5 * 10 ** -minorUnits(d.currency ?? s.currency) + 1e-9;
         const lineBad = lines.filter((l) => Math.abs(l.qty * l.unitPrice - l.value) > half);
         const sum = lines.reduce((a, l) => a + l.value, 0);
-        const ok = !lineBad.length && Math.abs(sum - (d.total ?? 0)) <= half;
+        // (a D-rule invoice that shows apart what it includes after import, value.ts shownAfterImport, is written either way:
+        // its goods' lines priced with it, making the total, or without it, the charge its own line beside them; audit t3b-01)
+        const total = d.total ?? 0, extra = shownAfterImport(d, s);
+        const ok = !lineBad.length && (Math.abs(sum - total) <= half || (extra > 0 && Math.abs(sum + extra - total) <= half));
         // a line whose quantity times price isn't its amount is named first: the total can agree with the wrong amounts
         const said = ok ? renderBi(msg("engine.runChecks.1", { currency: { code: `${d.currency}` }, sum: { code: `${fmt(sum)}` } }))
           : lineBad.length ? renderBi(msg("check.validity.pass", { certs: { list: lineBad.map((l) => ({ text: fragment(msg("engine.lineProduct", { n: { code: `${lines.indexOf(l) + 1}` },
             qty: { code: fmt(l.qty) }, price: { code: fmt(l.unitPrice) }, product: { code: fmt(l.qty * l.unitPrice) }, value: { code: fmt(l.value) } })) })), join: "semi" } }))
-          : renderBi(msg("engine.linesTotal", { sum: { code: fmt(sum) }, total: { code: fmt(d.total ?? 0) } }));
+          : renderBi(msg("engine.linesTotal", { sum: { code: fmt(sum) }, total: { code: fmt(total) } }));
         return { d, ok, said: many ? renderBi(msg("engine.runChecks.2", { number: { code: `${d.number}` }, said: { text: said, noun: true } })) : said };
       });
       const bad = each.filter((x) => !x.ok);

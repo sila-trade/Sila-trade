@@ -1,13 +1,14 @@
 import { createHash } from "node:crypto";
 import type { Q } from "../db/q";
 import { AT_ONCE, type MailKind } from "@core/mail";
+import { OPERATOR } from "@core/gov";
 import { wakeFor } from "../ops/idle";
 import { windowStart } from "../auth/ratelimit";
 
 // E-mail without bursts. Sila e-mails what someone needs to know, and not in floods: the same e-mail to the same
 // address goes once in half an hour, an address gets at most RECIPIENT_HOURLY of Sila's workflow e-mails an hour, and
-// a company (or a request link) has Sila send at most SENDER_HOURLY for it an hour. Past any of these the e-mail is
-// held, not sent: the work goes on, and what it was about is in Sila (the notice, the file, the conversation). An
+// a company (or a request link) has Sila send at most SENDER_HOURLY for it an hour. Past an hour's limit the e-mail
+// waits for the next hour and goes in one e-mail with the others held for the same person, never dropped. An
 // e-mail carrying a party's link to a file is that party's only way to it: a busy agent or forwarder, asked on many
 // files in an hour, gets each (the sender's and the same e-mail's limits still hold).
 
@@ -35,6 +36,8 @@ export const batchMail = (b: { quiet: number; max: number }) => { batching = b; 
  * The window an e-mail waits in: its address and file, and the company and person it is for. One address several
  * companies use (a test mailbox, a person at two) gets each company's e-mails apart, under its own name and link.
  */
+/** The window of the e-mails held past an hour's limit for one person: sent together at the next hour, whatever files. */
+export const heldBatchOf = (to: string, org = "", person = "") => `held:${createHash("sha256").update(`${to}\n${org}\n${person}`).digest("hex").slice(0, 26)}`;
 export const batchOf = (to: string, shipment: string, org = "", person = "") => createHash("sha256").update(`${to}\n${shipment}\n${org}\n${person}`).digest("hex").slice(0, 32);
 
 /**
@@ -51,19 +54,32 @@ export async function queueWorkflowMails(q: Q, ids: string[], sender: string | n
     const m = byId.get(id);
     const to = m?.email?.trim().toLowerCase();
     // about a file, and not one to send at once: it waits with the file's other e-mails to this address
-    const batch = to && m?.shipment && batching.quiet > 0 && !(m.kind && AT_ONCE.has(m.kind)) ? batchOf(to, m.shipment, m.org ?? "", m.person ?? "") : undefined;
+    // (a round's reminders to someone with an account go as one e-mail listing their files, whatever the files: a supplier
+    // with 188 files open got 188; audit t8-10. A party by link gets each file's, its only way to that file)
+    const round = to && m?.kind === "reminder" && !m.link && batching.quiet > 0 ? `remind:${heldBatchOf(to, m.org ?? "", m.person ?? "").slice(5)}` : undefined;
+    const batch = round ?? (to && m?.shipment && batching.quiet > 0 && !(m.kind && AT_ONCE.has(m.kind)) ? batchOf(to, m.shipment, m.org ?? "", m.person ?? "") : undefined);
     const joins = batch ? ((await q.query<{ n: number }>("select count(*)::int as n from outbox where kind = 'mail' and status = 'pending' and payload->>'batch' = $1", [batch])).rows[0].n > 0) : false;
     let held: "sender" | "same" | "recipient" | undefined;
     if (to) {
       // ("the same" is the same subject and body: an e-mail joining a batch still waiting is never held for it, it goes
       // with the batch, a correction among them; audit UI-03)
       const same = createHash("sha256").update(`${to}\n${m?.subject ?? ""}\n${m?.body ?? ""}`).digest("hex").slice(0, 32);
-      if (sender && (await bump(q, `mailout:${sender}`, 3600)) > SENDER_HOURLY) held = "sender";
+      // (Sila's own acts, a ban or a lift its staff record, tell everyone it concerns at once: never under a company's cap)
+      if (sender && sender !== `org:${OPERATOR}` && (await bump(q, `mailout:${sender}`, 3600)) > SENDER_HOURLY) held = "sender";
       else if (!joins && (await bump(q, `mailsame:${same}`, SAME_MINUTES * 60)) > 1) held = "same";
       // an e-mail joining one already waiting adds no e-mail to the address's hour
       else if (!joins && !m?.link && (await bump(q, `mailto:${to}`, 3600)) > RECIPIENT_HOURLY) held = "recipient";
     }
-    if (held) { await q.query("insert into outbox (kind, ref, payload, status) values ('mail', $1, $2, 'held')", [id, { mail: id, held }]); continue; }
+    // the same e-mail again within the half hour is the one already sent: held, never sent twice
+    if (held === "same") { await q.query("insert into outbox (kind, ref, payload, status) values ('mail', $1, $2, 'held')", [id, { mail: id, held }]); continue; }
+    // past an hour's limit an e-mail is never dropped (audit t8-10: a ban's 6,126 held and never sent): it waits for the
+    // next hour, with every other held for the same person, and goes as one e-mail listing them
+    if (held) {
+      const later = heldBatchOf(to!, m?.org ?? "", m?.person ?? "");
+      await q.query("insert into outbox (kind, ref, payload, next_at) values ('mail', $1, $2, date_trunc('hour', now()) + interval '1 hour')", [id, { mail: id, held, batch: later }]);
+      wakeFor(3_660_000 - (Date.now() % 3_600_000));
+      continue;
+    }
     if (!batch) { await q.query("insert into outbox (kind, ref, payload) values ('mail', $1, $2)", [id, { mail: id }]); out++; continue; }
     await q.query("insert into outbox (kind, ref, payload) values ('mail', $1, $2)", [id, { mail: id, batch }]);
     // the window moves on with each e-mail, never past its limit from the first

@@ -74,7 +74,7 @@ describe("a file's e-mails to one address, as one", () => {
     expect(both.every((r) => r.due > 50 && r.due < 70)).toBe(true);
   });
 
-  it("keeps files and addresses apart, and sends a reminder, or an e-mail about no file, at once", async () => {
+  it("keeps files and addresses apart, and sends an e-mail about no file at once", async () => {
     const ids = await queue([
       { shipment: "SF-26-0903", subject: "Packing list submitted · SF-26-0903" },
       { shipment: "SF-26-0904", subject: "Packing list submitted · SF-26-0904" },
@@ -84,10 +84,32 @@ describe("a file's e-mails to one address, as one", () => {
     ]);
     const r = await rows(ids);
     expect(new Set(r.slice(0, 3).map((x) => x.payload.batch)).size).toBe(3);
-    expect(r.slice(3).every((x) => !x.payload.batch && x.due <= 1)).toBe(true);
-    // the two at once go now; the three waiting stay
-    expect(await drainOutbox(pool, config(), quiet)).toBe(2);
+    // (a reminder waits with the round's others to the same person: the next case)
+    expect(String(r[3].payload.batch)).toMatch(/^remind:/);
+    expect(!r[4].payload.batch && r[4].due <= 1).toBe(true);
+    // the one at once goes now; the four waiting stay
+    expect(await drainOutbox(pool, config(), quiet)).toBe(1);
     expect((await rows(ids)).slice(0, 3).every((x) => x.status === "pending")).toBe(true);
+  });
+
+  it("sends a round's reminders to one person as one e-mail opening their desk; by link, each file's own", async () => {
+    const ids = await queue([
+      { shipment: "SF-26-0911", subject: "Still needed · SF-26-0911", kind: "reminder", email: "round@batch.example.org" },
+      { shipment: "SF-26-0912", subject: "Still needed · SF-26-0912", kind: "reminder", email: "round@batch.example.org" },
+      { shipment: "SF-26-0913", subject: "Still needed · SF-26-0913", kind: "reminder", email: "round@batch.example.org" },
+    ]);
+    const links = await queue([
+      { shipment: "SF-26-0911", subject: "Still needed · SF-26-0911", kind: "reminder", email: "agent@batch.example.org", token: "tok-round-1" },
+      { shipment: "SF-26-0912", subject: "Still needed · SF-26-0912", kind: "reminder", email: "agent@batch.example.org", token: "tok-round-2" },
+    ]);
+    expect(new Set((await rows(ids)).map((x) => x.payload.batch)).size).toBe(1);
+    expect((await rows(links)).every((x) => !x.payload.batch)).toBe(true);
+    await close_(ids);
+    expect(await drainOutbox(pool, config(), quiet)).toBe(3);
+    const sent = (await rows(ids)).find((x) => x.status === "sent" && !!x.payload.rendered)!.payload.rendered as { text: string };
+    for (const id of ["SF-26-0911", "SF-26-0912", "SF-26-0913"]) expect(sent.text).toContain(id);
+    expect(sent.text).toContain("/trade/");
+    expect(sent.text).not.toContain("/trade/shipment/?id=");
   });
 
   it("keeps apart the companies one address serves: each gets its own e-mail, never another's news", async () => {
