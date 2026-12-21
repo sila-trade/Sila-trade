@@ -101,7 +101,7 @@ const tap = http.createServer((req, res) => {
   await p.getByRole("button", { name: "The payment goes through" }).click();
   await p.waitForURL(/\/trade\/settings\/\?payment=paid/, { timeout: 15000 }); await p.waitForTimeout(1500);
   { const x = await card.innerText();
-    ok(/Your payment is received/.test(x) && /Balance: KWD\s?55\.000/.test(x) && /Paid by KNET \(SIM_/.test(x), "a test payment that goes through is added, its reference Sila's test payment's"); }
+    ok(/Your payment is received/.test(x) && /Balance: KWD\s?55\.000/.test(x) && /Test payment, no money moved \(SIM_/.test(x), "a test payment that goes through is added, its reference Sila's test payment's"); }
   // (the page answers only the payment's own payer, and only once)
   const used = (await card.innerText()).match(/SIM_[0-9a-f]+/)?.[0];
   await p.goto(`${B}/pay/simulated/?id=${used}`); await p.waitForTimeout(1500);

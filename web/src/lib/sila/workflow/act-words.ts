@@ -1324,14 +1324,14 @@ const originalsSentNews = (st: St, s: Shipment): Form | undefined => {
 };
 /** The original bills in the importer's hands, to its broker: one goes to the agent against the bank's shipping guarantee
  * given meanwhile, else the broker is given one, endorsed, to collect the delivery order. */
-export const billsInLine = (st: Partial<Pick<State, "orgs" | "docs">>, s: Shipment): Msg => {
-  const agent = s.agent && st.orgs?.[s.agent] ? st.orgs[s.agent].short : agentOf(st as never, s);
+export const billsInLine = (st: Pick<State, "orgs" | "docs">, s: Shipment): Msg => {
+  const agent = s.agent && st.orgs[s.agent] ? st.orgs[s.agent].short : agentOf(st as never, s);
   return guaranteeOut(s) ? msg("notice.receiveBills.3", { imp: { org: s.importer }, agent: agentIs(st as never, s) })
     // (by land, a multimodal bill's goods are delivered against an original: no agent, no delivery order)
     : s.mode === "land" ? msg("notice.receiveBills.land", { imp: { org: s.importer, role: true } })
     // (endorsed or signed as the bill's consignee box has it, as every screen says: a straight bill isn't endorsed, ws4-14)
     : msg("notice.receiveBills.4", { imp: { org: s.importer, role: true }, agent: { text: { en: agent.en.replace(/\.$/, ""), ar: agent.ar.replace(/\.$/, "") } }, order: { docType: "DO" },
-      endorsed: { msg: endorsedMsg({ orgs: st.orgs ?? {}, docs: st.docs ?? {} }, s, "it") } });
+      endorsed: { msg: endorsedMsg(st, s, "it") } });
 };
 /** The shipment a brokerage is asked to clear, for its request's e-mail: its goods, and from whom. */
 export const askBrokerLine = (st: Partial<Pick<State, "orgs">>, s: Shipment): Bi => renderBi(msg("act.askBroker.1", { id: { code: s.id }, goods: { text: s.goods },

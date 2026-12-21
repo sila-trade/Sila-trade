@@ -140,8 +140,12 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
 export const nameKey = (name: string) => nameWords(name.replace(/&/g, " and ")).join("");
 /** Another company on Sila (not removed) by the same name: the same company registered twice, or one passing as another. */
 /** A company whose application Sila rejected and never verified since. */
-const refusedOrg = (st: Partial<Pick<State, "verifications">>, x: Org) => x.verified !== "verified"
-  && (st.verifications ?? []).filter((v) => v.org === x.id && !v.person).sort((p, q) => p.at.localeCompare(q.at)).at(-1)?.state === "rejected";
+function refusedOrg(st: Partial<Pick<State, "verifications">>, x: Org) {
+  if (x.verified === "verified") return false;
+  let last: Verification | undefined;
+  for (const v of st.verifications ?? []) if (v.org === x.id && !v.person && (!last || v.at >= last.at)) last = v;
+  return last?.state === "rejected";
+}
 export function sameNameOn(st: Pick<State, "orgs"> & Partial<Pick<State, "verifications">>, o: Org): Org | undefined {
   const key = nameKey(o.name.en);
   return key ? Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && !refusedOrg(st, x) && nameKey(x.name.en) === key) : undefined;
