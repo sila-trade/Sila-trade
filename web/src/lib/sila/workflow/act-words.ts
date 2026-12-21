@@ -24,7 +24,7 @@ import { arFem, lowerFirst, upperFirst } from "../../i18n";
 import { versionChanges } from "../doc-words";
 import { collectsAtPremises, modeTerms, termOf } from "../mode-words";
 import { certBody, originalsOwed, originalsWhat, originalsWhatList, sentSet } from "../originals";
-import { brokerAwaited, brokerDeclinedOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
+import { brokerAwaited, brokerDeclinedOf, brokerOffOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
@@ -1091,7 +1091,12 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
       // nowhere: the full walks, 10 December)
       const awaited = brokerAwaited(s);
       if (appoint && importerSeat(s, org) && l.act.state === "open" && awaited && awaited !== s.broker && st.orgs?.[awaited]?.member)
-        return { tone: "do", title: actMsg(s, l.act, "do", st), body: msg("fileWords.brokerLineWords.2", { awaited: { org: awaited } }) }; }
+        return { tone: "do", title: actMsg(s, l.act, "do", st), body: msg("fileWords.brokerLineWords.2", { awaited: { org: awaited } }) };
+      // (its broker came off it as the appointment ended: who ended it and when lead the choice of another, never the
+      // plain "appoint your broker" of a file that never had one; audit t3b-11)
+      const off = brokerOffOf(s);
+      if (off && appoint && importerSeat(s, org) && l.act.state === "open" && !awaited && !s.broker)
+        return { tone: "do", title: msg(off.by === off.org ? "lead.brokerOff.ended" : "lead.brokerOff.endedByYou", { broker: { org: off.org }, at: { date: off.at } }), body: msg("lead.planOf.685") }; }
     // (its last surrender refused, its charges unpaid or a hold: who refused it and why lead, then the surrender again, to
     // the same company once put right; R22e)
     if (l.act.act.id === "ebl.surrender") { const last = lastEblStep(eblHeldDoc(st, s, org), "surrendered");

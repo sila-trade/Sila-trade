@@ -3,7 +3,7 @@ import type { Bi } from "../i18n";
 import { regimeOf } from "./agency";
 
 import { PARTY, roleOf } from "./parties";
-import type { Me, Perm, State } from "./types";
+import type { Mandate, Me, Perm, State } from "./types";
 import { permsOf } from "./roles";
 import { CONTACT } from "./home";
 import { catalogued } from "./catalogued";
@@ -87,6 +87,16 @@ export const signAppointmentWords = (broker: string): Bi => renderBi(msg("org.si
 /** A broker the importer invited or appointed, until it registers; then, on Sila, its appointment to sign. */
 export const invitedOnWords = (at: string): Bi => renderBi(msg("orgWords.top.34", { at: { date: at } }));
 export const appointmentSignedOnWords = (at: string): Bi => renderBi(msg("orgWords.top.35", { at: { date: at } }));
+/** An appointment's standing as a date: since when it runs, or, ended, when and how it ended, with the reason a declining
+ * broker gave, whichever way it ended (A to Z audit ws2-21, ws2-22). */
+/** The day an appointment ended (declined, or ended by either side); one recorded before the end was kept, the day it began. */
+export const appointmentEndedOn = (m: Pick<Mandate, "from" | "declined" | "ended">) => m.ended?.at ?? m.declined ?? m.from;
+export const appointmentDateWords = (m: Pick<Mandate, "from" | "state" | "declined" | "ended">) => {
+  if (m.state !== "ended") return msg("countWords.sinceWords.1", { at: { date: m.from } });
+  const at = appointmentEndedOn(m), why = m.ended?.reason;
+  return m.declined ? (why ? msg("orgWords.declinedOn.why", { at: { date: at }, why: { code: why } }) : msg("orgWords.declinedOn", { at: { date: at } }))
+    : msg("orgWords.endedOn", { at: { date: at } });
+};
 export const onSilaSignWords = (st: Pick<State, "orgs">, broker: string): Bi => fragment(msg("orgWords.top.36", { broker: { org: broker } }), { st });
 export const invitationEmailedWords = (st: Pick<State, "orgs">, broker: string): Bi => renderBi(msg("orgWords.top.37", { broker: { org: broker } }), { st });
 /** A brokerage's conversation with a client, each message tied to its file. */

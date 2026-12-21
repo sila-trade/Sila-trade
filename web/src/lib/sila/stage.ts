@@ -50,6 +50,8 @@ export const brokerAsked = (st: Partial<Pick<State, "mandates">>, s: Pick<Shipme
 };
 /** The last brokerage asked that declined the shipment, with its reason, until another broker has it. */
 export const brokerDeclinedOf = (s: Pick<Shipment, "brokerDeclined">) => s.brokerDeclined;
+/** The broker that came off the file as its appointment ended, with when and who ended it (audit t3b-11). */
+export const brokerOffOf = (s: Pick<Shipment, "brokerOff">) => s.brokerOff;
 
 /** The party the importer left the customs clearance to, as it opened the file: its record. */
 export const clearanceOf = (s: Pick<Shipment, "clearance">) => s.clearance;

@@ -106,9 +106,10 @@ function Profile() {
             <Card>
               <CardHeader title={say(BROKER_CLIENTS_UI.appointment)} />
               <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
-                <div className="flex justify-between gap-3"><span className="text-muted">{say(BROKER_CLIENTS_UI.since)}</span><span>{page.appointed && say(page.appointed.since)}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted">{say(page.appointed?.ended ? BROKER_CLIENTS_UI.ended : BROKER_CLIENTS_UI.since)}</span><span>{page.appointed && say(page.appointed.since)}</span></div>
                 {page.appointed?.authorization && <div className="flex justify-between gap-3"><span className="text-muted">{say(BROKER_CLIENTS_UI.authorization)}</span><span className="text-end">{say(page.appointed.authorization)}</span></div>}
-                <div className="flex items-center gap-1.5 border-t border-line pt-2.5 text-muted">
+                {/* (an ended appointment consents to nothing and is handled by no one: its card says when it ended; ws2-22) */}
+                {m.state !== "ended" && <><div className="flex items-center gap-1.5 border-t border-line pt-2.5 text-muted">
                   {m.outside ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{say(BROKER_CLIENTS_UI.customsPerFile)}</>
                     : m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{say(BROKER_CLIENTS_UI.consentsToShareFilesWith)}</> : <><ShieldOff className="size-4 shrink-0" />{say(BROKER_CLIENTS_UI.noConsentToShareWith)}</>}
                 </div>
@@ -131,7 +132,7 @@ function Profile() {
                       <button onClick={() => setPicking(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
                     </div>
                   </div> : <button onClick={() => setPicking(m.team ?? [])} className="mt-1 text-[12.5px] font-medium text-accent-text">{say(BROKER_CLIENTS_UI.changeWhoHandlesIt)}</button>)}
-                </div>
+                </div></>}
                 {/* the broker ends its appointment too (Civil Code, the agent's withdrawal): the files not declared go back to the client */}
                 {m.state === "active" && <div className="border-t border-line pt-2.5">
                   {ending ? <div className="space-y-2">
@@ -148,7 +149,7 @@ function Profile() {
 
           <Card>
             <CardHeader title={say(BROKER_CLIENTS_UI.companyPapers)} sub={say(BROKER_CLIENTS_UI.keptOnceAndAddedTo)} />
-            {page.papers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(BROKER_CLIENTS_UI.noneYet)}</p> : (
+            {page.papers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(page.papersNone)}</p> : (
               <ul className="divide-y divide-line text-[12.5px]">
                 {page.papers.map((p) => <li key={p.data.doc} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(p.name)}</span><span className={cx(p.data.soon ? "font-medium text-warn" : "text-muted")}>{say(p.until)}</span></li>)}
               </ul>

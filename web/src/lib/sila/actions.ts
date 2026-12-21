@@ -5674,11 +5674,12 @@ export function acceptAppointment(st: State, a: Actor, importer: string) {
 export function declineAppointment(st: State, a: Actor, importer: string, reason?: string) {
   need(canAnswerAppointment(st, a, importer), "not_asked", catalogued("refuse.notAsked.4"));
   const m = st.mandates.find((x) => x.importer === importer && x.broker === a.org && x.state === "requested")!;
+  const why = reason?.trim();
   m.state = "ended";
   m.declined = now();
+  m.ended = { at: m.declined, by: a.org, ...(why ? { reason: why.slice(0, 500) } : {}) };
   const files = askedFiles(st, importer, a.org);
   offRequests(st, files.map((x) => x.id));
-  const why = reason?.trim();
   for (const s of files) {
     delete s.awaitingBroker;
     delete s.brokerAskedAt;
@@ -5772,6 +5773,7 @@ function attachAppointment(st: State, s: Shipment, broker: string) {
 /** A file goes to its broker: what the one before owed on it moves to them, and a copy of its appointment in force is the file's paper. */
 function giveToBroker(st: State, s: Shipment, broker: string) {
   delete s.brokerDeclined;
+  delete s.brokerOff;
   // the declaration another brokerage prepared or approved was its act under its appointment: the new broker prepares
   // its own (Common Customs Law Art. 110-111; audit CR8-001)
   if (s.broker && s.broker !== broker && (s.declaration.state === "draft" || s.declaration.state === "approved")) {
@@ -6019,7 +6021,7 @@ export function endMandate(st: State, a: Actor, id: string) {
   // one nobody signed yet is withdrawn: it never appointed anyone (the files waiting for the brokerage to register and
   // accept them wait for another broker, brokerOff)
   if (m.state === "pending") {
-    brokerOff(st, m.importer, m.broker);
+    brokerOff(st, m.importer, m.broker, false, a.org);
     st.mandates = st.mandates.filter((x) => x.id !== id);
     audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.1", { broker: { org: m.broker } }), { st }));
     return;
@@ -6029,9 +6031,10 @@ export function endMandate(st: State, a: Actor, id: string) {
   const left = st.orgs[m.importer]?.member ? [] : st.shipments.filter((x) => x.importer === m.importer && x.broker === m.broker && !x.cancelled && !isDeclared(x));
   needSaid(!left.length, "client_files_open", msg("refuse.clientFilesOpen", { client: { org: m.importer }, n: { n: left.length } }), { st });
   m.state = "ended";
+  m.ended = { at: now(), by: a.org };
   // (an approved declaration not filed yet comes off too: the appointment it was approved under no longer authorises its
   // filing, audit FL-02; a company closing keeps its approved declarations to file, OD-18, closeCompany)
-  brokerOff(st, m.importer, m.broker, true);
+  brokerOff(st, m.importer, m.broker, true, a.org);
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.2", { doc: { docType: "MANDATE" }, id: { code: `${id}` } })));
   // the other side is told, by e-mail too: an importer, to name another broker for its files not yet declared (manual
   // run E2: the brokerage ended it, the importer's files lost their broker, and the importer heard of it only in Sila)
@@ -6043,12 +6046,15 @@ export function endMandate(st: State, a: Actor, id: string) {
  * files not yet declared, what it held goes back to the importer, and each file waits for a broker again. `approved`: the
  * files whose declaration is approved and not filed yet too (the importer or the broker ended the appointment).
  */
-function brokerOff(st: State, importer: string, broker: string, approved = false) {
+function brokerOff(st: State, importer: string, broker: string, approved = false, by?: string) {
+  // (the files say who ended the appointment, and when, until another broker has them: audit t3b-11)
+  const ended = by ? { org: broker, at: now(), by } : undefined;
   // (and the files that asked it and wait for its answer, or for it to register: each waits for another broker, told so
   // as the files it took are; manual run E2, the brokerage ended it while a file waited for it, which lost its broker
   // with nothing on the file or to the importer)
   for (const s of st.shipments.filter((x) => x.importer === importer && x.awaitingBroker === broker && x.broker !== broker && !x.cancelled && !isDeclared(x))) {
     delete s.awaitingBroker; delete s.brokerAskedAt;
+    if (ended) s.brokerOff = ended;
     addEvent(s, now(), renderBi(msg("history.brokerOff.asked", { broker: { org: broker } }), { st }), SILA);
     tell(st, "broker.off", { s, broker });
   }
@@ -6058,6 +6064,7 @@ function brokerOff(st: State, importer: string, broker: string, approved = false
       else if (it.owner === broker && isOpen(it)) it.owner = importer;
     }
     delete s.broker;
+    if (ended) s.brokerOff = ended;
     addEvent(s, now(), renderBi(msg("history.brokerOff.1", { broker: { org: broker } }), { st }), SILA);
     // the declaration its people prepared was an act under the appointment: it doesn't pass to the next broker, which
     // is appointed as the first was and prepares its own (History keeps who prepared this one)

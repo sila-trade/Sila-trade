@@ -991,6 +991,8 @@ export const MESSAGES = {
   "lead.planOf.678": { en: "Upload the transfer confirmation", ar: "ارفعوا تأكيد التحويل" },
   "lead.planOf.680": { en: "Pay what the proforma asks before shipment{valid, select, yes { within the proforma's validity, by {validUntil}} other {}} through your bank, outside Sila. Then upload your bank's transfer confirmation, the MT103, or mark it paid. The supplier ships once the money reaches its account.", ar: "ادفعوا ما تطلبه الفاتورة المبدئية قبل الشحن{valid, select, yes { خلال مدة سريان الفاتورة المبدئية، بحلول {validUntil}} other {}} عبر بنككم خارج صلة. ثم ارفعوا تأكيد التحويل من بنككم، رسالة MT103، أو علّموها مدفوعة. ويشحن المورد البضاعة بعد وصول المبلغ إلى حسابه.", p: { valid: "key", validUntil: "date" } },
   "lead.planOf.681": { en: "I have paid", ar: "دفعنا" },
+  "lead.brokerOff.ended": { en: "{broker} ended its appointment on {at}", ar: "أنهى {broker} تفويضه في {at}", p: { broker: "org", at: "date" } },
+  "lead.brokerOff.endedByYou": { en: "You ended {broker}'s appointment on {at}", ar: "أنهيتم تفويض {broker} في {at}", p: { broker: "org", at: "date" } },
   "lead.planOf.685": { en: "Choose another broker for it: one you appointed, a brokerage on Sila, or invite yours.", ar: "اختاروا لها مخلّصاً آخر: مخلّصاً فوّضتموه، أو مكتب تخليص في صلة، أو ادعوا مخلّصكم." },
   "lead.planOf.687": { en: "Choose the broker", ar: "اختاروا المخلّص" },
   "lead.planOf.688": { en: "Surrender the eBL", ar: "سلّموا سند الشحن الإلكتروني" },
@@ -2309,6 +2311,9 @@ export const MESSAGES = {
   "fileWords.declarationCardWords.2": { en: "About the {doc}", ar: "بخصوص {doc}", p: { doc: "text" } },
 
   // ---------------------------------------------------------------- org-words.ts, as it says each
+  "orgWords.endedOn": { en: "ended on {at}", ar: "انتهى في {at}", p: { at: "date" } },
+  "orgWords.declinedOn": { en: "declined on {at}", ar: "اعتُذر عنه في {at}", p: { at: "date" } },
+  "orgWords.declinedOn.why": { en: "declined on {at}: {why}", ar: "اعتُذر عنه في {at}: {why}", p: { at: "date", why: "code" } },
   "orgWords.top.1": { en: "a password of at least 12 characters ({n} so far)", ar: "كلمة مرور من 12 حرفاً على الأقل ({n} حتى الآن)", p: { n: "n" } },
   "orgWords.top.2": { en: "{broker} invited you to Sila, to appoint it as your customs broker. Register, then sign the appointment.", ar: "دعاكم {broker} إلى صلة لتفوّضوه مخلّصاً جمركياً لكم. سجّلوا، ثم وقّعوا التفويض.", p: { broker: "text" } },
   "orgWords.top.3": { en: "{importer} has appointed you as its customs broker. Register your brokerage: the appointment waits for your answer in Sila.", ar: "فوّضكم المستورد {importer} مخلّصاً جمركياً له. سجّلوا مكتبكم، وينتظر التفويض ردّكم في صلة.", p: { importer: "text" } },
