@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { hidden, publicPages, robotsTxt, searchHost, sitemapXml } from "../src/http/search";
+import { hidden, MOVED, movedTo, publicPages, robotsTxt, searchHost, sitemapXml } from "../src/http/search";
 
 // What search engines may read (the owner, 2 November): Production's public pages at its own domain, nothing on Test,
 // nothing at Render's address, never someone's work, a link, sign-in or the API.
@@ -18,8 +18,17 @@ describe("search engines", () => {
     expect(searchHost({ PUBLIC_URL: "http://localhost:8080", SANDBOX: "off" })).toBeUndefined();
   });
 
+  it("sends every page that moved to a public page that has not moved, with or without its slash and query", () => {
+    for (const [from, to] of Object.entries(MOVED)) {
+      expect(hidden(prod, at(to))).toBe(false);
+      expect(MOVED[to]).toBeUndefined();
+      for (const u of [from, from.replace(/\/$/, ""), `${from}?lang=ar`]) expect(movedTo(u)).toBe(to);
+    }
+    expect(movedTo("/about/")).toBeUndefined();
+  });
+
   it("leaves out the workspaces, links, sign-in and the API, and anything at another address", () => {
-    for (const u of ["/", "/about/", "/solutions/brokers/", "/platform/checks/", "/faq/"]) expect(hidden(prod, at(u))).toBe(false);
+    for (const u of ["/", "/about/", "/solutions/brokers/", "/platform/how-it-works/", "/faq/"]) expect(hidden(prod, at(u))).toBe(false);
     for (const u of ["/api/health", "/trade/", "/trade/shipment/?id=SF-26-01088", "/broker", "/customs/pack/", "/agency/", "/admin/",
       "/request/?t=abc", "/accept/", "/join/", "/login/", "/account/", "/workspaces/", "/show/", "/reset-password/", "/register/", "/pay/simulated/"]) expect(hidden(prod, at(u))).toBe(true);
     expect(hidden(prod, at("/about/", "sila-production.onrender.com"))).toBe(true);

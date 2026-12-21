@@ -26,7 +26,7 @@ export type Scene = {
 };
 
 export type ShowPage =
-  | "trade/shipment" | "trade/shipments" | "trade/home" | "trade/bank-set" | "broker/home" | "broker/declaration" | "broker/package" | "customs/home"
+  | "trade/shipment" | "trade/shipments" | "trade/home" | "trade/new" | "trade/bank-set" | "broker/home" | "broker/declaration" | "broker/package" | "customs/home"
   | "customs/arrivals" | "customs/pack" | "customs/brief" | "agency/home" | "agency/file" | "request" | "request/bank-set";
 
 const IMPORTER = { ws: "trade", org: "gulf", person: "p-fatima" } as const;
@@ -38,18 +38,20 @@ const PAI = { ws: "agency", org: "pai", person: "p-sara" } as const;
 
 export const SCENES = {
   hero: { title: { en: "A shipment file in Sila: the documents the shipment needs, who owes each one and by when", ar: "ملف شحنة في صلة: المستندات التي تحتاجها الشحنة، ومن عليه كل مستند ومتى" }, page: "trade/shipment", params: { id: "SF-26-0412" }, hash: "documents", as: IMPORTER, height: 680, phoneHeight: 600 },
-  file: { title: { en: "A shipment file", ar: "ملف شحنة" }, page: "trade/shipment", params: { id: "SF-26-0412" }, as: IMPORTER, height: 600 },
-  documents: { title: { en: "The file's documents", ar: "مستندات الملف" }, page: "trade/shipment", params: { id: "SF-26-0412" }, hash: "documents", as: IMPORTER, height: 620 },
+  file: { title: { en: "A shipment file", ar: "ملف شحنة" }, page: "trade/shipment", params: { id: "SF-26-0377" }, as: IMPORTER, height: 600 },
+  open: { title: { en: "Opening a shipment file", ar: "فتح ملف شحنة" }, page: "trade/new", as: IMPORTER, height: 680 },
+  duty: { title: { en: "The goods, their duty and approvals, by the tariff code", ar: "البضائع ورسومها وموافقاتها بحسب البند الجمركي" }, page: "trade/shipment", params: { id: "SF-26-0377" }, hash: "customs", as: IMPORTER, height: 640 },
+  documents: { title: { en: "The file's documents", ar: "مستندات الملف" }, page: "trade/shipment", params: { id: "SF-26-0377" }, hash: "documents", as: IMPORTER, height: 620 },
   checks: { title: { en: "Checks on a file", ar: "فحوصات ملف" }, page: "trade/shipment", params: { id: "SF-26-0418" }, hash: "checks", as: IMPORTER, height: 620 },
   shipments: { title: { en: "An importer's shipments", ar: "شحنات مستورد" }, page: "trade/shipments", as: IMPORTER, height: 520 },
   "shipments-forwarder": { title: { en: "A forwarder's shipments", ar: "شحنات وكيل شحن" }, page: "trade/shipments", as: FORWARDER, height: 460 },
   request: { title: { en: "A supplier's request link", ar: "رابط طلب لمورد" }, page: "request", params: { t: "t-0412" }, height: 620 },
   desk: { title: { en: "A broker's client files", ar: "ملفات عملاء مخلّص" }, page: "broker/home", as: BROKER, height: 600 },
   declaration: { title: { en: "A declaration sheet", ar: "ورقة بيان جمركي" }, page: "broker/declaration", params: { id: "SF-26-0398" }, as: BROKER, height: 640 },
-  package: { title: { en: "A filing package", ar: "ملف تقديم" }, page: "broker/package", params: { id: "SF-26-0398" }, as: BROKER, height: 600 },
+  package: { title: { en: "A filing package: the checks across its documents", ar: "ملف تقديم: المطابقة بين مستنداته" }, page: "broker/package", params: { id: "SF-26-0398" }, as: BROKER, height: 600, focus: "pkg-checks" },
   customs: { title: { en: "Customs before arrival", ar: "الجمارك قبل الوصول" }, page: "customs/home", as: CUSTOMS, height: 600 },
   arrivals: { title: { en: "Arrivals at a customs post", ar: "الوصول إلى مركز جمركي" }, page: "customs/arrivals", as: CUSTOMS, height: 560 },
-  pack: { title: { en: "A file at customs", ar: "ملف لدى الجمارك" }, page: "customs/pack", params: { id: "SF-26-0416" }, as: CUSTOMS, height: 620 },
+  pack: { title: { en: "A file at customs: its signals", ar: "ملف لدى الجمارك: مؤشراته" }, page: "customs/pack", params: { id: "SF-26-0416" }, as: CUSTOMS, height: 620, focus: "pack-signals" },
   brief: { title: { en: "A post's integrity brief", ar: "تقرير النزاهة لمركز جمركي" }, page: "customs/brief", as: HEAD, height: 600 },
   agency: { title: { en: "An agency before arrival", ar: "جهة حكومية قبل الوصول" }, page: "agency/home", as: PAI, height: 600 },
   "agency-file": { title: { en: "A regulated shipment at an agency", ar: "شحنة خاضعة للرقابة لدى جهة حكومية" }, page: "agency/file", params: { id: "SF-26-0416" }, as: PAI, height: 620 },
@@ -57,7 +59,7 @@ export const SCENES = {
   "agency-food": { title: { en: "The tests for food on arrival", ar: "اختبارات الأغذية عند الوصول" }, page: "agency/file", params: { id: "SF-26-0398" }, hash: "review", as: { ws: "agency", org: "pafn", person: "p-dana" }, height: 620, focus: "tests" },
   credit: { title: { en: "A bank's link to a letter of credit file", ar: "رابط بنك لملف اعتماد مستندي" }, page: "request", params: { t: "t-0415-bank" }, height: 640 },
   release: { title: { en: "Documents waiting for the importer", ar: "مستندات بانتظار المستورد" }, page: "trade/shipment", params: { id: "SF-26-0412" }, as: IMPORTER, height: 560, prep: "release" },
-  history: { title: { en: "A file's history", ar: "سجل ملف" }, page: "trade/shipment", params: { id: "SF-26-0412" }, hash: "history", as: IMPORTER, height: 600 },
+  history: { title: { en: "A file's history", ar: "سجل ملف" }, page: "trade/shipment", params: { id: "SF-26-0377" }, hash: "history", as: IMPORTER, height: 600 },
   "customs-log": { title: { en: "Customs on a file", ar: "الجمارك في ملف" }, page: "trade/shipment", params: { id: "SF-26-0412" }, hash: "customs", as: IMPORTER, height: 600 },
   ebl: { title: { en: "An electronic bill of lading", ar: "سند شحن إلكتروني" }, page: "trade/shipment", params: { id: "SF-26-0377", doc: "EBL" }, as: IMPORTER, height: 600, focus: "ebl-title" },
   collection: { title: { en: "A bank's link to a documentary collection", ar: "رابط بنك لتحصيل مستندي" }, page: "request", params: { t: "show-0405-bank" }, height: 640, prep: "collection" },

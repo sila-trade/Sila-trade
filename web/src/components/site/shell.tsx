@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, CircleCheck, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
 import { homeFor, useSession } from "@/lib/auth";
 import { CONTACT_EMAIL, SITE_NAV, type NavMenu } from "@/lib/site";
 import type { Tri } from "@/lib/i18n";
@@ -86,7 +86,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
     ? <Link href={homeFor(s)} className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}><span className="sm:hidden">{tx("Workspace", "مساحة العمل", "Кабинет")}</span><span className="max-sm:hidden">{tx("Open your workspace", "افتحوا مساحة عملكم", "Перейти в кабинет")}</span><ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
     : <Link href="/contact/" className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}</Link>;
   return (
-    <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white/90 backdrop-blur-xl" : "bg-transparent")}>
+    <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white" : "bg-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:px-8">
         <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة", "Главная страница Sila")} className="shrink-0"><Logo lang={lang} size="sm" /></Link>
         <nav aria-label={tx("Main", "القائمة الرئيسية", "Основное меню")} className="hidden items-center gap-0.5 lg:flex">
@@ -169,7 +169,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.3fr_repeat(3,minmax(0,1fr))]">
         <div className="col-span-2 max-w-xs lg:col-span-1">
           <Logo lang={lang} size="sm" />
-          <p className="mt-4 text-small text-muted">{tx("Trade and customs on one platform.", "التجارة والجمارك على منصة واحدة.", "Торговля и таможня на одной платформе.")}</p>
+          <p className="mt-4 text-small text-muted">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</p>
           <a href={`mailto:${CONTACT_EMAIL}`} className="ltr mt-4 inline-block text-small font-medium text-accent-text hover:text-navy-800">{CONTACT_EMAIL}</a>
           <div className="mt-4"><LangToggle site up align="start" className="-ms-2.5 rounded-lg text-muted hover:bg-ice-50 hover:text-fg" /></div>
         </div>
@@ -189,7 +189,6 @@ export function SiteFooter() {
             <Link href="/privacy/" className="hover:text-fg">{tx("Privacy", "الخصوصية", "Конфиденциальность")}</Link>
             <Link href="/terms/" className="hover:text-fg">{tx("Terms", "الشروط", "Условия")}</Link>
           </span>
-          <span>{tx("Customs decisions always remain with the customs authority.", "يبقى القرار الجمركي دائماً للجهة الجمركية.", "Решения по таможенным вопросам всегда остаются за таможенным органом.")}</span>
           <SignInLink variant="text" className="text-caption font-medium text-muted hover:text-fg" />
         </div>
       </div>
@@ -229,7 +228,7 @@ export function Crumb({ here }: { here?: React.ReactNode }) {
 }
 
 /** Page hero for inner pages: breadcrumb, title, description, actions, and a visual beside them (or a text-only layout). */
-export function PageHero({ title, sub, actions, visual, crumb, children }: { title: React.ReactNode; sub: React.ReactNode; actions?: React.ReactNode; visual?: React.ReactNode; crumb?: React.ReactNode; children?: React.ReactNode }) {
+export function PageHero({ title, sub, points, actions, visual, crumb, children }: { title: React.ReactNode; sub: React.ReactNode; points?: React.ReactNode[]; actions?: React.ReactNode; visual?: React.ReactNode; crumb?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <section className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_420px_at_85%_-10%,rgb(157_189_230/0.45),transparent_65%)]" />
@@ -239,6 +238,16 @@ export function PageHero({ title, sub, actions, visual, crumb, children }: { tit
           <div className={cx("rise", visual ? "max-w-2xl" : "max-w-3xl")}>
             <h1 className="hx-1 text-fg">{title}</h1>
             <p className={cx("mt-5 text-lead text-muted sm:text-[17px]", !visual && "max-w-2xl")}>{sub}</p>
+            {/* the page's value in a few lines, to be remembered (the owner, 18 December) */}
+            {points && points.length > 0 && (
+              <ul className="mt-6 space-y-3">
+                {points.map((x, i) => (
+                  <li key={i} className="flex items-start gap-3 text-[15px] font-medium leading-snug text-fg sm:text-[16px]">
+                    <CircleCheck className="mt-0.5 size-5 shrink-0 text-sea-600" strokeWidth={1.9} />{x}
+                  </li>
+                ))}
+              </ul>
+            )}
             {actions && <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">{actions}</div>}
             {children}
           </div>

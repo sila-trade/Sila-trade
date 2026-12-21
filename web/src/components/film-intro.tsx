@@ -39,7 +39,11 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
   const [playingSrc, setPlayingSrc] = useState<string | null>(null);
   const playing = src !== null && playingSrc === src;
   const film = useRef<HTMLDivElement>(null);
+  /** the film's frame: hidden once the sheet covers it, so the paused video isn't composited under the whole page */
+  const stage = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  /** the shade that darkens the film as the sheet covers it: its opacity alone changes, so the film is never repainted */
+  const shade = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<FramePlayer | null>(null);
@@ -135,19 +139,31 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
     return watchStart(v, refused);
   }, [src, refused]);
 
-  // the film eases larger and darker as the sheet covers it, and pauses once it is covered
+  // the film eases larger and darker as the sheet covers it, and pauses once it is covered. Only the compositor's
+  // properties change while scrolling (a transform, an opacity, the sheet's own corners): a filter on the film repainted
+  // the video every frame, and a custom property on the sheet restyled the whole page under it, and the scroll stuttered
+  // (the owner, 17 December). Once covered, nothing is written per frame and the film's frame is hidden, so the rest of
+  // the page scrolls with no film layer under it (the owner, 17 December: "after the film the frame rate drops again")
   useEffect(() => {
-    let frame = 0;
+    let frame = 0, wasCovered: boolean | null = null, wasRadius = -1, wasP = -1;
+    const desk = matchMedia("(min-width: 640px)");
     const paint = () => {
       frame = 0;
       const p = Math.min(1, Math.max(0, window.scrollY / window.innerHeight));
-      if (film.current && !calm.current) {
-        film.current.style.transform = `scale(${1 + 0.06 * p})`;
-        film.current.style.filter = `brightness(${1 - 0.3 * p})`;
+      if (p !== wasP) {
+        if (stage.current && (p >= 1) !== (wasP >= 1)) stage.current.style.visibility = p >= 1 ? "hidden" : "";
+        wasP = p;
+        if (film.current && !calm.current) film.current.style.transform = `scale(${1 + 0.06 * p})`;
+        if (shade.current && !calm.current) shade.current.style.opacity = String(0.3 * p);
       }
       // the sheet's top corners square off as it arrives, so none of the film shows under the header
-      if (sheet.current) sheet.current.style.setProperty("--lift", String(Math.min(1, (1 - p) * 4)));
-      setCovered(p >= HEADER_AT);
+      const radius = Math.round((desk.matches ? 40 : 28) * Math.min(1, (1 - p) * 4));
+      if (sheet.current && radius !== wasRadius) {
+        wasRadius = radius;
+        sheet.current.style.borderTopLeftRadius = sheet.current.style.borderTopRightRadius = `${radius}px`;
+      }
+      const isCovered = p >= HEADER_AT;
+      if (isCovered !== wasCovered) { wasCovered = isCovered; setCovered(isCovered); }
       const v = vid.current;
       // back in view: it plays on, or, where the browser now refuses it (iOS in Low Power Mode), as its own frames
       if (v) { if (p >= 1 && !v.paused) v.pause(); else if (p < 1 && v.paused && v.currentTime > 0) v.play().catch((e: DOMException) => { if (e?.name === "NotAllowedError") refused(); }); }
@@ -167,7 +183,7 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
     <div className="relative">
       {/* the film alone while it fills the screen: the header waits for the sheet */}
       {!covered && <style>{".site-header{opacity:0;visibility:hidden;transform:translateY(-12px);pointer-events:none}"}</style>}
-      <div className="sticky top-0 h-[100svh] overflow-hidden bg-[#0d2a4d]" onClick={() => slide()}>
+      <div ref={stage} className="sticky top-0 h-[100svh] overflow-hidden bg-[#0d2a4d]" onClick={() => slide()}>
         <div ref={film} aria-hidden className="absolute inset-0 origin-[50%_60%] will-change-transform">
           <picture>
             <source media={PORTRAIT} srcSet={reel.phone.poster} />
@@ -175,14 +191,14 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
           </picture>
           {refusedVideo && <canvas ref={canvas} className="film-frames absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />}
           {src && (
-            <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay loop playsInline preload="auto" disablePictureInPicture
+            <video ref={vid} key={src} src={src} muted autoPlay loop playsInline preload="auto" disablePictureInPicture
               onError={() => {
                 const other = src === c.h264 ? c.av1 : c.h264;
                 tried.current.add(src);
                 if (!tried.current.has(other)) setSrc(other); else refused();
               }}
-              onPlaying={() => setPlayingSrc(src)}
-              onTimeUpdate={(e) => { if (e.currentTarget.currentTime > 0) setPlayingSrc(src); }}
+              onPlaying={(e) => { setPlayingSrc(src); if (window.scrollY >= window.innerHeight) e.currentTarget.pause(); }}
+              onTimeUpdate={(e) => { if (!playing && e.currentTarget.currentTime > 0) setPlayingSrc(src); }}
               className="film-video absolute inset-0 h-full w-full object-cover"
               style={{ objectPosition: pos }} />
           )}
@@ -192,6 +208,7 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
               <img src={reel.desk.poster} alt="" className={cx("pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-500", playing ? "opacity-0" : "opacity-100")} style={{ objectPosition: pos }} />
             </picture>
           )}
+          <div ref={shade} aria-hidden className="pointer-events-none absolute inset-0 bg-black opacity-0 will-change-[opacity]" />
         </div>
         <button type="button" onClick={(e) => { e.stopPropagation(); slide(); }} aria-label={label}
           className={cx("absolute inset-x-0 bottom-7 mx-auto grid size-11 place-items-center rounded-full border border-white/40 bg-white/15 text-white backdrop-blur-sm transition duration-700 hover:bg-white/25",
@@ -200,7 +217,7 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
         </button>
       </div>
       {/* the sheet: the site, sliding up over the film */}
-      <div ref={sheet} className="relative z-10 rounded-t-[calc(28px*var(--lift,1))] bg-[#f7f9fc] shadow-[0_-30px_60px_-36px_rgb(8_28_56/0.55)] sm:rounded-t-[calc(40px*var(--lift,1))]">
+      <div ref={sheet} className="relative z-10 rounded-t-[28px] bg-[#f7f9fc] shadow-[0_-30px_60px_-36px_rgb(8_28_56/0.55)] sm:rounded-t-[40px]">
         {children}
       </div>
       <noscript><style>{".site-header{opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important}"}</style></noscript>

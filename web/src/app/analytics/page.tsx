@@ -1,87 +1,66 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, BarChart3, CalendarCheck, Coins, FileText, Gauge, Landmark, MessageCircle, Network, Radar, Route, Users } from "lucide-react";
+import { AlertTriangle, ArrowRight, BadgePercent, CalendarCheck, Coins, Factory, Gauge, Landmark, Network, Route } from "lucide-react";
 import { Card, CtaBand, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
+import { TradePolicyExample } from "@/components/site/examples";
 import { btnLg } from "@/components/ui";
 
-/** Analytics: what the data of every shipment gives the state, customs and the agencies, and business. Decisions stay with each body. */
+/**
+ * Analytics: what the data of all imports gives the state for trade policy, on a national scale, each area with the
+ * bodies it serves, and the signals business gets. Customs' work on one file (the undervaluation signal) is on the
+ * customs page (the owner, 17 December, on the Russian site: "that is micro-management; analytics is for trade
+ * policy"). Sila shows where the risks are and proposes nothing; no AI is claimed (the owner, 6 December).
+ */
 export default function Analytics() {
   const tx = useTx();
-  const how = [
-    { title: tx("Data from every deal", "بيانات كل صفقة", "Данные каждой сделки"),
-      line: tx("Documents for all imports arrive from the parties to each deal before the goods do, already checked against each other.", "تصل مستندات جميع الواردات من أطراف كل صفقة قبل وصول البضاعة، وقد فُحصت مقابل بعضها.", "Документы по всему импорту поступают от участников каждой сделки до прибытия товаров и уже сверены между собой.") },
-    { title: tx("Analysis", "التحليل", "Анализ"),
-      line: tx("Finds patterns and outliers, builds forecasts and scenarios, and answers questions with a reference to the data.", "يكشف الأنماط والحالات الشاذة، ويبني التوقعات والسيناريوهات، ويجيب عن الأسئلة مع الإحالة إلى البيانات.", "Выявляет закономерности и отклонения, строит прогнозы и сценарии и отвечает на вопросы со ссылкой на данные.") },
-    { title: tx("Access by mandate", "الوصول بحسب الصلاحيات", "Доступ по полномочиям"),
-      line: tx("Each body sees data within its own powers, and makes its own decisions.", "ترى كل جهة البيانات في حدود صلاحياتها، وتتخذ قراراتها بنفسها.", "Каждый орган видит данные в пределах своих полномочий и сам принимает решения.") },
-  ];
   const state = [
-    { icon: Coins, title: tx("Transaction prices", "أسعار الصفقات", "Цены сделок"),
-      line: tx("Market prices for every product and country, taken from real contracts. Undervaluation, dumping and the effect of duties on prices show up as they happen.", "أسعار السوق لكل سلعة وبلد، مأخوذة من عقود فعلية. ويظهر تخفيض القيمة والإغراق وأثر الرسوم على الأسعار فور حدوثها.", "Рыночные цены по каждому товару и стране из реальных контрактов. Занижение стоимости, демпинг и влияние пошлин на цены видны сразу.") },
-    { icon: Route, title: tx("Supply chains", "سلاسل الإمداد", "Цепочки поставок"),
-      line: tx("Origin, country of dispatch and route for every shipment, including goods re-routed through third countries to avoid duty.", "بلد المنشأ وبلد الشحن والمسار لكل شحنة، بما في ذلك البضائع المعاد توجيهها عبر دول أخرى للتهرب من الرسوم.", "Страна происхождения, страна отправки и маршрут каждой партии, включая товары, перенаправленные через третьи страны для обхода пошлин.") },
-    { icon: Network, title: tx("Links between companies", "الروابط بين الشركات", "Связи между компаниями"),
-      line: tx("Importers, suppliers, carriers and banks across the full history of trade, showing shell companies and schemes that repeat.", "المستوردون والموردون والناقلون والبنوك عبر تاريخ التجارة كله، بما يكشف الشركات الوهمية والأساليب المتكررة.", "Импортёры, поставщики, перевозчики и банки за всю историю сделок: видны фирмы-однодневки и повторяющиеся схемы.") },
-    { icon: CalendarCheck, title: tx("Forecasts", "التوقعات", "Прогнозы"),
-      line: tx("Duty on goods already in transit weeks ahead, the load on ports and border posts, and the supply of essential goods.", "الرسوم المستحقة على البضائع التي في الطريق قبل أسابيع، والضغط على الموانئ والمنافذ الحدودية، وإمدادات السلع الأساسية.", "Таможенные платежи по товарам в пути на недели вперёд, загрузка портов и пунктов пропуска, поставки товаров первой необходимости.") },
-    { icon: Gauge, title: tx("Policy modelling", "نمذجة السياسات", "Моделирование мер"),
-      line: tx("How a new duty or requirement would change volumes, prices, origins and revenue, and its real effect shipment by shipment once it applies.", "كيف تغيّر رسوم أو متطلبات جديدة الكميات والأسعار وبلدان المنشأ والإيرادات، وأثرها الفعلي شحنة بشحنة بعد تطبيقها.", "Как новая пошлина или требование изменит объёмы, цены, страны происхождения и поступления, и их фактический эффект по каждой партии после введения.") },
-    { icon: Landmark, title: tx("Import payments", "مدفوعات الاستيراد", "Расчёты по импорту"),
+    { icon: Coins, title: tx("Transaction prices", "أسعار الصفقات", "Цены сделок"), who: tx("Customs, the trade ministry", "الجمارك ووزارة التجارة", "Таможня, министерство торговли"),
+      line: tx("Market prices for each product and country from real contracts; undervaluation, dumping and the effect of duties on prices.", "أسعار السوق لكل سلعة وبلد من عقود فعلية؛ وتخفيض القيمة والإغراق وأثر الرسوم في الأسعار.", "Рыночные цены по каждому товару и стране из реальных контрактов; занижение стоимости, демпинг и влияние пошлин на цены.") },
+    { icon: Route, title: tx("Supply chains", "سلاسل الإمداد", "Цепочки поставок"), who: tx("Customs, the trade ministry", "الجمارك ووزارة التجارة", "Таможня, министерство торговли"),
+      line: tx("The country of origin, the country of dispatch and the route of every shipment; re-routing through third countries and schemes to avoid duty.", "بلد المنشأ وبلد الشحن ومسار كل شحنة؛ وإعادة التوجيه عبر دول أخرى وأساليب التهرب من الرسوم.", "Страна происхождения, страна отправки и маршрут каждой поставки; переотправка через третьи страны и схемы обхода пошлин.") },
+    { icon: Network, title: tx("Links between companies", "الروابط بين الشركات", "Связи между компаниями"), who: tx("Customs, financial intelligence", "الجمارك ووحدة التحريات المالية", "Таможня, финансовая разведка"),
+      line: tx("Importers, suppliers, carriers and banks across the whole history of deals; shell companies and repeated schemes.", "المستوردون والموردون والناقلون والبنوك عبر تاريخ الصفقات كله؛ والشركات الوهمية والأساليب المتكررة.", "Импортёры, поставщики, перевозчики и банки по всей истории сделок; фирмы-однодневки и повторяющиеся схемы.") },
+    { icon: CalendarCheck, title: tx("Forecasts", "التوقعات", "Прогнозы"), who: tx("Finance, ports, the trade ministry", "المالية والموانئ ووزارة التجارة", "Финансы, порты, министерство торговли"),
+      line: tx("Duty on goods on the way, weeks ahead; the load on ports and border posts; the supply of essential goods.", "الرسوم على البضائع التي في الطريق قبل أسابيع؛ والضغط على الموانئ والمنافذ الحدودية؛ وإمدادات السلع الأساسية.", "Пошлины по товарам в пути на недели вперёд; загрузка портов и пограничных пунктов; поставки товаров первой необходимости.") },
+    { icon: Gauge, title: tx("Modelling measures", "نمذجة الإجراءات", "Моделирование мер"), who: tx("The government", "الحكومة", "Правительство"),
+      line: tx("How a new duty or requirement would change volumes, prices, countries and revenue; once it applies, its effect shows shipment by shipment.", "كيف تغيّر رسوم أو متطلبات جديدة الكميات والأسعار والبلدان والإيرادات؛ وبعد تطبيقها يظهر أثرها شحنة بشحنة.", "Как новая пошлина или требование изменит объёмы, цены, страны и поступления; после введения эффект виден по каждой поставке.") },
+    { icon: Landmark, title: tx("Import payments", "مدفوعات الاستيراد", "Расчёты по импорту"), who: tx("The central bank", "البنك المركزي", "Центральный банк"),
       line: tx("Currencies and payment terms by product and country, and advance payments with no confirmed import behind them.", "العملات وشروط الدفع لكل سلعة وبلد، والدفعات المقدّمة التي لا يقابلها استيراد مؤكد.", "Валюта и условия оплаты по товарам и странам, авансы без подтверждённого ввоза.") },
   ];
-  const control = [
-    { icon: Radar, title: tx("Risk profiles", "ملفات المخاطر", "Профили риска"),
-      line: tx("Sila finds new patterns of violations and proposes risk profiles. Customs decides whether to apply them.", "تكشف صلة أنماطاً جديدة للمخالفات وتقترح ملفات للمخاطر، وتقرر الجمارك ما إذا كانت ستطبقها.", "Sila выявляет новые схемы нарушений и предлагает профили риска. Применять ли их, решает таможня.") },
-    { icon: MessageCircle, title: tx("Answers with sources", "إجابات مع مصادرها", "Ответы со ссылкой на источник"),
-      line: tx("Officers ask about a shipment, a requirement or the law and get an answer that cites its source.", "يسأل الموظفون عن شحنة أو متطلب أو نص قانوني فيحصلون على إجابة تذكر مصدرها.", "Инспекторы спрашивают о партии, требовании или законе и получают ответ со ссылкой на источник.") },
-    { icon: BarChart3, title: tx("Reports and dashboards", "التقارير ولوحات المتابعة", "Отчёты и панели"),
-      line: tx("For customs, the agencies, ministries and banks, built from the data of every shipment.", "للجمارك والجهات الرقابية والوزارات والبنوك، مبنية على بيانات كل شحنة.", "Для таможни, разрешительных органов, министерств и банков — на данных каждой поставки.") },
-  ];
   const business = [
-    { icon: Coins, title: tx("Prices before you buy", "الأسعار قبل الشراء", "Цены до покупки"),
-      line: tx("What the same goods cost from each country and supplier, from anonymised data across all shipments.", "كم تكلّف السلع نفسها من كل بلد ومورد، من بيانات مجمّعة لا تكشف أصحابها عبر جميع الشحنات.", "Сколько стоят те же товары в каждой стране и у каждого поставщика, по обезличенным данным всех поставок.") },
-    { icon: Users, title: tx("Supplier records", "سجلات الموردين", "История поставщиков"),
-      line: tx("A supplier's history of shipments, documents and problems, before you place the order.", "سجل المورد من الشحنات والمستندات والمشكلات، قبل أن تطلبوا منه.", "История поставок, документов и проблем поставщика до размещения заказа.") },
-    { icon: FileText, title: tx("Requirements up front", "المتطلبات مسبقاً", "Требования заранее"),
-      line: tx("The duty, approvals and documents a product needs, and how they have changed.", "الرسوم والموافقات والمستندات التي تحتاجها السلعة، وما طرأ عليها من تغيير.", "Пошлины, разрешения и документы, необходимые для товара, и как они менялись.") },
+    { icon: BadgePercent, title: tx("Price above the market", "سعر أعلى من السوق", "Цена выше рынка"),
+      line: tx("The supplier's price is above the average import price for the same goods from the same country.", "سعر المورد أعلى من متوسط سعر استيراد السلع نفسها من البلد نفسه.", "Цена поставщика выше средней цены импорта таких же товаров из той же страны.") },
+    { icon: AlertTriangle, title: tx("Risk of a customs value adjustment", "خطر تعديل القيمة الجمركية", "Риск корректировки стоимости"),
+      line: tx("The price is below import prices for similar goods: customs may ask for more documents and assess more duty.", "السعر أقل من أسعار استيراد السلع المماثلة: قد تطلب الجمارك مستندات إضافية وتفرض رسوماً إضافية.", "Цена ниже цен импорта однородных товаров: таможня может запросить дополнительные документы и доначислить пошлину.") },
+    { icon: Factory, title: tx("Supplier's record", "سجل المورد", "Надёжность поставщика"),
+      line: tx("Refused consignments, document discrepancies and sanctions lists across the supplier's shipments.", "الإرساليات المرفوضة واختلافات المستندات وقوائم العقوبات عبر شحنات المورد.", "Отказы во ввозе, расхождения в документах и санкционные списки по истории поставщика.") },
   ];
-  const grid = (cards: typeof state) => (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {cards.map((c) => <Card key={c.title} icon={c.icon} title={c.title}>{c.line}</Card>)}
-    </div>
-  );
   return (
     <SitePage>
       <PageHero
-        title={tx("Analytics built from every shipment", "تحليلات مبنية على كل شحنة", "Аналитика на основе каждой поставки")}
-        sub={tx("Every import's documents pass through Sila before the goods arrive, so the data is complete, checked and current. Sila turns it into analytics for the state, for customs and the agencies, and for business. Each body sees only what its mandate allows, and the decisions stay with it.",
-          "تمرّ مستندات كل عملية استيراد عبر صلة قبل وصول البضاعة، فتكون البيانات كاملة ومفحوصة ومحدّثة. وتحوّلها صلة إلى تحليلات للدولة وللجمارك والجهات الرقابية ولقطاع الأعمال. ولا ترى كل جهة إلا ما تسمح به صلاحياتها، ويبقى القرار لها.",
-          "Документы каждого импорта проходят через Sila до прибытия товаров, поэтому данные полные, проверенные и актуальные. Sila превращает их в аналитику для государства, таможни и разрешительных органов, а также для бизнеса. Каждый орган видит только то, что позволяют его полномочия, и решения остаются за ним.")}
+        title={tx("Foreign trade analytics", "تحليلات التجارة الخارجية", "Аналитика внешней торговли")}
+        sub={tx("The data of every shipment reaches Sila before the goods arrive, complete and verified. The state sees all imports: prices, countries, routes, payments, and what its measures do to them. Sila finds patterns and deviations and builds forecasts and scenarios.",
+          "تصل بيانات كل شحنة إلى صلة قبل وصول البضاعة، كاملة ومفحوصة. فترى الدولة الواردات كلها: الأسعار والبلدان والمسارات والمدفوعات، وأثر إجراءاتها فيها. وتكشف صلة الأنماط والانحرافات وتبني التوقعات والسيناريوهات.",
+          "Данные каждой поставки поступают в Sila до прибытия товаров, полные и проверенные. Государство видит весь импорт: цены, страны, маршруты, платежи и то, как на них влияют его меры. Sila выявляет закономерности и отклонения, строит прогнозы и сценарии.")}
         actions={<Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>}
-        visual={
-          <div className="space-y-6">
-            {how.map((h) => (
-              <div key={h.title} className="border-t-2 border-sea-600 pt-4">
-                <h3 className="text-body font-semibold text-fg">{h.title}</h3>
-                <p className="mt-1.5 text-small leading-relaxed text-muted">{h.line}</p>
-              </div>
-            ))}
-          </div>
-        } />
-      <Section tone="white" title={tx("For the state", "للدولة", "Для государства")}
-        sub={tx("A complete, current view of the country's imports, for revenue, trade policy and planning.", "صورة كاملة ومحدّثة عن واردات الدولة، للإيرادات والسياسة التجارية والتخطيط.", "Полная и актуальная картина импорта страны для доходов бюджета, торговой политики и планирования.")}>
-        {grid(state)}
+        visual={<TradePolicyExample />} />
+      <Section tone="white" title={tx("For the state", "للدولة", "Для государства")}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {state.map((c) => (
+            <Card key={c.title} icon={c.icon} title={c.title}>
+              {c.line}
+              <span className="mt-2 block text-caption text-faint">{c.who}</span>
+            </Card>
+          ))}
+        </div>
       </Section>
-      <Section title={tx("For customs and the agencies", "للجمارك والجهات الرقابية", "Для таможни и разрешительных органов")}
-        sub={tx("The same data, put to work on control.", "البيانات نفسها في خدمة الرقابة.", "Те же данные — для контроля.")}>
-        {grid(control)}
+      <Section title={tx("For business", "لقطاع الأعمال", "Для бизнеса")}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {business.map((c) => <Card key={c.title} icon={c.icon} title={c.title}>{c.line}</Card>)}
+        </div>
       </Section>
-      <Section tone="white" title={tx("For business", "لقطاع الأعمال", "Для бизнеса")}
-        sub={tx("Better decisions on what to buy, where and from whom.", "قرارات أفضل بشأن ما يُشترى، ومن أين، وممن.", "Лучшие решения о том, что покупать, где и у кого.")}>
-        {grid(business)}
-      </Section>
-      <CtaBand title={tx("See what the data shows for your organisation", "اطّلعوا على ما تكشفه البيانات لجهتكم", "Узнайте, что данные показывают для вашей организации")}
-        sub={tx("We show you the analytics for your role.", "نعرض عليكم التحليلات الخاصة بدوركم.", "Мы покажем аналитику для вашей роли.")} />
+      <CtaBand title={tx("Analytics for your organisation", "تحليلات لجهتكم", "Аналитика для вашей организации")}
+        sub={tx("We show you what is available to your organisation.", "نعرض عليكم ما يتاح لجهتكم.", "Покажем, какие данные доступны вашей организации.")} />
     </SitePage>
   );
 }

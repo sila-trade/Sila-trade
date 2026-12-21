@@ -12,6 +12,18 @@ import path from "node:path";
 export const PRIVATE = ["/api/", "/trade/", "/broker/", "/customs/", "/agency/", "/admin/", "/account/", "/workspaces/", "/request/",
   "/accept/", "/join/", "/show/", "/login/", "/forgot-password/", "/reset-password/", "/verify-email/", "/register/", "/pay/"];
 
+/** public pages that moved, each to its new address: the old one answers with a permanent redirect, so a search engine
+ * and a saved link follow it (21 December: shipment files and document checks became How Sila works) */
+export const MOVED: Record<string, string> = {
+  "/platform/shipment-files/": "/platform/how-it-works/",
+  "/platform/checks/": "/platform/how-it-works/",
+};
+/** where a request for a page that moved goes now, its query and trailing slash aside */
+export function movedTo(url: string): string | undefined {
+  const p = url.split(/[?#]/)[0];
+  return MOVED[p.endsWith("/") ? p : `${p}/`];
+}
+
 /** the host search engines may read on this deployment: its own https domain, never a sandbox or Render's address */
 export function searchHost(config: { PUBLIC_URL: string; SANDBOX: "on" | "off" }): string | undefined {
   if (config.SANDBOX === "on") return undefined;

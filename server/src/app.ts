@@ -10,7 +10,7 @@ import fastifyStatic from "@fastify/static";
 import type { Pool } from "pg";
 import type { Config } from "./config";
 import { Bus } from "./http/bus";
-import { hidden, publicPages, robotsTxt, searchHost, sitemapXml } from "./http/search";
+import { hidden, movedTo, publicPages, robotsTxt, searchHost, sitemapXml } from "./http/search";
 import { apiRoutes } from "./routes/api";
 import { authRoutes } from "./routes/auth";
 import { oidcRoutes } from "./routes/oidc";
@@ -212,6 +212,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     });
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith("/api/")) return reply.code(404).send({ error: "not_found" });
+      const moved = movedTo(req.url);
+      if (moved) return reply.redirect(moved, 301);
       const own = pageCsp(path.join(root, "404.html"));
       if (own) reply.header("content-security-policy", own);
       return reply.code(404).type("text/html").send(fs.createReadStream(path.join(root, "404.html")));

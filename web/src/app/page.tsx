@@ -11,8 +11,8 @@ import { learnMoreWords } from "@/lib/site-words";
 
 /**
  * The public home page: the sea film fills the first screen and the site slides up over it (components/film-intro); then
- * what Sila does in a line, a shipment followed from the order to its arrival, each part of the work with the real
- * screen that shows it, and who works in Sila. The home page names no country: Kuwait appears on
+ * the ecosystem in a line (the narrative the owner set for the Russian site, 17 December), a shipment followed from the
+ * order to its arrival, each part of the ecosystem with the real screen that shows it, and who works in Sila. The home page names no country: Kuwait appears on
  * the pages where it is product fact.
  */
 export default function Home() {
@@ -22,46 +22,51 @@ export default function Home() {
   /** one shipment, from the order to its arrival */
   const stops = [
     { icon: Package, when: tx("Order", "الطلب", "Заказ"),
-      title: tx("Know what you need before you buy", "اعرفوا ما تحتاجونه قبل الشراء", "Знайте, что нужно, ещё до покупки"),
-      line: tx("Pick the goods and Sila tells you which documents, approvals and duty apply.", "اختاروا البضاعة، وتبيّن لكم صلة المستندات والموافقات والرسوم المطلوبة.", "Выберите товар, и Sila покажет, какие документы, разрешения и пошлины к нему применяются.") },
+      title: tx("Requirements known before you buy", "المتطلبات معروفة قبل الشراء", "Требования известны до покупки"),
+      line: tx("The tariff code shows the prohibitions and restrictions, approvals and duty.", "يبيّن البند الجمركي المحظورات والقيود والموافقات والرسوم.", "По коду ГС видны запреты и ограничения, разрешения и пошлины.") },
     { icon: Send, when: tx("Shipping", "الشحن", "Отгрузка"),
-      title: tx("Documents come from the companies that issue them", "المستندات تأتي من الشركات التي تصدرها", "Документы приходят от компаний, которые их выдают"),
-      line: tx("Your supplier uploads the invoice, the carrier the bill of lading, the bank its papers. Sila checks each one as it arrives.", "يرفع المورد الفاتورة، والناقل سند الشحن، والبنك مستنداته، وتفحص صلة كل مستند فور وصوله.", "Поставщик загружает инвойс, перевозчик — коносамент, банк — свои документы. Sila проверяет каждый документ при поступлении.") },
-    { icon: Ship, when: tx("At sea", "في الطريق", "В пути"),
-      title: tx("Problems get fixed while there is still time", "تُصحَّح المشكلات والوقت لا يزال متاحاً", "Ошибки исправляются, пока есть время"),
-      line: tx("If a weight or a value doesn't match, the company that issued the document corrects it. Customs and the agencies can review the file early.", "إذا لم يتطابق وزن أو قيمة، تصحّحه الشركة التي أصدرت المستند. ويمكن للجمارك والجهات الرقابية مراجعة الملف مبكراً.", "Если вес или стоимость не совпадают, компания, выдавшая документ, исправляет его. Таможня и разрешительные органы могут заранее изучить файл.") },
+      title: tx("Documents from those who issued them", "المستندات من الجهات التي أصدرتها", "Документы от тех, кто их выдал"),
+      line: tx("The supplier, the carrier and the bank upload their documents straight into the file, and each is checked as it arrives.", "يرفع المورد والناقل والبنك مستنداتهم مباشرة في الملف، ويُفحص كل مستند فور وصوله.", "Поставщик, перевозчик и банк загружают документы прямо в файл, и каждый проверяется при поступлении.") },
+    { icon: Ship, when: tx("On the way", "في الطريق", "В пути"),
+      title: tx("Errors fixed before arrival", "الأخطاء تُصحَّح قبل الوصول", "Ошибки исправляются до прибытия"),
+      line: tx("Discrepancies are cleared while the goods are on the way, and customs and the agencies see the file before arrival.", "تُعالَج الاختلافات والبضاعة في الطريق، وترى الجمارك والجهات الرقابية الملف قبل الوصول.", "Расхождения устраняются, пока товар в пути, а таможня и контролирующие органы видят файл до прибытия.") },
     { icon: ShieldCheck, when: tx("Arrival", "الوصول", "Прибытие"),
-      title: tx("Your broker files straight away", "يقدّم المخلّص البيان فوراً", "Брокер сразу подаёт декларацию"),
-      line: tx("The declaration is prepared from data that has already been checked. Customs makes its decision in its own system.", "يُعدّ البيان من بيانات سبق فحصها، وتتخذ الجمارك قرارها في نظامها.", "Декларация готовится по уже проверенным данным. Таможня принимает решение в своей системе.") },
+      title: tx("The declaration ready on arrival", "البيان جاهز عند الوصول", "Декларация готова к прибытию"),
+      line: tx("The customs broker files it from verified data.", "يقدّمه المخلّص الجمركي من بيانات مفحوصة.", "Таможенный брокер подаёт её по проверенным данным.") },
   ];
 
-  /** each part of the work: a line, the screen that shows it, and its page */
+  /** each part of the ecosystem: a line, the screen that shows it, and its page */
   const parts: { scene: SceneId; href: string; title: string; line: string }[] = [
-    { scene: "shipments", href: "/platform/shipment-files/",
-      title: tx("All your shipments in one list", "كل شحناتكم في قائمة واحدة", "Все ваши поставки в одном списке"),
-      line: tx("Importers, suppliers, forwarders and brokers work in the same file for each shipment, so nobody chases documents over email or WhatsApp. Everyone sees what they still need to do.",
-        "يعمل المستوردون والموردون ووكلاء الشحن والمخلّصون في الملف نفسه لكل شحنة، فلا يلاحق أحد المستندات عبر البريد الإلكتروني أو واتساب، ويرى كل طرف ما بقي عليه.",
-        "Импортёры, поставщики, экспедиторы и брокеры работают в одном файле по каждой поставке, и никому не нужно собирать документы по почте или в WhatsApp. Каждый видит, что ему ещё осталось сделать.") },
-    { scene: "documents", href: "/platform/checks/",
-      title: tx("Documents checked as they come in", "مستندات تُفحص فور وصولها", "Документы проверяются при поступлении"),
-      line: tx("Sila knows which documents each shipment needs and asks the right company for each one. It compares them with each other and flags a mismatch as soon as a document is uploaded.",
-        "تعرف صلة المستندات التي تحتاجها كل شحنة، وتطلب كلاً منها من الشركة المعنية، وتطابقها مع بعضها، وتنبّه إلى أي اختلاف فور رفع المستند.",
-        "Sila знает, какие документы нужны для каждой поставки, и запрашивает каждый у нужной компании. Она сверяет их между собой и сообщает о расхождении сразу после загрузки документа.") },
+    { scene: "shipments", href: "/platform/how-it-works/",
+      title: tx("Every party to the deal in one ecosystem", "كل أطراف الصفقة في منظومة واحدة", "Все участники сделки в одной экосистеме"),
+      line: tx("The importer, the supplier, the forwarder, the bank and the customs broker work in one shipment file and see what is left for each of them to do.",
+        "يعمل المستورد والمورد ووكيل الشحن والبنك والمخلّص الجمركي في ملف شحنة واحد، ويرى كل منهم ما بقي عليه.",
+        "Импортёр, поставщик, экспедитор, банк и таможенный брокер работают в одном файле поставки и видят, что осталось сделать каждому.") },
+    { scene: "documents", href: "/platform/how-it-works/",
+      title: tx("Checked before the goods arrive", "فحص قبل وصول البضاعة", "Проверка до прибытия товаров"),
+      line: tx("Documents are compared with each other, with the requirements for the goods and with import prices for similar goods. The sender sees a discrepancy at once and corrects it.",
+        "تُطابَق المستندات مع بعضها ومع متطلبات البضاعة ومع أسعار استيراد السلع المماثلة، ويرى المرسل أي اختلاف فوراً فيصحّحه.",
+        "Документы сверяются между собой, с требованиями к товару и с ценами импорта однородных товаров. Расхождение сразу видит отправитель и исправляет его.") },
     { scene: "desk", href: "/solutions/brokers/",
-      title: tx("Declarations prepared from checked data", "بيانات جمركية تُعدّ من معلومات مفحوصة", "Декларации по проверенным данным"),
-      line: tx("Brokers get the declaration values ready to copy, taken from documents the senders have already confirmed. All of their clients' files are on one desk.",
-        "يحصل المخلّصون على قيم البيان جاهزة للنسخ، مأخوذة من مستندات أكّدها مرسلوها، وتجتمع ملفات جميع عملائهم في مكتب واحد.",
-        "Брокеры получают значения для декларации, готовые к переносу, из документов, уже подтверждённых отправителями. Файлы всех их клиентов собраны на одном рабочем столе.") },
+      title: tx("Declarations from verified data", "بيانات جمركية من معلومات مفحوصة", "Декларации по проверенным данным"),
+      line: tx("The customs broker prepares the declaration from documents already checked, with no retyping from scans.",
+        "يُعدّ المخلّص الجمركي البيان من مستندات سبق فحصها، دون إعادة إدخال البيانات من صور المستندات.",
+        "Таможенный брокер готовит декларацию по уже проверенным документам, без ручного переноса данных со сканов.") },
     { scene: "customs", href: "/solutions/government/",
-      title: tx("Customs sees the file before the ship docks", "الجمارك ترى الملف قبل وصول السفينة", "Таможня видит файл до прибытия судна"),
-      line: tx("With the importer's consent, customs can review the documents days before arrival, with the problems Sila found already listed. Every decision stays in the customs system.",
-        "بموافقة المستورد، تستطيع الجمارك مراجعة المستندات قبل الوصول بأيام، مع المشكلات التي كشفتها صلة. ويبقى كل قرار في النظام الجمركي.",
-        "С согласия импортёра таможня может изучить документы за несколько дней до прибытия, с уже перечисленными проблемами, которые нашла Sila. Каждое решение остаётся в таможенной системе.") },
-    { scene: "agency-food", href: "/solutions/agencies/",
-      title: tx("The approving agencies see it too", "والجهات الرقابية تراه أيضاً", "Разрешительные органы тоже видят файл"),
-      line: tx("When goods need an agency's approval, such as food or industrial products, the agency gets the file with its certificates before arrival. Its inspectors can plan sampling or an inspection early, and the agency decides in its own system.",
-        "عندما تحتاج البضاعة إلى موافقة جهة رقابية، كالأغذية أو المنتجات الصناعية، تتسلّم الجهة الملف بشهاداته قبل الوصول، فيخطط مفتشوها لسحب العينات أو المعاينة مبكراً، وتتخذ قرارها في نظامها.",
-        "Если товару нужно разрешение органа, например для продовольствия или промышленной продукции, орган получает файл с сертификатами до прибытия. Его инспекторы заранее планируют отбор проб или досмотр, а решение орган принимает в своей системе.") },
+      title: tx("Customs and the agencies before arrival", "الجمارك والجهات الرقابية قبل الوصول", "Таможня и контролирующие органы до прибытия"),
+      line: tx("Customs sees the file and its risk signs while the goods are on the way, and the agencies plan inspection and sampling in advance.",
+        "ترى الجمارك الملف ومؤشرات المخاطر فيه والبضاعة في الطريق، وتخطط الجهات الرقابية للمعاينة وسحب العينات مسبقاً.",
+        "Таможня видит файл и признаки риска, пока товар в пути, а контролирующие органы заранее планируют досмотр и отбор проб.") },
+    { scene: "ebl", href: "/platform/ebl/",
+      title: tx("Title and trade finance", "الملكية وتمويل التجارة", "Право собственности и торговое финансирование"),
+      line: tx("Title to the goods passes by signature on the electronic bill of lading, and the bank works on the same verified documents under a letter of credit or a collection.",
+        "تنتقل ملكية البضاعة بالتوقيع على سند الشحن الإلكتروني، ويعمل البنك على المستندات المفحوصة نفسها في الاعتماد المستندي أو التحصيل المستندي.",
+        "Право собственности на товар передаётся подписью на электронном коносаменте, а банк работает с теми же проверенными документами по аккредитиву или инкассо.") },
+    { scene: "brief", href: "/analytics/",
+      title: tx("Analytics on every shipment", "تحليلات من كل شحنة", "Аналитика по каждой поставке"),
+      line: tx("Prices, countries, routes and deviations, for each deal and across all imports, for the state, customs and business.",
+        "الأسعار والبلدان والمسارات والانحرافات، لكل صفقة وعبر جميع الواردات، للدولة والجمارك وقطاع الأعمال.",
+        "Цены, страны, маршруты и отклонения по каждой сделке и по всему импорту, для государства, таможни и бизнеса.") },
   ];
   const who = SITE_NAV.find((m) => m.key === "solutions")?.items ?? [];
 
@@ -72,11 +77,11 @@ export default function Home() {
       <section className="rounded-t-[inherit] bg-[linear-gradient(180deg,var(--color-ice-50),#ffffff)]">
         <div className="mx-auto max-w-[1180px] px-5 pb-14 pt-28 sm:px-8 sm:pb-20 sm:pt-36">
           <div className="sm:text-center">
-            <h1 className="hx-display mx-auto max-w-[52rem] text-fg">{tx("Your shipment's paperwork, ready before the goods arrive", "مستندات شحنتكم جاهزة قبل وصول البضاعة", "Документы вашей поставки готовы до прибытия товаров")}</h1>
-            <p className="mx-auto mt-5 max-w-[46rem] text-[16px] leading-relaxed text-fg/75 sm:mt-6 sm:text-[17px]">
-              {tx("Sila collects every document for a shipment from the companies that issue it, checks them against each other, and gets them to your broker, your bank and customs while the goods are still at sea.",
-                "تجمع صلة كل مستندات الشحنة من الشركات التي تصدرها، وتطابقها مع بعضها، وتوصلها إلى المخلّص والبنك والجمارك والبضاعة لا تزال في الطريق.",
-                "Sila собирает все документы поставки у компаний, которые их выдают, сверяет их между собой и передаёт брокеру, банку и таможне, пока товар ещё в пути.")}
+            <h1 className="hx-display mx-auto max-w-[52rem] text-fg">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</h1>
+            <p className="mx-auto mt-5 max-w-[48rem] text-[15px] leading-relaxed text-fg/75 sm:mt-6 sm:text-[16px]">
+              {tx("Every party to a foreign trade deal, from the supplier abroad to customs and the banks, works in one ecosystem on the same verified data. Documents are checked before the goods arrive, and the data of every shipment becomes analytics for the state and business.",
+                "يعمل كل أطراف صفقة التجارة الخارجية، من المورد في الخارج إلى الجمارك والبنوك، في منظومة واحدة وعلى البيانات المفحوصة نفسها. وتُفحص المستندات قبل وصول البضاعة، وتتحول بيانات كل شحنة إلى تحليلات للدولة وقطاع الأعمال.",
+                "Все участники внешнеторговой сделки, от иностранного поставщика до таможни и банков, работают в одной экосистеме с одними проверенными данными. Документы проверяются до прибытия товаров, а данные каждой поставки становятся аналитикой для государства и бизнеса.")}
             </p>
             <div className="mt-7 sm:mt-8"><Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link></div>
           </div>
@@ -101,7 +106,7 @@ export default function Home() {
       <div className="border-t border-line bg-white">
         <div className="mx-auto max-w-[1180px] space-y-14 px-5 py-14 sm:space-y-24 sm:px-8 sm:py-24">
           {parts.map((p, i) => (
-            <section key={p.scene} className="reveal grid grid-cols-1 items-center gap-6 md:grid-cols-[1fr_1.35fr] md:gap-14">
+            <section key={p.scene} className="grid grid-cols-1 items-center gap-6 md:grid-cols-[1fr_1.35fr] md:gap-14">
               <div className={cx(i % 2 === 1 && "md:order-2")}>
                 <h2 className="hx-2 text-fg">{p.title}</h2>
                 <p className="mt-3 text-body text-muted">{p.line}</p>
