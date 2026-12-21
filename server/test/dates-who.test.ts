@@ -53,3 +53,69 @@ describe("who moves the file's dates", () => {
     expect(file().eta).toBe(later(23));
   });
 });
+
+// Audit t2-11: two parties changed a file's dates at once, and the second, from a form opened before the first saved,
+// replaced the first's in silence. The form sends the dates it showed; changed meanwhile, the save is refused with the
+// dates as they now stand, for the reader to look again.
+describe("a file's dates changed while another party's form was open", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => {
+    resetEnv(); installServerEnv(); st = seed(AT); setEnv({ fabricate: false, now: () => Date.parse(AT) });
+    file().etd = later(5); file().eta = later(25);
+  });
+  const opened = () => ({ etd: file().etd, eta: file().eta });
+
+  it("are said as they now stand, and the form's dates are not written over them", () => {
+    const seen = opened();
+    // (the broker saves first)
+    COMMANDS.updateDates(st, actor(file().broker!), FILE, later(6), later(26), seen);
+    expect(() => COMMANDS.updateDates(st, actor(file().importer), FILE, later(4), later(24), seen))
+      .toThrow("The dates were changed meanwhile: now ships 7 Oct, arrives 27 Oct. Check them and save again");
+    expect(file().etd).toBe(later(6));
+    expect(file().eta).toBe(later(26));
+  });
+
+  it("in Arabic too", () => {
+    const seen = opened();
+    COMMANDS.updateDates(st, actor(file().broker!), FILE, undefined, later(26), seen);
+    try { COMMANDS.updateDates(st, actor(file().importer), FILE, undefined, later(24), seen); expect.unreachable(); } catch (e) {
+      expect((e as { reason: { ar: string } }).reason.ar).toMatch(/^تغيّرت المواعيد في هذه الأثناء، وهي الآن: الشحن .+، الوصول .+\. راجعوها واحفظوا مجدداً$/);
+    }
+  });
+
+  it("are saved over once the form has the dates as they stand, or when they are already the ones asked for", () => {
+    const seen = opened();
+    COMMANDS.updateDates(st, actor(file().broker!), FILE, later(6), later(26), seen);
+    // (the same dates the other party saved: nothing to say)
+    COMMANDS.updateDates(st, actor(file().importer), FILE, later(6), later(26), seen);
+    COMMANDS.updateDates(st, actor(file().importer), FILE, later(4), later(24), opened());
+    expect(file().eta).toBe(later(24));
+  });
+
+  it("are taken as they come from a sender that doesn't say what it saw (the walks, the server's own jobs)", () => {
+    COMMANDS.updateDates(st, actor(file().broker!), FILE, later(6), later(26));
+    COMMANDS.updateDates(st, actor(file().importer), FILE, later(4), later(24));
+    expect(file().eta).toBe(later(24));
+  });
+
+  it("the server takes the dates seen with the new ones, and nothing else beside them", async () => {
+    const { parseArgs } = await import("../src/core/execute");
+    const seat = { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "t", ws: "trade", actor: { org: "gulf", person: "p-fatima" } } as const;
+    expect(parseArgs("updateDates", [FILE, later(4), later(24), { etd: later(5), eta: later(25) }], seat).args[3]).toEqual({ etd: later(5), eta: later(25) });
+    expect(parseArgs("updateDates", [FILE, null, later(24), {}], seat).args).toEqual([FILE, undefined, later(24), {}]);
+    expect(parseArgs("updateDates", [FILE, later(4), later(24)], seat).args.length).toBe(3);
+    expect(() => parseArgs("updateDates", [FILE, later(4), later(24), { etd: later(5), who: "x" }], seat)).toThrow();
+  });
+});
+
+describe("the forms that change the dates", () => {
+  it("send the dates they opened on, and save over the dates the file has once a change meanwhile was said", async () => {
+    const fs = await import("node:fs");
+    const read = (f: string) => fs.readFileSync(new URL(`../../web/src/components/sila/${f}`, import.meta.url), "utf8");
+    const modal = read("file-view.tsx"), link = read("party-screen.tsx");
+    expect(modal).toMatch(/const \[seen, setSeen\] = useState<[^>]+>\(\(\) => \(\{ etd: s\.etd, eta: s\.eta \}\)\);/);
+    expect(modal).toMatch(/const from = seen \?\? \{ etd: s\.etd, eta: s\.eta \}; if \(await updateDates\(me\.actor, s\.id, shift\(from\.etd, etd\), shift\(from\.eta, eta\), from\)\) onClose\(\); else setSeen\(null\);/);
+    expect(link).toMatch(/const \[seen, setSeen\] = useState<[^>]+>\(\(\) => \(\{ etd: s\.etd, eta: s\.eta \}\)\);/);
+    expect(link).toMatch(/if \(await updateDates\(me\.actor, s\.id, sent\.etd, sent\.eta, from\)\) \{[^}]*setSeen\(\{ etd: sent\.etd \?\? from\.etd, eta: sent\.eta \?\? from\.eta \}\); \} else setSeen\(null\);/);
+  });
+});

@@ -469,6 +469,9 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   const say = useSay();
   const [etd, setEtd] = useState(kwDayOf(s.etd));
   const [eta, setEta] = useState(kwDayOf(s.eta));
+  // (the dates the form opened on, sent with the new ones: another party's change made meanwhile is said, never
+  // written over in silence; audit t2-11. Once said, the dates the file has then are the ones saved over.)
+  const [seen, setSeen] = useState<{ etd?: string; eta?: string } | null>(() => ({ etd: s.etd, eta: s.eta }));
   // a date moved keeps its time of day; one set for the first time starts that day in Kuwait
   const shift = (iso: string | undefined, day: string) => (iso ? addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY)) : kwStart(day));
   // (and neither field holding text that isn't its day: audit UI-02)
@@ -478,7 +481,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
     <Modal open onClose={onClose} title={s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <Btn wait={needOf([[!etd, left ? FILE_UI.leftOn : FILE_UI.leavesAround], [!eta, FILE_UI.arrivesAround], [bad.etd || bad.eta, UI.notADay, "said"], [!!etd && !!eta && eta < etd, SUBMIT_UI.theArrivalCanTBe, "said"]])} onClick={async () => { if (await updateDates(me.actor, s.id, shift(s.etd, etd), shift(s.eta, eta))) { onClose(); } }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</Btn>
+        <Btn wait={needOf([[!etd, left ? FILE_UI.leftOn : FILE_UI.leavesAround], [!eta, FILE_UI.arrivesAround], [bad.etd || bad.eta, UI.notADay, "said"], [!!etd && !!eta && eta < etd, SUBMIT_UI.theArrivalCanTBe, "said"]])} onClick={async () => { const from = seen ?? { etd: s.etd, eta: s.eta }; if (await updateDates(me.actor, s.id, shift(from.etd, etd), shift(from.eta, eta), from)) onClose(); else setSeen(null); }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</Btn>
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">

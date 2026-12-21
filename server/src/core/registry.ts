@@ -210,7 +210,8 @@ export const TYPED = {
     (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") })),
   closeBankSpace: spec(t(id, id), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] })),
   requestItems: spec(t(id, id, z.array(id).max(100)), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] })),
-  updateDates: spec(t(id, iso.optional(), iso.optional()), onFile, { link: true }),
+  // (and the dates the form showed when it opened, for a change made meanwhile to be said: audit t2-11)
+  updateDates: spec(t(id, iso.optional(), iso.optional(), z.object({ etd: iso.optional(), eta: iso.optional() }).strict().optional()), onFile, { link: true }),
   addInvoice: spec(t(id, z.union([id, newParty]).optional(), z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), z.string().regex(/^[A-Z]{2}$/).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   chooseSender: spec(t(id, id, id), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] })),
   dropInvoice: spec(t(id, z.number().int().min(2).max(50)), onFile, { link: true }),
