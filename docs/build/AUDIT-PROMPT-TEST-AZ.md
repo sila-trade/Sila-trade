@@ -129,7 +129,7 @@ reopens (a finding with `Reopens: ws?-NN`). The ones it lists as open stay open:
 
 ## Real inboxes
 - `node /tmp/claude-0/-home-user-CargoX/a988bc70-5995-5730-88fe-3e0400997532/scratchpad/rig/inbox.cjs`:
-  `new <name>` makes a real mailbox (mail.tm) and prints its address; `list <name>`; `read <name> <id>` prints the
+  `new <name>` makes a real mailbox (maildrop.cc; public to anyone who knows its name, so each carries a random suffix; it keeps about 10 mails a box, so read them as they come) and prints its address; `list <name>`; `read <name> <id>` prints the
   text and every link; `wait <name> <subject-regex> [seconds]` waits for the next matching mail. Name inboxes with your
   workstream prefix (e.g. `t1-importer`, `t3-supplier`). Never use a real company's address, and never `.example`
   addresses here (Sila doesn't send to those).
