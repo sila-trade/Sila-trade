@@ -193,6 +193,21 @@ let retryTimer: ReturnType<typeof setTimeout> | null = null;
 /** A problem the screen should show (a command the server refused, the connection lost). */
 export const reportError = reportProblem;
 
+/** the waits before each further try of a fetch that failed after a done command (then the screen is told) */
+export const AGAIN_MS = [2_000, 5_000, 15_000];
+/**
+ * A done command's fetch that failed, tried again a few times, more slowly each time; still failing, the screen says
+ * it may not be up to date (never left on the old state with no word: audit t2-01, t4-15). Resolves whether it caught up.
+ */
+export async function fetchAgain(fetch: () => Promise<void> = refetch, waits = AGAIN_MS): Promise<boolean> {
+  for (const ms of waits) {
+    await new Promise((ok) => setTimeout(ok, ms));
+    try { await fetch(); return true; } catch { /* tried again after the next wait */ }
+  }
+  reportError(LIVE_UI.notUpToDate);
+  return false;
+}
+
 /** Why the server didn't take a change, said plainly (its codes are for the logs). */
 const SAID = REFUSAL_UI;
 const said = (e: ApiError): Bi => SAID[e.code] ?? LIVE_UI.notSaved;
@@ -220,12 +235,14 @@ export function ensureState(force = false): Promise<void> {
           try {
             const out = await api<{ result: unknown; changed: boolean; refresh?: Refresh }>("POST", `/api/commands/${name}`, { args, key, ...(signature ? { signature } : {}) });
             // done: what changed is fetched, and a fetch that fails after it (a link the act itself closed, a dropped
-            // connection) leaves the act done, never reported as not done
-            await refetchChanged(out.refresh ?? { all: true }).catch(() => {});
+            // connection) leaves the act done, never reported as not done; it is tried again, and the screen is told
+            // it isn't up to date if it still fails (audit t2-01, t4-15: it stayed on the old state, saying nothing)
+            await refetchChanged(out.refresh ?? { all: true }).catch(() => fetchAgain());
             return out.result;
           } catch (e) {
-            await refetch().catch(() => {});
+            // (said first: the fetch after it may wait on the same server that didn't answer; audit t2-01)
             reportError(e instanceof ApiError ? e.reason ?? said(e) : LIVE_UI.notReached);
+            void refetch().catch(() => {});
             return NOT_DONE;
           }
         };

@@ -99,12 +99,18 @@ export async function setMode(pool: Pool, _r: ReaderCtx | null, type: DocType, m
   await pool.query("insert into reader_types (type, mode, changed_by) values ($1, $2, $3) on conflict (type) do update set mode = $2, changed_by = $3, changed_at = now()", [type, mode, by]);
 }
 
+/** Whether a type is read onto the sender's form: no reader ("off"), measured only ("shadow"), or onto it ("prefill"). */
+export async function formMode(pool: Pool, r: ReaderCtx | null, type: DocType): Promise<"off" | "shadow" | "prefill"> {
+  // (Sila's own rules read any type, one with no form of its own for its number and date)
+  if (!r) return "off";
+  const mode = (await pool.query<{ mode: string }>("select mode from reader_types where type = $1", [type])).rows[0]?.mode ?? byDefault(r);
+  return mode === "prefill" ? "prefill" : "shadow";
+}
+
 /** For the sender's form: the file read as this type when the type is read onto the form; nothing otherwise. */
 export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, type: DocType) {
-  // (Sila's own rules read any type, one with no form of its own for its number and date)
-  if (!r) return { mode: "off" as const };
-  const mode = (await pool.query<{ mode: string }>("select mode from reader_types where type = $1", [type])).rows[0]?.mode ?? byDefault(r);
-  if (mode !== "prefill") return { mode: "shadow" as const };
+  const mode = await formMode(pool, r, type);
+  if (mode !== "prefill" || !r) return { mode: mode === "off" ? "off" as const : "shadow" as const };
   const row = await readFile(pool, r, sha256, type);
   if (!row.reading) return { mode: "prefill" as const, unreadable: true };
   // (the document's own title, for the form to say when the file names another document: rules.ts titleOf)
