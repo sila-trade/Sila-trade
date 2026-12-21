@@ -31,10 +31,8 @@ export type Message = { event: string; to: ("desk" | "importer" | "broker" | "su
 export type DeskCard = {
   body: "pafn" | "paaf" | "pai" | "moh" | "epa" | "citra";
   name: Words;
-  /** the tariff's agency numbers whose files reach the desk */
+  /** the tariff's agency numbers whose files reach the desk: every number of the body and its departments (decision 16) */
   numbers: number[];
-  /** the body's own numbers that mark a licence the importer brings, not a file for this desk */
-  licensing: number[];
   /** one account, several views: each view's numbers */
   views?: { id: string; name: Words; numbers: number[] }[];
   /** lines whose files reach the desk */
@@ -87,7 +85,7 @@ const COMMERCIAL_ONLY = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SET
 const res6 = (...a: string[]) => r("pafn-res-6-2023", ...a);
 const PAFN: DeskCard = {
   body: "pafn", name: w("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"),
-  numbers: [2], licensing: [],
+  numbers: [2],
   reach: [
     { code: "020712000002", goods: "frozen whole chickens" },
     { code: "040610100000", goods: "fresh cheese" },
@@ -138,7 +136,7 @@ const vetReg = (...a: string[]) => r("kw-decree-151-2015", ...a);
 const agri = (...a: string[]) => r("gcc-agri-quarantine", ...a);
 const PAAF: DeskCard = {
   body: "paaf", name: w("Public Authority for Agriculture Affairs and Fish Resources", "الهيئة العامة لشؤون الزراعة والثروة السمكية"),
-  numbers: [1, 24, 26], licensing: [],
+  numbers: [1, 24, 26],
   views: [
     { id: "veterinary", name: w("Veterinary quarantine", "الحجر البيطري"), numbers: [1, 24] },
     { id: "agricultural", name: w("Agricultural quarantine", "الحجر الزراعي"), numbers: [26] },
@@ -197,7 +195,7 @@ const PAAF: DeskCard = {
 const kucas = (...s: string[]) => r("kucas-guidelines", ...s);
 const PAI: DeskCard = {
   body: "pai", name: w("Public Authority for Industry", "الهيئة العامة للصناعة"),
-  numbers: [5, 51, 52, 53], licensing: [],
+  numbers: [5, 51, 52, 53],
   reach: [
     { code: "841810000000", goods: "fridge-freezers" },
     { code: "401110100000", goods: "car tyres" },
@@ -236,14 +234,15 @@ const PAI: DeskCard = {
 const moh = (...a: string[]) => r("moh-340-2025", ...a);
 const MOH: DeskCard = {
   body: "moh", name: w("Ministry of Health", "وزارة الصحة"),
-  numbers: [4, 29], licensing: [37, 38],
+  numbers: [4, 29, 37, 38],
   reach: [
     { code: "300410000001", goods: "penicillin for human use" },
     { code: "901811000000", goods: "electro-cardiographs" },
     { code: "330300100001", goods: "liquid perfumes" },
+    // public-health pesticides (37): the Rodent Control Project's licence, on the ministry's desk (decision 16, audit t6-04)
+    { code: "380859000000", goods: "other pesticides (DDT group)" },
   ],
-  // public-health pesticides: the ministry's licence on the file, no file for the desk (a line with 29 as well still reaches it)
-  pass: [{ code: "380859000000", goods: "other pesticides (DDT group)" }],
+  pass: [{ code: "841810000000", goods: "fridge-freezers" }],
   before: [
     { doc: "COA", from: "exporter", due: "before_shipping", on: ["300410000001", "901811000000"], cite: [moh("3")] },
     { doc: "RELREQ", from: "importer", due: "before_declaration", on: ["300410000001", "901811000000", "330300100001"], cite: [moh("3")] },
@@ -275,14 +274,16 @@ const MOH: DeskCard = {
 const epa = (...a: string[]) => r("kw-law-42-2014", ...a);
 const EPA: DeskCard = {
   body: "epa", name: w("Environment Public Authority", "الهيئة العامة للبيئة"),
-  numbers: [30], licensing: [31, 32],
+  numbers: [30, 31, 32],
   reach: [
     { code: "281511000000", goods: "caustic soda, solid" },
     { code: "290512000002", goods: "isopropyl alcohol" },
     { code: "280700100000", goods: "sulphuric acid" },
+    // ozone (31) and waste (32): the authority's approval, on its desk (decision 16, audit t6-04)
+    { code: "841810000000", goods: "fridge-freezers" },
+    { code: "720410000000", goods: "waste and scrap of cast iron" },
   ],
-  // ozone: the authority's approval on the file; the fridge reaches PAI's desk, not EPA's
-  pass: [{ code: "841810000000", goods: "fridge-freezers" }],
+  pass: [{ code: "150920000000", goods: "extra virgin olive oil" }],
   before: [
     { doc: "CHEM", from: "importer", due: "before_declaration", on: ["281511000000", "290512000002"], cite: [epa("21", "23")] },
     { doc: "SDS", from: "exporter", due: "before_shipping", on: ["281511000000", "290512000002"], cite: [r("epa-chem-release")] },
@@ -314,7 +315,7 @@ const EPA: DeskCard = {
 const citra = (...a: string[]) => r("citra-153-2021", ...a);
 const CITRA: DeskCard = {
   body: "citra", name: w("Communication and Information Technology Regulatory Authority", "الهيئة العامة للاتصالات وتقنية المعلومات"),
-  numbers: [28], licensing: [],
+  numbers: [28],
   reach: [
     { code: "851762200004", goods: "routers" },
     { code: "852691100000", goods: "GPS receivers" },

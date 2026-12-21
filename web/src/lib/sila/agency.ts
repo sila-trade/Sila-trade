@@ -8,9 +8,10 @@ import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, ty
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
 import { KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
+import { meets, type Trigger } from "./regulation/trigger";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
-import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, decisionLaw, INSTRUMENTS, isFoodBy, noExpiry } from "./law";
+import { authoritiesOf, authority, authorityOf, desksOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, decisionLaw, INSTRUMENTS, isFoodBy, noExpiry } from "./law";
 import { dotted, goodsName, lineOf, tariffNamed, type KwLine } from "./tariff";
 import { invoiceStatesUnderCredit } from "./bank";
 import { reachesBodies } from "./reach";
@@ -115,9 +116,13 @@ export const deskActsFor = (o?: Pick<Org, "id" | "agencies">) => !!o && deskActs
 export const sideSharedFor = (o?: Pick<Org, "id" | "agencies">) => !!o && sideShared(authority(o));
 export { itemOnSila } from "./gov";
 /** The file's goods are the agency's, whether or not agencies are on Sila: one of its goods lines, or an approval on its checklist. */
+// (the desk the numbers reach by law.ts desksOf, never the numbers its record was given: an EPA desk added with the chemicals'
+// number alone sees the waste lines too; audit t6-04)
 export const agencyGoods = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
-  !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || agencyLines(st, s, o).length > 0
+  !!o?.agencies && (reaches(o, agenciesOf(st, s)) || agencyLines(st, s, o).length > 0
     || s.checklist.some((i) => agencyScope(o)?.approves.includes(i.type) && (!i.question || s.customs.questions.find((q) => q.id === i.question)?.org === o.id)));
+/** These tariff agency numbers reach the agency's desk (law.ts desksOf). */
+export const reaches = (o: Pick<Org, "id" | "agencies">, numbers: number[]) => desksOf(numbers).includes(authority(o));
 
 /**
  * The bodies whose release the file's goods need besides customs, one per authority: the agencies on Sila the file
@@ -188,7 +193,7 @@ export const previewDesk = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
 
 /** The goods lines that need the agency (all of them for KUCAS goods the tariff lists under a decree). */
 export function agencyLines(st: Pick<State, "docs">, s: Shipment, o: Org) {
-  return linesOf(st, s).filter((l) => { const kw = lineOf(l.hs); return (kw?.agencies ?? []).some((a) => o.agencies?.includes(a)) || (!!regimeOf(o)?.decreeLines && kw?.decree !== undefined); });
+  return linesOf(st, s).filter((l) => { const kw = lineOf(l.hs); return reaches(o, kw?.agencies ?? []) || (!!regimeOf(o)?.decreeLines && kw?.decree !== undefined); });
 }
 
 /** The file's goods as `reader` reads them, by the one formula that names a file's goods (tariff.ts goodsName): an
@@ -203,7 +208,7 @@ export function goodsFor(st: Pick<State, "docs">, s: Shipment, reader?: Pick<Org
 export function agencyItems(s: Shipment, o: Org) {
   const a = agencyScope(o);
   if (!a) return { approvals: [], certificates: [] };
-  const approvals = s.checklist.filter((i) => a.approves.includes(i.type) || (i.type === "AGENCY" && i.agencies?.some((x) => o.agencies?.includes(x))));
+  const approvals = s.checklist.filter((i) => a.approves.includes(i.type) || (i.type === "AGENCY" && reaches(o, i.agencies ?? [])));
   const certificates = s.checklist.filter((i) => a.certificates.includes(i.type));
   return { approvals, certificates };
 }
@@ -565,7 +570,8 @@ export function agencyChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
 const asked = (s: Shipment, t?: DocType) => !!t && s.checklist.some((i) => i.type === t);
 const arrival = (s: Shipment) => s.eta ?? new Date(clock()).toISOString();
 /** the goods lines of the agency's, as the invoice gives them */
-const invLines = (st: State, s: Shipment, o: Org) => { const mine = new Set(agencyLines(st, s, o).map((l) => l.hs)); return (docOf(st, s, "INV")?.lines ?? []).filter((l) => mine.has(l.hs)); };
+// (`c.on`: those of the department the check's law governs: Resolution 340/2025's batch dates are the medicines', not the tobacco's)
+const invLines = (st: State, s: Shipment, o: Org, c?: DeskCheck) => { const mine = new Set(agencyLines(st, s, o).filter((l) => !c?.on || onStep(c.on, l)).map((l) => l.hs)); return (docOf(st, s, "INV")?.lines ?? []).filter((l) => mine.has(l.hs)); };
 const check = (c: DeskCheck, x: Omit<AgencyCheck, "key" | "label" | "rule" | "cite" | "doc">): AgencyCheck => ({ key: `${c.kind}-${(c.doc ?? "file").toLowerCase()}`, label: c.label, doc: c.doc, ...by(c.cite), ...x });
 
 const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: DeskCheck) => AgencyCheck[]> = {
@@ -603,7 +609,8 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
   },
   // the invoice gives each of the agency's lines its batch and its manufacturing and expiry dates
   "lines-give": (st, s, o, c) => {
-    const inv = docOf(st, s, "INV"), lines = invLines(st, s, o);
+    if (c.on && !agencyLines(st, s, o).some((l) => onStep(c.on!, l))) return [];
+    const inv = docOf(st, s, "INV"), lines = invLines(st, s, o, c);
     const missing = lines.filter((l) => !l.batch || !l.produced || !l.expires);
     return [check(c, !inv ? { state: "pending", detail: waiting("INV") }
       : missing.length ? { state: "fail", detail: spelled(renderBi(msg("agencyRules.noBatchDates", { items: { list: missing.map((l) => ({ goods: l, n: lines.indexOf(l) + 1 })) } }))) }
@@ -754,15 +761,23 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
   const d = regimeOf(o);
   if (!lines.length || !d) return undefined;
   const x: Ctx = { st, s, o, lines, d };
-  for (const step of d.plan) { const call = STEPS[step.if]?.(x, step); if (call) return { ...call, step: step.if }; }
+  for (const step of d.plan) {
+    // (a department's step reads its own lines alone, and is passed over where the file has none: audit t7-08)
+    const own = step.on ? lines.filter((l) => onStep(step.on!, l)) : lines;
+    if (!own.length) continue;
+    const call = STEPS[step.if]?.({ ...x, lines: own }, step);
+    if (call) return { ...call, step: step.if };
+  }
   return undefined;
 }
+/** A goods line a department's step or check is for (desk.ts Step.on), by its tariff line. */
+const onStep = (t: Trigger, l: Line) => { const k = lineOf(l.hs); return !!k && meets(t, k, {}) === true; };
 
 type Ctx = { st: State; s: Shipment; o: Org; lines: Line[]; d: Regime };
 /** A step the desk's record gives in full, with what brings it in on this file. */
 const stepCall = (x: Ctx, step: Step, triggers: Reason[]): PlanCall => ({
   path: step.path, alt: step.alt, set: !!step.set || !step.path, altWhen: step.altWhen,
-  why: triggers[0]?.text ?? step.rule.when, basis: step.rule.basis, cite: step.rule.cite, required: step.required ?? step.rule.then, triggers, always: x.d.always,
+  why: triggers[0]?.text ?? step.rule.when, basis: step.rule.basis, cite: step.rule.cite, required: step.required ?? step.rule.then, triggers, always: step.always ?? x.d.always,
 });
 const lineAs = (l: Line, what: Bi): Bi => spelled(fragment(msg("agencyRules.lineAs.1", { desc: { goods: l }, hs: { code: `${dotted(l.hs)}` }, what: { text: what, noun: true } })));
 const measureReason = (st: State, m: Measure, cs: Cite[]): Reason => ({ text: spelled(fragment(msg("notice.answerQuestion.1", { id: { code: `${m.ref}` }, text: { text: measureText(st, m) } }))), cite: cs });

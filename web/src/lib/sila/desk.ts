@@ -4,6 +4,8 @@ import { type Cite, cite, citeText, nameWithShort } from "./law";
 import { CARRIAGE_TYPES, DOC } from "./catalog";
 import type { AgencyPath, DocType, Org, Outcome, Shipment } from "./types";
 import { catalogued } from "./catalogued";
+import { MOH_OH_RELEASE } from "./regulation/lists";
+import type { Trigger } from "./regulation/trigger";
 
 // Every desk on Sila as data (docs/build/STAGE-B-PLAN.md §2): the six bodies that act on a file before the goods arrive,
 // one model for each. A desk's record says what it reads, the plans its law gives for the goods on arrival, the rules
@@ -25,6 +27,8 @@ const vetReg = (...a: string[]) => cite("kw-decree-151-2015", ...a);
 const agri = (...a: string[]) => cite("gcc-agri-quarantine", ...a);
 const moh = (...a: string[]) => cite("moh-340-2025", ...a);
 const epa = (...a: string[]) => cite("kw-law-42-2014", ...a);
+// (the tariff's mark and the customs law's article behind a release no text of the body's describes: regulation/requirements.ts release)
+const marked = [...cite("gcc-ccl", "24"), ...cite("kw-tariff")];
 const epaRelease = cite("epa-chem-release");
 const citra = (...a: string[]) => cite("citra-153-2021", ...a);
 
@@ -38,9 +42,18 @@ export type PlanRule = { when: Bi; then: Bi; cite: Cite[]; basis: Bi };
 export type Step = {
   if: string; rule: PlanRule;
   path?: AgencyPath; alt?: AgencyPath; set?: boolean; required?: Bi; altWhen?: { text: Bi; cite: Cite[] };
+  /** the goods lines the step is for, where a department's law governs only its own (the Ministry of Health's medicines
+   * by Resolution 340/2025, its tobacco by the Occupational Health Department; PAAF's plants by the agricultural law, its
+   * animal products by the veterinary law): read on the tariff line, the step skipped when the file has none (audit
+   * t7-08, t7-14) */
+  on?: Trigger;
+  /** what the department does on every consignment, where not the desk's `always` */
+  always?: { text: Bi; cite: Cite[] }[];
 };
 /** A check Sila runs on one of the desk's documents for the trade: its kind (agency.ts), the document, and its law. */
-export type DeskCheck = { kind: "pafn" | "pai" | "in-force" | "before-shipping" | "after-permit" | "lines-give" | "covers-batches" | "covers-models" | "on-file" | "entry"; doc?: DocType; label: Bi; cite: Cite[] };
+export type DeskCheck = { kind: "pafn" | "pai" | "in-force" | "before-shipping" | "after-permit" | "lines-give" | "covers-batches" | "covers-models" | "on-file" | "entry"; doc?: DocType; label: Bi; cite: Cite[];
+  /** the goods lines the check reads, where its law governs only some of the desk's (Step.on) */
+  on?: Trigger };
 
 export type Desk = {
   scheme: "food" | "conformity" | "quarantine" | "medicines" | "chemicals" | "telecom";
@@ -167,9 +180,13 @@ export const DESK: Record<string, Desk> = {
       { if: "germplasm", path: "sample", set: true, required: SAMPLED,
         rule: rule(catalogued("desk.t50"), SAMPLED, vet("16", "17")) },
       everyStep(catalogued("desk.t45"), agri("21")),
-      { if: "default", path: "inspection", alt: "sample", required: catalogued("desk.t51"),
-        altWhen: { text: catalogued("desk.t52"), cite: [...agri("18", "21"), ...vet("8")] },
-        rule: rule(catalogued("desk.t53"), catalogued("desk.t54"), [...agri("17", "18", "21"), ...vet("5")]) },
+      // (plants by the agricultural law in its words, animal products by the veterinary law: never both laws on rice; audit t7-14)
+      { if: "default", on: { kgac: [26] }, path: "inspection", alt: "sample", required: catalogued("desk.t51"),
+        altWhen: { text: catalogued("desk.t52"), cite: agri("18", "21") },
+        rule: rule(catalogued("desk.paaf.plants"), catalogued("desk.t54"), agri("17", "18", "21")) },
+      { if: "default", path: "inspection", alt: "sample", required: catalogued("desk.paaf.animalRequired"),
+        altWhen: { text: catalogued("desk.paaf.animalSuspect"), cite: vet("4", "18") },
+        rule: rule(catalogued("desk.paaf.animal"), renderBi(msg("desk.paaf.animalThen", { d: { docType: "HEALTH" } })), vet("4", "5")) },
     ],
     always: [{ text: renderBi(msg("desk.n2", { d: { docType: "PHYTO" }, d2: { docType: "PAAF", short: true } })), cite: [...vet("5"), ...agri("17")] }],
     checks: [
@@ -202,19 +219,29 @@ export const DESK: Record<string, Desk> = {
     },
     plan: [
       banStep(catalogued("desk.t63"), catalogued("desk.t64"), moh("16", "17")),
-      { if: "repeat-batch", path: "inspection", alt: "sample", required: catalogued("desk.t65"),
+      // (Resolution 340/2025 is the drug administration's (29): its steps read its lines alone; the Ministry's other
+      // departments release on their own licence or through the customs system; audit t7-08)
+      { if: "repeat-batch", on: { kgac: [29] }, path: "inspection", alt: "sample", required: catalogued("desk.t65"),
         altWhen: { text: catalogued("desk.t66"), cite: moh("4") },
         rule: rule(catalogued("desk.t67"), catalogued("desk.t68"), moh("4")) },
-      { if: "devices", path: "inspection", alt: "documents", required: catalogued("desk.t69"),
+      { if: "devices", on: { kgac: [29] }, path: "inspection", alt: "documents", required: catalogued("desk.t69"),
         altWhen: { text: catalogued("desk.t70"), cite: moh("5") },
         rule: rule(catalogued("desk.t71"), catalogued("desk.t72"), moh("4", "5")) },
-      { if: "default", path: "sample", alt: "inspection", required: catalogued("desk.t73"),
+      { if: "default", on: { kgac: [29] }, path: "sample", alt: "inspection", required: catalogued("desk.t73"),
         altWhen: { text: catalogued("desk.t74"), cite: moh("4") },
         rule: rule(catalogued("desk.t75"), catalogued("desk.t76"), moh("4")) },
+      { if: "default", on: { hs: MOH_OH_RELEASE }, path: "documents", set: true, always: [], required: catalogued("desk.moh.ohThen"),
+        rule: rule(catalogued("desk.moh.oh"), catalogued("desk.moh.ohThen"), cite("kgac-instr-26-2026")) },
+      { if: "default", on: { kgac: [37] }, path: "documents", set: true, always: [], required: catalogued("desk.moh.rodentThen"),
+        rule: rule(catalogued("desk.moh.rodent"), catalogued("desk.moh.rodentThen"), cite("egov-moh-pesticides")) },
+      { if: "default", on: { kgac: [38] }, path: "documents", set: true, always: [], required: catalogued("desk.moh.radiationThen"),
+        rule: rule(catalogued("desk.moh.radiation"), catalogued("desk.moh.radiationThen"), cite("egov-moh-radiation")) },
+      { if: "default", path: "documents", set: true, always: [], required: catalogued("desk.moh.approvalThen"),
+        rule: rule(catalogued("desk.moh.approval"), catalogued("desk.moh.approvalThen"), marked) },
     ],
     always: [{ text: catalogued("desk.t77"), cite: moh("4") }],
     checks: [
-      { kind: "lines-give", doc: "INV", label: catalogued("desk.t78"), cite: moh("3") },
+      { kind: "lines-give", doc: "INV", label: catalogued("desk.t78"), cite: moh("3"), on: { kgac: [29] } },
       { kind: "covers-batches", doc: "COA", label: renderBi(msg("desk.n7", { d: { docType: "COA" } })), cite: moh("3") },
       { kind: "on-file", doc: "RELREQ", label: catalogued("desk.t79"), cite: moh("3") },
     ],
@@ -235,9 +262,15 @@ export const DESK: Record<string, Desk> = {
     plan: [
       banStep(catalogued("desk.t83"), catalogued("desk.t84"), epa("21")),
       everyStep(catalogued("desk.t83"), epa("23")),
-      { if: "default", path: "documents", alt: "sample", required: renderBi(msg("desk.epa.required", { chem: { docType: "CHEM", short: true } })),
+      // (the chemical release is the Chemical Safety Department's (30); ozone and waste lines are released on the authority's
+      // approval under their own articles; audit t6-04, t6-05)
+      { if: "default", on: { kgac: [30] }, path: "documents", alt: "sample", required: renderBi(msg("desk.epa.required", { chem: { docType: "CHEM", short: true } })),
         altWhen: { text: catalogued("desk.t85"), cite: [...epa("23"), ...epaRelease] },
         rule: rule(renderBi(msg("desk.epa.listed", { chem: { docType: "CHEM", short: true } })), catalogued("desk.t86"), [...epa("23"), ...epaRelease]) },
+      { if: "default", on: { kgac: [31] }, path: "documents", set: true, required: catalogued("desk.epa.approvalThen"),
+        rule: rule(catalogued("desk.epa.ozone"), catalogued("desk.epa.approvalThen"), epa("58", "59", "62")) },
+      { if: "default", path: "documents", set: true, required: catalogued("desk.epa.wasteThen"),
+        rule: rule(catalogued("desk.epa.waste"), catalogued("desk.epa.wasteThen"), epa("25", "27")) },
     ],
     checks: [
       { kind: "in-force", doc: "CHEM", label: renderBi(msg("desk.epa.inForce", { chem: { docType: "CHEM", short: true } })), cite: [...epa("23"), ...epaRelease] },

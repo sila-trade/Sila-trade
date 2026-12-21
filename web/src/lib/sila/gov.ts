@@ -1,5 +1,5 @@
 import { DESK } from "./desk";
-import { authoritiesOf, authority, authorityOf } from "./law";
+import { authority, deskFor, desksOf } from "./law";
 import { docsAsked } from "./regulation";
 import { lineOf } from "./tariff";
 import type { ChecklistItem, DocType, Org, Shipment, State } from "./types";
@@ -71,8 +71,10 @@ export function lawAsks(st: Pick<State, "orgs">, s: Shipment, org: string): DocT
 }
 /** A kind of document this government party works with, on this file. */
 /** A row on the checklist whose releasing body has its desk on Sila: its own setting, or every agency's by the switch. */
+// (the desks its numbers or its releasing body reach (law.ts desksOf, deskFor): a row of a body with no desk is never on Sila,
+// whatever the switch, and one a desk sees is on Sila only as that desk is; audit t6-04)
 export const itemOnSila = (it: Pick<ChecklistItem, "type" | "agencies">) =>
-  [...authoritiesOf(it.agencies ?? []), ...(RELEASED_BY[it.type] ? [authorityOf(RELEASED_BY[it.type]!)] : [])].some((x) => deskOn(x));
+  [...desksOf(it.agencies ?? []), ...(RELEASED_BY[it.type] ? [deskFor(RELEASED_BY[it.type]!)] : [])].some((x) => !!x && deskOn(x));
 /**
  * While an agency has no desk on Sila, customs is the one government party for its goods: it gets the documents the
  * goods' own rules ask for, the tests and certificates the agency checks (the owner, 2 November). Once the agency's desk
