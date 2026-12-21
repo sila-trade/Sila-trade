@@ -7,7 +7,7 @@ import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Pri
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { actMatures, adviceWords, answerLine,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, goodsInstructionWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
-import { actName, chargesOnImporter, creditMatures, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortAdviceOk, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { actName, unpaidInstructionKind, chargesOnImporter, creditMatures, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortAdviceOk, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
@@ -585,6 +585,9 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
           );
         })}
       </div>
+      {/* (the one act left while the bank holds the documents on the seller's instruction is their release, once paid: named,
+          as signing the hold's reference recorded "Paid, documents released", readiness audit ws3-13) */}
+      {bare && acts.length === 1 && unpaidInstructionKind(set) === "hold" && <p className="text-[13px] font-medium">{L(nameOf(acts[0]))}</p>}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div><label className={label} htmlFor={`ref-${set.id}`}>{say(BANK_ACTS_UI.yourReference)}</label><input id={`ref-${set.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
         {dated && <div><label className={label} htmlFor={`mat-${set.id}`}>{say(pick === "accepted" ? BANK_ACTS_UI.maturityDateOfTheAccepted : BANK_ACTS_UI.creditMaturity)}</label><DateField id={`mat-${set.id}`} value={maturity} onChange={(v) => setMaturity(v)} className={cx(field, "ltr")} /></div>}

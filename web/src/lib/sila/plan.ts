@@ -465,8 +465,8 @@ function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
   if (!lic || !importerSeat(s, me.org.id) || isCancelled(s) || isDeclared(s) || p.tone === "do" || p.tone === "fix") return p;
   // (the broker running the file of a client off Sila: the client renews it, and the broker records its renewed copy on
   // the client's record, never "your company's papers": readiness audit ws2-05, 21 December)
-  if (s.clientOff && me.org.id === s.broker) return { tone: "fix", title: inLang(words.tx, msg("plan.renewClientLicence", { org: { org: s.importer }, il: { docType: "IL" } }), { s }),
-    body: `${words.L(lic.detail).replace(/: [^:]*$/, ".")} ${inLang(words.tx, msg("plan.renewClientLicenceBody", { org: { org: s.importer } }))}`,
+  if (s.clientOff && me.org.id === s.broker) return { tone: "fix", title: inLang(words.tx, msg("plan.renewClientLicence", { org: { org: s.importer }, il: { docType: "IL" } }), { st: me.st, s }),
+    body: `${words.L(lic.detail).replace(/: [^:]*$/, ".")} ${inLang(words.tx, msg("plan.renewClientLicenceBody", { org: { org: s.importer } }), { st: me.st, s })}`,
     primary: { kind: "link", href: "/broker/", label: inLang(words.tx, msg("plan.renewClientLicenceLink")) } };
   return { tone: "fix", title: inLang(words.tx, msg("plan.renewLicence", { il: { docType: "IL", of: "you" } }), { s }),
     body: `${words.L(lic.detail).replace(/: [^:]*$/, ".")} ${inLang(words.tx, msg("plan.x3"))}`,

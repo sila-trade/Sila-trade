@@ -122,7 +122,10 @@ export const namedAs = (o: Pick<Org, "name" | "short"> | undefined, name?: strin
  * reads a party's name on a document (ISBP: a name need not mirror the credit, nor conflict with it). */
 export const sameCompany = (o: Pick<Org, "name" | "short"> | undefined, name?: string) => {
   const core = (x?: string) => nameWords(x ?? "").filter((w) => w !== "the").join(" ");
-  return !!o && !!core(name) && [o.name.en, o.short.en, o.name.ar, o.short.ar].some((x) => core(x) === core(name));
+  // (a name given in both languages, one in brackets, "شركة نور التجارية (Nour Trading Co)", is either: readiness audit
+  // ws5-37, the buyer's own invoice flagged as not the credit's applicant)
+  const said = [name, ...(name ?? "").split(/[()]/)].map((x) => x?.trim()).filter((x): x is string => !!x && !!core(x));
+  return !!o && said.length > 0 && [o.name.en, o.short.en, o.name.ar, o.short.ar].some((x) => said.some((n) => core(x) === core(n)));
 };
 export const signatoriesOf = (o?: Pick<Org, "signatories" | "kyb">) =>
   [...new Set([...(o?.signatories ?? []), ...(o?.kyb?.given?.signatory ? [o.kyb.given.signatory] : [])].map((n) => n.trim().replace(/\s+/g, " ")).filter(Boolean))];

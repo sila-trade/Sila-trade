@@ -625,7 +625,7 @@ function Wizard({ client }: { client: string }) {
           </div>}
 
           {/* what setting up the file takes, where Sila charges (billing.ts): short of the fee, a payment first */}
-          {step === last && clientPays && billing() && <p className="mt-6 text-[13px] text-muted">{say(clientPaysWords(payer!))}</p>}
+          {step === last && clientPays && billing() && <p className="mt-6 text-[13px] text-muted">{say(clientPaysWords(st, payer!))}</p>}
           {step === last && fee.kind !== "off" && <div className="mt-6 space-y-2 text-[13px]">
             <PaymentBack state={paidBack} />
             <p className={fee.kind === "short" ? "text-warn" : "text-muted"}>{say(fileFeeWords(fee)!)}</p>

@@ -1,6 +1,7 @@
 import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import type { FileFee } from "./billing";
+import type { State } from "./types";
 
 // What the billing card and the new file's last step say about the company's account: each a catalogue message, its
 // amounts in dinars to the fils (amounts are kept in fils: billing.ts).
@@ -30,4 +31,4 @@ export function chargeWords(c: { kind: "free" | "file" | "topup"; shipment?: str
 /** The amount a top-up is for. */
 export const payWords = (fils: number): Bi => renderBi(msg("billing.pay", { amount: kwd(fils) }));
 /** A file a broker opens for its client on Sila: the client pays, from its own account (never its numbers to the broker). */
-export const clientPaysWords = (org: string): Bi => renderBi(msg("billing.clientPays", { org: { org } }));
+export const clientPaysWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("billing.clientPays", { org: { org } }), { st });

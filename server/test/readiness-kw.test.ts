@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
@@ -8,6 +10,9 @@ import { chargeWords } from "@core/billing-words";
 import { FORM } from "./form";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
+import { emptyForm, wizardModel } from "@core/wizard-page";
+import { samePlace } from "@core/engine";
+import { sameCompany } from "@core/parties";
 import { fragment, msg, renderBi } from "@core/msg";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -88,7 +93,7 @@ describe("ws4-03: a broker opening a file for a client short of the fee is told 
 
 describe("ws3-05: every check has a name, on the file's Record and the filing package", () => {
   it("each key the engine names a check by reads a name in both languages; every check on the seeded files has one", () => {
-    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../web/src/lib/sila/engine.ts"), "utf8") as string;
+    const src = readFileSync(join(import.meta.dirname, "../../web/src/lib/sila/engine.ts"), "utf8");
     const keys = [...new Set([...src.matchAll(/checkLabel\("([a-z-]+)"\)/g)].map((m) => m[1]))];
     expect(keys.length).toBeGreaterThan(10);
     for (const k of keys) { const b = renderBi(msg("check.label", { k: { key: k.split("-").pop()! } })); expect(b.en, k).not.toBe(""); expect(b.ar, k).not.toBe(""); }
@@ -111,7 +116,7 @@ describe("ws5-03: a document asked of another company by its name is named so in
     const it = s().checklist.find((i) => i.type === "OTHER")!;
     expect(it.label?.en).toBe("Pre-shipment inspection report");
     FORM.submitDocument(st, seat(it.owner), id, it.key, { name: "PSI.pdf", size: 1000, sha256: "e".repeat(64) }, "link", undefined, { number: "EQS-1", date: "2026-12-16" } as never);
-    const said = JSON.stringify(s().history ?? s().events ?? []);
+    const said = JSON.stringify(s());
     expect(said).toMatch(/Pre-shipment inspection report submitted and signed/);
     expect(said).not.toMatch(/Other document submitted/);
   });
@@ -140,7 +145,32 @@ describe("ws2-05: the broker of a client off Sila whose licence runs out before 
     const v = viewFor(st, "mirqab"), s = v.shipments.find((x) => x.id === id)!, o = v.orgs.mirqab, p = Object.values(v.people).find((x) => x.org === "mirqab")!;
     expect(s.checks.find((c) => c.key === "licence")?.state, JSON.stringify(s.checks.map((c) => [c.key, c.state]))).toBe("fail");
     const plan = planFor(s, { ws: "broker", org: o, person: p, actor: { org: "mirqab", person: p.id }, admin: true, licensed: true, st: v } as never, Date.parse(AT), words as never)!;
-    expect(plan.title).toMatch(/renews its import licence/);
+    expect(plan.title).toMatch(/^Al-Waha Trading Co\.? renews its import licence/);
     expect(`${plan.title} ${plan.body}`).not.toMatch(/your company's papers/);
+  });
+});
+
+describe("ws6-02: the wizard's approximate value is a positive amount or none", () => {
+  it("\"-500\" and \"abc\" hold the goods step, saying so; none or 12,500 let it on", () => {
+    const at = (value: string) => wizardModel(st, "gulf", { ...emptyForm(), exporter: "ningbo", origin: "CN", codes: ["940542000000"], value } as never, "");
+    for (const v of ["-500", "abc", "0"]) { const m = at(v); expect(m.ok.goods, v).toBe(false); expect(m.stepNeeds.goods?.en, v).toMatch(/Approximate value/); }
+    for (const v of ["", "12,500"]) expect(at(v).ok.goods, v).toBe(true);
+  });
+});
+
+describe("ws5-36: a Kuwaiti port named in Arabic on an invoice is the port", () => {
+  it("\"ميناء الشعيبة\" is Shuaiba Port, never Shuwaikh Port", () => {
+    expect(samePlace("ميناء الشعيبة", "Shuaiba Port")).toBe(true);
+    expect(samePlace("Shuaiba Port", "ميناء الشعيبة")).toBe(true);
+    expect(samePlace("ميناء الشعيبة", "Shuwaikh Port")).toBe(false);
+  });
+});
+
+describe("ws5-37: a company named in both languages, one in brackets, is the company", () => {
+  it("\"شركة نور التجارية (Nour Trading Co)\" is Nour Trading Co; another name in brackets isn't", () => {
+    const nour = { name: { en: "Nour Trading Co", ar: "شركة نور التجارية" }, short: { en: "Nour Trading", ar: "نور التجارية" } };
+    expect(sameCompany(nour, "شركة نور التجارية (Nour Trading Co)")).toBe(true);
+    expect(sameCompany(nour, "Nour Trading Co")).toBe(true);
+    expect(sameCompany(nour, "Gulf Star Trading (Gulf Star)")).toBe(false);
   });
 });

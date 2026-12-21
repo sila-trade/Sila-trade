@@ -2619,9 +2619,12 @@ export function samePlace(a: string, b: string) {
     const in_ = countryOfPlace(other);
     return !in_ || in_ === c;
   }
-  const x = placeWords(a), y = placeWords(b);
+  // (a Kuwaiti post by its Arabic name is the post: "CFR ميناء الشعيبة" names Shuaiba Port, readiness audit ws5-36)
+  const x = placeWords(postNamesIn(a)), y = placeWords(postNamesIn(b));
   return !x.length || !y.length || x.some((w) => y.includes(w));
 }
+/** A place's words with each Kuwaiti post its Arabic names, in English as well. */
+const postNamesIn = (x: string) => Object.values(POSTS).reduce((t, p) => (x.includes(p.name.ar) ? `${t} ${p.name.en}` : t), x);
 
 /**
  * The invoice against the seller's proforma: each line's unit price against one proforma line, matched by its tariff code

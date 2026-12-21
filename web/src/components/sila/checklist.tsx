@@ -267,7 +267,9 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   const typed = title.trim().replace(/\s+/g, " ");
   const known = kinds.find((k) => [k.name.en, k.name.ar].some((n) => n.toLowerCase() === typed.toLowerCase()));
   const other = from === "__new";
-  const freshOk = newCompanyOk(fresh) && /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(fresh.email.trim());
+  // (each part that is missing named for itself: "Company name" stood for a bad e-mail too, readiness audit ws5-02)
+  const freshEmail = /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(fresh.email.trim());
+  const freshOk = newCompanyOk(fresh) && freshEmail;
   // (what Sila wouldn't take, said here: a document already asked of them)
   const no = typed && from ? askRefusal(me.st, s, me.actor, known ? known.type : "OTHER", other ? undefined : from, known ? "" : typed) : undefined;
   const close = () => { setOpen(false); setTitle(""); setFrom(""); setFresh(newCompany()); };
@@ -276,7 +278,7 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
     <>
       <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><FilePlus className="size-4" />{say(CHECKLIST_UI.requestADocument)}</button>
       <Modal open={open} onClose={close} title={say(CHECKLIST_UI.requestADocument)}
-        footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button>{!no && <Btn wait={needOf([[!typed, CHECKLIST_UI.document], [!from, CHECKLIST_UI.from], [other && !freshOk, CHECKLIST_UI.companyName]])} onClick={send} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(CHECKLIST_UI.requestIt)}</Btn>}</>}>
+        footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button>{!no && <Btn wait={needOf([[!typed, CHECKLIST_UI.document], [!from, CHECKLIST_UI.from], [other && !fresh.name.trim(), CHECKLIST_UI.companyName], [other && !freshEmail, UI.itsEmail], [other && !fresh.country, CHECKLIST_UI.country]])} onClick={send} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(CHECKLIST_UI.requestIt)}</Btn>}</>}>
         <div className="space-y-3">
           <div>
             <label className={label} htmlFor="ask-title">{say(CHECKLIST_UI.document)}</label>

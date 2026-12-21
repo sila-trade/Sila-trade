@@ -13,6 +13,7 @@ import { clientOffSila } from "./view";
 import { fromQuestion } from "./rows";
 import { companyAt, foundOf, type CompanyFound } from "./parties";
 import { needOf, UI } from "./ui-words";
+import { parseAmount } from "../format";
 import { WIZARD_CLIENT_UI, WIZARD_UI as IMPORTER_UI } from "./wizard-ui";
 
 // The new-file form (components/sila/new-shipment.tsx), as data: from the importer's answers so far, what each step
@@ -269,9 +270,12 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   // freight invoice follows the loading
   const fwdAsk = openingWords.forwarderAsk(forwarderAsks({ ...draft, checklist }).map((i) => i.label), checklist.some((i) => i.type === "FREIGHT" && i.owner === draft.forwarder));
 
+  // (a value typed is a positive amount, or none: "-500" or "abc" held the goods step, not the file's opening after its
+  // fee was paid, readiness audit ws6-02, 21 December)
+  const typedValue = f.value.trim() ? parseAmount(f.value) : 0, valueOk = !f.value.trim() || (typedValue !== undefined && typedValue > 0);
   const ok: Record<Step, boolean> = {
     supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!asksFrom || !!leaves) && (!asksMarket || !!market),
-    goods: codesOk && othersOk,
+    goods: codesOk && othersOk && valueOk,
     deal: !!mode && !!incoterm && !!f.payment && (!others.length || SEVERAL.includes(f.payment)) && (mode !== "sea" || !!f.bill),
     transport: !!post && fwdOk,
     broker: brokerOk,
@@ -284,7 +288,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     supplier: needOf([[barred, WIZARD_UI.goodsBarred, "said"], [!f.exporter, WIZARD_UI.whoIsYourSupplier], [newSup && !f.newName.trim(), WIZARD_UI.supplierSCompanyName],
       [newSup && !isEmail(f.newEmail), UI.itsEmail], [newSup && !f.newCountry, WIZARD_UI.country], [!country, WIZARD_UI.goodsMadeIn],
       [asksFrom && !leaves, WIZARD_UI.whereDoTheGoodsShip], [asksMarket && !market, WIZARD_UI.localMarketOrFreeZone]]),
-    goods: needOf([[!codesOk || !othersOk, WIZARD_UI.whatAreYouImporting]]),
+    goods: needOf([[!codesOk || !othersOk, WIZARD_UI.whatAreYouImporting], [!valueOk, WIZARD_UI.approximateValueIfYouKnow]]),
     deal: needOf([[!mode, WIZARD_UI.howDoTheGoodsTravel], [!incoterm, WIZARD_UI.deliveryTerms],
       [!f.payment || (others.length > 0 && !SEVERAL.includes(f.payment)), wizardWords.howPay(newSup ? b(f.newName.trim(), f.newName.trim()) : st.orgs[f.exporter]?.short, forClient)],
       [mode === "sea" && !f.bill, WIZARD_UI.whichTransportDocument]]),
