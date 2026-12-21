@@ -40,7 +40,7 @@ const open = (more: Record<string, unknown> = {}) => {
   for (let n = 0; n < 3; n++) for (const i of file(id).checklist.filter((x) => x.owner === "ningbo" && x.type !== "BL" && !x.doc)) FORM.submitDocument(st, by(i.owner), id, i.key, pdf(`${i.type}-${id}-${n}`), "link");
   return id;
 };
-const shipped = (id: string) => { const bl = item(id, "BL"); FORM.submitDocument(st, by(bl.owner), id, bl.key, pdf(`BL-${id}`), "link", undefined, { number: "BL-1", date: AT.slice(0, 10), consignee: "gulf" }); };
+const shipped = (id: string) => { const bl = item(id, "BL"); FORM.submitDocument(st, by(bl.owner), id, bl.key, pdf(`BL-${id}`), "link", undefined, { number: "BL-1", date: AT.slice(0, 10), consignee: "gulf", madeOut: "to_order" }); };
 const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
 function planOf(org: string, id: string) {
   const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;

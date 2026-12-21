@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { guaranteeLine, guaranteeStage, originalsAt, originalsLine, originalsTracking } from "@core/bills";
+import { endorsedMsg, endorsementOf, guaranteeLine, guaranteeStage, originalsAt, originalsLine, originalsTracking } from "@core/bills";
+import { madeOutOf, orderBill } from "@core/engine";
+import { renderBi } from "@core/msg";
 import { overviewWords } from "@core/file-words";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -158,5 +160,20 @@ describe("where the bank's shipping guarantee stands", () => {
   it("none without a guarantee", () => {
     expect(guaranteeStage(file())).toBeUndefined();
     expect(guaranteeLine(st, file(), "kap")).toBeUndefined();
+  });
+});
+
+describe("a bill naming the importer as its consignee, its form not stated, is straight (audit t3-07, ws3-09)", () => {
+  const s = { id: "F1", importer: "imp", exporter: "exp", billKind: "paper", checklist: [{ type: "BL", doc: "D1" }] } as never;
+  const docs = (madeOut?: "to_order" | "straight", consignee = "imp") => ({ orgs: {}, docs: { D1: { id: "D1", type: "BL", consignee, ...(madeOut ? { madeOut } : {}) } } }) as never;
+  it("passes by no endorsement: the importer signs it as the consignee it names", () => {
+    expect(endorsementOf(docs(), s).kind).toBe("straight");
+    expect(orderBill((docs() as State).docs.D1, s)).toBe(false);
+    expect(renderBi(endorsedMsg(docs(), s, true)).en).toBe("Signed by you, the consignee it names, on taking delivery");
+  });
+  it("a bill stated to order, or naming no consignee, is still endorsed by the buyer", () => {
+    expect(endorsementOf(docs("to_order"), s).kind).toBe("buyer");
+    expect(madeOutOf({ id: "D1", madeOut: undefined }, s)).toBeUndefined();
+    expect(madeOutOf({ id: "D1", consignee: "exp" }, s)).toBeUndefined();
   });
 });
