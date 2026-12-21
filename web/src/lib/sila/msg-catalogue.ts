@@ -5199,7 +5199,7 @@ export const MESSAGES = {
   "kyb.t24": { en: "Couldn't be verified", ar: "تعذّر توثيقها" },
   "kyb.t25": { en: "Not checked yet", ar: "لم يُتحقق بعد" },
   "kyb.t26": { en: "Verification pending", ar: "التوثيق قيد المراجعة" },
-  "kyb.t27": { en: "Sila is verifying your company. You work on shipments once it is verified.", ar: "تتحقق صلة من شركتكم. تعملون على الشحنات بعد توثيقها." },
+  "kyb.t27": { en: "Sila is verifying your company. You can use Sila once it has verified it.", ar: "تتحقق صلة من شركتكم. يمكنكم استخدام صلة بعد أن توثّقها.", note: "the gate's own sentence (refuse.notVerified.4): true of every command it holds, not only shipments (audit t2-13)" },
   "kyb.t28": { en: "Sila couldn't verify your company", ar: "لم تتمكن صلة من توثيق شركتكم" },
   "kyb.t29": { en: "Sila couldn't verify your company. Upload the corrected paper on its row: Sila checks the company again.", ar: "لم تتمكن صلة من توثيق شركتكم. ارفعوا الورقة المصحّحة في سطرها، فتراجع صلة الشركة مجدداً." },
   "linkWords.t1": { en: "Open it in your Sila account", ar: "افتحوه من حسابكم في صلة" },

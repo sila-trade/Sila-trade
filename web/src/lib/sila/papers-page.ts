@@ -10,7 +10,7 @@ import { isHome } from "./home";
 import { verifyingWords } from "./kyb";
 import { PAPER_BASIS } from "./parties";
 import { PERIODS } from "./periods";
-import { papersWhy, registersPapers } from "./policy";
+import { awaitsVerification, papersMissing, papersWhy, registersPapers } from "./policy";
 import type { DocType, Org, State } from "./types";
 import { isCancelled } from "./stage";
 
@@ -19,6 +19,13 @@ import { isCancelled } from "./stage";
 // with their uploads and decides nothing.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/**
+ * The shell's banner on a company's own pages while Sila verifies it (shell.tsx): the one place its verification's status
+ * is said there. Not while it is still giving its papers, which is what it is asked for then.
+ */
+export const verifyingBanner = (st: Pick<State, "orgs" | "papers" | "docs">, o: Org, ws: string | undefined) =>
+  (ws === "trade" || ws === "broker") && awaitsVerification(st, o.id) && !(registersPapers(o) && papersMissing(st, o.id).length > 0);
 
 export function papersPage(st: State, o: Org, ws: string | undefined, now: number) {
   const papers = st.papers.filter((p) => p.org === o.id);
@@ -29,11 +36,12 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
   const verified = o.verified === "verified";
   // what Sila's reviewer did, as the record shows it: each paper checked with its issuer, or the papers read
   const decided = st.verifications.find((v) => v.org === o.id && !v.person && v.state === "verified");
-  const turned = verified ? undefined : verifyingWords(st, o);
+  const turned = verified ? undefined : verifyingWords(st, o), bannered = verifyingBanner(st, o, ws);
   const how: Bi = o.kind === "bank" && verified ? b("Verified by Sila's team, which opened your bank's account.", "وثّقها فريق صلة عند فتح حساب بنككم.")
     : !isHome(o.country) && o.kind !== "bank" ? (verified ? b("Your documents show as coming from a verified company.", "تظهر مستنداتكم صادرة عن شركة موثّقة.") : b("Sila's reviewer checks what you gave before verifying the company.", "يراجع مراجع صلة ما قدّمتموه قبل توثيق الشركة."))
-      // turned down: the reviewer's reason, and what to do (the same words as the banner: kyb.ts verifyingWords)
-      : turned?.why ? b([...turned.why, turned.banner].map((x) => x.en).join(" "), [...turned.why, turned.banner].map((x) => x.ar).join(" "))
+      // turned down: the reviewer's reason, and what to do (the same words as the banner: kyb.ts verifyingWords); under the
+      // shell's banner, which says the status and what to do, the reasons alone (a status once per screen; audit t1-08)
+      : turned?.why ? ((xs: Bi[]) => b(xs.map((x) => x.en).join(" "), xs.map((x) => x.ar).join(" ")))(bannered ? turned.why : [...turned.why, turned.banner])
         : !verified ? b("Sila's reviewer checks each paper with its issuer before verifying the company.", "يتحقق مراجع صلة من كل ورقة لدى الجهة المصدرة لها قبل توثيق الشركة.")
           : decided?.handChecked && Object.keys(decided.handChecked).length ? b("Sila's reviewer checked each paper with its issuer.", "تحقّق مراجع صلة من كل ورقة لدى الجهة المصدرة لها.") : b("Verified by Sila's reviewer from these papers.", "وثّقها مراجع صلة من هذه الأوراق.");
   const used = st.shipments.filter((s) => s.importer === o.id && !isCancelled(s)).length;
@@ -56,7 +64,8 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
     }),
     missing: missing.map((t: DocType) => ({ data: { type: t, basis: PAPER_BASIS[t] }, name: DOC[t].name })),
     empty: b("No company papers", "لا أوراق للشركة"),
-    verified: verified || registersPapers(o) || !!why ? { ok: verified, title: verified ? b("Verified by Sila", "موثّقة لدى صلة") : verifyingWords(st, o).title, line: how } : undefined,
+    // (under the shell's banner the card is the review's, its status said by the banner alone: audit t1-08)
+    verified: verified || registersPapers(o) || !!why ? { ok: verified, title: verified ? b("Verified by Sila", "موثّقة لدى صلة") : bannered ? b("Sila's review", "مراجعة صلة") : verifyingWords(st, o).title, line: how } : undefined,
     brokers: st.mandates.filter((m) => m.importer === o.id && m.state === "active").map((m) => ({ data: { org: m.broker }, since: sinceWords(m.from) })),
     used: ws === "trade" && used > 0 ? shipmentsUseWords(used) : undefined,
   };
