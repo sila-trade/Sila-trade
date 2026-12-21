@@ -5,7 +5,6 @@ import { docAs, POSTS, termsWords, CHECK_STATE } from "./catalog";
 import { fmtDate } from "../format";
 import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf, sideSharedFor } from "./agency";
 import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, noSignalsWords, noticeDaysWords, packWords, remitAskedWords, signalsStakeWords, signalStakeWords } from "./customs-words";
-import { testsOwed } from "./conformity";
 import { agenciesOn, afterFilingOn } from "./env";
 import { govChecks } from "./filing";
 import { CHECK, customsQuestions, customsReview, customsSide, declarationOf, declStage, docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, land, noticeDays, originClaim, originWaitWords, progress, reachedCustomsAt, releaseOf, statesOrigin } from "./engine";
@@ -153,7 +152,7 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
 }
 
 /** The facts an officer weighs (customs/pack/page.tsx PackFacts): how complete the file is, how much notice the post had,
- * the terms, and the tests an agency still makes that no document answers. `now`: the moment it is read. */
+ * the terms (the tests the goods need are their own card: conformity.ts testsRows). `now`: the moment it is read. */
 export function packFactsCard(st: State, s: Shipment, now: number) {
   const { done, total } = progress(s);
   // (counted in Kuwait days, as every rule on dates is: a file that reached the post at 02:00 on the day the goods
@@ -173,8 +172,6 @@ export function packFactsCard(st: State, s: Shipment, now: number) {
     sent: customsSide(s).sharedAt && (notice === undefined || notice > 0) ? fragment(msg("customsCard.packFactsCard.2", { at: { date: at } })) : undefined,
     // (the terms of sale as the contract gives them, a foreign place as written: data, as a name is)
     data: { terms: termsWords(s) },
-    // the tests an agency still makes in Kuwait that no document on the file answers, while the agencies aren't on Sila
-    tests: testsOwed(st, s),
   };
 }
 

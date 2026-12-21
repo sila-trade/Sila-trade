@@ -189,7 +189,7 @@ describe("the agency's file is drawn from its model", () => {
   const fn = screen.slice(screen.indexOf("const draw = (b: PageBlock)"), screen.indexOf("const drawn = (bs: PageBlock[]"));
   const drawn = new Set([...fn.matchAll(/case "([^"]+)":/g)].map((m) => m[1]));
   it("every block of each tab has its card on the screen, and the screen draws none the model doesn't lay out", () => {
-    expect(ids.size).toBe(10);
+    expect(ids.size).toBe(11);
     expect([...ids].filter((id) => !drawn.has(id))).toEqual([]);
     expect([...drawn].filter((id) => !ids.has(id))).toEqual([]);
   });

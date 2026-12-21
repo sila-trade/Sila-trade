@@ -87,7 +87,6 @@ export const PACK_UI = {
   documents: b("Documents", "المستندات"),
   documentsIn: b("Documents in", "المستندات المقدّمة"),
   file: b("File", "الملف"),
-  furtherTests: b("Further tests", "فحوص إضافية"),
   goodsAndValue: b("Goods and value", "البضاعة والقيمة"),
   history: b("History", "السجل"),
   keyFacts: b("Key facts", "أهم المعلومات"),

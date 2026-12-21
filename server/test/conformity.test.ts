@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { GROUPS, groupFor, groupsOn, standingOf } from "@core/conformity";
+import { GROUPS, groupFor, groupsOn, standingOf, testsRows, testsRowsAll } from "@core/conformity";
+import { hasShort, testShort } from "@core/regulation/tests";
 import { DESKS, numbersOf } from "@core/law";
 import { loadTariffFile, tariffPath } from "../src/core/env";
 import { factsOf } from "@core/engine";
@@ -118,5 +119,51 @@ describe("on the example files", () => {
     const [g] = standingOf(st2, s, st2.orgs.pafn).groups;
     expect(g.testing.en).toMatch(/^High risk: samples for the lab; the food held until the results\. [A-Z]/);
     for (const t of [g.testing.en, g.testing.ar]) expect(t).not.toMatch(/\.\.$/);
+  });
+});
+
+// The card of the tests a file needs (the owner, 21 December: the tests follow the file's set-up and its documents): one
+// row per kind of goods, from each agency's plan for the file and what is on it.
+describe("the tests a file needs", () => {
+  const st: State = seed();
+  const rows = (id: string) => testsRowsAll(st, st.shipments.find((s) => s.id === id)!);
+
+  it("every test has its short name, in both languages", () => {
+    for (const g of GROUPS) for (const t of g.tests) { expect(hasShort(t), t.what.en).toBe(true); expect(testShort(t).ar, t.what.en).toMatch(/[\u0600-\u06FF]/); }
+  });
+
+  it("a certificate that stands for the tests: no tests, the certificate and its validity said instead", () => {
+    const [fridges] = rows("SF-26-0377");
+    expect(fridges).toMatchObject({ who: { en: "PAI" }, state: "covered", tests: [] });
+    expect(fridges.line?.en).toMatch(/^No tests: .*GTEC-26-8E31F3/);
+    expect(fridges.why?.en).toMatch(/valid to/);
+    expect(rows("SF-26-0353")[0]).toMatchObject({ state: "covered" });
+  });
+
+  it("the same goods with their report used on another consignment: the tests required, and why", () => {
+    const [tiles] = rows("SF-26-0416");
+    expect(tiles.state).toBe("required");
+    expect(tiles.list?.en).toMatch(/^Tile group and characteristics, .*water absorption/);
+    expect(tiles.why?.en).toMatch(/already used on another consignment/);
+  });
+
+  it("a measure on the goods: every test of the goods required, the measure the reason", () => {
+    const [spices] = rows("SF-26-0398");
+    expect(spices).toMatchObject({ who: { en: "PAFN" }, state: "required" });
+    expect(spices.list?.en).toContain("Sudan dyes");
+    expect(spices.why?.en).toMatch(/^PAFN-PM-26-014/);
+  });
+
+  it("each kind of goods with its own reason, never another's; a plan that tests only on a finding says so", () => {
+    const r = rows("SF-26-0389");
+    expect(r.map((x) => [x.who.en, x.goods.en, x.state])).toEqual([["PAFN", "Dried dates", "required"], ["PAFN", "Date molasses", "required"], ["PAAF", "Dried dates", "selected"]]);
+    expect(r[0].why?.en).toMatch(/^Dried dates \(0804\.10\)/);
+    expect(r[1].why).toBeUndefined();
+    expect(r[2].line?.en).toMatch(/^Tested only where the inspection finds a pest/);
+  });
+
+  it("an agency reads its own rows, the ones customs reads of it", () => {
+    const s = st.shipments.find((x) => x.id === "SF-26-0389")!;
+    expect(testsRows(st, s, st.orgs.pafn).map((x) => x.goods.en)).toEqual(["Dried dates", "Date molasses"]);
   });
 });

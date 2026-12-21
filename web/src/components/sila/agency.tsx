@@ -23,7 +23,7 @@ import { endingOf } from "@/lib/sila/ending";
 import { agenciesOn } from "@/lib/sila/env";
 import { Cites } from "./law";
 import { type Bi, kgIn, unitIn } from "@/lib/i18n";
-import type { AgencyTestsCard } from "@/lib/sila/conformity";
+import type { AgencyTestsCard, TestsCardModel } from "@/lib/sila/conformity";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
@@ -853,5 +853,33 @@ export function MeasureRow({ m, st, action }: { m: Measure; st: State; action?: 
       </span>
       {action}
     </li>
+  );
+}
+
+/**
+ * The tests the goods on a file need, as each agency's plan for this file has them (conformity.ts testsRows): one row per
+ * kind of goods, the tests it needs in red, and why in a line; a certificate that stands for them, or a plan that
+ * releases the goods without them, said in place of the tests. Customs reads every agency's rows, each naming its agency.
+ */
+export function TestsCard({ card: rows, withAgency }: { card: TestsCardModel; withAgency?: boolean }) {
+  const { lang } = useT();
+  const say = useSay(), L = say;
+  if (!rows.length) return null;
+  const owed = rows.filter((r) => r.state === "required").length;
+  return (
+    <div data-show="tests" className="scroll-mt-28"><Card>
+      <CardHeader title={owed ? <span className="inline-flex flex-wrap items-center gap-2">{say(AG_SCREEN_UI.testsRequired)}<Badge tone="bad">{fmtNum(owed, lang)}</Badge></span> : say(AG_SCREEN_UI.testsHeading)} />
+      <ul className="divide-y divide-line text-[13px]">
+        {rows.map((r, i) => (
+          <li key={i} className="px-5 py-3">
+            <div className="font-semibold text-fg">{L(r.goods)}{withAgency && <span className="font-normal text-muted"> · {L(r.who)}</span>}</div>
+            {r.state === "required"
+              ? <p className="mt-0.5 font-medium text-bad">{r.list && L(r.list)}</p>
+              : <p className="mt-0.5 text-fg">{r.line && L(r.line)}{r.state === "selected" && r.list && <span className="text-muted">: {L(r.list)}</span>}</p>}
+            {r.why && <p className="mt-0.5 text-[12px] text-muted">{L(r.why)}</p>}
+          </li>
+        ))}
+      </ul>
+    </Card></div>
   );
 }

@@ -1,13 +1,14 @@
 import { msg, renderBi, fragment,  } from "./msg";
 import { spellOut, spelled } from "./spell";
-import { lowerFirst, type Bi } from "../i18n";
+import { listBi, lowerFirst, upperFirst, type Bi } from "../i18n";
 import { kwDay } from "../format";
 import { agencyLines, kucasClass, kucasLocal, lineRisk, measuresFor, needsBooking, pathName, regimeOf, suggestPath } from "./agency";
 import { authority, type BodyId, bodyName, bodyShort, DESKS } from "./law";
 import { DOC, docRef, HALAL_HS, onList } from "./catalog";
 import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
-import { lineOf, tariffNamed } from "./tariff";
+import { testShort } from "./regulation/tests";
+import { dotted, lineOf, tariffNamed } from "./tariff";
 import { clock } from "./env";
 import type { AgencyPath, AgencyResult, DocType, Line, Org, Shipment, State } from "./types";
 import { termOf } from "./mode-words";
@@ -228,6 +229,50 @@ function goodsNamed(lines: Line[]) {
   const names = [...new Map(lines.map((l) => tariffNamed(l)).map((x) => [x.en, x])).values()], shown = names.slice(0, 3), more = names.length - shown.length;
   return msg("said.itemsMore", { items: { list: shown.map((x) => ({ text: x })), join: "semi" }, more: { code: more ? `${more}` : "" } });
 }
+/**
+ * The card of the tests a file's goods need (the owner, 21 December: "which tests are necessary, in clear red, concise:
+ * what and why"; "the tests required are directly correlated with the shipment's set-up"): one row per kind of goods an
+ * agency covers, from the plan its desk reads for this file (agency.ts suggestPath) and what is on the file
+ * (standingOf). `required`: the plan has the goods sampled or quarantined, or the proof Kuwait accepts in place of
+ * testing is missing; `covered`: a conformity certificate or report on the file stands for the tests (KUCAS, the GCC
+ * certificate, the G-mark); `selected`: tested only where the plan's condition is met; `none`: the plan releases the
+ * goods without tests. `why`: the plan's reason, or the certificate's validity. The decision stays the agency's.
+ */
+export type TestsRow = { agency: BodyId; who: Bi; goods: Bi; state: "required" | "covered" | "selected" | "none"; tests: Bi[]; list?: Bi; line?: Bi; why?: Bi };
+/** The card of a file's tests, as its page carries it (customs-page.ts, agency-page.ts). */
+export type TestsCardModel = TestsRow[];
+const opening = (x: Bi): Bi => ({ en: upperFirst(x.en), ar: x.ar });
+const CERTIFIED = new Set(["kucas", "gcc", "gmark"]);
+export function testsRows(st: State, s: Shipment, o: Org): TestsRow[] {
+  const body = authority(o) as BodyId;
+  if (!body) return [];
+  const call = suggestPath(st, s, o);
+  const lab = call?.path === "sample" || call?.path === "quarantine";
+  return standingOf(st, s, o).groups.map((g): TestsRow => {
+    const tests = [...new Map(g.group.tests.map(testShort).map((x) => [x.en, x])).values()];
+    // (a bare list: the names hold "and" of their own)
+    const base = { agency: body, who: bodyShort(body), goods: spelled(fragment(goodsNamed(g.lines))), tests, list: tests.length ? opening(listBi(tests, { and: false })) : undefined };
+    if (!tests.length) return { ...base, state: "none", tests: [], list: undefined, line: catalogued("conformity.tests.none"), why: call?.why };
+    // (the plan's reason that names these goods by their subheading; a reason naming other goods by theirs isn't theirs,
+    // and one naming none, a measure's, is the whole plan's)
+    const named = (t: { text: Bi }) => /\(\d{4}\.\d{2}/.test(t.text.en);
+    const why = call?.triggers?.find((t) => g.lines.some((l) => t.text.en.includes(`(${dotted(l.hs.replace(/\D/g, "").slice(0, 6))}`)))?.text
+      ?? (call?.triggers?.some(named) ? undefined : call?.why);
+    if (g.tests === "needed" || (lab && call?.set)) return { ...base, state: "required", why: why ?? g.testing };
+    if (CERTIFIED.has(g.group.scheme) && !g.missing.length && g.onFile.length) {
+      const [p] = g.onFile;
+      return { ...base, state: "covered", tests: [], list: undefined, line: spelled(fragment(msg("conformity.tests.covered", { proof: { text: p.what } }))), why: p.detail };
+    }
+    if (lab) return { ...base, state: "required", why };
+    if (call?.alt === "sample" && call.altWhen) return { ...base, state: "selected", line: spelled(fragment(msg("conformity.tests.onlyWhere", { when: { text: call.altWhen.text } }))), why };
+    return { ...base, state: "none", tests: [], list: undefined, line: catalogued("conformity.tests.none"), why: call?.why };
+  });
+}
+/** Every agency's rows on the file, for customs (and the trade): the same rows each desk reads (testsRows). */
+export const testsRowsAll = (st: State, s: Shipment): TestsRow[] => Object.keys(DESKS).flatMap((id) => testsRows(st, s, deskOrg(id as BodyId)));
+/** An agency's desk as an organisation, for reading its plan where it isn't on Sila. */
+const deskOrg = (body: BodyId) => ({ id: body, kind: "agency", name: bodyName(body), short: bodyShort(body), agencies: DESKS[body as keyof typeof DESKS], country: "KW", city: { en: "", ar: "" } }) as unknown as Org;
+
 /**
  * Which goods on the file face what on arrival, by each agency's own plan for them (agency.ts suggestPath, the desk's
  * plan with its law): one short line per agency, naming its goods, for every party to the file, customs included, for
