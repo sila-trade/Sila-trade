@@ -35,7 +35,13 @@ export default function About() {
           "صلة تعني الربط. نبني المنظومة الرقمية للتجارة الخارجية، حيث يعمل قطاع الأعمال والبنوك والدولة على البيانات المفحوصة نفسها.",
           "Sila (صلة) означает «связь». Мы строим цифровую экосистему внешней торговли, в которой бизнес, банки и государство работают с одними проверенными данными.")} />
       <Section tone="white">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-14">
+        <div className="grid grid-cols-1 gap-10 md:gap-14 lg:grid-cols-3">
+          <div>
+            <h2 className="hx-2 text-fg">{tx("Why", "لماذا", "Зачем")}</h2>
+            <p className="mt-3 text-body text-muted">{tx("Trade documents still travel as copies by email and messaging apps. Customs sees them only with the declaration, and value and origin are often checked in depth only after release. Business loses time and money on delays and repeated requests.",
+          "لا تزال مستندات التجارة تنتقل نسخاً عبر البريد الإلكتروني وتطبيقات المراسلة. ولا تراها الجمارك إلا مع البيان الجمركي، وكثيراً ما لا يُدقَّق في القيمة والمنشأ بعمق إلا بعد الإفراج. ويخسر قطاع الأعمال الوقت والمال في التأخير والطلبات المتكررة.",
+          "Документы внешней торговли по-прежнему ходят копиями по почте и в мессенджерах. Таможня видит их только при декларировании, стоимость и происхождение часто углублённо проверяются уже после выпуска, а бизнес теряет время и деньги на простоях и повторных запросах.")}</p>
+          </div>
           <div>
             <h2 className="hx-2 text-fg">{tx("Mission", "الرسالة", "Миссия")}</h2>
             <p className="mt-3 text-body text-muted">{tx("To connect companies, customs brokers, banks, customs and the agencies around every shipment, so that goods clear on signed and verified documents.",
@@ -49,11 +55,6 @@ export default function About() {
               "Единая цифровая среда внешней торговли, в которой бизнес и государство работают с одними данными.")}</p>
           </div>
         </div>
-      </Section>
-      <Section title={tx("Why", "لماذا", "Зачем")}>
-        <p className="max-w-3xl text-body text-muted">{tx("Trade documents still travel as copies by email and messenger. Customs sees them only at the declaration, value and origin are often checked in depth only after release, and business loses time and money on delays and repeated requests.",
-          "لا تزال مستندات التجارة تنتقل نسخاً عبر البريد الإلكتروني وتطبيقات المراسلة. ولا تراها الجمارك إلا عند تقديم البيان، وكثيراً ما يُدقَّق في القيمة والمنشأ بعمق بعد الإفراج فقط، ويخسر قطاع الأعمال الوقت والمال في التأخير والطلبات المتكررة.",
-          "Документы внешней торговли по-прежнему ходят копиями по почте и в мессенджерах. Таможня видит их только при декларировании, стоимость и происхождение часто углублённо проверяются уже после выпуска, а бизнес теряет время и деньги на простоях и повторных запросах.")}</p>
       </Section>
       <Section tone="white" title={tx("What Sila gives", "ما تقدّمه صلة", "Что даёт Sila")}>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

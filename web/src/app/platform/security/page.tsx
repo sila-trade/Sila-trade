@@ -1,5 +1,5 @@
 "use client";
-import { BadgeCheck, Eye, FileScan, KeyRound, Lock, Radar, ScrollText, Server, UserCheck } from "lucide-react";
+import { BadgeCheck, Eye, FileScan, KeyRound, Lock, Radar, ScrollText, UserCheck } from "lucide-react";
 import { Callout, Card, CtaBand, PageHero, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
 
@@ -14,25 +14,25 @@ export default function Security() {
     <SitePage>
       <PageHero
         title={tx("A permanent record of every document", "سجل دائم لكل مستند", "Постоянная запись каждого документа")}
-        sub={tx("Every document and step on a shipment is kept for good, so customs and the parties on the file can check that a document is genuine and unchanged. No one, Sila included, can alter or remove a record without it showing.",
-          "يُحفظ كل مستند وكل خطوة في الشحنة بشكل دائم، فتستطيع الجمارك والأطراف في الملف التحقق من أن المستند أصلي ولم يتغير. ولا يستطيع أحد، ولا صلة نفسها، تعديل سجل أو حذفه دون أن يظهر ذلك.", "Каждый документ и каждый шаг поставки сохраняются навсегда, поэтому таможня и участники поставки могут проверить, что документ подлинный и не изменён. Никто, включая саму Sila, не может изменить или удалить запись незаметно.")}
+        sub={tx("Every document and step on a shipment is kept for good, with who sent it and when. No one, Sila included, can alter or remove a record without it showing.",
+          "يُحفظ كل مستند وكل خطوة في الشحنة بشكل دائم، مع من أرسله ومتى. ولا يستطيع أحد، ولا صلة نفسها، تعديل سجل أو حذفه دون أن يظهر ذلك.", "Каждый документ и каждый шаг поставки сохраняются навсегда, с указанием отправителя и времени. Никто, включая саму Sila, не может изменить или удалить запись незаметно.")}
         visual={<ScreenMini scene="history" />} />
       <Section tone="white" title={tx("How the record holds", "كيف يبقى السجل ثابتاً", "Как сохраняется запись")}>
         <Stepper items={[
           { title: tx("Fingerprinted when signed", "بصمة تُؤخذ عند التوقيع", "Цифровой отпечаток при подписании"), body: tx("Change one character and it no longer matches.", "إن تغيّر حرف واحد لم تعد تطابقه.", "Измените один символ — и отпечаток перестанет совпадать.") },
           { title: tx("Chained, step by step", "متسلسل خطوة بخطوة", "Цепочка шаг за шагом"), body: tx("Each step carries the fingerprint of the one before, so none can be removed unseen.", "تحمل كل خطوة بصمة ما قبلها، فلا تُحذف خطوة دون أن يظهر ذلك.", "Каждый шаг содержит отпечаток предыдущего, поэтому ни один нельзя удалить незаметно.") },
           { title: tx("Anchored to a public blockchain", "مثبّت على سلسلة كتل عامة", "Закрепление в публичном блокчейне"), body: tx("Only fingerprints go on the chain, never trade data.", "لا يُكتب على السلسلة إلا البصمات، لا بيانات التجارة.", "В блокчейн попадают только отпечатки, никогда не торговые данные.") },
-          { title: tx("Looked up by customs", "تبحث عنه الجمارك", "Поиск таможней"), body: tx("Customs finds a document by its number, signed by its sender and unchanged since it was uploaded.", "تجد الجمارك المستند برقمه، موقّعاً من مرسله ولم يتغير منذ رفعه.", "Таможня находит документ по номеру, подписанный отправителем и не изменённый с момента загрузки.") },
+          { title: tx("Looked up by customs", "تبحث عنه الجمارك", "Поиск таможней"), body: tx("Customs finds a document by its number, with who sent it and when.", "تجد الجمارك المستند برقمه، مع من أرسله ومتى.", "Таможня находит документ по номеру, с указанием отправителя и времени.") },
         ]} />
       </Section>
       <Section title={tx("Protection at every layer", "حماية في كل طبقة", "Защита на каждом уровне")}>
         <div className="mb-4">
-          <Callout title={tx("Hosted in Kuwait", "مستضافة في الكويت", "Размещение в Кувейте")}>
-            {tx("Sila's data is held in Kuwait, on independently audited infrastructure.",
-              "تُحفظ بيانات صلة في الكويت، على بنية تحتية خاضعة لتدقيق مستقل.", "Данные Sila хранятся в Кувейте, на инфраструктуре, прошедшей независимый аудит.")}
+          <Callout title={tx("Independently audited hosting", "استضافة خاضعة لتدقيق مستقل", "Хостинг с независимым аудитом")}>
+            {tx("Sila runs on hosting independently audited to SOC 2 Type II and ISO/IEC 27001.",
+              "تعمل صلة على استضافة خاضعة لتدقيق مستقل وفق SOC 2 Type II وISO/IEC 27001.", "Sila работает на хостинге, прошедшем независимый аудит по SOC 2 Type II и ISO/IEC 27001.")}
           </Callout>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card icon={Lock} title={tx("Encrypted in transit and at rest", "مشفّرة أثناء النقل وفي التخزين", "Шифрование при передаче и хранении")}>{tx("TLS 1.2 or later on every connection, data encrypted where it is stored, and secrets sealed with AES-256.", "TLS 1.2 أو أحدث في كل اتصال، والبيانات مشفّرة حيث تُخزَّن، والأسرار مختومة بتشفير AES-256.", "TLS 1.2 или выше на каждом соединении, шифрование данных в местах хранения и защита секретов по AES-256.")}</Card>
           <Card icon={KeyRound} title={tx("Secure sign-in", "دخول آمن", "Безопасный вход")}>{tx("Passkeys or a second factor, password policy, lockout after repeated failures, and sessions that time out.", "مفاتيح المرور أو عامل تحقق ثانٍ، وسياسة كلمات مرور، وقفل بعد المحاولات الفاشلة، وجلسات تنتهي تلقائياً.", "Ключи доступа (passkeys) или второй фактор, политика паролей, блокировка после повторных неудачных попыток и ограничение времени сеанса.")}</Card>
           <Card icon={FileScan} title={tx("Uploads screened", "فحص الملفات المرفوعة", "Проверка загружаемых файлов")}>{tx("Only PDFs and images; files that carry scripts or embedded content are refused.", "ملفات PDF والصور فقط، ويُرفض أي ملف يحمل نصوصاً برمجية أو محتوى مضمّناً.", "Принимаются только PDF и изображения; файлы со скриптами или встроенным содержимым отклоняются.")}</Card>
@@ -41,7 +41,6 @@ export default function Security() {
           <Card icon={Radar} title={tx("Suppliers screened", "موردون مفحوصون", "Поставщики проходят проверку")}>{tx("Against sanctions lists every morning.", "يُفحصون مقابل قوائم العقوبات كل صباح.", "По санкционным спискам каждое утро.")}</Card>
           <Card icon={Eye} title={tx("Only what is sent", "لكل جهة ما يُرسل إليها فقط", "Только то, что отправлено")}>{tx("Each company sees its own shipments; customs sees only files sent to its post.", "ترى كل شركة شحناتها، ولا ترى الجمارك إلا الملفات المرسلة إلى مركزها الجمركي.", "Каждая компания видит свои поставки; таможня видит только файлы, направленные на её пост.")}</Card>
           <Card icon={ScrollText} title={tx("Every action logged", "كل إجراء مسجّل", "Журнал всех действий")}>{tx("Who did what and when, including every time a file is opened.", "من قام بكل إجراء ومتى، بما في ذلك كل مرة يُفتح فيها الملف.", "Кто, что и когда сделал, включая каждое открытие файла.")}</Card>
-          <Card icon={Server} title={tx("Data residency", "إقامة البيانات", "Место хранения данных")}>{tx("Data is stored in accordance with regional data residency requirements.", "تُحفظ البيانات وفقاً لمتطلبات إقامة البيانات المعمول بها في المنطقة.", "Данные хранятся в соответствии с региональными требованиями к месту хранения данных.")}</Card>
         </div>
         <div className="mt-4">
           <Callout title={tx("Recognised in law", "معترف بها قانوناً", "Признано законом")}>

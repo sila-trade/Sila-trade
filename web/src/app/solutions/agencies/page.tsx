@@ -68,7 +68,7 @@ export default function Agencies() {
       ]}
       items={[
         { icon: FileText, title: tx("Files when the goods ship", "الملفات عند الشحن", "Файлы при отгрузке"),
-          line: tx("The file arrives when the goods ship, at the latest five days before arrival.", "يصل الملف عند شحن البضاعة، وقبل الوصول بخمسة أيام على الأقل.", "Файл поступает при отгрузке, не позднее чем за пять дней до прибытия.") },
+          line: tx("The file of regulated goods arrives when they ship, days or weeks before they reach the port.", "يصل ملف البضائع الخاضعة للرقابة عند شحنها، قبل وصولها إلى الميناء بأيام أو أسابيع.", "Досье поднадзорного товара поступает при отгрузке, за дни или недели до прибытия в порт.") },
         { icon: TriangleAlert, title: tx("Your measures on every file", "إجراءاتكم في كل ملف", "Ваши меры в каждом файле"),
           line: tx("Bans and precautionary measures from your circulars apply to every new file, with their number.", "تُطبَّق قرارات الحظر والإجراءات الاحترازية من تعاميمكم على كل ملف جديد، مع أرقامها.", "Запреты и предупредительные меры из ваших циркуляров применяются к каждому новому файлу, с их номером.") },
         { icon: MessageCircle, title: tx("Questions to the importer", "أسئلة إلى المستورد", "Вопросы импортёру"),

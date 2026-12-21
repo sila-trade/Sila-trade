@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { btnLg, cx } from "../ui";
 import { ScreenMini } from "./product-shot";
+import { SeaStage } from "./sea";
 import { Card, CtaBand, PageHero, Section, SitePage, useTx } from "./shell";
 import type { SceneId } from "@/lib/scenes";
 
@@ -39,7 +40,7 @@ export function SolutionPage({ title, sub, points, scene, visual, values = [], i
       {compare && (
         <Section tone="white" title={tx("How it changes", "ما الذي يتغير", "Что меняется")}>
           <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-            <div className="hidden grid-cols-2 border-b border-line bg-ice-50/60 text-small font-semibold md:grid">
+            <div className="hidden grid-cols-2 border-b border-line text-small font-semibold md:grid">
               <div className="px-6 py-3 text-muted">{today}</div>
               <div className="border-s border-line px-6 py-3 text-fg">{withSila}</div>
             </div>
@@ -62,15 +63,17 @@ export function SolutionPage({ title, sub, points, scene, visual, values = [], i
       )}
       <Section tone={compare ? "plain" : "white"} title={tx("What Sila gives you", "ما تقدّمه لكم صلة", "Что Sila даёт вам")}>
         {values.length > 0 && (
-          <div className="mb-14 space-y-14 sm:mb-20 sm:space-y-20">
+          <div className="mb-16 space-y-16 sm:mb-24 sm:space-y-24">
             {values.map((v, i) => (
-              <div key={v.title} className="grid grid-cols-1 items-center gap-6 md:grid-cols-[1fr_1.35fr] md:gap-14">
-                <div className={cx(i % 2 === 1 && "md:order-2")}>
+              <div key={v.title} className={cx("grid grid-cols-1 items-center gap-6 lg:gap-14", i % 2 === 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]" : "lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]")}>
+                <div className={cx(i % 2 === 1 && "lg:order-2")}>
                   <h3 className="hx-3 text-fg">{v.title}</h3>
                   <p className="mt-3 text-body text-muted">{v.line}</p>
                 </div>
-                {v.visual ? <div className={cx(i % 2 === 1 && "md:order-1")}>{v.visual}</div>
-                  : v.scene && <ScreenMini scene={v.scene} className={cx(i % 2 === 1 && "md:order-1")} />}
+                {/* the window on the sea, alternating sides (the Sea horizon direction) */}
+                <SeaStage side={i % 2 === 1 ? "start" : "end"} className={cx(i % 2 === 1 && "lg:order-1")}>
+                  {v.visual ?? (v.scene && <ScreenMini scene={v.scene} />)}
+                </SeaStage>
               </div>
             ))}
           </div>

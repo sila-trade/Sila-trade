@@ -11,19 +11,20 @@ const PHONE = { w: 780, h: 1440 };
  * A real screen of Sila on the public site (lib/scenes.ts), small: a still of the product page itself, as the person it
  * belongs to sees it on the platform's example scenario, taken at a laptop's size and at a phone's by scripts/screens.cjs
  * from the page at `/show/` (named here, so the script and the scenes test find it). On a phone the site shows the
- * phone's still, in a phone's frame: a laptop's screen made that small cannot be read. It loads with the page.
+ * phone's still in the same window: a laptop's screen made that small cannot be read. It loads with the page.
  */
 export function ScreenMini({ scene, className }: { scene: SceneId; className?: string }) {
   const { L, lang } = useT();
   const still = `/media/screens/${scene}-${lang === "ar" ? "ar" : "en"}`;
+  // A white window, no bezel (the Sea horizon direction, the owner, 21 December): on a laptop the screen at a size its
+  // text reads at, cropped to its top and its start side, where the page's point is; on a phone the phone's still.
   return (
-    <figure className={cx("mx-auto w-full max-w-[320px] rounded-[30px] bg-[linear-gradient(155deg,#16406f_0%,#0d2a4d_55%,#0a1f3b_100%)] p-2 shadow-float md:max-w-none md:rounded-[14px] md:p-2.5", className)}>
+    <figure className={cx("window relative aspect-[4/5] w-full md:aspect-[764/440]", className)}>
       <picture>
         <source media="(max-width: 767px)" srcSet={`${still}-phone.webp`} width={PHONE.w} height={PHONE.h} />
-        {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the still is served as it is */}
         <img src={`${still}.webp`} data-show-src={sceneSrc(scene)} alt={L(SCENES[scene].title)}
           width={MINI.w} height={MINI.h} loading="eager" decoding="async" draggable={false}
-          className="block h-auto w-full select-none rounded-[23px] bg-ice md:rounded-[9px]" />
+          className="absolute start-0 top-0 block h-auto w-full max-w-none select-none md:w-[max(117.3%,840px)]" />
       </picture>
     </figure>
   );

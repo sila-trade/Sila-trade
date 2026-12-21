@@ -1,18 +1,19 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight, Package, Send, ShieldCheck, Ship } from "lucide-react";
-import { FilmCurtain } from "@/components/film-intro";
 import { ArrowLink, SitePage, useSiteL, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
+import { SeaBand, SeaStage } from "@/components/site/sea";
 import { btnLg, cx } from "@/components/ui";
 import type { SceneId } from "@/lib/scenes";
 import { SITE_NAV } from "@/lib/site";
 import { learnMoreWords } from "@/lib/site-words";
 
 /**
- * The public home page: the sea film fills the first screen and the site slides up over it (components/film-intro); then
- * the ecosystem in a line (the narrative the owner set for the Russian site, 17 December), a shipment followed from the
- * order to its arrival, each part of the ecosystem with the real screen that shows it, and who works in Sila. The home page names no country: Kuwait appears on
+ * The public home page, the Sea horizon way (the owner chose it from five redesigns, 21 December): the sea film plays in
+ * one light band holding the ecosystem in a line (the narrative set for the Russian site, 17 December); a shipment from
+ * the order to its arrival on frosted cards over the band's edge; each part of the ecosystem with its real screen as a
+ * window on the sea; and who works in Sila. No splash screen. The home page names no country: Kuwait appears on
  * the pages where it is product fact.
  */
 export default function Home() {
@@ -71,69 +72,65 @@ export default function Home() {
   const who = SITE_NAV.find((m) => m.key === "solutions")?.items ?? [];
 
   return (
-    <SitePage overlay>
-      <FilmCurtain focus={{ desk: "50% 55%", phone: "50% 50%" }} label={tx("Continue to the site", "تابعوا إلى الموقع", "Перейти на сайт")}>
-      {/* What Sila does, and one shipment from the order to its arrival */}
-      <section className="rounded-t-[inherit] bg-[linear-gradient(180deg,var(--color-ice-50),#ffffff)]">
-        <div className="mx-auto max-w-[1180px] px-5 pb-14 pt-28 sm:px-8 sm:pb-20 sm:pt-36">
-          <div className="sm:text-center">
-            <h1 className="hx-display mx-auto max-w-[52rem] text-fg">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</h1>
-            <p className="mx-auto mt-5 max-w-[48rem] text-[15px] leading-relaxed text-fg/75 sm:mt-6 sm:text-[16px]">
-              {tx("Every party to a foreign trade deal, from the supplier abroad to customs and the banks, works in one ecosystem on the same verified data. Documents are checked before the goods arrive, and the data of every shipment becomes analytics for the state and business.",
-                "يعمل كل أطراف صفقة التجارة الخارجية، من المورد في الخارج إلى الجمارك والبنوك، في منظومة واحدة وعلى البيانات المفحوصة نفسها. وتُفحص المستندات قبل وصول البضاعة، وتتحول بيانات كل شحنة إلى تحليلات للدولة وقطاع الأعمال.",
-                "Все участники внешнеторговой сделки, от иностранного поставщика до таможни и банков, работают в одной экосистеме с одними проверенными данными. Документы проверяются до прибытия товаров, а данные каждой поставки становятся аналитикой для государства и бизнеса.")}
-            </p>
-            <div className="mt-7 sm:mt-8"><Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link></div>
+    <SitePage>
+      {/* The ecosystem in a line, on the sea film's light band (the Sea horizon direction, the owner, 21 December) */}
+      <SeaBand film>
+        <div className="relative mx-auto flex min-h-[min(78vh,760px)] max-w-[1240px] flex-col justify-start px-5 pb-[148px] pt-28 sm:px-8 md:justify-center md:pb-28 md:pt-24 lg:min-h-[max(640px,min(78vh,760px))]">
+          <h1 className="hx-display max-w-[14ch] text-fg">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</h1>
+          <p className="mt-5 max-w-[480px] text-[16px] leading-relaxed text-[#33476a] sm:mt-6 sm:text-[18px]">
+            {tx("Every party to a foreign trade deal, from the supplier abroad to customs and the banks, works in one ecosystem on the same verified data. Documents are checked before the goods arrive, and the data of every shipment becomes analytics for the state and business.",
+              "يعمل كل أطراف صفقة التجارة الخارجية، من المورد في الخارج إلى الجمارك والبنوك، في منظومة واحدة وعلى البيانات المفحوصة نفسها. وتُفحص المستندات قبل وصول البضاعة، وتتحول بيانات كل شحنة إلى تحليلات للدولة وقطاع الأعمال.",
+              "Все участники внешнеторговой сделки, от иностранного поставщика до таможни и банков, работают в одной экосистеме с одними проверенными данными. Документы проверяются до прибытия товаров, а данные каждой поставки становятся аналитикой для государства и бизнеса.")}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3 sm:mt-9">
+            <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+            <Link href="/platform/how-it-works/" className="inline-flex h-12 items-center justify-center rounded-[10px] border border-white/90 bg-white/70 px-5 text-[15px] font-semibold text-fg shadow-[0_8px_20px_-16px_rgb(8_28_56/0.35)]">{tx("How Sila works", "كيف تعمل صلة", "Как работает Sila")}</Link>
           </div>
-          <ol className="relative mt-12 grid grid-cols-1 sm:mt-16 sm:grid-cols-4 sm:gap-6">
-            <span aria-hidden className="absolute inset-x-[5%] top-6 hidden h-0.5 bg-[linear-gradient(90deg,#9fbbe6,var(--color-sea-600))] rtl:bg-[linear-gradient(270deg,#9fbbe6,var(--color-sea-600))] sm:block" />
-            <span aria-hidden className="absolute bottom-10 start-5 top-3 w-0.5 bg-[linear-gradient(180deg,#9fbbe6,var(--color-sea-600))] sm:hidden" />
-            {stops.map((s) => (
-              <li key={s.when} className="relative pb-7 ps-16 sm:pb-0 sm:ps-0">
-                <span className="absolute start-0 top-0 grid size-10 place-items-center rounded-full border-2 border-sea-600 bg-white text-sea-600 sm:static sm:mb-4 sm:size-12">
-                  <s.icon className="size-[18px] sm:size-5" strokeWidth={1.75} />
-                </span>
-                <div className="text-caption font-semibold text-sea-600">{s.when}</div>
-                <h3 className="mt-1 text-[15px] font-semibold leading-snug text-fg sm:text-[16px]">{s.title}</h3>
-                <p className="mt-1.5 text-small text-muted">{s.line}</p>
-              </li>
-            ))}
-          </ol>
         </div>
-      </section>
+      </SeaBand>
 
-      {/* Each part of the work, with the screen that shows it */}
-      <div className="border-t border-line bg-white">
-        <div className="mx-auto max-w-[1180px] space-y-14 px-5 py-14 sm:space-y-24 sm:px-8 sm:py-24">
+      {/* One shipment, from the order to its arrival: frosted cards over the band's edge */}
+      <ol className="relative z-10 mx-auto -mt-[72px] grid max-w-[1240px] grid-cols-1 gap-2.5 px-5 sm:grid-cols-2 sm:gap-4 sm:px-8 lg:grid-cols-4">
+        {stops.map((st) => (
+          <li key={st.when} className="frost rounded-2xl p-5 sm:p-6">
+            <div className="flex items-center gap-2.5 text-[14px] font-semibold text-sea-600"><st.icon className="size-5" strokeWidth={1.75} />{st.when}</div>
+            <h3 className="mt-3 text-[16px] font-semibold leading-snug text-fg sm:mt-3.5">{st.title}</h3>
+            <p className="mt-1.5 text-small text-muted">{st.line}</p>
+          </li>
+        ))}
+      </ol>
+
+      {/* Each part of the ecosystem, its screen a window on the sea */}
+      <div className="overflow-x-clip">
+        <div className="mx-auto max-w-[1240px] space-y-16 px-5 pb-6 pt-16 sm:space-y-24 sm:px-8 sm:pt-28">
           {parts.map((p, i) => (
-            <section key={p.scene} className="grid grid-cols-1 items-center gap-6 md:grid-cols-[1fr_1.35fr] md:gap-14">
-              <div className={cx(i % 2 === 1 && "md:order-2")}>
+            <section key={p.scene} className={cx("grid grid-cols-1 items-center gap-6 lg:gap-14", i % 2 === 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]" : "lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]")}>
+              <div className={cx(i % 2 === 1 && "lg:order-2")}>
                 <h2 className="hx-2 text-fg">{p.title}</h2>
-                <p className="mt-3 text-body text-muted">{p.line}</p>
-                <ArrowLink href={p.href} className="mt-5" label={((w) => tx(w.en, w.ar, w.ru))(learnMoreWords(p.title))}>{tx("Learn more", "اعرفوا المزيد", "Подробнее")}</ArrowLink>
+                <p className="mt-4 text-body text-muted lg:mt-5">{p.line}</p>
+                <ArrowLink href={p.href} className="mt-6" label={((w) => tx(w.en, w.ar, w.ru))(learnMoreWords(p.title))}>{tx("Learn more", "اعرفوا المزيد", "Подробнее")}</ArrowLink>
               </div>
-              <ScreenMini scene={p.scene} className={cx(i % 2 === 1 && "md:order-1")} />
+              <SeaStage side={i % 2 === 1 ? "start" : "end"} className={cx(i % 2 === 1 && "lg:order-1")}>
+                <ScreenMini scene={p.scene} />
+              </SeaStage>
             </section>
           ))}
         </div>
       </div>
 
       {/* Who works in Sila */}
-      <section className="border-t border-line bg-ice-50/60">
-        <div className="mx-auto max-w-[1180px] px-5 py-12 text-center sm:px-8 sm:py-16">
-          <h2 className="hx-2 text-fg">{tx("Who uses Sila", "من يستخدم صلة", "Кто работает в Sila")}</h2>
-          <ul className="mt-6 flex flex-wrap justify-center gap-2.5">
-            {who.map((it) => (
-              <li key={it.href}>
-                <Link href={it.href} className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2.5 text-small font-medium text-fg transition hover:border-sea-600/40">
-                  <it.icon className="size-4 text-sea-600" strokeWidth={1.75} />{L(it.title)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <section className="mx-auto max-w-[1240px] px-5 py-16 text-center sm:px-8 sm:py-24">
+        <h2 className="hx-2 text-fg">{tx("Who uses Sila", "من يستخدم صلة", "Кто работает в Sila")}</h2>
+        <ul className="mt-8 flex flex-wrap justify-center gap-2.5">
+          {who.map((it) => (
+            <li key={it.href}>
+              <Link href={it.href} className="sheet inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-small font-medium text-fg transition hover:border-sea-600/40">
+                <it.icon className="size-4 text-sea-600" strokeWidth={1.75} />{L(it.title)}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
-      </FilmCurtain>
     </SitePage>
   );
 }

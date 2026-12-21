@@ -11,6 +11,7 @@ import { LangToggle } from "../lang-toggle";
 import { Logo } from "../logo";
 import { btn, btnLg, cx } from "../ui";
 import { SHOWING } from "@/lib/mode";
+import { SeaBand } from "./sea";
 
 /** The public site's inline copy in its language: English, Arabic, or Russian where the line gives it. */
 export function useTx() {
@@ -86,8 +87,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
     ? <Link href={homeFor(s)} className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}><span className="sm:hidden">{tx("Workspace", "مساحة العمل", "Кабинет")}</span><span className="max-sm:hidden">{tx("Open your workspace", "افتحوا مساحة عملكم", "Перейти в кабинет")}</span><ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
     : <Link href="/contact/" className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}</Link>;
   return (
-    <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white" : "bg-transparent")}>
-      <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:px-8">
+    <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white/95" : "bg-transparent")}>
+      <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:h-[72px] sm:px-8">
         <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة", "Главная страница Sila")} className="shrink-0"><Logo lang={lang} size="sm" /></Link>
         <nav aria-label={tx("Main", "القائمة الرئيسية", "Основное меню")} className="hidden items-center gap-0.5 lg:flex">
           {SITE_NAV.map((m) => (
@@ -197,13 +198,14 @@ export function SiteFooter() {
 }
 
 /** A public page: header, content, footer. `overlay` lets the first section sit under a transparent header. */
-export function SitePage({ children, overlay = false }: { children: React.ReactNode; overlay?: boolean }) {
+/** A page of the public site. Every page opens on a sea band, so the header lies over it, clear until the page scrolls. */
+export function SitePage({ children, overlay = true }: { children: React.ReactNode; overlay?: boolean }) {
   const { site } = useT();
   // a product view framed on another page of the site (app/show): the page without the site's menus around it
   if (SHOWING) return <div className="min-h-screen bg-ice text-fg"><main>{children}</main></div>;
   return (
     // (in Russian the page says so itself: the document stays the platform's English)
-    <div lang={site === "ru" ? "ru" : undefined} className="min-h-screen bg-ice text-fg">
+    <div lang={site === "ru" ? "ru" : undefined} className="site-page min-h-screen text-fg">
       <SiteHeader overlay={overlay} />
       <main className={overlay ? "" : "pt-16"}>{children}</main>
       <SiteFooter />
@@ -230,14 +232,13 @@ export function Crumb({ here }: { here?: React.ReactNode }) {
 /** Page hero for inner pages: breadcrumb, title, description, actions, and a visual beside them (or a text-only layout). */
 export function PageHero({ title, sub, points, actions, visual, crumb, children }: { title: React.ReactNode; sub: React.ReactNode; points?: React.ReactNode[]; actions?: React.ReactNode; visual?: React.ReactNode; crumb?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <section className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_420px_at_85%_-10%,rgb(157_189_230/0.45),transparent_65%)]" />
-      <div className={cx("relative mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14", visual ? "pb-14 lg:pb-20" : "pb-12 lg:pb-16")}>
+    <SeaBand>
+      <div className={cx("relative mx-auto max-w-[1240px] px-5 pt-24 sm:px-8 sm:pt-28 lg:pt-32", visual ? "pb-12 sm:pb-16 lg:pb-20" : "pb-14 sm:pb-20 lg:pb-24")}>
         <Crumb here={crumb} />
-        <div className={cx(!!visual && "grid gap-12 lg:grid-cols-2 lg:items-start lg:gap-16")}>
-          <div className={cx("rise", visual ? "max-w-2xl" : "max-w-3xl")}>
+        <div className={cx(!!visual && "grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14")}>
+          <div className={cx("rise", visual ? "max-w-xl" : "max-w-2xl")}>
             <h1 className="hx-1 text-fg">{title}</h1>
-            <p className={cx("mt-5 text-lead text-muted sm:text-[17px]", !visual && "max-w-2xl")}>{sub}</p>
+            <p className="mt-5 text-lead text-[#33476a] lg:mt-6">{sub}</p>
             {/* the page's value in a few lines, to be remembered (the owner, 18 December) */}
             {points && points.length > 0 && (
               <ul className="mt-6 space-y-3">
@@ -254,14 +255,16 @@ export function PageHero({ title, sub, points, actions, visual, crumb, children 
           {visual && <div className="rise min-w-0 [animation-delay:120ms]">{visual}</div>}
         </div>
       </div>
-    </section>
+    </SeaBand>
   );
 }
 
 export function Section({ title, sub, children, tone = "plain", className, id, action, flush = false }: { title?: React.ReactNode; sub?: React.ReactNode; children: React.ReactNode; tone?: "plain" | "white" | "deep"; className?: string; id?: string; action?: React.ReactNode; flush?: boolean }) {
   return (
-    <section id={id} className={cx("scroll-mt-16", tone === "white" && "border-y border-line bg-white", tone === "deep" && "border-y border-line bg-[linear-gradient(180deg,#e4edf8,#f2f6fb)]", className)}>
-      <div className={cx("mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:py-20", flush && "pb-0 sm:pb-0 lg:pb-0")}>
+    // (one page colour throughout, the Sea horizon way: sections part by space, not by bands of colour; `tone` is kept for
+    // the pages that name one)
+    <section id={id} data-tone={tone} className={cx("scroll-mt-20", className)}>
+      <div className={cx("mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-20 lg:py-24", flush && "pb-0 sm:pb-0 lg:pb-0")}>
         {(title || sub) && (
           <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 lg:mb-12">
             <div className="max-w-3xl">
@@ -490,8 +493,8 @@ export function CtaBand({ title, sub, primary, secondary, links }: { title: Reac
   const tx = useTx();
   const p = primary ?? { href: "/contact/", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") };
   return (
-    <section className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:py-20">
-      <div className="overflow-hidden rounded-3xl border border-line bg-[linear-gradient(135deg,#dfe9f7_0%,#eef4fb_55%,#ffffff_100%)] px-6 py-10 sm:px-14 sm:py-14">
+    <SeaBand className="mb-3">
+      <div className="relative mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-20 lg:py-24">
         <div className={cx(links && "grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-center")}>
           <div className="max-w-2xl">
             <h2 className="hx-2 text-fg">{title}</h2>
@@ -514,7 +517,7 @@ export function CtaBand({ title, sub, primary, secondary, links }: { title: Reac
           )}
         </div>
       </div>
-    </section>
+    </SeaBand>
   );
 }
 
