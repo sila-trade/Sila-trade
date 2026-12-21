@@ -21,7 +21,8 @@ export const KEY_ACCESS: Record<AccountKey["access"], { name: Bi; line: Bi }> = 
 /** The person's API keys at `org` (ApiKeysCard): each acts as them in the seat it was made in (docs/adr/0027). */
 export function apiKeysCard(org: string, keys: AccountKey[] | null) {
   return {
-    title: b("API keys", "مفاتيح API"),
+    // (one Arabic name for the keys, the one the mails and the revoke line say; audit t1-38, ARABIC-TERMS.md)
+    title: b("API keys", "مفاتيح الواجهة البرمجية"),
     sub: apiKeysWords(org),
     // (making one takes signing in again; back here, the key is shown this once)
     formNote: b("You sign in again first. Then Sila shows the key once.", "تسجّلون الدخول مجدداً أولاً، ثم تعرض صلة المفتاح مرة واحدة."),

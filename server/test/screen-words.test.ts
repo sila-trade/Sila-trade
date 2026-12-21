@@ -8,6 +8,11 @@ import { canAcceptOrder, canDeclineOrder } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { SHELL_NAV_UI } from "@core/shell-ui";
+import { apiKeysCard } from "@core/account-page";
+import { A_ACCOUNT_UI } from "@core/account-ui";
 import type { Bi } from "../../web/src/lib/i18n";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -93,5 +98,25 @@ describe("an order on a file opened after the goods shipped (finding 22)", () =>
     expect(() => COMMANDS.answerOrder(st, supplier, late, true)).toThrow(expect.objectContaining({ code: "shipped" }));
     const usual = COMMANDS.createShipment(st, imp, { ...BASE, payment: "open", etd: day(10), eta: day(30) }) as string;
     expect(canAcceptOrder(file(usual), supplier)).toBe(true);
+  });
+});
+
+describe("one Arabic name per thing a screen names (audit t1-17, t1-38; ARABIC-TERMS.md)", () => {
+  it("no two labels of a workspace's navigation carry one Arabic word", () => {
+    const src = readFileSync(join(import.meta.dirname, "../../web/src/components/shell.tsx"), "utf8");
+    const nav = src.slice(src.indexOf("const NAV: Record<Ws, Group[]> = {"));
+    for (const ws of ["trade", "broker", "customs", "agency", "admin"]) {
+      const at = nav.indexOf(`\n  ${ws}: [`), end = nav.indexOf("\n  ],", at);
+      expect(at, ws).toBeGreaterThan(0);
+      const keys = [...nav.slice(at, end).matchAll(/SHELL_NAV_UI\.(\w+)/g)].map((m) => m[1]);
+      const ar = [...new Set(keys)].map((k) => (SHELL_NAV_UI as Record<string, { ar: string }>)[k].ar);
+      expect(ar.filter((x, i) => ar.indexOf(x) !== i), ws).toEqual([]);
+    }
+  });
+  it("the account's keys by the one name the mails and the revoke line say, in the plural address", () => {
+    const name = "مفاتيح الواجهة البرمجية";
+    expect(apiKeysCard("o", []).title.ar).toBe(name);
+    expect(A_ACCOUNT_UI.alsoRevokeKeys.ar).toContain(name);
+    expect(A_ACCOUNT_UI.howToUseAKey.ar).toBe("كيف تستخدمون المفتاح");
   });
 });

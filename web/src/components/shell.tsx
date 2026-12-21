@@ -79,7 +79,7 @@ const NAV: Record<Ws, Group[]> = {
   ],
   broker: [
     { items: [
-      { href: "/broker", label: SHELL_NAV_UI.desk, icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: needs },
+      { href: "/broker", label: SHELL_NAV_UI.brokerDesk, icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: needs },
       { href: "/broker/files", label: SHELL_NAV_UI.allFiles, icon: Files },
       { href: "/broker/requests", label: SHELL_NAV_UI.requests, icon: Inbox, count: (me) => requestsOf(me.st, me.org.id).length + shipmentsAskedOf(me.st, me.org.id).length },
       { href: "/broker/messages", label: SHELL_NAV_UI.messages, icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
