@@ -5,7 +5,7 @@ import { agencyDecidesSaid } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, customsAt, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType, billType, termsWords } from "../catalog";
-import { askVsInvoice, dealView, eucp, goodsInstructionSaid, originalsLast, type OriginalsStep, adviceSum, chargesOnImporter, creditNames, creditOf, financedBy, refIn, heldOn, shortAsked, shortRef, bankActAlso, shortSentOf, instructionSaid, payBySaid, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered, actSaid, disposalSaid } from "../bank";
+import { askVsInvoice, dealView, eucp, goodsInstructionSaid, originalsLast, type OriginalsStep, adviceSum, chargesOnImporter, creditNames, creditOf, docsGoneAway, docsGoneMsg, financedBy, refIn, heldOn, shortAsked, shortRef, bankActAlso, shortSentOf, instructionSaid, payBySaid, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered, actSaid, disposalSaid } from "../bank";
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, askVsInvoiceSaid, collectingBankSaid, creditRequestSaid, heldNextSaid, releaseHow, tenorOff } from "../bank-words";
 import { fileTitled } from "../titles";
@@ -690,7 +690,14 @@ function goodsHeld(st: St, s: Shipment, org: string, w: LeadWords): LeadWords | 
  */
 function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: ReturnType<typeof leadAct>): LeadWords | undefined {
   // (a file closed since says only that it is closed)
-  if (s.payment !== "cad" || (!importerSeat(s, org) && org !== s.exporter) || isCancelled(s)) return undefined;
+  if (s.payment !== "cad" || isCancelled(s)) return undefined;
+  // (the importer's broker: the documents gone elsewhere, nothing to declare, said as the importer's lead says where they
+  // went; never "waiting for your client to send you the documents"; URC 522 Art. 26, audit t4-05)
+  if (org === s.broker && !importerSeat(s, org)) {
+    const g = docsGoneAway(st, s);
+    return g ? { tone: "wait", title: docsGoneMsg(s, g), body: msg("lead.collectionOver.broker", { imp: { org: s.importer } }) } : undefined;
+  }
+  if (!importerSeat(s, org) && org !== s.exporter) return undefined;
   if (!(w.tone === "wait" || w.tone === "done" || (l.tone === "do" && l.act.act.id === "file.close"))) return undefined;
   const x = setAtBank(st, s), acts = x ? actsOf(x) ?? [] : [], last = acts.at(-1);
   if (!x || !last) return undefined;

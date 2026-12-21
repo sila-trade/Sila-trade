@@ -27,7 +27,7 @@ import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
 import { crNumber, customsCodeNumber, handChecks, isEmail, highOn, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
 import { PERIODS } from "./periods";
-import { actName, actSaid, advanceFirst, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceSum, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionSaid, heldBack, heldOn, importerAsk, inDue, instructionSaid, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortRef, bankActAlso, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
+import { actName, actSaid, advanceFirst, docsGoneAway, docsGoneMsg, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceSum, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionSaid, heldBack, heldOn, importerAsk, inDue, instructionSaid, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortRef, bankActAlso, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
 import type { BriefFigures } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
@@ -5705,6 +5705,10 @@ function askBroker(st: State, a: Actor, s: Shipment, broker: string) {
 export function acceptShipment(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(canAnswerShipment(st, a, s), "not_asked", catalogued("refuse.notAsked.5"));
+  // (the collection ended with the documents away from the importer: nothing to declare, so nothing to take on; it may
+  // still decline; URC 522 Art. 26, audit t4-05)
+  const gone = docsGoneAway(st, s);
+  if (gone) needSaid(false, "collection_over", msg("refuse.collectionOver", { what: { msg: docsGoneMsg(s, gone) }, imp: { org: s.importer } }), { st, s });
   needPapers(st, a.org);
   const was = s.broker;
   offRequests(st, [s.id]);

@@ -7,6 +7,10 @@ import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { Me, Shipment, State } from "@core/types";
 import { viewFor } from "@core/view";
+import { brokerNextStep } from "@core/broker-words";
+import { renderBi } from "@core/msg";
+import { leadWords } from "@core/workflow/act-words";
+import { FORM } from "./form";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // A finished state's words for every way into it (A to Z audit B7): an appointment ended, or declined, reads as ended on
@@ -70,5 +74,46 @@ describe("an ended appointment, whichever way it ended", () => {
     COMMANDS.acceptAppointment(st, bahar, "gulf");
     expect(s.broker).toBe("bahar");
     expect(s.brokerOff).toBeUndefined();
+  });
+});
+
+describe("a collection returned to the seller unpaid, as the importer's broker reads it (t4-05)", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT), fabricate: false, sandbox: true }); st = seed(AT); });
+  const seat = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
+  const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+  // (the readiness audit's ws3-16 file: a D/P collection, the documents returned to the seller unpaid)
+  const returned = (accept: boolean) => {
+    const supplier = seat("ningbo");
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["100630000000"], share: true, broker: "mirqab", payment: "cad", collection: "dp", billKind: "swb" } as never) as string;
+    const s = () => st.shipments.find((x) => x.id === id)!;
+    if (accept && s().awaitingBroker) COMMANDS.acceptShipment(st, mirqab, id);
+    FORM.submitDocument(st, supplier, id, s().checklist.find((i) => i.type === "PROFORMA")!.key, pdf("P"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 });
+    COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" });
+    const bank = s().bank!; st.orgs[bank].verified = "verified";
+    COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12", charges: "drawer", protest: false, onUnpaid: "hold" } as never);
+    COMMANDS.answerCollection(st, seat(bank), id, true, "C-1");
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-R", shipment: id, org: "ningbo", to: bank, docs: [], acts: [{ kind: "unpaid", at: AT }, { kind: "returned", at: AT, ref: "QB-RET-1" }] } as never];
+    return s();
+  };
+
+  it("its lead and desk card say where the documents went and that there is nothing to declare", () => {
+    const s = returned(true);
+    expect(s.broker).toBe("mirqab");
+    const v = viewFor(st, "mirqab"), vs = v.shipments.find((x) => x.id === s.id)!;
+    const lead = leadWords(v, vs, Date.parse(AT), "mirqab");
+    expect(renderBi(lead.title, { st: v }).en).toMatch(/returned the documents to .+ unpaid$/);
+    expect(renderBi(lead.body!, { st: v }).en).toMatch(/there is nothing for you to declare/);
+    expect(JSON.stringify(lead)).not.toMatch(/brokerHeld/);
+    expect(brokerNextStep(vs, v, "mirqab", Date.parse(AT)).text.en).toMatch(/returned the documents to .+ unpaid$/);
+  });
+
+  it("a broker only asked can't take the file on: it may decline it", () => {
+    const s = returned(false);
+    expect(s.awaitingBroker).toBe("mirqab");
+    expect(() => COMMANDS.acceptShipment(st, mirqab, s.id)).toThrow(expect.objectContaining({ code: "collection_over" }));
+    COMMANDS.declineShipment(st, mirqab, s.id, "Nothing to declare");
+    expect(s.awaitingBroker).toBeUndefined();
   });
 });

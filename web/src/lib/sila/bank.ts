@@ -981,6 +981,22 @@ export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | 
   return { bank: s.bank, ask, ...(ended ? { ended } : {}) };
 }
 
+/**
+ * Under a collection, the documents the goods are declared from went elsewhere: returned to the seller, or released to
+ * another party on its instruction. Neither the importer nor its broker has them, so there is nothing to declare: the
+ * broker's lead, its desk card and its acceptance read it as the importer's lead and the declaration sheet do (URC 522
+ * Art. 26; A to Z audit t4-05).
+ */
+export const docsGoneAway = (st: Parameters<typeof docsWithBank>[0], s: Parameters<typeof docsWithBank>[1]) => {
+  const w = s.payment === "cad" ? docsWithBank(st, s) : undefined;
+  return w?.ended ? { ended: w.ended, ask: w.ask, ...(w.bank ? { bank: w.bank } : {}) } : undefined;
+};
+/** Where the documents went, said as the importer's lead says it: "{bank} returned the documents to {seller} unpaid"; a
+ * reader not told which bank (the broker) reads "{importer}'s bank". */
+export const docsGoneMsg = (s: Pick<Shipment, "exporter" | "importer">, g: NonNullable<ReturnType<typeof docsGoneAway>>) =>
+  msg("plan.collection.over", { kind: { key: g.ended }, how: { key: g.ask === "accept" ? "unaccepted" : "unpaid" }, seller: { org: s.exporter },
+    bank: { org: g.bank ?? "", or: g.bank ? msg("part.bank") : msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }) } });
+
 /** Whether a set is before its bank: the originals to receive, or its next act to record. */
 export function bankOpen(s: Parameters<typeof nextActs>[0], set: Parameters<typeof nextActs>[1], all: Parameters<typeof nextActs>[2] = [], at = nowIso()): boolean {
   if (nextActs(s, set, all, at).length) return true;
