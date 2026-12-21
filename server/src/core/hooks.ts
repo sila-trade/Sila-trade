@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { langOfCountry } from "@core/countries";
 import type { CommandName } from "@core/actions";
 import type { State } from "@core/types";
@@ -9,6 +10,7 @@ import type { Config } from "../config";
 import { queueJob, queueTransfer } from "../dcsa/queue";
 import { bump, INVITES_DAILY } from "../mail/burst";
 import { queueMail } from "../mail/outbox";
+import { queuePages, type PagesJob } from "../ops/pages";
 import { HttpError, type Caller } from "./execute";
 import { eblStage } from "@core/bills";
 
@@ -17,7 +19,9 @@ import { eblStage } from "@core/bills";
 // another platform is queued for the transfer worker.
 
 /** `config`: where Keycloak is, for a hook that changes sign-ins (the API passes it; a system round needs none) */
-export type HookCtx = { q: Q; st: State; caller: Caller; args: unknown[]; result: unknown; publicUrl: string; config?: Config };
+export type HookCtx = { q: Q; st: State; caller: Caller; args: unknown[]; result: unknown; publicUrl: string; config?: Config;
+  /** the state the command started from (its slice): what an act over the rules changed them from */
+  before?: State };
 type Hook = (c: HookCtx) => Promise<void>;
 
 /**
@@ -171,7 +175,26 @@ async function joinDecided(c: HookCtx) {
   await queueMail(c.q as never, x.email, "joinRefused", { org: org.short }, lang);
 }
 
+/**
+ * An act over the bans or the rules, recorded: its reach over the files queued, a page at a time after it (ops/pages.ts;
+ * audit t8-02). The reviewer's request answers at once; the files hear of it as the pages run.
+ */
+const reach = (job: (c: HookCtx) => Omit<PagesJob, "key"> | undefined): Hook => async (c) => {
+  const j = job(c);
+  if (j) await queuePages(c.q, { ...j, key: `${j.command}:${randomUUID()}` });
+};
+/** The rules and posts as they were before the act (the job carries them: each page's files take the change from them). */
+const rulesWere = (c: HookCtx) => (c.before ? { rules: c.before.rules, posts: c.before.posts } : undefined);
+/** Whether the act changed the rules or the posts at all (a switch to the state it was in changes nothing). */
+const rulesMoved = (c: HookCtx) => !!c.before && JSON.stringify([c.before.rules, c.before.posts]) !== JSON.stringify([c.st.rules, c.st.posts]);
+
 export const HOOKS: Partial<Record<CommandName, Hook>> = {
+  publishBan: reach((c) => ({ command: "measureReaches", args: [c.result as string[]], where: "unreleased" })),
+  liftBan: reach((c) => { const r = c.result as { lifted: string[]; kept: string[] }; const a = c.args[0] as { ref: string; body: string };
+    return { command: "liftReaches", args: [r.lifted, r.kept, a.ref.trim(), a.body], where: "unreleased" }; }),
+  addRule: reach((c) => (rulesMoved(c) ? { command: "rulesReach", args: [rulesWere(c)], where: "undeclared" } : undefined)),
+  toggleRule: reach((c) => (rulesMoved(c) ? { command: "rulesReach", args: [rulesWere(c)], where: "undeclared" } : undefined)),
+  publishRules: reach((c) => (rulesMoved(c) ? { command: "rulesReach", args: [rulesWere(c)], where: "undeclared" } : undefined)),
   deleteShipment: deletedFile,
   clearFiles: deletedFile,
   // an eBL on its way to another platform (or surrendered to its carrier there): the worker sends it and records the

@@ -8,7 +8,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -193,10 +193,19 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
 
 /** A change to the document rules, then every running file takes it (applyRules), against the rules before it. */
 function changingRules<T>(st: State, change: () => T): T {
-  const was = JSON.parse(JSON.stringify({ rules: st.rules, posts: st.posts })) as Pick<State, "rules" | "posts">;
+  const was = JSON.parse(JSON.stringify({ rules: st.rules, posts: st.posts })) as RulesWere;
   const out = change();
-  for (const s of st.shipments) applyRules(st, s, rulesAt(was));
+  rulesReach(st, null, undefined, was);
   return out;
+}
+/** The document rules and the posts as they were before a change: what each running file takes the change from. */
+export type RulesWere = Pick<State, "rules" | "posts">;
+/**
+ * A change to the document rules reaching the running files loaded (every file in Sila's core; a page of them on the
+ * server, ops/pages.ts, after the change itself was recorded: an admin's change answers at once, audit t8-02).
+ */
+export function rulesReach(st: State, _a: Actor | null, _ids: string[] | undefined, was: RulesWere) {
+  for (const s of st.shipments) applyRules(st, s, rulesAt(was));
 }
 
 /**
@@ -8133,22 +8142,52 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
     ...(exceptOn.filter((x) => x.startsWith(code) || code.startsWith(x)).length ? { exceptOn: exceptOn.filter((x) => x.startsWith(code) || code.startsWith(x)) } : {}),
     ...(c.conditions?.en.trim() ? { conditions: c.conditions } : {}) })));
   st.measures = [...(st.measures ?? []), ...made];
-  const o = st.orgs[c.body], by = measureBody(st, made[0]);
+  const by = measureBody(st, made[0]);
   if (change) { change.state = "measure"; change.decided = { by: a.person, at: now(), note: `${by.en} ${c.ref.trim()}`, rules: [], measures: made.map((m) => m.id) }; }
-  // every open file whose goods it covers: on its history, to its importer and broker, and its checks run again
-  for (const s of filesUnder(st, hs, countries)) {
-    const hit = measuresFor(st, s).filter((m) => made.some((x) => x.id === m.id));
-    if (!hit.length) continue;
-    const what = { en: hit.map((m) => measureText(st, m).en).join(" "), ar: hit.map((m) => measureText(st, m).ar).join(" ") };
-    addEvent(s, now(), renderBi(msg("history.publishBan.1", { short: { text: by }, trim: { code: `${c.ref.trim()}` }, what: { text: what } }), { st }), o.short, "gov");
-    const k = measureKind(hit);
-    tell(st, "measure.published", { s, kind: k, body: { short: by }, ref: c.ref, what });
-    recheck(st, s);
-  }
+  // every open file whose goods it covers (those loaded: on the server, a page at a time after this, ops/pages.ts)
+  measureReaches(st, a, undefined, made.map((m) => m.id));
   const kind = c.action === "test" ? "test" : "ban";
   const how = readingTaken(change?.proposal, { action: c.action ?? "ban", body: c.body, ref: c.ref.trim(), issued: kwDay(since), product: c.product, hazard: c.hazard, hs, countries });
   audit(st, a, "admin", renderBi(countries.length ? msg("audit.publishBan.from", { body: { text: by }, ref: { code: c.ref.trim() }, kind: { key: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, countries: { list: countries.map((x) => ({ code: x })) }, how: { key: how } }) : msg("audit.publishBan.1", { body: { text: by }, ref: { code: c.ref.trim() }, kind: { key: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, how: { key: how } }), { st }));
   return made.map((m) => m.id);
+}
+
+/**
+ * A ban or measure just recorded, reaching the open files loaded whose goods it covers: on each file's history, to its
+ * importer and broker, and its checks run again. Sila's core runs it over every file with the act; the server over a page
+ * of files at a time after the act is recorded (ops/pages.ts), so the reviewer's act answers at once (audit t8-02).
+ */
+export function measureReaches(st: State, _a: Actor | null, _ids: string[] | undefined, measures: string[]) {
+  const made = (st.measures ?? []).filter((m) => measures.includes(m.id) && !m.lifted);
+  if (!made.length) return;
+  const by = measureBody(st, made[0]), o = st.orgs[made[0].org], ref = made[0].ref;
+  // (its countries, where each of its measures names one; none, every origin)
+  const countries = made.every((m) => !!m.country) ? [...new Set(made.map((m) => m.country!))] : [];
+  for (const s of filesUnder(st, [...new Set(made.map((m) => m.hs))], countries)) {
+    const hit = measuresFor(st, s).filter((m) => made.some((x) => x.id === m.id));
+    if (!hit.length) continue;
+    const what = { en: hit.map((m) => measureText(st, m).en).join(" "), ar: hit.map((m) => measureText(st, m).ar).join(" ") };
+    addEvent(s, now(), renderBi(msg("history.publishBan.1", { short: { text: by }, trim: { code: ref }, what: { text: what } }), { st }), o?.short ?? by, "gov");
+    tell(st, "measure.published", { s, kind: measureKind(hit), body: { short: by }, ref, what });
+    recheck(st, s);
+  }
+}
+
+/**
+ * A lift just recorded, reaching the files loaded that the lifted part was on: each one the rest of the ban no longer
+ * reaches hears of it, on its history and to its importer and broker; every one is checked again. As measureReaches: all
+ * files in the core, a page at a time on the server.
+ */
+export function liftReaches(st: State, _a: Actor | null, _ids: string[] | undefined, lifted: string[], keptIds: string[], ref: string, bodyId: string) {
+  const ms = (st.measures ?? []).filter((m) => lifted.includes(m.id));
+  if (!ms.length) return;
+  const short = st.orgs[bodyId]?.short ?? b(bodyId, bodyId), refs = [...new Set(ms.map((m) => m.ref))];
+  const what = renderBi(msg("act.measureLifted", { body: { org: bodyId, named: bodyId }, ref: { code: ref }, codes: { list: refs.map((x) => ({ code: x })), join: "bare" } }), { st });
+  for (const s of st.shipments.filter((x) => ms.some((m) => measureCovers(st, x, m)))) {
+    const still = measuresFor(st, s).some((m) => keptIds.includes(m.id));
+    if (!still && !isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tell(st, "measure.lifted", { s, kind: measureKind(ms), body: short, ref, what }); }
+    recheck(st, s);
+  }
 }
 
 /** What a circular's measures are, by the trade's name: a ban on the goods' import, or (sampling every consignment) a
@@ -8189,7 +8228,6 @@ export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[];
   const change = c.change ? st.regChanges?.find((x) => x.id === c.change) : undefined;
   need(!c.change || change?.state === "open", "already_decided", catalogued("refuse.alreadyDecided.2"));
   const issued = c.issued ? new Date(c.issued).toISOString() : now();
-  const files = st.shipments.filter((s) => measuresFor(st, s).some((m) => ms.includes(m)));
   const kept: Measure[] = [];
   for (const { m, codes: left, lifted, regions: still } of parts) {
     m.lifted = { by: a.person, at: now(), circular: { ref, issued, ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) } };
@@ -8205,18 +8243,14 @@ export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[];
   const o = st.orgs[c.body], short = o?.short ?? b(c.body, c.body), lifted = [...new Set(ms.map((m) => m.ref))];
   if (change) { change.state = "measure"; change.decided = { by: a.person, at: now(), note: `${short.en} ${ref}: lifts ${listIn(lifted, "en", { and: false })}`, rules: [], measures: [...ms.map((m) => m.id), ...kept.map((m) => m.id)] }; }
   // every open file the lifted part was on: on its history, to its importer and broker, and its checks run again (a file
-  // the rest of the ban still reaches hears nothing: nothing changed for it)
+  // the rest of the ban still reaches hears nothing: nothing changed for it); those loaded, as measureReaches
   const body = { org: c.body, named: c.body };
-  const what = renderBi(msg("act.measureLifted", { body, ref: { code: ref }, codes: { list: lifted.map((x) => ({ code: x })), join: "bare" } }), { st });
-  for (const s of files) {
-    const still = measuresFor(st, s).some((m) => kept.includes(m));
-    if (!still && !isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tell(st, "measure.lifted", { s, kind: measureKind(ms), body: short, ref, what }); }
-    recheck(st, s);
-  }
+  liftReaches(st, a, undefined, ms.map((m) => m.id), kept.map((m) => m.id), ref, c.body);
   const how = readingTaken(change?.proposal, { action: "lift", body: c.body, ref, issued: kwDay(issued), lifts: lifted, hs: codes, countries });
   audit(st, a, "admin", renderBi(msg("audit.liftBan.1", { body, ref: { code: ref }, lifted: { list: lifted.map((h) => ({ code: h })), join: "bare" }, how: { key: how } }), { st }));
   if (kept.length) audit(st, a, "admin", renderBi(msg("audit.liftBan.kept", { ref: { code: ref }, lifted: { list: lifted.map((h) => ({ code: h })), join: "bare" },
     codes: { list: [...new Set(kept.map((m) => m.hs))].map((h) => ({ code: h })), join: "bare" } })));
+  return { lifted: ms.map((m) => m.id), kept: kept.map((m) => m.id) };
 }
 
 /** Whether the reviewer recorded what Sila read in a circular as it read it, or corrected it: said in the audit. */
@@ -9134,7 +9168,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, measureReaches, liftReaches, rulesReach, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
@@ -9199,6 +9233,7 @@ export const NOT_BANK_ACTS: Partial<Record<keyof typeof RAW, string>> = {
   recordOutcome: "customs' or an agency's reference for its decision",
   publishBan: "the banning body's instrument",
   liftBan: "the banning body's instrument",
+  liftReaches: "the banning body's instrument, as liftBan recorded it, on each page of files it reaches",
 };
 export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) => [name, (st: State, ...rest: unknown[]) => {
   // an importer or a brokerage acts only once Sila has verified it

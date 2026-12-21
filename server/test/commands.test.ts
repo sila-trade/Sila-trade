@@ -11,6 +11,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { checkLedger } from "../src/ledger/check";
 import { freshDb } from "./db";
+import { drainPages } from "../src/ops/pages";
 import { byId, dbState } from "./state";
 
 // Every command, run two ways from the same state: on the slice the server loads from the database, and on the whole
@@ -68,11 +69,17 @@ async function both(caller: Caller, name: string, args: unknown[]) {
   if (caller.kind === "seat") noteWork(memory, caller.actor, [parsed.args[0], expected]);
   nextRef = ref;
   const out = await execute(pool, caller, parsed.name as CommandName, parsed.args, `k${key++}`);
+  // (an act over the bans or the rules reaches the files a page at a time after it: ops/pages.ts)
+  const paged = await drainPages(pool);
   const after = await dbState(pool);
   expect(out.result ?? null).toEqual(JSON.parse(JSON.stringify(expected ?? null)));
   const a = byId(after), m = JSON.parse(JSON.stringify(byId(memory)));
-  for (const k of Object.keys(m)) expect([k, a[k]]).toEqual([k, m[k]]);
-  world = memory;
+  // (a page is a command of its own, numbering what it makes from its own start: compared without the numbers)
+  const canon = (v: unknown) => JSON.stringify(v, (_k, y) => (y && typeof y === "object" && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([p], [q]) => (p < q ? -1 : 1))) : y));
+  const bare = (x: unknown) => (paged ? Object.values((x ?? {}) as Record<string, unknown>).map((v) => canon(v).replace(/\b([A-Z]{1,4})-(?:[A-Z0-9]{8,}|[A-Z]\d+X[A-Z0-9]+)\b/g, "$1-#")).sort() : x);
+  for (const k of Object.keys(m)) expect([k, bare(a[k])]).toEqual([k, bare(m[k])]);
+  // (after a paged act the database's numbering is the one later commands meet)
+  world = paged ? after : memory;
   return out;
 }
 

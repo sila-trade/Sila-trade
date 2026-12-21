@@ -36,6 +36,7 @@ import { endedSignIns } from "./core/hooks";
 import { makeBriefs } from "./ops/briefs";
 import { remindInPages } from "./ops/round";
 import { movePapersToAccounts, recheckOpenFiles, retariffOpenFiles } from "./ops/papers";
+import { drainPage } from "./ops/pages";
 import { fillAgenciesLive, fillAgencyDesks } from "./ops/columns";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
@@ -96,10 +97,8 @@ await installCountryRisk(pool);
 }
 // a new version of the tariff reaches the files not yet declared, under the rules just published: what their lines now
 // call for is asked of whoever owes it, what they no longer do leaves them
-if (tariff.imported) {
-  const n = await retariffOpenFiles(pool, tariff.id);
-  if (n) console.log(`tariff version ${tariff.id} reached ${n} open file${n === 1 ? "" : "s"}`);
-}
+// (queued: the worker takes them a page at a time once the server listens, ops/pages.ts)
+if (tariff.imported) await retariffOpenFiles(pool, tariff.id);
 // the company papers are the account's: files still being prepared that listed them as shipment documents lose them
 {
   const n = await movePapersToAccounts(pool);
@@ -115,11 +114,8 @@ if (tariff.imported) {
   const n = await fillAgencyDesks(pool);
   if (n) console.log(`the agency desks reached by ${n} file${n === 1 ? "" : "s"} written`);
 }
-// every live file's checks as this release's rules read them
-{
-  const n = await recheckOpenFiles(pool);
-  if (n) console.log(`checks updated on ${n} file${n === 1 ? "" : "s"}`);
-}
+// every live file's checks as this release's rules read them, once per release, a page at a time
+await recheckOpenFiles(pool);
 
 const bus = new Bus();
 // eBLs between platforms (DCSA PINT), when interop is turned on and Sila has its platform code and signing key
@@ -343,8 +339,22 @@ if (config.ROLE !== "web") {
     finally { alerting = false; }
   };
   const alerts = setInterval(() => { if (awake()) void alert(); }, 600_000);
+  // work over every file, a page at a time (ops/pages.ts): what each page changed is heard by the reads kept and the screens
+  let paging = false;
+  const pages = async () => {
+    if (paging) return;
+    paging = true;
+    try {
+      for (let p = await drainPage(pool, { publicUrl: config.PUBLIC_URL }); p && !stopping; p = await drainPage(pool, { publicUrl: config.PUBLIC_URL })) {
+        if (p.changed) bus.publish({ orgs: ["*"], shipments: p.shipments, quiet: true });
+        void work();
+      }
+    } catch (e) { log.error({ err: (e as Error).message }, "work over every file"); }
+    finally { paging = false; }
+  };
   bus.onMail(() => { void work(); void transfers(); void reads(); });
-  const tick = setInterval(() => { if (awake()) { void work(); void transfers(); void reads(); } }, 5_000);
+  const tick = setInterval(() => { if (awake()) { void work(); void transfers(); void reads(); void pages(); } }, 5_000);
+  void pages();
   const sweep = setInterval(() => {
     if (!awake()) return;
     // (a sweep that fails says so in the log; the retention sweep's parts are also on the status page: audit SC-02)

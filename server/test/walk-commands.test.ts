@@ -16,6 +16,7 @@ import { loadState } from "../src/core/fixtures";
 import { REGISTRY } from "../src/core/registry";
 import { freshDb } from "./db";
 import { byId, dbState } from "./state";
+import { drainPages } from "../src/ops/pages";
 
 // Every command the rules' tests use, the walks' among them, as the server runs it: the state a test had just before the
 // command's first use is loaded into the database, then the command runs twice from it, by the server on the slice it
@@ -135,9 +136,14 @@ describe("every command the walks use, run by the server from its database as by
       if (caller.kind === "seat") noteWork(memory, caller.actor, [parsed.args[0], expected]);
       nextRef = ref;
       const out = await execute(pool, caller, parsed.name as CommandName, parsed.args, `w${run}`);
+      // (an act over the bans or the rules reaches the files a page at a time after it, each page a command of its own
+      // numbering what it makes from its own start: compared without the numbers; ops/pages.ts)
+      const paged = await drainPages(pool);
       expect(out.result ?? null).toEqual(JSON.parse(JSON.stringify(expected ?? null)));
       const a = tokens(byId(await dbState(pool))), m = tokens(byId(memory));
-      for (const k of Object.keys(m)) expect([k, a[k]]).toEqual([k, m[k]]);
+      const canon = (v: unknown) => JSON.stringify(v, (_k, y) => (y && typeof y === "object" && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([p], [q]) => (p < q ? -1 : 1))) : y));
+      const bare = (x: unknown) => (paged ? Object.values((x ?? {}) as Record<string, unknown>).map((v) => canon(v).replace(/\b([A-Z]{1,4})-(?:[A-Z0-9]{8,}|[A-Z]\d+X[A-Z0-9]+)\b/g, "$1-#")).sort() : x);
+      for (const k of Object.keys(m)) expect([k, bare(a[k])]).toEqual([k, bare(m[k])]);
     });
   }
 });

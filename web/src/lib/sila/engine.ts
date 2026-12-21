@@ -1789,8 +1789,11 @@ export function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[
  * in, the file's until then.
  */
 export function measuresOn(st: Pick<State, "docs"> & Partial<Pick<State, "measures">>, s: Shipment): Measure[] {
-  const lines = docOf(st, s, "INV")?.lines ?? s.lines;
-  return (st.measures ?? []).filter((m) => !m.lifted && (!m.exporter || m.exporter === s.exporter) && codesUnder(lines, s, m).length > 0);
+  return (st.measures ?? []).filter((m) => !m.lifted && measureCovers(st, s, m));
+}
+/** Whether a measure's goods, origin and exporter are a file's, in force or lifted (a lift's reach: actions.ts liftReaches). */
+export function measureCovers(st: Pick<State, "docs">, s: Shipment, m: Measure): boolean {
+  return (!m.exporter || m.exporter === s.exporter) && codesUnder(docOf(st, s, "INV")?.lines ?? s.lines, s, m).length > 0;
 }
 
 /** A file's codes a measure covers: under its code, from its country. */

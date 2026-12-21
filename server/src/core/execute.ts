@@ -211,7 +211,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         const written: Written = await write(q, changes, slice, work!);
         // the evidence: each history the change touched gets its event, in the same transaction (docs/adr/0009)
         if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}), ...(caller.kind === "link" && caller.sandbox ? { sandbox: caller.sandbox.person } : {}), ...(caller.kind === "seat" && caller.key ? { key: caller.key.id } : {}) }, changes });
-        await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "", config: opts.config });
+        await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "", config: opts.config, before: pristine });
         // a document a sender stated from an uploaded file: the reader reads the file and is measured against it
         if (caller.kind !== "system") for (const ch of changes) if (ch.table === "docs" && ch.op === "insert" && (ch.row as { file?: { sha256?: string } })?.file?.sha256) await queueMeasure(q, ch.id);
         // its e-mails, without bursts (mail/burst.ts)

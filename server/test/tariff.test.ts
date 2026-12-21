@@ -2,10 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
 import type { Shipment, Ws } from "@core/types";
-import { execute, systemCaller, type Caller } from "../src/core/execute";
+import { execute, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { freshDb } from "./db";
+import { drainPages } from "../src/ops/pages";
+import { retariffOpenFiles } from "../src/ops/papers";
 import { dbState } from "./state";
 import fs from "node:fs";
 import { goodsName, setTariff, tariffLines, type TariffData } from "@core/tariff";
@@ -124,15 +126,17 @@ describe("a new version of Kuwait's tariff", () => {
     d.lines.find((l) => l[0] === "080410290000")![5] = [];
     setTariff(d);
     try {
-      const out = await execute(pool, systemCaller("system"), "retariffFiles", [], "retariff-files:test-v2");
-      expect(Number(out.result)).toBeGreaterThan(0);
+      // (queued once per version, a page at a time: ops/pages.ts)
+      await retariffOpenFiles(pool, 902);
+      expect(await drainPages(pool)).toBeGreaterThan(0);
       const s = await fileOf(id);
       expect(types(s)).not.toContain("PHYTO");
       expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining([expect.stringMatching(/^No longer needed: Phytosanitary certificate/)]));
       // the supplier is no longer asked for it
       expect((await dbState(pool)).requests.filter((r) => r.shipment === id).flatMap((r) => r.keys)).not.toContain(phyto);
       // and the same version again changes nothing
-      expect((await execute(pool, systemCaller("system"), "retariffFiles", [], "retariff-files:test-v2")).replay).toBeTruthy();
+      await retariffOpenFiles(pool, 902);
+      expect(await drainPages(pool)).toBe(0);
     } finally { loadTariffFile(tariffPath()); }
   });
 });
@@ -214,6 +218,25 @@ describe("an invoice's incoterm is one of Incoterms 2020's rules", () => {
     await expect(run(supplier, "submitDocument", [id, inv.key, pdf("inv-cf"), null, null, { number: "NFI-INV-26-4501", date: day(0), currency: "SAR", incoterm: "C&F Kuwait", lines }])).rejects.toMatchObject({ refused: "incoterm_rule" });
     await run(supplier, "submitDocument", [id, inv.key, pdf("inv-dap"), null, null, { number: "NFI-INV-26-4502", date: day(0), currency: "SAR", incoterm: "DAP Nuwaiseeb", lines }]);
     expect(Object.values((await dbState(pool)).docs).find((d) => d.number === "NFI-INV-26-4502")?.incoterm).toBe("DAP Nuwaiseeb");
+  });
+});
+
+describe("a ban or its lift reaches the files a page at a time after the act (audit t8-02)", () => {
+  it("the reviewer's act loads no file and answers at once; the files hear of it as the pages run", async () => {
+    const SILA = seat("admin", "sila", "p-mariam");
+    const said = async () => (await fileOf("SF-26-0398")).events.filter((e) => /PAFN-M-2026-093/.test(e.action.en)).length;
+    const out = await run(SILA, "publishBan", [{ body: "pafn", ref: "PAFN-M-2026-093", issued: "2026-10-01T09:00:00+03:00", hs: ["0910"], countries: ["IN"], action: "test",
+      product: { en: "Turmeric", ar: "كركم" }, hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]);
+    expect(out.shipments).toEqual([]);
+    expect(await said()).toBe(0);
+    expect(await drainPages(pool, { publicUrl: "" }, 3)).toBeGreaterThan(1);
+    expect(await said()).toBe(1);
+    // the lift the same way: the file hears it once its page runs
+    await run(SILA, "liftBan", [{ body: "pafn", lifts: ["PAFN-M-2026-093"], ref: "PAFN-M-2026-094", issued: "2026-10-05T09:00:00+03:00" }]);
+    const lifted = async () => (await fileOf("SF-26-0398")).events.filter((e) => /PAFN-M-2026-094/.test(e.action.en)).length;
+    expect(await lifted()).toBe(0);
+    await drainPages(pool);
+    expect(await lifted()).toBe(1);
   });
 });
 

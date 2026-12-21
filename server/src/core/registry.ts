@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
 import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, ENTERED_LIMITS as L, ENTERED_MAX as M, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
-import { DECLARED, UNRELEASED } from "./rows";
+import { DECLARED } from "./rows";
 import { COMMAND_DESKS } from "@core/desks";
 import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
@@ -123,7 +123,11 @@ const goneWith = (file: string) => [
 ];
 const unsignedOf = (org: string) => ({ mandatesOf: [org], filesWhere: [{ where: "importer = $1 and awaiting_broker is not null and broker is null and not cancelled", params: [org] as unknown[] }] });
 /** The files still running (not cancelled, the declaration not approved): what a change to the rules reaches. */
-const running = () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] as unknown[] }] });
+/** An act over the rules: it records the change; the running files take it a page at a time after it (ops/pages.ts, rulesReach). */
+const running = () => ({});
+/** A page of files, by their ids (ops/pages.ts). */
+const PAGE_IDS = z.array(id).max(1000);
+const page = (ids: string[]) => ({ filesWhere: [{ where: "id = any($1)", params: [ids] as unknown[] }] });
 
 /** What a paper states beside its number (actions.ts PaperDetails): a registration's name and address, a bank's BIC and LEI, a carrier's code, the people an authority to sign names. */
 const paperDetails = z.object({ name: text(200).optional(), address: text(300).optional(), bic: text(11).optional(), lei: text(20).optional(), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA", "IATA"]).optional(),
@@ -414,9 +418,14 @@ export const TYPED = {
   setOwnEmail: spec(t(email), () => ({}), { system: true }),
   // the files still being prepared that list the company papers as shipment documents, from before they were the account's
   papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ${DECLARED} and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
-  recheckFiles: spec(t(), () => ({ filesWhere: [{ where: UNRELEASED, params: [] }] }), { system: true }),
+  // (work over every file goes a page of ids at a time, ops/pages.ts: never every file in one command; audit t8-02)
+  recheckFiles: spec(t(PAGE_IDS), (a) => page(a[0] as string[]), { system: true }),
   // a new version of Kuwait's tariff active: the files not yet declared take it (actions.ts retariffFiles)
-  retariffFiles: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { system: true }),
+  retariffFiles: spec(t(PAGE_IDS), (a) => page(a[0] as string[]), { system: true }),
+  // what an act over the rules or the bans did, reaching the files a page at a time (actions.ts measureReaches, liftReaches, rulesReach)
+  measureReaches: spec(t(PAGE_IDS, z.array(id).min(1).max(2000)), (a) => page(a[0] as string[]), { system: true }),
+  liftReaches: spec(t(PAGE_IDS, z.array(id).min(1).max(2000), z.array(id).max(2000), text(80), id), (a) => page(a[0] as string[]), { system: true }),
+  rulesReach: spec(t(PAGE_IDS, z.object({ rules: z.array(z.unknown()).max(5000), posts: z.unknown() }).passthrough()), (a) => page(a[0] as string[]), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] })),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional(), perms: z.array(z.enum(PERMS)).max(PERMS.length).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.union([
@@ -577,20 +586,22 @@ export const TYPED = {
   loadResearch: spec(t(z.object({ records: z.array(researchRecord).min(1).max(2000) }).strict()),
     (a) => ({ regChanges: researchIds((a[0] as { records: ResearchRecord[] }).records) })),
   // a body's ban from its circular, recorded by Sila's reviewer: every file whose goods aren't released reads it, declared
-  // or not (a ban after the approval holds the filing and the release: audit HRD-03), so every one is loaded
+  // or not (a ban after the approval holds the filing and the release: audit HRD-03), a page at a time after the act
+  // (ops/pages.ts measureReaches)
   publishBan: spec(t(z.object({
     body: id, ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(), product: bi, hazard: bi,
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).min(1).max(100), countries: z.array(z.string().length(2)).max(250),
     action: z.enum(["ban", "test"]).optional(),
     issuer: id.optional(), instrument: text(120).optional(), regions: z.array(bi).max(500).optional(), except: bi.optional(),
     exceptOn: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).max(100).optional(), conditions: bi.optional(),
-  }).strict()), (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: UNRELEASED, params: [] }] })),
-  // the body's circular lifting its measure, recorded by Sila's reviewer: every file it can be on, its goods not released, is loaded
+  }).strict()), (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}) })),
+  // the body's circular lifting its measure, recorded by Sila's reviewer: every file it can be on, its goods not released,
+  // a page at a time after the act (ops/pages.ts liftReaches)
   liftBan: spec(t(z.object({ body: id, lifts: z.array(text(80)).min(1).max(20), ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(),
     // the part of the circulars it ends, where it ends only part (audit CR9-001): their goods, countries and regions
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).max(100).optional(), countries: z.array(z.string().length(2)).max(250).optional(),
     regions: z.array(bi).max(100).optional() }).strict()),
-    (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: UNRELEASED, params: [] }] })),
+    (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}) })),
 } satisfies Partial<Record<CommandName, unknown>>;
 // (the desks each command is for, from the rules core's one table: web/src/lib/sila/desks.ts)
 for (const [name, s] of Object.entries(TYPED) as [string, Spec][]) if (COMMAND_DESKS[name]) s.ws = COMMAND_DESKS[name];
