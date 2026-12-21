@@ -124,13 +124,14 @@ export function agencyFilePage(st: State, s: Shipment, org: Org, now: number, pl
   const acts = deskActsFor(org), one = (bs: PageBlock[]) => onePage(bs, pageNames(st, s), pageThings(s));
   return {
     review: one([
-      // its steps where agencies act on Sila (env.ts); else the decision as the broker recorded it, the documents and the
-      // plan the rules give (agency.tsx AgencyReview)
+      // its steps where agencies act on Sila (env.ts); else where its decision stands (agency.tsx AgencyDecision)
       acts ? { id: "the steps", shown: true, title: b("Steps", "الخطوات"), line: agencyStatusWords(st, s, org, now), steps: agencyStepList(st, s, org, now, planning), act: true }
-        : { id: "the review", shown: true },
-      // (the tests the goods need, as this desk's plan for the file has them: conformity.ts testsRows)
-      // (gone once the goods are released: the decision says it)
+        : { id: "the decision", shown: true },
+      // (the tests the shipment calls for, right under where it stands: conformity.ts arrivalOf; gone once the goods are
+      // released: the decision says it)
       ((c) => ({ id: "the tests", shown: !!c && !isReleased(s), card: c ? [c] : [] }))(arrivalOf(st, s, org)),
+      // (the documents as Sila checked them against the desk's rules, where the steps don't carry them)
+      { id: "the documents", shown: !acts },
       { id: "who's on the file", shown: true, title: b("Who's on the file", "أطراف الملف"), line: termsOfSaleWords(termsWords(s)) },
     ]),
     documents: one([{ id: "the checklist", shown: true }]),

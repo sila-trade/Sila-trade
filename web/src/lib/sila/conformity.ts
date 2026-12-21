@@ -2,7 +2,7 @@ import { msg, renderBi, fragment,  } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { listBi, lowerFirst, upperFirst, type Bi } from "../i18n";
 import { kwDay } from "../format";
-import { agencyLines, kucasClass, kucasLocal, lineRisk, measuresFor, measureText, needsBooking, pathName, regimeOf, riskByType, suggestPath, type Reason } from "./agency";
+import { agencyChecks, agencyLines, kucasClass, kucasLocal, lineRisk, measuresFor, measureText, needsBooking, pathName, regimeOf, riskByType, suggestPath, type Reason } from "./agency";
 import { authority, type BodyId, bodyName, bodyShort, type Cite, DESKS } from "./law";
 import { DOC, docRef, HALAL_HS, onList } from "./catalog";
 import { docOf, factsOf } from "./engine";
@@ -304,6 +304,12 @@ export function arrivalOf(st: State, s: Shipment, o: Org): ArrivalCard | undefin
     },
   };
 }
+/** The checks of the documents an agency uses, as its desk shows them: a measure on the goods is said once, on the card of
+ * the tests the shipment calls for (arrivalOf), never again as a document's check. */
+export const documentChecks = (st: State, s: Shipment, o: Org) => {
+  const card = arrivalOf(st, s, o);
+  return agencyChecks(st, s, o).filter((c) => c.key !== "measure" || !(card?.ban || card?.rows.length));
+};
 /** The rows alone, for one agency (testsRowsAll for every agency on the file). */
 export const testsRows = (st: State, s: Shipment, o: Org): TestsRow[] => arrivalOf(st, s, o)?.rows ?? [];
 /** Every agency's card on the file, for customs: the same cards each desk reads (arrivalOf). */

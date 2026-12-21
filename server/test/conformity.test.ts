@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalAll, arrivalOf, GROUPS, groupFor, groupsOn, standingOf, testsOwedCount, testsRows } from "@core/conformity";
+import { arrivalAll, arrivalOf, documentChecks, GROUPS, groupFor, groupsOn, standingOf, testsOwedCount, testsRows } from "@core/conformity";
 import { hasShort, testShort } from "@core/regulation/tests";
 import { DESKS, numbersOf } from "@core/law";
 import { loadTariffFile, tariffPath } from "../src/core/env";
@@ -150,6 +150,12 @@ describe("the tests a shipment calls for", () => {
     // (dates: medium-risk food sampled by PAFN's own programme; fridges: G-mark; tiles: a process product, and a report used
     // before, which is the documents' check, not the goods')
     for (const id of ["SF-26-0389", "SF-26-0377", "SF-26-0353", "SF-26-0416", "SF-26-0412"]) expect(cards(id), id).toEqual([]);
+  });
+
+  it("a measure the tests card says isn't said again among the documents' checks", () => {
+    expect(documentChecks(st, file("SF-26-0398"), st.orgs.pafn).map((c) => c.key)).not.toContain("measure");
+    // (where the card says nothing of it, the documents still carry it: a ban on regions the file doesn't show)
+    expect(documentChecks(st, file("SF-26-0389"), st.orgs.pafn).map((c) => c.key)).toContain("measure");
   });
 
   it("an agency reads its own card, the one customs reads of it", () => {

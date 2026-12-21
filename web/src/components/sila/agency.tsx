@@ -17,7 +17,7 @@ import { GoAhead } from "./go-ahead";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, markAgencyChecked, planAgency, recordOutcome, recordResults, recordSample } from "@/lib/sila/store";
 import { agencyNames, lineOf } from "@/lib/sila/tariff";
-import { deskWork, type DeskTest } from "@/lib/sila/conformity";
+import { deskWork, documentChecks, type DeskTest } from "@/lib/sila/conformity";
 import { authority, type Cite, govName } from "@/lib/sila/law";
 import { endingOf } from "@/lib/sila/ending";
 import { agenciesOn } from "@/lib/sila/env";
@@ -386,37 +386,43 @@ function Or({ me, call }: { me: Me; call: Call }) {
  * it from the agency's notice, Sila's checks on the documents it reads, and the plan its rules give for arrival. The
  * agency decides in its own system.
  */
-export function AgencyReview({ s, me }: { s: Shipment; me: Me }) {
+export function AgencyDecision({ s, me }: { s: Shipment; me: Me }) {
   const { lang } = useT();
   const say = useSay(), L = say;
   const now = useNow();
   const st = me.st;
-  const checks = agencyChecks(st, s, me.org);
-  const sum = checkSummary(checks);
   const body = authority(me.org);
   const end = endingOf(st, s, now);
   const decision = end.find((x) => x.id === `decision:${body}`), hold = end.find((x) => x.id === `hold:${body}`);
-  const yours = s.checklist.filter((i) => rowDocId(i) && seesDoc(st, s, me.org.id, rowDocId(i)!)).map((i) => docOn(s, i.type));
   const rec = decision?.state === "done" ? decision.rec : undefined;
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader title={say(AG_SCREEN_UI.decision)} sub={rec
-          ? <>{L(rec.what ?? decision!.done)}{rec.ref && <> · <span className="ltr font-mono">{rec.ref}</span></>} · {fmtDate(rec.on, lang)}</>
-          : say(agencyViewWords(s, now, st))} />
-        <div className="space-y-2 px-5 py-4 text-[13px]">
-          <p className="text-muted">{say(decisionRecordWords(st, s, rec))}</p>
-          {hold && <p><span className="font-medium text-fg">{L(hold.state === "done" ? hold.done : hold.name)}</span>{hold.rec?.ref && <> · <span className="ltr font-mono">{hold.rec.ref}</span></>}{hold.state !== "done" && hold.hint && <span className="text-muted"> · {L(hold.hint)}</span>}</p>}
-        </div>
-      </Card>
-      <Card>
-        <CardHeader title={say(AG_SCREEN_UI.documents)} sub={say(docsStandWords(sum, checks.length > 0)) || undefined} />
-        <div className="px-5 py-4 text-[13px]">
-          {checks.length ? <DocumentCheck s={s} me={me} checks={checks} ahead={false} readOnly />
-            : <p className="text-muted">{yours.length ? say(onFileWords(yours)) : say(AG_SCREEN_UI.nothingToCheckOnThe)}</p>}
-        </div>
-      </Card>
-    </div>
+    <Card>
+      <CardHeader title={say(AG_SCREEN_UI.decision)} sub={rec
+        ? <>{L(rec.what ?? decision!.done)}{rec.ref && <> · <span className="ltr font-mono">{rec.ref}</span></>} · {fmtDate(rec.on, lang)}</>
+        : say(agencyViewWords(s, now, st))} />
+      <div className="space-y-2 px-5 py-4 text-[13px]">
+        <p className="text-muted">{say(decisionRecordWords(st, s, rec))}</p>
+        {hold && <p><span className="font-medium text-fg">{L(hold.state === "done" ? hold.done : hold.name)}</span>{hold.rec?.ref && <> · <span className="ltr font-mono">{hold.rec.ref}</span></>}{hold.state !== "done" && hold.hint && <span className="text-muted"> · {L(hold.hint)}</span>}</p>}
+      </div>
+    </Card>
+  );
+}
+
+/** The documents the agency uses, as Sila checked them against its rules (a measure on the goods is the tests card's). */
+export function AgencyDocuments({ s, me }: { s: Shipment; me: Me }) {
+  const say = useSay();
+  const st = me.st;
+  const checks = documentChecks(st, s, me.org);
+  const sum = checkSummary(checks);
+  const yours = s.checklist.filter((i) => rowDocId(i) && seesDoc(st, s, me.org.id, rowDocId(i)!)).map((i) => docOn(s, i.type));
+  return (
+    <Card>
+      <CardHeader title={say(AG_SCREEN_UI.documents)} sub={say(docsStandWords(sum, checks.length > 0)) || undefined} />
+      <div className="px-5 py-4 text-[13px]">
+        {checks.length ? <DocumentCheck s={s} me={me} checks={checks} ahead={false} readOnly />
+          : <p className="text-muted">{yours.length ? say(onFileWords(yours)) : say(AG_SCREEN_UI.nothingToCheckOnThe)}</p>}
+      </div>
+    </Card>
   );
 }
 
