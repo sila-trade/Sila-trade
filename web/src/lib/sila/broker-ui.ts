@@ -6,6 +6,7 @@ import type { Bi } from "../i18n";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const DECLARATION_UI = {
+  waitsForTheAbove: b("It waits for what is listed above.", "بانتظار ما ورد أعلاه."),
   afterTheFiling: b("After the filing", "بعد التقديم"),
   approveAndSign: b("Approve and sign", "اعتمدوا ووقّعوا"),
   approveDeclaration: b("Approve declaration", "اعتمدوا البيان"),
@@ -83,6 +84,10 @@ export const SHEET_UI = {
 } as const;
 
 export const GOODS_UI = {
+  /** Why the broker can't confirm the codes yet (filing.ts codesBlockedWhy). */
+  codesShort: b("A goods line has no 12-digit tariff code yet.", "أحد بنود البضاعة بلا رمز جمركي من 12 رقماً بعد."),
+  codesUnknown: b("A code isn't a line of Kuwait's tariff.", "أحد الرموز ليس بنداً في التعرفة الكويتية."),
+  codesProhibited: b("A line's goods are prohibited from import.", "بضاعة أحد البنود ممنوعة من الاستيراد."),
   atApproximateExchangeRates: b("At approximate exchange rates.", "بأسعار صرف تقريبية."),
   checkingKuwaitSTariff: b("checking Kuwait's tariff", "جارٍ التحقق من التعرفة الكويتية"),
   confirmTheCodes: b("Confirm the codes", "أكّدوا الرموز"),
@@ -99,7 +104,8 @@ export const GOODS_UI = {
   noExchangeRateForOne: b("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير."),
   noneOnTheFile: b("none on the file", "لا يوجد في الملف"),
   notALineInKuwait: b("not a line in Kuwait's tariff", "ليس بنداً في التعرفة الكويتية"),
-  releasedBy: b("Released by", "تُفرج عنه"),
+  // (whose release the goods need, said as a rule of the line, never as a release done)
+  releasedBy: b("Release by", "تُفرج عنه"),
   text: b(", ", "، "),
   theCustomsSystemMakesThe: b("The customs system makes the final calculation.", "ويجري النظام الجمركي الحساب النهائي."),
   theCustomsSystemSFigure: b("The customs system's figure", "رقم النظام الجمركي"),
@@ -112,6 +118,7 @@ export const GOODS_UI = {
 } as const;
 
 export const TARIFF_CODES_UI = {
+  alreadyAdded: b("Added", "مضاف"),
   notLoaded: b("Kuwait's tariff didn't load.", "لم تُحمَّل تعريفة الكويت."),
   tryAgain: b("Try again", "حاولوا مجدداً"),
   needsAll12Digits: b("Needs all 12 digits of Kuwait's tariff", "يحتاج 12 رقماً كما في التعرفة الكويتية"),
@@ -126,7 +133,7 @@ export const TARIFF_CODES_UI = {
   notALineOfKuwait: b("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية"),
   notInKuwaitSTariff: b("not in Kuwait's tariff", "غير موجود في التعرفة الكويتية"),
   orBrowseTheTariffBy: b("Or browse the tariff by category", "أو تصفّحوا التعرفة حسب الفئة"),
-  releasedBy: b("released by", "تُفرج عنه"),
+  releasedBy: b("release by", "تُفرج عنه"),
   specificDuty: b("specific duty", "رسوم نوعية"),
   text: b("; ", "، "),
   text2: b(", ", "، "),
@@ -205,6 +212,20 @@ export const BROKER_DESK_UI = {
   done: b("Done", "تم"),
   due: b("Due", "المستحق"),
   inviteAClient: b("Invite a client", "ادعوا عميلاً"),
+  recordAClient: b("Record a client", "سجّلوا عميلاً"),
+  recordAClientSub: b("A client that authorized you outside Sila, as Kuwait Customs has it on file: you open and run its shipments here. Its bank's steps and an electronic bill of lading need it on Sila.",
+    "عميل فوّضكم خارج صلة، كما هو مسجّل لدى الجمارك الكويتية: تفتحون شحناته وتديرونها هنا. وتحتاج خطوات بنكه وسند الشحن الإلكتروني إلى وجوده في صلة."),
+  nameInArabic: b("Name in Arabic", "الاسم بالعربية"),
+  crNumber: b("Commercial registration number", "رقم السجل التجاري"),
+  importLicenceNumber: b("Import licence number", "رقم ترخيص الاستيراد"),
+  licenceRunsTo: b("Licence valid until", "الترخيص ساري حتى"),
+  licenceCopy: b("Copy of the import licence", "نسخة ترخيص الاستيراد"),
+  importerCode: b("Importer code in Kuwait Customs' system", "رمز المستورد في نظام الجمارك الكويتية"),
+  authorizationNo: b("Authorization number", "رقم التفويض"),
+  authorizationOn: b("Signed on", "تاريخ التوقيع"),
+  emailOptional: b("E-mail (optional)", "البريد الإلكتروني (اختياري)"),
+  recordTheClient: b("Record the client", "سجّلوا العميل"),
+  newShipmentForClient: b("New shipment", "شحنة جديدة"),
   itGetsALinkTo: b("It gets a link to register and appoint you.", "يصلها رابط لتسجيلها وتفويضكم."),
   noClientsYet: b("No clients yet", "لا عملاء بعد"),
   nothingFound: b("Nothing found", "لم يُعثر على شيء"),
@@ -215,6 +236,7 @@ export const BROKER_DESK_UI = {
 } as const;
 
 export const BROKER_CLIENTS_UI = {
+  authorization: b("Authorization", "التفويض"),
   appointment: b("Appointment", "التفويض"),
   appointmentAndPapers: b("Appointment and papers", "التفويض والأوراق"),
   backToTheDesk: b("Back to the desk", "العودة إلى المكتب"),
@@ -234,6 +256,7 @@ export const BROKER_CLIENTS_UI = {
   keptOnceAndAddedTo: b("Kept once and added to every new file.", "تُحفظ مرة وتُضاف إلى كل ملف جديد."),
   messages: b("Messages", "الرسائل"),
   noConsentToShareWith: b("No consent to share with customs", "لا موافقة على المشاركة مع الجمارك"),
+  customsPerFile: b("You choose for each file whether customs sees it before arrival", "تختارون لكل ملف ما إذا كانت الجمارك تطّلع عليه قبل الوصول"),
   noneYet: b("None yet.", "لا شيء بعد."),
   saveTheTeam: b("Save", "احفظوا"),
   since: b("Since", "منذ"),

@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { Children, createElement, Fragment, isValidElement, type ReactNode, type SelectHTMLAttributes, useEffect, useId, useRef, useState } from "react";
+import { Children, createElement, Fragment, isValidElement, type ButtonHTMLAttributes, type ReactNode, type SelectHTMLAttributes, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Archive, BarChart3, Building2, CalendarClock, FilePlus2, Files, House, Inbox, LayoutDashboard, type LucideIcon,
   ArrowLeft, ChevronDown, MessageSquareText, Package, Send, ShieldCheck, Users, X,
 } from "lucide-react";
 import type { Tone } from "@/lib/labels";
+import type { Bi } from "@/lib/i18n";
 import { useT } from "./i18n-provider";
 import { UI } from "@/lib/sila/ui-words";
 
@@ -114,7 +115,7 @@ export function Stat({ label, value, hint, tone, href }: { label: React.ReactNod
 }
 
 // (44 px tall on a touch screen, as `tap`: every button at once, audit 4 PS-11)
-const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11";
+const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:opacity-45 pointer-coarse:min-h-11";
 export const btn = {
   primary: cx(base, "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(6_18_42/0.2)] hover:bg-accent-hover"),
   secondary: cx(base, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),
@@ -122,6 +123,37 @@ export const btn = {
   danger: cx(base, "border border-bad/30 bg-bad-soft text-bad hover:border-bad/60"),
   ok: cx(base, "bg-ok text-white hover:opacity-90"),
 };
+
+/**
+ * A button that can wait. Given what it waits for (`wait`: a sentence, or the fields still needed, stillNeededWords), it
+ * can't be pressed and says so under itself, tied to it for a screen reader; `busy`: pressed and at work, which its own
+ * label shows. A button never waits without saying for what: a disabled button is this one, or busy, or a page's own
+ * stop (check-facts.mjs silent-disabled; the eBL's issue button waited for the day on board saying nothing, run C20,
+ * N245). The layout's classes (a grid's span, a margin, full width) go to the pair, the rest to the button.
+ */
+export function Btn({ wait, busy, ask, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { wait?: Bi | string | false | null; busy?: boolean; ask?: boolean }) {
+  const id = useId();
+  const { L } = useT();
+  // (`ask`: a box's own send button, whose one wait is the box being empty: it stays pressable and says what it waits for
+  // when pressed, rather than a note under every empty box; a message thread, a reply, a suggestion)
+  const [asked, setAsked] = useState(false);
+  if (ask && !wait && asked) setAsked(false);
+  const off = !!wait || !!busy || !!rest.disabled;
+  if (!wait) return <button {...rest} disabled={off} className={className} />;
+  if (ask && !busy) return (
+    <span className={cx("inline-flex max-w-full flex-col gap-1")}>
+      <button {...rest} aria-disabled aria-describedby={asked ? id : undefined} onClick={(e) => { e.preventDefault(); setAsked(true); }} className={className} />
+      {asked && <span id={id} role="status" className="text-[12px] leading-snug text-muted">{typeof wait === "string" ? wait : L(wait)}</span>}
+    </span>
+  );
+  const cls = (className ?? "").split(/\s+/), pair = (c: string) => /^(?:[a-z]+:)?(?:col-span|row-span|m[tbsexy]?-|w-full|self-|justify-self|order-|ms-auto|me-auto|flex-1|flex-none|grow|shrink|basis-)/.test(c);
+  return (
+    <span className={cx("inline-flex max-w-full flex-col gap-1", cls.filter(pair).join(" "))}>
+      <button {...rest} disabled aria-describedby={id} className={cls.filter((c) => !pair(c)).join(" ")} />
+      <span id={id} className="text-[12px] leading-snug text-muted">{typeof wait === "string" ? wait : L(wait)}</span>
+    </span>
+  );
+}
 
 /** A word that acts on its own, not inside a sentence (a company's name, a law, "Change", "See the goods"): a target 24 px
  * tall, 44 px on a touch screen, with the room taken in the layout so that words stacked close don't overlap (WCAG 2.2

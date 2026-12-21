@@ -9,13 +9,13 @@ import { approveBlockers, prepareBlockers, refusals } from "./procedure";
 import type { Blocker } from "./refuse";
 import { isLicensed, teamOf } from "./roles";
 import type { Shipment, State } from "./types";
+import { catalogued } from "./catalogued";
 
 // The broker's declaration sheet (broker/declaration/page.tsx), as the person at the brokerage reads it: where the
 // declaration stands and who acts next, what holds the signing, what only flags, and the filing package. The sheet lays
 // it out and decides nothing; the walks read the same with the page that draws it (page.ts), so the same scenario reads the same, for every
 // brokerage (the owner, 5 November). The procedure's own records are under `data`.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** The declaration sheet for the person acting (`a`). */
 /** What holds the signing, each said once: one by its reason (what stands and what to do), several by their facts with
@@ -24,7 +24,7 @@ export function heldWords(held: Blocker[], todoSaid = false): Bi[] {
   // (what to do already said by the line above: each by its fact, D471)
   if (todoSaid) return held.map((x) => x.fact ?? x.reason);
   return held.length > 1 && held.some((x) => x.fact)
-    ? [...held.map((x) => x.fact ?? x.reason), b("Approve the declaration once these are in", "يُعتمد البيان بعد ورودها كلها")]
+    ? [...held.map((x) => x.fact ?? x.reason), catalogued("declarationCard.t1")]
     : held.map((x) => x.reason);
 }
 export function declarationCard(st: State, s: Shipment, a: Actor) {
@@ -36,10 +36,14 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
   const approver = licensed || !person ? undefined : teamOf(st, person).find(isLicensed);
   // what holds the approval: the client's appointment for this shipment, a required document not in, a plain error a
   // check found, a document back for correction, the arrival date the transport document brings
-  const toApprove = declStage(s) === "draft" ? approveBlockers(st, s, a) : [];
+  // (as the brokerage's licensed broker meets it, whoever reads the sheet: what holds its signing holds it for the whole
+  // brokerage, said alike to the colleague who sends it the sheet; run C27, Al-Mirqab's licence lapsed and its other seat
+  // read "Waiting for Khalid Al-Mirqab to approve and sign")
+  const signer: Actor = !licensed && approver ? { org: a.org, person: approver.id } : a;
+  const toApprove = declStage(s) === "draft" ? approveBlockers(st, s, signer) : [];
   // (a licensed broker's signing prepares and approves in one go: what would hold the approval holds the signing, the
   // delivery order by sea and air)
-  const aheadAll = declStage(s) === "not_ready" && licensed && !refusals(toPrepare).length ? approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, a) : [];
+  const aheadAll = declStage(s) === "not_ready" && (licensed || !!approver) && !refusals(toPrepare).length ? approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, signer) : [];
   const ahead = refusals(aheadAll);
   const held = [...refusals(toApprove), ...ahead].filter((x) => x.code !== "not_licensed");
   // a difference a check only flags: the licensed broker sees it before signing, and may approve past it, on the one-go
@@ -59,11 +63,15 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
   const listedHold = toPrepare.some((x) => (!!x.on && holding.has(x.on)) || (!!x.check && holdingChecks.has(x.check)));
   const saidAbove = (x: { on?: string; check?: string }) => (!!x.on && listed.has(x.on)) || (!!x.check && listedChecks.has(x.check));
   const flaggedChecks = new Set(flagged.filter((x) => !saidAbove(x)).map((x) => x.check).filter(Boolean));
+  // the open documents the signing waits for: all of them where one is refused or held, none where each only flags
+  const waitsFor = refused.length || listedHold || !licensed ? toPrepare : [];
   return {
     data: { toPrepare, held, flagged },
     licensed,
     // where the declaration stands, in one line: who acts next
-    status: declarationStatusWords(st, s, { licensed, held: held.map((x) => x.code), toPrepare: toPrepare.length, approver: approver?.id }),
+    // (counting only what the signing waits for: a document still open that holds nothing, the buyer's own insurance,
+    // never read "Ready to sign once 1 more is in" over "You can approve and sign it now"; run C9)
+    status: declarationStatusWords(st, s, { licensed, held: held.map((x) => x.code), toPrepare: waitsFor.length, approver: approver?.id }),
     // what is still open before it is prepared, and what that means for this person
     open: toPrepare.length ? {
       sub: renderBi(msg("decl.card.sub", { stands: { key: refused.length || (licensed && listedHold) ? "waits" : licensed && held.length ? "free" : licensed ? "sign" : "send" }, agencies: { key: agenciesOn() ? "yes" : "no" } })),
@@ -74,8 +82,8 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
     sign: licensed ? {
       // (with something still holding it, the delivery order not issued yet, never "every document is in" above it: run H,
       // D381)
-      lead: refused.length ? refused[0].reason : !toPrepare.length && !held.length ? b("Every document is in and checked. Review what you sign: the values and the documents as filed.", "اكتملت المستندات وفُحصت كلها. راجعوا ما توقّعونه: القيم والمستندات كما تُقدَّم.")
-        : !toPrepare.length ? b("The other documents are in and checked. Review what you sign: the values and the documents as filed.", "وردت المستندات الأخرى وفُحصت. راجعوا ما توقّعونه: القيم والمستندات كما تُقدَّم.") : b("What's still open is listed on this sheet: sign once it's in.", "ما لم يكتمل مذكور في هذه الورقة: وقّعوا بعد اكتماله."),
+      lead: refused.length ? refused[0].reason : !toPrepare.length && !held.length ? catalogued("declarationCard.t2")
+        : !waitsFor.length ? catalogued("declarationCard.t3") : catalogued("declarationCard.t4"),
       // (several holding it: each one's fact, and what to do said once; one only flagged: its fact, as signing doesn't wait
       // for it. Each read "… Approve the declaration once it is in", and an optional document said so under "Signing
       // doesn't wait for these": release run 353's walks, D466)
@@ -83,7 +91,7 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
       held: heldWords(held.filter((x) => !saidAbove(x)), orderOnly(held.map((x) => x.code))), flagged: flagged.filter((x) => !saidAbove(x)).map((x) => x.fact ?? x.reason),
       orderFirst: !held.length && noOrder ? deliveryOrderFirstWords(st, s, hasArrived(s)) : undefined,
     } : undefined,
-    unlicensed: licensed ? undefined : declStage(s) === "draft" ? onlyLicensedWords(approver?.name) : b("Only a licensed broker approves and signs it.", "لا يعتمده ويوقّعه إلا مخلّص مرخّص."),
+    unlicensed: licensed ? undefined : declStage(s) === "draft" ? onlyLicensedWords(approver?.name) : catalogued("declarationCard.t5"),
     // the filing package: the documents attached, the checks that pass and those to note
     package: filingPackageWords(st, s, { attached: filingDocs(st, s).length, passed: checks.filter((c) => c.state === "pass").length, toNote: checks.filter((c) => c.state !== "pass").length }),
     // each check to note with what it found: its name alone reads as passed ("Transport references are well formed"

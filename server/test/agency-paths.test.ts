@@ -1,5 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { agencyChecks, agencyLive, agencyPlans, deciders, deskTab, lineRisk, planMeaning, refusals, releaseOf, sidesFor, suggestPath } from "@core/agency";
+import { COMMANDS } from "@core/actions";
+import { testsOwed } from "@core/conformity";
 import { resetEnv, setEnv } from "@core/env";
 import { numbersOf } from "@core/law";
 import { planFor } from "@core/plan";
@@ -41,6 +43,23 @@ describe("PAFN: the food's risk (Resolution 6/2023 Art. 1, 6)", () => {
     for (const [hs, desc, risk] of KINDS) expect(lineRisk(st, s, line(hs, desc), pafn()).risk, desc).toBe(risk);
   });
 
+  it("a file's own declaration and any later file never make its goods 'imported before', whichever way the history comes", () => {
+    const s = file(SPICES), rice = line("100630000000", "Rice"), later = new Date(Date.parse(s.createdAt) + 86_400_000).toISOString();
+    const earlier = new Date(Date.parse(s.createdAt) - 86_400_000).toISOString();
+    const first = () => lineRisk(st, s, rice, pafn()).reason.en.startsWith("first import");
+    // the history as an agency's projection lists it (server core/projection.ts), and as files the viewer sees
+    for (const [what, entry, counts] of [["this file", { file: s.id, at: s.createdAt }, false], ["a later file", { file: "SF-LATER", at: later }, false], ["an earlier file", { file: "SF-EARLIER", at: earlier }, true]] as const) {
+      st.orgs[s.importer].declaredFiles = [{ ...entry, hs: ["100630"] }];
+      expect(first(), `listed: ${what}`).toBe(!counts);
+      delete st.orgs[s.importer].declaredFiles;
+      const twin = { ...structuredClone(s), id: entry.file === s.id ? s.id : entry.file, createdAt: entry.at, lines: [rice], declaration: { ...s.declaration, state: "filed" } } as typeof s;
+      const kept = st.shipments;
+      st.shipments = entry.file === s.id ? kept.map((x) => (x.id === s.id ? twin : x)) : [...kept, twin];
+      expect(lineRisk(st, entry.file === s.id ? twin : s, rice, pafn()).reason.en.startsWith("first import"), `seen: ${what}`).toBe(!counts);
+      st.shipments = kept;
+    }
+  });
+
   it("high again where more than one consignment from the supplier was refused, the latest first", () => {
     const s = file(SPICES);
     // (no measure on the product: the record decides)
@@ -72,6 +91,40 @@ describe("PAFN: the food's risk (Resolution 6/2023 Art. 1, 6)", () => {
     expect(check).toMatchObject({ state: "fail", detail: { en: expect.stringMatching(/^No batch number or expiry date for/) } });
     const p = suggestPath(st, s, pafn())!;
     expect(p.seizure?.map((x) => x.text.en).join(" ")).toMatch(/the packing list is incomplete/);
+  });
+
+  it("a first import is named by the tariff subheading the record goes by, never the line's description with its batch and dates (run C16)", () => {
+    const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "air", country: "NO", post: "airport", exporter: "ningbo", currency: "USD",
+      incoterm: "CPT Kuwait International Airport", codes: ["030214000000"], share: true, broker: "mirqab", payment: "advance" } as never) as string;
+    const s = file(id);
+    s.lines = s.lines.map((l) => ({ ...l, desc: { en: "Fresh Atlantic salmon, whole gutted, batch NF-2209, best before 4 Oct 2027", ar: "سلمون أطلسي طازج، تشغيلة NF-2209" } }));
+    const first = (suggestPath(st, s, pafn())?.triggers ?? []).map((t) => t.text).filter((t) => /^First import/.test(t.en));
+    expect(first.map((t) => t.en)).toEqual(["First import of fresh or chilled Atlantic salmon and Danube salmon (0302.14) by Gulf Horizon Trading on record"]);
+    expect(first[0].ar).not.toMatch(/NF-2209/);
+    // (every reason names the goods so: the high-risk one too; run C17, "Long-life whole milk …, batch NJ-M-2709 …: dairy")
+    const all = (suggestPath(st, s, pafn())?.triggers ?? []).map((t) => `${t.text.en} ${t.text.ar}`).join(" | ");
+    expect(all).not.toMatch(/NF-2209|best before|whole gutted/);
+    // (each reason a sentence of its own, its capital first: "Fresh or chilled Atlantic salmon … (0302.14): … high-risk food")
+    for (const t of suggestPath(st, s, pafn())?.triggers ?? []) expect(t.text.en, t.text.en).toMatch(/^\p{Lu}/u);
+    // (and customs' and the trade's card of the tests owed: the same goods by the same name)
+    const owed = testsOwed(st, s).map((t) => `${t.en} ${t.ar}`).join(" | ");
+    expect(owed).toMatch(/Atlantic salmon/);
+    expect(owed).not.toMatch(/NF-2209|best before|whole gutted/);
+  });
+
+  it("food the Gulf standards date by its packing or harvest gives that date, never an expiry (GSO 150-2 §4.5; run C3, fresh onions)", () => {
+    const s = file(SPICES);
+    const pl = Object.values(st.docs).find((d) => d.shipment === s.id && d.type === "PL")!;
+    const onions = (pl.lines ?? s.lines).map((l) => ({ ...l, hs: "070310110002", batch: "NAE-ON-1", produced: "2026-12-10", expires: undefined }));
+    pl.lines = onions;
+    const ok = agencyChecks(st, s, pafn()).find((c) => c.key === "pl")!;
+    expect(ok).toMatchObject({ state: "pass", label: { en: "Packing list gives each item's batch and production or packing date" } });
+    expect(ok.cite?.some((c) => c.law === "gso-150-2")).toBe(true);
+    pl.lines = onions.map((l) => ({ ...l, produced: undefined }));
+    expect(agencyChecks(st, s, pafn()).find((c) => c.key === "pl")).toMatchObject({ state: "fail", detail: { en: expect.stringMatching(/^No batch number or production or packing date for/) } });
+    // (an expiry given all the same stands for the date)
+    pl.lines = onions.map((l) => ({ ...l, produced: undefined, expires: "2027-02-01" }));
+    expect(agencyChecks(st, s, pafn()).find((c) => c.key === "pl")!.state).toBe("pass");
   });
 });
 

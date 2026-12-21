@@ -50,6 +50,18 @@ describe("the broker's desk", () => {
     if (others.length) expect(next.text.en).toMatch(/^Waiting for \d+ documents? from \S/);
   });
 
+  // run C15 (N189): every document in on the file, the ones the broker uses kept by the importer, which sends them on by
+  // hand: the card read "Waiting for 0 documents from and 1 other"; it waits for the client, as the file's lead says
+  it("a file whose documents the client keeps until it sends them on: the card waits for the client", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...OPEN, share: false, broker: "mirqab" }) as string;
+    if (file(id).awaitingBroker) COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
+    const s = file(id);
+    s.checklist = s.checklist.map((i) => ({ ...i, state: "checked" as const, ...(i.type === "INV" ? { held: true as const } : {}) }));
+    const next = brokerNextStep(s, st, "mirqab", Date.parse(AT));
+    expect(next.text.en).toBe(`Waiting for ${st.orgs.gulf.short.en} to send you the documents`);
+    expect(next.text.en).not.toMatch(/\b0 documents\b/);
+  });
+
   // manual run E1 again: the importer's file list archived a file whose declaration was approved and filed while its home
   // asked it to mark the goods released, and the broker's client card counted the same file past. Every reader of
   // whether a file is still open takes policy.ts openFor: the home lists, the file list, the client cards.

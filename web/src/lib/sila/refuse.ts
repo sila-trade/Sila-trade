@@ -10,9 +10,9 @@ export class Refused extends Error {
   constructor(public code: string, public reason: Bi) { super(reason.en); }
 }
 
-/** Go on only if `ok`; otherwise refuse with the reason. */
-export function need(ok: unknown, code: string, en: string, ar: string): asserts ok {
-  if (!ok) throw new Refused(code, { en, ar });
+/** Go on only if `ok`; otherwise refuse with the reason, as the catalogue says it (`refuse.*`). */
+export function need(ok: unknown, code: string, why: Bi): asserts ok {
+  if (!ok) throw new Refused(code, why);
 }
 
 /**
@@ -31,8 +31,8 @@ export type Blocker = { code: string; reason: Bi; flag?: true; on?: string;
   /** what the file keeps of it once someone went past it, for anyone who reads the file: said of the parties by name,
    * never to the one taking the step ("you"). Its reason where that is already so (went-ahead.test.ts holds it). */
   record?: Bi };
-export const blocker = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar } });
-export const flag = (code: string, en: string, ar: string, record?: Bi): Blocker => ({ code, reason: { en, ar }, flag: true, ...(record ? { record } : {}) });
+export const blocker = (code: string, reason: Bi): Blocker => ({ code, reason });
+export const flag = (code: string, reason: Bi, record?: Bi): Blocker => ({ code, reason, flag: true, ...(record ? { record } : {}) });
 
 /** The ones that stop the step. */
 export const refusals = (bs: readonly Blocker[]) => bs.filter((x) => !x.flag);

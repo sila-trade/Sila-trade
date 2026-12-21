@@ -172,6 +172,8 @@ describe("a place as documents print it, matched to the place list (D563, M2 F31
     expect(placeNamed(country("DE"), "Frankfurt (FRA)", "air")?.code).toBe("DEFRA");
     expect(placeNamed(country("CN"), "Nansha, Guangzhou", "sea")?.code).toBe("CNNSA");
     expect(placeNamed(country("SA"), "Second Industrial City, Riyadh")?.name).toBe("Riyadh");
+    // a port by the other name UN/LOCODE gives it in brackets: "Jawaharlal Nehru (Nhava Sheva)" (run C14)
+    expect(placeNamed(country("IN"), "Nhava Sheva, India", "sea")?.code).toBe("INNSA");
   });
   it("the picker finds \"Shuwaikh Port\" as it finds \"Shuwaikh\"", () => {
     expect(searchPlaces(country("KW"), "Shuwaikh Port", "sea")[0]?.code).toBe("KWSWK");

@@ -17,7 +17,7 @@ describe("the agencies' tests on the importer's and the broker's page (OD-56)", 
         const block = ownFilePage(st, s, org, { org, person }).customs.find((b) => b.id === "the agencies");
         if (!block) continue;
         expect((block.card as { tests: unknown[] }).tests, `${s.id} ${org}`).toEqual(owed);
-        if (owed.some((t) => /takes samples from this shipment/.test(t.en))) seen++;
+        if (owed.some((t) => /\(PAFN\): Samples for the lab/.test(t.en))) seen++;
       }
     }
     expect(seen).toBeGreaterThan(0);

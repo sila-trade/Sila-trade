@@ -3,7 +3,8 @@ import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { useSay } from "@/components/sila/bits";
 import { TeamCard } from "@/components/sila/team";
 import { CloseCompanyCard } from "@/components/sila/close-account";
-import { ContactLine, PaperDetail } from "@/components/sila/change-email";
+import { ArabicNameLine, ContactLine, PaperDetail } from "@/components/sila/change-email";
+import { A_CHANGE_EMAIL_UI } from "@/lib/sila/account-ui";
 import { useMe } from "@/lib/sila/me";
 import { brokerTeamPage } from "@/lib/sila/team-page";
 import { useT } from "@/components/i18n-provider";
@@ -29,10 +30,12 @@ export default function Team() {
           <CardHeader title={L(me.org.name)} />
           <dl className="divide-y divide-line text-[13px]">
             {([
-              [say(BROKER_TEAM_UI.address), <PaperDetail key="address" me={me} type="CR" value={L(me.org.city)} />],
+              [say(BROKER_TEAM_UI.address), <PaperDetail key="address" me={me} type="CR" value={L(me.org.city)} own={false} />],
               [say(DOC.CR.name), me.org.ids.cr && <PaperDetail key="cr" me={me} type="CR" value={<span className="ltr">{me.org.ids.cr}</span>} />],
               [say(DOC.CBL.name), me.org.ids.brokerLicence && <PaperDetail key="cbl" me={me} type="CBL" value={<span className="ltr">{me.org.ids.brokerLicence}</span>} />],
+              [say(A_CHANGE_EMAIL_UI.nameInArabic), <ArabicNameLine key="name-ar" me={me} whose="company" />],
               [say(BROKER_TEAM_UI.contact), <ContactLine key="contact" me={me} />],
+              [say(A_CHANGE_EMAIL_UI.yourNameInArabic), <ArabicNameLine key="person-ar" me={me} whose="person" />],
             ] as [string, React.ReactNode][]).filter(([, v]) => v).map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 px-5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt className="text-muted">{k}</dt><dd className="break-words font-medium">{v}</dd></div>)}
           </dl>
         </Card>

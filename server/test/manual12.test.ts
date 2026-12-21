@@ -79,7 +79,9 @@ describe("the declaration at the first point of entry says nothing of the duty u
     expect(entryMissing("ENTRYDECL", e)).toContain("dutyPaid");
     // either answer signs: paid there, or carried on in transit under seal (Kuwait then collects it)
     expect(entryProblem("ENTRYDECL", { ...e, dutyPaid: false }, tx)).toBeNull();
-    expect(entryProblem("ENTRYDECL", { ...e, dutyPaid: true }, tx)).toBeNull();
+    expect(entryProblem("ENTRYDECL", { ...e, dutyPaid: true, entitlement: "4471029983" }, tx)).toBeNull();
+    // (paid there, its entitlement number is asked: the duty is transferred against it, Customs Instruction 104/2017; run C8)
+    expect(entryProblem("ENTRYDECL", { ...e, dutyPaid: true }, tx)).toMatch(/^Enter the entitlement number/);
     expect(entryMissing("ENTRYDECL", { ...e, dutyPaid: false })).not.toContain("dutyPaid");
   });
 });
@@ -364,7 +366,7 @@ describe("what the importer's forwarder is asked for is said as it is asked (eng
     const asked = ask(id, fwd);
     expect(asked).toEqual(forwarderAsks(file(id)).map((i) => i.label.en));
     expect(asked).toEqual(country === "KW" ? ["Bill of lading", "Delivery order"] : ["Bill of lading"]);
-    const said = openingWords.forwarderAsked("X", m.fwdAsk!, "open").en;
+    const said = openingWords.forwarderAsked({ en: "X", ar: "X" }, m.fwdAsk!, "open").en;
     expect(said).toBe(`The forwarder, X, is asked for ${asked.map((a) => `the ${a.toLowerCase()}`).join(" and ")} once the supplier's proforma invoice is in, and for its freight invoice once the goods are loaded.`);
   });
 });
@@ -619,6 +621,13 @@ describe("the export declaration's form asks every line's code alike once it lis
     expect(asksLineCode("EXPORTDECL", [sinks], [{ hs: "690722000000" }], 0)).toBe(true);
     expect(asksLineCode("INV", [sinks], [{ hs: "690722000000" }], 0)).toBe(false);
     expect(asksLineCode("PROFORMA", [], [{ hs: "" }], 0)).toBe(false);
+  });
+  it("an invoice's further line under the file's one code is coded by it, as its first line is (run C23)", () => {
+    const furniture = "940360909999";
+    expect([0, 1].map((i) => asksLineCode("INV", [furniture], [{ hs: "940360" }, { hs: "940360" }], i))).toEqual([false, false]);
+    // (its code not read, or another heading's: asked where it comes in, release run 442)
+    expect(asksLineCode("INV", [furniture], [{ hs: "940360" }, { hs: "" }], 1)).toBe(true);
+    expect(asksLineCode("INV", [furniture], [{ hs: "940360" }, { hs: "940171" }], 1)).toBe(true);
   });
 });
 

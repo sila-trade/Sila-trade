@@ -36,6 +36,8 @@ import path from "node:path";
 //   file-titles  a notice's title or line naming its file by hand ("eBL issued · SF-26-0417", "SF-26-0417 · Lamps"),
 //                outside the two builders every message and title uses (titles.ts fileTitle, fileLine): what happened,
 //                then the file; the file, then its goods
+//   importer-hand  a company compared to the file's importer by hand (org === s.importer), rather than by
+//                engine.ts importerSeat: it misses the broker doing a client's part off Sila
 //   confirms     a "Confirm" button: each says above it what it confirms and what follows, from the words function
 //                (run K3, 10 November: "Mark it paid" opened a bare "Confirm"; the advance payment's did too, D420,
 //                D427); a new one is added to the baseline by hand, once its question is there
@@ -152,8 +154,24 @@ const LIST_CALL = /\blist(Bi|In)\(((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\)
 const DOC_NAMES = /\b(docOn|docAs|docNamed|orderedAs|itemsNamed)\(|\.label\.en\)|\bDOC\[[^\]]+\]\.name\b/;
 const docCase = (l) => [...l.matchAll(LIST_CALL)].filter((m) => (m[1] === "Bi" || /(^|,)\s*"en"\s*(,|$)/.test(m[2])) && DOC_NAMES.test(m[2]) && !/things: true|lower(First)?\(|toLowerCase\(/.test(m[2])).length;
 
+/** Each `disabled={…}` condition in a screen, its braces balanced; one whose own value is shown beside it as its note
+ * (`disabled={!!fixed}` … `{fixed && <p>…`) says why already, and isn't listed; nor is a list's placeholder option ("Choose
+ * a company"), which a list shows as its first line and never takes as a choice. */
+const disabledConditions = (src) => [...src.matchAll(/\bdisabled=\{/g)].filter((m) => !/<option\b[^<>]*$/.test(src.slice(Math.max(0, m.index - 200), m.index))).map((m) => {
+  let i = m.index + m[0].length, depth = 1;
+  for (; i < src.length && depth; i++) depth += src[i] === "{" ? 1 : src[i] === "}" ? -1 : 0;
+  const cond = src.slice(m.index + m[0].length, i - 1).replace(/\s+/g, " ").trim(), own = /^(?:!!?)?([\w.]+)$/.exec(cond)?.[1];
+  const next = src.slice(i, i + 400);
+  return own && (next.includes(`{${own} && <`) || next.includes(`{${own} ? `)) ? "" : cond;
+}).filter(Boolean);
+/** Conditions that need no words: at work (its label says so), read-only, a prop passed down, a pager at its end, a
+ * page Sila's staff preview (its header says it is a preview), a step list's step not reached yet (its Continue says what
+ * the step before still waits for). */
+const QUIET_DISABLED = /^(?:!!?)?(?:busy|saving|pending|loading|sending|readOnly|disabled|off|opts\.disabled)$|^(?:a\.)?(?:fill|phase|state) [!=]== "(?:reading|checking|idle|sending)"$|^at === (?:0|pages - 1)$|^readOnly \|\| opts\.disabled$|^(?:LIVE && )?preview$|^!!viewing && tab !== "documents"$|^i === step \|\| /;
 const rules = {
-  "doc-lists": (src, f) => f === CATALOG || f === TYPES ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
+  // (a document a sentence names, as a message's value, `docType: "BL"`, is no list: "issued on paper, not with a sea
+  // waybill or an eBL" names each by the catalogue's own name)
+  "doc-lists": (src, f) => f === CATALOG || f === TYPES ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.replace(/\bdocType: "[A-Z_0-9]+"/g, "").matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
   "check-picks": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\.key [!=]== "([a-z][a-z0-9-]*)"/g)].filter((m) => CHECK_KEYS.has(m[1])).length
     + [...src.matchAll(/\[("[a-z][a-z0-9-]*"(?:, "[a-z][a-z0-9-]*")+)\]/g)].filter((m) => m[1].split(", ").every((k) => CHECK_KEYS.has(k.slice(1, -1)))).length,
   // (and the planned sailing date the same way, a number of days to either worked out by hand, or either compared
@@ -167,13 +185,18 @@ const rules = {
     : [...src.matchAll(/^export (?:const ([a-z]\w*) = \(|function ([a-z]\w*)\()[^)\n]*\b(Me|Shipment|State|ChecklistItem|BankSet|Org)\b/gm)].filter((m) => !/^use[A-Z]/.test(m[1] ?? m[2])).length,
   "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|shippedOn|hasArrived|shipped|transportIn)\()/g)].length,
   confirms: (src, f) => !/^web\/src\/(components|app)\//.test(f) ? 0 : [...src.matchAll(/tx\("Confirm", /g)].length,
+  // (who stands for the importer on a file is engine.ts importerSeat, importerHand: a company compared to the file's
+  // importer by hand misses the broker running a client's file off Sila; ROLLOUT-PLAN.md 1.4, CONSOLIDATION.md RC-C)
+  "importer-hand": (src, f) => f === ENGINE || f === "web/src/lib/sila/types.ts" ? 0 : [...src.matchAll(/(?<![\w.])(?:a\.|x\.)?(?:org|to|viewer|mine|by|who|holder|o|p|x)\s*[!=]==\s*(?:x\.)?s\.importer\b|(?:x\.)?s\.importer\s*[!=]==\s*(?:a\.|x\.)?(?:org|to|viewer|mine|by|who|holder)\b|me\.org\.id\s*[!=]==\s*s\.importer\b|s\.importer\s*[!=]==\s*me\.org\.id\b/g)].length,
   "display-surgery": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
     .map((l) => [...l.matchAll(/\b(?:L|say)\((?:[^()\n]|\([^()\n]*\))*\)(?:\.(?:split|slice|substring|substr|charAt|charCodeAt|at)\(|\[\d+\])/g)].length).reduce((a, b) => a + b, 0),
   "arabic-agreement": (src, f) => !/^web\/src\/.*\.tsx?$/.test(f) || /msg-catalogue\.ts$/.test(f) ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
     .map((l) => [...l.matchAll(/\$\{(?:orgName\([^)]*\)|[\w.?!]*\.short[\w?!]*)\.ar\} (?!تسلّم)[تي][\u0600-\u06FF\u064B-\u0652]{2,}|[\u0600-\u06FF\u064B-\u0652]{2,}[^ا\s]ت(?:كم|ه|ها)? \$\{(?:orgName\(|[\w.?!]*\.short)/g)].length).reduce((a, b) => a + b, 0),
   "first-picked": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? 0 : [...src.matchAll(/useState(?:<[^>]*>)?\([^)]*\[0\]/g)].length,
   "hand-selects": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) || f === "web/src/components/ui.tsx" ? 0 : [...src.matchAll(/<select\b/g)].length,
-  "new-company": (src, f) => f === "web/src/components/sila/new-company.tsx" ? 0 : [...src.matchAll(/\bname:\s*""\s*,\s*email:\s*""\s*,\s*country\b/g)].length,
+  "new-company": (src, f) => f === "web/src/components/sila/new-company.tsx" ? 0 : [...src.matchAll(/\bname:\s*""\s*,\s*email:\s*""\s*,\s*country\b/g)].length
+    // (and a company's name field and its e-mail input written by hand side by side: run C5, N47, the wizard's forwarder)
+    + (/\.tsx$/.test(f) ? [...src.matchAll(/CompanyName\)\}<\/label><input[^>]*>[\s\S]{0,400}?type="email"/g)].length : 0),
   "upload-why": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? 0 : [...src.matchAll(/uploadChosen\(/g)]
     .filter((m) => { const c = src.slice(m.index, m.index + 1200).match(/catch\s*(?:\(\w+\))?\s*\{([^}]*)\}/); return !c || !/uploadTrouble\(/.test(c[1]); }).length,
   "through-banks": (src, f) => f === TYPES ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
@@ -185,6 +208,32 @@ const rules = {
     .map((l) => [...l.matchAll(/ · \$\{s\.id\}`|`\$\{s\.id\} · \$\{s\.goods\.(?:en|ar)\}`/g)].length).reduce((a, b) => a + b, 0),
   // (and documents' names joined with a word from a screen's catalogue, ".join(say(UI.text))": "Commercial invoice,
   // Packing list, GCC certificate of origin" on the new-file form, manual run 6, M80)
+  // (a mode's words held outside mode-words.ts: a table by mode, or a text chosen by the mode on the spot. Each one
+  // missed a carriage the vocabulary has: "the shipping agent" by road, "the ship you book" on a chartered vessel, run C18
+  // and the full walks of 15 December; docs/build/GENERATORS.md G1)
+  "mode-words": (src, f) => f === "web/src/lib/sila/mode-words.ts" ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+    .map((l) => [...l.matchAll(/\bRecord<(?:Mode|Carriage|Shipment\["mode"\]), (?:Bi|\[string|\{ en)/g)].length
+      + [...l.matchAll(/\b(?:mode|m|carriage|[\w?.]+\.mode) [!=]== "(?:sea|air|land|bulk)" \? (?:(?:b|tx)\(|"[^"]*(?:[\u0600-\u06FF]| ))/g)].length).reduce((a, b) => a + b, 0),
+  // (a badge's tone chosen by the screen: a risk read "low" was green on one screen and grey on two others; the tone is
+  // the status's own, web/src/lib/sila/tones.ts)
+  "badge-tones": (src, f) => f === "web/src/lib/sila/tones.ts" ? 0 : /^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? [...src.matchAll(/<Badge tone=\{(?!\w+\()[^}]*(?:\?|===|!==)/g)].length
+    // (and a page model's badge, its tone picked on the spot: a broker's appointment "requested" read amber on the
+    // partners page and grey on the client's)
+    : /^web\/src\/lib\//.test(f) ? [...src.matchAll(/\btone: \(?[^,}\n]*\? "(?:ok|warn|bad|neutral)"/g)].length : 0,
+  // (a set of payments written out by hand: the lists of those outside the banks left out a file whose payment isn't
+  // stated, and the seller kept its eBL; types.ts SALES, OUTSIDE_BANKS and throughBanks name them)
+  "payment-lists": (src, f) => f === TYPES ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+    .map((l) => [...l.matchAll(/\[(?:"(?:advance|open|cad|lc|ncv)", )+"(?:advance|open|cad|lc|ncv)"\]/g)].length).reduce((a, b) => a + b, 0),
+  // (a screen reading a row's owner itself: who issues a document and who sends it are the core's (engine.ts issuerOf,
+  // view.ts openByIssuer); run C19b, the brokerage read the delivery order "From you" on a file whose agent wasn't named)
+  "screen-owners": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? 0 : [...src.matchAll(/\b(i|it|x|r|row|item|d)\.owner\b/g)].length,
+  // (a screen reading the device's clock, not Sila's (env.ts clock): a sandbox moved on for a run, or a device set wrong,
+  // gave "Not after 16 Dec 2026" on a file whose day was in 2028; run C19b)
+  "wall-clock": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? 0 : [...src.matchAll(/new Date\(\)|Date\.now\(\)/g)].length,
+  // (a control that can't be used and doesn't say why: the eBL's issue button waited for the day on board with nothing
+  // under it, run C20, N245. A button that waits says what for, components/ui.tsx Btn `wait`; what is left counted here
+  // is busy, read-only or a page's own stop: a pager at its end, a step not reached)
+  "silent-disabled": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) || f === "web/src/components/ui.tsx" ? 0 : disabledConditions(src).filter((x) => !QUIET_DISABLED.test(x)).length,
   "hand-lists": (src, f) => f === "web/src/lib/i18n.ts" ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).map((l) => [...l.matchAll(/\.join\((", "|"، "|" و")\)/g)].length
     + (/\bdoc(On|As|Named)\(/.test(l) ? [...l.matchAll(/\.join\((say|L|tx)\(/g)].length : 0)
     // (a list joined by "and" or "or" by hand: "The import permit and The type approval isn't in yet", run 6, M80)
@@ -205,7 +254,7 @@ const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8
 // (a kind the baseline doesn't hold yet is recorded as it stands by --update, and counts from then on)
 const fresh = (k) => process.argv.includes("--update") && !was?.kinds?.[k];
 const over = Object.entries(now).flatMap(([k, o]) => Object.entries(o).filter(([f, n]) => was && !fresh(k) && n > (was.kinds?.[k]?.files?.[f] ?? 0)).map(([f, n]) => ({ k, f, n, allowed: was.kinds?.[k]?.files?.[f] ?? 0 })));
-const say = { "through-banks": "files paid through the banks tested by hand: call types.ts throughBanks(s), or financeable(s)", "upload-why": "uploads whose failure the screen words itself: say it with lib/live/state.ts uploadTrouble(files, tx, error)", "display-surgery": "text from the localizer cut, split or indexed: take initials with initialsOf, cut plainText(...) (i18n.ts)", "arabic-agreement": "Arabic sentences whose verb agrees with a company's name: put a masculine verb first, the part the company plays as its subject (ARABIC-TERMS, Agreement)", "first-picked": "choices that start on the first of their list: start them unset (\"\"), and let the person pick", "hand-selects": "selects built by hand: use components/ui.tsx Select, which shows a value none of its options carries as unset", "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them", "hand-lists": "lists joined by hand, or documents listed without things: true: build them with listBi (i18n.ts)", "file-titles": "notice titles or lines naming the file by hand: build them with fileTitle or fileLine (titles.ts)", confirms: "Confirm buttons: say above each what it confirms (a question from its words function), then add it to the baseline by hand", "new-company": "companies named by name and e-mail with fields written by hand: use NewCompanyFields and newCompany (components/sila/new-company.tsx)", "hand-money": "money formatted by hand: write amounts with fmtMoney or fmtAmount, unit prices with fmtPrice (format.ts)" };
+const say = { "importer-hand": "a company compared to the file's importer by hand: ask engine.ts importerSeat(s, org) who stands for it (importerHand for who does its part)", "silent-disabled": "controls disabled without saying why: a button waits with components/ui.tsx Btn wait (stillNeededWords for fields)", "wall-clock": "screens reading the device clock: take Sila day from env.ts clock()", "screen-owners": "rows grouped or judged by their owner on a screen: take who issues or sends it from the core (issuerOf, openByIssuer)", "payment-lists": "payments listed by hand: take the set from types.ts (SALES, OUTSIDE_BANKS, throughBanks)", "badge-tones": "badge tones chosen by the screen: take the status's tone from web/src/lib/sila/tones.ts", "mode-words": "words chosen by the mode outside mode-words.ts: add the term to ModeTerms and take it with modeTerms(file)", "through-banks": "files paid through the banks tested by hand: call types.ts throughBanks(s), or financeable(s)", "upload-why": "uploads whose failure the screen words itself: say it with lib/live/state.ts uploadTrouble(files, tx, error)", "display-surgery": "text from the localizer cut, split or indexed: take initials with initialsOf, cut plainText(...) (i18n.ts)", "arabic-agreement": "Arabic sentences whose verb agrees with a company's name: put a masculine verb first, the part the company plays as its subject (ARABIC-TERMS, Agreement)", "first-picked": "choices that start on the first of their list: start them unset (\"\"), and let the person pick", "hand-selects": "selects built by hand: use components/ui.tsx Select, which shows a value none of its options carries as unset", "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them", "hand-lists": "lists joined by hand, or documents listed without things: true: build them with listBi (i18n.ts)", "file-titles": "notice titles or lines naming the file by hand: build them with fileTitle or fileLine (titles.ts)", confirms: "Confirm buttons: say above each what it confirms (a question from its words function), then add it to the baseline by hand", "new-company": "companies named by name and e-mail with fields written by hand: use NewCompanyFields and newCompany (components/sila/new-company.tsx)", "hand-money": "money formatted by hand: write amounts with fmtMoney or fmtAmount, unit prices with fmtPrice (format.ts)" };
 
 const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 if (process.argv.includes("--update")) {

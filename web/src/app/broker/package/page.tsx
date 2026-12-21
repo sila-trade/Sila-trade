@@ -17,6 +17,7 @@ import { btn, Card, cx, Empty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { fmtFilsNum, fmtNum, short } from "@/lib/format";
 import { DOC, docOn } from "@/lib/sila/catalog";
+import { issuedByOf } from "@/lib/sila/doc-words";
 import { docOf, goodsLines, shippedInvoice } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
@@ -151,7 +152,7 @@ function Inner() {
                     <td className="py-1 pe-3 tabular-nums text-muted">{i + 1}</td>
                     <td className="py-1 pe-3">{L(docOn(s, doc.type))}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{doc.number}</td>
-                    <td className="py-1 pe-3">{doc.issuingBody?.en ? L(doc.issuingBody) : L(st.orgs[doc.issuer]?.short ?? { en: "—", ar: "—" })}</td>
+                    <td className="py-1 pe-3">{L(issuedByOf(st, doc))}</td>
                     <td className="ltr py-1 text-start font-mono text-muted">{short(doc.fingerprint)}</td>
                   </tr>
                 ))}
@@ -190,7 +191,7 @@ function Inner() {
                     <td className="py-1.5 pe-2">{L(l.desc)}</td>
                     <td className="ltr py-1.5 pe-2 text-start font-mono">{l.hs}</td>
                     <td className="py-1.5 pe-2">{l.origin}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{packagesIn(packed.lines[i].packages, packed.lines[i].kind, lang)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{packagesIn(packed.lines[i].packages, packed.lines[i].kind, lang, s.bulk)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}{(() => { const tq = tariffQty(l, packed.lines[i]); return tq && tq.unit.en !== "kg" && tq.qty !== l.qty && <div className="text-muted">= {n(tq.qty)} {L(tariffUnitWord(tq.qty, tq.unit))}</div>; })()}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].netKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].grossKg)}</td>
@@ -204,7 +205,7 @@ function Inner() {
               </tbody>
               <tfoot className="border-t border-line-strong font-semibold"><tr>
                 <td className="py-1.5" colSpan={4}>{say(BROKER_PACKAGE_UI.total)}</td>
-                <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.packages)}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{packagesIn(packed.total.packages, undefined, lang, s.bulk)}</td>
                 <td />
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.netKg)}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.grossKg)}</td>

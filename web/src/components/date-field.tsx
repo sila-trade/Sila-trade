@@ -1,10 +1,11 @@
 "use client";
+import { clock } from "@/lib/sila/env";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { cx, field as fieldClass } from "@/components/ui";
-import { dayFromTyped, dayWritten, wholeYear } from "@/lib/sila/day-typed";
+import { dayFromTyped, dayHeld, dayWritten } from "@/lib/sila/day-typed";
 import { HOME } from "@/lib/sila/home";
 import { UI } from "@/lib/sila/ui-words";
 
@@ -19,7 +20,9 @@ type Props = {
   className?: string; disabled?: boolean; required?: boolean; "aria-label"?: string;
 };
 
-const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date());
+// (Sila's day, never the device's: a sandbox's clock moved on for a run shows its own today; run C19b, "Not after 16 Dec
+// 2026" on a file whose clock was in 2028)
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date(clock()));
 const addMonths = (ym: string, n: number) => { const [y, m] = ym.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -39,11 +42,13 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
   const [seen, setSeen] = useState(`${day}|${L}`);
   if (seen !== `${day}|${L}`) { setSeen(`${day}|${L}`); setText(dayWritten(day, L)); setProblem(null); }
   const outside = (d: string) => (min && d < min.slice(0, 10) ? `${UI.notBefore[L]} ${dayWritten(min.slice(0, 10), L)}` : max && d > max.slice(0, 10) ? `${UI.notAfter[L]} ${dayWritten(max.slice(0, 10), L)}` : null);
+  // (a day it refuses leaves it holding none, never the day it held: the form's own check then holds its button, dayHeld)
+  const drop = () => { if (day) { setSeen(`|${L}`); onChange(""); } };
   const commit = () => {
     if (!text.trim()) { setProblem(null); if (day) onChange(""); return; }
     const d = dayFromTyped(text);
     const why = !d ? UI.notADay[L] : outside(d);
-    if (why) { setProblem(why); return; }
+    if (why) { setProblem(why); drop(); return; }
     setProblem(null); setText(dayWritten(d!, L));
     if (d !== day) onChange(d!);
   };
@@ -52,8 +57,9 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
   // (only with its whole year: a two-digit year is taken on leaving the field, never on the way to four; audit UI-02)
   const typed = (t: string) => {
     setText(t);
-    const d = wholeYear(t) ? dayFromTyped(t) : null;
-    if (d && !outside(d)) { setProblem(null); if (d !== day) { setSeen(`${d}|${L}`); onChange(d); } }
+    const d = dayHeld(t, { min, max, whole: true });
+    if (d) { setProblem(null); if (d !== day) { setSeen(`${d}|${L}`); onChange(d); } }
+    else drop();
   };
   // the form hears whether the text is a day it may save: none typed, or the day it holds (`onProblem`)
   const wrong = !!text.trim() && (!!problem || dayFromTyped(text) !== day);

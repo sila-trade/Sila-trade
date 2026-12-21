@@ -66,8 +66,6 @@ export type Org = {
   removed?: { at: string; reason: string };
   /** A government agency: the agencies it answers for, by KGAC's numbers in Kuwait's tariff (PAFN 2; PAI 5, 51–53). */
   agencies?: number[];
-  /** An agency: how many days before arrival its desk gets a file at the latest, as its head set it (periods.ts otherwise). */
-  backstop?: { days: number; at: string; by: string };
   /** Customs: the links its people made for colleagues to ask to join, and the asks made from them, each waiting for a
    * head to approve or refuse it. Customs' own: no one else reads them; an officer who isn't a head reads only its own links. */
   joins?: { links: JoinLink[]; asks: JoinAsk[] };
@@ -82,6 +80,11 @@ export type Org = {
   dd?: Diligence;
   /** An importer: the products (6-digit HS codes) it has brought in before, from its earlier declarations. */
   imported?: string[];
+  /** An importer's declared files, as an agency's projection gives them for its first-import rule (server
+   * core/projection.ts): each file with when it was opened and its products (six-digit codes), never the file itself.
+   * The rule counts only files opened before the one it judges, never that one (run C2: a file's own declaration made
+   * its goods "imported before"). */
+  declaredFiles?: { file: string; at: string; hs: string[] }[];
   /** The companies it has worked with on files (its suppliers, forwarders, brokers, banks, lines and buyers), kept when
    * a file is deleted or cleared: its own to read. */
   partners?: string[];
@@ -155,7 +158,8 @@ export type KybGiven = { at: string; extract?: string; letter?: string; auth?: s
  * politically exposed people among those who act for it, its record at the Global LEI register, who owns it, adverse
  * media, and its contact domain. Country risk and the bank account are read from what Sila already holds.
  */
-export type DdKey = "pep" | "registry" | "ownership" | "media" | "domain" | "papers";
+export const DD_KEYS = ["pep", "registry", "ownership", "media", "domain", "papers"] as const;
+export type DdKey = (typeof DD_KEYS)[number];
 /**
  * What the papers check found on one paper, from the files Sila holds: a file Sila made itself, not one the issuer
  * issued (`made`); a file another company gave Sila first (`copied`); a registry extract issued more than six months
@@ -163,7 +167,7 @@ export type DdKey = "pep" | "registry" | "ownership" | "media" | "domain" | "pap
  */
 export type PaperFinding = "made" | "copied" | "old";
 /** One thing a check found, for the reviewer to compare: a name, what it says, and where to see it (papers: which paper, what about it). */
-export type DdItem = { label: string; detail?: string; url?: string; paper?: DocType; finding?: PaperFinding; /** the paper it is about, when the party gave several of a kind */ doc?: string };
+export type DdItem = { label: string; detail?: string; url?: string; paper?: DocType; /** the paper's number, as given */ number?: string; finding?: PaperFinding; /** the paper it is about, when the party gave several of a kind */ doc?: string };
 export type DdCheck = {
   key: DdKey;
   /** clear: nothing found; found: something for Sila's reviewer; none: the source holds nothing on the party; failed: the source couldn't be read */
@@ -272,7 +276,7 @@ export const DOC_TYPES = [
   "BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "TELEX", "AWB", "HAWB", "CMR", "CIM", "MANIFEST", "ARRIVAL", "DO", "WR",
   "BKRQ", "BKCF", "SI", "VGM", "DGD", "MATE", "LOI", "DN", "DMG", "SURVEY", "TEMP", "MASTER", "SHIPADV",
   // commercial
-  "INV", "PROFORMA", "PL", "WEIGHT", "PO", "ORSP", "CONTRACT", "BOM", "FREIGHT", "BENCERT",
+  "INV", "PROFORMA", "PL", "WEIGHT", "PO", "ORSP", "CONTRACT", "BOM", "FREIGHT", "REPAIR", "BENCERT",
   // origin (the GCC and Arab certificates are forms of COO)
   "COO",
   // certificates, permits and approvals
@@ -306,6 +310,14 @@ export type Payment = (typeof PAYMENT_KINDS)[number];
  * and goods of no commercial value send them directly. The one test of it: every reader calls this.
  */
 export const throughBanks = (s: { payment?: string }) => s.payment === "lc" || s.payment === "cad";
+/** The payments that send the documents directly, outside the banks (throughBanks): every list of them is this one. A
+ *  file whose payment isn't stated is outside the banks too (workflow/flows.ts holds). */
+/** A sale's payments: every one but goods of no commercial value, which nobody pays for (the proforma, the deal's steps). */
+export const SALES: Payment[] = PAYMENT_KINDS.filter((p) => p !== "ncv");
+/** The file's importer itself, as a company: its name and the part it plays. Who stands for it on the file, sees and
+ * does its part, is engine.ts importerSeat; this is only for naming it. */
+export const importerItself = (s: Partial<Pick<Shipment, "importer">>, org?: string) => !!org && org === s.importer;
+export const OUTSIDE_BANKS: Payment[] = PAYMENT_KINDS.filter((p) => !throughBanks({ payment: p }));
 /** A file its bank may finance: paid through a credit, or a collection against payment (FINANCING below). */
 export const financeable = (s: { payment?: string; collection?: string }) => s.payment === "lc" || (s.payment === "cad" && s.collection !== "da");
 /**
@@ -428,6 +440,9 @@ export type Doc = {
   /** (a transfer confirmation names the account it paid in `payAccount`) */
   /** an insurance certificate or policy: the premium paid for the cover (in `currency`), which customs adds to the value */
   premium?: number;
+  /** the premium's own currency where it is paid in another than the sum insured's (a Kuwaiti insurer's KWD premium on
+   *  cover in USD): customs converts it at its own rate (run C14) */
+  premiumCurrency?: string;
   /** an insurance certificate or policy: the Institute Cargo Clauses it covers on, (A) the widest, or other cover
    * (Incoterms 2020 CIF A5, CIP A5; UCP 600 Art. 28(g); OD-49) */
   clauses?: "A" | "B" | "C" | "other";
@@ -480,6 +495,9 @@ export type Doc = {
   /** a delivery order: the number of the transport document it releases the goods under (the house bill's, under a
    * forwarder's; audit DCT-05) */
   releases?: string;
+  /** a delivery order by sea: what its issuer released the goods against, as it states it (an original bill of lading
+   * handed in, endorsed; the bill released by telex; the eBL surrendered; a bank's guarantee in its place): run C1, N15 */
+  against?: "original" | "telex" | "ebl" | "guarantee";
   /** an uploaded bill of title: made out to order, or straight to the consignee it names (ISBP 821 E5, E6) */
   madeOut?: "to_order" | "straight";
   /** the freight as the transport document states it: prepaid, or collect at destination */
@@ -679,6 +697,11 @@ export type ChecklistItem = {
    * and what its goods call for, a certificate moved to another supplier): nothing of it is due before that day
    * (engine.ts owedFrom) */
   owedSince?: string;
+  /** what sets its due day, as the one formula (actions.ts redue) set it: its rule's milestone, before arrival where
+   * customs needs it sooner, the credit's latest shipment date (MT700 44C), its last day to present (UCP 600 Art. 14(c)),
+   * the day the proforma gives to open the credit, or the proforma's validity for a payment in advance. Every row says its
+   * day by this, never by comparing its day with others (link-words.ts askedDueWords did, N180 and N183). */
+  dueFrom?: "milestone" | "arrival" | "shipBy" | "presentBy" | "creditBy" | "validity";
   reason?: Bi; // why it needs correction, or the customs question
   question?: string; // customs question id that created it
   /** asked for by customs or an agency, with the importer to decide: who issues it (the supplier abroad), until the
@@ -1053,7 +1076,10 @@ export type Shipment = {
    */
   financing?: { kind: Financing; at: string; by: string;
     answer?: { granted: boolean; ref: string; at: string; by: string; recordedBy: string; due?: string; reason?: string };
-    sold?: { ref: string; at: string; by: string; recordedBy: string } };
+    sold?: { ref: string; at: string; by: string; recordedBy: string };
+    /** what the seller is shown of it (view.ts): that the order is bought through the buyer's bank, never the bank's sale on
+     * to the importer, so the bank's advice reads as its request for payment */
+    seen?: "seller" };
   /** opened once the goods had already left (the importer came to Sila mid-shipment): the deal was struck and, paid in
    * advance, paid, so nothing waits for the proforma or the payment (bank.ts proformaPending, advancePending) */
   shippedAtOpening?: true;
@@ -1089,9 +1115,12 @@ export type Shipment = {
   workers?: Record<string, string[]>;
   createdAt: string;
   createdBy: string;
+  /** The importer isn't on Sila: the customs broker that opened the file under its authorization does the importer's part
+   * on it, sends its documents and is asked what it would be asked (actions.ts createShipment; the owner, 17 December). */
+  clientOff?: true;
   demoFlaws?: string[]; // sample documents carry these until corrected (demo only)
   /** Cancelled before it was declared (opened by mistake, the order fell through): kept, with the reason. */
-  cancelled?: { at: string; by: string; reason: Bi };
+  cancelled?: { at: string; by: string; reason: Bi; org?: string; gone?: string };
   /**
    * The file's credit cancelled by agreement, as the file's cancellation asks while the credit stands (UCP 600 Art.
    * 10(a)): the importer asks its bank, the bank sends the cancellation to the beneficiary under its reference, the
@@ -1334,6 +1363,12 @@ export type Mandate = {
   /** the brokerage's people its admin assigned this client to (none: the whole team), on the brokerage's own lists; its
    * billing of the client stays outside Sila (the owner, 11 December) */
   team?: string[];
+  /** the client's authorization to the brokerage to clear its goods, signed outside Sila (its number and date), which
+   * Kuwait customs holds with the broker's licence: recorded by the broker (recordClient), the appointment in force at
+   * once; the client need not be on Sila */
+  authorization?: { no: string; on: string };
+  /** recorded by the broker from the client's authorization (recordClient), not signed in Sila */
+  outside?: true;
 };
 
 /** A shipment an importer asks a broker to clear, as the broker sees it before answering: what it is, from whom, when. */
@@ -1342,7 +1377,7 @@ export type Mandate = {
  * which post and when, the goods by their tariff lines, the delivery terms, the documents and who sends each, and whether
  * the importer consented to customs seeing it before arrival. The documents themselves reach the broker once it accepts.
  */
-export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; multimodal?: true; post: string; eta?: string; askedAt?: string;
+export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; bulk?: true; multimodal?: true; post: string; eta?: string; askedAt?: string;
   etd?: string; origin?: Shipment["origin"]; incoterm?: string; termsPlace?: Bi; lines?: { hs: string; desc: Bi }[]; docs?: { owner: string; items: Bi[]; who?: Bi }[]; customs?: boolean;
   /** the importer sends the documents on itself (no autoRelease): they reach the broker as it does, not on accepting */
   sentOn?: true };

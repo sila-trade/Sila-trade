@@ -2,7 +2,7 @@
 // `/api/test/desks`, as AGENCY_DESKS=pafn=act would on a pilot), every other agency still off. The importer sends its
 // food file's documents; PAFN sees the files before arrival, checks the documents and plans sampling with its own
 // booking's reference, draws a sample, records the laboratory's results and the release it gave in its own system with
-// its reference, asks the importer for what it needs, and sets its backstop. On the demo data's food files.
+// its reference, and asks the importer for what it needs. On the demo data's food files.
 // BASE=http://localhost:8080 node tests/e2e-live/agency-desk.cjs
 const { start } = require("./lib.cjs");
 
@@ -93,11 +93,6 @@ let t;
     await at(pafn).getByRole("button", { name: /^Ask for (this document|these)/ }).last().click();
   }
   ok(await wait("askDocuments"), "it asks the importer for a document on the file");
-
-  // ---- its backstop: how many days before arrival the documents are due to it
-  await pafn.goto(`${B}/agency/settings/`); await pafn.waitForTimeout(1500);
-  await pafn.fill("#backstop", "4"); await pafn.keyboard.press("Tab");
-  ok(await wait("setBackstop"), "it sets the days before arrival its documents are due");
 
   // ---- and looks a document up by its number
   await pafn.goto(`${B}/agency/lookup/`); await pafn.waitForTimeout(1500);

@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { autofillMarks, changedFields, withoutFields } from "@core/entry-rules";
+import { autofillMarks, changedFields, entryOut, withoutFields } from "@core/entry-rules";
 import { withReading } from "@core/form-reading";
 import { DOC } from "@core/catalog";
-import { docFields } from "@core/doc-fields";
+import { docFields, stillNeeded } from "@core/doc-fields";
 import type { DocType } from "@core/types";
 
 // A form's fields are named one way everywhere: the reader's marks (`covers.batches`), the form's own fields (entry.tsx
@@ -36,9 +36,9 @@ describe("a form's field names", () => {
   it("a corrected version marks to check only what Sila changed, not what its sender confirmed before (M66)", () => {
     const before = { number: "MLC-INV-26-0117", payBank: "BNP Paribas, Lyon Bellecour", payBic: "BNPAFRPPLYO", producerName: "" };
     const after = { ...before, producerName: "Maison Lumière Cosmétiques SAS" };
-    expect(autofillMarks(before, after, ["payBank", "payBic", "producerName"])).toEqual({ filled: ["producerName"], doubt: ["producerName"] });
-    // (a first upload: every field read is Sila's, and each it isn't sure of is marked)
-    expect(autofillMarks({}, before, ["payBank"]).doubt).toEqual(["payBank"]);
+    expect(autofillMarks(before, after, [])).toEqual({ filled: ["producerName"], doubt: [] });
+    // (a first upload: every field read is Sila's, and each it isn't sure of is marked, never tinted as filled)
+    expect(autofillMarks({}, before, ["payBank"])).toEqual({ filled: ["number", "payBic", "producerName"], doubt: ["payBank"] });
   });
 
   it("the maker lands as the type's form asks it: an invoice's as printed, a certificate of origin's as the company on the file (M67)", () => {
@@ -90,3 +90,70 @@ describe("an invoice read onto its form", () => {
     }
   });
 });
+
+// Run C9: a safety data sheet is named by its revision (REACH Annex II section 0, GHS Annex 4); its form asked for a
+// "Number on the document" it does not carry.
+describe("a safety data sheet's form", () => {
+  it("asks for its revision, where any other document's asks for its number", () => {
+    const label = (t: DocType) => docFields(t).find((r) => r.key === "number")!.label({} as never);
+    expect(label("SDS").en).toBe("Revision");
+    expect(label("COA").en).toBe("Number on the document");
+    expect(label("SETTLE").en).toBe("Sender's reference");
+  });
+  it("keeps a bare revision as it is cited, and a number as written", () => {
+    expect(entryOut({ number: " 4.2 " }, "SDS").number).toBe("Rev. 4.2");
+    expect(entryOut({ number: "Rev. 4.2" }, "SDS").number).toBe("Rev. 4.2");
+    expect(entryOut({ number: "4.2" }, "COA").number).toBe("4.2");
+  });
+});
+
+// Run C9: the reader read an invoice line's packages and weights unsure; dropped where the form showed no mark, the
+// line lost them and the server refused it ("Something entered isn't in the form Sila expects").
+describe("a goods line's unsure figure dropped", () => {
+  it("goes back to the empty value a line starts with, and the line stays one the server takes", () => {
+    const line = { desc: { en: "Sodium hydroxide", ar: "" }, hs: "281511", qty: 20000, unit: "kg", unitPrice: 0.62, value: 12400, netKg: 20000, grossKg: 20240, packages: 800, origin: "DE" };
+    const out = withoutFields({ lines: [line] } as never, ["lines.0.packages", "lines.0.netKg", "lines.0.grossKg"]);
+    expect(out.lines?.[0]).toMatchObject({ packages: 0, netKg: 0, grossKg: 0, qty: 20000 });
+    expect(readFileSync(new URL("../../web/src/components/sila/entry.tsx", import.meta.url), "utf8")).toMatch(/doubt\.some\(\(k\) => \/\^lines/);
+  });
+});
+
+// Run C12: an invoice line "Stacking garden chair, …, white, model RP-200" landed on the form as "…, white": the reader
+// reads a model apart, and only goods under a conformity decree have a model box. Elsewhere it stays in the description.
+describe("a line's model where the form has no box for it (run C12, 14 December)", () => {
+  it("stays in the description, and goes in its own box where the goods have one", async () => {
+    const { installServerEnv, loadTariffFile, tariffPath } = await import("../src/core/env");
+    installServerEnv(); loadTariffFile(tariffPath());
+    const line = (hs: string, desc: string) => ({ hs, desc: { en: desc, ar: "" }, qty: 800, unit: "pcs", unitPrice: 12, value: 9600, netKg: 0, grossKg: 0, origin: "IQ", model: "RP-200" });
+    const chairs = withReading({ lines: [line("940180190000", "") as never] }, { mode: "prefill", type: "INV", entered: { lines: [line("940180", "Stacking garden chair, white") as never] } }, [])!;
+    expect(chairs.entered.lines![0].desc.en).toBe("Stacking garden chair, white, model RP-200");
+    const bulbs = withReading({ lines: [line("853952000001", "") as never] }, { mode: "prefill", type: "INV", entered: { lines: [line("853952", "LED bulb 9 W") as never] } }, [])!;
+    expect(bulbs.entered.lines![0]).toMatchObject({ desc: { en: "LED bulb 9 W" }, model: "RP-200" });
+  });
+});
+
+describe("a credit's tenor basis on its form", () => {
+  // field 42C counts a usance draft from the transport document's date: by air that is the air waybill, never a bill of
+  // lading (run C16: an air credit offered "The bill of lading's date")
+  const basis = (mode: "sea" | "air" | "land") => docFields("LC").find((r) => r.key === "usanceFrom")!
+    .options!({ type: "LC", value: {}, s: { mode, checklist: [] } as never }).find((o) => o.value === "bl")!.label;
+  it("names the mode's own transport document", () => {
+    expect(basis("air").en).toBe("The air waybill's date");
+    expect(basis("sea").en).toBe("The bill of lading's date");
+    expect(basis("land").en).toMatch(/^The .*(CMR|consignment note).*'s date$/);
+    expect(basis("air").ar).toMatch(/^تاريخ /);
+  });
+});
+
+// A GCC or an Arab certificate is issued in the State the goods are of (UEA Art. 3(2)): its form asks where, as the origin
+// check needs it (run C17: a GCC certificate signed without it left "issued in Saudi Arabia" not shown)
+describe("a certificate of origin's place of issue", () => {
+  it("is asked of a GCC or an Arab certificate, never of a general one", () => {
+    const need = (form: "gcc" | "arab" | "general") => stillNeeded({ type: "COO", value: { number: "RC-1", form } }).map((x) => x.key);
+    expect(need("gcc")).toContain("issuedIn");
+    expect(need("arab")).toContain("issuedIn");
+    expect(need("general")).not.toContain("issuedIn");
+    expect(stillNeeded({ type: "COO", value: { number: "RC-1", form: "gcc", issuedIn: "SA" } }).map((x) => x.key)).not.toContain("issuedIn");
+  });
+});
+

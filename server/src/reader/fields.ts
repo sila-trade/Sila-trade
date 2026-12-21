@@ -12,8 +12,8 @@ export type ReadValue<T = unknown> = { value: T; confidence: number; page?: numb
 export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "packSize" | "container" | "produced" | "expires" | "model" | "year", ReadValue>>;
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "grossKg" | "batches" | "models", ReadValue>> };
 
-type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo"
-  | "pol" | "pod" | "consigneeName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "clauses" | "onBoard" | "boarding" | "marks"
+type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut" | "against" | "dutyPaid" | "form"
+  | "pol" | "pod" | "consigneeName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "premiumCurrency" | "clauses" | "onBoard" | "boarding" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
   | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "invoiceStates" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
@@ -25,6 +25,7 @@ const F: Record<Scalar, Spec> = {
   incoterm: { type: "string", about: "the Incoterm and its place, as printed (e.g. FOB Ningbo)" },
   total: { type: "number", about: "the total amount the document states (an invoice's total, a credit's amount, on an amendment the credit's new amount and never the increase or decrease, a freight invoice's charges, an insurance certificate's sum insured)" },
   premium: { type: "number", about: "the insurance premium paid for the cover, when the document states it (not the insured amount)" },
+  premiumCurrency: { type: "string", about: "the premium's own ISO 4217 currency, only where the document states it in another currency than the sum insured" },
   clauses: { type: "string", about: "the Institute Cargo Clauses the insurance covers on: A, B, C, or other" },
   onBoard: { type: "string", format: "date", about: "the date of shipment where it isn't the issue date: a bill's on-board notation, an air waybill's actual flight date, a road note's date the goods were taken over" },
   boarding: { type: "string", about: "a bill's own words: shipped (on board) or received (for shipment)" },
@@ -40,15 +41,21 @@ const F: Record<Scalar, Spec> = {
   seals: { type: "string", about: "on a TIR carnet: the number and identification marks of the customs seals affixed, as printed" },
   container: { type: "string", about: "the container numbers, comma separated, as printed" },
   masterNo: { type: "string", about: "on a house air waybill, the master air waybill number it names" },
+  releases: { type: "string", about: "on a delivery order: the number of the transport document it releases the goods under (the bill of lading or air waybill it names), as printed" },
+  against: { type: "string", about: "on a delivery order: what it is issued against, as its words say: \"original\" (an original bill of lading surrendered), \"telex\", \"ebl\" or \"guarantee\" (a bank's shipping guarantee)" },
+  dutyPaid: { type: "string", about: "on a GCC first point of entry's customs declaration: \"paid\" where it shows the duty paid there, \"transit\" where the goods passed in transit" },
+  madeOut: { type: "string", about: "on a bill of lading: \"to_order\" when its consignee is to order (\"To order of …\"), \"straight\" when it names a consignee and no order" },
+  freight: { type: "string", about: "on a transport document: whether it states the freight prepaid or collect, as \"prepaid\" or \"collect\", only when it states one" },
   pol: { type: "string", about: "the port or place of loading (on an insurance document: the place the voyage it covers is from)" },
   transhipAt: { type: "string", about: "on a bill of lading or sea waybill: the port of transhipment it states, where it states one" },
   pod: { type: "string", about: "the port or place of discharge (on an insurance document: the place the voyage it covers is to)" },
   consigneeName: { type: "string", about: "the consignee's name as printed, or 'TO ORDER' when the document is to order" },
-  producerName: { type: "string", about: "the producer's or manufacturer's name as a certificate of origin prints it" },
+  producerName: { type: "string", about: "the producer's or manufacturer's name as a certificate of origin prints it; on an invoice for medical, health or cosmetic products, the maker it names" },
   agentName: { type: "string", about: "on an invoice for medical, health or cosmetic products, the local agent or distributor it names" },
   issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority, the body or the bank), as printed" },
   validUntil: { type: "string", format: "date", about: "the date the document is valid until, or a credit's expiry (YYYY-MM-DD)" },
   issuedIn: { type: "string", about: "the ISO 3166 alpha-2 code of the country where the document was issued" },
+  form: { type: "string", about: "on a certificate of origin: \"gcc\" for a GCC certificate (national product), \"arab\" for a Greater Arab Free Trade Area one, \"general\" otherwise" },
   legalised: { type: "boolean", about: "whether the document bears the chamber's legalisation stamp (and the embassy's, where it carries one)" },
   verifyRef: { type: "string", about: "the reference to verify the certificate with its issuer" },
   produced: { type: "string", format: "date", about: "the latest production date the certificate covers (YYYY-MM-DD)" },
@@ -88,15 +95,15 @@ const F: Record<Scalar, Spec> = {
  *  any reader keeps of a type is its table's rows (web/src/lib/sila/doc-fields.ts readsOf, scalarsOf below), a type
  *  asking beyond its kind's being read where asked (reader-fields.test.ts holds the two together). */
 export const SCALARS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "agentName", "payBank", "payBic", "payAccount", "marks"],
-  packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "producerName", "agentName", "payBank", "payBic", "payAccount", "marks"],
+  packing: ["number", "date", "issuingBody", "packages", "grossKg", "netKg", "marks", "container"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
-  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "pol", "pod", "transhipAt", "packages", "grossKg", "consigneeName", "issuingBody", "eta", "onBoard", "boarding"],
+  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "freight", "madeOut", "pol", "pod", "transhipAt", "packages", "grossKg", "consigneeName", "issuingBody", "eta", "onBoard", "boarding"],
   transit: ["number", "date", "issuingBody", "validUntil", "haulier", "plate", "seals", "pol", "pod", "packages", "grossKg"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
   credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "tranship", "consigneeAsked", "invoiceStates"],
-  charges: ["number", "date", "issuingBody", "currency", "total", "premium", "clauses"],
+  charges: ["number", "date", "issuingBody", "currency", "total", "premium", "premiumCurrency", "clauses"],
 };
 /**
  * A type whose form asks less than its kind's: a proforma, the offer, only what is done on it before shipment (the goods,
@@ -176,13 +183,15 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
 }
 
 /** The documents a credit's documents-required clause lists, as Sila's document types (the ones a credit calls for), in
- * the singular or the plural a credit prints them in ("full set of clean on board bills of lading"). */
+ * the singular or the plural a credit prints them in ("full set of clean on board bills of lading"). (A "phytosanitary
+ * certificate" is no sanitary one: run C13 read it as both, and the whole clause went to the bank to tick. A "certificate of
+ * weight" is the weight certificate: run C18 left it unticked.) */
 const CALLED: [RegExp, DocType][] = [
-  [/\bcommercial invoice|\binvoice/, "INV"], [/packing list/, "PL"], [/weight (list|certificate|note)/, "WEIGHT"],
+  [/\bcommercial invoice|\binvoice/, "INV"], [/packing list/, "PL"], [/weight (list|certificate|note)|certificates? of weight/, "WEIGHT"],
   [/certificates? of origin|origin certificate/, "COO"], [/sea ?way ?bill/, "SWB"], [/house air ?way ?bill/, "HAWB"], [/air ?way ?bill/, "AWB"],
   [/house bills? of lading/, "HBL"], [/bills? of lading|\bb\/l\b/, "BL"], [/\bcmr\b|road consignment note/, "CMR"], [/\bcim\b|rail consignment note/, "CIM"],
   [/insurance policy/, "INSPOL"], [/insurance certificate|certificates? of insurance|\binsurance\b/, "INSCERT"],
-  [/phytosanitary/, "PHYTO"], [/veterinary/, "VET"], [/health certificate|sanitary certificate/, "HEALTH"], [/halal/, "HALAL"],
+  [/phytosanitary/, "PHYTO"], [/veterinary/, "VET"], [/health certificate|\bsanitary certificate/, "HEALTH"], [/halal/, "HALAL"],
   [/fumigation/, "FUMIGATION"], [/certificates? of analysis|analysis certificate/, "COA"], [/inspection (certificate|report)/, "INSPECTION"],
   [/free sale/, "FREESALE"], [/type[- ]?examination certificate|\bg[- ]?mark\b/, "GTEC"], [/certificates? of conformity|conformity certificate/, "COC"],
 ];
@@ -201,6 +210,14 @@ const callParts = (text: string) => text.toLowerCase().split(/[;\n]+|\s(?=\d+\.\
 /** The documents a part of the clause names, the one it opens with first: "insurance certificate for 110 pct of invoice
  * value" is the insurance document, never the invoice (audit DR-03). At the same place, the table's order decides. */
 function calledIn(part: string): DocType[] {
+  // (a document named with its other name in brackets is one document, the bracket the credit's own word for it:
+  // "international veterinary certificate (health certificate)" is the health certificate; run C15 left the whole
+  // clause for the bank to tick)
+  const br = /\(([^)]+)\)/.exec(part);
+  if (br) { const inner = namedIn(br[1]), outer = namedIn(part.replace(br[0], " ")); if (inner.length === 1 && outer.length === 1 && inner[0] !== outer[0]) return inner; }
+  return namedIn(part);
+}
+function namedIn(part: string): DocType[] {
   const at = CALLED.flatMap(([re, t], i) => { const m = re.exec(part); return m ? [{ t, i, at: m.index, end: m.index + m[0].length }] : []; })
     // (a name inside a longer one is that one's: "air waybill" in "house air waybill", "insurance" in "insurance policy")
     .filter((x, _, all) => !all.some((y) => y !== x && y.at <= x.at && y.end >= x.end && y.end - y.at > x.end - x.at));

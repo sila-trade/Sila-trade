@@ -64,6 +64,29 @@ describe("billing per shipment file (audit R7)", () => {
   });
 });
 
+describe("who pays for a file: importers pay, brokers use Sila free (OD-42; readiness audit, 21 December)", () => {
+  it("a broker's files for a client off Sila are charged to no one: its fourth opens, nothing on the broker's account", () => {
+    setEnv({ billing: { fee: 10000, free: 3 } });
+    const broker = { org: "mirqab", person: "p-mona" };
+    const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734",
+      authorization: { no: "TF-2026/311", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;
+    const { exporter: _e, broker: _b, ...rest } = { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-12-20", eta: "2027-01-10" } as NewShipment;
+    const ids = [1, 2, 3, 4].map(() => COMMANDS.createShipment(st, broker, { ...rest, importer: client } as NewShipment) as string);
+    expect(ids.every(Boolean)).toBe(true);
+    expect(st.orgs.mirqab.billing).toBeUndefined();
+    expect((st.charges ?? []).filter((c) => c.org === "mirqab" || c.org === client)).toEqual([]);
+    expect(fileFee(st, undefined)).toEqual({ kind: "off" });
+  });
+
+  it("a broker's file for a client on Sila is the client's: one of its free files", () => {
+    setEnv({ billing: { fee: 10000, free: 3 } });
+    open();
+    expect(accountOf(st.orgs.gulf)).toEqual({ files: 1, balance: 0 });
+    expect(st.orgs.mirqab.billing).toBeUndefined();
+  });
+});
+
 describe("the payment simulation (the owner, 10 December)", () => {
   it("ends once, only for the person who started it, and is read back as it ended", async () => {
     const g = simGateway();

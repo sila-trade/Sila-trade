@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { kwDay } from "../../web/src/lib/format";
 import { COMMANDS } from "@core/actions";
 import { cooIn, cooOff } from "./coo-last";
 import { FORM } from "./form";
@@ -149,13 +150,18 @@ describe("the documents under a credit", () => {
     expect(lead.body).toBe("");
   });
 
-  it("go again, corrected, once the bank's refusal is answered by a new version of what it sent back", () => {
+  it("go again, corrected, once the bank's refusal is answered by a new version of what it sent back", async () => {
     confirmCoo();
     const first = sets()[0];
     const inv = itemOf("INV").doc!;
     COMMANDS.receiveOriginals(st, bank, FILE, first.id, "BK-REF-1");
     COMMANDS.recordBankAct(st, bank, FILE, first.id, "discrepant", "QB-DISC-3", "Invoice doesn't state the credit number", [inv], { disposal: "holding" });
     expect(itemOf("INV").state).toBe("needs_correction");
+    // (due again as the credit has it, by its last day to present or customs' day before arrival, the sooner, never the
+    // day it was first due: run C15, N186)
+    const { presentBy } = await import("@core/bank"), { dueAt } = await import("@core/engine");
+    const by = kwDay(presentBy(st, file())!), customs = kwDay(dueAt("before_arrival", file())!);
+    expect(kwDay(itemOf("INV").dueAt!)).toBe(by < customs ? by : customs);
     expect(sets()).toHaveLength(1);
     // the corrected invoice, stating the credit's number
     FORM.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("INV-2"), "link", undefined, { number: "INV-0415-2", creditRef: st.docs[itemOf("LC").doc!].number });

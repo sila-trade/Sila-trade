@@ -1,7 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
-import { agencyDecides, agencyScope, deciders, lawRequires, outcomesOf, regimeOf, suggestPath } from "@core/agency";
+import { renderBi } from "@core/msg";
+import { agencyDecidesSaid, agencyScope, deciders, lawRequires, outcomesOf, regimeOf, suggestPath } from "@core/agency";
 import { govUses } from "@core/gov";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -93,7 +94,7 @@ describe("a body the tariff names that isn't on Sila", () => {
     const id = take(COMMANDS.createShipment(st, imp, { ...BASE, codes: ["300490919999"] }) as string);
     const named = deciders(st, file(id));
     expect(named.map((d) => d.id)).toContain("moh");
-    expect(agencyDecides(st, file(id)).en).toMatch(/Ministry of Health .*decides on the declaration in its own system/);
+    expect(agencyDecidesSaid(st, file(id)).map((m) => renderBi(m).en).join(" ")).toMatch(/Ministry of Health .*decides on the declaration in its own system/);
   });
 });
 

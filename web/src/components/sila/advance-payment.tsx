@@ -11,6 +11,7 @@ import { planFor } from "@/lib/sila/plan";
 import { useT } from "../i18n-provider";
 import { ADVANCE_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { importerSeat } from "@/lib/sila/engine";
 
 /**
  * Paid in advance, the two sides of the money, each saying only what it knows.
@@ -43,7 +44,7 @@ export function AdvancePayment({ s, me, card }: { s: Shipment; me: Me; card?: un
   </>);
   if (s.payment !== "advance") return null;
   // ---------------------------------------------------------------- the buyer: it says it has paid, with the day
-  if (me.org.id === s.importer) {
+  if (importerSeat(s, me.org.id)) {
     // (once the seller has confirmed what reached it, the file has moved on: its own card and the history carry it)
     // (said paid, the file's next step says so and what waits on it: this card only takes the day)
     // (the card as the page model has it: own-cards.ts advanceCard)

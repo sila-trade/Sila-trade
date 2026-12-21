@@ -1,14 +1,17 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Pool } from "pg";
 import type { Entered } from "@core/actions";
 import { entryKind } from "@core/catalog";
-import type { Doc, DocType } from "@core/types";
+import { DOC_TYPES, type Doc, type DocType } from "@core/types";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { readBlob } from "../core/blobs";
-import { compare, prefill, type Reading } from "./fields";
+import { compare, prefill, scalarsOf, type Reading } from "./fields";
 import type { OcrConfig } from "./ocr";
-import { readWithRules, RULES_VERSION, titleIn, Unreadable } from "./rules";
+import { readerSourcesHash } from "../../scripts/reader-sources.mjs";
+import { readWithRules, titleIn, Unreadable } from "./rules";
 
 // The reader in Sila (research/21, docs/adr/0012). Sila's own reader reads a PDF's text, or a scan's through Sila's
 // OCR, by fixed rules on its server (reader/rules.ts: nothing leaves it) onto the sender's form for every type, unless
@@ -18,8 +21,14 @@ import { readWithRules, RULES_VERSION, titleIn, Unreadable } from "./rules";
 // fills; one read with low confidence is marked. Readings are kept by the file's fingerprint and the reader's version,
 // so a file is read once.
 
-/** The version of the fields and the instructions: a change makes a new reader, measured from scratch. */
-export const FIELDS_VERSION = "v10";
+/**
+ * The reader's version: the fingerprint of its rules' sources and of the fields each document type asks of it, never a
+ * number kept by hand. A change makes a new reader, its readings made and measured from scratch (run S1: a file read
+ * before a rule change kept its old reading, the hand-kept version not raised).
+ */
+declare const __SILA_READER_SOURCES__: string | undefined;
+const sources = typeof __SILA_READER_SOURCES__ === "string" ? __SILA_READER_SOURCES__ : readerSourcesHash(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."));
+export const READER_VERSION = createHash("sha256").update(sources).update(JSON.stringify(DOC_TYPES.map((t) => [t, scalarsOf(t)]))).digest("hex").slice(0, 10);
 export type ReaderCtx = { engine: "rules"; ocr?: OcrConfig; id: string; bar: number; min: number; checkBelow: number; fetcher?: typeof fetch };
 
 export function readerFrom(c: Config): ReaderCtx {
@@ -27,7 +36,7 @@ export function readerFrom(c: Config): ReaderCtx {
   const ocr: OcrConfig | undefined = c.READER_OCR_URL ? { url: c.READER_OCR_URL, token: c.READER_OCR_TOKEN } : c.READER_OCR === "local" ? { local: true } : undefined;
   return { engine: "rules", ocr, id: rulesId(ocr), bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW };
 }
-const rulesId = (ocr?: OcrConfig) => `rules:${RULES_VERSION}${ocr ? "+ocr" : ""}:${FIELDS_VERSION}`;
+const rulesId = (ocr?: OcrConfig) => `rules:${READER_VERSION}${ocr ? "+ocr" : ""}`;
 /** Where a type's readings go unless Sila chose: Sila's own reader onto the form, a model's to the background. */
 // Autofill is on for every document type from the first document, whatever reads it: the sender checks each field
 // (research/21 §4); Sila may set a type back to measuring only

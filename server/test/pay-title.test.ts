@@ -18,7 +18,7 @@ import { originalsOwed } from "@core/originals";
 // Every way the goods are paid for, by every bill form by sea and by air and road, walked through Sila's commands. At each
 // step: who sees which document; the documents go to the importer's bank by themselves with the last of them, once, only
 // when due, and again only after a refusal is corrected; goods consigned to a bank wait for its release; an eBL passes
-// through the banks and is surrendered only to a registered shipping agent (or the line when there is none); the delivery
+// through the banks and is surrendered to the line's shipping agent in Kuwait, which the bill names (KPA's shipping agents); the delivery
 // order comes after arrival; the declaration is prepared before it and approved against it; every party has a next step.
 
 type Pay = "lc" | "dp" | "da" | "open" | "advance";
@@ -130,8 +130,9 @@ beforeEach(() => {
 describe("payment and title, every combination", () => {
   for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) it(`${pay}, ${form}`, () => {
     const d = { ...PAYS[pay], ...FORMS[form] }, byBank = pay === "lc" || pay === "dp" || pay === "da";
-    // by sea and air the shipping agent issues the delivery order; an eBL paid in advance names none (surrendered to the line)
-    const agent = d.mode !== "land" && !(pay === "advance" && form === "ebl");
+    // by sea and air the shipping agent in Kuwait issues the delivery order, the bill naming it (a line abroad issues none:
+    // run C1, N7)
+    const agent = d.mode !== "land";
     // a short credit (by road): Sila's pre-check holds the documents; the other credits are refused once, then corrected
     const short = pay === "lc" && form === "land", refuse = pay === "lc" && !short;
     // a waybill under a collection names the bank as consignee, so the bank is named first; a bill to order, after

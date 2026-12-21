@@ -38,7 +38,7 @@ export async function makeBriefs(pool: Pool, o: { publicUrl: string; seal: Seal 
         and coalesce(data->'customs'->>'reachedAt', data->'customs'->>'sharedAt', data->>'createdAt')::timestamptz >= $2 and coalesce(data->'customs'->>'reachedAt', data->'customs'->>'sharedAt', data->>'createdAt')::timestamptz < $3`,
       [post, from, to])).rows.map((r) => r.id);
     if (!ids.length) continue;
-    const st = await projection(pool, { kind: "seat", ws: "customs", org: head.org, person: head.id, post }, { files: ids });
+    const st = await projection(pool, { kind: "seat", ws: "customs", org: head.org, person: head.id, post }, { only: ids });
     const files = sharedIn(st, post, month);
     if (!files.length) continue;
     const figures = briefOf(st, files, now);

@@ -55,6 +55,7 @@ export const ENTRY_UI = {
   expiry: b("Expiry", "تاريخ الانتهاء"),
   form: b("Form", "النموذج"),
   freightToKuwait: b("Freight to Kuwait", "أجور الشحن حتى الكويت"),
+  repairCharged: b("Total charged for the repair", "إجمالي ما احتُسب عن الإصلاح"),
   gccCertificateOfOrigin: b("GCC certificate of origin", "شهادة منشأ خليجية"),
   gctsNumberUnderItsQr: b("GCTS number (under its QR code)", "رقم GCTS (أسفل رمز QR)"),
   generalCertificateOfOrigin: b("General certificate of origin", "شهادة منشأ عامة"),
@@ -72,6 +73,8 @@ export const ENTRY_UI = {
   issuedBy: b("Issued by", "الجهة المصدرة"),
   issuedByTheAirlineOr: b("Issued by (the airline or forwarder)", "الجهة المصدرة (شركة الطيران أو وكيل الشحن)"),
   issuedByTheCarrierOr: b("Issued by (the carrier or forwarder)", "الجهة المصدرة (الناقل أو وكيل الشحن)"),
+  // (a charter party bill is signed by the master, the owner or the charterer, or an agent for one: UCP 600 Art. 22(a)(i))
+  issuedByTheMasterOwner: b("Issued by (the master, owner or charterer)", "الجهة المصدرة (الربان أو المالك أو المستأجر)"),
   issuedByTheChamber: b("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"),
   issuedByTheChamberOrAuthority: b("Issued by (the chamber or authority)", "الجهة المصدرة (الغرفة أو الجهة المختصة)"),
   issuedByTheAgency: b("Issued by (the government agency)", "الجهة المصدرة (الجهة الحكومية)"),
@@ -121,6 +124,13 @@ export const ENTRY_UI = {
   receivedForShipment: b("Received for shipment", "مستلمة برسم الشحن"),
   onBoardNotationDated: b("On-board notation dated", "تاريخ تأشيرة الشحن على متن السفينة"),
   toOrderOrStraight: b("To order or straight", "لأمر أم باسم المرسل إليه"),
+  issuedAgainst: b("Issued against", "صادر مقابل"),
+  // (handed in as its consignee box asks: endorsed if made out to order, signed by the consignee it names if straight;
+  // run C9, a straight bill's order read "endorsed")
+  againstOriginal: b("An original bill of lading handed in", "نسخة أصلية من سند الشحن سُلّمت"),
+  againstTelex: b("The bill released by telex", "سند الشحن المُفرج عنه بالتلكس"),
+  againstEbl: b("The eBL surrendered", "سند الشحن الإلكتروني بعد تسليمه"),
+  againstGuarantee: b("A bank's guarantee in place of the bill", "ضمان مصرفي بدلاً من السند"),
   toOrder: b("To order", "لأمر"),
   straightToTheConsignee: b("Straight, to the consignee named", "باسم المرسل إليه المذكور"),
   freightAsStated: b("Freight", "أجرة الشحن"),
@@ -128,6 +138,10 @@ export const ENTRY_UI = {
   freightCollect: b("Collect", "تُدفع عند الوصول"),
   notStatedAllowed: b("Not stated: allowed", "غير مذكور: جائز"),
   numberOnTheDocument: b("Number on the document", "الرقم على المستند"),
+  // (a safety data sheet's: it is named by its revision, REACH Annex II section 0)
+  revision: b("Revision", "رقم الإصدار"),
+  // (a bank transfer's: its field 20, as the SWIFT MT103 names it)
+  sendersReference: b("Sender's reference", "مرجع المرسِل"),
   orTheGccConformityCertificate: b("Or the GCC conformity certificate it rests on", "أو شهادة المطابقة الخليجية التي يستند إليها"),
   origin: b("Origin", "المنشأ"),
   other: b("Other", "أخرى"),
@@ -140,6 +154,7 @@ export const ENTRY_UI = {
   place: b("Place", "المكان"),
   placeAsOnTheDocument: b("Place, as on the document", "المكان كما في المستند"),
   premiumPaidIfItStates: b("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"),
+  premiumCurrency: b("Premium's currency, if not the sum insured's", "عملة القسط، إن اختلفت عن عملة مبلغ التأمين"),
   pricePayableByIfIt: b("Price payable by, if it says", "سداد الثمن بحلول، إن ذكره"),
   produced: b("Produced", "تاريخ الإنتاج"),
   producerAsTheCertificateNames: b("Producer, as the certificate names it", "المنتِج كما تذكره الشهادة"),
@@ -187,7 +202,6 @@ export const ENTRY_UI = {
   usanceDaysField42c: b("Paid later: days (fields 42C, 42P; empty at sight)", "الدفع لاحقاً: عدد الأيام (الحقلان 42C و42P، فارغ عند الاطلاع)"),
   usanceFrom: b("Counted from", "تُحسب من"),
   afterSight: b("Sight (presentation)", "الاطلاع (التقديم)"),
-  afterTheBillsDate: b("The bill of lading's date", "تاريخ سند الشحن"),
   toleranceLess: b("Tolerance on the amount, % less (empty if none)", "التفاوت في المبلغ، % نقصاً (اتركوه فارغاً إن لم يوجد)"),
   truckPlate: b("Truck plate", "لوحة الشاحنة"),
   issuingAssociation: b("Issuing association", "الجمعية المُصدِرة"),

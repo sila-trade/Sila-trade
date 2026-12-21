@@ -1,12 +1,14 @@
-import { msg, renderBi, fragment } from "./msg";
+import { travelsBy } from "./mode-words";
+import { type Msg, msg, renderBi, fragment,  } from "./msg";
 import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { type Bi, arFem, listBi, listIn, lowerFirst, unitIn } from "../i18n";
-import { billOfTitle, COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
+import { billOfTitle, COUNTRY, docOn, POSTS, CARRIAGE_TYPES, termsWords } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
 import { BANK_TYPES, invoiceStatesUnderCredit } from "./bank";
 import { incotermOf, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
 import { financingKind } from "./money";
+import { catalogued } from "./catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a credit calls for, one per mode. */
@@ -39,34 +41,33 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const rows: (CreditRow | undefined)[] = [];
   // the registration number as entered, with or without its "CR"
   const cr = imp?.ids.cr?.replace(/^\s*CR[\s.:-]*/i, "");
-  if (imp) rows.push({ k: b("Applicant", "طالب الاعتماد"), v: fragment(msg("check.validity.pass", { certs: { list: [{ text: imp.name },
+  if (imp) rows.push({ k: catalogued("credit.t1"), v: fragment(msg("check.validity.pass", { certs: { list: [{ text: imp.name },
     ...(cr ? [{ msg: msg("credit.applicantCr", { cr: { code: cr } }) }] : []),
     ...(il?.number ? [{ msg: msg("credit.applicantLicence", { il: { docType: "IL" }, number: { code: il.number }, until: { date: il.validUntil } }) }] : [])], join: "dot" } })) });
   // the country once, where the city as entered already names it
   const place = (l: "en" | "ar") => { const c = exp?.city?.[l], k = country(exp?.country)?.[l]; return [c, k && !(c ?? "").includes(k) ? k : undefined]; };
-  if (exp) rows.push({ k: b("Beneficiary", "المستفيد"), v: b(listIn([exp.name.en, ...place("en")].filter(Boolean), "en", { and: false }), listIn([exp.name.ar, ...place("ar")].filter(Boolean), "ar", { and: false })) });
+  if (exp) rows.push({ k: catalogued("credit.t2"), v: b(listIn([exp.name.en, ...place("en")].filter(Boolean), "en", { and: false }), listIn([exp.name.ar, ...place("ar")].filter(Boolean), "ar", { and: false })) });
   // the beneficiary's bank, as its pro-forma states it: the bank the credit is advised to it through, and paid to
   if (pf?.payBank?.trim()) {
-    const parts = (l: "en" | "ar") => [pf.payBank!.trim(), pf.payBic?.trim() && `SWIFT ${pf.payBic.trim().toUpperCase()}`, pf.payAccount?.trim() && `${l === "en" ? "account" : "الحساب"} ${pf.payAccount.trim()}`].filter(Boolean).join(" · ");
-    rows.push({ k: b("Beneficiary's bank (advising bank)", "بنك المستفيد (البنك المبلِّغ)"), v: b(parts("en"), parts("ar")) });
+    rows.push({ k: catalogued("credit.t3"), v: fragment(msg("credit.payBank", { bank: { code: pf.payBank.trim() }, bic: { code: pf.payBic?.trim().toUpperCase() ?? "" }, account: { code: pf.payAccount?.trim() ?? "" } })) });
   }
-  if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: fragment(msg("credit.amountAsProforma", { cur: { code: cur }, amount: { text: amount(pf.total) }, pro: { docType: "PROFORMA" }, number: { code: pf.number ?? "" } }), { s }) });
+  if (pf?.total !== undefined) rows.push({ k: catalogued("bankWords.t79"), v: fragment(msg("credit.amountAsProforma", { cur: { code: cur }, amount: { text: amount(pf.total) }, pro: { docType: "PROFORMA" }, number: { code: pf.number ?? "" } }), { s }) });
   // the goods as the proforma offers them; their codes and origin as the file has them (the proforma asks neither)
   (pf?.lines ?? []).forEach((l, i) => {
     const hs = l.hs || s.lines[i]?.hs, o = country(l.origin || s.lines[i]?.origin || s.origin.country);
-    rows.push({ k: b("Goods", "البضاعة"), v: fragment(msg("credit.goodsLine", { desc: { text: l.desc }, hs: { code: hs ?? "" }, qty: { text: n(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, cur: { code: cur }, price: { text: price(l.unitPrice) },
+    rows.push({ k: catalogued("credit.t4"), v: fragment(msg("credit.goodsLine", { desc: { text: l.desc }, hs: { code: hs ?? "" }, qty: { text: n(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, cur: { code: cur }, price: { text: price(l.unitPrice) },
       origin: { key: o ? "yes" : "no" }, o: { text: o ?? b("", "") } })) });
   });
   const term = termOf(st, s);
-  if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: fragment(msg("credit.creditDetails.2", { term: { code: `${term}` } })) });
+  if (term) rows.push({ k: catalogued("credit.t5"), v: fragment(msg("credit.creditDetails.2", { term: { text: termsWords({ ...s, incoterm: term }) } })) });
   const from = country(s.origin.from ?? s.origin.country), to = POSTS[s.post]?.name;
   // with the day the goods are planned to leave: the latest shipment date the applicant gives falls on or after it
-  rows.push({ k: b("Shipment", "الشحن"), v: fragment(msg("credit.creditDetails.3", { travelsBy: { text: travelsBy(s) }, from: { text: from ?? { en: "", ar: "" } }, to: { text: to ?? { en: "", ar: "" } }, etd: { date: s.etd }, to2: { key: to ? "yes" : "no" }, from2: { key: from ? "yes" : "no" } })) });
+  rows.push({ k: catalogued("credit.t6"), v: fragment(msg("credit.creditDetails.3", { travelsBy: { text: travelsBy(s) }, from: { text: from ?? { en: "", ar: "" } }, to: { text: to ?? { en: "", ar: "" } }, etd: { date: s.etd }, to2: { key: to ? "yes" : "no" }, from2: { key: from ? "yes" : "no" } })) });
   // the insurance, where the credit carries no insurance document: the applicant's own cover, or the seller's risk to
   // the destination under the D rules
   const t = termsOf(term);
-  if (t?.insures !== "seller") rows.push({ k: b("Insurance", "التأمين"), v: t?.transitRisk === "seller"
-    ? b("None in the credit: the beneficiary carries the risk to the destination", "لا تأمين في الاعتماد: يتحمّل المستفيد المخاطر حتى الوجهة")
+  if (t?.insures !== "seller") rows.push({ k: catalogued("bank.t9"), v: t?.transitRisk === "seller"
+    ? catalogued("credit.t7")
     // the applicant insures, the bank asking for the policy in its favour (the goods are its security); under Murabaha the
     // goods are the bank's while it owns them, insured for it (AAOIFI SS 8, 3/2/6–3/2/7; the owner, 3 November)
     : (() => {
@@ -85,35 +86,37 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const rule = incotermOf(term).rule;
   const call = (d: DocType, i: number): Bi => {
     const name = b(i ? lowerFirst(docOn(s, d).en) : docOn(s, d).en, docOn(s, d).ar);
+    // (the document by its type, as the file names it: its capital where it opens the list)
+    const said = (m: Msg) => (i ? fragment(m, { st, s }) : renderBi(m, { st, s }));
     // a bill to the issuing bank's order, as practice words it: its freight marking from who pays the carriage under the
     // delivery terms (C and D rules: prepaid; E and F: collect), and the applicant as the party the carrier notifies
     // (ISBP 821 E25-E26; B1, 8 Nov: the line gave neither)
     if (TRANSPORT.includes(d) && bank) return bill
       ? (() => {
         // (a charter party bill marks its freight as the charter party says: "freight payable as per charter party")
-        const paid = s.bulk && termsOf(term)?.carriage !== "seller" ? b("marked freight payable as per charter party", "مؤشراً عليه أن أجرة الشحن تُدفع وفق مشارطة الإيجار")
-          : term ? (termsOf(term)?.carriage === "seller" ? b("marked freight prepaid", "مؤشراً عليه أن أجرة الشحن مدفوعة مقدماً") : b("marked freight collect", "مؤشراً عليه أن أجرة الشحن تُدفع عند الوصول")) : undefined;
-        return listBi([fragment(msg("credit.toOrder", { doc: { text: name }, bank: { org: s.bank ?? "" } }), { st }), ...(paid ? [paid] : []), fragment(msg("credit.notify", applicant))], { and: false });
+        const paid = s.bulk && termsOf(term)?.carriage !== "seller" ? fragment(msg("credit.n1", { d: { docType: "CHARTER" } }))
+          : term ? (termsOf(term)?.carriage === "seller" ? catalogued("credit.t8") : catalogued("credit.t9")) : undefined;
+        return listBi([said(msg("credit.toOrder", { doc: { docType: d }, bank: { org: s.bank ?? "" } })), ...(paid ? [paid] : []), fragment(msg("credit.notify", applicant))], { and: false });
       })()
-      : fragment(msg("credit.consignedTo", { doc: { text: name }, bank: { org: s.bank ?? "" }, ...applicant }), { st });
-    if (d === "INSCERT") return fragment(msg("credit.creditDetails.8", { v: { text: name }, cIF: { code: `${rule || "CIF"}` } }));
+      : said(msg("credit.consignedTo", { doc: { docType: d }, bank: { org: s.bank ?? "" }, ...applicant }));
+    if (d === "INSCERT") return said(msg("credit.creditDetails.8", { v: { docType: d }, cIF: { code: `${rule || "CIF"}` } }));
     // the commercial invoice giving what stands for the certificate of origin and the packing list at customs (Customs
     // Instruction 43/2024), but what the credit calls for itself
     if (d === "INV") {
-      const states = invoiceStatesUnderCredit(st, s), what = [...(states.origin ? [b("each line's origin", "منشأ كل بند")] : []),
-        ...(states.packing ? [b("each line's packages, net and gross weight, and the shipping marks", "طرود كل بند ووزنه الصافي والقائم، وعلامات الشحن")] : [])];
-      return what.length ? fragment(msg("credit.stating", { doc: { text: name }, fem: { key: arFem(name.ar) ? "yes" : "no" }, what: { list: what.map((x) => ({ text: x })) } })) : name;
+      const states = invoiceStatesUnderCredit(st, s), what = [...(states.origin ? [catalogued("credit.t10")] : []),
+        ...(states.packing ? [catalogued("credit.t11")] : [])];
+      return what.length ? said(msg("credit.stating", { doc: { docType: d }, fem: { key: arFem(name.ar) ? "yes" : "no" }, what: { list: what.map((x) => ({ text: x })) } })) : name;
     }
     return name;
   };
   // an eBL is presented electronically: the credit says so in its rules (eUCP 2.1), or the bank may want paper
-  if (s.billKind === "ebl") rows.push({ k: b("Applicable rules (field 40E)", "القواعد المطبّقة (الحقل 40E)"),
-    v: b("EUCP LATEST VERSION: the eBL is presented electronically", "EUCP LATEST VERSION: يُقدَّم سند الشحن الإلكتروني إلكترونياً") });
+  if (s.billKind === "ebl") rows.push({ k: catalogued("credit.t14"),
+    v: catalogued("credit.t15") });
   const own = draftCalls(st, s), calls = own.map(call);
-  rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: renderBi(msg("credit.presents", { named: { key: exp ? "yes" : "no" }, exp: { text: exp?.short ?? b("", "") }, calls: { list: calls.map((x) => ({ text: x })), join: "semi" } })) });
+  rows.push({ k: catalogued("credit.t12"), v: renderBi(msg("credit.presents", { named: { key: exp ? "yes" : "no" }, exp: { text: exp?.short ?? b("", "") }, calls: { list: calls.map((x) => ({ text: x })), join: "semi" } })) });
   // the other documents the file asks of the seller that a credit may call for (a health or halal certificate): offered,
   // for the bank to call for or not, its choice (OD-52)
   const more = [...new Set(s.checklist.filter((i) => i.owner === s.exporter && BANK_TYPES.includes(i.type) && !own.includes(i.type) && !CARRIAGE_TYPES.includes(i.type)).map((i) => i.type))];
-  if (more.length) rows.push({ k: b("Also asked of the seller, for the bank to call for or not", "مطلوبة أيضاً من البائع، ويقرر البنك طلبها أو لا"), v: listBi(more.map((t) => docOn(s, t)), { things: true }) });
+  if (more.length) rows.push({ k: catalogued("credit.t13"), v: listBi(more.map((t) => docOn(s, t)), { things: true }) });
   return rows.filter((r): r is CreditRow => !!r);
 }

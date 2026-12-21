@@ -1,5 +1,6 @@
-import { msg, renderBi, fragment, edged } from "./msg";
+import { msg, renderBi, fragment } from "./msg";
 import { type Bi } from "../i18n";
+import { catalogued } from "./catalogued";
 
 
 // What the admin's platform health page says (components/sila/platform.tsx): how Sila's e-mail goes out and what each
@@ -25,18 +26,16 @@ export const mailWaiting = (m: MailStatus) => (m.counts.pending ?? 0) + (m.count
 /** How the e-mail goes out: only to the log, from the connected account, or through the transport set. */
 export function mailSendsWords(m: MailStatus): Bi {
   const account = m.gmail?.account;
-  if (m.transport === "log") return b("Not sent: written to the log only.", "لا يُرسل: يُكتب في السجل فقط.");
+  if (m.transport === "log") return catalogued("platformWords.t1");
   if (account) return renderBi(msg("platform.mailSendsWords.1", { email: { code: `${account.email}` }, replyTo: { code: m.replyTo ? `${m.replyTo}` : "" } }));
-  return m.transport === "gmail" ? b("No Gmail account connected yet.", "لم يُربط حساب Gmail بعد.") : renderBi(msg("platform.mailSendsWords.2", { transport: { code: `${m.transport}` } }));
+  return m.transport === "gmail" ? catalogued("platformWords.t13") : renderBi(msg("platform.mailSendsWords.2", { transport: { code: `${m.transport}` } }));
 }
 /** What went and what waits; and those the provider took without an answer, not sent again so nobody gets them twice. */
 export function mailCountsWords(m: MailStatus): Bi {
   const sent = m.counts.sent ?? 0, waiting = mailWaiting(m), unsure = m.counts.unsure ?? 0;
   // (and the e-mails that never went, past their time or held: counted, never left out; audit UI-06)
   const expired = m.counts.expired ?? 0, held = m.counts.held ?? 0;
-  const more = edged(b([unsure > 0 ? fragment(msg("platform.mailCountsWords.2", { unsure: { n: unsure } })).en : "", expired > 0 ? fragment(msg("platform.mailCountsWords.expired", { n: { n: expired } })).en : "", held > 0 ? fragment(msg("platform.mailCountsWords.held", { n: { n: held } })).en : ""].filter(Boolean).join(" "),
-    [unsure > 0 ? fragment(msg("platform.mailCountsWords.2", { unsure: { n: unsure } })).ar : "", expired > 0 ? fragment(msg("platform.mailCountsWords.expired", { n: { n: expired } })).ar : "", held > 0 ? fragment(msg("platform.mailCountsWords.held", { n: { n: held } })).ar : ""].filter(Boolean).join(" ")), " ", "");
-  return fragment(msg("platform.mailCountsWords.1", { sent: { code: `${sent}` }, waiting: { code: `${waiting}` }, more: { text: more } }));
+  return fragment(msg("platform.mailCountsWords.1", { sent: { n: sent }, waiting: { n: waiting }, unsure: { n: unsure }, expired: { n: expired }, held: { n: held } }));
 }
 /** When the sending account was connected. */
 export const mailConnectedOnWords = (at: string): Bi => fragment(msg("platform.mailConnectedOnWords.1", { at: { date: at } }));
@@ -49,17 +48,17 @@ export const mailConnectedWords = (m: MailStatus): Bi => {
 /** What became of one e-mail: sent (alone or with others), waiting, held and why, not sent and why, failed. */
 export function mailStatusWords(m: SentMail): Bi {
   if (m.status === "sent") return m.into ? renderBi(msg("platform.mailStatusWords.1", { into: { code: `${m.into}` } }))
-    : m.together ? fragment(msg("platform.sentTogether", { n: { n: m.together } })) : b("Sent", "أُرسلت");
-  if (m.status === "pending" || m.status === "sending") return b("Waiting to go", "بانتظار الإرسال");
-  if (m.status === "held") return m.held === "sender" ? b("Held: the sender's limit for the hour", "محجوزة: حدّ المرسل في الساعة")
-    : m.held === "same" ? b("Held: the same e-mail to this address minutes before", "محجوزة: الرسالة نفسها إلى هذا العنوان قبل دقائق")
-    : b("Held: this address's limit for the hour", "محجوزة: حدّ هذا العنوان في الساعة");
-  if (m.status === "skipped") return m.example ? b("Not sent: an example address", "لم تُرسل: عنوان للأمثلة")
-    : m.seen ? b("Not sent: read in Sila first", "لم تُرسل: قُرئت في صلة قبلها")
-    : m.into ? renderBi(msg("platform.mailStatusWords.2", { into: { code: `${m.into}` } })) : b("Not sent: not one valid address", "لم تُرسل: ليس عنواناً واحداً صحيحاً");
+    : m.together ? fragment(msg("platform.sentTogether", { n: { n: m.together } })) : catalogued("platformWords.t2");
+  if (m.status === "pending" || m.status === "sending") return catalogued("platformWords.t3");
+  if (m.status === "held") return m.held === "sender" ? catalogued("platformWords.t4")
+    : m.held === "same" ? catalogued("platformWords.t5")
+    : catalogued("platformWords.t6");
+  if (m.status === "skipped") return m.example ? catalogued("platformWords.t7")
+    : m.seen ? catalogued("platformWords.t8")
+    : m.into ? renderBi(msg("platform.mailStatusWords.2", { into: { code: `${m.into}` } })) : catalogued("platformWords.t9");
   if (m.status === "failed") return renderBi(msg("platform.mailStatusWords.3", { error: { code: `${m.error ?? ""}` } }));
-  if (m.status === "unsure") return b("Not confirmed by the provider, not sent again", "لم يؤكّدها المزوّد، ولا تُرسل مجدداً");
-  if (m.status === "expired") return b("Not sent: waited more than two hours", "لم تُرسل: انتظرت أكثر من ساعتين");
+  if (m.status === "unsure") return catalogued("platformWords.t10");
+  if (m.status === "expired") return catalogued("platformWords.t11");
   return b(m.status, m.status);
 }
 /** An e-mail whose text isn't kept once it went out (outside a sandbox). */
@@ -79,13 +78,12 @@ export function chainStateWords(c: ChainStatus): Bi {
   const said = { state: { key: c.connected ? "connected" : "recording" }, net: { code: net ?? "" }, chain: { code: c.network ? String(c.network.chainId) : "" } };
   if (c.connected) return renderBi(msg("platform.chain", said));
   return c.recording ? renderBi(msg("platform.chain", said))
-    : b("Off: no key seed set.", "متوقفة: لم يُضبط مصدر المفاتيح.");
+    : catalogued("platformWords.t12");
 }
 /** What the chain recorded, and once connected, what is on it and what waits. */
 export function chainCountsWords(c: ChainStatus): Bi {
   const n = chainSums(c);
-  const more = c.connected ? edged(fragment(msg("platform.chainCountsWords.2", { done: { code: `${n.done}` }, waiting: { code: `${n.waiting}` } })), " ", "") : b("", "");
-  return fragment(msg("platform.chainCountsWords.1", { deliveries: { code: `${n.deliveries}` }, titles: { code: `${n.titles}` }, more: { text: more } }));
+  return fragment(msg("platform.chainCountsWords.1", { deliveries: { n: n.deliveries }, titles: { n: n.titles }, connected: { key: c.connected ? "yes" : "no" }, done: { n: n.done }, waiting: { n: n.waiting } }));
 }
 /** The chain's tokens, the companies on it and their keys. */
 export const chainKeysWords = (c: ChainStatus): Bi => fragment(msg("platform.chainKeys", { tokens: { n: c.tokens }, companies: { n: c.companies }, approved: { n: c.keys.approved }, disabled: { n: c.keys.disabled } }));

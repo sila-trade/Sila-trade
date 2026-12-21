@@ -7,6 +7,7 @@ import { argsOf, formatMessage, MessageSyntaxError, parseMessage } from "@core/m
 import { COUNTED, MESSAGES, type MsgEntry, type MsgKind } from "@core/msg-catalogue";
 import { countOf, edged, msg, render, renderBi } from "@core/msg";
 import { DOC } from "@core/catalog";
+import { arFem } from "../../web/src/lib/i18n";
 import type { State } from "@core/types";
 
 // The message catalogue's contract (docs/build/WORDING-ARCHITECTURE.md): every sentence Sila says is an entry in
@@ -19,7 +20,10 @@ const CHOICES: Partial<Record<MsgKind, RegExp>> = { org: /^(you|other)$/, doc: /
 /** Latin words an Arabic sentence keeps as the trade writes them */
 // (and the codes the trade writes in Latin in Arabic too: an Incoterm, a SWIFT message type, the registers and standards
 // named by their own initials: LEI, VIES, SHA-256, UN Comtrade)
-const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|LEI|VIES|CB|SHA|UN|Comtrade|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3})\b/g;
+// (the codes a credit's fields carry as written, field 40E's "EUCP LATEST VERSION"; a QR code, ISO/IEC 17025, the
+// screening lists and registers by their initials, D-U-N-S, SDN, WAHIS, CMIC; the exchange-rate site Frankfurter, Gmail, and MicroClear, the customs system by its name; the registers of places and carriers by their initials, UN/LOCODE, SMDG, SCAC, NVOCC, IATA; the Incoterms' groups (C and D terms), the Institute Cargo Clauses (A) and (C), the
+// Gulf conformity mark G)
+const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|LEI|VIES|CB|SHA|UN|Comtrade|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3}|QR|ISO|IEC|OpenSanctions|D-U-N-S|EUCP|LATEST|VERSION|SDN|WAHIS|CMIC|Frankfurter|Gmail|MicroClear|LOCODE|SMDG|SCAC|NVOCC|IATA|[A-DG]|\d{2}[A-Z])\b/g;
 /** the documents' names, which a message takes as a value (doc, docType) rather than typing */
 // ("other document" is the library's name for a document of no kind of its own, and plain English: "its other documents")
 const NAMES = [...new Set(Object.values(DOC).map((d) => d.name.en.toLowerCase()))].filter((n) => n.split(" ").length > 1 && n !== "other document");
@@ -85,7 +89,7 @@ describe("the message catalogue", () => {
 // or `role: true`); after it, no verb at all. Customs and the agencies are feminine by name (الجمارك، الهيئة، الوزارة),
 // and "تسلّم" reads as "received" or as "taking": manual run 1 of 22 November, D898)
 const COMPANY_VALUE = /^(org|name\d*|bank\d*|agent\w*|imp|importer|exporter|seller|buyer|broker|who|line|owner|to|from|by|actor|them|namer|arranger|supplier|carrier|forwarder|issuer|holder|sender|asker|drawee|party|was|first|other|same|said)$/;
-const FEMININE_BY_NAME = new Set(["history.askDocuments.1", "history.askQuestion.1", "lead.planOf.77", "lead.planOf.78", "lead.planOf.83", "lead.planOf.86",
+const FEMININE_BY_NAME = new Set(["history.askDocuments.1", "notice.askDocuments.1", "history.askQuestion.1", "lead.planOf.77", "lead.planOf.78", "lead.planOf.83", "lead.planOf.86",
   "notice.replyQuestion.1", "conformity.testsOwed.1", "conformity.testsOwed.3", "conformity.testsOwed.6",
   // ({from} is what changed in the company's papers, not a company)
   "act.toldOfKybChange.1",
@@ -110,6 +114,35 @@ describe("Arabic agreement with a company", () => {
         expect(verbOf(m[1]), `${id}: "${m[0]}": a feminine verb before a company's name; say the part it plays ("المستورد {${n}}", or role: true) after a masculine one`).not.toBe("f");
       for (const m of e.ar.matchAll(new RegExp(`\\{${n}\\} (${AR})`, "g")))
         expect(/^bank\d*$/.test(n) && verbOf(m[1]) === "m" ? "" : verbOf(m[1]), `${id}: "${m[0]}": a verb after a company's name agrees with a gender the name doesn't tell; put the verb first`).toBe("");
+    }
+  });
+});
+
+// A pronoun that points back to a document a message is given agrees with that document: "سند الشحن" is masculine,
+// "بوليصة الشحن الجوي" and "شهادة المنشأ" feminine, so a message that may name either chooses by the value's own gender
+// ({doc, select, f {…ها} other {…ه}}); one always given the same document is listed with it here and agrees with its
+// name (run C20: "قدّموا {doc} حين يصدرها الناقل" over a bill of lading, and the declaration sheet's "تقدّمونها" for it).
+const ONE_DOCUMENT: Record<string, Record<string, string>> = {
+  "lead.planOf.536": { order: "DO" }, "lead.planOf.559": { order: "DO" }, "lead.planOf.560": { order: "DO" }, "broker.doFirst": { do: "DO" },
+  "bank.collectionStepsWords.12": { requestName: "BANKADV" }, "bank.sendAdviceWords.5": { what: "BANKADV" }, "plan.collection.present.body": { request: "BANKADV" },
+  "goods.dealMeansWords.11": { doc: "LC" }, "plan.cancel.answer": { doc: "LC" },
+  "actions.n1": { d: "SWB" }, "checkLaw.n6": { d: "PL" }, "checkLaw.n8": { d: "BL", d2: "DO", d3: "AWB" }, "checkLaw.n9": { d: "DO" },
+  "checkLaw.n10": { d: "INV" }, "checkLaw.n14": { d: "HEALTH" }, "process.n11": { d: "DO" }, "process.n13": { d: "PL" }, "stepHelp.n2": { d: "DO" },
+  "process.proforma.lc": { permit: "PAAF" }, "process.advance.detail": { permit: "PAAF" }, "process.proforma.advance": { permit: "PAAF" }, "process.documents.detail": { pl: "PL" }, "checkLaw.origin": { coo: "COO" }, "refuse.telexBanks": { bl: "BL" },
+};
+// (the pronoun points elsewhere: the originals, an item, the goods, the part of the goods a shipment carries)
+const NOT_THE_DOCUMENT = new Set(["notice.receiveBills.2", "plan.originals.receive.body", "lead.originals.why.agent", "lead.planOf.756", "customs.exportDecl.notOnFile", "agencyRules.plDated", "pl.owed"]);
+describe("Arabic agreement with a document", () => {
+  it.each(entries.filter(([id]) => !NOT_THE_DOCUMENT.has(id)))("%s: a pronoun after a document agrees with it", (id, e) => {
+    for (const n of Object.keys(e.p ?? {}).filter((x) => e.p![x] === "docType" || e.p![x] === "doc")) {
+      for (const m of e.ar.matchAll(new RegExp(`\\{${n}\\}([^.،:؛{]*)`, "g"))) {
+        const said = [...m[1].matchAll(/(?<![\u0600-\u06FF])(?:[يتنأ]|و?ق)[\u0600-\u06FF]{2,}?(ها|ه)(?![\u0600-\u06FF])/g)].map((x) => x[1]);
+        if (!said.length) continue;
+        const fixed = ONE_DOCUMENT[id]?.[n];
+        expect(fixed, `${id}: "{${n}}${m[1]}": a pronoun for a document the message may be given either gender of; choose by it ({${n}, select, f {…ها} other {…ه}})`).toBeTruthy();
+        const fem = arFem(DOC[fixed as keyof typeof DOC].name.ar);
+        for (const x of said) expect(x === "ها", `${id}: "{${n}}${m[1]}": the pronoun for ${fixed} (${DOC[fixed as keyof typeof DOC].name.ar})`).toBe(fem);
+      }
     }
   });
 });
@@ -200,9 +233,9 @@ describe("each kind of value reads one way", () => {
     expect(back).toEqual({ en: "Gulf Trading took its documents back from Bahar Ships", ar: "استعاد المستورد الخليج للتجارة مستنداته من سفن البحر" });
   });
   it("a row's own label reads as a document's name: lower case inside an English sentence, its capital where it opens one, its Arabic agreeing", () => {
-    const sent = renderBi(msg("history.sendDoc.1", { from: { org: "gulf" }, what: { text: { en: "Packing list", ar: "قائمة التعبئة" }, noun: true }, no: { code: " PL-7" }, names: { list: [{ org: "ships" }] } }), { st });
+    const sent = renderBi(msg("history.sendDoc.1", { from: { org: "gulf" }, what: { name: { en: "Packing list", ar: "قائمة التعبئة" } }, no: { code: " PL-7" }, names: { list: [{ org: "ships" }] } }), { st });
     expect(sent.en).toBe("Gulf Trading sent the packing list PL-7 to Bahar Ships");
-    const corrected = (what: { en: string; ar: string }) => renderBi(msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file: { code: "SF-1" } }));
+    const corrected = (what: { en: string; ar: string }) => renderBi(msg("notice.submitDocument.fixed", { what: { name: what }, file: { code: "SF-1" } }));
     expect(corrected({ en: "eBL", ar: "سند الشحن الإلكتروني" })).toEqual({ en: "eBL corrected · SF-1", ar: "صُحّح سند الشحن الإلكتروني · SF-1" });
     expect(corrected({ en: "Air waybill", ar: "وثيقة الشحن الجوي" })).toEqual({ en: "Air waybill corrected · SF-1", ar: "صُحّحت وثيقة الشحن الجوي · SF-1" });
   });
@@ -280,6 +313,35 @@ describe("every count from the catalogue", () => {
     // sent it and who has the step; a document "from" its seller and the importer's own; "Message" a party, and a
     // message to it; a tariff's lines and a table's)
     const TWO_MEANINGS = [
+      // (words the core said as written: the same English with another Arabic, a form for its place (a verb or a noun, a
+      // gender, a step or an act); each kept as written for the language read-through, docs/build/ROLLOUT-PLAN.md 5)
+      // (a list named with "the" after the first: the US lists take "الأمريكية" in Arabic, the sanctions lists nothing)
+      ["kyb.screenList", "kyb.usList"],
+      ["lead.originalsIn", "bankWords.t38", "workflowActs.t12"],
+      ["notice.supplierRejected.1", "kyb.t28"],
+      ["lead.asksOf.18", "actsWords.t1"],
+      ["lead.planOf.239", "mail.t33"],
+      ["lead.planOf.491", "customsWords.t1"],
+      ["rule.when.every", "regulationWords.t4"],
+      ["actions.t12", "filing.t11"],
+      ["actions.t34", "review.t5"],
+      ["actions.t38", "actions.t40"],
+      ["actions.t46", "roles.t11"],
+      ["actions.t57", "screeningWords.t1"],
+      ["agency.t15", "diligence.t35"],
+      ["agency.t16", "diligence.t34"],
+      ["agency.t17", "diligence.t33"],
+      ["agency.t31", "desk.t44"],
+      ["bankCard.t5", "bankWords.t111", "ownCards.t13"],
+      ["bankWords.t115", "workflowActs.t41"],
+      ["checklistWords.t6", "fileWords.t6"],
+      ["customsCard.t21", "factsCard.t2"],
+      ["customsCard.t22", "journey.t5"],
+      ["fileWords.t13", "workflowActs.t35"],
+      ["filing.t3", "journey.t6"],
+      ["journey.t2", "partyWords.t14"],
+      ["journey.t4", "partyWords.t15"],
+      ["review.t6", "roles.t6"],
       // (", and 3 more" of a sanctions list's matches, and of any list: the Arabic names the matches, or "others")
       ["act.andMoreMatches", "countWords.andMoreWords.1"],
       ["lead.asksOf.2", "bank.adviceWords.2", "link.eblRegisterWords.1", "filePage.stepStatus.1"],
@@ -299,6 +361,8 @@ describe("every count from the catalogue", () => {
       ["word.landIn", "kyb.usList"],
       // (the digest's further updates, and a request's further files: each counted by its own noun in Arabic)
       ["act.sendDigests.4", "requests.andMore"],
+      // (customs or an agency asking, and the importer passing it on: the Arabic verb agrees with each)
+      ["notice.askDocuments.1", "notice.passOn.1"],
     ];
     const noun = (id: string) => id.replace(/\.(of|obj)$/, "");
     const by = new Map<string, string[]>();
@@ -320,6 +384,35 @@ describe("every count from the catalogue", () => {
     // day it was; a document sent, and a count sent; a field changed to a value, and a request to a buyer; a file, and
     // a day; the documents delivered to the parties)
     const TWO_MEANINGS = [
+      // (words the core said as written: the same English with another Arabic, a form for its place (a verb or a noun, a
+      // gender, a step or an act); each kept as written for the language read-through, docs/build/ROLLOUT-PLAN.md 5)
+      ["lead.originalsIn", "bankWords.t38", "workflowActs.t12"],
+      ["notice.supplierRejected.1", "kyb.t28"],
+      ["lead.asksOf.18", "actsWords.t1"],
+      ["lead.planOf.239", "mail.t33"],
+      ["lead.planOf.491", "customsWords.t1"],
+      ["rule.when.every", "regulationWords.t4"],
+      ["actions.t12", "filing.t11"],
+      ["actions.t34", "review.t5"],
+      ["actions.t38", "actions.t40"],
+      ["actions.t46", "roles.t11"],
+      ["actions.t57", "screeningWords.t1"],
+      ["agency.t15", "diligence.t35"],
+      ["agency.t16", "diligence.t34"],
+      ["agency.t17", "diligence.t33"],
+      ["agency.t31", "desk.t44"],
+      ["bankCard.t5", "bankWords.t111", "ownCards.t13"],
+      ["bankWords.t115", "workflowActs.t41"],
+      ["checklistWords.t6", "fileWords.t6"],
+      ["customsCard.t21", "factsCard.t2"],
+      ["customsCard.t22", "journey.t5"],
+      ["fileWords.t13", "workflowActs.t35"],
+      ["filing.t3", "journey.t6"],
+      ["journey.t2", "partyWords.t14"],
+      ["journey.t4", "partyWords.t15"],
+      ["review.t6", "roles.t6"],
+      // ("with" the bank holding the originals, لدى; "with" the booking or charter the dates come with, مع)
+      ["bills.originalsWhere.2", "requests.withBooking"],
       ["check.issuers.addedBy", "upload.docForFileWords.1", "request.subject.credit"],
       ["row.fwdSent", "bank.setAtBankWords.5"],
       ["audit.closeFile.1", "fileWords.overviewWords.1"],
@@ -337,10 +430,18 @@ describe("every count from the catalogue", () => {
       ["request.subject", "link.linkHeadWords.documentsFor"],
       // (customs or an agency asking, and the importer passing it on: the Arabic verb agrees with each)
       ["notice.askDocuments.1", "notice.passOn.1"],
+      // (the documents owed, and customs or an agency that asked, each "the" in English and bare in Arabic)
+      ["plan.owed.docs", "notice.passOn.asker"],
       // (a day something is due by, and the modes goods come by)
       ["lead.planOf.785", "regulation.byMode"],
-      // (from a company, and from a day on)
-      ["bank.collectionStepsWords.9", "regulation.triggerText.2"],
+      // (from a company, from a day on, and from the origins a circular names)
+      ["bank.collectionStepsWords.9", "regulation.triggerText.2", "watch.fromCountries"],
+      // (a company on Sila, and a party on another eBL platform by the name that platform gives)
+      ["bank.presentationAnswerWords.5", "ebl.sendTo"],
+      // (a company on Sila, and the first supplier as the opening form names it, which may not be on Sila yet)
+      ["bank.callStatus.3", "goods.firstSupplier"],
+      // (the goods released to the file's importer, and to a company named as typed, not on Sila)
+      ["audit.releaseGoods.1", "audit.releaseGoods.other"],
       // (a day said as the reader's clock has it, a time today or "in 3 days", and a day as a date)
       ["lead.asksOf.4", "lead.planOf.853"],
       ["guide.guideItemLine.4", "broker.dueWords.1"],
@@ -348,6 +449,9 @@ describe("every count from the catalogue", () => {
       ["notice.addDocument.1", "filePage.guideBy.1"],
     ];
     const TO_FOLD: string[][] = [
+      // (folds once title.declineRequest.1 takes the company that declined as { org }, its Arabic part kept: it is still
+      // moved as written, the part gone from the file by the time it is said)
+      ["title.declineRequest.1", "plan.turnedDownBooking"],
     ];
     const bare = (en: string) => { let t = en; for (let i = 0; i < 4; i++) t = t.replace(/\{[^{}]*\}/g, ""); return !/[A-Za-z]/.test(t); };
     const by = new Map<string, string[]>();
@@ -355,7 +459,7 @@ describe("every count from the catalogue", () => {
     const groups = [...by.entries()].filter(([s, ids]) => ids.length > 1 && !ids.every((id) => id.startsWith("n.")) && !bare(s)).map(([, ids]) => ids);
     const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
     const known = [...TWO_MEANINGS, ...TO_FOLD];
-    const NAMED = [["lead.asksOf.2", "bank.adviceWords.2", "link.eblRegisterWords.1", "filePage.stepStatus.1"], ["notice.submitDocument.8", "filePage.guideBy.1"], ["lead.planOf.612", "lead.planOf.779"], ["lead.planOf.3", "talkWords.messageToWords.1"], ["n.tariffLine", "n.row"]];
+    const NAMED = [["history.submitDocument.submitted", "history.submitDocument.submittedNamed"], ["lead.asksOf.2", "bank.adviceWords.2", "link.eblRegisterWords.1", "filePage.stepStatus.1"], ["notice.submitDocument.8", "filePage.guideBy.1"], ["lead.planOf.612", "lead.planOf.779"], ["lead.planOf.3", "talkWords.messageToWords.1"], ["n.tariffLine", "n.row"]];
     expect(groups.filter((g) => !known.some((k) => same(g, k)) && !NAMED.some((t) => g.every((id) => t.includes(id))))).toEqual([]);
     // (one folded leaves the list)
     expect(TO_FOLD.filter((k) => !groups.some((g) => same(g, k)))).toEqual([]);
@@ -367,7 +471,7 @@ describe("a value's form in each place it stands", () => {
   // broker's approval reasons read "returned the documents to Ningbo Everbright Lighting's unpaid", record p4c)
   it("names the seller plainly where the documents went back to it", () => {
     const st = { orgs: { qibla: { short: { en: "Qibla Bank", ar: "بنك القبلة" } }, ningbo: { short: { en: "Ningbo Lighting", ar: "نينغبو" } }, gulf: { short: { en: "Gulf Horizon", ar: "الأفق" } } } } as never;
-    const say = (ended: "returned" | "delivered") => renderBi(msg("decl.bank.ended", { ended: { key: ended }, bank: { org: "qibla" },
+    const say = (ended: "returned" | "delivered") => renderBi(msg("decl.bank.ended", { ended: { key: ended }, how: { key: "unpaid" }, bank: { org: "qibla" },
       seller: { org: "ningbo" }, sellerOf: { org: "ningbo", owns: true }, imp: { org: "gulf" } }), { st }).en;
     expect(say("returned")).toBe("Qibla Bank returned the documents to Ningbo Lighting unpaid, so Gulf Horizon doesn't have them to declare the goods");
     expect(say("delivered")).toBe("Qibla Bank released the documents to another party on Ningbo Lighting's instruction, so Gulf Horizon doesn't have them to declare the goods");

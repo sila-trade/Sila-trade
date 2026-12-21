@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import type { Mail, Notice, Shipment, State } from "@core/types";
+import { DOC, docOn, LADING_DOCS } from "@core/catalog";
+import { importerSeat } from "@core/engine";
 
 // The message catalogue (docs/build/MESSAGES.md): every notice and e-mail Sila sends about a file, as its title reads
 // with the file's particulars taken out (the file, the companies and people, references, dates, numbers), who it may go
@@ -10,7 +12,22 @@ import type { Mail, Notice, Shipment, State } from "@core/types";
 const FILE = new URL("./spec/messages.json", import.meta.url).pathname;
 export type Row = { en: string; ar: string; to: string[]; mail: string[] };
 const CATALOGUE: { rows: Row[] } = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : { rows: [] };
-const ROWS = new Map(CATALOGUE.rows.map((r) => [r.en, r]));
+/**
+ * Every name a file gives its bill (catalog.ts docOn): the bill of lading, the eBL, the sea waybill, the multimodal bill,
+ * a chartered vessel's charter party bill, long and short, in both languages, longest first. A message is one row whatever
+ * its file calls the bill: the catalogue listed "Bill of lading amended" and missed the eBL file's "Electronic bill of
+ * lading (eBL) amended" (the full walks of 15 December); one row per name would miss the next name.
+ */
+const BILL_NAMES = (() => {
+  const files = [undefined, { mode: "sea", bulk: true, billKind: "paper" }, { mode: "land", multimodal: true }] as const;
+  const all = files.flatMap((f) => LADING_DOCS.flatMap((t) => (["name", "short"] as const).map((form) => docOn(f as never, t, form))))
+    .concat(LADING_DOCS.flatMap((t) => [DOC[t].name, DOC[t].short]));
+  return [...new Set(all.flatMap((n) => [n.en, n.en[0].toLowerCase() + n.en.slice(1), n.ar]))].filter((n) => n.length > 2).sort((a, b) => b.length - a.length);
+})();
+const bills = (x: string) => BILL_NAMES.reduce((t, n) => t.split(n).join("{bill}"), x);
+// (rows recorded under each name are one row: who it goes to and as what, together)
+const ROWS = new Map<string, Row>();
+for (const r of CATALOGUE.rows) { const en = bills(r.en), was = ROWS.get(en); ROWS.set(en, was ? { ...was, to: [...new Set([...was.to, ...r.to])], mail: [...new Set([...was.mail, ...r.mail])] } : { ...r, en }); }
 const RECORD = process.env.MESSAGES_RECORD;
 const seen = new Map<string, Row>();
 
@@ -36,7 +53,7 @@ export function shape(st: Pick<State, "orgs" | "people">, text: string, s?: Pick
   for (const n of namesIn(st)) x = x.split(n).join("{name}");
   x = x.replace(new RegExp(`\\b\\d{1,2} (${MONTHS})[a-z]* \\d{4}\\b`, "g"), "{date}").replace(/\d{1,2} [؀-ۿ]+ \d{4}/g, "{date}");
   x = x.replace(/\b(?=[A-Z0-9/.-]*\d)[A-Z0-9][A-Z0-9/.-]{2,}\b/g, "{ref}").replace(/\d[\d,.]*/g, "{n}");
-  return x.replace(/\s+/g, " ").trim();
+  return bills(x).replace(/\s+/g, " ").trim();
 }
 
 /** The part a company plays on the file, as the catalogue names it. */
@@ -79,7 +96,8 @@ export function catalogueProblems(st: State, s: Shipment, notices: Notice[], mai
     }
     const r = ROWS.get(en);
     if (!r) out.push(`a message the catalogue doesn't list: "${en}" (to the ${part})`);
-    else if (!r.to.includes(part)) out.push(`"${en}" goes to the ${part}, which the catalogue doesn't name for it (${r.to.join(", ")})`);
+    // (the broker doing the importer's part for a client off Sila is told what the importer would be: engine.ts importerSeat)
+    else if (!r.to.includes(part) && !(part === "broker" && importerSeat(s, org) && r.to.includes("importer"))) out.push(`"${en}" goes to the ${part}, which the catalogue doesn't name for it (${r.to.join(", ")})`);
     else if (mail && !r.mail.includes(mail)) out.push(`"${en}" goes as the "${mail}" e-mail, which the catalogue doesn't name for it`);
   };
   for (const n of notices.filter(about)) check(n.title, n.org);

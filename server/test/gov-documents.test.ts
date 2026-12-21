@@ -61,9 +61,9 @@ describe("what customs and the agencies get from a file", () => {
     const { id, doc } = opened();
     COMMANDS.setShared(st, imp, id, true);
     const to = (d: string) => toRelease(st, file(id)).find((r) => r.doc === d)?.to ?? [];
-    // customs from the commercial set; the food agency once the goods ship
+    // customs and the food agency at one moment, from the commercial set (the owner, 14 December: the same trigger)
     expect(to(doc("INV"))).toContain(CUSTOMS);
-    expect(to(doc("INV"))).not.toContain("pafn");
+    expect(to(doc("INV")).includes("pafn")).toBe(to(doc("INV")).includes(CUSTOMS));
     const bl = file(id).checklist.find((i) => i.type === "BL")!;
     const by = bl.owner === supplier.org ? supplier : { org: bl.owner, person: Object.values(st.people).find((p) => p.org === bl.owner && !p.left)!.id };
     FORM.submitDocument(st, by, id, bl.key, { name: "bl.pdf", size: 1000 }, by === supplier ? "link" : "member", undefined, { number: "BL-1" });

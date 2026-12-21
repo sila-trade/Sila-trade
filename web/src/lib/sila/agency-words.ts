@@ -1,11 +1,13 @@
-import { countOf, msg, renderBi, fragment, counted } from "./msg";
+import { countOf, msg, renderBi, fragment, counted, dotted } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
-import { againName, DOC, POSTS, reissuedByIssuer } from "./catalog";
+import { againName, DOC, reissuedByIssuer } from "./catalog";
 import { hasArrived, isOpen } from "./engine";
 import { afterFilingOn } from "./env";
+import { releaseOf as customsRelease } from "./declared";
 import { agencyDecides, outcomeBlockers } from "./procedure";
 import type { AgencyPath, AgencySample, AgencySide, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
+import { catalogued } from "./catalogued";
 
 // What the agency's desk says (components/sila/agency.tsx): where a file stands for the agency, what is wrong with its
 // documents and what it asks for, its plan and its outcome, as functions of the file and of the agency reading it (the
@@ -28,8 +30,8 @@ export const outcomeShort = (o: Pick<Org, "id" | "agencies"> | undefined, k: Out
 /** Where the agency checks the goods: the arrival post's inspection yard, or the importer's warehouse. */
 export const placesFor = (s: Pick<Shipment, "post">, path?: AgencyPath): Bi[] => path === "quarantine"
   // live animals go to the post's veterinary quarantine (Decree 151/2015, Arts. 5, 7)
-  ? [renderBi(msg("agency.quarantineAt", { post: { text: POSTS[s.post].name } }))]
-  : [renderBi(msg("agency.yardAt", { post: { text: POSTS[s.post].name } })), PLACES[1]];
+  ? [renderBi(msg("agency.quarantineAt", { post: { post: s.post } }))]
+  : [renderBi(msg("agency.yardAt", { post: { post: s.post } })), PLACES[1]];
 
 /** The checks by what they are about: each document in turn, then the goods themselves (shelf life, a measure). */
 export type About = { key: string; name: Bi; doc?: DocType; checks: AgencyCheck[] };
@@ -38,7 +40,7 @@ export function byDocument(checks: AgencyCheck[]): About[] {
   for (const c of checks) {
     const goods = !c.doc || c.fixed === false;
     const key = goods ? "goods" : c.doc!;
-    const a = out.get(key) ?? { key, name: goods ? b("The goods", "البضاعة") : DOC[c.doc!].name, doc: goods ? undefined : c.doc, checks: [] };
+    const a = out.get(key) ?? { key, name: goods ? catalogued("agencyWords.t1") : DOC[c.doc!].name, doc: goods ? undefined : c.doc, checks: [] };
     a.checks.push(c);
     out.set(key, a);
   }
@@ -68,7 +70,7 @@ export const docProblemsWords = (n: number): Bi => countOf("docProblem", n);
 /** Where the documents stand, on the documents card: the problems, what is still to come, or all in order. */
 export const docsStandWords = (sum: { fail: number; pending: number }, checked: boolean): Bi | undefined => sum.fail ? countOf("problem", sum.fail)
   : sum.pending ? waitingForWords(sum.pending)
-  : checked ? b("In order", "سليمة") : undefined;
+  : checked ? catalogued("agencyWords.t2") : undefined;
 const waitingForWords = (n: number): Bi => renderBi(msg("lead.planOf.453", { anOriginal: counted("document", n, "of") }));
 /** Every check Sila ran on the documents, on demand. */
 export const checkedCountWords = (n: number): Bi => renderBi(msg("agency.checkedCountWords.1", { n: { n: n } }));
@@ -106,7 +108,7 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
   if (!outcomeBlockers(st, s, org.id, "-").length) {
     const filed = s.declaration.finalNo ?? s.declaration.tempNo;
     return filed ? renderBi(msg("agency.agencyStatusWords.3", { filed: { code: `${filed}` } }))
-      : b("Arrived. The outcome is decided in your system. You may record it", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها");
+      : catalogued("agencyWords.t3");
   }
   if (before) {
     // the problems it hasn't asked about yet, then what it asked for and is still owed
@@ -119,28 +121,34 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
     }
     // a body without its own scheme here has no plan step: it decides in its own system
     const plans = (agencyScope(org)?.paths.length ?? 0) > 0;
-    if (plans && !side?.plan) return hasArrived(s, now) ? b("To plan", "للتخطيط") : s.eta ? renderBi(msg("agency.agencyStatusWords.4", { eta: { date: s.eta } })) : b("To plan before arrival", "للتخطيط قبل الوصول");
-    if (!side?.checked) return sum.pending ? waitingForWords(sum.pending) : b("Documents to sign off", "مستندات للمراجعة");
+    if (plans && !side?.plan) return hasArrived(s, now) ? catalogued("agencyWords.t4") : s.eta ? renderBi(msg("agency.agencyStatusWords.4", { eta: { date: s.eta } })) : catalogued("agencyWords.t5");
+    if (!side?.checked) return sum.pending ? waitingForWords(sum.pending) : catalogued("agencyWords.t6");
   }
   if (s.eta && hasArrived(s, now)) {
     return renderBi(msg("agency.agencyStatusWords.5", { eta: { date: s.eta }, has: { key: side?.booked ? "yes" : "no" }, kind: { text: side?.booked ? BOOKING[side.booked.kind] : NO_NAME }, on: { date: side?.booked?.on } }));
   }
-  return s.eta ? renderBi(msg("agency.agencyStatusWords.6", { eta: { date: s.eta } })) : b("Ready for arrival", "جاهز للوصول");
+  return s.eta ? renderBi(msg("agency.agencyStatusWords.6", { eta: { date: s.eta } })) : catalogued("agencyWords.t7");
 }
 
 /** Where the file stands while agencies only view on Sila, before its decision is recorded: filed, arrived, arriving. */
-export function agencyViewWords(s: Shipment, now: number | string): Bi {
+export function agencyViewWords(s: Shipment, now: number | string, st?: Pick<State, "orgs">): Bi {
+  // (released by customs, as the importer marked it: the file's customs part ended, never "filed" still; run C16)
+  const out = customsRelease(s);
+  if (out) return renderBi(msg("lead.planOf.478", { part2: { org: out.org, or: msg("part.importer") }, day: { date: out.on }, ref: { code: out.ref || "none" } }), { ...(st ? { st } : {}), s });
   const filed = s.declaration.finalNo ?? s.declaration.tempNo;
   if (filed) return renderBi(msg("agency.agencyViewWords.1", { filed: { code: `${filed}` } }));
-  if (!s.eta) return b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد");
+  if (!s.eta) return catalogued("agencyWords.t8");
   return hasArrived(s, now) ? renderBi(msg("agency.agencyViewWords.2", { d: { date: s.eta } })) : renderBi(msg("agency.agencyViewWords.3", { d: { date: s.eta } }));
 }
 /** Who records the agency's decision: the broker or the importer, from its notice; once recorded, who did. */
 export function decisionRecordWords(st: Pick<State, "orgs">, s: Shipment, rec?: { org?: string }): Bi {
   // (with nothing recorded after the filing, the MVP's file ends with the declaration filed: no one records the decision
   // here, the importer marks the goods released; demo run 5, 10 December, PAFN's desk was told the broker would)
-  if (!rec && !afterFilingOn()) return b("You decide in your own system; Sila doesn't record your decision. The importer marks the goods released once customs releases them.", "تبتّون في نظامكم، ولا تسجّل صلة قراركم. ويؤشّر المستورد على الإفراج عن البضاعة بعد أن تفرج عنها الجمارك.");
-  if (!rec) return b("You decide in your own system. The broker records your decision here, with its reference, from your notice.", "تبتّون في نظامكم، ويسجّل المخلّص قراركم هنا بمرجعه من إشعاركم.");
+  // (and once the importer has marked them released, the file's customs part is done: no one records a decision on it
+  // after, whoever would have; never told it will, run C16)
+  if (!rec && customsRelease(s)) return catalogued("agencyWords.t9");
+  if (!rec && !afterFilingOn()) return catalogued("agencyWords.t10");
+  if (!rec) return catalogued("agencyWords.t11");
   return renderBi(msg("agency.recordedBy", { who: { org: rec.org ?? "", role: true } }), { st: { ...st, docs: {} }, s });
 }
 /** Who recorded a body's decision from its notice: the person, or its company where the reader doesn't see its people. */
@@ -151,10 +159,10 @@ export const recordedByWords = (st: Pick<State, "people" | "orgs">, by: string, 
 /** On an approval, for the importer and the broker: what the agency plans, the day expected, and its documents checked. */
 export function agencyNoteWords(st: Pick<State, "orgs">, o: Pick<Org, "id" | "agencies" | "short">, side: AgencySide): Bi | undefined {
   const parts: Bi[] = [];
-  if (side.plan) { const p = pathShort(o, side.plan.path); parts.push(fragment(msg("check.place.same", { doc: { text: o.short }, here: { text: p } }))); }
+  if (side.plan) { const p = pathShort(o, side.plan.path); parts.push(fragment(msg("line.orgSays", { org: { org: o.id }, said: { text: p } }), { st })); }
   if (side.booked) parts.push(fragment(msg("agency.bookedExpected", { kind: { text: BOOKING[side.booked.kind] }, on: { date: side.booked.on }, place: { text: side.booked.place } })));
   if (side.checked) parts.push(fragment(msg("title.markAgencyChecked.1", { o: { org: o.id } }), { st }));
-  return parts.length ? b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · ")) : undefined;
+  return parts.length ? dotted(parts) : undefined;
 }
 
 /** What a refusal does to the supplier: it goes on its record; under the food scheme two make its food high risk. */
@@ -171,9 +179,6 @@ export const liftedWords = (lifted: NonNullable<Measure["lifted"]>): Bi => lifte
   ? fragment(msg("agency.liftedBy", { ref: { code: `${lifted.circular.ref}` }, at: { date: lifted.circular.issued ?? lifted.at } }))
   : fragment(msg("agency.liftedWords.1", { at: { date: lifted.at } }));
 
-/** The days the agency waits before its backstop: set, or the default. */
-export const backstopSetWords = (days: number, dflt: number): Bi => renderBi(msg("agency.backstopSetWords.1", { days: { n: days }, dflt: { n: dflt } }));
-export const backstopDefaultWords = (dflt: number): Bi => renderBi(msg("agency.backstopDefaultWords.1", { count: counted("day", dflt) }));
 /** The terms of sale, with their named place. */
 export const termsOfSaleWords = (terms: Bi): Bi => renderBi(msg("agency.termsOfSaleWords.1", { terms: { text: terms } }));
 
@@ -181,7 +186,7 @@ export const termsOfSaleWords = (terms: Bi): Bi => renderBi(msg("agency.termsOfS
  * seal and the laboratory, joined as one value's parts. */
 export function sampleWords(x: { sample: AgencySample; line?: Line }): { title: Bi; line: Bi } {
   const v = x.sample;
-  return { title: fragment(msg("deskWork.sample", { no: { code: `${v.no}` }, goods: { text: x.line?.desc ?? NO_NAME } })),
+  return { title: fragment(msg("deskWork.sample", { no: { code: `${v.no}` }, goods: { goods: x.line ?? { desc: NO_NAME } } })),
     line: listBi([...(v.batch ? [fragment(msg("deskWork.batch", { v: { code: v.batch } }))] : []), b(v.qty, v.qty), fragment(msg("deskWork.seal", { v: { code: v.seal } })), b(v.lab, v.lab)], { and: false }) };
 }
 /** A result's report, as the desk lists it beside the test. */

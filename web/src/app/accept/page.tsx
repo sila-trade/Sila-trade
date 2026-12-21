@@ -19,7 +19,7 @@ type Invite = { kind: "colleague" | "client" | "broker"; email: string; name?: B
 /** An invitation: a colleague added to a company (or a post, or an agency) sets a password, then signs in. */
 function Inner() {
   const tx = useTx(), say = useSay();
-  const { L, lang } = useT();
+  const { lang } = useT();
   const router = useRouter();
   const token = useSearchParams().get("token") ?? "";
   const [invite, setInvite] = useState<Invite | null>(null);
@@ -47,7 +47,7 @@ function Inner() {
     } catch (err) { setProblem(problemText(err, tx)); setPending(false); }
   };
   return (
-    <AuthPage title={invite?.org ? say(joinOrgWords(L(invite.org))) : say(A_ACCEPT_UI.yourInvitation)}
+    <AuthPage title={invite?.org ? say(joinOrgWords(invite.org)) : say(A_ACCEPT_UI.yourInvitation)}
       sub={invite ? (invite.existing ? say(existingAccountWords(invite.email)) : say(setPasswordForWords(invite.email))) : undefined}>
       <Problem text={problem} />
       {invite && (

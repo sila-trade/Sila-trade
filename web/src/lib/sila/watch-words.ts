@@ -1,5 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
-import { type Bi, arFor, listIn } from "../i18n";
+import { type Bi, arFor } from "../i18n";
+import { docAs, originGroup } from "./catalog";
+import { catalogued } from "./catalogued";
 
 
 // What the rules library says (regulation.tsx, circulars.tsx, law-corpus.tsx, kb.tsx): what the regulation watcher read
@@ -7,8 +9,6 @@ import { type Bi, arFor, listIn } from "../i18n";
 // (the owner, 5 November: every sentence a screen shows from data is a function in the core, the screens lay it out).
 // Names come in as the reader's language shows them.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
-const list = (xs: Bi[]) => b(listIn(xs.map((x) => x.en), "en", { and: false }), listIn(xs.map((x) => x.ar), "ar", { and: false }));
 
 /** How many lines of a source changed, and how many more are left at the source. */
 export const linesChangedWords = (n: number): Bi => fragment(msg("watch.linesChanged", { n: { n } }));
@@ -28,14 +28,14 @@ export const researchLoadedWords = (loaded: number, left: number): Bi => fragmen
 /** Why a research record made no decision for review (regulation/research.ts Skip). */
 export const researchSkipWords = (why: string): Bi => fragment(msg("watch.researchSkip", { why: { key: why } }));
 /** What the reviewer decided on a change: no change to the rules, a ban recorded, or the rules it touches. */
-export const changeDecidedWords = (state: string, note?: string, rules: string[] = []): Bi => state === "no_change" ? b("no change to the rules", "لا تغيير في القواعد")
+export const changeDecidedWords = (state: string, note?: string, rules: string[] = []): Bi => state === "no_change" ? catalogued("watchWords.t1")
   : state === "measure" ? fragment(msg("watch.changeDecidedWords.1", { note: { code: `${note ?? ""}` } }))
   : fragment(msg("watch.rules", { rules: { list: rules.map((r) => ({ code: r })), join: "bare" } }));
 
 /** A circular as read: what it lifts, or the measure, goods, origins and hazard. */
 export const liftsWords = (refs: string[]): Bi => fragment(msg("watch.lifts", { refs: { list: refs.map((r) => ({ code: r })), join: "bare" } }));
-export const fromCountriesWords = (countries: Bi[]): Bi => fragment(msg("bank.collectionStepsWords.9", { owner: { text: list(countries) } }));
-export const couldntReadWords = (fields: Bi[]): Bi => renderBi(msg("watch.couldntReadWords.1", { fields: { text: list(fields) } }));
+export const fromCountriesWords = (countries: Bi[]): Bi => fragment(msg("watch.fromCountries", { countries: { list: countries.map((c) => ({ text: c })) } }));
+export const couldntReadWords = (fields: Bi[]): Bi => renderBi(msg("watch.couldntReadWords.1", { fields: { list: fields.map((x) => ({ text: x })), join: "bare" } }));
 export const removeCountryWords = (country: Bi): Bi => renderBi(msg("watch.removeCountryWords.1", { country: { text: country } }));
 export const liftingCircularWords = (body: string): Bi => fragment(msg("watch.liftingCircularWords.1", { body: { code: `${body}` } }));
 
@@ -58,6 +58,11 @@ export const citedWholeWords = (n: number): Bi => renderBi(msg("watch.citedWhole
 export const measureReachesWords = (n: number): Bi => renderBi(msg("watch.measureReaches", { n: { n } }));
 /** A tariff line's ad valorem duty; removing a code; how many codes. */
 export const rateDutyWords = (rate: number): Bi => fragment(msg("watch.rateDutyWords.1", { rate: { code: `${rate}` } }));
+/** A tariff line's duty as the file's origin makes it: its rate, and none on a GCC or Arab certificate of origin. */
+export const lineDutyWords = (rate: number, origin?: string): Bi => {
+  const g = origin ? originGroup(origin) : "other";
+  return g === "other" ? rateDutyWords(rate) : fragment(msg("watch.rateDutyOrigin", { rate: { code: `${rate}` }, cert: { text: docAs(undefined, { type: "COO", form: g }), noun: true } }));
+};
 export const removeCodeWords = (code: string): Bi => renderBi(msg("watch.removeCountryWords.1", { country: { text: { en: code, ar: code } } }));
 export const tariffCodesWords = (n: number): Bi => fragment(msg("watch.tariffCodes", { n: { n } }));
 /** A duty exemption: the industrial certificate's lines, or the body that decides it, sending it to the customs system. */

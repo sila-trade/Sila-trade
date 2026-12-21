@@ -7,7 +7,7 @@ import { useSay } from "@/components/sila/bits";
 import { FileView } from "@/components/sila/file-view";
 import { PartyScreen } from "@/components/sila/party-screen";
 import { Card, Empty, btn } from "@/components/ui";
-import { fileParties } from "@/lib/sila/engine";
+import { importerSeat, fileParties } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
 import type { Bi } from "@/lib/i18n";
@@ -29,7 +29,7 @@ function Inner() {
   if (!s) return waiting ? null : <Card><Empty icon="queue" title={say(T_SHIPMENT_UI.shipmentNotFound)} sub={say(T_SHIPMENT_UI.itMayBelongToAnother)} action={<Link href="/trade/shipments/" className={btn.secondary}>{say(T_SHIPMENT_UI.allShipments)}</Link>} /></Card>;
   // a supplier, forwarder, shipping line, shipping agent or bank in its account: what it is asked for on the file, the
   // same screen as its link's, signed as the person at the keys
-  const asked = s.importer !== me.org.id && (me.org.kind === "trading" || me.org.kind === "carrier" || me.org.kind === "bank") ? me.st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id && r.token) : [];
+  const asked = !importerSeat(s, me.org.id) && (me.org.kind === "trading" || me.org.kind === "carrier" || me.org.kind === "bank") ? me.st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id && r.token) : [];
   const req = asked.find((r) => requestOpen(r)) ?? asked.at(-1);
   if (req) return (
     <>

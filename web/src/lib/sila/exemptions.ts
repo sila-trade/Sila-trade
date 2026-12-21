@@ -1,8 +1,9 @@
 import type { Bi } from "../i18n";
 import type { DutyBasis } from "./types";
 import { type Cite, cite } from "./law";
+import { catalogued } from "./catalogued";
+import { msg, renderBi, fragment } from "./msg";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /**
  * What a shipment may be exempt from duty on, beside what the tariff exempts and the GCC and Arab origins: who decides it
@@ -11,34 +12,34 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  * corpus (audit LKW-003). `row`: the declaration sheet's line for it.
  */
 export const DUTY_BASIS: Record<DutyBasis, { name: Bi; row: Bi; body: Bi; ref: Bi; law: Cite[]; hint: Bi }> = {
-  industry: { name: b("PAI's industrial exemption", "الإعفاء الصناعي"), row: b("Industrial exemption (PAI)", "الإعفاء الصناعي (الهيئة العامة للصناعة)"),
-    body: b("the Public Authority for Industry", "الهيئة العامة للصناعة"), ref: b("PAI's reference", "مرجع الهيئة"),
+  industry: { name: catalogued("exemptions.t1"), row: catalogued("exemptions.t2"),
+    body: catalogued("exemptions.t3"), ref: catalogued("exemptions.t4"),
     law: cite("gcc-industrial-regulation", "17.1"),
-    hint: b("A licensed plant's machinery, parts and raw materials, under its certificate.", "آلات المصنع المرخّص وقطع غياره وموادّه الأولية، بموجب شهادته.") },
-  investment: { name: b("KDIPA's investment exemption", "إعفاء هيئة تشجيع الاستثمار المباشر"), row: b("Investment exemption (KDIPA)", "إعفاء الاستثمار (هيئة تشجيع الاستثمار المباشر)"),
-    body: b("the Kuwait Direct Investment Promotion Authority", "هيئة تشجيع الاستثمار المباشر"), ref: b("KDIPA's reference", "مرجع الهيئة"),
+    hint: catalogued("exemptions.t5") },
+  investment: { name: catalogued("exemptions.t6"), row: catalogued("exemptions.t7"),
+    body: catalogued("exemptions.t8"), ref: catalogued("exemptions.t9"),
     law: [...cite("kw-law-116-2013"), ...cite("kdipa-388-2024")],
-    hint: b("A licensed investment entity's imports, under the incentives KDIPA granted it.", "واردات الكيان الاستثماري المرخّص، بموجب الحوافز التي منحتها الهيئة.") },
-  military: { name: b("The military exemption", "الإعفاء العسكري"), row: b("Military exemption", "الإعفاء العسكري"),
-    body: b("the Council of Ministers or the authority it empowers", "مجلس الوزراء أو الجهة المخوّلة"), ref: b("The resolution's reference", "مرجع القرار"),
+    hint: catalogued("exemptions.t10") },
+  military: { name: catalogued("exemptions.t11"), row: catalogued("exemptions.t12"),
+    body: catalogued("exemptions.t13"), ref: catalogued("exemptions.t14"),
     law: cite("gcc-ccl", "102"),
-    hint: b("The armed forces' and internal security forces' imports.", "واردات القوات العسكرية وقوات الأمن الداخلي.") },
-  diplomatic: { name: b("The diplomatic exemption", "الإعفاء الدبلوماسي"), row: b("Diplomatic exemption", "الإعفاء الدبلوماسي"),
-    body: b("the Ministry of Foreign Affairs", "وزارة الخارجية"), ref: b("The ministry's reference", "مرجع الوزارة"),
+    hint: catalogued("exemptions.t28") },
+  diplomatic: { name: catalogued("exemptions.t15"), row: catalogued("exemptions.t16"),
+    body: catalogued("exemptions.t17"), ref: catalogued("exemptions.t18"),
     law: cite("gcc-ccl", "99", "100", "101"),
-    hint: b("Imports of a diplomatic mission, a consulate or an international organisation, on reciprocity.", "واردات البعثات الدبلوماسية والقنصليات والمنظمات الدولية، بشرط المعاملة بالمثل.") },
-  charity: { name: b("The charities' exemption", "إعفاء الجمعيات الخيرية"), row: b("Charities' exemption", "إعفاء الجمعيات الخيرية"),
-    body: b("the Ministry of Social Affairs", "وزارة الشؤون الاجتماعية"), ref: b("The ministry's reference", "مرجع الوزارة"),
+    hint: catalogued("exemptions.t19") },
+  charity: { name: catalogued("exemptions.t29"), row: catalogued("exemptions.t30"),
+    body: catalogued("exemptions.t20"), ref: catalogued("exemptions.t18"),
     law: cite("gcc-ccl", "104", "R22", "R23", "R24", "R25"),
-    hint: b("A registered charity's imports for its work, in its own name, case by case.", "واردات الجمعية الخيرية المسجّلة لعملها، باسمها، كل حالة على حدة.") },
-  returned: { name: b("Goods returned", "البضائع المعادة"), row: b("Goods returned (exported before)", "بضائع معادة (سبق تصديرها)"),
-    body: b("customs, on the export declaration", "الجمارك، بموجب بيان التصدير"), ref: b("The export declaration's number", "رقم بيان التصدير"),
+    hint: catalogued("exemptions.t21") },
+  returned: { name: catalogued("exemptions.t22"), row: catalogued("exemptions.t23"),
+    body: fragment(msg("exemptions.n1", { d: { docType: "EXPORTDECL" } })), ref: renderBi(msg("exemptions.n2", { d: { docType: "EXPORTDECL" } })),
     law: cite("gcc-ccl", "105.1", "105.2"),
-    hint: b("Goods of Kuwaiti origin exported before, or foreign goods re-exported and returned within a year.", "بضائع وطنية المنشأ سبق تصديرها، أو أجنبية أُعيد تصديرها وعادت خلال سنة.") },
-  repaired: { name: b("Goods returned after repair", "البضائع المعادة بعد الإصلاح"), row: b("Returned after repair abroad", "معادة بعد الإصلاح في الخارج"),
-    body: b("customs, on the export declaration", "الجمارك، بموجب بيان التصدير"), ref: b("The export declaration's number", "رقم بيان التصدير"),
+    hint: catalogued("exemptions.t24") },
+  repaired: { name: catalogued("exemptions.t25"), row: catalogued("exemptions.t26"),
+    body: fragment(msg("exemptions.n1", { d: { docType: "EXPORTDECL" } })), ref: renderBi(msg("exemptions.n2", { d: { docType: "EXPORTDECL" } })),
     law: cite("gcc-ccl", "105.3"),
-    hint: b("Goods exported for repair or finishing: duty only on the value the repair added.", "بضائع صُدّرت للإصلاح أو الاستكمال: الرسوم على ما أضافه الإصلاح من قيمة فقط.") },
+    hint: catalogued("exemptions.t27") },
 };
 /** A basis's name inside a sentence ("the military exemption", "goods returned"); one led by a body's initials stays. */
 export const inSentence = (x: string) => (/^[A-Z]{2,}/.test(x) ? x : `${x.charAt(0).toLowerCase()}${x.slice(1)}`);

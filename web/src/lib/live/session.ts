@@ -11,7 +11,7 @@ import { clearPreview } from "./preview";
 // this through useSession() in lib/auth.ts.
 
 /** `role`: what the company is, for the companies that share the trade workspace (an importer, a supplier, a forwarder, a line, a ship agent, a bank). */
-export type Seat = { person: string; name: Bi; org: string; orgName: Bi; ws: Ws; role?: PartyRole | null; admin: boolean; post: string | null; invited: boolean };
+export type Seat = { person: string; name: Bi; org: string; orgName: Bi; ws: Ws; role?: PartyRole | null; /** the person's job there, as the company gave it */ title?: Bi | null; admin: boolean; post: string | null; invited: boolean };
 export type Me = {
   user: { id: string; email: string; name: string; lang: string };
   mfa: { enabled: boolean; done: boolean };
@@ -68,6 +68,38 @@ export const withLang = (url: string, lang: string) =>
 /** One of Keycloak's own steps for the signed-in person: a new password, the authenticator, recovery codes, a passkey. */
 export const accountStepUrl = (step: "password" | "code" | "recovery" | "passkey" | "remove", lang?: string, credential?: string) =>
   `/api/auth/oidc/action?do=${step}${lang ? `&lang=${lang}` : ""}${credential ? `&credential=${encodeURIComponent(credential)}` : ""}`;
+/**
+ * Sign in again in a window of its own, where the page has work in it the person mustn't lose (a filled form being
+ * signed): back in the same seat, and the page told once it is (server routes/oidc.ts SIGNED_IN_RETURN). False when the
+ * window closed with nobody signed in.
+ */
+export function signInHere(o: { hint?: string; lang?: string; seat?: string | null } = {}): Promise<boolean> {
+  // opened before anything is awaited, so the browser counts it as the person's own click
+  const w = window.open(signInUrl({ to: "/api/auth/oidc/signed-in", hint: o.hint, lang: o.lang }), "sila-signin", "popup,width=480,height=720");
+  if (!w) return Promise.reject(new ApiError(0, "popup_blocked", "allow pop-ups for Sila"));
+  const before = me?.csrf;
+  return new Promise<boolean>((resolve) => {
+    const done = (signed: boolean) => { window.removeEventListener("message", on); clearInterval(poll); resolve(signed); };
+    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === w && (e.data as { sila?: string })?.sila === "signedIn") done(true); };
+    // The window posts its word and closes at once, so the page can see it closed before the word arrives (release run
+    // 488: signed in, and the panel still asked to sign in again). Closed without it, the server says whether a new
+    // session began (its CSRF token is the session's own), asked quietly and kept apart from the page's own record:
+    // a window closed without signing in leaves the page as it was, never sent to the sign-in page with its form (run C5,
+    // 14 December).
+    const poll = setInterval(() => {
+      if (!w.closed) return;
+      clearInterval(poll);
+      void api<Me | { signedOut: true }>("GET", "/api/auth/me?quiet=1").then((m) => !("signedOut" in m) && m.csrf !== before, () => false).then(done);
+    }, 600);
+    window.addEventListener("message", on);
+  }).then(async (signed) => {
+    if (!signed) return false;
+    await refreshMe();
+    if (!me) return false;
+    if (o.seat && me.seat !== o.seat && me.seats.some((x) => x.person === o.seat)) await chooseSeat(o.seat);
+    return true;
+  });
+}
 export async function chooseSeat(person: string) {
   await api("POST", "/api/auth/seat", { person });
   await refreshMe();

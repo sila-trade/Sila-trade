@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { agencyDecides, deciders, decisionOf } from "@core/agency";
+import { agencyDecidesSaid, deciders, decisionOf } from "@core/agency";
+import { renderBi } from "@core/msg";
 import { endingOf, workingDaysAfter } from "@core/ending";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -82,7 +83,7 @@ describe("the file's ending", () => {
     COMMANDS.recordStep(st, broker, id, "decision:pai", { ref: "PAI-CA-26-0918", kind: "released" });
     // customs' list and its agencies card, the importer's and the broker's plan, and the file's events read it from here
     expect(decisionOf(st, file(id), pai)).toMatchObject({ kind: "released", ref: "PAI-CA-26-0918", by: "p-khalid", from: "record" });
-    expect(agencyDecides(st, file(id)).en).toMatch(/decided: released \(PAI-CA-26-0918\)/i);
+    expect(agencyDecidesSaid(st, file(id)).map((m) => renderBi(m).en).join(" ")).toMatch(/decided: released \(PAI-CA-26-0918\)/i);
   });
 
   it("the supplier can't record a step, nor anyone before the filing; a step is recorded once, with a reference", () => {

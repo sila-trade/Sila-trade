@@ -77,12 +77,19 @@ const arStops = (x: string) => x
   // (a word the copy runs into the next, "أجزاءأجهزة إنارة" for "أجزاء أجهزة إنارة": "أجزاء" never takes a word opening
   // on a hamza after it, only its pronoun, "أجزاؤها"; four lines of the copy, D811)
   .replace(/أجزاء(?=[أآإ])/g, "أجزاء ")
+  // (and the copy's Latin commas: one between Arabic words is the Arabic comma, "فن الرسم والخط, جرافيك"; one after
+  // "أو" is a slip, "البند 48.01 أو, 48.03"; run C19b, the file's name in the supplier's e-mail)
+  .replace(/(^|\s)([أا]و)\s*[,،]\s*(?=\d)/g, "$1$2 ")
+  .replace(/([\u0621-\u064A\u0660-\u0669)])\s*,\s*(?=[\u0621-\u064A(])/g, "$1، ")
+  .replace(/\s*[,،]\s*\)/g, ")")
   .replace(/،(\s*،)+/g, "،")
   .replace(/\s*([،؛])\s*/g, "$1 ")
   // and its brackets: a space before one that follows a word, none inside one against a word ("راوترز(موجه مسارات)",
   // "هوبز ( موزع)"; manual run 4, M59). Its "و" stays apart where the tariff prints it so (the owner, 10 November).
   // (letters only: the Arabic comma shares their block)
   .replace(/([\u0621-\u064A])\(/g, "$1 (")
+  // (and after one a word runs into, "(عربات تعليم المشي)كراسي أطفال" in 9401.80.19's GCC description; run C12)
+  .replace(/\)(?=[\u0621-\u064A])/g, ") ")
   .replace(/\(\s+(?=[\u0621-\u064A\w])/g, "(").replace(/([\u0621-\u064A\w])\s+\)/g, "$1)")
   .trimEnd();
 const tidy = (d: TariffData) => {
@@ -226,6 +233,9 @@ const FOOTWEAR = ["6402", "6403", "6404"];
 // refined sunflower, soya, palm and corn oil, then the crude
 const COOKING_OIL = ["151219", "150790", "151190", "151529", "1512", "1507", "1511", "1515"];
 const TABLEWARE = ["691110", "6912", "392410", "7013"];
+// valves for pipes (84.81): a ball, gate, globe, butterfly, plug or needle valve is among its "other appliances" (8481.80,
+// the HS notes to 84.81), Kuwait's other line of it ("ball valve" found getters and engine valves first, manual run C14)
+const PIPE_VALVE = ["848180909999", "848180"];
 const CHICKEN = ["020711", "020712", "020713", "020714", "010511", "010594"];
 const TRADE_NAMES: Record<string, string[]> = {
   peppercorn: ["090411"], peppercorns: ["090411"],
@@ -233,6 +243,8 @@ const TRADE_NAMES: Record<string, string[]> = {
   smartphone: ["851713"], smartphones: ["851713"], mobile: ["851713"], iphone: ["851713"],
   laptop: ["847130"], laptops: ["847130"], notebook: ["847130"],
   tyre: ["4011"], tyres: ["4011"], tire: ["4011"], tires: ["4011"],
+  // a valve or tap by itself is one for pipes, boilers and tanks (84.81), before an engine's or a machine's own valves
+  valve: ["8481"], valves: ["8481"],
   ghee: ["040590"], fridge: ["8418"], refrigerator: ["8418"], conditioner: ["8415"], conditioners: ["8415"],
   // chicken is the fowl of the species Gallus domesticus: its meat (0207.11 to .14) and the live birds (0105.11, 0105.94),
   // not the turkeys, ducks and geese of the rest of 02.07 ("whole chicken" found only those, manual run 15, M157)
@@ -240,6 +252,12 @@ const TRADE_NAMES: Record<string, string[]> = {
   vitrified: ["690721"],
   // medicines by their form and kind: in measured doses (3004), antibiotics among them (3004.20, 3003.20 in bulk)
   tablets: ["3004"], capsules: ["3004"], antibiotic: ["300420", "300320"], antibiotics: ["300420", "300320"],
+  medicine: ["3004"], medicines: ["3004"], medicament: ["3004"], medicaments: ["3004"],
+  // a medicine by its active ingredient, where that is no antibiotic, hormone, alkaloid or vitamin (each its own
+  // subheading): the other medicaments of 3004.90 (run C11: "paracetamol tablets" found penicillin first)
+  paracetamol: ["300490"], acetaminophen: ["300490"], ibuprofen: ["300490"], diclofenac: ["300490"], aspirin: ["300490"],
+  metformin: ["300490"], omeprazole: ["300490"], atorvastatin: ["300490"], amlodipine: ["300490"], losartan: ["300490"],
+  cetirizine: ["300490"], loratadine: ["300490"], analgesic: ["300490"], analgesics: ["300490"],
   // the capsicum fruits of 0904.2, by their trade names
   chilli: ["09042"], chili: ["09042"], chillies: ["09042"], paprika: ["09042"], cayenne: ["09042"],
   // swine's meat by its trade names (the tariff says "swine", and "pork" taken for a slip of "cork" finds stoppers)
@@ -286,6 +304,10 @@ const TRADE_PHRASES: Record<string, string[]> = {
   // 3D printers are machines for additive manufacturing (84.85, HS 2022); e-liquids are nicotine products for inhalation
   "3d printer": ["8485"], "3d printers": ["8485"], "3d printing": ["8485"],
   "full cream milk": ["040120"], "full fat milk": ["040120"], "whole milk": ["040120"],
+  // cotton yarn as mills buy it, not put up for retail sale (52.05; under 85 % cotton, 52.06), before the retail put-ups
+  // of 52.07: its lines name only the yarn's count, so "cotton yarn" found cotton waste first (manual run C14)
+  "cotton yarn": ["5205", "5206", "5207"], "cotton yarns": ["5205", "5206", "5207"],
+  "ball valve": PIPE_VALVE, "gate valve": PIPE_VALVE, "globe valve": PIPE_VALVE, "butterfly valve": PIPE_VALVE, "plug valve": PIPE_VALVE, "needle valve": PIPE_VALVE,
   "vape liquid": ["240412", "240419"], "vape juice": ["240412", "240419"], "fish powder": ["030910"],
   // everyday goods (TRADE_NAMES); a phrase matches at a word's start, its plural too ("frying pans")
   "frying pan": COOKWARE, "cooking pot": COOKWARE, "cooking pan": COOKWARE, "pots and pans": COOKWARE, "non stick": COOKWARE,
@@ -635,7 +657,62 @@ export function officialAr(l: KwLine): string {
   return head && own ? `${head} - ${own}` : head || own;
 }
 
+/**
+ * The names lines under different headings share as their own words name them (ownName): fresh 0302.14 and frozen 0303.13
+ * are both "Atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)", only their headings telling them apart. Once
+ * per tariff (run C16, N194: a file of fresh salmon read as the frozen line's name).
+ */
+let shared: { of: Source; names: Map<string, Set<string>> } | null = null;
+const sameName = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "");
+function sharedNames(): Map<string, Set<string>> | undefined {
+  if (!full) return undefined;
+  if (shared?.of !== full) {
+    const src = full, names = new Map<string, Set<string>>();
+    src.d.lines.forEach(([code], i) => { const k = sameName(ownName(lineAt(src, i)).en); names.set(k, (names.get(k) ?? new Set()).add(code.slice(0, 4))); });
+    shared = { of: src, names };
+  }
+  return shared.names;
+}
+
+/**
+ * A line's name: its own words, or the levels' above it where its own say little (ownName); where another heading's line
+ * reads the same, its heading's words before it, as the search's list puts them (namesOf): "Fish, fresh or chilled:
+ * atlantic salmon …", never the frozen line's name for fresh salmon (run C16, N194). Under its heading (`underHeading`)
+ * the heading is said already.
+ */
 export function lineName(l: KwLine, underHeading = false, uncut = false): Bi {
+  const own = ownName(l, underHeading, uncut);
+  return underHeading ? own : { ...own, en: inCondition(l, own.en) };
+}
+
+/**
+ * The goods' condition its heading states, where the line's own words share a name with another heading's line and only
+ * the heading tells them apart: fresh or chilled 0302.14 and frozen 0303.13 salmon, fresh 0203 and cured 0210 hams. A
+ * heading that mixes them ("fresh, chilled, frozen or dried") or names one only to exclude it ("not frozen") says none.
+ */
+type Condition = "live" | "chilled" | "fresh" | "frozen" | "freshFrozen" | "cured" | "dried";
+function conditionOf(l: KwLine): Condition | undefined {
+  const h = l.heading.en.split(";")[0].replace(/,\s*(excluding|other than|except)\b.*$/i, "").toLowerCase();
+  if (/\bnot frozen\b/.test(h)) return undefined;
+  const has = (w: string) => new RegExp(`\\b${w}\\b`).test(h);
+  if (/^(other )?live\b/.test(h)) return "live";
+  if (has("salted") || has("in brine") || has("smoked")) return "cured";
+  if (has("dried")) return has("fresh") || has("frozen") ? undefined : "dried";
+  if (has("fresh") && has("frozen")) return "freshFrozen";
+  if (has("frozen")) return "frozen";
+  if (has("chilled")) return "chilled";
+  if (has("fresh")) return "fresh";
+  return undefined;
+}
+/** A line's English name with the condition its heading states, where another heading's line reads the same (conditionOf):
+ * "Fresh or chilled Atlantic salmon (Salmo salar)…", never the frozen line's name for fresh salmon (run C16, N194). */
+function inCondition(l: KwLine, en: string): string {
+  const headings = sharedNames()?.get(sameName(ownName(l).en)), state = headings && headings.size > 1 ? conditionOf(l) : undefined;
+  if (!state || /^(live|fresh|chilled|frozen|dried|salted|smoked)\b/i.test(en)) return en;
+  return fragment(msg("tariff.inCondition", { state: { key: state }, name: { text: { en: lowerFirst(en), ar: "" } } })).en;
+}
+
+function ownName(l: KwLine, underHeading = false, uncut = false): Bi {
   const vague = vagueWords;
   const letters = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "").replace(/s/g, ""); // "carcases" and "carcasses" alike
   // (`uncut`: no level cut short, for the goods' whole name, goodsName)
@@ -669,8 +746,20 @@ export function lineName(l: KwLine, underHeading = false, uncut = false): Bi {
     // appliances…") names only its first one: a line naming its own goods ("Other electric heating appliances") reads
     // alone, never under that first one (an electric kettle's line read "Electric instantaneous or storage water
     // heaters…" to its supplier, 7 November)
+    // a level naming a form of the heading's goods without their material ("Single yarn, of uncombed fibres" under
+    // "Cotton yarn (other than sewing thread)…"): the heading's material before the goods' word, "Single cotton yarn, of
+    // uncombed fibres" (a shipment of cotton yarn read "single yarn, of uncombed fibres"; manual run C14)
+    const kind = (() => {
+      if (!ctx || underHeading || ctx === first(l.heading.en)) return ctx;
+      // (the heading opens on the material and the goods alone, two words, and the level names those goods after a
+      // word of its own: "Single yarn", never "Horses for…" under "Live horses")
+      const lead = /^([A-Z][a-z]+) ([a-z]{3,})$/.exec(l.heading.en.split(/[(,;:]/)[0].trim());
+      if (!lead || /^(other|live|parts?)$/i.test(lead[1])) return ctx;
+      const at = new RegExp(`^(\\S+(?: \\(\\w+\\))?(?: or \\w+)?) (${lead[2]})(?=,|$)`).exec(ctx);
+      return at && !new RegExp(`\\b${lead[1]}\\b`, "i").test(ctx) ? `${at[1]} ${lower(lead[1])} ${ctx.slice(at[1].length + 1)}` : ctx;
+    })();
     const listHead = !!ctx && !underHeading && ctx === first(l.heading.en) && /;/.test(l.heading.en) && ![l.sub, l.group].some((x) => x && first(x) === ctx);
-    en = !ctx ? d || first(l.heading.en) : listHead && othersNamed(d) ? d : !d || letters(ctx).includes(letters(d)) ? ctx : `${ctx}: ${lower(d)}`;
+    en = !ctx ? d || first(l.heading.en) : listHead && othersNamed(d) ? d : !d || letters(ctx).includes(letters(d)) ? kind! : `${kind}: ${lower(d)}`;
   } else {
     // a cut or a part that doesn't say of what ("Frozen breasts", "Fillets"): the level above that does ("Of fowls of
     // the species Gallus domesticus") follows it
@@ -721,6 +810,10 @@ export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
  * What a shipment carries, named from its tariff lines in both languages: one line by its own name, two together,
  * more by the first and how many others. Nothing typed: the tariff's own words.
  */
+/** A goods line by the tariff's own name for it, where the tariff has its line: never the line as typed, its batch and
+ * dates, in what an agency or customs is told of it (runs C16 and C17, "Long-life whole milk …, batch NJ-M-2709, produced
+ * …"); the line's own words where the tariff lacks it. */
+export const tariffNamed = (l: { hs?: string; desc: Bi }): Bi => { const kw = l.hs ? lineOf(l.hs) : undefined; return kw ? goodsName([kw]) : l.desc; };
 export function goodsName(kw: KwLine[], whole = false): Bi {
   // (the same lines are named the same until the tariff changes: a state of many files names each set once)
   // (`whole`: the English name not cut at 48 characters, "Chandeliers and other electric ceiling or wall lighting
@@ -816,7 +909,7 @@ function nameOf(kw: KwLine[], whole = false): Bi {
   const partsOf = (l: KwLine, words = "Parts") => { const h = sentence(short(l.heading.en, 0, true)); return /^parts?\b/i.test(h) ? h : `${words} of ${lowerFirst(h)}`; };
   // a line's English name: lineName's, without what is only about the lines beside it ("Other", "other than …")
   const named = (l: KwLine): string => {
-    const n = lineName(l, false, whole);
+    const n = ownName(l, false, whole);
     // (the Arabic's "غيرها من …" tells a line that names its own goods after its "Other")
     const a = l.desc.ar.trim().replace(/ـ/g, "").replace(/^من\s+(?=\S{3,})/, "");
     const said = sentence(short(n.en));
@@ -844,8 +937,8 @@ function nameOf(kw: KwLine[], whole = false): Bi {
       ? sentence(short(d.replace(/^others?\s+(\p{L})/iu, (_, c: string) => c.toUpperCase()))) : undefined;
     const noun = (ownEn?.split(/\s+(?:of|for|with|containing|in|not|used|whether|weighing|having|exceeding)\b|[,(:…]/i)[0].trim().split(/\s+/).pop() ?? "").toLowerCase();
     if (ownEn && othersAr && noun && !/^(products?|articles?|goods|items?|materials?|things?|substances?|preparations?|others?)$/.test(noun) && (/^others?\b/i.test(said) || !bare(said).includes(bare(noun))))
-      return ownEn;
-    return en;
+      return inCondition(l, ownEn);
+    return inCondition(l, en);
   };
   const name = (l: KwLine): Bi => {
     let en = madeWhole(named(l));
@@ -925,7 +1018,7 @@ export function agencyRef(id: number): Bi {
 function agencyShort(id: number): Bi {
   // by the body the tariff's number stands for (law.ts): PAI's departments as the one KUCAS approval
   const body = BODY_BY_KGAC[id];
-  if (body && authorityOf(body) === "pai") return fragment(msg("tariff.paiKucas", { pai: { text: bodyShort("pai") } }));
+  if (body && authorityOf(body) === "pai") return fragment(msg("tariff.paiKucas", { pai: { body: "pai" } }));
   if (body === "pafn" || body === "paaf") return bodyShort(body);
   const n = agencyName(id);
   return { en: n.en, ar: n.ar.split(/\s+[–-]\s+/)[0] };

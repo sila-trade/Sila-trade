@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { useSay } from "./bits";
-import { btn, cx, field, label, Modal, Select } from "../ui";
+import { btn, cx, field, label, Modal, Select, Btn } from "../ui";
 import type { Me } from "@/lib/sila/me";
 import { nameBroker } from "@/lib/sila/store";
 import { canNameBroker } from "@/lib/sila/policy";
@@ -10,7 +10,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { appointedByWords, brokerageTakesWords, nameBrokerForWords } from "@/lib/sila/org-words";
 import { brokersToName } from "@/lib/sila/engine";
 import { T_NAME_BROKER_UI } from "@/lib/sila/trade-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -28,13 +28,12 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const byEmail = pick === "__email";
-  const ok = byEmail ? isEmail(email) : !!pick;
   if (!canNameBroker(s, me.actor)) return null;
   const go = async () => { if (await nameBroker(me.actor, s.id, byEmail ? { email: email.trim(), ...(name.trim() ? { name: name.trim() } : {}) } : pick)) { onClose(); } };
   return (
     <Modal open={open} onClose={onClose} title={say(nameBrokerForWords(s.id))}
       footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!ok} onClick={go} className={btn.primary}>{say(T_NAME_BROKER_UI.nameTheBroker)}</button></>}>
+        <Btn wait={needOf([[byEmail ? !isEmail(email) : !pick, byEmail ? T_NAME_BROKER_UI.itsEMail : T_NAME_BROKER_UI.customsBrokerage]])} onClick={go} className={btn.primary}>{say(T_NAME_BROKER_UI.nameTheBroker)}</Btn></>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{say(brokerageTakesWords(st, s.importer))}</p>
         <div>

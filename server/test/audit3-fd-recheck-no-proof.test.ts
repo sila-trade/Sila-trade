@@ -82,10 +82,10 @@ describe("DOC-011: no review after signing (the owner, 8 December) (belongs in r
 });
 
 describe("HLD-004: the refusals O15 leaves unreachable are marked; the opener's refusal guards it", () => {
-  it("a broker opening a file for its client is refused client_opens", () => {
+  it("a broker opening a file for a client that hasn't appointed it is refused client_opens; the importer_arranges refusal is marked", () => {
     const src = web("lib/sila/actions.ts");
-    expect(src).toMatch(/unreachable likewise under O15, client_opens/);
-    expect(() => COMMANDS.createShipment(st, { org: "mirqab", person: "p-mona" }, { importer: "gulf", broker: "mirqab" } as never))
+    expect(src).toMatch(/leaves the clearance to no one; arrangeClearance\s*\/\/ reaches it too: audit HLD-004/);
+    expect(() => COMMANDS.createShipment(st, { org: "mirqab", person: "p-mona" }, { importer: "kap", broker: "mirqab" } as never))
       .toThrow(expect.objectContaining({ code: "client_opens" }));
   });
 });

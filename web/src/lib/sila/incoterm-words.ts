@@ -1,49 +1,49 @@
+import { termsWords } from "./catalog";
 import { msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
 import { landIn, landInMsg } from "./engine";
 import { HOME } from "./home";
 import { INCOTERMS } from "./incoterms";
 import type { Mode } from "./types";
+import { modeTerms, termOf } from "./mode-words";
+import { catalogued } from "./catalogued";
 
 // What the new-shipment form says of each Incoterms 2020 rule (components/sila/new-shipment.tsx): who does what under
 // it, for the way the goods travel, as a function of the mode and the home country.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /**
  * Every Incoterms 2020 rule, whatever the way the goods travel, each in a line, by who books and pays the main
  * transport: the importer under E and F terms, the supplier under C and D terms. A sea rule chosen for air or road
  * says so, and names the rule ICC gives for that transport; the contract still decides.
  */
-const CARRIAGE_NOUN: Record<Mode, Bi> = { sea: b("sea freight", "الشحن البحري"), air: b("air freight", "الشحن الجوي"), land: b("trucking", "النقل البري") };
-const BY: Record<Mode, Bi> = { sea: b("sea", "البحري"), air: b("air transport", "النقل الجوي"), land: b("road transport", "النقل البري") };
 /** a sea rule on a file by air or road: said to be one, with the rule for any transport in its place */
 const seaRule = (m: Mode, h: Bi, instead: string): Bi => m === "sea" ? h
-  : renderBi(msg("incoterm.seaRule", { h: { text: h }, instead: { code: instead }, by: { text: BY[m] } }));
+  : renderBi(msg("incoterm.seaRule", { h: { text: h }, instead: { code: instead }, by: termOf(m, "transport") }));
 // the supplier pays the main carriage to Kuwait (CFR, CPT), and the insurance too (CIF, CIP)
-const supplierPays = (m: Mode, insured: boolean): Bi => renderBi(msg("incoterm.supplierPays", { carriage: { text: CARRIAGE_NOUN[m] }, insured: { key: insured ? "yes" : "no" }, land: { text: landIn(HOME.country) } }));
-const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode) => Bi> = {
-  EXW: () => b("You collect the goods at the supplier's premises", "تستلمون البضاعة من مقر المورد"),
-  FCA: (m) => m === "sea" ? b("The supplier hands the goods to your forwarder in its country", "يسلّم المورد البضاعة لوكيل شحنكم في بلده")
-    : m === "air" ? b("The supplier hands the goods to your forwarder or airline", "يسلّم المورد البضاعة لوكيل شحنكم أو شركة الطيران")
-      : b("The supplier hands the goods to your trucking company", "يسلّم المورد البضاعة لشركة النقل التي تختارونها"),
-  FAS: (m) => seaRule(m, m === "sea" ? b("The supplier places the goods alongside the ship you book", "يضع المورد البضاعة بجانب السفينة التي تحجزونها")
-    : b("The supplier places the goods alongside the transport you book", "يضع المورد البضاعة بجانب النقل الذي تحجزونه"), "FCA"),
-  FOB: (m) => seaRule(m, m === "sea" ? b("The supplier loads the goods on the ship you book", "يحمّل المورد البضاعة على السفينة التي تحجزونها")
-    : b("The supplier loads the goods on the transport you book", "يحمّل المورد البضاعة على النقل الذي تحجزونه"), "FCA"),
-  CFR: (m) => seaRule(m, supplierPays(m, false), "CPT"),
-  CIF: (m) => seaRule(m, supplierPays(m, true), "CIP"),
+// (`client`: said to the customs broker opening the file for its client)
+const supplierPays = (m: Mode, insured: boolean, client = false): Bi => renderBi(msg("incoterm.supplierPays", { carriage: termOf(m, "freight"), insured: { key: insured ? "yes" : "no" }, land: { text: landIn(HOME.country) }, buyer: { key: client ? "client" : "you" } }));
+// (the F rules by sea name the vessel the buyer books, or charters for goods in bulk: run C18, where the buyer's
+// charter read as a booking; mode-words.ts carriageOf)
+const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode, bulk: boolean, client: boolean) => Bi> = {
+  EXW: (_m, _b, client) => client ? catalogued("incotermWords.t1") : catalogued("incotermWords.t2"),
+  FCA: (m, _b, client) => renderBi(msg("incoterm.handed", { to: { text: client ? modeTerms(m).clientHandedTo : modeTerms(m).handedTo } })),
+  FAS: (m, bulk, client) => seaRule(m, renderBi(msg("incoterm.alongside", { craft: { text: modeTerms(m === "sea" ? { mode: m, bulk } : undefined)[client ? "clientBooks" : "youBook"] } })), "FCA"),
+  FOB: (m, bulk, client) => seaRule(m, renderBi(msg("incoterm.onBoard", { craft: { text: modeTerms(m === "sea" ? { mode: m, bulk } : undefined)[client ? "clientBooks" : "youBook"] } })), "FCA"),
+  CFR: (m, _b, client) => seaRule(m, supplierPays(m, false, client), "CPT"),
+  CIF: (m, _b, client) => seaRule(m, supplierPays(m, true, client), "CIP"),
   // by sea, the C rules for any transport pass the risk when the goods reach the first carrier, not on board
-  CPT: (m) => m === "sea" ? renderBi(msg("incoterm.HINTS.1", { country: { msg: landInMsg(HOME.country) } }))
-    : supplierPays(m, false),
-  CIP: (m) => m === "sea" ? renderBi(msg("incoterm.HINTS.2", { country: { msg: landInMsg(HOME.country) } }))
-    : supplierPays(m, true),
-  DAP: () => renderBi(msg("incoterm.HINTS.3", { country: { msg: landInMsg(HOME.country) } })),
-  DPU: () => renderBi(msg("incoterm.HINTS.4", { country: { msg: landInMsg(HOME.country) } })),
+  CPT: (m, _b, client) => m === "sea" ? renderBi(msg("incoterm.HINTS.1", { country: { msg: landInMsg(HOME.country) }, buyer: { key: client ? "client" : "you" } }))
+    : supplierPays(m, false, client),
+  CIP: (m, _b, client) => m === "sea" ? renderBi(msg("incoterm.HINTS.2", { country: { msg: landInMsg(HOME.country) } }))
+    : supplierPays(m, true, client),
+  DAP: (_m, _b, client) => renderBi(msg("incoterm.HINTS.3", { country: { msg: landInMsg(HOME.country) }, buyer: { key: client ? "client" : "you" } })),
+  DPU: (_m, _b, client) => renderBi(msg("incoterm.HINTS.4", { country: { msg: landInMsg(HOME.country) }, buyer: { key: client ? "client" : "you" } })),
   DDP: () => renderBi(msg("incoterm.HINTS.5", { country: { msg: landInMsg(HOME.country) } })),
 };
-/** The rules a file may be opened on, in the table's order: all of them, by any transport. */
-export const incotermChoices = (m: Mode) => INCOTERMS.map((k) => ({ k: k as string, hint: HINTS[k](m) }));
+/** The rules a file may be opened on, in the table's order: all of them, by any transport. `client`: said to the
+ * customs broker opening the file for its client. */
+export const incotermChoices = (m: Mode, bulk = false, client = false) => INCOTERMS.map((k) => ({ k: k as string, hint: HINTS[k](m, m === "sea" && bulk, client) }));
 
 /** A rule as its help names it: "FOB (Incoterms 2020)". */
-export const incotermTitle = (rule: string): Bi => fragment(msg("credit.creditDetails.2", { term: { code: `${rule}` } }));
+export const incotermTitle = (rule: string): Bi => fragment(msg("credit.creditDetails.2", { term: { text: termsWords({ incoterm: rule }) } }));

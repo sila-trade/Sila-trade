@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import { z } from "zod";
 import type { Config } from "../config";
 import { execute, HttpError, systemCaller } from "../core/execute";
-import { canSetCustomsCode } from "@core/policy";
+import { awaitsVerification, canSetCustomsCode } from "@core/policy";
 import { billingSet } from "@core/env";
 import type { Bus } from "../http/bus";
 import { sendError, who } from "../http/caller";
@@ -18,6 +18,8 @@ import { gateway, simulated } from "../pay/setup";
 // balance (the core's toppedUp, once per payment: its row's id is the payment's). Off unless PAYMENTS is set.
 
 /** The largest single payment: KD 5,000. */
+// (a page of Sila's to come back to: a path on this site, never "//host", which a browser reads as another site's address)
+export const BACK = /^\/(?!\/)[A-Za-z0-9/_-]{0,200}$/;
 const MOST = 5_000_000;
 
 export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus) {
@@ -44,7 +46,9 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const b = billingSet(), g = gateway();
     if (!g || !b) throw new HttpError(409, "payments_off");
     if (w.kind !== "seat" || w.key || !canSetCustomsCode({ orgs: { [w.org.id]: w.org }, people: { [w.person.id]: w.person } }, w.caller.actor)) throw new HttpError(403, "not_yours");
-    const q = z.object({ amount: z.number().int().min(b.fee).max(MOST), method: z.enum(["knet", "card"]), back: z.string().regex(/^\/[A-Za-z0-9/_-]{0,200}$/) }).strict().safeParse(req.body);
+    // (no top-up before Sila verifies the company: the owner, 21 December; policy.ts canTopUp)
+    if (awaitsVerification({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(409, "unverified");
+    const q = z.object({ amount: z.number().int().min(b.fee).max(MOST), method: z.enum(["knet", "card"]), back: z.string().regex(BACK) }).strict().safeParse(req.body);
     if (!q.success) throw new HttpError(422, "invalid");
     if (!(await hit(pool, LIMITS.pay(w.person.id)))) throw new HttpError(429, "too_many_attempts");
     const started = await g.start({
@@ -65,7 +69,7 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!id) throw new HttpError(422, "invalid");
     const p = await g.read(id);
     const ok = await credit(p);
-    const back = p.back && /^\/[A-Za-z0-9/_-]{0,200}$/.test(p.back) ? p.back : "/trade/settings/";
+    const back = p.back && BACK.test(p.back) ? p.back : "/trade/settings/";
     return reply.redirect(`${back}?payment=${ok ? "paid" : p.state}`, 303);
   });
 

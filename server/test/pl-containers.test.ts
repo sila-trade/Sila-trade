@@ -47,7 +47,8 @@ describe("a food packing list names the container of each item where there is mo
     const c = pafn(id)!;
     expect(c.state).toBe("fail");
     expect(c.doc).toBe("PL");
-    expect(c.detail.en).toMatch(/Frozen chicken cuts and Frozen chicken wings/);
+    // (each item by its place on the packing list and the tariff's name for its goods, never as typed: G3)
+    expect(c.detail.en).toMatch(/named for item 1, Frozen .+ and item 2, Frozen /);
   });
 
   it("passes when each item names its container, and asks nothing of a file in one container", () => {

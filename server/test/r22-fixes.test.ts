@@ -3,6 +3,7 @@ import { COMMANDS, blEdits } from "@core/actions";
 import { FORM } from "./form";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
+import { fragment } from "@core/msg";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -408,7 +409,7 @@ describe("the importer booking its own carriage is offered the booking's dates (
     expect(p.title).toBe("Book the carriage");
     expect(p.body).toMatch(/Add the dates once booked/);
     // the act its body names is its button: the booking's dates; a forwarder it booked with is named on its own
-    expect(p.primary).toEqual({ kind: "dates", label: "Add the booking's dates" });
+    expect(p.primary).toEqual({ kind: "dates", label: "Add the dates of the booking" });
     expect(p.secondary).toEqual({ kind: "details", label: "Name your forwarder", only: "forwarder" });
   });
 });
@@ -436,6 +437,9 @@ describe("a duty-free claim names the goods' country before the agreement (manua
     expect(originLine(c).ar).toBe("إعفاء من الرسوم بوصفها سلعاً عربية منشؤها العراق ضمن منطقة التجارة الحرة العربية الكبرى: رمل سيليكا مغسول");
     const gcc = { group: "gcc", country: "OM", lines: [{ desc: { en: "Tomatoes", ar: "طماطم" } }], proofs: [] } as never;
     expect(originLine(gcc).en).toBe("Duty-free as GCC national products of Oman: tomatoes");
+    // (goods the tariff has a line for by its name, never as typed with their batch and dates: run C17)
+    const milk = { group: "gcc", country: "SA", lines: [{ hs: "040120910000", desc: { en: "Long-life whole milk (UHT), batch NJ-M-2709, best before 29 Mar 2028", ar: "حليب، تشغيلة NJ-M-2709" } }], proofs: [] } as never;
+    expect(`${originLine(milk).en} ${originLine(milk).ar}`).not.toMatch(/NJ-M-2709|best before/);
   });
 });
 
@@ -472,6 +476,6 @@ describe("money is written by one formatter, prices to their own decimals (manua
     expect(goods.v.en).toMatch(/ at USD 9\.60( · |$)/);
     expect(goods.v.ar).toMatch(/بسعر USD 9\.60( · |$)/);
     const now = { ...(pf as object), lines: [{ desc: { en: "Dried apricots", ar: "مشمش مجفف" }, qty: 1800, unit: "carton", unitPrice: 9.65, value: 17370 }], total: 17370 } as never;
-    expect(versionChanges(pf, now)?.en).toMatch(/unit price 9\.60 → 9\.65/);
+    expect(fragment(versionChanges(pf, now)!).en).toMatch(/unit price 9\.60 → 9\.65/);
   });
 });

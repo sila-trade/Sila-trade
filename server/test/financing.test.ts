@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { presentationAnswerWords } from "@core/bank-words";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
 import { dueFrom, heldBy, murabahaContractRef } from "@core/bank";
@@ -316,6 +317,10 @@ describe("financing by the importer's bank", () => {
     // the importer pays nothing now: its step is the bank's sale to agree, said once (R5 by hand on Test, 4 November)
     const p = planOf("kap");
     expect(p).toMatchObject({ tone: "do", title: "Agree Qibla Bank's Murabaha sale" });
+    // (the bank has bought the goods by now, with the documents it took up: run C19)
+    const said = presentationAnswerWords(st, st.shipments.find((y) => y.id === FILE)!, x)?.what;
+    expect(said?.en).toMatch(/The bank, having bought the goods with the documents, sells them to you/);
+    expect(said?.en).not.toMatch(/The bank buys/);
     expect(p?.body).not.toMatch(/\bPay\b|pay Qibla/);
     // (the title names the bank: its line says "the bank's Murabaha", once; D570)
     expect(p?.body.match(/Under the bank's Murabaha/g)).toHaveLength(1);

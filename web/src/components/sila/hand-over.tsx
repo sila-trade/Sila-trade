@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, Select, tap } from "../ui";
+import { btn, cx, field, Select, tap, Btn } from "../ui";
 import { useSay } from "./bits";
-import { handable, handedBy } from "@/lib/sila/engine";
+import { handable, handedBy, heldBy } from "@/lib/sila/engine";
 import { handTargets, takesBack } from "@/lib/sila/policy";
 import { handOverCard } from "@/lib/sila/file-page";
 import type { PageBlock } from "@/lib/sila/page";
@@ -11,7 +11,7 @@ import { handOver, takeBack } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { HAND_OVER_UI } from "@/lib/sila/party-words";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { stillToCome } from "@/lib/sila/rows";
 
 /**
@@ -39,9 +39,8 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
   if (handedBy(s, me.org.id)) return null;
   if (!card) return null;
   const targets = handTargets(me.st, s, me.actor).filter((o) => !!me.st.orgs[o]);
-  const own = s.checklist.filter((i) => i.owner === me.org.id && handable(s, i) && stillToCome(i));
+  const own = s.checklist.filter((i) => heldBy(i, me.org.id) && handable(s, i) && stillToCome(i));
   const pick = to || (targets.length ? "" : "__new");
-  const ok = (pick === "__new" ? !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) : !!pick) && (only === null || only.length > 0);
   const send = async () => {
     if (await handOver(me.actor, s.id, pick === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: me.org.country } : pick, only ?? undefined)) setOpen(false);
   };
@@ -75,7 +74,7 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
               ))}
             </ul>}
           </fieldset>
-          <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{say(HAND_OVER_UI.handThemOver)}</button>
+          <Btn wait={needOf([[!pick, HAND_OVER_UI.to], [pick === "__new" && !f.name.trim(), HAND_OVER_UI.companyName], [pick === "__new" && !/\S+@\S+\.\S+/.test(f.email), UI.itsEmail], [only !== null && !only.length, HAND_OVER_UI.tickSome, "said"]])} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{say(HAND_OVER_UI.handThemOver)}</Btn>
           <p className="text-muted sm:col-span-2">{say(HAND_OVER_UI.itSendsThemForYou)}</p>
         </div>
       )}

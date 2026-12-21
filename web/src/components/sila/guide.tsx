@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucid
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
-import { agentOf, docOf, isOpen } from "@/lib/sila/engine";
+import { importerSeat, agentOf, docOf, isOpen } from "@/lib/sila/engine";
 import { sheetDuty } from "@/lib/sila/filing";
 import { canAmend, canAskAnotherBank, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
@@ -70,7 +70,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // it to the customs system, and the broker claims it on the declaration
   function exempting_(): React.ReactNode {
     const ex = s.dutyExempt;
-    if (ex && (me.org.id === s.importer || isBroker)) return null;
+    if (ex && (importerSeat(s, me.org.id) || isBroker)) return null;
     if (canRecordIndustry(me.st, s, me.actor)) {
       return <button onClick={() => setExempting("industry")} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(L_GUIDE_UI.recordPaiSExemption)}</button>;
     }

@@ -884,6 +884,8 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name} needs your proforma invoice · {file} | supplier | documents_asked | the act that sends it (catalogue) |
 | {name} opened a file for you: name your supplier | importer | notice only | the act that sends it (catalogue) |
 | {name} opened a file for you: name your supplier · {file} | importer | new_file | the act that sends it (catalogue) |
+| {name} opened a file for you | importer | notice only | the act that sends it (catalogue) |
+| {name} opened a file for you · {file} | importer | new_file | the act that sends it (catalogue) |
 | {name} paid against your proforma invoice | supplier | notice only | the act that sends it (catalogue) |
 | {name} paid against your proforma invoice · {file} | supplier | paid | the act that sends it (catalogue) |
 | {name} presented the documents to {name} · {file} | importer | update | the act that sends it (catalogue) |

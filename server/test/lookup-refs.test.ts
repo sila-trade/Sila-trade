@@ -28,12 +28,12 @@ describe("a transport document sent into a file", () => {
     expect(file(s.id).refs.cmr).toBe("CMR-26-7782");
   });
 
-  it("keeps a number the importer gave that the document doesn't contradict", () => {
+  it("a number the importer gave at opening gives way to the document's own: customs looks it up by the document's", () => {
     const s = file("SF-26-0389");
     const it = s.checklist.find((i) => i.type === "CMR")!;
     s.refs = { ...s.refs, cmr: "CMR-FROM-IMPORTER" };
     if (it.doc) { it.doc = undefined; it.state = "to_submit"; }
     FORM.submitDocument(st, by(it.owner), s.id, it.key, { name: "cmr.pdf", size: 1000 }, "link", undefined, { number: "CMR-26-7781" });
-    expect(file(s.id).refs.cmr).toBe("CMR-FROM-IMPORTER");
+    expect(file(s.id).refs.cmr).toBe("CMR-26-7781");
   });
 });

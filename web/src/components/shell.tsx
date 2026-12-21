@@ -116,7 +116,6 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/agency/questions", label: SHELL_NAV_UI.questions, icon: MessageSquareText, show: (me) => deskActsFor(me.org) },
     ] },
     { title: SHELL_NAV_UI.desk, items: [
-      { href: "/agency/settings", label: SHELL_NAV_UI.deskSettings, icon: SlidersHorizontal, show: (me) => me.admin && deskActsFor(me.org) },
     ] },
   ],
   admin: [

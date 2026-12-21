@@ -1,19 +1,21 @@
 "use client";
+import { clock } from "@/lib/sila/env";
 import { formType } from "@/lib/sila/doc-fields";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
 import { fmtNum, kwDayOf } from "@/lib/format";
-import { readDocument } from "@/lib/sila/engine";
+import { importerSeat, readDocument, owedBy, senderOf } from "@/lib/sila/engine";
 import { modeTerms } from "@/lib/sila/mode-words";
 import { agentAsk, departureDateAsk } from "@/lib/sila/entry-words";
 import { DOC_GROUPS, givesSailing, issuesOriginals } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { shareAsk, submitDocument } from "@/lib/sila/store";
 import { ShareAsked } from "./checklist";
+import { shareTargets } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, cx, label, Modal } from "../ui";
+import { btn, cx, label, Modal, Btn } from "../ui";
 import { submitOpen, useTx, useSay } from "./bits";
 import { addedForWords, docForFileWords, pagesWords } from "@/lib/sila/upload-words";
 import { onDay, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
@@ -66,7 +68,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const preview = useMemo(() => {
     if (!it) return null;
     const flaws = (s.demoFlaws ?? []).filter((f) => FLAW[it.type] === f);
-    return readDocument(s, it.type, me.org.id, me.person.id, new Date().toISOString(), { flaws });
+    return readDocument(s, it.type, me.org.id, me.person.id, new Date(clock()).toISOString(), { flaws });
   }, [s, it, me]);
 
   // closed and opened again, or for another document: from the start, with no file chosen
@@ -114,9 +116,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entered ? formRequires(me.st, s, it.type, entered) : [];
   const entryWrong = (LIVE ? (entered ? entryProblem(formType(s, it.type), entered, tx, codesAt(me.st, s, it.type, it.part), me.org.id === s.exporter, s.payment, !!s.bulk) ?? (lawMissing(entered, law).length ? say(SUBMIT_UI.fillTheFieldsMarkedRed) : null) : say(SUBMIT_UI.chooseTheFileFirst)) : null)
-    ?? (sailOk ? null : !sail.etd ? tx(departureDateAsk(s.mode).en, departureDateAsk(s.mode).ar)
+    ?? (sailOk ? null : !sail.etd ? tx(departureDateAsk(s).en, departureDateAsk(s).ar)
       : !sail.eta ? say(SUBMIT_UI.giveTheExpectedArrivalFrom)
-      : sail.eta < sail.etd ? say(SUBMIT_UI.theArrivalCanTBe) : tx(agentAsk(s.mode).en, agentAsk(s.mode).ar));
+      : sail.eta < sail.etd ? say(SUBMIT_UI.theArrivalCanTBe) : tx(agentAsk(s).en, agentAsk(s).ar));
   const rows: [string, string][] = [
     [say(SUBMIT_UI.number), preview.number],
     ...(preview.total !== undefined ? [[say(SUBMIT_UI.total), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),
@@ -130,17 +132,16 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
     <>
       <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{sentBack(it) ? say(SUBMIT_UI.sendACorrection) : !isOpen(it) && it.type === "LC" && me.org.kind === "bank" ? say(SUBMIT_UI.sendAnAmendment) : !isOpen(it) ? say(SUBMIT_UI.sendACorrectedVersion) : say(SUBMIT_UI.submit)} · {L(it.label)}</>}
         footer={phase === "read" ? <>
-          {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button>
-          <button disabled={!sailOk || !!entryWrong} onClick={() => setSign(true)} className={btn.primary}>{say(SUBMIT_UI.signAndSendIntoThe)}</button>
+          <Btn wait={entryWrong} onClick={() => setSign(true)} className={btn.primary}>{say(SUBMIT_UI.signAndSendIntoThe)}</Btn>
         </> : undefined}>
         <div className="space-y-4">
           <div className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12.5px] text-muted">
-            <span className="ltr font-mono text-[12px] text-fg">{s.id}</span> · {L(s.goods)}
+            <div className="line-clamp-2"><span className="ltr font-mono text-[12px] text-fg">{s.id}</span> · {L(s.goods)}</div>
             {rule && <div className="mt-1 text-[12px]">{L(ruleNote(rule, s, me.st))}</div>}
             {reasonNow(it) && <div className="mt-1.5 text-[12px] font-medium text-bad">{L(reasonNow(it)!)}</div>}
             {/* another party's document, added because it won't send it in Sila: recorded as received from it outside Sila */}
-            {it.owner !== me.org.id && <div className="mt-1.5 text-[12px] font-medium text-fg">{say(addedForWords(me.st.orgs[it.owner]?.short))}</div>}
+            {!owedBy(s, me.org.id, it) && <div className="mt-1.5 text-[12px] font-medium text-fg">{say(addedForWords(me.st.orgs[senderOf(s, it)]?.short))}</div>}
             {/* what is still open before this document (procedure.ts flags): sending it now is the sender's call */}
             {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {say(SUBMIT_UI.youCanSendItNow)}</div>)}
           </div>
@@ -192,7 +193,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
           {phase === "read" && (
             <div>
               {LIVE && entered ? <>
-                <div className="mb-3 flex items-center justify-between gap-3 text-[12.5px] text-muted"><span className="min-w-0 truncate">{file?.name}</span>
+                {/* (the file's name once, in the form's own line below, as every upload dialog has it: run C1, N2) */}
+                <div className="mb-3 flex justify-end text-[12.5px] text-muted">
                   <button onClick={restart} className={cx(btn.ghost, "shrink-0 px-2 py-1 text-[12.5px]")}><FileUp className="size-4" />{say(SUBMIT_UI.chooseAnotherFile)}</button></div>
                 <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} law={law} by={me.org.id} part={it.part} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
               </> : <>
@@ -207,7 +209,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               </dl></>}
               {transport && (
                 <div className="mt-4">
-                  <div className="mb-2 text-[13px] font-semibold">{tx(modeTerms(s.mode).journey.en, modeTerms(s.mode).journey.ar)}</div>
+                  <div className="mb-2 text-[13px] font-semibold">{tx(modeTerms(s).journey.en, modeTerms(s).journey.ar)}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} issuer={entered?.issuingBody} />
                   {paperBill && <div className="mt-3 grid gap-3 sm:grid-cols-2"><OriginalsCount id="sub-count" value={issued} onChange={setIssued} />
                     <div><div className={label}>{say(SUBMIT_UI.theOriginalBills)}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}
@@ -216,14 +218,14 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               {isRequested(it) && <ShareAsked s={s} me={me} it={it} pick={{ value: shareTo, onChange: setShareTo }} />}
               {/* (a document a party asked for isn't checked, and goes only to its asker and those ticked above: manual run E1
                   again, the form said both "Nobody else sees it" and "Everyone on the file sees the result") */}
-              <p className="mt-3 text-[12px] text-muted">{say(isRequested(it) ? SUBMIT_UI.afterYouSignAsked : SUBMIT_UI.afterYouSignTheChecks)}</p>
+              <p className="mt-3 text-[12px] text-muted">{say(!isRequested(it) ? SUBMIT_UI.afterYouSignTheChecks : shareTargets(me.st, s, me.actor, it).length ? SUBMIT_UI.afterYouSignAsked : SUBMIT_UI.afterYouSignAskedOnly)}</p>
             </div>
           )}
         </div>
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "submitDocument", subject: s.id }} certify
         title={say(docForFileWords(it.label, s.id))}
-        fields={[{ label: say(SUBMIT_UI.document), value: L(it.label) }, { label: say(SUBMIT_UI.number), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: say(SUBMIT_UI.shipment), value: s.id, mono: true }, ...(me.org.id !== s.importer ? [{ label: say(SUBMIT_UI.intoTheFileOf), value: L((me.st.orgs[s.importer] ?? me.st.orgs[it.asker ?? ""])?.short ?? { en: "", ar: "" }) }] : []), ...sharedWithWords(me.st, me.actor, s, it.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
+        fields={[{ label: say(SUBMIT_UI.document), value: L(it.label) }, { label: say(SUBMIT_UI.number), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: say(SUBMIT_UI.shipment), value: s.id, mono: true }, ...(!importerSeat(s, me.org.id) ? [{ label: say(SUBMIT_UI.intoTheFileOf), value: L((me.st.orgs[s.importer] ?? me.st.orgs[it.asker ?? ""])?.short ?? { en: "", ar: "" }) }] : []), ...sharedWithWords(me.st, me.actor, s, it.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
         confirmLabel={say(SUBMIT_UI.signAndSend)} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         onSigned={async () => { if (shareTo.length) shareAsk(me.actor, s.id, it.key, shareTo); if (await submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered, it.type, s.payment) : undefined)) onClose(); }} />
     </>

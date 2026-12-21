@@ -8,7 +8,7 @@ import { releaseDocuments } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { currentDocs, needsDoc, releasePlan, seesDoc } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
-import { btn, cx, Modal } from "../ui";
+import { btn, cx, Modal, Btn } from "../ui";
 import { useSay } from "./bits";
 import { seenByOf, seenByWords, toPartiesWords } from "@/lib/sila/file-words";
 
@@ -17,7 +17,7 @@ export { roleOn };
 
 import { partyLabel } from "@/lib/sila/plan";
 import { RELEASE_UI } from "@/lib/sila/broker-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
 import { sentByWords, versionWords } from "@/lib/sila/doc-words";
 export { partyLabel };
@@ -89,7 +89,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
     <Modal open wide onClose={onClose} title={say(RELEASE_UI.sendDocuments)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!out.length} onClick={() => send(out)} className={btn.primary}>{say(RELEASE_UI.send)}</button>
+        <Btn wait={needOf([[!picked.length, RELEASE_UI.documents], [!!picked.length && !users.length, RELEASE_UI.everyPartyThatUsesThese, "said"], [!out.length, RELEASE_UI.goesTo]])} onClick={() => send(out)} className={btn.primary}>{say(RELEASE_UI.send)}</Btn>
       </>}>
       <div className="space-y-5">
         <section>

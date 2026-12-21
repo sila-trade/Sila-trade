@@ -154,6 +154,7 @@ type Out<N extends CommandName> = ReturnType<Fn<N>>;
 const QUIET = new Set<string>(["openedLink", "viewPack", "viewAgencyFile", "readMessages", "markRead", "openAsked"]);
 
 import { notDone, sent, type Tried } from "./outcome";
+import { catalogued } from "./catalogued";
 export { NOT_DONE } from "./outcome";
 
 /** Run an action, and say whether it was done: refused here, refused or not reached by the server, it wasn't (audit
@@ -162,7 +163,7 @@ function attempt<N extends CommandName>(name: N, a: Actor | null, ...args: Args<
   if (LIVE && !transport) return notDone();
   // Sila's admin viewing a customs or agency desk: nothing is done from it (what only marks a read is let go quietly)
   if (LIVE && preview()) {
-    if (!QUIET.has(name)) reportProblem({ en: "You're viewing this desk as its officer: acting stays with them.", ar: "تطّلع على هذا المكتب كما يراه موظفه، والتصرّف يبقى له." });
+    if (!QUIET.has(name)) reportProblem(catalogued("store.t1"));
     return notDone();
   }
   const run = (st: State) => (COMMANDS[name] as (st: State, a: Actor | null, ...args: unknown[]) => Out<N>)(st, a, ...args);
@@ -375,9 +376,11 @@ export const addOrg = (a: Actor, ...args: Args<"addOrg">) => done("addOrg", a, .
 export const addPersonAt = (a: Actor, ...args: Args<"addPersonAt">) => done("addPersonAt", a, ...args);
 export const endMandate = (a: Actor, ...args: Args<"endMandate">) => done("endMandate", a, ...args);
 export const inviteClient = (a: Actor, ...args: Args<"inviteClient">) => command("inviteClient", a, ...args);
+export const recordClient = (a: Actor, ...args: Args<"recordClient">) => command("recordClient", a, ...args);
 export const inviteBroker = (a: Actor, ...args: Args<"inviteBroker">) => command("inviteBroker", a, ...args);
 export const changeEmail = (a: Actor, ...args: Args<"changeEmail">) => done("changeEmail", a, ...args);
 export const setContact = (a: Actor, ...args: Args<"setContact">) => done("setContact", a, ...args);
+export const setArabicName = (a: Actor, ...args: Args<"setArabicName">) => done("setArabicName", a, ...args);
 export const setCustomsCode = (a: Actor, ...args: Args<"setCustomsCode">) => done("setCustomsCode", a, ...args);
 export const setAeo = (a: Actor, ...args: Args<"setAeo">) => done("setAeo", a, ...args);
 export const addMember = (a: Actor, ...args: Args<"addMember">) => done("addMember", a, ...args);
@@ -402,7 +405,6 @@ export const answerQuestion = (a: Actor, ...args: Args<"answerQuestion">) => don
 export const viewPack = (a: Actor, ...args: Args<"viewPack">) => done("viewPack", a, ...args);
 export const setDigest = (a: Actor, ...args: Args<"setDigest">) => done("setDigest", a, ...args);
 export const setPostConfig = (a: Actor, ...args: Args<"setPostConfig">) => done("setPostConfig", a, ...args);
-export const setBackstop = (a: Actor, ...args: Args<"setBackstop">) => done("setBackstop", a, ...args);
 export const recordStep = (a: Actor, ...args: Args<"recordStep">) => done("recordStep", a, ...args);
 export const markReviewed = (a: Actor, ...args: Args<"markReviewed">) => done("markReviewed", a, ...args);
 export const undoReview = (a: Actor, ...args: Args<"undoReview">) => done("undoReview", a, ...args);

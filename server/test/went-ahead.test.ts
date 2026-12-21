@@ -12,6 +12,7 @@ import { viewFor } from "@core/view";
 import { WENT_AHEAD, wentKind } from "@core/went-ahead";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { FORM } from "./form";
+import { MESSAGES } from "@core/msg-catalogue";
 
 // A step taken while something was still open is kept on the file (docs/adr/0018), and every kind of it is in one table
 // (went-ahead.ts WENT_AHEAD): its name, who reads it, and the block each party's page lists it in. Before 18 November
@@ -92,9 +93,12 @@ describe("a step taken with something still open", () => {
   });
 
   it("keeps what was open said of the parties by name, never to the one who took the step", () => {
-    // (a flag whose words speak to the one taking the step carries its record: refuse.ts flag's fourth value)
+    // (a flag whose words speak to the one taking the step carries its record: refuse.ts flag's third value, after its
+    // code and its words)
     const second = /\b(you|your|you're|yours)\b/i;
-    const missing = ["procedure.ts", "actions.ts"].flatMap((f) => callsOf(src(f), "flag").filter((a) => a.length < 4 && second.test(a[1] ?? "")).map((a) => `${f}: flag(${a[0]}, …)`));
+    // (its words from the catalogue, read there: `catalogued("block.…")`)
+    const words = (arg = "") => { const id = /catalogued\("([^"]+)"\)/.exec(arg)?.[1]; return id ? (MESSAGES as Record<string, { en: string }>)[id]?.en ?? "" : arg; };
+    const missing = ["procedure.ts", "actions.ts"].flatMap((f) => callsOf(src(f), "flag").filter((a) => a.length < 3 && second.test(words(a[1]))).map((a) => `${f}: flag(${a[0]}, …)`));
     expect(missing).toEqual([]);
   });
 

@@ -49,22 +49,15 @@ jobs:
       matrix:
         part: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.release) && '[1, 2]' || '[1]') }}
     name: server${{ (github.event_name == 'workflow_dispatch' && inputs.release) && format(' ({0} of 2)', matrix.part) || '' }}
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: sila
-          POSTGRES_PASSWORD: sila
-          POSTGRES_DB: sila_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: server
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
+      # (the database: .github/actions/postgres, from the first registry that gives the image)
+      - uses: ./.github/actions/postgres
+        with: { db: sila_test }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -161,10 +154,13 @@ jobs:
   # what each party is told in its walks (the audit's rules read each text on its own, so six sixths are the whole).
   # A job lasts as long as its longest file or its files' total over the runner's two cores, so the turns' walks are in
   # eight files and the pairs' in six (test/journeys-turns-*, journeys-pairs-*): 16 to 35 minutes a job (runs 433 to 449).
+  # (60 minutes: the same file takes half to twice as long from one run to the next on the same code, by the runner it
+  # gets, so a part takes 0.8 to 1.5 times what test/weights.json deals it, about 25 minutes: 43 minutes in run 480,
+  # cancelled at 45 in run 474. The weights are the mean of runs 476 and 480.)
   walks:
     if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -213,19 +209,12 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: sila
-          POSTGRES_PASSWORD: sila
-          POSTGRES_DB: sila_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
+      # (the database: .github/actions/postgres, from the first registry that gives the image)
+      - uses: ./.github/actions/postgres
+        with: { db: sila_test }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -329,26 +318,16 @@ jobs:
           - group: imports-sea-air
             suites: everyone everyone-air clearance
           - group: imports-road-meat
-            suites: everyone-road everyone-meat consolidation agency-desk
+            suites: everyone-road everyone-meat consolidation agency-desk agency-outcomes
           - group: imports-plant
             suites: plant crawl broker-quits account payments
           - group: defects
-            suites: defects defects-money choices
+            suites: defects defects-money choices broker-clients
           - group: turns
-            suites: advance-paper sharing everyone-exceptions functions
+            suites: advance-paper sharing everyone-exceptions functions turns
           - group: documents
             suites: exempt samples transport functions-demo regulated
     name: live (${{ matrix.group }})
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: sila
-          POSTGRES_PASSWORD: sila
-          POSTGRES_DB: sila_live
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_live
       APP_SECRET: ci-only-secret-ci-only-secret-0123456789abcdef  # secret-scan: test
@@ -362,6 +341,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
+      # (the database: .github/actions/postgres, from the first registry that gives the image)
+      - uses: ./.github/actions/postgres
+        with: { db: sila_live }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22

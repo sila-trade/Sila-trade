@@ -12,20 +12,23 @@ let t;
 (async () => {
   t = await start();
   const { B, ok, page, main, signHere, until, day, openOnLink, send, release } = t;
-  const { brk, col } = await parties(t);
+  const { brk, col, imp } = await parties(t);
 
-  // ---- PAI's certificate, on the company page
+  // ---- PAI's certificate, on the company page: the company's admin gives it (the owner, 21 December: the customs
+  // details are the admin's alone), the colleague sees it without changing it
   await col.goto(`${B}/trade/settings/`); await col.waitForTimeout(1500);
-  const row = col.locator("dl > div").filter({ hasText: "Industrial exemption (PAI)" });
-  ok(await row.count() > 0, "the company page has the industrial exemption, for a plant to give PAI's certificate");
+  const colRow = col.locator("dl > div").filter({ hasText: "Industrial exemption (PAI)" });
+  ok(await colRow.count() > 0 && await colRow.getByRole("button", { name: /^Add$/ }).count() === 0, "the company page has the industrial exemption; a colleague who isn't admin can't change it");
+  await imp.goto(`${B}/trade/settings/`); await imp.waitForTimeout(1500);
+  const row = imp.locator("dl > div").filter({ hasText: "Industrial exemption (PAI)" });
   await row.getByRole("button", { name: /^Add$/ }).click();
-  await col.fill("#ind-ref", "PAI-IE-2026-0417"); await col.fill("#ind-on", day(-200)); await col.fill("#ind-codes", "4804, 3901");
+  await imp.fill("#ind-ref", "PAI-IE-2026-0417"); await imp.fill("#ind-on", day(-200)); await imp.fill("#ind-codes", "4804, 3901");
   await row.getByRole("button", { name: /^Save$/ }).click();
-  const certified = await until(col, (st) => Object.values(st.orgs).some((o) => o.industry?.ref === "PAI-IE-2026-0417"));
+  const certified = await until(imp, (st) => Object.values(st.orgs).some((o) => o.industry?.ref === "PAI-IE-2026-0417"));
   const plant = Object.values(certified.orgs).find((o) => o.industry?.ref === "PAI-IE-2026-0417");
   // (the form closes on the server's answer, which can come a moment after the server holds the certificate)
-  for (let i = 0; i < 20 && !/PAI-IE-2026-0417/.test(await row.innerText()); i++) await col.waitForTimeout(500);
-  ok(plant?.industry?.codes.join(",") === "4804,3901" && /PAI-IE-2026-0417/.test(await row.innerText()), "the colleague gives PAI's certificate: its number, the day and the tariff codes it lists");
+  for (let i = 0; i < 20 && !/PAI-IE-2026-0417/.test(await row.innerText()); i++) await imp.waitForTimeout(500);
+  ok(plant?.industry?.codes.join(",") === "4804,3901" && /PAI-IE-2026-0417/.test(await row.innerText()), "the admin gives PAI's certificate: its number, the day and the tariff codes it lists");
 
   // ---- the file: kraftliner by sea, CIF, against a documentary collection
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);

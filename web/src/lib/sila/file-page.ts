@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment } from "./msg";
+import { dotted, msg, renderBi, fragment, together } from "./msg";
 import { listBi, type Bi } from "../i18n";
 import { pageOpens } from "./page-opens";
 import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, orderAnswerCard, orderChangeCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
@@ -9,7 +9,7 @@ import { fileSteps } from "./workflow/act-plan";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { agentOf, declStage, dueOf, handable, handOf, hasArrived, isAsk, isDeclared, isOpen, owedBy, reasonNow, ruleNote, verifyAsk } from "./engine";
+import { importerSeat, orderBill, transportDoc, agentOf, declStage, dueOf, handable, handOf, hasArrived, isAsk, isDeclared, isOpen, owedBy, reasonNow, ruleNote, verifyAsk } from "./engine";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
@@ -21,7 +21,7 @@ import { creditNote, ownWarnings } from "./doc-words";
 import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handedRowWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
 import { releasedCard } from "./link-card";
 import { originalsFor, originalsSentBy } from "./originals";
-import { submitBlockers } from "./procedure";
+import { openNow, submitBlockers } from "./procedure";
 import { usuallyWords } from "./item-words";
 import { brokerAskWords } from "./checklist-words";
 import { correctable } from "./plan";
@@ -30,9 +30,9 @@ import type { ChecklistItem, Doc, Shipment, State } from "./types";
 import { creditAskedByWords, eblCardWords, eblGoesTo } from "./bank-words";
 import { creditDetails } from "./credit";
 import { bankSpace } from "./view";
-import { usersOf } from "./view";
+import { heldFromBroker } from "./view";
 import { leftToSay } from "./workflow/text-props";
-import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, keptByImporter, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack, stillToCome } from "./rows";
+import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack, stillToCome } from "./rows";
 import { openedShipped, orderChange } from "./stage";
 import { bankHoldOf, bankSettledAt, cancelOutcome, creditCancelOf, financingOf } from "./money";
 import { wentAheadBlock } from "./went-ahead";
@@ -112,7 +112,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   // (a card its model alone decides: shown only where the model has it)
   const only = (id: string, shown: boolean, model: () => unknown): PageBlock => { const m = shown ? model() : undefined; return { id, shown: m !== undefined, ...(m !== undefined ? { card: m } : {}) }; };
   // (the credit's cancellation to answer, to whoever answers it: the importer, the seller, the bank that issued it)
-  const cancelling = !!creditCancelOf(s) && !cancelOutcome(s) && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy);
+  const cancelling = !!creditCancelOf(s) && !cancelOutcome(s) && (importerSeat(s, org) || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy);
   const blocks: PageBlock[] = [
     // (the supplier with the order unanswered reads the order itself in its place: party-screen.tsx draws it on top)
     { id: "the step leading the page", shown: !!lead && !led && !ordering, title: lead?.title, line: lead?.body },
@@ -132,7 +132,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     eblBlock(st, s, org, a, now),
     card("its verification refused", !own && !!o?.kyb?.refused, () => verifyCard(st, a)),
     amendmentBlock(st, s, org, a),
-    only("the advance payment", !own && (org === s.exporter || org === s.importer || !!ownDeal(s, org)), () => partyAdvanceCard(st, s, a, !!lead?.pays)),
+    only("the advance payment", !own && (org === s.exporter || importerSeat(s, org) || !!ownDeal(s, org)), () => partyAdvanceCard(st, s, a, !!lead?.pays)),
     ...(first ? [present] : []),
     card("the financing", !own && bank && org === s.bank && !!financingOf(s), () => financingWords(st, s, org)),
     handOverBlock(st, s, org, a),
@@ -151,7 +151,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     card("its verification", !own && !o?.kyb?.refused, () => verifyCard(st, a)),
     ...releasedBlocks(st, s, org),
     // (what was still open as someone on the file took a step, as this party reads it: went-ahead.ts)
-    wentAheadBlock(st, s),
+    wentAheadBlock(st, s, (w) => openNow(st, s, w)),
     ...(first ? [] : [present]),
     card("its messages", !own, () => messagesCard(st, s, org, opts.from)),
     card("its own checks", !own && !!o?.member && kybStatus(o) === "verified", () => ownChecksCard(st, org)),
@@ -188,14 +188,16 @@ function creditTermsBlock(st: State, s: Shipment, org: string): PageBlock {
   return { id: "the credit asked for", shown: !!c, title: c?.title, line: c?.sub, rows: c?.rows.map((r) => ({ heading: r.k, line: r.v })) };
 }
 /** The goods consigned to the bank (bank-acts.tsx GoodsAtBank): released, or what it says until it releases them. */
-export const GOODS_CONSIGNED = { title: b("Goods consigned to you", "بضاعة مرسلة إليكم"), sub: b("The transport document names you as consignee.", "يذكركم مستند النقل مرسلاً إليه.") };
+export const GOODS_CONSIGNED = { title: b("Goods consigned to you", "بضاعة مرسلة إليكم") };
 /** The goods consigned to the bank as its card says it (bank-acts.tsx GoodsAtBank): released, or what it says until it
  * releases them, and the release itself where the bank may give it (said once under the step leading its page: page.ts
  * onePage; "Goods consigned to you" said by the step and again by the card, D487). */
 export function goodsAtBankCard(st: State, s: Shipment, org: string, a: Actor) {
   const m = bankHoldOf(s) ? goodsCard(st, s, org, a) : undefined;
   if (!m) return undefined;
-  return { m, title: GOODS_CONSIGNED.title, sub: m.released ? undefined : GOODS_CONSIGNED.sub, line: m.released ? m.words.released : m.words.body };
+  // (a bill to its order is made out to the bank's order, not to the bank as consignee: pack 58 on Test, 20 December)
+  const tr = transportDoc(st, s), how = tr && orderBill(tr, s) ? "order" : "named";
+  return { m, title: GOODS_CONSIGNED.title, sub: m.released ? undefined : renderBi(msg("card.goodsConsigned.sub", { how: { key: how } }), { st }), line: m.released ? m.words.released : m.words.body };
 }
 function goodsBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
   const c = goodsAtBankCard(st, s, org, a);
@@ -329,7 +331,7 @@ function askedBlock(st: State, s: Shipment, org: string, a: Actor, now: number, 
  * party's own document, and why a document is sent back or what customs or an agency asks of it. */
 export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string, a: Actor): Bi[] {
   const q = askedByWords(st, s, it, org);
-  const why = reasonNow(it), reason = why ? (q ? fragment(msg("act.bankAct.5", { said: { text: q }, next: { text: why } })) : why) : undefined;
+  const why = reasonNow(it), reason = why ? (q ? together(q, why) : why) : undefined;
   // a document another company on the file asked of it: who asked (manual run E1 again: the broker's request for a
   // packing list reached the supplier as "Submit the packing list", no word of who wanted it)
   const asker = isAsk(it) && isOpen(it) && !!it.asker && it.asker !== org ? st.orgs[it.asker]?.short : undefined;
@@ -344,7 +346,7 @@ function presentedBlock(st: State, s: Shipment, org: string): PageBlock {
   // (a collecting bank reads its collection's steps in its place: party-screen.tsx)
   const m = st.orgs[org]?.kind === "bank" && !collectsHere(st, s, org) ? presentedCard(st, s, org) : undefined;
   return { id: "the sets at the bank", shown: !!m, title: m?.title, card: m,
-    rows: m?.sets.flatMap((x) => [{ heading: b(x.set.id, x.set.id), line: fragment(msg("requests.askedDeskLine.1", { goods: { text: x.count }, at: { text: x.standing } })) },
+    rows: m?.sets.flatMap((x) => [{ heading: b(x.set.id, x.set.id), line: dotted([x.count, x.standing]) },
       ...(x.todo ? [{ heading: x.todo, sentence: true as const }] : [])]) };
 }
 
@@ -360,7 +362,7 @@ export function underLead(st: State, s: Shipment, org: string, a: Actor, step?: 
 
 /** The file's own page (file-view.tsx), for the importer and its broker: the step leading it, then the import step by
  * step (guide.tsx Guide). */
-export const fileViewHere = (s: Shipment, org: string) => org === s.importer || org === s.broker;
+export const fileViewHere = (s: Shipment, org: string) => importerSeat(s, org) || org === s.broker;
 
 /**
  * "How this import goes" (guide.tsx Guide), as the page lays it out: each step's title with its day beside it, who does
@@ -389,9 +391,9 @@ export function guideStepList(st: State, s: Shipment, org: string, a: Actor, now
  * undated, a document it never sees, sent by the supplier). */
 export function guideSteps(st: State, s: Shipment, org: string, now: number): Step[] {
   const kind = st.orgs[org]?.kind;
-  const sale = org === s.importer || org === s.exporter || kind === "bank" || kind === "operator";
+  const sale = importerSeat(s, org) || org === s.exporter || kind === "bank" || kind === "operator";
   return fileSteps(st, s, now)
-    .filter((x) => (x.key !== "papers" || org === s.importer || org === s.broker || kind === "operator") && ((x.key !== "payment" && x.key !== "proforma") || sale));
+    .filter((x) => (x.key !== "papers" || importerSeat(s, org) || org === s.broker || kind === "operator") && ((x.key !== "payment" && x.key !== "proforma") || sale));
 }
 
 /** Who does a step of the Guide, one line under its title ("By Ningbo Brightway and you"). */
@@ -450,13 +452,13 @@ function stepStatus(st: State, s: Shipment, org: string, a: Actor, x: Step, now:
   if (x.key === "arrival" && canRecordGuarantee(st, s, a)) return arrivedWords(st, s, org);
   if (x.key !== "declaration") return undefined;
   const isBroker = org === s.broker;
-  const held = s.checklist.filter((i) => keptByImporter(i) && !sentBack(i) && (!s.broker || usersOf(st, s, i.type).includes(s.broker)));
+  const held = heldFromBroker(st, s);
   const base = declStage(s) === "draft" ? (isBroker ? undefined : preparedWords)
     : declStage(s) === "approved" || isDeclared(s) ? undefined
     : x.state === "now" && isBroker && held.length ? brokerWaitsWords(st, s) : undefined;
-  const ind = s.dutyExempt && (org === s.importer || isBroker) ? dutyExemptWords(s)
+  const ind = s.dutyExempt && (importerSeat(s, org) || isBroker) ? dutyExemptWords(s)
     : canRecordIndustry(st, s, a) ? industryCoverWords(s.lines.filter((l) => industryLines(st, s).includes(l.hs)).length) : undefined;
-  return base && ind ? fragment(msg("filePage.stepStatus.1", { base: { text: base }, ind: { text: ind } })) : base ?? ind;
+  return base && ind ? together(base, ind) : base ?? ind;
 }
 
 /** The declaration prepared by an unlicensed hand, waiting on the licensed broker (guide.tsx). */
@@ -496,7 +498,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
     const l = line(it);
     if (!l) return oneDue && dueOf(it) === oneDue ? undefined : askedDueWords(st, s, it, now);
     const d = !isOpen(it) && rowDoc(st, it), am = d && d.addedFor !== org ? creditNote(st, s, it) : undefined;
-    return am ? fragment(msg("requests.askedDeskLine.1", { goods: { text: l }, at: { text: am } })) : l;
+    return am ? dotted([l, am]) : l;
   };
   return { items, held, left, fixes, oneDue, words, line, rowLine };
 }

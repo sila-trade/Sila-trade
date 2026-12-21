@@ -1,9 +1,9 @@
-import { spellOut } from "./spell";
-import { msg, renderBi } from "./msg";
+import { msg, renderBi, type Msg } from "./msg";
 import type { Bi } from "../i18n";
-import { type Cite, cite, citeText } from "./law";
+import { type Cite, cite, citeText, nameWithShort } from "./law";
 import { CARRIAGE_TYPES, DOC } from "./catalog";
 import type { AgencyPath, DocType, Org, Outcome, Shipment } from "./types";
+import { catalogued } from "./catalogued";
 
 // Every desk on Sila as data (docs/build/STAGE-B-PLAN.md §2): the six bodies that act on a file before the goods arrive,
 // one model for each. A desk's record says what it reads, the plans its law gives for the goods on arrival, the rules
@@ -17,7 +17,6 @@ import type { AgencyPath, DocType, Org, Outcome, Shipment } from "./types";
 // Environment Public Authority: Law 42/2014 and its chemical release procedure. CITRA: Decision 153/2021 (type approval).
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
-const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 const art6 = (...a: string[]): Cite[] => cite("pafn-res-6-2023", ...a);
 const ks = (...sec: string[]) => cite("kucas-guidelines", ...sec);
@@ -41,7 +40,7 @@ export type Step = {
   path?: AgencyPath; alt?: AgencyPath; set?: boolean; required?: Bi; altWhen?: { text: Bi; cite: Cite[] };
 };
 /** A check Sila runs on one of the desk's documents for the trade: its kind (agency.ts), the document, and its law. */
-export type DeskCheck = { kind: "pafn" | "pai" | "in-force" | "before-shipping" | "lines-give" | "covers-batches" | "covers-models" | "on-file" | "entry"; doc?: DocType; label: Bi; cite: Cite[] };
+export type DeskCheck = { kind: "pafn" | "pai" | "in-force" | "before-shipping" | "after-permit" | "lines-give" | "covers-batches" | "covers-models" | "on-file" | "entry"; doc?: DocType; label: Bi; cite: Cite[] };
 
 export type Desk = {
   scheme: "food" | "conformity" | "quarantine" | "medicines" | "chemicals" | "telecom";
@@ -72,16 +71,17 @@ export type Desk = {
   /** its checks on the documents, for the trade, before the goods arrive */
   checks: DeskCheck[];
   /** where it decides, after the declaration, and what it takes there */
-  decides: (o: Pick<Org, "short"> & { name?: Bi }, s: Shipment) => Bi;
+  decides: (o: Pick<Org, "short"> & { name?: Bi }, s: Shipment) => Msg;
 };
 
 const rule = (when: Bi, then: Bi, cs: Cite[]): PlanRule => ({ when, then, cite: cs, basis: citeText(cs) });
 /** an agency as a sentence names it: in full, with the abbreviation it goes by */
-export const called = (o: { name?: Bi; short: Bi }) => (!o.name || o.short.en === o.name.en || o.short.en.includes("(") ? o.short : { en: `${o.name.en} (${o.short.en})`, ar: o.name.ar });
+export const called = (o: { name?: Bi; short: Bi }): Bi => (!o.name || o.short.en === o.name.en || o.short.en.includes("(") ? o.short
+  : nameWithShort(o.name, o.short.en));
 
-const RELEASED = b("Released", "أُفرج عنها");
-const REFUSED = b("Refused", "مرفوضة");
-const SAMPLED = b("Samples for the lab; goods held until the results", "عينات للمختبر، وتُحجز البضاعة حتى ظهور النتائج");
+const RELEASED = catalogued("agency.t3");
+const REFUSED = catalogued("agency.t4");
+const SAMPLED = catalogued("desk.t1");
 
 /** A body's ban, from its circular: the goods can't come in (any desk whose circulars carry measures). */
 const banStep = (body: Bi, then: Bi, cs: Cite[]): Step => ({ if: "ban", rule: rule(renderBi(msg("desk.banCovers", { body: { text: body } })), then, cs) });
@@ -94,173 +94,177 @@ export const DESK: Record<string, Desk> = {
     scheme: "food", desk: DOC.FOOD.short,
     uses: ["COO", "HEALTH", "HALAL", "VET", "COA", "FREESALE", "FUMIGATION", "PHYTO", "FOOD", "DO"],
     certificates: ["HEALTH", "HALAL", "PHYTO", "COO"], bookOnDocuments: true, measures: true, decreeLines: false,
-    paths: { documents: b("Visual inspection, no samples", "معاينة ظاهرية دون عينات"), sample: SAMPLED },
-    onDocuments: b("A visual inspection on arrival, with no samples.", "معاينة ظاهرية عند الوصول دون عينات."),
+    paths: { documents: catalogued("desk.t2"), sample: SAMPLED },
+    onDocuments: catalogued("desk.t3"),
     outcomes: {
       // (each with the article of Resolution 6/2023 it rests on; the re-test is the owner's request, Art. 47: audit AGT-007)
       released: { name: RELEASED, final: true, cite: art6("40") },
-      temporary: { name: b("Released under undertaking, pending the results", "إفراج مؤقت بتعهد حتى ظهور النتائج"), final: false, cite: art6("56") },
-      retest: { name: b("Re-test at the owner's request, within 15 days of the result", "إعادة الفحص بطلب صاحب الشأن خلال 15 يوماً من النتيجة"), final: false, cite: art6("47") },
-      relabel: { name: b("Label corrected under the Authority's supervision", "تصحيح بطاقة البيانات تحت إشراف الهيئة"), final: false, cite: art6("14") },
-      reexport: { name: b("Refused: re-export within 30 days", "مرفوضة: إعادة التصدير خلال 30 يوماً"), final: true, cite: art6("41", "42") },
-      destroy: { name: b("Refused: destruction", "مرفوضة: الإتلاف"), final: true, cite: art6("41", "48") },
+      temporary: { name: catalogued("desk.t4"), final: false, cite: art6("56") },
+      retest: { name: catalogued("desk.t5"), final: false, cite: art6("47") },
+      relabel: { name: catalogued("desk.t6"), final: false, cite: art6("14") },
+      reexport: { name: catalogued("desk.t7"), final: true, cite: art6("41", "42") },
+      destroy: { name: catalogued("agency.t31"), final: true, cite: art6("41", "48") },
     },
     plan: [
-      { if: "pafn-ban", rule: rule(b("A PAFN ban or precautionary prohibition covers the goods or their origin", "قرار حظر أو حظر احترازي من الهيئة يشمل البضاعة أو منشأها"), b("Not admitted: the consignment is re-exported", "لا تُقبل: يعاد تصدير الإرسالية"), art6("5", "57", "58")) },
-      { if: "pafn-every", rule: rule(b("A PAFN measure has every consignment of the goods sampled", "إجراء من الهيئة يقضي بسحب عينات من كل إرسالية من هذه البضاعة"), b("Samples for the lab; the food held until the results", "عينات للمختبر، ويُتحفظ على الغذاء حتى ظهور النتائج"), art6("6", "32", "34")) },
-      { if: "pafn-high", rule: rule(b("The food is imported for the first time, or its record shows repeated non-compliance", "الغذاء مستورد لأول مرة، أو يبين سجله تكرار عدم المطابقة"), b("High risk whatever the food: strict control and further documents; samples for the lab; the food held until the results", "عالي الخطورة أياً كان نوعه: إجراءات مشددة ووثائق إضافية، وعينات للمختبر، ويُتحفظ عليه حتى ظهور النتائج"), art6("6", "34", "49")) },
-      { if: "pafn-high", rule: rule(b("Meat of all kinds, poultry, birds, fish, dairy, and their products", "اللحوم بأنواعها والدواجن والطيور والأسماك والألبان ومنتجاتها"), b("High-risk food: samples for the lab after the visual inspection; the food held until the results", "أغذية عالية الخطورة: عينات للمختبر بعد الفحص الظاهري، ويُتحفظ عليها حتى ظهور النتائج"), art6("1", "34", "49")) },
-      { if: "pafn-default", rule: rule(b("Any other food", "أي غذاء آخر"), b("Samples for the lab after the visual inspection, or the visual inspection alone where PAFN's risk programme for the food provides for it", "عينات للمختبر بعد الفحص الظاهري، أو الاكتفاء بالفحص الظاهري حيث ينص على ذلك برنامج الهيئة لدرجة خطورة الغذاء"), art6("1", "32", "34", "35")) },
+      { if: "pafn-ban", rule: rule(catalogued("desk.t8"), catalogued("agency.t58"), art6("5", "57", "58")) },
+      { if: "pafn-every", rule: rule(catalogued("desk.t9"), catalogued("desk.t10"), art6("6", "32", "34")) },
+      { if: "pafn-high", rule: rule(catalogued("desk.t11"), catalogued("desk.t12"), art6("6", "34", "49")) },
+      { if: "pafn-high", rule: rule(catalogued("desk.t13"), catalogued("desk.t14"), art6("1", "34", "49")) },
+      { if: "pafn-default", rule: rule(catalogued("desk.t15"), catalogued("desk.t16"), art6("1", "32", "34", "35")) },
     ],
-    checks: [{ kind: "pafn", label: b("Resolution 6/2023's documents", "مستندات القرار 6/2023"), cite: art6("15", "19", "54") }],
+    checks: [{ kind: "pafn", label: catalogued("desk.t17"), cite: art6("15", "19", "54") }],
     // (Art. 18 items 6–7: the original health certificate, and the halal certificate where the goods need one)
-    decides: (o, s) => renderBi(msg("desk.decidesFood", { o: { text: called(o) }, halal: { key: s.checklist.some((i) => i.type === "HALAL") ? "yes" : "no" } })),
+    decides: (o, s) => msg("desk.decidesFood", { o: { text: called(o) }, halal: { key: s.checklist.some((i) => i.type === "HALAL") ? "yes" : "no" } }),
   },
 
   pai: {
-    scheme: "conformity", desk: b("Kuwait Conformity Assessment Scheme (KUCAS)", "نظام الكويت لتقييم المطابقة (KUCAS)"),
+    scheme: "conformity", desk: catalogued("desk.t18"),
     uses: ["KTIR", "GTEC", "COC", "INSPECTION"],
     certificates: ["KTIR", "COO"], bookOnDocuments: false, measures: false, decreeLines: true,
-    paths: { documents: b("Clearance on the inspection report", "إفراج على تقرير الفحص"), inspection: b("Technical inspection at the point of entry", "فحص فني في المنفذ"), sample: b("Inspection and samples for the lab", "فحص وعينات للمختبر") },
-    onDocuments: b("Released on the inspection report, unless picked for a check.", "يُفرج عنها على تقرير الفحص ما لم تُختر للفحص."),
+    paths: { documents: catalogued("desk.t19"), inspection: catalogued("desk.t20"), sample: catalogued("desk.t21") },
+    onDocuments: catalogued("desk.t22"),
     outcomes: {
       released: { name: RELEASED, final: true },
-      temporary: { name: b("Released under undertaking, pending the tests", "إفراج مؤقت بتعهد حتى انتهاء الاختبارات"), final: false },
-      retest: { name: b("Further testing", "اختبارات إضافية"), final: false },
-      reexport: { name: b("Refused: re-export within 2 weeks", "مرفوضة: إعادة التصدير خلال أسبوعين"), final: true },
+      temporary: { name: catalogued("desk.t23"), final: false },
+      retest: { name: catalogued("agency.t29"), final: false },
+      reexport: { name: catalogued("desk.t24"), final: true },
     },
     plan: [
-      { if: "pai-gmark", rule: rule(b("Low-voltage goods on List 2 without a valid G-mark certificate", "سلع جهد منخفض في القائمة 2 دون شهادة علامة G سارية"), b("Technical inspection at the point of entry: they can't be placed on the market", "فحص فني في المنفذ: لا يجوز طرحها في السوق"), cite("gso-lvd")) },
-      { if: "pai-fails", rule: rule(b("The inspection report fails a check", "تقرير الفحص لا يجتاز فحصاً"), b("Local procedures: technical inspection, and a sample tested in PAI's laboratory", "الإجراءات المحلية: فحص فني، وعينة تُختبر في مختبر الهيئة"), ks("1", "2", "4")) },
-      { if: "pai-no-report", rule: rule(b("No inspection report from a PAI-approved body, or one not yet checkable", "لا تقرير فحص من جهة معتمدة لدى الهيئة، أو تقرير لم يكتمل فحصه"), b("Local procedures: technical inspection at the point of entry", "الإجراءات المحلية: فحص فني في المنفذ"), ks("1", "3", "4")) },
-      { if: "pai-in-order", rule: rule(b("Inspection report in order", "تقرير الفحص سليم"), b("Clearance Approval on the report; samples where PAI's risk assessment system selects the consignment: frequently for process products, from time to time for others", "موافقة إفراج على التقرير؛ وعينات حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), ks("3", "4")) },
+      { if: "pai-local", rule: rule(catalogued("desk.t25"), catalogued("agency.t70"), ks("1", "4")) },
+      { if: "pai-gmark", rule: rule(renderBi(msg("desk.n1", { d: { docType: "GTEC", short: true } })), catalogued("desk.t26"), cite("gso-lvd")) },
+      { if: "pai-fails", rule: rule(catalogued("desk.t27"), catalogued("desk.t28"), ks("1", "2", "4")) },
+      { if: "pai-no-report", rule: rule(catalogued("desk.t29"), catalogued("desk.t30"), ks("1", "3", "4")) },
+      { if: "pai-in-order", rule: rule(catalogued("desk.t31"), catalogued("desk.t32"), ks("3", "4")) },
     ],
-    always: [{ text: b("Customs refers the consignment to PAI's Conformity Unit; its Certificate of Conformity or Clearance Approval comes before final customs clearance", "تحيل الجمارك الإرسالية إلى وحدة المطابقة بالهيئة؛ وشهادة المطابقة أو موافقة الإفراج شرط للإفراج الجمركي النهائي"), cite: ks("4") }],
-    checks: [{ kind: "pai", label: b("The inspection report", "تقرير الفحص"), cite: ks("1", "3", "4") }],
+    always: [{ text: catalogued("desk.t33"), cite: ks("4") }],
+    checks: [{ kind: "pai", label: catalogued("desk.t34"), cite: ks("1", "3", "4") }],
     // (KUCAS §4: on the application made on PAI's portal with the declaration's details, the inspection report's and the undertakings)
-    decides: (o) => renderBi(msg("desk.decidesPortal", { o: { text: called(o) } })),
+    decides: (o) => msg("desk.decidesPortal", { o: { text: called(o) } }),
   },
 
   paaf: {
-    scheme: "quarantine", desk: b("Veterinary and agricultural quarantine", "الحجر البيطري والزراعي"),
-    views: [{ id: "veterinary", name: b("Veterinary quarantine", "الحجر البيطري"), numbers: [1, 24] }, { id: "agricultural", name: b("Agricultural quarantine", "الحجر الزراعي"), numbers: [26] }],
+    scheme: "quarantine", desk: catalogued("desk.t35"),
+    views: [{ id: "veterinary", name: catalogued("desk.t36"), numbers: [1, 24] }, { id: "agricultural", name: catalogued("desk.t37"), numbers: [26] }],
     uses: ["COO", "PHYTO", "PAAF", "VET", "FUMIGATION", "HEALTH", "CITES", "MASTER"],
     certificates: ["PAAF", "VET", "PHYTO", "COO", "CITES", "MASTER"], bookOnDocuments: true, measures: true, decreeLines: false,
     paths: {
-      quarantine: b("Held in the veterinary quarantine for observation and tests", "الحجز في المحجر البيطري للمراقبة والفحوص"),
+      quarantine: catalogued("desk.t38"),
       sample: SAMPLED,
-      inspection: b("Inspection at the point of entry", "التفتيش في نقطة الدخول"),
+      inspection: catalogued("desk.t39"),
     },
-    onDocuments: b("Inspected at the point of entry.", "تُفتَّش في نقطة الدخول."),
+    onDocuments: catalogued("desk.t40"),
     outcomes: {
       released: { name: RELEASED, final: true },
-      quarantine: { name: b("Held in quarantine for the incubation period", "محجوزة في المحجر طوال فترة الحضانة"), final: false },
-      treat: { name: b("Treatment within a week", "المعالجة خلال أسبوع"), final: false },
-      reexport: { name: b("Refused: returned at the importer's cost", "مرفوضة: تُعاد على نفقة المستورد"), final: true },
-      destroy: { name: b("Refused: destruction", "مرفوضة: الإعدام"), final: true },
+      quarantine: { name: catalogued("desk.t41"), final: false },
+      treat: { name: catalogued("desk.t42"), final: false },
+      reexport: { name: catalogued("desk.t43"), final: true },
+      destroy: { name: catalogued("desk.t44"), final: true },
     },
     plan: [
-      banStep(b("PAAF", "الهيئة"), b("Not admitted: the consignment is returned, or destroyed where it can't be", "لا تُقبل: تُعاد الإرسالية، أو تُعدم إن تعذّرت إعادتها"), [...vetReg("9"), ...agri("18")]),
-      { if: "live-animals", path: "quarantine", set: true, required: b("Held in the veterinary quarantine for observation and the necessary tests, for the period on the import permit", "الحجز في المحجر البيطري للمراقبة والفحوص اللازمة، طوال المدة المحددة في إذن الاستيراد"),
-        rule: rule(b("Live animals", "الحيوانات الحية"), b("Held in the veterinary quarantine for observation and tests, for the period on the import permit", "تُحجز في المحجر البيطري للمراقبة والفحوص، طوال المدة المحددة في إذن الاستيراد"), [...vetReg("7"), ...vet("4", "8")]) },
+      banStep(catalogued("desk.t45"), catalogued("desk.t46"), [...vetReg("9"), ...agri("18")]),
+      { if: "live-animals", path: "quarantine", set: true, required: catalogued("desk.t47"),
+        rule: rule(catalogued("desk.t48"), catalogued("desk.t49"), [...vetReg("7"), ...vet("4", "8")]) },
       { if: "germplasm", path: "sample", set: true, required: SAMPLED,
-        rule: rule(b("Semen, embryos and hatching eggs", "السائل المنوي والأجنة وبيض التفريخ"), SAMPLED, vet("16", "17")) },
-      everyStep(b("PAAF", "الهيئة"), agri("21")),
-      { if: "default", path: "inspection", alt: "sample", required: b("Declared and inspected at the point of entry, or at its destination under seal", "يُفصح عنها وتُفتَّش في نقطة الدخول، أو في وجهتها النهائية وهي مختومة"),
-        altWhen: { text: b("where the inspection finds a pest or a sign of disease", "حيث يكشف التفتيش آفة أو علامة مرض"), cite: [...agri("18", "21"), ...vet("8")] },
-        rule: rule(b("Any other animal product, feed, plant or plant product", "أي منتج حيواني أو علف أو نبات أو منتج نباتي آخر"), b("Inspected at the point of entry, or at its destination under seal; samples where the inspection finds cause", "تُفتَّش في نقطة الدخول أو في وجهتها النهائية وهي مختومة؛ وتُسحب عينات حيث يكشف التفتيش سبباً"), [...agri("17", "18", "21"), ...vet("5")]) },
+        rule: rule(catalogued("desk.t50"), SAMPLED, vet("16", "17")) },
+      everyStep(catalogued("desk.t45"), agri("21")),
+      { if: "default", path: "inspection", alt: "sample", required: catalogued("desk.t51"),
+        altWhen: { text: catalogued("desk.t52"), cite: [...agri("18", "21"), ...vet("8")] },
+        rule: rule(catalogued("desk.t53"), catalogued("desk.t54"), [...agri("17", "18", "21"), ...vet("5")]) },
     ],
-    always: [{ text: b("The consignment declared on arrival and its documents checked against it: the import permit, and the exporting country's veterinary or phytosanitary certificate", "الإفصاح عن الإرسالية عند وصولها ومطابقة مستنداتها لها: إذن الاستيراد، والشهادة البيطرية أو شهادة الصحة النباتية من بلد التصدير"), cite: [...vet("5"), ...agri("17")] }],
+    always: [{ text: renderBi(msg("desk.n2", { d: { docType: "PHYTO" }, d2: { docType: "PAAF", short: true } })), cite: [...vet("5"), ...agri("17")] }],
     checks: [
-      { kind: "in-force", doc: "PAAF", label: b("Import permit in force when the goods arrive", "إذن الاستيراد ساري عند وصول البضاعة"), cite: [...vetReg("2"), ...agri("15")] },
-      { kind: "before-shipping", doc: "VET", label: b("Veterinary health certificate issued before the goods shipped", "الشهادة الصحية البيطرية صادرة قبل شحن البضاعة"), cite: vet("5") },
-      { kind: "before-shipping", doc: "PHYTO", label: b("Phytosanitary certificate issued before the goods shipped", "شهادة الصحة النباتية صادرة قبل شحن البضاعة"), cite: agri("15") },
-      { kind: "entry", label: b("Live animals enter at a post with a veterinary quarantine", "الحيوانات الحية تدخل من منفذ فيه محجر بيطري"), cite: vetReg("5") },
+      { kind: "in-force", doc: "PAAF", label: catalogued("desk.t55"), cite: [...vetReg("2"), ...agri("15")] },
+      { kind: "before-shipping", doc: "VET", label: renderBi(msg("desk.n3", { d: { docType: "HEALTH" } })), cite: vet("5") },
+      { kind: "before-shipping", doc: "PHYTO", label: renderBi(msg("desk.n4", { d: { docType: "PHYTO" } })), cite: agri("15") },
+      // (made to meet the permit's conditions, so issued once the permit is: one dated before it can't meet them; run C3)
+      { kind: "after-permit", doc: "PHYTO", label: renderBi(msg("desk.n5", { d: { docType: "PHYTO" }, d2: { docType: "PAAF", short: true } })), cite: agri("15") },
+      { kind: "after-permit", doc: "VET", label: renderBi(msg("desk.n6", { d: { docType: "HEALTH" }, d2: { docType: "PAAF", short: true } })), cite: [...vetReg("2"), ...vet("5")] },
+      { kind: "entry", label: catalogued("desk.t56"), cite: vetReg("5") },
     ],
-    decides: (o) => renderBi(msg("desk.decidesAtEntry", { o: { text: called(o) } })),
+    decides: (o) => msg("desk.decidesAtEntry", { o: { text: called(o) } }),
   },
 
   moh: {
-    scheme: "medicines", desk: b("Drug and medical products release", "إفراج الأدوية والمنتجات الطبية"),
+    scheme: "medicines", desk: catalogued("desk.t57"),
     uses: ["COO", "MOH", "COA", "FREESALE", "RELREQ"],
     certificates: ["COA", "RELREQ", "COO", "FREESALE"], bookOnDocuments: false, measures: false, decreeLines: false,
     paths: {
-      sample: b("Release to the licensed warehouse; samples for the permission to circulate", "الإفراج إلى المستودع المرخص، وعينات لتصريح التداول"),
-      inspection: b("Release to the licensed warehouse; visual examination for the permission to circulate", "الإفراج إلى المستودع المرخص، وفحص ظاهري لتصريح التداول"),
-      documents: b("Release and permission to circulate together", "الإفراج وتصريح التداول معاً"),
+      sample: catalogued("desk.t58"),
+      inspection: catalogued("desk.t59"),
+      documents: catalogued("desk.t60"),
     },
-    onDocuments: b("Released and permitted to circulate together, with no examination.", "يُفرج عنها ويُصرَّح بتداولها معاً دون فحص."),
+    onDocuments: catalogued("desk.t61"),
     outcomes: {
-      released: { name: b("Released to the licensed warehouse", "أُفرج عنها إلى المستودع المرخص"), final: false },
-      circulation: { name: b("Permitted to circulate", "صُرّح بتداولها"), final: true },
-      reexport: { name: b("Refused: re-export", "مرفوضة: إعادة التصدير"), final: true },
-      destroy: { name: b("Refused: destruction", "مرفوضة: الإتلاف"), final: true },
+      released: { name: catalogued("desk.t62"), final: false },
+      circulation: { name: catalogued("agency.t34"), final: true },
+      reexport: { name: catalogued("agency.t30"), final: true },
+      destroy: { name: catalogued("agency.t31"), final: true },
     },
     plan: [
-      banStep(b("Ministry of Health", "وزارة الصحة"), b("Not released: the products are re-exported or destroyed", "لا يُفرج عنها: تُعاد المنتجات أو تُتلف"), moh("16", "17")),
-      { if: "repeat-batch", path: "inspection", alt: "sample", required: b("Release to the licensed warehouse; a visual examination of the samples for the permission to circulate", "الإفراج إلى المستودع المرخص، وفحص ظاهري للعينات لتصريح التداول"),
-        altWhen: { text: b("where the Administration finds a laboratory examination needed", "حيث ترى الإدارة لزوم الفحص المخبري"), cite: moh("4") },
-        rule: rule(b("A product the importer has imported before: a repeat batch", "منتج سبق أن استورده المستورد: تشغيلة متكررة"), b("Release to the licensed warehouse; a visual examination alone may suffice for the permission to circulate", "الإفراج إلى المستودع المرخص؛ ويجوز الاكتفاء بالفحص الظاهري لتصريح التداول"), moh("4")) },
-      { if: "devices", path: "inspection", alt: "documents", required: b("Release to the licensed warehouse; a visual examination for the permission to circulate", "الإفراج إلى المستودع المرخص، وفحص ظاهري لتصريح التداول"),
-        altWhen: { text: b("where the Administration finds the device needs no visual or laboratory examination and no samples", "حيث ترى الإدارة أن الجهاز لا يحتاج فحصاً ظاهرياً أو مخبرياً ولا عينات"), cite: moh("5") },
-        rule: rule(b("Medical devices, supplies and consumables", "الأجهزة والمستلزمات والمستهلكات الطبية"), b("Release to the licensed warehouse and a visual examination; release and permission to circulate together where the device needs no examination", "الإفراج إلى المستودع المرخص وفحص ظاهري؛ والإفراج وتصريح التداول معاً حيث لا يحتاج الجهاز فحصاً"), moh("4", "5")) },
-      { if: "default", path: "sample", alt: "inspection", required: b("Release to the licensed warehouse; samples with the reference standards and reagents for the permission to circulate", "الإفراج إلى المستودع المرخص، وعينات مع المواد المرجعية والكواشف لتصريح التداول"),
-        altWhen: { text: b("for costly products or small quantities, where the Administration finds a visual examination enough", "للمنتجات مرتفعة الثمن أو الكميات الصغيرة، حيث ترى الإدارة الفحص الظاهري كافياً"), cite: moh("4") },
-        rule: rule(b("Medicines, health and cosmetic products", "الأدوية والمنتجات الصحية ومستحضرات التجميل"), b("Release to the licensed warehouse; samples examined for the permission to circulate, visually or in the laboratory as the product requires", "الإفراج إلى المستودع المرخص، وفحص العينات لتصريح التداول ظاهرياً أو مخبرياً بحسب المنتج"), moh("4")) },
+      banStep(catalogued("desk.t63"), catalogued("desk.t64"), moh("16", "17")),
+      { if: "repeat-batch", path: "inspection", alt: "sample", required: catalogued("desk.t65"),
+        altWhen: { text: catalogued("desk.t66"), cite: moh("4") },
+        rule: rule(catalogued("desk.t67"), catalogued("desk.t68"), moh("4")) },
+      { if: "devices", path: "inspection", alt: "documents", required: catalogued("desk.t69"),
+        altWhen: { text: catalogued("desk.t70"), cite: moh("5") },
+        rule: rule(catalogued("desk.t71"), catalogued("desk.t72"), moh("4", "5")) },
+      { if: "default", path: "sample", alt: "inspection", required: catalogued("desk.t73"),
+        altWhen: { text: catalogued("desk.t74"), cite: moh("4") },
+        rule: rule(catalogued("desk.t75"), catalogued("desk.t76"), moh("4")) },
     ],
-    always: [{ text: b("The invoice and documents checked against the registration data before the invoice is released; the goods held in the licensed warehouse, not sold or circulated, until the permission to circulate", "مطابقة الفاتورة والمستندات لبيانات التسجيل قبل الإفراج عن الفاتورة؛ وتبقى البضاعة في المستودع المرخص دون بيع أو تداول حتى تصريح التداول"), cite: moh("4") }],
+    always: [{ text: catalogued("desk.t77"), cite: moh("4") }],
     checks: [
-      { kind: "lines-give", doc: "INV", label: b("Invoice gives each product's batch and its manufacturing and expiry dates", "الفاتورة تذكر تشغيلة كل منتج وتاريخي صنعه وانتهائه"), cite: moh("3") },
-      { kind: "covers-batches", doc: "COA", label: b("Certificate of analysis covers every batch shipped", "شهادة التحليل تشمل كل تشغيلة مشحونة"), cite: moh("3") },
-      { kind: "on-file", doc: "RELREQ", label: b("The agent's undertaking not to circulate the products before permission", "تعهد الوكيل بعدم تداول المنتجات قبل التصريح"), cite: moh("3") },
+      { kind: "lines-give", doc: "INV", label: catalogued("desk.t78"), cite: moh("3") },
+      { kind: "covers-batches", doc: "COA", label: renderBi(msg("desk.n7", { d: { docType: "COA" } })), cite: moh("3") },
+      { kind: "on-file", doc: "RELREQ", label: catalogued("desk.t79"), cite: moh("3") },
     ],
-    decides: (o) => renderBi(msg("desk.releasesInvoice", { o: { text: called(o) } })),
+    decides: (o) => msg("desk.releasesInvoice", { o: { text: called(o) } }),
   },
 
   epa: {
-    scheme: "chemicals", desk: b("Chemical safety", "السلامة الكيميائية"),
+    scheme: "chemicals", desk: catalogued("desk.t80"),
     // (its chemical release takes the bill of lading with the invoice and the licence: its own published procedure)
     uses: ["CHEM", "SDS", "NODISPOSE", "DGD", ...CARRIAGE_TYPES],
     certificates: ["CHEM", "SDS", "NODISPOSE"], bookOnDocuments: false, measures: false, decreeLines: false,
     paths: {
-      documents: b("Release on the licence: the invoice matched to it and signed", "الإفراج على الترخيص: مطابقة الفاتورة له وتوقيعها"),
-      sample: b("Samples by a qualified company at the inspection site", "عينات تسحبها شركة مؤهلة في موقع المعاينة"),
+      documents: catalogued("desk.t81"),
+      sample: catalogued("desk.t82"),
     },
-    onDocuments: b("Released on the import licence: the authority matches the invoice to it and signs it.", "يُفرج عنها على ترخيص الاستيراد: تطابق الهيئة الفاتورة معه وتوقّعها."),
+    onDocuments: renderBi(msg("desk.epa.onDocuments", { chem: { docType: "CHEM", short: true } })),
     outcomes: { released: { name: RELEASED, final: true }, refused: { name: REFUSED, final: true } },
     plan: [
-      banStep(b("Environment Public Authority", "الهيئة العامة للبيئة"), b("Not admitted", "لا تُقبل"), epa("21")),
-      everyStep(b("Environment Public Authority", "الهيئة العامة للبيئة"), epa("23")),
-      { if: "default", path: "documents", alt: "sample", required: b("Released on the import licence: the invoice matched to the licence and signed", "يُفرج عنها على ترخيص الاستيراد: تُطابق الفاتورة مع الترخيص وتُوقَّع"),
-        altWhen: { text: b("where the authority selects the consignment, and for small quantities: samples taken by a qualified company at the inspection site", "حيث تختار الهيئة الإرسالية، وللكميات الصغيرة: عينات تسحبها شركة مؤهلة في موقع المعاينة"), cite: [...epa("23"), ...epaRelease] },
-        rule: rule(b("Chemicals the import licence lists", "مواد كيميائية يذكرها ترخيص الاستيراد"), b("Released on the licence; samples by a qualified company where the authority selects the consignment", "يُفرج عنها على الترخيص؛ وعينات تسحبها شركة مؤهلة حيث تختار الهيئة الإرسالية"), [...epa("23"), ...epaRelease]) },
+      banStep(catalogued("desk.t83"), catalogued("desk.t84"), epa("21")),
+      everyStep(catalogued("desk.t83"), epa("23")),
+      { if: "default", path: "documents", alt: "sample", required: renderBi(msg("desk.epa.required", { chem: { docType: "CHEM", short: true } })),
+        altWhen: { text: catalogued("desk.t85"), cite: [...epa("23"), ...epaRelease] },
+        rule: rule(renderBi(msg("desk.epa.listed", { chem: { docType: "CHEM", short: true } })), catalogued("desk.t86"), [...epa("23"), ...epaRelease]) },
     ],
     checks: [
-      { kind: "in-force", doc: "CHEM", label: b("Import licence in force when the goods arrive", "ترخيص الاستيراد ساري عند وصول البضاعة"), cite: [...epa("23"), ...epaRelease] },
-      { kind: "on-file", doc: "SDS", label: b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), cite: epaRelease },
+      { kind: "in-force", doc: "CHEM", label: renderBi(msg("desk.epa.inForce", { chem: { docType: "CHEM", short: true } })), cite: [...epa("23"), ...epaRelease] },
+      { kind: "on-file", doc: "SDS", label: catalogued("desk.t87"), cite: epaRelease },
     ],
-    decides: (o) => renderBi(msg("desk.signsInvoice", { o: { text: called(o) }, licence: { docType: "IL" } })),
+    decides: (o) => msg("desk.signsInvoice", { o: { text: called(o) }, licence: { docType: "IL" } }),
   },
 
   citra: {
-    scheme: "telecom", desk: b("Type approval", "اعتماد النوع"),
+    scheme: "telecom", desk: catalogued("desk.t88"),
     uses: ["TYPE", "DOCONF"],
     certificates: ["TYPE", "DOCONF"], bookOnDocuments: false, measures: false, decreeLines: false,
-    paths: { documents: b("Release on the type approval", "الإفراج على شهادة اعتماد النوع"), sample: b("Samples for testing", "عينات للاختبار") },
-    onDocuments: b("Released on the type approval.", "يُفرج عنها على شهادة اعتماد النوع."),
+    paths: { documents: catalogued("desk.t89"), sample: catalogued("desk.t90") },
+    onDocuments: catalogued("desk.t91"),
     outcomes: { released: { name: RELEASED, final: true }, refused: { name: REFUSED, final: true } },
     plan: [
-      banStep(b("CITRA", "الهيئة"), b("Not admitted", "لا تُقبل"), citra("4", "15")),
-      { if: "type-fails", rule: rule(b("The type approval doesn't cover the models, or runs out before the goods arrive", "شهادة اعتماد النوع لا تشمل الطرازات، أو تنتهي قبل وصول البضاعة"), b("Not admitted until the type is approved: no equipment is imported without its type approval", "لا تُقبل حتى يُعتمد النوع: لا يُستورد جهاز دون شهادة اعتماد نوعه"), citra("11", "15")) },
-      { if: "default", path: "documents", alt: "sample", required: b("Released on the type approval, for every unit of the approved type", "يُفرج عنها على شهادة اعتماد النوع، لكل أجهزة النوع المعتمد"),
-        altWhen: { text: b("where CITRA asks for samples to test", "حيث تطلب الهيئة عينات لاختبارها"), cite: citra("6") },
-        rule: rule(b("Equipment its type approval covers", "أجهزة تشملها شهادة اعتماد النوع"), b("Released on the type approval; samples where CITRA asks for them", "يُفرج عنها على شهادة اعتماد النوع؛ وعينات حيث تطلبها الهيئة"), citra("6", "11")) },
+      banStep(catalogued("desk.t92"), catalogued("desk.t84"), citra("4", "15")),
+      { if: "type-fails", rule: rule(catalogued("desk.t93"), catalogued("desk.t94"), citra("11", "15")) },
+      { if: "default", path: "documents", alt: "sample", required: catalogued("desk.t95"),
+        altWhen: { text: catalogued("desk.t96"), cite: citra("6") },
+        rule: rule(catalogued("desk.t97"), catalogued("desk.t98"), citra("6", "11")) },
     ],
     checks: [
-      { kind: "covers-models", doc: "TYPE", label: b("Type approval covers the models on the invoice", "شهادة اعتماد النوع تشمل الطرازات الواردة في الفاتورة"), cite: citra("11") },
-      { kind: "in-force", doc: "TYPE", label: b("Type approval in force when the goods arrive", "شهادة اعتماد النوع سارية عند وصول البضاعة"), cite: citra("11") },
+      { kind: "covers-models", doc: "TYPE", label: catalogued("desk.t99"), cite: citra("11") },
+      { kind: "in-force", doc: "TYPE", label: catalogued("desk.t100"), cite: citra("11") },
     ],
-    decides: (o) => renderBi(msg("desk.decidesTypeApproval", { o: { text: called(o) } })),
+    decides: (o) => msg("desk.decidesTypeApproval", { o: { text: called(o) } }),
   },
 };
 

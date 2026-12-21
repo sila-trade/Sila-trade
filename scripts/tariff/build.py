@@ -148,7 +148,8 @@ def wco_text(x: str):
 
 # the GCC tariff's English slips against its own Arabic and its line's digits, set right (audit 4 RL-04): 8703.24.11
 # (the clearance year or the next) reads "any model that preceeds the model of the clearing year", the Arabic and the
-# split of 8703.24.1 the other way; and "preceeds" is "precedes" wherever it stands
+# split of 8703.24.1 the other way; and "preceeds" is "precedes" wherever it stands, as 8481.80.90's "Appliances simialr
+# to tops, cocks, valves" is "similar to taps, cocks, valves", the heading's own words (manual run C14)
 GCC_EN_SLIPS = {
     "870324110001": ("any model that preceeds the model of the clearing year", "model of the clearing year or the year after it"),
     "870324119999": ("any model that preceeds the model of the clearing year", "model of the clearing year or the year after it"),
@@ -157,7 +158,7 @@ GCC_EN_SLIPS = {
 
 def gcc_en(code: str, en: str):
     wrong, right = GCC_EN_SLIPS.get(code, ("", ""))
-    return (en.replace(wrong, right) if wrong else en).replace("preceeds", "precedes")
+    return (en.replace(wrong, right) if wrong else en).replace("preceeds", "precedes").replace("simialr", "similar").replace("to tops, cocks", "to taps, cocks")
 
 
 def build(d: dict, wco_dir: Path, gcc: dict):

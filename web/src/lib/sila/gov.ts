@@ -43,6 +43,8 @@ const CUSTOMS_USES: DocType[] = [
   // the declaration and what follows it, the exporting country's declaration it is compared with, and the first GCC
   // point of entry's declaration for foreign goods trucked in from another member state
   "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "ENTRYDECL", "TIR", "ATA", "GATE",
+  // goods returned after repair abroad: the repairer's invoice, the value the duty falls on (GCC CCL Art. 105(3); run C28)
+  "REPAIR",
 ];
 
 /** What every agency looks at, before its own certificates: the invoice and the packing list (the transport document

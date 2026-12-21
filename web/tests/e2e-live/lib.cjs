@@ -640,7 +640,9 @@ async function start() {
     // nothing else after the filing (no body's decision, no gate pass: MVP-PLAN §1) but the release, which closes the file
     const sheet = await main(brk);
     ok(!/To the goods free to sell|After the filing|Record what the customs system shows|Gate pass/.test(sheet), "nothing follows the filing on the sheet but the release");
-    ok(!(await brk.getByRole("button", { name: /^Mark as released$/ }).count()) && /the importer marks it/i.test(sheet), "the broker's sheet leaves the release to the importer");
+    // (a client off Sila: its broker marks it, in its client's place, broker-clients.cjs)
+    { const btn = (await brk.getByRole("button", { name: /^Mark as released$/ }).count()) > 0;
+      ok(btn ? !/the importer marks it/i.test(sheet) : /the importer marks it|you mark it, in your client's place/i.test(sheet), "the broker's sheet leaves the release to whoever holds the importer's seat"); }
     if (!imp) return;
     await imp.goto(`${B}/trade/shipment/?id=${fileId}`); await imp.waitForTimeout(1800);
     const rel = imp.getByRole("button", { name: /^Mark as released$/ });

@@ -65,8 +65,8 @@ export type DeskCard = {
   open?: string[];
 };
 
-/** When a desk gets a file: the goods shipped, or every document its rules ask is in and passed Sila's checks, whichever is first; otherwise the backstop. */
-export const MILESTONE = { backstopDays: 5, headSets: true } as const;
+/** When a desk gets a file: with customs, at the one moment the commercial set is in (the owner, 14 December). */
+export const MILESTONE = { withCustoms: true } as const;
 
 /** Every desk: the file reaching it, leaving it, cancelled; its questions, plan and decision. */
 export const DESK_MESSAGES: Message[] = [

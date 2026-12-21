@@ -22,6 +22,11 @@ describe("the demo world holds together", () => {
     }
   });
 
+  it("a carrier or agent states the modes it works in, and a file names one of its mode (run C22: a maritime agency offered as an airline's)", () => {
+    for (const o of Object.values(st.orgs).filter((x) => x.kind === "carrier")) expect(o.modes?.length, o.id).toBeGreaterThan(0);
+    for (const s of st.shipments.filter((x) => x.agent && st.orgs[x.agent]?.kind === "carrier")) expect(st.orgs[s.agent!].modes, s.id).toContain(s.mode);
+  });
+
   it("a maker sells the goods of its trade", () => {
     for (const s of st.shipments.filter((x) => st.orgs[x.exporter]?.activity === "maker")) {
       expect(MAKES[s.exporter], `${s.exporter} has no trade in the table`).toBeDefined();

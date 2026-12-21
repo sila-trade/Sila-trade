@@ -30,3 +30,21 @@ describe("a line that only says how its goods are made", () => {
     expect(goodsName(tariffLines([{ hs: "090122000000" }])!).en).toBe("Coffee roasted, decaffeinated");
   });
 });
+
+// Lines under different headings whose own words read the same say the condition their heading states: fresh 0302.14 and frozen
+// 0303.13 were both "Atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)", and a file of fresh salmon read as
+// the frozen line (run C16, N194). Proper names keep their capitals.
+describe("a line whose own words another heading's line shares", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  it("is named with its heading's condition, its proper names kept; the file's goods too", async () => {
+    const { lineName } = await import("@core/tariff");
+    const fresh = lineName(lineOf("030214000000")!).en, frozen = lineName(lineOf("030313000000")!).en;
+    expect(fresh).toBe("Fresh or chilled Atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)");
+    expect(frozen).toBe("Frozen Atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)");
+    expect(goodsName(tariffLines([{ hs: "030214000000" }])!).en).toBe("Fresh or chilled Atlantic salmon and Danube salmon");
+    expect(goodsName(tariffLines([{ hs: "030313000000" }])!).en).toBe("Frozen Atlantic salmon and Danube salmon");
+    // (cured hams beside fresh ones; a heading naming a condition only to exclude it says none)
+    expect(lineName(lineOf("021011000000")!).en).toMatch(/^Salted, in brine, dried or smoked hams/);
+    expect(goodsName(tariffLines([{ hs: "020312000000" }])!).en).toMatch(/^Fresh, chilled or frozen hams.*with bone in$/);
+  });
+});

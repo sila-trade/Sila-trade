@@ -1,3 +1,4 @@
+import { decisionTone } from "./tones";
 import { msg, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { kwDayOf } from "../format";
@@ -8,6 +9,8 @@ import { authority } from "./law";
 import { docOn, termsWords } from "./catalog";
 import { hasArrived } from "./engine";
 import { deskWork } from "./conformity";
+import { arrivalOf } from "./conformity";
+import { isReleased } from "./engine";
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 import { agencyDecides, flags, outcomeBlockers, refusals } from "./procedure";
 import type { Org, Shipment, State } from "./types";
@@ -81,7 +84,7 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
   const earlier = o && !final ? fragment(msg("agencyPage.agencyStepList.1", { kind: { text: outcomeName(org, o.kind) }, ref: { code: `${o.ref}` }, at: { date: o.at } })) : undefined;
   const outcome: PageStep = final ? { key: "outcome", name: OUTCOME, done: outcomeName(org, final.kind), state: "done",
       meta: { status: b("decided in your system", "صدر في نظامكم"), ref: final.ref, who: who(final.by), at: final.at,
-        extra: final.note || (relDoc && relDoc.number !== final.ref) ? listBi([...(final.note ? [b(final.note, final.note)] : []), ...(relDoc && relDoc.number !== final.ref ? [fragment(msg("agencyPage.agencyStepList.2", { label: { text: released!.label }, number: { code: `${relDoc.number}` } }))] : [])], { and: false }) : undefined } }
+        extra: final.note || (relDoc && relDoc.number !== final.ref) ? listBi([...(final.note ? [b(final.note, final.note)] : []), ...(relDoc && relDoc.number !== final.ref ? [fragment(msg("agencyPage.agencyStepList.2", { label: { name: released!.label }, number: { code: `${relDoc.number}` } }))] : [])], { and: false }) : undefined } }
     : !toDecide.length ? { key: "outcome", name: OUTCOME, done: OUTCOME, state: "current", form: true, text: earlier ? [earlier] : [] }
     // (the goods not here yet: the agency may record its decision before, and the file records what was open)
     : !refusals(toDecide).length ? { key: "outcome", name: OUTCOME, done: OUTCOME, state: "later", form: true,
@@ -121,14 +124,18 @@ export function agencyFilePage(st: State, s: Shipment, org: Org, now: number, pl
   const acts = deskActsFor(org), one = (bs: PageBlock[]) => onePage(bs, pageNames(st, s), pageThings(s));
   return {
     review: one([
-      // its steps where agencies act on Sila (env.ts); else the decision as the broker recorded it, the documents and the
-      // plan the rules give (agency.tsx AgencyReview)
+      // its steps where agencies act on Sila (env.ts); else where its decision stands (agency.tsx AgencyDecision)
       acts ? { id: "the steps", shown: true, title: b("Steps", "الخطوات"), line: agencyStatusWords(st, s, org, now), steps: agencyStepList(st, s, org, now, planning), act: true }
-        : { id: "the review", shown: true },
+        : { id: "the decision", shown: true },
+      // (the tests the shipment calls for, right under where it stands: conformity.ts arrivalOf; gone once the goods are
+      // released: the decision says it)
+      ((c) => ({ id: "the tests", shown: !!c && !isReleased(s), card: c ? [c] : [] }))(arrivalOf(st, s, org)),
+      // (the documents as Sila checked them against the desk's rules, where the steps don't carry them)
+      { id: "the documents", shown: !acts },
       { id: "who's on the file", shown: true, title: b("Who's on the file", "أطراف الملف"), line: termsOfSaleWords(termsWords(s)) },
     ]),
     documents: one([{ id: "the checklist", shown: true }]),
-    goods: one([{ id: "its conformity", shown: true }, { id: "the goods", shown: true }]),
+    goods: one([{ id: "the goods", shown: true }]),
     questions: one([{ id: "the questions", shown: acts }]),
     history: one([{ id: "the timeline", shown: true, title: b("Timeline", "السجل الزمني") }, { id: "on the chain", shown: true }, { id: "who viewed it", shown: true }]),
   };
@@ -147,7 +154,7 @@ export function agencyRowCard(st: State, s: Shipment, o: Org, inTodo = false) {
   const mark: { tone: "ok" | "bad" | "warn" | "plain" | "muted"; text: Bi; booked?: { kind: Bi; on: string } } | undefined =
     releaseOf(s, o) ? { tone: "ok", text: AG_SCREEN_UI.released }
     : side?.plan ? { tone: "plain", text: pathShort(o, side.plan.path), ...(side.booked ? { booked: { kind: BOOKING[side.booked.kind], on: side.booked.on } } : {}) }
-    : decided ? { tone: decided.kind === "refused" ? "bad" : "ok", text: decided.kind === "refused" ? AG_SCREEN_UI.refused : AG_SCREEN_UI.released }
+    : decided ? { tone: decisionTone(decided.kind === "refused", decided.kind !== "refused"), text: decided.kind === "refused" ? AG_SCREEN_UI.refused : AG_SCREEN_UI.released }
     : suggested && !deskActsFor(o) ? { tone: "muted", text: pathShort(o, suggested) }
     : suggested && !inTodo ? { tone: "warn", text: AG_SCREEN_UI.toPlan } : undefined;
   return { problems: open && c.fail > 0 ? docProblemsWords(c.fail) : undefined, mark,

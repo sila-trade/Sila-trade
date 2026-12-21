@@ -199,10 +199,10 @@ describe("the delivery order on a paper bill, the documents released through the
     expect(isOpen(dlv)).toBe(true);
     const broker = leadOf(file(id).broker!), importer = leadOf("gulf");
     // (the importer that endorses the bill and holds the originals named once, D500)
-    expect(broker.body.en).toMatch(/It is issued against an original bill of lading endorsed by [^,]+, which has the original bills of lading\./);
+    expect(broker.body.en).toMatch(/It is issued against an original bill of lading held by [^,]+, endorsed by the importer\./);
     expect(importer.body.en).toMatch(/^.*Give .+ an original bill of lading endorsed by you: the delivery order is issued against it\./);
     expect(importer.body.en).not.toMatch(/nothing for you to do/);
-    expect(importer.body.ar).toMatch(/أصل سند شحن مظهّراً منكم/);
+    expect(importer.body.ar).toMatch(/أحد أصول سند الشحن مظهّراً منكم/);
   });
 });
 
@@ -285,7 +285,7 @@ describe("a failing check on the declaration sheet", () => {
 
 describe("what holds the signing, on the declaration sheet (D466, release run 353's walks)", () => {
   it("several documents still to come: each one's fact, and what to do said once", () => {
-    const one = (doc: string, ar: string) => ({ ...blocker("missing", `Ningbo Everbright Lighting hasn't sent the ${doc} yet. Approve the declaration once it is in`, `لم يرسل نينغبو ${ar} بعد. ويُعتمد البيان بعد ورودها`),
+    const one = (doc: string, ar: string) => ({ ...blocker("missing", { en: `Ningbo Everbright Lighting hasn't sent the ${doc} yet. Approve the declaration once it is in`, ar: `لم يرسل نينغبو ${ar} بعد. ويُعتمد البيان بعد ورودها` }),
       fact: { en: `Ningbo Everbright Lighting hasn't sent the ${doc} yet`, ar: `لم يرسل نينغبو ${ar} بعد` } });
     const two = heldWords([one("certificate of conformity", "شهادة المطابقة"), one("commercial invoice", "الفاتورة التجارية")]);
     expect(two.map((x) => x.en)).toEqual(["Ningbo Everbright Lighting hasn't sent the certificate of conformity yet", "Ningbo Everbright Lighting hasn't sent the commercial invoice yet", "Approve the declaration once these are in"]);

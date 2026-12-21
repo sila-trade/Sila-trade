@@ -37,6 +37,10 @@
    "total": 0,
    "files": {}
   },
+  "importer-hand": {
+   "total": 0,
+   "files": {}
+  },
   "display-surgery": {
    "total": 0,
    "files": {}
@@ -46,10 +50,8 @@
    "files": {}
   },
   "first-picked": {
-   "total": 1,
-   "files": {
-    "web/src/components/sila/agency.tsx": 1
-   }
+   "total": 0,
+   "files": {}
   },
   "hand-selects": {
    "total": 0,
@@ -72,6 +74,30 @@
    "files": {}
   },
   "file-titles": {
+   "total": 0,
+   "files": {}
+  },
+  "mode-words": {
+   "total": 0,
+   "files": {}
+  },
+  "badge-tones": {
+   "total": 0,
+   "files": {}
+  },
+  "payment-lists": {
+   "total": 0,
+   "files": {}
+  },
+  "screen-owners": {
+   "total": 0,
+   "files": {}
+  },
+  "wall-clock": {
+   "total": 0,
+   "files": {}
+  },
+  "silent-disabled": {
    "total": 0,
    "files": {}
   },

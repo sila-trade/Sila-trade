@@ -8,11 +8,11 @@ import { OPERATOR } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { sendMessage } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label, Modal, tap } from "../ui";
+import { btn, cx, field, label, Modal, tap, Btn } from "../ui";
 import { useSay } from "./bits";
 import { aboutFileWords } from "@/lib/sila/talk-words";
 import { L_HELP_UI } from "@/lib/sila/library-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 // Help inside the product, for companies and brokerages: a question goes to Sila's team as a message (actions.ts
 // sendMessage), naming the file it is about when asked from one; the answer comes back in their Messages and by e-mail.
@@ -47,7 +47,7 @@ export function HelpButton({ me }: { me: Me }) {
       <Modal open={open} onClose={() => setOpen(false)} title={say(L_HELP_UI.askSilaSTeam)}
         footer={sent
           ? <button onClick={() => setOpen(false)} className={btn.secondary}>{say(L_HELP_UI.close)}</button>
-          : <><button onClick={() => setOpen(false)} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!text.trim() || text.trim() === start0} onClick={send} className={btn.primary}>{say(L_HELP_UI.send)}</button></>}>
+          : <><button onClick={() => setOpen(false)} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!text.trim() || text.trim() === start0, L_HELP_UI.yourQuestion]])} ask onClick={send} className={btn.primary}>{say(L_HELP_UI.send)}</Btn></>}>
         {sent
           ? <p className="text-[13.5px]">{say(L_HELP_UI.sentSilaSTeamAnswers)}<Link href={inbox} onClick={() => setOpen(false)} className="font-medium text-accent-text">{say(L_HELP_UI.openTheConversation)}</Link></p>
           : <>

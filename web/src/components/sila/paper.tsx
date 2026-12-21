@@ -15,10 +15,10 @@ import { asksBillAmendment, canSendEblAway, canWithdrawBlAmendment, takesDeliver
 import type { Doc,   State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, Layer, useFocusTrap } from "../ui";
+import { btn, Btn, cx, field, Layer, useFocusTrap } from "../ui";
 import { useSay } from "./bits";
 import { SendDoc } from "./send-doc";
-import { docDetailsWords, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
+import { docDetailsWords, issuedByOf, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
 import { consigneeBox, eblElsewhereWords, eblHolderWords, eblStepWords, eblTitleWords } from "@/lib/sila/ebl-words";
 import { OpenFile } from "../live/file";
 import { Original } from "../live/original";
@@ -29,7 +29,7 @@ import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { PAPER_UI } from "@/lib/sila/doc-ui";
 import { listIn } from "@/lib/i18n";
-import { UI } from "@/lib/sila/ui-words";
+import { needOf, UI } from "@/lib/sila/ui-words";
 import { billAmendAsked, billAmendingDoc, eblOf, isActiveEbl, isEbl, isSilaBill, surrenderAsk } from "@/lib/sila/bills";
 
 
@@ -60,7 +60,9 @@ function Box({ label, children, className }: { label: string; children: React.Re
 /** The paper rendition of a submitted document: what Sila read, laid out like the original. */
 export function Paper({ doc, st }: { doc: Doc; st: State }) {
   const { L, lang } = useT();
-  const issuer = st.orgs[doc.issuer];
+  // (who issued it, by the one formula every screen names an issuer by: doc-words.ts issuedByOf; its sender's city only
+  // where it is its sender's own)
+  const issuer = st.orgs[doc.issuer], issuedBy = issuedByOf(st, doc);
   const ship = doc.shipment ? st.shipments.find((s) => s.id === doc.shipment) : undefined;
   const imp = ship ? st.orgs[ship.importer] : undefined;
   const signer = st.people[doc.person];
@@ -90,9 +92,8 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
       <div className="h-1 bg-navy-700" />
       <div className="flex flex-wrap items-start justify-between gap-4 px-4 pb-5 pt-6 @xl:px-7">
         <div className="min-w-0">
-          <div className="text-[15px] font-semibold">{L(issuer?.name ?? { en: "—", ar: "—" })}</div>
-          <div className="mt-0.5 text-[12px] text-muted">{L(issuer?.city ?? { en: "", ar: "" })}</div>
-          {doc.issuingBody && L(doc.issuingBody) !== L(issuer?.name ?? { en: "", ar: "" }) && <div className="mt-1 text-[11.5px] text-muted">{L(doc.issuingBody)}</div>}
+          <div className="text-[15px] font-semibold">{L(issuedBy)}</div>
+          {!doc.issuingBody && <div className="mt-0.5 text-[12px] text-muted">{L(issuer?.city ?? { en: "", ar: "" })}</div>}
         </div>
         <div className="text-end">
           <div className="title text-[20px] text-navy-800">{L(docOn(ship, doc.type))}</div>
@@ -128,7 +129,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         </>}
         {!isGoods && !isTransport && <>
           <Box label={say(PAPER_UI.holder)}>{L(st.orgs[doc.holder ?? doc.issuer]?.name ?? issuer?.name ?? { en: "—", ar: "—" })}</Box>
-          <Box label={say(PAPER_UI.issuedBy)}>{L(doc.issuingBody ?? issuer?.name ?? { en: "—", ar: "—" })}</Box>
+          <Box label={say(PAPER_UI.issuedBy)}>{L(issuedBy)}</Box>
           <Box label={say(PAPER_UI.number)}><span className="ltr font-mono">{doc.number}</span></Box>
           {doc.type === "INSCERT" || doc.type === "INSPOL"
             ? <Box label={say(PAPER_UI.sumInsured)}>{doc.total !== undefined ? <span className="ltr">{doc.currency} {n(doc.total)}</span> : "—"}</Box>
@@ -274,8 +275,8 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           {/* (only the holder entitled to the goods surrenders it for delivery: a straight bill's consignee, one to a named
               party's order once it reached that party; and not while an amendment it asked waits for the issuer) */}
           {entitledHolder(e, doc.consignee) && takesDelivery(st, ship, me.org.id) && !billAmendingDoc(ship, doc.id) && <>
-          <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{say(PAPER_UI.surrenderForDelivery)}</button>
-          <p className="text-[12px] text-muted">{say(hw!.surrender)}</p></>}
+          <Btn wait={needOf([[!agent && !e.dcsa?.api, hw!.surrender, "said"]])} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{say(PAPER_UI.surrenderForDelivery)}</Btn>
+          {(!!agent || !!e.dcsa?.api) && <p className="text-[12px] text-muted">{say(hw!.surrender)}</p>}</>}
           <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{say(PAPER_UI.askForPaperOriginalsInstead)}</button>
           <p className="text-[12px] text-muted">{say(hw!.paper)}</p></>}
           {me.org.id === ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
@@ -286,7 +287,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
             : !asksBillAmendment(st, ship, me.actor) ? null : amend === null
               ? <button onClick={() => setAmend("")} className={cx(btn.ghost, "w-full")}>{say(PAPER_UI.askForAnAmendment)}</button>
               : <div className="space-y-2"><textarea aria-label={say(PAPER_UI.whatShouldChange)} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={say(PAPER_UI.eGTheNotifyParty)} />
-                  <div className="flex gap-2"><button disabled={!amend.trim()} onClick={async () => { if (await askAmendment(me.actor, ship.id, amend)) { setAmend(null); } }} className={btn.primary}>{say(PAPER_UI.sendToTheIssuer)}</button><button onClick={() => setAmend(null)} className={btn.ghost}>{say(UI.cancel)}</button></div></div>)}
+                  <div className="flex gap-2"><Btn wait={needOf([[!amend.trim(), PAPER_UI.whatShouldChange]])} ask onClick={async () => { if (await askAmendment(me.actor, ship.id, amend)) { setAmend(null); } }} className={btn.primary}>{say(PAPER_UI.sendToTheIssuer)}</Btn><button onClick={() => setAmend(null)} className={btn.ghost}>{say(UI.cancel)}</button></div></div>)}
         </div>
       )}
       {/* asked of this agent or line: its answer */}

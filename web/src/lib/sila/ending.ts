@@ -1,5 +1,5 @@
 import { msg, renderBi, fragment } from "./msg";
-import { spellOut, spelled } from "./spell";
+import { spelled } from "./spell";
 import type { Bi } from "../i18n";
 import { closedOn } from "../format";
 import { afterFilingOn, clock } from "./env";
@@ -7,10 +7,11 @@ import { deciders, decisionOf, finalAt, isRefusal, outcomeAt, sideSharedFor } fr
 import { DESK } from "./desk";
 import { type Cite, cite } from "./law";
 import { addDays, isDeclared, hasArrived } from "./engine";
-import { modeTerms } from "./mode-words";
+import { termOf } from "./mode-words";
 import { docOn } from "./catalog";
 import { lineOf } from "./tariff";
 import type { Outcome, Shipment, State } from "./types";
+import { catalogued } from "./catalogued";
 
 // What follows the declaration, to the goods free to sell (docs/build/STAGE-B-PLAN.md §4.3, decided 26 October): each
 // body's decision, customs' release (the duty paid in the customs system with it: Sila only estimates it, before the
@@ -21,7 +22,6 @@ import type { Outcome, Shipment, State } from "./types";
 // here decides: the file says where the goods stand.
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
-const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 /** What the broker or the importer may record of a body's decision or hold, from its notice. */
 export type Recorded = "released" | "refused" | "temporary";
@@ -58,7 +58,7 @@ export function workingDaysAfter(iso: string, n: number): string {
 /** The steps the broker or the importer may record (a body's decision as `decision:<body>`, its hold as `hold:<body>`). */
 export const RECORDED = ["gate", "delivered", "deposit", "antiquity"] as const;
 export const recordable = (step: string) => (RECORDED as readonly string[]).includes(step) || step.startsWith("decision:") || step.startsWith("hold:");
-const REFUSED = { kind: "refused" as const, name: b("Refused", "مرفوضة") };
+const REFUSED = { kind: "refused" as const, name: catalogued("agency.t4") };
 
 const numbersOn = (s: Shipment) => new Set(s.lines.flatMap((l) => lineOf(l.hs)?.agencies ?? []));
 /** a release kind: the body lets the goods go (under undertaking, or to the licensed warehouse, they stay held after) */
@@ -75,12 +75,12 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
   const filed = d.state !== "approved";
   const out: EndStep[] = [];
   const rec = (r?: StepRecord) => (r ? { ref: r.ref, on: r.on, by: r.by, org: r.org } : undefined);
+  // a step Sila fixes itself, in the catalogue's words: its name, what it reads once done, its hint
+  const w = (step: string, part: "name" | "done" | "hint") => renderBi(msg("ending.step", { step: { key: step }, part: { key: part }, gate: { docType: "GATE", short: true } }), { s });
   /** refused goods: never released or free to sell. What becomes of them (re-export, destruction, abandonment) is
    * customs' and the broker's, in customs' system; the file's broker or importer closes the file (policy.ts
    * closesUncleared; audit SCN-003, the owner, 9 December), nothing of it recorded */
-  const disposal = (): EndStep => ({ id: "close", name: b("Close the file", "إغلاق الملف"), done: b("Closed, not cleared by customs", "أُغلق، ولم تُفرج عنه الجمارك"),
-    who: "broker", state: "now",
-    hint: b("Once customs has dealt with the goods in its own system", "بعد أن تتصرّف الجمارك في البضاعة في نظامها") });
+  const disposal = (): EndStep => ({ id: "close", name: w("close", "name"), done: w("close", "done"), who: "broker", state: "now", hint: w("close", "hint") });
 
   // each body's decision, in its own system (decisionOf)
   const bodies = deciders(st, s);
@@ -103,7 +103,7 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
       // a release under undertaking where its law has one
       says: [{ kind: "released", name: outcomeAt(x.id, "released") }, ...(DESK[x.id]?.outcomes.temporary ? [{ kind: "temporary" as const, name: outcomeAt(x.id, "temporary") }] : []), REFUSED],
       hint: atDesk ? spelled(renderBi(msg("ending.endingOf.2", { v: { text: name } })))
-        : b("Recorded from its notice, with its reference", "يُسجَّل من إشعارها بمرجعه"),
+        : w("decision", "hint"),
     };
     out.push(step);
     if (refusal) refused = step;
@@ -120,15 +120,15 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
   const released = !!d.release;
   // (each step by its document's name, as the library has it: the gate pass read "تصريح الخروج" here, "تصريح البوابة"
   // wherever the document was named)
-  out.push({ id: "release", name: docOn(s, "RELEASE"), done: b("Released by customs", "أفرجت الجمارك عن البضاعة"), who: "broker",
+  out.push({ id: "release", name: docOn(s, "RELEASE"), done: w("release", "done"), who: "broker",
     state: released ? "done" : decided ? "now" : "later", rec: d.release ? { ref: d.release.ref, on: d.release.on, by: d.release.by, org: d.release.org } : undefined,
-    hint: b("In the customs system, once the duty is paid and each authority concerned has released the goods", "في النظام الجمركي، بعد سداد الرسوم وإفراج كل جهة عن البضاعة") });
-  out.push({ id: "gate", name: docOn(s, "GATE", "short"), done: b("Gate pass issued", "صدر تصريح البوابة"), who: "broker",
+    hint: w("release", "hint") });
+  out.push({ id: "gate", name: docOn(s, "GATE", "short"), done: w("gate", "done"), who: "broker",
     state: after.gate ? "done" : released ? "now" : "later", rec: rec(after.gate),
-    hint: renderBi(msg("ending.gateHint", { terminal: { text: modeTerms(s.mode).terminal }, do: { docType: "DO" } }), { s }) });
-  out.push({ id: "delivered", name: b("Goods received", "استلام البضاعة"), done: b("Goods received", "استُلمت البضاعة"), who: "importer",
+    hint: renderBi(msg("ending.gateHint", { terminal: termOf(s, "terminal"), do: { docType: "DO" } }), { s }) });
+  out.push({ id: "delivered", name: w("delivered", "name"), done: w("delivered", "done"), who: "importer",
     state: after.delivered ? "done" : after.gate ? "now" : "later", rec: rec(after.delivered),
-    hint: b("At the importer's premises or its licensed warehouse", "في مقر المستورد أو مستودعه المرخص") });
+    hint: w("delivered", "hint") });
 
   // the holds a decision leaves, by the body's law: the Ministry of Health's release to the licensed warehouse until its
   // permission to circulate, a release under undertaking until the results. Lifted as the decision was recorded: from
@@ -141,12 +141,11 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
     const no = lifted?.kind === "refused";
     const step: EndStep = {
       id: `hold:${x.id}`, body: x.id, org: x.org?.id, who: "broker", state: lifted ? "done" : "held",
-      name: circulate ? b("Permission to circulate", "تصريح التداول") : spelled(fragment(msg("ending.endingOf.3", { v: { text: x.name } }))),
-      done: no ? spelled(fragment(msg("ending.endingOf.4", { v: { text: x.name } }))) : circulate ? b("Permitted to circulate", "صُرّح بتداولها") : spelled(fragment(msg("ending.endingOf.5", { v: { text: x.name } }))),
+      name: circulate ? w("circulate", "name") : spelled(fragment(msg("ending.endingOf.3", { v: { text: x.name } }))),
+      done: no ? spelled(fragment(msg("ending.endingOf.4", { v: { text: x.name } }))) : circulate ? w("circulate", "done") : spelled(fragment(msg("ending.endingOf.5", { v: { text: x.name } }))),
       rec: lifted ? { ref: lifted.ref, on: lifted.on, by: lifted.by, org: lifted.org } : undefined,
-      says: [{ kind: "released", name: circulate ? b("Permitted to circulate", "صُرّح بتداولها") : b("Released", "أُفرج عنها") }, REFUSED],
-      hint: circulate ? b("The goods stay in the licensed warehouse, not sold or circulated, until the Ministry permits it", "تبقى البضاعة في المستودع المرخص دون بيع أو تداول حتى تصرّح الوزارة")
-        : b("Not sold or used until the results are in, under the undertaking", "لا تُباع ولا تُستعمل حتى صدور النتائج، بموجب التعهد"),
+      says: [{ kind: "released", name: circulate ? w("circulate", "done") : w("undertaking", "done") }, REFUSED],
+      hint: circulate ? w("circulate", "hint") : w("undertaking", "hint"),
     };
     out.push(step);
     // the results refused the goods: re-exported or destroyed, never free to sell
@@ -161,23 +160,22 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
   const arrived = s.eta && hasArrived(s, now) ? s.eta : undefined;
   if (n.has(7)) {
     const from = after.delivered?.on;
-    out.push({ id: "deposit", name: b("Deposit the printed matter", "إيداع المطبوعات"), done: b("Printed matter deposited", "أُودعت المطبوعات"), who: "importer",
+    out.push({ id: "deposit", name: w("deposit", "name"), done: w("deposit", "done"), who: "importer",
       state: after.deposit ? "done" : after.delivered ? "now" : "later", rec: rec(after.deposit), due: from ? workingDaysAfter(from, 10) : undefined, cite: cite("moinfo-62-2023", "4"),
-      hint: b("Notify the Ministry of Information and deposit a copy within ten working days of receiving the shipment; nothing circulates before", "إخطار وزارة الإعلام وإيداع نسخة خلال عشرة أيام عمل من استلام الشحنة؛ ولا يُتداول شيء قبل ذلك") });
+      hint: w("deposit", "hint") });
   }
   if (n.has(19)) {
-    out.push({ id: "antiquity", name: b("Report the antiquity", "الإبلاغ عن الأثر"), done: b("Antiquity reported", "أُبلغ عن الأثر"), who: "importer",
+    out.push({ id: "antiquity", name: w("antiquity", "name"), done: w("antiquity", "done"), who: "importer",
       state: after.antiquity ? "done" : arrived ? "now" : "later", rec: rec(after.antiquity), due: s.eta ? addDays(s.eta, 3) : undefined, cite: cite("kw-amiri-11-1960", "22"),
-      hint: b("To the National Council for Culture, Arts and Letters within three days of its arrival", "إلى المجلس الوطني للثقافة والفنون والآداب خلال ثلاثة أيام من وصوله") });
+      hint: w("antiquity", "hint") });
   }
   // CITRA: the records kept for it, a standing obligation that doesn't hold the goods
-  if (n.has(28)) out.push({ id: "records", keep: true, name: b("Keep the equipment's records", "الاحتفاظ بسجلات الأجهزة"), done: b("Records kept", "السجلات محفوظة"), who: "importer", state: "later",
-    cite: cite("citra-153-2021", "15"), hint: b("The models, technical features, shipping details and serial numbers, given to CITRA on request", "الطرازات والخصائص الفنية وتفاصيل الشحن والأرقام المتسلسلة، تُقدَّم للهيئة عند طلبها") });
+  if (n.has(28)) out.push({ id: "records", keep: true, name: w("records", "name"), done: w("records", "done"), who: "importer", state: "later",
+    cite: cite("citra-153-2021", "15"), hint: w("records", "hint") });
 
   // free to sell: released, received, every hold lifted and every dated obligation met
   const free = out.filter((x) => !x.keep).every((x) => x.state === "done");
-  out.push({ id: "free", name: b("Free to sell", "حرة للبيع"), done: b("Free to sell", "حرة للبيع"), who: "importer", state: free ? "done" : "later",
-    hint: b("Once released, received, and every hold and obligation is met", "بعد الإفراج والاستلام واستيفاء كل قيد والتزام") });
+  out.push({ id: "free", name: w("free", "name"), done: w("free", "done"), who: "importer", state: free ? "done" : "later", hint: w("free", "hint") });
   return out;
 }
 

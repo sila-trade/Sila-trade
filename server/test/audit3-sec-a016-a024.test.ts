@@ -42,7 +42,8 @@ const browser = async (person = "p-fatima") => {
 describe("SEC-A016 sign-out and the CSRF header", () => {
   it("another site's sign-out (no header, or a wrong one) ends nothing; the session's own does", async () => {
     const b = await browser();
-    expect(b.csrf).toMatch(/\w{16,}/);
+    // (an HMAC-SHA256 in base64url, crypto.ts: 43 of A-Z a-z 0-9 _ -; "\w{16,}" failed when a "-" fell every 14 or fewer, release run 478)
+    expect(b.csrf).toMatch(/^[\w-]{43}$/);
     expect((await app.inject({ method: "POST", url: "/api/auth/logout", headers: { cookie: b.cookie } })).statusCode).toBe(403);
     expect((await app.inject({ method: "POST", url: "/api/auth/logout", headers: { cookie: b.cookie, "x-sila-csrf": "not-the-session-s" } })).statusCode).toBe(403);
     expect((await app.inject({ method: "GET", url: "/api/auth/me", headers: { cookie: b.cookie } })).statusCode).toBe(200);

@@ -6,6 +6,7 @@ import type { Bi } from "../i18n";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const A_ACCOUNT_UI = {
+  keysFull: b("That is the most keys an account holds: revoke one first.", "هذا أقصى عدد من المفاتيح للحساب: ألغوا واحداً أولاً."),
   anotherSilaAccountUsesThis: b("Another Sila account uses this address.", "يستخدم حساب آخر في صلة هذا العنوان."),
   changeIt: b("Change it", "غيّروها"),
   changeIt2: b("Change it", "غيّروه"),
@@ -58,12 +59,16 @@ export const A_REGISTER_UI = {
   customsBrokerage: b("Customs brokerage", "مكتب تخليص جمركي"),
   customsCodeFromRegisteringWith: b("Customs code, from registering with Kuwait Customs", "الكود الجمركي، من التسجيل لدى الجمارك"),
   eMail: b("E-mail", "البريد الإلكتروني"),
-  forTradingCompaniesAndCustoms: b("For trading companies and customs brokerages. Your company's papers come next, once. You start while Sila checks them. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. تُقدَّم أوراق شركتكم بعد ذلك مرة واحدة، وتبدؤون العمل أثناء تحقق صلة منها. ويحصل موظفو الجمارك على صلاحية الدخول من رئيس مركزهم."),
+  forTradingCompaniesAndCustoms: b("For trading companies and customs brokerages. Your company's papers come next, once. You work in Sila once it has checked them. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. تُقدَّم أوراق شركتكم بعد ذلك مرة واحدة، وتبدؤون العمل بعد أن تتحقق منها صلة. ويحصل موظفو الجمارك على صلاحية الدخول من رئيس مركزهم."),
   fullName: b("Full name", "الاسم الكامل"),
   generalManager: b("General manager", "المدير العام"),
   importLicenceMinistryOfCommerce: b("Import licence (Ministry of Commerce and Industry)", "رخصة الاستيراد (وزارة التجارة والصناعة)"),
   importLicenceNumber: b("Import licence number", "رقم رخصة الاستيراد"),
   legalNameAsOnThe: b("Legal name, as on the commercial registration", "الاسم القانوني كما في السجل التجاري"),
+  // (the registration's own name in Arabic, which Arabic screens show: run C6, 14 December, a brokerage registered with
+  // one name read in English among Arabic words)
+  legalNameInArabic: b("Legal name in Arabic, as on the commercial registration", "الاسم القانوني بالعربية كما في السجل التجاري"),
+  fullNameInArabic: b("Full name in Arabic", "الاسم الكامل بالعربية"),
   licensedBroker: b("Licensed broker", "مخلّص مرخّص"),
   nextYourCompanySPapers: b("Next: your company's papers", "التالي: أوراق شركتكم"),
   onceYouVeConfirmedYour: b("Once you've confirmed your e-mail and signed in, you add them before anything else. They stay on your account, and no shipment asks for them again.", "بعد تأكيد بريدكم وتسجيل الدخول تضيفونها قبل أي شيء آخر. تبقى في حسابكم ولا تطلبها أي شحنة مجدداً."),
@@ -96,8 +101,8 @@ export const A_REGISTER_UI = {
   workspaces: b("Workspaces", "مساحات العمل"),
   youClearGoodsForClients: b("You clear goods for clients: files that fill themselves, and the declaration sheet.", "تخلّصون البضائع لعملائكم: ملفات تكتمل تلقائياً وورقة بيان جاهزة."),
   youImportGoodsOpenShipments: b("You import goods: open shipments, get your suppliers' documents, appoint a broker.", "تستوردون البضائع: افتحوا الشحنات واستلموا مستندات الموردين وفوّضوا مخلّصاً."),
-  yourCompanySPapersCome: b("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق مكتبكم بعد ذلك، مرة واحدة. وتبدؤون العمل بينما تتحقق منها صلة."),
-  yourCompanySPapersCome2: b("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق شركتكم بعد ذلك، مرة واحدة. وتبدؤون العمل بينما تتحقق منها صلة."),
+  yourCompanySPapersCome: b("Your company's papers come next, once. You work in Sila once it has checked them.", "تأتي أوراق مكتبكم بعد ذلك، مرة واحدة. وتبدؤون العمل بعد أن تتحقق منها صلة."),
+  yourCompanySPapersCome2: b("Your company's papers come next, once. You work in Sila once it has checked them.", "تأتي أوراق شركتكم بعد ذلك، مرة واحدة. وتبدؤون العمل بعد أن تتحقق منها صلة."),
   yourCustomsBrokerInvitedYou: b("Your customs broker invited you to Sila. Register, then sign the appointment.", "دعاكم مخلّصكم الجمركي إلى صلة. سجّلوا، ثم وقّعوا التفويض."),
   yourPassword: b("Your password", "كلمة المرور"),
 } as const;
@@ -163,9 +168,9 @@ export const A_RESET_PASSWORD_UI = {
 export const PASSWORD_RULE_AR: Record<string, string> = {
   "at least 12 characters": "12 حرفاً على الأقل",
   "at most 200 characters": "200 حرف على الأكثر",
-  "not one character repeated": "لا حرفاً واحداً مكرّراً",
+  "not one character repeated": "ليست حرفاً واحداً مكرّراً",
   "not your e-mail name": "لا تتضمن اسم بريدكم الإلكتروني",
-  "not a common password": "لا كلمة مرور شائعة",
+  "not a common password": "ليست من كلمات المرور الشائعة",
 };
 
 export const A_AUTH_UI = {
@@ -217,6 +222,8 @@ export const A_AUTH_UI = {
 
 export const A_CHANGE_EMAIL_UI = {
   add: b("Add", "أضيفوا"),
+  nameInArabic: b("Name in Arabic", "الاسم بالعربية"),
+  yourNameInArabic: b("Your name in Arabic", "اسمكم بالعربية"),
   certificateNumber: b("Certificate number", "رقم الشهادة"),
   change: b("Change", "غيّروا"),
   changeEMail: b("Change e-mail", "غيّروا البريد"),
@@ -273,6 +280,8 @@ export const A_TEAM_UI = {
 } as const;
 
 export const A_JOIN_LINK_UI = {
+  domainForm: b("Write the domain as example.com.", "اكتبوا النطاق بصيغة example.com."),
+  listForm: b("Up to 20 e-mail addresses, separated by commas.", "حتى 20 عنواناً بريدياً تفصل بينها فواصل."),
   aDomainLikeCustomsGov: b("A domain, like customs.gov.kw", "نطاق، مثل customs.gov.kw"),
   alreadyAsking: b("already asking", "طلب من قبل"),
   alreadyAtCustoms: b("already at customs", "يعمل في الجمارك"),

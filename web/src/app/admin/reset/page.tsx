@@ -1,9 +1,10 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { PartiesLine, StageBadge, useSay } from "@/components/sila/bits";
-import { btn, Card, CardHeader, cx, PageHeader, useConfirm } from "@/components/ui";
+import { btn, Card, CardHeader, cx, PageHeader, useConfirm, Btn } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
 import { useMe } from "@/lib/sila/me";
@@ -82,10 +83,10 @@ function Clear() {
             <input value={why} onChange={(e) => setWhy(e.target.value)} className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-[13.5px]" />
           </label>
           {done && <p className="text-[13px] text-muted">{say(AD_RESET_UI.everyFileWasCleared)}</p>}
-          <button disabled={!why.trim() || !n} onClick={() => ask({ title: say(clearAllFilesWords(n)), body: say(AD_RESET_UI.thisAffectsEveryoneUsingThis), confirm: say(AD_RESET_UI.clearEveryFile), danger: true,
+          <Btn wait={needOf([[!why.trim(), AD_RESET_UI.reason]])} busy={!n} onClick={() => ask({ title: say(clearAllFilesWords(n)), body: say(AD_RESET_UI.thisAffectsEveryoneUsingThis), confirm: say(AD_RESET_UI.clearEveryFile), danger: true,
             run: async () => { if (await clearFiles(me.actor, why)) { setWhy(""); setDone(true); } } })} className={btn.danger}>
             <Trash2 className="size-4" />{say(AD_RESET_UI.clearEveryFile)}
-          </button>
+          </Btn>
         </div>
       </Card>
     </>

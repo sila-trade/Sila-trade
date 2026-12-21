@@ -259,6 +259,12 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
    * one of the codes Sila's own redirects use, never text from the address, and its one script is fixed and pinned by
    * its hash: the message goes in an attribute, escaped.
    */
+  route("GET", SIGNED_IN_RETURN, async (_req, reply) => {
+    const msg = JSON.stringify({ sila: "signedIn", origin: new URL(config.PUBLIC_URL).origin });
+    reply.header("content-type", "text/html; charset=utf-8").header("cache-control", "no-store").header("cross-origin-opener-policy", "unsafe-none")
+      .header("content-security-policy", `default-src 'none'; script-src '${DONE_HASH}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
+    return `<!doctype html><meta charset="utf-8"><title>Sila</title><body data-msg="${esc(msg)}" style="font-family:system-ui;background:#eef3fa;color:#0a1a33"><script>${DONE_SCRIPT}</script><p style="margin:40px;text-align:center">Signed in. You can close this window.</p></body>`;
+  });
   route("GET", "/api/sign/idp/done", async (req, reply) => {
     const q = req.query as { signed?: string; error?: string };
     const id = typeof q.signed === "string" && UUID.test(q.signed) ? q.signed : null;
@@ -270,6 +276,10 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   });
 }
 
+/** Signed in again in a window of its own, from a form that was signed out (sign-drawer.tsx): it tells the page that
+ * opened it and closes, the form's work kept (run C5, 14 December: a forwarder signed out mid-form was told to sign in
+ * again with no way to but leaving the form). */
+export const SIGNED_IN_RETURN = "/api/auth/oidc/signed-in";
 const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** What the signing window may report besides a signature: the codes Sila's own redirects use (web: sign-drawer.tsx). */

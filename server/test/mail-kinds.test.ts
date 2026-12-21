@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { handChecks } from "@core/review";
 import { resetEnv, setEnv } from "@core/env";
+import { newServerId } from "../src/core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { papersFor } from "@core/catalog";
@@ -74,8 +75,12 @@ describe("an importer bringing its customs broker to Sila", () => {
     const s = st.shipments.find((x) => x.importer === "gulf" && !x.broker && !x.cancelled) ?? st.shipments.find((x) => x.importer === "gulf" && !x.cancelled)!;
     delete s.broker; delete s.awaitingBroker; delete s.brokerAskedAt;
     const before = st.mails.length;
+    // (the server's identifiers: the appointment's reference reads as a deed's number, never as the 16-character token
+    // they are; run C23, "Broker appointment MDT-QHVQWKKV892YJ48D" in the importer's send dialog to customs)
+    setEnv({ id: newServerId });
     const { broker, state } = COMMANDS.appointBrokerByEmail(st, imp, "desk@najd-clearing.com.kw", true, s.id);
     expect(state).toBe("requested");
+    expect(st.mandates.find((m) => m.importer === "gulf" && m.broker === broker)?.id).toMatch(/^MDT-\d{2}-[0-9A-Z]{8}$/);
     // named by its e-mail until it names itself; invited, the invitation saying the appointment is signed
     expect(st.orgs[broker]).toMatchObject({ kind: "broker", member: false, name: { en: "desk@najd-clearing.com.kw" } });
     expect(st.mandates.find((m) => m.importer === "gulf" && m.broker === broker)).toMatchObject({ state: "requested", shareWithCustoms: true });

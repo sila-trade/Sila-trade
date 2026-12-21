@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment, counted } from "./msg";
+import { countOf, msg, renderBi, fragment, counted, type MsgCtx,  } from "./msg";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { itemsNamed } from "./catalog";
@@ -7,6 +7,8 @@ import { docsWithBank } from "./bank";
 import type { Mandate, Me, Shipment, State } from "./types";
 import { sentBack } from "./rows";
 import { openFor } from "./policy";
+import { heldFromBroker } from "./view";
+import { catalogued } from "./catalogued";
 
 // What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
 // what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
@@ -24,12 +26,13 @@ export const orderOnly = (held: string[]) => held.length > 0 && held.every((x) =
  */
 export function declarationStatusWords(st: Pick<State, "orgs" | "people">, s: Shipment, { licensed, held, toPrepare, approver }: { licensed: boolean; held: string[]; toPrepare: number; approver?: string }): Bi | undefined {
   if (beingPrepared(s)) {
-    if (!licensed) return renderBi(msg("broker.declarationStatusWords.1", { n: { person: approver ?? "", or: msg("part.aLicensedBroker") } }), { st });
+    // (to a reader without the licence: its licensed broker, unless what holds the signing holds that broker too)
+    if (!licensed && !held.length) return renderBi(msg("broker.declarationStatusWords.1", { n: { person: approver ?? "", or: msg("part.aLicensedBroker") } }), { st });
     // (the delivery order named only when nothing else holds it: never "once the delivery order is in" while documents
     // are still to come, run I)
-    return orderOnly(held) ? b("Approve and sign once the delivery order is in", "اعتمدوه ووقّعوه بعد ورود إذن التسليم")
-      : held.length ? b("Not ready to sign yet", "لا يوقَّع بعد")
-      : !toPrepare ? b("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : renderBi(msg("broker.declarationStatusWords.2", { toPrepare: { key: (toPrepare === 1) ? "yes" : "no" }, toPrepare2: { n: toPrepare } }));
+    return orderOnly(held) ? renderBi(msg("brokerWords.n1", { d: { docType: "DO" } }))
+      : held.length ? catalogued("brokerWords.t1")
+      : !toPrepare ? catalogued("brokerWords.t2") : renderBi(msg("broker.declarationStatusWords.2", { toPrepare: { key: (toPrepare === 1) ? "yes" : "no" }, toPrepare2: { n: toPrepare } }));
   }
   // approved or filed: the steps say it, the approval done and the filing in hand (the filing step asks for its number:
   // the release waits on it, acts.ts release.record; the owner, 5 December)
@@ -43,7 +46,8 @@ export const deliveryOrderFirstWords = (st: Pick<State, "docs" | "orgs">, s: Pic
 };
 
 /** The release, on the broker's sheet: the importer marks it, its goods and its file to close (the owner, 6 November). */
-export const releaseByImporterWords = (): Bi => b("Once customs releases the goods, the importer marks it.", "حين تفرج الجمارك عن البضاعة يسجّل المستورد ذلك.");
+/** Who marks the goods released, to the broker: the importer, or the broker itself in a client off Sila's seat. */
+export const releaseByImporterWords = (inSeat = false): Bi => renderBi(msg("brokerWords.t3", { you: { key: inSeat ? "yes" : "no" } }));
 
 /** Without the licence: the sheet goes to the brokerage's licensed brokers, who are told. */
 export const onlyLicensedWords = (approver?: Bi): Bi => renderBi(msg("broker.onlyLicensedWords.1", { approver: { text: approver ?? { en: "", ar: "" } }, approver2: { key: approver ? "yes" : "no" } }));
@@ -57,7 +61,7 @@ export const filingPackageWords = (st: Pick<State, "orgs" | "docs">, s: Shipment
   // never "Save Commercial invoice"; manual run 6, M97)
   save: (d: { id: string }) => renderBi(msg("sheet.saveDoc", { doc: { doc: d.id } }), { s, st }),
   // a record Sila made (the broker's appointment), with no file of its own: the filing package prints it (M35)
-  inPackage: b("Printed in the filing package", "مطبوع في حزمة الإيداع") });
+  inPackage: catalogued("brokerWords.t4") });
 
 /** The broker signs the declaration it approves. */
 export const approveTitle = (s: Pick<Shipment, "id">): Bi => renderBi(msg("broker.approveTitle.1", { id: { code: `${s.id}` } }));
@@ -65,12 +69,12 @@ export const approveTitle = (s: Pick<Shipment, "id">): Bi => renderBi(msg("broke
 /** A shipment a client asked the brokerage to take on, opened before it answers (asked-of-you.tsx): in its requests. */
 export const askedOfYouWords = (id: string) => ({
   title: renderBi(msg("broker.askedOfYouWords.1", { id: { code: `${id}` } })),
-  sub: b("Your client asked you to take it on. Accept it in your requests to open its file.", "طلب منكم عميلكم تولّيها. اقبلوها في طلباتكم لتفتحوا ملفها."),
-  open: b("Open your requests", "افتحوا طلباتكم") });
+  sub: catalogued("brokerWords.t5"),
+  open: catalogued("brokerWords.t6") });
 
 /** A client's past files, folded; who issues a document; when it is due (the relative day as the reader reads it). */
 export const pastFilesWords = (n: number): Bi => renderBi(msg("broker.pastFilesWords.1", { n: { n: n } }));
-export const issuedByWords = (org: Bi): Bi => fragment(msg("broker.issuedByWords.1", { v: { text: org } }));
+export const issuedByWords = (st: MsgCtx["st"], org: string): Bi => fragment(msg("broker.issuedByWords.1", { v: { org } }), { st });
 export const dueWords = (when: Bi): Bi => fragment(msg("broker.dueWords.1", { when: { text: when } }));
 /** The customs system's printout the declaration number was taken from. */
 export const printoutWords = (name: string): Bi => renderBi(msg("broker.printoutWords.1", { same: { code: `${name}` } }));
@@ -94,34 +98,38 @@ export const attachmentOfWords = (i: number, n: number): Bi => renderBi(msg("bro
 export const waitingOnWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("broker.waitingOnWords.1", { same: { org } }), { st });
 export const youOweWords = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));
 export const stillNeededDocsWords = (n: number): Bi => fragment(msg("broker.stillNeededDocsWords.1", { count: counted("document", n) }));
-export const preparedApprovedWords = (prepared: number, approved: number): Bi => fragment(msg("broker.preparedApprovedWords.1", { prepared: { code: `${prepared}` }, approved: { code: `${approved}` } }));
+export const preparedApprovedWords = (prepared: number, approved: number): Bi => fragment(msg("broker.preparedApprovedWords.1", { prepared: { n: prepared }, approved: { n: approved } }));
 
 // The brokerage's desk (app/broker): its client files, and each file's next step on the card.
 /** The broker's next step on a file, in plain words (shown on the desk cards). */
 export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.now()): { text: Bi; tone: "neutral" | "warn" | "bad" | "ok" | "mark" } {
   const k = stage(s);
   const d = declarationOf(s);
-  if (k === "declared") return releaseOf(s) ? { text: b("Released by customs", "أفرجت الجمارك عن البضاعة"), tone: "ok" }
+  if (k === "declared") return releaseOf(s) ? { text: catalogued("lead.planOf.476"), tone: "ok" }
     : d.tempNo ? { text: renderBi(msg("broker.brokerNextStep.1", { tempNo: { code: `${d.tempNo}` } })), tone: "mark" }
-    : { text: b("Approved · file it in the customs system and record its number", "معتمد · قدّموه في النظام الجمركي وسجّلوا رقمه"), tone: "mark" };
+    : { text: catalogued("brokerWords.t7"), tone: "mark" };
   if (k === "ready") {
     // paid for through the banks: approved once the importer's bank releases the documents to it
     const bank = docsWithBank(st, s);
     const bn = bank?.bank ? st.orgs[bank.bank]?.short : undefined;
     if (declStage(s) === "draft" && bank) return { text: renderBi(msg("broker.approveOnceReleased", { named: { key: bn ? "yes" : "no" }, bank: { org: bank?.bank ?? "" } }), { st }), tone: "neutral" };
-    if (declStage(s) === "draft") return { text: b("Approve the declaration", "اعتمدوا البيان"), tone: "ok" };
-    if (declStage(s) === "approved") return { text: b("Key into the customs system, record the number", "أدخلوه في النظام الجمركي وسجّلوا الرقم"), tone: "ok" };
-    return { text: b("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه"), tone: "ok" };
+    if (declStage(s) === "draft") return { text: catalogued("brokerWords.t8"), tone: "ok" };
+    if (declStage(s) === "approved") return { text: catalogued("brokerWords.t9"), tone: "ok" };
+    return { text: catalogued("brokerWords.t10"), tone: "ok" };
   }
   // (held by a body's ban: that body lifts it, nothing on the file to fix)
-  if (k === "held") return { text: b("Held: a body's ban covers the goods", "موقوفة: يشمل حظرُ جهةٍ البضاعة"), tone: "bad" };
+  if (k === "held") return { text: catalogued("brokerWords.t11"), tone: "bad" };
   if (k === "problems") {
     const it = s.checklist.find((i) => sentBack(i));
-    return { text: it ? renderBi(msg("broker.toFix", { doc: { docType: it.type, short: true }, who: { org: it.owner } }), { st, s }) : b("A check failed", "فحص لم ينجح"), tone: "bad" };
+    return { text: it ? renderBi(msg("broker.toFix", { doc: { docType: it.type, short: true }, who: { org: it.owner } }), { st, s }) : catalogued("brief.t15"), tone: "bad" };
   }
   const mine = s.checklist.filter((i) => i.owner === me && isActionable(i, s, now));
   const others = s.checklist.filter((i) => i.owner !== me && isOpen(i));
   if (mine.length && !others.length) { const n = itemsNamed(s, mine, "short"); return { text: renderBi(msg("broker.youOwe", { docs: { list: n.map((x) => ({ text: x })), join: "bare" } })), tone: "warn" }; }
+  // (in on the file, kept by the client sending them on by hand: it waits for the client, as its file's lead says
+  // (act-words lead.brokerHeld); run C15, N189: the card read "Waiting for 0 documents from and 1 other")
+  if (!others.length && !mine.length && heldFromBroker(st, s).length)
+    return { text: renderBi(msg("lead.brokerHeld", { imp: { org: s.importer, or: msg("part.importer") } }), { st }), tone: "neutral" };
   const owners = [...new Set(others.map((i) => i.owner))];
   const first = st.orgs[owners[0]]?.short;
   const n = others.length, more = owners.length - 1;

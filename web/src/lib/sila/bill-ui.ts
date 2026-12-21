@@ -1,5 +1,8 @@
 import type { Bi } from "../i18n";
 import { DOC } from "./catalog";
+import { SEA_BILL_FIELDS } from "./mode-words";
+import { blMissing } from "./engine";
+import { needOf } from "./ui-words";
 
 // The fixed words of bill.tsx, said here once: the screen holds none of its own (the owner's
 // consolidation plan, step 2).
@@ -86,7 +89,6 @@ export const TITLE_PASS_UI = {
   theDiscrepancies: b("The discrepancies", "أوجه عدم المطابقة"),
   transfer: b("Transfer", "انقلوا"),
   transferTo: b("Transfer to", "النقل إلى"),
-  yourCompanyIsnTVerified: b("Your company isn't verified on Sila yet.", "شركتكم غير موثّقة في صلة بعد."),
   yourReferenceForItOptional: b("Your reference for it (optional)", "مرجعكم لها (اختياري)"),
 } as const;
 
@@ -119,3 +121,13 @@ export const EBL_EVENT_UI = {
   switchedToPaper: b("Switched to paper", "حُوّلت إلى ورقية"),
   titleTransferred: b("Title transferred", "نُقلت الملكية"),
 } as const;
+
+/** Each field of a bill's form a button waits for, by the form's own label (engine.ts blMissing). */
+export const BL_FIELD = {
+  number: BILL_UI.billOfLadingNumber, booking: BILL_UI.bookingReference, vessel: SEA_BILL_FIELDS.vessel, voyage: SEA_BILL_FIELDS.voyage,
+  pol: SEA_BILL_FIELDS.portOfLoading, onBoard: BILL_UI.shippedOnBoardDate, eta: BILL_UI.expectedArrival, goods: BILL_UI.packagesAndGoods,
+  containers: BILL_UI.containersAndSeals,
+} as const;
+/** What a bill's send or reissue waits for: its missing fields by their labels, or nothing once complete. */
+export const blWait = (f: Parameters<typeof blMissing>[0], bulk: boolean): Bi | null => needOf(blMissing(f, bulk).map((k) => [true, BL_FIELD[k]]));
+

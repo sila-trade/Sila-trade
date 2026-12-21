@@ -15,7 +15,7 @@ import { useSay, useTx } from "./bits";
 import { callsForWords, fileDeclaresWords, formSeller, standsInBlock, lineNoWords, removeLineWords, consigneeOptionWords } from "@/lib/sila/entry-words";
 import { PortPicker } from "./place-picker";
 import { HOME } from "@/lib/sila/home";
-import { fmtMoney, roundTo } from "@/lib/format";
+import { fmtMoney } from "@/lib/format";
 import { TermHelp } from "./explain";
 import { isFoodBy } from "@/lib/sila/law";
 
@@ -24,9 +24,9 @@ import { isFoodBy } from "@/lib/sila/law";
 // the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
 // confirms every field.
 
-import { kindOf, asksLineCode, bareLine, blank, entryMissing, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
+import { kindOf, asksLineCode, bareLine, blank, entryMissing, linesCurrency, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
 import { ENTRY_UI } from "@/lib/sila/entry-ui";
-import { fieldId, shownRows, valueAt, type FieldCtx, type Row } from "@/lib/sila/doc-fields";
+import { fieldId, lineEdited, shownRows, valueAt, type FieldCtx, type Row } from "@/lib/sila/doc-fields";
 import { NumberField } from "@/components/sila/number-field";
 import { typedDigits } from "@/lib/sila/paper-number";
 import { DateField } from "@/components/date-field";
@@ -237,7 +237,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         <div className="mb-2 text-[13px] font-semibold">{say(ENTRY_UI.whatItCovers)}</div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{covers.map(draw)}</div>
       </div> : covers.length > 1 ? <div className="grid gap-3 sm:grid-cols-2">{covers.map(draw)}</div> : covers.map(draw)}
-      {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
+      {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={linesCurrency(rows.map((r) => r.key), value, s?.currency)}
         codes={codesAt(st, s, type, part)} fileCodes={s?.lines.map((l) => l.hs) ?? []} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} boxes={s ? fileContainers(s).length : 0} />}
       {/* (the marks printed on the packages: with each line's packages and weights the invoice stands for the packing list) */}
       {at("after").map((r) => <div key={r.key} className="mt-3">{draw(r)}</div>)}
@@ -255,17 +255,14 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
   const { L, lang } = useT();
   // packages and weights are the packing list's: an invoice line shows them only where the invoice states them (read,
   // or added by its sender); a pro-forma, an offer made before anything is packed, never
-  const stated = lines.some((l) => l.packages > 0 || l.netKg > 0 || l.grossKg > 0);
+  // (and wherever the reader read them, sure or not: an unsure figure is shown marked for its sender to confirm, never
+  // dropped for want of a field to mark it on; run C9, a refused invoice whose line had lost them)
+  const stated = lines.some((l) => l.packages > 0 || l.netKg > 0 || l.grossKg > 0) || doubt.some((k) => /^lines\.\d+\.(packages|netKg|grossKg)$/.test(k));
   const [weighed, setWeighed] = useState(false);
   // (and where the file requires them of this document: a credit calling for no packing list asks them of the invoice, R1-6)
   const weights = kind === "packing" || (kind === "invoice" && type !== "PROFORMA" && (stated || weighed || law.some((x) => /^lines\.\d+\.(packages|netKg|grossKg)$/.test(x.key))));
-  const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => {
-    if (j !== i) return l;
-    const n = { ...l, ...p };
-    // the value follows quantity × price until the sender types the value itself
-    if (kind === "invoice" && ("qty" in p || "unitPrice" in p) && !("value" in p)) n.value = roundTo(currency, n.qty * n.unitPrice);
-    return n;
-  }));
+  // (the value follows quantity × price where the line has a price: doc-fields.ts lineEdited)
+  const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => (j !== i ? l : lineEdited(l, p, currency, kind === "invoice"))));
   const numIn = (i: number, k: keyof Line, lab: string, step = "any") => (
     <div><label htmlFor={`l${i}-${k}`} className={label}>{lab}</label>
       <NumberField id={`l${i}-${k}`} integer={step === "1"} value={(lines[i][k] as number) || ""} onValue={(n) => put(i, { [k]: n ?? 0 } as Partial<Line>)} className={cx(field, "ltr", mark(`lines.${i}.${k}`))} /><Check k={`lines.${i}.${k}`} /></div>

@@ -5,7 +5,7 @@ import { titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, seesDoc } from "./view";
 import { nowIso } from "./env";
 import { billIssuer, draftBill, eblOf, guaranteeLine, holdsActiveEbl, isEbl, originalsLine } from "./bills";
-import { fileParties, hasArrived, isOpen, owedBy } from "./engine";
+import { importerSeat, fileParties, hasArrived, isOpen, owedBy } from "./engine";
 import { askedByWords, askedItemLine, askedWords, cameInWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
 import { brokerLineWords, closeWords, customsSwitchWords, overviewWords } from "./file-words";
@@ -97,7 +97,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   if (isEbl(eblDoc) && onImporterSide(s, org)) add("card for the eBL", eblCardWords(st, s, eblDoc, org, eblGoesTo(st, s, a, nowIso())));
   // a party's own page on the file (party-screen.tsx): its head, and each document asked of it with its line
   const o = st.orgs[org], now = Date.parse(nowIso());
-  if (o && org !== s.importer) {
+  if (o && !importerSeat(s, org)) {
     const mine = s.checklist.filter((i) => owedBy(s, org, i));
     add("the party's page on the file", [linkHeadWords(st, s, o, { now }), linkClosedWords(st, s, o)]);
     // (a party's page carries what it declines and its order to answer in its model: file-page.ts partyFilePage)
@@ -131,7 +131,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   if (onImporterSide(s, org)) {
     if (canShare(st, a, s)) add("the customs card", customsSwitchWords(st, s, org));
     add("the overview", overviewWords(st, s));
-    if (org === s.importer && !s.broker) add("the overview", brokerLineWords(st, s, brokerAsked(st, s)));
+    if (importerSeat(s, org) && !s.broker) add("the overview", brokerLineWords(st, s, brokerAsked(st, s)));
     if (canAmend(st, s, a)) add("closing the file", closeWords(st, s, a));
     // the checklist (checklist.tsx): each row under its document's name, and what Sila waits for its sender to confirm
     const blDoc = rowDocId(billRow(s));
@@ -154,10 +154,10 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   // the cards for single acts: a surrender asked of this party, the credit's cancellation, the financing, the advance
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => !!d && canAnswerSurrender(st, a, d))) add("answering the eBL's holder", surrenderAnswerWords(st, s, doc));
   // (the importer's own file; a party's page carries these in its model: file-page.ts partyFilePage)
-  if (onImporterSide(s, org) && creditCancelOf(s) && !cancelOutcome(s) && org === s.importer) add("the credit's cancellation", creditCancelWords(st, s, org));
-  if (financingOf(s) && org === s.importer) add("the financing", financingWords(st, s, org));
+  if (onImporterSide(s, org) && creditCancelOf(s) && !cancelOutcome(s) && importerSeat(s, org)) add("the credit's cancellation", creditCancelWords(st, s, org));
+  if (financingOf(s) && importerSeat(s, org)) add("the financing", financingWords(st, s, org));
   // (as advance-payment.tsx shows it: the importer its line on paying, the seller its payment's state)
-  if (s.payment === "advance" && (org === s.importer || org === s.exporter)) { const aw = advanceWords(st, s); add("the payment in advance", org === s.importer ? [aw.paid] : advanceReceivedOf(s) ? [aw.confirmed] : [aw.title, aw.where]); }
+  if (s.payment === "advance" && (importerSeat(s, org) || org === s.exporter)) { const aw = advanceWords(st, s); add("the payment in advance", importerSeat(s, org) ? [aw.paid] : advanceReceivedOf(s) ? [aw.confirmed] : [aw.title, aw.where]); }
   // (the broker's declaration sheet carries its card in its page model: declaration-page.ts)
   // an eBL's title, its steps and what its holder may do (paper.tsx EblTitle), and each document's details (DocModal)
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => !!d && seesDoc(st, s, org, d.id))) {
@@ -169,6 +169,6 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
     if (holdsActiveEbl(doc, org)) add("the eBL's title", eblHolderWords(st, doc, s, { agent: surrenderee(st, s, eblOf(doc)!) }));
   }
   // when a document not due yet can be sent, on the importer's checklist and the broker's sheet (item-words.ts)
-  if (org === s.importer || org === s.broker) add("documents not due yet", s.checklist.filter((i) => notYet(st, s, i, now)).map((i) => [laterWords(i, s, st), laterWords(i, s, st, true)]));
+  if (importerSeat(s, org) || org === s.broker) add("documents not due yet", s.checklist.filter((i) => notYet(st, s, i, now)).map((i) => [laterWords(i, s, st, org), laterWords(i, s, st, org, true)]));
   return out;
 }

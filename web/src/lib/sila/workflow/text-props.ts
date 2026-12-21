@@ -1,3 +1,4 @@
+import type { Bi } from "../../i18n";
 import type { Shipment, State } from "../types";
 import { partOf } from "./messages";
 
@@ -189,8 +190,13 @@ export function dayRepeated(item: { heading?: string; lines: string[] }): string
   return undefined;
 }
 /** A text with its companies' names kept whole: the stop in "Kuwait Shipping Agencies Co." ends no sentence. */
-function shielded(text: string, names: string[], things: string[] = []): { text: string; names: string[]; things: string[] } {
+/** An Arabic name as a sentence writes it with a particle joined to it: "لبنك القبلة ش.م.ك.ع", "وبنك …", "للأفق" (li- with
+ * the article), each still the name (Kuwait's cast in the walks: a stop inside the name split its sentence). */
+const withParticles = (names: string[]) => once(names, "particles", () => names.flatMap((n) => !/[\u0600-\u06FF]/.test(n) ? [n]
+  : [n, ...["ل", "و", "ب", "ف", "ك"].map((p) => p + n), ...(n.startsWith("ال") ? [`لل${n.slice(2)}`, `بال${n.slice(2)}`, `وال${n.slice(2)}`] : [])]));
+function shielded(text: string, rawNames: string[], things: string[] = []): { text: string; names: string[]; things: string[] } {
   let t = text;
+  const names = withParticles(rawNames);
   // (only a name the text holds is swapped, in the same order: a split on one it doesn't hold changes nothing)
   const dotted = (l: string[]) => once(l, "dotted", () => [...new Set(l.filter((y) => y.includes(".")))]);
   const a = dotted(names), b = dotted(things);
@@ -358,7 +364,8 @@ export function tenseSlips(text: string, now: number): string[] {
   const arDay = (d: string, m: string, y?: string) => `${y ?? year}-${String(AR_MONTHS.indexOf(m) + 1).padStart(2, "0")}-${d.padStart(2, "0")}`;
   for (const m of text.matchAll(EN_COMING)) if (day(m[2], m[3], m[4]) < today) out.push(`says "${m[0]}" after that day`);
   for (const m of text.matchAll(EN_DONE)) if (day(m[2], m[3], m[4]) > today) out.push(`says "${m[0]}" before that day`);
-  for (const m of text.matchAll(AR_COMING)) if (arDay(m[2], m[3], m[4]) < today) out.push(`says "${m[0].trim()}" after that day`);
+  // (a verb under "كان … أن" is the past's, "كان عليها أن تُشحن بحلول" for "were to ship by": no coming day)
+  for (const m of text.matchAll(AR_COMING)) if (arDay(m[2], m[3], m[4]) < today && !/كان(?:\s+\S+){0,3}\s+أن\s*$/.test(text.slice(Math.max(0, m.index! - 40), m.index! + (m[0].length - m[0].trimStart().length)))) out.push(`says "${m[0].trim()}" after that day`);
   for (const m of text.matchAll(AR_DONE)) if (arDay(m[2], m[3], m[4]) > today) out.push(`says "${m[0].trim()}" before that day`);
   return out;
 }
@@ -386,4 +393,18 @@ export function strangersNamed(st: Pick<State, "orgs" | "docs">, s: Shipment, te
     }
   }
   return out;
+}
+
+/**
+ * The names an Arabic text says in Latin letters though Sila holds them in Arabic (N20, N59, N69, N86, N94, N206: a
+ * country, a place, a post, a company, the goods, each found on one screen and mended in its table, the next found on
+ * another). `named`: every such name the file can show, its English beside its Arabic. A name printed only in Latin (a
+ * foreign bank, a company with no Arabic name, a reference) is said as printed and is not among them.
+ */
+export function latinOnArabic(text: string, named: Bi[]): string[] {
+  if (!/[\u0600-\u06FF]/.test(text)) return [];
+  // (each run of Latin words standing alone among the Arabic, less a trade code before it, "CIF"; a name inside a longer
+  // run is part of another name printed in Latin, "Basra Date Packing Co", "Bank of Ningbo", "Al Rawdah Foods, Kuwait")
+  const runs = new Set((text.match(/[A-Za-z][A-Za-z'’.,\- ]*[A-Za-z.]/g) ?? []).map((r) => r.replace(/^[A-Z]{3} (?=[A-Z])/, "").replace(/\.$/, "").trim()));
+  return [...new Set(named.filter((n) => n.en.length >= 4 && n.ar !== n.en && /[\u0600-\u06FF]/.test(n.ar) && runs.has(n.en)).map((n) => n.en))];
 }

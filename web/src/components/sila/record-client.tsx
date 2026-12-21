@@ -1,0 +1,68 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { FileUp } from "lucide-react";
+import { useSay } from "./bits";
+import { Btn, btn, cx, field, label, Modal } from "../ui";
+import { LIVE } from "@/lib/mode";
+import { uploadChosen, uploadTrouble } from "@/lib/live/state";
+import type { Me } from "@/lib/sila/me";
+import { recordClient } from "@/lib/sila/store";
+import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
+import { UI, needOf } from "@/lib/sila/ui-words";
+import { useTx } from "./bits";
+
+/**
+ * A client that authorized the brokerage outside Sila, recorded as Kuwait Customs has it: its name, commercial
+ * registration, import licence (with a copy) and importer code, and the authorization it signed (actions.ts
+ * recordClient). Its page opens once it is recorded, where its shipments are opened.
+ */
+export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
+  const say = useSay(), tx = useTx();
+  const router = useRouter();
+  const [f, setF] = useState({ name: "", nameAr: "", cr: "", licence: "", until: "", code: "", email: "", no: "", on: "" });
+  const [copy, setCopy] = useState<{ name: string; size: number; sha256?: string; mime?: string } | null>(null);
+  const [failed, setFailed] = useState("");
+  const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
+  const wait = needOf([[!f.name.trim(), BROKER_DESK_UI.companyName], [!/\d/.test(f.cr), BROKER_DESK_UI.crNumber], [!f.licence.trim(), BROKER_DESK_UI.importLicenceNumber],
+    [!f.until, BROKER_DESK_UI.licenceRunsTo], [!copy, BROKER_DESK_UI.licenceCopy], [!f.code.trim(), BROKER_DESK_UI.importerCode], [!f.no.trim(), BROKER_DESK_UI.authorizationNo], [!f.on, BROKER_DESK_UI.authorizationOn]]);
+  const row = (k: keyof typeof f, name: { en: string; ar: string }, x: { type?: string; ltr?: boolean } = {}) => (
+    <div><label className={label} htmlFor={`rc-${k}`}>{say(name)}</label>
+      <input id={`rc-${k}`} type={x.type ?? "text"} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, x.ltr && "ltr")} /></div>
+  );
+  return (
+    <Modal open onClose={onClose} title={say(BROKER_DESK_UI.recordAClient)}
+      footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button>
+        <Btn wait={wait} className={btn.primary} onClick={async () => {
+          const id = await recordClient(me.actor, { name: f.name.trim(), ...(f.nameAr.trim() ? { nameAr: f.nameAr.trim() } : {}), cr: f.cr, licence: f.licence.trim(), customsCode: f.code.trim(),
+            ...(f.email.trim() ? { email: f.email.trim() } : {}), authorization: { no: f.no.trim(), on: f.on } }, { file: copy!, validUntil: f.until });
+          if (id) { onClose(); router.push(`/broker/clients/?id=${id}`); }
+        }}>{say(BROKER_DESK_UI.recordTheClient)}</Btn></>}>
+      <p className="mb-3 text-[13px] text-muted">{say(BROKER_DESK_UI.recordAClientSub)}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {row("name", BROKER_DESK_UI.companyName)}
+        {row("nameAr", BROKER_DESK_UI.nameInArabic)}
+        {row("cr", BROKER_DESK_UI.crNumber, { ltr: true })}
+        {row("code", BROKER_DESK_UI.importerCode, { ltr: true })}
+        {row("licence", BROKER_DESK_UI.importLicenceNumber, { ltr: true })}
+        {row("until", BROKER_DESK_UI.licenceRunsTo, { type: "date" })}
+        <div className="sm:col-span-2">
+          <span className={label}>{say(BROKER_DESK_UI.licenceCopy)}</span>
+          <label className={cx(btn.secondary, "cursor-pointer")}>
+            <FileUp className="size-4" />{copy ? copy.name : say(BROKER_DESK_UI.licenceCopy)}
+            <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={async (e) => {
+              const fs = [...(e.target.files ?? [])]; if (!fs.length) return;
+              setFailed("");
+              if (!LIVE) { setCopy({ name: fs[0].name, size: fs[0].size }); return; }
+              try { const { up } = await uploadChosen(fs); setCopy(up); } catch (err) { setFailed(uploadTrouble(fs, tx, err)); }
+            }} />
+          </label>
+          {failed && <p className="mt-1 text-[12.5px] text-danger">{failed}</p>}
+        </div>
+        {row("no", BROKER_DESK_UI.authorizationNo, { ltr: true })}
+        {row("on", BROKER_DESK_UI.authorizationOn, { type: "date" })}
+        <div className="sm:col-span-2">{row("email", BROKER_DESK_UI.emailOptional, { type: "email", ltr: true })}</div>
+      </div>
+    </Modal>
+  );
+}

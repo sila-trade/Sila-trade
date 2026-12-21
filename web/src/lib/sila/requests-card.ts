@@ -6,11 +6,13 @@ import { agenciesOn } from "./env";
 import { appointmentAskedWords, askedBriefWords, askedLine } from "./requests-words";
 import { approvalsOf, lineName, lineOf } from "./tariff";
 import type { Asked, Mandate, Me, State } from "./types";
+import { importerItself } from "./types";
 import { askedBrief } from "./view";
 import type { PageBlock } from "./page";
 import { listBi } from "../i18n";
-import { msg, renderBi, fragment } from "./msg";
+import { msg, renderBi, fragment, dotted } from "./msg";
 import { brokerAskedOn, brokerAwaited, isCancelled } from "./stage";
+import { catalogued } from "./catalogued";
 
 // The broker's requests (broker/requests/page.tsx), as the brokerage reads them: the shipments its clients asked it to
 // take on, the appointments importers signed with the shipments each was signed for, and the importers that invited it
@@ -47,10 +49,10 @@ export function requestsCard(st: State, broker: string) {
     appointments: requestsOf(st, broker).map(({ m, files }) => ({
       data: { m }, sub: appointmentAskedWords(m.from),
       files: files.map((x) => row(x, false)),
-      none: files.length ? undefined : b("No shipment yet. Its shipments reach you once you accept.", "لا شحنة بعد، وتصلكم شحناته عند قبولكم."),
-      consent: m.shareWithCustoms ? b("It consents to sending its files to customs before arrival.", "يوافق على إرسال ملفاته إلى الجمارك قبل الوصول.") : b("Its files aren't sent to customs before arrival.", "لا تُرسل ملفاته إلى الجمارك قبل الوصول."),
+      none: files.length ? undefined : catalogued("requestsCard.t1"),
+      consent: m.shareWithCustoms ? catalogued("requestsCard.t2") : catalogued("requestsCard.t3"),
     })),
-    invites: invitationsOf(st, broker).map((m) => ({ data: { m }, line: b("It invited you as its customs broker and signs your appointment next. You accept or decline it once it has.", "دعاكم مخلّصاً جمركياً له، ويوقّع تفويضكم تالياً، وتقبلونه أو تعتذرون عنه بعد توقيعه.") })),
+    invites: invitationsOf(st, broker).map((m) => ({ data: { m }, line: catalogued("requestsCard.t4") })),
   };
 }
 
@@ -66,14 +68,14 @@ export function briefCard(st: State, x: Asked, now: number) {
     title: w.title,
     // (the terms of sale as the contract gives them, a foreign place as written: data, as a name is)
     rows: ([
-      { label: b("Client", "العميل"), value: name(x.importer) },
-      { label: b("Supplier", "المورد"), value: w.supplier },
-      { label: b("Route", "المسار"), value: w.route },
-      { label: b("Dates", "المواعيد"), value: w.dates },
-      { label: b("Terms", "الشروط"), data: { terms: x.incoterm ? termsWords(x) : undefined } },
-      { label: b("Approvals", "الموافقات"), value: approvals && agenciesOn() ? (approvals.length ? b(approvals.map((a) => a.en).join(" · "), approvals.map((a) => a.ar).join(" · ")) : b("None needed", "لا تحتاج إلى موافقات")) : undefined },
+      { label: catalogued("requestsCard.t5"), value: name(x.importer) },
+      { label: catalogued("partiesCard.t4"), value: w.supplier },
+      { label: catalogued("partyCards.t10"), value: w.route },
+      { label: catalogued("requestsCard.t6"), value: w.dates },
+      { label: catalogued("partyCards.t8"), data: { terms: x.incoterm ? termsWords(x) : undefined } },
+      { label: catalogued("requestsCard.t7"), value: approvals && agenciesOn() ? (approvals.length ? dotted(approvals) : catalogued("requestsCard.t8")) : undefined },
       // (once the goods are in, the review before arrival is past: nothing to say of it)
-      { label: b("Customs before arrival", "الجمارك قبل الوصول"), value: arrivalCome(x.eta, now) ? undefined : w.customs },
+      { label: catalogued("requestsCard.t9"), value: arrivalCome(x.eta, now) ? undefined : w.customs },
     ] as { label: Bi; value?: Bi; data?: { terms?: Bi } }[]).filter((r) => !!(r.value?.en || r.data?.terms?.en)),
     goods: (x.lines ?? []).map((l) => { const kw = lineOf(l.hs); return { data: { hs: l.hs }, name: kw ? lineName(kw) : l.desc }; }),
     docs: (x.docs ?? []).map((d) => ({ data: { owner: d.owner }, who: d.who ?? name(d.owner), items: listBi(d.items, { and: false, things: true }) })),
@@ -89,7 +91,7 @@ export function briefCard(st: State, x: Asked, now: number) {
  */
 export const toAppoint = (me: Pick<Me, "st" | "org">) => me.org.profile !== "importer" ? [] : me.st.mandates.filter((m) => m.importer === me.org.id && m.state === "pending" && me.st.orgs[m.broker]?.member);
 /** The files waiting for a brokerage the importer invited. */
-export const waitingFor = (me: Pick<Me, "st" | "org">, broker: string) => me.st.shipments.filter((s) => s.importer === me.org.id && brokerAwaited(s) === broker && !s.broker && !isCancelled(s));
+export const waitingFor = (me: Pick<Me, "st" | "org">, broker: string) => me.st.shipments.filter((s) => importerItself(s, me.org.id) && brokerAwaited(s) === broker && !s.broker && !isCancelled(s));
 /** Brokerages to sign with no file waiting for them (one waiting for a file shows under that file instead). */
 export const toAppointAlone = (me: Pick<Me, "st" | "org">) => toAppoint(me).filter((m) => !waitingFor(me, m.broker).length);
 
@@ -102,9 +104,9 @@ export function requestsPage(st: State, broker: string): PageBlock[] {
   const c = requestsCard(st, broker);
   const row = (r: (typeof c.shipments)[number]): NonNullable<PageBlock["rows"]>[number] => ({ kind: r.data.x.mode, key: r.data.x.id, heading: r.title, line: r.line });
   return [
-    { id: "shipments asked", shown: c.shipments.length > 0, title: b("Shipments from your clients", "شحنات من عملائكم"), rows: c.shipments.map(row), act: true },
+    { id: "shipments asked", shown: c.shipments.length > 0, title: catalogued("requestsCard.t10"), rows: c.shipments.map(row), act: true },
     ...c.appointments.map(({ data: { m }, sub, files, none, consent }): PageBlock => ({ id: "an appointment", key: m.importer, shown: true, title: st.orgs[m.importer]?.name, line: sub, rows: files.map(row), text: [...(none ? [none] : []), consent], act: true })),
-    { id: "no requests", shown: !c.appointments.length && !c.invites.length && !c.shipments.length, title: b("No requests", "لا طلبات"), line: b("A client's shipment or an importer's appointment shows here for your answer.", "تظهر هنا شحنة العميل أو تفويض المستورد لتجيبوا عنه.") },
-    { id: "invites", shown: c.invites.length > 0, title: b("Waiting for the client's signature", "بانتظار توقيع العميل"), rows: c.invites.map(({ data: { m }, line }) => ({ key: m.importer, heading: st.orgs[m.importer]?.name ?? b("", ""), line })) },
+    { id: "no requests", shown: !c.appointments.length && !c.invites.length && !c.shipments.length, title: catalogued("requestsCard.t11"), line: catalogued("requestsCard.t12") },
+    { id: "invites", shown: c.invites.length > 0, title: catalogued("requestsCard.t13"), rows: c.invites.map(({ data: { m }, line }) => ({ key: m.importer, heading: st.orgs[m.importer]?.name ?? b("", ""), line })) },
   ];
 }

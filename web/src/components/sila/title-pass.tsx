@@ -10,6 +10,7 @@ import { Cites } from "./law";
 import { SellerBankLine } from "./bank-space";
 import { RulebookNote, useRulebookField } from "./rulebook";
 import { eblReady } from "@/lib/sila/policy";
+import { importerSeat } from "@/lib/sila/engine";
 import { byHand, rulebookAccepted, type TitleStep } from "@/lib/sila/parties";
 import { maturityDiffers, titleNextNow } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
@@ -18,7 +19,8 @@ import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { fmtDate } from "@/lib/format";
 import { TITLE_PASS_UI } from "@/lib/sila/bill-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
+import { Btn } from "@/components/ui";
 import { eblOf, holdsActiveEbl } from "@/lib/sila/bills";
 import { DateField } from "@/components/date-field";
 
@@ -62,7 +64,6 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const differs = accepting && maturity ? maturityDiffers(me.st, s, `${maturity}T12:00:00Z`, new Date(clock()).toISOString()) : undefined;
   // (on its link, a holder not registered on Sila registers first: the server refuses the act until then)
   const unregistered = !!next[0] && titleStepWords(me.st, doc, next[0], me.org.id, s, me.claimSent).notRegistered;
-  const ok = !!pick && !unregistered && ready(me.org.id) && ready(pick.to) && (pick.kind !== "return" || !!note.trim()) && (!accepting || !!maturity);
   const close = () => { setPick(null); setRef(""); setNote(""); };
   // a bank the documents were presented to records its step first. Under a credit it decides on them (UCP 600,
   // Art. 14–16): honoured, it passes the bill on; refused, it returns it. Under a collection it presents them to the
@@ -72,8 +73,9 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const against = decided === "discrepant" || decided === "unpaid";
   const lead = (x: TitleStep) => (set && !decided ? false : against ? x.kind === "return" : decided ? x.kind !== "return" && x.expected : x.expected || x.kind === "return");
   // a step that asks nothing more (no reference, no reasons, no maturity) goes straight to the signature
-  const plain = (x: TitleStep) => !x.ref && x.kind !== "return" && !(x.to === s.importer && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da");
+  const plain = (x: TitleStep) => !x.ref && x.kind !== "return" && !(importerSeat(s, x.to) && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da");
   const choose = (x: TitleStep) => { setPick(x); if (plain(x)) setSign(true); };
+  const unverified = (x: TitleStep) => (!ready(x.to) || !ready(me.org.id) ? titleStepWords(me.st, doc, x, me.org.id).notVerified : undefined);
   return (
     <div className="space-y-2">
       {w.withDocs && !pick && <p className="text-[12.5px] text-muted">{say(w.withDocs)}</p>}
@@ -82,14 +84,13 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       {!pick && <RulebookNote st={me.st} org={me.org} />}
       {!pick || plain(pick) ? next.map((x) => (
         <div key={`${x.kind}-${x.to}`}>
-          <button disabled={!!unregistered || (plain(x) && (!ready(me.org.id) || !ready(x.to)))} onClick={() => choose(x)} className={cx(lead(x) ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
+          {/* (a button that waits says why: registering on its link first, then the holder's own verification, then the
+              next holder's; a step that asks more first says it once its form opens) */}
+          <Btn wait={unregistered || (plain(x) ? unverified(x) : undefined)} onClick={() => choose(x)} className={cx(lead(x) ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
             {x.kind === "return" ? <Undo2 className="size-4" /> : <ArrowRightLeft className="size-4" />}
             {say(titleStepWords(me.st, doc, x).button)}
-          </button>
+          </Btn>
           <p className="mt-1 text-[12px] text-muted">{L(x.why)} <Cites cs={x.cite} /></p>
-          {/* (a button greyed says why: the holder's own verification first, then the next holder's) */}
-          {unregistered ? <p className="text-[12px] text-warn">{say(unregistered)}</p>
-            : (!ready(x.to) || !ready(me.org.id)) && <p className="text-[12px] text-warn">{say(titleStepWords(me.st, doc, x, me.org.id).notVerified)}</p>}
         </div>
       )) : (
         <div className="space-y-2 rounded-xl border border-line px-3 py-3">
@@ -99,9 +100,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           {accepting && <div><label htmlFor="tp-mat" className={label}>{say(TITLE_PASS_UI.maturityDateOfTheDraft)}</label><DateField id="tp-mat" value={maturity} onChange={(v) => setMaturity(v)} className={cx(field, "ltr")} /></div>}
           {differs && <p className="text-[12.5px] text-warn">{say(differs)}</p>}
           <RulebookNote st={me.st} org={me.org} />
-          {!ready(me.org.id) && <p className="text-[12px] text-warn">{say(TITLE_PASS_UI.yourCompanyIsnTVerified)}</p>}
           <div className="flex flex-wrap gap-2">
-            <button disabled={!ok} onClick={() => setSign(true)} className={btn.primary}>{say(TITLE_PASS_UI.sign)}</button>
+            <Btn wait={unregistered || unverified(pick) || needOf([[pick.kind === "return" && !note.trim(), TITLE_PASS_UI.theDiscrepancies], [accepting && !maturity, TITLE_PASS_UI.maturityDateOfTheDraft]])} onClick={() => setSign(true)} className={btn.primary}>{say(TITLE_PASS_UI.sign)}</Btn>
             <button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>

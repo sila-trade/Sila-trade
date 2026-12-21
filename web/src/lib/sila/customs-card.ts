@@ -1,10 +1,10 @@
+import { riskTone } from "./tones";
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi, lowerFirst } from "../i18n";
-import { docAs, POSTS, termsWords } from "./catalog";
-import { fmtDate, relDays } from "../format";
+import { docAs, POSTS, termsWords, CHECK_STATE } from "./catalog";
+import { fmtDate } from "../format";
 import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf, sideSharedFor } from "./agency";
 import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, noSignalsWords, noticeDaysWords, packWords, remitAskedWords, signalsStakeWords, signalStakeWords } from "./customs-words";
-import { testsOwed } from "./conformity";
 import { agenciesOn, afterFilingOn } from "./env";
 import { govChecks } from "./filing";
 import { CHECK, customsQuestions, customsReview, customsSide, declarationOf, declStage, docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, land, noticeDays, originClaim, originWaitWords, progress, reachedCustomsAt, releaseOf, statesOrigin } from "./engine";
@@ -14,6 +14,7 @@ import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
 import type { DocType, Shipment, State, Me } from "./types";
 import { fromQuestion, questionOpen, rowQuestion, stillToCome } from "./rows";
 import { wentAheadOf } from "./stage";
+import { catalogued } from "./catalogued";
 
 // Customs' cards on a shared file (customs.tsx, customs/pack/page.tsx), each as customs reads it: whether it shows, what
 // it holds and what it says. The screens lay them out and decide nothing; the walks read the same with the page that draws it (page.ts), so
@@ -33,9 +34,9 @@ export function agencyNotes(st: State, s: Shipment): Bi[] {
     const body = bodies.find((d) => d.org?.id === o.id), dec = body ? decisionOf(st, s, body) : undefined;
     // an agency without paths of its own to plan checks the documents and decides in its system
     // (its own work stays on its desk unless shared, env.ts sideShared: then only its decision as recorded from its notice)
-    const what = dec ? outcomeName(o, dec.kind) : !sideSharedFor(o) ? b("decides in its own system", "تبتّ في نظامها") : side?.plan ? pathName(o, side.plan.path)
-      : Object.keys(regimeOf(o)?.paths ?? {}).length ? b("not planned yet", "لم يُخطط بعد")
-      : side?.checked ? b("documents checked", "دقّقت المستندات") : b("documents not checked yet", "لم تُدقّق المستندات بعد");
+    const what = dec ? outcomeName(o, dec.kind) : !sideSharedFor(o) ? catalogued("customsCard.t1") : side?.plan ? pathName(o, side.plan.path)
+      : Object.keys(regimeOf(o)?.paths ?? {}).length ? catalogued("customsCard.t2")
+      : side?.checked ? catalogued("customsCard.t3") : catalogued("customsCard.t4");
     const first = (x: string) => x.split(/[;:]/)[0];
     const name = govName(o);
     return fragment(msg("check.place.same", { doc: { text: name }, here: { text: { en: lowerFirst(first(what.en)), ar: first(what.ar) } } }));
@@ -81,18 +82,18 @@ export function originCard(st: State, s: Shipment) {
   const failing = !!claim && (claim.state === "fail" || claim.state === "warn") && !mismatch;
   return {
     data: { inv, coo, check, claim, file }, certified, mismatch,
-    badge: check && check.state !== "pending" ? { tone: check.state === "pass" ? "ok" as const : check.state === "warn" ? "warn" as const : "bad" as const,
-      words: check.state === "pass" ? b("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? b("Not backed", "غير مُثبت") : check.state === "warn" ? b("Worth a check", "يستحق التحقق") : b("Doesn't agree", "غير متطابق") } : undefined,
+    badge: check && check.state !== "pending" ? { tone: CHECK_STATE[check.state].tone,
+      words: check.state === "pass" ? catalogued("customsCard.t5") : claim?.state === "fail" && !mismatch ? catalogued("customsCard.t6") : check.state === "warn" ? catalogued("customsCard.t7") : catalogued("customsCard.t8") } : undefined,
     // (a duty-free claim the file doesn't back says so below, proof by proof)
     status: failing ? undefined : check && check.state !== "pending" ? check.detail : originWaitWords(s, !inv, certified && !coo),
     // (an invoice that doesn't give each line's origin is why a certificate is asked)
     noLineOrigin: !!inv && !statesOrigin(inv),
     // (the copy by its own form; before one is in, by the name the file asks it)
     form: docAs(s, coo, "COO"),
-    producer: producer && !claim ? { org: producer, activity: producer.activity === "maker" ? b("Registered to make goods", "مسجّلة للتصنيع") : producer.activity === "trader" ? b("Registered to trade goods", "مسجّلة للتجارة") : b("Activity not stated", "النشاط غير مذكور"),
+    producer: producer && !claim ? { org: producer, activity: producer.activity === "maker" ? catalogued("customsCard.t9") : producer.activity === "trader" ? catalogued("customsCard.t10") : catalogued("customsCard.t11"),
       freeZone: producer.freeZone ? freeZoneWords(producer.freeZone) : undefined } : undefined,
     shippedFrom: s.origin.from && s.origin.from !== s.origin.country ? land(s.origin.from) : undefined,
-    claimed: claim && claim.state !== "pending" ? { title: claim.group === "gcc" ? b("Duty-free: GCC national products", "إعفاء: منتجات وطنية خليجية") : b("Duty-free: Arab goods under GAFTA", "إعفاء: سلع عربية ضمن منطقة التجارة الحرة"),
+    claimed: claim && claim.state !== "pending" ? { title: claim.group === "gcc" ? catalogued("customsCard.t12") : catalogued("customsCard.t13"),
       stake: known ? claimStakeWords(claim.stake, claim.state === "pass") : undefined, ifFails: known && claim.state !== "pass" } : undefined,
   };
 }
@@ -109,7 +110,7 @@ export function exportCard(st: State, s: Shipment, ws?: string) {
     data: { gaps: g },
     sub: g ? undefined : exportDeclWords(st, s, asked, passed),
     ask: ws === "customs" && !asked && atCustoms(s) && !g ? renderBi(msg("customs.askExportDecl", { decl: { docType: "EXPORTDECL" }, where: { text: where } }), { s }) : undefined,
-    badge: g && check ? { tone: check.state === "pass" ? "ok" as const : "bad" as const, words: check.state === "pass" ? b("Matches the invoice", "يطابق الفاتورة") : b("Differs from the invoice", "يختلف عن الفاتورة") } : undefined,
+    badge: g && check ? { tone: CHECK_STATE[check.state].tone, words: check.state === "pass" ? catalogued("customsCard.t14") : catalogued("customsCard.t15") } : undefined,
     lines: g ? g.groups.map((x) => { const under = g.values.includes(x) || g.qty.includes(x); return { data: { x }, under, stake: under && x.stake > 0 ? lineAtStakeWords(x.stake) : undefined }; }) : [],
   };
 }
@@ -120,20 +121,20 @@ export function exportCard(st: State, s: Shipment, ws?: string) {
 export function standsCard(st: State, s: Shipment, a: Actor) {
   const r = customsReview(s), arrived = hasArrived(s), declared = isDeclared(s), d = declarationOf(s);
   const person = (id?: string): Bi => (id ? st.people[id]?.name ?? b("", "") : b("", ""));
-  const broker = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
+  const broker = st.orgs[s.broker ?? ""]?.short ?? catalogued("part.broker");
   // (still to come: a document in and sent back for correction is in, never named here: audit SCR-007, PS-01)
   const open = s.checklist.filter((i) => stillToCome(i) && gateOf(i) !== "release" && !fromFiling(i)).map((i) => i.key);
   const pw = packWords(st, s, { arrived, reviewed: !!r, open });
   // who and when, in one line: a name, then the day and time
-  const byOn = (who: Bi, at?: string): Bi => (at ? fragment(msg("requests.askedDeskLine.1", { goods: { text: who }, at: { text: b(fmtDate(at, "en", true), fmtDate(at, "ar", true)) } })) : who);
+  const byOn = (who: Bi, at?: string): Bi => (at ? fragment(msg("link.partDone", { what: { text: who }, at: { date: at, time: true } })) : who);
   const rows: { label: Bi; value: Bi }[] = [];
-  if (d.tempNo) rows.push({ label: b("Filed", "قُدّم"), value: byOn(broker, d.filedAt) });
-  if (declared) rows.push({ label: b("Approved", "اعتُمد"), value: byOn(person(d.approvedBy), d.approvedAt) });
+  if (d.tempNo) rows.push({ label: catalogued("customsCard.t16"), value: byOn(broker, d.filedAt) });
+  if (declared) rows.push({ label: catalogued("customsCard.t17"), value: byOn(person(d.approvedBy), d.approvedAt) });
   // (prepared and approved by the same licensed broker is one act, its approval: the owner, 2 November; a colleague
   // without the licence that sent it to be signed shows on its own line)
-  if (d.preparedAt && !(declared && d.preparedBy === d.approvedBy)) rows.push({ label: b("Prepared", "أُعدّ"), value: byOn(person(d.preparedBy), d.preparedAt) });
+  if (d.preparedAt && !(declared && d.preparedBy === d.approvedBy)) rows.push({ label: catalogued("customsCard.t18"), value: byOn(person(d.preparedBy), d.preparedAt) });
   // (a review done is one line, who and when; none recorded says nothing: the officer reading this is the review)
-  if (r && (arrived || declared || d.preparedAt)) rows.push({ label: b("Reviewed before arrival", "رُوجع قبل الوصول"), value: byOn(person(r.by), r.at) });
+  if (r && (arrived || declared || d.preparedAt)) rows.push({ label: catalogued("customsCard.t19"), value: byOn(person(r.by), r.at) });
   return {
     title: pw.title, before: !declared && !arrived,
     sub: r && !arrived && !declared && !d.preparedAt ? byOn(person(r.by), r.at) : undefined,
@@ -141,15 +142,17 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
     preparing: declStage(s) === "not_ready" ? pw.preparing : undefined,
     rows,
     // what the licensed broker signed it past: what to weigh against the declaration in the customs system
-    past: wentAheadOf(s).filter((w) => w.step === "approve").flatMap((w) => w.open).map((x) => x.reason),
+    // (what Sila's signals already say, on the same page, is said once: run origin-differs, 18 December)
+    past: (() => { const said = new Set(signalsOf(st, s).flatMap((x) => [x.text.en, x.why.en, x.more?.en].filter(Boolean)));
+      return wentAheadOf(s).filter((w) => w.step === "approve").flatMap((w) => w.open).map((x) => x.reason).filter((r) => !said.has(r.en)); })(),
     // (in the MVP the file's part ends at the filing: what customs decides after it is the customs system's)
     // (and once released, nothing more: the title says it, with customs' reference)
-    after: declared && !releaseOf(s) && (!d.tempNo || afterFilingOn()) ? (d.tempNo ? b("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.") : pw.files) : undefined,
+    after: declared && !releaseOf(s) && (!d.tempNo || afterFilingOn()) ? (d.tempNo ? catalogued("customsCard.t20") : pw.files) : undefined,
   };
 }
 
 /** The facts an officer weighs (customs/pack/page.tsx PackFacts): how complete the file is, how much notice the post had,
- * the terms, and the tests an agency still makes that no document answers. `now`: the moment it is read. */
+ * the terms (the tests the goods need are their own card: conformity.ts testsRows). `now`: the moment it is read. */
 export function packFactsCard(st: State, s: Shipment, now: number) {
   const { done, total } = progress(s);
   // (counted in Kuwait days, as every rule on dates is: a file that reached the post at 02:00 on the day the goods
@@ -159,18 +162,16 @@ export function packFactsCard(st: State, s: Shipment, now: number) {
   const arrived = hasArrived(s, now);
   const when = s.eta ? b(fmtDate(s.eta, "en"), fmtDate(s.eta, "ar")) : b("", "");
   return {
-    arrival: arrived ? { label: b("Arrived", "وصلت"), value: when }
-      : { label: b("Arrives", "الوصول"), value: s.eta ? fragment(msg("requests.askedDeskLine.1", { goods: { text: when }, at: { text: { en: relDays(s.eta, "en", now), ar: relDays(s.eta, "ar", now) } } })) : when },
+    arrival: arrived ? { label: catalogued("customsCard.t21"), value: when }
+      : { label: catalogued("customsCard.t22"), value: s.eta ? fragment(msg("line.dueIn", { at: { date: s.eta }, rel: { when: s.eta, now, days: true } })) : when },
     docsIn: docsInWords(done, total),
-    notice: notice === undefined ? b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد")
+    notice: notice === undefined ? catalogued("agencyWords.t8")
       // (none: said once, with the day it reached the post, rather than "None: sent on or after arrival · sent 10 Nov")
       : notice <= 0 ? renderBi(msg("customsCard.packFactsCard.1", { notice: { key: (notice === 0) ? "yes" : "no" }, at: { date: at } }))
-      : notice === 1 ? b("1 day", "يوم واحد") : notice === 2 ? b("2 days", "يومان") : noticeDaysWords(notice),
+      : notice === 1 ? catalogued("customsCard.t23") : notice === 2 ? catalogued("customsCard.t24") : noticeDaysWords(notice),
     sent: customsSide(s).sharedAt && (notice === undefined || notice > 0) ? fragment(msg("customsCard.packFactsCard.2", { at: { date: at } })) : undefined,
     // (the terms of sale as the contract gives them, a foreign place as written: data, as a name is)
     data: { terms: termsWords(s) },
-    // the tests an agency still makes in Kuwait that no document on the file answers, while the agencies aren't on Sila
-    tests: testsOwed(st, s),
   };
 }
 
@@ -192,16 +193,16 @@ export function signalsCard(st: State, s: Shipment) {
   const staked = sig.filter((y) => y.stake).length;
   // where the evidence for each signal is: the tab, and the link's words
   const where = (key: string) =>
-    key === "check-origin" || key === "check-export" || /^(valuation|overvalue|antidumping)-/.test(key) ? { tab: "goods" as const, words: b("See the goods", "اعرضوا البضاعة") }
-      : key.startsWith("check-") ? { tab: "checks" as const, words: b("See the check", "اعرضوا الفحص") }
-        : key.startsWith("approval-") ? { tab: "documents" as const, words: b("See the documents", "اعرضوا المستندات") }
+    key === "check-origin" || key === "check-export" || /^(valuation|overvalue|antidumping)-/.test(key) ? { tab: "goods" as const, words: catalogued("customsCard.t25") }
+      : key.startsWith("check-") ? { tab: "checks" as const, words: catalogued("customsCard.t26") }
+        : key.startsWith("approval-") ? { tab: "documents" as const, words: catalogued("lead.planOf.45") }
           : undefined;
   return {
     count: sig.length,
     stake: stake > 0 ? signalsStakeWords(stake) : undefined,
     rows: sig.map((x) => ({
-      data: { key: x.key }, tone: x.level === "high" ? "bad" as const : x.level === "medium" ? "warn" as const : "neutral" as const,
-      level: x.level === "high" ? b("Look closely", "يستحق التدقيق") : x.level === "medium" ? b("Worth a check", "يستحق التحقق") : b("Minor", "طفيف"),
+      data: { key: x.key }, tone: riskTone(x.level),
+      level: x.level === "high" ? catalogued("customsCard.t27") : x.level === "medium" ? catalogued("customsCard.t7") : catalogued("customsCard.t28"),
       // the line, then what is behind it; the duty at stake is the card's, and a signal's own only beside others'
       text: x.text, stake: x.stake && staked > 1 ? signalStakeWords(x.stake) : undefined, more: x.more, why: x.why, go: where(x.key),
     })),
@@ -211,6 +212,18 @@ export function signalsCard(st: State, s: Shipment) {
 }
 
 /** Every customs post: every officer sees the files sent to any of them. */
+/**
+ * The post an officer last picked on this device, read under their own key: never another officer's pick at a desk
+ * computer shared by shifts (run C12: the pre-arrival officer's desk opened on the Shuaiba head's last pick and hid the
+ * Abdali file). "all", a post, or none (their own post then).
+ */
+export const LOCATION_KEY = "sila:customs-location";
+export function rememberedPost(who: string | undefined, read: (key: string) => string | null): string | null {
+  if (!who) return null;
+  let v: string | null = null;
+  try { v = read(`${LOCATION_KEY}:${who}`); } catch { /* none remembered */ }
+  return v && (v === "all" || POSTS[v as keyof typeof POSTS]) ? v : null;
+}
 export const ALL_POSTS = Object.keys(POSTS);
 /**
  * The posts an officer answers for: their own post, or every post for the pre-arrival desk (no post). Where their desk

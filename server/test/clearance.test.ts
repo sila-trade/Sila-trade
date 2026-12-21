@@ -137,8 +137,8 @@ describe("the shipping line and the supplier", () => {
     expect(file(id).awaitingBroker).toBe("bahar");
   });
 
-  it("a file with its broker leaves the clearance to nobody, and a broker opens no file at all", () => {
+  it("a file with its broker leaves the clearance to nobody, nor does the broker opening it for its client", () => {
     expect(refusal(() => COMMANDS.createShipment(st, gulf, opening({ broker: "mirqab", clearance: { as: "forwarder", org: "wafra" } })))).toBe("has_broker");
-    expect(refusal(() => COMMANDS.createShipment(st, as("mirqab", "p-khalid"), opening({ importer: "gulf", exporter: undefined, broker: "mirqab", clearance: { as: "forwarder", org: "wafra" } })))).toBe("client_opens");
+    expect(refusal(() => COMMANDS.createShipment(st, as("mirqab", "p-khalid"), opening({ importer: "gulf", exporter: undefined, broker: "mirqab", clearance: { as: "forwarder", org: "wafra" } })))).toBe("importer_arranges");
   });
 });

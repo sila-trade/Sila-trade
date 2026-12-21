@@ -4,15 +4,18 @@ import { Check, ChevronDown, Fingerprint, KeyRound, LoaderCircle, Mail, PenLine,
 import { type Bi, initialsOf } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
 import { beginSigning, finishSigning, holdSignature, type Begun, type Method } from "@/lib/live/sign";
+import { currentMe, signInHere } from "@/lib/live/session";
 import { LIVE } from "@/lib/mode";
 import { hash as fakeHash } from "@/lib/sila/engine";
 import { signKindWords } from "@/lib/sila/acts-words";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
-import { btn, cx, field, Layer, Select, useFocusTrap } from "./ui";
+import { Btn, btn, cx, field, Layer, Select, useFocusTrap } from "./ui";
+import { needOf } from "@/lib/sila/ui-words";
 import { codeConfirmedWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
 import { SIGN_UI } from "@/lib/sila/doc-ui";
+import { clock } from "@/lib/sila/env";
 import { useSay } from "@/components/sila/bits";
 import { typedDigits } from "@/lib/sila/paper-number";
 
@@ -61,6 +64,8 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const [secret, setSecret] = useState("");
   const [mailed, setMailed] = useState("");
   const [error, setError] = useState("");
+  // signed out with the form filled: signed in again in a window of its own, the form kept (run C5, 14 December)
+  const [out, setOut] = useState(false);
   const [agree, setAgree] = useState(false);
   // (a document's sender certifies, by signing, that what it states is accurate: its origin, its goods, its figures)
   const certified = say(SIGN_UI.iCertifyThatWhatThis);
@@ -95,6 +100,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const methods: ("passkey" | "mobileid" | Method)[] = LIVE ? begun?.methods ?? [] : ["passkey"];
 
   const message = (e: unknown) => {
+    setOut(e instanceof ApiError && e.code === "signed_out");
     if (e instanceof ApiError) {
       if (e.code === "popup_blocked") return say(SIGN_UI.yourBrowserBlockedTheSigning);
       if (e.code === "cancelled" || e.code === "access_denied") return say(SIGN_UI.theSigningWindowClosedBefore);
@@ -113,15 +119,25 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   };
 
   // live: the statement is fixed (and hashed on the server) when the panel opens
+  const begin = (on: () => boolean = () => true) => beginSigning({ title, fields: [...fields.map(({ label, value }) => ({ label, value })), ...(certify ? [{ label: say(SIGN_UI.certified), value: certified }] : [])], act })
+    .then((b) => { if (on()) { setBegun(b); setMethod(b.methods[0]); } })
+    .catch((e) => { if (on()) setError(message(e)); });
   useEffect(() => {
     if (!LIVE) return;
     let on = true;
-    beginSigning({ title, fields: [...fields.map(({ label, value }) => ({ label, value })), ...(certify ? [{ label: say(SIGN_UI.certified), value: certified }] : [])], act })
-      .then((b) => { if (on) { setBegun(b); setMethod(b.methods[0]); } })
-      .catch((e) => { if (on) setError(message(e)); });
+    void begin(() => on);
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // back in the same seat, the statement made afresh under the new session
+  const signIn = async () => {
+    const was = currentMe();
+    try {
+      if (!(await signInHere({ hint: was?.user.email, lang, seat: was?.seat }))) return;
+      setError(""); setOut(false); setBegun(null);
+      await begin();
+    } catch (e) { setError(message(e)); }
+  };
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape" && phase === "idle") onClose(); };
@@ -139,7 +155,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
         const r = await finishSigning(begun, method as Method, secret, lang, mailed);
         // the signature goes with the act the signer confirms, and with nothing else
         holdSignature(r.signature);
-        setSignedAt(new Date().toISOString()); setPhase("done");
+        setSignedAt(new Date(clock()).toISOString()); setPhase("done");
         finish(1100);
       } catch (e) { setPhase("idle"); setError(message(e)); }
       return;
@@ -147,7 +163,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
     setPhase("signing");
     // Prototype: simulates the WebAuthn / Kuwait Mobile ID round-trip.
     setTimeout(() => {
-      setSignedAt(new Date().toISOString());
+      setSignedAt(new Date(clock()).toISOString());
       setPhase("done");
       finish(1300);
     }, method === "mobileid" ? 2600 : 1500);
@@ -264,6 +280,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                     onChange={(e) => setMailed(typedDigits(e.target.value).slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" className={cx(field, "ltr mt-2 font-mono tracking-widest")} />
                 )}
                 {error && <p role="alert" className="mt-2 text-[12.5px] text-bad">{error}</p>}
+                {LIVE && out && <button type="button" onClick={signIn} className={cx(btn.secondary, "mt-2")}>{say(SIGN_UI.methodIdp)}</button>}
               </div>
 
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-solid/50 p-3.5 text-[12.5px] leading-relaxed">
@@ -321,9 +338,9 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
           {phase === "idle" ? (
             <div className="flex flex-wrap items-center gap-2">
               <button onClick={onClose} className={cx(btn.ghost, "flex-1 sm:flex-none")}>{t("cancel")}</button>
-              <button onClick={() => void sign()} disabled={!agree || (LIVE && (!begun || (!begun.confirmed && (((method === "name" || method === "code") && !secret.trim()) || (method === "code" && mailed.length !== 6)))))} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
+              <Btn onClick={() => void sign()} busy={LIVE && !begun} wait={needOf([[LIVE && !!begun && !begun.confirmed && (method === "name" || method === "code") && !secret.trim(), begun?.signatories?.length ? SIGN_UI.whoSigns : LIVE_METHODS.name[1]], [LIVE && !!begun && !begun.confirmed && method === "code" && mailed.length !== 6, SIGN_UI.theCodeFromTheE], [!agree, SIGN_UI.theConfirmationAbove]])} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
                 <KeyRound className="size-4" />{confirmLabel ?? t("sign")}
-              </button>
+              </Btn>
             </div>
           ) : (
             <div className={cx("flex items-center justify-center gap-2 py-2.5 text-[13px] font-semibold", phase === "done" ? "text-ok" : "text-muted")}>

@@ -1,4 +1,5 @@
 "use client";
+import { GoodsName } from "@/components/sila/goods-name";
 import { ownFilePage, type OwnTab } from "@/lib/sila/own-page";
 import { factsCard, type FactsCard } from "@/lib/sila/facts-card";
 import { declarationCard, otherDocsCard, type CreditRequestCard, type DeclarationCardModel, type EndingCardModel, type OtherDocsCard, type QuestionsCard, type AdvanceCard } from "@/lib/sila/own-cards";
@@ -6,7 +7,7 @@ import { planBi } from "@/lib/sila/plan";
 import { wordsOf } from "./page-block";
 import type { PageBlock } from "@/lib/sila/page";
 import { agenciesOn } from "@/lib/sila/env";
-import { agentFieldFor, SEA_BILL_FIELDS, BULK_CARGO, forwarderArrangesWords } from "@/lib/sila/mode-words";
+import { agentFieldFor, carriageOf, SEA_BILL_FIELDS, BULK_CARGO, forwarderArrangesWords, modeTerms } from "@/lib/sila/mode-words";
 import { openingWords } from "@/lib/sila/goods-words";
 import { isGov } from "@/lib/sila/gov";
 import { AgenciesCard } from "./agency";
@@ -18,11 +19,11 @@ import { useRouter } from "next/navigation";
 import { download } from "@/lib/live/api";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Download, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, isBill, MODE, paymentOf, PAYMENTS, POSTS, postTakes } from "@/lib/sila/catalog";
+import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, isBill, paymentOf, PAYMENTS, POSTS, postTakes } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
-import { brokerageAt } from "@/lib/sila/actions";
+import { useCompanyAt } from "./company-at";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
@@ -31,12 +32,12 @@ import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, ty
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar, tap } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar, tap, Btn } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
 import { WentAheadCard } from "./went-ahead";
-import { addDays, customsDeclined, customsQuestions, customsReview, DAY, declarationOf, docOf, hasArrived, houseBillExpected, inParts, isOpen, partDocs, partnersOf, sharedWithCustoms, shipped } from "@/lib/sila/engine";
+import { importerSeat, addDays, customsDeclined, customsQuestions, customsReview, DAY, declarationOf, docOf, hasArrived, houseBillExpected, inParts, isOpen, partDocs, partnersOf, sharedWithCustoms, shipped, issuerOf, owedBy } from "@/lib/sila/engine";
 import { approvalsOf, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -69,7 +70,8 @@ import { CreditCancel } from "./credit-cancel";
 import { brokerChoices } from "@/lib/sila/broker-window";
 import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, correctionAskWords } from "@/lib/sila/file-words";
 import { FILE_UI } from "@/lib/sila/file-ui";
-import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
+import { UI, APPOINTMENT, needOf } from "@/lib/sila/ui-words";
+import { SUBMIT_UI } from "@/lib/sila/doc-ui";
 import { listIn } from "@/lib/i18n";
 import type { AgencyTestsCard } from "@/lib/sila/conformity";
 import { versionWords } from "@/lib/sila/doc-words";
@@ -91,7 +93,7 @@ export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; bac
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{say(FILE_UI.shipmentFile)} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
-          <h1 className="title text-[22px] text-fg sm:text-[26px]"><bdi>{L(me ? goodsFor(me.st, s, me.org, true) : s.goodsWhole ?? s.goods)}</bdi></h1>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]"><bdi><GoodsName text={L(me ? goodsFor(me.st, s, me.org, true) : s.goodsWhole ?? s.goods)} /></bdi></h1>
           {/* the trader's stage is the trader's: to an officer it would read as an instruction */}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">{!(me && isGov(me.st, me.org.id)) && <StageBadge s={s} />}<RouteLine s={s} compact /></div>
         </div>
@@ -216,7 +218,7 @@ export function DeclarationCard({ s, me, card }: { s: Shipment; me: Me; card?: D
   const c = card ?? declarationCard(me.st, s);
   return (
     <Card>
-      <CardHeader title={L(c.title)} sub={<><span className="font-medium text-fg">{L(c.label)}</span> · {L(c.by)}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{say(FILE_UI.sheet)}</Link> : undefined} />
+      <CardHeader title={L(c.title)} sub={<><span className="font-medium text-fg">{L(c.label)}</span>{c.by && <> · {L(c.by)}</>}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{say(FILE_UI.sheet)}</Link> : undefined} />
       <dl className="divide-y divide-line text-[12.5px]">
         {c.data.prepared && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{say(FILE_UI.prepared)}</dt><dd>{L(c.data.prepared)}</dd></div>}
         {c.data.approved && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{say(FILE_UI.approved)}</dt><dd>{L(c.data.approved)}</dd></div>}
@@ -325,7 +327,7 @@ function OriginalsBackCard({ s, me, block }: { s: Shipment; me: Me; block?: Page
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="w-48"><label htmlFor="back-courier" className={label}>{say(FILE_UI.courier)}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>
         <div className="w-48"><label htmlFor="back-ref" className={label}>{say(FILE_UI.trackingNumber)}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
-        <button disabled={!courier.trim()} onClick={() => { try { setErr(""); returnOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{say(FILE_UI.recordSendingThem)}</button>
+        <Btn wait={needOf([[!courier.trim(), FILE_UI.courier]])} onClick={() => { try { setErr(""); returnOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{say(FILE_UI.recordSendingThem)}</Btn>
       </div>
       {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
     </Card>
@@ -471,13 +473,12 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   const shift = (iso: string | undefined, day: string) => (iso ? addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY)) : kwStart(day));
   // (and neither field holding text that isn't its day: audit UI-02)
   const [bad, setBad] = useState<Record<string, boolean>>({});
-  const ok = !!etd && !!eta && eta >= etd && !bad.etd && !bad.eta;
   const left = shipped(s);
   return (
     <Modal open onClose={onClose} title={s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!ok} onClick={async () => { if (await updateDates(me.actor, s.id, shift(s.etd, etd), shift(s.eta, eta))) { onClose(); } }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</button>
+        <Btn wait={needOf([[!etd, left ? FILE_UI.leftOn : FILE_UI.leavesAround], [!eta, FILE_UI.arrivesAround], [bad.etd || bad.eta, UI.notADay, "said"], [!!etd && !!eta && eta < etd, SUBMIT_UI.theArrivalCanTBe, "said"]])} onClick={async () => { if (await updateDates(me.actor, s.id, shift(s.etd, etd), shift(s.eta, eta))) { onClose(); } }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</Btn>
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -518,7 +519,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const [arr, setArr] = useState<"forwarder" | "line" | "supplier" | null>(null);
   const [arrOrg, setArrOrg] = useState("");
   const [arrNew, setArrNew] = useState(newCompany());
-  const arranges = !changing && !brokerAwaited(s) && !clearanceOf(s) && me.org.id === s.importer;
+  const arranges = !changing && !brokerAwaited(s) && !clearanceOf(s) && importerSeat(s, me.org.id);
   const fwds = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   const lines = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && (!o.modes || o.modes.includes("sea")));
   const arrPick = arr === "forwarder" ? arrOrg || s.forwarder || "" : arrOrg;
@@ -540,7 +541,8 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const signing = pick?.how === "sign" ? pick.id : "";
   // added by its e-mail: appointed by it, signed (one not on Sila yet is invited, and this shipment waits for it)
   const byEmail = pick?.how === "invite" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim()) ? invite.trim().toLowerCase() : "";
-  const at = byEmail ? brokerageAt(st, byEmail) : undefined;
+  // (the brokerage on Sila at that address, asked of the server: what is signed names it, never the address; run C2, N28)
+  const at = useCompanyAt(st, byEmail, "broker");
   const waitingNow = pick?.how === "wait" && pick.id === brokerAwaited(s);
   // (closed only once Sila took it: a refusal keeps the dialog and its pick; audit DEF-007)
   const go = async () => {
@@ -551,13 +553,12 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   };
   const action = !pick ? "" : pick.how === "give" ? say(FILE_UI.askTheBrokerToClear) : pick.how === "sign" ? say(FILE_UI.signTheAppointment)
     : pick.how === "wait" ? say(FILE_UI.thisShipmentWaitsForThe) : say(FILE_UI.addAndSignTheAppointment);
-  const ready = !!pick && !invited_ && !waitingNow && (pick.how !== "invite" || !!byEmail);
   return (
     <Modal open onClose={onClose} title={say(bw.title)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{invited_ ? say(FILE_UI.done) : say(FILE_UI.close)}</button>
-        {!invited_ && arr && <button disabled={!arrOk} onClick={leave} className={btn.primary}>{arr && say(openingWords.askArrange(arr))}</button>}
-        {!invited_ && !arr && pick && !waitingNow && <button disabled={!ready} onClick={go} className={btn.primary}>{pick.how === "sign" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</button>}
+        {!invited_ && arr && <Btn wait={needOf([[!arrOk, arr === "forwarder" ? FILE_UI.yourForwarder : FILE_UI.theShippingLineOrIts]])} onClick={leave} className={btn.primary}>{arr && say(openingWords.askArrange(arr))}</Btn>}
+        {!invited_ && !arr && pick && !waitingNow && <Btn wait={needOf([[pick.how === "invite" && !byEmail, FILE_UI.theBrokerageSEMail]])} onClick={go} className={btn.primary}>{pick.how === "sign" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</Btn>}
       </>}>
       {invited_ ? (
         <div className="space-y-3">
@@ -566,7 +567,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         </div>
       ) : (
       <div className="space-y-2">
-        <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {say(FILE_UI.from)} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
+        <p className="mb-3 line-clamp-2 text-[12.5px] text-muted">{L(s.goods)} {say(FILE_UI.from)} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {choices.map((c) => card({ how: c.how, id: c.id }, say(c.note)))}
         {!changing && (
         <div className={choice(on({ how: "invite" }))}>
@@ -583,8 +584,8 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         )}
         {arranges && <>
           <h3 className="pt-3 text-[13px] font-semibold text-muted">{say(FILE_UI.orAnotherPartyArrangesIt)}</h3>
-          <button onClick={() => setArr("forwarder")} aria-pressed={arr === "forwarder"} className={choice(arr === "forwarder")}><span className="block font-medium text-fg">{say(FILE_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(forwarderArrangesWords(s.mode))}</span></button>
-          {s.mode === "sea" && <button onClick={() => setArr("line")} aria-pressed={arr === "line"} className={choice(arr === "line")}><span className="block font-medium text-fg">{say(FILE_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(FILE_UI.doorDeliveryTheLineHas)}</span></button>}
+          <button onClick={() => setArr("forwarder")} aria-pressed={arr === "forwarder"} className={choice(arr === "forwarder")}><span className="block font-medium text-fg">{say(FILE_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(forwarderArrangesWords(s))}</span></button>
+          {carriageOf(s) === "sea" && <button onClick={() => setArr("line")} aria-pressed={arr === "line"} className={choice(arr === "line")}><span className="block font-medium text-fg">{say(FILE_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(FILE_UI.doorDeliveryTheLineHas)}</span></button>}
           {/^D/.test(incotermOf(s.incoterm).rule) && <button onClick={() => setArr("supplier")} aria-pressed={arr === "supplier"} className={choice(arr === "supplier")}><span className="block font-medium text-fg">{say(FILE_UI.theSupplier)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(bw.supplier)}</span></button>}
           {(arr === "forwarder" || arr === "line") && (
             <div className="max-w-sm space-y-2 pt-1">
@@ -605,15 +606,15 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       </div>
       )}
       <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: signing }} title={say(FILE_UI.customsBrokerAppointment)}
-        fields={[{ label: say(FILE_UI.customsBroker), value: signing ? L(st.orgs[signing].name) : at?.member ? L(at.name) : byEmail },
-          { label: say(FILE_UI.licence), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at?.member ? at.ids.brokerLicence ?? "" : say(FILE_UI.checkedBySilaAsIt) },
+        fields={[{ label: say(FILE_UI.customsBroker), value: signing ? L(st.orgs[signing].name) : at ? L(at.name) : byEmail },
+          { label: say(FILE_UI.licence), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at ? at.licence ?? "" : say(FILE_UI.checkedBySilaAsIt) },
           { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(FILE_UI.thisShipment), value: `${s.id} · ${L(s.goods)}` }, ...(sharedWithCustoms(s) ? [] : [{ label: say(FILE_UI.sendToCustomsBeforeArrival), value: share ? say(FILE_UI.yes) : say(FILE_UI.no) }])]}
         confirmLabel={say(FILE_UI.signAppointment)} onSigned={async () => {
           if (!byEmail) { if (await appointBroker(me.actor, signing, share, s.id)) onClose(); return; }
           const r = await appointBrokerByEmail(me.actor, byEmail, share, s.id);
           if (!r) return;
           // not on Sila yet: Sila e-mailed the invitation; the link, to send as well
-          if (!at?.member) { setSign(false); setInvited(byEmail); setInvitedOrg(r.broker); } else onClose();
+          if (!at) { setSign(false); setInvited(byEmail); setInvitedOrg(r.broker); } else onClose();
         }} />
     </Modal>
   );
@@ -639,7 +640,7 @@ const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 type Fresh = Record<"sup" | "fwd", NewParty>;
 /** A company new to the importer, named on the file by its name, e-mail and country (as at opening): new-company.tsx. */
 function NewCompany({ id, k, what, fresh, setFresh, home }: { id: string; k: "sup" | "fwd"; what: string; fresh: Fresh; setFresh: (f: Fresh) => void; home: boolean }) {
-  return <NewCompanyFields id={id} value={fresh[k]} onChange={(v) => setFresh({ ...fresh, [k]: v })} nameLabel={what} except={home ? [] : [HOME.country]} className="sm:col-span-2" />;
+  return <NewCompanyFields id={id} role={k === "sup" ? "exporter" : "forwarder"} value={fresh[k]} onChange={(v) => setFresh({ ...fresh, [k]: v })} nameLabel={what} except={home ? [] : [HOME.country]} className="sm:col-span-2" />;
 }
 
 /** `only`: the one field the lead names (a forwarder that declined: "Name another forwarder", manual run M4 F42), alone. */
@@ -659,7 +660,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   // the supplier is the importer's to change, among the suppliers it has shipped with (there is no public directory)
   const usual = partnersOf(st, s.importer);
   const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && (usual.has(o.id) || o.id === s.exporter));
-  const ownSupplier = me.org.id === s.importer && !!s.exporter;
+  const ownSupplier = importerSeat(s, me.org.id) && !!s.exporter;
   // (not one that declined this file's booking)
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed && !turnedDownBy(s, o.id, "forwarder"));
   // a supplier or forwarder new to the importer, named by its e-mail: it gets its own link
@@ -670,7 +671,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
   // by sea or air, the agent at arrival who issues the delivery order, until it has sent something
   const [agent, setAgent] = useState<string | NewParty | undefined>(s.agent);
-  const agentFixed = !!s.agent && s.checklist.some((i) => i.owner === s.agent && i.type === "DO" && docIn(i));
+  const agentFixed = !!s.agent && s.checklist.some((i) => issuerOf(s, i) === s.agent && i.type === "DO" && docIn(i));
   const agentChanged = hasAgent(s.mode) && !agentFixed && !!agent && agent !== s.agent;
   // the delivery terms, if the deal changed: the rule, and its place where the contract names one (E and F terms in the
   // country the goods leave, C and D terms in Kuwait)
@@ -698,7 +699,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const [telex, setTelex] = useState(telexRelease(s));
   const telexOpen = way.mode === "sea" && (bill || "paper") === "paper" && !!f.payment && !throughBanks(f) && !billFixed;
   // under a letter of credit, a further shipment under one already issued to this supplier, while this file's own isn't in
-  const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && docIn(i)) && me.org.id === s.importer ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
+  const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && docIn(i)) && importerSeat(s, me.org.id) ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
   const [credit, setCredit] = useState("");
   const save = async () => {
     if (codesOnly) { if (!recoded || await correctDetails(me.actor, s.id, { codes: f.codes })) onClose(); return; }
@@ -729,14 +730,14 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   );
   return (
     only === "forwarder" ? <Modal open onClose={onClose} title={say(FILE_UI.nameAnotherForwarder)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!f.forwarder || f.forwarder === (s.forwarder ?? "") || !newOk} onClick={save} className={btn.primary}>{say(FILE_UI.nameAnotherForwarder)}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!f.forwarder, FILE_UI.forwarder], [!!f.forwarder && f.forwarder === (s.forwarder ?? ""), UI.nothingChanged, "said"], [!newOk, FILE_UI.forwarderSCompanyName]])} onClick={save} className={btn.primary}>{say(FILE_UI.nameAnotherForwarder)}</Btn></>}>
       <div className="space-y-4">
         {sel("cd-forwarder", say(FILE_UI.forwarder), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: "—" }, ...forwarders.filter((o) => o.id !== s.forwarder).map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: say(FILE_UI.aNewForwarder) }])}
         {f.forwarder === "__new" && <NewCompany id="cd-fwd" k="fwd" what={say(FILE_UI.forwarderSCompanyName)} fresh={fresh} setFresh={setFresh} home />}
       </div>
     </Modal>
     : <Modal open onClose={onClose} title={codesOnly ? say(FILE_UI.changeTheCodes) : say(FILE_UI.correctTheDetails)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk || (codesOnly && !recoded)} onClick={save} className={btn.primary}>{say(FILE_UI.saveTheCorrections)}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!goodsOk, FILE_UI.theGoodsAsTheSupplier], [!partyOk(agent), agentFieldFor(s, houseBillExpected(st, s))], [!newOk, FILE_UI.aNewSupplierOrForwarder], [codesOnly && !recoded, UI.nothingChanged, "said"]])} onClick={save} className={btn.primary}>{say(FILE_UI.saveTheCorrections)}</Btn></>}>
       <div className="space-y-4">
         {/* the order the supplier accepted changes only as it agrees */}
         {!codesOnly && orderAnswer(s) === "accepted" && !openedShipped(s) && <p className="text-[13px] text-muted">{say(aw.toSupplier)}</p>}
@@ -745,7 +746,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
               <p className="text-[13px] text-muted">{say(FILE_UI.theGoodsAsTheSupplier)}</p>
               {s.lines.map((l, i) => <LineCode key={i} desc={L(l.desc)} code={f.codes[i]} onChange={(code) => setF({ ...f, codes: f.codes.map((x, j) => (j === i ? code : x)) })} />)}
             </div>
-          : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={say(FILE_UI.addGoods)} />}
+          : <GoodsPicker codes={f.codes} origin={s.origin.country} onChange={(codes) => setF({ ...f, codes })} label={say(FILE_UI.addGoods)} />}
         {!codesOnly && <>
         <div className="grid gap-4 sm:grid-cols-2">
           {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.map((t) => ({ v: t, l: t })), termsFix ? L(termsFix) : undefined)}
@@ -754,7 +755,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
             label={say(aw.place)} />}
           {sel("cd-payment", say(FILE_UI.payment), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))], payFixed ? L(payFixed) : undefined)}
           {sel("cd-origin", say(FILE_UI.countryOfOrigin), origin, setOrigin, countriesBy(L).map(([k, v]) => ({ v: k, l: L(v) })))}
-          {sel("cd-mode", say(FILE_UI.howTheGoodsTravel), way.mode, (v) => setWay({ mode: v as Mode, post: v === s.mode ? s.post : firstPost(v as Mode), bulk: false, multimodal: false }), MODES.map((m) => ({ v: m, l: L(MODE[m]) })), wayFixed)}
+          {sel("cd-mode", say(FILE_UI.howTheGoodsTravel), way.mode, (v) => setWay({ mode: v as Mode, post: v === s.mode ? s.post : firstPost(v as Mode), bulk: false, multimodal: false }), MODES.map((m) => ({ v: m, l: L(modeTerms(m).name) })), wayFixed)}
           {/* (by road, the border the goods come in at from where they leave: none other is offered, as Sila holds it) */}
           {sel("cd-post", say(FILE_UI.arrivesAt), way.post, (v) => setWay({ ...way, post: v }), Object.entries(POSTS).filter(([, p]) => p.mode === way.mode && fromHere(p)).map(([k, p]) => ({ v: k, l: L(p.name) })), wayFixed)}
           {/* (by sea: in containers under the line's bill, in bulk on whatever bill was agreed, or on paper under one
@@ -774,7 +775,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
         </div>
         {hasAgent(s.mode) && (agentFixed
           ? <p className="text-[13px] text-muted">{say(aw.agentStays)}</p>
-          : <AgentPicker id="cd-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s.mode, houseBillExpected(st, s)))} />)}
+          : <AgentPicker id="cd-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s, houseBillExpected(st, s)))} />)}
         <p className="text-[13px] leading-relaxed text-muted">{say(FILE_UI.aNewSupplierOrForwarder)}</p>
         </>}
       </div>
@@ -793,6 +794,9 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   const [busy, setBusy] = useState(false);
   const say = useSay(), c = closeOf(me.st, s, me.actor), cw = closeWords(me.st, s, me.actor);
   const { deletes, bank, goods, holder, credit: k, byImporter } = c;
+  // (a bank at work, goods held, an eBL's holder or a standing credit keeps the file open: the body says which, and there
+  // is nothing to press but keeping it)
+  const blocked = !deletes && (!!bank || !!goods || holder !== undefined || (!!k && !byImporter));
   const go = async () => {
     if (!deletes) { if (await cancelShipment(me.actor, s.id, why)) onClose(); return; }
     setBusy(true);
@@ -804,7 +808,7 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   };
   return (
     <Modal open onClose={onClose} title={say(cw.title)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{say(FILE_UI.keepTheFile)}</button><button disabled={deletes ? busy : !why.trim() || !!bank || !!goods || holder !== undefined || (!!k && !byImporter)} onClick={() => void go()} className={btn.danger}>{say(cw.button)}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{say(FILE_UI.keepTheFile)}</button>{!blocked && <Btn busy={deletes && busy} wait={!deletes && needOf([[!why.trim(), FILE_UI.why]])} onClick={() => void go()} className={btn.danger}>{say(cw.button)}</Btn>}</>}>
       <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{say(cw.body)}</p>
       {!deletes && holder === undefined && <>
         <label className={label} htmlFor="cx-why">{say(FILE_UI.why)}</label>
@@ -869,7 +873,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const [dating, setDating] = useState(false);
   const [closing, setClosing] = useState(false);
   // a link to #broker (the home's "Confirm the broker for shipment …") opens the shipment on its broker choice
-  const choosable = !s.broker && s.importer === me.org.id;
+  const choosable = !s.broker && importerSeat(s, me.org.id);
   useEffect(() => {
     const onHash = () => { if (window.location.hash === "#broker" && choosable) setChoosing(true); };
     onHash();
@@ -889,7 +893,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const asking = returning ? correctionAskWords(me.st, s, me.actor, returning) : undefined;
 
   const open = s.checklist.filter(isOpen);
-  const mine = open.filter((i) => i.owner === me.org.id).length;
+  const mine = open.filter((i) => owedBy(s, me.org.id, i)).length;
   const fails = s.checks.filter((c) => c.state === "fail").length;
   const openQs = customsQuestions(s).filter((q) => questionOpen(q)).length;
   const unreadMsgs = unreadFor(me.st, me.org.id, s.id);
@@ -926,7 +930,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
       case "the file's facts": return <Facts s={s} me={me} card={b.card as FactsCard} />;
       case "the originals back": return <OriginalsBackCard s={s} me={me} block={b} />;
-      case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />;
+      case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || importerSeat(s, me.org.id) ? setReturnKey : undefined} onRemind={remind} />;
       case "steps taken with something open": return <WentAheadCard block={b} />;
       case "the checks": return <Checks s={s} st={me.st} me={me} onView={setViewDoc} card={b.card} />;
       case "who is on the file": return <PartiesCard s={s} me={me} card={b.card} />;
@@ -1002,7 +1006,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       <Modal open={!!asking} onClose={() => setReturnKey(null)} title={<>{asking ? say(asking.title) : ""} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{say(UI.cancel)}</button>
-          <button disabled={!reason.trim()} onClick={async () => { const v = reason.trim(); if (await (asking?.kind === "importer" ? askImporter : returnItem)(me.actor, s.id, returnKey!, { en: v, ar: v })) { setReturnKey(null); setReason(""); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</button>
+          <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { const v = reason.trim(); if (await (asking?.kind === "importer" ? askImporter : returnItem)(me.actor, s.id, returnKey!, { en: v, ar: v })) { setReturnKey(null); setReason(""); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{asking ? say(asking.hint) : ""}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />

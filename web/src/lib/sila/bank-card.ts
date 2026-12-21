@@ -1,11 +1,11 @@
 import { fragment, msg } from "./msg";
 import { type Bi, listBi } from "../i18n";
-import { eblActive, isEbl } from "./bills";
+import { eblActive, eblOnRegister, isEbl } from "./bills";
 import { docAs } from "./catalog";
 import type { Meta, PageStep } from "./page";
 import { awaitingOriginals, bankOpen, shortList, heldBack, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, setFooter, setTransport } from "./bank";
 import { actMatures, maturesOf, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, receiveOriginalsWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
-import { amendmentWaiting, collectingOf, isOpen } from "./engine";
+import { importerSeat, amendmentWaiting, collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
 import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, saleBeforeRelease } from "./policy";
 import type { BankAct, BankActKind, BankSet, Doc, Shipment, State } from "./types";
@@ -15,6 +15,7 @@ import { BANK_ACTS_UI } from "./bank-ui";
 import { newerIn, previousVersion, requestOpen } from "./rows";
 import { isCancelled } from "./stage";
 import { actsOf, lastAct, shortOf, adviceOf, amendmentOf, amendmentState, bankHoldOf, bankSettledAt, collectingAnswer, holdingBank, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "./money";
+import { catalogued } from "./catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -33,7 +34,7 @@ export function setCard(st: State, s: Shipment, set: BankSet, org: string, a: Ac
   // bank's until it sells the goods, released once sold
   const viaEbl = eblActive(st, s), acting = canActOnSet(st, a, set), next = acting ? nextActs(s, set, st.bankSets) : [];
   const acts = next.filter((k) => (k !== "released" || !viaEbl) && (k !== "presented" || s.payment !== "cad") && ((k !== "released" && k !== "accepted") || saleBeforeRelease(s)));
-  const seesAdvice = !!adviceOf(set) && (org === s.importer || org === set.to);
+  const seesAdvice = !!adviceOf(set) && (importerSeat(s, org) || org === set.to);
   return {
     present,
     /** the acts the bank may record here */
@@ -51,7 +52,7 @@ export function setCard(st: State, s: Shipment, set: BankSet, org: string, a: Ac
     atMaturity: maturityAnswer(set) ? draweeSaidWords(st, s, set, true, org) : undefined,
     advice: seesAdvice ? adviceWords(st, s, set) : undefined,
     // the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor)
-    terms: set.to && s.payment === "cad" && s.collectionTerms && org !== s.importer ? collectionTermsLine(s) : undefined,
+    terms: set.to && s.payment === "cad" && s.collectionTerms && !importerSeat(s, org) ? collectionTermsLine(s) : undefined,
     sendAdvice: canSendAdvice(st, s, a, set) ? sendAdviceWords(st, s, set) : undefined,
     sendOriginals: canSendSetOriginals(st, s, a, set) ? sendOriginalsWords(st, s, set) : undefined,
     receiveOriginals: canReceiveOriginals(st, s, a, set),
@@ -95,9 +96,9 @@ export function comingCard(st: State, s: Shipment, org: string) {
 
 /** The importer's card for its banks on the file (bank-space.tsx BankSpaceCard); undefined where it doesn't show. */
 export function importerBanksCard(st: State, s: Shipment, org: string, a: Actor) {
-  if (org !== s.importer || isCancelled(s)) return undefined;
+  if (!importerSeat(s, org) || isCancelled(s)) return undefined;
   // the importer's own banks: the seller's bank has its link from the seller, never the importer's to manage
-  const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && r.from === s.importer && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
+  const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && importerSeat(s, r.from) && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
   if (!banks.length && !throughBanks(s)) return undefined;
   // paid through the banks: the bank the credit or the collection goes through, named first
   const unnamed = canNameBank(st, s, a) && !s.bank;
@@ -157,14 +158,14 @@ export function presentedCard(st: State, s: Shipment, org: string) {
   if (!sets.length) return undefined;
   const through = sets.every((x) => x.via === org);
   return {
-    title: through ? s.payment === "lc" ? b("Presented through you", "مقدّمة عبركم") : b("Sent for collection through you", "مرسلة للتحصيل عبركم") : s.payment === "lc" ? b("Presented under the credit", "مقدّمة بموجب الاعتماد") : b("For collection", "للتحصيل"),
+    title: through ? s.payment === "lc" ? catalogued("bankCard.t1") : catalogued("bankCard.t2") : s.payment === "lc" ? catalogued("bankCard.t3") : catalogued("bankCard.t4"),
     sets: sets.map((x) => {
       const todo = x.to === org && bankOpen(s, x, st.bankSets), next = todo ? nextActs(s, x, st.bankSets) : [];
       const deciding = next.includes("complying") || next.includes("discrepant"), waiting = !next.length && awaitingOriginals(x);
       // the examination's deadline while the decision is to make; after it, the set to open (what to do next is the
       // bank's banner's: an act's name is its record, never an order to act)
       const todoLabel = !todo ? undefined
-        : !deciding && next.length ? b("Open", "افتحوا") : awaitingOriginals(x) ? (x.docs.some((id) => isEbl(st.docs[id])) ? b("Waiting for the eBL", "بانتظار سند الشحن الإلكتروني") : b("Waiting for the originals", "بانتظار الأصول")) : b("Record your decision", "سجّلوا قراركم");
+        : !deciding && next.length ? catalogued("bankCard.t5") : awaitingOriginals(x) ? (eblOnRegister(st, s) && x.docs.some((id) => isEbl(st.docs[id])) ? catalogued("bankCard.t6") : catalogued("bankCard.t7")) : catalogued("bankCard.t8");
       // (its status beside it says what it waits for: the line says where the documents are, D476)
       return { set: x, count: docsCount(x.docs.length), standing: setStandingWords(st, s, x, org, !!todoLabel && awaitingOriginals(x)), todo: todoLabel, waiting };
     }),

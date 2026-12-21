@@ -48,7 +48,6 @@ describe("agencies only view", () => {
       ["ask for documents", () => COMMANDS.askDocuments(st, pafn(), id, [{ type: "PL", text: { en: "A corrected one", ar: "نسخة مصحّحة" } }])],
       ["ask a question", () => COMMANDS.askQuestion(st, pafn(), id, { en: "Which cold store?", ar: "أي مخزن مبرد؟" })],
       ["record its outcome", () => COMMANDS.recordOutcome(st, pafn(), id, "released", "PAFN-R-1")],
-      ["set when files reach it", () => COMMANDS.setBackstop(st, { org: "pafn", person: Object.values(st.people).find((p) => p.org === "pafn" && st.people[p.id]?.admin)?.id ?? pafn().person }, 10)],
     ];
     for (const [what, act] of acts) expect(act, what).toThrow(expect.objectContaining({ code: "view_only" }));
     // customs still asks

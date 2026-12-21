@@ -10,11 +10,12 @@
 // the one address it is for, every company (and each colleague) sees its own files and no other's, no document was
 // lost, the outbox and the ledger are whole.
 //
-//   cd server && BASE=http://localhost:8080 DATABASE_URL=postgresql://…/sila_scenario STAFF_PW=… \
+//   cd server && BASE=http://localhost:8080 DATABASE_URL=postgresql://…/sila_scenario STAFF_PW=… APP_SECRET=<the server's> \
 //     npx tsx scripts/stress.ts [importers=80] [brokers=20]
 //
-// It starts with /api/test/reset: never against a database or a Keycloak anyone else is using.
-import { randomBytes } from "node:crypto";
+// It starts with /api/test/reset: never against a database or a Keycloak anyone else is using. The server trusts the
+// addresses the script sends (TRUST_PROXY=true, as the stack's own): each company registers from its own.
+import { createHash, randomBytes } from "node:crypto";
 import pg from "pg";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { handChecks } from "@core/review";
@@ -22,6 +23,8 @@ import { papersFor } from "@core/catalog";
 import type { State } from "@core/types";
 import { isSigned } from "../src/core/registry";
 import { checkLedger } from "../src/ledger/check";
+import { installSha256 } from "../../web/src/lib/ledger/hash";
+import { useRowSecret } from "../src/core/sealed";
 import { browsers } from "../test/browser";
 
 const BASE = process.env.BASE ?? "http://localhost:8080";
@@ -85,6 +88,11 @@ class Party extends Browser {
   }
 }
 
+// (the ledger's chains are read with the server's own hash)
+installSha256((data) => createHash("sha256").update(data).digest());
+// (and its rows opened as the server opens them: a request's link token is sealed under the server's APP_SECRET, and the
+// ledger recorded it open; without the secret every request reads as changed)
+if (process.env.APP_SECRET) useRowSecret(process.env.APP_SECRET, process.env.APP_SECRET_PREVIOUS);
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 4 });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async <T>(f: () => Promise<T | undefined>, ms = 30000, every = 400): Promise<T | undefined> => {
@@ -224,7 +232,9 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
     // the brokerage takes the file from its requests: it is on its desk
     await cmd(broker.b, "acceptShipment", [file]);
     // the supplier, on the link Sila e-mailed it
-    const m = await until(async () => (await mailsTo(supplierEmail)).find((x) => (x.payload.rendered?.text ?? "").includes(file) && /request\/\?t=/.test(x.payload.rendered?.text ?? "")));
+    // (under a burst of a hundred companies the outbox sends each e-mail within a minute: run of 18 December, 1,304
+    // e-mails, the slowest 56 s after its act)
+    const m = await until(async () => (await mailsTo(supplierEmail)).find((x) => (x.payload.rendered?.text ?? "").includes(file) && /request\/\?t=/.test(x.payload.rendered?.text ?? "")), 90000);
     const token = m?.payload.rendered?.text.match(/request\/\?t=([\w-]+)/)?.[1];
     if (!token) return fail(`${c.name}: its supplier has no link`);
     const s = new Party(); s.ip = `10.200.${c.i % 250}.${1 + (c.i % 200)}`; s.link = token; s.mailbox = supplierEmail; s.signer = `Export Manager ${c.i}`;
@@ -232,25 +242,30 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
     await cmd(s, "answerOrder", [file, true]);
     const fileNow = async () => (await stateOf(s)).shipments.find((x) => x.id === file)!;
     const lines = (await fileNow()).lines.map((l) => ({ desc: l.desc ?? { en: "Office desks", ar: "مكاتب" }, hs: l.hs, qty: 100, unit: "pcs", unitPrice: 10, value: 1000, netKg: 900, grossKg: 1000, packages: 10, origin: "CN" }));
-    const send = async (type: string, entered: Record<string, unknown>, extra?: unknown) => {
+    // (only what the file's checklist asks: a packing list or a certificate of origin isn't asked of every file, Customs
+    // Instruction 43/2024)
+    const send = async (type: string, entered: Record<string, unknown>, extra?: unknown, asked = true) => {
       const it = (await fileNow()).checklist.find((i) => i.type === type);
-      if (!it) return fail(`${file}: no ${type} asked`);
+      if (!it) return asked ? fail(`${file}: no ${type} asked`) : undefined;
       const f = await upload(s, await pdf([`Stress Supplier ${RUN}-${c.i}`, type, `No. ${entered.number}`]), `${type}.pdf`);
       if (f) await cmd(s, "submitDocument", [file, it.key, f, "link", extra, entered]);
     };
     const date = new Date().toISOString().slice(0, 10) + "T00:00:00.000Z";
     await send("PROFORMA", { number: `PI-${RUN}-${c.i}`, date, currency: "USD", incoterm: "CFR Shuwaikh", lines, total: 1000, payBank: "Bank of Ningbo", payBic: "BKNBCN2N" });
     // its shipping documents, sent together on the same file, while the importer moves the dates
+    // (the invoice first: what else the file asks follows from it, a packing list where the invoice doesn't give each
+    // line's packages and weights; then the rest together, while the importer moves the dates)
+    // (the invoice of a sale on open account names the account it is paid into)
+    await send("INV", { number: `INV-${RUN}-${c.i}`, date, currency: "USD", incoterm: "CFR Shuwaikh", lines, total: 1000, payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: `6222${RUN}${c.i}0001` });
     await Promise.all([
-      send("INV", { number: `INV-${RUN}-${c.i}`, date, currency: "USD", incoterm: "CFR Shuwaikh", lines, total: 1000 }),
-      send("PL", { number: `PL-${RUN}-${c.i}`, date, lines, packages: 10, grossKg: 1000 }),
-      send("COO", { number: `COO-${RUN}-${c.i}`, date, issuedIn: "CN", form: "general", lines: lines.map((l) => ({ ...l })) }),
+      send("PL", { number: `PL-${RUN}-${c.i}`, date, lines, packages: 10, grossKg: 1000 }, undefined, false),
+      send("COO", { number: `COO-${RUN}-${c.i}`, date, issuedIn: "CN", form: "general", lines: lines.map((l) => ({ ...l })) }, undefined, false),
       cmd(c.b, "updateDates", [file, day(2), day(24)]),
     ]);
     await send("BL", { number: `BL${RUN}${c.i}`, date, consignee: c.org, packages: 10, grossKg: 1000, vessel: "STRESS STAR", voyage: "001W", pol: "Ningbo", pod: "Shuwaikh", polCode: "CNNGB", podCode: "KWSWK" },
       { dates: { etd: day(2), eta: day(24) }, ...(agent ? { agent } : {}) });
     // the importer sends what came in to its broker and customs; the broker prepares the declaration
-    const docs = await until(async () => { const st = await stateOf(c.b); const sh = st.shipments.find((x) => x.id === file); return sh && ["INV", "PL", "COO", "BL"].every((t) => sh.checklist.some((i) => i.type === t && i.doc)) ? sh : undefined; });
+    const docs = await until(async () => { const st = await stateOf(c.b); const sh = st.shipments.find((x) => x.id === file); return sh && ["INV", "PL", "COO", "BL"].every((t) => sh.checklist.every((i) => i.type !== t || !!i.doc)) && sh.checklist.some((i) => i.type === "BL" && i.doc) ? sh : undefined; });
     if (!docs) return fail(`${file}: the importer doesn't have the supplier's documents`);
     const ids = docs.checklist.filter((i) => i.doc && ["INV", "PL", "COO", "BL"].includes(i.type)).map((i) => i.doc!);
     await cmd(c.b, "releaseDocuments", [file, [broker.org, "kgac"], ids]);
@@ -323,20 +338,26 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
   const sharedOrgs = (await pool.query<{ id: string }>("select id from orgs where lower(data->>'email') = $1", [SHARED])).rows;
   if (sharedOrgs.length !== 1) fail(`the supplier ten importers named at once is ${sharedOrgs.length} companies: ${sharedOrgs.map((o) => o.id).join(", ")}`);
   // nothing lost on any file: every document sent is on it
-  const db = (await pool.query<{ id: string; n: number }>("select s.id, (select count(*) from docs d where d.shipment = s.id)::int as n from shipments s")).rows;
-  const short = db.filter((r) => r.n < 5);
-  if (short.length) fail(`${short.length} files with fewer than the five documents sent: ${short.slice(0, 5).map((r) => `${r.id} (${r.n})`).join(", ")}`);
+  // (as many as were sent and taken: what a file asks depends on its goods, a packing list or a certificate of origin
+  // not asked of every one)
+  const db = (await pool.query<{ id: string; n: number; sent: number }>(`select s.id, (select count(*) from docs d where d.shipment = s.id)::int as n,
+    (select count(*) from commands c where c.name = 'submitDocument' and c.status <> 'refused' and c.changed->'shipments' ? s.id)::int as sent from shipments s`)).rows;
+  const short = db.filter((r) => r.n < r.sent || r.sent < 3);
+  if (short.length) fail(`${short.length} files with fewer documents than were sent, or under three: ${short.slice(0, 5).map((r) => `${r.id} (${r.n} of ${r.sent})`).join(", ")}`);
   // every e-mail out of the outbox before it is read
   const drained = await until(async () => (await pool.query<{ n: number }>("select count(*)::int as n from outbox where status in ('pending', 'sending') and kind in ('account', 'mail')")).rows[0].n === 0 || undefined, 120000, 2000);
   if (!drained) fail("the outbox didn't empty within two minutes");
   // each e-mail once, to the one address it is for: a registrant's confirmation once, a supplier's request once
   const mail = (await pool.query<{ to: string; template: string | null; subject: string | null; n: number; failed: number }>(
     `select lower(coalesce(payload->>'to', payload->'rendered'->>'to')) as to, payload->>'template' as template, payload->'rendered'->>'subject' as subject,
-            count(*)::int as n, count(*) filter (where status in ('failed', 'unsure'))::int as failed from outbox group by 1, 2, 3`)).rows;
+            count(*)::int as n, count(*) filter (where status in ('failed', 'unsure'))::int as failed from outbox
+     group by 1, 2, 3, md5(coalesce(payload->'rendered'->>'text', ''))`)).rows;
   for (const c of companies) {
     const v = mail.filter((m) => m.to === c.personEmail.toLowerCase() && m.template === "verify");
     if (v.length !== 1 || v[0].n !== 1) fail(`${c.name}: ${v.reduce((x, m) => x + m.n, 0)} confirmation e-mails, not one`);
   }
+  // (the same e-mail twice: its subject and its text alike; a file's e-mails share a subject, each saying what happened,
+  // and go as one on hosted, where the test routes are off and MAIL_BATCH_MINUTES holds them)
   const doubled = mail.filter((m) => !!m.to && m.n > 1 && m.template !== "signCode" && m.template !== "code" && m.to !== dbl);
   if (doubled.length) fail(`${doubled.length} e-mails sent more than once to the same address: ${doubled.slice(0, 5).map((m) => `${m.to} "${m.subject ?? m.template}" ×${m.n}`).join("; ")}`);
   const known = new Set([...companies.flatMap((c) => [c.personEmail, c.email, `ops@${c.domain}`]), ...[...files.values()].map((f) => f.supplierEmail), "reviewer@sila.example", `agency@sma${RUN}.example`, dbl, `info@dbl${RUN}.example`].map((x) => x.toLowerCase()));

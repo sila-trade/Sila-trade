@@ -1,6 +1,6 @@
 import { billRow } from "./catalog";
 import { appointStage, askEachForWords, checklistHeadWords } from "./checklist-words";
-import { cmpDate, dueOf, goodToAdd, goodToAddFrom, isActionable, isOpen } from "./engine";
+import { importerSeat, cmpDate, dueOf, goodToAdd, goodToAddFrom, isActionable, isOpen } from "./engine";
 import { flagsFor } from "./open";
 import { notYet } from "./item-words";
 import { clearanceOpen, onImporterSide } from "./policy";
@@ -23,7 +23,7 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
   const open = s.checklist.filter(isOpen);
   // a document in that the broker asked the importer to have corrected (policy.ts canAskImporter) waits on the
   // importer's answer: its turn, on top, never folded away with what is done (release run 391, live turns)
-  const answering = party && org === s.importer ? s.checklist.filter((i) => !isOpen(i) && brokerAskOpen(i)) : [];
+  const answering = party && importerSeat(s, org) ? s.checklist.filter((i) => !isOpen(i) && brokerAskOpen(i)) : [];
   const done = s.checklist.filter((i) => !isOpen(i) && !awaitsConfirm(i) && !keptByImporter(i) && !answering.includes(i));
   // in, and with the importer until it releases them to this party (docs/adr/0014)
   const held = s.checklist.filter((i) => keptByImporter(i) && !isOpen(i));
@@ -49,7 +49,7 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
     // nothing waits on the reader (the importer with goods to release has that to do, on its own card)
     // (and what the file's checks leave it to settle is its to do too, the importer's decision on an invoice priced off
     // its proforma among them: open.ts flagsOnFile, said under its step, plan.ts)
-    nothingForYou: party && !mineNow.length && !(org === s.importer && releasePlan(st, s)) && !flagsFor(st, s, org).length,
+    nothingForYou: party && !mineNow.length && !(importerSeat(s, org) && releasePlan(st, s)) && !flagsFor(st, s, org).length,
     // who each document good to add is asked of: the reader adds it itself, or asks its owner for it
     // (on a file of several suppliers, each whose goods call for it: goodToAddFrom)
     asks: extra.map((r) => { const by = goodToAddFrom(st, s, r); return by.includes(org) ? undefined : askEachForWords(st, by); }),

@@ -29,6 +29,9 @@ export const financingKind = (s: Pick<Shipment, "financing"> | undefined) => s?.
 export const financingAnswer = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.answer;
 /** Granted (true), declined (false), not answered yet (undefined). */
 export const financingGranted = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.answer?.granted;
+/** Whether the reader is shown the bank's sale on to the importer (its Murabaha contract, its trust receipt): never the
+ * seller, shown only that the order is bought through the buyer's bank (view.ts). */
+export const financingShown = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.seen !== "seller";
 /** Under a Murabaha: the bank's sale of the goods to the importer, with its reference. */
 export const financingSold = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.sold;
 
@@ -131,6 +134,15 @@ export const docsInBankSets = (s: Pick<Shipment, "inBankSets"> | undefined) => s
 /** A document of the file that went to a bank in a set (as the sets show it, or the view says where they aren't seen). */
 export const inBankSet = (st: { bankSets?: Pick<BankSet, "shipment" | "docs">[] }, s: Pick<Shipment, "id" | "inBankSets">, id: string) =>
   (st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(id)) || docsInBankSets(s).includes(id);
+
+/** A collection's set made on the file and still the seller's to change: the collecting bank hasn't received it, its
+ *  originals haven't been sent, and the bank hasn't acted on it. Under URC 522 the documents reach the collecting bank from
+ *  the principal (Art. 3), and until then the principal corrects them: the corrected set goes in its place (manual run C27:
+ *  a GAFTA certificate naming no producer went with the last document in, and could no longer be corrected). With `id`,
+ *  only a set holding that document. */
+export const unsentCollectionSet = (st: { bankSets?: BankSet[] }, s: Pick<Shipment, "id" | "payment" | "bank">, id?: string) =>
+  s.payment !== "cad" ? undefined : (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !x.received
+    && !x.originalsSent && !x.acts?.length && (id === undefined || x.docs.includes(id)));
 
 // -- a document's amendment (a credit's)
 /** The amendment a document carries (a credit's), with its number and the beneficiary's answer. */

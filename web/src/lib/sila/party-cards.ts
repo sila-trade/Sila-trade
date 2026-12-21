@@ -6,7 +6,7 @@ import { UI } from "./ui-words";
 import { advanceWords } from "./acts-words";
 import { creditOf, dealRow, ownDeal } from "./bank";
 import { collectionTermsWords } from "./bank-words";
-import { isOpen, shipped, verifyAsk } from "./engine";
+import { importerSeat, isOpen, shipped, verifyAsk } from "./engine";
 import { carriageWords } from "./mode-words";
 import { KYB_NAME, KYB_STATUS, kybKeysOf, kybStatus, verifyOfferWords } from "./kyb";
 import { eblRegisterWords, orderAnswerWords, orderChangeWords } from "./link-words";
@@ -17,6 +17,8 @@ import type { Org, Shipment, State } from "./types";
 import { docIn } from "./rows";
 import { orderChange } from "./stage";
 import { advanceReceivedOf } from "./money";
+import { catalogued } from "./catalogued";
+import { edged, msg, renderBi } from "./msg";
 
 // A party's page cards (party-screen.tsx and its parts) that say where the file stands, as one reader sees them. The
 // screens lay them out with their forms and decide nothing; the walks read the same with the page (file-page.ts).
@@ -27,7 +29,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  * where the step leading the page isn't already the payment (`inStep`). */
 export function partyAdvanceCard(st: State, s: Shipment, a: Actor, inStep: boolean): { title?: Bi; line: Bi; ask?: Bi } | undefined {
   if (s.payment !== "advance") return undefined;
-  if (a.org === s.importer) return advanceCard(st, s, a, inStep);
+  if (importerSeat(s, a.org)) return advanceCard(st, s, a, inStep);
   // (the first supplier, or a further one under its own deal, whose payment no step says: audit SCN-007)
   const own = !!ownDeal(s, a.org);
   if (a.org !== s.exporter && !own) return undefined;
@@ -61,7 +63,7 @@ export function collectionInstructionCard(st: State, s: Shipment, a: Actor) {
   const can = canSetCollectionTerms(st, s, a), k = s.collectionTerms;
   if (!can && !k) return undefined;
   const w = collectionTermsWords(st, s, { can });
-  return { data: { can }, title: b("Collection instruction", "تعليمات التحصيل"), sub: w.sub, line: k ? w.line : undefined };
+  return { data: { can }, title: catalogued("partyCards.t1"), sub: w.sub, line: k ? w.line : undefined };
 }
 export type CollectionInstructionCard = NonNullable<ReturnType<typeof collectionInstructionCard>>;
 
@@ -71,22 +73,22 @@ export type CollectionInstructionCard = NonNullable<ReturnType<typeof collection
 export function verifyCard(st: State, a: Actor, onLink = true) {
   const o = st.orgs[a.org], k = o?.kyb, ask = o ? verifyAsk(st, o) : undefined;
   if (!o || !verifiedAsSupplier(st, a) || !k || !ask) return undefined;
-  const ta = (en: string, plural: string, one: string) => b(en, onLink ? plural : one);
+  const ta = (id: "partyCards.verify" | "partyCards.verifyRefused" | "partyCards.giveAgain" | "partyCards.giveDetails") => renderBi(msg(id, { to: { key: onLink ? "company" : "person" } }));
   const given = k.given;
   // given again since the reviewer rejected it: under review again
   const again = !!k.refused && !!given && given.at > k.refused.at;
   const refused = !!k.refused && !again;
   // a check the rules couldn't make from what was given says what to give instead
   const asked = !!given && kybKeysOf(o).some((x) => k.checks[x].state === "missing");
-  if (ask === "offered" && !given) return { data: { offer: true, refused, again, given: !!given }, line: verifyOfferWords, act: ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم") };
+  if (ask === "offered" && !given) return { data: { offer: true, refused, again, given: !!given }, line: verifyOfferWords, act: ta("partyCards.verify") };
   return {
     data: { offer: false, refused, again, given: !!given },
-    title: ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم"),
-    sub: refused ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتكم. صحّح ما يلي وقدّمه مجدداً.")
+    title: ta("partyCards.verify"),
+    sub: refused ? ta("partyCards.verifyRefused")
       : given ? givenOnWords(given.at)
-        : b("An electronic bill of lading passes only between verified companies: your registry extract and who signs for the company.", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة: مستخرج سجلكم التجاري والمفوض بالتوقيع."),
+        : renderBi(msg("partyCards.eblVerified", { ebl: { docType: "EBL" }, extract: { docType: "EXTRACT", short: true, of: "you" } })),
     reasons: refused ? k.refused!.reasons : [],
-    act: !given || refused || asked ? (given ? ta("Give it again", "قدّموه مجدداً", "قدّمه مجدداً") : ta("Give the details", "قدّموا البيانات", "قدّم البيانات")) : undefined,
+    act: !given || refused || asked ? (given ? ta("partyCards.giveAgain") : ta("partyCards.giveDetails")) : undefined,
   };
 }
 export type VerifyCard = NonNullable<ReturnType<typeof verifyCard>>;
@@ -96,10 +98,12 @@ export type VerifyCard = NonNullable<ReturnType<typeof verifyCard>>;
 export function eblAccountCard(s: Shipment, o?: Org) {
   if (!o) return undefined;
   return o.kind === "bank"
-    ? { data: { bank: true }, title: b("An account for the electronic bill of lading", "حساب لسند الشحن الإلكتروني"),
-      line: b("This shipment's transport document is an electronic bill of lading (eBL): it is held and passed only between companies with an account on Sila. Sila's team opens a bank's account: get in touch at ", "سند شحن هذه الشحنة إلكتروني: لا يُحمل ولا ينتقل إلا بين شركات لها حساب في صلة. يفتح فريق صلة حسابات البنوك: تواصلوا معنا على "),
-      after: b(". Send your documents meanwhile.", ". وأرسلوا مستنداتكم في الأثناء.") }
-    : { data: { bank: false }, title: b("Register for the electronic bill of lading", "سجّلوا لسند الشحن الإلكتروني"), line: eblRegisterWords(s, o.id), after: undefined };
+    ? { data: { bank: true }, title: renderBi(msg("partyCards.n1", { d: { docType: "BL" } })),
+      line: edged(renderBi(msg("partyCards.eblBank", { ebl: { docType: "EBL" } })), "", " "),
+      // (meanwhile it works the file from its link, whatever its part: the issuing bank holding the eBL examines the
+      // documents, it has none to send; run C15, N184, Qibla Bank read "Send your documents meanwhile")
+      after: edged(catalogued("partyCards.meanwhile"), ". ") }
+    : { data: { bank: false }, title: renderBi(msg("partyCards.n2", { d: { docType: "BL" } })), line: eblRegisterWords(s, o.id), after: undefined };
 }
 export type EblAccountCard = NonNullable<ReturnType<typeof eblAccountCard>>;
 
@@ -107,8 +111,8 @@ export type EblAccountCard = NonNullable<ReturnType<typeof eblAccountCard>>;
 export function accountLineCard(o?: Org) {
   if (!o) return undefined;
   return o.kind === "bank"
-    ? { data: { bank: true }, title: b("Work from an account", "اعملوا من حساب"), line: b("Sila's team opens a bank's account. Get in touch: ", "يفتح فريق صلة حسابات البنوك. تواصلوا معنا: ") }
-    : { data: { bank: false }, title: b("Work from an account (optional)", "اعملوا من حساب (اختياري)"), line: b("Every file you're named on, in one place, instead of a link for each.", "كل ملف سُمّيتم فيه في مكان واحد، بدل رابط لكل منها.") };
+    ? { data: { bank: true }, title: catalogued("partyCards.t2"), line: edged(catalogued("partyCards.bankAccount"), "", " ") }
+    : { data: { bank: false }, title: catalogued("partyCards.t3"), line: catalogued("partyCards.t4") };
 }
 export type AccountLineCard = NonNullable<ReturnType<typeof accountLineCard>>;
 
@@ -118,7 +122,7 @@ export function ownChecksCard(st: State, org: string) {
   if (!o?.kyb) return undefined;
   return {
     data: { status: kybStatus(o) },
-    title: b("Your company on Sila", "شركتكم في صلة"),
+    title: catalogued("partyCards.t5"),
     status: KYB_STATUS[kybStatus(o)],
     checks: kybKeysOf(o).map((k) => ({ data: { key: k }, name: KYB_NAME[k], source: o.kyb!.checks[k].source })),
     accounts: (o.kyb.accounts ?? []).map((x) => ({ data: { id: x.id }, source: x.check.source })),
@@ -138,7 +142,7 @@ export function messagesCard(st: State, s: Shipment, org: string, asker?: string
   const first = asker && st.orgs[asker] ? asker : s.importer;
   // (only those Sila takes a message to, policy.ts messageable; and whoever wrote, whose conversation stays)
   const parties = [...new Set([...[first, ...(bank ? [] : [s.importer, ...(s.broker ? [s.broker] : []), ...sellers])].filter((id) => messageable(st, org, id, s)), ...wrote])].filter((id) => id !== org && st.orgs[id]);
-  return { data: { parties, first }, title: b("Messages", "الرسائل") };
+  return { data: { parties, first }, title: catalogued("partyCards.t6") };
 }
 export type MessagesCard = ReturnType<typeof messagesCard>;
 
@@ -157,22 +161,22 @@ export function orderAnswerCard(st: State, s: Shipment) {
   // (the pro-forma first: it is asked first, the rest once it is in)
   const mine = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).sort((x, y) => Number(y.type === "PROFORMA") - Number(x.type === "PROFORMA"));
   const rows: { label: Bi; value?: Bi; note?: Bi; ltr?: boolean }[] = [
-    { label: b("Buyer", "المشتري"), value: o?.name, note: o?.verified === "verified" ? b(" · verified by Sila", " · وثّقتها صلة") : undefined },
-    { label: b("Registered address", "العنوان المسجّل"), value: place },
+    { label: catalogued("partyCards.t7"), value: o?.name, note: o?.verified === "verified" ? edged(catalogued("partyCards.verifiedBySila"), " · ") : undefined },
+    { label: catalogued("actions.t24"), value: place },
     { label: DOC.CR.name, value: id(o?.ids.cr), ltr: true },
     { label: DOC.IL.name, value: id(o?.ids.importLicence), ltr: true },
-    { label: b("Terms", "الشروط"), value: termsWords(s) },
-    { label: b("Payment", "الدفع"), value: pay?.name },
-    { label: b("Route", "المسار"), value: w.route },
-    { label: b("Approximate value", "القيمة التقريبية"), value: estimate > 0 ? b(fmtMoney(estimate, s.currency, "en"), fmtMoney(estimate, s.currency, "ar")) : undefined, ltr: true },
+    { label: catalogued("partyCards.t8"), value: termsWords(s) },
+    { label: catalogued("partyCards.t9"), value: pay?.name },
+    { label: catalogued("partyCards.t10"), value: w.route },
+    { label: catalogued("partyCards.t11"), value: estimate > 0 ? b(fmtMoney(estimate, s.currency, "en"), fmtMoney(estimate, s.currency, "ar")) : undefined, ltr: true },
   ];
   return {
     ...w,
-    read: b("Read it, then accept it or decline it. Your documents are asked once you accept.", "اقرؤوه ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله."),
+    read: catalogued("partyCards.t12"),
     rows: rows.filter((r) => !!r.value?.en),
-    goods: { label: b("Goods", "البضاعة"), lines: own.map((l) => { const kw = lineOf(l.hs); return { code: dotted(l.hs), name: kw ? lineName(kw) : l.desc }; }) },
-    docs: mine.length ? { label: b("Your documents", "مستنداتكم"), value: listBi(mine.map((i) => orderedAs(s, i)), { things: true, and: false }) } : undefined,
-    acts: { accept: b("Accept the order", "اقبلوا الطلب"), decline: UI.declineIt, confirm: b("Decline the order", "اعتذروا عن الطلب"), cancel: UI.cancel },
+    goods: { label: catalogued("credit.t4"), lines: own.map((l) => { const kw = lineOf(l.hs); return { code: dotted(l.hs), name: kw ? lineName(kw) : l.desc }; }) },
+    docs: mine.length ? { label: catalogued("partyCards.t13"), value: listBi(mine.map((i) => orderedAs(s, i)), { things: true, and: false }) } : undefined,
+    acts: { accept: catalogued("partyCards.t14"), decline: UI.declineIt, confirm: catalogued("partyCards.t15"), cancel: UI.cancel },
   };
 }
 export type OrderAnswerCard = ReturnType<typeof orderAnswerCard>;
@@ -183,7 +187,7 @@ export function orderChangeCard(st: State, s: Shipment, a: Actor) {
   return {
     ...orderChangeWords(st, s),
     lines: ch?.lines ?? [],
-    acts: { accept: b("Accept the change", "اقبلوا التغيير"), decline: UI.declineIt, confirm: b("Decline the change", "اعتذروا عن التغيير"), cancel: UI.cancel },
+    acts: { accept: catalogued("partyCards.t16"), decline: UI.declineIt, confirm: catalogued("partyCards.t17"), cancel: UI.cancel },
   };
 }
 export type OrderChangeCard = ReturnType<typeof orderChangeCard>;

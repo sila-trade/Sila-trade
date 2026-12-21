@@ -22,7 +22,8 @@ import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from 
 import { askedDueWords } from "@core/link-words";
 import { askedRowCard } from "@core/file-page";
 import { askVsInvoice, chargesOnImporter, heldForProforma, heldOn, instructionChoices, nextActs, presetAct, setGoods } from "@core/bank";
-import { askVsInvoiceWords, answerLine } from "@core/bank-words";
+import { askVsInvoiceSaid, answerLine, presentationAnswerWords } from "@core/bank-words";
+import { setAtBank } from "@core/workflow/act-rules";
 import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
 import { govChecks, packagesIn } from "@core/filing";
@@ -32,7 +33,7 @@ import { linesFor } from "@core/parties";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { ChecklistItem, DocType, Line, Org, State } from "@core/types";
-import { msg, renderBi } from "@core/msg";
+import { fragment, msg, renderBi } from "@core/msg";
 import { viewFor } from "@core/view";
 import { checklistCard } from "@core/checklist-card";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -130,7 +131,8 @@ describe("the lines a supplier may name for its transport document (D232)", () =
 
 describe("a colleague who left (D235)", () => {
   it("what was written stays, and one writes to someone else at the company", () => {
-    expect(leftWords(b("Ali Al-Enezi"), b("Doha Port Clearance")).note.en)
+    const st = { orgs: { dpc: { short: b("Doha Port Clearance") } }, people: { ali: { name: b("Ali Al-Enezi") } } } as never;
+    expect(leftWords(st, "ali", "dpc").note.en)
       .toBe("Ali Al-Enezi no longer works at Doha Port Clearance. What you wrote to each other stays here; to write, choose someone at Doha Port Clearance above.");
   });
 });
@@ -622,11 +624,11 @@ describe("a corrected version, said as one (owner, 7 Nov: small)", () => {
     const first = st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!];
     send(8.5, "e");
     const now = st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!];
-    expect(versionChanges(first, now)?.en).toBe("unit price 5.80 → 8.50, total 58 → 85");
+    expect(fragment(versionChanges(first, now)!).en).toBe("unit price 5.80 → 8.50, total 58 → 85");
     // (run K, 10 November: a line's amount corrected on its own, 2,000 × 6.80 printed 16,300, is named as such, never as
     // the sum of the lines, "total 33,700 → 31,000", which the paper never printed)
     const two = (v: number) => ({ ...first, total: 17400 + v, lines: [{ ...line(14.5), qty: 1200, value: 17400 }, { ...line(6.8), qty: 2000, unitPrice: 6.8, value: v }] }) as typeof first;
-    expect(versionChanges(two(16300), two(13600))).toEqual({ en: "line 2 amount 16,300 → 13,600", ar: "البند 2: القيمة من 16,300 إلى 13,600" });
+    expect(fragment(versionChanges(two(16300), two(13600))!)).toEqual({ en: "line 2 amount 16,300 → 13,600", ar: "البند 2: القيمة من 16,300 إلى 13,600" });
     const told = st.notices.filter((x) => x.org === "gulf" && /corrected/.test(x.title.en));
     expect(told.at(-1)?.title.en).toMatch(/^Commercial invoice corrected · /);
     expect(told.at(-1)?.body.en).toMatch(/: unit price 5\.80 → 8\.50, total 58 → 85$/);
@@ -636,9 +638,9 @@ describe("a corrected version, said as one (owner, 7 Nov: small)", () => {
   // and the e-mail to the importer was held as a copy
   it("tells what changed when the truck, the flight or the place of loading does", () => {
     const base = { id: "D1", type: "CMR", shipment: "SF-1", number: "NRF-1", packages: 42, grossKg: 4860 } as unknown as Parameters<typeof versionChanges>[0];
-    expect(versionChanges({ ...base, plate: "Truck ABC 4417" }, { ...base, plate: "Truck XYZ 9020" })?.en).toBe("truck Truck ABC 4417 → Truck XYZ 9020");
-    expect(versionChanges({ ...base, flight: "CL 741" }, { ...base, flight: "CL 743" })?.en).toBe("flight CL 741 → CL 743");
-    expect(versionChanges({ ...base, pol: b("Riyadh") }, { ...base, pol: b("Dammam") })?.en).toBe("loaded at Riyadh → Dammam");
+    expect(fragment(versionChanges({ ...base, plate: "Truck ABC 4417" }, { ...base, plate: "Truck XYZ 9020" })!).en).toBe("truck Truck ABC 4417 → Truck XYZ 9020");
+    expect(fragment(versionChanges({ ...base, flight: "CL 741" }, { ...base, flight: "CL 743" })!).en).toBe("flight CL 741 → CL 743");
+    expect(fragment(versionChanges({ ...base, pol: b("Riyadh") }, { ...base, pol: b("Dammam") })!).en).toBe("loaded at Riyadh → Dammam");
     expect(versionChanges({ ...base, plate: "Truck ABC 4417" }, { ...base, plate: "Truck ABC 4417" })).toBeUndefined();
   });
 });
@@ -695,6 +697,12 @@ describe("a file whose title names another document (owner, 7 Nov)", () => {
     const sea = { mode: "sea" as const, billKind: "paper" as const };
     expect(wrongTitleWords(sea, "BL", "PROFORMA")?.en).toBe(`This file is titled "Bill of lading", but this is for the proforma invoice. Check you chose the right file.`);
     expect(wrongTitleWords(sea, "SWB", "BL")).toBeUndefined();
+    // (a house air waybill is an air waybill, a house bill a bill of lading: run C5, 14 December; a charter party bill
+    // isn't, a credit must allow it)
+    expect(wrongTitleWords({ mode: "air" }, "HAWB", "AWB")).toBeUndefined();
+    expect(wrongTitleWords(sea, "HBL", "BL")).toBeUndefined();
+    expect(wrongTitleWords(sea, "BIMCO", "BL")).toBeDefined();
+    expect(wrongTitleWords({ mode: "air" }, "BL", "AWB")).toBeDefined();
     expect(wrongTitleWords(sea, "INV", "INV")).toBeUndefined();
     expect(wrongTitleWords(sea, undefined, "INV")).toBeUndefined();
   });
@@ -833,11 +841,24 @@ describe("a collection asking another amount than the invoice is noted for the i
     expect(chargesOnImporter({ collectionTerms: { charges: "drawer" } } as never)).toBe(false);
   });
   it("the importer is told to settle the difference with its seller before accepting; the seller, what its buyer is asked", () => {
-    const d = { asked: "USD 29,600", invoiced: "USD 29,800" }, req = { en: "request for acceptance", ar: "طلب القبول" };
-    expect(askVsInvoiceWords(d, req, "Delta Lighting", "importer", true)).toEqual({
-      en: "The invoice is for USD 29,800, the request for acceptance for USD 29,600: check the difference with Delta Lighting before you accept.",
-      ar: "الفاتورة بمبلغ USD 29,800، وطلب القبول بمبلغ USD 29,600: تحقّقوا من الفرق مع Delta Lighting قبل القبول." });
-    expect(askVsInvoiceWords(d, req, "Sila Test Bank", "seller", true).en).toBe("Sila Test Bank's request for acceptance is for USD 29,600, your invoice for USD 29,800.");
+    // (said on the steps themselves, not only by the words: the hand-written lead that said it was deleted on 29 November
+    // and the note went with it, its words left unused, until 18 December)
+    const s = st.shipments.find((x) => x.payment === "cad")!;
+    Object.assign(s, { collection: "da", bank: s.bank ?? Object.values(st.orgs).find((o) => o.kind === "bank")!.id });
+    st.docs["inv-y7"] = { id: "inv-y7", type: "INV", total: 29800, currency: "USD", shipment: s.id, org: s.exporter, by: "p", at: AT } as never;
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-Y7", shipment: s.id, org: s.exporter, by: "p", at: AT, docs: ["inv-y7"], terms: [], to: s.bank, presentedAt: AT,
+      advice: { amount: 29600, currency: "USD", at: AT, by: "p" }, acts: [{ kind: "presented", at: AT, by: "p" }] } as never];
+    const set = setAtBank(st, s)!;
+    const said = (to: "importer" | "seller") => renderBi(askVsInvoiceSaid(st, s, set, to), { st, s });
+    expect(said("importer").en).toMatch(/^The invoice is for USD 29,800, the request for acceptance for USD 29,600: check the difference with .+ before you accept\.$/);
+    expect(said("importer").ar).toMatch(/^الفاتورة بمبلغ USD 29,800، وطلب القبول بمبلغ USD 29,600: تحقّقوا من الفرق مع .+ قبل القبول\.$/);
+    expect(said("seller").en).toMatch(/^.+'s request for acceptance is for USD 29,600, your invoice for USD 29,800\.$/);
+    // the importer's step at its bank says it
+    expect(presentationAnswerWords(st, s, set)!.what!.en).toContain("check the difference with");
+    // the same amounts: nothing said
+    (st.docs["inv-y7"] as { total: number }).total = 29600;
+    expect(said("importer").en).toBe("");
+    expect(presentationAnswerWords(st, s, set)!.what!.en).not.toContain("difference");
   });
 });
 

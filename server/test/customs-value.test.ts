@@ -96,7 +96,7 @@ describe("the duty at stake, as the file pays duty", () => {
     const id = open({ mode: "land", post: "nuwaiseeb", incoterm: "CIP Nuwaiseeb" }); invoice(id, { incoterm: "CIP Nuwaiseeb" }); packing(id, 1000);
     // (without it, the gap carries the tariff's duty)
     expect(valuation(id)?.stake).toBe(399.1);
-    FORM.submitDocument(st, seller, id, itemOf(id, "ENTRYDECL").key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true });
+    FORM.submitDocument(st, seller, id, itemOf(id, "ENTRYDECL").key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true, entitlement: "4471029983" });
     expect(valuation(id)).toBeUndefined();
     expect(sheetDuty(st, file(id)).kwd).toBe(0);
     expect(ownDuty(st, file(id), words)).toBe("None, paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-778812");
@@ -182,5 +182,13 @@ describe("customs' request for proof of the price paid (60)", () => {
     const item = file(id).checklist.find((i) => i.type === "REMIT" && i.question)!;
     FORM.submitDocument(st, imp, id, item.key, pdf("remit"), "member", undefined, { number: "MT103-777", date: "2026-10-01T06:00:00.000Z", currency: "USD", total: 10000 });
     expect(seen().customs.questions.filter((q) => q.type === "REMIT" && !q.org).map((q) => q.state)).toEqual(["answered"]);
+  });
+});
+
+describe("an insurance premium in its own currency (run C14)", () => {
+  it("a Kuwaiti insurer's KWD premium on cover in USD is added at its own rate, never as dollars", () => {
+    const id = open({ incoterm: "FOB Ningbo" });
+    COMMANDS.addDocument(st, imp, id, "INSCERT", pdf(`INS-${id}`), { number: "GIG-MC-1", currency: "USD", total: 11000, premium: 38.5, premiumCurrency: "KWD" } as never);
+    expect(customsValue(st, file(id)).insurance).toMatchObject({ state: "in", amount: 38.5, currency: "KWD", kwd: 38.5 });
   });
 });

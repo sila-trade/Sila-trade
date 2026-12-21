@@ -15,6 +15,7 @@ import { seesDoc, viewFor } from "@core/view";
 import { planFor } from "@core/plan";
 import { prepareBlockers, submitBlockers } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { kwDay } from "../../web/src/lib/format";
 
 // Under a letter of credit the order is the trade's: the supplier's proforma first, the importer applies to its bank
 // with it, the bank issues the credit, and only then is the supplier asked for what it ships and presents under it. A
@@ -28,7 +29,7 @@ let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t)!;
 const asked = (id: string) => st.requests.find((r) => r.shipment === id && r.to === "ningbo");
-const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.charCodeAt(0).toString(16).padStart(2, "0").repeat(32) });
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: Buffer.from(n).toString("hex").padEnd(64, "0").slice(0, 64) });
 const open = () => COMMANDS.createShipment(st, imp, {
   mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
   codes: ["100630000000"], share: true, broker: "mirqab", payment: "lc", billKind: "swb",
@@ -203,6 +204,21 @@ describe("under a letter of credit", () => {
     expect(row?.en).toMatch(/^Amended /);
   });
 
+  it("the very credit already on the file, sent again to correct how it was keyed in, is a correction: its terms are its file's (run C18)", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    const { desk } = bankOn(id);
+    const lc = { number: "STB-ILC-6", currency: "USD", total: 37400, calls: ["INV", "BL"] as never };
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, lc);
+    // (the same file, the certificate of weight its 46A calls for now ticked: the record corrected, no amendment)
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { ...lc, calls: ["INV", "BL", "WEIGHT"] as never });
+    expect(st.docs[item(id, "LC").doc!].calls).toEqual(["INV", "BL", "WEIGHT"]);
+    expect(st.docs[item(id, "LC").doc!].amendment).toBeUndefined();
+    // (another file saying more is an amendment still)
+    expect(() => FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("xc3"), "link", undefined, { ...lc, calls: ["INV", "BL", "WEIGHT", "PHYTO"] as never }))
+      .toThrow(expect.objectContaining({ code: "terms_changed" }));
+  });
+
   it("a credit its bank took up the documents under and released is used: nothing of it is amended after", () => {
     setEnv({ sandbox: true });
     const id = open();
@@ -294,6 +310,32 @@ describe("a credit's exceptions, each where the parties read them (manual run E5
     // (it read "The goods are due to ship on 7 Oct 2026 …, so ask … for an amendment", the day planned, over the bill)
     expect(body).toContain("The goods shipped on 7 Oct 2026, after the credit's latest shipment date of 5 Oct 2026");
     expect(body).not.toMatch(/due to ship/);
+  });
+
+  it("the transport document stays due by the credit's latest shipment date once the line the seller named issues it (C15, N181)", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    COMMANDS.answerOrder(st, supplier, id, true);
+    const { bank, desk } = bankOn(id);
+    st.orgs[bank].verified = "verified";
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-11", currency: "USD", total: 30000, latestShipment: "2026-10-20T06:00:00.000Z", validUntil: "2026-11-30T06:00:00.000Z" });
+    COMMANDS.askLine(st, supplier, id, "pearl");
+    expect(item(id, "BL").owner).toBe("pearl");
+    // (the booking's dates given after: the row fell back to its milestone, before arrival, past the credit's day)
+    COMMANDS.updateDates(st, supplier, id, "2026-10-15T06:00:00.000Z", "2026-11-20T06:00:00.000Z");
+    expect(kwDay(item(id, "BL").dueAt!)).toBe(kwDay("2026-10-20T06:00:00.000Z"));
+  });
+
+  it("the supplier waits on the importer's permit through the credit, its bank not named yet: never a bare \"Send your commercial invoice\" (C16, N197)", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "air", country: "NO", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "CPT Kuwait International Airport",
+      codes: ["030214000000"], share: true, broker: "mirqab", payment: "lc" } as never) as string;
+    COMMANDS.answerOrder(st, supplier, id, true);
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
+    expect(file(id).bank).toBeUndefined();
+    const v = viewFor(st, "ningbo"), p = Object.values(v.people).find((x) => x.org === "ningbo")!;
+    const plan = planFor(v.shipments.find((x) => x.id === id)!, { ws: "trade", org: v.orgs.ningbo, person: p, actor: supplier, st: v } as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never)!;
+    expect(plan.title).toMatch(/^Waiting for .+ to send the import permit/);
+    expect(plan.title).not.toBe("Send your commercial invoice");
   });
 
   it("a cancellation the beneficiary agreed to isn't recorded standing, nor one it refused recorded cancelled; the outcome stays on the credit's row (F42, F33)", () => {

@@ -70,6 +70,20 @@ describe("a party waited on for documents due on different days (finding 21)", (
   });
 });
 
+describe("a document sent back for correction isn't one still to send (run S11)", () => {
+  it("the invoice back with the supplier reads as a correction; the bill still to send as still to send", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...BASE, payment: "open", etd: day(10), eta: day(30) }) as string;
+    COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, { name: "pi.pdf", size: 1000 }, "link", undefined, { number: "PI-1" });
+    FORM.submitDocument(st, supplier, id, item(id, "INV").key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });
+    COMMANDS.returnItem(st, imp, id, item(id, "INV").key, { en: "Wrong consignee", ar: "المرسل إليه خطأ" });
+    const p = planOf("gulf", id);
+    expect(p.body).toMatch(/^It still has to send the packing list by [^,]+, and the bill of lading by [^.]+\. You asked for the correction of the commercial invoice: Wrong consignee\./);
+    expect(p.body).not.toMatch(/send the commercial invoice/);
+  });
+});
+
 describe("an order on a file opened after the goods shipped (finding 22)", () => {
   it("isn't put to the supplier to accept: the sale stands; it may still decline the file with its reason", () => {
     const late = COMMANDS.createShipment(st, imp, { ...BASE, payment: "open", etd: new Date(now - 10 * DAY).toISOString().slice(0, 10), eta: day(10) }) as string;

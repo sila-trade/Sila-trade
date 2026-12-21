@@ -206,3 +206,27 @@ describe("the broker's printout of a filed declaration", () => {
     expect((await importer("POST", "/api/reader/declaration", { sha256: sha })).statusCode).toBe(403);
   });
 });
+
+// Runs C2, N21 and N28: the company on Sila at an e-mail, asked by a form before a supplier or a brokerage is named by it
+describe("the company at an e-mail (/api/companies/at)", () => {
+  it("names a company on Sila by its people's address too, only to a trading or broker seat; a company not on Sila stays unnamed", async () => {
+    const importer = await seat("fatima-at@routes.example", "p-fatima"), officer = await seat("fahad-at@routes.example", "p-fahad");
+    const sup = (await pool.query<{ id: string; email: string; org: string }>(`select p.id, p.email, p.org from people p join orgs o on o.id = p.org
+      where o.member and o.kind = 'trading' and o.data->>'profile' = 'exporter' and not p."left" and p.email is not null and p.org <> 'gulf' order by p.id limit 1`)).rows[0];
+    const brk = (await pool.query<{ email: string; id: string; licence: string | null }>(`select data->>'email' as email, id, data->'ids'->>'brokerLicence' as licence from orgs where kind = 'broker' and member order by id limit 1`)).rows[0];
+    const ask = (who: typeof importer, email: string, role: string) => who("GET", `/api/companies/at?email=${encodeURIComponent(email)}&role=${role}`);
+    const found = (await ask(importer, sup.email.toUpperCase(), "exporter")).json();
+    expect(found.company).toMatchObject({ id: sup.org, member: true });
+    expect(Object.keys(found.company).sort()).toEqual(expect.arrayContaining(["id", "name", "country"]));
+    // (nothing of the company but what a form names it by: no address, no people, no account)
+    expect(found.company.email).toBeUndefined();
+    expect((await ask(importer, brk.email, "broker")).json().company).toMatchObject({ id: brk.id, ...(brk.licence ? { licence: brk.licence } : {}) });
+    // (the right role only: a supplier isn't found as a brokerage)
+    expect((await ask(importer, sup.email, "broker")).json().company).toBeNull();
+    expect((await ask(importer, "nobody@nowhere.example", "exporter")).json().company).toBeNull();
+    const outsider = (await pool.query<{ email: string }>(`select data->>'email' as email from orgs where not member and kind = 'trading' and data->>'email' is not null limit 1`)).rows[0];
+    if (outsider) expect((await ask(importer, outsider.email, "exporter")).json().company).toBeNull();
+    expect((await ask(importer, "not-an-address", "exporter")).statusCode).toBe(422);
+    expect((await ask(officer, sup.email, "exporter")).statusCode).toBe(404);
+  });
+});

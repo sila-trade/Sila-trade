@@ -1,18 +1,20 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { isBill } from "./catalog";
-import { agentPartOf, isOpen, underHouseBill } from "./engine";
+import { importerSeat, agentPartOf, isOpen, underHouseBill } from "./engine";
 import { laterWords } from "./item-words";
-import { bodyShort, type BodyId } from "./law";
+import type { BodyId } from "./law";
 import { partyLabel } from "./plan";
-import { clearanceOpen, isLive, releaseTargets, type Actor } from "./policy";
+import { canReturn, clearanceOpen, isLive, releaseTargets, type Actor } from "./policy";
+import { receivedWarnings } from "./doc-words";
 import { agencyOf } from "./process";
-import { modeTerms } from "./mode-words";
+import { termOf } from "./mode-words";
 import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { billAmending, billInDraft, billStage, eblHolderOf, eblOf, eblStage } from "./bills";
 import { addedPoint, brokerAskOpen, brokerRequest, isRequested, keptByImporter, rowDoc, sentBack } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceParty } from "./stage";
+import { catalogued } from "./catalogued";
 
 // What the file's checklist says (checklist.tsx), as functions of the file and of who reads it: the screen lays these out
 // and composes none of its own (the owner, 5 November). The walks call them at every step and hold them to what the file
@@ -43,7 +45,7 @@ export const seenByOrgs = (st: State, s: Shipment, a: Actor, doc: string) => rel
  * `later`: not for now (item-words.ts notYet); `surrender`: the eBL the delivery order is issued against.
  */
 export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, { later, surrender }: { later?: boolean; surrender?: string } = {}) {
-  const org = a.org, doc = rowDoc(st, it), isImporter = org === s.importer, ctx = { st, s, viewer: org };
+  const org = a.org, doc = rowDoc(st, it), isImporter = importerSeat(s, org), ctx = { st, s, viewer: org };
   const awaited = { org: brokerAwaited(s) ?? "", or: msg("part.broker") };
   const arranger = { org: clearanceParty(s) ?? "", or: msg("part.clearanceArranger") };
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
@@ -54,16 +56,16 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
   // row read "قُدّم" for every document, audit of 15 November)
   const status = doc && !isOpen(it) ? renderBi(msg("checklist.row.status", { signed: { key: it.type === "MANDATE" ? "yes" : "no" }, doc: { docType: it.type }, on: { date: it.type === "MANDATE" ? doc.date : doc.at } }), ctx)
     // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it
-    : keptByImporter(it) ? (sentBack(it) ? b("Being corrected by its sender", "يصحّحه مرسله") : undefined)
+    : keptByImporter(it) ? (sentBack(it) ? catalogued("checklistWords.t1") : undefined)
     // (left to another party until it names the brokerage: the importer may still choose one itself)
-    : stage === "choose" && clearanceOpen(s) ? (org === clearanceParty(s) ? b("Name the customs broker for this shipment", "سمّوا المخلّص الجمركي لهذه الشحنة")
+    : stage === "choose" && clearanceOpen(s) ? (org === clearanceParty(s) ? catalogued("checklistWords.t2")
       : isImporter ? renderBi(msg("checklist.checklistRowWords.1", { arranger }), { st })
       : renderBi(msg("checklist.checklistRowWords.2", { arranger }), { st }))
-    : stage === "choose" ? (isImporter ? b("Your appointment of the broker you choose covers it", "يغطّيه تفويضكم للمخلّص الذي تختارونه") : renderBi(msg("checklist.checklistRowWords.3", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
+    : stage === "choose" ? (isImporter ? catalogued("checklistWords.t3") : renderBi(msg("checklist.checklistRowWords.3", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
     : stage === "invited" ? renderBi(msg("checklist.checklistRowWords.4", { awaited }), { st })
     : stage === "sign" ? (isImporter ? fragment(msg("checklist.checklistRowWords.5", { awaited: { org: brokerAwaited(s) ?? "", or: msg("part.broker") } }), ctx) : renderBi(msg("checklist.checklistRowWords.6", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
     : stage === "asked" ? fragment(msg("checklist.checklistRowWords.7", { signedOn: { date: signedOn }, awaited: { org: brokerAwaited(s) ?? "", or: msg("part.broker") } }), ctx)
-    : later ? laterWords(it, s, st) : undefined;
+    : later ? laterWords(it, s, st, org) : undefined;
   const e = eblOf(doc), eStage = eblStage(doc), held = eblHolderOf(doc);
   const ebl = !e ? undefined : renderBi(msg("checklist.row.ebl", { stage: { key: eStage ?? "paper" }, holder: { org: held ?? "" }, platform: { code: e.dcsa?.to?.platform ?? "" } }), ctx);
   // who else sees it: the importer sends each document on to the parties, while the file is live (a finished or
@@ -72,12 +74,14 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
   // the bill prepared in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer
   const bl = isBill(it.type) ? billInDraft(s) : undefined;
   return {
-    requested: isRequested(it) && it.asker ? (it.asker === org ? b("Requested by you", "طلبتموه") : renderBi(msg("checklist.checklistRowWords.8", { asker: { org: it.asker } }), { st, s })) : undefined,
+    requested: isRequested(it) && it.asker ? (it.asker === org ? catalogued("checklistWords.t4") : renderBi(msg("checklist.checklistRowWords.8", { asker: { org: it.asker } }), { st, s })) : undefined,
     // while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for
     requiredBy: agencyOf(it) ? renderBi(msg("checklist.row.requiredBy", { agency: { text: agencyOf(it)! } })) : undefined,
     status,
+    // (what the checks flag on a document another company sent, to the importer or broker that can send it back)
+    warnings: isImporter || org === s.broker ? receivedWarnings(s, it, org, canReturn(st, a, s, it)) : [],
     ebl,
-    seenBy: seen ? (seen.length ? renderBi(msg("fileWords.seenBy", { names: { list: seen.map((x) => ({ text: x })) } })) : b("Not sent on yet", "لم يُرسل بعد")) : undefined,
+    seenBy: seen ? (seen.length ? renderBi(msg("fileWords.seenBy", { names: { list: seen.map((x) => ({ text: x })) } })) : catalogued("checklistWords.t5")) : undefined,
     // (the party that is the reader is "you", and its verb is yours: "You issue it next", "تصدرونه تالياً")
     draft: !bl ? undefined : billAmending(s) ? renderBi(msg("checklist.checklistRowWords.9", { issuer: { org: bl.issuer } }), ctx)
       : billStage(s) === "checking" ? renderBi(msg("checklist.checklistRowWords.10", { shipper: { org: bl.shipper } }), ctx)
@@ -93,7 +97,7 @@ export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n
   // (the documents to send, and those the broker asked about that wait on the importer's answer: checklist-card.ts)
   const sends = mineNow - answering;
   return {
-    count: open ? fragment(msg("checklist.checklistHeadWords.1", { n: { n: n }, length: { n: s.checklist.length } })) : b("All in", "كلها مقدّمة"),
+    count: open ? fragment(msg("checklist.checklistHeadWords.1", { n: { n: n }, length: { n: s.checklist.length } })) : catalogued("checklistWords.t6"),
     toConfirm: fragment(msg("checklist.checklistHeadWords.2", { toConfirm: { n: toConfirm } })),
     mineNow: listBi([...(sends ? [fragment(msg("checklist.checklistHeadWords.3", { mineNow: { n: sends } }))] : []),
       ...(answering ? [fragment(msg("checklist.checklistHeadWords.5", { n: { code: `${answering}` } }))] : [])]),
@@ -116,15 +120,16 @@ export const shareTitle = (label: Bi): Bi => renderBi(msg("checklist.shareTitle.
 /** A document its body may lift for these goods, and the body's decisions recorded on the file: who, when, the reference. */
 // (the button asks, as the body's decision is the importer's to record: "PAAF exempted these goods from it" under a
 // document still asked read as if it already had, 9 November)
-export const exemptWords = (body: BodyId) => { const n = bodyShort(body); return { button: renderBi(msg("checklist.exemptWords.1", { n: { text: n } })), ref: fragment(msg("checklist.exemptWords.2", { n: { text: n, owns: true } })) }; };
-export const exemptionLine = (x: { label: Bi; body: string; on: string; ref: string }): Bi => { const n = bodyShort(x.body as BodyId); return fragment(msg("checklist.exemptionLine.1", { label: { text: x.label }, n: { text: n }, on: { date: x.on }, ref: { code: `${x.ref}` } })); };
+export const exemptWords = (body: BodyId) => ({ button: renderBi(msg("checklist.exemptWords.1", { n: { body } })), ref: fragment(msg("checklist.exemptWords.2", { n: { body, owns: true } })) });
+export const exemptionLine = (x: { label: Bi; body: string; on: string; ref: string }): Bi => fragment(msg("checklist.exemptionLine.1", { label: { name: x.label }, n: { body: x.body as BodyId }, on: { date: x.on }, ref: { code: `${x.ref}` } }));
 
 /** Naming the agent at arrival that issues the delivery order. */
 export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => renderBi(msg("checklist.nameAgentWords.1", { as: { msg: agentPartOf(st, s) } }));
 /** The agent picker's heading on the delivery order's row: the carrier's agent, or the forwarder's under its house bill. */
 // (by the file's mode: a file by road read "the shipping line's agent at the port of discharge")
-export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi =>
-  renderBi(msg("checklist.agentAt", { house: { key: underHouseBill(st, s) ? "yes" : "no" }, mode: { key: s.mode }, where: { text: modeTerms(s.mode).arrivalAt } }));
+// (a chartered vessel has no line: its agent at the port is the ship's, appointed for the call; run C18)
+export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist"> & Partial<Pick<Shipment, "bulk">>): Bi =>
+  renderBi(msg("checklist.agentAt", { house: { key: underHouseBill(st, s) ? "yes" : "no" }, agent: termOf(s, "agent"), where: termOf(s, "arrivalAt") }));
 
 /**
  * Under a credit, the broker's request to the importer on a document presented to the bank (policy.ts canAskImporter):
@@ -138,7 +143,7 @@ export function brokerAskWords(st: Pick<State, "orgs">, s: Shipment, it: Checkli
     : org === s.broker ? (!ask.answer ? renderBi(msg("row.brokerAsk.asked", { importer, reason: { text: ask.reason } }), { st })
       : ask.answer.seller ? renderBi(msg("row.brokerAsk.seller", { importer, seller }), { st })
       : renderBi(msg("row.brokerAsk.words", { importer, text: { text: b(ask.answer.text ?? "", ask.answer.text ?? "") } }), { st }))
-    : org === s.importer && brokerAskOpen(it) ? renderBi(msg("row.brokerAsk.toImporter", { broker, reason: { text: ask.reason } }), { st })
+    : importerSeat(s, org) && brokerAskOpen(it) ? renderBi(msg("row.brokerAsk.toImporter", { broker, reason: { text: ask.reason } }), { st })
     : undefined;
   return {
     note,

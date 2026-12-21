@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, field, label } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Btn } from "../ui";
 import { useSay } from "./bits";
 import { financingWords } from "@/lib/sila/acts-words";
 import { murabahaContractRef } from "@/lib/sila/bank";
@@ -13,9 +13,10 @@ import type { Me } from "@/lib/sila/me";
 import type { Financing, Shipment } from "@/lib/sila/types";
 import { financeable } from "@/lib/sila/types";
 import { FINANCING_UI } from "@/lib/sila/bank-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { financingGranted, financingKind, financingOf } from "@/lib/sila/money";
 import { DateField } from "@/components/date-field";
+import { importerSeat } from "@/lib/sila/engine";
 
 /**
  * The bank's financing of the goods (types.ts FINANCING): chosen once, as the file opens (the owner, 3 November); the
@@ -61,7 +62,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
         {/* (asked afresh while the first bank's credit request is out; named where none is bound; never once a credit is
             issued, which binds its bank) */}
         {/* (declined by its bank outside Sila too: the importer names another, no decline recorded; OD-11) */}
-        {!isBank && f && !financingGranted(s) && me.org.id === s.importer && other && (
+        {!isBank && f && !financingGranted(s) && importerSeat(s, me.org.id) && other && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button onClick={() => other === "ask" ? setAsking(true) : setNaming(true)} className={cx(btn.secondary, "px-3 py-1.5")}>{say(FINANCING_UI.nameAnotherBank)}</button>
             {financingKind(s) === "murabaha" && <span className="text-muted">{say(FINANCING_UI.orCloseThisFileAnd)}</span>}
@@ -82,12 +83,12 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             {deciding === "grant" && (isBank || hasLetter) && <div className="flex flex-wrap items-end gap-3">
               <div className="w-48"><label htmlFor="fin-ref" className={label}>{say(FINANCING_UI.bankSReference)}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
               <div className="w-44"><label htmlFor="fin-due" className={label}>{financingKind(s) === "murabaha" ? say(FINANCING_UI.pricePayableByOptional) : say(FINANCING_UI.repaidByOptional)}</label><DateField id="fin-due" value={due} onChange={(v) => setDue(v)} className={field} /></div>
-              <button disabled={!ref.trim()} onClick={async () => { if (await answerFinancing(me.actor, s.id, true, ref, due || undefined)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
+              <Btn wait={needOf([[!ref.trim(), FINANCING_UI.bankSReference]])} ask onClick={async () => { if (await answerFinancing(me.actor, s.id, true, ref, due || undefined)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</Btn>
             </div>}
             {deciding === "decline" && <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1 basis-64"><label htmlFor="fin-why" className={label}>{say(FINANCING_UI.reason)}</label><input id="fin-why" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} className={field} /></div>
               <div className="w-48"><label htmlFor="fin-ref2" className={label}>{say(isBank ? FINANCING_UI.bankSReference : FINANCING_UI.bankSReferenceOptional)}</label><input id="fin-ref2" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <button disabled={!why.trim() || (isBank && !ref.trim())} onClick={async () => { if (await answerFinancing(me.actor, s.id, false, ref, undefined, why)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
+              <Btn wait={needOf([[!why.trim(), FINANCING_UI.reason], [isBank && !ref.trim(), FINANCING_UI.bankSReference]])} onClick={async () => { if (await answerFinancing(me.actor, s.id, false, ref, undefined, why)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</Btn>
             </div>}
           </div>
         )}
@@ -98,7 +99,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
               : say(fw.sold)}</p>
             <div className="flex flex-wrap items-end gap-3">
               <div className="w-48"><label htmlFor="fin-sale" className={label}>{say(FINANCING_UI.contractReference)}</label><input id="fin-sale" value={sale} onChange={(e) => setSale(e.target.value)} maxLength={80} className={field} /></div>
-              <button disabled={!sale.trim()} onClick={() => recordMurabahaSale(me.actor, s.id, sale)} className={btn.primary}>{say(FINANCING_UI.recordTheSale)}</button>
+              <Btn wait={needOf([[!sale.trim(), FINANCING_UI.contractReference]])} ask onClick={() => recordMurabahaSale(me.actor, s.id, sale)} className={btn.primary}>{say(FINANCING_UI.recordTheSale)}</Btn>
             </div>
           </div>
         )}

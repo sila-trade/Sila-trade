@@ -1,12 +1,14 @@
-import { CHECK } from "./engine";
+import { CHECK, ownWord } from "./engine";
+import { placeField, type PlaceField } from "./mode-words";
 import { type Bi, unitIn, upperFirst } from "../i18n";
-import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
-import { docOn } from "./catalog";
-import { fragment, msg, renderBi } from "./msg";
+import { fmtAmount, fmtNum, fmtPrice } from "../format";
+import { CARRIAGE_TYPES, DOC_GROUPS, termsWords } from "./catalog";
+import { fragment, msg, renderBi, type Msg,  } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
 import { amendmentDeclined, docIn, previousVersion, rowDocId, rowReason, sentBack } from "./rows";
 import { amendmentOf, amendmentState, cancelAccepted, cancelAnswer, cancelOutcome, creditCancelled } from "./money";
+import { catalogued } from "./catalogued";
 
 // What a document says of itself on its page (paper.tsx): who signed it and where, how it reached the file, its version,
 // what Sila waits for its sender to confirm, and its figures, as functions of the document (the owner, 5 November: every
@@ -39,8 +41,8 @@ export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc
     // a file's copy of a broker's appointment signed before Sila recorded who signed it (8 November): the importer signed it
     signedFor: doc.type === "MANDATE" && !person ? st.orgs[doc.issuer]?.name : undefined,
     arrived: doc.addedFor ? renderBi(msg("docWords.docDetailsWords.2", { issuer, from }), { st })
-      : isEbl(doc) ? (eblOf(doc)!.steps[0]?.kind === "issued" ? b("Issued in Sila by the carrier, as an eBL", "أصدره الناقل في صلة سندَ شحن إلكترونياً") : renderBi(msg("docWords.docDetailsWords.3", { platform: { text: eblOf(doc)!.platform } })))
-      : doc.source === "papers" ? b("From company papers", "من أوراق الشركة") : doc.source === "link" ? b("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : b("Inside Sila, from a verified account", "داخل صلة من حساب موثّق"),
+      : isEbl(doc) ? (eblOf(doc)!.steps[0]?.kind === "issued" ? catalogued("docWords.t1") : renderBi(msg("docWords.docDetailsWords.3", { platform: { text: eblOf(doc)!.platform } })))
+      : doc.source === "papers" ? catalogued("docWords.t2") : doc.source === "link" ? catalogued("docWords.t3") : catalogued("docWords.t4"),
     version: prev ? renderBi(msg("doc.versionReplaces", { n: { code: String(doc.version) }, was: { code: String(prev.version) } })) : versionWords(doc.version),
     signature: elsewhere && isEbl(doc) ? renderBi(msg("docWords.docDetailsWords.5", { platform: { text: eblOf(doc)!.platform } })) : renderBi(msg("docWords.docDetailsWords.6", { signer: { text: signer } })),
   };
@@ -87,26 +89,30 @@ export function creditNote(st: Pick<State, "orgs" | "docs">, s: Pick<Shipment, "
  * ("unit price 0.58 → 0.85, total 13,920 → 20,400"): the details entered from the document, the first four, the rest
  * counted. `undefined` where nothing entered changed (a new file of the same document).
  */
-/** Where a transport document brings the goods in, as its form names it by the file's mode (entry.tsx): discharged at a
- *  port, arriving at an airport, delivered at a border post. */
-const POD_NAME: Record<Mode, [string, string]> = { sea: ["discharged at", "مكان التفريغ"], air: ["arrives at", "مطار الوصول"], land: ["place of delivery", "مكان التسليم"] };
-export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined {
-  const out: Bi[] = [];
-  // (counts as counted, money as the documents write it in their currency: "unit price USD 9.60 → USD 9.65")
+export function versionChanges(was: Doc, now: Doc, mode?: Mode): Msg | undefined {
+  const out: Msg[] = [];
+  // (counts as counted, money as the documents write it in its currency's units: "unit price 9.60 → 9.65"; a day as each
+  // language writes it, never "8 Oct 2026" in an Arabic line)
   const cur = (now.currency ?? was.currency ?? "").trim().toUpperCase();
   const n = (x?: number) => (x === undefined || x === null ? "" : fmtNum(x, "en"));
   const price = (x?: number) => (x === undefined || x === null ? "" : fmtPrice(x, cur, "en")), amount = (x?: number) => (x === undefined || x === null ? "" : fmtAmount(x, cur, "en"));
-  const day = (x?: string) => (x ? fmtDate(x, "en") : "");
-  // (a value each language may name in its own words, a place: "منفذ السالمي", never the English name in an Arabic line)
-  const add = (en: string, ar: string, a: string | Bi, z: string | Bi) => {
-    const x = typeof a === "string" ? b(a, a) : a, y = typeof z === "string" ? b(z, z) : z;
-    if (x.en !== y.en && (x.en || y.en)) out.push(fragment(msg("doc.changed", { field: { text: b(en, ar) }, from: { text: b(x.en, x.ar || x.en) }, to: { text: b(y.en, y.ar || y.en) },
-      hadEn: { key: x.en ? "yes" : "no" }, hadAr: { key: x.ar || x.en ? "yes" : "no" }, hasEn: { key: y.en ? "yes" : "no" }, hasAr: { key: y.ar || y.en ? "yes" : "no" } })));
+  // the field by its key (a line's with its number), the values typed: a code or a day as each language writes it
+  const PLACES = ["vessel", "flight", "truck", "loaded", "discharged", "containers"];
+  const field = (f: string, line = "") => ({ msg: msg("doc.field", { f: { key: PLACES.includes(f) ? "place" : f }, line: { code: line }, place: { text: PLACES.includes(f) ? placeField(f as PlaceField, mode ?? "sea") : b("", "") } }) });
+  const add = (f: string, a: string | undefined, z: string | undefined, line = "") => {
+    const x = (a ?? "").trim(), y = (z ?? "").trim();
+    if (x !== y) out.push(msg("doc.changed", { field: field(f, line), from: { code: x }, to: { code: y } }));
   };
-  add("number", "الرقم", was.number ?? "", now.number ?? "");
-  add("date", "التاريخ", day(was.date), day(now.date));
-  add("currency", "العملة", (was.currency ?? "").toUpperCase(), (now.currency ?? "").toUpperCase());
-  add("delivery terms", "شرط التسليم", was.incoterm ?? "", now.incoterm ?? "");
+  add("number", was.number, now.number);
+  if ((was.date ?? "") !== (now.date ?? "")) out.push(msg("doc.changedDay", { field: field("date"), from: { date: was.date || undefined }, to: { date: now.date || undefined } }));
+  add("currency", was.currency?.toUpperCase(), now.currency?.toUpperCase());
+  // (the terms through termsWords, their place in Arabic where Sila can: "CIF الشويخ", never "CIF Shuwaikh" in an Arabic line)
+  // (and a place as each language names it: "منفذ السالمي", never the English name in an Arabic line)
+  const words = (f: string, a: Bi | undefined, z: Bi | undefined) => {
+    if ((a?.en ?? "").trim() !== (z?.en ?? "").trim()) out.push(msg("doc.changedText", { field: field(f), had: { key: a?.en.trim() ? "yes" : "no" }, has: { key: z?.en.trim() ? "yes" : "no" },
+      from: { text: a ? { en: a.en, ar: a.ar || a.en } : b("", "") }, to: { text: z ? { en: z.en, ar: z.ar || z.en } : b("", "") } }));
+  };
+  words("terms", was.incoterm ? termsWords({ incoterm: was.incoterm }) : undefined, now.incoterm ? termsWords({ incoterm: now.incoterm }) : undefined);
   const wl = was.lines ?? [], nl = now.lines ?? [], many = Math.max(wl.length, nl.length) > 1;
   // (a line's amount where it changed on its own, not as its quantity times its price: "line 2 amount 16,300 →
   // 13,600", the figure the supplier corrected; and then no total that only sums the lines, "total 33,700 → 31,000",
@@ -114,34 +120,35 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined 
   const off = (l: { qty?: number; unitPrice?: number; value?: number }) => l.value !== undefined && l.qty !== undefined && l.unitPrice !== undefined && Math.abs(l.qty * l.unitPrice - l.value) > 0.005;
   const sums = (d: Doc, ls: typeof wl) => ls.length > 0 && d.total !== undefined && Math.abs(ls.reduce((a, l) => a + (l.value ?? 0), 0) - d.total) <= 0.005;
   let amounts = false;
-  if (wl.length !== nl.length) out.push(fragment(msg("docWords.versionChanges.1", { length: { n: wl.length }, length2: { n: nl.length } })));
+  if (wl.length !== nl.length) out.push(msg("docWords.versionChanges.1", { length: { n: wl.length }, length2: { n: nl.length } }));
   else wl.forEach((l, i) => {
-    const p = many ? `line ${i + 1} ` : "", pa = many ? `البند ${i + 1}: ` : "";
-    add(`${p}HS code`, `${pa}البند الجمركي`, l.hs ?? "", nl[i].hs ?? "");
-    add(`${p}quantity`, `${pa}الكمية`, n(l.qty), n(nl[i].qty));
-    add(`${p}unit price`, `${pa}سعر الوحدة`, price(l.unitPrice), price(nl[i].unitPrice));
-    if (amount(l.value) !== amount(nl[i].value) && (off(l) || off(nl[i]))) { add(`${p}amount`, `${pa}القيمة`, amount(l.value), amount(nl[i].value)); amounts = true; }
+    const p = many ? `${i + 1}` : "";
+    add("hs", l.hs, nl[i].hs, p);
+    add("quantity", n(l.qty), n(nl[i].qty), p);
+    add("price", price(l.unitPrice), price(nl[i].unitPrice), p);
+    if (amount(l.value) !== amount(nl[i].value) && (off(l) || off(nl[i]))) { add("amount", amount(l.value), amount(nl[i].value), p); amounts = true; }
   });
-  if (!(amounts && sums(was, wl) && sums(now, nl))) add("total", "الإجمالي", amount(was.total), amount(now.total));
-  add("packages", "الطرود", n(was.packages), n(now.packages));
-  add("gross weight", "الوزن القائم", n(was.grossKg), n(now.grossKg));
-  add("vessel", "السفينة", [was.vessel, was.voyage].filter(Boolean).join(" "), [now.vessel, now.voyage].filter(Boolean).join(" "));
+  if (!(amounts && sums(was, wl) && sums(now, nl))) add("total", amount(was.total), amount(now.total));
+  add("packages", n(was.packages), n(now.packages));
+  add("gross", n(was.grossKg), n(now.grossKg));
+  add("vessel", [was.vessel, was.voyage].filter(Boolean).join(" "), [now.vessel, now.voyage].filter(Boolean).join(" "));
   // (the flight or the truck the goods travel on: a truck changed on the way is a new version of its CMR)
-  add("flight", "الرحلة", was.flight ?? "", now.flight ?? "");
-  add("truck", "الشاحنة", was.plate ?? "", now.plate ?? "");
-  add("loaded at", "مكان الشحن", was.pol ?? "", now.pol ?? "");
+  add("flight", was.flight, now.flight);
+  add("truck", was.plate, now.plate);
+  words("loaded", was.pol, now.pol);
   // (and where it brings the goods in, as its form names it: manual run 8, M129, a bill corrected from Nuwaiseeb to Salmi
   // was told as "a new copy, the same details")
-  const [podEn, podAr] = POD_NAME[mode ?? "sea"];
-  add(podEn, podAr, was.pod ?? "", now.pod ?? "");
-  add("containers", "الحاويات", was.container ?? "", now.container ?? "");
+  words("discharged", was.pod, now.pod);
+  add("containers", was.container, now.container);
   if (!out.length) return undefined;
   const more = out.length - 4;
-  return fragment(msg("said.bareMore", { items: { list: out.slice(0, 4).map((x) => ({ text: x })), join: "bare" }, more: { code: more > 0 ? `${more}` : "" } }));
+  return msg("said.bareMore", { items: { list: out.slice(0, 4).map((x) => ({ msg: x })), join: "bare" }, more: { code: more > 0 ? `${more}` : "" } });
 }
 
-/** The kinds of document one slot takes under its own names: a bill of lading or a sea waybill, an insurance certificate or policy. */
-const KIND: Partial<Record<DocType, string>> = { BL: "carriage", SWB: "carriage", FBL: "carriage", EBL: "carriage", INSCERT: "insurance", INSPOL: "insurance" };
+/** The kinds of document one slot takes under its own names: a bill of lading, a house bill or a sea waybill; a master or
+ * house air waybill (run C5, 14 December: a house air waybill sent as the air waybill was said to be another document);
+ * an insurance certificate or policy. A charter party bill stays its own: a credit must allow it (UCP 600 Art. 22). */
+const KIND: Partial<Record<DocType, string>> = { ...Object.fromEntries([...DOC_GROUPS.sea.filter((t) => t !== "BIMCO").map((t) => [t, "sea"]), ...DOC_GROUPS.air.map((t) => [t, "air"])]), INSCERT: "insurance", INSPOL: "insurance" };
 const kindOf = (t: DocType) => KIND[t] ?? t;
 /**
  * The file the sender chose names another document by its own title (server reader/rules.ts titleOf): said on the form
@@ -151,7 +158,7 @@ export function wrongTitleWords(s: (Pick<Shipment, "mode" | "billKind"> & { paym
   if (!read || kindOf(read) === kindOf(slot)) return undefined;
   // (goods of no commercial value: the invoice's place is the supplier's proforma invoice, stating their value for customs)
   if (s?.payment === "ncv" && slot === "INV" && read === "PROFORMA") return undefined;
-  return renderBi(msg("docWords.wrongTitleWords.1", { r: { text: docOn(s, read) }, w: { docType: slot } }), { s });
+  return renderBi(msg("docWords.wrongTitleWords.1", { r: { docType: read, title: true }, w: { docType: slot } }), { s });
 }
 
 /**
@@ -160,8 +167,8 @@ export function wrongTitleWords(s: (Pick<Shipment, "mode" | "billKind"> & { paym
  * invoice is the supplier's proforma (Y8, 8 Nov: it said "the commercial invoice", which such a file never has).
  */
 export const packingAskedWords = (s: { payment?: Shipment["payment"] }): Bi => s.payment === "ncv"
-  ? b("Asked only if the proforma invoice doesn't give each line's packages and weights, and the shipping marks", "تُطلب فقط إذا لم تذكر الفاتورة المبدئية طرود كل بند ووزنه، وعلامات الشحن")
-  : b("Asked only if the commercial invoice doesn't give each line's packages and weights, and the shipping marks", "تُطلب فقط إذا لم تذكر الفاتورة التجارية طرود كل بند ووزنه، وعلامات الشحن");
+  ? renderBi(msg("docWords.n1", { d: { docType: "PROFORMA" } }))
+  : renderBi(msg("docWords.n1", { d: { docType: "INV" } }));
 
 /** An invoice's prices that differ from its proforma's (engine.ts proformaCheck), said to the supplier that sent both. */
 export const proformaDiffWords = (c: Check, fix = true): Bi => renderBi(msg("docWords.proformaDiffWords.1", { detail: { text: c.detail, noun: true }, fix: { key: fix ? "yes" : "no" } }));
@@ -193,10 +200,39 @@ export function ownWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<
 }
 
 /**
+ * The warnings on a document another company sent, said on its row to the importer or the broker that can send it back
+ * (run C4, 14 December: an insurance certificate on clauses (C) under CIP sat under "Done" as "Checked", the warning in
+ * the checks alone). Nothing is sent back by Sila; the reader decides. `back`: whether it can return it now.
+ */
+export function receivedWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<ChecklistItem, "doc" | "owner" | "state" | "reason">, org: string, back: boolean): Bi[] {
+  if (!docIn(it) || it.owner === org || sentBack(it)) return [];
+  const id = rowDocId(it)!;
+  return s.checks.filter((c) => c.state === "warn" && c.docs.includes(id) && !NOT_THE_SENDERS.includes(c.key))
+    .map((c) => renderBi(msg("doc.foundReturn", { detail: { text: b(c.detail.en.trim().replace(/\.$/, ""), c.detail.ar.trim().replace(/\.$/, "")) }, back: { key: back ? "yes" : "no" } })));
+}
+
+/**
  * Answering a question from customs or an agency with a document not on the file yet (the owner, 8 November: any
  * party sends any document): the answer uploads it, adds it to the file, and sends it with the answer.
  */
 export const uploadForAnswerWords = {
-  button: b("Upload a document", "ارفعوا مستنداً"),
-  hint: b("It is added to the file and sent with your answer.", "يُضاف إلى الملف ويُرسل مع إجابتكم."),
+  button: catalogued("docWords.t5"),
+  hint: catalogued("docWords.t6"),
 };
+
+/** The documents a seller issues itself: its own papers, by its name. */
+const SELLERS_OWN: DocType[] = ["INV", "PROFORMA", "PL"];
+/**
+ * Who issued a document, the one formula every screen names its issuer by (docs/build/GENERATORS.md G4): the issuer it
+ * states where its sender recorded one (a chamber, an authority, a surveyor, the carrier); its sender for the seller's own
+ * papers, for a party's own word or signature (engine.ts ownWord: the draft, the credit, the payment) and for a carrier's
+ * or forwarder's transport document; any other only as sent by its sender, never as that
+ * company's own (run C18, N223: SGS's certificate of weight listed as the seller's on the bank's set; the document's own
+ * page and the broker's filing package named its sender so too).
+ */
+export function issuedByOf(st: Pick<State, "orgs">, d: Pick<Doc, "issuingBody" | "type" | "issuer">): Bi {
+  if (d.issuingBody?.en?.trim()) return d.issuingBody;
+  const org = st.orgs[d.issuer ?? ""];
+  const own = SELLERS_OWN.includes(d.type) || ownWord(d.type) || (CARRIAGE_TYPES.includes(d.type) && (org?.kind === "carrier" || org?.profile === "forwarder"));
+  return own ? org?.short ?? { en: "—", ar: "—" } : renderBi(msg("row.fwdSent", { name: { org: d.issuer ?? "" } }), { st });
+}

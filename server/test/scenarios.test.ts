@@ -67,8 +67,8 @@ function entered(s: Shipment, type: string, n: number): Entered {
   const lines = s.lines.map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: l.qty || 100, unit: l.unit || "kg", unitPrice: l.unitPrice || 10, value: (l.qty || 100) * (l.unitPrice || 10), netKg: l.netKg || 100, grossKg: l.grossKg || 110, packages: l.packages || 10, origin: l.origin || s.origin.country }));
   const base: Entered = { number: `${type}-${n}`, date: iso(now).slice(0, 10) } as Entered;
   if (type === "INV" || type === "PROFORMA") return { ...base, currency: "USD", incoterm: s.incoterm, lines } as Entered;
-  // food's batch, expiry and package size on the list, and the health certificate's reference to verify it: the law asks both
-  if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10), packSize: "10 kg carton" })) } as Entered;
+  // food's batch, production and expiry dates and package size on the list, and the health certificate's reference to verify it: the law asks both
+  if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", produced: iso(now - 30 * DAY).slice(0, 10), expires: iso(now + 365 * DAY).slice(0, 10), packSize: "10 kg carton" })) } as Entered;
   if (type === "HEALTH") return { ...base, verifyRef: `V-${n}` } as Entered;
   // the transport document: the consignee as the terms of payment have it (to the shipper's order for a bill under the
   // banks, consigned to the importer's bank for a waybill under them, else the importer), loaded and bound for the file's
@@ -117,7 +117,8 @@ function issueEbl(id: string, key: string, n: number) {
     goods: [{ desc: "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: s.lines[0]?.hs.slice(0, 6) ?? "940542" }], containers: [{ no: "TCLU1234568", seal: "S1" }] });
   COMMANDS.sendBlForCheck(st, by, id);
   COMMANDS.answerBl(st, actor(s.exporter), id, true);
-  COMMANDS.issueBl(st, by, id, "ebl", true, undefined, loadedOn(id));
+  // (naming the line's agent in Kuwait, which issues the delivery order: a line abroad issues none; run C1, N7)
+  COMMANDS.issueBl(st, by, id, "ebl", true, "gma", loadedOn(id));
 }
 
 /** The party that sends an item: its owner, on its link or in its workspace. */

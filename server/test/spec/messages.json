@@ -508,6 +508,24 @@
    ]
   },
   {
+   "en": "{name} asks you to issue the bill of lading in {name}",
+   "ar": "يطلب {name} إصدار سند الشحن في {name}",
+   "to": [
+    "line"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to issue the bill of lading in {name} · {file}",
+   "ar": "يطلب {name} إصدار سند الشحن في {name} · {file}",
+   "to": [
+    "line"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
    "en": "{name} asks you to issue the bill of lading in {name}; you also issue the delivery order once the goods arrive",
    "ar": "يطلب {name} إصدار سند الشحن في {name}، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة",
    "to": [
@@ -519,6 +537,44 @@
   {
    "en": "{name} asks you to issue the bill of lading in {name}; you also issue the delivery order once the goods arrive · {file}",
    "ar": "يطلب {name} إصدار سند الشحن في {name}، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة · {file}",
+   "to": [
+    "agent",
+    "line"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "{name} asks you to issue the electronic bill of lading (eBL) in {name}",
+   "ar": "يطلب {name} إصدار سند الشحن الإلكتروني في {name}",
+   "to": [
+    "line"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to issue the electronic bill of lading (eBL) in {name} · {file}",
+   "ar": "يطلب {name} إصدار سند الشحن الإلكتروني في {name} · {file}",
+   "to": [
+    "line"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
+   "en": "{name} asks you to issue the electronic bill of lading (eBL) in {name}; you also issue the delivery order once the goods arrive",
+   "ar": "يطلب {name} إصدار سند الشحن الإلكتروني في {name}، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة",
+   "to": [
+    "agent",
+    "line"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to issue the electronic bill of lading (eBL) in {name}; you also issue the delivery order once the goods arrive · {file}",
+   "ar": "يطلب {name} إصدار سند الشحن الإلكتروني في {name}، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة · {file}",
    "to": [
     "agent",
     "line"
@@ -580,6 +636,24 @@
    ]
   },
   {
+   "en": "{name} asks you to send the bill of lading",
+   "ar": "يطلب {name} إرسال سند الشحن",
+   "to": [
+    "line"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to send the bill of lading · {file}",
+   "ar": "يطلب {name} إرسال سند الشحن · {file}",
+   "to": [
+    "line"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
    "en": "{name} asks you to send the bill of lading; you also issue the delivery order once the goods arrive",
    "ar": "يطلب {name} إرسال سند الشحن، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة",
    "to": [
@@ -598,6 +672,24 @@
    ]
   },
   {
+   "en": "{name} asks you to send the charter party bill of lading",
+   "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار",
+   "to": [
+    "line"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to send the charter party bill of lading · {file}",
+   "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار · {file}",
+   "to": [
+    "line"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
    "en": "{name} asks you to send the charter party bill of lading; you also issue the delivery order once the goods arrive",
    "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة",
    "to": [
@@ -610,6 +702,24 @@
    "ar": "يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة · {file}",
    "to": [
     "agent"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} asks you to send the sea waybill",
+   "ar": "يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول",
+   "to": [
+    "line"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks you to send the sea waybill · {file}",
+   "ar": "يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول · {file}",
+   "to": [
+    "line"
    ],
    "mail": [
     "documents_asked"
@@ -941,20 +1051,20 @@
    ]
   },
   {
-   "en": "{name} endorsed the multimodal bill of lading to {name} · {file}",
-   "ar": "{name} ظهّر سند الشحن متعدد الوسائط إلى {name} · {file}",
+   "en": "{name} endorsed the bill of lading to you · {file}",
+   "ar": "{name} ظهّر سند الشحن إليكم · {file}",
    "to": [
-    "agent"
+    "importer"
    ],
    "mail": [
     "update"
    ]
   },
   {
-   "en": "{name} endorsed the bill of lading to you · {file}",
-   "ar": "{name} ظهّر سند الشحن إليكم · {file}",
+   "en": "{name} endorsed the multimodal bill of lading to {name} · {file}",
+   "ar": "{name} ظهّر سند الشحن متعدد الوسائط إلى {name} · {file}",
    "to": [
-    "importer"
+    "agent"
    ],
    "mail": [
     "update"
@@ -1718,6 +1828,24 @@
   {
    "en": "{name} opened a file for you: name your supplier · {file}",
    "ar": "فتح {name} ملفاً لكم: سمّوا مورّدكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "new_file"
+   ]
+  },
+  {
+   "en": "{name} opened a file for you",
+   "ar": "فتح {name} ملفاً لكم",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} opened a file for you · {file}",
+   "ar": "فتح {name} ملفاً لكم · {file}",
    "to": [
     "importer"
    ],
@@ -2731,6 +2859,16 @@
    ]
   },
   {
+   "en": "{name} sent you the export declaration · {file}",
+   "ar": "أرسل المستورد {name} إليكم بيان التصدير · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the freight invoice · {file}",
    "ar": "أرسل المستورد {name} إليكم فاتورة الشحن · {file}",
    "to": [
@@ -2763,16 +2901,6 @@
   {
    "en": "{name} sent you the halal certificate · {file}",
    "ar": "أرسل المستورد {name} إليكم شهادة الحلال · {file}",
-   "to": [
-    "broker"
-   ],
-   "mail": [
-    "released"
-   ]
-  },
-  {
-   "en": "{name} sent you the export declaration · {file}",
-   "ar": "أرسل المستورد {name} إليكم بيان التصدير · {file}",
    "to": [
     "broker"
    ],
@@ -2947,6 +3075,16 @@
   {
    "en": "{name} sent you the release request letter (Ministry of Health) · {file}",
    "ar": "أرسل المستورد {name} إليكم كتاب طلب الإفراج (وزارة الصحة) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the repair invoice · {file}",
+   "ar": "أرسل المستورد {name} إليكم فاتورة الإصلاح · {file}",
    "to": [
     "broker"
    ],
@@ -3309,7 +3447,8 @@
    "ar": "{name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file}",
    "to": [
     "importer",
-    "supplier"
+    "supplier",
+    "supplier's bank"
    ],
    "mail": [
     "decision",
@@ -3574,7 +3713,7 @@
   },
   {
    "en": "{name}'s bank issued a shipping guarantee · {file}",
-   "ar": "أصدر بنك {name} ضماناً ملاحياً · {file}",
+   "ar": "أصدر بنك المستورد ({name}) ضماناً ملاحياً · {file}",
    "to": [
     "agent",
     "broker",
@@ -3586,7 +3725,7 @@
   },
   {
    "en": "{name}'s bank: {name} · {file}",
-   "ar": "بنك {name}: {name} · {file}",
+   "ar": "بنك المستورد ({name}): {name} · {file}",
    "to": [
     "supplier"
    ],
@@ -3630,8 +3769,8 @@
    "en": "Air waybill sent back to {name} · {file}",
    "ar": "إعادة وثيقة الشحن الجوي إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -3866,8 +4005,8 @@
    "en": "Arab certificate of origin (GAFTA) sent back to {name} · {file}",
    "ar": "إعادة شهادة المنشأ العربية (منطقة التجارة الحرة العربية) إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -3899,8 +4038,8 @@
    "en": "B/L sent back to {name} · {file}",
    "ar": "إعادة سند الشحن إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -4092,8 +4231,8 @@
    "en": "Certificate of analysis sent back to {name} · {file}",
    "ar": "إعادة شهادة التحليل إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -4135,8 +4274,8 @@
    "en": "Certificate of origin sent back to {name} · {file}",
    "ar": "إعادة شهادة المنشأ إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -4205,7 +4344,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Codes confirmed · {file}",
@@ -4305,8 +4446,8 @@
    "en": "Delivery order sent back to {name} · {file}",
    "ar": "إعادة إذن التسليم إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -4566,6 +4707,15 @@
    "mail": []
   },
   {
+   "en": "Electronic bill of lading (eBL): {name} issues it in {name} · {file}",
+   "ar": "سند الشحن الإلكتروني: يصدره {name} في {name} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
    "en": "Environment Public Authority (EPA): Released · {file}",
    "ar": "الهيئة العامة للبيئة: أُفرج عنها · {file}",
    "to": [
@@ -4602,8 +4752,8 @@
    "en": "First entry declaration sent back to {name} · {file}",
    "ar": "إعادة بيان منفذ الدخول الأول إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -4653,8 +4803,8 @@
    "en": "Freight invoice sent back to {name} · {file}",
    "ar": "إعادة فاتورة الشحن إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -4706,8 +4856,8 @@
    "en": "GCC certificate of origin sent back to {name} · {file}",
    "ar": "إعادة شهادة المنشأ الخليجية إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -4739,7 +4889,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Halal certificate corrected · {file}",
@@ -4767,8 +4919,8 @@
    "en": "Halal certificate sent back to {name} · {file}",
    "ar": "إعادة شهادة الحلال إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -4810,8 +4962,8 @@
    "en": "Health certificate sent back to {name} · {file}",
    "ar": "إعادة الشهادة الصحية إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -4948,8 +5100,8 @@
    "en": "Invoice sent back to {name} · {file}",
    "ar": "إعادة الفاتورة إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -5004,7 +5156,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Message from {name} · {file}",
@@ -5396,22 +5550,22 @@
    ]
   },
   {
-   "en": "Original certificates received · {file}",
-   "ar": "استُلمت أصول الشهادات · {file}",
-   "to": [
-    "broker"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
    "en": "Original bills of lading received · {file}",
    "ar": "استُلمت أصول سند الشحن · {file}",
    "to": [
     "agent",
     "broker",
     "forwarder"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Original certificates received · {file}",
+   "ar": "استُلمت أصول الشهادات · {file}",
+   "to": [
+    "broker"
    ],
    "mail": [
     "update"
@@ -5453,8 +5607,8 @@
    "en": "Packing list sent back to {name} · {file}",
    "ar": "إعادة قائمة التعبئة إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -5546,8 +5700,8 @@
    "en": "Phytosanitary certificate sent back to {name} · {file}",
    "ar": "إعادة شهادة الصحة النباتية إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -5681,8 +5835,8 @@
    "en": "Proforma invoice sent back to {name} · {file}",
    "ar": "إعادة الفاتورة المبدئية إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -5761,6 +5915,16 @@
    ]
   },
   {
+   "en": "Repair invoice submitted · {file}",
+   "ar": "قُدّمت فاتورة الإصلاح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
    "en": "Reviewed by customs before arrival · {file}",
    "ar": "راجعته {name} قبل الوصول · {file}",
    "to": [
@@ -5814,8 +5978,8 @@
    "en": "Road consignment note sent back to {name} · {file}",
    "ar": "إعادة سند النقل البري إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -5837,7 +6001,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Sea waybill corrected · {file}",
@@ -5866,8 +6032,8 @@
    "en": "Sea waybill sent back to {name} · {file}",
    "ar": "إعادة مستند الشحن البحري إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -5957,8 +6123,8 @@
    "en": "Temperature records sent back to {name} · {file}",
    "ar": "إعادة سجلات الحرارة إلى {name} للتصحيح · {file}",
    "to": [
-    "importer",
-    "broker"
+    "broker",
+    "importer"
    ],
    "mail": [
     "update"
@@ -6082,7 +6248,9 @@
    "to": [
     "importer"
    ],
-   "mail": []
+   "mail": [
+    "received"
+   ]
   },
   {
    "en": "Weight certificate added · {file}",

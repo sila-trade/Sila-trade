@@ -416,6 +416,41 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect((await readWithRules("BOE", prose)).reading).toMatchObject({ number: { value: "SKN-BOE-26-0621" }, total: { value: 45500 }, currency: { value: "USD" } });
   });
 
+  it("a credit printed as a table of its SWIFT fields, their names wrapped in a column of their own (run C13)", async () => {
+    const { swiftFields } = await import("../src/reader/rules");
+    const f = swiftFields([":27:\tSequence of total\t1/1", ":40A:\tForm of\tIRREVOCABLE", "documentary credit", ":20:\tDocumentary credit\tQB-ILC-27-0614", "number",
+      ":31D:\tDate and place of\t270815 INDIA", "expiry", ":32B:\tCurrency code, amount\tUSD45400,00", ":46A:\tDocuments required\t+PACKING LIST", "+HEALTH CERTIFICATE",
+      "Tag\tField\tContent", "+CERTIFICATE OF ANALYSIS"])!;
+    expect(f.get("20")).toBe("QB-ILC-27-0614");
+    expect(f.get("40A")).toBe("IRREVOCABLE");
+    expect(f.get("31D")).toBe("270815 INDIA");
+    expect(f.get("32B")).toBe("USD45400,00");
+    expect(f.get("46A")).toBe("+PACKING LIST\n+HEALTH CERTIFICATE\n+CERTIFICATE OF ANALYSIS");
+    // (a value printed in cells of words, with no name beside it, stays the value whole)
+    const v = swiftFields([":20:\tQB-1", ":40A:\tIRREVOCABLE", ":50:\tGULF HORIZON TRADING\tKUWAIT", "SHUWAIKH INDUSTRIAL"])!;
+    expect(v.get("50")).toBe("GULF HORIZON TRADING\tKUWAIT\nSHUWAIKH INDUSTRIAL");
+    expect(v.get("40A")).toBe("IRREVOCABLE");
+  });
+
+  it("a proforma's goods wrapped over two rows: the model kept in the description, the price's quantity in brackets under the count (run C13)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Proforma invoice", size: 14 },
+      ...row(100, [[48, "Proforma no."], [250, "Date"]]),
+      ...row(114, [[48, "KX-PI-27-0611"], [250, "2026-11-04"]]),
+      ...row(150, [[48, "Description"], [300, "HS"], [360, "Quantity"], [440, "Unit USD"], [500, "Amount USD"]]),
+      ...row(166, [[48, "Indian basmati rice, 1121 steam, long grain, wholly"], [300, "1006.30"], [360, "1,000 bags"], [440, "1.25"], [500, "25,000.00"]]),
+      ...row(178, [[48, "milled, in 20 kg bags"], [360, "(20,000 kg)"], [440, "/kg"]]),
+      ...row(194, [[48, "Electric kettle, stainless steel, 1.7 L, 2200 W, 230 V,"], [300, "8516.79"], [360, "1,200 pcs"], [440, "9.50"], [500, "11,400.00"]]),
+      ...row(206, [[48, "model KX-K17"]]),
+      ...row(230, [[440, "Total"], [500, "36,400.00"]]),
+    ]);
+    const lines = (await readWithRules("PROFORMA", bytes)).reading.lines!;
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatchObject({ qty: { value: 20000, confidence: 1 }, unit: { value: "kg" }, unitPrice: { value: 1.25 }, value: { value: 25000 } });
+    expect(String(lines[0].desc?.value)).toBe("Indian basmati rice, 1121 steam, long grain, wholly milled, in 20 kg bags");
+    expect(String(lines[1].desc?.value)).toBe("Electric kettle, stainless steel, 1.7 L, 2200 W, 230 V, model KX-K17");
+  });
+
   it("a proforma invoice's number under its own label (the run's \"Proforma no.\", \"PI No.\")", async () => {
     for (const label of ["Proforma no.", "PI No."]) {
       const bytes = await pdf([
@@ -471,6 +506,116 @@ describe("a document's fields and goods, read where they are printed", () => {
       { x: 48, y: 210, s: "Please pay by 2026-11-25 at our counter or through your online banking.", size: 9 },
     ]);
     expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "GB-IC-26-3640" }, total: { value: 45585 }, currency: { value: "USD" } });
+  });
+
+  it("an inspection certificate's \"Quantity inspected\", a weight in its packages: the packages, the weight for the sender (manual run C14)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Pre-shipment Inspection Certificate", size: 12 },
+      ...row(90, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(104, [[48, "SGS-MUM-PSI-27-55810"], [250, "11 Jul 2027"]]),
+      ...row(140, [[48, "Goods"], [300, "Quantity inspected"], [470, "Result"]]),
+      ...row(154, [[48, "100% cotton yarn, Ne 20/1 carded"], [300, "18,600 kg in 465 bags"], [470, "Conforms"]]),
+    ]);
+    const r = (await readWithRules("INSPECTION", bytes)).reading;
+    expect(r.covers?.packages).toMatchObject({ value: 465, confidence: 0.9 });
+    expect(r.covers?.netKg?.value).toBe(18600);
+    expect(r.covers!.netKg!.confidence).toBeLessThan(0.9);
+  });
+
+  it("an insurance premium printed in another currency than the sum insured keeps its own (manual run C14)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Marine Cargo Insurance Certificate", size: 12 },
+      ...row(90, [[48, "Certificate no."], [250, "Date"], [420, "Sum insured"]]),
+      ...row(104, [[48, "GIG-MC-27-44120"], [250, "13 Jul 2027"], [420, "USD 50,900.00"]]),
+      ...row(140, [[48, "Conditions"], [250, "Institute Cargo Clauses (A)"]]),
+      ...row(154, [[48, "Premium"], [250, "KWD 38.500"]]),
+    ]);
+    expect((await readWithRules("INSCERT", bytes)).reading).toMatchObject({ currency: { value: "USD" }, total: { value: 50900 }, premium: { value: 38.5 }, premiumCurrency: { value: "KWD" } });
+  });
+
+  it("a Brazilian bank's branch and account, each with its check digit, is the account (manual run C15)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Proforma Invoice", size: 12 },
+      ...row(90, [[48, "Proforma no."], [250, "Date"]]),
+      ...row(104, [[48, "SA-PI-27-1408"], [250, "26 Jul 2027"]]),
+      ...row(140, [[48, "Beneficiary's bank"], [250, "SWIFT"], [420, "Account"]]),
+      ...row(154, [[48, "Banco do Brasil S.A., Cascavel"], [250, "BRASBRRJCVL"], [420, "0412-7 / 88213-4"]]),
+    ]);
+    expect((await readWithRules("PROFORMA", bytes)).reading.payAccount).toMatchObject({ value: "0412-7 / 88213-4" });
+  });
+
+  it("a certificate's one goods line names the batch it covers (run C16)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Health Certificate for Fishery Products", size: 12 },
+      ...row(90, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(104, [[48, "NO-MT-27-118204"], [250, "22 Sep 2027"]]),
+      ...row(140, [[48, "Product"], [400, "Packages"], [480, "Net kg"]]),
+      ...row(154, [[48, "Fresh Atlantic salmon (Salmo salar), whole gutted, batch NF-2209"], [400, "225 boxes"], [480, "4,500"]]),
+    ]);
+    const covers = (await readWithRules("HEALTH", bytes)).reading.covers;
+    expect(covers?.batches).toMatchObject({ value: "NF-2209" });
+    expect(covers?.batches?.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+  it("an airport of destination printed over two lines is read whole, its code with it, for the form to prove (run C16)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Air Waybill", size: 12 },
+      ...row(90, [[48, "Air waybill no."], [250, "Executed on"]]),
+      ...row(104, [[48, "865-44027130"], [250, "23 Sep 2027"]]),
+      ...row(130, [[48, "Airport of departure"], [250, "Airport of destination"], [420, "Routing"]]),
+      ...row(144, [[48, "Oslo Gardermoen (OSL)"], [250, "Kuwait International"], [420, "OSL - DOH - KWI"]]),
+      ...row(156, [[250, "Airport (KWI)"]]),
+    ]);
+    const r = (await readWithRules("AWB", bytes)).reading;
+    expect(r.pod).toMatchObject({ value: "Kuwait International Airport (KWI)" });
+    expect(r.pol).toMatchObject({ value: "Oslo Gardermoen (OSL)" });
+  });
+  it("a Norwegian account number in its dotted groups is the account (run C16)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Proforma Invoice", size: 12 },
+      ...row(90, [[48, "Proforma no."], [250, "Date"]]),
+      ...row(104, [[48, "NF-PI-27-0918"], [250, "17 Sep 2027"]]),
+      ...row(140, [[48, "Beneficiary's bank"], [250, "SWIFT"], [420, "Account"]]),
+      ...row(154, [[48, "DNB Bank ASA, Bergen"], [250, "DNBANOKK"], [420, "1503.24.11872"]]),
+    ]);
+    expect((await readWithRules("PROFORMA", bytes)).reading.payAccount).toMatchObject({ value: "1503.24.11872" });
+  });
+
+  it("a bank's request for payment under a credit: its total due, converted with the charges, never the honoured amount over it (manual run C13)", async () => {
+    // the run's request: the documents honoured, USD 45,400.00, then the bank's charges, then "Total due, at 1 USD = 0.3061
+    // KWD" over KWD 13,931.940, the amount it asks
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Request for Payment under Import Letter of Credit", size: 12 },
+      ...row(90, [[48, "Our reference"], [250, "Date"], [420, "Credit no."]]),
+      ...row(104, [[48, "QB-RFP-27-0884"], [250, "20 Jun 2027"], [420, "QB-ILC-27-0614"]]),
+      ...row(140, [[48, "Item"], [420, "Amount"]]),
+      ...row(154, [[48, "Documents honoured under QB-ILC-27-0614, at sight"], [420, "USD 45,400.00"]]),
+      ...row(166, [[48, "Our charges"], [420, "KWD 35.000"]]),
+      ...row(180, [[48, "Total due, at 1 USD = 0.3061 KWD"], [420, "KWD 13,931.940"]]),
+      { x: 48, y: 210, s: "Please settle the amount due by 24 Jun 2027; the documents will be released to you on settlement.", size: 9 },
+    ]);
+    expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "QB-RFP-27-0884" }, total: { value: 13931.94 }, currency: { value: "KWD" } });
+    // ("Total to pay" under the drawing converted and the charges: what it asks, never the drawing over it; run C17)
+    const pay = await pdf([
+      { x: 48, y: 50, s: "Request for Payment", size: 12 },
+      ...row(90, [[48, "Reference"], [250, "Date"], [420, "Credit no."]]),
+      ...row(104, [[48, "QB-RFP-27-1031"], [250, "4 Oct 2027"], [420, "QB-ILC-27-0844"]]),
+      ...row(140, [[48, "Item"], [420, "Amount"]]),
+      ...row(154, [[48, "Drawing under credit QB-ILC-27-0844, USD 15,360.00 at 0.30710"], [420, "KWD 4,717.056"]]),
+      ...row(166, [[48, "Negotiation and handling commission"], [420, "KWD 15.000"]]),
+      ...row(178, [[48, "SWIFT and courier charges"], [420, "KWD 8.000"]]),
+      ...row(190, [[48, "Total to pay"], [420, "KWD 4,740.056"]]),
+    ]);
+    expect((await readWithRules("BANKADV", pay)).reading).toMatchObject({ total: { value: 4740.056 }, currency: { value: "KWD" } });
+    // (a Murabaha contract's price, after the cost and the profit: run C19)
+    const sale = await pdf([
+      { x: 48, y: 50, s: "Murabaha Sale Contract", size: 12 },
+      ...row(90, [[48, "Contract no."], [250, "Date"]]), ...row(104, [[48, "QB-MUR-27-0311-S"], [250, "24 Dec 2027"]]),
+      ...row(140, [[48, "Item"], [420, "Amount"]]),
+      ...row(154, [[48, "Cost of the goods, USD 45,360.00 at 0.30700"], [420, "KWD 13,925.520"]]),
+      ...row(166, [[48, "Profit, agreed"], [420, "KWD 261.100"]]),
+      ...row(178, [[48, "Murabaha price, payable by 31 May 2028"], [420, "KWD 14,186.620"]]),
+    ]);
+    expect((await readWithRules("BANKADV", sale)).reading).toMatchObject({ total: { value: 14186.62 }, currency: { value: "KWD" } });
   });
 
   it("a transfer printed as its SWIFT MT103: reference, value date, amount and the beneficiary's account (R10, 5 Nov)", async () => {
@@ -1244,6 +1389,57 @@ const ocr = (boxes: [number, number, string, number?][]) => {
   return linesOf(1, words);
 };
 
+describe("run C17's invoice and packing list", () => {
+  it("reads a terms box broken on its comma before the place's country as one box", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 60, s: "Commercial Invoice", size: 14 },
+      ...row(90, [[46, "Invoice no."], [174, "Date"], [303, "Terms"], [432, "Credit no."]]),
+      ...row(101, [[46, "NJ-INV-27-5512"], [174, "2 Oct 2027"], [303, "DAP Shuwaikh Industrial,"], [432, "QB-ILC-27-0844"]]),
+      ...row(112, [[303, "Kuwait"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.incoterm).toEqual({ value: "DAP Shuwaikh Industrial, Kuwait", confidence: 0.95 });
+  });
+  it("takes the kind printed under the count, and ends the table at a field of its own after a gap", async () => {
+    const bytes = await pdf([
+      { x: 40, y: 60, s: "Packing List", size: 14 },
+      ...row(90, [[46, "Packing list no."], [217, "Date"]]),
+      ...row(101, [[46, "NJ-PL-27-5512"], [217, "2 Oct 2027"]]),
+      ...row(178, [[529, "Gross"]]),
+      ...row(183, [[45, "Description"], [433, "Packages"], [486, "Net kg"]]),
+      ...row(187, [[542, "kg"]]),
+      ...row(206, [[45, "Long-life whole milk (UHT), 1 litre cartons, 12 per case, batch"], [442, "1,600"], [477, "19,776"], [519, "20,480"]]),
+      ...row(217, [[45, "NJ-M-2709, best before 29 Mar 2028"], [443, "cases"]]),
+      ...row(247, [[48, "Marks: GHT/C17/1-1600. Ambient storage."]]),
+    ]);
+    const { reading: r } = await readWithRules("PL", bytes);
+    expect(r.lines?.[0].kind).toEqual({ value: "CS", confidence: 0.9 });
+    expect(r.lines?.[0].desc?.value).toBe("Long-life whole milk (UHT), 1 litre cartons, 12 per case, batch NJ-M-2709, best before 29 Mar 2028");
+  });
+});
+
+describe("a batch named in a goods line", () => {
+  it("is as sure as its own words, never doubted for another word of the line the OCR read otherwise (run C17)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Health Certificate for Food Products", size: 12 },
+      ...row(90, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(104, [[48, "SFDA-EXP-27-208815"], [250, "2 Oct 2027"]]),
+      ...row(140, [[48, "Product"], [400, "Packages"], [480, "Net kg"]]),
+      ...row(154, [[48, "Long-life whole milk, 12 per case, batch NJ-M-2709"], [400, "1,600 cases"], [480, "19,776"]]),
+    ]);
+    // (the page read as the OCR leaves it, word by word, each with how sure it is: "12" read otherwise, so doubted)
+    const lines = (await pdfText(bytes))!.lines.map((l) => ({ ...l, words: l.words.flatMap((w) => {
+      if (!w.s.includes(" 12 ")) return [w];
+      const parts = w.s.split(" "), per = w.w / w.s.length;
+      let at = w.x;
+      return parts.map((s) => { const x = at; at += (s.length + 1) * per; return { ...w, s, x, w: s.length * per, c: s === "12" ? 0.8 : 0.95, word: true as const }; });
+    }) }));
+    const r = readRows("certificate", lines);
+    expect(r.covers?.batches).toMatchObject({ value: "NJ-M-2709" });
+    expect(r.covers!.batches!.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+});
+
 describe("Arabic, as it is written", () => {
   const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "fixtures/pdf", name));
   /** an OCR that answers with these words on page 1 (where they stand doesn't matter here) */
@@ -1484,6 +1680,14 @@ describe("a scan, read through Sila's OCR", () => {
     // only where the bill's form asks it: a sea waybill's isn't asked
     expect(readRows("transport", ocr([[60, 400, "Originals issued"], [72, 400, "3 (three)"]]))).not.toHaveProperty("originals");
     expect([originalsIn("3"), originalsIn("03"), originalsIn("Three originals"), originalsIn("10"), originalsIn("ثلاثة")]).toEqual([3, 3, 3, undefined, 3]);
+    // (a charter party bill's witness clause: "Three (3) original bills of lading, all of this tenor and date"; run C18)
+    const cp = readRows("transport", ocr([[40, 40, "Bill of lading"], [60, 40, "B/L no."], [72, 40, "DPN-CND-01"],
+      [300, 40, "Shipped on board. Freight payable as per charter party. Three (3) original bills of lading, all of this tenor and date, one of which being accomplished the others to stand void."]]), undefined, ["originals"]);
+    expect(cp).toMatchObject({ originals: { value: 3 } });
+    // (and named after its count, "Number of original bills of lading: three (3)"; run C19)
+    const named = readRows("transport", ocr([[40, 40, "Bill of lading"], [60, 40, "B/L no."], [72, 40, "PILJKT27120344"],
+      [300, 40, "Shipped on board in apparent good order and condition. Freight prepaid. Number of original bills of lading: three (3)."]]), undefined, ["originals"]);
+    expect(named).toMatchObject({ originals: { value: 3 } });
   });
 
   it("a bill to the shipper's order is read without the next box's label under it", () => {
@@ -1523,6 +1727,68 @@ describe("a scan, read through Sila's OCR", () => {
     expect(en).toMatchObject({ customsOffice: { value: "King Abdulaziz Port, Dammam" }, entitlement: { value: "4410098732" }, issuedIn: { value: "SA" } });
     const ar = readRows("paper", ocr([[60, 40, "المنفذ الجمركي: ميناء الملك عبدالعزيز بالدمام"], [80, 40, "رقم الاستحقاق: 4410098732"]]), undefined, extra);
     expect(ar).toMatchObject({ customsOffice: { value: "ميناء الملك عبدالعزيز بالدمام" }, entitlement: { value: "4410098732" } });
+  });
+
+  it("a road consignment note: its haulier signed for by a name of its trade, and who pays the carriage in its words (run C12)", () => {
+    const cmr = (freight: string) => readRows("transport", ocr([[30, 40, "AL"], [30, 70, "Al-Basra Land Transport Co."], [42, 40, "Shalamcheh Road, Basra, Iraq"],
+      [80, 40, "International Consignment Note (CMR)"], [100, 40, "CMR no."], [112, 40, "BLT-CMR-27-0907"], [300, 40, freight],
+      [400, 40, "For Al-Basra Land Transport Co."], [412, 40, "Carrier"]])) as { issuingBody?: { value: string; confidence: number }; freight?: { value: string } };
+    const r = cmr("Carriage subject to the CMR Convention. Freight paid by the sender.");
+    expect(r.issuingBody).toMatchObject({ value: "Al-Basra Land Transport Co." });
+    expect(r.issuingBody!.confidence).toBeGreaterThanOrEqual(0.9);
+    expect(r.freight).toMatchObject({ value: "prepaid" });
+    expect(cmr("Carriage charges to be paid by the consignee.").freight).toMatchObject({ value: "collect" });
+    const box = readRows("transport", ocr([[40, 40, "Freight:"], [40, 140, "Paid by consignee"]])) as { freight?: { value: string } };
+    expect(box.freight).toMatchObject({ value: "collect" });    // ("Carriage paid." is the sender's freight; "Carriage Paid To", the Incoterms rule, says nothing of the note's own; run C17)
+    expect(cmr("Goods taken over in apparent good order. Carriage paid.").freight).toMatchObject({ value: "prepaid" });
+    expect(cmr("Terms: Carriage Paid To Shuwaikh Industrial.").freight).toBeUndefined();
+  });
+
+  it("a certificate's country of issue where its letterhead puts a postcode after the city, and a health certificate's one line under \"Net kg\" (run C13)", () => {
+    const coo = readRows("origin", ocr([[30, 40, "Indian Merchants' Chamber"], [42, 40, "IMC Building, Churchgate, Mumbai 400020, India"],
+      [80, 40, "Certificate of Origin"], [100, 40, "Certificate no. IMC-CO-27-118402"], [400, 40, "S. Kulkarni"], [412, 40, "Mumbai, 8 Jun 2027"]])) as Record<string, { value: string; confidence: number }>;
+    expect(coo.issuedIn).toMatchObject({ value: "IN" });
+    expect(coo.issuedIn.confidence).toBeGreaterThanOrEqual(0.9);
+    const hc = readRows("certificate", ocr([[40, 40, "Health Certificate"], [60, 40, "Certificate no."], [72, 40, "EIA-MUM-HC-27-07712"],
+      [120, 40, "Product"], [120, 300, "Packages"], [120, 400, "Net kg"], [132, 40, "Indian basmati rice, wholly milled"], [132, 300, "1,000 bags"], [132, 400, "20,000"]])) as { covers?: { netKg?: { value: number; confidence: number } } };
+    expect(hc.covers?.netKg).toMatchObject({ value: 20000 });
+    expect(hc.covers!.netKg!.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it("an invoice under a credit: its buyer and local agent by their labels, its maker named in its text, the credit's number broken at a hyphen (run C13)", () => {
+    const r = readRows("invoice", ocr([[30, 40, "Konkan Exim Pvt. Ltd."], [60, 40, "Commercial Invoice"], [80, 40, "Invoice no."], [80, 300, "Payment"],
+      [92, 40, "KX-INV-27-0698"], [92, 300, "Letter of credit QB-ILC-27-"], [104, 300, "0614 of Qibla Bank"],
+      [140, 40, "Buyer / consignee"], [140, 300, "Local agent in Kuwait"], [152, 40, "Gulf Horizon Trading Co. W.L.L."], [152, 300, "Gulf Horizon Trading Co. W.L.L."],
+      [164, 40, "Shuwaikh Industrial, Kuwait · CR 412086"],
+      [400, 40, "Vitamin C tablets manufactured by Konkan Pharma Pvt. Ltd., Thane, India. Shipped from Nhava Sheva."]]),
+      undefined, ["buyerName", "agentName", "producerName", "creditRef"] as never) as Record<string, { value: string; confidence: number } | undefined>;
+    expect(r.buyerName).toMatchObject({ value: "Gulf Horizon Trading Co. W.L.L." });
+    expect(r.buyerName!.confidence).toBeGreaterThanOrEqual(0.9);
+    expect(r.agentName).toMatchObject({ value: "Gulf Horizon Trading Co. W.L.L." });
+    expect(r.producerName).toMatchObject({ value: "Konkan Pharma Pvt. Ltd." });
+    expect(r.creditRef).toMatchObject({ value: "QB-ILC-27-0614" });
+    // (made "by us": the letterhead's, never "us")
+    const us = readRows("invoice", ocr([[30, 40, "Konkan Exim Pvt. Ltd."], [400, 40, "Goods manufactured by us at our works."]]), undefined, ["producerName"] as never) as Record<string, { value: string } | undefined>;
+    expect(us.producerName?.value).not.toBe("us");
+  });
+
+  it("the country of issue is sure where the place it was signed in is the letterhead's city in that country, and the chamber is named without its address (run C12)", () => {
+    const rows = (signed: string) => ocr([[30, 40, "Federation of Iraqi Chambers of Commerce"], [42, 40, "Basra Chamber of Commerce · Al-Ashar, Basra, Iraq"],
+      [80, 40, "Certificate of Origin (Greater Arab Free Trade Area)"], [100, 40, "Certificate no. BCC-GAFTA-27-11842"], [400, 40, "Kareem Al-Asadi"], [412, 40, signed]]);
+    const sure = readRows("origin", rows("Basra, 25 May 2027")) as { issuedIn?: { value: string; confidence: number } };
+    expect(sure.issuedIn).toMatchObject({ value: "IQ" });
+    // (the chamber's name without its address after it on the line)
+    expect((sure as { issuingBody?: { value: string } }).issuingBody).toMatchObject({ value: "Basra Chamber of Commerce" });
+    expect(sure.issuedIn!.confidence).toBeGreaterThanOrEqual(0.9);
+    const elsewhere = readRows("origin", rows("Amman, 25 May 2027")) as { issuedIn?: { value: string; confidence: number } };
+    expect(elsewhere.issuedIn!.confidence).toBeLessThan(0.9);
+  });
+
+  it("the state the letterhead names on a line of its own, another line under it, is where the certificate was issued (run C17)", () => {
+    const r = readRows("origin", ocr([[30, 40, "Riyadh Chamber"], [42, 40, "غرفة الرياض · Kingdom of Saudi Arabia"], [54, 40, "Certificates of origin"],
+      [80, 40, "Certificate of Origin (GCC national product)"], [100, 40, "Certificate no. RC-GCC-27-118433"]])) as { issuedIn?: { value: string; confidence: number } };
+    expect(r.issuedIn).toMatchObject({ value: "SA" });
+    expect(r.issuedIn!.confidence).toBeGreaterThanOrEqual(0.9);
   });
 
   it("a bank's name wrapped before \"Bank\", and an account whose last group is one figure, are read whole", () => {
@@ -1795,6 +2061,47 @@ describe("the reader's numbers and dates", () => {
     const awb = await pdf([...row(100, [[48, "Air waybill no."], [250, "Executed on"]]), ...row(114, [[48, "176-12345675"], [250, "2026-10-01"]]),
       { x: 48, y: 160, s: "Actual flight date: 03 Oct 2026", size: 9 }]);
     expect((await readWithRules("AWB", awb)).reading.onBoard?.value).toBe("2026-10-03");
+    // (a shipped bill's labelled box is read as its box: run C20, a house bill's "Shipped on board" left blank)
+    const shipped = await pdf([...row(100, [[48, "B/L no."], [250, "Shipped on board"]]), ...row(114, [[48, "AWF-IZM-28-0031"], [250, "22 Feb 2028"]]),
+      { x: 48, y: 160, s: "Shipped on board in apparent good order and condition.", size: 9 }]);
+    const sb = (await readWithRules("BL", shipped)).reading.onBoard;
+    expect([sb?.value, (sb?.confidence ?? 0) >= 0.9]).toEqual(["2028-02-22", true]);
+    // (a road note's labelled "Place of taking over" box too: run C23)
+    const cmr = await pdf([...row(100, [[48, "CMR no."], [250, "Place of taking over"]]), ...row(114, [[48, "AWF-CMR-28-0144"], [250, "Kayseri, Türkiye, 20 May 2028"]])]);
+    const tk = (await readWithRules("CMR", cmr)).reading.onBoard;
+    expect([tk?.value, (tk?.confidence ?? 0) >= 0.9]).toEqual(["2028-05-20", true]);
+    // (an insurance certificate's sum insured under its heading, the row's other headings no labels Sila knows: the amount
+    // under it, never the heading beside it; run C25)
+    const ins = readFileSync(path.join(__dirname, "fixtures/reference/pdfs/c25-06-insurance.pdf"));
+    const sum = (await readWithRules("INSCERT", ins)).reading;
+    expect([sum.total?.value, sum.currency?.value, (sum.total?.confidence ?? 0) >= 0.9]).toEqual([39600, "USD", true]);
+  });
+
+  it("a renewed licence: its date under \"Renewed\", as \"Issued\" is read (runs C24, C27)", async () => {
+    const r = (await readWithRules("CBL", readFileSync(path.join(__dirname, "fixtures/reference/pdfs/c27-09-cbl.pdf")))).reading;
+    expect([r.date?.value, (r.date?.confidence ?? 0) >= 0.9]).toEqual(["2029-01-04", true]);
+  });
+
+  it("a transit declaration: the office of entry in its box, and in transit as its title and its text both say", async () => {
+    // (run C27: "Office of entry: Al-Haditha" left for the sender, the label unknown; the title "Transit Declaration" and
+    // "duties suspended" in its text read only as prose)
+    const r = (await readWithRules("ENTRYDECL", readFileSync(path.join(__dirname, "fixtures/reference/pdfs/c27-08-transit.pdf")))).reading;
+    expect([r.customsOffice?.value, (r.customsOffice?.confidence ?? 0) >= 0.9, r.dutyPaid?.value, (r.dutyPaid?.confidence ?? 0) >= 0.9]).toEqual(["Al-Haditha", true, "transit", true]);
+  });
+
+  it("a certificate of origin's form, from its title and its own certifying words (run S1)", async () => {
+    // (SF-26-01030: "Gulf Cooperation Council: national product" left at the general form for the sender to notice; a
+    // country's name ("Saudi Arabia") or a code ("RC-GCC-27-…") is no form)
+    const form = async (f: string) => (await readWithRules("COO", readFileSync(path.join(__dirname, "fixtures/reference/pdfs", f)))).reading.form;
+    const got = await Promise.all(["sb-04-gcccoo.pdf", "c17-05-coo.pdf", "c12-04-coo.pdf", "c13-06-coo.pdf"].map(form));
+    expect(got.map((r) => [r?.value, (r?.confidence ?? 0) >= 0.9])).toEqual([["gcc", true], ["gcc", true], ["arab", true], ["general", true]]);
+  });
+
+  it("the seller's bank in a payment term's words: the IBAN and the SWIFT code sure by their own checks, the bank to confirm (run S11)", async () => {
+    // ("Open account, 30 days, to Emirates NBD, Al Ain, SWIFT EBILAEAD, IBAN AE07…" in the invoice's payment box: none read)
+    const r = (await readWithRules("INV", readFileSync(path.join(__dirname, "fixtures/reference/pdfs/sb-02-invoice.pdf")))).reading;
+    expect([r.payBank?.value, r.payBank?.confidence, r.payBic?.value, (r.payBic?.confidence ?? 0) >= 0.9, r.payAccount?.value, (r.payAccount?.confidence ?? 0) >= 0.9])
+      .toEqual(["Emirates NBD, Al Ain", 0.85, "EBILAEAD", true, "AE070331234567890123456", true]);
   });
 
   it("a goods line read without its unit is left for the sender", () => {

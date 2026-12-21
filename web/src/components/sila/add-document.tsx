@@ -4,14 +4,14 @@ import { useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
-import { cmpDate, dueOf, isOpen, partiesOf } from "@/lib/sila/engine";
+import { importerSeat, cmpDate, dueOf, isOpen, partiesOf, owedBy } from "@/lib/sila/engine";
 import { extrasFor, fileRoleOf, GENERAL, LIBRARY } from "@/lib/sila/library";
 import type { Me } from "@/lib/sila/me";
 import { addDocument } from "@/lib/sila/store";
 import type { Doc, DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, cx, Modal } from "../ui";
+import { btn, cx, Modal, Btn } from "../ui";
 import { ItemBadge, rel, submitOpen, submitWhy, useNow, useTx, useSay } from "./bits";
 import { docForFileWords, exampleFileWords, newVersionWords, pagesWords, replacesWords } from "@/lib/sila/upload-words";
 import { LIVE } from "@/lib/mode";
@@ -23,7 +23,8 @@ import { entryOut, entryProblem, fileCodes, lawMissing, startEntry } from "./ent
 import { formRequires } from "@/lib/sila/agency";
 import { sharedWithWords } from "@/lib/sila/file-words";
 import { ADD_DOC_UI } from "@/lib/sila/doc-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
+import { SUBMIT_UI } from "@/lib/sila/doc-ui";
 import { sentBack } from "@/lib/sila/rows";
 
 
@@ -40,7 +41,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
   const tx = useTx(), say = useSay();
   const now = useNow();
   const role = fileRoleOf(s, me.org.id, me.ws);
-  const owed = s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).sort((a, c) => cmpDate(dueOf(a), dueOf(c)));
+  const owed = s.checklist.filter((i) => owedBy(s, me.org.id, i) && isOpen(i)).sort((a, c) => cmpDate(dueOf(a), dueOf(c)));
   const extras = role ? extrasFor(s, role, now) : [];
   const general = LIBRARY.filter((e) => GENERAL.includes(e.type));
   const [type, setType] = useState<DocType | "">(replace?.type ?? send?.type ?? "");
@@ -66,9 +67,8 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
     <>
       <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={send ? send.title : replace ? say(newVersionWords(docOn(s, replace.type))) : say(ADD_DOC_UI.addADocument)}
         footer={entry ? <>
-          {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={back} className={btn.ghost}>{send ? say(UI.cancel) : say(ADD_DOC_UI.back)}</button>
-          <button disabled={!ready || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{send ? say(ADD_DOC_UI.reviewAndSign) : say(ADD_DOC_UI.signAndAddToThe)}</button>
+          <Btn wait={(LIVE && entryWrong) || needOf([[!ready, SUBMIT_UI.chooseTheFileFirst, "said"]])} busy={ready && LIVE && !entered} onClick={() => setSign(true)} className={btn.primary}>{send ? say(ADD_DOC_UI.reviewAndSign) : say(ADD_DOC_UI.signAndAddToThe)}</Btn>
         </> : <button onClick={close} className={btn.ghost}>{say(ADD_DOC_UI.close)}</button>}>
         {!entry ? (
           <div className="space-y-6">
@@ -170,7 +170,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
             // a bank's request: what it asks, and by when, as signed
             ...(LIVE && entry.type === "BANKADV" && entered?.total && entered.currency ? [{ label: say(ADD_DOC_UI.amount), value: fmtMoney(Number(entered.total), entered.currency, "en"), mono: true }] : []),
             ...(LIVE && entry.type === "BANKADV" && entered?.validUntil ? [{ label: say(ADD_DOC_UI.by), value: fmtDate(entered.validUntil, lang) }] : [])]
-            : [{ label: say(ADD_DOC_UI.document), value: L(docOn(s, entry.type)) }, { label: say(ADD_DOC_UI.shipment), value: s.id, mono: true }, ...(me.org.id !== s.importer ? [{ label: say(ADD_DOC_UI.intoTheFileOf), value: L(me.st.orgs[s.importer].short) }] : []), ...sharedWithWords(me.st, me.actor, s, entry.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
+            : [{ label: say(ADD_DOC_UI.document), value: L(docOn(s, entry.type)) }, { label: say(ADD_DOC_UI.shipment), value: s.id, mono: true }, ...(!importerSeat(s, me.org.id) ? [{ label: say(ADD_DOC_UI.intoTheFileOf), value: L(me.st.orgs[s.importer].short) }] : []), ...sharedWithWords(me.st, me.actor, s, entry.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
           confirmLabel={send ? say(ADD_DOC_UI.signAndSend) : say(ADD_DOC_UI.signAndAdd)} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           onSigned={async () => { const out = LIVE && entered ? entryOut(entered, entry.type, s.payment) : undefined; if (await (send ? send.run(file ?? undefined, out) : addDocument(me.actor, s.id, entry.type, file ?? undefined, out, replace?.id))) close(); }} />
       )}

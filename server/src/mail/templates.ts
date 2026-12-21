@@ -44,7 +44,7 @@ export const TEMPLATES = {
       ? b("Your Sila account is back on this address, and every session was signed out. Set a new password now: whoever changed your address may know the old one. The link works for one hour, once.", "عاد حسابكم في صلة إلى هذا العنوان، وانتهت كل الجلسات. عيّنوا كلمة مرور جديدة الآن، فقد يعرف كلمة المرور القديمة من غيّر عنوانكم. الرابط صالح لساعة واحدة ولمرة واحدة.")
       : b("Someone asked to reset the password for this Sila account. The link works for one hour, once.", "طُلب إعادة تعيين كلمة المرور لهذا الحساب في صلة. الرابط صالح لساعة واحدة ولمرة واحدة.")],
     { url: d.url, label: b("Set a new password", "عيّنوا كلمة المرور") }, d.back ? undefined : NOT_YOU),
-  invite: (d: { url: string; org: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} added you to ${d.org.en} on Sila`, `أضافكم ${d.by.ar} إلى ${d.org.ar} في صلة`),
+  invite: (d: { url: string; org: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} added you to ${d.org.en} on Sila`, `أُضفتم إلى ${d.org.ar} في صلة، بدعوة من ${d.by.ar}`),
     [b("Set your password to start. The link works for 7 days.", "عيّنوا كلمة المرور للبدء. الرابط صالح لمدة 7 أيام.")],
     { url: d.url, label: b("Accept and set a password", "اقبلوا وعيّنوا كلمة المرور") }, NOT_YOU),
   // (to any company that registers from its request link, a supplier, a line, an agent or a forwarder alike: the
@@ -138,7 +138,7 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   const k = !d.link && MAIL[d.kind].seat ? MAIL[d.kind].seat! : MAIL[d.kind];
   const t = d.many ? { cta: k.cta } as { ask?: Bi; cta: Bi } : k;
   const order: ("en" | "ar")[] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
-  // (an invitation to a company Sila knows only by its e-mail names nobody: "Hello there," and "مرحباً،", never "مرحباً ،")
+  // (an invitation to a company Sila knows only by its e-mail names nobody: "Hello," and "مرحباً،", never "مرحباً ،")
   const hello = b(d.to.en.trim() ? `Hello ${d.to.en.trim()},` : "Hello,", d.to.ar.trim() ? `مرحباً ${d.to.ar.trim()}،` : "مرحباً،");
   // the event's heading, less the file's reference a notice title ends on ("… sends you an order · SF-26-01002"): the box
   // below opens with it (manual run 3, 15 November)

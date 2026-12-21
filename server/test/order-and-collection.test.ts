@@ -479,3 +479,38 @@ describe("the draft under a collection against payment (owner, 5 Nov)", () => {
     expect(extrasFor(file(open({ payment: "open" })), "exporter", now).map((e) => e.type)).not.toContain("BOE");
   });
 });
+
+// Manual run C27 (16 December): the GAFTA certificate went for collection with the last document in, naming no
+// producer, and the supplier could no longer correct it: a collection's set locked every document as it was made. Until
+// the collecting bank has the set (received, or its originals sent to it) and before it acts on it, the documents are
+// still the principal's (URC 522 Art. 3): a corrected one is sent in their place, the earlier set closed by it.
+describe("a collection's documents corrected before they reach the bank", () => {
+  const ready = () => {
+    const id = open({ payment: "cad", collection: "dp" });
+    proforma(id);
+    const desk = bankFor(id);
+    terms(id);
+    COMMANDS.answerCollection(st, desk, id, true, "STB-COL-1");
+    sendListed(id);
+    return { id, desk, inv: item(id, "INV")! };
+  };
+  it("the seller corrects one while the bank hasn't received the set: the corrected set goes in its place", () => {
+    const { id, inv } = ready();
+    const first = sets(id)[0];
+    expect(first).toMatchObject({ auto: true });
+    expect(submitBlockers(st, file(id), supplier, inv).map((b) => b.code)).not.toContain("already_in");
+    FORM.submitDocument(st, supplier, id, inv.key, pdf("INV2"), "link", undefined, { number: "INV-2", currency: "USD", total: 30000 });
+    const now = sets(id).filter((x) => !x.replacedBy);
+    expect(now).toHaveLength(1);
+    expect(now[0].id).not.toBe(first.id);
+    expect(first.replacedBy).toBe(now[0].id);
+    expect(now[0].docs).toContain(item(id, "INV")!.doc);
+  });
+  it("not once the bank received it, or its originals were sent", () => {
+    for (const mark of ["received", "originalsSent"] as const) {
+      const { id, inv } = ready();
+      (sets(id)[0] as Record<string, unknown>)[mark] = { at: AT, by: "x" };
+      expect(submitBlockers(st, file(id), supplier, inv).map((b) => b.code)).toContain("already_in");
+    }
+  });
+});

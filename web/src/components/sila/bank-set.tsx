@@ -1,13 +1,14 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, fmtMoney, short as shortHash } from "@/lib/format";
-import { type Lang, termsIn } from "@/lib/i18n";
+import { type Lang } from "@/lib/i18n";
 import { bankSetDefault, creditCurrency, creditOf, setFooter, setGoods, setTransport } from "@/lib/sila/bank";
 import { partOfWords } from "@/lib/sila/broker-words";
-import { CARRIAGE_TYPES, DOC, docAs } from "@/lib/sila/catalog";
+import { DOC, docAs, termsWords } from "@/lib/sila/catalog";
 import { collectingOf, docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canMakeBankSet } from "@/lib/sila/policy";
@@ -17,10 +18,10 @@ import { download } from "@/lib/live/api";
 import type { BankSet, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Logo } from "../logo";
-import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
+import { btn, Card, CardHeader, cx, Empty, field, label, Btn } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useSay } from "./bits";
-import { docOfSet, pageNo, pickedOf, replacedSince, sentByOrg, toBankLabel } from "@/lib/sila/bank-words";
+import { docOfSet, pageNo, pickedOf, replacedSince, setIssuerOf, toBankLabel } from "@/lib/sila/bank-words";
 import { Paper } from "./paper";
 import { Original } from "../live/original";
 import { SetAtBank } from "./bank-acts";
@@ -146,7 +147,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
             )}
             {!own && me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{say(toBankLabel(s))}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={say(BANK_SET_UI.yourBank)} className={field} /></div>}
             {!k && <div><label className={label} htmlFor="bs-ref">{lc ? say(BANK_SET_UI.creditNumber) : say(BANK_SET_UI.collectionReferenceIfYouHave)}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
-            <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{say(BANK_SET_UI.makeTheSet)}</button>
+            <Btn wait={needOf([[!picked.length, BANK_SET_UI.documentsInThisSet]])} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{say(BANK_SET_UI.makeTheSet)}</Btn>
             {b.text?.map((x, i) => <p key={i} className="text-[12px] text-muted">{say(x)}</p>)}
           </div>
         </Card>
@@ -186,7 +187,6 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const newer = (id: string) => newerIn(all, id);
   const maker = st.orgs[set.org];
   const inv = docs.find((d) => d.type === "INV") ?? docOf(st, s, "INV");
-  const short = (org?: string) => L(st.orgs[org ?? ""]?.short ?? { en: "—", ar: "—" });
   const transport = setTransport(docs);
   const to = set.to ?? (set.org === s.exporter ? s.bank : undefined);
   const [saving, setSaving] = useState(false);
@@ -208,7 +208,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
     [lc ? say(BANK_SET_UI.beneficiary) : say(BANK_SET_UI.drawer), <OrgLine key="b" org={st.orgs[s.exporter]} />],
     [say(BANK_SET_UI.amount), k?.amount ? money(st, s, k.amount, lang) : inv?.total ? money(st, s, inv.total, lang, inv.currency) : "—"],
     // as the invoice presented states them
-    [say(BANK_SET_UI.termsOfSale), termsIn(inv?.incoterm ?? s.incoterm, lang)],
+    [say(BANK_SET_UI.termsOfSale), termsWords({ incoterm: inv?.incoterm ?? s.incoterm })[lang]],
     ...(k?.latestShipment ? [[say(BANK_SET_UI.latestShipment), fmtDate(k.latestShipment, lang)] as [string, React.ReactNode]] : []),
     ...(k?.expiry ? [[say(BANK_SET_UI.expiry), fmtDate(k.expiry, lang)] as [string, React.ReactNode]] : []),
     [say(BANK_SET_UI.goods), L(setGoods(s))],
@@ -306,7 +306,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                     <td className="py-1 pe-3 whitespace-nowrap">{fmtDate(d.date, lang)}</td>
                     {/* a certificate is issued by its chamber or authority; the company that sent it is on its page */}
                     {/* (a transport document the shipper uploaded is the carrier's: it is named as sent, never as the shipper's own) */}
-                    <td className="py-1 pe-3">{d.issuingBody ? L(d.issuingBody) : CARRIAGE_TYPES.includes(d.type) && st.orgs[d.issuer ?? ""]?.kind !== "carrier" && st.orgs[d.issuer ?? ""]?.profile !== "forwarder" ? say(sentByOrg(st, d.issuer)) : short(d.issuer)}</td>
+                    <td className="py-1 pe-3">{say(setIssuerOf(st, d))}</td>
                     <td className="ltr py-1 text-start font-mono text-muted">{shortHash(d.fingerprint)}</td>
                   </tr>
                 ))}

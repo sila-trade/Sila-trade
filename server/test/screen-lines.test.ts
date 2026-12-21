@@ -32,7 +32,7 @@ describe("the file screens' lines", () => {
     expect(replacesWords("INV-7", 2).en).toBe("Replaces INV-7 (version 2). Whoever had it gets the new one.");
     expect(usedBeforeWords(1).en).toBe("used on 1 earlier file");
     expect(usedBeforeWords(3).ar).toBe("استُخدم في 3 ملفات سابقة");
-    expect(papersNeededWords("ebl", true).en).toBe("An electronic bill of lading passes only between verified companies: add your company's papers.");
+    expect(papersNeededWords("ebl", true).en).toBe("An electronic bill of lading (eBL) passes only between verified companies: add your company's papers.");
     expect(papersNeededWords("credit", false).en).toBe("Sila confirms a credit comes from your bank before the supplier is asked under it. Sila is checking your papers.");
   });
 });

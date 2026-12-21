@@ -7,7 +7,7 @@ import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Pri
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { actMatures, adviceWords, answerLine,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, goodsInstructionWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
-import { actName, chargesOnImporter, creditMatures, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortAdviceOk, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { actName, unpaidInstructionKind, chargesOnImporter, creditMatures, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortAdviceOk, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
@@ -15,7 +15,7 @@ import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answer
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, tap } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, Select, tap, Btn } from "../ui";
 import { bankSetHref, planBi } from "@/lib/sila/plan";
 import { goodsAtBankCard, leftUnderLead, linksInStep } from "@/lib/sila/file-page";
 import { BlockHeader, wordsOf } from "./page-block";
@@ -29,7 +29,7 @@ import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
 import { AddDocument } from "./add-document";
 import { BANK_ACTS_UI, COLLECTION_DECLINED, INTEREST_FROM } from "@/lib/sila/bank-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { rowDocId } from "@/lib/sila/rows";
 import { actsOf, lastAct, instructionOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer, presentedOn } from "@/lib/sila/money";
 import { NumberField } from "@/components/sila/number-field";
@@ -60,10 +60,9 @@ export function SetAtBank({ s, me, set, block }: { s: Shipment; me: Me; set: Ban
             <li key={i} className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Icon kind={r.kind} />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 font-medium">{say(r.heading)}
-                  {r.kind?.startsWith("refused") && <Badge tone="bad">{say(BANK_ACTS_UI.refused)}</Badge>}
-                  {r.kind?.startsWith("released") && <Badge tone="ok">{say(BANK_ACTS_UI.released)}</Badge>}
-                </div>
+                {/* (no badge beside it: its heading says the bank refused or released them, "Discrepant, refused",
+                    "Documents released to the importer"; a row never says its status twice, run C14) */}
+                <div className="flex flex-wrap items-center gap-2 font-medium">{say(r.heading)}</div>
                 {r.meta && <div className="text-[12.5px] text-muted"><MetaLine m={r.meta} /></div>}
                 {r.line && <div className="text-[12.5px] text-muted">{say(r.line)}</div>}
                 {r.more?.map((x, j) => <p key={j} className="mt-1 text-[12.5px] text-fg">{say(x)}</p>)}
@@ -108,7 +107,7 @@ export function SendOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; s
         <div><label className={label} htmlFor={`oc-${set.id}`}>{say(BANK_ACTS_UI.courier)}</label><input id={`oc-${set.id}`} value={courier} maxLength={80} onChange={(e) => setCourier(e.target.value)} className={field} /></div>
         <div><label className={label} htmlFor={`ot-${set.id}`}>{say(BANK_ACTS_UI.trackingNumber)}</label><input id={`ot-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
       </div>
-      <button disabled={!courier.trim()} onClick={() => sendSetOriginals(me.actor, s.id, set.id, courier.trim(), ref.trim())} className={cx(btn.primary, "mt-3")}>{say(BANK_ACTS_UI.recordSendingThem)}</button></>;
+      <Btn wait={needOf([[!courier.trim(), BANK_ACTS_UI.courier]])} onClick={() => sendSetOriginals(me.actor, s.id, set.id, courier.trim(), ref.trim())} className={cx(btn.primary, "mt-3")}>{say(BANK_ACTS_UI.recordSendingThem)}</Btn></>;
   // under eUCP the documents in Sila are the presentation: paper beside them is the seller's choice, folded away
   if (!owed && s.payment === "lc" && eucp(me.st, s)) return (
     <details id="set-originals" className="border-t border-line px-5 py-4">
@@ -157,7 +156,7 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
         <p className="mt-1.5 text-[12px] text-muted">{say(BANK_ACTS_UI.theSellerHearsItAt)}</p>
       </details>}
       <div className="mt-3 max-w-sm"><label className={label} htmlFor={`or-${set.id}`}>{say(BANK_ACTS_UI.yourReference)}</label><input id={`or-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-      <button disabled={!ref.trim() || !shortAdviceOk(set.docs, short)} onClick={() => receiveOriginals(me.actor, s.id, set.id, ref.trim(), short)} className={cx(btn.primary, "mt-3")}>{short.length ? say(BANK_ACTS_UI.recordThemReceivedAndAdvise) : say(BANK_ACTS_UI.recordThemReceived)}</button>
+      <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReference], [!shortAdviceOk(set.docs, short), BANK_ACTS_UI.howItDiffers]])} onClick={() => receiveOriginals(me.actor, s.id, set.id, ref.trim(), short)} className={cx(btn.primary, "mt-3")}>{short.length ? say(BANK_ACTS_UI.recordThemReceivedAndAdvise) : say(BANK_ACTS_UI.recordThemReceived)}</Btn>
     </div>
   );
 }
@@ -221,7 +220,7 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   const refuse = say(w.refuse), mark = say(w.mark);
   const refuseBox = mode === "refuse" && <div className="mt-3"><label className={label} htmlFor={`why-${set.id}`}>{say(w.why)}</label><textarea id={`why-${set.id}`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>;
   const refuseButtons = <>
-    <button disabled={!why.trim()} onClick={async () => { if (await refuseCollection(me.actor, s.id, set.id, why.trim())) { setMode(""); setWhy(""); } }} className={btn.danger}>{say(w.sendTo)}</button>
+    <Btn wait={needOf([[!why.trim(), w.why]])} onClick={async () => { if (await refuseCollection(me.actor, s.id, set.id, why.trim())) { setMode(""); setWhy(""); } }} className={btn.danger}>{say(w.sendTo)}</Btn>
     <button onClick={() => { setMode(""); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
   </>;
   // no advice yet: nothing to pay against (the accepted draft at maturity is paid on the advice given with it)
@@ -330,7 +329,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
       )}
       <div className="mt-3 max-w-lg"><label htmlFor="ins-note" className={label}>{say(BANK_ACTS_UI.noteToTheBankOptional)}</label><input id="ins-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className={field} /></div>
       {what && <p className="mt-3 text-[13px]">{what}.</p>}
-      <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{say(BANK_ACTS_UI.sendTheInstruction)}</button>
+      <Btn wait={needOf([[!kind, UI.aChoice], [kind === "amend" && !ok, w.newAmount], [kind === "deliver" && toBuyer === undefined, BANK_ACTS_UI.releaseTo], [kind === "deliver" && toBuyer === false && !to.trim(), BANK_ACTS_UI.itsNameAndAddress], [kind === "deliver" && toBuyer !== undefined && !ok, w.against]])} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{say(BANK_ACTS_UI.sendTheInstruction)}</Btn>
     </div>
   );
 }
@@ -350,7 +349,7 @@ export function InstructGoods({ s, me, open, onClose }: { s: Shipment; me: Me; o
   const ok = kind === "keep" || !!to.trim();
   return (
     <Modal open={open} onClose={onClose} title={say(w.title)}
-      footer={<button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_ACTS_UI.sendTheInstruction)}</button>}>
+      footer={<Btn wait={needOf([[!ok, BANK_ACTS_UI.itsNameAndAddress]])} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_ACTS_UI.sendTheInstruction)}</Btn>}>
       <p className="text-[13px] text-muted">{say(w.sub)}</p>
       <fieldset className="mt-3 space-y-1.5">
         <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="gi-kind" checked={kind === "release"} onChange={() => setKind("release")} className="size-4 accent-sea-500" />{say(w.release)}</label>
@@ -447,7 +446,7 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
             <textarea id="ct-other" rows={2} maxLength={500} value={other} onChange={(e) => setOther(e.target.value)} className={field} />
             <p className="mt-1 text-[12px] text-muted">{say(BANK_ACTS_UI.forAnythingTheAnswersAbove)}</p></div>
           <div className="flex flex-wrap gap-2">
-            <button disabled={!account.trim() || (da && !(Number(days) >= 1 && Number(days) <= 360)) || (interest && !(Number(rate) > 0 && Number(rate) <= 50)) || (inNeed && !needName.trim())} onClick={() => setSigning(true)} className={btn.primary}>{k ? say(BANK_ACTS_UI.saveTheInstruction) : say(BANK_ACTS_UI.giveTheInstruction)}</button>
+            <Btn wait={needOf([[!account.trim(), BANK_ACTS_UI.accountForTheProceeds], [da && !(Number(days) >= 1 && Number(days) <= 360), BANK_ACTS_UI.tenorDays], [interest && !(Number(rate) > 0 && Number(rate) <= 50), BANK_ACTS_UI.ratePerYear], [inNeed && !needName.trim(), BANK_ACTS_UI.representative]])} onClick={() => setSigning(true)} className={btn.primary}>{k ? say(BANK_ACTS_UI.saveTheInstruction) : say(BANK_ACTS_UI.giveTheInstruction)}</Btn>
             {k && <button onClick={() => setEditing(false)} className={btn.ghost}>{say(UI.cancel)}</button>}
           </div>
           <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "setCollectionTerms", subject: s.id }}
@@ -561,7 +560,6 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
   const nameOf = (k: BankActKind) => actName(s, k, actsOf(set), k === "returned" && protestOnReturn(s, set));
   // (an accepted draft, or a credit honoured by deferred payment or acceptance: the bank gives the day it falls due)
   const dated = pick === "accepted" || (pick === "complying" && creditMatures(me.st, s));
-  const ok = !!chosen && !!ref.trim() && (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (!dated || !!maturity);
   const said = note.trim();
   // the last day to examine, the seller's instruction it acts on, what it signs (bank-words.ts)
   const w = recordActWords(me.st, s, set, pick);
@@ -587,6 +585,9 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
           );
         })}
       </div>
+      {/* (the one act left while the bank holds the documents on the seller's instruction is their release, once paid: named,
+          as signing the hold's reference recorded "Paid, documents released", readiness audit ws3-13) */}
+      {bare && acts.length === 1 && unpaidInstructionKind(set) === "hold" && <p className="text-[13px] font-medium">{L(nameOf(acts[0]))}</p>}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div><label className={label} htmlFor={`ref-${set.id}`}>{say(BANK_ACTS_UI.yourReference)}</label><input id={`ref-${set.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
         {dated && <div><label className={label} htmlFor={`mat-${set.id}`}>{say(pick === "accepted" ? BANK_ACTS_UI.maturityDateOfTheAccepted : BANK_ACTS_UI.creditMaturity)}</label><DateField id={`mat-${set.id}`} value={maturity} onChange={(v) => setMaturity(v)} className={cx(field, "ltr")} /></div>}
@@ -621,7 +622,7 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
           </div>
         </fieldset>
       )}
-      <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{say(BANK_ACTS_UI.reviewAndSign)}</button>
+      <Btn wait={needOf([[!chosen, UI.aChoice], [!ref.trim(), BANK_ACTS_UI.yourReference], [pick === "discrepant" && !note.trim(), BANK_ACTS_UI.theDiscrepancies], [pick === "discrepant" && !disposal, BANK_ACTS_UI.whatYouDoWithThe], [dated && !maturity, pick === "accepted" ? BANK_ACTS_UI.maturityDateOfTheAccepted : BANK_ACTS_UI.creditMaturity]])} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{say(BANK_ACTS_UI.reviewAndSign)}</Btn>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "recordBankAct", subject: s.id }}
         title={say(w.signTitle)}
         fields={[
@@ -698,7 +699,7 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
   const body = elsewhere && other.trim() ? w.body : said.line;
   return (
     <Card className="mt-6">
-      <BlockHeader title={said.title} sub={said.text?.[0]} action={holdReleased(s) ? <Badge tone="ok">{say(BANK_ACTS_UI.released)}</Badge> : undefined} />
+      <BlockHeader title={said.title} sub={said.text?.[0]} />
       {holdReleased(s) ? (
         <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{say(said.line ?? w.released!)} · {holdReleased(s)!.ref && <><span className="ltr whitespace-nowrap font-mono">{holdReleased(s)!.ref}</span> · </>}{fmtDate(holdReleased(s)!.at, lang)}</span></p>
       ) : !m.form ? (
@@ -712,7 +713,7 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
             {elsewhere && <div className="max-w-sm"><label className={label} htmlFor="gr-other">{say(BANK_ACTS_UI.releasedToNameAndWhere)}</label><input id="gr-other" value={other} maxLength={200} onChange={(e) => setOther(e.target.value)} className={field} /></div>}
           </div>}
           <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{say(BANK_ACTS_UI.yourReference)}</label><input id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <button disabled={!ref.trim() || (elsewhere && !other.trim())} onClick={() => setSigning(true)} className={ended ? btn.primary : btn.secondary}><PackageCheck className="size-4" />{say(w.button)}</button>
+          <Btn wait={needOf([[elsewhere && !other.trim(), BANK_ACTS_UI.releasedToNameAndWhere], [!ref.trim(), BANK_ACTS_UI.yourReference]])} onClick={() => setSigning(true)} className={ended ? btn.primary : btn.secondary}><PackageCheck className="size-4" />{say(w.button)}</Btn>
           <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "releaseGoods", subject: s.id }}
             title={say(w.signTitle)}
             fields={[
@@ -782,7 +783,7 @@ export function DeclineAmendment({ s, me, itemKey }: { s: Shipment; me: Me; item
       <Modal open={open} onClose={() => setOpen(false)} title={say(BANK_ACTS_UI.declineTheAmendmentTitle)}
         footer={<>
           <button onClick={() => setOpen(false)} className={btn.secondary}>{say(UI.cancel)}</button>
-          <button disabled={!ref.trim() || !why.trim()} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{say(BANK_ACTS_UI.decline)}</button>
+          <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReference], [!why.trim(), BANK_ACTS_UI.reason]])} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{say(BANK_ACTS_UI.decline)}</Btn>
         </>}>
         <div className="space-y-3">
           <div><label className={label} htmlFor="da-ref">{say(BANK_ACTS_UI.yourReference)}</label><input id="da-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
@@ -815,7 +816,7 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
       <Modal open={open} onClose={() => setOpen(false)} title={say(BANK_ACTS_UI.declineTheLetterOfCredit)}
         footer={<>
           <button onClick={() => setOpen(false)} className={btn.secondary}>{say(UI.cancel)}</button>
-          <button disabled={!ref.trim() || !why.trim()} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{say(BANK_ACTS_UI.decline)}</button>
+          <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReference], [!why.trim(), BANK_ACTS_UI.reason]])} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{say(BANK_ACTS_UI.decline)}</Btn>
         </>}>
         <div className="space-y-3">
           <div><label className={label} htmlFor="dc-ref">{say(BANK_ACTS_UI.yourReference)}</label><input id="dc-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
@@ -898,11 +899,12 @@ export function CollectionSteps({ s, me, token, lead, onDeclined }: { s: Shipmen
     { ...head("settle"),
       meta: <MetaLine m={at("settle").meta} />,
       body: answerStep("unpaid") },
-    ...(w.draft ? [{ ...head("draft"), meta: <MetaLine m={at("draft").meta} />,
+    // (which steps there are is the page model's: collectionStepList; this list only draws them, step for step)
+    ...(w.draft && list.some((x) => x.key === "draft") ? [{ ...head("draft"), meta: <MetaLine m={at("draft").meta} />,
       body: set && <>{act("dishonoured") ? <p className="text-muted">{say(w.draft.recorded)} · {line(act("dishonoured"))}</p> : w.draft.body ? under("draft", w.draft.body) && <p className="text-fg">{say(under("draft", w.draft.body)!)}</p>
         : w.draft.fallsDue ? under("draft", w.draft.fallsDue) && <p className="text-muted">{say(under("draft", w.draft.fallsDue)!)}</p> : null}
         <RecordAct key={`${maturityAnswer(set)?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare /></> }] : []),
-    ...(m.steps.remit ? [{ ...head("remit"), meta: <MetaLine m={at("remit").meta} />,
+    ...(list.some((x) => x.key === "remit") ? [{ ...head("remit"), meta: <MetaLine m={at("remit").meta} />,
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> }] : []),
   ];
   // (where it stands is the bank's step: leading its page, or, when it is the step in hand here, its lines open that step
@@ -952,11 +954,11 @@ function AnswerCollection({ s, me, onDeclined }: { s: Shipment; me: Me; onDeclin
       {declining && <div><label className={label} htmlFor="col-why">{say(w.why)}</label><textarea id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
       <div className="flex flex-wrap gap-2">
         {!declining ? <>
-          <button disabled={!ref.trim()} onClick={() => answerCollection(me.actor, s.id, true, ref.trim())} className={btn.primary}>{say(BANK_ACTS_UI.handleTheCollection)}</button>
+          <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReferenceForTheCollection]])} onClick={() => answerCollection(me.actor, s.id, true, ref.trim())} className={btn.primary}>{say(BANK_ACTS_UI.handleTheCollection)}</Btn>
           <button onClick={() => setDeclining(true)} className={btn.secondary}>{say(UI.declineIt)}</button>
         </> : <>
           {/* (declined, the file is no longer its to see: back to its files, its answer kept in its activity; M9 F97) */}
-          <button disabled={!why.trim() || !ref.trim()} onClick={async () => { if (await answerCollection(me.actor, s.id, false, ref.trim(), why.trim())) { if (onDeclined) onDeclined(COLLECTION_DECLINED); else router.push("/trade/shipments/"); } }} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</button>
+          <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReferenceForTheCollection], [!why.trim(), w.why]])} onClick={async () => { if (await answerCollection(me.actor, s.id, false, ref.trim(), why.trim())) { if (onDeclined) onDeclined(COLLECTION_DECLINED); else router.push("/trade/shipments/"); } }} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</Btn>
           <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </>}
       </div>

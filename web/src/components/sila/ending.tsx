@@ -1,4 +1,6 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
+import { clock } from "@/lib/sila/env";
 import { useState } from "react";
 import { fmtDate, kwDayOf } from "@/lib/format";
 import { type EndStep, type Recorded, recordable } from "@/lib/sila/ending";
@@ -8,7 +10,7 @@ import { canRecordStep } from "@/lib/sila/policy";
 import { recordStep } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label } from "../ui";
+import { btn, cx, field, label, Btn } from "../ui";
 import { useNow, useSay } from "./bits";
 import { Cites } from "./law";
 import { StepList } from "./steps";
@@ -59,7 +61,7 @@ function RecordForm({ s, me, x }: { s: Shipment; me: Me; x: EndStep }) {
   const decision = !!x.says;
   const [kind, setKind] = useState<Recorded>("released");
   const [ref, setRef] = useState("");
-  const [on, setOn] = useState(kwDayOf(new Date().toISOString()));
+  const [on, setOn] = useState(kwDayOf(new Date(clock()).toISOString()));
   const needsRef = x.id !== "delivered";
   const ready = !needsRef || /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref.trim());
   const go = () => recordStep(me.actor, s.id, x.id, { ...(ref.trim() ? { ref: ref.trim() } : {}), on, ...(decision ? { kind } : {}) });
@@ -79,8 +81,8 @@ function RecordForm({ s, me, x }: { s: Shipment; me: Me; x: EndStep }) {
       {needsRef && <div><label htmlFor={`ref-${x.id}`} className={label}>{decision ? say(T_ENDING_UI.itsReferenceFromItsNotice) : say(T_ENDING_UI.reference)}</label>
         <input id={`ref-${x.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2 font-mono")} /></div>}
       <div><label htmlFor={`on-${x.id}`} className={label}>{say(T_ENDING_UI.on)}</label>
-        <DateField id={`on-${x.id}`} value={on} max={kwDayOf(new Date().toISOString())} onChange={(v) => setOn(v)} className={cx(field, "ltr py-2")} /></div>
-      <button disabled={!ready} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{say(T_ENDING_UI.recordIt)}</button>
+        <DateField id={`on-${x.id}`} value={on} max={kwDayOf(new Date(clock()).toISOString())} onChange={(v) => setOn(v)} className={cx(field, "ltr py-2")} /></div>
+      <Btn wait={needOf([[!ready, T_ENDING_UI.reference]])} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{say(T_ENDING_UI.recordIt)}</Btn>
     </div>
   );
 }

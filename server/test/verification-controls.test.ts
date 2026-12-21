@@ -57,6 +57,12 @@ describe("verifying a company", () => {
     expect(handChecks(st, v()).every((c) => c.done?.by === "p-mariam" && c.done.at === new Date(AT).toISOString())).toBe(true);
     expect(st.audit.filter((x) => /with its issuer$/.test(x.what.en))).toHaveLength(papers.length);
     const id = v().id;
+    // its papers checked, but its sanctions screening not run yet: verified only with the reviewer's reason (Law
+    // 106/2013, FATF R.6 and R.10; run C3), once it has run, as it is
+    expect(() => COMMANDS.decideVerification(st, mariam, id, true, "")).toThrow(expect.objectContaining({ code: "not_screened" }));
+    // (the server's screening writes the line's result: screening.ts screenDue)
+    const ev = v().evidence, at = ev.findIndex((e) => e.label.en === "Sanctions lists"), done = { label: { en: "Sanctions lists", ar: "قوائم العقوبات" }, ok: true, note: { en: "No match", ar: "لا تطابق" } };
+    if (at >= 0) ev[at] = done; else ev.push(done);
     COMMANDS.decideVerification(st, mariam, id, true, "");
     expect(st.orgs[org].verified).toBe("verified");
     expect(() => COMMANDS.checkByHand(st, mariam, id, "cr")).toThrow(expect.objectContaining({ code: "not_sila" }));

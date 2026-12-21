@@ -1,14 +1,16 @@
 import { msg, renderBi } from "./msg";
+import { modeTerms } from "./mode-words";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { kwDay, relDays } from "../format";
 import { heldBack } from "./bank";
 import { itemsNamed } from "./catalog";
-import { cmpDate, dueOf, fileParties, hasArrived, isActionable, isOverdue, shippedBy } from "./engine";
+import { cmpDate, dueOf, fileParties, hasArrived, isActionable, isOverdue, isReleased, shippedBy } from "./engine";
 import { planFor, type Words } from "./plan";
 import { type Actor, canAcceptOrder, openFor } from "./policy";
 import type { ChecklistItem, Me, Shipment, State } from "./types";
 import { billIssuedOnce, draftBill } from "./bills";
 import { departurePassed } from "./arrival";
+import { catalogued } from "./catalogued";
 
 // A file's lines on a desk's lists (overview.tsx Arriving, DueSoon), as one reader sees them: where the goods are, and
 // the documents still owed on it with a due date, by who owes them. The lists lay them out and decide nothing; the walks
@@ -23,14 +25,20 @@ export function bookedOn(s: Shipment): Bi | undefined {
   return v ? renderBi(msg("deskCard.bookedOn.1", { v: { code: `${v}` } })) : undefined;
 }
 
+/** Customs has released the goods, said where the journey stands. */
+export const RELEASED: Bi = catalogued("agency.t3");
+
 /** Where the goods are: the journey step a file is at, in a word or two. `now`: the moment it is read. */
 export function whereNow(s: Shipment, now: number): Bi {
+  // (released, the bare fact every party's view carries (view.ts): past arrival, the journey's last step; run C23, the
+  // forwarder read "Arrived 26 May 2028" on a file customs had released)
+  if (isReleased(s)) return RELEASED;
   // (in, whether this party sees the document or not: the journey bar reads it the same way, engine.ts shippedBy)
   const shipped = shippedBy(s, now);
-  if (hasArrived(s, now)) return b("Arrived", "وصلت");
-  if (shipped) return s.mode === "sea" ? b("At sea", "في البحر") : s.mode === "air" ? b("In the air", "في الجو") : b("On the road", "على الطريق");
-  if (!s.etd) return bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد");
-  return departurePassed(s.etd, now) ? b("Due to have shipped", "كان يُفترض أن تُشحن") : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }));
+  if (hasArrived(s, now)) return catalogued("customsCard.t21");
+  if (shipped) return modeTerms(s).underway;
+  if (!s.etd) return bookedOn(s) ?? catalogued("deskCard.t1");
+  return departurePassed(s.etd, now) ? catalogued("deskCard.t2") : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }));
 }
 
 /** The documents still owed on a file with a due date, one line per party that owes them, soonest first: who, which,
@@ -47,9 +55,9 @@ export function dueOn(st: State, s: Shipment, org: string, a: Actor, now: number
     const late = g.items.some((i) => isOverdue(i, now));
     return {
       data: { owner: g.owner, items: g.items, at: dueOf(g.items[0]) },
-      who: g.owner === org ? b("You", "أنتم") : st.orgs[g.owner]?.short ?? b("", ""),
+      who: g.owner === org ? catalogued("deskCard.t3") : st.orgs[g.owner]?.short ?? b("", ""),
       names: b(listIn(named.map((x, n) => (n > 0 ? lowerFirst(x.en) : x.en)), "en", { and: false }), listIn(named.map((x) => x.ar), "ar", { and: false })),
-      late, when: late ? b("overdue", "متأخر") : b(relDays(dueOf(g.items[0]), "en", now), relDays(dueOf(g.items[0]), "ar", now)),
+      late, when: late ? catalogued("deskCard.t4") : b(relDays(dueOf(g.items[0]), "en", now), relDays(dueOf(g.items[0]), "ar", now)),
     };
   });
 }

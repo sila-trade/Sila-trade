@@ -4,7 +4,7 @@ import { Mail, Send } from "lucide-react";
 import { PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx, field, label, Select, tap } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/lib/site";
-import { mailAppWords } from "@/lib/sila/site-words";
+import { mailAppWords } from "@/lib/site-words";
 
 type Role = "broker" | "importer" | "exporter" | "forwarder" | "bank" | "customs" | "other";
 

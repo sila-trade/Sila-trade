@@ -18,9 +18,9 @@ export const accountOf = (o: Pick<Org, "billing"> | undefined) => ({ files: o?.b
  * ones), or the fee from its balance; "short" where its balance doesn't cover the fee. */
 export type FileFee = { kind: "off" } | { kind: "free"; nth: number; of: number } | { kind: "fee"; fee: number; balance: number } | { kind: "short"; fee: number; balance: number };
 
-export function fileFee(st: Pick<State, "orgs">, org: string): FileFee {
+export function fileFee(st: Pick<State, "orgs">, org: string | undefined): FileFee {
   const b = billing();
-  if (!b) return { kind: "off" };
+  if (!b || !org) return { kind: "off" };
   const { files, balance } = accountOf(st.orgs[org]);
   if (files < b.free) return { kind: "free", nth: files + 1, of: b.free };
   return balance >= b.fee ? { kind: "fee", fee: b.fee, balance } : { kind: "short", fee: b.fee, balance };
@@ -29,13 +29,16 @@ export function fileFee(st: Pick<State, "orgs">, org: string): FileFee {
 /** The free files a company has left, where charging is on. */
 export const freeLeft = (st: Pick<State, "orgs">, org: string) => { const b = billing(); return b ? Math.max(0, b.free - accountOf(st.orgs[org]).files) : 0; };
 
-/** Who pays for a file: its importer where it is on Sila, else the company that set it up. */
-export const payerOf = (st: Pick<State, "orgs">, importer: string, opener: string) => (st.orgs[importer]?.member ? importer : opener);
+/** Who pays for a file: its importer, where it is on Sila. Importers pay (OD-42) and brokers use Sila free (05 North
+ * Star, stage 1): a file a broker opens for a client not on Sila is charged to no one (it read "the company that set it
+ * up", and a broker can't pay, pay.ts: its fourth such file stood refused for a payment it had no way to make, readiness
+ * audit, 21 December). `opener` is kept for the call sites. */
+export const payerOf = (st: Pick<State, "orgs">, importer: string, _opener?: string): string | undefined => (st.orgs[importer]?.member ? importer : undefined);
 
 /** Take a new file's fee (or one of the free files) from the payer's account, and record it on its statement. */
-export function chargeFile(st: State, payer: string, file: string, at: string, by?: string) {
+export function chargeFile(st: State, payer: string | undefined, file: string, at: string, by?: string) {
   const f = fileFee(st, payer);
-  if (f.kind === "off" || f.kind === "short") return;
+  if (!payer || f.kind === "off" || f.kind === "short") return;
   const o = st.orgs[payer], acc = accountOf(o);
   const amount = f.kind === "fee" ? -f.fee : 0, balance = acc.balance + amount;
   st.orgs[payer] = { ...o, billing: { files: acc.files + 1, balance } };

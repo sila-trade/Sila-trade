@@ -15,7 +15,7 @@ import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { fmtDate } from "@/lib/format";
 import { bankSetHref } from "./bank-set";
-import { isOpen } from "@/lib/sila/engine";
+import { isOpen, issuerOf } from "@/lib/sila/engine";
 import { titleNextNow } from "@/lib/sila/bank";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
@@ -80,7 +80,7 @@ export function TitlesDesk({ me }: { me: Me }) {
   // a carrier asked for a file's bill of lading, from its link to the file: an eBL it issues in Sila (drafted there,
   // checked by the shipper), a paper bill or a sea waybill it uploads as it issued it
   const toIssue = me.org.kind === "carrier"
-    ? st.shipments.filter((s) => !isCancelled(s) && s.checklist.some((i) => isBill(i.type) && i.owner === org && isOpen(i)))
+    ? st.shipments.filter((s) => !isCancelled(s) && s.checklist.some((i) => isBill(i.type) && issuerOf(s, i) === org && isOpen(i)))
       .map((s) => ({ s, token: st.requests.find((r) => r.shipment === s.id && r.to === org && requestOpen(r))?.token }))
     : [];
   return (
@@ -92,7 +92,7 @@ export function TitlesDesk({ me }: { me: Me }) {
             {toIssue.map(({ s, token }) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <div className="min-w-0 flex-1 basis-60">
-                  <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
+                  <div className="line-clamp-2 text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
                   <div className="mt-0.5 text-[12.5px] text-muted">{say(toIssueWords(st, s))}</div>
                 </div>
                 {/* (its act as the line's step on the file has it: a draft to make, or nothing while the shipper's
@@ -156,7 +156,7 @@ export function TitlesDesk({ me }: { me: Me }) {
           {past && (
             <ul className="divide-y divide-line border-t border-line">
               {rest.map(({ s, d }) => {
-                const where = say(eblWhereWords(st, d));
+                const where = say(eblWhereWords(st, d, { mode: "sea", bulk: s.bulk }));
                 return <li key={d.id} className="px-5 py-3 text-[13px]"><span className="ltr font-medium">{d.number}</span> · {s.id} · <span className="text-muted">{where}</span></li>;
               })}
             </ul>

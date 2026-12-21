@@ -15,7 +15,7 @@ describe("DR-11 a line read without its unit", () => {
     // the invoice form's start (entry-rules.ts startEntry: one blank line, its unit "pcs")
     const start: Entered = { number: "", currency: "", incoterm: "", lines: [{ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" }] };
     const read = withReading(start, { mode: "prefill", type: "INV", entered: p.entered, doubt: p.doubt }, [])!;
-    const marks = autofillMarks(start, read.entered, read.doubt);
+    const marks = autofillMarks(start, read.entered, read.unsure);
     const unit = read.entered.lines?.[0]?.unit;
 
     expect(!unit || marks.doubt.includes("lines.0.unit")).toBe(true);
@@ -27,12 +27,23 @@ describe("DR-11 a line read without its unit", () => {
     const p = prefill(reading, 0.9);
     const start: Entered = { number: "", currency: "", incoterm: "", lines: [{ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" }] };
     const read = withReading(start, { mode: "prefill", type: "INV", entered: p.entered, doubt: p.doubt }, [])!;
-    const marks = autofillMarks(start, read.entered, read.doubt, read.unsure);
+    const marks = autofillMarks(start, read.entered, read.unsure);
     expect(read.entered.number).toBe("INV-77");
     expect(read.entered.total).toBeUndefined();
     expect(read.entered.lines?.[0].qty).toBe(0);
     expect(read.entered.lines?.[0].desc.en).toBe("Basmati rice");
     expect(marks.doubt).toEqual(expect.arrayContaining(["total", "lines.0.qty"]));
     expect(marks.filled).not.toContain("total");
+  });
+
+  it("an origin the document doesn't state stays blank on the invoice, never the version before's carried onto it (run S4)", () => {
+    // (a corrected invoice without its origin column, the form starting from the first one's: signed as stating China, and
+    // the certificate of origin Customs Instruction 43/2024 then asks was never asked)
+    const reading: Reading = { lines: [{ desc: { value: "Porcelain tiles", confidence: 0.95 }, qty: { value: 1440, confidence: 1 }, unit: { value: "m2", confidence: 1 }, value: { value: 2592, confidence: 1 } }] };
+    const p = prefill(reading, 0.9);
+    const start: Entered = { number: "", currency: "", incoterm: "", lines: [{ desc: { en: "Porcelain tiles", ar: "" }, hs: "690721000000", qty: 1440, unit: "m2", unitPrice: 1.8, value: 2592, netKg: 0, grossKg: 0, packages: 0, origin: "CN" }] };
+    expect(withReading(start, { mode: "prefill", type: "INV", entered: p.entered, doubt: p.doubt }, [])!.entered.lines?.[0].origin).toBe("");
+    // (a packing list states no origin of its own: the line keeps what it had)
+    expect(withReading(start, { mode: "prefill", type: "PL", entered: p.entered, doubt: p.doubt }, [])!.entered.lines?.[0].origin).toBe("CN");
   });
 });

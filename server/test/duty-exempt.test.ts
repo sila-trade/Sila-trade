@@ -1,5 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { runChecks } from "@core/engine";
+import { CUSTOMS, govNeeds } from "@core/gov";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { dutySaid, sheetDuty, sheetRows } from "@core/filing";
 import { canRecordDutyExempt, exemptLines } from "@core/policy";
@@ -91,8 +94,29 @@ describe("a body's duty exemption for a shipment", () => {
     // the export declaration on the importer's list, and the repairer's invoice asked of it, for the broker to attach (OD-82)
     const f = file();
     expect(f.checklist.find((i) => i.type === "EXPORTDECL")?.owner).toBe(f.importer);
-    const repair = f.checklist.find((i) => i.type === "OTHER" && i.label.en === "Repair invoice");
+    const repair = f.checklist.find((i) => i.type === "REPAIR");
     expect(repair?.owner).toBe(f.exporter);
     expect(st.requests.some((r) => r.shipment === f.id && r.to === f.exporter && r.keys.includes(repair!.key))).toBe(true);
+  });
+
+  // Run C28 (16 December): the repairer's invoice was asked as an untyped document, carrying no amount: the importer's
+  // typed figure was all the duty rested on, never checked against the repairer's. It is a document of its own now: its
+  // total is the value the duty falls on once it is in (engine.ts repairAdded), and the check flags a difference.
+  it("goods returned after repair: the repairer's invoice states the value the duty falls on, checked against the importer's", () => {
+    COMMANDS.recordDutyExempt(st, imp, FILE, "repaired", "EXP-2", new Date(Date.parse(AT) - 60 * DAY).toISOString(), undefined, 1000);
+    const f = file(), cur = (f.currency ?? "USD").toUpperCase();
+    const check = () => runChecks(st, file()).find((c) => c.key === "repair");
+    expect(check()?.state).toBe("pending");
+    const it = f.checklist.find((i) => i.type === "REPAIR")!;
+    const send = (total: number) => FORM.submitDocument(st, { org: f.exporter, person: Object.values(st.people).find((p) => p.org === f.exporter && !p.left)!.id }, FILE, it.key,
+      { name: `R${total}.pdf`, size: 1000, sha256: String(total).padEnd(64, "0") }, "link", undefined, { number: `RI-${total}`, currency: cur, total });
+    send(1200);
+    expect(check()?.state).toBe("warn");
+    expect(check()?.detail.en).toMatch(/states .*1,200; the exemption records .*1,000/);
+    expect(sheetRows(st, file(), st.orgs.bahar, words).find((r) => r.k === "Returned after repair abroad")?.v).toMatch(/value added [A-Z]{3} 1,200/);
+    send(1000);
+    expect(check()?.state).toBe("pass");
+    // (customs, which charges the duty on it, uses it as it uses the export declaration)
+    expect(govNeeds(st, file(), CUSTOMS, file().checklist.find((i) => i.type === "REPAIR")!.doc!)).toBe(true);
   });
 });

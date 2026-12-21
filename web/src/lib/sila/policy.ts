@@ -4,21 +4,22 @@ import { lastDayOf, advancePending, adviceDue, dealRow, ownDeal, awaitingOrigina
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
-import { amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
+import { importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, goodsOriginOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import { eblReady } from "./kyb";
 import { certsToBank, originalsOwed } from "./originals";
-import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc, titleWithImporter } from "./bills";
+import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblOnRegister, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc, titleWithImporter } from "./bills";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
-import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Perm, Person, Shipment, State, Verification } from "./types";
-import { financeable, throughBanks } from "./types";
-import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
+import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Payment, Perm, Person, Shipment, State, Verification } from "./types";
+import { financeable, OUTSIDE_BANKS, throughBanks } from "./types";
+import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
+import { catalogued } from "./catalogued";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -44,7 +45,7 @@ type StB = St & Partial<Pick<State, "bankSets">>;
 const TRANSPORT_TYPES: DocType[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
 
 const kind = (st: St, a: Actor) => st.orgs[a.org]?.kind;
-const person = (st: St, a: Actor) => {
+const person = (st: Pick<St, "people">, a: Actor) => {
   const p = st.people[a.person];
   return p && p.org === a.org && !p.left ? p : undefined;
 };
@@ -63,11 +64,11 @@ const notReleased = (s: Shipment) => !bankSettledAt(s) && !bankReleaseOf(s) && !
  * financing) the importer chooses it once, before the supplier has answered the order: Murabaha has the bank buy the goods,
  * which it can't once they are bought.
  */
-export const canAskFinancing = (st: St, s: Shipment, a: Actor) => !isCancelled(s) && !isClosed(s) && a.org === s.importer && !!person(st, a)
+export const canAskFinancing = (st: St, s: Shipment, a: Actor) => !isCancelled(s) && !isClosed(s) && importerSeat(s, a.org) && !!person(st, a)
   && financeable(s) && notReleased(s) && !financingOf(s) && s.createdBy !== s.importer && !orderAnswer(s);
 /** The bank's decision on it: by the bank itself, or by the importer from the bank's letter, under the bank's reference. */
 export const canAnswerFinancing = (st: St, s: Shipment, a: Actor) => !isCancelled(s) && !!financingOf(s) && !financingAnswer(s) && !!s.bank && notReleased(s)
-  && !!person(st, a) && (a.org === s.bank || a.org === s.importer);
+  && !!person(st, a) && (a.org === s.bank || importerSeat(s, a.org));
 /**
  * Under Murabaha, the goods arrived before the original bills and the importer took delivery against the bank's shipping
  * guarantee, as the bank's agent: the bank holds them through its agent, and its sale to the importer is due at once,
@@ -93,7 +94,7 @@ export const bankHoldsGoods = (st: Pick<State, "orgs" | "requests" | "docs"> & P
 /** Under Murabaha, the bank's sale of the goods it bought to the importer: once it holds them (`bankHoldsGoods`), and
  * before it releases the documents. The bank records it, or the importer from the contract. */
 export const canRecordSale = (st: St & Pick<State, "requests"> & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => !isCancelled(s) && financingKind(s) === "murabaha" && !!financingGranted(s) && !financingSold(s)
-  && notReleased(s) && !!person(st, a) && (a.org === s.bank || a.org === s.importer) && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && docIn(i))
+  && notReleased(s) && !!person(st, a) && (a.org === s.bank || importerSeat(s, a.org)) && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && docIn(i))
   && bankHoldsGoods(st, s);
 /** Under Murabaha, the documents go to the importer only once the bank sold it the goods. */
 export const saleBeforeRelease = (s: Shipment) => !(financingKind(s) === "murabaha" && financingGranted(s) && !financingSold(s));
@@ -103,7 +104,7 @@ export const saleBeforeRelease = (s: Shipment) => !(financingKind(s) === "muraba
  * together. Not under a credit or a collection (one beneficiary, one drawer), and before the declaration is approved.
  */
 export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !isCancelled(s) && !isClosed(s) && beingPrepared(s)
-  && onImporterSide(s, a.org) && !!person(st, a) && !!s.exporter && ["open", "advance", "ncv"].includes(s.payment ?? "");
+  && onImporterSide(s, a.org) && !!person(st, a) && !!s.exporter && OUTSIDE_BANKS.includes(s.payment as Payment);
 /**
  * What the importer may have another supplier send: a certificate its goods need (a conformity, health or analysis
  * certificate, an inspection), or the weight certificate. Not an invoice's own papers, which each supplier sends with its
@@ -112,6 +113,11 @@ export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !isCancelled(s)
 export const senderChoosable = (s: Shipment, it: ChecklistItem) => !it.part && !fromQuestion(it) && stillToCome(it)
   // (a certificate of origin among them: each supplier's goods have their own origin, audit CR9-003)
   && [s.exporter, ...(s.suppliers ?? [])].includes(it.owner) && (CERTIFICATES.has(it.type) || it.type === "WEIGHT" || it.type === "COO");
+/** The suppliers that may send a certificate: those whose goods are made where the goods it certifies are (a chamber or
+ * an authority certifies the goods of its own country: a Saudi maker sends no certificate for Chinese lamps); a weight
+ * certificate, of the whole load, any of them */
+export const sendersOf = (s: Shipment, it: ChecklistItem) =>
+  suppliersOf(s).filter((o) => o === it.owner || it.type === "WEIGHT" || goodsOriginOf(s, o) === goodsOriginOf(s, it.owner));
 const CERTIFICATES = new Set(LIBRARY.filter((e) => e.family === "certificates").map((e) => e.type));
 /** With several suppliers on the file, the importer or its broker says which of them sends a document still to send. */
 export const canChooseSender = (st: St, a: Actor, s: Shipment) => !isCancelled(s) && !isClosed(s) && onImporterSide(s, a.org) && !!person(st, a) && (s.suppliers?.length ?? 0) > 0;
@@ -121,11 +127,10 @@ export const canAddInvoice = (st: St, a: Actor, s: Shipment) => !isCancelled(s) 
  * strangersOn), while nothing is sent for it (actions.ts dropInvoice). */
 export const canDropInvoice = (st: St, a: Actor, s: Shipment, part: number) => canAddInvoice(st, a, s)
   && (a.org !== s.exporter || s.checklist.filter((i) => i.part === part).every((i) => i.owner === a.org));
-export const canRecordStep = (st: St, a: Actor, s: Shipment) => afterFilingOn() && declStage(s) !== "approved" && isDeclaredState(s) && !isCancelled(s) && !!person(st, a) && (a.org === s.importer || a.org === s.broker);
+export const canRecordStep = (st: St, a: Actor, s: Shipment) => afterFilingOn() && declStage(s) !== "approved" && isDeclaredState(s) && !isCancelled(s) && !!person(st, a) && (importerSeat(s, a.org) || a.org === s.broker);
 const isDeclaredState = (s: Shipment) => filedInCustoms(s);
 
 /** The head of an agency's desk: an admin of the agency. */
-export const canSetBackstop = (st: St, a: Actor) => kind(st, a) === "agency" && deskActsFor(st.orgs[a.org]) && isAdmin(person(st, a));
 
 /** Sila's own staff. */
 export const isSila = (st: St, a: Actor) => kind(st, a) === "operator" && !!person(st, a);
@@ -168,7 +173,11 @@ export const clearanceOpen = (s: Shipment) => !!clearanceOf(s) && !clearanceNami
 // ---- who may act: one rule each, read by the action and by the button that offers it (server/scripts/check-facts.mjs
 // who-inline: a refusal of who may act is never written in the action itself)
 /** The importer, by one of its own people: who opens, shares, cancels and closes on its file. */
-export const actsAsImporter = (st: St, s: Pick<Shipment, "importer">, a: Actor) => a.org === s.importer && !!person(st, a);
+export const actsAsImporter = (st: St, s: Pick<Shipment, "importer">, a: Actor) => importerSeat(s, a.org) && !!person(st, a);
+/** The importer, or the broker that opened the file for it and runs it (opensFor), in what the importer decides on the
+ * file's goods and parties: its supplier, its details. Never its bank, money or choice of broker, which stay its own. */
+export const actsForImporter = (st: St, s: Pick<Shipment, "importer" | "broker" | "createdBy">, a: Actor) =>
+  actsAsImporter(st, s, a) || (!!s.broker && a.org === s.broker && s.createdBy === a.org && !!person(st, a));
 /** The seller, by one of its own people: who gives its collection instruction and names the account it is paid to. */
 export const actsAsSeller = (st: St, s: Pick<Shipment, "exporter">, a: Actor) => a.org === s.exporter && !!person(st, a);
 /** The bill of lading is the party's to arrange and issue: its row on the file is asked of it. */
@@ -183,6 +192,25 @@ export const appointsBroker = (st: St, a: Actor) => kind(st, a) === "trading";
 export const invitesBroker = (st: St, a: Actor) => kind(st, a) === "trading" && st.orgs[a.org]?.profile === "importer";
 /** Invites its clients: a customs brokerage. */
 export const invitesClients = (st: St, a: Actor) => kind(st, a) === "broker";
+/** A brokerage records a client that authorized it outside Sila to clear its goods (the owner, 17 December). */
+export const recordsClients = (st: St, a: Actor) => kind(st, a) === "broker" && !!person(st, a);
+/**
+ * Who opens a shipment for an importer: the importer itself, or its customs broker under an appointment in force, which
+ * clears the goods in the importer's name under its authorization and may run the file for it (the owner, 17
+ * December, as on the Russian platform; before, from 3 November, the client opened its own files).
+ */
+/**
+ * What a file opened for a client off Sila may be: what its broker can run without it. Its bank's steps (a credit, a
+ * collection, the financing) and an eBL need the client itself on Sila, as the bank instructs and examines with its
+ * customer and an eBL passes only between verified companies; so such a file is paid outside the banks (in advance, on
+ * open account, or of no commercial value) under a paper bill, a telex release or a waybill.
+ */
+export const opensOn = (st: St, importer: string, d: { payment?: Payment; billKind?: string }) =>
+  !clientOffSila(st, importer) || (OUTSIDE_BANKS.includes((d.payment ?? "open") as Payment) && d.billKind !== "ebl");
+// (its own file: a Kuwaiti importer, as the wizard has it, never a supplier, bank or line opening one with itself as
+// the importer, which the screen refuses and the server took: readiness audit ws6-01, 21 December)
+export const opensFor = (st: St, a: Actor, importer: string) => !!person(st, a)
+  && (importer === a.org ? invitesBroker(st, a) : kind(st, a) === "broker" && st.mandates.some((m) => m.importer === importer && m.broker === a.org && m.state === "active"));
 /** Changes what a standing appointment consents to: its importer. */
 export const canSetMandateSharing = (m: { importer: string }, a: Actor) => m.importer === a.org;
 /** Ends a standing appointment, or withdraws or declines one asked: either side of it. */
@@ -207,7 +235,7 @@ export const checksDraftBill = (s: Pick<Shipment, "bl">, a: Actor) => billShippe
 /** Asks the issuer to amend an issued bill: the active eBL's holder, or on paper the importer or its broker. */
 export const asksBillAmendment = (st: St, s: Shipment, a: Actor) => {
   const d = issuedBillDoc(st, s);
-  return !!d && (isEbl(d) ? holdsActiveEbl(d, a.org) : a.org === s.importer || a.org === s.broker);
+  return !!d && (isEbl(d) ? holdsActiveEbl(d, a.org) : importerSeat(s, a.org) || a.org === s.broker);
 };
 /** Confirms the goods' codes for the declaration: the file's broker. */
 export const isFileBroker = (s: Pick<Shipment, "broker">, a: Actor) => !!s.broker && a.org === s.broker;
@@ -304,12 +332,12 @@ export function customsSees(st: St, a: Actor, s: Shipment) {
  * officer at customs, or the file's broker, which filed the declaration there and follows it (docs/adr/0028).
  */
 /**
- * The goods released by customs, marked by the importer: its goods, its file to close (the owner, 6 November). Once its
- * broker filed the declaration in the customs system and recorded the number it gave (the owner, 5 December: Sila
- * records the release customs gives, so never before the declaration is in customs' hands; audit PRC-01).
+ * The goods released by customs, marked by the importer: its goods, its file to close (the owner, 6 November). Once the
+ * declaration is approved for filing: the filing's number isn't demanded (the owner, OD-08), though its step still
+ * waits for the filing (workflow/acts.ts release.record, due on it).
  */
 export const releaseDue = (st: St, a: Actor, s: Shipment) => (declStage(s) === "approved" || declStage(s) === "filed") && !releaseOf(s) && !isCancelled(s)
-  && a.org === s.importer && !!person(st, a);
+  && importerSeat(s, a.org) && !!person(st, a);
 /** Marked once the goods have arrived: customs releases goods that are here (the owner, 6 November). */
 export const canRecordRelease = (st: St, a: Actor, s: Shipment) => releaseDue(st, a, s) && hasArrived(s);
 export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => afterFilingOn() && declStage(s) === "filed" && !isCancelled(s)
@@ -345,6 +373,12 @@ export function canChangeEmail(st: Pick<State, "orgs" | "mandates" | "shipments"
     && mandates.every((m) => m.importer === a.org || m.broker === a.org);
 }
 
+/** A company on Sila gives its name in Arabic, as its commercial registration states it: its admin (run C8: a brokerage
+ *  registered with one name read in English on every Arabic screen, with no way to give it afterwards). */
+export function canSetArabicName(st: Pick<State, "orgs" | "people">, a: Actor) {
+  return canSetContact(st, a) && !!st.people[a.person]?.admin;
+}
+
 /** A company on Sila sets the address it is contacted at: any of its own people. */
 export function canSetContact(st: Pick<State, "orgs" | "people">, a: Actor) {
   const o = st.orgs[a.org], p = st.people[a.person];
@@ -367,7 +401,7 @@ export const exemptLines = (st: Pick<State, "orgs">, s: Pick<Shipment, "importer
 /** Recording a body's duty exemption for a shipment: the importer, once, while it isn't declared, for lines it may cover
  * (a file whose goods aren't classified yet may yet carry duty). */
 export const canRecordDutyExempt = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor, basis?: DutyBasis) =>
-  a.org === s.importer && canSetCustomsCode(st, a) && !isCancelled(s) && !isClosed(s) && !isDeclared(s) && !s.dutyExempt
+  importerSeat(s, a.org) && (canSetCustomsCode(st, a) || (!!s.clientOff && !!person(st, a))) && !isCancelled(s) && !isClosed(s) && !isDeclared(s) && !s.dutyExempt
     && (basis ? exemptLines(st, s, basis).length > 0 : !s.lines.some((l) => !!l.hs) || exemptLines(st, s).length > 0);
 /** Recording PAI's exemption for a shipment: for lines its certificate covers. */
 export const canRecordIndustry = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor) => canRecordDutyExempt(st, s, a, "industry");
@@ -375,6 +409,13 @@ export function canSetCustomsCode(st: Pick<State, "orgs" | "people">, a: Actor) 
   const o = st.orgs[a.org], p = st.people[a.person];
   return !!o?.member && o.kind === "trading" && !!p && p.org === a.org && !p.left;
 }
+
+/** Adds to the company's balance: the importer's own people, once Sila has verified it (the owner, 21 December: no
+ * top-up before verification; readiness audit ws1-12). */
+export const canTopUp = (st: Pick<State, "orgs" | "people">, a: Actor) => canSetCustomsCode(st, a) && !awaitsVerification(st, a.org);
+/** The importer's customs details (its customs code, AEO and industrial exemption certificates): its admin alone, as
+ * its name in Arabic (the owner, 21 December: readiness audit ws1-34). */
+export const setsCustomsDetails = (st: Pick<State, "orgs" | "people">, a: Actor) => canSetCustomsCode(st, a) && isAdmin(st.people[a.person]);
 
 /** An appointment the importer signed is answered by the brokerage it names: any of its people. */
 export function canAnswerAppointment(st: Pick<State, "orgs" | "people" | "mandates">, a: Actor, importer: string) {
@@ -431,7 +472,7 @@ export const canWithdrawOrderChange = (st: Pick<State, "mandates">, s: Shipment,
  * it has sent nothing on it (an eBL it started is under way too).
  */
 export const declinableAs = (s: Shipment, org: string): "forwarder" | "line" | "agent" | undefined => {
-  if (!isLive(s) || org === s.importer || org === s.exporter || org === s.broker) return undefined;
+  if (!isLive(s) || importerSeat(s, org) || org === s.exporter || org === s.broker) return undefined;
   if (s.checklist.some((i) => i.owner === org && docIn(i)) || billIssuer(s) === org) return undefined;
   if (!s.checklist.some((i) => i.owner === org && isOpen(i))) return undefined;
   return org === s.forwarder ? "forwarder" : org === s.line ? "line" : org === s.agent ? "agent" : undefined;
@@ -512,8 +553,8 @@ export const canAskDocument = (st: St, s: Shipment, a: Actor) => !!person(st, a)
  * supplier has sent are a sale of a file of their own.
  */
 export function paymentFixed(st: Pick<State, "docs" | "bankSets">, s: Shipment): Bi | undefined {
-  if (s.bank && bankAtWork(st, s, s.bank)) return { en: "The bank is acting on this file's credit or collection: the payment stays as it is", ar: "يعمل البنك على اعتماد هذا الملف أو تحصيله: يبقى الدفع كما هو" };
-  if (s.payment === "ncv" && s.checklist.some((i) => i.owner === s.exporter && docIn(i))) return { en: "The supplier has sent its documents for goods of no commercial value: a sale of them is a file of its own", ar: "أرسل المورد مستنداته لبضاعة بدون قيمة تجارية: بيعها ملف مستقل" };
+  if (s.bank && bankAtWork(st, s, s.bank)) return catalogued("policy.t1");
+  if (s.payment === "ncv" && s.checklist.some((i) => i.owner === s.exporter && docIn(i))) return catalogued("policy.t2");
   return undefined;
 }
 /**
@@ -522,7 +563,7 @@ export function paymentFixed(st: Pick<State, "docs" | "bankSets">, s: Shipment):
  * correction form shows the terms fixed with this reason, and correctDetails holds the same.
  */
 export function termsFixed(st: Pick<State, "docs">, s: Shipment): Bi | undefined {
-  if (s.payment === "lc" && creditOf(st as State, s)) return { en: "The letter of credit is issued on these delivery terms: ask its bank to amend the credit, and they change with it", ar: "صدر الاعتماد المستندي بشروط التسليم هذه: اطلبوا من البنك تعديل الاعتماد، فتتغير معه" };
+  if (s.payment === "lc" && creditOf(st as State, s)) return renderBi(msg("policy.n1", { d: { docType: "LC" } }));
   return undefined;
 }
 /** Whom a company on the file asks for a document: any other company on it; one on it only by what it was asked, those who asked it. */
@@ -561,19 +602,19 @@ export const sendTargets = (st: St, s: Shipment, a: Actor, id: string) => sendRe
  * after pressing (the owner, 31 October, from hosted: "It is already asked of them on this file").
  */
 export function askRefusal(st: St, s: Shipment, a: Actor, type: DocType, from: string | undefined, name = "", byEmail = false): (Bi & { code: string }) | undefined {
-  if (!canAskDocument(st, s, a)) return { code: "not_on_file", en: "Only a company on the file asks for a document", ar: "لا يطلب المستندَ إلا شركةٌ في الملف" };
-  if (type === "OTHER" && !name.trim()) return { code: "no_name", en: "Name the document", ar: "سمّوا المستند" };
-  if (PAPER_TYPES.includes(type)) return { code: "company_paper", en: "A company's papers are on its account, not asked on a file", ar: "أوراق الشركة في حسابها، ولا تُطلب في ملف" };
+  if (!canAskDocument(st, s, a)) return { code: "not_on_file", ...catalogued("policy.ask.onFileOnly") };
+  if (type === "OTHER" && !name.trim()) return { code: "no_name", ...catalogued("policy.ask.noName") };
+  if (PAPER_TYPES.includes(type)) return { code: "company_paper", ...catalogued("policy.ask.companyPaper") };
   // (one on the file only by what it was asked asks those who asked it, and brings in nobody)
-  if (byEmail && askedOnly(s, a.org)) return { code: "not_on_file", en: "Ask the company that asked you", ar: "اطلبوه من الشركة التي طلبت منكم" };
+  if (byEmail && askedOnly(s, a.org)) return { code: "not_on_file", ...catalogued("policy.ask.askedYou") };
   // (`from` undefined: a company named by its e-mail that is new to Sila, nothing asked of it yet)
   if (from === undefined) return undefined;
   // (`byEmail`: a company named by its e-mail, which joins the file by what it is asked; never the asker, nor a public body)
-  if (byEmail ? from === a.org || !st.orgs[from] || gov(st, from) : !askableOf(st, s, a).includes(from)) return { code: "not_on_file", en: "Ask a company on the file", ar: "اطلبوه من شركة في الملف" };
+  if (byEmail ? from === a.org || !st.orgs[from] || gov(st, from) : !askableOf(st, s, a).includes(from)) return { code: "not_on_file", ...catalogued("policy.ask.onFile") };
   // (asked already where the asker gets it: its own ask, or a document the file's rules ask that reaches it; another
   // company's ask is that company's, and the asker asks for its own copy)
   const open = s.checklist.find((i) => i.type === type && i.owner === from && isOpen(i) && (type !== "OTHER" || i.label.en === name.trim().slice(0, 80))
-    && (isAsk(i) ? i.asker === a.org : a.org === s.importer || usersOf(st, s, type).includes(a.org)));
+    && (isAsk(i) ? i.asker === a.org : importerSeat(s, a.org) || usersOf(st, s, type).includes(a.org)));
   if (open) {
     const r = renderBi(msg("policy.alreadyAsked", { named: { key: st.orgs[from] ? "yes" : "no" }, them: { org: from }, doc: { row: open.key } }), { st, s });
     return { code: "already_asked", en: r.en, ar: r.ar };
@@ -597,7 +638,7 @@ export function messageable(st: Pick<State, "shipments" | "mandates" | "orgs" | 
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
 /** The importer changes its file; the broker that opened it does too, only while it is still the file's appointed broker. */
 export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
-  a.org === s.importer || (a.org === s.createdBy && a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active"));
+  importerSeat(s, a.org) || (a.org === s.createdBy && a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active"));
 export const canAmend = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
   amends(st, s, a) && !isCancelled(s) && (beingPrepared(s));
 /**
@@ -660,7 +701,7 @@ export const canClose = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: S
 export const closesUncleared = (s: Shipment, a: Actor) =>
   // (the broker only once it filed the declaration in customs' system: before that the importer alone closes a file,
   // ruling 2; audit 4 FD-02)
-  isDeclared(s) && !isReleased(s) && !isCancelled(s) && !!a.person && (a.org === s.importer || (filedInCustoms(s) && !!s.broker && a.org === s.broker));
+  isDeclared(s) && !isReleased(s) && !isCancelled(s) && !!a.person && (importerSeat(s, a.org) || (filedInCustoms(s) && !!s.broker && a.org === s.broker));
 /** The goods' documents went back to the seller, or to another party it named (a collection ended unpaid, a credit's
  * refused documents returned): the goods are the seller's to deal with. */
 const docsGoneBack = (st: Pick<State, "bankSets">, s: Shipment) => (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)
@@ -697,7 +738,7 @@ export const closeDeletes = (st: Pick<State, "mandates" | "docs" | "bankSets">, 
   });
 /** Sharing with customs: the importer, or its broker where the importer consented in the appointment. */
 export const canShare = (st: St, a: Actor, s: Shipment) =>
-  isLive(s) && (a.org === s.importer || (a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active" && m.shareWithCustoms)));
+  isLive(s) && (importerSeat(s, a.org) || (a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active" && m.shareWithCustoms)));
 
 /**
  * Releasing documents on the file (docs/adr/0014): the importer, to any party the file names; its broker, to customs
@@ -709,7 +750,7 @@ export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   // the importer sends on to the parties on its file (never the credit, which its bank issues to the beneficiary's), its
   // bank among them for a new version of what it sent it (view.ts needsDoc: a bank uses nothing else from the release)
   // customs and the agencies the file hasn't reached yet: customs from the commercial set, an agency from its milestone (view.ts getsLater)
-  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !getsLater(st, s, o));
+  if (importerSeat(s, a.org)) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank, CUSTOMS, ...agencies])].filter((o): o is string => !!o && !importerSeat(s, o) && !!st.orgs[o] && !getsLater(st, s, o));
   if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !getsLater(st, s, o));
   return [];
 }
@@ -724,14 +765,14 @@ export const canReplace = (st: St, s: Shipment, a: Actor, d: Pick<Doc, "id" | "s
   // Murabaha contract) in its own step, until the importer has answered it (canSendAdvice; manual run 19)
   && isParty(s, a.org);
 /** Whether the file's documents go out automatically or wait to be released: the importer's to decide, on a live file. */
-export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) && a.org === s.importer && !!person(st, a);
+export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) && importerSeat(s, a.org) && !!person(st, a);
 /** Sending a document back for correction: the importer, or the broker once the document is released to it. */
 /** Sending a paper bill's earlier originals back for its correction: whoever holds them, once, on a live file. */
 export const canReturnOriginals = (st: St, a: Actor, s: Shipment) =>
   isLive(s) && !!originalsBackFrom(s) && a.org === originalsBackFrom(s) && !!person(st, a);
 export const canReturn = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
   // (not one already back with its sender for correction: manual run E1 again, the checks card asked again)
-  isLive(s) && docIn(it) && !sentBack(it) && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, rowDocId(it)!)
+  isLive(s) && docIn(it) && !sentBack(it) && it.owner !== a.org && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, rowDocId(it)!)
   // an eBL is corrected as the carrier's amendment, which only the one holding it asks
   && (!isEbl(rowDoc(st, it)) || holdsActiveEbl(rowDoc(st, it), a.org))
   // a credit's amendment, asked once while its bank hasn't answered it: a second ask isn't a new request on top of the
@@ -739,7 +780,7 @@ export const canReturn = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
   && !(bankCredit(st, it) && !!amendmentAsked(it))
   // a credit's document presented to the bank is the importer's to have corrected: its broker asks the importer
   // (canAskImporter), and never learns what the bank found in it (manual run E5, D854)
-  && !(a.org !== s.importer && presentedUnderCredit(st, s, it));
+  && !(!importerSeat(s, a.org) && presentedUnderCredit(st, s, it));
 /**
  * Under a credit, a document in a set presented to the bank: the bank examines it against the credit (UCP 600 Art. 14),
  * and what the sale's parties do about it is between the importer, the seller and their banks. Read alike on the full
@@ -752,17 +793,17 @@ export const presentedUnderCredit = (st: StB, s: Shipment, it: ChecklistItem) =>
  * broker's send back (canReturn). One request at a time, until the importer answers it.
  */
 export const canAskImporter = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
-  isLive(s) && docIn(it) && a.org === s.broker && a.org !== s.importer && it.owner !== a.org && !!person(st, a)
+  isLive(s) && docIn(it) && a.org === s.broker && !importerSeat(s, a.org) && it.owner !== a.org && !!person(st, a)
   && seesDoc(st, s, a.org, rowDocId(it)!) && presentedUnderCredit(st, s, it) && !brokerAskOpen(it);
 /** The importer answering its broker's request: by asking the seller for the correction, or in its own words. */
 export const canAnswerBrokerAsk = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
-  isLive(s) && a.org === s.importer && !!person(st, a) && brokerAskOpen(it);
+  isLive(s) && importerSeat(s, a.org) && !!person(st, a) && brokerAskOpen(it);
 /**
  * The importer adding a point to the seller's correction of a document the bank refused: once, while the seller
  * corrects it (the refusal's own discrepancies are the bank's to state; the point is the importer's).
  */
 export const canAddToCorrection = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
-  isLive(s) && a.org === s.importer && !!person(st, a) && sentBack(it) && !!refusingBank(it) && !addedPoint(it);
+  isLive(s) && importerSeat(s, a.org) && !!person(st, a) && sentBack(it) && !!refusingBank(it) && !addedPoint(it);
 /** The importer asks the seller for the correction its broker asked: sent back, or added to the seller's correction. */
 export const canAskSellerFor = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
   canAnswerBrokerAsk(st, a, s, it) && (canReturn(st, a, s, it) || canAddToCorrection(st, a, s, it));
@@ -786,7 +827,7 @@ export const canReplyQuestion = (st: St, a: Actor, s: Shipment, q: { org?: strin
   !!person(st, a) && !isCancelled(s) && (onImporterSide(s, a.org) || (q.org ? a.org === q.org && agencyActs(st, a, s) : customsSees(st, a, s)));
 /** Naming the bank a credit or a collection goes through: the importer, on a file paid through the banks. */
 export const canNameBank = (st: St, s: Shipment, a: Actor) =>
-  bankingLive(s) && throughBanks(s) && a.org === s.importer && !!person(st, a)
+  bankingLive(s) && throughBanks(s) && importerSeat(s, a.org) && !!person(st, a)
   // a bank that issued the file's credit is bound by it from issue (UCP 600, Art. 7(b)): another bank only once it is cancelled
   && !(s.payment === "lc" && !!s.bank && st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy === s.bank);
 /**
@@ -795,7 +836,7 @@ export const canNameBank = (st: St, s: Shipment, a: Actor) =>
  * file's bank and nothing was presented to it. The first bank's request is withdrawn.
  */
 export const canAskAnotherBank = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
-  bankingLive(s) && s.payment === "lc" && a.org === s.importer && !!person(st, a) && !!s.bank
+  bankingLive(s) && s.payment === "lc" && importerSeat(s, a.org) && !!person(st, a) && !!s.bank
   && !(st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy === s.bank)
   && s.checklist.some((i) => i.type === "LC" && i.owner === s.bank && isOpen(i))
   && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank);
@@ -845,7 +886,7 @@ const paperOptional = (st: St, s: Shipment, set: OriginalsSet) => s.payment === 
   && !(actsOf(set) ?? []).some((k) => k.kind === "released" || k.kind === "returned");
 /** The file's bill is an eBL issued in Sila: it reaches the bank on the register, and that is the set received, but
  * for the certificates an agency takes only on paper, which still go by courier. */
-const onRegister = (st: St, s: Shipment) => eblOnFile(st, s);
+const onRegister = (st: St, s: Shipment) => eblOnRegister(st, s);
 /** The bank the set went to records its originals received, under its own reference, before it examines or presents them;
  * and the ones it advised missing or other than listed, once the seller sent them. */
 export const canReceiveOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) => bankingLive(s) && canActOnSet(st, a, set)
@@ -860,13 +901,13 @@ export const canAnswerAmendment = (st: St, s: Shipment, a: Actor, docId: string)
 /** The bank refused the presentation: the applicant tells it whether it waives the discrepancies (UCP 600, Art. 16 (b));
  * whether to take the documents remains the bank's decision. */
 export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string; disposal?: string }[]; waiver?: unknown }) =>
-  bankingLive(s) && s.payment === "lc" && a.org === s.importer && !!person(st, a) && !!set.to && set.to === s.bank && set.acts?.[set.acts.length - 1]?.kind === "discrepant"
+  bankingLive(s) && s.payment === "lc" && importerSeat(s, a.org) && !!person(st, a) && !!set.to && set.to === s.bank && set.acts?.[set.acts.length - 1]?.kind === "discrepant"
   // once per refusal, and only while the bank holds the documents for the applicant's word (UCP 600 Art. 16(c)(iii)(a)-(b))
   && !set.waiver && ["holding", "waiver"].includes(set.acts[set.acts.length - 1].disposal ?? "");
 /** The importer answers its bank on the documents held for it (bank.ts importerAsk): once it has said it pays, that
  * stands, and the bank records the rest. */
 export const canAnswerPresentation = (st: St, s: Shipment, a: Actor, set: Parameters<typeof importerAsk>[1]) =>
-  bankingLive(s) && a.org === s.importer && !!person(st, a) && !!importerAsk(s, set);
+  bankingLive(s) && importerSeat(s, a.org) && !!person(st, a) && !!importerAsk(s, set);
 /**
  * The bank holds the file's documents (presented under its credit, or sent to it for collection) and hasn't settled
  * them: it acts on them as UCP 600 or its instructions under URC 522 require, so the file isn't cancelled from under it.
@@ -929,7 +970,7 @@ export const canDeclineAmendment = (st: St, s: Shipment, a: Actor, it: { type: s
 export const canWithdrawBlAmendment = (st: Pick<State, "docs" | "people">, s: Shipment, a: Actor) => {
   if (!billAmendAsked(s)) return false;
   const doc = issuedBillDoc(st, s);
-  return isEbl(doc) ? holdsActiveEbl(doc, a.org) : a.org === s.importer || a.org === s.broker;
+  return isEbl(doc) ? holdsActiveEbl(doc, a.org) : importerSeat(s, a.org) || a.org === s.broker;
 };
 export const canSetCollectionTerms = (st: St & { bankSets?: { shipment: string; org: string; to?: string; declined?: unknown }[] }, s: Shipment, a: Actor) =>
   bankingLive(s) && s.payment === "cad" && a.org === s.exporter && !!person(st, a) && !!s.bank && !proformaPending(s)
@@ -974,7 +1015,7 @@ export const canRecordBankRelease = (st: St & Partial<Pick<State, "bankSets">>, 
 export const canRecordBankReleaseFromNotice = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
   bankReleaseOpen(st, s, a) && (!bankWorksHere(st, s) || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !!presentedOn(x) && !replacementOf(x) && !awaitingOriginals(x)));
 const bankReleaseOpen = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
-  a.org === s.importer && !!person(st, a) && bankReleaseDue(st, s);
+  importerSeat(s, a.org) && !!person(st, a) && bankReleaseDue(st, s);
 /**
  * The importer's bank not working on Sila holds the documents: the importer settles with it there and records its
  * release here, under the bank's reference (the act table's `bank.settle`; the importer's "Settle with …").
@@ -1028,7 +1069,7 @@ export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
  * importer states it.
  */
 export const canRecordGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
-  if (a.org !== s.importer || !person(st, a) || isCancelled(s) || isClosed(s) || guaranteeStage(s)) return false;
+  if (!importerSeat(s, a.org) || !person(st, a) || isCancelled(s) || isClosed(s) || guaranteeStage(s)) return false;
   if (s.mode !== "sea" || !paperBills(s) || !hasArrived(s)) return false;
   if (!s.checklist.some((i) => i.type === "DO" && isOpen(i)) || !s.checklist.some((i) => i.type === "BL" && docIn(i))) return false;
   const w = docsWithBank({ bankSets: st.bankSets ?? [] }, s);
@@ -1071,7 +1112,7 @@ export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: s
 // (past the declaration too, until the goods are released: by sea and land under one multimodal bill, the declaration is
 // approved before the originals come, and the goods are delivered at the border against one; manual run 8, M128)
 // (and only originals Sila knows are owed to it: a button whose dialog has nothing to record did nothing, audit SCR-015)
-export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.importer && !!person(st, a) && !isCancelled(s) && !isDone(s) && (billsOnTheWay(s) || certsOnTheWay(s))
+export const canReceiveBills = (st: St, s: Shipment, a: Actor) => importerSeat(s, a.org) && !!person(st, a) && !isCancelled(s) && !isDone(s) && (billsOnTheWay(s) || certsOnTheWay(s))
   && !!originalsOwed(st, s);
 /** Outside the banks, original certificates alone sent to the importer, not yet recorded arrived: it records them received
  * as it would the bills (the owner, OD-83). */
@@ -1082,7 +1123,7 @@ export const certsOnTheWay = (s: Shipment) => { const sent = originalsSending(s)
  * the guarantee back), once. The importer then returns it to its bank, which cancels it.
  */
 export const canReturnGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
-  guaranteeOut(s) && !isCancelled(s) && !!person(st, a) && (a.org === s.importer || (!!s.agent && a.org === s.agent))
+  guaranteeOut(s) && !isCancelled(s) && !!person(st, a) && (importerSeat(s, a.org) || (!!s.agent && a.org === s.agent))
   && s.checklist.some((i) => i.type === "DO" && docIn(i)) && !docsWithBank({ bankSets: st.bankSets ?? [] }, s) && !billsOnTheWay(s);
 /**
  * The bank's shipping guarantee still out keeps a file on a desk, released or not (the owner, 6 November): the importer's
@@ -1093,7 +1134,7 @@ export const guaranteeKeeps = (st: Pick<State, "orgs" | "requests"> & Partial<Pi
   const g = guaranteeStage(s), bank = guaranteeBank(s);
   if (!g || g === "cancelled" || isCancelled(s)) return false;
   if (!!s.agent && org === s.agent) return guaranteeOut(s);
-  if (org === s.importer) return g !== "returned" || (!!bank && bankJoined(st, s, bank));
+  if (importerSeat(s, org)) return g !== "returned" || (!!bank && bankJoined(st, s, bank));
   return false;
 };
 /**
@@ -1107,7 +1148,7 @@ export const openFor = (st: Parameters<typeof guaranteeKeeps>[0], s: Shipment, o
 /** The guarantee given back to the importer: it records it returned to its bank, once, while the bank hasn't recorded it
  * cancelled. */
 export const canReturnGuaranteeToBank = (st: St, s: Shipment, a: Actor) =>
-  guaranteeStage(s) === "handedIn" && !isCancelled(s) && a.org === s.importer && !!person(st, a);
+  guaranteeStage(s) === "handedIn" && !isCancelled(s) && importerSeat(s, a.org) && !!person(st, a);
 /** The bank that issued it records it cancelled, once an original bill was handed in in its place: its liability under
  * it ends there (once the importer returned it, or the guarantee came back to it another way). A bank that works on the
  * file outside Sila cancels it in its own system: the file ends with the importer's return of it. */
@@ -1132,9 +1173,9 @@ export const canOpenAsked = (st: St, s: Shipment, a: Actor, key: string) =>
 /** The importer says the invoice's prices differ from its seller's proforma by agreement: while the check against the
  * proforma flags them (engine.ts proformaCheck), on a file still being worked. */
 export const canConfirmPriceChange = (st: St, s: Shipment, a: Actor) =>
-  a.org === s.importer && !!person(st, a) && !isClosed(s) && !isCancelled(s) && !!priceDecision(s);
+  importerSeat(s, a.org) && !!person(st, a) && !isClosed(s) && !isCancelled(s) && !!priceDecision(s);
 export const canMarkPaid = (st: St, s: Shipment, a: Actor, seller = s.exporter) => {
-  if (a.org !== s.importer || !person(st, a) || isClosed(s) || s.payment !== "advance" || (seller !== s.exporter && !ownDeal(s, seller))) return false;
+  if (!importerSeat(s, a.org) || !person(st, a) || isClosed(s) || s.payment !== "advance" || (seller !== s.exporter && !ownDeal(s, seller))) return false;
   // (to each seller its own: the first supplier, or a further one under its own deal, SCN-007)
   const pf = dealRow(s, seller, "P-PROFORMA"), tr = dealRow(s, seller, "P-SETTLE");
   return advancePending(s, seller) && !advanceSentOf(s, seller)
@@ -1346,5 +1387,8 @@ export function papersMissing(st: Pick<State, "orgs" | "papers" | "docs">, org: 
   });
 }
 
-/** The importer names its own supplier on a file its broker opened without one. */
-export const canNameSupplier = (st: St, a: Actor, s: Shipment) => a.org === s.importer && !!person(st, a) && !s.exporter && !isCancelled(s);
+/** Whether the documents that come in go on by themselves is the importer's choice as it opens its file; its broker
+ * makes it only for a client off Sila, whose part it does. */
+export const setsSending = (st: St, a: Actor, importer: string) => importer === a.org || clientOffSila(st, importer);
+/** The importer, or its broker running the file for it, names the supplier on a file opened without one. */
+export const canNameSupplier = (st: St, a: Actor, s: Shipment) => onImporterSide(s, a.org) && !!person(st, a);

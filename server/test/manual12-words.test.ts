@@ -1,6 +1,7 @@
 import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { fragment } from "@core/msg";
 import { FORM } from "./form";
 import { customsSwitchWords } from "@core/file-words";
 import { dutyOnFiling, sheetRows } from "@core/filing";
@@ -56,6 +57,14 @@ describe("customs alone sees the file: one body, \"sees\" (D565, M1 F4, M5 F46)"
     expect(one).toMatch(/^Customs at Shuwaikh Port sees it\b/);
     expect(one).toMatch(/the documents it uses\b/);
   });
+  it("said where there is no switch beside it (the new-shipment summary, run C3 N34), it never says to turn one off", () => {
+    const s = file(open());
+    s.customs.shared = true;
+    const on = customsSwitchWords(st, s, "gulf"), off = customsSwitchWords(st, s, "gulf", false);
+    expect(on.state!.en).toMatch(/Turn off/);
+    expect(off.state!.en).not.toMatch(/Turn off/);
+    expect(off.state!.ar).not.toBe(on.state!.ar);
+  });
 });
 
 describe("the duty on filing a file Sila puts none on: Sila's estimate, never customs' assessment (D566, M9 F118)", () => {
@@ -64,7 +73,7 @@ describe("the duty on filing a file Sila puts none on: Sila's estimate, never cu
     send(id, "INV", { number: "KAE-1", date: "2026-09-30", currency: "KWD", incoterm: "CFR Shuwaikh",
       lines: [{ desc: { en: "Basmati rice", ar: "أرز بسمتي" }, hs: "100630000000", qty: 40, unit: "TNE", unitPrice: 1000, value: 40_000, netKg: 40_000, grossKg: 40_200, packages: 1600, origin: "IN" }] });
     const d = dutyOnFiling(st, file(id));
-    expect(d.en).toBe("Sila's estimate puts no duty on these goods. The customs system assesses it; any duty payment request comes to you on Customs eServices.");
+    expect(d.en).toBe("Sila's estimate puts no duty on these goods. The customs system assesses it; any request to pay duty comes to you on Customs eServices.");
     expect(d.en).not.toMatch(/confirms/);
   });
 });
@@ -170,6 +179,28 @@ describe("the broker's delivery order on a paper bill the importer's bank releas
     expect(p.title).toBe("Collect the delivery order from Gulf Maritime Agencies");
     expect(times(p.body, "Gulf Horizon Trading")).toBe(1);
     expect(p.body).toMatch(/The importer's bank has released the originals to it\./);
+  });
+});
+
+describe("the importer collecting the delivery order itself signs the bill as you (pack 54 on Test, 21 December)", () => {
+  it("\"… hand in an original bill of lading signed by you, the consignee it names, on taking delivery\", never by its own name", () => {
+    const day = (d: string) => setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(`${d}T09:00:00.000Z`) });
+    const lamps = { hs: "940542000000", desc: { en: "LED lamps", ar: "مصابيح ليد" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10_000, origin: "CN", packages: 100, grossKg: 2000, netKg: 1800 };
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper", etd: "2026-10-10", eta: "2026-10-30" } as never) as string;
+    // (the broker asked and not yet accepting, as on the file: the importer collects)
+    send(id, "PROFORMA", { number: "PI-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, lines: [lamps] });
+    send(id, "INV", { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, marks: "GULF / KUWAIT / 1-100", lines: [lamps] });
+    day("2026-10-11");
+    send(id, "BL", { number: "BL-1", date: "2026-10-10", consignee: "gulf", madeOut: "straight" });
+    expect(file(id).broker).toBeUndefined();
+    day("2026-10-31");
+    file(id).originals = { ...(file(id).originals ?? {}), receivedAt: "2026-10-29T09:00:00.000Z" } as never;
+    COMMANDS.askForOrder(st, imp, id, "gma");
+    const p = planOf("gulf", id);
+    expect(p.title).toBe("Collect the delivery order from Gulf Maritime Agencies");
+    expect(p.body).toMatch(/signed by you, the consignee it names, on taking delivery/);
+    expect(p.body).not.toMatch(/Gulf Horizon Trading/);
   });
 });
 
@@ -288,6 +319,16 @@ describe("the importer's own papers for the goods are its permits' step, never t
     // (the supplier's step holds only what the supplier owes)
     expect(steps.find((x) => x.key === "supplier")!.items.every((i) => i.owner !== s.importer)).toBe(true);
   });
+  it("the release request letter waits for the commercial invoice it lists the products from, never the importer's first act (run C13)", async () => {
+    const { isActionable, waitsFor } = await import("@core/engine");
+    const id = open({ country: "IN", codes: ["300450000001"], currency: "USD", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    const rel = () => item(id, "RELREQ");
+    expect(waitsFor(rel(), file(id))?.type).toBe("INV");
+    expect(isActionable(rel(), file(id), Date.parse(AT))).toBe(false);
+    send(id, "INV", { lines: [{ hs: "300450000001", desc: "Vitamin C 1000 mg effervescent tablets", qty: 6000, unit: "pcs", unitPrice: 1.5, amount: 9000, origin: "IN", batch: "VC-2705", produced: "2027-03-01", expires: "2029-02-28" }], agentName: "Gulf Horizon Trading Co. W.L.L.", producerName: "Konkan Pharma" });
+    expect(waitsFor(rel(), file(id))).toBeUndefined();
+    expect(isActionable(rel(), file(id), Date.parse(AT))).toBe(true);
+  });
 });
 
 describe("a document's version reads in each language's words, never Latin \"v2\" inside Arabic (D674, manual run 5 M76)", () => {
@@ -350,6 +391,9 @@ describe("the packing list's note on a file that keeps it says why, never \"not 
     expect(note.ar).toBe("الطرود والأوزان لكل بند، مختومة. تلزم: تذكر للأغذية تشغيلة كل صنف وتاريخ انتهائه.");
     const lamps = open();
     expect(ruleNote(rule, file(lamps), st).en).toMatch(/^Packages and weights per line, stamped\. Not needed where the invoice gives/);
+    // (fresh onions carry no expiry date, their packing or harvest date instead: GSO 150-2 §4.5; run C3)
+    const onions = open({ country: "IN", codes: ["070310110002"], incoterm: "CIF Doha" });
+    expect(ruleNote(rule, file(onions), st).en).toBe("Packages and weights per line, stamped. Needed: for food it gives each item's batch and packing or harvest date.");
   });
 });
 
@@ -483,6 +527,15 @@ describe("no duty is said with its reason, as the declaration sheet says it, on 
     const sheet = dutySaid(st, s, { L: (x) => x.en, tx: (en) => en, lang: "en" });
     expect(sheet).toMatch(/^None, as the goods are of GCC origin under certificate MIM-GCC-26-30518/);
     expect(duty?.en).toBe(sheet);
+  });
+});
+
+describe("no duty on Arab goods said once, with its certificate (run C12)", () => {
+  it("\"of Arab origin (GAFTA) under certificate …\", never \"under GAFTA under certificate\"", async () => {
+    const { msg, render } = await import("@core/msg");
+    const en = render(msg("filing.gccNone", { arab: { key: "yes" }, n: { n: 1 }, nums: { list: [{ code: "BCC-GAFTA-27-11842" }] } }), "en");
+    expect(en).toBe("None, as the goods are of Arab origin (GAFTA) under certificate BCC-GAFTA-27-11842");
+    expect(en.match(/\bunder\b/g)).toHaveLength(1);
   });
 });
 
@@ -740,7 +793,7 @@ describe("a route by sea and on by truck under one multimodal bill says both (D7
   it("the supplier's order and the broker's brief: \"Sea and land from China to Salmi border\"; a plain truck stays \"Land\"", async () => {
     const { orderAnswerWords } = await import("@core/link-words");
     const { askedBriefWords } = await import("@core/requests-words");
-    const { travelsBy } = await import("@core/catalog");
+    const { travelsBy } = await import("@core/mode-words");
     expect(travelsBy({ mode: "land", multimodal: true }).ar).toBe("بحري وبري");
     const id = open({ mode: "land", post: "salmi", incoterm: "CPT Salmi border", country: "CN", billKind: undefined });
     expect(orderAnswerWords(st, file(id)).route.en).toBe("Land from China to Salmi border");
@@ -866,7 +919,7 @@ describe("a corrected transport document says the place it now brings the goods 
     const { versionChanges } = await import("@core/doc-words");
     const was = { type: "FBL", number: "HMLSZX2611038", pod: { en: "Nuwaiseeb border", ar: "منفذ النويصيب" } } as never;
     const now = { type: "FBL", number: "HMLSZX2611038", pod: { en: "Salmi border", ar: "منفذ السالمي" } } as never;
-    expect(versionChanges(was, now, "land")).toEqual({ en: "place of delivery Nuwaiseeb border → Salmi border", ar: "مكان التسليم من منفذ النويصيب إلى منفذ السالمي" });
+    expect(fragment(versionChanges(was, now, "land")!)).toEqual({ en: "place of delivery Nuwaiseeb border → Salmi border", ar: "مكان التسليم من منفذ النويصيب إلى منفذ السالمي" });
   });
 });
 
@@ -904,5 +957,111 @@ describe("a transfer to another account than the proforma's (manual run 9, M132,
     for (const i of file(id).checklist.filter((x) => !x.doc && x.owner === "ningbo" && x.type !== "BL")) send(id, i.type, {});
     send(id, "BL", { number: "LCCL-9", date: "2026-09-30", vessel: "LEVANT STAR", voyage: "1", consignee: "gulf", originals: 3 });
     expect(planOf("ningbo", id).body).toMatch(/^Send the original bills of lading by courier: .+ issues the delivery order against one of them\. Record the courier and tracking number\.$/);
+  });
+});
+
+describe("the value the importer gives, spread over its goods, adds up to it (run C13)", () => {
+  it("USD 45,400 over three lines is 45,400, never 45,399.99", async () => {
+    const { spread } = await import("@core/engine");
+    const parts = [0, 1, 2].map((i) => spread(45400, 3, i));
+    expect(parts).toEqual([15133.33, 15133.33, 15133.34]);
+    expect(Math.round(parts.reduce((a, x) => a + x, 0) * 100)).toBe(4540000);
+    expect(spread(undefined, 3, 0)).toBe(0);
+    const id = open({ codes: ["100630000000", "300450000001", "851679909999"], value: 45400 });
+    expect(Math.round(file(id).lines.reduce((a, l) => a + l.value, 0) * 100)).toBe(4540000);
+  });
+});
+
+describe("a certificate of analysis is matched to the batches of the goods it is asked for (run C13)", () => {
+  it("rice and vitamin tablets: the tablets' batch has its analysis, the rice's needs none", async () => {
+    const { runChecks } = await import("@core/engine");
+    const id = open({ country: "IN", codes: ["100630000000", "300450000001"], currency: "USD", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    send(id, "INV", { lines: [
+      { hs: "100630000000", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", unitPrice: 1.25, amount: 25000, origin: "IN" },
+      { hs: "300450000001", desc: "Vitamin C 1000 mg effervescent tablets", qty: 6000, unit: "pcs", unitPrice: 1.5, amount: 9000, origin: "IN", batch: "VC-2705", produced: "2027-03-01", expires: "2029-02-28" }],
+      agentName: "Gulf Horizon Trading Co. W.L.L.", producerName: "Konkan Pharma" });
+    send(id, "PL", { lines: [
+      { hs: "100630", desc: "Basmati rice, in 20 kg bags", packages: 1000, netKg: 20000, grossKg: 20200, batch: "KX-BR-2704", produced: "2027-04-01", expires: "2029-03-31" },
+      { hs: "300450", desc: "Vitamin C 1000 mg effervescent tablets", packages: 60, netKg: 900, grossKg: 1020, batch: "VC-2705", produced: "2027-03-01", expires: "2029-02-28" }] });
+    send(id, "COA", { covers: { batches: ["VC-2705"] } });
+    const c = runChecks(st, file(id)).find((x) => x.key === "analysis-batches");
+    expect(c?.state, c?.detail?.en).toBe("pass");
+  });
+});
+
+describe("a certificate of origin covers the goods of its own country (run C13)", () => {
+  it("an Indian chamber's certificate for the Indian goods, the Chinese kettles' origin on the invoice: nothing to correct", async () => {
+    const { runChecks } = await import("@core/engine");
+    const id = open({ country: "IN", codes: ["100630000000", "851679909999"], currency: "USD", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    send(id, "INV", { lines: [
+      { hs: "100630000000", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", unitPrice: 1.25, amount: 25000, origin: "IN" },
+      { hs: "851679909999", desc: "Electric kettle, 1.7 L, model KX-K17", qty: 1200, unit: "pcs", unitPrice: 9.5, amount: 11400, origin: "CN" }] });
+    send(id, "COO", { number: "IMC-CO-27-118402", issuedIn: "IN", issuingBody: "Indian Merchants' Chamber", lines: [{ hs: "100630", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", origin: "IN" }] });
+    const checks = runChecks(st, file(id));
+    const declared = checks.find((x) => x.key === "declared");
+    expect(declared?.detail?.en ?? "").not.toMatch(/certificate of origin has 1/);
+    expect(item(id, "COO").state, "the certificate isn't sent back").not.toBe("needs_correction");
+    // (one that leaves out goods of its own country still differs)
+    const id2 = open({ country: "IN", codes: ["100630000000", "300450000001"], currency: "USD", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    send(id2, "INV", { lines: [
+      { hs: "100630000000", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", unitPrice: 1.25, amount: 25000, origin: "IN" },
+      { hs: "300450000001", desc: "Vitamin C tablets", qty: 6000, unit: "pcs", unitPrice: 1.5, amount: 9000, origin: "IN", batch: "VC-2705", produced: "2027-03-01", expires: "2029-02-28" }],
+      agentName: "Gulf Horizon Trading Co. W.L.L.", producerName: "Konkan Pharma" });
+    send(id2, "COO", { number: "IMC-CO-27-118403", issuedIn: "IN", issuingBody: "Indian Merchants' Chamber", lines: [{ hs: "100630", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", origin: "IN" }] });
+    expect(runChecks(st, file(id2)).find((x) => x.key === "declared")?.detail?.en ?? "").toMatch(/certificate of origin has 1/);
+  });
+});
+
+describe("the maker an invoice names for the Ministry of Health's goods stands for them alone (run C13)", () => {
+  it("rice and vitamin tablets: the tablets' producer is their maker, the rice's isn't", async () => {
+    const { producerOf } = await import("@core/filing");
+    const id = open({ country: "IN", codes: ["100630000000", "300450000001"], currency: "USD", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    send(id, "INV", { lines: [
+      { hs: "100630000000", desc: "Basmati rice, wholly milled", qty: 20000, unit: "kg", unitPrice: 1.25, amount: 25000, origin: "IN" },
+      { hs: "300450000001", desc: "Vitamin C tablets", qty: 6000, unit: "pcs", unitPrice: 1.5, amount: 9000, origin: "IN", batch: "VC-2705", produced: "2027-03-01", expires: "2029-02-28" }],
+      agentName: "Gulf Horizon Trading Co. W.L.L.", producerName: "Konkan Pharma Pvt. Ltd." });
+    const s = file(id), of = producerOf(st, s);
+    expect(of(s.lines[1], 1)).toBe("Konkan Pharma Pvt. Ltd.");
+    expect(of(s.lines[0], 0)).not.toBe("Konkan Pharma Pvt. Ltd.");
+  });
+});
+
+describe("under F terms the importer books, and the seller's own bill comes from the carrier: once booked, it gives the seller the booking (run C14)", () => {
+  it("FOB under a credit, a paper bill the seller presents: \"Give … the booking\", never the dates it has given asked again", () => {
+    const id = open({ incoterm: "FOB", payment: "lc", billKind: "paper", share: false });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    const lamps = { hs: "940542000000", desc: { en: "LED lamps", ar: "مصابيح ليد" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10_000, origin: "CN" };
+    send(id, "PROFORMA", { number: "PI-1", date: "2026-10-01", currency: "USD", incoterm: "FOB", total: 10_000, lines: [lamps] });
+    const lc = item(id, "LC");
+    const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && !o.removed)!;
+    COMMANDS.shareWithBank(st, imp, id, bank.id, [], [lc.key]);
+    FORM.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, pdf(`LC-${id}`), "link");
+    expect(item(id, "BL").owner).toBe(file(id).exporter);
+    Object.assign(file(id), { etd: "2026-10-14", eta: "2026-10-24" });
+    const p = planOf("gulf", id);
+    expect(p.title).toBe("Give Ningbo Everbright Lighting the booking");
+    expect(p.body).toMatch(/The carrier issues it the bill of lading once it has the goods, and it sends the bill of lading into the file\.$/);
+    expect(p.primary?.kind).not.toBe("dates");
+  });
+});
+
+describe("the bank's record of a set says each act once (run C14)", () => {
+  it("a row headed \"Documents released to the importer\" or \"Discrepant, refused\" carries no badge saying it again", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync(new URL("../../web/src/components/sila/bank-acts.tsx", import.meta.url), "utf8");
+    const row = src.slice(src.indexOf("{say(r.heading)}"), src.indexOf("{say(r.heading)}") + 300);
+    expect(row).not.toMatch(/<Badge/);
+    // (nor the goods consigned to the bank, whose line reads "Released to … · its reference · its day": run C15, N187)
+    expect(src).not.toMatch(/<Badge[^>]*>\{say\(BANK_ACTS_UI\.(released|refused)\)\}/);
+  });
+});
+
+describe("the importer hands its broker the bill the bank released, in one plain sentence (run C14)", () => {
+  it("\"Give it an original …, the one Qibla Bank released to you, endorsed by … to you and signed by you on taking delivery. It settles …\"", async () => {
+    const { msg, renderBi } = await import("@core/msg");
+    const said = renderBi(msg("lead.planOf.554", { endorsed: { msg: msg("bills.endorsed", { kind: { key: "bank" }, by: { org: "qibla" }, buyer: { org: "gulf" }, you: { key: "yes" } }) },
+      named: { key: "yes" }, name: { org: "mirqab" }, anOriginal: { msg: msg("plan.anOriginal", { bill: { docType: "BL" } }) }, gave: { key: "yes" }, via: { key: "bank" }, releasedBy: { org: "qibla" } }), { st });
+    expect(said.en).toMatch(/^Give it an original bill of lading, the one Qibla Bank\S* [^,]*released to you, endorsed by Qibla Bank\S* [^,]*to you and signed by you on taking delivery\. It settles the charges and hands the bill in\.$/);
+    expect(said.en).not.toMatch(/, which /);
   });
 });

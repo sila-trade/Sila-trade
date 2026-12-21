@@ -1,11 +1,13 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
+import { clock } from "@/lib/sila/env";
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { kwDayOf } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
 import { recordRelease } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
-import { btn, cx, field, label, Modal } from "../ui";
+import { btn, cx, field, label, Modal, Btn } from "../ui";
 import { RELEASED_MARK_UI } from "@/lib/sila/broker-ui";
 import { useSay } from "@/components/sila/bits";
 import { declarationOf } from "@/lib/sila/engine";
@@ -18,7 +20,7 @@ import { DateField } from "@/components/date-field";
  */
 export function MarkReleased({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const say = useSay();
-  const today = kwDayOf(new Date().toISOString()), from = kwDayOf(declarationOf(s).filedAt ?? declarationOf(s).approvedAt);
+  const today = kwDayOf(new Date(clock()).toISOString()), from = kwDayOf(declarationOf(s).filedAt ?? declarationOf(s).approvedAt);
   const [on, setOn] = useState(today);
   const [ref, setRef] = useState("");
   const okRef = !ref.trim() || /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref.trim());
@@ -28,7 +30,7 @@ export function MarkReleased({ s, me, open, onClose }: { s: Shipment; me: Me; op
     <Modal open={open} onClose={onClose} title={say(RELEASED_MARK_UI.markTheGoodsReleased)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(RELEASED_MARK_UI.notYet)}</button>
-        <button disabled={!okDay || !okRef} onClick={go} className={btn.primary}><Check className="size-4" />{say(RELEASED_MARK_UI.markAsReleased)}</button>
+        <Btn wait={needOf([[!okDay, RELEASED_MARK_UI.releasedOn], [!okRef, RELEASED_MARK_UI.customsReferenceOptional]])} onClick={go} className={btn.primary}><Check className="size-4" />{say(RELEASED_MARK_UI.markAsReleased)}</Btn>
       </>}>
       <p className="mb-3 text-[13px] leading-relaxed text-muted">{say(RELEASED_MARK_UI.onlyOnceCustomsHasReleased)}</p>
       <label className={label} htmlFor="rel-on">{say(RELEASED_MARK_UI.releasedOn)}</label>

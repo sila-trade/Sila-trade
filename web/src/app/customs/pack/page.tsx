@@ -23,11 +23,12 @@ import { WcoDownload } from "@/components/sila/wco";
 import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { DocModal } from "@/components/sila/paper";
-import { AgenciesCard } from "@/components/sila/agency";
+import { AgenciesCard, TestsCard } from "@/components/sila/agency";
+import type { TestsCardModel } from "@/lib/sila/conformity";
 import { Questions } from "@/components/sila/questions";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar, tap, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { customsQuestions, customsSide, isOpen } from "@/lib/sila/engine";
+import { customsQuestions, customsSide } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { markReviewed, undoReview, viewPack } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
@@ -72,12 +73,12 @@ function Inner() {
     pick(t);
     if (reveal && bar.current) window.scrollTo({ top: bar.current.getBoundingClientRect().top + window.scrollY - 61, behavior: "smooth" });
   };
-  const open = s.checklist.filter(isOpen).length;
   const fails = govChecks(s).filter((c) => c.state === "fail").length;
   const openQs = customsQuestions(s).filter((q) => questionOpen(q) && !q.org).length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: say(PACK_UI.review) },
-    { value: "documents", label: say(PACK_UI.documents), count: open || undefined },
+    // (no count: Key facts says how many are in, once on the screen; run C1, N13)
+    { value: "documents", label: say(PACK_UI.documents) },
     { value: "goods", label: say(PACK_UI.goodsAndValue) },
     { value: "checks", label: say(PACK_UI.checks), count: fails || undefined, tone: fails ? "bad" : undefined },
     { value: "questions", label: say(PACK_UI.questions), count: openQs || undefined, tone: openQs ? "mark" : undefined },
@@ -91,6 +92,7 @@ function Inner() {
       case "where it stands": return <StandsCard s={s} me={me} block={b} />;
       case "the signals": return <SignalsCard s={s} me={me} onGo={(t) => go(t, true)} block={b} />;
       case "the agencies": return <AgenciesCard s={s} me={me} />;
+      case "the tests": return <TestsCard card={b.card as TestsCardModel} withAgency />;
       case "the key facts": return <PackFacts s={s} me={me} card={b.card} />;
       case "the checklist": return <Checklist s={s} me={me} onView={setView} readOnly card={b.card} />;
       case "other documents": return <DocumentsCard s={s} me={me} onView={setView} card={b.card as OtherDocsCard} />;
@@ -186,7 +188,7 @@ function PackFacts({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const say = useSay();
   const now = useNow();
   // how complete the file is, the notice the post had, the terms, the tests still owed (customs-card.ts)
-  const f = (card as ReturnType<typeof packFactsCard> | undefined) ?? packFactsCard(me.st, s, now), owed = f.tests;
+  const f = (card as ReturnType<typeof packFactsCard> | undefined) ?? packFactsCard(me.st, s, now);
   const rows: [string, React.ReactNode][] = [
     [say(f.arrival.label), say(f.arrival.value)],
     [say(PACK_UI.documentsIn), say(f.docsIn)],
@@ -199,12 +201,6 @@ function PackFacts({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
       <dl className="divide-y divide-line text-[12.5px]">
         {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
       </dl>
-      {owed.length > 0 && (
-        <div className="border-t border-line px-5 py-2.5 text-[12.5px]">
-          <div className="text-muted">{say(PACK_UI.furtherTests)}</div>
-          <ul className="mt-1 space-y-0.5">{owed.map((x) => <li key={x.en}>{say(x)}</li>)}</ul>
-        </div>
-      )}
       <div className="border-t border-line px-5 py-4"><Parties s={s} st={me.st} /></div>
     </Card>
   );

@@ -63,17 +63,18 @@ export const wentAheadSaid = (open: readonly { reason: Bi }[]): Msg =>
 
 /** The steps taken on the file with something still open, as a party reads them (the file as its view gives it): each
  *  its step, who took it and when, and what was open. One the act carries beside itself is said there. */
-export function wentAheadRows(st: Pick<State, "orgs" | "docs">, s: Shipment): NonNullable<PageBlock["rows"]> {
+// (`open`: what each step still has open now, procedure.ts openNow; a step with nothing left open is no longer listed)
+export function wentAheadRows(st: Pick<State, "orgs" | "docs">, s: Shipment, open: (w: WentAhead) => WentAhead["open"] = (w) => w.open): NonNullable<PageBlock["rows"]> {
   return wentAheadOf(s).flatMap((w) => {
-    const k = wentKind(w.step);
-    if (k?.withAct) return [];
+    const k = wentKind(w.step), left = open(w);
+    if (k?.withAct || !left.length) return [];
     const name = k ? k.name(w, s) : msg("wentAhead.aStep");
-    return [{ heading: "id" in name ? renderBi(name, { st, s }) : name, meta: { who: st.orgs[w.org]?.short, at: w.at }, more: w.open.map((x) => x.reason), kind: "went-ahead" }];
+    return [{ heading: "id" in name ? renderBi(name, { st, s }) : name, meta: { who: st.orgs[w.org]?.short, at: w.at }, more: left.map((x) => x.reason), kind: "went-ahead" }];
   });
 }
 
 /** The block on a party's page for the file that lists them (file-page.ts, own-page.ts). */
-export function wentAheadBlock(st: Pick<State, "orgs" | "docs">, s: Shipment): PageBlock {
-  const rows = wentAheadRows(st, s);
+export function wentAheadBlock(st: Pick<State, "orgs" | "docs">, s: Shipment, open?: (w: WentAhead) => WentAhead["open"]): PageBlock {
+  const rows = wentAheadRows(st, s, open);
   return { id: "steps taken with something open", shown: rows.length > 0, title: rows.length ? renderBi(msg("wentAhead.title")) : undefined, rows };
 }

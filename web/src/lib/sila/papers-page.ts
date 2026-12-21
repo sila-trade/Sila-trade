@@ -1,3 +1,4 @@
+import { validityTone } from "./tones";
 import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 
@@ -47,7 +48,7 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
       // a paper registered by its number only, waiting for the paper itself
       const fileless = !st.docs[p.doc]?.file;
       return {
-        data: { doc: p.doc, type: p.type, fileless, tone: (left < 0 ? "bad" : soon ? "warn" : "ok") as "bad" | "warn" | "ok", soon: !!p.validUntil && soon, until: p.validUntil },
+        data: { doc: p.doc, type: p.type, fileless, tone: validityTone(left < 0, soon), soon: !!p.validUntil && soon, until: p.validUntil },
         name: DOC[p.type].name, issuer: p.issuedBy.en ? p.issuedBy : undefined,
         upload: fileless ? b("Upload the paper itself so Sila can verify it.", "ارفعوا الورقة نفسها لتتحقق منها صلة.") : undefined,
         status: fileless ? undefined : !p.validUntil ? b("No expiry", "دون انتهاء") : left < 0 ? b("Expired", "منتهية") : renderBi(msg("papersPage.papersPage.1", { validUntil: { date: p.validUntil } })),

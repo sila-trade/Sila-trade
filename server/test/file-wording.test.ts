@@ -234,3 +234,15 @@ describe("every text on a file follows what the file is", () => {
 
 // a list of every hit across the kinds of file, for reading them together (FILE_WORDING_OUT=path)
 if (process.env.FILE_WORDING_OUT) describe("report", () => it("writes", () => writeFileSync(process.env.FILE_WORDING_OUT!, hits.join("\n"))));
+
+// pack 55 on Test, 21 December: under a documentary collection the importer names the collecting bank and the bank takes
+// the collection on in the proforma's step, which read "The proforma invoice · By Qibla Bank", as if the bank made it
+describe("the proforma's step under a collection names the collecting bank", () => {
+  it("\"The proforma invoice and the collecting bank\" under a collection; \"The proforma invoice\" otherwise", () => {
+    const cad = stepTitle({ mode: "sea", payment: "cad" } as never, "proforma"), open = stepTitle({ mode: "sea", payment: "open" } as never, "proforma");
+    expect(cad.en).toBe("The proforma invoice and the collecting bank");
+    expect(cad.ar).toMatch(/والبنك المحصّل$/);
+    expect(cad.ar).not.toMatch(/[{}A-Za-z]/);
+    expect(open.en).toBe("The proforma invoice");
+  });
+});

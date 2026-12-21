@@ -6,7 +6,7 @@ import { useT } from "../i18n-provider";
 import { useSay } from "./bits";
 import { DocModal } from "./paper";
 import { OlderFiles } from "./table";
-import { btn, Card, CardHeader, cx, PageHeader, tap } from "../ui";
+import { btn, Card, CardHeader, cx, PageHeader, tap, Btn } from "../ui";
 import { useMe } from "@/lib/sila/me";
 import { LIVE } from "@/lib/mode";
 import { lookUp } from "@/lib/live/state";
@@ -15,7 +15,7 @@ import { fmtDate } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { lookupPage } from "@/lib/sila/lookup";
 import { CUSTOMS_DESK_UI, LOOKUP_UI } from "@/lib/sila/customs-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 /**
  * One search box for every identifier customs already uses: a file's references and its documents' numbers. Customs and
@@ -61,7 +61,7 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
             <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(LOOKUP_UI.numberToLookUp)} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400 max-sm:text-[16px]"
               placeholder={say(LOOKUP_UI.eGTd260884731)} />
           </div>
-          <button disabled={!q.trim() || busy} className={btn.primary}><Search className="size-4" />{say(LOOKUP_UI.lookUp)}</button>
+          <Btn wait={needOf([[!q.trim(), LOOKUP_UI.numberToLookUp]])} ask busy={busy} className={btn.primary}><Search className="size-4" />{say(LOOKUP_UI.lookUp)}</Btn>
         </form>
         {!LIVE && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">

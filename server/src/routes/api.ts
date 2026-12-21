@@ -12,8 +12,9 @@ import type { Config } from "../config";
 import { execute, HttpError, parseArgs, type Outcome } from "../core/execute";
 import { deleteAccount } from "../auth/account-deletion";
 import { isSigned, REGISTRY } from "../core/registry";
-import { agencyDesksSet, agencyPreview, billingSet, inSandbox } from "@core/env";
+import { agencyDesksSet, agencyPreview, billingSet, inSandbox, nowIso } from "@core/env";
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
+import { companyAt, foundOf } from "@core/actions";
 import { joinToken } from "../auth/join";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment, State } from "@core/types";
@@ -28,7 +29,7 @@ import { admissible } from "../lib/scan";
 import { forPdf, imagePages } from "../lib/image";
 import type { Bus } from "../http/bus";
 import { CHANGED_MAX, changeOf, refreshFor } from "../http/refresh";
-import { KeptReads, type Sent } from "../http/kept";
+import { Gate, KeptReads, type Sent } from "../http/kept";
 import { awake } from "../ops/idle";
 import { removeCompanies } from "../ops/remove-companies";
 import { restorePartners } from "../ops/restore-partners";
@@ -143,18 +144,25 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   };
   // (when the broker has prepared the declaration, its filing package is made in the background for the check report,
   // so the download that follows is served at once: audit SC-08)
+  // (the change's files alone, one at a time: `files` adds to every current file, so each change read the whole platform
+  // and each package made another change, until the server ran out of memory; audit t8, 21 December)
+  const ahead = new Gate(1), waiting = new Set<string>();
   if (config.PDF_AHEAD) bus.onChange((e) => {
     if (e.quiet || !e.shipments.length || (e.tables && !e.tables.some((t) => t === "shipments" || t === "docs" || t === "reviews"))) return;
-    void (async () => {
-      const all = await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { files: e.shipments });
+    const ids = e.shipments.filter((id) => !waiting.has(id));
+    if (!ids.length) return;
+    for (const id of ids) waiting.add(id);
+    void ahead.run(async () => {
+      for (const id of ids) waiting.delete(id);
+      const all = await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { only: ids });
       for (const s of all.shipments) {
         if (!s.broker || !packageDue(s)) continue;
         const report = reportIdOf(s);
         if (declarationOf(s).package?.report === report || builds.has(`pkg:${s.id}:${report}`)) continue;
-        const held = await projection(pool, { kind: "seat", ws: "broker", org: s.broker, person: "system" }, { files: [s.id] });
+        const held = await projection(pool, { kind: "seat", ws: "broker", org: s.broker, person: "system" }, { only: [s.id] });
         await packageOf(held, s.id, report).catch((err: Error) => app.log.warn({ file: s.id, err: err.message }, "the filing package could not be made ahead"));
       }
-    })().catch((err: Error) => app.log.warn({ err: err.message }, "the filing package could not be made ahead"));
+    }).catch((err: Error) => app.log.warn({ err: err.message }, "the filing package could not be made ahead"));
   });
   /** Which part a download asks for: the first, or `?part=k` of a PDF made in parts. */
   const partOf = (req: FastifyRequest, pdf: { sha256: string; parts?: { sha256: string }[] } | undefined) => {
@@ -263,6 +271,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const { cursor, json } = await run;
     reply.header("cache-control", "no-store");
     const rest = {
+      // (the rules' time, which the screens date by: a browser whose clock is off by days read a link it had just opened
+      // as unopened and asked again without end; run C9, React #185)
+      now: nowIso(),
       viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }) }), sandbox: inSandbox() || undefined, ...(config.EBL === "off" ? { ebl: false } : {}), ...(config.HELP === "off" ? { help: false } : {}),
       // (the agencies' desks in preview, view only: the screens show their seats and desks, env.ts agencyPreview)
       ...(agencyPreview() ? { agencyPreview: true } : {}),
@@ -295,6 +306,23 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     reply.header("cache-control", "no-store");
     return { files: await lookupFiles(pool, w.viewer, q.data.q) };
+  });
+
+  // the company on Sila at an e-mail, asked by a form before it names one by its e-mail (core actions.ts companyAt, the
+  // rule the act itself follows): its name, country and licence, so what the importer signs names the company, never an
+  // address (run C2, N21 and N28). Only a company on Sila is told, to a company's own seat, the exact address only.
+  route("GET", "/api/companies/at", async (req, reply) => {
+    const w = await who(pool, config, req);
+    if (w.viewer.kind !== "seat" || (w.viewer.ws !== "trade" && w.viewer.ws !== "broker")) throw new HttpError(404, "not_found");
+    const q = z.object({ email: z.string().trim().toLowerCase().email().max(254), role: z.enum(["exporter", "forwarder", "contact", "broker", "carrier", "bank"]) }).safeParse(req.query);
+    if (!q.success) throw new HttpError(422, "invalid");
+    if (!(await hit(pool, LIMITS.companyAt(w.viewer.org)))) throw new HttpError(429, "too_many_attempts");
+    reply.header("cache-control", "no-store");
+    const e = q.data.email;
+    const orgs = (await pool.query<{ data: Org }>(`select data from orgs where lower(email) = $1 or id in (select org from people where lower(email) = $1 and not "left")`, [e])).rows;
+    const people = (await pool.query<{ data: Person }>(`select data from people where lower(email) = $1 and not "left"`, [e])).rows;
+    const o = companyAt({ orgs: Object.fromEntries(orgs.map((r) => [r.data.id, r.data])), people: Object.fromEntries(people.map((r) => [r.data.id, r.data])) }, e, q.data.role);
+    return { company: o && o.id !== w.viewer.org ? foundOf(o) ?? null : null };
   });
 
   // what a caller may send (docs/API.md): each command's arguments as JSON Schema, whether a request link may send it,
@@ -605,10 +633,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!/^[A-Za-z0-9-]{1,60}$/.test(id)) throw new HttpError(404, "not_found");
     const at = (await pool.query<{ shipment: string }>("select shipment from bank_sets where id = $1", [id])).rows[0];
     if (!at) throw new HttpError(404, "not_found");
-    const mine = (await projection(pool, w.viewer as Viewer, { files: [at.shipment] })).bankSets?.find((x) => x.id === id);
+    const mine = (await projection(pool, w.viewer as Viewer, { only: [at.shipment] })).bankSets?.find((x) => x.id === id);
     if (!mine) throw new HttpError(404, "not_found");
     const pdf = mine.pdf ?? await ready(reply, building(`set:${id}`, async () => {
-      const all = await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { files: [at.shipment] });
+      const all = await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { only: [at.shipment] });
       const set = all.bankSets!.find((x) => x.id === id)!;
       await joinable(set.docs);
       const k = keeper();
@@ -616,7 +644,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       // a first request at the same moment may have kept its own: the set keeps one, and that one is served
       const out = await execute(pool, systemCaller("system"), "recordSetPdf", [at.shipment, id, kept], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
       if (out.changed && !out.quiet) bus.publish(changeOf(out));
-      return (await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { files: [at.shipment] })).bankSets!.find((x) => x.id === id)!.pdf!;
+      return (await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { only: [at.shipment] })).bankSets!.find((x) => x.id === id)!.pdf!;
     }));
     if (!pdf) return reply;
     const n = Number((req.query as { part?: string }).part ?? 1);
@@ -630,10 +658,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const id = (req.params as { id: string }).id;
     if (!/^[A-Za-z0-9-]{1,40}$/.test(id)) throw new HttpError(404, "not_found");
     const v = w.viewer as Viewer;
-    const seen = (await projection(pool, v, { files: [id] })).shipments.find((x) => x.id === id);
+    const seen = (await projection(pool, v, { only: [id] })).shipments.find((x) => x.id === id);
     const admin = v.kind === "seat" && v.ws === "admin";
     if (!seen?.broker || !(admin || (v.kind === "seat" && v.ws === "broker" && v.org === seen.broker))) throw new HttpError(404, "not_found");
-    const held = await projection(pool, { kind: "seat", ws: "broker", org: seen.broker, person: v.kind === "seat" && !admin ? v.person : "system" }, { files: [id] });
+    const held = await projection(pool, { kind: "seat", ws: "broker", org: seen.broker, person: v.kind === "seat" && !admin ? v.person : "system" }, { only: [id] });
     const s = held.shipments.find((x) => x.id === id)!;
     const report = reportIdOf(s);
     const was = declarationOf(s).package;
@@ -654,7 +682,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // (a party's record, for the companies and bodies on the file: Sila's staff see every file, and support a party from
     // the desk preview, which asks its permission and audits each viewing, never by taking a company's record; audit 4 PS-03)
     if (v.kind !== "seat" || v.ws === "admin") throw new HttpError(404, "not_found");
-    const st = await projection(pool, v, { files: [id] });
+    const st = await projection(pool, v, { only: [id] });
     const s = st.shipments.find((x) => x.id === id);
     if (!s) throw new HttpError(404, "not_found");
     if (!(await hit(pool, LIMITS.download(uploader(w))))) throw new HttpError(429, "too_many_attempts");

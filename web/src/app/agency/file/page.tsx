@@ -5,7 +5,9 @@ import { Fragment, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
-import { AgencyGoods, AgencyConformity, AgencyReview, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
+import { TestsCard } from "@/components/sila/agency";
+import type { TestsCardModel } from "@/lib/sila/conformity";
+import { AgencyGoods, AgencyDecision, AgencyDocuments, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
 import { deskActsFor } from "@/lib/sila/agency";
 import { Parties, useNow, useSay } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
@@ -65,10 +67,11 @@ function Inner() {
   const draw = (b: PageBlock) => {
     switch (b.id) {
       case "the steps": return <AgencySteps s={s} me={me} block={b} onPlan={setPlanning} />;
-      case "the review": return <AgencyReview s={s} me={me} />;
+      case "the decision": return <AgencyDecision s={s} me={me} />;
+      case "the documents": return <AgencyDocuments s={s} me={me} />;
       case "who's on the file": return <Facts s={s} me={me} block={b} />;
       case "the checklist": return <Checklist s={s} me={me} onView={setView} readOnly />;
-      case "its conformity": return <AgencyConformity s={s} me={me} />;
+      case "the tests": return <TestsCard card={b.card as TestsCardModel} />;
       case "the goods": return <AgencyGoods s={s} me={me} />;
       case "the questions": return <Questions s={s} me={me} />;
       case "the timeline": return (

@@ -1,5 +1,5 @@
 import { sellerCarries } from "../incoterms";
-import { PAYMENT_KINDS, throughBanks, type Mode, type Payment, type Shipment } from "../types";
+import { OUTSIDE_BANKS, PAYMENT_KINDS, SALES, throughBanks, type Mode, type Payment, type Shipment } from "../types";
 import { guaranteeOf } from "../bills";
 import { openedShipped } from "../stage";
 
@@ -30,7 +30,7 @@ export type Order = { id: string; step: string; does: string; after: string[]; w
 const BANKS: Payment[] = PAYMENT_KINDS.filter((p) => throughBanks({ payment: p }));
 /** The documents released to the importer: by the bank, or under a collection against acceptance, as the draft is accepted (URC 522 Art. 7). */
 const RELEASED = "bank:released|bank:accepted";
-const ALL: Payment[] = ["advance", "open", "cad", "lc"];
+const ALL: Payment[] = SALES;
 
 export const ORDERS: Order[] = [
   // ---- the order (TRADE-FLOWS §2): the seller answers the buyer's order before anything else is asked of it
@@ -161,10 +161,10 @@ export const ORDERS: Order[] = [
     rule: "Maritime Law Art. 185; common bank practice; TRADE-FLOWS P4.x" },
 
   // (outside the banks, by courier from whoever holds them: one in the importer's hands, unless released by telex)
-  { id: "original-after-bill", step: "P1.4", does: "bill:in", after: ["in:transport"], when: { payment: ["advance", "open", "ncv"], mode: ["sea"], bill: ["paper"] },
+  { id: "original-after-bill", step: "P1.4", does: "bill:in", after: ["in:transport"], when: { payment: OUTSIDE_BANKS, mode: ["sea"], bill: ["paper"] },
     why: "The carrier issues the original bills of lading to the shipper, which sends them on to the importer by courier, or has them released by telex.",
     rule: "Maritime Law Art. 178; TRADE-FLOWS P1.4" },
-  { id: "do-original", step: "P1.5", does: "in:DO", after: ["bill:in|guarantee"], when: { payment: ["advance", "open", "ncv"], mode: ["sea"], bill: ["paper"] },
+  { id: "do-original", step: "P1.5", does: "in:DO", after: ["bill:in|guarantee"], when: { payment: OUTSIDE_BANKS, mode: ["sea"], bill: ["paper"] },
     why: "The shipping agent issues the delivery order against an original bill of lading handed in, endorsed by the importer (or against the bank's shipping guarantee): it reaches the importer by courier, unless the bill was released by telex.",
     rule: "Maritime Law Art. 178, 185; TRADE-FLOWS P1.4–P1.5, P2.2" },
 
@@ -292,7 +292,9 @@ export const EVENTS: Record<string, string> = {
   "ebl:away": "the eBL has gone from Sila to another platform",
   "order:open": "the order stands, not declined by the supplier",
   "broker:licensed": "someone at the broker holds a customs broker's licence in force",
+  "docs:with-broker": "no document in is still with the importer to send on to its broker",
   "sheet:clear": "no document the declaration is made from is back with its sender for correction",
+  "in:declared": "every document whose absence holds the declaration's approval is in, whoever sends it",
   "goods:free": "no bank holds the goods: none was consigned them, or it released them",
   "originals:held": "the importer's bank holds the originals it examines or presents (or none go to it on paper)",
   "matured": "the accepted draft falls due",
@@ -333,7 +335,10 @@ export function holds(o: Order, c: Choices): boolean {
   const w = o.when;
   if (!w) return true;
   const ok = <T>(list: T[] | undefined, v: T | undefined) => !list || (v !== undefined && list.includes(v));
-  return ok(w.payment, c.payment) && ok(w.collection, c.collection) && ok(w.mode, c.mode) && ok(w.bill, c.bill) && ok(w.books, c.books)
+  // (a file whose payment isn't stated is outside the banks: what holds for every payment outside them holds for it, as
+  // its title passes, parties.ts titleNext; the walks' focus of 15 December, where the seller kept the eBL and no one was told)
+  const pay = !w.payment || (c.payment === undefined ? OUTSIDE_BANKS.every((p) => w.payment!.includes(p)) : w.payment.includes(c.payment));
+  return pay && ok(w.collection, c.collection) && ok(w.mode, c.mode) && ok(w.bill, c.bill) && ok(w.books, c.books)
     && (w.guarantee === undefined || w.guarantee === !!c.guarantee) && (w.drawn === undefined || w.drawn === !!c.drawn) && (w.late === undefined || w.late === !!c.late)
     && (w.multimodal === undefined || w.multimodal === !!c.multimodal);
 }

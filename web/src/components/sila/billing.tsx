@@ -8,7 +8,7 @@ import type { Me } from "@/lib/sila/me";
 import { accountOf, billing, freeLeft } from "@/lib/sila/billing";
 import { balanceWords, chargeWords, feeWords, payWords } from "@/lib/sila/billing-words";
 import { A_BILLING_UI } from "@/lib/sila/billing-ui";
-import { canSetCustomsCode } from "@/lib/sila/policy";
+import { canSetCustomsCode, canTopUp } from "@/lib/sila/policy";
 import { api, ApiError } from "@/lib/live/api";
 import { fmtDate, fmtFils } from "@/lib/format";
 
@@ -64,7 +64,7 @@ export function BillingCard({ me }: { me: Me }) {
   const b = billing();
   const [kd, setKd] = useState(() => String((b?.fee ?? 0) / 1000));
   if (!b || me.org.profile !== "importer") return null;
-  const acc = accountOf(me.org), left = freeLeft(me.st, me.org.id), may = canSetCustomsCode(me.st, me.actor);
+  const acc = accountOf(me.org), left = freeLeft(me.st, me.org.id), own = canSetCustomsCode(me.st, me.actor), may = canTopUp(me.st, me.actor);
   const fils = Math.round(Number(kd) * 1000), ok = Number.isFinite(fils) && fils >= b.fee && fils <= 5_000_000;
   const lines = (me.st.charges ?? []).filter((c) => c.org === me.org.id);
   return (
@@ -73,6 +73,7 @@ export function BillingCard({ me }: { me: Me }) {
       <div className="space-y-4 px-5 pb-5 text-[13px]">
         <PaymentBack state={back} />
         <p className="text-[15px] font-semibold">{say(balanceWords(acc.balance))}</p>
+        {own && !may && <p className="text-muted">{say(A_BILLING_UI.afterVerified)}</p>}
         {may && <div className="grid gap-2">
           <label htmlFor="pay-amount" className="text-muted">{say(A_BILLING_UI.amount)}</label>
           <span className="flex flex-wrap items-center gap-2">

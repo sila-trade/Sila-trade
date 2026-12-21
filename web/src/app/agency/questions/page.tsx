@@ -1,4 +1,5 @@
 "use client";
+import { openTone } from "@/lib/sila/tones";
 import Link from "next/link";
 import { useState } from "react";
 import { ShieldQuestion } from "lucide-react";
@@ -49,7 +50,7 @@ function Questions({ me }: { me: Me }) {
                   <Link href={`/agency/file/?id=${s.id}#questions`} className={cx(tap, "ltr font-mono text-[12px] text-accent-text hover:underline")}>{s.id}</Link>
                   <span>· {L(goodsFor(st, s, me.org))} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
                   {q.type && <span className="text-faint">· {L(docOn(s, q.type, "short"))}</span>}
-                  <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? say(AG_QUESTIONS_UI.open) : say(AG_QUESTIONS_UI.answered)}</Badge>
+                  <Badge tone={openTone(q.state === "open")} className="ms-auto">{q.state === "open" ? say(AG_QUESTIONS_UI.open) : say(AG_QUESTIONS_UI.answered)}</Badge>
                 </div>
                 <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
                 <QuestionReplies q={q} st={st} s={s} />

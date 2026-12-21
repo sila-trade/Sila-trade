@@ -202,7 +202,11 @@ describe("going ahead past what is still open", () => {
     const sup = { kind: "link" as const, requestId: req.id, shipment: AHEAD, actor: { org: "najd", person: "p-qahtani" } };
     await run(sup, "submitDocument", [AHEAD, (await ahead()).checklist.find((i) => i.type === "INV")!.key, pdf("inv-ahead"), null, null, { number: "NFI-INV-26-3302", date: day(0), currency: "SAR", incoterm: "DAP Kuwait", total: 32000,
       lines: [{ desc: { en: "Date paste, 1 kg", ar: "عجينة تمر، 1 كغ" }, hs: "200899900000", qty: 8000, unit: "kg", unitPrice: 4, value: 32000, netKg: 8000, grossKg: 8600, packages: 800, origin: "SA" }] }]);
-    await run(IMP, "releaseDocuments", [AHEAD, ["pafn"], [(await ahead()).checklist.find((i) => i.type === "INV")!.doc!]]);
+    // (and its packing list: PAFN gets the file when customs does, once the commercial set is in; the owner, 14 December)
+    const plItem = (await ahead()).checklist.find((i) => i.type === "PL" && !i.question);
+    if (plItem) await run(sup, "submitDocument", [AHEAD, plItem.key, pdf("pl-ahead"), null, null, { number: "NFI-PL-26-3302", date: day(0), packages: 800, grossKg: 8600, netKg: 8000,
+      lines: [{ desc: { en: "Date paste, 1 kg", ar: "عجينة تمر، 1 كغ" }, hs: "200899900000", qty: 8000, unit: "kg", unitPrice: 0, value: 0, netKg: 8000, grossKg: 8600, packages: 800, origin: "SA", packSize: "10 x 1 kg", batch: "NFI-B-3302", expires: day(300) }] }]);
+    await run(IMP, "releaseDocuments", [AHEAD, ["pafn"], (await ahead()).checklist.filter((i) => (i.type === "INV" || i.type === "PL") && i.doc && !i.question).map((i) => i.doc!)]);
     await run(PAFN, "recordOutcome", [AHEAD, "released", "PAFN-REL-26-0077"]);
     const s = await ahead();
     expect(s.agencies?.pafn?.outcome?.ref).toBe("PAFN-REL-26-0077");

@@ -109,7 +109,7 @@ export const GROUPS: Group[] = [
     ], inspect: [], sources: [] },
   { id: "spices", agency: "pafn", scheme: "food", hs: ["0904", "0905", "0906", "0907", "0908", "0909", "0910"], goods: b("Spices", "التوابل"),
     tests: [
-      test(b("Aflatoxins (B1 and total); ochratoxin A in chillies and paprika", "الأفلاتوكسينات (B1 والكلية)، والأوكراتوكسين A في الفلفل الحار والبابريكا"), r6("2.1", "2.11"), gso("193")),
+      test(b("Aflatoxins (B1 and total) and ochratoxin A, in chillies and paprika", "الأفلاتوكسينات (B1 والكلية)، والأوكراتوكسين A في الفلفل الحار والبابريكا"), r6("2.1", "2.11"), gso("193")),
       METALS(b("Lead and other heavy metals", "الرصاص والمعادن الثقيلة الأخرى")),
       PESTICIDES,
       MICRO(b("Salmonella and the other microbiological limits", "السالمونيلا وبقية الحدود الميكروبيولوجية")),
@@ -248,3 +248,76 @@ for (const g of GROUPS.filter((x) => x.scheme === "food")) {
 for (const g of GROUPS.filter((x) => x.scheme === "law")) {
   g.sources = [...new Set(g.tests.flatMap((t) => (t.cite ?? []).map((c) => c.law)))].filter((id) => INSTRUMENT[id]).map((id) => ({ name: INSTRUMENT[id].title.en, url: INSTRUMENT[id].source }));
 }
+
+/**
+ * Each test by the short name a lab report and an inspector use for it, for the card of the tests a file needs (the
+ * owner, 21 December: "concise and clear, what and why"); the full wording and its standard stay with the test.
+ */
+const SHORT: Record<string, Bi> = {
+  "Salmonella, E. coli and the other microbiological limits for meat": b("Salmonella, E. coli and microbiology", "السالمونيلا والإشريكية القولونية والفحص الميكروبيولوجي"),
+  "Veterinary drug and hormone residues": b("veterinary drug and hormone residues", "متبقيات الأدوية البيطرية والهرمونات"),
+  "Lead, cadmium and the other contaminants with limits for this food": b("heavy metals and contaminants", "المعادن الثقيلة والملوثات"),
+  "Species: only the animal declared, and no pork": b("species and pork", "نوع الحيوان والخنزير"),
+  "Chilled and frozen livestock meat: the requirements of its Gulf regulation": b("chilled and frozen meat requirements", "اشتراطات اللحوم المبردة والمجمدة"),
+  "Label in Arabic and English, and the production and expiry dates": b("Arabic label and dates", "البطاقة العربية والتواريخ"),
+  "Salmonella and the other microbiological limits for poultry": b("Salmonella and microbiology", "السالمونيلا والفحص الميكروبيولوجي"),
+  "Histamine, in tuna, mackerel, sardines and the other fish that form it": b("histamine", "الهستامين"),
+  "Mercury, cadmium and lead": b("mercury, cadmium and lead", "الزئبق والكادميوم والرصاص"),
+  "Pathogens and the other microbiological limits set for this food": b("pathogens and microbiology", "الكائنات الممرضة والفحص الميكروبيولوجي"),
+  "Veterinary drug residues, in farmed fish and shrimp": b("veterinary drug residues", "متبقيات الأدوية البيطرية"),
+  "Aflatoxin M1": b("aflatoxin M1", "الأفلاتوكسين M1"),
+  "Aflatoxins (B1 and total) and ochratoxin A, in chillies and paprika": b("aflatoxins and ochratoxin A", "الأفلاتوكسينات والأوكراتوكسين A"),
+  "Lead and other heavy metals": b("heavy metals", "المعادن الثقيلة"),
+  "Pesticide residues": b("pesticide residues", "متبقيات المبيدات"),
+  "Salmonella and the other microbiological limits": b("Salmonella and microbiology", "السالمونيلا والفحص الميكروبيولوجي"),
+  "Sudan I and Para red dyes, in ground red pepper": b("Sudan dyes", "أصباغ سودان"),
+  "Moisture, insect damage and infestation, and defects": b("moisture, infestation and defects", "الرطوبة والإصابة الحشرية والعيوب"),
+  "Yeasts, moulds and the other microbiological limits": b("yeasts, moulds and microbiology", "الخمائر والفطريات والفحص الميكروبيولوجي"),
+  "Contaminants": b("contaminants", "الملوثات"),
+  "Microbiological limits, where the standard sets them for this food": b("microbiology", "الفحص الميكروبيولوجي"),
+  "Contaminants and toxins": b("contaminants and toxins", "الملوثات والسموم"),
+  "Pesticide residues, for plant products": b("pesticide residues", "متبقيات المبيدات"),
+  "Electrical safety: the general part and the part for this appliance": b("electrical safety", "السلامة الكهربائية"),
+  "Electromagnetic compatibility: emission and immunity": b("electromagnetic compatibility (EMC)", "التوافق الكهرومغناطيسي"),
+  "Plugs, socket outlets and adaptors to the UK system Kuwait uses": b("plug and socket type (BS 1363)", "نوع القابس والمقبس (BS 1363)"),
+  "Chargers: safety of the transformer and the output": b("charger safety", "سلامة الشاحن"),
+  "Safety and interchangeability of self-ballasted LED lamps": b("LED lamp safety", "سلامة مصابيح LED"),
+  "Performance: power, light output, colour and lumen maintenance, as claimed": b("lamp performance", "أداء المصباح"),
+  "Electromagnetic disturbance": b("electromagnetic disturbance", "الاضطرابات الكهرومغناطيسية"),
+  "Luminaire safety: the general requirements and the part for its type": b("luminaire safety", "سلامة وحدات الإنارة"),
+  "Designation, marking, dimensions, load capacity and inflation pressure (passenger cars)": b("marking, size and load", "العلامات والمقاس والحمولة"),
+  "Load and speed endurance, high speed, bead unseating": b("load and speed endurance", "التحمل للحمولة والسرعة"),
+  "Rolling noise, grip on wet roads and rolling resistance": b("noise, wet grip and rolling resistance", "الضجيج والتماسك على الطريق المبتل ومقاومة الدوران"),
+  "Treadwear, traction and temperature grades": b("treadwear, traction and temperature grades", "درجات التآكل والجر والحرارة"),
+  "Group by forming method and water absorption, and its characteristics": b("tile group and characteristics", "مجموعة البلاط وخصائصه"),
+  "Dimensions and surface quality": b("dimensions and surface quality", "الأبعاد وجودة السطح"),
+  "Water absorption": b("water absorption", "امتصاص الماء"),
+  "Breaking strength and modulus of rupture": b("breaking strength", "مقاومة الكسر"),
+  "Abrasion resistance: surface for glazed tiles, deep for unglazed": b("abrasion resistance", "مقاومة التآكل"),
+  "Chemical composition against the grade": b("chemical composition", "التركيب الكيميائي"),
+  "Yield and tensile strength, elongation; bend test for reinforcing bars": b("tensile, yield and bend tests", "اختبارات الشد والخضوع والثني"),
+  "Dimensions, mass per metre and tolerances": b("dimensions and mass per metre", "الأبعاد والكتلة لكل متر"),
+  "Full tests to the applicable Kuwaiti, Gulf, international or national standard, in that order, with Kuwait's national deviations": b("full tests to the standard", "الاختبارات الكاملة وفق المواصفة"),
+  "Clinical examination in the veterinary quarantine": b("clinical examination in quarantine", "الفحص السريري في المحجر"),
+  "The tests the import permit names, for the epidemic and infectious diseases the Public Authority for Agriculture Affairs and Fish Resources (PAAF) sets": b("disease tests named in the import permit", "فحوص الأمراض المحددة في إذن الاستيراد"),
+  "The necessary tests for epidemic disease, on samples from every consignment": b("epidemic disease tests", "فحوص الأمراض الوبائية"),
+  "Toxins, mycotoxins above all": b("mycotoxins", "السموم الفطرية"),
+  "Forbidden matter: shed blood and pork": b("blood and pork", "الدم المسفوح والخنزير"),
+  "The pests the import permit names, on samples where the inspection finds cause": b("pests named in the import permit", "الآفات المحددة في إذن الاستيراد"),
+  "Examination at the point of entry for pests and signs of disease": b("pest and disease examination", "فحص الآفات والأمراض"),
+  "The samples compared with the invoice and the registration certificate": b("samples against the registration", "مطابقة العينات للتسجيل"),
+  "Laboratory analysis, with the reference standards and reagents the agent supplies": b("laboratory analysis", "التحليل المخبري"),
+  "The samples compared with the invoice and the registration": b("samples against the registration", "مطابقة العينات للتسجيل"),
+  "Examination visually or in the laboratory, as the product requires": b("visual or laboratory examination", "الفحص الظاهري أو المخبري"),
+  "A visual examination against the invoice and the registration, where the device needs one": b("visual examination", "الفحص الظاهري"),
+  "The samples compared with the invoice and the registration, and examined as the product requires": b("samples against the registration, and examination", "مطابقة العينات للتسجيل وفحصها"),
+  "The goods matched to the import licence and the safety data sheet": b("match to the licence and safety data sheet", "المطابقة للترخيص وصحيفة بيانات السلامة"),
+  "Laboratory identification of the substance, on samples a qualified company takes": b("laboratory identification of the substance", "التعرف المخبري على المادة"),
+  "The CE declaration of conformity and the documents behind it": b("CE declaration of conformity", "إعلان المطابقة الأوروبي (CE)"),
+  "Testing by an ISO/IEC 17025 laboratory, for equipment without the CE mark": b("accredited lab test (no CE mark)", "اختبار في مختبر معتمد (دون علامة CE)"),
+};
+/** A test by its short name (SHORT), in lower case but for a name (a list opens on a capital where it starts a line);
+ * every test has one (conformity.test.ts). */
+export const testShort = (t: TestItem): Bi => SHORT[t.what.en] ?? t.what;
+/** Whether a test has its short name: for the test that every test does. */
+export const hasShort = (t: TestItem) => Object.hasOwn(SHORT, t.what.en);

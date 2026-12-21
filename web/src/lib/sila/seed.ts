@@ -1,7 +1,7 @@
 import { counted, fragment, msg, renderBi } from "./msg";
 import { checked as ddChecked, domainOf } from "./diligence";
 import type { Bi } from "../i18n";
-import { DOC, POSTS, RULES } from "./catalog";
+import { DOC, RULES } from "./catalog";
 import { forAgency, pathName } from "./agency";
 import { placesFor } from "./agency-words";
 import { BANK_DOCS, creditAsks } from "./bank";
@@ -36,8 +36,10 @@ const ORGS: Org[] = [
   { id: "levante", kind: "trading", profile: "exporter", activity: "maker", name: b("Cerámica Levante S.L.", "سيراميكا ليفانتي"), short: b("Cerámica Levante", "سيراميكا ليفانتي"), country: "ES", city: b("Castellón, Spain", "كاستيون، إسبانيا"), verified: "verified", member: true, email: "export@ceramicalevante.example.com", ids: {} },
   { id: "wafra", kind: "trading", profile: "forwarder", name: b("Al-Wafra Logistics & Freight", "الوفرة للخدمات اللوجستية والشحن"), short: b("Al-Wafra Logistics", "الوفرة للشحن"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "air@alwafra.example.com", ids: { cr: "CR 388104" } },
   // the carrier and its agent in Kuwait (eBLs are issued by the carrier and surrendered to its agent for the delivery order)
-  { id: "pearl", kind: "carrier", name: b("Pearl Gulf Line", "خط اللؤلؤ الخليجي"), short: b("Pearl Gulf Line", "خط اللؤلؤ الخليجي"), country: "AE", city: b("Dubai, UAE", "دبي، الإمارات"), verified: "verified", member: true, email: "ebl@pearlgulfline.example.com", ids: {} },
-  { id: "gma", kind: "carrier", name: b("Gulf Maritime Agencies Co.", "شركة الخليج للوكالات البحرية"), short: b("Gulf Maritime Agencies", "الخليج للوكالات البحرية"), country: "KW", city: b("Shuwaikh, Kuwait", "الشويخ، الكويت"), verified: "verified", member: true, email: "do@gulfmaritime.example.com", ids: { cr: "CR 214470" } },
+  { id: "pearl", kind: "carrier", name: b("Pearl Gulf Line", "خط اللؤلؤ الخليجي"), short: b("Pearl Gulf Line", "خط اللؤلؤ الخليجي"), country: "AE", city: b("Dubai, UAE", "دبي، الإمارات"), verified: "verified", member: true, email: "ebl@pearlgulfline.example.com", ids: {}, modes: ["sea"] },
+  { id: "gma", kind: "carrier", name: b("Gulf Maritime Agencies Co.", "شركة الخليج للوكالات البحرية"), short: b("Gulf Maritime Agencies", "الخليج للوكالات البحرية"), country: "KW", city: b("Shuwaikh, Kuwait", "الشويخ، الكويت"), verified: "verified", member: true, email: "do@gulfmaritime.example.com", ids: { cr: "CR 214470" }, modes: ["sea"] },
+  // (the airlines' cargo handling agent: a maritime agency was offered as one, run C22)
+  { id: "sahraa", kind: "carrier", name: b("Al-Sahraa Air Cargo Services Co.", "شركة الصحراء لخدمات الشحن الجوي"), short: b("Al-Sahraa Air Cargo", "الصحراء للشحن الجوي"), country: "KW", city: b("Farwaniya, Kuwait", "الفروانية، الكويت"), verified: "verified", member: true, email: "imports@alsahraa-cargo.example.com", ids: { cr: "CR 301822" }, modes: ["air"] },
   // brokers
   { id: "mirqab", kind: "broker", name: b("Al-Mirqab Customs Brokerage", "المرقاب للتخليص الجمركي"), short: b("Al-Mirqab Brokerage", "المرقاب للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "desk@almirqab.example.com", ids: { cr: "CR 301877", brokerLicence: "CB-2231" } },
   { id: "bahar", kind: "broker", name: b("Al-Bahar Clearing Services", "البحر لخدمات التخليص"), short: b("Al-Bahar Clearing", "البحر للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "ops@albaharclearing.example.com", ids: { brokerLicence: "CB-1874" } },
@@ -71,9 +73,13 @@ const PEOPLE: Person[] = [
   { id: "p-bader", org: "wafra", name: b("Bader Al-Azmi", "بدر العازمي"), role: b("Air freight", "الشحن الجوي"), admin: true, email: "bader@alwafra.example.com" },
   { id: "p-pearl", org: "pearl", name: b("Anita Rao", "أنيتا راو"), role: b("Documentation", "المستندات"), admin: true, email: "ebl@pearlgulfline.example.com" },
   { id: "p-gma", org: "gma", name: b("Yaqoub Al-Saleh", "يعقوب الصالح"), role: b("Delivery orders", "أذونات التسليم"), admin: true, email: "do@gulfmaritime.example.com" },
+  { id: "p-sahraa", org: "sahraa", name: b("Hessa Al-Enezi", "حصة العنزي"), role: b("Import counter", "شباك الاستيراد"), admin: true, email: "imports@alsahraa-cargo.example.com" },
   { id: "p-khalid", org: "mirqab", name: b("Khalid Al-Mirqab", "خالد المرقاب"), role: b("Licensed broker", "مخلّص مرخّص"), admin: true, email: "khalid@almirqab.example.com", licence: "CB-2231-01" },
   { id: "p-mona", org: "mirqab", name: b("Mona Al-Kandari", "منى الكندري"), role: b("Declarations", "البيانات"), email: "mona@almirqab.example.com" },
   { id: "p-ravi", org: "mirqab", name: b("Ravi Menon", "رافي مينون"), role: b("Port representative", "مندوب الميناء"), email: "ravi@almirqab.example.com" },
+  // (a brokerage registered on Sila has the person who registered it, its papers under review or not: Al-Fanar had none,
+  // so a shipment named to it could never be accepted; run C6, 14 December)
+  { id: "p-nasser", org: "fanar", name: b("Nasser Al-Fanar", "ناصر الفنار"), role: b("Licensed broker", "مخلّص مرخّص"), admin: true, email: "nasser@alfanar-clear.example.com", licence: "CB-2417-01" },
   { id: "p-ali", org: "bahar", name: b("Ali Al-Bahar", "علي البحر"), role: b("Licensed broker", "مخلّص مرخّص"), admin: true, email: "ali@albaharclearing.example.com", licence: "CB-1874-01" },
   { id: "p-noura", org: "kgac", name: b("Noura Al-Mutairi", "نورة المطيري"), role: b("Officer · Pre-arrival desk, all posts", "موظفة جمركية · مكتب ما قبل الوصول، كل المراكز"), email: "n.almutairi@customs.example.com" },
   { id: "p-enezi", org: "kgac", name: b("Abdullah Al-Enezi", "عبدالله العنزي"), role: b("Officer · inspection, Shuwaikh", "موظف جمركي · المعاينة، الشويخ"), email: "a.alenezi@customs.example.com", post: "shuwaikh" },
@@ -471,8 +477,8 @@ function seedWorld(nowIso: string): State {
   const tiles = (id: string) => ({ models: ["60×60 matt"], qty: id === "SF-26-0353" ? 9600 : 7200 });
   for (const id of ["SF-26-0353", "SF-26-0416"]) for (const l of [...(doc(id, "INV")?.lines ?? []), ...(doc(id, "PL")?.lines ?? [])]) l.model = tiles(id).models[0];
   const r53 = doc("SF-26-0353", "KTIR"), r16 = doc("SF-26-0416", "KTIR");
-  if (r53) Object.assign(r53, { number: "BV-ES-26-1187", inspectedAt: at(-50, 10), covers: tiles("SF-26-0353"), ter: { number: "BV-TER-ES-25-2207", tested: at(-300) } });
-  if (r16 && r53) Object.assign(r16, { number: r53.number, inspectedAt: r53.inspectedAt, covers: r53.covers, ter: r53.ter });
+  if (r53) Object.assign(r53, { number: "BV-ES-26-1187", body: "Bureau Veritas", inspectedAt: at(-50, 10), covers: tiles("SF-26-0353"), ter: { number: "BV-TER-ES-25-2207", tested: at(-300) } });
+  if (r16 && r53) Object.assign(r16, { number: r53.number, body: r53.body, inspectedAt: r53.inspectedAt, covers: r53.covers, ter: r53.ter });
   for (const l of [...(doc("SF-26-0415", "INV")?.lines ?? []), ...(doc("SF-26-0415", "PL")?.lines ?? [])]) l.model = "205/55 R16";
 
   // the agencies' side: PAI checked the tyres' documents and plans an inspection at the port; PAFN planned samples of
@@ -563,7 +569,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   if (throughBanks(d)) { s.originals = { how: "bank" }; if (d.exporter) s.presentConsent = { at: s.createdAt, by: signer(d.exporter) }; }
   if (d.shared) {
     s.customs.shared = true; s.customs.sharedAt = s.createdAt; s.customs.sharedBy = signer(d.importer);
-    addEvent(s, s.createdAt, renderBi(msg("history.shareOpened.1", { name: { text: POSTS[s.post].name } })), imp.short, "gov");
+    addEvent(s, s.createdAt, renderBi(msg("history.shareOpened.1", { name: { post: s.post } })), imp.short, "gov");
   }
   for (const sub of d.submit) {
     let it = s.checklist.find((i) => i.type === sub.type);

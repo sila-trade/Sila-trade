@@ -2,12 +2,23 @@ import fs from "node:fs";
 import { COMMANDS } from "@core/actions";
 import { afterFilingOn, agenciesAct, agenciesOn, agencyPreview, clock, eblOn, fabricating, inSandbox } from "@core/env";
 import { REGISTRY } from "../src/core/registry";
+import { COLLS, rowsOf } from "../src/core/rows";
+import * as SCHEMA from "../src/db/schema";
+import { getTableColumns, getTableName, is } from "drizzle-orm";
+import { PgTable } from "drizzle-orm/pg-core";
+import type { State } from "@core/types";
 
 // With SILA_RECORD=<dir> (walk-commands.test.ts): every command a rules test uses, the walks' among them, records its
 // first successful use, with the whole state just before it, for the server to run again from the same state. Loaded as
 // a setup file for that run alone (vitest.config.ts, only with SILA_RECORD).
 
 const RECORD = process.env.SILA_RECORD;
+/** Every row of the state has what its table requires (a column the database holds as not null: server/src/db/schema.ts). */
+const REQUIRED = new Map((Object.values(SCHEMA) as unknown[]).filter((x) => is(x, PgTable)).map((x) => [getTableName(x as PgTable), Object.values(getTableColumns(x as PgTable)).filter((c) => c.notNull && !c.hasDefault).map((c) => c.name)]));
+const holdable = (st: State) => COLLS.filter((coll) => coll.key !== "posts").every((coll) => [...rowsOf(st, coll).values()].every((row) => {
+  const cols = coll.cols(row as never, { st });
+  return (REQUIRED.get(coll.table) ?? []).every((name) => !(name in cols) || (cols[name] !== undefined && cols[name] !== null));
+}));
 if (RECORD) {
   const all = COMMANDS as unknown as Record<string, (...a: unknown[]) => unknown>;
   for (const [name, f] of Object.entries(all)) {
@@ -18,7 +29,9 @@ if (RECORD) {
       const spec = (REGISTRY as Record<string, { args: { safeParse: (v: unknown) => { success: boolean } } } | undefined>)[name];
       // (nor one a test made with the demo's stand-ins on, `fabricate`: the server runs without them, as hosted does, and
       // refuses what only they allow, a paper renewed without its file; which test came first differed between machines)
-      if (fs.existsSync(out) || fabricating() || (spec && !spec.args.safeParse(a.slice(2)).success)) return f(...a);
+      // (nor one from a state the server couldn't hold: a test's made-up row missing what its table requires, a bank
+      // set without its seller; which test came first differs from run to run, 18 December)
+      if (fs.existsSync(out) || fabricating() || (spec && !spec.args.safeParse(a.slice(2)).success) || !holdable(a[0] as State)) return f(...a);
       const before = JSON.stringify({ name, actor: a[1] ?? null, args: a.slice(2), now: clock(),
         env: { agenciesAct: agenciesAct(), agencies: agenciesOn(), afterFiling: afterFilingOn(), ebl: eblOn(), sandbox: inSandbox(), agencyPreview: agencyPreview() }, state: a[0] });
       // (never the demo's stand-ins, `fabricate`: both runs take the server's own setting, as hosted does)

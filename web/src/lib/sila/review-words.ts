@@ -1,7 +1,8 @@
-import { msg, renderBi, fragment, counted } from "./msg";
+import { msg, renderBi, fragment, counted, type MsgCtx } from "./msg";
 import type { Bi } from "../i18n";
 import type { reviewSummary } from "./review";
 import type { State } from "./types";
+import { catalogued } from "./catalogued";
 
 // What Sila's reviewer reads on a company's or a broker's application (app/admin/verifications/page.tsx): who is still
 // completing one, what Sila's checks found, what is to check by hand, and what a high finding asks of the reviewer, as
@@ -13,10 +14,10 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** Applications still being completed, folded to one line. */
 export const stillCompletingWords = (n: number): Bi => renderBi(msg("review.stillCompleting", { n: { n } }));
 /** What an application still being completed lacks: a supplier its checklist, a Kuwaiti company its papers. */
-export const stillToGiveWords = (supplier: boolean, papersLeft: number): Bi => supplier ? b("hasn't given its checklist yet", "لم تقدّم قائمتها بعد")
+export const stillToGiveWords = (supplier: boolean, papersLeft: number): Bi => supplier ? catalogued("reviewWords.t1")
   : fragment(msg("reviewWords.stillToGiveWords.1", { count: counted("paper", papersLeft) }));
 /** A broker's own licence, confirmed for the person. */
-export const brokerLicenceWords = (person: Bi): Bi => fragment(msg("reviewWords.brokerLicenceWords.1", { person: { text: person, owns: true } }));
+export const brokerLicenceWords = (st: MsgCtx["st"], person: string): Bi => fragment(msg("reviewWords.brokerLicenceWords.1", { person: { person, owns: true } }), { st });
 /** Another company on Sila by the same name: the same one twice, or one passing as another. */
 export const sameNameWords = (other: Bi): Bi => fragment(msg("review.sameNameLine.1", { v: { text: other } }));
 /** A paper Sila can't check with its issuer, checked by the reviewer: who, and when. */
@@ -28,6 +29,7 @@ export const checkedWithIssuerWords = (st: Pick<State, "people">, done: { by: st
 export const checkPapersWords = (papers: Bi[]): Bi => renderBi(msg("review.checkPapers", { papers: { list: papers.map((p) => ({ text: p })), join: "bare" } }));
 /** Verifying over a high finding: the reviewer says why, on the record with their name. */
 export const highFindingsWords = (n: number): Bi => renderBi(msg("review.highFindings", { n: { n } }));
+export const unscreenedWords = (): Bi => renderBi(msg("review.unscreened"));
 
 /** Sila's checks on an application in one line: what weighs high, medium, is to check by hand, still coming, passed. */
 export function reviewLineWords(n: ReturnType<typeof reviewSummary>): Bi {

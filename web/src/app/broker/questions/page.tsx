@@ -1,9 +1,11 @@
 "use client";
+import { needOf } from "@/lib/sila/ui-words";
+import { openTone } from "@/lib/sila/tones";
 import { canReplyQuestion } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
 import { MessageSquareReply, ShieldQuestion } from "lucide-react";
-import { Badge, btn, Card, cx, Empty, field, PageHeader, tap } from "@/components/ui";
+import { Badge, btn, Card, cx, Empty, field, PageHeader, tap, Btn } from "@/components/ui";
 import { useSay } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
 import { questionTexts } from "@/lib/sila/catalog";
@@ -52,7 +54,7 @@ function Questions({ me }: { me: Me }) {
                     <Link href={`/broker/file/?id=${s.id}`} className={cx(tap, "ltr font-mono text-[12px] text-accent-text hover:underline")}>{s.id}</Link>
                     <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })}{say(BROKER_QUESTIONS_UI.text)}{row.asker && L(row.asker)} · {fmtDate(q.at, lang, true)}</span>
                     {row.about && <span className="text-faint">· {L(row.about)}</span>}
-                    {row.state && <Badge tone={row.data.open ? "warn" : "ok"} className="ms-auto">{say(row.state)}</Badge>}
+                    {row.state && <Badge tone={openTone(row.data.open)} className="ms-auto">{say(row.state)}</Badge>}
                   </div>
                   <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
                   {row.waiting && <p className="mt-1 text-[12px] text-muted">{say(row.waiting)}{row.due && <> · {say(row.due)}</>}</p>}
@@ -61,7 +63,7 @@ function Questions({ me }: { me: Me }) {
                     <div className="mt-2 flex gap-2">
                       <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={say(BROKER_QUESTIONS_UI.reply)} placeholder={owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answerInWords)} className={cx(field, "py-2")} />
                       <AttachDoc s={s} st={st} org={me.org.id} value={attach[q.id] ?? ""} onChange={(id) => setAttach({ ...attach, [q.id]: id })} />
-                      <button disabled={!reply[q.id]?.trim()} onClick={async () => { const v = reply[q.id].trim(); if (await replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }, attach[q.id] || undefined)) { setReply((r) => ({ ...r, [q.id]: "" })); setAttach((x) => ({ ...x, [q.id]: "" })); } }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answer)}</button>
+                      <Btn wait={needOf([[!reply[q.id]?.trim(), BROKER_QUESTIONS_UI.reply]])} ask onClick={async () => { const v = reply[q.id].trim(); if (await replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }, attach[q.id] || undefined)) { setReply((r) => ({ ...r, [q.id]: "" })); setAttach((x) => ({ ...x, [q.id]: "" })); } }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answer)}</Btn>
                     </div>
                   )}
                 </li>

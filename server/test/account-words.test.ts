@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companyPapersWords, deviceZoneWords, emailLinkSentWords, keyDatesWords } from "@core/account-words";
+import { companyPapersWords, deviceZoneWords, emailLinkSentWords, keyDatesWords, paperReplacesWords } from "@core/account-words";
 import { fmtDate } from "../../web/src/lib/format";
 
 // What a person's own account page says, from the rules core (account-words.ts): the company's papers by its kind, an
@@ -20,5 +20,12 @@ describe("the account page's words", () => {
     expect(deviceZoneWords("Asia/Kuwait")).toEqual({ en: "Your device's (Asia/Kuwait)", ar: "منطقة جهازكم (Asia/Kuwait)" });
     expect(deviceZoneWords("America/New_York").en).toBe("Your device's (America/New York)");
     expect(deviceZoneWords(undefined).en).toBe("Your device's");
+  });
+
+  it("a renewed paper replaces the one on file where its holder uses it: a broker's on its clients' files, never \"your broker\" (run C16)", () => {
+    expect(paperReplacesWords("broker").en).toBe("It replaces the current one on your clients' open files. The old one stays on the record.");
+    expect(paperReplacesWords("trading").en).toMatch(/for your open shipments and your broker\./);
+    expect(paperReplacesWords("bank").en).not.toMatch(/broker/);
+    expect(paperReplacesWords("broker").ar).not.toMatch(/مخلّصكم/);
   });
 });

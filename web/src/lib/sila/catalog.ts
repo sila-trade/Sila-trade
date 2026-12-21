@@ -1,16 +1,17 @@
 import { fragment, msg } from "./msg";
 import { spellOut } from "./spell";
 import { eblOn } from "./env";
-import { type Bi, lowerFirst, termsIn } from "../i18n";
+import { type Bi, listIn, lowerFirst, termsIn } from "../i18n";
 import { ISO_COUNTRIES } from "./countries";
+import { PLACE_AR } from "./place-names";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
 import { goodsRules } from "./regulation/checklist";
-import { houseAgentName, modeTerms } from "./mode-words";
+import { type Carried, houseAgentName, modeTerms, termOf } from "./mode-words";
 import { ANTI_DUMPING, namedOrigins } from "./regulation/antidumping";
 import type { BlKind, CheckState, ChecklistItem, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
-import { financeable } from "./types";
+import { financeable, SALES } from "./types";
 import { latinDigits } from "./paper-number";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -25,14 +26,14 @@ export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name
  * A document as it is, where its own copy is shown (a bank's lists, a set's cover sheet): a certificate of origin by the
  * form its sender gave it (the GCC's, the Arab one under GAFTA, or a general one), which needn't be the one the file's
  * checklist asked for (a general certificate sent where the GCC's was asked: the origin check says what that means);
- * any other document as docOn names it. `t`: the type to name when there is no copy yet.
+ * any other document as docNamed names it on its file. `t`: the type to name when there is no copy yet.
  */
-export function docAs(s: Parameters<typeof docOn>[0], d: { type: DocType; form?: "gcc" | "arab" | "general" } | undefined, t: DocType = "OTHER"): Bi {
-  const rule = d?.type === "COO" ? (d.form === "gcc" ? "O-COO-GCC" : d.form === "arab" ? "O-COO-ARAB" : undefined) : undefined;
+export const docAs = (s: OnFile, d: { id?: string; type: DocType; form?: "gcc" | "arab" | "general" } | undefined, t: DocType = "OTHER"): Bi => {
+  if (!d) return docOn(s, t);
   // (a certificate not stated to be the GCC's or the Arab one is a general one, whatever the file asked for)
-  if (d?.type === "COO") return (rule && RULES.find((r) => r.id === rule)?.label) || DOC.COO.name;
-  return docOn(s, d?.type ?? t);
-}
+  const rule = d.type === "COO" ? (d.form === "gcc" ? "O-COO-GCC" : d.form === "arab" ? "O-COO-ARAB" : undefined) : undefined;
+  return d.type === "COO" ? (rule && RULES.find((r) => r.id === rule)?.label) || DOC.COO.name : docNamed(s, d);
+};
 
 /** A checklist item's document by the name its rule gives it (the GCC certificate of origin), else by its kind: what a
  * further supplier's copy of it is numbered from ("GCC certificate of origin 2"). */
@@ -68,13 +69,13 @@ export const docRef = (name: Bi, number?: string): Bi => (number?.trim() ? fragm
 export type OnFile = (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; transit?: true; financing?: Shipment["financing"]; checklist?: FileRow[] }) | null | undefined;
 
 /**
- * One document named on its file: as its type is (docOn), but an agency's approval by its own row, as a file asking
- * two agencies for theirs holds one row for each (the declaration sheet's permits, the checks' documents, the documents
- * attached one by one).
+ * One document named on its file: as its type is (docOn), but an agency's approval, or one Sila doesn't know by its
+ * kind, by the row it was asked by, as a file asking two agencies for theirs holds one row for each (the declaration
+ * sheet's permits, the checks' documents, the documents attached one by one). The notice that sends it and the history
+ * line that records it read this too; a copy as presented reads by docAs.
  */
-export function docNamed(s: OnFile, d: { id: string; type: DocType }, form: "name" | "short" = "name"): Bi {
-  // (an agency's document, or one Sila doesn't know by its kind, by the name it was asked by)
-  const own = d.type === "AGENCY" || d.type === "OTHER" ? s?.checklist?.find((i) => i.doc === d.id && i.label)?.label : undefined;
+export function docNamed(s: OnFile, d: { id?: string; type: DocType }, form: "name" | "short" = "name"): Bi {
+  const own = d.id && (d.type === "AGENCY" || d.type === "OTHER") ? s?.checklist?.find((i) => i.doc === d.id && i.label)?.label : undefined;
   return own ?? docOn(s, d.type, form);
 }
 
@@ -92,6 +93,9 @@ export function docOn(s: OnFile, t: DocType, form: "name" | "short" = "name"): B
   const asked = askedName(s?.checklist, t);
   if (asked) return asked;
   if (s?.mode === "sea" && s.billKind === "swb" && (t === "BL" || t === "EBL")) return DOC.SWB[form];
+  // (and an eBL file's bill by its own name, as the order and the key facts name it: run C10, "Bill of lading" on the row
+  // of a file whose order read "electronic bill of lading (eBL)")
+  if (s?.mode === "sea" && s.billKind === "ebl" && !s.bulk && t === "BL") return DOC.EBL[form];
   // bulk on a chartered vessel: the bill of lading is subject to the charter party (UCP 600 Art. 22)
   // under one bill from origin: whatever form the forwarder issues it on (FIATA's FBL, usually)
   if (s?.multimodal && t === "FBL") return form === "short" ? { en: "Multimodal B/L", ar: "سند الشحن متعدد الوسائط" } : { en: "Multimodal bill of lading", ar: "سند الشحن متعدد الوسائط" };
@@ -100,7 +104,7 @@ export function docOn(s: OnFile, t: DocType, form: "name" | "short" = "name"): B
   // the bank, having paid under its credit, sells the goods to the importer under the Murabaha it granted, or releases
   // them against its trust receipt: that is the document it sends (bank.ts requestName)
   // (as bank.ts financedBy: under a credit, or a collection against payment)
-  const fin = t === "BANKADV" && s && financeable(s) && financingGranted(s) ? financingKind(s) : undefined;
+  const fin = t === "BANKADV" && s && financeable(s) && financingGranted(s) && financingShown(s) ? financingKind(s) : undefined;
   if (fin === "murabaha") return { en: "Murabaha contract", ar: "عقد المرابحة" };
   if (fin === "trust_receipt") return { en: "Trust receipt", ar: "إيصال الأمانة" };
   // the bank's request to the importer is for acceptance of the draft under documents against acceptance
@@ -233,15 +237,6 @@ export const DECL_STATE: Record<DeclState, { label: Bi; tone: Tone }> = {
   released: { label: b("Released", "تم الإفراج"), tone: "ok" },
 };
 
-export const MODE: Record<Mode, Bi> = { sea: b("Sea", "بحري"), air: b("Air", "جوي"), land: b("Land", "بري") };
-/** How the goods travel, as a route says it: by sea to a GCC port and on by truck under one multimodal bill is "Sea and
- * land", never "Land" alone; the mode at the border, as the declaration states it, stays the file's (MODE). Manual run
- * 8, M119: the supplier's order read "Land from China to Salmi border". */
-// (into a Kuwaiti port or the airport under one multimodal bill, the legs before the last are the forwarder's to choose:
-// "Multimodal", the port or the airport named after it)
-export const travelsBy = (s: { mode: Mode; multimodal?: boolean }): Bi => (!s.multimodal ? MODE[s.mode] : s.mode === "land" ? b("Sea and land", "بحري وبري") : b("Multimodal", "متعدد الوسائط"));
-/** How the goods travel, as a sentence says it ("by sea"). */
-export const MODE_WAY: Record<Mode, Bi> = { sea: b("by sea", "بحراً"), air: b("by air", "جواً"), land: b("by road", "براً") };
 /** Who issues the delivery order at arrival, by mode: the line's shipping agent at the port, the airline's cargo agent
  * at the airport; by land the truck delivers to the consignee, with no agent. */
 export const AGENT_NAME: Record<Exclude<Mode, "land">, Bi> = { sea: modeTerms("sea").theAgent, air: modeTerms("air").theAgent };
@@ -251,13 +246,13 @@ export const hasAgent = (m: Mode): m is "sea" | "air" => m !== "land";
  * airline's cargo agent at the airport) or, under a forwarder's house bill, the forwarder's own agent there, which takes
  * the goods from the carrier against the master bill and releases them against the house bill (engine.ts underHouseBill).
  */
-export const agentPart = (m: Mode, house = false) => msg("part.agent", { as: { key: house ? "house" : m === "air" ? "air" : "sea" },
+export const agentPart = (m: Carried, house = false) => msg("part.agent", { as: { key: house ? "house" : "carrier" }, agent: termOf(m, "theAgent"),
   // (by road, the carrier's agent where the goods cross: no port to name)
   houseAgent: { text: houseAgentName(m) } });
-export const agentName = (m: Mode, house = false): Bi => fragment(agentPart(m, house));
+export const agentName = (m: Carried, house = false): Bi => fragment(agentPart(m, house));
 /** The agent's role on a file, as a party list names it: the line's shipping agent at a port, the airline's cargo agent at the airport. */
 /** The carrier's agent where the goods arrive, by mode (mode-words.ts: one vocabulary). */
-export const agentRole = (m: Mode): Bi => modeTerms(m).agent;
+export const agentRole = (m: Carried): Bi => modeTerms(m).agent;
 
 /**
  * The kinds of package goods are counted in, by their UN/ECE Recommendation 21 codes (the codes customs declarations
@@ -311,7 +306,7 @@ export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice,
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
 import { fromQuestion, questionAnswer, questionThread } from "./rows";
 import { declStage, filedInCustoms, releaseOf } from "./declared";
-import { financingGranted, financingKind } from "./money";
+import { financingGranted, financingKind, financingShown } from "./money";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */
 // (`customs`: customs at the post as a party, its one name in every list and sentence)
@@ -369,11 +364,42 @@ export function openingPlace(terms: string, mode: Mode, post: string, importer?:
   return at && at.mode === mode ? { place: at.name, ...(at.locode ? { locode: at.locode } : {}) } : undefined;
 }
 /** The file's delivery terms as each reader reads them: a place Sila filled in both languages, any other as written. */
-export const termsWords = (s: { incoterm?: string; termsPlace?: Bi }): Bi => {
+export const termsWords = (s: { incoterm?: string; termsPlace?: Bi; origin?: { place?: Bi; locode?: string } }): Bi => {
   const t = s.incoterm ?? "", { rule, place } = incotermOf(t);
   // (the terms as the contract writes them: not spelt out as a sentence is)
-  return { en: t, ar: s.termsPlace && rule && place === s.termsPlace.en ? `${rule} ${s.termsPlace.ar}` : termsIn(t, "ar") };
+  if (s.termsPlace && rule && place === s.termsPlace.en) return { en: t, ar: `${rule} ${s.termsPlace.ar}` };
+  // (a place of Kuwait's by the posts' own Arabic names, the one table of them: the list termsIn kept by hand lacked
+  // Doha, "CIF Doha" on an Arabic screen, 15 December; then the trade's other places, then the file's own origin)
+  const post = rule && place ? postTerms(rule, place) : undefined;
+  if (post) return { en: t, ar: post };
+  const ar = termsIn(t, "ar");
+  return { en: t, ar: ar !== t || !rule || !place ? ar : originTerms(rule, place, s.origin) ?? t };
 };
+/** Terms whose named place is one of Kuwait's posts, by its name or its bare name ("Shuwaikh Port", "Shuwaikh"), with
+ * the country after it if given: all or nothing, as termsIn. */
+function postTerms(rule: string, place: string): string | undefined {
+  const bare = (x: string) => x.toLowerCase().replace(/\s+(port|border|border post|international airport)$/, "").trim();
+  const parts = place.split(/,\s*/).map((p) => {
+    const post = Object.values(POSTS).find((x) => x.name.en.toLowerCase() === p.toLowerCase() || bare(x.name.en) === p.toLowerCase());
+    if (post) return post.name.en.toLowerCase() === p.toLowerCase() ? post.name.ar : post.name.ar.replace(/^(ميناء|منفذ|مطار) /, "").replace(/ الدولي$/, "");
+    return Object.values(COUNTRY).find((c) => c.en.toLowerCase() === p.toLowerCase())?.ar;
+  });
+  return parts.length && parts.every(Boolean) && !!Object.values(POSTS).find((x) => [x.name.en.toLowerCase(), bare(x.name.en)].includes(place.split(/,\s*/)[0].toLowerCase())) ? `${rule} ${listIn(parts, "ar", { and: false })}` : undefined;
+}
+/** Terms whose named place is the file's own origin, known by its code, in Arabic with its country: "FOB Kwinana,
+ *  Australia" is "FOB كوينانا، أستراليا" (run C7). All or nothing, as termsIn: a part it can't name keeps them as written. */
+function originTerms(rule: string, place: string, origin?: { place?: Bi; locode?: string }): string | undefined {
+  const bare = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  // (the origin's Arabic name as the file keeps it, set from its country's list; else the trade's own table: run C16)
+  const kept = origin?.place?.ar && /[\u0600-\u06FF]/.test(origin.place.ar) ? origin.place.ar : undefined;
+  const [first, ...rest] = place.split(/,\s*/), at = origin?.locode ? kept ?? PLACE_AR[origin.locode] : undefined;
+  if (!at || !origin?.place || bare(first) !== bare(origin.place.en)) return undefined;
+  const more = rest.map((r) => Object.values(COUNTRY).find((c) => bare(c.en) === bare(r))?.ar);
+  // (each part in its place, the commas Arabic, as termsIn writes them)
+  const said = [at, ...more];
+  let k = 0;
+  return more.every(Boolean) ? `${rule} ${place.replace(/\s*([^,]+)/g, () => said[k++]!).replace(/,/g, "، ")}` : undefined;
+}
 
 /** Every country in ISO 3166-1, with the short names Sila uses for the ones it sees most. */
 export const COUNTRY: Record<string, Bi> = {
@@ -593,7 +619,7 @@ export const RULES: Rule[] = [
   // the sale's terms first: the bank issues a credit on the applicant's application with the supplier's proforma; paid
   // in advance, the importer pays against it
   // the deal comes first whatever the payment (docs/build/TRADE-FLOWS.md S3): the seller's shipping documents follow it
-  { id: "P-PROFORMA", layer: "payment", type: "PROFORMA", owner: "exporter", due: "before_shipping", when: { payments: ["lc", "advance", "cad", "open"] }, active: true, source: b("The sale's terms; under a credit, ICC Uniform Customs and Practice for Documentary Credits (UCP 600) and Kuwaiti banks' credit application forms; under a collection, the terms the ICC Uniform Rules for Collections (URC 522) work on", "شروط البيع؛ وفي الاعتماد، الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) ونماذج طلب فتح الاعتماد لدى البنوك الكويتية؛ وفي التحصيل، الشروط التي تعمل بها القواعد الموحدة للتحصيل (URC 522)"),
+  { id: "P-PROFORMA", layer: "payment", type: "PROFORMA", owner: "exporter", due: "before_shipping", when: { payments: SALES }, active: true, source: b("The sale's terms; under a credit, ICC Uniform Customs and Practice for Documentary Credits (UCP 600) and Kuwaiti banks' credit application forms; under a collection, the terms the ICC Uniform Rules for Collections (URC 522) work on", "شروط البيع؛ وفي الاعتماد، الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) ونماذج طلب فتح الاعتماد لدى البنوك الكويتية؛ وفي التحصيل، الشروط التي تعمل بها القواعد الموحدة للتحصيل (URC 522)"),
     note: b("The goods, quantities, prices, the Incoterm and the payment term: the importer applies for its credit, pays in advance, or has its bank collect, against it", "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: يطلب المستورد اعتماده، أو يدفع مقدّماً، أو يحصّل بنكه، بموجبها") },
   // paid in advance: the importer's bank's confirmation of the transfer it sent against the proforma, which the seller
   // traces the payment with; the seller ships once the money is in its account (an MT103 shows the transfer was sent,
@@ -750,7 +776,8 @@ export function entryKind(t: DocType): EntryKind | undefined {
   if (g.sea.includes(t) || g.air.includes(t) || g.road.includes(t)) return "transport";
   if (g.transit.includes(t)) return "transit";
   if (g.certificate.includes(t)) return "certificate";
-  if (g.charges.includes(t)) return "charges";
+  // (a repairer's invoice reads as a charge does: its number, date, currency and total; run C28)
+  if (g.charges.includes(t) || t === "REPAIR") return "charges";
   if (g.paper.includes(t)) return "paper";
   if (t === "LC") return "credit";
   return undefined;

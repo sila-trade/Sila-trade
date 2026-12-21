@@ -13,12 +13,13 @@ import { Done, Problem, problemText, useSay, useTx } from "@/components/live/aut
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { Badge, btn, Card, cx, field, Select, useConfirm } from "@/components/ui";
+import { Badge, btn, Card, cx, field, Select, useConfirm, Btn } from "@/components/ui";
 import { DeleteAccountCard } from "@/components/sila/close-account";
 import { deviceZoneWords, emailLinkSentWords, emailUntilWords, removePasskeyWords, revokeKeyWords, tooManyKeysWords } from "@/lib/sila/account-words";
 import { type AccountCredentials as Credentials, type AccountKey as ApiKey, type AccountPage, accountPage, apiKeysCard, KEY_ACCESS } from "@/lib/sila/account-page";
 import { A_ACCOUNT_UI } from "@/lib/sila/account-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
+import { keyFor } from "@/lib/live/keys";
 
 /** A sentence the rules core says (account-words.ts), in the reader's language. */
 
@@ -140,7 +141,7 @@ export default function Account() {
               <p className="mt-1 text-[13px] text-muted">{say(page.daily.sub)}</p>
             </div>
             <label className="flex cursor-pointer items-center gap-2 text-[13.5px]">
-              <input type="checkbox" checked={page.daily.on} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: `daily-${Date.now()}` }).then(() => { setProblem(null); return refreshMe(); }).catch((e) => setProblem(problemText(e, tx)))} className="size-4 accent-sea-500" />
+              <input type="checkbox" checked={page.daily.on} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: keyFor("setDigest", [e.target.checked, "daily"]) }).then(() => { setProblem(null); return refreshMe(); }).catch((e) => setProblem(problemText(e, tx)))} className="size-4 accent-sea-500" />
               {say(A_ACCOUNT_UI.sendIt)}
             </label>
           </Card>
@@ -281,7 +282,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
       )}
 
       {form === null ? (
-        <button type="button" disabled={card.rows.length >= max} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.secondary, "mt-4")}><KeySquare className="size-4" />{say(A_ACCOUNT_UI.createAKey)}</button>
+        <Btn type="button" wait={card.rows.length >= max && A_ACCOUNT_UI.keysFull} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.secondary, "mt-4")}><KeySquare className="size-4" />{say(A_ACCOUNT_UI.createAKey)}</Btn>
       ) : (
         <div className="mt-4 space-y-3 rounded-xl border border-line p-4">
           <label className="block text-[13px]">
@@ -306,7 +307,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
           </label>
           <p className="text-[12px] text-muted">{say(card.formNote)}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={!form.name.trim()} onClick={() => void ask()} className={btn.primary}>{say(A_ACCOUNT_UI.signInAgainAndCreate)}</button>
+            <Btn type="button" wait={needOf([[!form.name.trim(), A_ACCOUNT_UI.name]])} onClick={() => void ask()} className={btn.primary}>{say(A_ACCOUNT_UI.signInAgainAndCreate)}</Btn>
             <button type="button" onClick={() => { setForm(null); setProblem(null); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
@@ -361,7 +362,7 @@ function EmailCard({ current, card }: { current: string; card: AccountPage["emai
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={say(A_ACCOUNT_UI.newEMail)} className={cx(field, "ltr min-w-[240px] flex-1")} />
-          <button type="button" disabled={!ok} onClick={() => void send()} className={btn.primary}>{say(A_ACCOUNT_UI.sendTheLink)}</button>
+          <Btn type="button" wait={needOf([[!ok, A_ACCOUNT_UI.newEMail]])} ask onClick={() => void send()} className={btn.primary}>{say(A_ACCOUNT_UI.sendTheLink)}</Btn>
           <button type="button" onClick={() => { setV(null); setProblem(null); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </div>
       )}

@@ -5,6 +5,32 @@ shown either walked or out of reach. This is where it stands after the release o
 below, with the turn that would walk it.
 
 
+
+## The floor after release run 474 (20 December)
+
+Release run 474 found 83 floors missed, after Phase 2 of the rollout plan moved every sentence of the core into the
+message catalogue (`msg-catalogue.ts`): the word files kept their formulas but lost the sentences built beside them, so
+each formula a screen alone calls weighs more in a smaller file. Closed at the formulas: the ones behind the largest drops
+are tested on what the screen says (`server/test/screen-formulas-2.test.ts`: a bill's form waiting on its fields, why a
+link opens nothing, the rules of sale offered on opening by each transport and to a broker for its client, the screens'
+small words, the commercial set, who cancelled a file, a price against Kuwait's import price, and a message built one
+language at a time leaving no gap), and two functions nothing called were deleted (`collectingBankLine`, `stepWords`,
+with the one message only it used). The 70 floors still under fell to what the tests reach now, less half a point;
+the largest: `party-words.ts` functions 99.5 → 66.1 (its helper called only by the eBL's "checking" state),
+`valuation.ts` functions 87 → 77.2, `review-words.ts` functions 76.4 → 68.7. `site-words.ts` holds the public site's
+words, read by the site's pages alone, and leaves the floor; `catalogued.ts` and `desks.ts`, new in Phase 2, have theirs.
+
+## The floor after release run 468 (16 December)
+
+Release run 468 found the core tests reaching less of eleven files. Each was closed by tests on the formulas themselves
+(`server/test/screen-formulas.test.ts`, the many-seats page in `page-draw.test.ts`): the screens' formulas the batch
+added (a row's badge, the open documents by issuer, the seats page), the desks' standing, which testsOwed no longer
+calls now that it reads the agency's plan, and the papers page. `conformity.ts` lost a fallback no agency could reach
+(the groups of an agency without its own: every desk has them, and an agency on Sila is a desk, pinned in
+`conformity.test.ts`). One floor fell: `seed.ts` branches 87.7 → 86.8, because every example company has its people
+now (run C6 gave Al-Fanar its licensed broker), so the fallbacks for a company without anyone are not taken. Every
+other file's floor rose to what it reaches now, less half a point, and the three new files (`place-names.ts`,
+`reach.ts`, `tones.ts`) have theirs. A floor is the lower of two days' runs (CI's on 17 December, the machine's on the 16th) less half a point: the walks run on the day's clock, and `doc-words.ts` branches read 89.7 on one and 90.5 on the other.
 ## The floor once the act table leads every file outside the banks (24 November)
 
 Every step outside the banks is drawn from the act table now (`docs/build/PROCESS-MODEL.md`), not from `plan.ts`'s

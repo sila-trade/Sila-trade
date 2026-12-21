@@ -101,6 +101,15 @@ describe("one letter of credit over several shipments", () => {
     expect(runChecks(st, file(b)).find((c) => c.key === "credit")?.detail.en).toMatch(/USD 20,000 of the credit's USD 30,000 \(±10%\) is drawn on .*, leaving USD 13,000/);
   });
 
+  it("an invoice over the credit's amount, within its tolerance, is said within the amount and the tolerance (run C14)", () => {
+    const a = first({ tolerance: 5, toleranceLess: 5 });
+    invoice(a, 31200, "INV-T");
+    expect(runChecks(st, file(a)).find((c) => c.key === "credit")?.detail.en).toMatch(/invoice within USD 31,500 \(the credit's USD 30,000 and 5% more\)/i);
+    const b = first({ number: "ILC-26-10" });
+    invoice(b, 29000, "INV-U");
+    expect(runChecks(st, file(b)).find((c) => c.key === "credit")?.detail.en).toMatch(/invoice within USD 30,000(?! \()/i);
+  });
+
   it("a credit that doesn't allow partial shipments, or has expired, takes no further shipment", () => {
     const a = first({ partials: "not allowed" });
     expect(creditsToDraw(st, "gulf", "ningbo")).toEqual([]);

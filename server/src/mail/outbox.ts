@@ -127,7 +127,7 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
     // (a contact who gave the company's name as their own is greeted as the company, by its own name on Sila)
     const asOrg = !!person && !!org && [org.name.en, org.short.en].some((n) => n.trim().toLowerCase() === person.data.name.en.trim().toLowerCase());
     // (a brokerage invited by its e-mail alone goes by it until it registers: greeted without a name)
-    const to = person && !person.data.unnamed && !asOrg ? person.data.name : org && org.name.en !== org.email ? org.short : { en: "there", ar: "" };
+    const to = person && !person.data.unnamed && !asOrg ? person.data.name : org && org.name.en !== org.email ? org.short : { en: "", ar: "" };
     // (a supplier of several reads its own goods, as on its screen: its invoices' lines once sent)
     const own = ship?.suppliers?.length ? ship.checklist.filter((i) => i.type === "INV" && i.owner === m.to && rowDocId(i)).map((i) => rowDocId(i)!) : [];
     const docs = own.length ? Object.fromEntries((await pool.query<{ id: string; data: Doc }>("select id, data from docs where id = any($1)", [own])).rows.map((r) => [r.id, r.data])) : {};

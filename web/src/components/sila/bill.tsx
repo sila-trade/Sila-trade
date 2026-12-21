@@ -81,7 +81,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
               </tr>
             ))}
           </tbody>
-          <tfoot className="border-t border-line-strong font-semibold"><tr><td className="px-3 py-1.5" /><td className="px-3 py-1.5">{say(packagesWords(pkgs))}</td><td className="px-3 py-1.5 text-end tabular-nums">{n(gross)}</td><td /></tr></tfoot>
+          <tfoot className="border-t border-line-strong font-semibold"><tr><td className="px-3 py-1.5" /><td className="px-3 py-1.5">{say(packagesWords(pkgs, f.goods.map((g) => g.kind ?? "")))}</td><td className="px-3 py-1.5 text-end tabular-nums">{n(gross)}</td><td /></tr></tfoot>
         </table>
       </div>
       <div className="grid grid-cols-2 divide-x divide-line-strong border-t border-line-strong rtl:divide-x-reverse">
@@ -135,7 +135,7 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
             {titleFixed
               // (an amendment keeps the consignee as issued: shown fixed, as the shipper is)
               ? <div id="bl-consignee" className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13.5px]">{L(st.orgs[f.consignee]?.name ?? { en: "", ar: "" })}</div>
-              : <Select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value, ...(e.target.value === s.exporter ? { toOrder: true } : {}) })} className={field}>{consignees.map((id) => <option key={id} value={id}>{id === s.exporter ? say(shipperOrderWords(st.orgs[id].short)) : L(st.orgs[id].name)}{id === bank ? (s.payment === "lc" ? say(BILL_UI.theCreditSBank) : say(BILL_UI.theCollectingBank)) : ""}</option>)}</Select>}
+              : <Select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value, ...(e.target.value === s.exporter ? { toOrder: true } : {}) })} className={field}>{consignees.map((id) => <option key={id} value={id}>{id === s.exporter ? say(shipperOrderWords(st, id)) : L(st.orgs[id].name)}{id === bank ? (s.payment === "lc" ? say(BILL_UI.theCreditSBank) : say(BILL_UI.theCollectingBank)) : ""}</option>)}</Select>}
             {f.consignee === s.exporter ? <p className="mt-2 text-[12.5px] text-muted">{say(shipperOrderPath(s))}</p>
               : <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" disabled={titleFixed} checked={f.toOrder} onChange={(e) => set({ toOrder: e.target.checked })} className="size-4 accent-sea-500" />{say(BILL_UI.toTheOrderOfThe)}</label>}
             {/* (an amendment of an issued bill keeps its consignee and form: title passes as issued) */}
@@ -167,7 +167,7 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
           {inp("bl-voyage", say(SEA_BILL_FIELDS.voyage), f.voyage, (v) => set({ voyage: v.toUpperCase() }), { ltr: true })}
           {readOnly ? inp("bl-pol", say(SEA_BILL_FIELDS.portOfLoading), f.pol, () => {})
             : <PortPicker id="bl-pol" label={say(SEA_BILL_FIELDS.portOfLoading)} mode="sea" from={s.origin.from ?? s.origin.country} also={s.origin.country} code={f.polCode} name={f.pol}
-              onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} />}
+              onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} />}
           <div><label className={label} htmlFor="bl-pod">{say(SEA_BILL_FIELDS.portOfDischarge)}</label>
             <Select id="bl-pod" value={f.pod} onChange={(e) => set({ pod: e.target.value })} className={field}>{Object.entries(POSTS).filter(([, p]) => p.mode === "sea").map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</Select></div>
           {inp("bl-onboard", say(BILL_UI.shippedOnBoardDate), f.onBoard ? kwDay(f.onBoard) : "", (v) => set({ onBoard: v ? onDay(f.onBoard || s.etd, v) : "" }), { type: "date" })}

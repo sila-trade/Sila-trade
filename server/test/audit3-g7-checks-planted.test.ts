@@ -95,6 +95,18 @@ describe("G7: each check planted in a walk and seen to fire", () => {
     expect(check(id, "licence")?.state ?? "pass").not.toBe("fail");
   });
 
+  it("licence: renewed from the file, as a new version of the copy it shows, it is renewed on the account and the file passes (run C14)", () => {
+    const id = open({ codes: ["940542000000"] });
+    COMMANDS.renewPaper(st, imp, "IL", pdf("il1"), { number: "IL-2026-118835", date: "2026-09-29", validUntil: "2026-11-05" } as never);
+    expect(check(id, "licence")).toMatchObject({ state: "fail" });
+    const old = st.papers.find((p) => p.org === "gulf" && p.type === "IL")!.doc;
+    // (on the file as its copy went to the bank with the request for the credit)
+    file(id).docs.push(old);
+    COMMANDS.addDocument(st, imp, id, "IL", pdf("il3"), { number: "IL-2026-118835", date: "2026-10-01", validUntil: "2027-09-30" } as never, old);
+    expect(st.papers.find((p) => p.org === "gulf" && p.type === "IL")!.validUntil).toBe("2027-09-30");
+    expect(check(id, "licence")?.state ?? "pass").not.toBe("fail");
+  });
+
   it("invoice-maker: a cosmetics invoice without its maker, agent and batch dates is flagged; corrected, it passes", () => {
     const LIPSTICK = "330410000000";
     const id = open({ codes: [LIPSTICK], country: "FR", incoterm: "CFR Shuwaikh" });

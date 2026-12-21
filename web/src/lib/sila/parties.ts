@@ -1,3 +1,6 @@
+import { importerItself } from "./types";
+import { msg, renderBi } from "./msg";
+import { modeTerms } from "./mode-words";
 import { nameWords } from "./legal-forms";
 import type { Bi } from "../i18n";
 import { HOME, isHome } from "./home";
@@ -105,6 +108,8 @@ export function partyPapers(role: PartyRole, country: string = HOME.country): Do
  * where one on Sila bears it, else as written. Release run 302: a bank's Arabic card read "أُفرج عنها إلى Ningbo
  * Everbright Lighting", the release having kept the seller's English name.
  */
+export const partyRef = (st: Pick<State, "orgs">, x: string): { org: string; named: string } =>
+  ({ org: (st.orgs[x] ? x : Object.values(st.orgs).find((y) => namedAs(y, x))?.id) ?? "", named: x });
 export function partyNamed(st: Pick<State, "orgs">, x: string): Bi {
   const o = st.orgs[x] ?? Object.values(st.orgs).find((y) => namedAs(y, x));
   return o ? o.short : { en: x, ar: x };
@@ -117,7 +122,10 @@ export const namedAs = (o: Pick<Org, "name" | "short"> | undefined, name?: strin
  * reads a party's name on a document (ISBP: a name need not mirror the credit, nor conflict with it). */
 export const sameCompany = (o: Pick<Org, "name" | "short"> | undefined, name?: string) => {
   const core = (x?: string) => nameWords(x ?? "").filter((w) => w !== "the").join(" ");
-  return !!o && !!core(name) && [o.name.en, o.short.en, o.name.ar, o.short.ar].some((x) => core(x) === core(name));
+  // (a name given in both languages, one in brackets, "شركة نور التجارية (Nour Trading Co)", is either: readiness audit
+  // ws5-37, the buyer's own invoice flagged as not the credit's applicant)
+  const said = [name, ...(name ?? "").split(/[()]/)].map((x) => x?.trim()).filter((x): x is string => !!x && !!core(x));
+  return !!o && said.length > 0 && [o.name.en, o.short.en, o.name.ar, o.short.ar].some((x) => said.some((n) => core(x) === core(n)));
 };
 export const signatoriesOf = (o?: Pick<Org, "signatories" | "kyb">) =>
   [...new Set([...(o?.signatories ?? []), ...(o?.kyb?.given?.signatory ? [o.kyb.given.signatory] : [])].map((n) => n.trim().replace(/\s+/g, " ")).filter(Boolean))];
@@ -206,23 +214,18 @@ export const entitledHolder = (e: { form: "to_order" | "straight"; holder: strin
  * direct collection, URC 522 Art. 3(a)), so no step "between the banks" is promised.
  */
 export function eblOrderHint(s: Pick<Shipment, "payment" | "collection" | "sellerBank" | "bank"> & Partial<Pick<Shipment, "exporter">>, consignee?: string): Bi {
-  const da = s.collection === "da";
   if (s.payment === "lc") {
     if (s.sellerBank) return b("Title passes by endorsement in Sila: the shipper to its bank with the credit's documents, between the banks, then the buyer's bank to the buyer.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه مع مستندات الاعتماد، ثم بين البنكين، ثم من بنك المشتري إلى المشتري.");
     return consignee && consignee === s.bank
       ? b("Made out to the order of the issuing bank: the shipper hands it over to the bank in Sila with the credit's documents, and the bank endorses it to the buyer when it releases the documents.", "صادر لأمر البنك المُصدِر: يسلّمه الشاحن إلى البنك في صلة مع مستندات الاعتماد، ويظهّره البنك إلى المشتري عند الإفراج عن المستندات.")
       : b("Title passes by endorsement in Sila: the shipper to the issuing bank with the credit's documents, then the bank to the buyer when it releases the documents.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى البنك المُصدِر مع مستندات الاعتماد، ثم من البنك إلى المشتري عند الإفراج عن المستندات.");
   }
-  if (s.payment === "cad") {
-    if (s.sellerBank) return da
-      ? b("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on acceptance of the draft.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند قبول الكمبيالة.")
-      : b("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند الدفع.");
-    return consignee && consignee === s.bank
-      ? da ? b("Made out to the order of the collecting bank: the shipper hands it over to the bank in Sila with the documents for collection, and the bank endorses it to the buyer on acceptance of the draft.", "صادر لأمر البنك المحصِّل: يسلّمه الشاحن إلى البنك في صلة مع مستندات التحصيل، ويظهّره البنك إلى المشتري عند قبول الكمبيالة.")
-        : b("Made out to the order of the collecting bank: the shipper hands it over to the bank in Sila with the documents for collection, and the bank endorses it to the buyer on payment.", "صادر لأمر البنك المحصِّل: يسلّمه الشاحن إلى البنك في صلة مع مستندات التحصيل، ويظهّره البنك إلى المشتري عند الدفع.")
-      : da ? b("Title passes by endorsement in Sila: the shipper to the collecting bank with the documents for collection, which endorses it to the buyer on acceptance of the draft.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى البنك المحصِّل مع مستندات التحصيل، الذي يظهّرها إلى المشتري عند قبول الكمبيالة.")
-        : b("Title passes by endorsement in Sila: the shipper to the collecting bank with the documents for collection, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى البنك المحصِّل مع مستندات التحصيل، الذي يظهّرها إلى المشتري عند الدفع.");
-  }
+  if (s.payment === "cad")
+    // (when the collecting bank endorses it on: on acceptance of the draft (D/A), on payment (D/P), or, to a party whose
+    // view doesn't carry the collection's terms (the carrier: view.ts), when it releases the documents, never a term it
+    // isn't shown; run C25, Pearl Gulf read "on payment" on a D/A file)
+    return renderBi(msg("ebl.orderHint.collection", { route: { key: s.sellerBank ? "sellerBank" : consignee && consignee === s.bank ? "toBank" : "direct" },
+      on: { key: s.collection === "da" ? "da" : s.collection ? "dp" : "unknown" } }));
   // with no bank: as the shipper's step on the file says (plan.ts). Paid in advance, it passes the bill on; on open account
   // it passes it with its documents and is paid later; a bill to the buyer's order is handed over to the buyer, one to
   // the shipper's own order endorsed to it (the hand-over wording, 3 Nov). Y12, 8 Nov: the line read "the shipper holds
@@ -321,15 +324,15 @@ export function surrenderee(st: Pick<State, "orgs">, s: Pick<Shipment, "agent">,
  * can't know its gender ("شركة نور" or "المرقاب"), so the sentence names the part it plays on the file first, a masculine
  * noun the verb agrees with ("أرسل المورد Levant Pharma"), and its name beside it.
  */
-export function partAr(s: Partial<Pick<Shipment, "mode" | "importer" | "exporter" | "broker" | "awaitingBroker" | "suppliers" | "forwarder" | "agent" | "line" | "bank" | "sellerBank">> | undefined, org: string | undefined, kind?: string): string {
+export function partAr(s: Partial<Pick<Shipment, "mode" | "bulk" | "importer" | "exporter" | "broker" | "awaitingBroker" | "suppliers" | "forwarder" | "agent" | "line" | "bank" | "sellerBank">> | undefined, org: string | undefined, kind?: string): string {
   if (s && org) {
-    if (org === s.importer) return "المستورد";
+    if (importerItself(s, org)) return "المستورد";
     if (org === s.exporter || s.suppliers?.includes(org)) return "المورد";
     if (org === s.broker || org === brokerAwaited(s)) return "المخلّص";
     if (org === s.forwarder) return "وكيل الشحن";
     // (a line acting as its own agent at the port of discharge is the line: run L10, D463)
-    if (org === s.agent && org !== s.line) return s.mode === "air" ? "وكيل الشحن لشركة الطيران" : "الوكيل الملاحي";
-    if (org === s.line) return s.mode === "air" ? "الناقل الجوي" : s.mode === "land" ? "الناقل" : "الخط الملاحي";
+    if (org === s.agent && org !== s.line) return modeTerms(s).agent.ar;
+    if (org === s.line) return modeTerms(s).carrierPart.ar;
     if (org === s.bank || org === s.sellerBank) return "البنك";
   }
   return kind === "bank" ? "البنك" : kind === "broker" ? "المخلّص" : kind === "carrier" ? "الناقل" : "الطرف";
@@ -341,3 +344,32 @@ export function partAr(s: Partial<Pick<Shipment, "mode" | "importer" | "exporter
 export const linesFor = (st: Pick<State, "orgs">, s: Pick<Shipment, "mode" | "turnedDown">): Org[] =>
   Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country) && (!o.modes || o.modes.includes(s.mode))
     && !turnedDownBy(s, o.id, "line"));
+
+/** A company on Sila as a form names it by its e-mail, the server's look-up answering (routes/api.ts /api/companies/at):
+ * its own name and country, and a brokerage's licence. */
+export type CompanyFound = { id: string; kind: string; profile?: string; name: Bi; short: Bi; country: string; verified: string; member: true; licence?: string; suspended?: true };
+/** The company at an e-mail as the look-up gives it: on Sila only. */
+export const foundOf = (o: Org | undefined): CompanyFound | undefined => (o?.member ? { id: o.id, kind: o.kind, ...(o.profile ? { profile: o.profile } : {}), name: o.name, short: o.short, country: o.country,
+  verified: o.verified, member: true, ...(o.kind === "broker" && o.ids.brokerLicence ? { licence: o.ids.brokerLicence } : {}), ...(o.suspended ? { suspended: true as const } : {}) } : undefined);
+
+/** What a company named by its e-mail is to the one naming it: a supplier, a forwarder, a brokerage, a carrier, a bank,
+ * or a company asked for a document of no profile yet. */
+export type CompanyRole = "exporter" | "forwarder" | "contact" | "broker" | "carrier" | "bank";
+/**
+ * The company at an e-mail, as each act that names one by its e-mail finds it (inviteOrg, inviteBroker, partyFor): its
+ * own address, or, on Sila, the address of someone working there. One rule, read by those acts and by the server's
+ * look-up the forms ask before anything is signed (run C2, N21 and N28: a registered supplier and a registered
+ * brokerage named by e-mail read as strangers, and the importer signed an appointment naming an address).
+ */
+export function companyAt(st: Pick<State, "orgs" | "people">, email: string, role: CompanyRole): Org | undefined {
+  const e = email.trim().toLowerCase();
+  if (!e) return undefined;
+  const fits = (o?: Org): o is Org => !!o && !o.removed && (role === "broker" || role === "carrier" || role === "bank" ? o.kind === role
+    : o.kind === "trading" && (o.profile ?? "contact") === role);
+  const own = Object.values(st.orgs).find((o) => fits(o) && o.email.trim().toLowerCase() === e);
+  if (own) return own;
+  // (a carrier's or a bank's desk is its own mailbox: Sila adds one by that address alone, partyFor)
+  if (role === "carrier" || role === "bank") return undefined;
+  const at = Object.values(st.people).find((p) => !p.left && p.email?.trim().toLowerCase() === e && fits(st.orgs[p.org]) && st.orgs[p.org].member);
+  return at ? st.orgs[at.org] : undefined;
+}

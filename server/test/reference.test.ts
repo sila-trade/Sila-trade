@@ -36,6 +36,12 @@ const COMTRADE: Record<string, object[]> = {
   // refrigerators from Türkiye, counted in items
   "2025-792-841821": [{ ...row(2025, 3000000, 600000), partnerCode: 792, cmdCode: "841821", qtyUnitCode: 5, qty: 9000 }],
   "2024-792-841821": [{ ...row(2024, 2600000, 560000), partnerCode: 792, cmdCode: "841821", qtyUnitCode: 5, qty: 8200 }],
+  // cotton yarn from the world as Kuwait reported it: samples, 2.2 kg worth USD 392 (its 140 kg contradicting the weight),
+  // and 3.9 kg worth USD 651 (run C14)
+  "2025-0-520512": [{ ...row(2025, 391.612, 2.2), partnerCode: 0, cmdCode: "520512", qty: 140.159 }],
+  "2023-0-520512": [{ ...row(2023, 651.103, 3.9), partnerCode: 0, cmdCode: "520512" }],
+  // a commercial year whose quantity in kilograms contradicts its weight: no price by the kilo from it
+  "2025-0-520522": [{ ...row(2025, 250000, 1000), partnerCode: 0, cmdCode: "520522", qty: 90000 }],
 };
 const stand: Getter = async (url) => {
   asked.push(url);
@@ -85,6 +91,11 @@ describe("valuation benchmarks from UN Comtrade", () => {
     // nothing for a product Kuwait didn't import from there, or a country Comtrade doesn't list
     expect(await fetchBenchmark(ctx, "010121", "CN", 2026)).toBeNull();
     expect(await fetchBenchmark(ctx, "940542", "ZZ", 2026)).toBeNull();
+  });
+
+  it("only from a commercial quantity, with a weight its own quantity doesn't contradict: never samples (run C14)", async () => {
+    expect(await fetchBenchmark(ctx, "520512", "WLD", 2026)).toBeNull();
+    expect(await fetchBenchmark(ctx, "520522", "WLD", 2026)).toBeNull();
   });
 
   it("is fetched for the products and origins on files, kept, and shown with the files in view", async () => {

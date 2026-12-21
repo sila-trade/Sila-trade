@@ -5,7 +5,7 @@ import { FlaskConical } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { btn, Card, cx } from "@/components/ui";
+import { btn, Card, cx, Btn } from "@/components/ui";
 import { useSay } from "@/components/sila/bits";
 import { api } from "@/lib/live/api";
 import { currentMe, ensureMe, subscribeMe } from "@/lib/live/session";
@@ -54,8 +54,8 @@ function Simulated() {
                 <dt className="text-muted">{say(A_BILLING_UI.payBy)}</dt><dd>{say(pay.method === "knet" ? A_BILLING_UI.knet : A_BILLING_UI.card)}</dd>
               </dl>}
               <div className="flex flex-wrap gap-2 pt-1">
-                <button disabled={!pay || busy} onClick={() => void end(true)} className={btn.primary}>{say(A_BILLING_UI.simPaid)}</button>
-                <button disabled={!pay || busy} onClick={() => void end(false)} className={cx(btn.secondary)}>{say(A_BILLING_UI.simFailed)}</button>
+                <Btn wait={null} busy={!pay || busy} onClick={() => void end(true)} className={btn.primary}>{say(A_BILLING_UI.simPaid)}</Btn>
+                <Btn wait={null} busy={!pay || busy} onClick={() => void end(false)} className={cx(btn.secondary)}>{say(A_BILLING_UI.simFailed)}</Btn>
               </div>
             </>}
           </div>

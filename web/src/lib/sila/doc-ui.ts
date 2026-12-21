@@ -176,6 +176,8 @@ export const SUBMIT_UI = {
   aPdfOrPhotosAsked: b("A PDF, or photos of its pages. Sila fingerprints it.", "ملف PDF أو صور صفحاته. يسجّل Sila بصمته."),
   afterYouSignTheChecks: b("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة."),
   afterYouSignAsked: b("After you sign, it goes to the company that asked for it and to any you tick above.", "بعد التوقيع يذهب إلى الشركة التي طلبته وإلى من تختارونهم أعلاه."),
+  // (nothing to tick: a company answering from its link, readiness audit ws5-04)
+  afterYouSignAskedOnly: b("After you sign, it goes to the company that asked for it.", "بعد التوقيع يذهب إلى الشركة التي طلبته."),
   chooseAnotherFile: b("Choose another file", "اختاروا ملفاً آخر"),
   chooseTheFile: b("Choose the file", "اختاروا الملف"),
   chooseTheFileFirst: b("Choose the file first.", "اختاروا الملف أولاً."),
@@ -209,6 +211,8 @@ export const SUBMIT_UI = {
 } as const;
 
 export const SIGN_UI = {
+  /** what signing waits for until the statement is confirmed (sign-drawer.tsx; stillNeededWords) */
+  theConfirmationAbove: b("the confirmation above", "التأكيد أعلاه"),
   // (the live product's ways to sign, server: auth/signing.ts; and who signs before a name is given)
   methodIdp: b("Sign in again", "سجّلوا الدخول مرة أخرى"),
   methodIdpSub: b("Your password or passkey, then not again for 15 minutes", "كلمة المرور أو مفتاح المرور، ثم لا تُطلب مجدداً لمدة 15 دقيقة"),

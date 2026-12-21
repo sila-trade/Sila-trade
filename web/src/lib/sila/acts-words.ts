@@ -1,3 +1,4 @@
+import { importerSeat } from "./engine";
 import { msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
 import { creditOf, dealRow } from "./bank";
@@ -5,6 +6,7 @@ import type { Doc, Shipment, State } from "./types";
 import { surrenderAsk } from "./bills";
 import { docIn, rowDoc } from "./rows";
 import { advanceReceivedOf, advanceSentOf, cancelAccepted, cancelAnswer, cancelSent, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold } from "./money";
+import { catalogued } from "./catalogued";
 
 // What the cards for a file's single acts say (surrender.tsx, credit-cancel.tsx, financing.tsx, advance-payment.tsx):
 // where each stands and the act's title, as functions of the file and of who reads it (the owner, 5 November: every
@@ -39,7 +41,7 @@ export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
   if (!cc || !k) return undefined;
   const issuer = st.docs[k.doc]?.submittedBy;
   // (each said to whoever reads it: its own company is "you")
-  const parts = [renderBi(msg("acts.cancel.asked", { who: { key: viewer === s.importer ? "you" : "other" }, buyer: { org: s.importer }, at: { date: cc.at }, reason: { text: { en: trim(cc.reason.en), ar: trim(cc.reason.ar) } } }), { st })];
+  const parts = [renderBi(msg("acts.cancel.asked", { who: { key: importerSeat(s, viewer) ? "you" : "other" }, buyer: { org: s.importer }, at: { date: cc.at }, reason: { text: { en: trim(cc.reason.en), ar: trim(cc.reason.ar) } } }), { st })];
   const sentRef = cancelSent(s)?.ref ?? "";
   if (cancelSent(s)) parts.push(viewer && viewer === issuer ? renderBi(msg("acts.creditCancelWords.1", { seller: { org: s.exporter }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st })
     : viewer === s.exporter ? fragment(msg("acts.creditCancelWords.2", { bank: { org: issuer }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st })
@@ -65,7 +67,7 @@ export function financingWords(st: Pick<State, "orgs">, s: Shipment, viewer?: st
   const f = financingOf(s), a = financingAnswer(s);
   // (said to the bank itself, its own decision is "you"; the bank's reference with it, granted or declined)
   const own = !!viewer && viewer === s.bank;
-  const kind = financingKind(s) === "murabaha" ? b("Murabaha", "مرابحة") : b("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة");
+  const kind = financingKind(s) === "murabaha" ? catalogued("actsWords.t1") : catalogued("actsWords.t2");
   return {
     where: !f ? undefined : !a ? (!s.bank ? renderBi(msg("acts.financingWords.1", { at: { date: f.at } }))
       : own ? renderBi(msg("acts.financingWords.2", { at: { date: f.at } })) : renderBi(msg("acts.financingWords.3", { bank: { org: s.bank, or: msg("part.yourBank") }, at: { date: f.at } }), { st }))
@@ -85,7 +87,7 @@ export function financingWords(st: Pick<State, "orgs">, s: Shipment, viewer?: st
 export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment, seller = s.exporter) {
   // (to the first supplier, or to a further one under its own deal: audit SCN-007)
   const tr = dealRow(s, seller, "P-SETTLE"), sent = tr && docIn(tr) ? tr : undefined, d = sent ? rowDoc(st, sent) : undefined;
-  const after = b("Confirm once the money is in your account: you are then asked for your shipping documents.", "أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.");
+  const after = catalogued("actsWords.t3");
   return {
     paid: renderBi(msg("acts.advanceWords.1", { seller: { org: seller, or: msg("part.supplier") } }), { st }),
     confirmed: advanceReceivedOf(s, seller) ? renderBi(msg("acts.advanceWords.2", { imp: { org: s.importer, or: msg("part.importer"), owns: true }, on: { date: advanceReceivedOf(s, seller)!.on } }), { st }) : undefined,
@@ -106,11 +108,11 @@ export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment, sell
  */
 export function signKindWords(tone: "company" | "broker" | "gov" | "admin" | "danger", org?: { kind?: string; short?: Bi }): { kind: Bi; warn?: Bi } {
   const gov = org?.kind === "customs" || org?.kind === "agency";
-  const official = org?.kind === "agency" && org.short ? renderBi(msg("acts.signKindWords.1", { v: { text: org.short } })) : b("Official act · Customs", "إجراء رسمي · الجمارك");
-  if (tone === "danger") return gov ? { kind: official, warn: b("This is a negative decision. The affected party is notified with the reason you gave.", "هذا قرار سلبي. سيُبلَّغ الطرف المعني بالسبب الذي ذكرتموه.") }
-    : { kind: b("Company signature", "توقيع الشركة"), warn: b("This can't be undone.", "لا يمكن التراجع عن ذلك.") };
+  const official = org?.kind === "agency" && org.short ? renderBi(msg("acts.signKindWords.1", { v: { text: org.short } })) : catalogued("actsWords.t4");
+  if (tone === "danger") return gov ? { kind: official, warn: catalogued("actsWords.t5") }
+    : { kind: catalogued("actsWords.t6"), warn: catalogued("actsWords.t7") };
   if (tone === "gov") return { kind: official };
-  if (tone === "admin") return { kind: b("Operator act · Sila operations", "إجراء تشغيلي · عمليات صلة") };
-  if (tone === "broker") return { kind: b("Licensed broker's signature", "توقيع المخلّص المرخّص") };
-  return { kind: b("Company signature", "توقيع الشركة") };
+  if (tone === "admin") return { kind: catalogued("actsWords.t8") };
+  if (tone === "broker") return { kind: catalogued("actsWords.t9") };
+  return { kind: catalogued("actsWords.t6") };
 }

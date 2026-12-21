@@ -12,12 +12,12 @@ import { actsAsSeller, verifiedAsSupplier } from "@/lib/sila/policy";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import type { KybAlert, KybCheck, Org, SanctionMatch, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, More, Select } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, More, Select, Btn } from "../ui";
 import { useNow, useSay, useTx } from "./bits";
 import { changedItsWords, showMatchesWords, unmatchedWords } from "@/lib/sila/screening-words";
 import { KYB_UI } from "@/lib/sila/kyb-ui";
 import { listIn } from "@/lib/i18n";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 /** One check's mark: made, waiting to be made, or held after a change. */
 export function CheckMark({ c, className }: { c: KybCheck; className?: string }) {
@@ -200,7 +200,7 @@ export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s
             {trouble && <p role="alert" className="text-[12px] text-bad">{trouble}</p>}
             <p className="text-[12px] text-muted">{say(KYB_UI.silaChecksTheLetterThe)}</p>
             <div className="flex flex-wrap gap-2">
-              <button disabled={!iban.trim() || !letter} onClick={async () => { if (await addAccount(me.actor, iban.trim(), bank.trim(), asDoc(letter!))) { setOpen(false); setIban(""); setBank(""); setLetter(null); } }} className={btn.primary}>{say(KYB_UI.addTheAccount)}</button>
+              <Btn wait={needOf([[!iban.trim(), KYB_UI.ibanOrAccountNumber], [!letter, KYB_UI.letterFromYourBank]])} onClick={async () => { if (await addAccount(me.actor, iban.trim(), bank.trim(), asDoc(letter!))) { setOpen(false); setIban(""); setBank(""); setLetter(null); } }} className={btn.primary}>{say(KYB_UI.addTheAccount)}</Btn>
               <button onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button>
             </div>
           </div>

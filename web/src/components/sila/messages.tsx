@@ -13,7 +13,7 @@ import { fileHref as hrefOf, GENERAL } from "@/lib/sila/actions";
 import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, Card, cx, Empty, Modal } from "../ui";
+import { btn, Card, cx, Empty, Modal, Btn } from "../ui";
 import { useNow, useSay } from "./bits";
 import { messageToWords, noMessagesWords, peopleAtWords, startWithWords } from "@/lib/sila/talk-words";
 
@@ -160,7 +160,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
   const self = me.person.id;
   // the people there one writes to (none at Sila's desk, on a request link, or at a company working from a link)
   const people = other === OPERATOR || me.org.id === OPERATOR || me.via || !o || byLink(me.st, other) ? []
-    : Object.values(me.st.people).filter((p) => p.org === other && !p.left).sort((x, y) => Number(!!y.admin) - Number(!!x.admin) || L(x.name).localeCompare(L(y.name)));
+    // (never one only invited, not yet signed in: no one reads there; readiness audit ws1-26)
+    : Object.values(me.st.people).filter((p) => p.org === other && !p.left && !p.invited).sort((x, y) => Number(!!y.admin) - Number(!!x.admin) || L(x.name).localeCompare(L(y.name)));
   // and those gone from it whom this person wrote with: their conversation stays to read, written to no more
   const talked = new Set(me.st.messages.filter((m) => (m.from === other && m.to === me.org.id && m.toPerson === self) || (m.from === me.org.id && m.to === other && m.by === self && !!m.toPerson))
     .map((m) => (m.from === other ? m.by : m.toPerson)));
@@ -259,7 +260,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
         })}
       </div>
 
-      {to?.left && o ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{L(leftWords(to.name, o.short).note)}</p>
+      {to?.left && o ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{L(leftWords(me.st, to.id, other).note)}</p>
         : ended ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{say(MESSAGES_UI.thisConversationIsKeptYou)}</p>
         : shut ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{say(MESSAGES_UI.theFileIsClosedAnd)}</p> : (
       <div className="border-t border-line p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
@@ -286,10 +287,10 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
             className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-2.5 text-[14px] text-fg outline-none placeholder:text-faint max-sm:text-[16px]" />
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
             <LinkMenu files={openFiles} file={file} setFile={setFile} types={docTypes} setType={setType} oneFile={oneFile} />
-            <button type="button" onClick={send} disabled={!text.trim()} aria-label={say(MESSAGES_UI.send)}
-              className="grid size-8 place-items-center rounded-full bg-sea-600 text-white transition hover:bg-sea-500 disabled:bg-surface-2 disabled:text-faint">
+            <Btn type="button" onClick={send} wait={needOf([[!text.trim(), messageToWords(me.st, to?.id ?? "", other)]])} ask aria-label={say(MESSAGES_UI.send)}
+              className="grid size-8 place-items-center rounded-full bg-sea-600 text-white transition hover:bg-sea-500 disabled:bg-surface-2 disabled:text-faint aria-disabled:bg-surface-2 aria-disabled:text-faint">
               <ArrowUp className="size-4" strokeWidth={2.25} />
-            </button>
+            </Btn>
           </div>
         </div>
       </div>)}
@@ -302,7 +303,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
 // the companies this organisation can write to, and its folders of conversations (inbox.ts)
 import { contactsOf, foldersOf, partyOpen, roleIn, unreadIn, type Folder } from "@/lib/sila/inbox";
 import { MESSAGES_UI } from "@/lib/sila/messages-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 export { contactsOf, foldersOf };
 
 /** A folder's row: the shipment (its reference and goods) or "General", the latest message, and how many are unread. */

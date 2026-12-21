@@ -30,9 +30,10 @@ beforeEach(() => {
 });
 
 describe("the declaration's exchange rate", () => {
-  it("before approval, today's rate, said to be kept once approved", () => {
+  it("before approval, the latest rate published, said to be kept once approved (run C10: called today's on a table months old)", () => {
     expect(rateLine()).toContain("1 USD = 0.307 KWD");
-    expect(rateLine()).toContain("today's rate, kept once the declaration is approved");
+    expect(rateLine()).toContain("the latest rate published, kept once the declaration is approved");
+    expect(rateLine()).not.toContain("today's rate");
   });
 
   it("kept at approval: a newer table doesn't move the filed figures", () => {
@@ -47,7 +48,7 @@ describe("the declaration's exchange rate", () => {
     expect(sheetDuty(st, file()).kwd).toBe(before.duty);
     expect(rateLine()).toContain("1 USD = 0.307 KWD");
     expect(rateLine()).toContain("1 Oct 2026");
-    expect(rateLine()).not.toContain("today's rate");
+    expect(rateLine()).not.toContain("the latest rate published");
     // the table in use is put back after
     expect(ratesAsOf()).toEqual({ date: "2026-10-08", source: CBK });
   });

@@ -63,7 +63,7 @@ type Party = { org: Org; people: { id: string; en: string; ar: string }[]; paper
 // the LEI the company gave with its papers (a bank, on its licence), else the one its registry check rests on
 const leiOf = (o: Org) => o.ids?.lei ?? /^LEI\s+([A-Z0-9]{18}[0-9]{2})$/.exec(o.kyb?.checks.registry.ref?.trim() ?? "")?.[1];
 /** the checks' own version: a change to what they read or how makes every party due once */
-const CHECKS_VERSION = "7";
+const CHECKS_VERSION = "8";
 /** what a run is made on: when it changes, the party is checked again */
 const inputOf = (p: Party) => createHash("sha256").update(JSON.stringify([CHECKS_VERSION, p.org.name.en, p.org.name.ar, p.org.email, p.org.country, leiOf(p.org) ?? "", p.people.map((x) => [x.en, x.ar]).sort(),
   [...p.papers].sort(), p.org.kyb?.given?.at ?? "", p.org.ids ?? {}])).digest("hex").slice(0, 32);
@@ -254,9 +254,9 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
       const d = r.data, name = DOC[r.type]?.name.en ?? r.type, label = `${name}${d.number ? ` ${d.number}` : ""}`;
       const n = await numberPrinted(pool, r.blob, d.number);
       if (n === "scan") scans.add(r.id); else if (n) read.add(r.id);
-      if (r.made === "sila") items.push({ label, paper: r.type, finding: "made", doc: r.id });
-      if (r.copied) items.push({ label, paper: r.type, finding: "copied", doc: r.id });
-      if (r.type === "EXTRACT" && d.date && Date.now() - Date.parse(d.date) > 183 * DAY_MS) items.push({ label, paper: r.type, finding: "old", detail: d.date.slice(0, 10) });
+      if (r.made === "sila") items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "made", doc: r.id });
+      if (r.copied) items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "copied", doc: r.id });
+      if (r.type === "EXTRACT" && d.date && Date.now() - Date.parse(d.date) > 183 * DAY_MS) items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "old", detail: d.date.slice(0, 10) });
     }
     const out: Omit<DdCheck, "review"> = items.length
       ? { key: "papers", state: "found", at, source: PAPERS_SRC, note: (() => { const n = new Set(items.map((i) => i.label)).size; return b(`${n} of ${rows.length} paper${rows.length === 1 ? "" : "s"} may not be the company's own`, `${n} من ${arN(rows.length, ["ورقة واحدة", "ورقتين", "أوراق", "ورقة"])} قد لا تكون أوراق الشركة نفسها`); })(), items }

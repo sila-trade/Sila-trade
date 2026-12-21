@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ShieldCheck, ShieldOff } from "lucide-react";
+import { ArrowLeft, FilePlus2, ShieldCheck, ShieldOff } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useSay } from "@/components/sila/bits";
 import { ClientFiles } from "@/components/sila/client";
@@ -13,7 +13,8 @@ import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { assignClient, endMandate } from "@/lib/sila/store";
-import { canAssignClient } from "@/lib/sila/policy";
+import { canAssignClient, opensFor } from "@/lib/sila/policy";
+import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
 import { listIn } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
 import { clientPage } from "@/lib/sila/client-page";
@@ -59,6 +60,8 @@ function Profile() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="title min-w-0 max-w-full text-[22px] text-fg sm:text-[26px]"><OrgLine org={org} /></h1>
           {page.appointed && <Badge tone={page.appointed.tone}>{say(page.appointed.label)}</Badge>}
+          {/* (the broker opens a shipment for the client it clears for: policy.ts opensFor) */}
+          {opensFor(st, me.actor, org.id) && <Link href={`/broker/new/?for=${org.id}`} className={cx(btn.primary, "ms-auto")}><FilePlus2 className="size-4" />{say(BROKER_DESK_UI.newShipmentForClient)}</Link>}
         </div>
         {page.invite && (
           <div className="mt-3">
@@ -104,8 +107,10 @@ function Profile() {
               <CardHeader title={say(BROKER_CLIENTS_UI.appointment)} />
               <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
                 <div className="flex justify-between gap-3"><span className="text-muted">{say(BROKER_CLIENTS_UI.since)}</span><span>{page.appointed && say(page.appointed.since)}</span></div>
+                {page.appointed?.authorization && <div className="flex justify-between gap-3"><span className="text-muted">{say(BROKER_CLIENTS_UI.authorization)}</span><span className="text-end">{say(page.appointed.authorization)}</span></div>}
                 <div className="flex items-center gap-1.5 border-t border-line pt-2.5 text-muted">
-                  {m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{say(BROKER_CLIENTS_UI.consentsToShareFilesWith)}</> : <><ShieldOff className="size-4 shrink-0" />{say(BROKER_CLIENTS_UI.noConsentToShareWith)}</>}
+                  {m.outside ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{say(BROKER_CLIENTS_UI.customsPerFile)}</>
+                    : m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{say(BROKER_CLIENTS_UI.consentsToShareFilesWith)}</> : <><ShieldOff className="size-4 shrink-0" />{say(BROKER_CLIENTS_UI.noConsentToShareWith)}</>}
                 </div>
                 {/* who in the brokerage handles the client: its admin assigns it (no one named, the whole team) */}
                 <div className="border-t border-line pt-2.5">

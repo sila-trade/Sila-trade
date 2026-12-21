@@ -75,9 +75,10 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
   const byCurrency = sums.size > 1 ? [...sums].map(([currency, sum]) => ({ currency, amount: Math.round(sum * 10 ** minorUnits(currency)) / 10 ** minorUnits(currency) })) : undefined;
   const invoice = !inv ? undefined : byCurrency ? { kwd: round3(byCurrency.reduce((n, x) => n + kwdOf(x.amount, x.currency), 0)), amount, currency: cur(inv), doc: inv, byCurrency }
     : { kwd: kwdOf(amount, cur(inv)), amount, currency: cur(inv), doc: inv };
-  const part = (included: boolean, d: Doc | undefined, figure: number | undefined, owed: boolean): ValuePart => {
+  const part = (included: boolean, d: Doc | undefined, figure: number | undefined, owed: boolean, own?: string): ValuePart => {
     if (included) return { state: "included", kwd: 0 };
-    if (d && figure !== undefined && figure >= 0) return { state: "in", kwd: kwdOf(figure, cur(d)), doc: d, amount: figure, currency: cur(d) };
+    const c = d && (own?.trim().toUpperCase() || cur(d));
+    if (d && c && figure !== undefined && figure >= 0) return { state: "in", kwd: kwdOf(figure, c), doc: d, amount: figure, currency: c };
     return { state: owed ? "owed" : "none", kwd: 0, doc: d };
   };
   const fr = latest(st, s, "FREIGHT");
@@ -85,7 +86,8 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
   const covers = [latest(st, s, "INSCERT"), latest(st, s, "INSPOL")].filter((d): d is Doc => !!d);
   const ins = covers.find((d) => d.premium !== undefined) ?? covers[0];
   const freight = part(sellerCarries(rule), fr, fr?.total, true);
-  const insurance = part(insuranceInPrice(rule), ins, ins?.premium, false);
+  // (at the premium's own currency where it states one: run C14)
+  const insurance = part(insuranceInPrice(rule), ins, ins?.premium, false, ins?.premiumCurrency);
   // a D-term price that shows apart what it includes after import (Kuwait's duty and taxes, the delivery after import):
   // customs values the goods without it (WTO Valuation Agreement, note to Art. 1, which the GCC rules follow)
   const off = inv?.afterImport;

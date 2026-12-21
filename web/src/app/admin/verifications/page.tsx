@@ -1,7 +1,8 @@
 "use client";
+import { severityTone, verifiedTone } from "@/lib/sila/tones";
 import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, Eye } from "lucide-react";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, PageHeader, Select, Tabs } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, PageHeader, Select, Tabs, Btn } from "@/components/ui";
 import { OrgLine, useSay } from "@/components/sila/bits";
 import { Matches } from "@/components/sila/kyb";
 import { fmtDate } from "@/lib/format";
@@ -14,14 +15,14 @@ import { LIVE } from "@/lib/mode";
 import { OpenFile } from "@/components/live/file";
 import { DocModal } from "@/components/sila/paper";
 import { useT } from "@/components/i18n-provider";
-import { handChecks, highOn, ORDER, reviewed, reviewOf, reviewSummary, sameNameOn, supplierApplication, type ReviewCheck } from "@/lib/sila/review";
+import { handChecks, highOn, ORDER, reviewed, reviewOf, reviewSummary, sameNameOn, supplierApplication, unscreened, type ReviewCheck } from "@/lib/sila/review";
 import { applicationComplete, canCheckByHand, canDecideVerification } from "@/lib/sila/policy";
 import { papersFor } from "@/lib/sila/catalog";
 import type { State, Verification } from "@/lib/sila/types";
-import { brokerLicenceWords, checkedWithIssuerWords, checkPapersWords, highFindingsWords, passedWords, reviewLineWords, sameNameWords, stillCompletingWords, stillToGiveWords } from "@/lib/sila/review-words";
+import { brokerLicenceWords, checkedWithIssuerWords, checkPapersWords, highFindingsWords, passedWords, unscreenedWords, reviewLineWords, sameNameWords, stillCompletingWords, stillToGiveWords } from "@/lib/sila/review-words";
 import { PARTY } from "@/lib/sila/parties";
 import { AD_VERIFICATIONS_UI } from "@/lib/sila/admin-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 /**
  * Company and broker verification (KYB), decided by Sila's reviewer. An application comes here once it is complete (a
@@ -55,6 +56,8 @@ export default function Verifications() {
   const target = decide ? st.verifications.find((v) => v.id === decide.id) : undefined;
   // verifying what weighs high takes the reviewer's reason, on the record
   const high = target && decide?.approve ? highOn(st, target) : 0;
+  // (and verifying before the sanctions screening has run: review.ts unscreened)
+  const early = !!target && !!decide?.approve && !high && unscreened(st, target);
   const supplier = !!target && decide?.approve && !!st.orgs[target.org]?.kyb && st.orgs[target.org].profile !== "forwarder";
   const open = (id: string, approve: boolean) => { setNote(""); setActivity(st.orgs[st.verifications.find((v) => v.id === id)?.org ?? ""]?.activity ?? ""); setDecide({ id, approve }); };
   return (
@@ -80,9 +83,9 @@ export default function Verifications() {
             const inviter = st.requests.find((r) => r.to === v.org);
             return (
               <div key={v.id} data-row className="grid"><Card>
-                <CardHeader title={<OrgLine org={o} />} sub={[v.person && say(brokerLicenceWords(st.people[v.person]?.name ?? { en: "", ar: "" })), v.id, fmtDate(v.at, lang),
+                <CardHeader title={<OrgLine org={o} />} sub={[v.person && say(brokerLicenceWords(st, v.person)), v.id, fmtDate(v.at, lang),
                   o.kind === "broker" ? say(AD_VERIFICATIONS_UI.customsBrokerage) : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (o.carrier?.provider === "SMDG" ? say(PARTY.line.name) : say(AD_VERIFICATIONS_UI.carrierOrAgent)) : o.kind === "bank" ? say(PARTY.bank.name) : "",
-                  L(COUNTRY[o.country] ?? { en: o.country, ar: o.country }), o.email].filter(Boolean).join(" · ")} action={v.state !== "pending_review" && <Badge tone={v.state === "verified" ? "ok" : "bad"}>{v.state === "verified" ? say(AD_VERIFICATIONS_UI.verified) : say(AD_VERIFICATIONS_UI.rejected)}</Badge>} />
+                  L(COUNTRY[o.country] ?? { en: o.country, ar: o.country }), o.email].filter(Boolean).join(" · ")} action={v.state !== "pending_review" && <Badge tone={verifiedTone(v.state)}>{v.state === "verified" ? say(AD_VERIFICATIONS_UI.verified) : say(AD_VERIFICATIONS_UI.rejected)}</Badge>} />
                 {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} onView={setView} onCheck={canCheckByHand(st, me.actor, v) ? (key) => checkByHand(me.actor, v.id, key) : undefined} /> : <ul className="divide-y divide-line">
                   {/* another company on Sila by the same name: the same one twice, or one passing as another */}
                   {!v.person && sameNameOn(st, o) && <li className="flex items-start gap-3 px-5 py-3"><CircleX className="mt-0.5 size-4 shrink-0 text-bad" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{say(AD_VERIFICATIONS_UI.notOnSilaAlready)}<Badge tone="bad">{say(AD_VERIFICATIONS_UI.high)}</Badge></div><div className="text-[12px] text-muted">{say(sameNameWords(sameNameOn(st, o)!.name))}</div></div></li>}
@@ -110,9 +113,8 @@ export default function Verifications() {
                   const unchecked = handChecks(st, v).filter((c) => !c.done);
                   return (
                     <div className="border-t border-line px-5 py-4">
-                      {unchecked.length > 0 && <p className="mb-3 text-[12.5px] text-muted">{say(checkPapersWords(unchecked.map((c) => c.label)))}</p>}
                       <div className="flex flex-wrap gap-2">
-                        <button disabled={unchecked.length > 0} onClick={() => open(v.id, true)} className={btn.ok}>{v.person ? say(AD_VERIFICATIONS_UI.confirm) : say(AD_VERIFICATIONS_UI.verify)}</button>
+                        <Btn wait={unchecked.length > 0 && checkPapersWords(unchecked.map((c) => c.label))} onClick={() => open(v.id, true)} className={btn.ok}>{v.person ? say(AD_VERIFICATIONS_UI.confirm) : say(AD_VERIFICATIONS_UI.verify)}</Btn>
                         <button onClick={() => open(v.id, false)} className={btn.danger}>{say(AD_VERIFICATIONS_UI.reject)}</button>
                       </div>
                     </div>
@@ -124,8 +126,8 @@ export default function Verifications() {
       )}
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
       <Modal open={!!decide} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? say(AD_VERIFICATIONS_UI.confirmTheLicence) : say(AD_VERIFICATIONS_UI.donTConfirmTheLicence)) : decide?.approve ? say(AD_VERIFICATIONS_UI.verifyCompany) : say(AD_VERIFICATIONS_UI.rejectVerification)}
-        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={(!decide?.approve || high > 0) && !note.trim()} onClick={async () => { if (decide && !(await decideVerification(me.actor, decide.id, decide.approve, note, supplier && activity ? activity : undefined))) return; setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? say(AD_VERIFICATIONS_UI.confirm) : say(AD_VERIFICATIONS_UI.verify)) : say(AD_VERIFICATIONS_UI.reject)}</button></>}>
-        <p className="mb-3 text-[12.5px] text-muted">{high > 0 ? say(highFindingsWords(high))
+        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[(!decide?.approve || high > 0 || early) && !note.trim(), decide?.approve ? AD_VERIFICATIONS_UI.note : AD_VERIFICATIONS_UI.reason]])} onClick={async () => { if (decide && !(await decideVerification(me.actor, decide.id, decide.approve, note, supplier && activity ? activity : undefined))) return; setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? say(AD_VERIFICATIONS_UI.confirm) : say(AD_VERIFICATIONS_UI.verify)) : say(AD_VERIFICATIONS_UI.reject)}</Btn></>}>
+        <p className="mb-3 text-[12.5px] text-muted">{high > 0 ? say(highFindingsWords(high)) : early ? say(unscreenedWords())
           : target?.person ? (decide?.approve ? say(AD_VERIFICATIONS_UI.theyCanApproveDeclarationsFrom) : say(AD_VERIFICATIONS_UI.theyKeepWorkingOnFiles)) : decide?.approve ? say(AD_VERIFICATIONS_UI.everyDocumentThisCompanySigns) : say(AD_VERIFICATIONS_UI.theCompanySeesYourReason)}</p>
         {supplier && <div className="mb-3"><label htmlFor="v-activity" className={label}>{say(AD_VERIFICATIONS_UI.itsRegistryExtractShowsIt)}</label>
           <Select id="v-activity" value={activity} onChange={(e) => setActivity(e.target.value as typeof activity)} className={field}>
@@ -153,7 +155,7 @@ function Review({ st, checks, done, running, onView, onCheck }: { st: State; che
     <li key={c.key} className="flex items-start gap-3 px-5 py-3">
       {c.state === "pass" ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : c.state === "manual" ? <Eye className="mt-0.5 size-4 shrink-0 text-info" /> : c.state === "issue" ? (c.severity === "high" ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-warn" />) : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(c.label)}{c.state === "issue" && <Badge tone={c.severity === "high" ? "bad" : "warn"}>{c.severity === "high" ? say(AD_VERIFICATIONS_UI.high) : say(AD_VERIFICATIONS_UI.medium)}</Badge>}{c.state === "manual" && <Badge tone="info">{say(AD_VERIFICATIONS_UI.checkByHand)}</Badge>}</div>
+        <div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(c.label)}{c.state === "issue" && <Badge tone={severityTone(c.severity)}>{c.severity === "high" ? say(AD_VERIFICATIONS_UI.high) : say(AD_VERIFICATIONS_UI.medium)}</Badge>}{c.state === "manual" && <Badge tone="info">{say(AD_VERIFICATIONS_UI.checkByHand)}</Badge>}</div>
         <div className="text-[12px] text-muted">{L(c.note)}</div>
         {c.matches && <Matches matches={c.matches} />}
       </div>

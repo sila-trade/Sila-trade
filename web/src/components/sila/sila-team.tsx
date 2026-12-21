@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { UserPlus } from "lucide-react";
+import { Check, Minus, UserPlus } from "lucide-react";
 import { initialsOf } from "@/lib/i18n";
 import type { Me } from "@/lib/sila/me";
 import { PERMS, type Perm } from "@/lib/sila/types";
@@ -10,9 +10,9 @@ import { canHandOwnership, changesSilaSeat, staffCan } from "@/lib/sila/policy";
 import { heldWords, invitationSentWords, ownerWords, permWords, removeWho } from "@/lib/sila/org-words";
 import { A_TEAM_UI } from "@/lib/sila/account-ui";
 import { SILA_TEAM_UI } from "@/lib/sila/admin-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm, Btn } from "../ui";
 import { useSay, WithRefs } from "./bits";
 
 /**
@@ -32,7 +32,6 @@ export function SilaTeamCard({ me }: { me: Me }) {
   const [adding, setAdding] = useState(false);
   const [sent, setSent] = useState("");
   const [confirming, ask] = useConfirm();
-  const ok = !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email);
   // (said sent only once Sila took it: a refusal keeps the form, as an address already on the team; audit CR10-004)
   const add = async () => {
     if (!(await addMember(me.actor, { name: f.name, email: f.email, title: f.title, perms: f.perms }))) return;
@@ -42,14 +41,23 @@ export function SilaTeamCard({ me }: { me: Me }) {
   };
   const toggled = (has: Perm[], x: Perm, on: boolean) => PERMS.filter((y) => (y === x ? on : has.includes(y)));
 
+  // (a permission the staff member doesn't hold can't be given by them: it shows as held or not, and the grid says why once)
   const boxes = (id: string, has: Perm[], on: (next: Perm[]) => void) => (
-    <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
-      {PERMS.map((x) => (
-        <label key={x} htmlFor={`${id}-${x}`} className={cx("flex items-center gap-2 text-[12.5px]", staffCan(me.st, me.actor, x) ? "cursor-pointer" : "text-faint")}>
-          <input id={`${id}-${x}`} type="checkbox" checked={has.includes(x)} disabled={!staffCan(me.st, me.actor, x)} onChange={(e) => on(toggled(has, x, e.target.checked))} className="size-4 accent-sea-500" />
-          {say(permWords(x).name)}
-        </label>
-      ))}
+    <div>
+      <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+        {PERMS.map((x) => staffCan(me.st, me.actor, x) ? (
+          <label key={x} htmlFor={`${id}-${x}`} className="flex cursor-pointer items-center gap-2 text-[12.5px]">
+            <input id={`${id}-${x}`} type="checkbox" checked={has.includes(x)} onChange={(e) => on(toggled(has, x, e.target.checked))} className="size-4 accent-sea-500" />
+            {say(permWords(x).name)}
+          </label>
+        ) : (
+          <div key={x} className="flex items-center gap-2 text-[12.5px] text-faint">
+            {has.includes(x) ? <Check className="size-4" aria-label={say(SILA_TEAM_UI.held)} /> : <Minus className="size-4" aria-label={say(SILA_TEAM_UI.notHeld)} />}
+            {say(permWords(x).name)}
+          </div>
+        ))}
+      </div>
+      {PERMS.some((x) => !staffCan(me.st, me.actor, x)) && <p className="mt-1.5 text-[12px] text-muted">{say(SILA_TEAM_UI.onlyYourOwn)}</p>}
     </div>
   );
 
@@ -72,7 +80,7 @@ export function SilaTeamCard({ me }: { me: Me }) {
             <div className="mt-1.5 text-[12px] text-muted">{say(SILA_TEAM_UI.onlyYours)}</div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button disabled={!ok} onClick={add} className={btn.primary}>{say(A_TEAM_UI.sendTheInvitation)}</button>
+            <Btn wait={needOf([[!f.name.trim(), A_TEAM_UI.fullName], [!/\S+@\S+\.\S+/.test(f.email), A_TEAM_UI.workEMail]])} onClick={add} className={btn.primary}>{say(A_TEAM_UI.sendTheInvitation)}</Btn>
             <button onClick={() => { setAdding(false); setF(blank); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>

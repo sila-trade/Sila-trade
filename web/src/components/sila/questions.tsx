@@ -1,4 +1,5 @@
 "use client";
+import { openTone } from "@/lib/sila/tones";
 import { useState } from "react";
 import { Paperclip, Send, ShieldQuestion } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -12,14 +13,14 @@ import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { askableDocs } from "@/lib/sila/customs-card";
 import { askSendWords } from "@/lib/sila/customs-words";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, cx, field, Select, tap } from "../ui";
+import { Badge, btn, Card, cx, field, Select, tap, Btn } from "../ui";
 import { AnswerBy, byOf, useSay } from "./bits";
 import { DocModal } from "./paper";
 import { uploadForAnswerWords } from "@/lib/sila/doc-words";
 import { AddDocument } from "./add-document";
 import { questionsCard, type QuestionsCard } from "@/lib/sila/own-cards";
 import { QUESTIONS_UI } from "@/lib/sila/customs-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { questionMessages, questionOpen, rowQuestion } from "@/lib/sila/rows";
 
 /**
@@ -95,7 +96,7 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
                 <ShieldQuestion className="size-4 text-mark" />
                 {row.asker && <span className="font-medium text-fg">{L(row.asker)}</span>}
                 {row.about && <span>{gov ? "" : "· "}{say(row.about)}</span>}
-                <Badge tone={questionOpen(q) ? "warn" : "ok"} className="ms-auto">{say(row.state)}</Badge>
+                <Badge tone={openTone(questionOpen(q))} className="ms-auto">{say(row.state)}</Badge>
               </div>
               <ol className="mt-2 space-y-1.5">
                 {said.map((m, i) => (
@@ -112,9 +113,9 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
                     placeholder={gov ? say(QUESTIONS_UI.reply) : q.type ? say(QUESTIONS_UI.replyOrSendTheDocument) : say(QUESTIONS_UI.yourAnswer)} className={cx(field, "min-w-0 basis-full py-2 sm:basis-0 sm:flex-1")} />
                   {!gov && <AttachDoc s={s} st={me.st} org={me.org.id} value={picked(q.id)} onChange={(id) => { setAttach({ ...attach, [q.id]: id }); if (upload?.qid === q.id) setUpload(null); }} />}
                   {!gov && <button type="button" onClick={() => setUpload({ qid: q.id, had: seen, open: true })} title={L(uploadForAnswerWords.hint)} className={cx(btn.secondary, "shrink-0 py-2")}><Paperclip className="size-4" />{L(uploadForAnswerWords.button)}</button>}
-                  <button disabled={!reply[q.id]?.trim()} className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{say(QUESTIONS_UI.send)}</button>
+                  <Btn wait={needOf([[!reply[q.id]?.trim(), QUESTIONS_UI.reply]])} ask className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{say(QUESTIONS_UI.send)}</Btn>
                   {!gov && questionOpen(q) && s.checklist.some((i) => rowQuestion(i) === q.id && isOpen(i)) && (
-                    <button type="button" disabled={!reply[q.id]?.trim()} onClick={() => answer(q.id)} className={cx(btn.secondary, "shrink-0 py-2")}>{say(QUESTIONS_UI.answerWithoutIt)}</button>
+                    <Btn type="button" wait={needOf([[!reply[q.id]?.trim(), QUESTIONS_UI.reply]])} ask onClick={() => answer(q.id)} className={cx(btn.secondary, "shrink-0 py-2")}>{say(QUESTIONS_UI.answerWithoutIt)}</Btn>
                   )}
                 </form>
               )}
@@ -138,13 +139,13 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
           </div>
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
             {asking.length > 0 && <AnswerBy id="ask-by" value={by} onChange={setBy} />}
-            <button disabled={!text.trim()} onClick={async () => {
+            <Btn wait={needOf([[!text.trim(), QUESTIONS_UI.askTheImporterAndIts]])} ask onClick={async () => {
               const v = { en: text.trim(), ar: text.trim() };
               if (!(await (asking.length ? askDocuments(me.actor, s.id, asking.map((type) => ({ type, text: v })), byOf(by)) : askQuestion(me.actor, s.id, v)))) return;
               setText(""); setAsking([]); setBy("");
             }} className={btn.primary}>
               <Send className="size-4 rtl:-scale-x-100" />{say(askSendWords(asking.length))}
-            </button>
+            </Btn>
           </div>
         </div>
       )}

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { CHECK_STATE, docNamed, docOn, STAGE, stageName } from "@/lib/sila/catalog";
-import { asksCorrected, docOf, reusedOn, stage, CHECK } from "@/lib/sila/engine";
+import { asksCorrected, docOf, reusedOn, stage, CHECK, senderOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, confirmPriceChange, returnItem } from "@/lib/sila/store";
 import { CHECK_LAW } from "@/lib/sila/check-law";
@@ -91,7 +91,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
   const { L } = useT();
   const say = useSay();
   // who has to act: the checklist items this check sent back
-  const owners = [...new Set(s.checklist.filter((i) => sentBack(i) && (rowReason(i)?.en === c.detail.en || (docIn(i) && c.why?.[rowDocId(i)!]?.en === rowReason(i)?.en))).map((i) => i.owner))];
+  const owners = [...new Set(s.checklist.filter((i) => sentBack(i) && (rowReason(i)?.en === c.detail.en || (docIn(i) && c.why?.[rowDocId(i)!]?.en === rowReason(i)?.en))).map((i) => senderOf(s, i)))];
   const other = c.key === CHECK.duplicate ? reusedOn(st, s)[0]?.other : undefined;
   const returned = c.state === "fail" && owners.length > 0;
   const [by, setBy] = useState("");

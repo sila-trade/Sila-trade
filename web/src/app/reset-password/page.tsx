@@ -4,8 +4,9 @@ import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api } from "@/lib/live/api";
 import { AuthPage, Done, PasswordField, Problem, problemText, SignInNext, useTx } from "@/components/live/auth";
-import { btn, cx, label } from "@/components/ui";
+import { btn, cx, label, Btn } from "@/components/ui";
 import { A_RESET_PASSWORD_UI } from "@/lib/sila/account-ui";
+import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useSay } from "@/components/sila/bits";
 
 function Inner() {
@@ -30,7 +31,7 @@ function Inner() {
           <Problem text={problem} />
           <div><label htmlFor="password" className={label}>{say(A_RESET_PASSWORD_UI.newPassword)}</label><PasswordField id="password" auto="new-password" /></div>
           <div><label htmlFor="again" className={label}>{say(A_RESET_PASSWORD_UI.again)}</label><PasswordField id="again" auto="new-password" /></div>
-          <button type="submit" disabled={pending || !token} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{say(A_RESET_PASSWORD_UI.saveThePassword)}</button>
+          <Btn type="submit" wait={!token && LIVE_UI.linkIncomplete} busy={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{say(A_RESET_PASSWORD_UI.saveThePassword)}</Btn>
         </form>
       )}
     </AuthPage>

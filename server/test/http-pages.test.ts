@@ -64,6 +64,23 @@ describe("the signing window's last page", () => {
   });
 });
 
+describe("the sign-in window a signed-out form opens (run C5, 14 December)", () => {
+  it("tells the page that opened it, with the same pinned script, and nothing from its address", async () => {
+    const r = await app.inject({ method: "GET", url: `/api/auth/oidc/signed-in?x=${encodeURIComponent("</script><script>alert(1)</script>")}` });
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toContain("signedIn");
+    expect(r.body).not.toMatch(/<script>alert/);
+    const [s] = scripts(r.body);
+    expect(scripts(r.body)).toHaveLength(1);
+    expect(String(r.headers["content-security-policy"])).toContain(`'sha256-${createHash("sha256").update(s).digest("base64")}'`);
+    expect(s).toBe(scripts((await done("error=cancelled")).body)[0]);
+  });
+  it("is an address a sign-in may come back to", async () => {
+    const { safeReturn, SIGNED_IN_RETURN } = await import("../src/routes/oidc");
+    expect(safeReturn(SIGNED_IN_RETURN)).toBe(SIGNED_IN_RETURN);
+  });
+});
+
 describe("anything else the API answers", () => {
   it("runs no script", async () => {
     const r = await app.inject({ method: "GET", url: "/api/health" });

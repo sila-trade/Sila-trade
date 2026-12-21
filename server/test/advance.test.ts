@@ -2,6 +2,9 @@ import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
+import { readFileSync } from "node:fs";
+import { ACTS } from "@core/workflow/acts";
+import { fragment, msg } from "@core/msg";
 import { advancePending, heldBack } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -49,6 +52,35 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ fabricate: false, sandbox: true, now: () => now }); st = seed(AT); });
 
 describe("advance payment, in the order practice runs it", () => {
+  it("with an eBL, the seller is led to its proforma before registering for the eBL, which it receives (run C10)", () => {
+    const id = open({ billKind: "ebl" });
+    COMMANDS.answerOrder(st, seller, id, true);
+    const before = planOf("ningbo", id);
+    expect(before.title).toBe("Send your proforma invoice");
+    // (a supplier new to Sila, by its link: its registration falls due once its shipping documents are asked, and says it
+    // receives the eBL; the carrier issues it)
+    expect(ACTS.find((a) => a.id === "shipper.verify")!.due).toContain("asked:seller-docs|bill:approved");
+    expect(fragment(msg("lead.planOf.714b"), { st }).en).toBe("Register on Sila to receive the eBL");
+    expect(readFileSync(new URL("../../web/src/lib/sila/workflow/act-words.ts", import.meta.url), "utf8")).toMatch(/a\.act\.id === "shipper\.verify" \? "lead\.planOf\.714b"/);
+  });
+  it("the broker, withheld the importer's transfer, is shown no payment step it can see nothing of (run C9)", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    send(id, "SETTLE", imp, { number: "GB-TT-27-03311" });
+    COMMANDS.confirmPayment(st, seller, id);
+    const steps = (org: string) => { const v = viewFor(st, org); return fileSteps(v, v.shipments.find((x) => x.id === id)!, now).map((x) => x.key); };
+    expect(steps("gulf")).toContain("advance");
+    expect(steps("mirqab")).not.toContain("advance");
+  });
+  it("the seller asked to confirm the money sees what the transfer says was sent, and to which account (run C9)", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA", seller, { payAccount: "DE89370400440532013000" });
+    send(id, "SETTLE", imp, { number: "GB-TT-27-03311", currency: "USD", total: 48_000, payAccount: "DE89370400440532013000" });
+    const p = planOf("ningbo", id), all = `${p.title} ${p.body} ${p.also?.join(" ") ?? ""}`;
+    expect(all).toMatch(/transfer confirmation GB-TT-27-03311: USD 48,000 to account DE89370400440532013000\./);
+  });
   it("the importer that sent its transfer confirmation waits for the seller to confirm the money, even while its broker has yet to accept (W3)", () => {
     // (on Test, SF-26-01160: once the MT103 was in, the importer's file said only that it waited for the broker)
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
@@ -330,5 +362,48 @@ describe("an invoice dated after the day it is sent (OD-75)", () => {
     send(other, "PROFORMA");
     send(other, "INV", seller, { date: today });
     expect(file(other).wentAhead?.some((w) => w.open.some((o) => o.code === "dated_after_sent")) ?? false).toBe(false);
+  });
+});
+
+// Run C11: under EXW the order and the key facts read "EXW" alone though the proforma the buyer pays against states its
+// named place; the file's terms take it, as from an invoice.
+describe("the proforma names the delivery terms' place (run C11, 14 December)", () => {
+  it("before any invoice, the proforma's place is the file's", () => {
+    const id = open({ incoterm: "EXW" });
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA", seller, { incoterm: "EXW Pashamylaram, Telangana" });
+    expect(file(id).incoterm).toBe("EXW Pashamylaram, Telangana");
+  });
+});
+
+// Run C11: under EXW the importer's forwarder was told to give the supplier "the cut-off and where to deliver the goods":
+// its carrier collects them at the seller's premises (Incoterms 2020 EXW A2).
+describe("the importer's forwarder booking an EXW shipment (run C11, 14 December)", () => {
+  it("tells the supplier when its carrier collects, not where to deliver", () => {
+    const id = open({ mode: "air", post: "airport", incoterm: "EXW", forwarder: "wafra", billKind: undefined });
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    send(id, "SETTLE", imp, { total: 48_000 });
+    COMMANDS.confirmPayment(st, seller, id);
+    const body = planOf("wafra", id).body as string;
+    expect(body).toMatch(/when your carrier collects the goods from its premises/);
+    expect(body).not.toMatch(/where to deliver/);
+  });
+});
+
+// Run C18: a buyer chartering a bulk vessel under FOB was told to give the seller "the booking: the sailing, the cut-off
+// and where to deliver the goods", a container line's words. On a chartered vessel the buyer nominates it to the seller:
+// its name, its laycan and its expected arrival at the port of loading; the master or the owners issue the bill.
+describe("the buyer's charter under FOB (run C18, 15 December)", () => {
+  it("nominates the vessel to the seller, never a container booking", () => {
+    const id = open({ incoterm: "FOB Constanta", bulk: true, billKind: "paper", country: "RO", post: "shuaiba", codes: ["100390000000"] });
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    send(id, "SETTLE", imp, { total: 48_000 });
+    COMMANDS.confirmPayment(st, seller, id);
+    send(id, "PAAF", imp);
+    const before = planOf("gulf", id);
+    expect(before.body as string).toMatch(/you charter the vessel, so fix it with its owners or a chartering broker and nominate it to/);
+    expect(`${before.title} ${before.body}`).not.toMatch(/cut-off|booking|deliver the goods/);
   });
 });

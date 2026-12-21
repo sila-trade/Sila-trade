@@ -75,7 +75,9 @@ beforeAll(async () => {
 // (audit DOC-012): a credit's documents-required clause is measured as the documents its form ticks (3 of 4 credits);
 // a capital I read as a small l in a code and a lumen read as "Im" are put right (the health certificate's verification
 // reference, the one line read wrongly as sure); an Arabic form's Incoterm place in its own box, and "الطرود" and
-// "الوزن القائم (كغ)" as labels: 501, 512 (none wrongly sure), 60, 69
+// "الوزن القائم (كغ)" as labels: 501, 512 (none wrongly sure), 60, 69. Since 14 December (run C13) a proforma's
+// description is read as printed, its model included where its form has no model box: two Fawaz proformas' truths,
+// taken from an older reading that cut the model, now read as they print it ("… · model LX-AX3000").
 const FLOOR: Record<string, { right: number; of: number; sure: number }> = {
   "en scan": { right: 501, of: 515, sure: 0 }, "en photo": { right: 512, of: 515, sure: 0 },
   "ar scan": { right: 60, of: 84, sure: 0 }, "ar photo": { right: 69, of: 84, sure: 0 },

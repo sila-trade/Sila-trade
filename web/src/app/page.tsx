@@ -7,7 +7,7 @@ import { ScreenMini } from "@/components/site/product-shot";
 import { btnLg, cx } from "@/components/ui";
 import type { SceneId } from "@/lib/scenes";
 import { SITE_NAV } from "@/lib/site";
-import { learnMoreWords } from "@/lib/sila/site-words";
+import { learnMoreWords } from "@/lib/site-words";
 
 /**
  * The public home page: the sea film fills the first screen and the site slides up over it (components/film-intro); then

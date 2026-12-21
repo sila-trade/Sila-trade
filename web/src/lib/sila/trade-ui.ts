@@ -64,7 +64,6 @@ export const T_TRADE_UI = {
   newShipment: b("New shipment", "شحنة جديدة"),
   yourFiles: b("Your files", "ملفاتكم"),
   yourShipments: b("Your shipments", "شحناتكم"),
-  yourShipmentsToKuwait: b("Your shipments to Kuwait", "شحناتكم إلى الكويت"),
 } as const;
 
 export const T_SHIPMENT_UI = {
@@ -318,7 +317,6 @@ export const T_PAPER_UPLOAD_UI = {
   file: b("File", "الملف"),
   giveTheBankSBic: b("Give the bank's BIC, as on the licence", "أدخلوا رمز BIC للبنك كما في الترخيص"),
   giveTheCarrierCode: b("Give the carrier code", "أدخلوا رمز الناقل"),
-  itReplacesTheCurrentOne: b("It replaces the current one for your open shipments and your broker. The old one stays on the record.", "تحل محل الحالية لشحناتكم المفتوحة ولدى مخلّصكم، وتبقى القديمة في السجل."),
   legalName: b("Legal name", "الاسم القانوني"),
   legalNameAsOnIt: b("Legal name, as on it", "الاسم القانوني كما فيه"),
   leiIfItHasOne: b("LEI, if it has one", "معرّف LEI إن وُجد"),
@@ -354,6 +352,7 @@ export const T_BL_SCREEN_UI = {
   saved: b("Saved", "حُفظت"),
   shipment: b("Shipment", "الشحنة"),
   shippedOnBoard: b("Shipped on board", "تاريخ الشحن على متن السفينة"),
+  boardDayFirst: b("Give the day the goods went on board: the bill is dated by it.", "اذكروا يوم شحن البضاعة على متن السفينة: يُؤرَّخ السند به."),
   signAndIssue: b("Sign and issue", "وقّعوا وأصدروا"),
   suggested: b("suggested", "مقترحة"),
   theBillStandsAsIssued: b("The bill stands as issued. The holder reads your reason.", "يبقى السند كما صدر، ويقرأ الحامل سببكم."),

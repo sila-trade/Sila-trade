@@ -41,7 +41,8 @@ const texts = (src) => [...src.matchAll(TEXT)].map((m) => m[1] ?? m[2]);
 const LANG_TEXT = /\blang\s*===\s*"(?:ar|en)"\s*\?\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g;
 const langTexts = (src) => [...src.matchAll(LANG_TEXT)].map((m) => m[1] ?? m[2]).filter((t) => /[A-Za-z\u0621-\u064a]/.test(t) && !/^(rtl|ltr|ar|en)$/.test(t));
 // (a post's own name, "Kuwait International Airport", is a name, not a mode word: customs at it is named after it)
-const PLACE = /\b(arrival port|port of (loading|discharge)|the port\b|at the port\b|vessel|sailing|flight|(?<!International )airport|border post)\b/i;
+// (and the liner trade's own words, which a chartered vessel has none of: they come from mode-words.ts too, run C18)
+const PLACE = /\b(arrival port|port of (loading|discharge)|the port\b|at the port\b|vessel|sailing|flight|(?<!International )airport|border post|booking|cut-off|containers?|shipping line)\b/i;
 
 // the screens: none of their own
 const own = SCREENS.flatMap((d) => files(path.join(root, d))).map((f) => path.relative(root, f)).filter((f) => !SITE.test(f))
@@ -103,6 +104,45 @@ const blind = files(path.join(root, "web/src")).filter((f) => !/msg-catalogue\.t
 });
 for (const x of blind) console.error(`${x} takes a company and is rendered without the state to read it from: give its render call { st } (it reads "—")`);
 if (blind.length) process.exit(1);
+// the core: delivery terms said through catalog.ts termsWords only, which names their place in Arabic where Sila can
+// (N86, and the credit request's "CIP Kuwait" on an Arabic screen, 15 December): never the file's terms as a raw value.
+// A document's own printed terms ("said": inv.incoterm) are quoted as printed.
+const rawTerms = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$/.test(f)).flatMap((f) => [...fs.readFileSync(f, "utf8").matchAll(/\{ (?:code|text): (?![^}]*termsWords)[^}]*\b(?:s|x|file|f|d)\??\.incoterm\b[^}]*\}|\{ (?:code|text): `\$\{incoterm\}`[^}]*\}/g)].map((m) => `${path.relative(root, f)}: ${m[0]}`));
+for (const x of rawTerms) console.error(`${x}: say the file's delivery terms with termsWords(s), which names the place in Arabic`);
+if (rawTerms.length) process.exit(1);
+// the core: goods named in a sentence by the goods value only (msg.ts RefOf goods: the tariff's words for the line), never
+// a line's description as typed, with its batch, dates and grade (runs C16, C17: N204, N218; docs/build/GENERATORS.md G3).
+// The proforma's goods as the credit application quotes them (field 45A) and a tariff line's own words are no sentence.
+const KEEPS_DESC = /credit\.goodsLine|\bx\.k\.desc\b/;
+const rawGoods = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$/.test(f)).flatMap((f) => fs.readFileSync(f, "utf8").split("\n").filter((line) => /\{ text: [\w.?!]*\.desc\b/.test(line) && !KEEPS_DESC.test(line)).map((line) => `${path.relative(root, f)}: ${line.trim().slice(0, 120)}`));
+for (const x of rawGoods) console.error(`${x}: name the goods with { goods: line } (the tariff's words), not the line as typed`);
+if (rawGoods.length) process.exit(1);
+// the core: a row's due day set by the one formula only (actions.ts redue and the sale's days it runs, paymentDates; engine.ts
+// owedFrom keeps a row asked late from a day before it was asked): any other command setting a day of its own leaves the
+// rest on the day before (runs C15, C16: N181, N182, N186; docs/build/GENERATORS.md G4)
+const DUE_SETTERS = { "web/src/lib/sila/actions.ts": 7, "web/src/lib/sila/engine.ts": 2, "web/src/lib/sila/seed.ts": 2 };
+const dueSet = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$/.test(f)).map((f) => [path.relative(root, f), (fs.readFileSync(f, "utf8").match(/\.dueAt = |\bruleDueAt\((?![^)]*\)\s*=>)/g) ?? []).length])
+  .filter(([f, n]) => n > (DUE_SETTERS[f] ?? 0));
+for (const [f, n] of dueSet) console.error(`${f}: sets a row's due day ${n} times: only actions.ts redue (and the sale's days, paymentDates) sets it`);
+if (dueSet.length) process.exit(1);
+// every screen and sentence names who issued a document by doc-words.ts issuedByOf: never its sender's name read off
+// the document (run C18, N223: a surveyor's certificate shown as the seller's, the same on three screens)
+const issuerHand = [...SCREENS, CORE].flatMap((d) => files(path.join(root, d))).filter((f) => !/\.test\.ts$/.test(f)).flatMap((f) => fs.readFileSync(f, "utf8").split("\n")
+  .filter((l) => /L\(st\.orgs\[\w+\.issuer\]\??\.(short|name)|issuingBody \?\? \w+\??\.(short|name)|issuingBody\?\.en \? L\(/.test(l)).map((l) => `${path.relative(root, f)}: ${l.trim().slice(0, 100)}`));
+for (const x of issuerHand) console.error(`${x}: name who issued a document with issuedByOf(st, doc)`);
+if (issuerHand.length) process.exit(1);
+// whether a goods line comes under the rules that ask a document is engine.ts lineUnder only: a check that tests the lines
+// itself holds a document to goods it isn't asked for (run C13: N156, N160; docs/build/GENERATORS.md G8)
+const lineTests = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$/.test(f)).map((f) => [path.relative(root, f), (fs.readFileSync(f, "utf8").match(/ruleApplies\([^)]*\[kw\]\)/g) ?? []).length])
+  .filter(([f, n]) => n > (f.endsWith("sila/engine.ts") ? 1 : 0));
+for (const [f, n] of lineTests) console.error(`${f}: tests a goods line against a rule ${n} times: take engine.ts lineUnder`);
+if (lineTests.length) process.exit(1);
+// how a transport document is made out is engine.ts madeOutOf only (the eBL's record, the bill drafted in Sila, what
+// its sender stated): reading one of the three by hand took a straight eBL for one to order (the endorsement, 15 December)
+const madeOutHand = files(path.join(root, CORE)).filter((f) => !/\.test\.ts$|msg-catalogue\.ts$/.test(f)).flatMap((f) => fs.readFileSync(f, "utf8").split("\n")
+  .filter((l) => /\b\w+\.madeOut\s*[!=]==/.test(l) && !/export const madeOutOf/.test(l)).map((l) => `${path.relative(root, f)}: ${l.trim().slice(0, 100)}`));
+for (const x of madeOutHand) console.error(`${x}: ask madeOutOf(doc, s) how a bill is made out`);
+if (madeOutHand.length) process.exit(1);
 // the core: its place words, mode-words.ts and tests aside
 // (the message catalogue's sentences too: a sentence moved into it keeps naming its place until it takes it from there)
 // (a value's name is no word of the message: "Issued by {issuer} · {vessel}" names no place itself)
@@ -143,7 +183,10 @@ const composedIn = (src) => callsComposed(src) + [...src.matchAll(OBJ)].length;
 // the core: notices a command sends itself, by a call of its own to notify, rather than by naming an act on the act table
 // (workflow/act-words.ts) or an event on the event table (workflow/events.ts): phase 2 of the consolidation brings it to
 // the tables' own calls alone
-const noticesIn = (src) => [...src.matchAll(/\bnotify\(st,/g)].length;
+// (the tables' own sending is no command's: the act table's (tellActs), the event table's (tell), and notify's own
+// holding of a notice for later)
+const TABLES = ["tellActs", "tell", "notify"];
+const noticesIn = (src) => [...src.matchAll(/\bnotify\(st,/g)].filter((m) => !TABLES.includes([...src.slice(0, m.index).matchAll(/^(?:export )?function (\w+)/gm)].pop()?.[1])).length;
 // the core: history lines with words of their own, an addEvent whose action (its third argument) is written in place,
 // "b(\"Declaration sheet prepared\", …)", rather than a message: the demo's copy of a line had drifted from the
 // command's in Arabic ("أُعدّ البيان", "أُعدّت ورقة البيان"; 30 November)
@@ -201,6 +244,48 @@ const wasCounts = was.counts ?? { total: totalCounts, files: nowCounts };
 const overCounts = Object.entries(nowCounts).filter(([f, n]) => n > (wasCounts.files[f] ?? 0));
 if (process.env.COUNTS) for (const f of files(path.join(root, CORE))) fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => { if (!/^\s*(\/\/|\*|\/\*)/.test(l) && HAND_COUNT.some((re) => new RegExp(re.source).test(l))) console.log(`${path.relative(root, f)}:${i + 1}`); });
 const wasComposed = was.composed ?? { total: totalComposed, files: nowComposed };
+// the core: words written in its sentence code, a b( or tx( with words of its own or { en: "…", ar: … }, each a sentence
+// the catalogue is to say (the owner, 18 December: "things come from one set of formulas"). The label tables a screen
+// draws from (*-ui.ts, *-page.ts, ui-words.ts) and the reference data (the law, the library, the tariff's chapters, the
+// document catalogue, the demo's seed, the agencies' requirements and tests, the guide, mode-words.ts's terms, the home
+// country's settings and calendar, the eBL parties' legal table, the anti-dumping list and the rules' requirement names)
+// hold words by design. (LITERALS=1 lists them, each by its line.)
+const WORD_TABLES = /(?:-ui|-page)\.ts$|\/(?:ui-words|law|library|seed|hs-chapters|catalog|mode-words|guide|home|parties)\.ts$|\/regulation\/(?:requirements|tests|antidumping|checklist)\.ts$|msg(?:-format|-catalogue)?\.ts$|\.test\.ts$/;
+// (and a line joined by hand in each language: its parts joined with " · " per language, or a template that picks its
+// words by the language, l === "en" ? …; one helper says it, msg.ts dotted, and the catalogue the rest)
+const LITERAL = [/\b(?:b|tx)\(\s*(?:"[^"\n]*[A-Za-z]{2}[^"\n]*"|`[^`$]*[A-Za-z]{2}[^`$]*`|'[^'\n]*[A-Za-z]{2}[^'\n]*')/g, /\ben:\s*"[^"\n]*[A-Za-z]{2}[^"\n]*",\s*ar:/g,
+  /\.join\(" · "\)/g, /\b(?:l|lang) === "en" \?/g];
+const uncommented = (src) => src.replace(/^\s*(\/\/|\*).*$/gm, "");
+const literalsIn = (src) => LITERAL.reduce((n, re) => n + [...uncommented(src).matchAll(re)].length, 0);
+const nowLiteral = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !WORD_TABLES.test(f))
+  .map((f) => [path.relative(root, f), literalsIn(fs.readFileSync(f, "utf8"))]).filter(([, n]) => n));
+const totalLiteral = Object.values(nowLiteral).reduce((a, b) => a + b, 0);
+const wasLiteral = was.literal ?? { total: totalLiteral, files: nowLiteral };
+const overLiteral = Object.entries(nowLiteral).filter(([f, n]) => n > (wasLiteral.files[f] ?? 0));
+if (process.env.LITERALS) for (const f of files(path.join(root, CORE)).filter((f) => !WORD_TABLES.test(f))) uncommented(fs.readFileSync(f, "utf8")).split("\n").forEach((l, i) => { if (LITERAL.some((re) => new RegExp(re.source).test(l))) console.log(`${path.relative(root, f)}:${i + 1}`); });
+// and any Arabic the core's code still writes itself, as a string or a template, in any helper (a refusal's need(), a
+// blocker, a table of words): counted by the parser, outside the label tables and the reference data above and the data
+// Sila reads with (country and place names, the tariff's own names and the words people search it by, legal forms, the
+// patterns that read a document's text). Each may only fall (the owner, 18 December: "things come from one set of
+// formulas"). (ARABIC=1 lists them, each by its line.)
+const READING_DATA = /\/(?:countries|place-names|tariff|tariff-core|legal-forms)\.ts$|\/regulation\/impact\.ts$|\/workflow\/text-props\.ts$/;
+const arabicIn = (f) => {
+  const sf = ts.createSourceFile(f, fs.readFileSync(f, "utf8"), ts.ScriptTarget.Latest, true);
+  const lines = [];
+  const visit = (n) => {
+    if ((ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) && /[\u0621-\u064a]/.test(n.text)) lines.push(sf.getLineAndCharacterOfPosition(n.getStart()).line + 1);
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return lines;
+};
+const nowArabic = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !WORD_TABLES.test(f) && !READING_DATA.test(f))
+  .map((f) => [path.relative(root, f), arabicIn(f)]).filter(([, l]) => l.length).map(([f, l]) => [f, l.length]));
+if (process.env.ARABIC) for (const f of files(path.join(root, CORE)).filter((f) => !WORD_TABLES.test(f) && !READING_DATA.test(f))) for (const l of new Set(arabicIn(f))) console.log(`${path.relative(root, f)}:${l}`);
+const totalArabic = Object.values(nowArabic).reduce((a, b) => a + b, 0);
+const wasArabic = was.arabic ?? { total: totalArabic, files: nowArabic };
+const overArabic = Object.entries(nowArabic).filter(([f, n]) => n > (wasArabic.files[f] ?? 0));
+for (const [f, n] of overArabic) console.error(`${f}: ${n} Arabic words written in the code, ${wasArabic.files[f] ?? 0} allowed: say them from the catalogue (catalogued, msg) with typed values`);
 // the catalogue: messages moved into it as code wrote them, their values still words made in code (`moved: true`), each
 // rewritten with typed values as its class is migrated
 const totalMoved = (fs.readFileSync(path.join(root, CORE, "msg-catalogue.ts"), "utf8").match(/\bmoved: true\b/g) ?? []).length;
@@ -217,6 +302,7 @@ for (const [f, n] of overComposed) console.error(`${f}: ${n} sentences composed 
 for (const [f, n] of overCounts) console.error(`${f}: ${n} counts built by hand, ${wasCounts.files[f] ?? 0} allowed: say a count with countOf (${CORE}/msg.ts), the catalogue's count message for its noun`);
 if (totalMoved > wasMoved) console.error(`${CORE}/msg-catalogue.ts: ${totalMoved} messages moved as written, ${wasMoved} allowed: write a new message with typed values (doc, org, n, date), never words made in code`);
 for (const [f, n] of overHistory) console.error(`${f}: ${n} history lines with words of their own, ${wasHistory.files[f] ?? 0} allowed: give addEvent a message from ${CORE}/msg-catalogue.ts (the command's own, where one says it)`);
+for (const [f, n] of overLiteral) console.error(`${f}: ${n} words written in sentence code, ${wasLiteral.files[f] ?? 0} allowed: say it as a message of ${CORE}/msg-catalogue.ts (msg(…), its values typed)`);
 for (const [f, n] of overNotices) console.error(`${f}: ${n} notices sent by a command's own call, ${wasNotices.files[f] ?? 0} allowed: name the act (workflow/acts.ts) or the event (workflow/events.ts tell) and let its table say who is told and how`);
 // nor any Arabic of its own, in whatever form it is written (a helper of the screen's own, `ta("Verify", "وثّقوا", "وثّق")`,
 // a list's separator "؛ ", an option's label in a table at the top of the file: audit 3, CR3-002, 9 December). The
@@ -252,20 +338,22 @@ const arabicOwn = scanned.map(([f, t]) => [f, t.filter(([, x]) => ARABIC.test(x)
 for (const [f, t] of arabicOwn) console.error(`${f}: ${t.length} Arabic texts of its own (${t[0].slice(0, 60)}…): draw the Arabic from the word table or catalogue the English comes from`);
 const jsxOwn = scanned.map(([f, t]) => [f, t.filter(([k, x]) => k === "jsx" && ownJsx(x)).map(([, x]) => x.trim())]).filter(([, t]) => t.length);
 for (const [f, t] of jsxOwn) console.error(`${f}: ${t.length} words written into the page itself (${t[0].slice(0, 60)}…): say it from the word table or catalogue (say(…))`);
-if (arabicOwn.length || jsxOwn.length || own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || overNotices.length || totalMoved > wasMoved) process.exit(1);
+if (arabicOwn.length || jsxOwn.length || own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || overNotices.length || overLiteral.length || overArabic.length || totalMoved > wasMoved) process.exit(1);
 if (process.argv.includes("--update")) {
   const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
   fs.writeFileSync(BASELINE, `${JSON.stringify({
-    note: "Texts in the rules core that still name a port, airport, flight or sailing themselves, sentences it still composes by hand rather than from the message catalogue, and catalogue messages moved in as code wrote them (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts with typed values.",
+    note: "Texts in the rules core that still name a port, airport, flight or sailing themselves, sentences it still composes by hand rather than from the message catalogue, words written in its sentence code, and catalogue messages moved in as code wrote them (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts with typed values.",
     placed: { total: totalPlaced, files: sort(nowPlaced) },
     composed: { total: totalComposed, files: sort(nowComposed) },
     counts: { total: totalCounts, files: sort(nowCounts) },
     history: { total: totalHistory, files: sort(nowHistory) },
     notices: { total: totalNotices, files: sort(nowNotices) },
+    literal: { total: totalLiteral, files: sort(nowLiteral) },
+    arabic: { total: totalArabic, files: sort(nowArabic) },
     moved: totalMoved,
   }, null, 1)}\n`);
-  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand, ${totalHistory} history lines with words of their own, ${totalNotices} notices sent outside the tables, ${totalMoved} messages moved as written`);
+  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand, ${totalHistory} history lines with words of their own, ${totalNotices} notices sent outside the tables, ${totalLiteral} words written in sentence code, ${totalArabic} Arabic words written in the code, ${totalMoved} messages moved as written`);
   process.exit(0);
 }
 const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced, fewer = (wasComposed.total ?? totalComposed) - totalComposed, counted = (wasCounts.total ?? totalCounts) - totalCounts, typed = wasMoved - totalMoved, historyFell = (wasHistory.total ?? totalHistory) - totalHistory, noticesFell = (wasNotices.total ?? totalNotices) - totalNotices;
-console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}; ${totalHistory} history lines with words of their own${historyFell > 0 ? ` (${historyFell} fewer than recorded)` : ""}; ${totalNotices} notices sent outside the tables${noticesFell > 0 ? ` (${noticesFell} fewer than recorded)` : ""}; ${totalMoved} messages moved as written${typed > 0 ? ` (${typed} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 || historyFell > 0 || noticesFell > 0 || typed > 0 ? ": run with --update to hold the gain" : ""}`);
+console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}; ${totalHistory} history lines with words of their own${historyFell > 0 ? ` (${historyFell} fewer than recorded)` : ""}; ${totalNotices} notices sent outside the tables${noticesFell > 0 ? ` (${noticesFell} fewer than recorded)` : ""}; ${totalLiteral} words written in sentence code${wasLiteral.total > totalLiteral ? ` (${wasLiteral.total - totalLiteral} fewer than recorded)` : ""}; ${totalArabic} Arabic words written in the code${wasArabic.total > totalArabic ? ` (${wasArabic.total - totalArabic} fewer than recorded)` : ""}; ${totalMoved} messages moved as written${typed > 0 ? ` (${typed} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 || historyFell > 0 || noticesFell > 0 || typed > 0 || wasLiteral.total > totalLiteral || wasArabic.total > totalArabic ? ": run with --update to hold the gain" : ""}`);

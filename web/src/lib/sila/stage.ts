@@ -15,6 +15,12 @@ export const declaredAt = (s: Pick<Shipment, "declaration">) => s.declaration.fi
 export const filedNumber = (s: Pick<Shipment, "declaration">) => s.declaration.tempNo;
 /** The cancellation's record: who, when, why. */
 export const cancellationOf = (s: Pick<Shipment, "cancelled">) => s.cancelled;
+/** The company Sila removed from Sila, whose removal closed the file (actions.ts closeFile). */
+export const closedByRemoval = (s: Pick<Shipment, "cancelled">) => s.cancelled?.gone;
+/** The company that cancelled the file: as recorded, else its person's, else the importer (a file cancelled before the
+ * company was recorded with it). */
+export const cancelledBy = (st: Partial<Pick<State, "people">>, s: Pick<Shipment, "cancelled" | "importer">) =>
+  s.cancelled ? s.cancelled.org ?? st.people?.[s.cancelled.by]?.org ?? s.importer : undefined;
 /** Opened once the goods had already left: the deal was struck, so nothing waits for the order's answer or the proforma. */
 export const openedShipped = (s: Pick<Shipment, "shippedAtOpening">) => !!s.shippedAtOpening;
 

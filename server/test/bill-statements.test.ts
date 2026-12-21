@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { againstTerms } from "@core/bank";
-import { docFields, stillNeeded } from "@core/doc-fields";
+import { docFields, releasesUnder, stillNeeded } from "@core/doc-fields";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -27,6 +27,16 @@ describe("the bill's form", () => {
     // a sea waybill is never to order; an air waybill states its freight
     expect(docFields("SWB").map((r) => r.key)).not.toContain("madeOut");
     expect(docFields("AWB").map((r) => r.key)).toContain("freight");
+  });
+
+  it("names a charter party bill's issuer as UCP 600 Art. 22 does, and reads to order or straight from the bill (run C7)", () => {
+    const issuer = docFields("BL").find((r) => r.key === "issuingBody")!;
+    expect(issuer.label({ type: "BL", value: {}, bulk: true }).en).toBe("Issued by (the master, owner or charterer)");
+    expect(issuer.label({ type: "BL", value: {} }).en).toBe("Issued by (the carrier or forwarder)");
+    expect(docFields("BL").find((r) => r.key === "madeOut")?.read).toBe("madeOut");
+    // (the delivery order releases the goods under the file's own bill, by its name: run C7)
+    const bulk = { ...file(), bulk: true, mode: "sea", billKind: "paper", checklist: [{ ...itemOf("BL") }] } as never;
+    expect(releasesUnder({ s: bulk, type: "DO" }).en).toMatch(/charter party bill of lading/i);
   });
 
   it("a received bill needs its on-board notation's date; under a credit or a collection, to order or straight", () => {

@@ -1,4 +1,4 @@
-import { countOf, fragment, msg, renderBi, type Msg } from "./msg";
+import { countOf, fragment, msg, renderBi, type Msg, inLang } from "./msg";
 import { lowerFirst } from "../i18n";
 import { langOfCountry } from "./countries";
 import { DOC_GROUPS } from "./catalog";
@@ -26,8 +26,8 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
   const items = r.keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i && isOpen(i));
   const lines = items.map((it, n) => {
     const g = sheetTo(st, s, it.type, r.to), rule = st.rules.find((x) => x.id === it.rule);
-    const when = it.type === "DO" ? tx("when the goods arrive", "عند وصول البضاعة") : CARRIAGE.includes(it.type) ? tx("once the goods are loaded", "بعد تحميل البضاعة") : dueOf(it) ? part(msg("guide.guideItemLine.4", { dueAt: { date: dueOf(it) } })) : tx("before the goods ship", "قبل شحن البضاعة");
-    const shows = g?.shows?.length ? `${tx("Must show", "يجب أن يتضمن")}: ${g.shows.map((x) => x[lang]).join(tx(", ", "، "))}.` : rule ? ruleNote(rule, s, st)[lang] : "";
+    const when = it.type === "DO" ? inLang(tx, msg("requestMessage.x1")) : CARRIAGE.includes(it.type) ? inLang(tx, msg("requestMessage.x2")) : dueOf(it) ? part(msg("guide.guideItemLine.4", { dueAt: { date: dueOf(it) } })) : inLang(tx, msg("lead.planOf.786"));
+    const shows = g?.shows?.length ? `${inLang(tx, msg("requestMessage.x3"))}: ${g.shows.map((x) => x[lang]).join(tx(", ", "، "))}.` : rule ? ruleNote(rule, s, st)[lang] : "";
     return [`${n + 1}. ${it.label[lang]} (${when})`, shows && `   ${shows}`, g?.who && `   ${g.who[lang]}`].filter(Boolean).join("\n");
   });
   const titled = (x: { en: string; ar: string }) => { const t = fileTitle(s, x); return tx(t.en, t.ar); };
@@ -44,7 +44,7 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
         : say(msg("request.bank.shares", { from: { org: r.from, role: true }, goods, file })),
       url,
       "",
-      tx("Kind regards,", "مع التحية،"),
+      inLang(tx, msg("requestMessage.x4")),
       ...(sender ? [sender.name[lang]] : []),
       from?.name[lang] ?? "",
     ].join("\n") };
@@ -57,10 +57,10 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
     ...lines,
     "",
     ...(items.some((i) => i.type === "BL") && blPreference(s) ? [blPreference(s)![lang], ""] : []),
-    tx("Please upload each one at this secure link; no account is needed:", "يرجى رفع كل مستند عبر هذا الرابط الآمن، دون الحاجة إلى حساب:"),
+    inLang(tx, msg("requestMessage.x5")),
     url,
     "",
-    tx("Kind regards,", "مع التحية،"),
+    inLang(tx, msg("requestMessage.x4")),
     ...(sender ? [sender.name[lang]] : []),
     from?.name[lang] ?? "",
   ].join("\n");
@@ -85,7 +85,7 @@ export function requestChat(st: State, s: Shipment, r: Request, url: string) {
   ].join("\n");
   return [
     say(msg("request.chat.needs", { to: { text: to?.short ?? { en: "", ar: "" } }, from: { org: r.from, role: true }, what: { text: what }, goods: { text: { en: lowerFirst(s.goods.en), ar: s.goods.ar } }, file: { code: s.id }, due: { date: due } })),
-    items.length === 1 ? tx("Upload it from this link, no account needed:", "ارفعوه من هذا الرابط دون الحاجة إلى حساب:") : tx("Upload them from this link, no account needed:", "ارفعوها من هذا الرابط دون الحاجة إلى حساب:"),
+    items.length === 1 ? inLang(tx, msg("requestMessage.x6")) : inLang(tx, msg("requestMessage.x7")),
     url,
   ].join("\n");
 }

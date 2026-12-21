@@ -65,25 +65,24 @@ describe("when a file reaches customs and the agencies", () => {
     expect(atCustoms(file(id))).toBe(false);
   });
 
-  it("the invoice and packing list sent on reach the post, the shipped goods the food agency, with one notice each; later documents add none", () => {
+  it("the invoice and packing list sent on reach the post and the food agency at one moment, with one notice each; later documents add none", () => {
     // (agencies on Sila: a later stage, off in the MVP)
     setEnv({ agencies: true, afterFiling: true });
     const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
     send(id, "INV", { currency: "USD", incoterm: "CIF Shuwaikh Port", total: 20000, lines: [line] });
     send(id, "PL", { lines: [{ ...line, batch: "ES-VGO-2609-041", produced: "2026-09-18", expires: "2028-09-17" }] });
     expect(invoiceIn(file(id))).toBe(true);
+    // (the same trigger for customs and the desks: the owner, 14 December)
     const plan = toRelease(st, file(id));
-    expect(plan.flatMap((x) => x.to)).toContain("kgac");
-    expect(plan.flatMap((x) => x.to)).not.toContain("pafn");
+    expect(plan.flatMap((x) => x.to)).toEqual(expect.arrayContaining(["kgac", "pafn"]));
     const notices = st.notices.length;
     COMMANDS.setDistribution(st, imp, id, true);
     expect(atCustoms(file(id))).toBe(true);
-    expect(atAgency(file(id), "pafn")).toBe(false);
-    expect(customsSees(st, seat("kgac"), file(id))).toBe(true);
-    // the sea waybill: the goods shipped, and the food agency gets the file
-    send(id, "BL", {});
     expect(atAgency(file(id), "pafn")).toBe(true);
+    expect(customsSees(st, seat("kgac"), file(id))).toBe(true);
     expect(agencySees(st, seat("pafn"), file(id))).toBe(true);
+    // (the sea waybill: the goods shipped; neither hears of the file again)
+    send(id, "BL", {});
     const fresh = () => st.notices.slice(0, st.notices.length - notices);
     expect(fresh().filter((n) => n.org === "kgac").map((n) => n.title.en)).toEqual(["New file sent in"]);
     expect(fresh().filter((n) => n.org === "pafn").map((n) => n.title.en)).toEqual([expect.stringMatching(/^New file for you/)]);

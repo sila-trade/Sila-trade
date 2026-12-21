@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMAND_DESKS } from "@core/desks";
 import { BANK_REF_AT, COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
 import { formOf } from "./form";
 import { endorse } from "./endorse";
@@ -11,9 +12,10 @@ import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { kindOf } from "@core/entry-rules";
-import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, shippedOn as boardedOn } from "@core/engine";
+import { askedOnly, importerHand, importerSeat, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, preparable, shippedOn as boardedOn } from "@core/engine";
+import { declStage } from "@core/declared";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
-import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
+import { lineOf, setTariff, tariffLines, tariffNamed, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
@@ -30,7 +32,8 @@ import { deskPage } from "@core/desk-page";
 import { lookupPage } from "@core/lookup";
 import { blForms, blIssuePage } from "@core/bl-page";
 import { requestsPage } from "@core/requests-card";
-import { brokerQuestions, customsQuestions, documentsPage, fileList } from "@core/list-page";
+import { brokerQuestions, customsQuestions, documentsPage, fileList, rowBadge } from "@core/list-page";
+import { checklistRowWords } from "@core/checklist-words";
 import { brokerFiles } from "@core/broker-words";
 import { agencyDesk, customsDesk } from "@core/desk-groups";
 import { ALL_POSTS, packRowCard } from "@core/customs-card";
@@ -38,17 +41,18 @@ import { isOpenForCustoms, sharedAt } from "@core/brief";
 import { cardWords, pageSeen, pageWords, type PageBlock } from "@core/page";
 import { wentKind } from "@core/went-ahead";
 import { fmtDate, kwDay, kwStart } from "../../web/src/lib/format";
-import { OTHER_MODES_WORDS } from "@core/mode-words";
+import { carriageOf, OTHER_MODES_WORDS } from "@core/mode-words";
 import { creditCancelWords } from "@core/acts-words";
 import { agencyChecks, agencyFiles, agencyItems, agencyScope, checkSummary, finalFor, forAgency, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
-import { DOC, docAs, docOn, incotermOf, papersFor, paymentOf, POSTS, RULES, termsWords, TRANSPORT_ITEMS } from "@core/catalog";
+import { COUNTRY, DOC, docAs, docOn, incotermOf, papersFor, paymentOf, POSTS, RULES, termsWords, TRANSPORT_ITEMS } from "@core/catalog";
+import { placeInArabic } from "@core/places";
 import { AGENCY_BODIES, authority } from "@core/law";
-import { handChecks, highOn } from "@core/review";
+import { handChecks, highOn, unscreened } from "@core/review";
 import { isLicensed } from "@core/roles";
 import { sellerCarries } from "@core/incoterms";
-import { agencyDecides, approveBlockers, flags, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
+import { agencyDecides, approveBlockers, flags, openNow, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { signalsOf } from "@core/signals";
 import type { DocType, Shipment, State, UnpaidInstruction } from "@core/types";
 import { stepOfRow, stepsAfter, stepsOf } from "@core/process";
@@ -63,7 +67,7 @@ import { choicesOf, observe } from "@core/workflow/trace";
 import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
-import { changedToItself, dayRepeated, dayTwice, eblCalledBill, lowerStart, namedAgain, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { changedToItself, dayRepeated, dayTwice, eblCalledBill, latinOnArabic, lowerStart, namedAgain, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
 import { flagsFor, flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
@@ -73,7 +77,11 @@ import { actNotices, leadWords } from "@core/workflow/act-words";
 import { orderAnswered } from "@core/stage";
 import { render as renderMsg } from "@core/msg";
 import { fileFacts, workflowMail } from "../src/mail/templates";
-import { catalogueProblems, flushRecorded } from "./catalogue";
+import { catalogueProblems, flushRecorded, partOn } from "./catalogue";
+// (who practice says acts on each step, and when a step can't arise: spec/windows.json, ROLLOUT-PLAN.md Phase 3)
+type WindowRule = { act: string; by: string[]; when?: Partial<Record<"payment" | "collection" | "mode" | "rule", string[]>>; why: string };
+const WINDOWS = new Map((JSON.parse(fs.readFileSync(new URL("./spec/windows.json", import.meta.url), "utf8")).acts as WindowRule[]).map((r) => [r.act, r]));
+const NEVER = (JSON.parse(fs.readFileSync(new URL("./spec/windows.json", import.meta.url), "utf8")).never as { family: string; match: string; parts: string[]; why: string }[]).map((n) => ({ ...n, re: new RegExp(n.match, "i") }));
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every way a file runs, walked from opening to the end of Sila's part, each step taken by the party Sila tells to take
@@ -188,7 +196,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-account", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "suppliers-named", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
   // (docs/build/FACTS-PLAN.md step 5: the exceptions manual run E1 met by hand, each now met by every payment and carriage)
   "origin-differs", "price-differs", "code-differs", "wrong-slot", "returned-late"];
 /**
@@ -204,9 +212,10 @@ type Books = "forwarder" | "line" | "self" | "later";
  * one it appointed before, a brokerage new to Sila it invites from there (the file waits for it), one on Sila it finds by
  * its e-mail there, or the brokerage it invited before the file opened, the file set to wait for it. Or the clearance
  * left to another party, which names the brokerage for the importer to sign: its forwarder, the shipping line's agent
- * (by sea), or the supplier (under D terms).
+ * (by sea), or the supplier (under D terms). Or the broker opening the file for its client and running it: a client on
+ * Sila that appointed it there, or one off Sila whose authorization the broker records (the owner, 17 December).
  */
-type BrokerWay = "api" | "signed" | "invited" | "later" | "client" | "in-file" | "known-in-file" | "waits" | "forwarder-names" | "line-names" | "supplier-names";
+type BrokerWay = "api" | "signed" | "invited" | "later" | "client" | "opens" | "alone" | "in-file" | "known-in-file" | "waits" | "forwarder-names" | "line-names" | "supplier-names";
 /**
  * The credit's own terms, as the issuing bank sets them (the walks' plain credit: available with any bank, UCP 600, 21
  * days to present, no tolerance, no list of its own): its own period to present, an "about" amount, an insurance cover
@@ -232,11 +241,13 @@ type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; rel
 const SETUP: Setup = { books: "self", broker: "api", supplier: "account", release: "auto", share: true, dates: true, agencies: "seed",
   bank: "account", sellerBank: false, credit: "plain", collect: "plain", agent: "sila", line: "sila", optional: "none", details: false };
 const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), post: Object.keys(POSTS), goods: Object.keys(GOODS), seller: Object.keys(SELLERS),
-  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names"], supplier: ["account", "new"], release: ["auto", "hand"],
+  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names", "opens", "alone"], supplier: ["account", "new"], release: ["auto", "hand"],
   share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
   collect: ["plain", "terms"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
   pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
 /** the paces a payment's parties may keep (the picked walks keep these) */
+/** the turns that put a second supplier's goods on the file: added once it runs, or named as it opens */
+const TWO_SUPPLIERS: Pace[] = ["two-suppliers", "suppliers-named"];
 const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
 /** and the turns its file may take (the generated walks take these too) */
 const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice", "broker-declines", "customs-asks", "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves",
@@ -262,7 +273,8 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   "shared-container" as Pace,
   // (goods bought from two suppliers and loaded together: the second sends its own invoice and packing list, and the
   // certificate the importer has it send)
-  ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["two-suppliers"] as Pace[] : []),
+  // (or named, with their goods, as the file opens)
+  ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["two-suppliers", "suppliers-named"] as Pace[] : []),
   // (the importer's bank finances the goods, through a credit or a collection against payment: an import loan against a
   // trust receipt, or Murabaha, the bank selling the goods it bought to the importer before it releases the documents)
   ...(pay === "lc" || pay === "dp" ? ["trust-receipt", "murabaha"] as Pace[] : []),
@@ -364,6 +376,16 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // the clearance is left to the shipping line's agent by sea, and to the supplier under D terms
   [["broker", "carriage"], (c) => c.broker !== "line-names" || c.carriage.startsWith("sea")],
   [["broker", "term"], (c) => c.broker !== "supplier-names" || c.term.startsWith("D")],
+  // (a client off Sila: no bank works on its file and no eBL is issued to it; only the payments outside the banks. Nor
+  // has it people, an account, papers or appointments on Sila of its own: its licence is the number its broker recorded,
+  // and it gives no file to another broker there. A credit is the client's own: the broker opening a file for it draws
+  // nothing under it)
+  [["broker", "pace"], (c) => c.broker !== "alone" || !["person-leaves", "licence-renewed", "corrects-broker", "details-changed", "industry-exemption"].includes(c.pace)],
+  [["broker", "pace"], (c) => !["opens", "alone"].includes(c.broker) || !["drawn-under-credit", "draws-later"].includes(c.pace)],
+  // (whether a client on Sila's documents go on by themselves is its own choice, not made as its broker opens the file)
+  [["broker", "pace"], (c) => c.broker !== "opens" || c.pace !== "auto-off"],
+  [["broker", "pay"], (c) => c.broker !== "alone" || ["open", "advance", "ncv"].includes(c.pay)],
+  [["broker", "carriage"], (c) => c.broker !== "alone" || c.carriage !== "sea-ebl"],
   [["pay", "pace"], (c) => pacesOf(c.pay).includes(c.pace as Pace)],
   [["pace", "term", "books"], (c) => c.pace !== "forwarder-declines" || (BUYER_BOOKS.includes(c.term) && (c.books === "forwarder" || c.books === "later"))],
   [["pace", "broker"], (c) => c.pace !== "broker-declines" || ["api", "signed", "later"].includes(c.broker)],
@@ -400,7 +422,7 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // the brokerage on the file from the start, with the appointment the importer signed (and its colleagues, to make
   // admin or record a licence for); a file shared with customs for the consent withdrawn; a forwarder on the file to
   // remove; the supplier's account kept on Sila (a supplier abroad, verified)
-  [["pace", "broker"], (c) => !["broker-ended", "broker-ended-prepared", "broker-quits", "sharing-off", "licence-lapsed"].includes(c.pace) || c.broker === "api" || c.broker === "signed"],
+  [["pace", "broker"], (c) => !["broker-ended", "broker-ended-prepared", "broker-quits", "sharing-off", "licence-lapsed"].includes(c.pace) || c.broker === "api" || c.broker === "signed" || c.broker === "opens"],
   [["pace", "share"], (c) => c.pace !== "sharing-off" || c.share === "yes"],
   [["pace", "books"], (c) => c.pace !== "forwarder-removed" || c.books === "forwarder"],
   [["pace", "seller"], (c) => c.pace !== "account-changed" || c.seller === "ningbo"],
@@ -432,7 +454,7 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "goods"], (c) => c.pace !== "corrects-codes" || Object.keys(GOODS).filter((g) => GOODS[g].some((x) => !!RECLASS[x])).includes(c.goods)],
   // (the supplier's invoice classifies the goods under another subheading of their heading, the goods' name the same)
   [["pace", "goods"], (c) => c.pace !== "code-differs" || Object.keys(GOODS).filter((g) => GOODS[g].some((x) => !!SIBLING[x])).includes(c.goods)],
-  [["pace", "broker"], (c) => c.pace !== "broker-removed" || c.broker === "api" || c.broker === "signed"],
+  [["pace", "broker"], (c) => c.pace !== "broker-removed" || c.broker === "api" || c.broker === "signed" || c.broker === "opens"],
   [["pace", "books"], (c) => c.pace !== "line-removed" || c.books === "line"],
   [["pace", "carriage", "books"], (c) => c.pace !== "agent-removed" || (c.carriage !== "land" && (c.books === "self" || c.books === "line"))],
   // (an eBL reaches the bank on the register, the set received with it: no originals on paper to find one missing from)
@@ -457,8 +479,10 @@ validCombo.ahead = { pace: [...new Set(VALID.filter(([ks]) => ks.includes("pace"
 function openingOf(c: Combo): [Partial<NewShipment>, Setup] {
   const x = SELLERS[c.seller], place = buyerBooks(c) ? x.city : POSTS[c.post].name.en.replace(/ (Port|border)$/, "").replace("Kuwait International Airport", "Kuwait");
   const named = buyerBooks(c) ? x.locode : POSTS[c.post].locode;
-  const full = c.details === "full" ? { locode: x.locode, ...(named ? { termsCode: named } : {}), value: 1000, transportRef: "BK-778120" } : {};
-  return [{ ...PAYS[c.pay as Pay], ...CARRIAGE[c.carriage], post: c.post, exporter: x.exporter, country: x.country, from: x.from, incoterm: `${c.term} ${place}`, codes: GOODS[c.goods], ...full },
+  const full = c.details === "full" ? { locode: x.locode, ...(named ? { termsCode: named } : {}), value: 1000, transportRef: "BK-778120", invoice: "INV-2026-0418" } : {};
+  // (a seller shipping from a free zone, which the opening states: a supplier new to Sila is registered in none)
+  const zone = x.from !== x.country && x.from === "AE" ? { freeZone: true } : {};
+  return [{ ...PAYS[c.pay as Pay], ...CARRIAGE[c.carriage], post: c.post, exporter: x.exporter, country: x.country, from: x.from, incoterm: `${c.term} ${place}`, codes: GOODS[c.goods], ...zone, ...full },
     { books: c.books as Books, broker: c.broker as BrokerWay, supplier: c.supplier as Setup["supplier"], release: c.release as Setup["release"], share: c.share === "yes", dates: c.dates === "known", agencies: c.agencies as Setup["agencies"],
       bank: c.bank as Setup["bank"], sellerBank: c.sellerBank === "named", credit: c.credit as CreditTerms, collect: c.collect as Setup["collect"], agent: c.agent as Setup["agent"], line: c.line as Setup["line"],
       optional: c.optional as Setup["optional"], details: c.details === "full" }];
@@ -529,6 +553,18 @@ const MULTIMODAL = () => TERMS.filter((t) => !SEA_ONLY.includes(t)).map((term) =
 const DEALS = running !== "deals" ? []
   : (SAMPLE ? firstEach(every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })), (c) => c.term, turnValid, TERMS.length) : pairwise(DEAL_DIMS, (c) => turnValid({ ...c, pace: "as-told" })).map((c) => ({ ...c, pace: "as-told" }))).map((c) => complete(USUAL, validCombo, c)!)
     .concat(SAMPLE ? [] : MULTIMODAL());
+// The triples: every payment with every transport document and whoever opens the file (the importer, signing its broker
+// as it opens; its broker opening it for a client on Sila; its broker opening it for a client off Sila), each triple
+// the trade has, walked whole: who opens changes who reads what at every step, under each payment and each document
+const OPENER = ["signed", "opens", "alone"];
+const TRIPLE_DIMS = { pay: DIMS.pay, carriage: DIMS.carriage, broker: OPENER };
+// (and every turn with the broker opening the file, for a client on Sila and one off it: who stands in the importer's
+// seat changes who may take each turn; the pairs met each turn with the broker's other ways only. Walked so, on 17
+// December, eight defects no pair had met: six acts the server refused at the broker's desk, a declaration sheet that
+// flagged nothing missing, a notice's e-mail the catalogue lacked)
+const OPENER_TURNS = () => MORE_TURNS.flatMap((pace) => ["opens", "alone"].map((broker) => ({ pace, broker }) as Combo)).filter(turnValid);
+const TRIPLES = running !== "triples" ? []
+  : (SAMPLE ? firstEach(every(TRIPLE_DIMS).map((c) => ({ ...c, pace: "as-told" })), (c) => c.broker, turnValid, OPENER.length) : [...every(TRIPLE_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid), ...OPENER_TURNS()]).map((c) => complete(USUAL, validCombo, c)!);
 // Goods that bring in every requirement of the registry (regulation/requirements.ts), chosen by set cover over the
 // tariff, each walked pairwise with the carriage, the seller's origin, the payment, every agency on Sila or not, and
 // an arrival before or after 1 January 2027 (the Ministry of Health's nicotine rules apply from then); and files that
@@ -630,6 +666,29 @@ const CAST: Record<string, [string, string]> = {
   pearl: ["Original Sea Line", "الأصل البحري"], gma: ["Guarantee Maritime", "الضمان البحري"], mirqab: ["Declaration Brokerage", "البيان للتخليص"],
   bahar: ["Release Clearing", "الإفراج للتخليص"], fanar: ["Delivery Clearance", "التسليم للتخليص"], qibla: ["Collection Murabaha Bank", "بنك التحصيل والمرابحة"],
 };
+/**
+ * Kuwait's practice: every company named as its people type it in, the name the registry gives it, legal form and all
+ * (W.L.L., K.S.C. (Closed), K.S.C.P., ذ.م.م، ش.م.ك), one with quotes inside its name, the suppliers in their own form
+ * and script, the people in theirs (ROLLOUT-PLAN.md 2.3; the Russian branch's RC-E). Half the walks, by a hash of
+ * the walk's name, run in it in every lane (inCast).
+ */
+const KW_CAST: Record<string, [string, string]> = {
+  gulf: ["Gulf Horizon General Trading Co. W.L.L.", "شركة الأفق الخليجي للتجارة العامة ذ.م.م"], dhow: ["Al-Dhow Foodstuff Company K.S.C. (Closed)", "شركة الداو للمواد الغذائية ش.م.ك (مقفلة)"],
+  sahara: ['Sahara "Al-Bina" Building Materials Co. W.L.L.', 'شركة الصحراء "البناء" لمواد البناء ذ.م.م'], kap: ["Kuwait Auto Parts Co. K.S.C.P.", "شركة الكويت لقطع غيار السيارات ش.م.ك.ع"],
+  ningbo: ["Ningbo Everbright Lighting Co., Ltd.", "شركة نينغبو إيفربرايت للإنارة المحدودة"], mumbai: ["Mumbai Spice Exports Pvt. Ltd.", "شركة مومباي لتصدير التوابل الخاصة المحدودة"],
+  izmir: ["İzmir Çelik Profil Sanayi A.Ş.", "إزمير لمقاطع الصلب المساهمة"], najd: ["Najd Food Industries Co. L.L.C.", "شركة نجد للصناعات الغذائية ذ.م.م"],
+  jebel: ["Jebel Ali Distribution FZE", "جبل علي للتوزيع م.م.ح"], hansa: ["Hansa Antriebstechnik GmbH & Co. KG", "هانزا لتقنيات نقل الحركة"],
+  siam: ["Siam Tyre Industry Co., Ltd.", "شركة سيام لصناعة الإطارات المحدودة"], levante: ["Cerámica Levante, S.L.", "سيراميكا ليفانتي"],
+  wafra: ["Al-Wafra Logistics & Freight Co. W.L.L.", "شركة الوفرة للخدمات اللوجستية والشحن ذ.م.م"], pearl: ["Pearl Gulf Line L.L.C.", "خط اللؤلؤ الخليجي ذ.م.م"],
+  gma: ["Gulf Maritime Agencies Co. W.L.L.", "شركة الخليج للوكالات البحرية ذ.م.م"], mirqab: ["Al-Mirqab Customs Brokerage Co. W.L.L.", "شركة المرقاب للتخليص الجمركي ذ.م.م"],
+  bahar: ["Al-Bahar Clearing Services Co.", "شركة البحر لخدمات التخليص"], fanar: ["Al-Fanar Customs Clearance Est.", "مؤسسة الفنار للتخليص الجمركي"],
+  qibla: ["Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"],
+};
+/** the people of the cast, in their own script: Kuwait's in Arabic, a supplier's in its own */
+const KW_PEOPLE: Record<string, string[]> = { CN: ["陈伟", "李娜"], TR: ["Ayşe Yılmaz", "Mehmet Öztürk"], DE: ["Jürgen Weiß"], ES: ["José Núñez"], TH: ["สมชาย ใจดี"] };
+const KW_ARABIC = ["فاطمة المطيري", "خالد العنزي", "نورة الشمري", "عبدالله الرشيدي", "مريم الكندري", "يوسف الصباح", "دانة العجمي", "طارق الهاجري"];
+/** whether a walk runs in Kuwait's cast: half of them, fixed by its name */
+const inCast = (name: string) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 2 === 1;
 /** the seeded companies' names, and whose they are: a path's expectation is said in the names of whoever plays each part,
  * so the same scenario holds whichever companies take part (SILA_CAST=other) */
 const SEEDED = new Map<string, [string, "name" | "short"]>();
@@ -643,7 +702,19 @@ const as = (x: string) => recastIn(x);
 const asRe = (re: RegExp) => new RegExp(recastIn(re.source, true), re.flags);
 const FIRST = [["Nora", "نورة"], ["Omar", "عمر"], ["Dana", "دانة"], ["Tariq", "طارق"], ["Huda", "هدى"], ["Ziad", "زياد"], ["Reem", "ريم"], ["Fahad", "فهد"]];
 const LAST = [["Payment", "الدفع"], ["Arrival", "الوصول"], ["Banker", "المصرفي"], ["Loader", "المحمّل"], ["Shipper", "الشاحن"], ["Clearer", "المخلّص"]];
-function recast(st: State) {
+function recast(st: State, cast: "other" | "kuwait" = "other") {
+  if (cast === "kuwait") {
+    // (the name as typed is the company's name and its short one alike)
+    for (const [k, [en, ar]] of Object.entries(KW_CAST)) { const o = st.orgs[k]; if (o) { SEEDED.set(o.name.en, [k, "name"]); SEEDED.set(o.short.en, [k, "short"]); o.short = { en, ar }; o.name = { en, ar }; } }
+    const used = new Map<string, number>();
+    for (const p of Object.values(st.people)) if (!p.unnamed && KW_CAST[p.org]) {
+      const c = st.orgs[p.org]?.country ?? "KW", names = KW_PEOPLE[c] ?? KW_ARABIC, i = used.get(c) ?? 0;
+      used.set(c, i + 1);
+      const name = names[i % names.length];
+      p.name = { en: name, ar: name };
+    }
+    return;
+  }
   for (const [k, [en, ar]] of Object.entries(CAST)) { const o = st.orgs[k]; if (o) { SEEDED.set(o.name.en, [k, "name"]); SEEDED.set(o.short.en, [k, "short"]); o.short = { en, ar }; o.name = { en: `${en} Company`, ar: `شركة ${ar}` }; } }
   let i = 0;
   for (const p of Object.values(st.people)) if (!p.unnamed) { const f = FIRST[i % FIRST.length], l = LAST[Math.floor(i / FIRST.length) % LAST.length]; p.name = { en: `${f[0]} ${l[0]}`, ar: `${f[1]} ${l[1]}` }; i++; }
@@ -722,7 +793,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-after-release" | "broker-ended-prepared" | "asks-extra"
   | "origin-uncertified" | "invoice-undetailed" | "asks-around"
   | "origin-differs" | "price-differs" | "code-differs" | "wrong-slot" | "returned-late"
-  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late" | "says-paid";
+  | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "suppliers-named" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late" | "says-paid";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -766,7 +837,16 @@ const withBankRef = (k: string | symbol, a: unknown[]) => {
   b[at + 1] = `${String(k).slice(0, 12).toUpperCase()}-${String(a[2] ?? "").slice(-6)}`;
   return b;
 };
-const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return (f as (...x: unknown[]) => unknown)(...withBankRef(k, a)); } finally { changes++; } } : f; } });
+// every act a company takes in the walks is one the server opens at its desk (desks.ts COMMAND_DESKS, which the server's
+// registry reads): a broker standing in the importer's seat for a client off Sila records the originals received, the
+// release, its documents' distribution at the broker's desk (the server replay, 17 December: receiveBills refused there)
+const DESK_OF: Record<string, string> = { broker: "broker", customs: "customs", agency: "agency", operator: "admin" };
+function deskOpen(name: string, a: unknown[]) {
+  const who = (a[1] as { org?: string; person?: string } | undefined), st0 = a[0] as State | undefined;
+  const o = who?.org && who.person ? st0?.orgs?.[who.org] : undefined, ds = (COMMAND_DESKS as Record<string, string[]>)[name];
+  if (o?.member && ds && !ds.includes(DESK_OF[o.kind] ?? "trade")) problems.push(`${o.name.en} takes ${name}, which the server opens only at the ${ds.join(" and ")} desk`);
+}
+const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; deskOpen(String(k), a); try { return (f as (...x: unknown[]) => unknown)(...withBankRef(k, a)); } finally { changes++; } } : f; } });
 // (a sender sends a document through its form, which the walk counts like every other command: form.ts)
 const FORM = formOf(COMMANDS);
 /** The place a step's link names (its "#anchor") on a page of the party's own: its file's page (a bare anchor, its request
@@ -791,6 +871,9 @@ const arrival = () => Date.parse(file()?.eta ?? iso(ETA));
 // (a company Sila removed has nobody left: its acts are refused as Sila refuses them)
 const person = (org: string) => (Object.values(st.people).find((p) => p.org === org && !p.left) ?? Object.values(st.people).find((p) => p.org === org))?.id ?? "";
 const actor = (org: string) => ({ org, person: person(org) });
+/** A client off Sila, recorded by its broker under the authorization it gave it (a trader in Kuwait City). */
+const offClient = () => COMMANDS.recordClient(st, actor("mirqab"), { name: "Dasman General Trading", nameAr: "دسمان للتجارة العامة", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734",
+  authorization: { no: "AUTH-118734-26", on: iso(AT - 30 * DAY) } }, { file: PDF("IL-copy.pdf"), validUntil: iso(AT + 400 * DAY).slice(0, 10) }) as string;
 /** the brokerage's licensed broker, who approves its declarations */
 const licensed = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left && !!p.licence)?.id ?? person(org) });
 const nm = (org?: string) => (org ? st.orgs[org]?.short.en ?? org : "");
@@ -840,7 +923,7 @@ const lineFor = () => ((how.line === "email") !== declined.has("line") ? EMAIL_L
 /** the agent at arrival the transport document names */
 // (a consolidator in Kuwait gives the delivery order for the goods it consolidated itself; one abroad, its agent here)
 const consolidatorHere = () => pace === "shared-container" && !!file()?.forwarder && st.orgs[file().forwarder!]?.country === "KW";
-const agentNamed = () => (consolidatorHere() ? file().forwarder! : how.agent === "link" ? LINK_AGENT : "gma");
+const agentNamed = () => (consolidatorHere() ? file().forwarder! : how.agent === "link" ? LINK_AGENT : file().mode === "air" ? "sahraa" : "gma");
 /** customs and the agencies with someone at their desks */
 /** customs, as it reads a file shared with it: its view and the file in it (customs-card.ts), or nothing */
 const customsSeen = () => { const s = file(), a = actor(CUSTOMS); if (!st.orgs[CUSTOMS] || !rules.customsSees(st, a, s)) return undefined; const v = view(CUSTOMS), seen = v.shipments.find((x) => x.id === s.id); return seen ? { v, seen, a } : undefined; };
@@ -925,9 +1008,12 @@ function stepOrderProblems(s: Shipment): string[] {
     // own step, checked with every party's lead)
     const open = x.acts.filter((a) => a.state === "open" && !!a.org && !!a.row);
     const row = (a: ActNow) => (a.row ? s.checklist.find((i) => i.key === a.row) : undefined);
-    if (open.length && !open.some((a) => a.org === s.importer || (!!a.row && asked.has(a.row)) || row(a)?.state === "needs_correction" || ["do", "fix"].includes(planOf(a.org!)?.tone ?? "")))
+    if (open.length && !open.some((a) => importerSeat(s, a.org) || (!!a.row && asked.has(a.row)) || row(a)?.state === "needs_correction" || ["do", "fix"].includes(planOf(a.org!)?.tone ?? "")))
       out.push(`the importer's steps show ${x.key} under way, but nobody on it has been asked yet`);
   }
+  // every finished step says when it finished: a step's day comes from the one function that dates it (stepsOf), so a step
+  // added without one reads with no day (run C18, N217: "Arrival at the border, by Qibla Bank" with none once released)
+  for (const x of steps) if (x.state === "done" && !x.when) out.push(`the importer's step ${x.key} is finished with no day`);
   const done = steps.filter((x) => x.state === "done" && x.when);
   for (let i = 0; i < done.length; i++) for (let j = i + 1; j < done.length; j++)
     if (Date.parse(done[i].when!) > Date.parse(done[j].when!) && !reach(done[i].key, done[j].key)) out.push(`the importer's steps list ${done[i].key} (finished ${done[i].when!.slice(0, 16)}) above ${done[j].key} (finished ${done[j].when!.slice(0, 16)})`);
@@ -994,7 +1080,7 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   if ((isDeclared(s) || s.cancelled) && /Not sent on yet|لم يُرسل بعد/.test(text)) out.push(`says a document isn't sent on yet on a ${s.cancelled ? "cancelled" : "declared"} file`);
   // (documents returned under a collection with the draft protested: the seller and the importer are told so; D184)
   const back = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank).flatMap((x) => x.acts ?? []).find((a) => a.kind === "returned");
-  if (back?.protested && (org === s.exporter || org === s.importer) && /returned the documents[^.]*unpaid/.test(text) && !/protest/.test(text)) out.push("says the documents went back unpaid without the protest the bank recorded");
+  if (back?.protested && (org === s.exporter || org === s.importer) && /returned the documents[^.]*(?:unpaid|unaccepted)/.test(text) && !/protest/.test(text)) out.push("says the documents went back unpaid without the protest the bank recorded");
   return out;
 }
 
@@ -1167,7 +1253,9 @@ function carriedWords(blocks: PageBlock[], page: string, whole: string[] = []): 
 function pageFaults(where: string, whose: string, blocks: PageBlock[] | undefined, seen: Shipment | undefined) {
   if (!blocks) return;
   // (a company's name, and a document's, each one word, as the page measures it: file-page.ts pageNames)
-  const names = seen ? pageNames(st, seen) : [], things = seen ? pageThings(seen) : [];
+  // (a page of no one file, an e-mail of several, names its companies all the same: each one word, whatever its legal
+  // form makes it; Kuwait's cast, "Qibla Bank K.S.C.P." and "شركة نينغبو إيفربرايت للإنارة المحدودة")
+  const names = seen ? pageNames(st, seen) : Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]), things = seen ? pageThings(seen) : [];
   for (const lang of ["en", "ar"] as const) {
     const items = pageSeen(blocks, lang), again = saidTwiceOnPage(items, names, things);
     if (again) problems.push(`${where}: ${whose} says one thing twice (${lang}): ${again}`);
@@ -1199,11 +1287,17 @@ function screenProps(where: string, who: string, words: { screen: string; words:
   const own = self ? [st.orgs[self]?.name.en, st.orgs[self]?.short.en].filter((x): x is string => !!x && x.length >= 4) : [];
   const opensWithSelf = (t: string) => t.split(/(?<=[.:!?])\s+/).find((x) => own.some((n) => x.startsWith(`${n} `) && /^[a-z]/.test(x.slice(n.length + 1))));
   const named = [...new Set([...fileParties(s), s.bank, s.agent, s.forwarder].filter((x): x is string => !!x))].map((id) => st.orgs[id]).filter((o) => !!o && /[\u0600-\u06FF]/.test(o.name.ar));
+  // (every name the file can show that Sila holds in Arabic: its companies, the countries, the posts, the file's own
+  // places and the goods by their tariff lines; latinOnArabic)
+  const arabicNamed: { en: string; ar: string }[] = [...named.flatMap((o) => [o.name, o.short]), ...Object.values(COUNTRY), ...Object.values(POSTS).flatMap((p) => [p.name, { en: p.name.en.replace(/ (Port|border|International Airport)$/i, ""), ar: p.name.ar.replace(/^(ميناء|منفذ|مطار) /, "").replace(/ الدولي$/, "") }]),
+    ...[s.origin.place && placeInArabic(s.origin.place, s.origin.locode), s.termsPlace].filter((x): x is { en: string; ar: string } => !!x),
+    ...s.lines.map((l) => tariffNamed(l))];
   const askedAs = [...new Set(s.checklist.map((i) => i.type))].map((t) => [t, { specific: docOn(s, t).en, plain: DOC[t]?.name.en ?? "" }] as const)
     .filter(([, n]) => n.plain && n.specific !== n.plain && n.specific.toLowerCase().endsWith(n.plain.toLowerCase()));
   const agencyRows = s.checklist.filter((i) => i.type === "AGENCY" && i.label);
   const twice = (t: string) => { const parts = t.split(/[,;·،]\s*|\s+and\s+/).map((x) => x.trim()).filter((x) => x.length >= 4); return parts.find((x, i) => i > 0 && x === parts[i - 1]); };
-  const names = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en]);
+  // (in both languages: an Arabic text names its companies in Arabic, each one word as the English do)
+  const names = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]);
   // (who reads it and where, as one phrase: "customs' its file's overview tab", "a notice to Rawabi")
   const at = (w: { screen: string }) => [who, w.screen].filter(Boolean).join(" ");
   // (docs/build/FACTS-PLAN.md step 4: a deadline that no longer applies, a row sent back after it, D800; and a document
@@ -1227,6 +1321,54 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     if (lateFor && /\boverdue\b/i.test(w.words.en)) problems.push(`${where}: ${at(w)} says the file is overdue, though the ${lateFor} was sent back after its deadline and nothing else is late: "${w.words.en.slice(0, 160)}"`);
     { const lower = w.words.en.toLowerCase(), i = lower.indexOf("needed for this shipment");
       if (i > 0) for (const name of unasked) if (lower.slice(Math.max(0, i - 160), i).includes(name)) problems.push(`${where}: ${at(w)} calls the ${name} needed, which the file doesn't ask: "${w.words.en.slice(Math.max(0, i - 160), i + 30)}"`); }
+    // a document due by the credit's latest shipment date (MT700 44C) is said by that day's meaning, the goods' shipment,
+    // never as a day to send or present it by (UCP 600 Art. 14(c): presented up to 21 days later; run C19b, the bank read
+    // "still has to send the bill of lading by 28 Feb"); actions.ts redue records why, engine.ts shippedByWords says it
+    for (const i of s.checklist) if (isOpen(i) && i.dueFrom === "shipBy" && i.dueAt) {
+      const d = fmtDate(i.dueAt, "en"), name = i.label.en.toLowerCase();
+      if (new RegExp(`${name.replace(/[()]/g, "\\$&")}[^.]{0,80}\\bby ${d}`, "i").test(w.words.en) && !new RegExp(`ship(ped)? by ${d}`, "i").test(w.words.en))
+        problems.push(`${where}: ${at(w)} says the ${name} by ${d}, the credit's latest shipment date, as a day to send it: "${w.words.en.slice(0, 200)}"`);
+    }
+    // "all the documents are in" only when they are: every row the declaration is made from but the delivery order
+    // (run C20: the broker read "All the documents for the declaration are in and checked" with the freight invoice to come)
+    if (/\ball the documents for the declaration are in\b/i.test(w.words.en)) {
+      const open = s.checklist.filter((i) => i.type !== "DO" && isOpen(i)).map((i) => i.label.en.toLowerCase());
+      if (!preparable(s) && declStage(s) !== "draft") problems.push(`${where}: ${at(w)} says every document for the declaration is in, with the ${open.join(", ")} still to come: "${w.words.en.slice(0, 160)}"`);
+    }
+    // the bill's endorsement names who signs it: "it" right after the endorser reads as the endorser (run C20: "endorsed
+    // by Ege Çelik Endüstrisi A.Ş. and signed by it on taking delivery"; bills.ts endorsedMsg)
+    { const it = /\bendorsed by (?:(?! to )[^,;]){1,80}? and signed by it\b|\bendorsed by [^,;]{1,80}? to it\b/.exec(w.words.en); if (it) problems.push(`${where}: ${at(w)} says "${it[0]}", "it" read as the endorser: "${w.words.en.slice(0, 200)}"`); }
+    // the bank asked to release the eBL once the importer marked its request paid reads when it did, and to wait for
+    // the funds, as for paper documents (run C21: "Release the eBL to Gulf Horizon Trading" and nothing under it)
+    if (w.screen.endsWith(", its heading and line") && /^Release the eBL to /.test(w.words.en) && s.payment === "cad" && s.collection !== "da" && !s.financing && !/\bmarked\b/.test(w.words.en))
+      problems.push(`${where}: ${at(w)} asks to release the eBL without the importer's payment it waits for: "${w.words.en.slice(0, 200)}"`);
+    // the collection over unpaid or unaccepted, its documents back with the seller: nobody is asked to send them on or to
+    // declare the goods (run C25; workflow/acts.ts documents.sendOn)
+    if (s.payment === "cad" && /^(Send the documents on|Waiting for [^.]{1,60} to send the documents on)\b/.test(w.words.en) && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.acts?.some((a) => a.kind === "returned") && !x.acts?.some((a) => a.kind === "accepted" || a.kind === "released" || a.kind === "paid")))
+      problems.push(`${where}: ${at(w)} asks the documents sent on after they went back to the seller: "${w.words.en.slice(0, 200)}"`);
+    // documents returned under D/A went back unaccepted, never "unpaid": the draft was never accepted (run C25; the
+    // "how" of plan.collection.over, decl.bank.ended, decl.bank.billEnded and lead.planOf.301)
+    if (s.collection === "da" && /\breturned the documents (to [^,.;]{1,80} )?unpaid\b/.test(w.words.en))
+      problems.push(`${where}: ${at(w)} says documents returned under D/A went back unpaid: "${w.words.en.slice(0, 200)}"`);
+    // a draft never accepted, its documents gone back, has no payment to come: no step names it (run C25: "Payment of the
+    // draft" under documents returned unaccepted; bank-card.ts collectionStepList)
+    if (s.collection === "da" && /\bPayment of the draft\b/.test(w.words.en) && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.acts?.some((a) => a.kind === "returned") && !x.acts?.some((a) => a.kind === "accepted")))
+      problems.push(`${where}: ${at(w)} names the draft's payment after it was never accepted and the documents went back: "${w.words.en.slice(0, 200)}"`);
+    // the collecting bank endorses an eBL to the buyer on acceptance under D/A and on payment under D/P: never the other
+    // (run C25: the carrier, not shown the collection's terms, read "on payment" on a D/A file; parties.ts eblOrderHint)
+    if (s.payment === "cad" && (s.collection === "da" ? /endorses it to the buyer on payment\b/ : /endorses it to the buyer on acceptance of the draft\b/).test(w.words.en))
+      problems.push(`${where}: ${at(w)} says when the bank endorses the eBL against the collection's terms: "${w.words.en.slice(0, 200)}"`);
+    // a time said once: an act whose words say when is never given the time again (run C24: "pay the draft at maturity
+    // once the draft falls due"; workflow/act-words.ts onceMsg and the wait's title, both by act.saysWhen)
+    { const twice = /\bat maturity once the draft falls due\b|\bonce customs releases them once\b/.exec(w.words.en); if (twice) problems.push(`${where}: ${at(w)} says when twice, "${twice[0]}": "${w.words.en.slice(0, 200)}"`); }
+    // released, the file is done for every party (view.ts gives each the bare fact): none reads it still open for more
+    // or the goods only arrived (run C23: the forwarder read "Arrived 26 May 2028" and "The file stays open in case more
+    // is asked" after the release; plan.ts, desk-card.ts whereNow)
+    if (isReleased(s) && /\bThe file stays open in case more is asked\b/.test(w.words.en))
+      problems.push(`${where}: ${at(w)} says the file stays open for more after the release: "${w.words.en.slice(0, 200)}"`);
+    // a reference every party reads is the trade's, never a random token Sila made (run C19b: the presentation read
+    // "BDS-26-01018-XVVFD6D7EBK0K8PP"; actions.ts bankSetId)
+    { const token = /\b[A-Z]{2,4}-\d{2}-\d{3,6}-(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{6,}\b|\b[A-Z]{2,4}-(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{12,}\b/.exec(w.words.en); if (token) problems.push(`${where}: ${at(w)} shows "${token[0]}", a reference with a random token: "${w.words.en.slice(0, 160)}"`); }
     // what every text must hold (workflow/text-props.ts): nothing said twice, a day in its tense, no stranger named
     // (a company's name and a document's each one word, as the page checks count them: page.ts pageThings)
     const again = repeatedSentence(w.words.en, [...names, ...pageThings(s)], w.screen.endsWith(", its heading and line"));
@@ -1235,6 +1377,11 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     for (const x of strangersNamed(st, s, `${w.words.en}\n${w.words.ar}`, everParties)) problems.push(`${where}: ${at(w)} names ${x}, which has no part in the file: "${w.words.en.slice(0, 200)}"`);
     for (const o of named) for (const n of [o.name.en, o.short.en].filter((x) => x.length >= 6 && !/[\u0600-\u06FF]/.test(x)))
       if (w.words.ar.includes(n) && !w.words.ar.includes(o.name.ar) && !w.words.ar.includes(o.short.ar)) problems.push(`${where}: ${at(w)} names ${n} in English on its Arabic screen, where it has an Arabic name: "${w.words.ar.slice(0, 200)}"`);
+    // an Arabic screen says every word in Arabic: a Latin word on it is a name, place or term with no Arabic given
+    // (N20, N59, N69, N86, N94, N206: each found on one screen and mended in its table, the next found on another).
+    // Codes, references, figures, units and addresses stay as printed (latinOnArabic).
+    for (const x of latinOnArabic(w.words.ar, arabicNamed)) { const m = `${where}: ${at(w)} says "${x}" in Latin letters on its Arabic screen: "${w.words.ar.slice(0, 200)}"`;
+      if (process.env.LATIN_OUT) fs.appendFileSync(process.env.LATIN_OUT, `${m}\n`); else problems.push(m); }
     for (const lang of ["en", "ar"] as const) { const d = twice(w.words[lang]); if (d) problems.push(`${where}: ${at(w)} lists "${d}" twice running: "${w.words[lang].slice(0, 200)}"`); }
     // a change is said only where the value changed (docs/build/FACTS-PLAN.md step 4: "Goods: tiles → tiles" in the
     // importer's e-mail above a code's change, manual run E1, D803)
@@ -1256,8 +1403,10 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     // to the other ("Transport document: Bill of lading → Sea waybill")
     const bill = s.mode === "sea" && s.billKind === "swb" ? /\bbills? of lading\b|\bB\/L\b/i.exec(w.words.en.replace(/[^.:;]*\b(?:not|no|nor|instead of|rather than)\b[^.:;]*\bbills? of lading\b[^.:;]*|[^.:;\n]*\bbills? of lading\b[^.:;\n]*→[^.:;\n]*/gi, "")) : null;
     if (bill) problems.push(`${where}: ${at(w)} says "${bill[0]}" on a file under a sea waybill: "${w.words.en.slice(0, 200)}"`);
-    const other = OTHER_MODES_WORDS[s.mode]?.exec(w.words.en);
-    if (other) problems.push(`${where}: ${at(w)} says "${other[0]}" on a file by ${s.mode}: "${w.words.en.slice(0, 200)}"`);
+    // (the carriage card offers the other way of carrying: "In containers after all?" names it by design)
+    // (a change from the one to the other names both: "By sea in containers → on a chartered vessel")
+    const other = w.screen.endsWith("how the goods travel") || /^How the goods travel\b/.test(w.words.en) ? null : OTHER_MODES_WORDS[carriageOf(s)!]?.exec(w.words.en.replace(/[^\n]*→[^\n]*/g, ""));
+    if (other) problems.push(`${where}: ${at(w)} says "${other[0]}" on a file carried ${carriageOf(s)}: "${w.words.en.slice(0, 200)}"`);
     // (a record that names every party by name, the reader too: the eBL's chain of title, as printed with it)
     const selfLine = w.screen === "the eBL's chain of title" ? undefined : opensWithSelf(w.words.en);
     if (selfLine) problems.push(`${where}: ${at(w)} names its reader as someone else: "${selfLine.slice(0, 200)}"`);
@@ -1455,11 +1604,36 @@ function screens(where: string, notices: State["notices"]) {
       const row = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, rule = ACT_RULES[x.act.id];
       if (row ? sendRule(st, s, actor(x.org!), row) : rule?.(st, s, actor(x.org!), now, x.act.deal)) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: "early", on: x.on }) + "\n");
     }
+  }
+  // every act by the part practice gives it, and none on a file whose terms rule it out: the window spec, written from
+  // Incoterms 2020, UCP 600, URC 522 and Kuwait's customs, not from the act table (spec/windows.json; ROLLOUT-PLAN.md
+  // Phase 3). A broker running a client's file off Sila stands in the importer's part.
+  {
+    const s = file(), rule = incotermOf(s.incoterm ?? "").rule;
+    for (const x of actsNow(st, s, now)) {
+      const w = WINDOWS.get(x.act.id);
+      if (!w) continue;
+      const off = w.when && Object.entries(w.when).find(([k, vs]) => { const v = k === "payment" ? s.payment : k === "collection" ? s.collection : k === "mode" ? s.mode : rule; return !!v && !vs.includes(v); });
+      if (off) problems.push(`${where}: ${x.act.id} arises on a file whose ${off[0]} is ${off[0] === "rule" ? rule : (s as unknown as Record<string, string>)[off[0]]}, which rules it out: ${w.why}`);
+      if (x.state !== "open" || x.offline || !x.org || !person(x.org)) continue;
+      const part = partOn(st, s, x.org), parts = [part, ...(importerSeat(s, x.org) ? ["importer"] : []), ...(x.org === s.bl?.issuer ? ["issuer"] : [])];
+      if (!parts.some((p) => w.by.includes(p))) problems.push(`${where}: ${x.act.id} is open for ${nm(x.org)}, the ${part}; practice gives it to the ${w.by.join(" or the ")}: ${w.why}`);
+    }
+  }
+  // every act the table opens, for a company acting in Sila, is one its own rule lets it take (workflow/act-rules.ts): an
+  // act open against a rule that refuses it is a lead no one can follow (the ACTS_OUT probe, 16 December: the seller's
+  // sends open on a file cancelled with its credit)
+  {
+    const s = file();
     for (const x of actsNow(st, s, now).filter((x) => x.state === "open" && !x.offline && !!x.org && !!person(x.org!))) {
       const row = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, rule = ACT_RULES[x.act.id];
-      const ok = row ? sendRule(st, s, actor(x.org!), row) : rule ? rule(st, s, actor(x.org!), now, x.act.deal) : undefined;
+      // (a company's act is one any of its people may take: the approval its licensed person signs, not whoever is first)
+      const people = Object.values(st.people).filter((p) => p.org === x.org && !p.left).map((p) => ({ org: x.org!, person: p.id }));
+      const may = (a: { org: string; person: string }) => (row ? sendRule(st, s, a, row) : rule ? rule(st, s, a, now, x.act.deal) : undefined);
+      const ok = people.some((a) => may(a) === true) ? true : row || x.act.id in ACT_RULES ? false : undefined;
       const why = ok === false && x.act.id === "declaration.approve" ? refusals(approveBlockers(st, s, licensed(x.org!))).map((b) => b.code) : undefined;
-      if (ok !== true) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: ok ?? "unmapped", why }) + "\n");
+      if (ok === false) problems.push(`${where}: ${nm(x.org)}'s act ${x.act.id} is open, but its rule refuses it${why ? ` (${why.join(", ")})` : ""}`);
+      if (ok !== true && process.env.ACTS_OUT) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: ok ?? "unmapped", why }) + "\n");
     }
   }
   openFlags(where);
@@ -1493,6 +1667,16 @@ function screens(where: string, notices: State["notices"]) {
       // (its step too, in both languages, as the page leads with it: D474's eBL named a bill of lading in a step)
       if (seen) { const pa = planOf(org, arabic), step = p ? [{ screen: "step, its heading and line", words: { en: `${p.title}\n${typeof p.body === "string" ? p.body : ""}`, ar: pa ? `${pa.title}\n${typeof pa.body === "string" ? pa.body : ""}` : "" } }] : [];
         textFaults(where, owns(nm(org)), [...step, ...ownWords(org)], { self: org, reader: org, arabic: true }); } }
+    // a document's row says where it stands once: its badge (list-page.ts rowBadge) or its own words, never both (runs
+    // C14 and C15: "Released" beside "Released to Gulf Horizon Trading", N172, N187)
+    { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
+      if (seen && person(org)) for (const it of seen.checklist) {
+        const bd = rowBadge(it, now, { quiet: true }), word = bd?.text.en.toLowerCase().split(/\s+/)[0] ?? "";
+        if (word.length < 4) continue;
+        const rw = checklistRowWords(v, seen, it, actor(org));
+        for (const x of [rw.status, rw.draft, rw.ebl].filter((y): y is { en: string; ar: string } => !!y)) if (x.en.toLowerCase().startsWith(word))
+          problems.push(`${where}: ${owns(nm(org))} row for the ${it.label.en} says where it stands twice: "${bd!.text.en}" beside "${x.en.slice(0, 120)}"`);
+      } }
     // its steps in the one order the whole file has them, whatever it is not shown (manual runs 1 and 2, 15 November:
     // the broker, shown neither the proforma nor when the documents came in, read the loading above the order's acceptance)
     { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
@@ -1516,8 +1700,14 @@ function screens(where: string, notices: State["notices"]) {
         // (went-ahead.ts; docs/build/FACTS-PLAN.md step 3: eleven of the twelve kinds were kept and said in the history
         // alone, manual run E6, D877)
         { const all = pages.flatMap((pg) => pageWords(pg, "")).map((w) => w.words.en).join("\n");
-          for (const w of seen.wentAhead ?? []) if (!wentKind(w.step)?.withAct) for (const o of w.open)
+          // (what a later step settled since leaves the list, the history keeping it: procedure.ts openNow, run C7)
+          for (const w of seen.wentAhead ?? []) if (!wentKind(w.step)?.withAct) for (const o of openNow(v, seen, w))
             if (!all.includes(o.reason.en)) problems.push(`${where}: ${owns(nm(org))} pages don't say what was still open as it went ahead (${w.step}): "${o.reason.en}"`); }
+        // what practice keeps from this party never reaches its pages: the window spec's "never" (spec/windows.json), as
+        // the message catalogue is held to it (windows-spec.test.ts); a broker running a client's file off Sila reads
+        // what the importer reads
+        { const part = partOn(st, seen, org), text = pages.flatMap((pg) => pageWords(pg, "")).map((w) => w.words.en).join("\n");
+          if (!importerSeat(seen, org)) for (const n of NEVER) if (n.parts.includes(part)) { const line = text.split("\n").find((l) => n.re.test(l)); if (line) problems.push(`${where}: ${owns(nm(org))} pages read of ${n.family} ("${line.slice(0, 160)}"), which practice keeps from the ${part}: ${n.why}`); } }
         // every link the step leading it gives to a place on this same page lands on a block the page shows (D593): the
         // step's button takes the party to the act it names, never to a card that isn't there
         { const placesOn = (pg: PageBlock[]) => new Set(pg.filter((b) => b.shown).flatMap((b) => [...(b.anchor ? [b.anchor] : []), ...(b.places ?? [])]));
@@ -1548,7 +1738,7 @@ function screens(where: string, notices: State["notices"]) {
     // what the importer still waits on or owes is on its file, said one way (run C, 10 November): the broker it named
     // and hasn't heard from (D321), its bank's answer to the collection (D323), the draft it accepted until it is paid,
     // whatever leads (D332)
-    if (org === s.importer && p && !s.cancelled) {
+    if (importerSeat(s, org) && p && !s.cancelled) {
       const said = [p.title, typeof p.body === "string" ? p.body : "", ...(p.also ?? [])].join(" | ");
       const named = s.awaitingBroker && !s.broker && st.orgs[s.awaitingBroker]?.member ? nm(s.awaitingBroker) : "";
       // (it waits for it to accept the file, or signs a newly registered brokerage's appointment first: either way, named)
@@ -1563,9 +1753,11 @@ function screens(where: string, notices: State["notices"]) {
     for (const o of meanwhile ? parties().filter((x) => meanwhile[1].includes(nm(x))) : [])
       if (!s.checklist.some((i) => i.owner === o && isOpen(i) && i.type !== "DO" && i.type !== "MANDATE")) problems.push(`${where}: ${owns(nm(org))} step says ${nm(o)} is sending its documents, with none to send but the delivery order: "${String(p!.body).slice(0, 200)}"`);
     // (the importer told all is done while a check holds the file: D351)
-    if (p?.tone === "done" && org === s.importer && !isDeclared(s) && !s.cancelled && s.checks.some((c) => c.state === "fail" && plainError(c) && !meant(c).parties)) problems.push(`${where}: the importer is told "${p.title}" while ${s.checks.filter((c) => c.state === "fail" && plainError(c)).map((c) => c.key).join(", ")} fails: "${String(p.body).slice(0, 200)}"`);
+    if (p?.tone === "done" && importerSeat(s, org) && !isDeclared(s) && !s.cancelled && s.checks.some((c) => c.state === "fail" && plainError(c) && !meant(c).parties)) problems.push(`${where}: the importer is told "${p.title}" while ${s.checks.filter((c) => c.state === "fail" && plainError(c)).map((c) => c.key).join(", ")} fails: "${String(p.body).slice(0, 200)}"`);
     if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
     if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
+    // (a step's button is the act in a few words, never its title said again: the title above it already reads it)
+    for (const q of [p, planOf(org, arabic)]) for (const b of [q?.primary, q?.secondary]) if (q && b?.label && b.label.trim().toLowerCase() === q.title.trim().toLowerCase()) problems.push(`${where}: ${owns(nm(org))} step's button says its title again: "${q.title}"`);
     // the broker told to approve and sign can: its sheet holds nothing its step doesn't say (the test platform, 2
     // November: a collection by road, every document in, the seller's collection instruction not given)
     if (org === s.broker && p?.tone === "do" && /^Approve and sign the declaration/.test(p.title)) {
@@ -1993,10 +2185,12 @@ function entered(type: string, part?: number): Entered {
   // (or two suppliers in one shipment: each invoices its own goods, as do its packing list and certificate of origin, the
   // first the lines the file opened with, the second one of its own (food where the file has any: its certificates travel
   // as originals, sent by it); the transport document carries both, whichever of their documents comes first)
-  const both = pace === "two-suppliers" && !!s.suppliers?.length, opening = s.opened ?? s.lines;
+  const both = TWO_SUPPLIERS.includes(pace) && !!s.suppliers?.length, opening = s.opened ?? s.lines;
   const second = opening.find((l) => /^(0[1-9]|1\d|2[0-4])/.test(l.hs ?? "")) ?? opening[0];
-  const own = both && ["INV", "PL", "COO"].includes(type) ? (part ? [second] : opening) : undefined;
-  const lines = (two ? opening : own ?? s.lines).map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100 / half, unit: "pcs", unitPrice: 10, value: 1000 / half, netKg: 100 / half, grossKg: 110 / half, packages: 10 / half, origin: lineOrigin ?? s.origin.country,
+  // (suppliers named with their goods as the file opened: each one's documents list its own lines, by the invoice's part)
+  const named = opening.some((l) => !!l.part);
+  const own = both && ["INV", "PL", "COO"].includes(type) ? (named ? opening.filter((l) => (l.part ?? undefined) === (part ?? undefined)) : part ? [second] : opening) : undefined;
+  const lines = (two ? opening : own ?? s.lines).map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100 / half, unit: "pcs", unitPrice: 10, value: 1000 / half, netKg: 100 / half, grossKg: 110 / half, packages: 10 / half, origin: lineOrigin ?? l.origin ?? s.origin.country,
     // (a vehicle's year of manufacture, which the law asks on its invoice: made last year)
     year: new Date(now).getUTCFullYear() - 1 }));
   const total = lines.reduce((x, l) => x + l.value, 0);
@@ -2095,9 +2289,9 @@ function entered(type: string, part?: number): Entered {
   // the credit's bank, which endorses it to the importer as it releases the documents: both common, so the walks take
   // one where the bank works on its account, the other where it works from its link. (A collecting bank isn't made
   // consignee without its prior agreement, URC 522 Art. 10(a): the shipper's order.)
-  const carried = both ? opening.length + 1 : lines.length;
+  const carried = both ? opening.length + (named ? 0 : 1) : lines.length;
   if (TRANSPORT.includes(type)) return { ...base, consignee: flaw ? planted("al-rawdah") : s.payment === "lc" || s.payment === "cad"
-    ? (s.billKind === "paper" ? (s.payment === "lc" && how.bank === "link" && s.bank ? s.bank : s.exporter) : s.bank ?? s.importer) : s.importer, grossKg: 110 * carried, pol: "Origin", pod: "Kuwait",
+    ? (s.billKind === "paper" ? (s.payment === "lc" && how.bank === "link" && s.bank ? s.bank : s.exporter) : s.bank ?? s.importer) : s.importer, grossKg: 110 * carried, pol: "Origin", pod: POSTS[s.post].name.en,
     // (bulk has no packages; its charter party bill says it is subject to the charter party)
     ...(s.bulk ? { charterParty: iso(AT - 20 * DAY).slice(0, 10) } : { packages: 10 * carried }),
     // (opened with its full details, the ports are picked from UN/LOCODE's list)
@@ -2410,6 +2604,8 @@ function verifyMove(): boolean {
     snapshot(`Sila's reviewer refuses ${owns(nm(o.id))} application`);
     return true;
   }
+  // (the server's screening has run on it by the time its papers are checked, nothing found: screening.ts screenDue)
+  if (unscreened(st, v)) COMMANDS.screened(st, null, o.id, { name: o.name.en, matches: [] });
   COMMANDS.decideVerification(st, sila, v.id, true, highOn(st, v) ? "Checked with its issuer" : "", o.kyb ? "maker" : undefined);
   snapshot(`Sila's reviewer verifies ${nm(o.id)}`);
   return true;
@@ -2421,7 +2617,8 @@ function moveOnce(): boolean {
   const s = file();
   // a cancelled (or deleted) file is at its end: nothing more is done on it
   if (!s || s.cancelled) return false;
-  const imp = s.importer;
+  // (the importer's part: the importer's, or the broker's that runs the file for a client off Sila)
+  const imp = importerHand(s);
   // ---- the turns taken on the file as a whole: deleted as it opens; cancelled at a stage; its details corrected; the
   // sailing moved; its parties writing to each other
   if (pace === "deleted" && !turned) { turned = true; COMMANDS.deleteShipment(st, actor(s.createdBy), id); log.push(`[${++step}] ${nm(s.createdBy)}: deletes the file`); return false; }
@@ -2553,8 +2750,8 @@ function moveOnce(): boolean {
   if (pace === "two-suppliers" && !turned && st.orgs[s.exporter] && rules.canAddSupplier(st, actor(imp), s)) {
     taking(imp, "adds a second supplier's invoice", () => COMMANDS.addInvoice(st, actor(imp), id, { name: "Yiwu Sunrise Trading Co., Ltd.", email: "sales@sunrise-trading.example", country: s.origin.country })); return true;
   }
-  const cert = s.suppliers?.length ? s.checklist.find((i) => i.owner === s.exporter && rules.senderChoosable(s, i)) : undefined;
-  if (pace === "two-suppliers" && turned && cert && !once.has("sender")) {
+  const cert = s.suppliers?.length ? s.checklist.find((i) => i.owner === s.exporter && rules.senderChoosable(s, i) && rules.sendersOf(s, i).includes(s.suppliers![0])) : undefined;
+  if (TWO_SUPPLIERS.includes(pace) && turned && cert && !once.has("sender")) {
     once.add("sender");
     const b = s.suppliers![0];
     taking(imp, `has ${nm(b)} send the ${cert.label.en}`, () => COMMANDS.chooseSender(st, actor(imp), id, cert.key, b)); return true;
@@ -2589,7 +2786,7 @@ function moveOnce(): boolean {
     const say = (en: string, ar: string) => ({ en, ar });
     if (!once.has("m1")) { once.add("m1"); taking(imp, "writes to its supplier", () => COMMANDS.sendMessage(st, actor(imp), s.exporter, say("Please confirm the packing", "يرجى تأكيد التعبئة"), id)); return true; }
     if (!once.has("m2")) { once.add("m2"); ofItsOwn(s.exporter, "answers, and the importer reads it", () => { COMMANDS.sendMessage(st, actor(s.exporter), imp, say("Confirmed: 10 cartons", "مؤكد: 10 كراتين"), id); COMMANDS.readMessages(st, actor(imp), s.exporter, id); }); return true; }
-    if (s.broker && !once.has("m3")) { once.add("m3"); ofItsOwn(imp, "writes to its broker, who reads it", () => { COMMANDS.sendMessage(st, actor(imp), s.broker!, say("Please confirm the packing", "يرجى تأكيد التعبئة"), id); COMMANDS.readMessages(st, actor(s.broker!), imp, id); }); return true; }
+    if (s.broker && s.broker !== imp && !once.has("m3")) { once.add("m3"); ofItsOwn(imp, "writes to its broker, who reads it", () => { COMMANDS.sendMessage(st, actor(imp), s.broker!, say("Please confirm the packing", "يرجى تأكيد التعبئة"), id); COMMANDS.readMessages(st, actor(s.broker!), imp, id); }); return true; }
   }
   // ---- the companies and people on the file change while it runs: the appointment ended, by the importer or its
   // broker; the importer's consent to send files to customs withdrawn; the supplier or the broker suspended, then
@@ -2632,7 +2829,7 @@ function moveOnce(): boolean {
   if (pace === "broker-removed" && !turned && started && s.broker && s.declaration.state === "not_ready") { const k = s.broker; declined.add(k); taking("sila", `removes ${nm(k)}: its licence was revoked`, () => COMMANDS.removeOrg(st, actor("sila"), k, "Its customs broker licence was revoked")); return true; }
   if (pace === "line-removed" && !turned && s.line && st.orgs[s.line] && !s.checklist.some((i) => i.owner === s.line && !!i.doc)) { const l = s.line; declined.add("line"); taking("sila", `removes ${nm(l)}: registered twice`, () => COMMANDS.removeOrg(st, actor("sila"), l, "Registered twice by mistake")); return true; }
   if (pace === "agent-removed" && !turned && s.agent && st.orgs[s.agent] && s.agent !== s.forwarder && s.agent !== s.line && !s.checklist.some((i) => i.owner === s.agent && !!i.doc)) { const g = s.agent; declined.add(g); taking("sila", `removes ${nm(g)}: registered twice`, () => COMMANDS.removeOrg(st, actor("sila"), g, "Registered twice by mistake")); return true; }
-  if (pace === "importer-removed" && !turned && started && !isDeclared(s) && !rules.bankHolds(st, s)) { taking("sila", `removes ${nm(imp)}: its commercial registration was cancelled`, () => COMMANDS.removeOrg(st, actor("sila"), imp, "Its commercial registration was cancelled")); return true; }
+  if (pace === "importer-removed" && !turned && started && !isDeclared(s) && !rules.bankHolds(st, s)) { taking("sila", `removes ${nm(s.importer)}: its commercial registration was cancelled`, () => COMMANDS.removeOrg(st, actor("sila"), s.importer, "Its commercial registration was cancelled")); return true; }
   if (pace === "person-leaves" && !turned && started) {
     const [first, second] = Object.values(st.people).filter((p) => p.org === imp && !p.left);
     if (first && second) {
@@ -2865,11 +3062,11 @@ function moveOnce(): boolean {
   // the collection ended with the eBL still live: its holder ends it, so the file can close (the seller, its documents back
   // unpaid; the bank, the documents released to a party not on Sila, as its step says), asking the line for paper originals
   const liveEbl = eblLive(st, s), keeper = liveEbl?.ebl?.state === "active" ? liveEbl.ebl.holder : undefined;
-  if (keeper && ((keeper === s.exporter && /returned the documents to .* unpaid|released the documents to another party/.test(over?.title ?? "")) || /^Get the eBL to |for paper originals in place of the eBL$/.test(planOf(keeper)?.title ?? ""))) {
+  if (keeper && ((keeper === s.exporter && /returned the documents to .* (?:unpaid|unaccepted)|released the documents to another party/.test(over?.title ?? "")) || /^Get the eBL to |for paper originals in place of the eBL$/.test(planOf(keeper)?.title ?? ""))) {
     doing(keeper, "asks the line for paper originals in place of the eBL: the sale is off", () => COMMANDS.eblToPaper(st, actor(keeper), id, liveEbl!.id)); return true;
   }
   // (the old lead's fix, or the engine's own step: what the bank did, with the file's closing offered under it)
-  if ((((over?.tone === "fix" || over?.tone === "do") && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) || (over?.tone === "do" && over.title === "Close the file")) && !rules.bankKeepsGoods(st, s)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
+  if ((((over?.tone === "fix" || over?.tone === "do") && /returned the documents to .* (?:unpaid|unaccepted)|released the documents to another party/.test(over.title)) || (over?.tone === "do" && over.title === "Close the file")) && !rules.bankKeepsGoods(st, s)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
   // goods of an origin the law bars, as the supplier's documents state it: the importer cancels the file, as its step says
   // (or the seller, where only it may close: its collection instructed, the goods its to take elsewhere; rules.canClose)
   if (over?.title === "Imports of these goods are suspended" && pace === "ban-cancels") {
@@ -3179,9 +3376,9 @@ function moveOnce(): boolean {
     if (p?.tone === "do" && p.primary?.kind === "payment" && p.primary.act === "arrived") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id)); return true; }
     // filed: customs releases the goods in its system, and the importer marks it (the owner, 6 November); only once the
     // broker has filed the declaration and recorded its number (audit PRC-01, the owner, 5 December)
-    if (p?.primary?.kind === "released" && org === file().importer && file().declaration.state === "filed") { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
+    if (p?.primary?.kind === "released" && importerSeat(file(), org) && file().declaration.state === "filed") { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && org === file().importer) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, field(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && importerSeat(file(), org)) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, field(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") {
       // (or has the bill released by telex at origin, in place of a courier)
       if (pace === "telex-released" && !turned && rules.canReleaseByTelex(st, file(), actor(org))) { turned = true; doing(org, "has the bill released by telex", () => COMMANDS.releaseByTelex(st, actor(org), id, `TLX-${step}`)); return true; }
@@ -3442,7 +3639,9 @@ beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
   resetEnv(); now = AT; n = 1; step = 0; changes = 0; viewsOf = { changes: -1, now: -1 }; views = new Map(); plans = new Map(); pagesKept = new Map(); log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); warned = new Set(); wasParties = []; everParties = new Set(); extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
+  SEEDED.clear();
   if (process.env.SILA_CAST === "other") recast(st);
+  else if (inCast(expect.getState().currentTestName ?? "")) recast(st, "kuwait");
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   same = []; sameLast.clear(); masks = { n: -1, pairs: [] };
   alone(st);
@@ -3525,12 +3724,19 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // a client the broker invited to Sila opens its own file, naming the broker it appointed (a broker opens no shipment for
   // its client: the owner, 3 November)
   else if (setup.broker === "client") { by = client ?? "gulf"; Object.assign(o, { broker: "mirqab", share: setup.share && !!st.mandates.find((m) => m.importer === by && m.broker === "mirqab")?.shareWithCustoms }); }
+  // the broker opens the file for its client and runs it: one on Sila that appointed it there, or one off Sila whose
+  // authorization it records first (the owner, 17 December)
+  else if (setup.broker === "opens") { by = "mirqab"; delete o.autoRelease; Object.assign(o, { importer: "gulf", share: setup.share && !!st.mandates.find((m) => m.importer === "gulf" && m.broker === "mirqab" && m.state === "active")?.shareWithCustoms }); }
+  else if (setup.broker === "alone") { by = "mirqab"; o.importer = offClient(); }
   // signed as the file opens, or chosen later: the opening names no broker, so nothing goes to customs until one is
   // (left to another party to name, the opening asks it, for the broker it names: the owner, 7 November)
   if (["signed", "later", "in-file", "known-in-file", "waits"].includes(setup.broker)) o.share = false;
   // a paper bill surrendered at origin (a telex release), as the importer agreed it with the supplier at opening
   if (p === "telex") o.telex = true;
   if (p === "bulk") o.bulk = true;
+  // a second supplier named with its goods as the file opens: the Saudi maker's biscuits (a GCC origin, stated), or the
+  // Chinese maker's lamps where the first supplier is the Saudi one
+  if (p === "suppliers-named") o.others = [o.exporter === "najd" ? { exporter: "ningbo", codes: GOODS.lamps } : { exporter: "najd", codes: GOODS.biscuits, origin: "SA" }];
   // financing asked as the file opens
   if (p === "trust-receipt" || p === "murabaha") o.financing = p === "murabaha" ? "murabaha" : "trust_receipt";
   if (p === "multimodal") o.multimodal = true;
@@ -3552,6 +3758,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   id = COMMANDS.createShipment(st, actor(by), o as NewShipment) as string;
   if (p === "drawn-under-credit" && file().drawnUnder) turned = true;
   if (p === "bulk" && file().bulk) turned = true;
+  if (p === "suppliers-named" && file().suppliers?.length) turned = true;
   if (p === "multimodal" && file().multimodal) turned = true;
   if (p === "opened-arrived" || p === "opened-shipped") { askedAtOnce(); turned = !!file().shippedAtOpening; }
   handsOver();
@@ -3574,7 +3781,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (TEXT_HERE) fs.writeFileSync(`${TEXT_HERE}/${config}.jsonl`, texts.join("\n"));
     if (SAME) fs.writeFileSync(`${SAME}/${config}.jsonl`, same.join("\n"));
     raised();
-    if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${config} | ${x}`).join("\n") + "\n");
+    if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${name} | ${x}`).join("\n") + "\n");
     if (!OUT) expect([...new Set(problems)]).toEqual([]);
     return;
   }
@@ -3652,8 +3859,18 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (!s.financing?.answer?.granted) problems.push("the financing asked was never decided");
     if (pace === "murabaha" && !s.financing?.sold) problems.push("the documents went to the importer with no Murabaha sale recorded");
   }
+  // the file is found by its documents' own numbers, over those given at opening (the booking's, the proforma's): the
+  // invoice's and the transport document's
+  if (isDeclared(s)) {
+    const numberOf = (t: (x: string) => boolean) => { const i = s.checklist.find((x) => t(x.type) && !x.part && !!x.doc); return i ? st.docs[i.doc!]?.number : undefined; };
+    const inv = numberOf((t) => t === "INV"), tr = numberOf((t) => TRANSPORT.includes(t)), trType = s.checklist.find((x) => TRANSPORT.includes(x.type) && !x.part && !!x.doc)?.type;
+    if (inv && s.refs.invoice !== inv) problems.push(`the file's invoice number is ${s.refs.invoice}, its invoice's ${inv}`);
+    // (by the document: a multimodal bill by road is a bill of lading's number)
+    const ref = trType === "AWB" ? s.refs.awb : trType === "CMR" || trType === "CIM" ? s.refs.cmr : s.refs.bl;
+    if (tr && ref !== tr) problems.push(`the file's transport document number is ${ref}, its document's ${tr}`);
+  }
   // the second supplier sent its own invoice and packing list
-  if (pace === "two-suppliers" && turned && isDeclared(s)) {
+  if (TWO_SUPPLIERS.includes(pace) && turned && isDeclared(s)) {
     const b = s.suppliers?.[0];
     for (const i of s.checklist.filter((x) => x.part && x.owner === b)) if (!i.doc || st.docs[i.doc]?.submittedBy !== b) problems.push(`the second supplier's ${i.label.en} didn't come from it`);
     if (!b) problems.push("the second supplier left the file");
@@ -3716,7 +3933,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     sets: (st.bankSets ?? []).filter((x) => x.shipment === id && x.to).map((x) => ({ to: x.to === s.bank ? "bank" : x.to, acts: (x.acts ?? []).map((k) => `${k.kind}${k.disposal ? `(${k.disposal})` : ""}`),
       ...(x.waiver ? { waiver: x.waiver.waive } : {}), ...(x.instruction ? { instruction: x.instruction.kind } : {}), ...(x.replacedBy ? { replaced: true } : {}), ...(x.declined ? { declined: true } : {}) })) })}\n`);
   raised();
-  if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${config} | ${x}`).join("\n") + "\n");
+  if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${name} | ${x}`).join("\n") + "\n");
   if (!OUT) expect([...new Set(problems)]).toEqual([]);
 }
 
@@ -3784,6 +4001,10 @@ on("turns")("every turn a file can take, paired with every other choice", () => 
 
 on("focus")("the walks asked for", () => {
   for (const x of JSON.parse(FOCUS ?? "[]") as Combo[]) {
+    // (a choice the walks don't know is refused, never completed around: "pay": "oa" opened a file with no payment at all)
+    const known = (k: string): readonly string[] => [...new Set([...((DIMS as Record<string, readonly string[]>)[k] ?? []), ...((TURN_DIMS as Record<string, readonly string[]>)[k] ?? [])])];
+    const unknown = Object.entries(x).filter(([k, v]) => !known(k).includes(v as string));
+    if (unknown.length) { it(`opens ${JSON.stringify(x)}`, () => expect.fail(`no such choice: ${unknown.map(([k, v]) => `${k}=${v}`).join(", ")}; ${unknown.map(([k]) => `${k} is one of ${known(k).join(", ") || "nothing"}`).join("; ")}`)); continue; }
     const c = complete(USUAL, validCombo, x);
     if (c) it(label(c), () => walkCombo(c)); else it(`opens ${JSON.stringify(x)}`, () => expect.fail("no opening goes with these choices"));
   }
@@ -3799,6 +4020,28 @@ on("deals")("every deal a file can be opened on, walked", () => {
     expect(DEALS.filter((c) => c.pace === "multimodal").map((c) => c.term).sort()).toEqual(TERMS.filter((t) => !SEA_ONLY.includes(t)).sort());
   });
   for (const c of sampled(DEALS, (x) => x.term).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
+  // (a file the API opened with no payment stated, as it may: outside the banks, its title passes as open account's, by
+  // every carriage. The seller kept an eBL with no one told to pass it on, the focus of 15 December; workflow/flows.ts holds)
+  if (SHARE <= 1) for (const carriage of DIMS.carriage) {
+    const c = complete(USUAL, validCombo, { pay: "open", carriage });
+    if (c) it(`no payment stated, ${label(c)}`, () => { const [opening, setup] = openingOf(c); const { payment: _none, ...unstated } = opening; walk(`unstated-${label(c).replace(/, /g, "-").replace(/ /g, "_")}`, unstated, c.pace as Pace, setup); });
+  }
+});
+
+on("triples")("every payment with every transport document and whoever opens the file, walked", () => {
+  (SHARE === 1 && !SAMPLE ? it : it.skip)("the walks take every payment, transport document and opener that go together, every triple", () => {
+    const want = every(TRIPLE_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid);
+    expect(TRIPLES.length).toBe(want.length + OPENER_TURNS().length);
+    // every turn the broker opening the file can take, for each kind of client
+    expect(new Set(TRIPLES.filter((c) => c.pace !== "as-told").map((c) => `${c.pace}/${c.broker}`))).toEqual(new Set(OPENER_TURNS().map((c) => `${c.pace}/${c.broker}`)));
+    expect(OPENER_TURNS().length).toBeGreaterThan(200);
+    expect(TRIPLES.every((c) => validCombo(c))).toBe(true);
+    const key = (c: Combo) => `${c.pay}/${c.carriage}/${c.broker}`;
+    expect(new Set(TRIPLES.filter((c) => c.pace === "as-told").map(key))).toEqual(new Set(want.map(key)));
+    // a client off Sila: only the payments outside the banks, and no eBL issued to it; a client on Sila: every one
+    for (const b of ["signed", "opens"]) expect(TRIPLES.filter((c) => c.broker === b && c.pace === "as-told").length).toBe(DIMS.pay.length * DIMS.carriage.length);
+  });
+  for (const c of TRIPLES.filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
 });
 
 // ---- the paths that go wrong: a credit's refusal, waiver and return; a collection unpaid, instructed and returned; a
@@ -3919,7 +4162,7 @@ on("paths")("the paths that go wrong", () => {
     // each reads the cancellation's card as it concerns it: its own company is "you" (B1)
     const card = (org: string) => creditCancelWords(st, file(), org)!.where.en;
     expect(card("qibla")).toMatch(/You sent it to Ningbo .* on /);
-    expect(card("ningbo")).toMatch(/Qibla Bank sent it to you on .*You keep the credit: "The goods are made; we ship as agreed"\.$/);
+    expect(card("ningbo")).toMatch(asRe(/Qibla Bank sent it to you on .*You keep the credit: "The goods are made; we ship as agreed"\.$/));
     expect(card("gulf")).toMatch(/^You asked on /);
     // the seller that kept it ships and presents under it: its own documents lead, not the bank's record (B1)
     expect(planOf("ningbo")?.title).not.toMatch(/record the outcome/);
@@ -3963,7 +4206,7 @@ on("paths")("the paths that go wrong", () => {
     // (UCP 600 Art. 16(c)(iii)(a))
     expect(sets()[0].to).toBe("qibla");
     expect(planOf("ningbo")?.tone).toBe("do");
-    expect(titleOf("ningbo")).toMatch(/^Send Qibla Bank the corrected original$/);
+    expect(titleOf("ningbo")).toMatch(asRe(/^Send Qibla Bank the corrected original$/));
     expect(bodyOf("ningbo")).toMatch(/holds the originals of the .* from your first presentation\. Send the original of the corrected commercial invoice/);
     upTo(presented);
   });
@@ -4161,7 +4404,7 @@ on("paths")("the paths that go wrong", () => {
     expect(st.mails.some((m) => m.to === "qibla" && m.kind === "bank_act" && /marked your request .* as paid/.test(m.subject.en) && /Once the funds are with you/.test(m.body?.en ?? ""))).toBe(true);
     expect(titleOf("qibla")).toMatch(asRe(/^Confirm Gulf Horizon Trading's payment and release the documents$/));
     expect(planOf("gulf")?.tone).toBe("wait");
-    expect(titleOf("gulf")).toMatch(/^Qibla Bank confirms your payment$|^Waiting for Qibla Bank to confirm your payment/);
+    expect(titleOf("gulf")).toMatch(asRe(/^Qibla Bank confirms your payment$|^Waiting for Qibla Bank to confirm your payment/));
     expect(bodyOf("gulf")).toMatch(/^You marked it paid on .*\. Once the bank has the funds/);
     COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "released", "QB-R");
     expect(titleOf("qibla")).toMatch(/^Remit the proceeds/);
@@ -4201,9 +4444,9 @@ on("paths")("the paths that go wrong", () => {
     upTo(() => sets()[0]?.acts?.at(-1)?.kind === "complying" && !sets()[0]?.advice);
     const set = sets()[0];
     expect(planOf("gulf")?.tone).toBe("wait");
-    expect(titleOf("gulf")).toMatch(/^Waiting for Qibla Bank('s| to send its) request for payment$/);
+    expect(titleOf("gulf")).toMatch(asRe(/^Waiting for Qibla Bank('s| to send its) request for payment$/));
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id)).toThrow(expect.objectContaining({ code: "no_advice" }));
-    expect(titleOf("qibla")).toMatch(/^Send Gulf Horizon Trading your request for payment$|^Present the documents to Gulf Horizon Trading$/);
+    expect(titleOf("qibla")).toMatch(asRe(/^Send Gulf Horizon Trading your request for payment$|^Present the documents to Gulf Horizon Trading$/));
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-BILL", currency: "USD", total: 1000 });
     expect(titleOf("gulf")).toBe(as("Settle USD 1,000 with Qibla Bank"));
     expect(bodyOf("gulf")).toMatch(/Then mark it settled on the request\.$/);
@@ -4260,9 +4503,9 @@ on("paths")("the paths that go wrong", () => {
     const set = sets()[0];
     delete set.advice;
     expect(planOf("gulf")?.tone).toBe("wait");
-    expect(titleOf("gulf")).toMatch(/^Waiting for Qibla Bank('s| to send its) request for payment$/);
+    expect(titleOf("gulf")).toMatch(asRe(/^Waiting for Qibla Bank('s| to send its) request for payment$/));
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id)).toThrow(expect.objectContaining({ code: "no_advice" }));
-    expect(titleOf("qibla")).toMatch(/^Send Gulf Horizon Trading your request for payment$|^Present the documents to Gulf Horizon Trading$/);
+    expect(titleOf("qibla")).toMatch(asRe(/^Send Gulf Horizon Trading your request for payment$|^Present the documents to Gulf Horizon Trading$/));
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV-L", currency: "USD", total: 1000 });
     expect(sets()[0].acts?.filter((x) => x.kind === "presented")).toHaveLength(1);
     expect(titleOf("gulf")).toBe(as("Pay Qibla Bank USD 1,000 for the documents"));
@@ -4311,7 +4554,7 @@ on("paths")("the paths that go wrong", () => {
     expect(planOf("gulf")).toMatchObject({ tone: "wait", title: as("Qibla Bank released the documents to another party") });
     expect(planOf("gulf")?.offline).toBeUndefined();
     expect(st.mails.some((m) => m.to === "gulf" && /released the documents to another party/.test(m.subject.en))).toBe(true);
-    expect(titleOf("ningbo")).toMatch(/^Released to Al Rawdah Foods, Kuwait$|^Waiting for Qibla Bank to remit the proceeds/);
+    expect(titleOf("ningbo")).toMatch(asRe(/^Released to Al Rawdah Foods, Kuwait$|^Waiting for Qibla Bank to remit the proceeds/));
     expect(titleOf("qibla")).toMatch(/^Remit the proceeds/);
     expect(bodyOf("qibla")).toMatch(/^Al Rawdah Foods, Kuwait paid/);
     COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "remitted", "QB-M");
@@ -4384,7 +4627,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     submit(file().checklist.find((i) => i.type === "PROFORMA")!.key);
     expect(titleOf("ningbo")).toMatch(/^Name the line that issues the eBL( in Sila)?$/);
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
-    expect(planOf("pearl")).toMatchObject({ tone: "do", title: expect.stringMatching(/^Draft the eBL in Sila$|^Send the draft eBL to Ningbo Everbright Lighting$/) });
+    expect(planOf("pearl")).toMatchObject({ tone: "do", title: expect.stringMatching(asRe(/^Draft the eBL in Sila$|^Send the draft eBL to Ningbo Everbright Lighting$/)) });
     draft();
     expect(planOf("ningbo")).toMatchObject({ tone: "do", title: as("Check the draft eBL from Pearl Gulf Line") });
     COMMANDS.answerBl(st, actor("ningbo"), id, false, "The consignee must be to order");
@@ -4533,7 +4776,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     // a request the line answers: until then the eBL stays as it was, with its holder
     expect(ebl()?.ebl).toMatchObject({ state: "surrendering", holder: "gulf", ask: { why: "paper", to: "pearl", by: "gulf" } });
     expect(file().billKind).toBe("ebl");
-    expect(titleOf("pearl")).toMatch(/^Gulf Horizon Trading asks for paper originals$|^Issue paper originals in place of the eBL$/);
+    expect(titleOf("pearl")).toMatch(asRe(/^Gulf Horizon Trading asks for paper originals$|^Issue paper originals in place of the eBL$/));
     expect(titleOf("gulf")).toMatch(asRe(/^Waiting for Pearl Gulf Line.*answer on paper originals$|^Waiting for Pearl Gulf Line to issue paper originals in place of the eBL$/));
     expect(() => COMMANDS.answerSurrender(st, actor("gma"), id, ebl()!.id, true)).toThrow(expect.objectContaining({ code: "not_yours" }));
     // kept electronic: back as it was, with the line's reason
@@ -4549,7 +4792,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     const dlv = file().checklist.find((i) => i.type === "DO")!;
     expect(submitBlockers(st, file(), actor("gma"), dlv).map((x) => x.code)).not.toContain("ebl_not_surrendered");
     // (the line's paper set reaches the holder by courier: the agent waits until the importer records it in hand)
-    expect(planOf("gma")).toMatchObject({ tone: "wait", title: expect.stringMatching(/^Waiting for an original bill of lading$|^Waiting for Gulf Horizon Trading to receive the original bills of lading$/) });
+    expect(planOf("gma")).toMatchObject({ tone: "wait", title: expect.stringMatching(asRe(/^Waiting for an original bill of lading$|^Waiting for Gulf Horizon Trading to receive the original bills of lading$/)) });
     COMMANDS.receiveBills(st, actor("gulf"), id);
     expect(bodyOf("gma")).toMatch(/original bill of lading/);
   });
@@ -4564,8 +4807,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     // a document still with the importer to send on doesn't hide the surrender
     FORM.addDocument(st, actor("ningbo"), id, "PL", { name: "pl2.pdf", size: 10 }, { number: "PL-2" });
     expect(planOf("gulf")).toMatchObject({ tone: "do", primary: { kind: "surrender" } });
-    expect(titleOf("gulf")).toMatch(/^Surrender the eBL (to Gulf Maritime Agencies )?for the delivery order$/);
-    expect(planOf("gulf")?.primary?.label).toMatch(/^Surrender (to Gulf Maritime Agencies|the eBL)$/);
+    expect(titleOf("gulf")).toMatch(asRe(/^Surrender the eBL (to Gulf Maritime Agencies )?for the delivery order$/));
+    expect(planOf("gulf")?.primary?.label).toMatch(asRe(/^Surrender (to Gulf Maritime Agencies|the eBL)$/));
   });
 
   it("a port agent not on Sila: the surrender goes to the line, which accepts it, and the agent issues the delivery order from its link", () => {
@@ -4575,8 +4818,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     now = ETA + DAY;
     expect(planOf("gma")?.tone).toBe("wait");
-    expect(titleOf("gma")).toMatch(/^Waiting for the eBL's surrender$|^Waiting for Gulf Horizon Trading to surrender the eBL$/);
-    expect(planOf("gulf")).toMatchObject({ tone: "do", title: expect.stringMatching(/^Surrender the eBL (to Pearl Gulf Line )?for the delivery order$/), primary: { kind: "surrender", label: as("Surrender to Pearl Gulf Line") } });
+    expect(titleOf("gma")).toMatch(asRe(/^Waiting for the eBL's surrender$|^Waiting for Gulf Horizon Trading to surrender the eBL$/));
+    expect(planOf("gulf")).toMatchObject({ tone: "do", title: expect.stringMatching(asRe(/^Surrender the eBL (to Pearl Gulf Line )?for the delivery order$/)), primary: { kind: "surrender", label: as("Surrender to Pearl Gulf Line") } });
     COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id);
     expect(ebl()?.ebl?.ask).toMatchObject({ why: "delivery", to: "pearl" });
     expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Accept the eBL's surrender" });
@@ -4587,12 +4830,14 @@ on("paths")("the eBL's paths that go wrong", () => {
 
   it("the line that issues the delivery order itself messages the eBL's holder it waits on, not its shipper (M57, manual run 4)", () => {
     openFile("open", "ebl");
+    // (a line in Kuwait, its own agent at the port: a line abroad issues no delivery order; run C1, N7)
+    st.orgs.pearl.country = "KW";
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl"); draft(); COMMANDS.answerBl(st, actor("ningbo"), id, true); now = ETD + DAY;
     COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, undefined, loadedOn(id));
     endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     now = ETA + DAY;
     expect(planOf("pearl")).toMatchObject({ tone: "wait", primary: { kind: "message", org: "gulf" } });
-    expect(titleOf("pearl")).toMatch(/^Waiting for the eBL's surrender to you$|^Waiting for Gulf Horizon Trading to surrender the eBL$/);
+    expect(titleOf("pearl")).toMatch(asRe(/^Waiting for the eBL's surrender to you$|^Waiting for Gulf Horizon Trading to surrender the eBL$/));
   });
 
   it("the port agent on Sila takes the surrender, accepts it, and issues the delivery order after it, not before", () => {
@@ -4602,7 +4847,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     now = ETA + DAY;
     // (the agent doesn't see the eBL until it is surrendered to it: its own view names the holder)
     expect(planOf("gma")?.tone).toBe("wait");
-    expect(titleOf("gma")).toMatch(/^Waiting for the eBL's surrender to you$|^Waiting for Gulf Horizon Trading to surrender the eBL$/);
+    expect(titleOf("gma")).toMatch(asRe(/^Waiting for the eBL's surrender to you$|^Waiting for Gulf Horizon Trading to surrender the eBL$/));
     expect(bodyOf("gma")).toMatch(asRe(/^Gulf Horizon Trading holds it now|^Next for you: accept the eBL's surrender$/));
     // (its message goes to the holder it waits on, not the shipper the eBL was issued to; manual run 4, M57)
     expect(planOf("gma")).toMatchObject({ primary: { kind: "message", org: "gulf" } });
@@ -4645,7 +4890,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(ebl()?.ebl?.form).toBe("straight");
     // (its step says so too, whatever the payment, once its documents are in: D158)
     for (const i of file().checklist.filter((x) => x.owner === "ningbo" && !x.doc)) submit(i.key);
-    expect(titleOf("ningbo")).toMatch(/^Pass the eBL on$|^Hand over the eBL to Gulf Horizon Trading$/);
+    expect(titleOf("ningbo")).toMatch(asRe(/^Pass the eBL on$|^Hand over the eBL to Gulf Horizon Trading$/));
     // (said once: by the body under "Pass the eBL on", or by the title that names the consignee itself)
     expect(`${titleOf("ningbo")} ${bodyOf("ningbo")}`).toMatch(asRe(/Transfer the eBL to Gulf Horizon Trading\.$|^Hand over the eBL to Gulf Horizon Trading/));
     expect(`${titleOf("ningbo")} ${bodyOf("ningbo")}`).not.toMatch(/ndorse/);
@@ -4672,7 +4917,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(planOf("pearl")?.primary?.kind === "submit" || /issue the bill of lading$/.test(bodyOf("pearl"))).toBe(true);
     COMMANDS.correctDetails(st, actor("gulf"), id, { billKind: "ebl" });
     COMMANDS.answerOrderChange(st, actor("ningbo"), id, true);
-    expect(titleOf("pearl")).toMatch(/^Draft the eBL in Sila$|^Send the draft eBL to Ningbo Everbright Lighting$/);
+    expect(titleOf("pearl")).toMatch(asRe(/^Draft the eBL in Sila$|^Send the draft eBL to Ningbo Everbright Lighting$/));
   });
 
   it("a supplier Sila hasn't verified: the line drafts meanwhile, the verification holds only the issue (run L10, D461)", () => {
@@ -4681,7 +4926,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     openFile("open", "ebl");
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
     expect(planOf("pearl")?.tone).toBe("do");
-    expect(titleOf("pearl")).toMatch(/^Draft the eBL in Sila$|^Send the draft eBL to Ningbo Everbright Lighting$/);
+    expect(titleOf("pearl")).toMatch(asRe(/^Draft the eBL in Sila$|^Send the draft eBL to Ningbo Everbright Lighting$/));
   });
 
   it("a supplier Sila hasn't verified: the line is told it waits for that, not to issue", () => {
@@ -4693,7 +4938,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     now = ETD + DAY;
     expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", loadedOn(id))).toThrow(expect.objectContaining({ code: "not_verified" }));
     expect(planOf("pearl")?.tone).toBe("wait");
-    expect(titleOf("pearl")).toMatch(/^Waiting for Ningbo Everbright Lighting('s verification| to be verified) on Sila$/);
+    expect(titleOf("pearl")).toMatch(asRe(/^Waiting for Ningbo Everbright Lighting('s verification| to be verified) on Sila$/));
   });
 
   it("a straight eBL is issued to its shipper too: a supplier Sila hasn't verified holds none (R22e)", () => {
@@ -4710,7 +4955,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     now = ETD + DAY;
     expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", loadedOn(id))).toThrow(expect.objectContaining({ code: "not_verified" }));
     expect(planOf("pearl")?.tone).toBe("wait");
-    expect(titleOf("pearl")).toMatch(/^Waiting for Ningbo Everbright Lighting('s verification| to be verified) on Sila$/);
+    expect(titleOf("pearl")).toMatch(asRe(/^Waiting for Ningbo Everbright Lighting('s verification| to be verified) on Sila$/));
     // verified, it is issued to the supplier, which hands it to the importer it names
     st.orgs.ningbo = { ...st.orgs.ningbo, verified: "verified" } as typeof st.orgs.ningbo;
     COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", loadedOn(id));
@@ -4726,9 +4971,9 @@ on("paths")("the eBL's paths that go wrong", () => {
     upTo(() => ebl()?.ebl?.holder === "sino");
     const set = sets()[0];
     expect(set.received).toBeFalsy();
-    expect(titleOf("ningbo")).toMatch(/^Sino Bank passes the eBL to Qibla Bank$|^Waiting for Sino Bank to pass the eBL on to Qibla Bank$/);
+    expect(titleOf("ningbo")).toMatch(asRe(/^Sino Bank passes the eBL to Qibla Bank$|^Waiting for Sino Bank to pass the eBL on to Qibla Bank$/));
     expect(planOf("qibla")).toMatchObject({ tone: "wait", title: expect.stringMatching(asRe(/^Waiting for the eBL from Sino Bank$|^Waiting for Sino Bank to pass the eBL on to you$/)) });
-    expect(planOf("sino")).toMatchObject({ tone: "do", title: expect.stringMatching(/^Pass the eBL on( to Qibla Bank)?$/) });
+    expect(planOf("sino")).toMatchObject({ tone: "do", title: expect.stringMatching(asRe(/^Pass the eBL on( to Qibla Bank)?$/)) });
     COMMANDS.transferEbl(st, actor("sino"), id, ebl()!.id, "qibla", "SB-1", "", true);
     expect(sets()[0].received).toBeTruthy();
     expect(planOf("qibla")?.tone).toBe("do");

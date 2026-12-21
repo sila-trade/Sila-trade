@@ -4,7 +4,8 @@ import { CircleAlert, CircleCheck, CircleDashed, CircleSlash, ExternalLink } fro
 import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
-import { DD_NAME, findingOf, LEVEL_ASKS, LEVEL_NAME, RISK_NAME, riskOf, riskTone } from "@/lib/sila/diligence";
+import { DD_NAME, findingOf, LEVEL_ASKS, LEVEL_NAME, RISK_NAME, riskOf } from "@/lib/sila/diligence";
+import { riskTone } from "@/lib/sila/tones";
 import type { DdCheck, DdKey, Org } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { UI } from "@/lib/sila/ui-words";

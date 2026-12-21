@@ -13,9 +13,16 @@ export const COMTRADE = "https://comtradeapi.un.org";
 const KUWAIT = 414;
 /** Comtrade's quantity units Sila compares with: items and square metres (the kilo is always compared). */
 const UNIT: Record<number, "item" | "m2"> = { 5: "item", 2: "m2" };
+/** Comtrade's quantity unit for kilograms */
+const KG = 8;
 // (Comtrade publishes Kuwait's figures a year at a time and revises them: looking again each month picks up a new year
 // or a revision within weeks; a failed try is made again at the next run, then less often, at most a day apart)
 const STALE_DAYS = 30, PER_RUN = 8, RETRY_MINUTES = 10, RETRY_MAX_HOURS = 24;
+/** A year's imports a price can be read from: a commercial quantity, worth at least this much (USD, CIF). Customs compares
+ *  with goods sold at the same commercial level and in substantially the same quantity (WTO Valuation Agreement Arts.
+ *  2.1(b), 3.1(b)): Kuwait's 2.2 kg of cotton yarn worth USD 392, samples, priced it at USD 167 a kilo (run C14). */
+const MIN_USD = 10_000;
+
 /** How long after its last failed try a key is tried again: the next run, then four times longer each time, to a day. */
 export const retryAfter = (failures: number) => Math.min(RETRY_MINUTES * 60_000 * 4 ** Math.max(0, failures - 1), RETRY_MAX_HOURS * 3_600_000);
 /** The origin of a benchmark over Kuwait's imports of a product from every country, where its own has none. */
@@ -66,7 +73,12 @@ export async function fetchBenchmark(ctx: BenchmarkCtx, hs6: string, origin: str
     const x = rows[0];
     const cif = x ? (x.cifvalue ?? x.primaryValue) : 0;
     if (!x || !cif) continue;
-    const kg = !x.isNetWgtEstimated && x.netWgt > 0 ? cif / x.netWgt : undefined;
+    // (a commercial quantity, and a weight its own quantity in kilograms doesn't contradict: 2025's 140 kg against a net
+    // weight of 2.2 kg is no weight to price by)
+    if (cif < MIN_USD) continue;
+    const kgSaid = x.qtyUnitCode === KG && !x.isQtyEstimated && x.qty > 0 ? x.qty : undefined;
+    const weighed = !x.isNetWgtEstimated && x.netWgt > 0 && (kgSaid === undefined || (kgSaid / x.netWgt >= 0.5 && kgSaid / x.netWgt <= 2));
+    const kg = weighed ? cif / x.netWgt : undefined;
     const unit = UNIT[x.qtyUnitCode];
     const per = unit && !x.isQtyEstimated && x.qty > 0 ? cif / x.qty : undefined;
     if (kg || per) years.push({ year: y, ...(kg ? { usdKg: kg } : {}), ...(per && unit ? { usdUnit: per, unit } : {}) });

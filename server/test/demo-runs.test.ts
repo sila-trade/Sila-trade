@@ -10,6 +10,7 @@ import { brokerAsked } from "@core/stage";
 import { linesAnswering, lotsAnswering, madeOutOf, orderBill, originClaim, runChecks } from "@core/engine";
 import { dutySaid, packedLines } from "@core/filing";
 import { FORM } from "./form";
+import { certBody } from "@core/originals";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { ACTS, STAGES, stepOfAct, type ActNow } from "@core/workflow/acts";
 import { stepOfEvent } from "@core/process";
@@ -69,9 +70,17 @@ describe("the originals received are named for what they are (run 2, R2-5)", () 
 
 describe("the supplier is told the agency takes the original certificate, as the importer is (run 2, R2-4)", () => {
   it("never \"customs accepts it only as an original\"", () => {
-    const t = renderBi(msg("lead.originals.why.cert", { n: { n: 1 } }));
+    const t = renderBi(msg("lead.originals.why.cert", { n: { n: 1 }, named: { key: "no" }, body: { text: { en: "", ar: "" } } }));
     expect(t.en).toBe("The agency accepts it only as an original");
     expect(t.ar).not.toMatch(/الجمارك/);
+  });
+  // (run C29: the file knows the body, PAFN for a food health certificate: named, never "the agency")
+  it("names the one body that takes them, where the file's rows name it", () => {
+    const body = certBody({ checklist: [{ type: "HEALTH", agencies: [2] }] } as never, ["HEALTH"]);
+    expect(body?.en).toBe("PAFN");
+    const t = renderBi(msg("lead.originals.why.cert", { n: { n: 1 }, named: { key: "yes" }, body: { text: body! } }));
+    expect(t.en).toBe("PAFN accepts it only as an original");
+    expect(certBody({ checklist: [{ type: "HEALTH", agencies: [2] }, { type: "PHYTO", agencies: [1] }] } as never, ["HEALTH", "PHYTO"])).toBeUndefined();
   });
 });
 
@@ -178,7 +187,7 @@ describe("a packing list may pack one goods line in several batches (run 5, R5-1
 describe("the originals that go with the truck are asked as a sentence (run 5, R5-3)", () => {
   it("\"Send the original health certificate with the truck.\", never a sentence starting \"the original…\"", () => {
     // (the act's line is drawn as a fragment under the lead "Send the originals to …", so it never had its first letter raised)
-    const what = { text: { en: "the original health certificate", ar: "أصل الشهادة الصحية" } };
+    const what = { list: [{ text: { en: "the original health certificate", ar: "أصل الشهادة الصحية" } }] };
     const line = fragment(msg("lead.planOf.875", { length: { key: "yes" }, what }));
     expect(line.en).toBe("Send the original health certificate with the truck. Record it once it is on board.");
     expect(line.ar.startsWith("أرسلوا")).toBe(true);
@@ -209,10 +218,10 @@ describe("a national invoice bears out the duty-free claim it stands in for (run
 describe("the original certificate on its way is named, and counted (run 5, R5-5)", () => {
   it("\"Najd … sent the original health certificate on …\", never \"the original certificates\" of one", () => {
     installServerEnv(); resetEnv(); const st = seed("2026-12-10T09:00:00.000Z");
-    const one = renderBi(msg("plan.originals.receiveCerts.body", { name: { org: "najd" }, what: { text: { en: "the original health certificate", ar: "أصل الشهادة الصحية" } }, n: { n: 1 }, courier: { code: "none" }, day: { date: "2026-12-10T09:00:00.000Z" }, ref: { code: "none" } }), { st });
+    const one = renderBi(msg("plan.originals.receiveCerts.body", { name: { org: "najd" }, what: { text: { en: "the original health certificate", ar: "أصل الشهادة الصحية" } }, n: { n: 1 }, courier: { code: "none" }, truck: { key: "no" }, day: { date: "2026-12-10T09:00:00.000Z" }, ref: { code: "none" }, named: { key: "no" }, body: { text: { en: "", ar: "" } } }), { st });
     expect(one.en).toMatch(/sent the original health certificate on 10 Dec 2026\. Once it reaches you, record it: the agency takes it as an original\.$/);
     expect(one.ar).toMatch(/أصلاً\.$/);
-    const two = renderBi(msg("plan.originals.receiveCerts.body", { name: { org: "najd" }, what: { text: { en: "the original health certificate and the original halal certificate", ar: "x" } }, n: { n: 2 }, courier: { code: "DHL" }, day: { date: "2026-12-10T09:00:00.000Z" }, ref: { code: "1Z9" } }), { st });
+    const two = renderBi(msg("plan.originals.receiveCerts.body", { name: { org: "najd" }, what: { text: { en: "the original health certificate and the original halal certificate", ar: "x" } }, n: { n: 2 }, courier: { code: "DHL" }, truck: { key: "no" }, day: { date: "2026-12-10T09:00:00.000Z" }, ref: { code: "1Z9" }, named: { key: "no" }, body: { text: { en: "", ar: "" } } }), { st });
     expect(two.en).toMatch(/by DHL on 10 Dec 2026, tracking number 1Z9\. Once they reach you, record them: the agency takes them as originals\.$/);
   });
 });

@@ -11,6 +11,12 @@ import type { Bus, Change } from "./bus";
 // read was taken, from whatever process (the command log, by its transaction) (ARCHITECTURE.md §5).
 
 const KEEP_MS = 60_000, KEPT_MAX = 16, SWEEP_MS = 10_000;
+/** what the kept reads may hold in all, as text: a whole read is megabytes (Sila's staff, every file: 5.6 MB on Test,
+ * 21 December), and a server has 512 MB */
+const KEPT_BYTES = 24 * 1024 * 1024;
+/** whole reads made at once: each is several times its text while it is read and turned into text, so seven desks
+ * reading together ran a 512 MB server out of memory (Test, 21 December); the rest wait their turn */
+const MAKING_MAX = 2;
 /** what is read for each person (projection.ts, personal): a message may be written to one person only */
 const PERSONAL = new Set(["notices", "briefs", "messages"]);
 /**
@@ -21,11 +27,12 @@ const PERSONAL = new Set(["notices", "briefs", "messages"]);
  */
 const SHARED = ["orgs", "people", "papers", "measures", "rules", "posts"];
 const everyone = (e: Change) => !e.tables || e.tables.some((t) => SHARED.includes(t)) || (e.tables.includes("docs") && !e.shipments.length);
-type Read = { st: State; cursor: string; snap: string; bytes?: Buffer };
-/** A read as the route sends it: the state, and its JSON as bytes, made from the desk's kept bytes and the person's own
- * part (the desk's are made once per kept read, not once per person: turning a busy brokerage's megabytes into text and
- * bytes for every request was most of a server's time under load, audit SEC-A021). */
-export type Sent = { st: State; cursor: string; snap: string; json: () => Buffer };
+/** A whole read as kept: its text alone, made once when it is read (never the state itself, several times bigger) */
+type Read = { cursor: string; snap: string; bytes: Buffer };
+/** A read as the route sends it: its JSON as bytes, made from the desk's kept bytes and the person's own part (the
+ * desk's are made once per kept read, not once per person: turning a busy brokerage's megabytes into text and bytes for
+ * every request was most of a server's time under load, audit SEC-A021). */
+export type Sent = { cursor: string; snap: string; json: () => Buffer };
 /** the JSON of an object (its bytes) and the person's own lists, joined without making the object's again */
 export const joined = (shared: Buffer, own: object) => {
   const o = JSON.stringify(own);
@@ -36,8 +43,21 @@ export const joined = (shared: Buffer, own: object) => {
 const withoutOwn = (st: State) => { const { notices: _n, messages: _m, briefs: _b, ...rest } = st; return rest; };
 type Seat = Extract<Viewer, { kind: "seat" }>;
 
+/** At most `max` of the jobs run at once; the rest wait, first come first served. */
+export class Gate {
+  private running = 0;
+  private waiting: (() => void)[] = [];
+  constructor(private max: number) {}
+  async run<T>(job: () => Promise<T>): Promise<T> {
+    if (this.running >= this.max) await new Promise<void>((go) => this.waiting.push(go));
+    else this.running++;
+    try { return await job(); } finally { const next = this.waiting.shift(); if (next) next(); else this.running--; }
+  }
+}
+
 export class KeptReads {
-  private kept = new Map<string, { at: number; heard: number; read: Promise<Read> }>();
+  private kept = new Map<string, { at: number; heard: number; read: Promise<Read>; size?: number }>();
+  private making = new Gate(MAKING_MAX);
   /** changes heard, by company ("*": everyone's), and in all */
   private heard = new Map<string, number>();
   private all = 0;
@@ -89,22 +109,39 @@ export class KeptReads {
 
   /** The viewer's state (a change's files alone, and a link's, are read each time). */
   async read(pool: Pool, v: Viewer, reach: Reach): Promise<Sent> {
-    if (v.kind !== "seat" || reach.only) { const r = await projectionSince(pool, v, reach); return { ...r, json: () => Buffer.from(JSON.stringify(r.st)) }; }
+    if (v.kind !== "seat" || reach.only) {
+      const r = reach.only ? await projectionSince(pool, v, reach) : await this.making.run(() => projectionSince(pool, v, reach));
+      const bytes = Buffer.from(JSON.stringify(r.st));
+      return { cursor: r.cursor, snap: r.snap, json: () => bytes };
+    }
     const key = `${v.ws}|${v.org}|${v.post ?? ""}|${(reach.files ?? []).join(",")}|${reach.history ? 1 : 0}|${deskPosts(v, reach)?.join(",") ?? ""}`;
     const n = this.heardBy(v), k = this.kept.get(key);
     const fresh = k && k.heard === n && Date.now() - k.at <= KEEP_MS ? await k.read.then((r) => this.since(pool, v, r).then((x) => (x ? null : r)), () => null) : null;
-    const read = fresh ? Promise.resolve(fresh) : this.take(key, n, projectionSince(pool, v, reach));
+    const read = fresh ? Promise.resolve(fresh) : this.take(key, n, this.making.run(async () => {
+      const r = await projectionSince(pool, v, reach);
+      return { cursor: r.cursor, snap: r.snap, bytes: Buffer.from(JSON.stringify(withoutOwn(r.st))) };
+    }));
     const [r, own] = await Promise.all([read, personal(pool, v)]);
-    return { st: { ...r.st, ...own }, cursor: r.cursor, snap: r.snap, json: () => joined(r.bytes ??= Buffer.from(JSON.stringify(withoutOwn(r.st))), own) };
+    return { cursor: r.cursor, snap: r.snap, json: () => joined(r.bytes, own) };
   }
 
   private take(key: string, heard: number, read: Promise<Read>) {
-    const made = { at: Date.now(), heard, read };
+    const made: { at: number; heard: number; read: Promise<Read>; size?: number } = { at: Date.now(), heard, read };
     this.kept.delete(key);
     this.sweep();
     this.kept.set(key, made);
-    read.catch(() => { if (this.kept.get(key) === made) this.kept.delete(key); });
-    while (this.kept.size > KEPT_MAX) this.kept.delete(this.kept.keys().next().value!);
+    read.then((r) => { made.size = r.bytes.length; this.trim(); }, () => { if (this.kept.get(key) === made) this.kept.delete(key); });
+    this.trim();
     return read;
+  }
+
+  /** The oldest reads let go while there are more than KEPT_MAX, or more text than KEPT_BYTES (the newest is kept). */
+  private trim() {
+    let bytes = 0;
+    for (const k of this.kept.values()) bytes += k.size ?? 0;
+    for (const [key, k] of this.kept) {
+      if (this.kept.size <= 1 || (this.kept.size <= KEPT_MAX && bytes <= KEPT_BYTES)) break;
+      this.kept.delete(key); bytes -= k.size ?? 0;
+    }
   }
 }

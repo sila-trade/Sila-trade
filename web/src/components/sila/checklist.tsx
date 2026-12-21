@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowRightLeft, BellRing, ChevronDown, Eye, FilePlus, FileUp, Handshake, MessageSquareText, Plus, RotateCcw, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC } from "@/lib/sila/catalog";
-import { dueOf, exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote } from "@/lib/sila/engine";
+import { importerSeat, dueOf, exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote, UNNAMED_AGENT, agentRoleOf, issuerOf, owedBy, senderOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { addInvoice, answerBrokerAsk, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
@@ -11,8 +11,8 @@ import { creditNote } from "@/lib/sila/doc-words";
 import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
 import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
-import { askedOnly, suppliersOf } from "@/lib/sila/engine";
-import { askableOf, askRefusal, bankCredit, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canReturn, canWithdrawAsk, senderChoosable, shareTargets } from "@/lib/sila/policy";
+import { askedOnly } from "@/lib/sila/engine";
+import { askableOf, askRefusal, bankCredit, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canReturn, canWithdrawAsk, senderChoosable, sendersOf, shareTargets } from "@/lib/sila/policy";
 import { hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -20,7 +20,7 @@ import { SurrenderSign } from "./surrender";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, cx, field, label, Modal, Select } from "../ui";
+import { Badge, btn, Card, cx, field, label, Modal, Select, Btn } from "../ui";
 import { correctable, ItemBadge, OrgLine, Progress, questionTag, rel, onlyArrivalDate, submitOpen, submitRefusal, useNow, useSay } from "./bits";
 import { AgencyNote } from "./agency";
 import { agenciesOn } from "@/lib/sila/env";
@@ -33,7 +33,7 @@ import { versionWords } from "@/lib/sila/doc-words";
 import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
 import { askForWords, brokerAskWords, checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, shareTitle } from "@/lib/sila/checklist-words";
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
 import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, isRequested, keptByImporter, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toAskOf, toSend, stillToCome } from "@/lib/sila/rows";
 import { DateField } from "@/components/date-field";
@@ -74,10 +74,10 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const card = (model as ReturnType<typeof checklistCard> | undefined) ?? checklistCard(me.st, s, me.org.id, now, party);
   const { open, done, held, toConfirm, mineNow, othersNow, later, extra, owners, surrender } = card.data, { ownerOf } = card;
   const say = useSay(), hw = card.words;
-  const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
+  const canRemind = party && !!onRemind && (me.ws === "broker" || importerSeat(s, me.org.id));
   const reminded = (org: string) => remindedToday(me.st.requests, s, org, now);
   // the owner shows on a row only where no heading names it already ("Your turn", a supplier's group)
-  const row = (it: ChecklistItem, isLaterRow = false, owner = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} onBroker={onBroker} readOnly={readOnly} lang={lang} later={isLaterRow} owner={owner} surrender={it.type === "DO" && it.owner === s.agent ? surrender : undefined} />;
+  const row = (it: ChecklistItem, isLaterRow = false, owner = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} onBroker={onBroker} readOnly={readOnly} lang={lang} later={isLaterRow} owner={owner} surrender={it.type === "DO" && issuerOf(s, it) === s.agent ? surrender : undefined} />;
   const head = (title: string, hint?: React.ReactNode, end?: React.ReactNode) => (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line bg-surface-2 px-5 py-2">
       <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-[12.5px] font-semibold text-fg">{title}</span>{hint && <span className="text-[12px] text-faint">{hint}</span>}</span>
@@ -211,7 +211,6 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const known = Object.values(me.st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && o.id !== s.exporter);
   // (a GCC or Arab supplier's origin is a duty-free claim: stated, as for the first supplier)
   const home = sup === "__new" ? f.country : me.st.orgs[sup]?.country ?? "";
-  const ok = codes.length > 0 && (!!origin || originGroup(home) === "other") && (sup === "__new" ? newCompanyOk(f) : !!sup);
   const add = async () => { if (await addInvoice(me.actor, s.id, sup === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : sup, codes, origin || undefined)) { setOther(false); setSup(""); setCodes([]); setOrigin(""); } };
   return (
     <div className="border-t border-line px-5 py-3">
@@ -228,16 +227,16 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
             <option value="__new">{say(CHECKLIST_UI.aNewSupplier)}</option>
           </Select>
           {sup === "__new" && <>
-            <NewCompanyFields id="inv" value={f} onChange={setF} nameLabel={say(CHECKLIST_UI.companyName)} except={[HOME.country]} className="sm:col-span-2" />
+            <NewCompanyFields id="inv" role="exporter" value={f} onChange={setF} nameLabel={say(CHECKLIST_UI.companyName)} except={[HOME.country]} className="sm:col-span-2" />
           </>}
           <Select aria-label={say(ow.madeIn)} value={origin} onChange={(e) => setOrigin(e.target.value)} className={cx(field, "sm:col-span-2")}>
             <option value="" disabled={!!home && originGroup(home) !== "other"}>{originGroup(home) === "other" ? say(ow.madeInOwn) : say(ow.madeIn)}</option>
             {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
           </Select>
-          <div className="sm:col-span-2"><GoodsPicker codes={codes} onChange={setCodes} label={codes.length ? say(CHECKLIST_UI.addMoreOfItsGoods) : say(CHECKLIST_UI.findItsGoods)} /></div>
+          <div className="sm:col-span-2"><GoodsPicker codes={codes} origin={origin || home || undefined} onChange={setCodes} label={codes.length ? say(CHECKLIST_UI.addMoreOfItsGoods) : say(CHECKLIST_UI.findItsGoods)} /></div>
           <p className="text-[12px] text-faint sm:col-span-2">{say(CHECKLIST_UI.itGetsItsOwnLink)}</p>
           <div className="flex gap-2 sm:col-span-2">
-            <button disabled={!ok} onClick={add} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.addItsInvoice)}</button>
+            <Btn wait={needOf([[!codes.length, CHECKLIST_UI.findItsGoods], [!origin && originGroup(home) !== "other", ow.madeIn], [sup === "__new" ? !newCompanyOk(f) : !sup, CHECKLIST_UI.supplier]])} onClick={add} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.addItsInvoice)}</Btn>
             <button onClick={() => setOther(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
           </div>
         </div>
@@ -268,17 +267,18 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   const typed = title.trim().replace(/\s+/g, " ");
   const known = kinds.find((k) => [k.name.en, k.name.ar].some((n) => n.toLowerCase() === typed.toLowerCase()));
   const other = from === "__new";
-  const freshOk = newCompanyOk(fresh) && /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(fresh.email.trim());
+  // (each part that is missing named for itself: "Company name" stood for a bad e-mail too, readiness audit ws5-02)
+  const freshEmail = /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(fresh.email.trim());
+  const freshOk = newCompanyOk(fresh) && freshEmail;
   // (what Sila wouldn't take, said here: a document already asked of them)
   const no = typed && from ? askRefusal(me.st, s, me.actor, known ? known.type : "OTHER", other ? undefined : from, known ? "" : typed) : undefined;
-  const ok = !!typed && !!from && !no && (!other || freshOk);
   const close = () => { setOpen(false); setTitle(""); setFrom(""); setFresh(newCompany()); };
   const send = async () => { if (await askDocument(me.actor, s.id, known ? known.type : "OTHER", other ? { name: fresh.name.trim(), email: fresh.email.trim(), country: fresh.country } : from, known ? undefined : typed)) { close(); } };
   return (
     <>
       <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><FilePlus className="size-4" />{say(CHECKLIST_UI.requestADocument)}</button>
       <Modal open={open} onClose={close} title={say(CHECKLIST_UI.requestADocument)}
-        footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!ok} onClick={send} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(CHECKLIST_UI.requestIt)}</button></>}>
+        footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button>{!no && <Btn wait={needOf([[!typed, CHECKLIST_UI.document], [!from, CHECKLIST_UI.from], [other && !fresh.name.trim(), CHECKLIST_UI.companyName], [other && !freshEmail, UI.itsEmail], [other && !fresh.country, CHECKLIST_UI.country]])} onClick={send} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(CHECKLIST_UI.requestIt)}</Btn>}</>}>
         <div className="space-y-3">
           <div>
             <label className={label} htmlFor="ask-title">{say(CHECKLIST_UI.document)}</label>
@@ -294,7 +294,7 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
               {!askedOnly(s, me.org.id) && <option value="__new">{say(CHECKLIST_UI.anotherCompanyByItsE)}</option>}
             </Select>
           </div>
-          {other && <NewCompanyFields id="ask-new" value={fresh} onChange={setFresh} nameLabel={say(CHECKLIST_UI.companyName)} />}
+          {other && <NewCompanyFields id="ask-new" role="contact" value={fresh} onChange={setFresh} nameLabel={say(CHECKLIST_UI.companyName)} />}
           {no ? <p className="text-[12.5px] text-bad">{L(no)}.</p>
             : <p className="text-[12.5px] text-muted">{other
               ? say(CHECKLIST_UI.silaEMailsTheCompany)
@@ -338,7 +338,7 @@ export function ShareAsked({ s, me, it, pick }: { s: Shipment; me: Me; it: Check
     <>
       <button onClick={() => setOpen(true)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}><Share2 className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.share)}</span></button>
       <Modal open={open} onClose={close} title={say(shareTitle(it.label))}
-        footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!to.length} onClick={async () => { if (await shareAsk(me.actor, s.id, it.key, to)) { close(); } }} className={btn.primary}>{say(CHECKLIST_UI.shareIt)}</button></>}>
+        footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!to.length, pick ? CHECKLIST_UI.alsoShareItWith : CHECKLIST_UI.shareItWith]])} onClick={async () => { if (await shareAsk(me.actor, s.id, it.key, to)) { close(); } }} className={btn.primary}>{say(CHECKLIST_UI.shareIt)}</Btn></>}>
         {boxes}
       </Modal>
     </>
@@ -350,16 +350,16 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
 }) {
   const { L } = useT();
   const waitsOnBroker = brokerTurn(me.st, s, it);
-  const mine = it.owner === me.org.id && !waitsOnBroker;
+  const mine = owedBy(s, me.org.id, it) && !waitsOnBroker, sender = senderOf(s, it);
   // a party that won't use its link: the importer or its broker adds its document as received outside Sila
   // (never one that is with the importer, not sent on to this party yet: it is the importer's and its sender's)
   const forThem = !readOnly && !mine && isOpen(it) && !keptByImporter(it) && !!onSubmit && addsFor(me.st, s, me.actor, it);
-  const choosing = !readOnly && canChooseSender(me.st, me.actor, s) && senderChoosable(s, it);
+  const choosing = !readOnly && canChooseSender(me.st, me.actor, s) && senderChoosable(s, it) && sendersOf(s, it).length > 1;
   // asked for by customs or an agency, with the importer's side to decide: ask whoever issues it, or answer it yourselves
   const passable = !readOnly && canPassOn(s, me.actor, it);
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(me.st, s) : undefined;
-  const isImporter = me.org.id === s.importer, say = useSay(), rw = checklistRowWords(me.st, s, it, me.actor, { later, surrender });
+  const isImporter = importerSeat(s, me.org.id), say = useSay(), rw = checklistRowWords(me.st, s, it, me.actor, { later, surrender });
   const appointing = !readOnly && isImporter && !!onBroker && (stage === "choose" || stage === "sign");
   // (a row under "Later" says already when the goods arrive: the refusal saying only that isn't said again)
   const refusal = submitRefusal(me.st, s, me.actor, it), why = refusal?.reason, whySaid = later && onlyArrivalDate(refusal);
@@ -389,10 +389,10 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             {(owner || choosing) && (choosing
               // several suppliers on the file: which of them sends it, the importer's to say (also under a supplier's
               // heading, which names the sender but can't change it)
-              ? <Select aria-label={say(CHECKLIST_UI.whoSendsIt)} value={it.owner} onChange={(e) => chooseSender(me.actor, s.id, it.key, e.target.value)} className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[12px]">
-                  {suppliersOf(s).map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
+              ? <Select aria-label={say(CHECKLIST_UI.whoSendsIt)} value={issuerOf(s, it)} onChange={(e) => chooseSender(me.actor, s.id, it.key, e.target.value)} className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[12px]">
+                  {sendersOf(s, it).map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
                 </Select>
-              : <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{say(CHECKLIST_UI.you)}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>)}
+              : <span className="inline-flex items-center gap-1">{sender === me.org.id ? <span className="font-medium text-navy-800">{say(CHECKLIST_UI.you)}</span> : sender === UNNAMED_AGENT ? <span>{L(agentRoleOf(me.st, s))}</span> : <OrgLine org={me.st.orgs[sender]} />}</span>)}
             {creditCalls(it) && <span>{say(CHECKLIST_UI.forTheLetterOfCredit)}</span>}
             {/* while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for */}
             {me.ws === "customs" && it.layer === "goods" && !agenciesOn() && rw.requiredBy && <span>{say(rw.requiredBy)}</span>}
@@ -409,6 +409,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           </div>
           {/* the eBL in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer */}
           {rw.draft && <div className="mt-1 text-[12px] font-medium text-sea-600">{say(rw.draft)}</div>}
+          {rw.warnings.map((w, i) => <div key={i} className="mt-0.5 text-[12px] text-warn">{say(w)}</div>)}
           {rowDocId(it) && creditNote(me.st, s, it) && <div className="mt-0.5 text-[12px] text-muted">{L(creditNote(me.st, s, it)!)}</div>}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {rw.surrender && <div className="mt-0.5 text-[12px] text-muted">{say(rw.surrender)}</div>}
@@ -432,7 +433,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {!readOnly && canWithdrawAsk(it, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{say(UI.withdraw)}</button>}
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
           {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={say(CHECKLIST_UI.sendACorrectedVersion)} aria-label={say(CHECKLIST_UI.sendACorrectedVersion)}><FileUp className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.correct)}</span></button>}
-          {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && rowChecked(it) && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && canReturn(me.st, me.actor, s, it) && (
+          {!readOnly && (me.ws === "broker" || importerSeat(s, me.org.id)) && onReturn && doc && rowChecked(it) && !it.fromPapers && it.type !== "MANDATE" && !owedBy(s, me.org.id, it) && canReturn(me.st, me.actor, s, it) && (
             // (a credit's amendment, the importer's to ask of its bank, named on the button: an icon alone hid it, the
             // owner, 8 November)
             bankCredit(me.st, it)
@@ -496,7 +497,7 @@ function BrokerAsk({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment; me
       {answers && answering && (
         <div className="mt-2 flex flex-wrap items-end gap-2">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} className={cx(field, "min-w-0 flex-1")} aria-label={L(w.answer)} />
-          <button disabled={!text.trim()} onClick={async () => { if (await answerBrokerAsk(me.actor, s.id, it.key, { text: text.trim() })) { setAnswering(false); setText(""); } }} className={cx(btn.primary, "px-3 py-1.5")}>{L(w.answer)}</button>
+          <Btn wait={needOf([[!text.trim(), w.answer]])} onClick={async () => { if (await answerBrokerAsk(me.actor, s.id, it.key, { text: text.trim() })) { setAnswering(false); setText(""); } }} className={cx(btn.primary, "px-3 py-1.5")}>{L(w.answer)}</Btn>
         </div>
       )}
     </>
@@ -522,7 +523,7 @@ function Exempt({ s, me, it }: { s: Shipment; me: Me; it: ChecklistItem }) {
         <input value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr mt-1 w-48 py-1.5")} /></label>
       <label className="text-[12.5px] font-medium">{say(CHECKLIST_UI.decidedOn)}
         <DateField value={on} onChange={(v) => setOn(v)} className={cx(field, "mt-1 py-1.5")} /></label>
-      <button disabled={!ref.trim()} onClick={async () => { if (await recordExemption(me.actor, s.id, it.key, ref, on || undefined)) { setOpen(false); } }} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.recordTheExemption)}</button>
+      <Btn wait={needOf([[!ref.trim(), ew.ref]])} onClick={async () => { if (await recordExemption(me.actor, s.id, it.key, ref, on || undefined)) { setOpen(false); } }} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.recordTheExemption)}</Btn>
       <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
     </div>
   );
@@ -560,7 +561,7 @@ export function NameAgent({ s, me }: { s: Shipment; me: Me }) {
     <div className="mt-2 max-w-md space-y-2 rounded-xl border border-line bg-surface-solid/70 p-3">
       <AgentPicker id={`agent-${s.id}`} mode={s.mode} s={s} value={agent} onChange={setAgent} st={me.st} title={say(agentPickerWords(me.st, s))} />
       <div className="flex gap-2">
-        <button disabled={!agent || !partyOk(agent)} onClick={async () => { if (await correctDetails(me.actor, s.id, { agent: agent! })) { setOpen(false); } }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(CHECKLIST_UI.sendItsLink)}</button>
+        <Btn wait={needOf([[!agent || !partyOk(agent), agentPickerWords(me.st, s)]])} onClick={async () => { if (await correctDetails(me.actor, s.id, { agent: agent! })) { setOpen(false); } }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(CHECKLIST_UI.sendItsLink)}</Btn>
         <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
       </div>
     </div>

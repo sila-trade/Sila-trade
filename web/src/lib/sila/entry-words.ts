@@ -1,5 +1,4 @@
-import type { Mode } from "./types";
-import { modeTerms } from "./mode-words";
+import { type Carried, termOf } from "./mode-words";
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { DOC, originGroup } from "./catalog";
@@ -20,7 +19,7 @@ import { docIn, fromQuestion } from "./rows";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** A transport document made out to the order of the shipper (its name). */
-export const toShipperOrderWords = (shipper: Bi): Bi => renderBi(msg("entry.toShipperOrderWords.1", { shipper: { text: shipper } }));
+export const toShipperOrderWords = (st: Pick<State, "orgs">, shipper: string): Bi => renderBi(msg("entry.toShipperOrderWords.1", { shipper: { org: shipper, named: shipper, full: true } }), { st });
 /**
  * A party offered as the transport document's consignee, as the bill names it: the shipper's own order, a bank's order
  * where the bill is negotiable (a credit's bill is made out "to the order of" its issuing bank, UCP 600 Art. 20; unless
@@ -30,8 +29,8 @@ export const toShipperOrderWords = (shipper: Bi): Bi => renderBi(msg("entry.toSh
 export function consigneeOptionWords(st: Pick<State, "orgs" | "docs">, s: Shipment | undefined, type: Parameters<typeof toOrderOffered>[0], p: string): Bi {
   const name = st.orgs[p]?.name ?? { en: p, ar: p };
   if (!s || !toOrderOffered(type, s)) return name;
-  if (p === s.exporter) return toShipperOrderWords(name);
-  if (st.orgs[p]?.kind === "bank" && creditOf(st, s)?.consignee !== "issuing_bank") return renderBi(msg("ebl.consigneeBox.1", { o: { text: name } }));
+  if (p === s.exporter) return toShipperOrderWords(st, p);
+  if (st.orgs[p]?.kind === "bank" && creditOf(st, s)?.consignee !== "issuing_bank") return renderBi(msg("ebl.consigneeBox.1", { o: { org: p, named: p, full: true } }), { st });
   return name;
 }
 /** A certificate of origin naming the supplier as the producer. */
@@ -100,10 +99,10 @@ export const formSeller = (s: Pick<Shipment, "exporter" | "suppliers">, by?: str
 // The new-shipment and document forms' asks, by the file's mode (mode-words.ts names each place and date; it can't say a
 // sentence of its own, as the catalog reads it while it loads)
 /** The form's ask for the day the goods leave: "Give the flight date." */
-export const departureDateAsk = (m?: Mode): Bi => renderBi(msg("entry.giveDeparture", { date: { text: modeTerms(m).departureDate } }));
+export const departureDateAsk = (m?: Carried): Bi => renderBi(msg("entry.giveDeparture", { date: termOf(m, "departureDate") }));
 /** The form's ask for the carrier's agent where the goods arrive: "Name the agent at the arrival airport, with an e-mail." */
-export const agentAsk = (m?: Mode): Bi => renderBi(msg("entry.nameAgent", { place: { text: modeTerms(m).arrivalAt } }));
+export const agentAsk = (m?: Carried): Bi => renderBi(msg("entry.nameAgent", { place: termOf(m, "arrivalAt") }));
 /** The new-shipment page's line on what comes later, by the mode chosen (or before one is). */
 // (before a mode is chosen, the place of loading: the country the goods ship from is asked on the form now, manual run of
 // 1 December)
-export const knownLaterWords = (m?: Mode): Bi => renderBi(msg("entry.knownLater", { loaded: { text: modeTerms(m).loadedAt }, moded: { key: m ? "yes" : "no" } }));
+export const knownLaterWords = (m?: Carried): Bi => renderBi(msg("entry.knownLater", { loaded: termOf(m, "loadedAt"), moded: { key: m ? "yes" : "no" }, booking: termOf(m, "booking") }));

@@ -8,11 +8,13 @@ import { isApproval, permitsFirst } from "../process";
 import { BANK_ACTS, throughBanks, type BankSet, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
 import { customsReview } from "../declared";
-import { SHEET_TYPES } from "../procedure";
+import { approvalAwaits, SHEET_TYPES } from "../procedure";
+import { releasePlan } from "../view";
 import { isLicensed } from "../roles";
-import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, surrenderFor, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
+import { licenceLapsed } from "../policy";
+import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblToBanks, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, surrenderFor, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, askingBank, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
-import { billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
+import { importerSeat, billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
 import { brokerAsked, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
 import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, furtherSellers, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
 
@@ -44,10 +46,10 @@ import { financingAnswer, financingGranted, financingKind, financingOf, financin
  *   the beneficiary), `cancel:answered` (the beneficiary agreed or kept the credit), `cancel:recorded` (the bank
  *   recorded the outcome); `cancelled`: the file closed; `cancelled:credit`: closed by its credit's cancellation
  */
-export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "docs"> & Partial<Pick<State, "orgs" | "mandates" | "people">>, s: Shipment, now: number): Set<string> {
+export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "docs"> & Partial<Pick<State, "orgs" | "mandates" | "people" | "papers">>, s: Shipment, now: number): Set<string> {
   const e = new Set<string>(["open"]);
   // (the importer's forwarder may be the shipping agent at the port too: asked for the transport document, it is the forwarder)
-  const role = (org: string) => org === s.exporter ? "supplier" : org === s.importer ? "importer" : org === s.bank ? "bank" : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.broker ? "broker" : "other";
+  const role = (org: string) => org === s.exporter ? "supplier" : importerSeat(s, org) ? "importer" : org === s.bank ? "bank" : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.broker ? "broker" : "other";
   const asked = new Set(st.requests.filter((r) => r.shipment === s.id).flatMap((r) => r.keys.map((k) => `${k}@${r.to}`)));
   // (the broker the file waits for has it once it accepted: a file put to another broker is the new one's from its answer)
   const awaited = brokerAwaited(s);
@@ -111,9 +113,19 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (someone at the broker holds a licence in force: customs takes declarations only from licensed brokers, GCC Common
   // Customs Law Art. 110(2); one being checked by Sila's reviewer approves nothing yet. Its people unread, as the importer's
   // view of the file, it is taken to: audit ACT-003)
+  // (and the brokerage's own licence in force where the file shows it: the one fact procedure.ts approveBlockers and
+  // fileBlockers refuse on, policy.ts licenceLapsed; run C27, Al-Mirqab's licence lapsed and its lead "Nothing needed
+  // from you right now" over an approval its sheet refused)
   { const team = Object.values(st.people ?? {}).filter((p) => p.org === s.broker && !p.left);
-    if (!s.broker || !team.length || team.some((p) => isLicensed(p))) e.add("broker:licensed"); }
+    if (!s.broker || !team.length || (team.some((p) => isLicensed(p)) && !licenceLapsed(st, s.broker))) e.add("broker:licensed"); }
   if (!s.checklist.some((i) => holdsApproval(i) && SHEET_TYPES.includes(i.type) && !askingBank(i) && !isAsk(i) && !refusingBank(i))) e.add("sheet:clear");
+  // (every document whose absence holds the approval is in, whoever sends it: the importer's own freight invoice too,
+  // procedure.ts approvalAwaits)
+  if (!st.orgs || !st.people || !st.mandates || !approvalAwaits(st as Parameters<typeof approvalAwaits>[0], s).length) e.add("in:declared");
+  // the broker has the documents: none in is still with the importer to send on to it (view.ts releasePlan). Its
+  // declaration is approved from them; run C5, 14 December, the broker was led to approve while six documents waited
+  // with the importer and its own sheet said signing waited for them
+  if (!s.broker || !st.orgs || !releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.to.includes(s.broker)) e.add("docs:with-broker");
   if (s.bank) e.add("bank:named");
   if (collectingAnswer(s) === "accepted") e.add("bank:taken");
   if (s.checklist.some((i) => i.type === "LC" && i.owner !== s.importer)) e.add("credit:asked");
@@ -282,7 +294,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // the bank holds what it examines or presents: the originals on paper once it records them received, or none owed to it
   // (with an eBL, the bank holds it once title reached it)
   // (with an eBL and paper beside it, its certificates and draft: both)
-  const eblFile = eblOnFile(st, s) || eblInSila(s);
+  const eblFile = eblToBanks(st, s);
   if ((!eblFile || e.has("ebl:to-bank") || !throughBanks(s)) && (!paperToBank(st, s) || e.has("bank:received"))) e.add("originals:held");
   return e;
 }
@@ -294,7 +306,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
  */
 export function paperToBank(st: Pick<State, "docs" | "bankSets">, s: Shipment): boolean {
   if (!throughBanks(s) || (s.payment === "lc" && eucp(st, s))) return false;
-  if (!(eblOnFile(st, s) || eblInSila(s))) return true;
+  if (!eblToBanks(st, s)) return true;
   // (with an eBL: what of the set presented goes on paper alone; before it is presented, what the seller has of it)
   const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && !!s.bank && x.to === s.bank && !replacementOf(x));
   return set ? certsToBank(st, s, set.docs).length > 0 : s.checklist.some((i) => paperOnly(i.type) && i.owner === s.exporter);
@@ -371,7 +383,7 @@ function toAct(s: Shipment, x: BankSet, now: number): boolean {
   return k === "return" || k === "protest" || (!!free && kwDay(new Date(now).toISOString()) >= kwDay(free));
 }
 /** The collection over with the documents away from the importer: returned to the seller, or released to another party. */
-function collectionOver(st: Pick<State, "bankSets">, s: Shipment): boolean {
+export function collectionOver(st: Pick<State, "bankSets">, s: Shipment): boolean {
   if (s.payment !== "cad" || !s.bank) return false;
   const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank), acts = sets.flatMap((x) => actsOf(x) ?? []);
   if (acts.some((k) => k.kind === "released" || k.kind === "accepted" || k.kind === "paid")) return false;

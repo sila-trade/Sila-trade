@@ -95,6 +95,12 @@ export const setKcEmail = (c: Config, id: string, email: string) => call(c, "PUT
 export const updateKcUser = (c: Config, id: string, u: { name?: string; credentials?: unknown[]; requiredActions?: string[] }) =>
   call(c, "PUT", `/users/${id}`, { ...(u.name ? { firstName: u.name } : {}), ...(u.credentials ? { credentials: u.credentials } : {}), ...(u.requiredActions ? { requiredActions: u.requiredActions } : {}) });
 export const kcUser = async (c: Config, id: string) => (await call<KcUser>(c, "GET", `/users/${id}`)).data;
+/** The language Keycloak's own pages (a password change, a code set up) show the person in: theirs on Sila, kept with
+ * their other attributes (a user's locale wins over the request's ui_locales; readiness audit ws1-27). */
+export async function setKcLocale(c: Config, id: string, lang: string) {
+  const u = (await call<{ attributes?: Record<string, string[]> }>(c, "GET", `/users/${id}`)).data;
+  return call(c, "PUT", `/users/${id}`, { attributes: { ...(u?.attributes ?? {}), locale: [lang] } });
+}
 export const setKcEnabled = (c: Config, id: string, enabled: boolean) => call(c, "PUT", `/users/${id}`, { enabled });
 export const signOutKcUser = (c: Config, id: string) => call(c, "POST", `/users/${id}/logout`);
 export const deleteKcUser = (c: Config, id: string) => call(c, "DELETE", `/users/${id}`);

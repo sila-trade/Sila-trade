@@ -10,6 +10,7 @@ import { CHARTER_BILL_ISSUER } from "./mode-words";
 import type { DocType, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 import { telexRelease } from "./bills";
+import { holdingBank } from "./money";
 /** where PAI's standards and conformity services are, as the corpus records it */
 const KSM_SITE = (BODY["pai-ksm"].site ?? "").replace(/^https?:\/\//, "");
 
@@ -406,12 +407,18 @@ const RELEASE: Record<"paper" | "telex" | "swb" | "ebl", { who: Bi; you: Bi }> =
     you: b("You issue it once the freight and local charges are paid, against the eBL surrendered for delivery.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم سند الشحن الإلكتروني لاستلام البضاعة.") },
 };
 
+/** The delivery order by air on goods consigned to a bank: issued on that bank's release. */
+const AIR_BANK_RELEASE: Partial<Sheet> = {
+  who: b("The airline's cargo agent, on the release of the bank the air waybill names as consignee, once its charges are paid.", "وكيل الشحن الجوي لشركة الطيران، بناءً على إفراج البنك المذكور مرسلاً إليه في وثيقة الشحن الجوي، بعد دفع رسومه."),
+  you: b("You issue it on the release of the bank the air waybill names as consignee, once your charges are paid.", "تصدرونه بناءً على إفراج البنك المذكور مرسلاً إليه في وثيقة الشحن الجوي، بعد دفع رسومكم."),
+};
+
 /**
  * A document's sheet as it reads on one file: the transport document the parties agreed (a sea waybill's own sheet, an
  * eBL's), its issuer as the file books the transport, how the goods are released against it, and no advice on forms the
  * file didn't choose. Without a file, the general sheet.
  */
-export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder"> & Partial<Pick<Shipment, "lines" | "origin" | "bulk">>) | undefined, type: DocType): Sheet | undefined {
+export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder"> & Partial<Pick<Shipment, "lines" | "origin" | "bulk" | "bankHold">>) | undefined, type: DocType): Sheet | undefined {
   if (!s) return SHEET[type];
   const sea = s.mode === "sea";
   // the bill by the form the parties agreed for it (catalog.ts billForm)
@@ -434,6 +441,10 @@ export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "
       : b("When the goods are loaded. The originals then travel to the buyer by courier or through the banks.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنوك.");
   }
   if (type === "DO" && sea && s.billKind) Object.assign(g, RELEASE[s.billKind === "paper" && telexRelease(s) ? "telex" : s.billKind]);
+  // (by air with the goods consigned to a bank: the airline delivers on that bank's release, the air waybill being no
+  // document of title; Montreal Convention, Art. 13. Run C16: "once the air waybill is presented" on goods consigned to
+  // the issuing bank)
+  if (type === "DO" && s.mode === "air" && holdingBank(s)) Object.assign(g, AIR_BANK_RELEASE);
   const variants = BY_REQUIREMENT[type];
   if (variants && s.lines && s.origin) {
     const rule = RULES.find((r) => r.layer === "goods" && r.type === type && r.law && r.law.length > 1);

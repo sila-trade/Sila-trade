@@ -1,18 +1,18 @@
 "use client";
-import { BANK_DOCS } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
 import { refParts } from "@/lib/sila/bidi";
+import { clock } from "@/lib/sila/env";
 import Link from "next/link";
 import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, isolateNames, tidy } from "@/lib/i18n";
-import { COUNTRY, ITEM_STATE, OVERDUE, POSTS } from "@/lib/sila/catalog";
-import { gateOf, isAsk, isOverdue, kybNeed, leavesFrom } from "@/lib/sila/engine";
+import { COUNTRY, POSTS } from "@/lib/sila/catalog";
+import { kybNeed, leavesFrom } from "@/lib/sila/engine";
 import type { ChecklistItem, Me, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { throughBanks } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
-import { fileBadge, fileRow } from "@/lib/sila/list-page";
+import { fileBadge, fileRow, rowBadge } from "@/lib/sila/list-page";
 import { useOwnInitials, useSila } from "@/lib/sila/store";
 import { useSession } from "@/lib/auth";
 import { useMe } from "@/lib/sila/me";
@@ -23,13 +23,14 @@ import { HOME } from "@/lib/sila/home";
 import { roleOn } from "@/lib/sila/parties-card";
 import { journeySteps } from "@/lib/sila/journey";
 import { BITS_UI } from "@/lib/sila/shell-ui";
-import { amendmentAsked, rowChecked, rowStage, sentBack, sentBackBy, toSend } from "@/lib/sila/rows";
 import { UI } from "@/lib/sila/ui-words";
 import { routeArrivalWords } from "@/lib/sila/file-words";
 import { DateField } from "@/components/date-field";
 
 // A clock that ticks once a minute, so renders stay pure (React compiler) and "overdue" stays current.
-const minute = () => Math.floor(Date.now() / 60_000) * 60_000;
+// (Sila's clock, which follows the server's, never the computer's own: one set months off counted a ship's arrival from
+// the wrong day; run C9)
+const minute = () => Math.floor(clock() / 60_000) * 60_000;
 let nowCache = minute();
 function subscribeNow(cb: () => void) {
   const t = setInterval(() => { nowCache = minute(); cb(); }, 30_000);
@@ -46,10 +47,11 @@ export function WithRefs({ text, numbered }: { text: string; numbered?: boolean 
 }
 
 export function useNow() {
-  return useSyncExternalStore(subscribeNow, () => nowCache, () => nowCache);
+  // (read again each time: the clock is set to the server's once the file is read, before the minute's tick)
+  return useSyncExternalStore(subscribeNow, () => (nowCache = minute()), () => nowCache);
 }
 /** The same minute clock, read once: for counts worked out outside a component (menu badges). */
-export const nowMinute = () => nowCache;
+export const nowMinute = () => minute();
 
 /** Not for now: it can't be sent yet, or it isn't asked yet (item-words.ts notYet). */
 export { notYet } from "@/lib/sila/item-words";
@@ -59,7 +61,7 @@ export { correctable, onlyArrivalDate, submitOpen, submitRefusal, submitWhy } fr
 export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land: Truck };
 
 /** "in 3 days", "2 days ago", "today" */
-export const rel = (iso: string | undefined, lang: Lang, now = nowCache) => relDays(iso, lang, now);
+export const rel = (iso: string | undefined, lang: Lang, now = minute()) => relDays(iso, lang, now);
 
 /**
  * What a company accepts in registering or opening its account, and where its people's data is said to go, before any
@@ -182,29 +184,10 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
 
 export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?: string; quiet?: boolean }) {
   const { L } = useT();
-  const say = useSay();
-  const now = useNow();
-  if (isOverdue(it, now) && toSend(it)) return <Badge tone={OVERDUE.tone}>{L(OVERDUE.label)}</Badge>;
-  // customs (given the arrival date): a document not in yet is missing, except the delivery order, which the shipping
-  // agent only issues once the goods land, and an agency's release, given on the declaration
-  if (arrives && toSend(it)) return gateOf(it) === "release"
-    ? <Badge tone="neutral">{say(BITS_UI.afterTheDeclaration)}</Badge>
-    : it.type === "DO" && new Date(arrives).getTime() > now
-      ? <Badge tone="neutral">{say(BITS_UI.afterArrival)}</Badge>
-      : <Badge tone="warn">{say(BITS_UI.notInYet)}</Badge>;
-  // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
-  if (quiet && toSend(it)) return null;
-  // a credit in force with an amendment asked of its bank: it stands as issued until an amendment is accepted
-  if (amendmentAsked(it)) return <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge>;
-  // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so (a credit is
-  // amended, never corrected)
-  if (sentBack(it) && sentBackBy(it)) return it.type === "LC" ? <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge> : <Badge tone="bad">{say(BITS_UI.returnedForCorrection)}</Badge>;
-  // a bank's own paper (the credit it issued) isn't Sila's to check: it is in, as the bank issued it
-  if (rowChecked(it) && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{say(BITS_UI.in)}</span>;
-  // nor a document asked beyond the checklist: no check reads it, it is received (the owner, 9 November)
-  if (rowChecked(it) && isAsk(it)) return <span className="text-[12px] text-muted">{say(BITS_UI.received)}</span>;
-  // an agency's release applied for: with the agency now, not waiting to be submitted
-  return <Badge tone={ITEM_STATE[rowStage(it)].tone}>{L(ITEM_STATE[rowStage(it)].label)}</Badge>;
+  // (where it stands is the core's one formula, list-page.ts rowBadge: the screen only draws it)
+  const x = rowBadge(it, useNow(), { arrives, quiet });
+  if (!x) return null;
+  return x.plain ? <span className="text-[12px] text-muted">{L(x.text)}</span> : <Badge tone={x.tone}>{L(x.text)}</Badge>;
 }
 
 // where a credit's latest amendment stands (doc-words.ts)
@@ -249,7 +232,9 @@ export function ShipSide({ s, st, side, self, extra, onParty }: { s: Shipment; s
   const o = st.orgs[side === "from" ? s.exporter || (self && s.suppliers?.includes(self) ? self : "") : s.importer];
   return (
     <div className="min-w-0 text-[12px]">
-      <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words"><PartyName o={o} self={self} onParty={onParty} /></span>{o?.id !== self && <TrustMark org={o} className="mt-0.5" />}</div>
+      {/* (a party shown nothing of the company on this side, an insurer asked for its certificate, reads the place alone,
+          never a dash for a name: run C9) */}
+      {o && <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words"><PartyName o={o} self={self} onParty={onParty} /></span>{o.id !== self && <TrustMark org={o} className="mt-0.5" />}</div>}
       <div className="mt-0.5 flex min-w-0 items-start gap-1.5 text-muted">
         {side === "from" ? <Flag cc={s.origin.from ?? s.origin.country} /> : <Icon className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} />}
         <span className="min-w-0 break-words">{side === "from" ? L(leavesFrom(s)) : L(POSTS[s.post].name)}</span>

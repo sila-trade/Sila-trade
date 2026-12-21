@@ -1,10 +1,11 @@
 "use client";
+import { GoodsName } from "@/components/sila/goods-name";
 import { OwnChecks } from "@/components/sila/kyb";
 import { SellerBankLine } from "@/components/sila/bank-space";
 import { VerifyCompany } from "@/components/sila/verify-company";
 import { AddDocument } from "@/components/sila/add-document";
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { linkClaimSent, linkMustRegister, refetch } from "@/lib/live/state";
@@ -23,18 +24,19 @@ import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
-import { btn, Card, CardHeader, cx, Empty, field, label, Select, tap } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, label, Select, tap, Btn } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
-import { docOn, isBill, travelsBy } from "@/lib/sila/catalog";
+import { docOn, isBill } from "@/lib/sila/catalog";
+import { travelsBy } from "@/lib/sila/mode-words";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { NewCompanyFields, newCompany, newCompanyOk } from "@/components/sila/new-company";
-import { isOpen, openedSinceAsked } from "@/lib/sila/engine";
+import { askingOf, isOpen, openedSinceAsked, issuerOf } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
 import { type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Org, Shipment } from "@/lib/sila/types";
-import { datesToSend } from "@/lib/sila/arrival";
+import { datesToSend, movedArrival } from "@/lib/sila/arrival";
 import { answerBl, answerOrder, answerOrderChange, askLine, claimAccount, declineRequest, nameForwarder, openAsked, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { TitlePass } from "@/components/sila/title-pass";
@@ -51,7 +53,8 @@ import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 import { type Bi } from "@/lib/i18n";
 import { blActionWords, linkFailedWords, PARTY_UI } from "@/lib/sila/party-words";
-import { UI } from "@/lib/sila/ui-words";
+import { SUBMIT_UI } from "@/lib/sila/doc-ui";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { ALSO_SENT_BY_YOU, ASKED_ADD, askedList, askedRowCard, cameIn, datesCard, handedBackShown, partyFilePage, eblHeldCard, originalsCard, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
@@ -106,7 +109,10 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const preview = elsewhere && !inSandbox();
   // (opened, or opened again since another document was asked on it: the asker's step read "it hasn't been opened yet"
   // of a supplier at work on the link, since only the first opening was sent; audit of 15 November)
-  useEffect(() => { if (req && !openedSinceAsked(req) && session !== undefined && !elsewhere) openedLink(req.token); }, [req, session, elsewhere]);
+  // (once for each time it is asked: a reading that still says unopened after it was sent, a clock out of step, never
+  // sends it again and again; run C9, React #185)
+  const sent = useRef("");
+  useEffect(() => { const k = req ? askingOf(req) : ""; if (req && !openedSinceAsked(req) && session !== undefined && !elsewhere && sent.current !== k) { sent.current = k; openedLink(req.token); } }, [req, session, elsewhere]);
   // a supplier, forwarder, shipping line, shipping agent or bank with an account works in it: its link signs in there and
   // opens the file in the account, at its seat at the company (the request's e-mails since its account went to its
   // people, with the file's address)
@@ -167,7 +173,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const head = linkHeadWords(st, s, org, { from: req.from, space, now });
   // a bank the goods are consigned to still releases them after its space closed, a bank holding the file's eBL still
   // passes it on, and the issuing bank's shipping guarantee stands until it comes back
-  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.spaceClosed)} sub={say(closed.spaceClosed)} /></Card>);
+  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={say(closed.spaceClosed.title)} sub={say(closed.spaceClosed.sub)} /></Card>);
   // everything this party owes on the file, what its list says and each document's line (file-page.ts askedList, what
   // the walks read)
   // (where the seller's documents for the bank come on the page: file-page.ts presentsFirst, in the page's block list)
@@ -189,7 +195,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // a further supplier on the file sells its own goods: its own invoice's number and itself as the seller, never the
   // first supplier's
   const further = org.id !== s.exporter && (s.suppliers ?? []).includes(org.id);
-  const ownInvoice = further ? s.checklist.find((i) => i.type === "INV" && i.owner === org.id && docIn(i)) : undefined;
+  const ownInvoice = further ? s.checklist.find((i) => i.type === "INV" && issuerOf(s, i) === org.id && docIn(i)) : undefined;
   const sellerRef = further ? (ownInvoice ? rowDoc(st, ownInvoice)?.number : undefined) : s.refs.invoice;
 
   // the page's blocks, in its order, each said once, from the rules core (file-page.ts partyFilePage, what the walks read)
@@ -266,7 +272,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
                 {r.amend && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(r.amend)}</span></div>}
                 {/* a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings) */}
                 {r.warnings.map((w) => <div key={w.en} className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(w)}</span></div>)}
-                {r.reason && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", r.reason.customs ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{r.reason.by && <span className="font-medium">{say(r.reason.by)}</span>}{L(r.reason.text)}</span></div>}
+                {r.reason && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", r.reason.customs ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{r.reason.by && <><span className="font-medium">{say(r.reason.by)}</span>{" "}</>}{L(r.reason.text)}</span></div>}
                 {r.also && <div className="mt-2 flex items-start gap-2 rounded-lg bg-bad-soft px-3 py-2 text-[12.5px] text-bad"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(r.also)}</span></div>}
               </div>
               {/* an amended or replacement copy asked for: its own row carries the status */}
@@ -358,13 +364,13 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
             <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{sellerRef ? ` · ${sellerRef}` : ""}</div>
-            <div className="text-[15px] font-semibold">{L(s.goods)}</div>
+            <GoodsName text={L(s.goods)} className="text-[15px] font-semibold" />
             {/* (a further supplier: itself, where it is, as the sender; D249) */}
             <FromTo s={further ? { ...s, exporter: org.id, origin: { country: org.country } } : s} st={st} self={org.id} />
             {head.accepted && <div className="mt-1 text-[12.5px] text-muted">{say(head.accepted)}</div>}
             {head.named && <div className="mt-1 text-[12.5px] text-muted">{say(head.named)}</div>}
           </div>
-          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(travelsBy(s))}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
+          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(travelsBy(s))}{head.whenDay ? ` · ${rel(head.whenDay, lang)}` : ""}</div></div>
         </div>
       </Card>
 
@@ -403,7 +409,7 @@ function DeclineAsked({ s, me, onDone, card }: { s: Shipment; me: Me; onDone: (w
           <label className={label} htmlFor="asked-why">{say(w.why)}</label>
           <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={async () => { const done = w.done; if (await declineRequest(me.actor, s.id, why.trim())) onDone(done); }} className={btn.danger}>{title}</button>
+            <Btn wait={needOf([[!why.trim(), w.why]])} onClick={async () => { const done = w.done; if (await declineRequest(me.actor, s.id, why.trim())) onDone(done); }} className={btn.danger}>{title}</Btn>
             <button onClick={() => { setOpen(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
@@ -452,7 +458,7 @@ function OrderAnswer({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
           <label className={label} htmlFor="order-why">{say(w.why)}</label>
           <textarea id="order-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(w.acts.confirm)}</button>
+            <Btn wait={needOf([[!why.trim(), w.why]])} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(w.acts.confirm)}</Btn>
             <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{L(w.acts.cancel)}</button>
           </div>
         </div>
@@ -488,7 +494,7 @@ function OrderChange({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
           <label className={label} htmlFor="change-why">{say(ow.why)}</label>
           <textarea id="change-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(ow.acts.confirm)}</button>
+            <Btn wait={needOf([[!why.trim(), ow.why]])} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(ow.acts.confirm)}</Btn>
             <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{L(ow.acts.cancel)}</button>
           </div>
         </div>
@@ -560,7 +566,7 @@ function AccountLine({ org, token, card }: { org: Org; token: string; card?: unk
       </div>
       {open && <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1"><label htmlFor="acc-name" className={label}>{say(UI.yourName)}</label><input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
-        <button disabled={!name.trim()} onClick={() => claim(name)} className={btn.primary}>{say(PARTY_UI.account.create)}</button>
+        <Btn wait={needOf([[!name.trim(), UI.yourName]])} onClick={() => claim(name)} className={btn.primary}>{say(PARTY_UI.account.create)}</Btn>
         <TermsLine act="account" className="w-full" />
       </div>}
       {LIVE && <div className="mt-2"><Problem text={problem} /></div>}
@@ -598,7 +604,7 @@ function AccountCard({ s, org, token, card }: { s: Shipment; org: Org; token: st
             <div><label className={label}>{say(UI.yourName)}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={say(UI.yourName)} className={field} /></div>
           </div>
           {LIVE && <div className="mt-3"><Problem text={problem} /></div>}
-          <button disabled={!name.trim()} onClick={() => claim(name)} className={cx(btn.primary, "mt-4")}>{say(PARTY_UI.account.register)}</button>
+          <Btn wait={needOf([[!name.trim(), UI.yourName]])} onClick={() => claim(name)} className={cx(btn.primary, "mt-4")}>{say(PARTY_UI.account.register)}</Btn>
           <TermsLine act="register" className="mt-2" />
         </>
       )}
@@ -767,8 +773,10 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
   const [etd, setEtd] = useState(kwDayOf(s.etd));
   const [eta, setEta] = useState(kwDayOf(s.eta));
   const [saved, setSaved] = useState(false);
+  // (the arrival field moves with the sailing until the party sets the arrival itself: what it shows is what is sent)
+  const [etaSet, setEtaSet] = useState(false);
   const changed = etd !== kwDayOf(s.etd) || eta !== kwDayOf(s.eta);
-  const sent = datesToSend(s, etd, eta);
+  const sent = datesToSend(s, etd, eta, !!arrive);
   // the dates the file has, as they stand (none said while none is known): a day passed reads as done, as the header says it
   const today = kwDay(useNow()), say = useSay();
   return (
@@ -778,12 +786,12 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
           {wordsOf(block, { title: dates.title }).title && <h2 className="text-[13.5px] font-semibold">{say(wordsOf(block, { title: dates.title }).title!)}</h2>}
           {saved && <p className="mt-0.5 text-[12.5px] text-muted">{say(datesNowWords(saved))}</p>}
         </div>
-        {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><DateField id="d-ship" value={etd} onChange={(v) => { setEtd(v); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
-        {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><DateField id="d-arrive" min={etd} value={eta} onChange={(v) => { setEta(v); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
+        {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><DateField id="d-ship" value={etd} onChange={(v) => { setEtd(v); if (arrive && !etaSet) setEta(movedArrival(s, v)); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
+        {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><DateField id="d-arrive" min={etd} value={eta} onChange={(v) => { setEta(v); setEtaSet(true); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
         {/* (the arrival tested is the one the click sends: a later sailing moves it by the same days; audit CR7-001) */}
-        <button disabled={!changed || !sent.ok} onClick={async () => {
+        <Btn wait={needOf([[!changed, UI.nothingChanged, "said"], [!sent.ok, SUBMIT_UI.theArrivalCanTBe, "said"]])} onClick={async () => {
           if (await updateDates(me.actor, s.id, sent.etd, sent.eta)) setSaved(true);
-        }} className={btn.secondary}>{say(UI.update)}</button>
+        }} className={btn.secondary}>{say(UI.update)}</Btn>
       </div>
     </div>
   );
@@ -815,7 +823,7 @@ function OriginalsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
         <div className="mt-3 flex flex-wrap items-end gap-3">
           {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{say(PARTY_UI.originals.courier)}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}
           <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? say(PARTY_UI.originals.tracking) : say(PARTY_UI.originals.truck)}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-          <button disabled={owed.how === "courier" && !courier.trim()} onClick={() => void sendOriginals(me.actor, s.id, courier, ref)} className={btn.primary}>{say(PARTY_UI.originals.record)}</button>
+          <Btn wait={needOf([[owed.how === "courier" && !courier.trim(), PARTY_UI.originals.courier]])} onClick={() => void sendOriginals(me.actor, s.id, courier, ref)} className={btn.primary}>{say(PARTY_UI.originals.record)}</Btn>
         </div>
         {/* a paper bill no bank holds title through: surrendered at origin instead, the carrier releasing it by telex */}
         {owed.bills && canReleaseByTelex(st, s, me.actor) && (telex
@@ -891,7 +899,7 @@ function DraftCheck({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
         {change ? <>
           <label className={label} htmlFor="bl-change">{say(PARTY_UI.draft.whatChange)}</label>
           <textarea id="bl-change" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
-          <div className="flex flex-wrap gap-2"><button disabled={!note.trim()} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{say(PARTY_UI.draft.send)}</button><button onClick={() => setChange(false)} className={btn.ghost}>{say(UI.cancel)}</button></div>
+          <div className="flex flex-wrap gap-2"><Btn wait={needOf([[!note.trim(), PARTY_UI.draft.whatChange]])} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{say(PARTY_UI.draft.send)}</Btn><button onClick={() => setChange(false)} className={btn.ghost}>{say(UI.cancel)}</button></div>
         </> : <div className="flex flex-wrap gap-2">
           <button onClick={() => answerBl(me.actor, s.id, true)} className={btn.primary}><CircleCheck className="size-4" />{say(PARTY_UI.draft.approve)}</button>
           <button onClick={() => setChange(true)} className={btn.secondary}>{say(PARTY_UI.draft.ask)}</button>
@@ -938,7 +946,6 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
   // (a company not on Sila yet, its country stated with its name: new-company.tsx)
   const [fresh, setFresh] = useState(newCompany());
   const named = who === "forwarder" || lineId === "__new";
-  const ok = (who !== "line" || !!lineId) && (!named || newCompanyOk(fresh));
   const party = { name: fresh.name.trim(), email: fresh.email.trim(), country: fresh.country };
   const send = () => who === "line" ? askLine(me.actor, s.id, lineId === "__new" ? party : lineId) : nameForwarder(me.actor, s.id, party);
   const pick = (k: "line" | "forwarder", label: string) => (
@@ -961,8 +968,8 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
               <option value="__new">{L(issuer.other)}</option>
             </Select>
           )}
-          {named && <NewCompanyFields id={`who-${who}`} value={fresh} onChange={setFresh} nameLabel={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} className="sm:col-span-2" />}
-          <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{L(issuer.ask(who, s.billKind === "ebl"))}</button>
+          {named && <NewCompanyFields id={`who-${who}`} role={who === "line" ? "carrier" : "forwarder"} value={fresh} onChange={setFresh} nameLabel={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} className="sm:col-span-2" />}
+          <Btn wait={needOf([[who === "line" && !lineId, issuer.list], [named && !newCompanyOk(fresh), UI.company]])} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{L(issuer.ask(who, s.billKind === "ebl"))}</Btn>
         </div>
       )}
     </div>

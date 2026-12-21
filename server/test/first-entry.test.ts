@@ -108,7 +108,7 @@ describe("the duty on a delivered duty paid (DDP) file", () => {
   it("still comes to the importer of record as the payment request, the supplier bearing it (Incoterms 2020 DDP A9)", () => {
     const ddp = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "DDP Kuwait",
       codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", billKind: "swb" }) as string;
-    expect(dutyOnFiling(st, file(ddp)).en).toBe("The duty payment request comes to you on Customs eServices; under DDP the supplier bears the duty.");
+    expect(dutyOnFiling(st, file(ddp)).en).toBe("The request to pay the duty comes to you on Customs eServices; under DDP the supplier bears the duty.");
     const cif = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
       codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", billKind: "swb" }) as string;
     expect(dutyOnFiling(st, file(cif)).en).not.toMatch(/DDP/);

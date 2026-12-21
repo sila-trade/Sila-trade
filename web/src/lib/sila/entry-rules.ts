@@ -1,13 +1,13 @@
 // The document form's rules, apart from its screen (components/sila/entry.tsx): where a form starts, what it asks and
 // refuses, and what it sends. In the core, so the rules are tested where they are kept.
-import { countOf, inLang, msg, renderBi } from "./msg";
+import { counted, inLang, msg, renderBi } from "./msg";
 import { homeAt, kwDay } from "../format";
 import type { Entered } from "./actions";
 import { DOC_GROUPS, incotermOf, isBill, POSTS, TRANSPORT_ITEMS } from "./catalog";
-import { asksBank } from "./engine";
+import { asksBank, creditBank } from "./engine";
 import { clock } from "./env";
 import { validIban } from "./parties";
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi } from "../i18n";
 import { STATES_AMOUNT, stillNeeded } from "./doc-fields";
 import { overLimit } from "./limits";
 import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Payment, type Shipment, type State } from "./types";
@@ -64,7 +64,14 @@ const uncodedInvoiceLine = (type: DocType, codes: string[], i: number) => type =
  * (manual run M8 F80: line 1 hid its code where line 2, of the same code, showed it).
  */
 export const asksLineCode = (type: DocType, codes: string[], lines: { hs: string }[], i: number) =>
-  (statesLineCode(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6)))) || uncodedInvoiceLine(type, codes, i);
+  (statesLineCode(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6))))
+  // (an invoice's further line whose code, as the invoice states it, falls under one of the file's is coded by it, as
+  // its first line is: run C23, the second of two lines of furniture under the file's one code asked a code the first
+  // didn't; engine.ts fileCodeAt gives it the file's)
+  || (uncodedInvoiceLine(type, codes, i) && !underOneFileCode(codes, lines[i]?.hs ?? ""));
+const underOneFileCode = (codes: string[], hs: string) => /^\d{6,12}$/.test(hs) && new Set(codes.filter((c) => /^\d{12}$/.test(c) && c.slice(0, 6) === hs.slice(0, 6))).size === 1;
+/** what each field of a goods line holds before anything is entered */
+export const LINE_START = { hs: "", qty: 0, unit: "", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" } as const;
 export const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
 
 /**
@@ -111,7 +118,10 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (type === "DOCONF") Object.assign(e, { body: "", ter: { number: "", tested: "" }, covers: { models: [] } });
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
   // a letter of credit states its own terms, its issuing bank among them
-  if (type === "LC") Object.assign(e, { issuingBody: "", currency: "", latestShipment: "", validUntil: "", availableWith: "", calls: [] });
+  // (the bank uploading it, or the one the file asked for it: a fact of the file, not a reading of its letterhead; runs
+  // C14 and C15 left it empty on the bank's own link)
+  if (type === "LC") { const bank = org && st.orgs[org]?.kind === "bank" ? org : creditBank(st, s);
+    Object.assign(e, { issuingBody: bank ? st.orgs[bank]?.name.en ?? "" : "", currency: "", latestShipment: "", validUntil: "", availableWith: "", calls: [] }); }
   // the bank's advice states what it asks and by when
   if (type === "BANKADV") Object.assign(e, { currency: "", validUntil: "" });
   if (STATES_AMOUNT[type]) e.currency ??= "";
@@ -129,7 +139,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "haulier", "seals", "container", "issuedIn", "entitlement", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "producerName", "agentName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "masterNo", "clauses", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "tranship", "transhipAt", "consigneeAsked", "invoiceStates", "charterParty", "marks", "payBank", "payBic", "payAccount", "boarding", "madeOut", "freight", "releases"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "agentName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "masterNo", "clauses", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "creditRef", "premium", "premiumCurrency", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "tranship", "transhipAt", "consigneeAsked", "invoiceStates", "charterParty", "marks", "payBank", "payBic", "payAccount", "boarding", "madeOut", "freight", "releases"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -145,17 +155,10 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
 
 /** What has to be there before the sender can sign: the number, and for goods documents, goods lines that hold up. */
 /** The fields as the form names them, for one longer than Sila takes (ENTERED_MAX, LINE_MAX). */
-export const FIELD_NAMES: Record<keyof typeof ENTERED_MAX | keyof typeof LINE_MAX, [string, string]> = {
-  number: ["The number", "الرقم"], incoterm: ["The Incoterm", "شرط التسليم"], vessel: ["The vessel", "السفينة"], voyage: ["The voyage", "الرحلة البحرية"],
-  flight: ["The flight", "الرحلة الجوية"], plate: ["The plate", "رقم اللوحة"], haulier: ["The carnet's holder", "صاحب الدفتر"], seals: ["The seals", "الأختام"], container: ["The containers", "الحاويات"], issuingBody: ["The issuing body", "الجهة المصدرة"],
-  entitlement: ["The entitlement number", "رقم الاستحقاق"], producerName: ["The producer", "المنتج"], agentName: ["The local agent", "الوكيل المحلي"], verifyRef: ["The verification code", "رمز التحقق"], body: ["The body", "الجهة"],
-  gcc: ["The GCC certificate", "الشهادة الخليجية"], pol: ["The place of loading", "مكان الشحن"], pod: ["The place of discharge", "مكان التفريغ"], creditRef: ["The credit's reference", "مرجع الاعتماد"],
-  buyerName: ["The buyer", "المشتري"], availableWith: ["Available with", "متاح لدى"], rules: ["The rules", "القواعد"], amendment: ["The amendment", "التعديل"],
-  marks: ["The shipping marks", "علامات الشحن"], payBank: ["The bank", "البنك"], payAccount: ["The account", "الحساب"],
-  desc: ["The description", "الوصف"], unit: ["The unit", "الوحدة"], batch: ["The batch", "التشغيلة"], packSize: ["The package size", "حجم العبوة"], model: ["The model", "الطراز"],
-};
+/** The fields Sila holds a length for, each named as the form names it (`entry.fieldName`). */
+export type FieldName = keyof typeof ENTERED_MAX | keyof typeof LINE_MAX;
 /** The first field longer than Sila takes, with its line where it is a line's. */
-export function tooLong(e: Entered): { key: keyof typeof FIELD_NAMES; max: number; line?: number } | undefined {
+export function tooLong(e: Entered): { key: FieldName; max: number; line?: number } | undefined {
   for (const [k, max] of Object.entries(ENTERED_MAX) as [keyof typeof ENTERED_MAX, number][]) {
     const v = (e as Record<string, unknown>)[k];
     if (typeof v === "string" && v.length > max) return { key: k, max };
@@ -201,8 +204,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   // as the server holds them: a field that ran on (a reading of a whole routing as its flight) is shortened before signing
   const long = tooLong(e);
   if (long) {
-    const [en, ar] = FIELD_NAMES[long.key];
-    return inLang(tx, msg("entry.tooLong", { line: { code: long.line !== undefined ? String(long.line + 1) : "" }, field: { text: { en: long.line !== undefined ? lowerFirst(en) : en, ar } }, max: { text: countOf("character", long.max) } }));
+    return inLang(tx, msg("entry.tooLong", { line: { code: long.line !== undefined ? String(long.line + 1) : "" }, field: { msg: msg("entry.fieldName", { f: { key: long.key } }), noun: true }, max: counted("character", long.max) }));
   }
   const over = overLimit(e, tx);
   if (over) return over;
@@ -211,36 +213,36 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   const said = (x?: { say: Bi }) => (x ? tx(x.say.en, x.say.ar) : null);
   if (needs[0]?.key === "number") return said(needs[0]);
   // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)
-  if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The document is dated after today: correct the date to sign it.", "تاريخ المستند بعد اليوم: صحّحوا التاريخ لتوقيعه.");
+  if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return inLang(tx, msg("entryRules.x1"));
   const k = kindOf(type);
   if (k) {
     const lines = e.lines ?? [];
-    if (!lines.length) return tx("Add the goods lines the document lists.", "أضيفوا بنود البضاعة الواردة في المستند.");
+    if (!lines.length) return inLang(tx, msg("entryRules.x2"));
     // what each line still needs, as LINE_NEEDS has it, said by the first line short of it
     const short = (keys: LineNeedKey[]) => lines.findIndex((l, i) => lineNeeds(type, codes, i).some((n) => keys.includes(n.key) && n.missing(l)));
     const bad = short(["desc", "hs"]);
     if (bad >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(bad + 1) }, needs: { key: !lines[bad].desc.en.trim() || !codedOn(type, codes, bad) ? "desc" : codes[bad] ? "codeIfGiven" : "code" } }));
     const noOrigin = short(["origin"]);
     if (noOrigin >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(noOrigin + 1) }, needs: { key: "origin" } }));
-    if (short(["qty", "value"]) >= 0) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
-    if (short(["weight"]) >= 0) return tx("Each line needs its weight.", "يحتاج كل بند إلى وزنه.");
-    if (short(["packages", "grossKg"]) >= 0) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
+    if (short(["qty", "value"]) >= 0) return inLang(tx, msg("entryRules.x3"));
+    if (short(["weight"]) >= 0) return inLang(tx, msg("entryRules.x4"));
+    if (short(["packages", "grossKg"]) >= 0) return inLang(tx, msg("entryRules.x5"));
     // the gross weight is the goods and their packing: never less than the net (manual run E1 again: a packing list read
     // as printed, 13,976 kg gross against 14,400 net on one line, was signed into the file)
     const light = lines.findIndex((l) => l.grossKg > 0 && l.netKg > 0 && l.grossKg < l.netKg);
     if (light >= 0) { const m = renderBi(msg("entry.grossBelowNet", { n: { code: `${light + 1}` } })); return tx(m.en, m.ar); }
   }
-  if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختاروا شرط التسليم الوارد في المستند.");
+  if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return inLang(tx, msg("entryRules.x6"));
   if (needs.length) return said(needs[0]);
-  if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختاروا مكان الشحن من القائمة.");
-  if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode && !kuwaitPost(e.pod)))) return tx("Pick the places of the voyage from the list.", "اختاروا أماكن الرحلة من القائمة.");
+  if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return inLang(tx, msg("entryRules.x7"));
+  if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode && !kuwaitPost(e.pod)))) return inLang(tx, msg("entryRules.x8"));
   // an IBAN carries its own check digits: one that fails them has a mistyped character
-  if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return tx("The IBAN's check digits don't match: check each character.", "رقما التحقق في الآيبان لا يطابقان: راجعوا كل حرف ورقم.");
-  if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return tx("A SWIFT code is 8 or 11 letters and digits: bank, country, place, and an optional branch.", "رمز السويفت من 8 أو 11 حرفاً ورقماً: البنك والبلد والمكان وفرع اختياري.");
-  if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return tx("Enter the currency of the amounts.", "أدخلوا عملة المبالغ.");
-  if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return tx("Enter the premium's amount.", "أدخلوا مبلغ قسط التأمين.");
-  if (type === "LC" && e.latestShipment && e.latestShipment > e.validUntil!) return tx("The latest shipment date is after the expiry.", "آخر موعد للشحن بعد تاريخ الانتهاء.");
-  if (type === "LC" && e.cover !== undefined && !(Number(e.cover) >= 100 && Number(e.cover) <= 200)) return tx("The insurance cover is a percentage from 100 to 200.", "تغطية التأمين نسبة من 100 إلى 200.");
+  if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return inLang(tx, msg("entryRules.x9"));
+  if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return inLang(tx, msg("entryRules.x10"));
+  if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return inLang(tx, msg("entryRules.x11"));
+  if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return inLang(tx, msg("entryRules.x12"));
+  if (type === "LC" && e.latestShipment && e.latestShipment > e.validUntil!) return inLang(tx, msg("entryRules.x13"));
+  if (type === "LC" && e.cover !== undefined && !(Number(e.cover) >= 100 && Number(e.cover) <= 200)) return inLang(tx, msg("entryRules.x14"));
   return null;
 }
 /** A goods line's code is wrong when given and not 6 to 12 digits, or missing where neither the file nor a packing list has one. */
@@ -264,6 +266,9 @@ export function entryOut(e: Entered, type?: DocType, payment?: Payment): Entered
   // (the transfer confirmation names the account the money went to, which Sila holds against the proforma's: its own
   // field, kept)
   if (type && !asksBank(type, payment)) e = { ...e, payBank: undefined, payBic: undefined, ...(type === "SETTLE" ? {} : { payAccount: undefined }) };
+  // (a safety data sheet's bare revision, "4.2", is kept as it is cited, "Rev. 4.2": a line that names it shows what the
+  // figure is, REACH Annex II section 0; run C9)
+  if (type === "SDS" && /^\d+(\.\d+)*$/.test(e.number?.trim() ?? "")) e = { ...e, number: `Rev. ${e.number!.trim()}` };
   if (type === "PROFORMA") e = { ...e, validUntil: undefined, creditBy: undefined, lines: e.lines?.map((l) => ({ ...l, hs: "", origin: "", packages: 0, netKg: 0, grossKg: 0 })) };
   const out: Entered = {};
   const iso = (v: string) => homeAt(v.slice(0, 10), "09:00");
@@ -309,7 +314,9 @@ export function withoutFields(e: Entered, keys: string[]): Entered {
   const out = JSON.parse(JSON.stringify(e)) as Record<string, unknown> & Entered;
   for (const k of keys) {
     const [a, b, c] = k.split(".");
-    if (a === "lines" && c && out.lines?.[Number(b)]) delete (out.lines[Number(b)] as Record<string, unknown>)[c];
+    // (a goods line's field goes back to the empty value a line starts with, never missing: the line is still the
+    // line the server takes, its figures numbers; run C9)
+    if (a === "lines" && c && out.lines?.[Number(b)]) { const l = out.lines[Number(b)] as Record<string, unknown>; if (c in LINE_START) l[c] = LINE_START[c as keyof typeof LINE_START]; else delete l[c]; }
     else if (isPart(a) && b && out[a]) delete (out[a] as Record<string, unknown>)[b];
     else if (!b) delete out[a];
   }
@@ -336,13 +343,21 @@ export function changedFields(a: Entered, b: Entered): string[] {
 }
 
 /**
- * What Autofill marks on a form: the fields it filled (each tinted until the sender changes it), and of those, the ones
- * read with low confidence for the sender to check. A value the form already held, the one the sender signed on an
- * earlier version or the file's own, is no reading of Sila's to confirm: a corrected invoice no longer marks the bank
- * its sender confirmed before (manual run 5, M66).
+ * What Autofill marks on a form: the fields it filled (each tinted until the sender changes it), and the boxes it left
+ * empty because it wasn't sure what it read, for the sender to fill from the document (DOC-011). A box it filled is
+ * never also marked unsure: a reading is either put in, or left out and flagged (run C2, N25). A value the form already
+ * held, the one the sender signed on an earlier version or the file's own, is no reading of Sila's: a corrected invoice
+ * doesn't tint the bank its sender confirmed before (manual run 5, M66).
  */
-export function autofillMarks(before: Entered, after: Entered, doubt: string[], unsure: string[] = []): { filled: string[]; doubt: string[] } {
+export function autofillMarks(before: Entered, after: Entered, unsure: string[]): { filled: string[]; doubt: string[] } {
   const filled = changedFields(before, after).filter((k) => !unsure.includes(k));
-  // (a value Sila wasn't sure of stays off the form, its box flagged for the sender to fill: withReading)
-  return { filled, doubt: doubt.filter((k) => filled.includes(k) || unsure.includes(k)) };
+  return { filled, doubt: [...unsure] };
 }
+
+/**
+ * The currency a document's goods lines are totalled in: the one it states, and none while its box is empty (left so
+ * because Sila wasn't sure, or not yet picked). Never the file's: an empty currency beside "USD 48,000" shows the
+ * reading Sila left out (run C1, N1).
+ */
+export const linesCurrency = (rowKeys: string[], value: Entered, fileCurrency: string | undefined) =>
+  rowKeys.includes("currency") ? String(value.currency ?? "").trim().toUpperCase() : (fileCurrency ?? "");

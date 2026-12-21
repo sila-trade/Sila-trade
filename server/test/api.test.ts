@@ -161,7 +161,7 @@ describe("signing in", () => {
     expect((await b.call("POST", "/api/auth/seat", { person: officer })).json().error).toBe("not_your_seat");
     await pool.query("update sessions set person = $1 where user_id = (select id from users where lower(email) = 'd.alshatti@pafn.example.com')", [officer]);
     expect([(await b.call("GET", "/api/state")).statusCode, (await b.call("GET", "/api/state")).json().error]).toEqual([403, "seat_gone"]);
-    expect((await b.cmd("setBackstop", [5])).statusCode).toBe(403);
+    expect((await b.cmd("viewAgencyFile", ["SF-26-0415"])).statusCode).toBe(403);
     // turned on, it opens as it did
     setEnv({ agencies: true });
     onTestFinished(() => setEnv({ agencies: false }));

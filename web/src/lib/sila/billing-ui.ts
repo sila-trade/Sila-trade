@@ -11,6 +11,8 @@ export const A_BILLING_UI = {
   knet: b("KNET", "كي نت"),
   card: b("Card", "بطاقة"),
   statement: b("Statement", "كشف الحساب"),
+  // (no top-up before Sila verifies the company: the owner, 21 December; readiness audit ws1-12)
+  afterVerified: b("You can add to your balance once Sila has verified your company.", "يمكنكم الإضافة إلى رصيدكم بعد أن تتحقق صلة من شركتكم."),
   paid: b("Your payment is received and added to your balance.", "استُلمت دفعتكم وأضيفت إلى رصيدكم."),
   pending: b("Your payment is still being processed: your balance updates once it is received.", "دفعتكم قيد المعالجة: يُحدَّث رصيدكم عند استلامها."),
   failed: b("The payment didn't go through: nothing was taken. You can try again.", "لم تتم عملية الدفع: لم يُخصم شيء. يمكنكم المحاولة مجدداً."),

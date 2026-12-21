@@ -20,6 +20,7 @@ import { execute, systemCaller } from "../core/execute";
 import { changeOf } from "../http/refresh";
 import { makeBriefs } from "../ops/briefs";
 import { remindInPages } from "../ops/round";
+import { fillAgenciesLive, fillAgencyDesks } from "../ops/columns";
 import { kwDay } from "../../../web/src/lib/format";
 /** The append-only evidence: its guards refuse a truncate, a delete or a change; a test reset lifts them for its own database. */
 const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures", "charges"];
@@ -87,6 +88,17 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   // agency desks switched for one suite (web/tests/e2e-live/agency-desk.cjs): "pafn=act" as AGENCY_DESKS reads it
   // a sandbox's own acts (clearing every file, actions.ts clearFiles) for a suite: the core's sandbox alone, as the
   // screens read it; who may act through another's link stays with the server's SANDBOX (auth/sandbox.ts)
+  // the rules' day moved on by whole days, for a manual run to reach a later step (a ship's arrival, a deadline) without
+  // waiting for it; 0 puts it back. Only the rules' clock: sign-in, sessions and the database keep the real time
+  // (up to ten years: a series of manual runs keeps one rig whose day moves on run by run, two years of maturities and
+  // renewals by the 27th; run C27 met the earlier 800-day cap at a draft's maturity)
+  app.post("/api/test/clock", async (req) => {
+    const b = z.object({ days: z.number().int().min(0).max(3650) }).strict().parse(req.body ?? {});
+    const shift = b.days * 86_400_000;
+    setEnv({ now: () => Date.now() + shift });
+    bus.publish({ orgs: ["*"], shipments: [], quiet: true });
+    return { ok: true, now: new Date(Date.now() + shift).toISOString() };
+  });
   app.post("/api/test/sandbox", async (req) => {
     const b = z.object({ on: z.boolean().nullable() }).strict().parse(req.body ?? {});
     setEnv({ sandbox: b.on ?? sandboxAtStart });
@@ -117,6 +129,10 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   app.post("/api/test/desks", async (req) => {
     const b = z.object({ desks: z.record(z.string().regex(/^[a-z0-9-]{1,20}$/), z.enum(["act", "preview"])).nullable() }).strict().parse(req.body ?? {});
     setEnv({ agencyDesks: b.desks ?? desksAtStart });
+    // (as a start with AGENCY_DESKS does, main.ts: the files already shared reach the desks now on, and no longer the
+    // ones off; a demo reset with the desks off left SF-26-0398 "Not sent to you" once PAFN's desk came on, release
+    // run 476, agency-outcomes after agency-desk)
+    await fillAgenciesLive(pool); await fillAgencyDesks(pool);
     bus.publish({ orgs: ["*"], shipments: [], quiet: true });
     return { ok: true };
   });

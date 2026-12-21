@@ -1,9 +1,9 @@
+import { tariffNamed } from "@core/tariff";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { agencyGoods, deskActsFor, forAgency } from "@core/agency";
 import { deskWork, testsOwed } from "@core/conformity";
 import { deskActs, deskOpen, deskPreview, resetEnv, setEnv } from "@core/env";
-import { canSetBackstop } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
@@ -59,10 +59,7 @@ describe("each agency desk by its own setting", () => {
     expect(code(() => COMMANDS.markAgencyChecked(st, seat("pafn"), FILE))).toBe("ok");
     expect(file().events.at(-1)?.audience).toBe("gov");
     setEnv({ agencySideShared: false });
-    const head = Object.values(st.people).find((p) => p.org === "pafn" && p.admin && !p.left)!;
-    expect(canSetBackstop(st, { org: "pafn", person: head.id })).toBe(true);
     expect(code(() => COMMANDS.markAgencyChecked(st, seat("pai"), FILE))).not.toBe("ok");
-    expect(canSetBackstop(st, seat("pai"))).toBe(false);
   });
 
   it("the importer reads no desk's side of the file; the acting desk's only once its work is shared, never a desk's in preview", () => {
@@ -95,8 +92,8 @@ describe("each agency desk by its own setting", () => {
     expect(owed({ pafn: "act" })).toMatch(/PAFN/);
     file().agencies = { ...file().agencies, pafn: { ...(file().agencies?.pafn ?? { views: [] }), plan: { path: "sample", by: "p-dana", at: new Date().toISOString() } } } as never;
     expect(owed({ pafn: "act" })).toMatch(/PAFN/);
-    // (each line names the goods it is of)
-    for (const l of testsOwed(st, file())) expect(file().lines.some((x) => l.en.startsWith(x.desc.en)), l.en).toBe(true);
+    // (each line names the goods it is of, by the tariff's own name: run C17)
+    for (const l of testsOwed(st, file())) expect(file().lines.some((x) => l.en.startsWith(tariffNamed(x).en)), l.en).toBe(true);
   });
 
   it("an agency's checked mark comes off when a document it was made on is corrected (audit M7-C-07)", () => {

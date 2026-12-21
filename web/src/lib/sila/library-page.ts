@@ -1,4 +1,4 @@
-import { msg, renderBi, fragment } from "./msg";
+import { dotted as dottedLine, msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { COUNTRY, DOC } from "./catalog";
 import type { Circular, Circulars, LineReference } from "./kb";
@@ -21,13 +21,13 @@ const bodyOf = (body: string): Bi => (BODY[body as keyof typeof BODY] ? bodyName
 
 /** One requirement on the line: what, who, when, where it applies, what follows if unmet, and its document. */
 const requirementRow = (x: Requirement, conditional: boolean) => {
-  const body = bodyOf(x.body), by = fragment(msg("requests.askedDeskLine.1", { goods: { text: body }, at: { text: STAGE[x.stage] } }));
+  const body = bodyOf(x.body), by = dottedLine([body, STAGE[x.stage]]);
   const where = conditional ? triggerText(x.when) : undefined, unmet = x.unmet?.what;
   return {
     data: { id: x.id, cite: x.cite },
     what: x.what,
     line: fragment(msg("libraryPage.requirementRow.1", { by: { text: by }, where: { text: where ?? { en: "", ar: "" } }, unmet: { text: unmet ?? { en: "", ar: "" } }, where2: { key: where ? "yes" : "no" }, unmet2: { key: unmet ? "yes" : "no" } })),
-    doc: x.doc && DOC[x.doc] ? (() => { const d = x.ask?.label ?? DOC[x.doc].name; return renderBi(msg("libraryPage.requirementRow.2", { d: { text: d } })); })() : undefined,
+    doc: x.doc && DOC[x.doc] ? (() => { const d = x.ask?.label ?? DOC[x.doc].name; return renderBi(msg("libraryPage.requirementRow.2", { d: { name: d } })); })() : undefined,
     list: x.onList ? renderBi(msg("libraryPage.requirementRow.3", { onList: { text: x.onList } })) : undefined,
   };
 };
@@ -39,8 +39,9 @@ export function lineCard(r: LineReference) {
   const heading = codeName(line.code.slice(0, 4)), sub = codeName(line.code.slice(0, 6));
   // (the heading's first clause: its exclusions and the goods of its other subheadings are the tariff's, not this line's)
   const clause = (x: string) => x.split(/[;؛]/)[0].replace(/[.,،:]\s*$/, "").trim();
-  const h = heading ? `${dotted(line.code.slice(0, 4))} ` : "";
-  const where = b([heading && `${h}${clause(heading.en)}`, sub && sub.en !== heading?.en ? `${dotted(line.code.slice(0, 6))} ${sub.en}` : ""].filter(Boolean).join(" · "), heading ? `${h}${clause(heading.ar)}` : "");
+  // (the subheading in English only, where its words differ: its Arabic is the heading's)
+  const where = renderBi(msg("library.lineWhere", { has: { key: heading ? "yes" : "no" }, hcode: { code: dotted(line.code.slice(0, 4)) }, heading: { text: heading ? { en: clause(heading.en), ar: clause(heading.ar) } : { en: "", ar: "" } },
+    sub: { key: sub && sub.en !== heading?.en ? "yes" : "no" }, scode: { code: dotted(line.code.slice(0, 6)) }, subname: { text: { en: sub?.en ?? "", ar: "" } } }));
   const country = (c: string) => COUNTRY[c] ?? b(c, c);
   const reqs = [...r.always.map((x) => requirementRow(x, false)), ...r.depends.map((x) => requirementRow(x, true))];
   return {

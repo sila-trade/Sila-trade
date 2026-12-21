@@ -2,25 +2,25 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BriefcaseBusiness, Building2, ChevronDown, ClipboardCheck, Folder, Landmark, LogOut, type LucideIcon, ShieldCheck } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Building2, ChevronDown, ClipboardCheck, Folder, Landmark, LogOut, type LucideIcon, Search, ShieldCheck } from "lucide-react";
 import { chooseWorkspace, HOME, logout, useSession } from "@/lib/auth";
 import type { Bi } from "@/lib/i18n";
 import type { Ws } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { btn, cx, field, label, Select, tap } from "@/components/ui";
+import { btn, cx, field, label, Select, tap, Btn } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
 import { LIVE } from "@/lib/mode";
 import { agencyDesksOn } from "@/lib/sila/env";
 import { acceptInvitation, chooseSeat, currentMe, ensureMe, subscribeMe } from "@/lib/live/session";
-import { type SeatCard, seatsPage } from "@/lib/sila/seats-page";
+import { type SeatCard, SEAT_FAILED, seatsPage } from "@/lib/sila/seats-page";
 import { resetLiveState } from "@/lib/live/state";
 import { useSyncExternalStore } from "react";
 import { A_WORKSPACES_UI } from "@/lib/sila/account-ui";
 import { SHELL_UI } from "@/lib/sila/shell-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 
 type Option = { ws: Ws; title: Bi; desc: Bi; icon: LucideIcon };
@@ -120,9 +120,9 @@ function Workspaces() {
                   </Select>
                 </div>
               )}
-              <button onClick={() => open(o.ws)} disabled={(o.ws === "customs" && !post) || (o.ws === "agency" && !agency)} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
+              <Btn onClick={() => open(o.ws)} wait={needOf([[o.ws === "customs" && !post, A_WORKSPACES_UI.post], [o.ws === "agency" && !agency, A_WORKSPACES_UI.agency]])} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
                 {UI.open[lang]}<ArrowRight className="size-4 text-faint rtl:-scale-x-100" />
-              </button>
+              </Btn>
             </section>
           ))}
         </div>
@@ -149,6 +149,7 @@ function Seats() {
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [folder, setFolder] = useState(false);
+  const [query, setQuery] = useState("");
   useEffect(() => { ensureMe(); }, []);
   useEffect(() => { if (me === null || (me && !me.mfa.done)) router.replace("/login/"); }, [me, router]);
   if (!me) return <main className="min-h-screen bg-ice" />;
@@ -166,8 +167,9 @@ function Seats() {
     resetLiveState();
     router.push(HOME[ws]);
   };
-  // the page as data (seats-page.ts): each company a card, the regulators folded beside them, the invitations waiting
-  const page = seatsPage(me.seats, me.seat, invitations);
+  // the page as data (seats-page.ts): each company a card, the regulators folded beside them, the invitations waiting;
+  // many seats by group, with a search
+  const page = seatsPage(me.seats, me.seat, invitations, query);
   const card = (x: SeatCard) => {
     const Icon = ICON[x.data.ws], invited = x.data.invited;
     return (
@@ -198,7 +200,54 @@ function Seats() {
       </header>
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{L(page.title)}</h1>
-        {me.seats.length > 0 ? (
+        {page.groups ? (
+          <>
+            {page.current && (
+              <section className="glass mt-6 flex max-w-3xl flex-wrap items-center gap-3 rounded-xl border-sea-300 p-4">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[15px] font-semibold">{L(page.current.title)}</h2>
+                  <p className="mt-0.5 text-[13px] text-muted">{L(page.current.line)}</p>
+                </div>
+                <button disabled={!!busy} onClick={() => void open(page.current!.data.person, page.current!.data.ws)} className={cx(btn.primary, "justify-between gap-6")}>
+                  {L(page.current.act)}<ArrowRight className="size-4 rtl:-scale-x-100" />
+                </button>
+              </section>
+            )}
+            <div className="mt-6 max-w-md">
+              <label htmlFor="seat-search" className={label}>{L(page.search.label)}</label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+                <input id="seat-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} className={cx(field, "ps-9")} autoComplete="off" />
+              </div>
+            </div>
+            {page.groups.length ? (
+              <div className="mt-6 grid items-start gap-x-6 gap-y-8 lg:grid-cols-2">
+                {page.groups.map((g) => (
+                  <section key={g.key} className="min-w-0">
+                    <h2 className="text-[15px] font-semibold">{L(g.title)}<span className="ms-2 font-normal tabular-nums text-faint">{g.count}</span></h2>
+                    <ul className="glass mt-2 divide-y divide-line rounded-xl">
+                      {g.companies.map((c) => (
+                        <li key={c.title.en} className="flex min-w-0 flex-col gap-2 px-4 py-3">
+                          <span className="min-w-0 break-words text-[13.5px] font-medium">{L(c.title)}</span>
+                          <div className="flex flex-wrap gap-2">
+                            {c.seats.map((x) => (
+                              <button key={x.data.person} disabled={!!busy} aria-current={x.data.here || undefined} onClick={() => void open(x.data.person, x.data.ws)}
+                                className={cx(btn.secondary, "max-w-full flex-col items-start gap-0 px-3 py-1.5 text-start text-[13px]", x.data.here && "border-sea-300")}>
+                                <span className="max-w-full truncate">{L(x.label)}</span>
+                                {x.sub && <span className="max-w-full truncate text-[11.5px] font-normal text-muted">{L(x.sub)}</span>}
+                              </button>
+                            ))}
+                          </div>
+                          {c.seats.some((x) => failed === x.data.person) && <p role="alert" className="text-[12.5px] text-bad">{L(SEAT_FAILED)}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            ) : <p className="mt-6 text-[14px] text-muted">{L(page.search.nothing)}</p>}
+          </>
+        ) : me.seats.length > 0 ? (
           <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {page.companies.map(card)}
             {page.regulators && (

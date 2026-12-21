@@ -1,11 +1,13 @@
-import { fragment, msg } from "./msg";
+import { fragment, msg, renderBi } from "./msg";
 
 import { type Bi, listBi } from "../i18n";
 import { bankCalls, eucp } from "./bank";
 import { billOn, CARRIAGE_TYPES, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catalog";
-import { originalsHow } from "./engine";
+import { importerHand, importerSeat, originalsHow } from "./engine";
 import type { DocType, OriginalsSet, Shipment, State } from "./types";
 import { throughBanks } from "./types";
+import { authoritiesOf, bodyShort, type BodyId } from "./law";
+import { catalogued } from "./catalogued";
 
 
 export { ORIGINAL_CERTS };
@@ -29,7 +31,7 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
   if (by && s.suppliers?.includes(by)) {
     const own = ORIGINAL_CERTS.filter((t) => s.checklist.some((i) => i.type === t && !!i.doc && i.owner === by));
     if (!own.length || !s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && !!i.doc)) return undefined;
-    return { bills: false, certs: own, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: by };
+    return { bills: false, certs: own, how: s.mode === "land" ? "truck" : "courier", to: importerHand(s), from: by };
   }
   // (a bill of lading, or by road the multimodal bill from origin)
   const bl = s.checklist.find((i) => ORIGINALS_BILLS.includes(i.type) && !!i.doc);
@@ -38,14 +40,14 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
   const paper = bill?.ebl?.state === "paper" ? bill.ebl : undefined;
   // (the carrier, or a forwarder issuing its own bill, issues the full set to the shipper, which sends it on: the
   // supplier, or the company it handed its documents to; TRADE-FLOWS S9, S11, Maritime Law Art. 176–178)
-  const shipper = (by?: string) => (!by || by === s.importer || by === s.exporter || s.handedTo?.some((h) => h.from === s.exporter && h.to === by) ? by : s.exporter);
+  const shipper = (by?: string) => (!by || importerSeat(s, by) || by === s.exporter || s.handedTo?.some((h) => h.from === s.exporter && h.to === by) ? by : s.exporter);
   const holder = paper ? (paper.holder === s.importer ? paper.carrier : paper.holder) : shipper(bill?.submittedBy);
   // (a bill the importer's own carrier issued to it, under EXW, is in its hands already: Incoterms 2020 EXW B6)
   // (a bill found wrong before its originals go out, its consignee not the licence holder or sent back, is corrected first:
   // its set goes once the carrier issues the corrected bill, never a set it must take back. Already out, the set goes
   // back to its sender for the corrected bill: actions.ts returnItem, B5 by hand on Test, 8 Nov)
   const correcting = bl?.state === "needs_correction" && !s.originalsSent;
-  const bills = !!bill && (!bill.ebl || !!paper) && s.billKind !== "swb" && !!s.originals && s.originals.how !== "telex" && holder !== s.importer && !correcting;
+  const bills = !!bill && (!bill.ebl || !!paper) && s.billKind !== "swb" && !!s.originals && s.originals.how !== "telex" && !importerSeat(s, holder) && !correcting;
   // (the original certificates the file's own sender has: another supplier sends its own, above)
   // (the draft only through the banks, where it is presented: under an eUCP credit, sent beside the presentation)
   const certs = (s.bank && throughBanks(s) ? PAPER_ONLY : ORIGINAL_CERTS).filter((t) => s.checklist.some((i) => i.type === t && !!i.doc && !s.suppliers?.includes(i.owner)));
@@ -64,13 +66,13 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
   // travelling through it, never to the importer direct (URC 522 Art. 4; B2, 8 Nov: a D/A seller was told to courier
   // the bills to the buyer)
   if (throughBanks(s) && !s.bank) return undefined;
-  if (s.payment === "lc" && eucp(st, s) && !viaBank) { const direct = certs.filter((t) => t !== "BOE"); return bills || direct.length ? { bills, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(direct) } : undefined; }
+  if (s.payment === "lc" && eucp(st, s) && !viaBank) { const direct = certs.filter((t) => t !== "BOE"); return bills || direct.length ? { bills, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: importerHand(s), from: bills ? holder! : certFrom(direct) } : undefined; }
   if (throughBanks(s) && s.bank) {
     const calls = bankCalls(st, s), direct = certs.filter((t) => !calls.includes(t) && t !== "BOE"), bill2 = bills && s.originals!.how !== "bank";
     if (!bill2 && !direct.length) return { bills, certs, how: "bank", to: s.bank, from: bills ? holder! : certFrom(certs) };
-    return { bills: bill2, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bill2 ? holder! : certFrom(direct) };
+    return { bills: bill2, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: importerHand(s), from: bill2 ? holder! : certFrom(direct) };
   }
-  return { bills, certs, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(certs) };
+  return { bills, certs, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: importerHand(s), from: bills ? holder! : certFrom(certs) };
 }
 
 /** The originals `org` sends: another supplier its own certificates, anyone else the file's (the bills and the rest). */
@@ -110,12 +112,20 @@ export function originalsWhat(s: Shipment, owed: { bills: boolean; certs: DocTyp
 /** The same, as a message value (rendered with the file: { s }). */
 export const originalsWhatList = (s: Shipment, owed: { bills: boolean; certs: DocType[] }) =>
   ({ list: [...(owed.bills ? [{ msg: theBills(s) }] : []), ...owed.certs.map((t) => ({ msg: msg("originals.theOriginal", { doc: { docType: t } }) }))] });
-const theBills = (s: Shipment) => msg("originals.theBills", { issued: { code: s.originals?.issued ? `${s.originals.issued}` : "" }, bills: { text: { en: billOn(s).en.replace("bill of", "bills of"), ar: billOn(s).ar } } });
+const theBills = (s: Shipment) => msg("originals.theBills", { issued: { code: s.originals?.issued ? `${s.originals.issued}` : "" }, bills: { name: { en: billOn(s).en.replace("bill of", "bills of"), ar: billOn(s).ar } } });
 
 /** How a paper bill's originals travel, as the file has it (actions.ts originalsHow): through the banks under a credit
  * or a collection, else by courier or, as the importer agreed with the supplier, surrendered at origin. */
 export const originalsRoute = (s: Pick<Shipment, "payment" | "originals">): Bi => ({
-  bank: { en: "Sent through the banks, under the file's payment terms", ar: "تُرسل عبر البنوك، وفق شروط الدفع في الملف" },
-  courier: { en: "Sent by courier, as agreed on the file", ar: "تُرسل بالبريد السريع، كما اتُّفق في الملف" },
-  telex: { en: "Surrendered at origin (telex release), as agreed on the file", ar: "تُسلَّم في بلد الشحن (إفراج برقي)، كما اتُّفق في الملف" },
+  bank: catalogued("originals.t1"),
+  courier: catalogued("originals.t2"),
+  telex: renderBi(msg("originals.telexAgreed", { telex: { docType: "TELEX", a: true } })),
 })[originalsHow(s)];
+
+/** The one body that takes the original certificates owed, by the agencies the file's rows for them name ("PAFN"), for
+ *  the sentences that say who takes them as originals; none where they are several or none is named (run C29: "the
+ *  agency" said for PAFN's health certificate). */
+export function certBody(s: Pick<Shipment, "checklist">, certs: DocType[]): Bi | undefined {
+  const ids = [...new Set(s.checklist.filter((i) => certs.includes(i.type)).flatMap((i) => authoritiesOf(i.agencies ?? [])))];
+  return ids.length === 1 ? bodyShort(ids[0] as BodyId) : undefined;
+}

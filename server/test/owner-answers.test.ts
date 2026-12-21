@@ -2,7 +2,8 @@ import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
-import { creditOf, payByOf } from "@core/bank";
+import { creditOf, payBySaid } from "@core/bank";
+import { fragment } from "@core/msg";
 import { amendmentCard } from "@core/bank-card";
 import { canAnswerAmendment } from "@core/policy";
 import { reusedHere } from "@core/engine";
@@ -146,8 +147,8 @@ describe("12. the bank corrects its own upload of an amendment the beneficiary h
 
 describe("15. a bank's request with a day already past is kept as printed and said as passed", () => {
   it("in words", () => {
-    expect(payByOf("2026-09-25T00:00:00.000Z").en).toMatch(/^ by 25 \S+ 2026, already passed$/);
-    expect(payByOf("2026-10-20T00:00:00.000Z").en).not.toMatch(/passed/);
-    expect(payByOf(undefined).en).toBe("");
+    expect(fragment(payBySaid("2026-09-25T00:00:00.000Z")).en).toMatch(/^by 25 \S+ 2026, already passed$/);
+    expect(fragment(payBySaid("2026-10-20T00:00:00.000Z")).en).not.toMatch(/passed/);
+    expect(fragment(payBySaid(undefined)).en).toBe("");
   });
 });

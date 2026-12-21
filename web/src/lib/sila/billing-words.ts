@@ -1,6 +1,7 @@
 import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import type { FileFee } from "./billing";
+import type { State } from "./types";
 
 // What the billing card and the new file's last step say about the company's account: each a catalogue message, its
 // amounts in dinars to the fils (amounts are kept in fils: billing.ts).
@@ -21,9 +22,13 @@ export function fileFeeWords(f: FileFee): Bi | undefined {
   }
 }
 /** A line of the statement: a free file, a file's fee, or a payment received. */
-export function chargeWords(c: { kind: "free" | "file" | "topup"; shipment?: string; pay?: { method: "knet" | "card"; ref: string } }): Bi {
+export function chargeWords(c: { kind: "free" | "file" | "topup"; shipment?: string; pay?: { method: "knet" | "card"; ref: string; gateway?: string } }): Bi {
+  // (a payment made in the simulation moved no money: said so, never "Paid by KNET"; readiness audit ws2-12)
+  if (c.kind === "topup" && c.pay?.gateway === "sim") return renderBi(msg("billing.paidSim", { ref: { code: c.pay.ref } }));
   if (c.kind === "topup") return renderBi(msg(c.pay?.method === "knet" ? "billing.paidKnet" : "billing.paidCard", { ref: { code: c.pay?.ref ?? "" } }));
   return renderBi(msg(c.kind === "free" ? "billing.lineFree" : "billing.lineFee", { file: { code: c.shipment ?? "" } }));
 }
 /** The amount a top-up is for. */
 export const payWords = (fils: number): Bi => renderBi(msg("billing.pay", { amount: kwd(fils) }));
+/** A file a broker opens for its client on Sila: the client pays, from its own account (never its numbers to the broker). */
+export const clientPaysWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("billing.clientPays", { org: { org } }), { st });

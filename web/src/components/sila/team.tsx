@@ -9,7 +9,7 @@ import { addMember, inviteAgain, removeMember, setAccess } from "@/lib/sila/stor
 import { canInviteAgain } from "@/lib/sila/policy";
 import { changesAccess, isTeamAdmin } from "@/lib/sila/policy";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm, Btn } from "../ui";
 import { Explain } from "./explain";
 import { useSay, WithRefs } from "./bits";
 import { invitationSentWords, isAdminWords, isLicensedWords, officersAtWords, removeWho } from "@/lib/sila/org-words";
@@ -17,7 +17,7 @@ import { invitationSentWords, isAdminWords, isLicensedWords, officersAtWords, re
 export { teamShown } from "@/lib/sila/roles";
 import { teamShown } from "@/lib/sila/roles";
 import { A_TEAM_UI } from "@/lib/sila/account-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 /**
  * The people who work together in Sila: a company's team, or for customs the officers of one post. Everyone works all
@@ -41,7 +41,6 @@ export function TeamCard({ me }: { me: Me }) {
   const [confirming, ask] = useConfirm();
   const [sent, setSent] = useState("");
   const [licence, setLicence] = useState<{ id: string; value: string } | null>(null);
-  const ok = !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && (!f.licensed || !!f.licence.trim());
   // (said sent only once Sila took it: a refusal keeps the form, as an address already on the team; audit CR10-004)
   const add = async () => {
     if (!(await addMember(me.actor, { name: f.name, email: f.email, title: f.title, admin: f.admin, licence: f.licensed ? f.licence : undefined }))) return;
@@ -85,7 +84,7 @@ export function TeamCard({ me }: { me: Me }) {
           )}
           {f.licensed && <div className="max-w-xs"><label className={label} htmlFor="tm-licence">{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input id="tm-licence" value={f.licence} onChange={(e) => setF({ ...f, licence: e.target.value })} className={cx(field, "ltr")} /></div>}
           <div className="flex flex-wrap gap-2">
-            <button disabled={!ok} onClick={add} className={btn.primary}>{say(A_TEAM_UI.sendTheInvitation)}</button>
+            <Btn wait={needOf([[!f.name.trim(), A_TEAM_UI.fullName], [!/\S+@\S+\.\S+/.test(f.email), customs ? A_TEAM_UI.governmentEMail : A_TEAM_UI.workEMail], [f.licensed && !f.licence.trim(), A_TEAM_UI.theirCustomsBrokerLicenceNumber]])} onClick={add} className={btn.primary}>{say(A_TEAM_UI.sendTheInvitation)}</Btn>
             <button onClick={() => { setAdding(false); setF(blank); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
@@ -126,7 +125,7 @@ export function TeamCard({ me }: { me: Me }) {
               {licence?.id === p.id && !p.licence && (
                 <div className="mt-3 flex flex-wrap items-end gap-2 ps-11">
                   <div><label className={label} htmlFor="tm-promote">{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input id="tm-promote" value={licence.value} onChange={(e) => setLicence({ ...licence, value: e.target.value })} className={cx(field, "ltr w-48")} /></div>
-                  <button disabled={!licence.value.trim()} onClick={async () => { if (await setAccess(me.actor, p.id, { licence: licence.value })) { setLicence(null); } }} className={btn.primary}>{say(A_TEAM_UI.sendForChecking)}</button>
+                  <Btn wait={needOf([[!licence.value.trim(), A_TEAM_UI.theirCustomsBrokerLicenceNumber]])} ask onClick={async () => { if (await setAccess(me.actor, p.id, { licence: licence.value })) { setLicence(null); } }} className={btn.primary}>{say(A_TEAM_UI.sendForChecking)}</Btn>
                   <button onClick={() => setLicence(null)} className={btn.ghost}>{say(UI.cancel)}</button>
                 </div>
               )}

@@ -2,8 +2,9 @@ import { fragment, msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 import { fmtTime } from "../format";
 import { DD_NAME } from "./diligence";
-import { usListsOf } from "./kyb";
+import { usListsSaid } from "./kyb";
 import type { DdKey, KybAlert } from "./types";
+import { catalogued } from "./catalogued";
 
 // What Sila's screening page says to its reviewer (app/admin/monitoring/page.tsx): when the parties were last screened,
 // where a supplier's verification stands, what a decision on an alert or a finding does, and the sanctions lists, as
@@ -13,7 +14,7 @@ import type { DdKey, KybAlert } from "./types";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** When the parties were last screened against the sanctions lists. */
-export const lastScreenedWords = (at?: string | null): Bi => at ? renderBi(msg("screening.last", { on: { date: at }, time: { text: { en: fmtTime(at, "en"), ar: fmtTime(at, "ar") } } })) : b("Not screened yet", "لم يُفحص بعد");
+export const lastScreenedWords = (at?: string | null): Bi => at ? renderBi(msg("screening.last", { on: { date: at }, time: { text: { en: fmtTime(at, "en"), ar: fmtTime(at, "ar") } } })) : catalogued("screeningWords.t1");
 /** A supplier's verification: rejected, asked for its papers, or its registry extract given; and when. */
 export const refusedOnWords = (at: string): Bi => renderBi(msg("screening.refusedOnWords.1", { at: { date: at } }));
 export const askedPapersOnWords = (at: string): Bi => renderBi(msg("screening.askedPapersOnWords.1", { at: { date: at } }));
@@ -26,8 +27,7 @@ export function screeningActWords(act: ScreeningAct, org?: Bi): Bi {
 }
 /** What confirming a match on a US export-control list does: recorded, never a suspension. */
 export const listingMeansWords = (a: KybAlert): Bi => {
-  const lists = usListsOf(a);
-  return renderBi(msg("screening.listingMeansWords.1", { lists: { text: lists } }));
+  return renderBi(msg("screening.listingMeansWords.1", { lists: { msg: usListsSaid(a) } }));
 };
 
 /** What the last screening covered, and what it raised. */

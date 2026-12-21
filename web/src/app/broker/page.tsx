@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, UserPlus } from "lucide-react";
+import { ChevronRight, FilePlus2, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useSay } from "@/components/sila/bits";
 import { clientCardWords, inviteSentWords, oweLabel, unreadLabel } from "@/lib/sila/requests-words";
@@ -10,17 +10,18 @@ import { type Client, clientsOf } from "@/lib/sila/broker-words";
 import { nowMinute } from "@/components/sila/bits";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { deskPage } from "@/lib/sila/desk-page";
-import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
+import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar, Btn } from "@/components/ui";
 import { type CountStage, countStage, dueOf, isActionable, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { inviteClient } from "@/lib/sila/store";
-import { invitesClients, openFor } from "@/lib/sila/policy";
+import { invitesClients, openFor, recordsClients } from "@/lib/sila/policy";
+import { RecordClient } from "@/components/sila/record-client";
 import { InvitationLink } from "@/components/sila/share-link";
 import { heldBack } from "@/lib/sila/bank";
 import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, needOf } from "@/lib/sila/ui-words";
 
 /**
  * The broker's desk: one card per client, the ones that need the broker first. A card shows the client's open files
@@ -31,6 +32,7 @@ export default function Desk() {
   const say = useSay();
   const now = useNow();
   const [inviting, setInviting] = useState(false);
+  const [recording, setRecording] = useState(false);
   // on a phone the three lists take turns; on a wide screen they sit side by side
   const [view, setView] = useState<"clients" | "arriving" | "due">("clients");
   const [inv, setInv] = useState({ name: "", email: "" });
@@ -59,8 +61,13 @@ export default function Desk() {
   return (
     <>
       <PageHeader title={say(BROKER_DESK_UI.desk)} 
-        // (a broker opens no shipment for its client: it invites the client, which opens its own and names it; the owner, 3 November)
-        actions={invitesClients(me.st, me.actor) ? <button onClick={() => setInviting(true)} className={btn.primary}><UserPlus className="size-4" />{say(BROKER_DESK_UI.inviteAClient)}</button> : undefined} />
+        // (a client on Sila is invited and appoints the broker there; one that authorized it outside Sila is recorded, and
+        // the broker opens and runs its files: the owner, 17 December)
+        actions={invitesClients(me.st, me.actor) || recordsClients(me.st, me.actor) ? <>
+          {recordsClients(me.st, me.actor) && <button onClick={() => setRecording(true)} className={btn.secondary}><FilePlus2 className="size-4" />{say(BROKER_DESK_UI.recordAClient)}</button>}
+          {invitesClients(me.st, me.actor) && <button onClick={() => setInviting(true)} className={btn.primary}><UserPlus className="size-4" />{say(BROKER_DESK_UI.inviteAClient)}</button>}
+        </> : undefined} />
+      {recording && <RecordClient me={me} onClose={() => setRecording(false)} />}
 
       <div className="-mt-1 mb-6 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
         {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
@@ -90,7 +97,7 @@ export default function Desk() {
       </div>
       <Modal open={inviting} onClose={close} title={say(BROKER_DESK_UI.inviteAClient)}
         footer={sent ? <button onClick={close} className={btn.primary}>{say(BROKER_DESK_UI.done)}</button> : <><button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button>
-          <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={async () => { const org = await inviteClient(me.actor, inv.name, inv.email); if (org) setSent({ org, name: inv.name.trim() }); }} className={btn.primary}>{say(BROKER_DESK_UI.sendTheInvitation)}</button></>}>
+          <Btn wait={needOf([[!inv.name.trim(), BROKER_DESK_UI.companyName], [!/\S+@\S+\.\S+/.test(inv.email), UI.itsEmail]])} onClick={async () => { const org = await inviteClient(me.actor, inv.name, inv.email); if (org) setSent({ org, name: inv.name.trim() }); }} className={btn.primary}>{say(BROKER_DESK_UI.sendTheInvitation)}</Btn></>}>
         {sent ? (
           <div className="space-y-3">
             <p className="text-[13.5px] text-muted">{say(inviteSentWords(sent.name))}</p>
