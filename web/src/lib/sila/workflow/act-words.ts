@@ -1780,8 +1780,11 @@ export function actNotices(st: St & Pick<State, "mandates">, file: Shipment, bef
       // (those who follow it, and for a document every party on the file that sees it)
       const tells = quiet ? [] : (a.act.tells ?? []).map((r) => (r === "customs" ? (atCustoms(s) ? CUSTOMS : undefined) : orgIn(s, r))).filter((x): x is string => !!x);
       const seers = doc && !quiet ? namedParties(s).filter((o) => seesDoc(st, s, o, doc)) : [];
+      // (a brokerage only asked to take the file on hears its request alone, never the file's progress: it isn't on the
+      // file until it accepts; A to Z audit t4-14, "accepted the purchase order" mailed to a broker that hadn't)
+      const onlyAsked = (o: string) => o === brokerAwaited(s) && o !== s.broker;
       for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional || quiet ? [] : [s.importer]), ...tells, ...seers]))
-        if (to !== w.org && to !== by && (!doc || seesDoc(st, s, to, doc))) {
+        if (to !== w.org && to !== by && !onlyAsked(to) && (!doc || seesDoc(st, s, to, doc))) {
           // (customs' desk is where a post's files are: no e-mail)
           const f = row ? sentForm(s, st, to, w.org ?? by ?? s.importer, row) : DONE[a.act.id]?.(s, st, to, w.org ?? by ?? s.importer, now), mail = to === CUSTOMS ? undefined : "update" as const;
           if (f === null) continue;

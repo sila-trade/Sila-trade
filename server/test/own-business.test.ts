@@ -55,3 +55,17 @@ describe("a client off Sila's file, as its broker and everyone else reads it", (
     expect(renderBi(leadWords(v, vs, Date.parse(AT), "mirqab").title, { st: v }).en).toMatch(/^Correct the /);
   });
 });
+
+describe("a brokerage only asked to take a file on (t4-14)", () => {
+  it("hears its request alone, never the file's progress, until it accepts", () => {
+    const imp = { org: "gulf", person: "p-fatima" };
+    const id = COMMANDS.createShipment(st, imp, { ...FILE, exporter: "ningbo", broker: "mirqab" }) as string;
+    expect(file(id).awaitingBroker).toBe("mirqab");
+    const before = st.notices.length, mails = st.mails.length;
+    COMMANDS.answerOrder(st, { org: "ningbo", person: "p-chen" }, id, true);
+    const told = [...st.notices.slice(0, st.notices.length - before), ...st.mails.slice(0, st.mails.length - mails)].filter((n) => ("org" in n ? n.org : n.to) === "mirqab");
+    expect(told.map((n) => ("title" in n ? n.title.en : n.subject.en))).toEqual([]);
+    // the importer still hears it
+    expect(st.notices.slice(0, st.notices.length - before).some((n) => n.org === "gulf")).toBe(true);
+  });
+});
