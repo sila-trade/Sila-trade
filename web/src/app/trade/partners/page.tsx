@@ -20,7 +20,8 @@ import { useCompanyAt } from "@/components/sila/company-at";
 import { hasDraft } from "@/lib/drafts";
 import { invitationEmailedWords, onSilaSignWords } from "@/lib/sila/org-words";
 import { partnersPage, type PartnersPage } from "@/lib/sila/partners-page";
-import { T_PARTNERS_UI } from "@/lib/sila/trade-ui";
+import { T_APPOINT_UI, T_PARTNERS_UI } from "@/lib/sila/trade-ui";
+import { customsConsentDefault } from "@/lib/sila/policy";
 import { UI, needOf } from "@/lib/sila/ui-words";
 
 /** Partners: the broker appointment (client mandate) and the companies you trade with. */
@@ -29,8 +30,9 @@ export default function Partners() {
   const { L } = useT();
   const say = useSay();
   const [pick, setPick] = useState("");
-  // an appointment sends the importer's files to customs before arrival by default; its row turns that off
-  const share = true;
+  // whether files through the broker go to customs before arrival: the importer's choice, asked as it signs (policy.ts
+  // customsConsentDefault; audit t2-06: it was signed "Yes" without being asked)
+  const [share, setShare] = useState(customsConsentDefault());
   const [sign, setSign] = useState(false);
   // the appointment being ended: confirmed and signed, with the open files it leaves (audit SCR-013)
   const [ending, setEnding] = useState<{ id: string; broker: string; title: Bi; what: Bi } | null>(null);
@@ -127,6 +129,7 @@ export default function Partners() {
         return (
           <SignDrawer open={sign} onClose={() => { setSign(false); setByEmail(""); }} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: pick }} title={say(DOC.MANDATE.name)}
             fields={[{ label: say(T_PARTNERS_UI.broker), value: to ? L(to.name) : byEmail }, { label: say(T_PARTNERS_UI.licence), value: to?.licence ?? (byEmail ? say(T_PARTNERS_UI.checkedBySilaAsIt) : "") }, { label: say(T_PARTNERS_UI.sendFilesToCustoms), value: share ? say(T_PARTNERS_UI.yes) : say(T_PARTNERS_UI.no) }]}
+            choice={<label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{say(T_APPOINT_UI.sendMyFilesToCustoms)}</label>}
             confirmLabel={say(T_PARTNERS_UI.signAppointment)} onSigned={async () => {
               // (cleared only once Sila took it: a refusal keeps the address or the pick; audit DEF-007)
               if (byEmail) { const r = await appointBrokerByEmail(me.actor, byEmail, share); if (!r) return; setInvite(null); setByEmail(""); if (!found) setSent(r.broker); }

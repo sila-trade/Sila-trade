@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst, upperFirst } from "../i18n";
 import { modeTerms } from "./mode-words";
 import { billChoices, COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
-import { creditsToDraw, opensOn } from "./policy";
+import { creditsToDraw, customsConsentDefault, opensOn } from "./policy";
 import { agentAtOpening, agentRoleOf, buildChecklist, fullBanAt, forwarderAsks, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
 import { buyerCarries } from "./incoterms";
 import { incotermChoices } from "./incoterm-words";
@@ -80,7 +80,7 @@ export type Other = { exporter: string; newName: string; newEmail: string; newCo
 export const emptyForm = (): WizardForm => ({
   exporter: "", newName: "", newEmail: "", newCountry: "", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "", bill: "",
   codes: [], value: "", currency: "USD", mode: "", post: "", incoterm: "",
-  broker: "", shareNew: true, ibEmail: "", share: true,
+  broker: "", shareNew: customsConsentDefault(), ibEmail: "", share: customsConsentDefault(),
 });
 
 

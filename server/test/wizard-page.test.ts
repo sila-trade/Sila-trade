@@ -4,6 +4,7 @@ import { seed } from "@core/seed";
 import { supplierChoices } from "@core/engine";
 import type { State } from "@core/types";
 import { emptyForm, type WizardForm, wizardModel } from "@core/wizard-page";
+import { customsConsentDefault } from "@core/policy";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The new-file form as data (wizard-page.ts): what each step asks and whether it is answered, from the importer's
@@ -15,6 +16,15 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); });
 const form = (x: Partial<WizardForm>): WizardForm => ({ ...emptyForm(), ...x });
 const LAMPS = "853952000001";
+
+describe("the consent to send the files to customs before arrival (audit t3-05, t2-06)", () => {
+  it("is one rule: given unless unticked (the owner, 21 December), and a file's no stays its no", () => {
+    expect(emptyForm()).toMatchObject({ share: true, shareNew: true });
+    expect(customsConsentDefault()).toBe(true);
+    expect(customsConsentDefault({ customs: { declined: true } } as never)).toBe(false);
+    expect(customsConsentDefault({ customs: {} } as never)).toBe(true);
+  });
+});
 
 describe("the new-file form's steps", () => {
   it("each step is answered only once what it asks is given", () => {

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Fingerprint, KeyRound, LoaderCircle, Mail, PenLine, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
 import { type Bi, initialsOf } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
@@ -36,6 +36,9 @@ type Props = {
   act: { name: string; subject?: string };
   /** a document signed and sent: the signer certifies what it states is accurate, in the statement it signs */
   certify?: boolean;
+  /** a choice the signer makes before signing, shown above what is signed (its value is among the fields): the importer's
+   * consent to send its files to customs before arrival (audit t2-06) */
+  choice?: ReactNode;
 };
 
 
@@ -55,7 +58,7 @@ export function SignDrawer(props: Props) {
   return props.open ? <Layer><Panel {...props} /></Layer> : null;
 }
 
-function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act, certify }: Props) {
+function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act, certify, choice }: Props) {
   const say = useSay();
   const { t, L, lang } = useT();
   const me = useMe();
@@ -206,6 +209,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {phase === "idle" && (
             <>
+              {choice}
               <dl className="overflow-hidden rounded-xl border border-line bg-surface-solid/80">
                 {fields.map((f, i) => (
                   <div key={`${f.label}-${i}`} className="grid grid-cols-[7.5rem_1fr] gap-3 border-b border-line px-4 py-2.5 last:border-b-0 sm:grid-cols-[8.5rem_1fr]">

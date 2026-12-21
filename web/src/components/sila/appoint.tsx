@@ -8,7 +8,7 @@ import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import type { Bi } from "@/lib/i18n";
 import { appointBroker, endMandate } from "@/lib/sila/store";
-import { appointsBroker, canEndMandate } from "@/lib/sila/policy";
+import { appointsBroker, canEndMandate, customsConsentDefault } from "@/lib/sila/policy";
 
 // a brokerage's requests (requests-card.ts)
 export { invitationsOf, requestsOf, shipmentsAskedOf } from "@/lib/sila/requests-card";
@@ -38,7 +38,7 @@ export function AppointButton({ me, broker, className }: { me: Me; broker: strin
   const o = me.st.orgs[broker];
   const files = waitingFor(me, broker);
   // whether files through this broker go to customs before arrival is the importer's choice, made before it signs
-  const [share, setShare] = useState(true);
+  const [share, setShare] = useState(customsConsentDefault());
   if (!appointsBroker(me.st, me.actor)) return null;
   return (
     <>

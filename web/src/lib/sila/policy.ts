@@ -14,6 +14,7 @@ import { certsToBank, originalsOwed } from "./originals";
 import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblOnRegister, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc, titleWithImporter } from "./bills";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Payment, Perm, Person, Shipment, State, Verification } from "./types";
+import { customsDeclined } from "./declared";
 import { financeable, OUTSIDE_BANKS, throughBanks } from "./types";
 import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
@@ -1392,3 +1393,11 @@ export function papersMissing(st: Pick<State, "orgs" | "papers" | "docs">, org: 
 export const setsSending = (st: St, a: Actor, importer: string) => importer === a.org || clientOffSila(st, importer);
 /** The importer, or its broker running the file for it, names the supplier on a file opened without one. */
 export const canNameSupplier = (st: St, a: Actor, s: Shipment) => onImporterSide(s, a.org) && !!person(st, a);
+
+/**
+ * The importer's consent to send its files to customs before the goods arrive, as every way of giving a broker its files
+ * first offers it (the wizard, an appointment, the partners page, a broker changed on a file): given unless unticked (the
+ * owner, 21 December: "Default consent"; Electronic Transactions Law 20/2014 Art. 32, consent to an electronic exchange),
+ * and on a file where the importer said no, its no. One rule, read by every path (audit t3-05, t2-06, t1-26).
+ */
+export const customsConsentDefault = (s?: Pick<Shipment, "customs">) => !(s && customsDeclined(s));
