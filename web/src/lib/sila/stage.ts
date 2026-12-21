@@ -33,6 +33,9 @@ export const orderOf = (s: Pick<Shipment, "order" | "exporter" | "events" | "cre
 };
 /** The supplier's answer to the order: accepted or declined (none yet: undefined). */
 export const orderAnswer = (s: Pick<Shipment, "order" | "exporter" | "events" | "createdAt">) => orderOf(s)?.answer;
+/** The supplier declined the order, and the file is still open: its status says so, whatever documents are in (A to Z
+ * audit t3-28: the header read "Collecting documents" above the declined order). */
+export const orderDeclined = (s: Pick<Shipment, "order" | "exporter" | "events" | "createdAt" | "cancelled">) => !s.cancelled && orderAnswer(s) === "declined";
 /** A change to the accepted order the importer's side put to the supplier, while the supplier hasn't answered it. */
 export const orderChange = (s: Pick<Shipment, "order" | "exporter" | "events" | "createdAt">) => orderOf(s)?.change;
 /** A supplier answered an order on this file, whichever supplier it was (the file is no longer untouched). */

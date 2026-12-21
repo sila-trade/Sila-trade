@@ -784,7 +784,7 @@ export const MESSAGES = {
   "lead.planOf.50": { en: "Waiting for {name} to correct the file", ar: "بانتظار تصحيح {name} للملف", p: { name: "org" } },
   "lead.planOf.51": { en: "You declined this order on {day}", ar: "اعتذرتم عن هذا الطلب في {day}", p: { day: "date" } },
   "lead.planOf.52": { en: "Nothing more is needed from you on it.", ar: "لا شيء مطلوب منكم عليه بعد الآن." },
-  "lead.planOf.54": { en: "Name another supplier for this file, or cancel it.", ar: "سمّوا مورّداً آخر لهذا الملف، أو ألغوه." },
+  "lead.planOf.54": { en: "Name another supplier for this file, or close it.", ar: "سمّوا مورّداً آخر لهذا الملف، أو أغلقوه." },
   "lead.planOf.55": { en: "Name another supplier", ar: "سمّوا مورّداً آخر" },
   "lead.planOf.58": { en: "Name another supplier for this file, or close it. The new supplier is asked for its documents.", ar: "سمّوا مورّداً آخر لهذا الملف أو أغلقوه، فتُطلب مستندات الملف من المورد الجديد." },
   "lead.planOf.61": { en: "Name another supplier for this file or cancel it, or wait until Sila reinstates the supplier.", ar: "سمّوا مورّداً آخر لهذا الملف أو ألغوه، أو انتظروا حتى تعيد صلة تفعيل المورد." },

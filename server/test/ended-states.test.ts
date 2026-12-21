@@ -8,6 +8,7 @@ import { seed } from "@core/seed";
 import type { Me, Shipment, State } from "@core/types";
 import { viewFor } from "@core/view";
 import { brokerNextStep } from "@core/broker-words";
+import { fileBadge } from "@core/list-page";
 import { renderBi } from "@core/msg";
 import { leadWords } from "@core/workflow/act-words";
 import { FORM } from "./form";
@@ -115,5 +116,25 @@ describe("a collection returned to the seller unpaid, as the importer's broker r
     expect(() => COMMANDS.acceptShipment(st, mirqab, s.id)).toThrow(expect.objectContaining({ code: "collection_over" }));
     COMMANDS.declineShipment(st, mirqab, s.id, "Nothing to declare");
     expect(s.awaitingBroker).toBeUndefined();
+  });
+});
+
+describe("a declined order (t3-28)", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT), fabricate: false }); st = seed(AT); });
+
+  it("the file's status says the order was declined, the lead's verb is the button's, and the broker asked is told", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    const s = st.shipments.find((x) => x.id === id)!;
+    expect(s.awaitingBroker).toBe("mirqab");
+    COMMANDS.answerOrder(st, { org: "ningbo", person: "p-chen" }, id, false, "Out of stock");
+    expect(fileBadge(st, s).text.en).toBe("Order declined");
+    expect(fileBadge(st, s).tone).toBe("bad");
+    expect(leadFor(s)).toMatch(/or close it/);
+    expect(leadFor(s)).not.toMatch(/cancel it/);
+    expect(st.notices.find((n) => n.org === "mirqab" && n.href === "/broker/requests/" && /declined/.test(n.title.en))).toBeDefined();
+    // closed, it reads cancelled, as before
+    COMMANDS.cancelShipment(st, imp, id, "Order declined");
+    expect(fileBadge(st, s).text.en).toBe("Cancelled");
   });
 });

@@ -709,8 +709,13 @@ export const EVENTS = {
     [{ to: x.s.exporter, title: msg("notice.orderSent.1", { importer: { org: x.s.importer, role: true } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "order", act: "order.accept",
       ...(x.clears ? { lines: [renderBi(msg("notice.orderSent.clears"))] } : {}) }],
   /** The order declined: the importer and its broker hear why. */
-  "order.declinedTold": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "broker">; title: Words; body: Words }): EventNotice[] =>
-    [x.s.importer, x.s.broker].filter((o): o is string => !!o && !!st.orgs[o]).map((to) => ({ to, title: x.title, body: x.body, href: "", file: x.s.id, mail: "declined" as const })),
+  "order.declinedTold": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "broker" | "awaitingBroker">; title: Words; body: Words }): EventNotice[] => {
+    // (and the brokerage asked to take the file on, not yet answered: its request is about this order, read from its
+    // requests; A to Z audit t3-28)
+    const asked = !x.s.broker ? brokerAwaited(x.s) : undefined;
+    return [...[x.s.importer, x.s.broker].filter((o): o is string => !!o && !!st.orgs[o]).map((to) => ({ to, title: x.title, body: x.body, href: "", file: x.s.id, mail: "declined" as const })),
+      ...(asked && st.orgs[asked] ? [{ to: asked, title: x.title, body: x.body, href: "/broker/requests/", mail: "declined" as const }] : [])];
+  },
   /** The bank the goods are consigned to released them: the importer, and the carrier's agent (the act table tells it,
    * goods.release), each as it reads it. */
   "goods.releasedByBank": (_st: unknown, x: { s: Shipment; bank: string; ref: string; told: { to: string; how: Bi }[] }): EventNotice[] =>

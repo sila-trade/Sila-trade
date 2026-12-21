@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { waitingOnWords } from "./broker-words";
-import { docOn, ITEM_STATE, OVERDUE, POSTS, STAGE, STAGES, stageName } from "./catalog";
+import { docOn, ITEM_STATE, OVERDUE, POSTS, STAGE, STAGES, stageName, stageTone } from "./catalog";
 import { BANK_DOCS } from "./bank";
 import { amendmentAsked, rowChecked, rowStage, sentBackBy, toSend } from "./rows";
 import { docsWithBank } from "./bank";
@@ -77,7 +77,7 @@ export function fileBadge(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Ship
   }
   const k = stage(s);
   if (k === "ready" && (beingPrepared(s)) && docsWithBank(st as State, s)) return { tone: "info", text: BITS_UI.documentsAtTheBank };
-  return { tone: STAGE[k].tone as Tone, text: stageName(s, k) };
+  return { tone: stageTone(s, k) as Tone, text: stageName(s, k) };
 }
 
 /** A file on a list of files (table.tsx ShipmentTable): its goods, who sends it from where, who receives it where, its
