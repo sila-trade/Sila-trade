@@ -139,3 +139,8 @@ export const currentDocs = (st: Pick<State, "docs">, s: Shipment) => {
   const on = docsOn(s);
   return on.filter((id) => st.docs[id] && !on.some((o) => st.docs[o]?.supersedes === id));
 };
+
+/** The notice a company was told a file was deleted by: a page that no longer finds the file says it was deleted, and by
+ * whom, never "not found" (A to Z audit t2-09). */
+export const deletedNotice = (st: Pick<State, "notices">, org: string, id: string) =>
+  st.notices.find((n) => n.org === org && n.say?.title?.id === "notice.deleteShipment.1" && (n.say.title.p?.file as { code?: string } | undefined)?.code === id);

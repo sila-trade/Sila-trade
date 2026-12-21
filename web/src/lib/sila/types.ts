@@ -994,6 +994,9 @@ export type Shipment = {
   brokerAskedAt?: string;
   /** the last brokerage asked that declined the shipment, with its reason: said on the file until another broker has it */
   brokerDeclined?: { org: string; at: string; reason?: string };
+  /** the broker that came off the file as its appointment ended, when, and the company that ended it: the importer's
+   * lead says so until another broker has the file (A to Z audit t3b-11) */
+  brokerOff?: { org: string; at: string; by: string };
   currency: string;
   /** the Incoterms 2020 rule and its named place ("FOB Ningbo"); the place alone may wait for the supplier's invoice */
   incoterm: string;
@@ -1351,6 +1354,9 @@ export type Mandate = {
    * file of the importer's waits for the broker */
   file?: string;
   declined?: string;
+  /** how it ended, whichever way into it: when, by which company, and the reason given (a broker declining it gives
+   * one); read by both sides' pages, which say it ended instead of "since" (A to Z audit ws2-21, ws2-22) */
+  ended?: { at: string; by: string; reason?: string };
   from: string;
   /** an end date signed before appointments ran until ended; no longer read: no law sets a period */
   until?: string;

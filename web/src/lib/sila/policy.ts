@@ -676,7 +676,10 @@ export const takesDelivery = (st: Pick<State, "orgs"> & Partial<Pick<State, "ban
 /** Deleting the file (opened by mistake or twice, a test): who changes it, while nothing on it has gone to anyone else,
  * and never with an eBL's title on it (the title lives on the registry, with whoever holds it). A cancelled file may go too. */
 export const canDelete = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
-  amends(st, s, a) && (beingPrepared(s)) && !eblOnFile(st, s) && !leftFile(st, s);
+  amends(st, s, a) && (beingPrepared(s)) && !eblOnFile(st, s) && !leftFile(st, s) && !brokerOnFile(s, a);
+/** Another company is the file's broker: it accepted the file, opened it for its client, or was given it, and has worked
+ * on it since, so the file is cancelled for it, never deleted from under it (A to Z audit t2-09, ws2-11). */
+export const brokerOnFile = (s: Shipment, a: Actor) => !!s.broker && s.broker !== a.org;
 /**
  * Closing the file, one action (the owner, 1 November): while nobody else has touched it, it is deleted with everything
  * on it; once someone has, it is cancelled with a reason and stays in everyone's records. Touched: something on it went

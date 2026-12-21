@@ -46,7 +46,9 @@ export function issueDeliveryMsg(st: Pick<State, "orgs" | "docs">, s: Shipment):
 export const issueDeliveryWords = (st: Pick<State, "orgs" | "docs">, s: Shipment): Bi => renderBi(issueDeliveryMsg(st, s), { st });
 
 export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, now: number) {
-  const org = a.org, mine = it.owner === org, isImporter = importerSeat(s, org), brokerIsMe = s.broker === org;
+  // (the importer's rows are the broker's own to act on for a client off Sila, which holds the importer's seat: never
+  // "Waiting for your client" over a row only the broker can move; A to Z audit t5-07)
+  const org = a.org, isImporter = importerSeat(s, org), mine = it.owner === org || (it.owner === s.importer && isImporter), brokerIsMe = s.broker === org;
   const ownerName = mine ? catalogued("deskCard.t3") : st.orgs[it.owner]?.short ?? b("", "");
   const later = notYet(st, s, it, now), open = isOpen(it), from = availableFrom(it, s);
   // made from another document that isn't in yet (the KUCAS certificate from the inspection report), or an agency's

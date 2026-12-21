@@ -262,6 +262,9 @@ const fits = (t: DocType, d: Pick<Doc, "type">) => answers(t, d.type);
 /** Transport documents, any of which answers a credit's call for one; and an insurance policy, which answers a call for
  * a certificate, though a certificate never answers a call for the policy (UCP 600, Art. 28(d)). */
 const answers = (t: DocType, have: DocType) => have === t || (TRANSPORT.includes(t) && TRANSPORT.includes(have)) || (t === "INSCERT" && have === "INSPOL");
+/** Whether a row's document reaches the bank: one its credit or its collection calls for (URC 522 Art. 4(b)(iii)). A
+ * bank's page names only these, and only the companies owing them (A to Z audit ws3-04). */
+export const bankGets = (st: Pick<State, "docs">, s: Shipment, i: Pick<ChecklistItem, "type">) => bankCalls(st, s).some((t) => answers(t, i.type));
 /** Whether a document of type `have` answers a call for `t` (exported for the screens that list a credit's calls). */
 export const answersCall = answers;
 
@@ -980,6 +983,22 @@ export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | 
   const ended = acts.includes("delivered") ? "delivered" as const : acts.includes("returned") ? "returned" as const : undefined;
   return { bank: s.bank, ask, ...(ended ? { ended } : {}) };
 }
+
+/**
+ * Under a collection, the documents the goods are declared from went elsewhere: returned to the seller, or released to
+ * another party on its instruction. Neither the importer nor its broker has them, so there is nothing to declare: the
+ * broker's lead, its desk card and its acceptance read it as the importer's lead and the declaration sheet do (URC 522
+ * Art. 26; A to Z audit t4-05).
+ */
+export const docsGoneAway = (st: Parameters<typeof docsWithBank>[0], s: Parameters<typeof docsWithBank>[1]) => {
+  const w = s.payment === "cad" ? docsWithBank(st, s) : undefined;
+  return w?.ended ? { ended: w.ended, ask: w.ask, ...(w.bank ? { bank: w.bank } : {}) } : undefined;
+};
+/** Where the documents went, said as the importer's lead says it: "{bank} returned the documents to {seller} unpaid"; a
+ * reader not told which bank (the broker) reads "{importer}'s bank". */
+export const docsGoneMsg = (s: Pick<Shipment, "exporter" | "importer">, g: NonNullable<ReturnType<typeof docsGoneAway>>) =>
+  msg("plan.collection.over", { kind: { key: g.ended }, how: { key: g.ask === "accept" ? "unaccepted" : "unpaid" }, seller: { org: s.exporter },
+    bank: { org: g.bank ?? "", or: g.bank ? msg("part.bank") : msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }) } });
 
 /** Whether a set is before its bank: the originals to receive, or its next act to record. */
 export function bankOpen(s: Parameters<typeof nextActs>[0], set: Parameters<typeof nextActs>[1], all: Parameters<typeof nextActs>[2] = [], at = nowIso()): boolean {

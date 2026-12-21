@@ -6,11 +6,12 @@ import { clientsOf, stillNeededDocsWords, youOweWords } from "./broker-words";
 import { DOC, HS_NAME } from "./catalog";
 import { filesWords, openFilesWords } from "./count-words";
 import { type CountStage, countStage, DAY, isOpen, owedNow } from "./engine";
-import { BROKER_DESK_UI } from "./broker-ui";
-import type { Me } from "./me";
+import { BROKER_CLIENTS_UI, BROKER_DESK_UI } from "./broker-ui";
+import type { Me } from "./types";
 import { PERIODS } from "./periods";
 import { lineName, lineOf } from "./tariff";
 import { rowDoc, rowDocId } from "./rows";
+import { appointmentEndedOn } from "./org-words";
 
 // A broker's client (broker/clients), as data: its appointment and where it stands, its open files and what they still
 // need, its papers, its usual suppliers and the tariff codes its goods were declared under. The page lays it out, with
@@ -32,7 +33,9 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
     appointed: m ? { tone: mandateTone(m.state),
       // (authorized outside Sila, recorded by the broker: in force as signed; its number and day on the appointment's card)
       label: m.state === "active" && m.outside ? b("Authorized", "مفوَّض") : m.state === "active" ? b("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? b("Waiting for the client's signature", "بانتظار توقيع العميل") : b("Invited", "مدعوّ")) : b("Appointment ended", "انتهى التفويض"),
-      since: b(fmtDate(m.from, "en"), fmtDate(m.from, "ar")),
+      // (ended, whichever way: the day it ended, never "since" the day it began; audit ws2-22)
+      ended: m.state === "ended",
+      since: ((at: string) => b(fmtDate(at, "en"), fmtDate(at, "ar")))(m.state === "ended" ? appointmentEndedOn(m) : m.from),
       ...(m.authorization ? { authorization: renderBi(msg("client.authorization", { no: { code: m.authorization.no }, on: { date: m.authorization.on } })) } : {}) } : undefined,
     invite: m?.state === "pending" && !org.member ? b("Not registered yet. Send it its invitation link:", "لم يسجّل بعد. أرسلوا إليه رابط دعوته:") : undefined,
     open: c.open.length === 0 ? b("No open files", "لا ملفات مفتوحة") : openFilesWords(c.open.length),
@@ -42,6 +45,8 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
     summary: ([[count("problems"), b("to fix", "للتصحيح"), "text-bad"], [owe, youOweWords(owe), "text-warn"], [count("ready"), b("ready to declare", "جاهز للبيان"), "text-ok"],
       [count("collecting"), BROKER_DESK_UI.collecting, "text-fg"], [count("approved"), BROKER_DESK_UI.approved, "text-fg"], [count("declared"), BROKER_DESK_UI.declared, "text-fg"]] as [number, Bi, string][])
       .filter(([n]) => n > 0).map(([n, label, tone]) => ({ data: { n, tone }, label })),
+    // (the client's papers reach its broker while appointed: ended, they went with the appointment, never "none yet")
+    papersNone: m?.state === "ended" ? BROKER_CLIENTS_UI.papersWentWithAppointment : BROKER_CLIENTS_UI.noneYet,
     papers: st.papers.filter((p) => p.org === id).map((p) => {
       const left = p.validUntil ? new Date(p.validUntil).getTime() - now : Infinity;
       return { data: { doc: p.doc, soon: left < PERIODS.paperExpiryWarnDays * DAY }, name: DOC[p.type].short,

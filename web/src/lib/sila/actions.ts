@@ -27,13 +27,13 @@ import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
 import { crNumber, customsCodeNumber, handChecks, isEmail, highOn, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
 import { PERIODS } from "./periods";
-import { actName, actSaid, advanceFirst, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceSum, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionSaid, heldBack, heldOn, importerAsk, inDue, instructionSaid, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortRef, bankActAlso, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
+import { actName, actSaid, advanceFirst, docsGoneAway, docsGoneMsg, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceSum, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionSaid, heldBack, heldOn, importerAsk, inDue, instructionSaid, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortRef, bankActAlso, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
 import type { BriefFigures } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { setsCustomsDetails, canAssignClient, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain } from "./policy";
+import { setsCustomsDetails, canAssignClient, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile } from "./policy";
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSetSaid, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -51,7 +51,7 @@ import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack, stillToCome } f
 import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
 import { type Acts, actsNow, fromRow } from "./workflow/acts";
 import { deskWork } from "./conformity";
-import { isCancelled, orderAwaited } from "./stage";
+import { brokerAwaited, isCancelled, orderAwaited } from "./stage";
 import { bankReleaseOf, holdingBank, presentedOn } from "./money";
 import { adviceNoticeWords, answerNoticeWords, collectingBankSaid, releaseHow } from "./bank-words";
 import { actNotices, eblMoved, originalsVia } from "./workflow/act-words";
@@ -1173,7 +1173,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     catalogued("refuse.clientOpens"));
   // (the broker opening it is the file's broker, under the appointment that lets it open the file)
   if (importer !== a.org) d = { ...d, broker: a.org };
-  need(opensOn(st, importer, d), "client_off_sila", renderBi(msg("refuse.clientOffSila", { bl: { docType: "BL", a: true }, telex: { docType: "TELEX", a: true }, swb: { docType: "SWB", short: true, a: true } })));
+  need(opensOn(st, importer, d), "client_off_sila", renderBi(msg("refuse.clientOffSila", { lc: { docType: "LC" }, ebl: { docType: "EBL" }, bl: { docType: "BL", a: true }, telex: { docType: "TELEX", a: true }, swb: { docType: "SWB", short: true, a: true } })));
   // (whether the documents go on by themselves is the importer's choice: the broker makes it only for a client off Sila)
   need(!d.autoRelease || setsSending(st, a, importer), "not_yours", catalogued("refuse.notYours.3"));
   // registering is finished once the company's papers are on its account: the importer's, and a broker's opening it
@@ -3384,11 +3384,14 @@ export function deleteShipment(st: State, a: Actor, shipId: string) {
   need(amends(st, s, a), "not_importer", catalogued("refuse.notImporter.3"));
   need(s.declaration.state === "not_ready" || s.declaration.state === "draft", "declared", catalogued("refuse.declared"));
   need(!leftFile(st, s), "documents_out", catalogued("refuse.documentsOut"));
+  needSaid(!brokerOnFile(s, a), "broker_on_file", msg("refuse.brokerOnFile", { broker: { org: s.broker ?? "" } }), { st });
   need(canDelete(st, s, a), "title_on_file", catalogued("refuse.titleOnFile"));
   const id = s.id;
   // the companies told (those working in Sila, besides whoever deletes it; a party on a link has nothing left to open);
   // customs never: a file that reached it is cancelled, never deleted
-  const told = [...new Set([...partiesOf(s), s.bank, s.sellerBank].filter((x): x is string => !!x && x !== a.org && !!st.orgs[x] && !byLink(st, x)))];
+  // (the brokerage only asked to take it on too: the request leaves its list, and its page says the file was deleted;
+  // audit t2-09)
+  const told = [...new Set([...partiesOf(s), s.bank, s.sellerBank, brokerAwaited(s)].filter((x): x is string => !!x && x !== a.org && !!st.orgs[x] && !byLink(st, x)))];
   const others = sharing(st, s);
   const gone = removeFile(st, s);
   tell(st, "file.deleted", { id, told: [...told], by: a.org, part: a.org === s.broker ? "broker" : "importer" });
@@ -3615,7 +3618,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   // nothing (once it has, the sale is a file of its own)
   // (a client off Sila: its file stays outside the banks and paper, whatever is corrected: policy.ts opensOn)
   need(opensOn(st, s.importer, { payment: c.payment ?? s.payment, billKind: c.billKind ?? s.billKind }), "client_off_sila",
-    renderBi(msg("refuse.clientOffSila", { bl: { docType: "BL", a: true }, telex: { docType: "TELEX", a: true }, swb: { docType: "SWB", short: true, a: true } })));
+    renderBi(msg("refuse.clientOffSila", { lc: { docType: "LC" }, ebl: { docType: "EBL" }, bl: { docType: "BL", a: true }, telex: { docType: "TELEX", a: true }, swb: { docType: "SWB", short: true, a: true } })));
   need(!c.payment || c.payment === "ncv" || s.payment !== "ncv" || untouched(s, s.exporter), "ncv_sent", catalogued("policy.t2"));
   // a further shipment under a credit already issued: the importer's own, with its bank
   need(!c.credit || importerSeat(s, a.org), "importer_draws", renderBi(msg("refuse.importerDraws", { lc: { docType: "LC", of: "it" } })));
@@ -5676,11 +5679,12 @@ export function acceptAppointment(st: State, a: Actor, importer: string) {
 export function declineAppointment(st: State, a: Actor, importer: string, reason?: string) {
   need(canAnswerAppointment(st, a, importer), "not_asked", catalogued("refuse.notAsked.4"));
   const m = st.mandates.find((x) => x.importer === importer && x.broker === a.org && x.state === "requested")!;
+  const why = reason?.trim();
   m.state = "ended";
   m.declined = now();
+  m.ended = { at: m.declined, by: a.org, ...(why ? { reason: why.slice(0, 500) } : {}) };
   const files = askedFiles(st, importer, a.org);
   offRequests(st, files.map((x) => x.id));
-  const why = reason?.trim();
   for (const s of files) {
     delete s.awaitingBroker;
     delete s.brokerAskedAt;
@@ -5706,6 +5710,10 @@ function askBroker(st: State, a: Actor, s: Shipment, broker: string) {
 export function acceptShipment(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(canAnswerShipment(st, a, s), "not_asked", catalogued("refuse.notAsked.5"));
+  // (the collection ended with the documents away from the importer: nothing to declare, so nothing to take on; it may
+  // still decline; URC 522 Art. 26, audit t4-05)
+  const gone = docsGoneAway(st, s);
+  if (gone) needSaid(false, "collection_over", msg("refuse.collectionOver", { what: { msg: docsGoneMsg(s, gone) }, imp: { org: s.importer } }), { st, s });
   needPapers(st, a.org);
   const was = s.broker;
   offRequests(st, [s.id]);
@@ -5774,6 +5782,7 @@ function attachAppointment(st: State, s: Shipment, broker: string) {
 /** A file goes to its broker: what the one before owed on it moves to them, and a copy of its appointment in force is the file's paper. */
 function giveToBroker(st: State, s: Shipment, broker: string) {
   delete s.brokerDeclined;
+  delete s.brokerOff;
   // the declaration another brokerage prepared or approved was its act under its appointment: the new broker prepares
   // its own (Common Customs Law Art. 110-111; audit CR8-001)
   if (s.broker && s.broker !== broker && (s.declaration.state === "draft" || s.declaration.state === "approved")) {
@@ -6021,7 +6030,7 @@ export function endMandate(st: State, a: Actor, id: string) {
   // one nobody signed yet is withdrawn: it never appointed anyone (the files waiting for the brokerage to register and
   // accept them wait for another broker, brokerOff)
   if (m.state === "pending") {
-    brokerOff(st, m.importer, m.broker);
+    brokerOff(st, m.importer, m.broker, false, a.org);
     st.mandates = st.mandates.filter((x) => x.id !== id);
     audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.1", { broker: { org: m.broker } }), { st }));
     return;
@@ -6031,9 +6040,10 @@ export function endMandate(st: State, a: Actor, id: string) {
   const left = st.orgs[m.importer]?.member ? [] : st.shipments.filter((x) => x.importer === m.importer && x.broker === m.broker && !x.cancelled && !isDeclared(x));
   needSaid(!left.length, "client_files_open", msg("refuse.clientFilesOpen", { client: { org: m.importer }, n: { n: left.length } }), { st });
   m.state = "ended";
+  m.ended = { at: now(), by: a.org };
   // (an approved declaration not filed yet comes off too: the appointment it was approved under no longer authorises its
   // filing, audit FL-02; a company closing keeps its approved declarations to file, OD-18, closeCompany)
-  brokerOff(st, m.importer, m.broker, true);
+  brokerOff(st, m.importer, m.broker, true, a.org);
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.2", { doc: { docType: "MANDATE" }, id: { code: `${id}` } })));
   // the other side is told, by e-mail too: an importer, to name another broker for its files not yet declared (manual
   // run E2: the brokerage ended it, the importer's files lost their broker, and the importer heard of it only in Sila)
@@ -6045,12 +6055,15 @@ export function endMandate(st: State, a: Actor, id: string) {
  * files not yet declared, what it held goes back to the importer, and each file waits for a broker again. `approved`: the
  * files whose declaration is approved and not filed yet too (the importer or the broker ended the appointment).
  */
-function brokerOff(st: State, importer: string, broker: string, approved = false) {
+function brokerOff(st: State, importer: string, broker: string, approved = false, by?: string) {
+  // (the files say who ended the appointment, and when, until another broker has them: audit t3b-11)
+  const ended = by ? { org: broker, at: now(), by } : undefined;
   // (and the files that asked it and wait for its answer, or for it to register: each waits for another broker, told so
   // as the files it took are; manual run E2, the brokerage ended it while a file waited for it, which lost its broker
   // with nothing on the file or to the importer)
   for (const s of st.shipments.filter((x) => x.importer === importer && x.awaitingBroker === broker && x.broker !== broker && !x.cancelled && !isDeclared(x))) {
     delete s.awaitingBroker; delete s.brokerAskedAt;
+    if (ended) s.brokerOff = ended;
     addEvent(s, now(), renderBi(msg("history.brokerOff.asked", { broker: { org: broker } }), { st }), SILA);
     tell(st, "broker.off", { s, broker });
   }
@@ -6060,6 +6073,7 @@ function brokerOff(st: State, importer: string, broker: string, approved = false
       else if (it.owner === broker && isOpen(it)) it.owner = importer;
     }
     delete s.broker;
+    if (ended) s.brokerOff = ended;
     addEvent(s, now(), renderBi(msg("history.brokerOff.1", { broker: { org: broker } }), { st }), SILA);
     // the declaration its people prepared was an act under the appointment: it doesn't pass to the next broker, which
     // is appointed as the first was and prepares its own (History keeps who prepared this one)

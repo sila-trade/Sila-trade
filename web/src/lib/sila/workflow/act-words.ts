@@ -5,7 +5,7 @@ import { agencyDecidesSaid } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, customsAt, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType, billType, termsWords } from "../catalog";
-import { askVsInvoice, dealView, eucp, goodsInstructionSaid, originalsLast, type OriginalsStep, adviceSum, chargesOnImporter, creditNames, creditOf, financedBy, refIn, heldOn, shortAsked, shortRef, bankActAlso, shortSentOf, instructionSaid, payBySaid, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered, actSaid, disposalSaid } from "../bank";
+import { askVsInvoice, bankGets, dealView, eucp, goodsInstructionSaid, originalsLast, type OriginalsStep, adviceSum, chargesOnImporter, creditNames, creditOf, docsGoneAway, docsGoneMsg, financedBy, refIn, heldOn, shortAsked, shortRef, bankActAlso, shortSentOf, instructionSaid, payBySaid, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered, actSaid, disposalSaid } from "../bank";
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, askVsInvoiceSaid, collectingBankSaid, creditRequestSaid, heldNextSaid, releaseHow, tenorOff } from "../bank-words";
 import { fileTitled } from "../titles";
@@ -24,7 +24,7 @@ import { arFem, lowerFirst, upperFirst } from "../../i18n";
 import { versionChanges } from "../doc-words";
 import { collectsAtPremises, modeTerms, termOf } from "../mode-words";
 import { certBody, originalsOwed, originalsWhat, originalsWhatList, sentSet } from "../originals";
-import { brokerAwaited, brokerDeclinedOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
+import { brokerAwaited, brokerDeclinedOf, brokerOffOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
@@ -373,6 +373,14 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
       kind: { key: s.collection === "da" ? "da" : "other" }, payBy: { msg: payBySaid(adv.payBy) }, ebl: { key: ebl ? "yes" : "no" },
       line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: adviceSum(adv), by: { msg: payBySaid(adv.payBy) }, bank: { org: "", or: msg("part.bank") } }) },
       charges: { key: chargesOnImporter(s, x) ? "yes" : "no" }, vs: { msg: askVsInvoiceSaid(st, s, x, "importer") } }); },
+  // (the importer refused, on the file, to pay, to accept the draft, or to pay it at maturity: its refusal and reason on the
+  // bank's step that records the documents unpaid, as the seller reads them under its own; URC 522 Art. 26(c)(i), audit
+  // ws3-14)
+  "collection.unpaid": (st, s) => { const x = setAtBank(st, s); if (!x) return undefined;
+    const said = onDraft(x) ? maturityAnswer(x) : x.drawee; if (!said || said.pay) return undefined;
+    const why = (said.reason ?? "").trim().replace(/[.。\s]+$/, "");
+    return msg("plan.unpaid.refused", { kind: { key: onDraft(x) ? "maturity" : s.collection === "da" ? "accept" : "other" }, imp: { org: s.importer }, day: { date: said.at },
+      hasReason: { key: why ? "yes" : "no" }, reason: { text: { en: why, ar: why } } }); },
   // (the collection unpaid, or the draft not accepted or unpaid at maturity: what the bank recorded, the importer's reason,
   // what the seller may instruct, and the day the bank may return them without its word; URC 522 Art. 26(c)(iii))
   "unpaid.instruct": (st, s) => { const x = setAtBank(st, s), a = x ? unpaidAdvice(x) : undefined; if (!x || !a) return undefined;
@@ -690,7 +698,14 @@ function goodsHeld(st: St, s: Shipment, org: string, w: LeadWords): LeadWords | 
  */
 function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: ReturnType<typeof leadAct>): LeadWords | undefined {
   // (a file closed since says only that it is closed)
-  if (s.payment !== "cad" || (!importerSeat(s, org) && org !== s.exporter) || isCancelled(s)) return undefined;
+  if (s.payment !== "cad" || isCancelled(s)) return undefined;
+  // (the importer's broker: the documents gone elsewhere, nothing to declare, said as the importer's lead says where they
+  // went; never "waiting for your client to send you the documents"; URC 522 Art. 26, audit t4-05)
+  if (org === s.broker && !importerSeat(s, org)) {
+    const g = docsGoneAway(st, s);
+    return g ? { tone: "wait", title: docsGoneMsg(s, g), body: msg("lead.collectionOver.broker", { imp: { org: s.importer } }) } : undefined;
+  }
+  if (!importerSeat(s, org) && org !== s.exporter) return undefined;
   if (!(w.tone === "wait" || w.tone === "done" || (l.tone === "do" && l.act.act.id === "file.close"))) return undefined;
   const x = setAtBank(st, s), acts = x ? actsOf(x) ?? [] : [], last = acts.at(-1);
   if (!x || !last) return undefined;
@@ -822,7 +837,10 @@ const owedNow = (acts: ActNow[], owner: string) => acts.filter((a) => a.org === 
  */
 function owed(st: St, s: Shipment, org: string, owner: string, now: number): { lines: Msg[]; last: Msg } | undefined {
   const acts = actsNow(st, s, now), rowOf = (a: ActNow) => (a.row ? s.checklist.find((i) => i.key === a.row) : undefined);
-  const theirs = owedNow(acts, owner).map(rowOf).filter((i): i is ChecklistItem => !!i).sort(byDue);
+  // (a bank reads what reaches it: the documents its credit or its collection calls for, and of the others waited on only
+  // those owing it some; never an agency's certificate, nor the importer's own wait; URC 522 Art. 4(b)(iii), audit ws3-04)
+  const bankReads = st.orgs?.[org]?.kind === "bank", reaches = (i: ChecklistItem | undefined) => !!i && (!bankReads || bankGets(st as never, s, i));
+  const theirs = owedNow(acts, owner).map(rowOf).filter((i): i is ChecklistItem => reaches(i)).sort(byDue);
   if (!theirs.length) return undefined;
   // (a document with no day of its own: due before the goods ship or arrive, within the free time, or needed now)
   const when = (m: ChecklistItem["due"]) => momentPassed(s, m, now) ? msg("lead.planOf.892", { start: { key: "no" }, m: { key: m === "before_shipping" ? "ship" : m === "before_arrival" ? "arrive" : "other" } })
@@ -850,7 +868,7 @@ function owed(st: St, s: Shipment, org: string, owner: string, now: number): { l
   // (the others waited on, past whoever the heading names: the owner, and a company it sends documents for, "Waiting for
   // Ningbo Ocean Link to send the certificate for Najd Food", never "Also waiting for … Najd Food" under it)
   const named = [owner, org, ...handedFor(s, owner)];
-  const rest = [...new Set(acts.filter((a) => a.state === "open" && !!a.row && !a.offline && !!a.org && !named.includes(a.org)).map((a) => a.org!))];
+  const rest = [...new Set(acts.filter((a) => a.state === "open" && !!a.row && !a.offline && !!a.org && !named.includes(a.org) && reaches(rowOf(a))).map((a) => a.org!))];
   const reminded = remindedToday(st.requests, s, owner, now), asked = askedRecently(st.requests, s, owner, now);
   const canRemind = (importerSeat(s, org) || org === s.broker) && theirs.some((i) => isDueSoon(i, now)) && !reminded && !asked && remindable(st as never, s, owner);
   return { lines: [...(first ? [first] : []), ...back, ...asking(st, s, org, owner, now), ...(rest.length ? [msg("plan.alsoWaiting", { orgs: { list: rest.map((o) => ({ org: o })) } })] : [])],
@@ -1093,7 +1111,12 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
       // nowhere: the full walks, 10 December)
       const awaited = brokerAwaited(s);
       if (appoint && importerSeat(s, org) && l.act.state === "open" && awaited && awaited !== s.broker && st.orgs?.[awaited]?.member)
-        return { tone: "do", title: actMsg(s, l.act, "do", st), body: msg("fileWords.brokerLineWords.2", { awaited: { org: awaited } }) }; }
+        return { tone: "do", title: actMsg(s, l.act, "do", st), body: msg("fileWords.brokerLineWords.2", { awaited: { org: awaited } }) };
+      // (its broker came off it as the appointment ended: who ended it and when lead the choice of another, never the
+      // plain "appoint your broker" of a file that never had one; audit t3b-11)
+      const off = brokerOffOf(s);
+      if (off && appoint && importerSeat(s, org) && l.act.state === "open" && !awaited && !s.broker)
+        return { tone: "do", title: msg(off.by === off.org ? "lead.brokerOff.ended" : "lead.brokerOff.endedByYou", { broker: { org: off.org }, at: { date: off.at } }), body: msg("lead.planOf.685") }; }
     // (its last surrender refused, its charges unpaid or a hold: who refused it and why lead, then the surrender again, to
     // the same company once put right; R22e)
     if (l.act.act.id === "ebl.surrender") { const last = lastEblStep(eblHeldDoc(st, s, org), "surrendered");
@@ -1774,8 +1797,11 @@ export function actNotices(st: St & Pick<State, "mandates">, file: Shipment, bef
       // (those who follow it, and for a document every party on the file that sees it)
       const tells = quiet ? [] : (a.act.tells ?? []).map((r) => (r === "customs" ? (atCustoms(s) ? CUSTOMS : undefined) : orgIn(s, r))).filter((x): x is string => !!x);
       const seers = doc && !quiet ? namedParties(s).filter((o) => seesDoc(st, s, o, doc)) : [];
+      // (a brokerage only asked to take the file on hears its request alone, never the file's progress: it isn't on the
+      // file until it accepts; A to Z audit t4-14, "accepted the purchase order" mailed to a broker that hadn't)
+      const onlyAsked = (o: string) => o === brokerAwaited(s) && o !== s.broker;
       for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional || quiet ? [] : [s.importer]), ...tells, ...seers]))
-        if (to !== w.org && to !== by && (!doc || seesDoc(st, s, to, doc))) {
+        if (to !== w.org && to !== by && !onlyAsked(to) && (!doc || seesDoc(st, s, to, doc))) {
           // (customs' desk is where a post's files are: no e-mail)
           const f = row ? sentForm(s, st, to, w.org ?? by ?? s.importer, row) : DONE[a.act.id]?.(s, st, to, w.org ?? by ?? s.importer, now), mail = to === CUSTOMS ? undefined : "update" as const;
           if (f === null) continue;

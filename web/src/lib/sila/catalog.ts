@@ -215,9 +215,13 @@ export const STAGE: Record<Stage, { label: Bi; tone: Tone; hint: Bi }> = {
 export const STAGES: Stage[] = ["collecting", "problems", "ready"];
 /** A stage by its name, the declaration's by what has happened: approved by the licensed broker until it is filed in
  * MicroClear, declared once it is. */
-export const stageName = (s: Pick<Shipment, "declaration">, k: Stage): Bi =>
+/** A stage's tone, as its name reads: a declined order is a problem to resolve (t3-28). */
+export const stageTone = (s: Pick<Shipment, "order" | "exporter" | "events" | "createdAt" | "cancelled">, k: Stage): Tone => (k !== "declared" && orderDeclined(s) ? "bad" : STAGE[k].tone);
+export const stageName = (s: Pick<Shipment, "declaration" | "order" | "exporter" | "events" | "createdAt" | "cancelled">, k: Stage): Bi =>
   // (closed after the filing, never released: the goods weren't cleared; audit SCN-003)
   k === "cancelled" && filedInCustoms(s) && !releaseOf(s) ? b("Closed, not cleared by customs", "أُغلق، ولم تُفرج عنه الجمارك")
+    // (the supplier declined the order: the file waits on another supplier or its closing, not on documents; t3-28)
+    : k !== "declared" && orderDeclined(s) ? ORDER_DECLINED
     : k === "declared" && releaseOf(s) ? b("Released", "أُفرج عنها")
     : k === "declared" && declStage(s) !== "approved" ? b("Declared", "قُدّم البيان") : STAGE[k].label;
 
@@ -306,6 +310,8 @@ export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice,
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
 import { fromQuestion, questionAnswer, questionThread } from "./rows";
 import { declStage, filedInCustoms, releaseOf } from "./declared";
+import { orderDeclined } from "./stage";
+const ORDER_DECLINED = b("Order declined", "اعتذر المورد عن الطلب");
 import { financingGranted, financingKind, financingShown } from "./money";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */

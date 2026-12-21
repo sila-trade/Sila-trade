@@ -3,7 +3,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { itemsNamed } from "./catalog";
 import { agentPartOf, beingPrepared, cmpDate, declarationOf, declStage, isActionable, isOpen, owedNow, releaseOf, stage } from "./engine";
-import { docsWithBank } from "./bank";
+import { docsGoneAway, docsGoneMsg, docsWithBank } from "./bank";
 import type { Mandate, Me, Shipment, State } from "./types";
 import { sentBack } from "./rows";
 import { openFor } from "./policy";
@@ -108,6 +108,8 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
   if (k === "declared") return releaseOf(s) ? { text: catalogued("lead.planOf.476"), tone: "ok" }
     : d.tempNo ? { text: renderBi(msg("broker.brokerNextStep.1", { tempNo: { code: `${d.tempNo}` } })), tone: "mark" }
     : { text: catalogued("brokerWords.t7"), tone: "mark" };
+  // (the documents gone elsewhere through the banks: nothing to declare, the card says where they went; audit t4-05)
+  { const g = k !== "cancelled" ? docsGoneAway(st, s) : undefined; if (g) return { text: renderBi(docsGoneMsg(s, g), { st }), tone: "neutral" }; }
   if (k === "ready") {
     // paid for through the banks: approved once the importer's bank releases the documents to it
     const bank = docsWithBank(st, s);
