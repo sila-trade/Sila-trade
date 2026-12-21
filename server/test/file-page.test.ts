@@ -552,7 +552,8 @@ describe("the credit's bank before anything is presented to it (D472, run L12 on
     const { lead, page, twice } = bankPage(id, bank);
     const card = page.find((x) => x.id === "the documents coming to the bank");
     expect(card?.shown).toBe(true);
-    expect(card!.line!.en).toMatch(/^0 of 2 in\. .+ documents reach you as each comes in\. With the last, they are presented to you/);
+    // (a paper credit under UCP 600: the originals are the presentation, never the last scan; audit t4-07)
+    expect(card!.line!.en).toMatch(/^0 of 2 in\. .+ documents reach you as each comes in\. These are copies: the originals are the presentation/);
     expect(lead.body?.en ?? "").not.toMatch(/presented|as each comes in/);
     expect(lead.body?.ar ?? "").not.toMatch(/تُقدَّم|تباعاً/);
     expect(twice).toEqual([]);
