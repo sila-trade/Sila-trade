@@ -3,10 +3,10 @@ import { spelled } from "./spell";
 import { listBi, lowerFirst, upperFirst, type Bi } from "../i18n";
 import { agencyChecks, agencyLines, measuresFor, measureText, needsBooking, pathName, riskByType, suggestPath, type Reason } from "./agency";
 import { authority, type BodyId, bodyName, bodyShort, type Cite, DESKS } from "./law";
-import { HALAL_HS, onList } from "./catalog";
-import { GROUPS, type Group, type TestItem } from "./regulation";
+import { DOC, HALAL_HS, onList } from "./catalog";
+import { docsAsked, GROUPS, type Group, type TestItem } from "./regulation";
 import { testShort } from "./regulation/tests";
-import { dotted, tariffNamed } from "./tariff";
+import { dotted, lineOf, tariffNamed } from "./tariff";
 import type { AgencyPath, AgencyResult, Line, Org, Shipment, State } from "./types";
 import { catalogued } from "./catalogued";
 
@@ -69,7 +69,8 @@ export function acceptedFor(group: Group, lines: Line[]): Bi[] {
       ...(lines.some((l) => halalGoods(l.hs)) ? [renderBi(msg("diligence.paperNamed", { doc: { docType: "HALAL", a: true } }))] : []),
       catalogued("conformity.t8"),
     ];
-    case "law": return group.accepts ?? [];
+    // (a body's own law: the documents its requirements ask of these goods, as its desk takes them; audit t7-04)
+    case "law": return group.accepts ?? docsAsked(group.agency, lines.flatMap((l) => { const k = lineOf(l.hs); return k ? [k] : []; }), {}).map((t) => DOC[t].name);
   }
 }
 

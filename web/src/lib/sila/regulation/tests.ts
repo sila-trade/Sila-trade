@@ -122,10 +122,42 @@ export const GROUPS: Group[] = [
       PESTICIDES,
       LABEL,
     ], inspect: [], sources: [] },
-  { id: "syrups", agency: "pafn", scheme: "food", hs: ["2009", "1702", "2106"], goods: b("Fruit syrups and molasses", "شراب الفاكهة والدبس"),
+  // (molasses by their own lines: date and pomegranate molasses, and cane molasses; the juices of heading 2009 their own
+  // group, and sugars (1702) and food preparations (2106) the general one; audit t6-06)
+  { id: "syrups", agency: "pafn", scheme: "food", hs: ["20098911", "20098912", "20098970", "1703"], goods: b("Molasses", "الدبس"),
     tests: [
       MICRO(b("Yeasts, moulds and the other microbiological limits", "الخمائر والفطريات وبقية الحدود الميكروبيولوجية")),
       METALS(b("Contaminants", "الملوّثات")),
+      LABEL,
+    ], inspect: [], sources: [] },
+  { id: "juices", agency: "pafn", scheme: "food", hs: ["2009"], goods: b("Fruit and vegetable juices", "عصائر الفاكهة والخضروات"),
+    tests: [
+      MICRO(b("Yeasts, moulds and the other microbiological limits", "الخمائر والفطريات وبقية الحدود الميكروبيولوجية")),
+      PESTICIDES,
+      test(b("Patulin, in apple juice", "الباتيولين في عصير التفاح"), r6("2.1", "2.11"), gso("193")),
+      METALS(),
+      LABEL,
+    ], inspect: [], sources: [] },
+  // (the commonest goods outside the named groups, each with its standards' tests rather than the general rules; audit t7-09)
+  { id: "cereals", agency: "pafn", scheme: "food", hs: ["10", "1101", "1102", "1103", "1104"], goods: b("Cereals, rice and flour", "الحبوب والأرز والدقيق"),
+    tests: [
+      test(b("Mycotoxins: aflatoxins, and ochratoxin A in wheat, barley and rye", "السموم الفطرية: الأفلاتوكسينات، والأوكراتوكسين A في القمح والشعير والجاودار"), r6("2.1", "2.11"), gso("193")),
+      test(b("Inorganic arsenic and cadmium, in rice", "الزرنيخ غير العضوي والكادميوم في الأرز"), r6("2.11"), gso("193")),
+      PESTICIDES,
+      test(b("Insects, larvae and foreign matter, within the limits set for grains", "الحشرات واليرقات والمواد الغريبة، في الحدود المقررة للحبوب"), r6("3")),
+      LABEL,
+    ], inspect: [], sources: [] },
+  { id: "oils", agency: "pafn", scheme: "food", hs: ["1507", "1508", "1509", "1510", "1511", "1512", "1513", "1514", "1515", "1516", "1517"], goods: b("Edible oils and fats", "الزيوت والدهون الصالحة للأكل"),
+    tests: [
+      test(b("Rancidity: acidity and peroxide value", "التزنخ: الحموضة ورقم البيروكسيد"), r6("3")),
+      METALS(b("Lead and arsenic", "الرصاص والزرنيخ")),
+      PESTICIDES,
+      LABEL,
+    ], inspect: [], sources: [] },
+  { id: "drinks", agency: "pafn", scheme: "food", hs: ["2201", "2202"], goods: b("Water and soft drinks", "المياه والمشروبات غير الكحولية"),
+    tests: [
+      MICRO(),
+      METALS(b("Lead, and tin in canned drinks", "الرصاص، والقصدير في المشروبات المعلبة")),
       LABEL,
     ], inspect: [], sources: [] },
   // any other food PAFN releases: the general rules
@@ -185,6 +217,12 @@ export const GROUPS: Group[] = [
       { what: b("Yield and tensile strength, elongation; bend test for reinforcing bars", "حد الخضوع ومقاومة الشد والاستطالة، واختبار الثني لقضبان التسليح"), basis: "Mill certificate" },
       { what: b("Dimensions, mass per metre and tolerances", "الأبعاد والكتلة لكل متر والتفاوتات المسموح بها"), basis: "KUCAS TIR" },
     ], inspect: [b("Bundles tagged with the maker, grade and heat number, as the mill certificate gives them", "الحزم موسومة بالصانع والرتبة ورقم الصهر كما في شهادة المصنع"), MARKED], sources: [SRC.kucas] },
+  // computers, phones and network equipment: the IT and multimedia equipment standards (audit t7-09)
+  { id: "ict", agency: "pai", scheme: "kucas", hs: ["8471", "8517"], goods: b("Computers, phones and network equipment", "الحواسيب والهواتف وأجهزة الشبكات"),
+    tests: [
+      { what: b("Safety of audio/video, information and communication technology equipment", "سلامة أجهزة الصوت والصورة وتقنية المعلومات والاتصالات"), basis: "IEC 62368-1" },
+      { what: b("Electromagnetic compatibility of multimedia equipment: emission and immunity", "التوافق الكهرومغناطيسي لأجهزة الوسائط المتعددة: الانبعاث والمناعة"), basis: "CISPR 32 · CISPR 35" },
+    ], inspect: [MAINS, MANUAL, MARKED], sources: [SRC.kucas, SRC.kucasSheet] },
   // any other product on PAI's conformity list: the general route
   { id: "kucas", agency: "pai", scheme: "kucas", hs: [], goods: b("Regulated products", "المنتجات الخاضعة للمطابقة"),
     tests: [{ what: b("Full tests to the applicable Kuwaiti, Gulf, international or national standard, in that order, with Kuwait's national deviations", "اختبارات كاملة وفق المواصفة الكويتية أو الخليجية أو الدولية أو الوطنية المطبّقة بهذا الترتيب، مع الانحرافات الوطنية الكويتية"), basis: "KUCAS §2" }],
@@ -274,6 +312,15 @@ const SHORT: Record<string, Bi> = {
   "Moisture, insect damage and infestation, and defects": b("moisture, infestation and defects", "الرطوبة والإصابة الحشرية والعيوب"),
   "Yeasts, moulds and the other microbiological limits": b("yeasts, moulds and microbiology", "الخمائر والفطريات والفحص الميكروبيولوجي"),
   "Contaminants": b("contaminants", "الملوثات"),
+  "Patulin, in apple juice": b("patulin", "الباتيولين"),
+  "Mycotoxins: aflatoxins, and ochratoxin A in wheat, barley and rye": b("mycotoxins", "السموم الفطرية"),
+  "Inorganic arsenic and cadmium, in rice": b("arsenic and cadmium", "الزرنيخ والكادميوم"),
+  "Insects, larvae and foreign matter, within the limits set for grains": b("insects and foreign matter", "الحشرات والمواد الغريبة"),
+  "Rancidity: acidity and peroxide value": b("acidity and peroxide value", "الحموضة ورقم البيروكسيد"),
+  "Lead and arsenic": b("lead and arsenic", "الرصاص والزرنيخ"),
+  "Lead, and tin in canned drinks": b("lead and tin", "الرصاص والقصدير"),
+  "Safety of audio/video, information and communication technology equipment": b("IT equipment safety (IEC 62368-1)", "سلامة أجهزة تقنية المعلومات (IEC 62368-1)"),
+  "Electromagnetic compatibility of multimedia equipment: emission and immunity": b("electromagnetic compatibility (EMC)", "التوافق الكهرومغناطيسي"),
   "Microbiological limits, where the standard sets them for this food": b("microbiology", "الفحص الميكروبيولوجي"),
   "Contaminants and toxins": b("contaminants and toxins", "الملوثات والسموم"),
   "Pesticide residues, for plant products": b("pesticide residues", "متبقيات المبيدات"),
