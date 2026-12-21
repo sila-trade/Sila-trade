@@ -45,9 +45,9 @@ export default function Home() {
         "Импортёр, поставщик, экспедитор, банк и таможенный брокер работают в одном файле поставки и видят, что осталось сделать каждому.") },
     { scene: "documents", href: "/platform/how-it-works/",
       title: tx("Checked before the goods arrive", "فحص قبل وصول البضاعة", "Проверка до прибытия товаров"),
-      line: tx("Documents are compared with each other, with the requirements for the goods and with import prices for similar goods. The sender sees a discrepancy at once and corrects it.",
-        "تُطابَق المستندات مع بعضها ومع متطلبات البضاعة ومع أسعار استيراد السلع المماثلة، ويرى المرسل أي اختلاف فوراً فيصحّحه.",
-        "Документы сверяются между собой, с требованиями к товару и с ценами импорта однородных товаров. Расхождение сразу видит отправитель и исправляет его.") },
+      line: tx("Errors are caught and corrected before the goods arrive, not at the port: every document is checked against the others, the requirements for the goods and import prices for similar goods.",
+        "تُكتشف الأخطاء وتُصحَّح قبل وصول البضاعة لا في الميناء: يُطابَق كل مستند مع بقية المستندات ومع متطلبات البضاعة ومع أسعار استيراد السلع المماثلة.",
+        "Ошибки выявляются и исправляются до прибытия товара, а не в порту: каждый документ сверяется с остальными, с требованиями к товару и с ценами импорта однородных товаров.") },
     { scene: "desk", href: "/solutions/brokers/",
       title: tx("Declarations prepared in advance", "بيانات جمركية مُعدّة مسبقاً", "Декларации готовы заранее"),
       line: tx("The customs broker gets each declaration prepared from documents already checked, well before the goods arrive: no manual checks and no retyping from scans.",
@@ -64,10 +64,10 @@ export default function Home() {
         "تنتقل ملكية البضاعة بالتوقيع على سند الشحن الإلكتروني، ويعمل البنك على المستندات المفحوصة نفسها في الاعتماد المستندي أو التحصيل المستندي.",
         "Право собственности на товар передаётся подписью на электронном коносаменте, а банк работает с теми же проверенными документами по аккредитиву или инкассо.") },
     { scene: "brief", href: "/analytics/",
-      title: tx("Analytics on every shipment", "تحليلات من كل شحنة", "Аналитика по каждой поставке"),
-      line: tx("Prices, countries, routes and deviations, for each deal and across all imports, for the state, customs and business.",
-        "الأسعار والبلدان والمسارات والانحرافات، لكل صفقة وعبر جميع الواردات، للدولة والجمارك وقطاع الأعمال.",
-        "Цены, страны, маршруты и отклонения по каждой сделке и по всему импорту, для государства, таможни и бизнеса.") },
+      title: tx("Analytics for trade policy", "تحليلات لصنع السياسات التجارية", "Аналитика для торговой политики"),
+      line: tx("A complete, verified picture of the country's imports: prices, origins, routes and what each measure changes, for customs and the ministries that set trade policy.",
+        "صورة شاملة ومفحوصة لواردات الدولة: الأسعار والمنشأ والمسارات وما يغيّره كل إجراء، للجمارك والوزارات التي ترسم السياسات التجارية.",
+        "Полная проверенная картина импорта страны: цены, происхождение, маршруты и то, что меняет каждая мера, для таможни и министерств, формирующих торговую политику.") },
   ];
   const who = SITE_NAV.find((m) => m.key === "solutions")?.items ?? [];
 
@@ -78,9 +78,9 @@ export default function Home() {
         <div className="relative mx-auto flex min-h-[min(84svh,620px)] max-w-[1240px] flex-col justify-start px-5 pb-28 pt-[104px] sm:min-h-[min(78vh,760px)] sm:px-8 sm:pb-[148px] sm:pt-28 md:justify-center md:pb-28 md:pt-24 lg:min-h-[max(640px,min(78vh,760px))]">
           <h1 className="hx-display text-fg sm:max-w-[14ch]">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</h1>
           <p className="mt-4 max-w-[480px] text-[15.5px] leading-[1.6] text-[#33476a] sm:mt-6 sm:text-[18px] sm:leading-relaxed">
-            {tx("Every party to a trade deal, from the supplier abroad to customs and the banks, works on the same verified data. Documents are checked before the goods arrive, and every shipment's data becomes analytics for the state and business.",
-              "يعمل كل أطراف الصفقة التجارية، من المورد في الخارج إلى الجمارك والبنوك، على البيانات المفحوصة نفسها. وتُفحص المستندات قبل وصول البضاعة، وتتحول بيانات كل شحنة إلى تحليلات للدولة وقطاع الأعمال.",
-              "Все участники внешнеторговой сделки, от иностранного поставщика до таможни и банков, работают в одной экосистеме с одними проверенными данными. Документы проверяются до прибытия товаров, а данные каждой поставки становятся аналитикой для государства и бизнеса.")}
+            {tx("Every party to a trade deal, from the supplier abroad to customs and the banks, works on the same verified data. Documents are checked before the goods arrive, and every shipment's data gives the state a full picture of its trade.",
+              "يعمل كل أطراف الصفقة التجارية، من المورد في الخارج إلى الجمارك والبنوك، على البيانات المفحوصة نفسها. وتُفحص المستندات قبل وصول البضاعة، وتمنح بيانات كل شحنة الدولة صورة كاملة عن تجارتها.",
+              "Все участники внешнеторговой сделки, от иностранного поставщика до таможни и банков, работают в одной экосистеме с одними проверенными данными. Документы проверяются до прибытия товаров, а данные каждой поставки дают государству полную картину торговли.")}
           </p>
           <div className="mt-7 flex flex-wrap gap-2.5 sm:mt-9 sm:gap-3">
             <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
@@ -121,7 +121,7 @@ export default function Home() {
 
       {/* Who works in Sila: pills on a wide screen, a list on a phone */}
       <section className="mx-auto max-w-[1240px] px-5 py-16 sm:px-8 sm:py-24 sm:text-center">
-        <h2 className="hx-2 text-fg">{tx("Who uses Sila", "من يستخدم صلة", "Кто работает в Sila")}</h2>
+        <h2 className="hx-2 text-fg">{tx("Who Sila is for", "لمن صلة", "Для кого Sila")}</h2>
         <ul className="sheet mt-6 divide-y divide-line overflow-hidden rounded-2xl sm:hidden">
           {who.map((it) => (
             <li key={it.href}>

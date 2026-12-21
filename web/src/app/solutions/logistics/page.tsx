@@ -4,47 +4,55 @@ import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
 /**
- * Forwarders and shipping agents: transport documents straight into each client's file, the bill of lading issued there
- * on paper or as an eBL, and the delivery order in the same file, with the value in three lines under the title.
+ * Forwarders and shipping agents: what they gain (the owner, 21 December: "value not communicated"): transport documents
+ * submitted once and seen by every party, mismatches fixed before the port, title and release without couriers, fewer
+ * calls. Every visual is a computer screen of the forwarder's own.
  */
 export default function Logistics() {
   const tx = useTx();
   return (
     <SolutionPage scene="shipments-forwarder"
-      title={tx("Transport documents in each client's file", "مستندات النقل في ملف كل عميل", "Транспортные документы в файле каждого клиента")}
-      sub={tx("Submit bills of lading, air waybills and road consignment notes into each client's file, where the importer, the broker and the agent see them.",
-        "ارفعوا سندات الشحن وبوالص الشحن الجوي والبري في ملف كل عميل، حيث يراها المستورد والمخلّص والوكيل.",
-        "Загружайте коносаменты, авианакладные и автомобильные накладные в файл каждого клиента, где их видят импортёр, брокер и агент.")}
+      title={tx("Every client's shipment moving, without the chasing", "شحنات كل العملاء تتقدم دون ملاحقة", "Поставки всех клиентов движутся без лишней переписки")}
+      sub={tx("Your transport documents go once into each client's file, checked against the invoice as you submit, and the delivery order follows in the same file. No re-sending, no couriers and no calls asking where the goods are.",
+        "تدخل مستندات النقل لديكم مرة واحدة في ملف كل عميل، وتُطابَق مع الفاتورة عند رفعها، ويتبعها إذن التسليم في الملف نفسه. لا إعادة إرسال، ولا بريد سريع، ولا اتصالات للسؤال عن مكان البضاعة.",
+        "Ваши транспортные документы один раз попадают в досье каждого клиента, сверяются с инвойсом при загрузке, а распоряжение о выдаче приходит в то же досье. Без повторных отправок, курьеров и звонков с вопросом, где груз.")}
       points={[
-        tx("Every client's files in one list, by stage", "ملفات كل العملاء في قائمة واحدة بحسب المرحلة", "Файлы всех клиентов в одном списке, по этапам"),
-        tx("Bills of lading issued in the file, on paper or as eBLs", "سندات الشحن تُصدَر في الملف، ورقية أو إلكترونية", "Коносаменты выпускаются в файле, бумажные или электронные"),
-        tx("The delivery order in the same file", "إذن التسليم في الملف نفسه", "Деливери-ордер в том же файле"),
+        tx("Mismatches caught before the port", "الاختلافات تُكتشف قبل الميناء", "Расхождения выявляются до порта"),
+        tx("Clients follow the file, not the phone", "العملاء يتابعون الملف لا الهاتف", "Клиенты следят за досье, а не звонят"),
+        tx("eBLs and delivery orders without couriers", "سندات شحن إلكترونية وأذون تسليم دون بريد سريع", "Электронные коносаменты и распоряжения о выдаче без курьеров"),
       ]}
       action={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       compare={[
-        [tx("Transport documents are emailed to the importer, the broker and the bank.", "تُرسَل مستندات النقل بالبريد إلى المستورد والمخلّص والبنك.", "Транспортные документы рассылаются по почте импортёру, брокеру и банку."),
-          tx("They go into the file, and each party sees them.", "تُرفع في الملف، ويراها كل طرف.", "Они загружаются в файл, и их видит каждый участник.")],
-        [tx("A weight or a consignee that doesn't match is found at the port.", "يُكتشف الوزن أو المرسَل إليه غير المطابق في الميناء.", "Несовпадение веса или получателя обнаруживается в порту."),
-          tx("Weights, packages and the consignee are reconciled with the invoice as you submit.", "يُطابَق الوزن والطرود والمرسَل إليه مع الفاتورة عند الرفع.", "Вес, места и получатель сверяются с инвойсом при загрузке.")],
-        [tx("Clients call to ask where their goods are.", "يتصل العملاء للسؤال عن بضائعهم.", "Клиенты звонят узнать, где их товар."),
-          tx("Clients and brokers follow the file instead.", "يتابع العملاء والمخلّصون الملف بدلاً من ذلك.", "Клиенты и брокеры следят за файлом.")],
+        [tx("Transport documents are emailed to the importer, the broker and the bank, one by one.", "تُرسَل مستندات النقل بالبريد إلى المستورد والمخلّص والبنك، واحداً تلو الآخر.", "Транспортные документы рассылают импортёру, брокеру и банку по почте, каждому отдельно."),
+          tx("Submitted once, seen by every party", "تُرفع مرة واحدة ويراها كل الأطراف", "Загружено один раз, видно всем"),
+          tx("Each document goes into the client's file, where the importer, the broker and the bank see it.", "يدخل كل مستند ملف العميل، حيث يراه المستورد والمخلّص والبنك.", "Каждый документ попадает в досье клиента, где его видят импортёр, брокер и банк.")],
+        [tx("A weight or a consignee that doesn't match is found at the port.", "يُكتشف الوزن أو المرسل إليه غير المطابق في الميناء.", "Несовпадение веса или получателя обнаруживается в порту."),
+          tx("Mismatches fixed before arrival", "الاختلافات تُصحَّح قبل الوصول", "Расхождения исправлены до прибытия"),
+          tx("Weights, packages and the consignee are reconciled with the invoice as you submit.", "تُطابَق الأوزان والطرود والمرسل إليه مع الفاتورة عند الرفع.", "Вес, места и получатель сверяются с инвойсом при загрузке.")],
+        [tx("Original bills of lading travel by courier, and the cargo waits until they arrive.", "تنتقل سندات الشحن الأصلية بالبريد السريع، وتنتظرها البضاعة.", "Оригиналы коносаментов едут курьером, и груз их ждёт."),
+          tx("Title and release without paper", "الملكية والإفراج دون ورق", "Право на груз и выдача без бумаги"),
+          tx("eBLs pass by signature, and the delivery order is issued into the same file.", "تنتقل سندات الشحن الإلكترونية بالتوقيع، ويصدر إذن التسليم في الملف نفسه.", "Электронные коносаменты передаются подписью, а распоряжение о выдаче выпускается в то же досье.")],
+        [tx("Clients call to ask where their goods are.", "يتصل العملاء للسؤال عن مكان بضائعهم.", "Клиенты звонят узнать, где их груз."),
+          tx("Fewer calls", "اتصالات أقل", "Меньше звонков"),
+          tx("Clients and brokers follow the file instead.", "يتابع العملاء والمخلّصون الملف بدلاً من ذلك.", "Клиенты и брокеры следят за досье.")],
       ]}
       values={[
-        { scene: "home-forwarder", title: tx("Every client's shipments on one screen", "شحنات كل العملاء في شاشة واحدة", "Поставки всех клиентов на одном экране"),
-          line: tx("By stage and next action, by sea, air and land.", "بحسب المرحلة والإجراء التالي، بحراً وجواً وبراً.", "По этапам и следующему действию, морем, воздухом и по суше.") },
-        { scene: "ebl", title: tx("Electronic bills of lading", "سندات الشحن الإلكترونية", "Электронные коносаменты"),
-          line: tx("Issued in the file after the shipper approves the draft, or received over the DCSA standard from your own system; title passes by signature.",
-            "تُصدَر في الملف بعد موافقة الشاحن على المسودة، أو تُستقبل وفق معيار DCSA من نظامكم، وتنتقل الملكية بالتوقيع.",
-            "Выпускаются в файле после согласования проекта с отправителем или принимаются по стандарту DCSA из вашей системы; право собственности передаётся подписью.") },
+        { scene: "home-forwarder", title: tx("Every client's shipments from one screen", "شحنات كل العملاء من شاشة واحدة", "Поставки всех клиентов с одного экрана"),
+          line: tx("By stage and next action, by sea, air and land.", "بحسب المرحلة والإجراء التالي، بحراً وجواً وبراً.", "По этапам и следующим действиям, морем, воздухом и по суше.") },
+        { scene: "ebl", title: tx("Cargo released without couriers", "الإفراج عن البضاعة دون بريد سريع", "Выдача груза без курьеров"),
+          line: tx("Issue the eBL from the file once the shipper approves the draft, or from your own system over the DCSA standard; title passes by signature, and the surrender comes back to you.",
+            "أصدروا سند الشحن الإلكتروني من الملف بعد موافقة الشاحن على المسودة، أو من نظامكم وفق معيار DCSA؛ فتنتقل الملكية بالتوقيع ويعود إليكم التسليم.",
+            "Выпускайте электронный коносамент из досье после согласования проекта с отправителем или из своей системы по стандарту DCSA; право на груз передаётся подписью, а сдача коносамента возвращается к вам.") },
       ]}
       items={[
-        { icon: FileOutput, title: tx("Delivery order", "إذن التسليم", "Деливери-ордер"),
-          line: tx("The shipping agent issues it in the same file once the goods arrive.", "يصدره الوكيل الملاحي في الملف نفسه عند وصول البضاعة.", "Морской агент выдаёт его в том же файле по прибытии товара.") },
+        { icon: FileOutput, title: tx("Delivery order in the file", "إذن التسليم في الملف", "Распоряжение о выдаче в досье"),
+          line: tx("The shipping agent issues it in the same file once the goods arrive and the charges are paid.", "يصدره الوكيل الملاحي في الملف نفسه عند وصول البضاعة وسداد الرسوم.", "Морской агент выпускает его в том же досье, когда груз прибыл и сборы оплачены.") },
         { icon: Truck, title: tx("Any mode of transport", "أي وسيلة نقل", "Любой вид транспорта"),
-          line: tx("Sea, air and land, including customs transit.", "بحراً وجواً وبراً، بما في ذلك العبور الجمركي.", "Морем, воздухом и по суше, в том числе в таможенном транзите.") },
-        { icon: Users, title: tx("One file for every party", "ملف واحد لكل الأطراف", "Один файл для всех участников"),
-          line: tx("The importer, the broker, the bank and customs see your documents in the same file.", "يرى المستورد والمخلّص والبنك والجمارك مستنداتكم في الملف نفسه.", "Импортёр, брокер, банк и таможня видят ваши документы в одном файле.") },
+          line: tx("Sea, air and land, including customs transit.", "بحراً وجواً وبراً، بما في ذلك العبور الجمركي.", "Море, воздух и суша, включая таможенный транзит.") },
+        { icon: Users, title: tx("New clients through the file", "عملاء جدد عبر الملف", "Новые клиенты через досье"),
+          line: tx("Importers name their forwarder and shipping agent on each shipment, and you join its file.", "يختار المستوردون وكيل الشحن والوكيل الملاحي لكل شحنة، فتنضمون إلى ملفها.", "Импортёры указывают экспедитора и морского агента для каждой поставки, и вы подключаетесь к её досье.") },
       ]}
-      end={{ title: tx("Bring your clients' files into Sila", "انقلوا ملفات عملائكم إلى صلة", "Перенесите файлы ваших клиентов в Sila"), sub: tx("Tell us which carriers you represent.", "أخبرونا بالناقلين الذين تمثلونهم.", "Расскажите, каких перевозчиков вы представляете.") }} />
+      end={{ title: tx("Bring your clients' files into Sila", "انقلوا ملفات عملائكم إلى صلة", "Перенесите досье клиентов в Sila"),
+        sub: tx("Tell us which carriers you represent.", "أخبرونا بالناقلين الذين تمثلونهم.", "Расскажите, каких перевозчиков вы представляете.") }} />
   );
 }

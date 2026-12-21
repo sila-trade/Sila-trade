@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CircleCheck } from "lucide-react";
 import { btnLg, cx } from "../ui";
 import { ScreenMini } from "./product-shot";
 import { SeaStage } from "./sea";
@@ -27,8 +27,8 @@ export function SolutionPage({ title, sub, points, scene, visual, values = [], i
   action: { href: string; label: string };
   /** the closing band's title and line */
   end: { title: string; sub: string };
-  /** how the work goes today, and with Sila, a pair per row */
-  compare?: [string, string][];
+  /** how the work goes today, and with Sila: what it is today, the gain in a few words, and how Sila brings it */
+  compare?: [string, string, string][];
 }) {
   const tx = useTx();
   const today = tx("Today", "اليوم", "Сегодня"), withSila = tx("With Sila", "مع صلة", "С Sila");
@@ -36,24 +36,29 @@ export function SolutionPage({ title, sub, points, scene, visual, values = [], i
     <SitePage>
       <PageHero title={title} sub={sub} points={points}
         actions={<Link href={action.href} className={btnLg.primary}>{action.label}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>}
-        visual={visual ?? (scene && <ScreenMini scene={scene} />)} />
+        visual={visual ?? (scene && <ScreenMini scene={scene} priority />)} />
       {compare && (
+        // the change as a gain (the owner, 21 December: "you underemphasize transformation"): today in a quiet column, and
+        // with Sila the gain in bold over how Sila brings it, on a tinted column of its own
         <Section tone="white" title={tx("How it changes", "ما الذي يتغير", "Что меняется")}>
           <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-            <div className="hidden grid-cols-2 border-b border-line text-small font-semibold md:grid">
-              <div className="px-6 py-3 text-muted">{today}</div>
-              <div className="border-s border-line px-6 py-3 text-fg">{withSila}</div>
+            <div className="hidden grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] border-b border-line text-small font-semibold md:grid">
+              <div className="px-6 py-3.5 text-muted">{today}</div>
+              <div className="border-s border-line bg-[#f4f8fd] px-6 py-3.5 text-sea-600">{withSila}</div>
             </div>
             <ul className="divide-y divide-line">
-              {compare.map(([was, now]) => (
-                <li key={was} className="grid grid-cols-1 md:grid-cols-2">
-                  <div className="px-5 pb-2 pt-4 sm:px-6 md:py-4">
-                    <span className="mb-0.5 block text-caption font-semibold text-faint md:hidden">{today}</span>
+              {compare.map(([was, gain, how]) => (
+                <li key={was} className="grid grid-cols-1 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+                  <div className="px-5 pb-3 pt-4 sm:px-6 md:py-5">
+                    <span className="mb-1 block text-caption font-medium text-faint md:hidden">{today}</span>
                     <span className="block text-small text-muted">{was}</span>
                   </div>
-                  <div className="px-5 pb-4 pt-2 sm:px-6 md:border-s md:border-line md:py-4">
-                    <span className="mb-0.5 block text-caption font-semibold text-sea-600 md:hidden">{withSila}</span>
-                    <span className="block text-small font-medium text-fg">{now}</span>
+                  <div className="flex gap-3 bg-[#f4f8fd] px-5 py-4 sm:px-6 md:border-s md:border-line md:py-5">
+                    <CircleCheck className="mt-0.5 size-[18px] shrink-0 text-sea-600" strokeWidth={2} />
+                    <div className="min-w-0">
+                      <span className="block text-[16px] font-semibold leading-snug text-fg sm:text-[17px]">{gain}</span>
+                      <span className="mt-1 block text-small text-muted">{how}</span>
+                    </div>
                   </div>
                 </li>
               ))}

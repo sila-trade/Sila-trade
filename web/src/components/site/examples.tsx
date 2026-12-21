@@ -1,42 +1,5 @@
 "use client";
-import { TrendingDown } from "lucide-react";
 import { useTx } from "./shell";
-
-/** A bar with its label and value, filled to a width class (the CSP drops inline styles, so widths are classes). */
-function Bar({ label, value, width, tone }: { label: string; value: string; width: string; tone: string }) {
-  return (
-    <div className="mt-3">
-      <div className="flex items-baseline justify-between gap-3 text-small"><span className="text-muted">{label}</span><span className="shrink-0 font-semibold tabular-nums text-fg">{value}</span></div>
-      <div className="mt-1.5 h-2 rounded-full bg-ice-100"><div className={`h-2 rounded-full ${width} ${tone}`} /></div>
-    </div>
-  );
-}
-
-/**
- * A value signal on one shipment file, as customs sees it before release: the duty on the declared value and at the
- * prices of similar goods (the GCC's 5% on the customs value; Kuwait has no VAT). The shipment is an example and its
- * figures illustrative; they hold together: 5% of KWD 42,000 and of KWD 93,000, the declared value 45% of the other. It is
- * customs' work on one file, so it sits on the customs page, not with the state's analytics (the owner, 17 December).
- */
-export function UndervaluationExample() {
-  const tx = useTx();
-  return (
-    <div>
-      <div className="mb-2 text-caption text-faint">{tx("Example: a sign of undervaluation on a shipment file", "مثال: مؤشر على تخفيض القيمة في ملف شحنة", "Пример: признак заниженной стоимости в файле поставки")}</div>
-      <div className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
-        <div className="font-mono text-caption text-faint">{tx("HS 9405", "البند الجمركي 9405", "Код ГС 9405")}</div>
-        <div className="mt-1 text-[16px] font-semibold text-fg">{tx("LED lamps", "مصابيح LED", "Светодиодные светильники")}</div>
-        <div className="text-small text-muted">{tx("From China to Shuwaikh Port · arrives in 9 days", "من الصين إلى ميناء الشويخ · تصل بعد 9 أيام", "Из Китая в порт Шувайх · прибытие через 9 дней")}</div>
-        <div className="mt-4 flex flex-col gap-1 rounded-xl bg-bad-soft px-3.5 py-2.5 text-small font-semibold text-bad sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-          <span className="inline-flex items-start gap-2"><TrendingDown className="mt-0.5 size-4 shrink-0" />{tx("Price 55% below import prices for similar goods", "السعر أقل بنسبة 55% من أسعار استيراد السلع المماثلة", "Цена на 55% ниже цен импорта однородных товаров")}</span>
-          <span className="shrink-0 ps-6 sm:ps-0">{tx("possible shortfall KWD 2,550", "النقص المحتمل 2,550 د.ك", "возможный недобор 2 550 KWD")}</span>
-        </div>
-        <Bar label={tx("Duty on the declared value", "الرسوم على القيمة المصرّح بها", "Пошлина по заявленной стоимости")} value={tx("KWD 2,100", "2,100 د.ك", "2 100 KWD")} width="w-[45%]" tone="bg-faint" />
-        <Bar label={tx("Duty at the prices of similar goods", "الرسوم بأسعار السلع المماثلة", "Пошлина по ценам однородных товаров")} value={tx("KWD 4,650", "4,650 د.ك", "4 650 KWD")} width="w-full" tone="bg-bad" />
-      </div>
-    </div>
-  );
-}
 
 /**
  * The state's view of one product group across all imports, for trade policy: the year's imports, the duty collected,

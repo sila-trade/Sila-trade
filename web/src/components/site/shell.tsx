@@ -494,7 +494,7 @@ export function CtaBand({ title, sub, primary, secondary, links }: { title: Reac
   const tx = useTx();
   const p = primary ?? { href: "/contact/", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") };
   return (
-    <SeaBand className="mb-3">
+    <SeaBand className="sea-end mb-3 max-sm:mb-0">
       <div className="relative mx-auto max-w-[1240px] px-5 pb-12 pt-11 sm:px-8 sm:py-20 lg:py-24">
         <div className={cx(links && "grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-center")}>
           <div className="max-w-2xl">
