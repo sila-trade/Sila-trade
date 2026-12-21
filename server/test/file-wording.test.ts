@@ -1,3 +1,4 @@
+import { canReleaseGoods } from "@core/policy";
 import { fileViewHere, guideSteps } from "@core/file-page";
 import { writeFileSync } from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -210,7 +211,8 @@ describe("every text on a file follows what the file is", () => {
         && i.type !== "MANDATE" && i.type !== "LC" && gateOf(i) !== "release" && !fromFiling(i));
       if (!next.length) {
         if (now < Date.parse(s.eta ?? iso(now))) { now = Date.parse(s.eta!) + DAY; seen.push(...texts(id, "arrived")); continue; }
-        if (s.bankHold && !s.bankHold.released && !s.docs.some((d) => st.docs[d]?.ebl)) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); seen.push(...texts(id, "bank released")); continue; }
+        // (only where the bank may: under a collection, once paid or accepted; audit t4-03)
+        if (s.bankHold && !s.bankHold.released && !s.docs.some((d) => st.docs[d]?.ebl) && canReleaseGoods(st, s, actor(s.bankHold.bank))) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); seen.push(...texts(id, "bank released")); continue; }
         break;
       }
       const it = next[0];

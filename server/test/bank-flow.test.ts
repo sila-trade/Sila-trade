@@ -114,6 +114,11 @@ describe("goods consigned to the bank", () => {
     expect(file().bankHold?.bank).toBe("qibla");
     expect(submitBlockers(st, file(), broker, itemOf("DO")).map((f) => f.code)).toContain("bank_release");
     expect(() => COMMANDS.releaseGoods(st, imp, FILE, "REL-1")).toThrow(/Only the bank/);
+    // (no set presented to the bank yet is no original in its hands: it can't endorse the bill; audit t4-02)
+    expect(() => COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-77")).toThrow(/aren't with you yet/);
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-77");
     COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-77");
     expect(file().bankHold?.released?.ref).toBe("QB-REL-77");
     expect(submitBlockers(st, file(), broker, itemOf("DO")).map((f) => f.code)).not.toContain("bank_release");

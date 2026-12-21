@@ -1,3 +1,4 @@
+import { dueFrom } from "@core/bank";
 import { appendFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -113,7 +114,16 @@ describe("packs 53 to 57 through Sila's rules", () => {
     send(id, sup, "BL", { number: f.bl, date: f.dates.bl, vessel: f.vessel, voyage: f.voyage, container: f.container, packages: f.packages, grossKg: f.gross, pol: "Ningbo", polCode: "CNNGB", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: "qibla" }, "BL", { etd: f.dates.bl, eta: f.dates.eta });
     expect(check(id, "consignee")[0]).toMatch(/^pass/);
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
-    COMMANDS.releaseGoods(st, { org: "qibla", person: "p-dalal" }, id, f.collection.release);
+    // (the documents with the collecting bank and paid against before the goods go: URC 522 Art. 7, 10; audit t4-02, t4-03)
+    const banker = { org: "qibla", person: "p-dalal" }, docOf55 = (t: string) => file(id).checklist.find((i) => i.type === t)!.doc!;
+    COMMANDS.answerCollection(st, banker, id, true, "QB-COL-55");
+    COMMANDS.setCollectionTerms(st, sup, id, { account: "AE12", charges: "drawee", protest: false, onUnpaid: "hold" });
+    const set55 = COMMANDS.makeBankSet(st, sup, id, [docOf55("INV"), docOf55("BL")], { bank: "Remitting bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, sup, id, set55, "");
+    COMMANDS.receiveOriginals(st, banker, id, set55, "QB-IN-55");
+    { const x = (st.bankSets ?? []).find((y) => y.id === set55)!, d = dueFrom(st, x);
+      COMMANDS.sendAdvice(st, banker, id, set55, undefined, { number: "QB-ADV-55", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 }); }
+    if (!file(id).bankHold?.released) COMMANDS.releaseGoods(st, banker, id, f.collection.release);
     send(id, imp, "DO", { number: "GMA-DO-26-9231", date: f.dates.do });
     all(id, "55 at the end");
     expect(file(id).checklist.filter((i) => !i.doc && i.type !== "MANDATE").map((i) => i.type)).toEqual([]);

@@ -1,3 +1,4 @@
+import { dueFrom } from "@core/bank";
 import { appendFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -145,8 +146,19 @@ describe("packs 12 to 16 through Sila's rules", () => {
     log(`15 consignee ${check(id, "consignee")}`);
     expect(check(id, "consignee")[0]).toMatch(/^pass/);
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
-    // (consigned to the bank: the delivery order follows its release to the importer)
-    COMMANDS.releaseGoods(st, { org: bk.id, person: Object.values(st.people).find((p) => p.org === bk.id)!.id }, id, "QB-REL-15");
+    // (consigned to the bank: the delivery order follows its release to the importer, once the seller's documents are with
+    // the collecting bank and the importer has paid against them: URC 522 Art. 7, 10; audit t4-02, t4-03)
+    const banker = { org: bk.id, person: Object.values(st.people).find((p) => p.org === bk.id)!.id };
+    const docOf15 = (t: string) => file(id).checklist.find((i) => i.type === t)!.doc!;
+    COMMANDS.answerCollection(st, banker, id, true, "QB-COL-15");
+    COMMANDS.setCollectionTerms(st, sup, id, { account: "CN12", charges: "drawee", protest: false, onUnpaid: "hold" });
+    const set15 = COMMANDS.makeBankSet(st, sup, id, [docOf15("INV"), docOf15("BL")], { bank: "Remitting bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, sup, id, set15, "");
+    COMMANDS.receiveOriginals(st, banker, id, set15, "QB-IN-15");
+    expect(() => COMMANDS.releaseGoods(st, banker, id, "QB-REL-15")).toThrow(/collection isn't settled/);
+    { const x = (st.bankSets ?? []).find((y) => y.id === set15)!, d = dueFrom(st, x);
+      COMMANDS.sendAdvice(st, banker, id, set15, undefined, { number: "QB-ADV-15", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 }); }
+    if (!file(id).bankHold?.released) COMMANDS.releaseGoods(st, banker, id, "QB-REL-15");
     send(id, imp, "DO", { number: "SMA-DO-26-8419", date: f.dates.do });
     all(id, "15 at the end");
     log(`15 open items: ${file(id).checklist.filter((i) => !i.doc).map((i) => i.type).join(", ")}`);

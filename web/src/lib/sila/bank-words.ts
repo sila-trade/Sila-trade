@@ -11,7 +11,7 @@ import { paperBills } from "./paper-bills";
 import { importerSeat, agentIs, isOpen, orderBill, transportDoc } from "./engine";
 import { orderAwaited } from "./stage";
 import { certsToBank } from "./originals";
-import { bankJoined, billNotHeld, canPresentNow, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
+import { bankJoined, billNotHeld, canPresentNow, collectionReleases, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
 import { eblReady } from "./kyb";
 import { byHand, partyRef, surrenderee } from "./parties";
 import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
@@ -52,6 +52,13 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
     // (a paper bill is endorsed by the bank that holds it: once the originals presented to it are in; a shipping guarantee
     // is the bank's to give, asked of it, never said as given: audit 15 November, N17)
     : billNotHeld(st, s, org) ? renderBi(msg("bank.release.notHeld", { imp: { org: s.importer }, guar: { key: guar ? "yes" : "no" }, guarLine: { text: guar ?? b("", "") } }), { st })
+    // (a collection running: the goods follow the documents, to the importer once it pays or accepts, or as the seller
+    // instructs; held for the seller after it refused, never offered to it: URC 522 Art. 7, 10, 26(c), audit t4-03, ws3-13)
+    : s.payment === "cad" && !ended && !collectionReleases(st, s, org) ? (() => {
+      const held = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && unpaidInstructionKind(x) === "hold");
+      return held ? renderBi(msg("bank.release.heldForSeller", { seller: { org: s.exporter }, at: { date: unpaidInstruction(held)!.at }, imp: { org: s.importer } }), { st })
+        : renderBi(msg("bank.release.collecting", { imp: { org: s.importer }, da: { key: s.collection === "da" ? "yes" : "no" }, seller: { org: s.exporter } }), { st });
+    })()
     : !can ? undefined
     // (the seller's instruction on the goods, once given: said with its day, the release form set to it; owner, 13 November)
     : ended && holdInstruction(s) ? (holdInstruction(s)!.kind === "release"

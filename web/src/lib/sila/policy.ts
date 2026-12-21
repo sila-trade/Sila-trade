@@ -1054,11 +1054,32 @@ export const billNotHeld = (st: Pick<State, "docs"> & Partial<Pick<State, "bankS
   const tr = docOf(st, s, "BL");
   if (tr && !orderBill(tr, s)) return false;
   const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !replacementOf(x) && !bankDeclined(x));
-  return sets.length > 0 && !sets.some((x) => !!receivedOf(x));
+  // (no set presented to it yet is no original in its hands either: audit t4-02, the bank offered the endorsement before
+  // any set reached it)
+  return !sets.some((x) => !!receivedOf(x));
+};
+/**
+ * Under a collection, whether the collecting bank may release the goods to the importer: the documents presented to it
+ * and, against payment (D/P), released as it pays (the bank's "released" is delivery against payment, URC 522 Art. 7(a)),
+ * or against acceptance (D/A) once it accepted the draft; already paid, delivered, or on the seller's instruction to
+ * deliver after non-payment. Never before the documents were presented to the importer, and never to an importer that
+ * refused while the bank holds them for the seller (URC 522 Art. 4(a)(i), 7, 10, 26(c); audit t4-03, ws3-13). Once the
+ * collection ended unpaid, the seller's own instruction on the goods decides (unpaidEnded, holdInstruction). Under a
+ * credit the release stays the bank's call (the owner, 31 October).
+ */
+export const collectionReleases = (st: Partial<Pick<State, "bankSets">>, s: Shipment, bank: string) => {
+  if (s.payment !== "cad" || unpaidEnded({ bankSets: st.bankSets ?? [] }, s, bank)) return true;
+  return (st.bankSets ?? []).some((x) => {
+    if (x.shipment !== s.id || x.to !== bank || replacementOf(x) || bankDeclined(x)) return false;
+    const acts = actsOf(x) ?? [], last = acts.at(-1)?.kind;
+    if (acts.some((y) => y.kind === "paid" || y.kind === "released" || y.kind === "delivered" || (y.kind === "accepted" && s.collection === "da"))) return true;
+    if (last === "unpaid") return unpaidInstructionKind(x) === "deliver";
+    return last === "presented" && s.collection !== "da";
+  });
 };
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && !!bankHoldOf(s) && !holdReleased(s) && holdingBank(s) === a.org && kind(st, a) === "bank" && !!person(st, a)
-  && !billNotHeld(st, s, a.org)
+  && !billNotHeld(st, s, a.org) && collectionReleases(st as Partial<Pick<State, "bankSets">>, s, a.org)
   // (under Murabaha the goods are the bank's until it sells them to the importer: released once sold)
   && saleBeforeRelease(s)
   // (a straight eBL that names the bank as consignee stops with it: the bank releases the goods it holds it for)

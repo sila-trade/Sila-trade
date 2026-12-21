@@ -1808,6 +1808,8 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- the banks' screens, as each says it
   "bank.goodsAtBankWords.1": { en: "They go to {imp0} once you have sold them to it under your Murabaha: record the sale, then release them.", ar: "تذهب إلى {imp0} بعد بيعكم إياها لها مرابحةً: سجّلوا البيع ثم أفرجوا عنها.", p: { imp0: "org" } },
+  "bank.release.collecting": { en: "You hold the documents and the goods under the collection: they go to {imp} once it {da, select, yes {accepts the draft} other {pays}}, or as {seller} instructs you.", ar: "تحتفظون بالمستندات والبضاعة بموجب التحصيل: تُسلَّم إلى {imp} عند {da, select, yes {قبول الكمبيالة} other {السداد}}، أو وفق تعليمات {seller}.", p: { imp: "org", da: "key", seller: "org" } },
+  "bank.release.heldForSeller": { en: "You hold the documents and the goods for {seller} on its instruction of {at}. If {imp} pays, record the payment, then release.", ar: "تحتفظون بالمستندات والبضاعة لصالح {seller} بناءً على تعليماته بتاريخ {at}. عند السداد من {imp}، سجّلوا السداد ثم أفرجوا.", p: { seller: "org", at: "date", imp: "org" } },
   "bank.goodsAtBankWords.2": { en: "{seller} instructed you on {at} to keep the goods at its disposal until it instructs otherwise.", ar: "طلب منكم {seller} في {at} الاحتفاظ بالبضاعة تحت تصرّفه حتى يعطي تعليمات أخرى.", p: { seller: "org", at: "date" } },
   "bank.disposal": {
     en: "{d, select, holding {Holding the documents pending further instructions from the presenter} waiver {Holding the documents until the applicant waives the discrepancies and the bank accepts the waiver} returning {Returning the documents} other {Acting on instructions received earlier from the presenter}}",
@@ -5979,6 +5981,7 @@ export const MESSAGES = {
   "refuse.noSuchInvoice": { en: "There is no such invoice on this file", ar: "لا توجد هذه الفاتورة في هذا الملف" },
   "refuse.alreadySent": { en: "Something was sent for this invoice: correct it instead", ar: "أُرسل شيء لهذه الفاتورة: صحّحوه بدلاً من ذلك" },
   "refuse.cancelled": { en: "The file was cancelled", ar: "أُلغي الملف" },
+  "refuse.collectionOpen": { en: "The collection isn't settled: you hold the documents and the goods until the importer pays or accepts the draft, as the collection instruction says, or the seller instructs you otherwise", ar: "التحصيل لم يُسوَّ بعد: تحتفظون بالمستندات والبضاعة حتى السداد أو قبول الكمبيالة وفق تعليمات التحصيل، أو حتى يعطيكم البائع تعليمات أخرى" },
   "refuse.billNotHeld": { en: "The original bills of lading aren't with you yet: you endorse the bill once you have recorded them received", ar: "أصول سندات الشحن ليست لديكم بعد: تظهّرون السند بعد تسجيل استلامها" },
   "refuse.notTheBank": { en: "Only the bank the goods are consigned to releases them, once", ar: "لا يفرج عن البضاعة إلا البنك المرسلة إليه، مرة واحدة" },
   "refuse.notEnded": { en: "The goods go to another party only once the collection ended unpaid", ar: "لا يُفرج عن البضاعة لطرف آخر إلا بعد انتهاء التحصيل دون سداد" },
