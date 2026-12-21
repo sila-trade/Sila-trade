@@ -89,10 +89,14 @@ describe("ws4-03: a broker opening a file for a client short of the fee is told 
     setEnv({ billing: { fee: 10000, free: 3 } });
     COMMANDS.appointBroker(st, seat("gulf"), "mirqab", true);
     for (let i = 0; i < 3; i++) COMMANDS.createShipment(st, seat("gulf"), FILE);
-    let said = "";
-    try { COMMANDS.createShipment(st, seat("mirqab"), { ...FILE, importer: "gulf" }); } catch (e) { said = `${(e as { code?: string }).code} ${(e as Error).message}`; }
+    let said = "", ar = "";
+    try { COMMANDS.createShipment(st, seat("mirqab"), { ...FILE, importer: "gulf" }); } catch (e) { said = `${(e as { code?: string }).code} ${(e as Error).message}`; ar = (e as { reason?: { ar: string } }).reason?.ar ?? ""; }
     expect(said).toMatch(/^payment_needed/);
     expect(said).not.toMatch(/KWD|د\.ك|\d+\.\d{3}/);
+    // (the client by its name in both languages, never "—": audit t2-04, t5-09)
+    expect(said).toContain(st.orgs.gulf.short.en);
+    expect(ar).toContain(st.orgs.gulf.short.ar);
+    expect(`${said} ${ar}`).not.toContain("—");
   });
 });
 

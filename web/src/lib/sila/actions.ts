@@ -1254,7 +1254,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const payer = payerOf(st, importer, a.org), fee = fileFee(st, payer);
   // (a broker opening its client's file is told only that the client's balance falls short, never its balance: the
   // client pays, on its own account; readiness audit ws4-03, 21 December)
-  needSaid(fee.kind !== "short" || payer === a.org, "payment_needed", msg("billing.clientShort", { org: { org: importer } }));
+  // (the client named from the state: without it the name printed "—"; audit t2-04, t5-09)
+  needSaid(fee.kind !== "short" || payer === a.org, "payment_needed", msg("billing.clientShort", { org: { org: importer } }), { st });
   needSaid(fee.kind !== "short", "payment_needed", fee.kind === "short" ? msg("billing.short", { fee: { money: fee.fee / 1000, fils: true }, balance: { money: fee.balance / 1000, fils: true } }) : msg("billing.short", { fee: { money: 0, fils: true }, balance: { money: 0, fils: true } }));
   // the server numbers files from a sequence; the demo counts its own
   id = fileRef() ?? "";
