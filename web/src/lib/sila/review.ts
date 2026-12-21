@@ -35,6 +35,15 @@ const sameNumber = (a?: string, c?: string) => !!norm(a) && norm(a) === norm(c);
 /** A value that can be a company's registration number, licence number or customs code: three letters or digits at
  * least, one of them a digit, as compared (audit DAT-07). */
 export const registrationNumberOk = (x?: string) => /^[A-Z0-9]{3,30}$/.test(norm(x)) && /[0-9]/.test(norm(x));
+/** A Kuwaiti commercial registration number as the ministry prints it: its digits, the register's label left out; none
+ * when what was typed can't be one ("4A7B19"). Registration, Record a client and the review read this one rule, and the
+ * number is kept as it prints (audit C3: t1-01, t1-39, t2-14). */
+export const crNumber = (x?: string) => { const n = norm(x); return /^\d{3,12}$/.test(n) ? n : undefined; };
+/** A company's code at Kuwait customs, the one its declarations are filed under: digits, as customs' system gives it
+ * (audit C3: ws3-27). */
+export const customsCodeNumber = (x?: string) => { const n = norm(x); return /^\d{3,12}$/.test(n) ? n : undefined; };
+/** An address Sila can write to: a name, an @ and a domain with a dot; every form reads this one (audit t1-05, t2-14). */
+export const isEmail = (x?: string) => /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test((x ?? "").trim());
 const pass = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "pass", note, ...(doc ? { doc } : {}) });
 const issue = (key: string, label: Bi, severity: Severity, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "issue", severity, note, ...(doc ? { doc } : {}) });
 const waiting = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "waiting", note, ...(doc ? { doc } : {}) });

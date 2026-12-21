@@ -253,7 +253,7 @@ describe("ws5-30: the GCC certificate of origin is asked of the supplier whose g
 describe("ws4-26: a broker ending a client off Sila's appointment with a file open", () => {
   it("is refused while a file isn't declared: nobody would hold it; once none is open, it ends", () => {
     const b = seat("mirqab"), until = "2027-12-31";
-    const client = COMMANDS.recordClient(st, b, { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "KW771234", authorization: { no: "A-1", on: "2026-12-01" } },
+    const client = COMMANDS.recordClient(st, b, { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "771234", authorization: { no: "A-1", on: "2026-12-01" } },
       { file: { name: "il.pdf", size: 1000, sha256: "a".repeat(64) } as never, validUntil: until });
     const m = st.mandates.find((x) => x.importer === client && x.broker === "mirqab")!;
     const id = COMMANDS.createShipment(st, b, { ...FILE, importer: client } as never) as string;
@@ -293,7 +293,7 @@ describe("owner, 21 December: no new company in a country the boycott law bars",
 describe("owner, 21 December: for a client off Sila, the broker chooses whether customs sees each file (ws4-21)", () => {
   it("the file is shared as the broker chose at opening, and the broker may switch it later", () => {
     const b = seat("mirqab");
-    const client = COMMANDS.recordClient(st, b, { name: "Vas Trading Co", cr: "771299", licence: "IL-2026-7799", customsCode: "KW771299", authorization: { no: "A-9", on: "2026-12-01" } },
+    const client = COMMANDS.recordClient(st, b, { name: "Vas Trading Co", cr: "771299", licence: "IL-2026-7799", customsCode: "771299", authorization: { no: "A-9", on: "2026-12-01" } },
       { file: { name: "il.pdf", size: 1000, sha256: "b".repeat(64) } as never, validUntil: "2027-12-31" });
     const shared = (share: boolean) => { const id = COMMANDS.createShipment(st, b, { ...FILE, importer: client, share } as never) as string; return st.shipments.find((x) => x.id === id)!; };
     expect(!!shared(false).customs.shared).toBe(false);

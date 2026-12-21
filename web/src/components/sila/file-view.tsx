@@ -81,6 +81,7 @@ import { brokerAwaited, clearanceOf, openedShipped, orderAnswer, turnedDownBy } 
 import { cancelOutcome, creditCancelOf } from "@/lib/sila/money";
 import { goodsFor } from "@/lib/sila/agency";
 import { DateField } from "@/components/date-field";
+import { isEmail } from "@/lib/sila/review";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -636,7 +637,6 @@ function LineCode({ desc, code, onChange }: { desc: string; code: string; onChan
   );
 }
 
-const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 type Fresh = Record<"sup" | "fwd", NewParty>;
 /** A company new to the importer, named on the file by its name, e-mail and country (as at opening): new-company.tsx. */
 function NewCompany({ id, k, what, fresh, setFresh, home }: { id: string; k: "sup" | "fwd"; what: string; fresh: Fresh; setFresh: (f: Fresh) => void; home: boolean }) {

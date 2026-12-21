@@ -43,6 +43,7 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "licence_needed": return say(A_AUTH_UI.giveTheLicenceNumberThe);
     case "customs_code_needed": return say(A_AUTH_UI.giveTheCompanySCustoms);
     case "cr_invalid": return say(A_AUTH_UI.crInvalid);
+    case "email_invalid": return say(A_AUTH_UI.emailInvalid);
     case "licence_invalid": return say(A_AUTH_UI.licenceInvalid);
     case "customs_code_invalid": return say(A_AUTH_UI.customsCodeInvalid);
     case "invitation_kind": return say(A_AUTH_UI.thisInvitationIsForAnother);

@@ -249,7 +249,7 @@ describe("a company that can't be what it says", () => {
   const admin = new Browser();
   beforeAll(async () => { await admin.login("mariam@sila.example.com"); });
   const register = async (name: string, domain: string, cr: string) => {
-    const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name, cr, city: "Shuwaikh", email: `info@${domain}`, licence: `IL-${cr}`, customsCode: `C-${cr}` }, person: { name: "Nawaf Al-Sabti", role: "Manager", email: `nawaf@${domain}` }, password: "a-long-new-password-1" });
+    const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name, cr, city: "Shuwaikh", email: `info@${domain}`, licence: `IL-${cr}`, customsCode: cr.replace(/\D/g, "") }, person: { name: "Nawaf Al-Sabti", role: "Manager", email: `nawaf@${domain}` }, password: "a-long-new-password-1" });
     expect(r.statusCode).toBe(201);
     return Object.values((await admin.state()).orgs).find((x) => x.name.en === name)!.id;
   };

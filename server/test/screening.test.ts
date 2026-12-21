@@ -310,7 +310,7 @@ describe("screening on Sila", () => {
   it("the reviewer is behind only on complete applications: one a company is still completing waits on the company", async () => {
     const check = async () => ((await admin.call("GET", "/api/ops")).json().checks as { name: string; ok: boolean; detail: string }[]).find((c) => c.name === "verification")!;
     // a company that registered three days ago and hasn't given its papers
-    const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Unfinished Trading Co.", cr: "CR-UNF-1", city: "Kuwait City", email: "info@unfinished.example", licence: "IL-UNF-1", customsCode: "100911" },
+    const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Unfinished Trading Co.", cr: "CR 880001", city: "Kuwait City", email: "info@unfinished.example", licence: "IL-UNF-1", customsCode: "100911" },
       person: { name: "Hessa Al-Bader", role: "Owner", email: "hessa@unfinished.example" }, password: "unfinished-pass-2026-x" });
     expect(r.statusCode).toBe(201);
     const id = (await pool.query<{ id: string }>("select v.id from verifications v join orgs o on o.id = v.org where o.data->'name'->>'en' = 'Unfinished Trading Co.'")).rows[0].id;

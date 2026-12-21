@@ -11,8 +11,8 @@ import { appointedByWords, brokerageTakesWords, nameBrokerForWords } from "@/lib
 import { brokersToName } from "@/lib/sila/engine";
 import { T_NAME_BROKER_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { isEmail } from "@/lib/sila/review";
 
-const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
 /**
  * The party the importer left the customs clearance to names the brokerage that clears the shipment: one on Sila, or

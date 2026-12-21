@@ -23,8 +23,8 @@ import { UI, needOf } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
 import { typedCodes } from "@/lib/sila/paper-number";
 import { DateField } from "@/components/date-field";
+import { isEmail } from "@/lib/sila/review";
 
-const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 /** The address a company on Sila is contacted at: its own to give, set by its people. */
 export function ContactLine({ me }: { me: Me }) {

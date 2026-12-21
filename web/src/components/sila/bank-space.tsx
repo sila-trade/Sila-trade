@@ -29,8 +29,8 @@ import { guaranteeGivenBack, guaranteeOf } from "@/lib/sila/bills";
 import { docIn, rowDocId } from "@/lib/sila/rows";
 import { financingAnswer, financingKind, financingOf } from "@/lib/sila/money";
 import { DateField } from "@/components/date-field";
+import { isEmail } from "@/lib/sila/review";
 
-const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
 /** The banks this importer has shared a file with: picked again by name, without their e-mail. */
 const banksOf = (me: Me, s?: Shipment) => banksToName(me.st, me.org.id, s);

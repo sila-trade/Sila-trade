@@ -36,7 +36,9 @@ export type Step = "supplier" | "goods" | "deal" | "transport" | "broker";
 export const STEP_NAME: Record<Step, Bi> = { supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
 /** The payments a shipment from several suppliers goes under: no credit or collection (one beneficiary, one drawer). */
 export const SEVERAL: string[] = OUTSIDE_BANKS;
-export const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
+// (the one rule every form reads: review.ts; audit t1-05)
+import { isEmail } from "./review";
+export { isEmail };
 
 /** The form's answers: kept in this browser until the file opens (lib/drafts.ts). */
 export type WizardForm = {

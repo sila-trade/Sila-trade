@@ -18,6 +18,7 @@ import { appointedYouWords, confirmLinkSentWords, invitedBrokerageWords, invited
 import { stillNeededWords } from "@/lib/sila/ui-words";
 import { DOC } from "@/lib/sila/catalog";
 import { A_REGISTER_UI } from "@/lib/sila/account-ui";
+import { crNumber, customsCodeNumber, isEmail } from "@/lib/sila/review";
 import { UI } from "@/lib/sila/ui-words";
 
 type Kind = "trading" | "broker";
@@ -83,14 +84,14 @@ function Inner() {
   const missing = [
     !kind && A_REGISTER_UI.theKindOfCompany,
     !f.name.trim() && A_REGISTER_UI.theCompanySLegalName,
-    !f.cr.trim() && A_REGISTER_UI.theCommercialRegistrationNumber,
+    !crNumber(f.cr) && A_REGISTER_UI.theCommercialRegistrationNumber,
     f.city.trim().length < 2 && A_REGISTER_UI.theRegisteredAddress,
     kind === "broker" && !f.licence.trim() && A_REGISTER_UI.theCustomsBrokerLicenceNumber,
     kind === "trading" && !f.licence.trim() && A_REGISTER_UI.theImportLicenceNumber,
-    kind === "trading" && !f.customsCode.trim() && A_REGISTER_UI.theCustomsCode,
-    !f.email.includes("@") && A_REGISTER_UI.theCompanyEMail,
+    kind === "trading" && !customsCodeNumber(f.customsCode) && A_REGISTER_UI.theCustomsCode,
+    !isEmail(f.email) && A_REGISTER_UI.theCompanyEMail,
     !f.person.trim() && (kind === "broker" ? A_REGISTER_UI.theLicensedBrokerSName : A_REGISTER_UI.theSignatorySName),
-    !f.personEmail.includes("@") && A_REGISTER_UI.theirEMail,
+    !isEmail(f.personEmail) && A_REGISTER_UI.theirEMail,
     LIVE && pw.a.length < 12 && passwordShortWords(pw.a.length),
     LIVE && pw.a.length >= 12 && pw.a !== pw.b && A_REGISTER_UI.theSamePasswordAgain,
   ].filter((x): x is Bi => !!x);
@@ -169,7 +170,7 @@ function Inner() {
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">{input("name", say(A_REGISTER_UI.legalNameAsOnThe))}</div>
                 <div className="sm:col-span-2">{input("nameAr", say(A_REGISTER_UI.legalNameInArabic))}</div>
-                {input("cr", say(A_REGISTER_UI.commercialRegistrationNumber), { ltr: true, placeholder: "CR 000000" })}
+                {input("cr", say(A_REGISTER_UI.commercialRegistrationNumber), { ltr: true, placeholder: "000000" })}
                 {input("licence", kind === "broker" ? say(A_REGISTER_UI.customsBrokerLicenceNumber) : say(A_REGISTER_UI.importLicenceNumber), { ltr: true })}
                 {kind === "trading" && input("customsCode", say(A_REGISTER_UI.customsCodeFromRegisteringWith), { ltr: true })}
                 {input("email", say(A_REGISTER_UI.companyEMail), { ltr: true })}

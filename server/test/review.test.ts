@@ -26,7 +26,7 @@ describe("Sila's review of a brokerage's registration", () => {
     // the registration paper with another number, then expired, then right
     addPaper(st, a, "CR", pdf("cr1"), { number: "CR 771021", validUntil: "2027-01-01T00:00:00.000Z" });
     expect(states(st, org).cr).toBe("high");
-    expect(lines(st, org).find((c) => c.key === "cr")?.note.en).toBe("The paper says CR 771021; the company registered CR 771020");
+    expect(lines(st, org).find((c) => c.key === "cr")?.note.en).toBe("The paper says CR 771021; the company registered 771020");
     addPaper(st, a, "CR", pdf("cr2"), { number: "CR-771020", validUntil: "2026-09-30T00:00:00.000Z" });
     expect(states(st, org).cr).toBe("high");
     // the number as the ministry prints it, without the register's label the company typed before it (M32)
@@ -47,13 +47,13 @@ describe("Sila's review of a brokerage's registration", () => {
   it("finds the same registration typed with Arabic-Indic digits and a register's label, and the same customs code (audit DAT-07)", () => {
     const { org } = registerCompany(st, null, { ...brokerage, name: "Fahaheel Clearing Arabic", cr: "س.ت ٧٧١٠٢٠", licence: "CB-2026-990", email: "x@fahaheel3.example", person: { ...brokerage.person, email: "y@fahaheel3.example" } });
     expect(states(st, org).unique).toBe("high");
-    expect(lines(st, org).find((c) => c.key === "unique")?.note.en).toBe("Commercial registration س.ت ٧٧١٠٢٠ is Fahaheel Clearing's on Sila");
+    expect(lines(st, org).find((c) => c.key === "unique")?.note.en).toBe("Commercial registration 771020 is Fahaheel Clearing's on Sila");
     // two importers under one customs code: the code their declarations are filed under
-    const trader = { kind: "trading" as const, name: "Jahra Foodstuff Trading", cr: "CR 66120", city: "Jahra", email: "office@jahra-food.example", licence: "IL-2026-4410", customsCode: "KW-445120", person: { name: "Hessa Al-Mutairi", role: "Manager", email: "hessa@jahra-food.example" } };
+    const trader = { kind: "trading" as const, name: "Jahra Foodstuff Trading", cr: "CR 66120", city: "Jahra", email: "office@jahra-food.example", licence: "IL-2026-4410", customsCode: "445120", person: { name: "Hessa Al-Mutairi", role: "Manager", email: "hessa@jahra-food.example" } };
     registerCompany(st, null, trader);
-    const second = registerCompany(st, null, { ...trader, name: "Salmiya Fine Foods", cr: "CR 99001", licence: "IL-2026-7781", customsCode: "kw ٤٤٥١٢٠", email: "office@salmiya-fine.example", person: { ...trader.person, email: "noor@salmiya-fine.example" } }).org;
+    const second = registerCompany(st, null, { ...trader, name: "Salmiya Fine Foods", cr: "CR 99001", licence: "IL-2026-7781", customsCode: "٤٤٥١٢٠", email: "office@salmiya-fine.example", person: { ...trader.person, email: "noor@salmiya-fine.example" } }).org;
     expect(states(st, second).unique).toBe("high");
-    expect(lines(st, second).find((c) => c.key === "unique")?.note.en).toBe("Customs code kw ٤٤٥١٢٠ is Jahra Foodstuff Trading's on Sila");
+    expect(lines(st, second).find((c) => c.key === "unique")?.note.en).toBe("Customs code 445120 is Jahra Foodstuff Trading's on Sila");
   });
 
   it("takes as a registration number only what can be one: three letters or digits at least, one a digit", () => {

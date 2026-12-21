@@ -6,7 +6,7 @@ import { z } from "zod";
 import { langOfCountry } from "@core/countries";
 import { roleOf } from "@core/parties";
 import { claimsAccount } from "@core/policy";
-import { registrationNumberOk } from "@core/review";
+import { crNumber, customsCodeNumber, registrationNumberOk } from "@core/review";
 import type { Org, Person } from "@core/types";
 import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
 import { open, safeEqual } from "../auth/crypto";
@@ -66,6 +66,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   const seatView = (s: { person: Person; org: Org }) => ({ person: s.person.id, name: s.person.name, org: s.org.id, orgName: s.org.short, ws: wsOfKind(s.org.kind), role: roleOf(s.org) ?? null, title: s.person.role ?? null, admin: !!s.person.admin, post: s.person.post ?? null, invited: !!s.person.invited });
   const body = <T extends z.ZodType>(schema: T, req: FastifyRequest): z.infer<T> => {
     const p = schema.safeParse(req.body);
+    // (an address that can't be one is said as such, its field named, never as "some details are missing": audit t1-05, t2-14)
+    if (!p.success && p.error.issues.some((i) => i.path.at(-1) === "email")) throw new HttpError(422, "email_invalid", p.error.issues.map((i) => i.path.join(".")).join("; "));
     if (!p.success) throw new HttpError(422, "invalid", p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
     return p.data;
   };
@@ -99,9 +101,11 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     // an importer's code in Kuwait Customs' system: the one its declarations are filed under
     if (b.kind === "trading" && !b.company.customsCode) throw new HttpError(422, "customs_code_needed");
     // each a number as the register prints it, never text that can't be one (audit DAT-07)
-    if (!registrationNumberOk(b.company.cr)) throw new HttpError(422, "cr_invalid");
+    // (the registration and customs code in digits, as their papers print them: the rules the core's registerCompany
+    // reads; the licence may carry letters: audit C3)
+    if (!crNumber(b.company.cr)) throw new HttpError(422, "cr_invalid");
     if (!registrationNumberOk(b.company.licence)) throw new HttpError(422, "licence_invalid");
-    if (b.company.customsCode && !registrationNumberOk(b.company.customsCode)) throw new HttpError(422, "customs_code_invalid");
+    if (b.company.customsCode && !customsCodeNumber(b.company.customsCode)) throw new HttpError(422, "customs_code_invalid");
     const problem = passwordProblem(b.password, b.person.email);
     if (problem) throw new HttpError(422, "weak_password", problem);
     // the same answer whether the address has an account or not: its owner hears of it, nothing else happens

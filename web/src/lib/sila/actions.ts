@@ -25,7 +25,7 @@ import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SA
 import { accountOf, accountProblem, checked as ddChecked, ddSaid, findingKey } from "./diligence";
 import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
-import { handChecks, highOn, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
+import { crNumber, customsCodeNumber, handChecks, isEmail, highOn, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
 import { PERIODS } from "./periods";
 import { actName, actSaid, advanceFirst, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceSum, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionSaid, heldBack, heldOn, importerAsk, inDue, instructionSaid, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortRef, bankActAlso, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
@@ -6116,18 +6116,15 @@ export function inviteClient(st: State, a: Actor, name: string, email: string): 
 export function recordClient(st: State, a: Actor, c: { name: string; nameAr?: string; cr: string; licence: string; customsCode: string; email?: string; authorization: { no: string; on: string } },
   copy?: { file?: DocFile; validUntil: string }): string {
   need(recordsClients(st, a), "not_broker", catalogued("refuse.notBroker.2"));
-  // (a number as its paper prints it, a label or a dash aside: "CR 412086" and "412086" are one registration)
-  const digits = (x?: string) => paperNumber(x).replace(/[^0-9]/g, "");
-  // (the registration as its paper prints it, its "CR" label aside: letters in it are refused, never dropped, as "ABC-12"
-  // was recorded "CR 12": readiness audit ws4-17)
-  const crTyped = paperNumber(c.cr).replace(/^CR/, "");
-  const name = c.name.trim(), nameAr = c.nameAr?.trim() || name, cr = digits(c.cr), code = c.customsCode.replace(/\s/g, ""), email = c.email?.trim() ?? "", licence = c.licence.trim();
+  // (the registration and the customs code as their papers print them, by the one rule registration reads: a label or
+  // a dash aside, letters refused, never dropped, as "ABC-12" was recorded "CR 12": readiness audit ws4-17, audit C3)
+  const name = c.name.trim(), nameAr = c.nameAr?.trim() || name, cr = crNumber(c.cr) ?? "", code = customsCodeNumber(c.customsCode) ?? "", email = c.email?.trim() ?? "", licence = c.licence.trim();
   need(name, "no_name", catalogued("refuse.noName"));
-  need(/^\d{1,12}$/.test(crTyped), "bad_cr", renderBi(msg("refuse.badCr", { cr: { docType: "CR" } })));
+  need(cr, "bad_cr", renderBi(msg("refuse.badCr", { cr: { docType: "CR" } })));
   // (the import licence the declaration names the importer by, as an importer's own account gives it: wco.ts)
   need(/^[A-Za-z0-9/-]{3,30}$/.test(licence), "bad_licence", renderBi(msg("refuse.badLicence", { il: { docType: "IL" } })));
-  need(/^[A-Za-z0-9-]{3,20}$/.test(code), "bad_code", catalogued("refuse.badCode"));
-  need(!email || /^\S+@\S+\.\S+$/.test(email), "bad_email", catalogued("refuse.badEmail"));
+  need(code, "bad_code", catalogued("refuse.badCode"));
+  need(!email || isEmail(email), "bad_email", catalogued("refuse.badEmail"));
   const no = c.authorization.no.trim(), on = c.authorization.on.trim().slice(0, 10);
   // (the copy of its import licence the broker holds: the file's checks read it as an importer's own, paperOf)
   const until = copy?.validUntil.trim().slice(0, 10) ?? "";
@@ -6138,7 +6135,7 @@ export function recordClient(st: State, a: Actor, c: { name: string; nameAr?: st
   need(until >= kwDay(now()), "licence_expired", renderBi(msg("refuse.licenceRanOut", { il: { docType: "IL" }, on: { date: until } })));
   need(no && /^\d{4}-\d{2}-\d{2}$/.test(on) && !Number.isNaN(Date.parse(on)) && on <= kwDay(now()), "bad_authorization", catalogued("refuse.badAuthorization"));
   // (the same client, by its commercial registration, is recorded once: one on Sila appoints its broker there)
-  const known = Object.values(st.orgs).find((o) => !o.removed && o.kind === "trading" && !!o.ids.cr && digits(o.ids.cr) === cr);
+  const known = Object.values(st.orgs).find((o) => !o.removed && o.kind === "trading" && !!o.ids.cr && crNumber(o.ids.cr) === cr);
   need(!known?.member, "client_on_sila", catalogued("refuse.clientOnSila"));
   const id = known?.id ?? newOrgId();
   if (!known) st.orgs[id] = { id, kind: "trading", profile: "importer", name: { en: name, ar: nameAr }, short: { en: name, ar: nameAr }, country: HOME.country, city: HOME.city,
@@ -6270,9 +6267,9 @@ export function setArabicName(st: State, a: Actor, ar: string, whose: "company" 
 /** An importer gives its code in Kuwait Customs' system: the one its broker files its declarations under. */
 export function setCustomsCode(st: State, a: Actor, code: string) {
   need(setsCustomsDetails(st, a), "not_yours", catalogued("refuse.notYours.18"));
-  const c = code.trim();
-  // (the rule registration holds it to: a number as customs prints it; audit RUN-001)
-  need(c.length >= 2 && registrationNumberOk(c), "bad_customs_code", catalogued("refuse.badCustomsCode"));
+  // (the rule registration holds it to: digits, as customs' system gives it; audit RUN-001, C3)
+  const c = customsCodeNumber(code);
+  need(c, "bad_customs_code", catalogued("refuse.badCustomsCode"));
   const o = st.orgs[a.org];
   if (o.ids.customsCode === c) return;
   o.ids = { ...o.ids, customsCode: c };
@@ -6455,6 +6452,10 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
   // invited: a broker's client company, or an importer's broker, waiting to be completed
   const invited = invite && st.orgs[invite] && !st.orgs[invite].member && !st.orgs[invite].removed && st.orgs[invite].kind === r.kind && (r.kind === "broker" || st.orgs[invite].profile === "importer") ? invite : undefined;
   const org = invited ?? newOrgId(8), person = `p-${org.slice(4)}`;
+  // (the registration and customs code as their papers print them, by the rules the server's registration reads: C3)
+  const cr = crNumber(r.cr), customsCode = r.customsCode?.trim() ? customsCodeNumber(r.customsCode) : undefined;
+  need(cr, "bad_cr", renderBi(msg("refuse.badCr", { cr: { docType: "CR" } })));
+  need(!r.customsCode?.trim() || customsCode, "bad_customs_code", catalogued("refuse.badCustomsCode"));
   {
     const t = now();
     // (its name in Arabic as its registration gives it, where given: Arabic screens show it; run C6)
@@ -6462,16 +6463,16 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     st.orgs[org] = {
       id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: HOME.country, city: { en: r.city.trim() || HOME.city.en, ar: r.city.trim() || HOME.city.ar },
       verified: "pending", member: true, email: r.email.trim(),
-      ids: r.kind === "trading" ? { cr: r.cr.trim(), importLicence: r.licence.trim() || undefined, customsCode: r.customsCode?.trim() || undefined } : { cr: r.cr.trim(), brokerLicence: r.licence.trim() } };
+      ids: r.kind === "trading" ? { cr, importLicence: r.licence.trim() || undefined, customsCode } : { cr, brokerLicence: r.licence.trim() } };
     st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.nameAr?.trim() || r.person.name.trim() }, role: r.person.role.trim() ? { en: r.person.role.trim(), ar: r.person.role.trim() } : catalogued("kyb.t2"), admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
     // the numbers it registers with; the papers themselves are the registration's next step (addPaper), before it
     // opens a file or takes an appointment (papersMissing)
     st.verifications.unshift({ id: uid("KYB"), org, at: t, state: "pending_review", evidence: [
-      { label: DOC.CR.name, ok: null, note: fragment(msg("act.registerCompany.1", { trim: { code: `${r.cr.trim()}` } })) },
+      { label: DOC.CR.name, ok: null, note: fragment(msg("act.registerCompany.1", { trim: { code: `${cr}` } })) },
       r.kind === "broker"
         ? { label: DOC.CBL.name, ok: null, note: fragment(msg("act.registerCompany.2", { trim: { code: `${r.licence.trim()}` } })) }
         : { label: DOC.IL.name, ok: r.licence.trim() ? null : false, note: r.licence.trim() ? fragment(msg("act.registerCompany.3", { trim: { code: `${r.licence.trim()}` } })) : catalogued("actions.t38") },
-      ...(r.kind === "trading" ? [{ label: catalogued("actions.t39"), ok: r.customsCode?.trim() ? null : false, note: r.customsCode?.trim() ? fragment(msg("act.registerCompany.2", { trim: { code: `${r.customsCode.trim()}` } })) : catalogued("actions.t40") }] : []),
+      ...(r.kind === "trading" ? [{ label: catalogued("actions.t39"), ok: customsCode ? null : false, note: customsCode ? fragment(msg("act.registerCompany.2", { trim: { code: `${customsCode}` } })) : catalogued("actions.t40") }] : []),
       { label: catalogued("actions.t35"), ok: null, note: fragment(msg("act.registerCompany.5", { trim: { code: `${r.person.name.trim()}` }, trim2: { code: `${r.person.email.trim()}` } })) },
       NOT_SCREENED(),
     ] });

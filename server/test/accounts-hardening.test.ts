@@ -80,7 +80,9 @@ describe("an account nobody confirmed", () => {
     // numbers that can't be a registration's, licence's or customs code's are refused, each with its reason (audit DAT-07)
     const bad = (company: Record<string, string>) => new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Bad Numbers Co", cr: "CR 771099", city: "Kuwait", email: "info@badnumbers.example", licence: "IL-77099", customsCode: "100099", ...company },
       person: { name: "Thuraya Al-Sabah", role: "Owner", email: "owner@badnumbers.example" }, password: "a-long-enough-password-77" });
-    for (const [company, error] of [[{ cr: "N/A" }, "cr_invalid"], [{ cr: "CR-1" }, "cr_invalid"], [{ licence: "none" }, "licence_invalid"], [{ customsCode: "-" }, "customs_code_invalid"]] as const) {
+    for (const [company, error] of [[{ cr: "N/A" }, "cr_invalid"], [{ cr: "CR-1" }, "cr_invalid"], [{ licence: "none" }, "licence_invalid"], [{ customsCode: "-" }, "customs_code_invalid"],
+      // one rule for each, digits as their papers print them; an address without a domain said by its field (audit C3, t1-05)
+      [{ cr: "4A7B19" }, "cr_invalid"], [{ customsCode: "12A" }, "customs_code_invalid"], [{ email: "nasser@" }, "email_invalid"]] as const) {
       const r = await bad(company);
       expect([r.statusCode, r.json().error], JSON.stringify(company)).toEqual([422, error]);
     }
@@ -102,7 +104,7 @@ describe("registering from one address", () => {
     const codes: number[] = [];
     for (let i = 0; i < 12; i++) {
       const b = new Browser(); b.ip = room;
-      codes.push((await b.call("POST", "/api/auth/register", { kind: "broker", company: { name: `Launch Day Brokerage ${i}`, cr: `CR-LD-${i}`, city: "Kuwait", email: `info@launch${i}.example`, licence: `CB-LD-${i}` },
+      codes.push((await b.call("POST", "/api/auth/register", { kind: "broker", company: { name: `Launch Day Brokerage ${i}`, cr: `CR ${551000 + i}`, city: "Kuwait", email: `info@launch${i}.example`, licence: `CB-LD-${i}` },
         person: { name: `Owner ${i}`, role: "Owner", email: `owner@launch${i}.example` }, password: `launch-day-pass-2026-${i}` })).statusCode);
     }
     expect(codes).toEqual(Array(12).fill(201));
