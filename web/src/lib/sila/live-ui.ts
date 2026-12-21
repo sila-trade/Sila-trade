@@ -28,6 +28,10 @@ export const REFUSAL_UI: Record<string, Bi> = {
   too_complex: b("This PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that.", "لا يمكن قراءة ملف PDF هذا بأمان. احفظوه كملف PDF عادي (طباعة إلى PDF) وارفعوه."),
   upload_budget: renderBi(msg("live.uploadBudget", { contact: { code: CONTACT } })),
   busy: b("Sila is busy for a moment. Try again.", "صلة مشغولة للحظة. حاولوا مجدداً."),
+  // (no answer within the time a request waits, or work in the background not finished in time: audit t2-01)
+  no_answer: b("Sila didn't answer in time. Check the connection and try again.", "لم تُجب صلة في الوقت المحدد. تحققوا من الاتصال وحاولوا مجدداً."),
+  // (work Sila does in the background that stopped before it finished: ops/jobs.ts)
+  not_made: b("Sila couldn't finish this. Try again.", "تعذّر على صلة إتمام هذا. حاولوا مجدداً."),
   too_large: b("These files are too large together. Send them one by one.", "هذه الملفات كبيرة معاً. أرسلوها واحداً واحداً."),
   link_done: b("Nothing more is needed from you: the declaration for this shipment is approved and your part in it is finished, so this link has closed.", "لا شيء مطلوب منكم بعد الآن: اعتُمد البيان لهذه الشحنة وانتهى دوركم فيها، فأُغلق هذا الرابط."),
   link_closed: b("This link no longer works: you are no longer on this shipment, or its exchange space has closed.", "لم يعد هذا الرابط يعمل: لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل."),
@@ -69,6 +73,8 @@ export const UPLOAD_REFUSAL_UI: Record<string, Bi> = {
 export const LIVE_UI = {
   notSaved: renderBi(msg("live.notSaved", { contact: { code: CONTACT } })),
   notReached: b("The change didn't reach Sila. Check the connection and try again.", "لم يصل التغيير إلى صلة. تحققوا من الاتصال وحاولوا مجدداً."),
+  // (a change made, but the screen couldn't fetch what it changed, tried again: audit t2-01, t4-15)
+  notUpToDate: b("Your change was made, but this page couldn't show it. Reload the page.", "تم تغييركم، لكن تعذّر على هذه الصفحة عرضه. أعيدوا تحميل الصفحة."),
   // (a link a mail client cut, or opened bare: said at once, never a spinner for ever; audit CR3-015)
   linkIncomplete: b("This link isn't complete. Open it again from the e-mail, the whole link, or sign in.", "هذا الرابط غير مكتمل. افتحوه مجدداً من البريد الإلكتروني كاملاً، أو سجّلوا الدخول."),
   fileNotFetched: b("Sila couldn't get this file. Check the connection and try again; if your session ended, sign in again.", "تعذّر على صلة جلب هذا الملف. تحققوا من الاتصال وحاولوا مجدداً، وإن انتهت جلستكم فسجّلوا الدخول مجدداً."),
