@@ -10,6 +10,8 @@ import { viewFor } from "@core/view";
 import { leadWords } from "@core/workflow/act-words";
 import { dueFrom } from "@core/bank";
 import { FORM } from "./form";
+import { emptyForm, wizardModel, wizardUiFor } from "@core/wizard-page";
+import { supplierChoices } from "@core/engine";
 import { planFor } from "@core/plan";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -130,5 +132,27 @@ describe("the collecting bank's lead and its steps taken past something open (ws
     // (the certificate sent before the importer's permit: the importer's side reads it, the bank doesn't)
     expect((vs.wentAhead ?? []).map((w) => w.step)).not.toContain("submit:PHYTO");
     expect((viewFor(st, "gulf").shipments.find((x) => x.id === id)!.wentAhead ?? []).map((w) => w.step)).toContain("submit:PHYTO");
+  });
+});
+
+describe("the broker's new file for its client (t5-08)", () => {
+  it("names a client on Sila for what the client gives, and its appointment; for a client off Sila it does the client's part", () => {
+    const sup = supplierChoices(st, "gulf").find((o) => o.country === "CN")!;
+    const f = { ...emptyForm(), exporter: sup.id, codes: ["100630000000"], mode: "sea", incoterm: "CIF", payment: "open", bill: "paper", post: "shuwaikh" } as never;
+    const m = wizardModel(st, "gulf", f, "", undefined, "mirqab");
+    const theirs = m.checklist.filter((i) => i.owner === "gulf" && i.type !== "MANDATE");
+    expect(theirs.length).toBeGreaterThan(0);
+    for (const i of theirs) expect(m.senderOfDraft(i)).toEqual({ org: "gulf" });
+    expect(wizardUiFor(st, "gulf", "mirqab").coveredByYourAppointmentOf.en).toBe("Covered by your client's appointment of");
+    // the importer's own form: its documents are its own
+    const own = wizardModel(st, "gulf", f, "", undefined, "gulf");
+    expect(own.senderOfDraft(theirs[0])).toEqual({ you: true });
+    expect(wizardUiFor(st, "gulf", "gulf").coveredByYourAppointmentOf.en).toBe("Covered by your appointment of");
+    // a client off Sila: the broker does its part, under its authorization signed outside Sila
+    const { client } = offSila();
+    expect(wizardUiFor(st, client, "mirqab").coveredByYourAppointmentOf.en).toBe("Covered by your client's authorization to");
+    const off = wizardModel(st, client, f, "", undefined, "mirqab");
+    const row = off.checklist.find((i) => i.owner === client && i.type !== "MANDATE")!;
+    expect(off.senderOfDraft(row)).toEqual({ you: true });
   });
 });

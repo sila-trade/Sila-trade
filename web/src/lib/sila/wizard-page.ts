@@ -14,7 +14,7 @@ import { fromQuestion } from "./rows";
 import { companyAt, foundOf, type CompanyFound } from "./parties";
 import { needOf, UI } from "./ui-words";
 import { parseAmount } from "../format";
-import { WIZARD_CLIENT_UI, WIZARD_UI as IMPORTER_UI } from "./wizard-ui";
+import { WIZARD_CLIENT_ON_SILA_UI, WIZARD_CLIENT_UI, WIZARD_UI as IMPORTER_UI } from "./wizard-ui";
 
 // The new-file form (components/sila/new-shipment.tsx), as data: from the importer's answers so far, what each step
 // asks, whether it is answered, who takes the file, and the documents the file will need. The form lays the steps out
@@ -87,10 +87,16 @@ export const emptyForm = (): WizardForm => ({
 /** The form for `importer` with its answers `f` so far, and the supplier search typed (`supQuery`). `by`: the customs
  * broker opening the file for its client, which is the file's broker (no broker step), offered only what its client's
  * standing allows (policy.ts opensOn: a client off Sila pays outside the banks, under no eBL). */
+/** The wizard's words for whoever opens the file: the importer's own, or, where its broker opens it for it, the buyer's
+ * words said of the client; for a client on Sila, its appointment signed there (A to Z audit t5-08). */
+export const wizardUiFor = (st: State, importer: string, by?: string): typeof IMPORTER_UI =>
+  !by || by === importer ? IMPORTER_UI
+    : { ...IMPORTER_UI, ...WIZARD_CLIENT_UI, ...(clientOffSila(st, importer) ? {} : WIZARD_CLIENT_ON_SILA_UI) } as typeof IMPORTER_UI;
+
 export function wizardModel(st: State, importer: string, f: WizardForm, supQuery: string, atBroker?: CompanyFound, by?: string) {
   const forClient = !!by && by !== importer;
   // (the buyer's own words said of the client where its broker opens the file)
-  const WIZARD_UI = forClient ? { ...IMPORTER_UI, ...WIZARD_CLIENT_UI } as typeof IMPORTER_UI : IMPORTER_UI;
+  const WIZARD_UI = wizardUiFor(st, importer, by);
   const keys: Step[] = forClient ? ["supplier", "goods", "deal", "transport"] : ["supplier", "goods", "deal", "transport", "broker"];
   // (the payments and the bills the file may be opened on)
   const pays = PAYMENTS.filter((p) => opensOn(st, importer, { payment: p.k }));
@@ -245,7 +251,9 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   // forwarder or a supplier named (or still to be named) on the form, the importer itself, or a company on Sila
   const senderOfDraft = (i: ChecklistItem): { agent: Bi } | { forwarder: true } | { you: true } | { other: number } | { supplier: true } | { org: string } => {
     const by = issuerOf(draft, i), agent = unnamedAgent(i);
-    return agent ? { agent } : f.forwarder && by === draft.forwarder ? { forwarder: true } : by === importer ? { you: true }
+    // (the importer's own documents: "You" to the importer, and to the broker doing a client off Sila's part; a client on
+    // Sila gives its own, named: A to Z audit t5-08, "Import permit (PAAF) · Before shipping · You" to its broker)
+    return agent ? { agent } : f.forwarder && by === draft.forwarder ? { forwarder: true } : by === importer ? (forClient && !clientOffSila(st, importer) ? { org: importer } : { you: true })
       : by.startsWith("__other_") ? { other: +by.slice(8) } : !st.orgs[by] ? { supplier: true } : { org: by };
   };
   const sections: { key: Layer; title: Bi; empty?: Bi }[] = [

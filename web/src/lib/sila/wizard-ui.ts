@@ -155,6 +155,12 @@ export const WIZARD_UI = {
   yourSupplierShort: b("Your supplier", "المورد"),
 } as const;
 
+/** For a client on Sila, which signed its broker's appointment there: its appointment, never an authorization signed
+ * outside Sila (A to Z audit t5-08). */
+export const WIZARD_CLIENT_ON_SILA_UI: Partial<Record<keyof typeof WIZARD_UI, Bi>> = {
+  coveredByYourAppointmentOf: b("Covered by your client's appointment of", "يغطّيه تفويض عميلكم لـ"),
+};
+
 /** The same steps where a customs broker opens the file for its client (new-shipment.tsx, ?for=): the buyer's own words
  * said of the client, never of the broker, which has no supplier, bank or forwarder in the sale. */
 export const WIZARD_CLIENT_UI: Partial<Record<keyof typeof WIZARD_UI, Bi>> = {
