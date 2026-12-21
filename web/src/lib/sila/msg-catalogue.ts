@@ -1064,6 +1064,9 @@ export const MESSAGES = {
   "live.bankByContact": { en: "Sila's team opens a bank's account on Sila. Write to {contact}.", ar: "يفتح فريق صلة حسابات البنوك في صلة. راسلونا على {contact}.", p: { contact: "code" } },
   "live.uploadBudget": { en: "You have uploaded as much as Sila takes in a day. Try again tomorrow, or write to {contact}.", ar: "رفعتم أقصى ما تقبله صلة في يوم. حاولوا غداً أو راسلونا على {contact}.", p: { contact: "code" } },
   "live.storageFull": { en: "Sila can't keep more files for now. Try again later, or write to {contact}.", ar: "لا تستطيع صلة حفظ ملفات أخرى الآن. حاولوا لاحقاً أو راسلونا على {contact}.", p: { contact: "code" } },
+  // (an invitation's one-time link while Sila makes it, and when it couldn't: audit t2-07)
+  "live.makingLink": { en: "Making the link…", ar: "جارٍ إنشاء الرابط…" },
+  "live.linkNotMade": { en: "Sila couldn't make the link just now.", ar: "تعذّر على صلة إنشاء الرابط الآن." },
   "live.notSaved": { en: "Sila couldn't save this. Try again, or write to {contact}.", ar: "تعذّر على صلة حفظ هذا. حاولوا مجدداً أو راسلونا على {contact}.", p: { contact: "code" } },
   "ebl.needsLineContainer": { en: "which container goods line {n} is in", ar: "الحاوية التي فيها بند البضاعة {n}", p: { n: "n" } },
   "ebl.dcsaRefuses": { en: "DCSA's schema refuses {path}: {why}", ar: "يرفض مخطط DCSA الحقل {path}: {why}", p: { path: "code", why: "code" } },

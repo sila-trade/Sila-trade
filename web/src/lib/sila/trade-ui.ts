@@ -1,5 +1,6 @@
 import type { Bi } from "../i18n";
 import { DOC } from "./catalog";
+import { msg, renderBi } from "./msg";
 
 // The fixed words of page.tsx, said here once: the screen holds none of its own (the owner's
 // consolidation plan, step 2).
@@ -206,7 +207,10 @@ export const T_SHARE_LINK_UI = {
   copyLink: b("Copy link", "انسخوا الرابط"),
   linkCopied: b("Link copied", "نُسخ الرابط"),
   notCopied: b("This browser didn't copy it: select the link and copy it", "لم يُنسخ في هذا المتصفح: حدّدوا الرابط وانسخوه"),
-  linkNotMade: b("Sila couldn't make the link just now. Reload the page to try again.", "تعذّر على صلة إنشاء الرابط الآن. أعيدوا تحميل الصفحة للمحاولة مجدداً."),
+  // (while Sila makes the link, and when it couldn't, with the way to ask again: audit t2-07)
+  makingLink: renderBi(msg("live.makingLink")),
+  linkNotMade: renderBi(msg("live.linkNotMade")),
+  tryAgain: b("Try again", "حاولوا مرة أخرى"),
   sendTheLinkYourself: b("Send the link yourself", "أرسلوا الرابط بأنفسكم"),
   share: b("Share", "مشاركة"),
 } as const;
