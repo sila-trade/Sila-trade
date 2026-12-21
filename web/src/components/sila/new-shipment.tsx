@@ -96,7 +96,7 @@ function Wizard({ client }: { client: string }) {
   // (the buyer's own words said of the client where its broker opens the file: wizard-ui.ts WIZARD_CLIENT_UI)
   const WIZARD_UI = forClient ? { ...IMPORTER_UI, ...WIZARD_CLIENT_UI } as typeof IMPORTER_UI : IMPORTER_UI;
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
-  const { pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
+  const { clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
   // (where Sila charges per file: billing.ts)
   // (where Sila charges per file: billing.ts; a broker opening for its client on Sila sees only that the client pays,
   // its view carries no client's account: readiness audit ws4-02, ws4-07)
@@ -253,7 +253,7 @@ function Wizard({ client }: { client: string }) {
   return (
     <>
       <PageHeader title={say(WIZARD_UI.newShipment)} sub={sub} />
-      {forClient && <p className="-mt-3 mb-5 text-[13.5px] text-muted">{say(WIZARD_UI.forClient)} <OrgLine org={st.orgs[importer]} className="inline font-medium text-fg" />{clientOffSila(st, importer) && <span className="block text-[12.5px]">{say(WIZARD_UI.clientOffSilaPays)}</span>}</p>}
+      {forClient && <p className="-mt-3 mb-5 text-[13.5px] text-muted">{say(WIZARD_UI.forClient)} <OrgLine org={st.orgs[importer]} className="inline font-medium text-fg" />{clientOff && <span className="block text-[12.5px]">{say(WIZARD_UI.clientOffSilaPays)}</span>}</p>}
       {resumed && (
         <p className="-mt-2 mb-4 text-[13px] text-muted">{(() => {
           // what is already chosen, so the draft picked up is the one meant
@@ -575,7 +575,7 @@ function Wizard({ client }: { client: string }) {
                     ? say(WIZARD_UI.theBillOfLadingIs)
                     : say(WIZARD_UI.theBillOfLadingIs2)}</li>}
                   {!forClient && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.papers(signing ? "signing" : mandate ? "signed" : undefined))}</li>}
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forClient ? say(WIZARD_UI.youClearAsItsBroker) : signing ? say(openingWords.signing(brokerName))
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forClient ? say(clearsAs) : signing ? say(openingWords.signing(brokerName))
                     : byEmail ? say(openingWords.byEmail(brokerName))
                     : arranging ? say(openingWords.arranging(arranging === "supplier" ? "supplier" : arranging === "line" ? "line" : "forwarder",
                         arranging === "supplier" ? supplierName : clrPick === "__fwd" ? f.fwdName.trim() : clrPick === "__new" && f.clrName?.trim() ? f.clrName.trim() : clrPick && !clrPick.startsWith("__") ? L(st.orgs[clrPick]?.short ?? { en: "", ar: "" }) : undefined))
@@ -667,7 +667,7 @@ function Wizard({ client }: { client: string }) {
                     <ul className="divide-y divide-line">
                       {items.map((i) => (
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{i.type === "MANDATE" && covering ? <>{say(WIZARD_UI.coveredByYourAppointmentOf)} {L(st.orgs[covering].short)}</> : <>{dueWords(i) && <>{L(dueWords(i)!)} · </>}{((w) => "agent" in w ? L(w.agent) : "forwarder" in w ? (fwdName || say(WIZARD_UI.yourForwarder)) : "you" in w ? say(WIZARD_UI.you) : "other" in w ? say(ow.owner(otherName(w.other))) : "supplier" in w ? (supplierName || say(WIZARD_UI.yourSupplierShort)) : <OrgLine org={st.orgs[w.org]} />)(senderOfDraft(i))}</>}</span>
+                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{i.type === "MANDATE" && covering ? <>{say(coveredBy)} {L(st.orgs[covering].short)}</> : <>{dueWords(i) && <>{L(dueWords(i)!)} · </>}{((w) => "agent" in w ? L(w.agent) : "forwarder" in w ? (fwdName || say(WIZARD_UI.yourForwarder)) : "you" in w ? say(WIZARD_UI.you) : "bank" in w ? say(WIZARD_UI.yourBank) : "other" in w ? say(ow.owner(otherName(w.other))) : "supplier" in w ? (supplierName || say(WIZARD_UI.yourSupplierShort)) : <OrgLine org={st.orgs[w.org]} />)(senderOfDraft(i))}</>}</span>
                             {/* (the commercial invoice decides it, Customs Instruction 43/2024: not for food, whose batches and expiry it gives) */}
                             {i.type === "PL" && !packingKept(pst, pv) && <span className="block text-[12px] text-muted">{L(packingAskedWords(draft))}</span>}</span>
                           {i.type === "MANDATE" && (signs || byEmail) && <span className="shrink-0 text-[12px] text-muted">{say(WIZARD_UI.signedAsTheFileOpens)}</span>}

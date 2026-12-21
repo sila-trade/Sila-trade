@@ -140,6 +140,11 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const signs = byEmail ? "" : signing;
   // the broker whose standing appointment covers the file: nothing is signed for it (the owner, 7 November)
   const covering = !signs && !byEmail ? broker || (mailedYours ? onSila : "") : "";
+  // (a broker's file for its client: under the authorization it recorded for a client off Sila, under the appointment a
+  // client on Sila signed; one fact, clientOffSila, for both lines: audit ws2-34)
+  const clientOff = forClient && clientOffSila(st, importer);
+  const clearsAs = clientOff ? WIZARD_UI.youClearAsItsBroker : WIZARD_UI.youClearUnderItsAppointment;
+  const coveredBy = forClient && !clientOff ? WIZARD_UI.coveredByYourClientsAppointmentOf : WIZARD_UI.coveredByYourAppointmentOf;
   // the goods are their lines in Kuwait's tariff: the tariff decides their kind and the approvals they need
   const kw = tariffLines(f.codes.map((hs) => ({ hs })));
   // goods Kuwait prohibits can't be imported, so no file opens for them
@@ -243,9 +248,11 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const unnamedAgent = (i: ChecklistItem): Bi | undefined => (issuerOf(draft, i) === UNNAMED_AGENT ? agentRoleOf(st, { ...draft, checklist }) : undefined);
   // who sends each document of the list being drawn, as the preview names it: the agent at arrival by its part, the
   // forwarder or a supplier named (or still to be named) on the form, the importer itself, or a company on Sila
-  const senderOfDraft = (i: ChecklistItem): { agent: Bi } | { forwarder: true } | { you: true } | { other: number } | { supplier: true } | { org: string } => {
+  // (the credit the importer holds is its bank's to issue, as the file's row says it, sheet-words.ts LC: never "You";
+  // audit t4-16)
+  const senderOfDraft = (i: ChecklistItem): { agent: Bi } | { forwarder: true } | { you: true } | { bank: true } | { other: number } | { supplier: true } | { org: string } => {
     const by = issuerOf(draft, i), agent = unnamedAgent(i);
-    return agent ? { agent } : f.forwarder && by === draft.forwarder ? { forwarder: true } : by === importer ? { you: true }
+    return agent ? { agent } : f.forwarder && by === draft.forwarder ? { forwarder: true } : by === importer ? (i.type === "LC" ? { bank: true } : { you: true })
       : by.startsWith("__other_") ? { other: +by.slice(8) } : !st.orgs[by] ? { supplier: true } : { org: by };
   };
   const sections: { key: Layer; title: Bi; empty?: Bi }[] = [
@@ -297,6 +304,6 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     transport: needOf([[!post, WIZARD_UI.arrivingAt], [newFwd_ && !f.fwdName.trim(), WIZARD_UI.forwarderSCompanyName], [newFwd_ && (!isEmail(f.fwdEmail) || !f.fwdCountry), WIZARD_UI.yourForwarder]]),
     broker: brokerOk ? null : needOf([[true, WIZARD_UI.whoArrangesTheCustomsClearance]]),
   };
-  return { pays, bills, forClient, stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found };
+  return { clientOff, clearsAs, coveredBy, pays, bills, forClient, stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found };
 }
 export type WizardModel = ReturnType<typeof wizardModel>;
