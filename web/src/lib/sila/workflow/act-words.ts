@@ -1219,8 +1219,12 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     const prepared = declStage(s) === "draft", came = !!actsNow(st, s, now).events?.has("arrived");
     const doWaits = msg("plan.do.waits", { arrived: { key: came ? "yes" : "no" }, against: { msg: deliveredAgainstSaid(s, st) }, eta: { date: s.eta } });
     const agentName = agentIs(st, s);
+    const body = msg(prepared ? (came ? "lead.planOf.559" : "lead.planOf.560") : "lead.planOf.536", { order: { docType: "DO" }, agentName, doWaits: { msg: doWaits } });
+    // (the broker collecting the order against a paper bill is told it collects it, with the original the importer gives
+    // it, as the importer's own lead says it (do.collect, lead.planOf.554): one actor said one way; audit ws3-08)
+    const collects = org === s.broker && paperBill(st, s);
     return { tone: "wait", title: msg(prepared ? "lead.planOf.558" : "lead.planOf.535", { order: { docType: "DO" } }),
-      body: msg(prepared ? (came ? "lead.planOf.559" : "lead.planOf.560") : "lead.planOf.536", { order: { docType: "DO" }, agentName, doWaits: { msg: doWaits } }) };
+      body: collects ? joined([body, msg("lead.brokerCollectsDo", { agent: agentName, anOriginal: { msg: anOriginal() }, imp: { org: s.importer, or: msg("part.importer") }, endorsed: { msg: endorsedMsg(st, s, "it") } })]) : body };
   }
   // (a company's act waiting on a document of its own this party's view doesn't hold, as the supplier's proforma the
   // broker doesn't read: that company's document is what it waits for; run 1, R1-F1)
