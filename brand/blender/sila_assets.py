@@ -1518,11 +1518,12 @@ def png_complete(p):
     except OSError:
         return False
 
-def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf="MEDIUM", alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0, orient="landscape"):
+def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf="MEDIUM", alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0, orient="landscape", build=None, encode=True):
     """Seamless loop: render loop+fade frames, crossfade the tail over the head, encode MP4 + poster.
-    Raw frames stay in brand/renders/<name>-work (kept for the future film cut, never shipped)."""
+    Raw frames stay in brand/renders/<name>-work (kept for the future film cut, never shipped). `build` makes the scene
+    (the hero by default); with encode=False the loop's frames are left for brand/film/encode_reel.py."""
     import numpy as np
-    s, sea = build_hero_v1(alignment, direction, ocean_res, wave_scale, lift, orient)
+    s, sea = build() if build else build_hero_v1(alignment, direction, ocean_res, wave_scale, lift, orient)
     s.cycles.use_adaptive_sampling = True
     s.cycles.adaptive_threshold = 0.02
     s.render.fps = 24
@@ -1584,6 +1585,9 @@ def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf=
         bpy.data.images.remove(im)
         paths.append(os.path.join(loop, f"{t + 1:04d}.png"))
     print("LOOP BUILT", len(paths), flush=True)
+    if not encode:
+        print("ANIM DONE", flush=True)
+        return
     poster = bpy.data.images.load(paths[0])
     poster.pixels[0]  # force the pixel buffer to load before saving
     s.render.image_settings.file_format = "JPEG"
@@ -1627,6 +1631,53 @@ if WHAT == "hero-check":
         s.render.filepath = f"{OUTDIR}/check-{fr:04d}.png"
         bpy.ops.render.render(write_still=True)
         print("SAVED", s.render.filepath, flush=True)
+
+# ---------------------------------------------------------------- the sea band behind the site's pages
+# The owner, 21 December: the band's film "has to be stunning quality", "more blueish", giving the screen depth. The hero
+# film was 1920 x 1080 with SILA in its middle, so the band showed its top half stretched two to three times. The band's
+# own cut: the same digital sea without the lettering, framed for a wide band at its full size, the sky bluer, the water
+# deeper navy near the camera and the horizon bright, so the page reads light at its upper left (where the text sits) and
+# deepens toward the lower right.
+BAND = dict(alignment=0.85, direction=-127, ocean_res=22, wave_scale=0.24)
+
+def build_band(cam_z=1.6, aim_z=0.8, aim_x=0.6, lens=34, base="#0a2f72", dots="#a8cfff"):
+    s = reset()
+    s.cycles.max_bounces = 8
+    s.cycles.glossy_bounces = 4
+    world(0.5, rot=1.1)
+    sea = sea_plane(-1.35, mat_sea(base=base, rough=0.08, scale=2.2, radius=0.04, strength=4.2, centre=(2.6, -2.6), reach=13.0),
+                    res=BAND["ocean_res"], alignment=BAND["alignment"], direction=BAND["direction"], wave_scale=BAND["wave_scale"])
+    for n in sea.data.materials[0].node_tree.nodes:
+        if n.type == "BSDF_PRINCIPLED":
+            n.inputs["Emission Color"].default_value = (*lin(dots), 1)
+    # ice at the upper left, through sky blue to deep navy at the lower right
+    gradient_backdrop([(0.0, "#e3eefc"), (0.2, "#b2cbee"), (0.45, "#5c8dd3"), (0.7, "#2154a3"), (1.0, "#08214d")], centre=(-16, 10), radius=42.0)
+    # no lamp over the water: the sky's own glow lights it, so no glare lies on the near swell
+    camera((0, -12.5, cam_z), (aim_x, 0, aim_z), lens=lens)
+    return s, sea
+
+if WHAT == "band-check":
+    # <outdir> band-check <width> <samples> <frame> <cam_z> <aim_z> <aim_x> <lens>: one still of the band at 2.22:1
+    xs = argv[4:]
+    s, sea = build_band(*(float(x) for x in xs[1:5]))
+    oc = sea.modifiers["Ocean"]
+    fc = oc.driver_add("time")
+    fc.driver.type = "SCRIPTED"
+    fc.driver.expression = "3.0 + frame / 24 * 0.5"
+    s.render.resolution_x, s.render.resolution_y = SIZE, int(SIZE / 2.2222)
+    s.cycles.samples = SAMPLES
+    s.render.film_transparent = False
+    s.frame_set(int(xs[0]) if xs else 1)
+    s.render.filepath = f"{OUTDIR}/band-check.png"
+    bpy.ops.render.render(write_still=True)
+    print("SAVED", s.render.filepath, flush=True)
+
+if WHAT == "band-anim":
+    # <outdir> band-anim <width> <samples> <loop_frames> <fade> <speed> <name> [cam_z aim_z aim_x lens]
+    xs = argv[4:]
+    cam = [float(x) for x in xs[4:8]]
+    render_hero_anim(SIZE, int(SIZE / 2.2222), SAMPLES, int(xs[0]), int(xs[1]), float(xs[2]), os.path.abspath(OUTDIR), xs[3],
+                     build=lambda: build_band(*cam), encode=False)
 
 if WHAT == "hero-plate":
     # <outdir> hero-plate <width> <samples>: the hero sea without the wordmark, one still

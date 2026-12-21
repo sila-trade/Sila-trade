@@ -431,15 +431,11 @@ html[lang="ar"] .site-page {
   box-shadow: inset 0 0 0 1px rgb(11 29 59 / 0.05);
 }
 /* the sky, the horizon and the open water: the film's top half, above its lettering */
+/* the band's own film (brand/blender/sila_assets.py band-anim): framed for the band at 2560 x 1152, already graded */
 .sea-film {
   position: absolute;
   z-index: -2;
-  filter: saturate(1.2) brightness(1.02);
-}
-.sea-film {
-  inset-inline: 0;
-  top: 0;
-  height: 207.7%;
+  inset: 0;
 }
 /* on an Arabic page the sea is mirrored, so its pale side lies under the text */
 [dir="rtl"] .sea-film {
@@ -451,19 +447,19 @@ html[lang="ar"] .site-page {
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgb(245 248 252 / 0.38) 0, rgb(245 248 252 / 0) 150px),
-    linear-gradient(90deg, rgb(245 248 252 / 0.92) 0%, rgb(245 248 252 / 0.55) 42%, rgb(245 248 252 / 0) 70%);
+    linear-gradient(180deg, rgb(245 248 252 / 0.3) 0, rgb(245 248 252 / 0) 140px),
+    linear-gradient(90deg, rgb(245 248 252 / 0.72) 0%, rgb(245 248 252 / 0.32) 40%, rgb(245 248 252 / 0) 62%);
 }
 [dir="rtl"] .sea-veil {
   background:
-    linear-gradient(180deg, rgb(245 248 252 / 0.38) 0, rgb(245 248 252 / 0) 150px),
-    linear-gradient(270deg, rgb(245 248 252 / 0.92) 0%, rgb(245 248 252 / 0.55) 42%, rgb(245 248 252 / 0) 70%);
+    linear-gradient(180deg, rgb(245 248 252 / 0.3) 0, rgb(245 248 252 / 0) 140px),
+    linear-gradient(270deg, rgb(245 248 252 / 0.72) 0%, rgb(245 248 252 / 0.32) 40%, rgb(245 248 252 / 0) 62%);
 }
 @media (max-width: 767px) {
   .sea-band { border-radius: 24px; }
   .sea-veil,
   [dir="rtl"] .sea-veil {
-    background: linear-gradient(180deg, rgb(245 248 252 / 0.9) 0%, rgb(245 248 252 / 0.78) 46%, rgb(245 248 252 / 0.26) 64%, rgb(245 248 252 / 0) 80%);
+    background: linear-gradient(180deg, rgb(245 248 252 / 0.84) 0%, rgb(245 248 252 / 0.68) 44%, rgb(245 248 252 / 0.18) 62%, rgb(245 248 252 / 0) 76%);
   }
 }
 
@@ -501,10 +497,9 @@ html[lang="ar"] .site-page {
   position: absolute;
   border-radius: 28px;
   overflow: hidden;
-  background: url(/media/reel/sea-desk.jpg) no-repeat;
-  background-size: 1920px 1080px;
-  background-position: -900px -80px;
-  filter: saturate(1.1) brightness(1.04);
+  background: url(/media/reel/sea-band.jpg) no-repeat;
+  background-size: 2560px 1152px;
+  background-position: -1180px -520px;
 }
 .sea-stage {
   /* from the content's edge to the page's, less the band's 12px margin */
@@ -575,10 +570,10 @@ html[lang="ar"] .site-page {
     inset-block: 0 40px;
     inset-inline: 40px 0;
     border-radius: 20px;
-    background: url(/media/reel/sea-desk.jpg) no-repeat;
-    background-size: 1920px 1080px;
-    /* the open water and its grid of lights, clear of the film's lettering */
-    background-position: -1120px -300px;
+    background: url(/media/reel/sea-band.jpg) no-repeat;
+    background-size: 2560px 1152px;
+    /* the open water and its grid of lights */
+    background-position: -1260px -600px;
     box-shadow: inset 0 0 0 1px rgb(11 29 59 / 0.05);
   }
   .shot.window { height: 228px; border-radius: 12px; }

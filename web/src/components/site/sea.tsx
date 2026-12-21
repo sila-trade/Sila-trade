@@ -2,8 +2,6 @@
 import { HeroVideo, SEA_REEL } from "../hero-video";
 import { cx } from "../ui";
 
-/** The band's film: the laptop cut on every screen, so the crop keeps to the sky and water above the film's lettering. */
-const BAND_REEL = { desk: SEA_REEL.desk, phone: SEA_REEL.desk };
 
 /**
  * Sea horizon (the owner, 21 December): the sea as one light, rounded band set 12px in from the page, a veil over its
@@ -14,12 +12,12 @@ export function SeaBand({ film = false, className, children }: { film?: boolean;
   return (
     <section className={cx("sea-band", className)}>
       {film
-        ? <HeroVideo reel={BAND_REEL} className="sea-film" focus={{ desk: "37% 0%", phone: "58% 0%" }} />
+        ? <HeroVideo reel={SEA_REEL} className="sea-film" focus={{ desk: "30% 50%", phone: "40% 50%" }} />
         // the film's still, covering the band whatever its height, cropped as the film is
         : (
           <div aria-hidden className="sea-film">
             {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the still is served as it is */}
-            <img src={SEA_REEL.desk.poster} alt="" className="h-full w-full object-cover object-[37%_0%] max-md:object-[58%_0%]" />
+            <img src={SEA_REEL.desk.poster} alt="" className="h-full w-full object-cover object-[30%_50%] max-md:object-[40%_50%]" />
           </div>
         )}
       <div aria-hidden className="sea-veil" />

@@ -12,8 +12,10 @@ export type Reel = { desk: Cut; phone: Cut };
 export type Shape = keyof Reel;
 
 const cut = (name: string, w: number, h: number): Cut => ({ h264: `/media/reel/${name}.mp4`, av1: `/media/reel/${name}.av1.mp4`, poster: `/media/reel/${name}.jpg`, frames: `/media/reel/${name}.frames`, w, h });
-/** The sea film behind the home page and sign-in. */
-export const SEA_REEL: Reel = { desk: cut("sea-desk", 1920, 1080), phone: cut("sea-phone", 1080, 1920) };
+/** The sea film behind the site's pages: one cut framed for the wide sea band, cropped to a phone's band by the page
+ * (brand/blender/sila_assets.py band-anim, the owner, 21 December: "stunning quality", "more blueish"). */
+const SEA_BAND = cut("sea-band", 2560, 1152);
+export const SEA_REEL: Reel = { desk: SEA_BAND, phone: SEA_BAND };
 
 export const PORTRAIT = "(max-aspect-ratio: 1/1)";
 const AV1 = 'video/mp4; codecs="av01.0.08M.08"';
