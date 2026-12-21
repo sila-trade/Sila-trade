@@ -35,9 +35,12 @@ export type TariffData = {
   added?: Record<string, string>;
   /** lines Kuwait's law marks where KGAC's copy leaves them unmarked: the instruments behind the marks Sila added (law.ts) */
   marked?: Record<string, string[]>;
-  /** lines Sila holds whole that Kuwait customs' own HS search splits into others (scripts/tariff/kgac-search.py): the
+  /** lines Sila holds whole that Kuwait customs' own HS search splits into others (scripts/tariff/kgac-read.py): the
    * month the search was read */
   unlisted?: Record<string, string>;
+  /** the barred lines, each with the instruments that bar it: customs' list of prohibited goods, or a law naming the
+   * goods (scripts/tariff/kgac-read.py); a line is barred by nothing else */
+  barred?: Record<string, string[]>;
   /** rate: duty in percent, null for a specific duty (in note); decree: index into decrees, or -1 */
   lines: [code: string, en: string, ar: string, rate: number | null, unit: number, agencies: number[], prohibited: number[], note: string, decree: number][];
 };
@@ -55,6 +58,8 @@ export type KwLine = {
   law?: string[];
   /** customs' own HS search lists this line's subdivisions instead of it: the month it was read */
   unlisted?: string;
+  /** the instruments that bar the line (law.ts), where one does */
+  barred?: string[];
   /** KGAC's numbers for the agencies whose release the line needs */
   agencies: number[]; prohibited: number[];
   /** set when PAI lists the code under conformity (a KUCAS certificate): the ministerial decree, "" when not given */
@@ -144,7 +149,7 @@ const lineAt = ({ d }: Source, i: number): KwLine => {
   const full = d.names?.[code];
   return { code, desc: { en, ar }, heading: { en: h[0], ar: h[1] }, sub: d.subheadings[code.slice(0, 6)], group: d.groups[code.slice(0, 5)], rate, note, unit: { en: u[0], ar: u[1] }, agencies, prohibited, decree: decree >= 0 ? d.decrees[decree] : undefined,
     ...(full ? { full: { en: full[0], ar: full[1] } } : {}), ...(d.added?.[code] ? { like: d.added[code] } : {}), ...(d.marked?.[code] ? { law: d.marked[code] } : {}),
-    ...(d.unlisted?.[code] ? { unlisted: d.unlisted[code] } : {}) };
+    ...(d.unlisted?.[code] ? { unlisted: d.unlisted[code] } : {}), ...(d.barred?.[code] ? { barred: d.barred[code] } : {}) };
 };
 
 const digits = (hs: string) => hs.replace(/\D/g, "");
@@ -1071,10 +1076,10 @@ export function agencyName(id: number): Bi {
   return a ? { en: a[0] || a[1], ar: a[1] || a[0] } : fragment(msg("tariff.agency", { id: { code: String(id) } }));
 }
 
-/** Who bars a line: the instruments behind a prohibition the law sets and KGAC's copy lacks (Ministerial Decree
- * 26/1995 on asbestos), else the agencies KGAC's own mark names. Empty for a line nothing bars. */
-export const barredBy = (l: Pick<KwLine, "prohibited" | "law">): Bi[] =>
-  !l.prohibited.length ? [] : l.law?.length ? l.law.map((id) => INSTRUMENT[id]?.short ?? { en: id, ar: id }) : agencyNames(l.prohibited);
+/** Who bars a line: the instruments that bar it (customs' list of prohibited goods, a law naming the goods), never "an
+ * agency" without its instrument (audit t6-08). Empty for a line nothing bars. */
+export const barredBy = (l: Pick<KwLine, "prohibited" | "law" | "barred">): Bi[] =>
+  !l.prohibited.length ? [] : (l.barred?.length ? l.barred : l.law ?? []).map((id) => INSTRUMENT[id]?.short ?? { en: id, ar: id });
 
 /**
  * Dinars per unit of each invoice currency, for estimates: the Central Bank of Kuwait's latest table once the server has

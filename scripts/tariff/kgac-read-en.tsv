@@ -1,0 +1,665 @@
+code	en
+040150940000	Cream, not concentrated, of a fat content exceeding 10% by weight, not containing added sugar or other sweetening matter
+040210120002	Milk for the beverage industry, containing less than 75% milk, with artificial sweeteners, without added sugar or other sweeteners
+040210120003	Milk for the beverage industry, containing less than 75% milk, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+040210120004	Milk for the beverage industry, containing less than 75% milk, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+040210120005	Milk for the beverage industry, containing less than 75% milk, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+040210920002	Other milk for the beverage industry, containing less than 75% milk, with artificial sweeteners, without added sugar or other sweeteners
+040210920003	Other milk for the beverage industry, containing less than 75% milk, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+040210920004	Other milk for the beverage industry, containing less than 75% milk, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+040210920005	Other milk for the beverage industry, containing less than 75% milk, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+040229120002	Other milk for the beverage industry, containing less than 75% milk and more than 1.5% fat by weight, whether or not concentrated, with artificial sweeteners, without added sugar or other sweeteners
+040229120003	Other milk for the beverage industry, containing less than 75% milk and more than 1.5% fat by weight, whether or not concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+040229120004	Other milk for the beverage industry, containing less than 75% milk and more than 1.5% fat by weight, whether or not concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+040229120005	Other milk for the beverage industry, containing less than 75% milk and more than 1.5% fat by weight, whether or not concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+040229920002	Other milk for the beverage industry, containing less than 75% milk, whether or not concentrated, with artificial sweeteners, without added sugar or other sweeteners
+040229920003	Other milk for the beverage industry, containing less than 75% milk, whether or not concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+040229920004	Other milk for the beverage industry, containing less than 75% milk, whether or not concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+040229920005	Other milk for the beverage industry, containing less than 75% milk, whether or not concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+040299120001	Other milk containing less than 75% milk, whether or not concentrated, with artificial sweeteners, without added sugar or other sweeteners
+040299120002	Other milk containing less than 75% milk, whether or not concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+040299120003	Other milk containing less than 75% milk, whether or not concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+040299120004	Other milk containing less than 75% milk, whether or not concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+040610700000	Fresh (unripened or uncured) cream cheese, not fermented
+040900110000	Natural honey, filtered, from manuka flowers
+040900190000	Other natural honey, filtered
+040900210000	Natural manuka honey in the comb or containing pieces of comb
+040900290000	Other natural honey in the comb or containing pieces of comb
+180610110001	Cocoa powder, containing added peptone or milk used in the preparation of beverages, with artificial sweeteners, without added sugar or other sweeteners
+180610110002	Cocoa powder, containing added peptone or milk used in the preparation of beverages, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+180610110003	Cocoa powder, containing added peptone or milk used in the preparation of beverages, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+180610110004	Cocoa powder, containing added peptone or milk used in the preparation of beverages, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+180610910001	Other cocoa powder, used in the preparation of beverages, with artificial sweeteners, without added sugar or other sweeteners
+180610910002	Other cocoa powder, used in the preparation of beverages, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+180610910003	Other cocoa powder, used in the preparation of beverages, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+180610910004	Other cocoa powder, used in the preparation of beverages, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+180620310001	Products in liquid, concentrated or paste form containing cocoa, used in preparing beverages, with artificial sweeteners, without added sugar or other sweeteners
+180620310002	Products in liquid, concentrated or paste form containing cocoa, used in preparing beverages, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+180620310003	Products in liquid, concentrated or paste form containing cocoa, used in preparing beverages, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+180620310004	Products in liquid, concentrated or paste form containing cocoa, used in preparing beverages, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+180690310001	Products in liquid, concentrated or paste form containing cocoa, used in preparing beverages, with artificial sweeteners, without added sugar or other sweeteners
+180690310002	Products in liquid, concentrated or paste form containing cocoa, used in preparing beverages, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+180690310003	Products in liquid, concentrated or paste form containing cocoa, used in preparing beverages, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+180690310004	Products in liquid, concentrated or paste form containing cocoa, used in preparing beverages, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+180690910001	Other cocoa preparations, used in the preparation of beverages, with artificial sweeteners, without added sugar or other sweeteners
+180690910002	Other cocoa preparations, used in the preparation of beverages, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+180690910003	Other cocoa preparations, used in the preparation of beverages, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+180690910004	Other cocoa preparations, used in the preparation of beverages, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+190190120001	Racahout, for beverages industry, with artificial sweeteners, without added sugar or other sweeteners
+190190120002	Racahout, for beverages industry, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+190190120003	Racahout, for beverages industry, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+190190120004	Racahout, for beverages industry, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+190190220001	Malted milk, for beverages industry, with artificial sweeteners, without added sugar or other sweeteners
+190190220002	Malted milk, for beverages industry, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+190190220003	Malted milk, for beverages industry, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+190190220004	Malted milk, for beverages industry, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+190190920003	Other malt extracts, for making beverages, with artificial sweeteners, without added sugar or other sweeteners
+190190920004	Other malt extracts, for making beverages, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+190190920005	Other malt extracts, for making beverages, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+190190920006	Other malt extracts, for making beverages, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200911200001	Frozen orange juice, with artificial sweeteners, without added sugar or other sweeteners
+200911200002	Frozen orange juice, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200911200003	Frozen orange juice, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200911200004	Frozen orange juice, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200912200001	Orange juice not frozen, of Brix value not exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200912200002	Orange juice not frozen, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200912200003	Orange juice not frozen, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200912200004	Orange juice not frozen, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200919200001	Other orange juice, with artificial sweeteners, without added sugar or other sweeteners
+200919200002	Other orange juice, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200919200003	Other orange juice, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200919200004	Other orange juice, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200921200001	Grapefruit juice, of Brix value not exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200921200002	Grapefruit juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200921200003	Grapefruit juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200921200004	Grapefruit juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200921400001	Pomelo juice, of Brix value not exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200921400002	Pomelo juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200921400003	Pomelo juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200921400004	Pomelo juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200929200001	Other grapefruit juice, of Brix value exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200929200002	Other grapefruit juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200929200003	Other grapefruit juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200929200004	Other grapefruit juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200929400001	Other pomelo juice, of Brix value exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200929400002	Other pomelo juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200929400003	Other pomelo juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200929400004	Other pomelo juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200931120001	Lemon juice, of Brix value not exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200931120002	Lemon juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200931120003	Lemon juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200931120004	Lemon juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200931920001	Other juice of any other citrus fruit, of Brix value not exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200931920002	Other juice of any other citrus fruit, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200931920003	Other juice of any other citrus fruit, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200931920004	Other juice of any other citrus fruit, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200939200001	Other juice of any other citrus fruit, of Brix value exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200939200002	Other juice of any other citrus fruit, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200939200003	Other juice of any other citrus fruit, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200939200004	Other juice of any other citrus fruit, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200941200001	Pineapple juice, of Brix value not exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200941200002	Pineapple juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200941200003	Pineapple juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200941200004	Pineapple juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200949200001	Other pineapple juice, of Brix value exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200949200002	Other pineapple juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200949200003	Other pineapple juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200949200004	Other pineapple juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200950200001	Tomato juice, with artificial sweeteners, without added sugar or other sweeteners
+200950200002	Tomato juice, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200950200003	Tomato juice, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200950200004	Tomato juice, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200961200001	Grape juice (including grape must), of Brix value not exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200961200002	Grape juice (including grape must), of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200961200003	Grape juice (including grape must), of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200961200004	Grape juice (including grape must), of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200969200001	Other grape juice (including grape must), of Brix value exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200969200002	Other grape juice (including grape must), of Brix value exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200969200003	Other grape juice (including grape must), of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200969200004	Other grape juice (including grape must), of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200971200001	Apple juice, of Brix value not exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200971200002	Apple juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200971200003	Apple juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200971200004	Apple juice, of Brix value not exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200979200001	Other apple juice, of Brix value exceeding 20, with artificial sweeteners, without added sugar or other sweeteners
+200979200002	Other apple juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200979200003	Other apple juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200979200004	Other apple juice, of Brix value exceeding 20, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200981200001	Cranberry juice, with artificial sweeteners, without added sugar or other sweeteners
+200981200002	Cranberry juice, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200981200003	Cranberry juice, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200981200004	Cranberry juice, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200981400001	Lingonberry juice, with artificial sweeteners, without added sugar or other sweeteners
+200981400002	Lingonberry juice, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200981400003	Lingonberry juice, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200981400004	Lingonberry juice, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200989120001	Date molasses, with artificial sweeteners, without added sugar or other sweeteners
+200989120002	Date molasses, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200989120003	Date molasses, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200989120004	Date molasses, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200989230001	Mango juice, not concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200989230002	Mango juice, not concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200989230003	Mango juice, not concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200989230004	Mango juice, not concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200989250001	Mango juice, concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200989250002	Mango juice, concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200989250003	Mango juice, concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200989250004	Mango juice, concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200989330001	Guava juice, not concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200989330002	Guava juice, not concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200989330003	Guava juice, not concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200989330004	Guava juice, not concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200989350001	Guava juice, concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200989350002	Guava juice, concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200989350003	Guava juice, concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200989350004	Guava juice, concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200989430001	Carrot juice, not concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200989430002	Carrot juice, not concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200989430003	Carrot juice, not concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200989430004	Carrot juice, not concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200989450001	Carrot juice, concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200989450002	Carrot juice, concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200989450003	Carrot juice, concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200989450004	Carrot juice, concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200989920003	Other juice of any other type of fruit or vegetable, not concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200989920004	Other juice of any other type of fruit or vegetable, not concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200989920005	Other juice of any other type of fruit or vegetable, not concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200989920006	Other juice of any other type of fruit or vegetable, not concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200989920007	Other juice of any other type of fruit or vegetable, not concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200989920008	Other juice of any other type of fruit or vegetable, not concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200989920009	Other juice of any other type of fruit or vegetable, not concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200989920010	Other juice of any other type of fruit or vegetable, not concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200990310001	Mixtures of fruit juices, not concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200990310002	Mixtures of fruit juices, not concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200990310003	Mixtures of fruit juices, not concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200990310004	Mixtures of fruit juices, not concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200990320001	Mixtures of vegetable juices, not concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200990320002	Mixtures of vegetable juices, not concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200990320003	Mixtures of vegetable juices, not concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200990320004	Mixtures of vegetable juices, not concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200990510001	Mixtures of fruit juices, concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200990510002	Mixtures of fruit juices, concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200990510003	Mixtures of fruit juices, concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200990510004	Mixtures of fruit juices, concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+200990520001	Mixtures of vegetable juices, concentrated, with artificial sweeteners, without added sugar or other sweeteners
+200990520002	Mixtures of vegetable juices, concentrated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+200990520003	Mixtures of vegetable juices, concentrated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+200990520004	Mixtures of vegetable juices, concentrated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+210112110001	Instant preparations with artificial sweeteners, without added sugar or other sweeteners
+210112110002	Instant preparations with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+210112110003	Instant preparations with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+210112110004	Instant preparations with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+210120100004	Tea preparations of a blend of tea and milk powder, with artificial sweeteners, without added sugar or other sweeteners
+210120100005	Tea preparations of a blend of tea and milk powder, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+210120100006	Tea preparations of a blend of tea and milk powder, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+210120100007	Tea preparations of a blend of tea and milk powder, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+210690920004	Preparations for making lemonade or other beverages, with artificial sweeteners, without added sugar or other sweeteners
+210690920005	Preparations for making lemonade or other beverages, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+210690920006	Preparations for making lemonade or other beverages, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+210690920007	Preparations for making lemonade or other beverages, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+210690960001	Muscle growing preparations, with artificial sweeteners, without added sugar or other sweeteners
+210690960002	Muscle growing preparations, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+210690960003	Muscle growing preparations, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+210690960004	Muscle growing preparations, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220210130001	Mineral water for athletes, whether or not flavoured, with artificial sweeteners, without added sugar or other sweeteners
+220210130002	Mineral water for athletes, whether or not flavoured, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220210130003	Mineral water for athletes, whether or not flavoured, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220210130004	Mineral water for athletes, whether or not flavoured, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220210140001	Tea and coffee beverages, whether or not flavoured, with artificial sweeteners, without added sugar or other sweeteners
+220210140002	Tea and coffee beverages, whether or not flavoured, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220210140003	Tea and coffee beverages, whether or not flavoured, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220210140004	Tea and coffee beverages, whether or not flavoured, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220210180001	Other mineral water, whether or not flavoured, with artificial sweeteners, without added sugar or other sweeteners
+220210180002	Other mineral water, whether or not flavoured, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220210180003	Other mineral water, whether or not flavoured, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220210180004	Other mineral water, whether or not flavoured, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220210210001	Lemonade drinks (such as 7 Up), with artificial sweeteners, without added sugar or other sweeteners
+220210210002	Lemonade drinks (such as 7 Up), with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220210210003	Lemonade drinks (such as 7 Up), with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220210210004	Lemonade drinks (such as 7 Up), with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220210220001	Orange drinks (such as Mirinda), with artificial sweeteners, without added sugar or other sweeteners
+220210220002	Orange drinks (such as Mirinda), with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220210220003	Orange drinks (such as Mirinda), with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220210220004	Orange drinks (such as Mirinda), with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220210230001	Cola drinks (such as Pepsi Cola), with artificial sweeteners, without added sugar or other sweeteners
+220210230002	Cola drinks (such as Pepsi Cola), with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220210230003	Cola drinks (such as Pepsi Cola), with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220210230004	Cola drinks (such as Pepsi Cola), with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220210290001	Other flavoured aerated waters, with artificial sweeteners, without added sugar or other sweeteners
+220210290002	Other flavoured aerated waters, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220210290003	Other flavoured aerated waters, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220210290004	Other flavoured aerated waters, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220210920001	Other waters, with artificial sweeteners, without added sugar or other sweeteners
+220210920002	Other waters, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220210920003	Other waters, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220210920004	Other waters, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220291000004	Non-alcoholic beer, not flavoured, with artificial sweeteners, without added sugar or other sweeteners
+220291000005	Non-alcoholic beer, not flavoured, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220291000006	Non-alcoholic beer, not flavoured, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220291000007	Non-alcoholic beer, not flavoured, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220291000008	Non-alcoholic beer, not flavoured, with artificial sweeteners, without added sugar or other sweeteners
+220291000009	Non-alcoholic beer, not flavoured, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220291000010	Non-alcoholic beer, not flavoured, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220291000011	Non-alcoholic beer, not flavoured, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220299130001	Other beverages based on milk or milk substitutes, less than 75% milk, with artificial sweeteners, without added sugar or other sweeteners
+220299130002	Other beverages based on milk or milk substitutes, less than 75% milk, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220299130003	Other beverages based on milk or milk substitutes, less than 75% milk, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220299130004	Other beverages based on milk or milk substitutes, less than 75% milk, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220299230001	Other cocoa-based beverages, non-aerated, with artificial sweeteners, without added sugar or other sweeteners
+220299230002	Other cocoa-based beverages, non-aerated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220299230003	Other cocoa-based beverages, non-aerated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220299230004	Other cocoa-based beverages, non-aerated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220299300001	Other flavoured beverages, non-aerated, with artificial sweeteners, without added sugar or other sweeteners
+220299300002	Other flavoured beverages, non-aerated, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220299300003	Other flavoured beverages, non-aerated, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220299300004	Other flavoured beverages, non-aerated, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220299930001	Other non-alcoholic beverages, with artificial sweeteners, without added sugar or other sweeteners
+220299930002	Other non-alcoholic beverages, with added sugar or non-artificial sweeteners, under 5 g per 100 ml
+220299930003	Other non-alcoholic beverages, with added sugar or non-artificial sweeteners, 5 to 7.99 g per 100 ml
+220299930004	Other non-alcoholic beverages, with added sugar or non-artificial sweeteners, 8 g per 100 ml or more
+220600100000	Other fermented beverages (for example cider, perry, mead, sake), not elsewhere specified or included
+220600200000	Beer, not elsewhere specified or included
+220600900000	Other mixtures of fermented beverages, and mixtures of fermented beverages and non-alcoholic beverages, not elsewhere specified or included
+261220009999	Other uranium or thorium ores and concentrates
+280512000001	Calcium containing less than 1,000 ppm by weight of metallic impurities other than magnesium and less than 10 ppm by weight of boron
+280512009999	Other calcium
+284443110001	Uranium-233 and its compounds, for medical diagnostic purposes
+284443119999	Other radioactive substances for medical diagnostic purposes
+284443190001	Uranium-233 and its compounds, for other medical purposes
+284443199999	Other radioactive substances for other medical purposes
+284443900001	Uranium-233 and its compounds, for other purposes
+284443900002	Radium-226, its alloys, compounds and mixtures containing it, for other purposes
+284443909999	Other radioactive substances
+284444900001	Radioactive residues of radium-226, its alloys, compounds and mixtures containing it, for other purposes
+284444909999	Other radioactive residues
+284990100001	Tungsten carbide in hollow cylindrical shapes of an inside diameter of 100 to 300 mm and a mass exceeding 20 kg
+284990109999	Other carbides, whether or not chemically defined
+284990900001	Barium carbide
+284990900002	Aluminium carbide
+284990900003	Boron carbide (borocarbon)
+284990900004	Zirconium carbide
+284990909999	Other carbides, whether or not chemically defined
+290930100000	Decabromodiphenyl ether
+290930900000	Other aromatic ethers and their halogenated, sulphonated, nitrated or nitrosated derivatives
+291439000001	Methyl naphthyl ketone
+291439000002	Benzylideneacetone
+291439000003	Acetophenone
+291439000004	Propiophenone
+291439000005	Methylacetophenone
+291439000006	Benzophenone
+291439000007	Benzanthrone
+291439000008	Butyl dimethyl acetophenone
+291439009999	Other ketones
+291590000006	Perfluorooctanoic acid (PFOA) and its salts
+291819000004	Gamma-hydroxybutyric acid (GHB) and its salts
+291899900002	BMK methyl glycidic acid butyl ester (all stereoisomers)
+291899900003	BMK methyl glycidic acid ethyl ester (all stereoisomers)
+291899900004	BMK methyl glycidic acid isobutyl ester (all stereoisomers)
+291899900005	BMK methyl glycidic acid isopropyl ester (all stereoisomers)
+291899900006	Methyl, ethyl, propyl, isopropyl, butyl, isobutyl, sec-butyl and tert-butyl esters of BMK methyl glycidic acid, in derivative form
+291899900007	BMK glycidic acid (P-2-P methyl glycidic acid)
+291899900008	BMK methyl glycidic acid methyl ester (all stereoisomers)
+291899900009	BMK methyl glycidic acid propyl ester (all stereoisomers)
+291899900010	BMK methyl glycidic acid sec-butyl ester (all stereoisomers)
+293220200000	Gamma-butyrolactone (GBL)
+293299000008	PMK methyl glycidic acid butyl ester (3,4-MDP-2-P; all stereoisomers)
+293299000009	PMK methyl glycidic acid ethyl ester (3,4-MDP-2-P; PMK ethyl glycidate; all stereoisomers)
+293299000010	Ethyl, propyl, isopropyl, butyl, isobutyl, sec-butyl and tert-butyl esters of PMK methyl glycidic acid (3,4-MDP-2-P; all stereoisomers), in derivative form
+293339900001	1-Boc-4-piperidone
+293339900002	Norfentanyl
+293339900003	N-phenyl-4-piperidinamine
+293339900004	4-Piperidone
+293339909999	Other heterocyclic compounds with nitrogen hetero-atom(s) only
+360320000001	Cables for transverse transmission lines giving detonators a low-inductance path (voltage over 2 kV, inductance under 20 nH)
+360320009999	Other detonating cords
+360350000001	Ultra-high-speed firing and launch systems (able to accelerate projectiles to 1.5 km/s or more)
+360350000002	Firing systems for detonators, including electrically charged, self-exploding or optically guided ones
+360350000003	Miniature firing units (not over 35 mm, voltage 1 kV or more, capacitance 100 nF or more)
+360350009999	Other igniters
+381512000001	Platinum catalysts specially designed or prepared for recovering or producing tritium from heavy water
+381512009999	Other supported catalysts with precious metal or its compounds as the active substance
+381519000000	Other supported catalysts
+382100100001	Prepared culture media for the development of micro-organisms, for medical use
+382100109999	Prepared culture media for the development of micro-organisms, for other uses
+382100200001	Prepared culture media for the development of plant cells, for medical use
+382100209999	Prepared culture media for the development of plant cells, for other uses
+382100310001	Prepared media for in-vitro fertilisation, for medical use
+382100319999	Prepared media for in-vitro fertilisation, for other uses
+382100390001	Other prepared culture media for the development of human cells, for medical use
+382100399999	Other prepared culture media for the development of human cells, for other uses
+382100400001	Prepared culture media for the development of animal cells, for medical use
+382100409999	Prepared culture media for the development of animal cells, for other uses
+382100900001	Prepared media for maintaining micro-organisms or plant, human or animal cells, for medical use
+382100909999	Prepared media for maintaining micro-organisms or plant, human or animal cells, for other uses
+391400200000	Fast-reacting ion-exchange resins or adsorbents designed for uranium enrichment
+392690990012	Face shields (visors) of plastics
+490700310001	Banknotes in circulation, Kuwaiti
+490700319999	Other banknotes in circulation
+490700320001	Kuwaiti banknotes not yet in legal circulation
+490700329999	Other banknotes not yet in legal circulation
+550111000001	Filament tow of aramids of high specific modulus and tensile strength (dual-use)
+550111009999	Other filament tow of aramids
+550290000001	Other artificial filament tow of high specific modulus and tensile strength (dual-use)
+550290009999	Other artificial filament tow
+550311000001	Staple fibres of aramids, not carded or combed, of a specific modulus of 12.7 × 10^6 m or more and a specific tensile strength of 23.5 × 10^4 m or more
+550311009999	Other staple fibres of aramids
+681511000001	Carbon fibres for non-electrical uses, of a specific modulus of 12.7 × 10^6 m or more and a specific tensile strength of 23.5 × 10^4 m or more
+681511009999	Other carbon fibres
+681513100001	Composite tubular structures of an inside diameter of 75 to 400 mm, of carbon fibre or filament materials
+681513109999	Other articles of carbon fibres
+681513500000	Tows, rovings, slivers or continuous tapes of carbon fibres, of a specific modulus of 12.7 × 10^6 m or more and a specific tensile strength of 23.5 × 10^4 m or more
+681519600000	Metal moulds and mandrels for single-convolution bellows
+690390000001	Crucibles made of or lined with tantalum of 98% purity or more (dual-use)
+690390000002	Crucibles made of or coated with calcium fluoride, calcium zirconate, cerium sulphide or similar materials (dual-use)
+690390009999	Other refractory ceramic goods (retorts, crucibles, nozzles, plugs, supports and the like)
+701911000001	Chopped strands of glass fibre, not over 50 mm long, of a specific modulus of 3.18 × 10^6 m or more and a specific tensile strength of 7.62 × 10^4 m or more
+701911009999	Other chopped strands of glass, of a length of not more than 50 mm
+701912000001	Rovings of glass fibre, of a specific modulus of 3.18 × 10^6 m or more and a specific tensile strength of 7.62 × 10^4 m or more
+701912009999	Other rovings of glass
+701913000001	Glass-fibre slivers and other yarn, of a specific modulus of 12.7 × 10^6 m or more and a specific tensile strength of 23.5 × 10^4 m or more
+701913009999	Other yarn and slivers of glass
+701914000001	Mechanically bonded mats of glass fibre, of a specific modulus of 3.18 × 10^6 m or more and a specific tensile strength of 7.62 × 10^4 m or more
+701914009999	Other mechanically bonded mats of glass
+701915000001	Chemically bonded mats of glass fibre, of a specific modulus of 3.18 × 10^6 m or more and a specific tensile strength of 7.62 × 10^4 m or more
+701915009999	Other chemically bonded mats of glass
+701919000001	Other glass fibres, of a specific modulus of 3.18 × 10^6 m or more and a specific tensile strength of 7.62 × 10^4 m or more
+701919009999	Other glass fibres
+701961000001	Other mechanically bonded fabrics of glass fibre, of a specific modulus of 3.18 × 10^6 m or more and a specific tensile strength of 7.62 × 10^4 m or more
+701961009999	Other closed woven fabrics of rovings of glass
+701990990001	Resin-impregnated, heat-treated continuous glass-fibre tows, rovings, slivers or tapes, of a specific modulus of 3.18 × 10^6 m or more and a specific tensile strength of 7.62 × 10^4 m or more
+701990999999	Other articles of glass fibres
+702000900001	High-density radiation-shielding windows of glass, with their frames, radiation-resistant
+702000909999	Other articles of glass
+711510000001	Platinum catalysts specially designed or prepared for recovering or producing tritium from heavy water
+711510009999	Catalysts in the form of wire cloth or grill of platinum, for other uses
+722410100001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+722410109999	Other alloy steel in ingots or other primary forms
+722410200001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+722410209999	Other alloy steel in ingots or other primary forms
+722599000001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+722599009999	Other flat-rolled products of other alloy steel, of a width of 600 mm or more
+722691000001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+722691009999	Other flat-rolled products of other alloy steel, of a width of less than 600 mm
+722692000001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+722692009999	Other flat-rolled products of other alloy steel, under 600 mm wide, not further worked than cold-rolled
+722699000001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+722699009999	Other flat-rolled products of other alloy steel, under 600 mm wide
+730451100001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+730451109999	Other seamless pipes of other alloy steel, cold-drawn or cold-rolled, of circular cross-section
+730459000001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+730459009999	Other seamless tubes, pipes and hollow profiles of other alloy steel, of circular cross-section
+730490000001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+730490009999	Other seamless tubes, pipes and hollow profiles of iron or steel
+730650100001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+730650109999	Other welded pipes of other alloy steel, of circular cross-section
+730650200001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+730650209999	Other welded tubes of other alloy steel, of circular cross-section
+730650300001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+730650309999	Other welded hollow profiles of other alloy steel, of circular cross-section
+730690000001	Of an ultimate tensile strength of 1,950 MPa or more at 20 °C
+730690009999	Other tubes, pipes and hollow profiles of iron or steel (open seam, welded, riveted or similarly closed)
+730711000001	Fittings of non-malleable cast iron
+730711000002	Elbows of non-malleable cast iron
+730711000003	Sleeves of non-malleable cast iron
+730711009999	Other tube or pipe fittings of non-malleable cast iron
+731100100001	Containers for oxygen, for medical use
+731100109999	Containers for oxygen, for other uses
+731100900001	Containers for other gases, for medical use
+731100909999	Containers for other gases, for other uses
+750400100001	Nickel powders of 99.0% purity or more and fine particle size (dual-use)
+750400109999	Other nickel powders
+750400200000	Nickel flakes
+750610000005	Porous nickel metal made from nickel powder, of a purity of 99.0% or more by weight and a mean particle size not over 10 micrometres
+760421000001	Hollow profiles of aluminium alloys, of an ultimate tensile strength of 460 MPa or more at 20 °C
+760421009999	Other hollow profiles of aluminium alloys
+760612100003	Plates and sheets of aluminium alloys, plain or patterned, over 0.2 mm but not over 8 mm thick, not coated or polished, heat-treated
+760612100004	Plates and sheets of aluminium alloys, plain or patterned, over 0.2 mm but not over 8 mm thick, coated or polished, not heat-treated
+760612200003	Coils and strip of aluminium alloys, plain, over 0.2 mm but not over 0.4 mm thick, not coated or polished, heat-treated
+760612200004	Coils and strip of aluminium alloys, plain, over 0.2 mm but not over 0.4 mm thick, coated or polished, not heat-treated
+760612300003	Coils and strip of aluminium alloys, plain or patterned, over 0.4 mm but not over 8 mm thick, not coated or polished, heat-treated
+760612300004	Coils and strip of aluminium alloys, plain or patterned, over 0.4 mm but not over 8 mm thick, coated or polished, not heat-treated
+760612400003	Chequer plates and sheets of aluminium alloys, 1.0 to 3.2 mm thick, not coated or polished, heat-treated
+760612400004	Chequer plates and sheets of aluminium alloys, 1.0 to 3.2 mm thick, coated or polished, not heat-treated
+760692100003	Coils and strip of aluminium alloys, plain, over 0.2 mm up to 8 mm thick, not coated or polished, heat-treated
+760692100004	Coils and strip of aluminium alloys, plain, over 0.2 mm up to 8 mm thick, coated or polished, not heat-treated
+760692200003	Plates and sheets of aluminium alloys, over 0.2 mm but not over 8 mm thick, not coated or polished, heat-treated
+760692200004	Plates and sheets of aluminium alloys, over 0.2 mm but not over 8 mm thick, coated or polished, not heat-treated
+760820000001	Tubes and solid cylindrical forms of aluminium alloys, of an ultimate tensile strength of 460 MPa or more at 20 °C
+760820009999	Other tubes and pipes of aluminium alloys
+761300110000	Aluminium containers for compressed gas, of a capacity of 100 litres or less, for medical use
+761300190000	Aluminium containers for compressed gas, of a capacity of 100 litres or less, for other uses
+761300900002	Aluminium containers for compressed gas, of a capacity over 100 litres, for medical use
+810194000004	Unwrought tungsten alloys containing more than 90% tungsten by weight (dual-use)
+810199000001	Tungsten articles containing more than 90% tungsten by weight, in hollow cylindrical shapes (dual-use)
+810199009999	Other tungsten and articles thereof, including waste and scrap
+810419000001	Magnesium containing less than 200 ppm by weight of metallic impurities other than calcium and less than 10 ppm by weight of boron
+810419009999	Other unwrought magnesium
+810430100001	Magnesium powders containing less than 200 ppm by weight of metallic impurities other than calcium and less than 10 ppm by weight of boron
+810430109999	Other magnesium powders
+810490900001	Other articles of magnesium containing less than 200 ppm by weight of metallic impurities other than calcium and less than 10 ppm by weight of boron
+810490909999	Other articles of magnesium
+810610000001	Bismuth containing more than 99.99% bismuth and less than 10 ppm of silver by weight
+810610009999	Other bismuth and articles thereof, including waste and scrap
+810690000001	Bismuth containing less than 10 parts per million of silver by weight
+810690009999	Other bismuth and articles thereof, including waste and scrap
+810890000001	Tubes and solid cylindrical forms of titanium alloys, of a tensile strength of 900 MPa or more at 20 °C and an outside diameter over 75 mm
+810890009999	Other titanium and articles thereof, including waste and scrap
+810921000001	Unwrought zirconium alloys, more than 50% zirconium by weight, containing less than 1 part hafnium to 500 parts zirconium by weight
+810921009999	Other unwrought zirconium, containing less than 1 part hafnium to 500 parts zirconium by weight
+810991000001	Articles of zirconium, more than 50% zirconium by weight, containing less than 1 part hafnium to 500 parts zirconium by weight
+810991009999	Other articles of zirconium, containing less than 1 part hafnium to 500 parts zirconium by weight
+810999000001	Zirconium tubes (hafnium to zirconium under 1 to 500 by weight) for nuclear reactor fuel cladding
+810999009999	Other zirconium and articles thereof, including waste and scrap
+811241000001	Alloys containing more than 90% by weight of rhenium, or of rhenium and tungsten, of a mass over 20 kg
+811241009999	Other unwrought rhenium; waste, scrap and powders
+811249000001	Articles of rhenium in hollow cylindrical shapes of an inside diameter of 100 to 300 mm and a mass over 20 kg
+811249009999	Other articles of rhenium
+830249000000	Other base metal mountings, fittings and similar articles
+840120100001	Rotating components of centrifuges for separating uranium isotopes (dual-use)
+840120100002	Static components of centrifuges for separating uranium isotopes (dual-use)
+840120210001	Feed and withdrawal systems for gas-centrifuge enrichment plants (dual-use)
+840120210002	Header piping systems for isotope separation in enrichment plants (dual-use)
+840120210003	Special shut-off and control valves for isotope separation in enrichment plants (dual-use)
+840120210004	UF6 mass spectrometers and ion sources for enrichment plants (dual-use)
+840120220001	Gaseous-diffusion barriers' sealed housings of UF6-resistant materials (dual-use)
+840120229999	Other machinery and apparatus for isotopic separation
+840120230001	Feed and withdrawal systems for gaseous-diffusion enrichment plants (dual-use)
+840120230002	Vacuum systems of manifolds, vacuum headers and vacuum pumps, specially designed for gaseous diffusion enrichment plants
+840140000001	Metal vessels, or major shop-fabricated parts, for containing the core of a nuclear reactor
+840140000002	Nuclear reactor control equipment and rods
+840140000003	Pressure tubes designed to contain fuel elements and the primary coolant of a nuclear reactor
+840140000004	Major structural parts inside a nuclear reactor
+840140000005	Thermal shields for protecting nuclear reactor containment vessels
+840140009999	Other parts and equipment of nuclear reactors
+841181000001	Expansion turbines for an outlet temperature of 35 K (−238 °C) or less and a throughput of 1,000 kg/h of hydrogen gas or more
+841181009999	Other gas turbines of a power not exceeding 5,000 kW
+841182000001	Expansion turbines for an outlet temperature of 35 K (−238 °C) or less and a throughput of 1,000 kg/h of hydrogen gas or more
+841182009999	Other gas turbines of a power exceeding 5,000 kW
+841311000001	Fuel dispensing pumps
+841311000002	Lubricant dispensing pumps
+841350000001	Hermetically sealed reciprocating positive displacement pumps able to circulate catalyst solutions in a continuous circuit
+841350009999	Other reciprocating positive displacement pumps
+841360000001	Hermetically sealed rotary positive displacement pumps able to circulate catalyst solutions in a continuous circuit
+841360009999	Other rotary positive displacement pumps
+841370000003	Hermetically sealed centrifugal pumps able to circulate catalyst solutions in a continuous circuit
+841381300000	Pumps for nuclear use
+841381400000	Pumps for heavy water production plants
+841382000001	Liquid elevators for nuclear use
+841382009999	Other liquid elevators
+841410000001	Vacuum pumps with an inlet throat of 380 mm or more and a pumping speed of 15 m³/s or more
+841410000002	Bellows-sealed scroll vacuum pumps, corrosion-resistant, with an inlet volume flow of 50 m³/h or more and a pressure ratio of 2:1 or more
+841410009999	Other vacuum pumps
+841459300001	Fans specially designed for nuclear use
+841459309999	Other fans for the machinery and equipment of Chapter 84
+841480900001	Compressors specially designed for nuclear use
+841480900002	Bellows-sealed scroll compressors with an inlet volume flow of 50 m³/h or more and a pressure ratio of 2:1 or more
+841480900003	Expansion turbine-compressor sets for an outlet temperature of 35 K (−238 °C) or less and a throughput of 1,000 kg/h of hydrogen gas or more
+841480909999	Other air pumps and air or gas compressors
+841950000001	Heat exchangers specially designed for the primary or intermediate coolant circuit of nuclear reactors
+841950000002	Steam generators specially designed or prepared for the primary or intermediate coolant circuit of nuclear reactors
+841950000003	Heat exchangers with a leakage pressure rise under 10 Pa per hour at a pressure difference of 100 kPa, for gaseous diffusion enrichment
+841950000004	Heat exchangers made of materials resistant to uranium hexafluoride (UF6), for aerodynamic enrichment plants
+841950009999	Other heat exchange units
+841990000002	Hydrogen distillation columns working at −238 °C or below and an internal pressure of 0.5 to 5 MPa
+841990000003	Collection or storage vessels specially designed for irradiated nuclear fuel reprocessing plants, with criticality control
+842139000003	Thin porous filters with a pore diameter of 10 to 100 nm and a thickness of not more than 5 mm, of UF6-resistant materials
+842619000001	Mobile cranes for loading and unloading nuclear reactor fuel
+842619009999	Other overhead travelling cranes, transporter cranes, gantry cranes and bridge cranes
+842870000001	Industrial robots, end-effectors and their specially designed controllers, able to handle high explosives or radiation-hardened
+842870009999	Other industrial robots
+842890400000	Other machines for loading and unloading nuclear reactor fuel
+842890500000	Remote manipulators for radiochemical separation or hot cells, able to work through a wall of 0.6 m or more
+844590000001	Filament winding machines and their specially designed controls, able to wind cylindrical tubes of 75 to 650 mm inside diameter and 300 mm or more long
+844590009999	Other machines for preparing textile fibres or producing textile yarns
+844839000001	Precision mandrels for filament winding machines making thin composite structures or shells
+844839009999	Other parts and accessories of machines of heading 84.45
+845611000001	Laser-operated machine-tools for removing the cladding of irradiated nuclear fuel and cutting it
+845611009999	Other machine-tools operated by laser
+845630000001	Wire electro-discharge machines with two or more contouring rotary axes
+845630009999	Other machine-tools operated by electro-discharge processes
+845811000001	Horizontal lathes, numerically controlled, with a positioning accuracy finer than 6 micrometres
+845811009999	Other horizontal lathes, numerically controlled
+845891000001	Other lathes, numerically controlled, with a positioning accuracy finer than 6 micrometres
+845891009999	Other lathes, numerically controlled
+845931000001	Milling machines with a positioning accuracy finer than 6 micrometres
+845931009999	Other milling machines (way-type unit head excepted), numerically controlled
+845951000001	Knee-type milling machines with a positioning accuracy finer than 6 micrometres
+845951009999	Other milling machines, knee-type, numerically controlled
+846012000001	Grinding machines with a positioning accuracy finer than 4 micrometres
+846012009999	Other flat-surface grinding machines, numerically controlled
+846029000001	Grinding machines with a positioning accuracy finer than 4 micrometres
+846029009999	Other grinding machines
+846190000001	Machine-tools for removing the cladding of irradiated nuclear fuel and cutting it
+846190009999	Other machine-tools working by removing metal or cermets
+846219000001	Flow-forming or spin-forming machines with three or more rollers
+846219009999	Other forging or die-stamping machines
+846229000001	Numerically controlled equipment for straightening and aligning gas centrifuge rotor tubes on a common axis
+846229009999	Other bending, folding, straightening or flattening machines
+846594000004	Machines for assembling gas centrifuge rotor tubes, baffles and end caps
+847410009999	Other machines combining two or more functions of sorting, screening, separating or washing
+847983000001	Cold isostatic presses with a maximum working pressure of 69 MPa or more and a chamber of an inside diameter over 152 mm
+847983009999	Other cold isostatic presses
+847990000002	Moulds and dies specially designed for cold isostatic presses with a maximum working pressure of 69 MPa or more and a chamber over 152 mm inside diameter
+848180900003	Bellows-sealed valves of a nominal size of 5 mm or more, made wholly of aluminium, nickel or alloys of more than 60% of either by weight
+848280000001	Bearings or dampers of a pivot/cup assembly on a damper, with a hydrodynamic bearing, for uranium enrichment centrifuges
+848280000002	Magnetic suspension bearings for uranium enrichment centrifuges
+848280009999	Other ball or roller bearings, including combined ball/roller bearings
+848420000001	Mechanical vacuum seals specially designed to prevent leakage of uranium hexafluoride (UF6)
+848420009999	Other mechanical seals
+850440190001	High-power direct-current supplies (100 V, 500 A for 8 hours continuously, with stability better than 0.01%)
+850440190002	High-power direct-current supplies (100 V, 1 A or more for 8 hours continuously, with stability better than 0.01%)
+850440190003	High-voltage power supplies for continuous operation (20,000 V or more, 1 A or more), for electromagnetic enrichment plants
+850440190004	High-power magnet power supplies (500 A or more), for electromagnetic enrichment plants
+850440190005	Power supplies of a specified power of 5 kW or more, designed for controlled-atmosphere (vacuum or inert gas) induction furnaces
+850440199999	Other static converters
+850440900004	Static frequency changers of 600 Hz or more, for uranium hexafluoride (UF6) product or tails withdrawal stations
+850440900005	Frequency changers with power supplies (40 VA or more, 600 Hz or more, frequency control better than 0.2%)
+850590000001	Superconducting solenoidal electromagnets (fields over 2 T, length-to-inside-diameter ratio over 2, inside diameter over 300 mm)
+850590009999	Other electro-magnets and magnetic devices, including parts
+851411000001	Hot isostatic presses with a maximum working pressure of 69 MPa or more and a chamber of an inside diameter over 152 mm
+851411009999	Other hot isostatic presses
+851420000003	Induction furnaces able to exceed 1,123 K (850 °C), with induction coils of 600 mm diameter or less, designed for 5 kW or more of input power
+851431000001	Electron beam and plasma melting furnaces (50 kW or more, melting temperatures over 1,200 °C)
+851431009999	Other electron beam furnaces
+851432000001	Casting furnaces with consumable electrodes of 1,000 to 20,000 cm³, for melting temperatures over 1,700 °C
+851432000002	Vacuum arc melting and remelting furnaces with consumable electrodes of 1,000 to 20,000 cm³, for melting temperatures over 1,700 °C
+851432009999	Other plasma and vacuum arc furnaces
+851490000004	Moulds and dies specially designed for hot isostatic presses (69 MPa or more, chamber over 152 mm inside diameter)
+851490000005	Plasma torches specially designed for electron beam and plasma melting furnaces (over 50 kW, over 1,200 °C)
+851490000006	Monitoring systems specially designed for arc casting, melting and remelting furnaces (consumable electrodes of 1,000 to 20,000 cm³, over 1,700 °C)
+851490000007	Electron beam guns specially designed for electron beam and plasma melting furnaces (50 kW or more, over 1,200 °C)
+852581900001	Streak cameras with writing speeds over 0.5 mm per microsecond and a time resolution of 50 ns or less
+852581900002	High-speed framing cameras recording over 225,000 frames per second with frame exposure times of 50 ns or less
+852581900003	Solid-state or electron-tube cameras with fast image gating (shutter) times of 50 ns or less
+852581909999	Other high-speed cameras
+853229000001	Pulse discharge capacitors (over 1.4 kV, over 0.5 µF)
+853229000002	Pulse discharge capacitors (over 750 V, over 0.25 µF)
+853229009999	Other fixed capacitors
+853590000002	Triggered spark gaps with three or more electrodes and an anode peak voltage of 2.5 kV or more
+853590000003	Fast switching modules or assemblies with an anode peak voltage of 2 kV or more
+854060000001	Cold cathode tubes, gas-filled or not, working like a spark gap (three or more electrodes, anode peak voltage 2.5 kV or more, anode peak current 100 A or more, anode delay 10 µs or less)
+854060009999	Other cathode-ray tubes
+854089000001	Photomultiplier tubes with a photocathode area over 20 cm² and an anode pulse rise time under 1 ns
+854089009999	Other thermionic, cold cathode or photo-cathode valves and tubes
+854310000001	Pulsed electron accelerators of a peak energy of 500 keV or more
+854310009999	Other particle accelerators
+854320000001	High-speed pulse generators (over 6 V into a resistive load under 55 ohms)
+854320000002	Pulse generators able to deliver their energy in under 15 µs into loads under 40 ohms, at a current over 100 A
+854320009999	Other signal generators
+854330000001	Electrolytic cells for fluorine production (over 250 g of fluorine an hour)
+854330009999	Other machines and apparatus for electroplating, electrolysis or electrophoresis
+870129000001	Semi-knocked-down (SKD) tractors
+870129009999	Other tractors (other than those of heading 87.09)
+870290200000	Buses for the transport of ten or more persons including the driver, semi-knocked-down (SKD)
+870380000005	Passenger cars with only an electric motor charged from an external source, of the clearance year's model or the next
+870380000006	Passenger cars with only an electric motor charged from an external source, of a model one year or more before the clearance year
+870380000007	Four-wheel-drive vehicles with only an electric motor charged from an external source, of the clearance year's model or the next
+870380000008	Four-wheel-drive vehicles with only an electric motor charged from an external source, of a model one year or more before the clearance year
+870380009999	Other vehicles with only an electric motor charged from an external source
+870390000001	Passenger cars (sedans), semi-knocked-down (SKD)
+870390000002	Sport utility vehicles (SUVs), semi-knocked-down (SKD)
+870390009999	Other motor cars and vehicles for the transport of persons
+870421920000	Light trucks, semi-knocked-down (SKD), diesel or semi-diesel
+870431900001	Light trucks with a spark-ignition engine, semi-knocked-down (SKD)
+870431909999	Other motor vehicles for the transport of goods
+870899100001	Chassis not fitted with engines, for the tractors of heading 87.01
+870899100002	Chassis not fitted with engines, for the vehicles of heading 87.02
+870899100003	Chassis not fitted with engines, for the vehicles of heading 87.03
+870899100004	Chassis not fitted with engines, for the vehicles of heading 87.04
+870899100005	Chassis not fitted with engines, for the vehicles of heading 87.05
+870899900000	Other parts and accessories of the motor vehicles of headings 87.01 to 87.05
+900219000001	Lenses for television cameras, radiation-resistant or radiation-hardened
+900219009999	Other objective lenses
+900691000001	Parts and accessories of streak cameras (writing speeds over 0.5 mm per microsecond, time resolution of 50 ns or less)
+900691000002	Parts and accessories of framing cameras recording over 225,000 frames per second with exposure times of 50 ns or less
+900691000003	Parts and accessories of solid-state or electron-tube cameras with gating times of 50 ns or less
+900691009999	Other parts and accessories for cameras
+901320900002	Copper vapour lasers (average power 30 W or more, wavelengths of 500 to 600 nm)
+901320900003	Argon ion lasers (wavelengths of 400 to 515 nm, average power over 40 W)
+901320900004	Neodymium-doped (non-glass) lasers with an output wavelength of 1,000 to 1,100 nm, as the line specifies
+901320900005	Alexandrite lasers (wavelengths of 720 to 800 nm, bandwidth of 0.005 nm or less)
+901320900006	Pulsed carbon dioxide (CO2) lasers (wavelengths of 9,000 to 11,000 nm, repetition rate over 250 Hz)
+901320900007	Pulsed excimer lasers (XeF, XeCl, KrF; wavelengths of 240 to 360 nm, repetition rate over 250 Hz)
+901320900008	Pulsed carbon monoxide (CO) lasers (wavelengths of 5,000 to 6,000 nm, repetition rate over 250 Hz)
+901320900009	Pulsed dye laser amplifiers and oscillators (wavelengths of 300 to 800 nm, average power 1 W or more)
+901320900010	Tunable pulsed dye laser amplifiers and oscillators (wavelengths of 300 to 800 nm, average power over 30 W)
+901390900001	Para-hydrogen Raman shifters for converting laser wavelengths, at 16 micrometres and a repetition rate over 250 Hz
+901390909999	Other parts and accessories of optical devices and instruments
+902219900003	Flash X-ray generators (peak electron energy over 0.5 MeV and under 25 MeV)
+902219900004	Neutron generator systems working by electrostatic acceleration to induce a tritium-deuterium reaction
+902290000002	Parts of medical X-ray apparatus
+902610000008	Instruments for measuring, checking or monitoring the flow of liquids, for medical use
+902620000001	Instruments for measuring absolute pressure, fitted with pressure-sensing elements
+902620000002	Instruments for measuring pressures over 10 GPa, including gauges of manganin, ytterbium, polyvinylidene fluoride
+902620000003	Quartz pressure transducers able to measure pressures over 10 GPa
+902620009999	Other instruments for measuring or checking pressure
+902781000001	Mass spectrometers able to measure ions of 230 atomic mass units or more, with a resolution better than 2 parts in 230
+902781009999	Other mass spectrometers
+902789200000	Measuring instruments in the form of vessels or chambers able to contain an explosion of 2 kg of TNT equivalent or more, with diagnostic data transfer
+903010000003	Neutron flux detectors for nuclear reactor cores and irradiated fuel reprocessing plants
+903110000001	Centrifugal balancing machines for flexible rotors of 600 mm or more in length (balancing speeds over 5,000 rpm)
+903110000002	Centrifugal balancing machines for hollow cylindrical rotor components (mass capacity of 0.9 to 23 kg)
+903110009999	Other machines for balancing mechanical parts
+903149200000	Computer- or numerically controlled coordinate measuring machines with two axes only, with a stated maximum permissible length measurement error
+903149300000	Laser measuring systems with a full-range resolution of 0.1 micrometre or less, working for 12 hours or more
+903180300000	Electrodynamic vibration test systems using closed-loop or feedback control, with a digital controller
+903180400000	Velocity interferometers measuring velocities over 1 km/s in time intervals under 10 microseconds
+903180900001	Linear displacement measuring instruments with non-contact measuring systems (resolution of 0.2 micrometre or finer)
+903180900002	Linear displacement measuring instruments with linear variable differential transformer systems of an operating range up to 5 mm
+903180900003	Angular displacement measuring instruments (angular position deviation of 0.00025 degree or better)
+903180900004	Systems for simultaneous linear-angular inspection of hemishells (uncertainty of 3.5 micrometres per 5 mm or less on any linear axis, angular position deviation of 0.02 degree or less)
+903180909999	Other measuring or checking instruments, appliances and machines
+903190600000	Parts and accessories of digital controllers with software for electrodynamic vibration test systems (real-time bandwidth over 5 kHz, 10 g rms or more between 20 and 2,000 Hz)
+903190700000	Parts and accessories of vibration thrusters (shaker units) for electrodynamic vibration test systems, with or without amplifiers (10 g rms or more between 20 and 2,000 Hz)
+903190800000	Parts and accessories of test-piece support structures and electronic units for electrodynamic vibration test systems (10 g rms or more between 20 and 2,000 Hz)
+910212000001	Wrist-watches with opto-electronic display only, of precious metal or metal clad with precious metal
+910212009999	Other wrist-watches with opto-electronic display only
+980100000001	Personal effects
+980100000002	Used household effects
+980200100001	Food and drink for embassies and consulates
+980200100002	Vehicles for embassies and consulates
+980200109999	Other goods for embassies and consulates
+980200200000	Goods for international organisations
+980300000001	Goods worth under 1,000 riyals carried by express couriers (optional line)
+980300000002	Personal effects and gifts accompanying travellers worth over 3,000 riyals, not exempt
+980400000000	Goods moved from one customs office to another inside the country, free zones included (optional line)

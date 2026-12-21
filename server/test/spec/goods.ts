@@ -35,16 +35,17 @@ export const LICENSING: Licensing[] = [
 ];
 
 /**
- * The tariff's own prohibition: a line whose prohibition column carries 99 opens no file (121 lines). The number 99 in a
- * line's agencies alone names "another government agency" and prohibits nothing: preserved oranges and lemons (2008.30)
- * carry it beside PAFN, and are food like any other (decided 26 October, MVP-PLAN Step 2.6).
+ * A line opens no file only when customs' own list of prohibited goods (customs.gov.kw/Home/ForbiddenItems) or a law
+ * bars it (108 lines). An agency's number in the prohibition column bars nothing by itself: snuff and tobacco enter once
+ * they meet the Ministry of Health's conditions (Anti-Smoking Law 15/1995 Art. 2), a release, not a ban; and 99 among a
+ * line's agencies names "another government agency": preserved oranges and lemons (2008.30) are food like any other.
  */
 export const PROHIBITED = [
   { code: "010310000000", goods: "pure-bred breeding swine" },
-  // the column names the body that bars the line: snuff, by the Ministry of Health (4), and tobacco for making it, by it
-  // and the Public Authority for Industry (5): Anti-Smoking Law 15/1995 Art. 2 (2 lines; 121 carry 99)
-  { code: "240399300000", goods: "snuff" },
-  { code: "240399100000", goods: "tobacco for making snuff" },
+  // Penal Code Art. 206 (alcohol)
+  { code: "220422000000", goods: "wine" },
+  // Decree-Law 159/2025, Group 1 (khat)
+  { code: "121190910000", goods: "khat" },
 ];
 export const NOT_PROHIBITED = [
   { code: "200830200000", goods: "preserved oranges", asks: "HEALTH" },
