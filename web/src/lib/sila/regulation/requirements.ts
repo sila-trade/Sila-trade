@@ -8,6 +8,8 @@ import type { Trigger } from "./trigger";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
+/** Halal-list headings a food may or may not be made with animal ingredients under: soups and broths, stuffed pasta. */
+const MAYBE_ANIMAL = ["2104", "190220"];
 
 // What the law requires of an import, as data (docs/adr/0025, regulation/README.md): the one place Sila's regulatory
 // requirements live. Each requirement says what brings it in (the trigger: the agencies Kuwait's tariff names on a goods
@@ -210,9 +212,15 @@ export const REQUIREMENTS: Requirement[] = [
   // (a country of processing isn't a field the file confirms: shown on the line, not decided; audit AGT-023)
   R("pafn-halal-processed", "pafn", { all: [{ kgac: [2] }, { hs: MEAT_PRODUCTS }] }, "document", b("Meat products made in a country other than the raw meat's origin: a halal certificate from the food-safety authorities of the country that made them, equivalent to the origin's and accredited in Kuwait; PAFN may ask for a true copy or the original of the halal slaughter certificate", "عند تصنيع منتجات لحوم في بلد غير بلد المنشأ للحوم الخام: شهادة حلال من الجهات المختصة بالسلامة الغذائية في البلد المُصنِّع تعادل شهادة بلد المنشأ ومعتمدة في دولة الكويت؛ وللهيئة طلب نسخة طبق الأصل من شهادة الذبح الحلال أو أصلها"),
     "with-documents", pafn("25"), "text", { by: "exporter" }),
-  R("pafn-halal", "pafn", { all: [{ kgac: [2] }, { hs: HALAL_HS.filter((h) => !MEAT_HS.includes(h)) }] }, "document", b("An original halal certificate from an Islamic body Kuwait accredits (accredited by the GCC Accreditation Center and one other Gulf state), for food made with meat, fats or other ingredients of animal origin", "شهادة حلال أصلية من جهة إسلامية معتمدة لدى الكويت (معتمدة من مركز الاعتماد الخليجي ودولة خليجية أخرى) للأغذية التي يدخل في تصنيعها لحوم أو دهون أو مكونات حيوانية"),
+  R("pafn-halal", "pafn", { all: [{ kgac: [2] }, { hs: HALAL_HS.filter((h) => !MEAT_HS.includes(h) && !MAYBE_ANIMAL.includes(h)) }] }, "document", b("An original halal certificate from an Islamic body Kuwait accredits (accredited by the GCC Accreditation Center and one other Gulf state), for food made with meat, fats or other ingredients of animal origin", "شهادة حلال أصلية من جهة إسلامية معتمدة لدى الكويت (معتمدة من مركز الاعتماد الخليجي ودولة خليجية أخرى) للأغذية التي يدخل في تصنيعها لحوم أو دهون أو مكونات حيوانية"),
     "with-documents", [...pafn("18", "26"), ...cite("pafn-arrival-docs", "13"), ...cite("pafn-halal-guide", "7.20")], "text", { doc: "HALAL", by: "exporter",
       ask: { rule: "G-HALAL", owner: "exporter", due: "before_shipping", goods: ["meat"], note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها") } }),
+  // (soups and stuffed pasta are made with meat or animal fats or without: the code can't tell, so the importer answers it
+  // when opening the file and the certificate is then its item, as the narcotics permit is; audit t6-15)
+  R("pafn-halal-animal", "pafn", { all: [{ kgac: [2] }, { hs: MAYBE_ANIMAL }] }, "document", b("An original halal certificate from an Islamic body Kuwait accredits (accredited by the GCC Accreditation Center and one other Gulf state), where the food is made with meat, fats or other ingredients of animal origin", "شهادة حلال أصلية من جهة إسلامية معتمدة لدى الكويت (معتمدة من مركز الاعتماد الخليجي ودولة خليجية أخرى)، إن دخل في تصنيع الغذاء لحوم أو دهون أو مكونات حيوانية"),
+    "with-documents", [...pafn("18", "26"), ...cite("pafn-arrival-docs", "13"), ...cite("pafn-halal-guide", "7.20")], "text", { doc: "HALAL", by: "exporter",
+      ask: { rule: "G-HALAL-ANIMAL", owner: "exporter", due: "before_shipping", goods: ["meat"], note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها"),
+        optional: b("If the food is made with meat, fats or other ingredients of animal origin: an original halal certificate from an Islamic body Kuwait accredits", "إن دخل في تصنيع الغذاء لحوم أو دهون أو مكونات حيوانية: شهادة حلال أصلية من جهة إسلامية معتمدة لدى الكويت") } }),
   R("pafn-temperature", "pafn", { all: [{ kgac: [2] }, { hs: COLD_CHAIN }] }, "document", b("Records of the temperature the chilled or frozen food travelled at, paper or electronic, for the whole journey", "سجلات قراءة درجات الحرارة أثناء النقل للأغذية المبردة والمجمدة، ورقية أو إلكترونية، طيلة فترة النقل"),
     "with-documents", pafn("1", "18"), "text", { doc: "TEMP", by: "carrier",
       ask: { rule: "G-TEMP", owner: "agent", due: "before_declaration", goods: ["meat"], modes: ["sea", "air"], note: b("The logger's record of the temperature in the container or hold for the whole journey, from the carrier", "سجل جهاز تسجيل الحرارة في الحاوية أو العنبر طيلة الرحلة، من الناقل") } }),
@@ -386,8 +394,10 @@ export const REQUIREMENTS: Requirement[] = [
   R("cites-ivory", "paaf", { hs: IVORY }, "document", b("CITES permits or certificates for ivory of the species the convention lists, from the CITES authority of the exporting country", "تصاريح أو شهادات سايتس للعاج من الأنواع المدرجة بالاتفاقية، من سلطة سايتس في البلد المصدر"), "with-documents", cite("cites-1973"), "secondary",
     { doc: "CITES", by: "exporter", onList: b("The species the CITES appendices list", "الأنواع المدرجة في ملاحق اتفاقية سايتس") }),
   // the safety data sheet: the Environment Public Authority's chemical release asks for a current one, approved, with the
-  // invoice, the bill of lading and the import licence (its own published procedure, under Law 42/2014 Arts. 22–23)
-  R("sds", "epa-chem", { kgac: [30, 32] }, "document", b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), "with-documents", cite("epa-chem-release"), "service", { doc: "SDS", by: "exporter",
+  // invoice, the bill of lading and the import licence (its own published procedure, under Law 42/2014 Arts. 22–23); the
+  // chemical release's alone (30), never the waste department's lines (32: scrap, waste paper, used tyres), which its
+  // approval under Arts. 25 and 27 answers (audit t6-05)
+  R("sds", "epa-chem", { kgac: [30] }, "document", b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), "with-documents", cite("epa-chem-release"), "service", { doc: "SDS", by: "exporter",
     ask: { rule: "G-SDS", owner: "exporter", due: "before_shipping", goods: ["chemicals"], source: b("The Environment Public Authority's customs release of chemicals asks for a current, approved safety data sheet, with the invoice, the bill of lading and the import licence", "يطلب الإفراج الجمركي عن المواد الكيميائية لدى الهيئة العامة للبيئة صحيفة بيانات سلامة حديثة ومعتمدة، مع الفاتورة وسند الشحن وترخيص الاستيراد"),
       note: b("Safety data sheet for each product", "صحيفة بيانات السلامة لكل منتج") } }),
 

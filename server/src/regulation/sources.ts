@@ -57,7 +57,7 @@ const BASE: Source[] = [
     publisher: { en: "Public Authority for Food and Nutrition", ar: "الهيئة العامة للغذاء والتغذية" },
     title: { en: "Procedures manual: what imported food needs", ar: "دليل الإجراءات: ما تحتاجه الأغذية المستوردة" },
     url: "https://www.pafn.gov.kw/AR/ProceduresManual",
-    rules: ["G-HALAL"],
+    rules: ["G-HALAL", "G-HALAL-ANIMAL"],
     from: /^دليل الإجراءات$/,
     // the footer's social media heading, spelt either way
     until: /^(Social Media|التواصل الاجتماع[يى])$/,
