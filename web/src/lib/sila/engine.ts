@@ -883,8 +883,12 @@ export function reorigin(st: Pick<State, "docs" | "orgs" | "rules" | "posts">, s
     const rule = rules.find((x) => x.id === id), it = s.checklist.find((i) => i.rule === id && !i.part && !i.question && !isAsk(i));
     const theirs = s.lines.filter((l) => originGroup(l.origin) === g && !coveredPart(l.part));
     const has = groups.size > 1 && theirs.length > 0;
-    if (has && !it && rule?.active) {
-      const part = theirs.find((l) => !!l.part)?.part, by = !theirs.some((l) => !l.part) && part ? s.checklist.find((i) => i.type === "INV" && i.part === part)?.owner : undefined;
+    const part = theirs.find((l) => !!l.part)?.part, by = !theirs.some((l) => !l.part) && part ? s.checklist.find((i) => i.type === "INV" && i.part === part)?.owner : undefined;
+    // (goods only of a further supplier whose invoice row isn't on the file yet, as at opening: its own certificate comes
+    // with that row (addInvoice), never asked of the first supplier meanwhile; readiness audit ws5-30, the GCC certificate
+    // asked of the free-zone seller of Chinese goods)
+    const later = !theirs.some((l) => !l.part) && !!part && !by;
+    if (has && !it && rule?.active && !later) {
       const add = { ...itemFor(rule, s), ...(by ? { owner: by } : {}) };
       s.checklist.push(add);
       out.added.push(add); out.mixed.push(add);

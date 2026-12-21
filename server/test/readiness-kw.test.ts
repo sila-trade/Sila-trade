@@ -12,6 +12,10 @@ import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { emptyForm, wizardModel } from "@core/wizard-page";
 import { samePlace } from "@core/engine";
+import { canReceiveOriginals } from "@core/policy";
+import { reviewOf } from "@core/review";
+import { actsNow } from "@core/workflow/acts";
+import { isOpen } from "@core/engine";
 import { sameCompany } from "@core/parties";
 import { fragment, msg, renderBi } from "@core/msg";
 import type { State } from "@core/types";
@@ -172,5 +176,89 @@ describe("ws5-37: a company named in both languages, one in brackets, is the com
     expect(sameCompany(nour, "شركة نور التجارية (Nour Trading Co)")).toBe(true);
     expect(sameCompany(nour, "Nour Trading Co")).toBe(true);
     expect(sameCompany(nour, "Gulf Star Trading (Gulf Star)")).toBe(false);
+  });
+});
+
+describe("ws3-17: an eBL the line switched to paper is a paper presentation at the bank", () => {
+  it("the bank records the paper originals received once the eBL is on paper; while it is live, the register is the set received", () => {
+    const s = { id: "SF-P", exporter: "jebel", importer: "gulf", bank: "qibla", mode: "sea", payment: "lc", docs: ["d-ebl"], checklist: [{ key: "bl", type: "BL", doc: "d-ebl" }] } as never;
+    const set = { id: "BDS-P", shipment: "SF-P", to: "qibla", docs: ["d-ebl"] } as never;
+    st.shipments.push(s);
+    const bank = seat("qibla");
+    for (const [state, can] of [["active", false], ["paper", true]] as const) {
+      st.docs["d-ebl"] = { id: "d-ebl", type: "BL", ebl: { state, steps: [] } } as never;
+      expect(canReceiveOriginals(st, s, bank, set), state).toBe(can);
+    }
+  });
+});
+
+describe("ws3-16: a collection returned to the seller unpaid asks nobody to clear the goods", () => {
+  it("the importer's permits and the broker's declaration wait once the documents went back, as on a cancelled file", () => {
+    setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) });
+    const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+    const imp = { org: "gulf", person: "p-fatima" }, supplier = seat("ningbo");
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["100630000000"], share: true, broker: "mirqab", payment: "cad", collection: "dp", billKind: "swb" } as never) as string;
+    const s = () => st.shipments.find((x) => x.id === id)!;
+    if (s().awaitingBroker) COMMANDS.acceptShipment(st, seat("mirqab"), id);
+    FORM.submitDocument(st, supplier, id, s().checklist.find((i) => i.type === "PROFORMA")!.key, pdf("P"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 });
+    COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" });
+    const bank = s().bank!; st.orgs[bank].verified = "verified";
+    COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12", charges: "drawer", protest: false, onUnpaid: "hold" } as never);
+    COMMANDS.answerCollection(st, { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id }, id, true, "C-1");
+    for (const i of s().checklist.filter((x) => isOpen(x) && x.owner === "ningbo")) try { FORM.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", undefined, { number: `${i.type}-1`, currency: "USD", total: 30000 }); } catch { /* not its to send now */ }
+    const clearing = () => actsNow(st, s(), Date.parse(AT)).filter((a) => a.state === "open" && ["papers", "approvals", "asked", "declaration", "arrival"].includes(a.act.stage) && (a.org === "gulf" || a.org === "mirqab")).map((a) => a.act.id);
+    expect(clearing().length).toBeGreaterThan(0);
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-R", shipment: id, org: "ningbo", to: bank, docs: [], acts: [{ kind: "unpaid", at: AT }, { kind: "returned", at: AT, ref: "QB-RET-1" }] } as never];
+    expect(clearing()).toEqual([]);
+  });
+});
+
+describe("ws2-30: a broker inviting an address whose company is on Sila", () => {
+  it("is told the company is on Sila and appoints it there, as recording it is; no second company is made", () => {
+    const fatima = Object.values(st.people).find((p) => p.org === "gulf" && !p.left)!;
+    const before = Object.keys(st.orgs).length;
+    expect(code(() => COMMANDS.inviteClient(st, seat("mirqab"), "Gulf Horizon", fatima.email!.toUpperCase()))).toBe("client_on_sila");
+    expect(Object.keys(st.orgs).length).toBe(before);
+    expect(code(() => COMMANDS.inviteClient(st, seat("mirqab"), "New Client Co.", "owner@new-client.example"))).toBeUndefined();
+  });
+});
+
+describe("ws1-24: an application Sila rejected doesn't flag the genuine company as its duplicate", () => {
+  it("the same CR on a company Sila rejected and never verified is no duplicate; on one it verified, or still reviewing, it is", () => {
+    const gulf = st.orgs.gulf, at = "2026-12-20T09:00:00.000Z";
+    st.orgs.imp4 = { ...gulf, id: "imp4", verified: "unverified", member: true, ids: { cr: gulf.ids.cr } } as never;
+    const v = { id: "KYB-G", org: "gulf", at, state: "pending_review", evidence: [] } as never;
+    const unique = () => reviewOf(st, v, AT).find((c) => c.key === "unique")!;
+    st.verifications.push({ id: "KYB-I", org: "imp4", at, state: "pending_review", evidence: [] } as never);
+    expect(unique().state).toBe("issue");
+    st.verifications.find((x) => x.id === "KYB-I")!.state = "rejected";
+    expect(unique().state).toBe("pass");
+  });
+});
+
+describe("ws5-30: the GCC certificate of origin is asked of the supplier whose goods are GCC-made", () => {
+  it.each([[true], [false]])("Chinese goods from the Jebel Ali free zone beside a Saudi supplier's (named at opening: %s): the Saudi supplier sends it, never the free-zone seller", (named) => {
+    const imp = seat("gulf");
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", from: "AE", freeZone: true, post: "shuwaikh", exporter: "jebel", currency: "USD", incoterm: "CFR Shuwaikh",
+      payment: "open", billKind: "swb", share: true, codes: ["392410100002"], ...(named ? { others: [{ exporter: "najd", codes: ["392490900005"], origin: "SA" }] } : {}) } as never) as string;
+    if (!named) COMMANDS.addInvoice(st, imp, id, "najd", ["392490900005"], "SA");
+    const rows = (org: string) => st.shipments.find((x) => x.id === id)!.checklist.filter((i) => i.owner === org).map((i) => i.rule ?? i.type);
+    expect(rows("jebel")).not.toContain("O-COO-GCC");
+    expect(rows("najd")).toContain("O-COO-GCC");
+  });
+});
+
+describe("ws4-26: a broker ending a client off Sila's appointment with a file open", () => {
+  it("is refused while a file isn't declared: nobody would hold it; once none is open, it ends", () => {
+    const b = seat("mirqab"), until = "2027-12-31";
+    const client = COMMANDS.recordClient(st, b, { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "KW771234", authorization: { no: "A-1", on: "2026-12-01" } },
+      { file: { name: "il.pdf", size: 1000, sha256: "a".repeat(64) } as never, validUntil: until });
+    const m = st.mandates.find((x) => x.importer === client && x.broker === "mirqab")!;
+    const id = COMMANDS.createShipment(st, b, { ...FILE, importer: client } as never) as string;
+    expect(code(() => COMMANDS.endMandate(st, b, m.id))).toBe("client_files_open");
+    expect(st.shipments.find((x) => x.id === id)!.broker).toBe("mirqab");
+    st.shipments.find((x) => x.id === id)!.cancelled = AT as never;
+    expect(code(() => COMMANDS.endMandate(st, b, m.id))).toBeUndefined();
   });
 });

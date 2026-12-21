@@ -195,6 +195,20 @@ export const eblDocsOf = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & P
 
 /** The file has an eBL, in whatever state. */
 export const eblOnFile = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>) => eblDocsOf(st, s).length > 0;
+/** The file's eBL went back to paper originals before it reached a bank: its presentation is on paper, as any paper
+ * bill's (the switch to paper ends the electronic record; UCP 600 Art. 14; audit ws3-17). */
+export const eblPaperBeforeBank = (st: Pick<State, "docs">, s: Pick<Shipment, "docs" | "bank" | "sellerBank"> & Partial<Pick<Shipment, "checklist">>) => {
+  const ebls = eblDocsOf(st, s), banks = [s.bank, s.sellerBank].filter((x): x is string => !!x);
+  return ebls.length > 0 && ebls.every((d) => d.ebl.state === "paper" && !d.ebl.steps.some((k) => banks.includes(k.to) || banks.includes(k.by)));
+};
+/** The file's bill reaches the bank on the register: an eBL on the file, unless it went back to paper before a bank
+ * held it. */
+export const eblOnRegister = (st: Pick<State, "docs">, s: Pick<Shipment, "docs" | "bank" | "sellerBank"> & Partial<Pick<Shipment, "checklist">>) =>
+  eblOnFile(st, s) && !eblPaperBeforeBank(st, s);
+/** The file's bill goes to the banks as an eBL: one on the file or the form agreed, unless it went back to paper before
+ * a bank held it. */
+export const eblToBanks = (st: Pick<State, "docs">, s: Pick<Shipment, "docs" | "bank" | "sellerBank" | "billKind"> & Partial<Pick<Shipment, "checklist">>) =>
+  (eblOnFile(st, s) || eblInSila(s)) && !eblPaperBeforeBank(st, s);
 /** A document is an eBL. */
 export const isEbl = <T extends Pick<Doc, "ebl">>(d: T | undefined): d is T & { ebl: NonNullable<Doc["ebl"]> } => !!d?.ebl;
 /** The company acted on the file's eBL at some step (endorsed, took, passed it on). */

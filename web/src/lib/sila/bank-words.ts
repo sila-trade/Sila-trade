@@ -4,7 +4,7 @@ import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock, nowIso } from "./env";
 import { actName, actSaid, adviceLine, askVsInvoice, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payBySaid, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
-import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
+import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf, eblOnRegister, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { issuedByOf } from "./doc-words";
 import { paperBills } from "./paper-bills";
@@ -86,7 +86,7 @@ type Readable = Pick<State, "orgs" | "docs" | "people">;
 function originalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet, you: boolean, waitSaid: boolean): Bi {
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received; the bank reads
   // it of itself, and not at all beside a status that already says it waits for it: run L12, D476)
-  const onReg = eblOnFile(st, s) && !certsToBank(st, s, set.docs).length;
+  const onReg = eblOnRegister(st, s) && !certsToBank(st, s, set.docs).length;
   return receivedOf(set) ? b("", "") : onReg ? waitSaid ? b("", "") : you ? catalogued("bankWords.t1") : catalogued("bankWords.t2")
     : setOriginalsSent(set) ? fragment(msg("bank.originalsWords.1", { courier: { code: `${setOriginalsSent(set)!.courier ?? ""}` }, at: { date: setOriginalsSent(set)!.at } }))
     : waitSaid ? b("", "") : catalogued("bankWords.t3");
@@ -136,7 +136,7 @@ export const toBankYou = (s: Pick<Shipment, "payment">): Bi =>
  */
 export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: string) {
   const credit = s.payment === "lc";
-  const onReg = eblOnFile(st, s) && !certsToBank(st, s, set.docs).length;
+  const onReg = eblOnRegister(st, s) && !certsToBank(st, s, set.docs).length;
   return {
     // (before it is presented: where it goes)
     sub: set.to ? undefined : s.bank ? credit ? renderBi(msg("bank.setAtBankWords.1", { bank: { org: s.bank }, imp: { org: s.importer, owns: true } }), { st })

@@ -6012,6 +6012,10 @@ export function endMandate(st: State, a: Actor, id: string) {
     audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.1", { broker: { org: m.broker } }), { st }));
     return;
   }
+  // (a client off Sila has no one to take its files back: ending the appointment with one open left it with nobody, its
+  // supplier still asked to accept its order; readiness audit ws4-26)
+  const left = st.orgs[m.importer]?.member ? [] : st.shipments.filter((x) => x.importer === m.importer && x.broker === m.broker && !x.cancelled && !isDeclared(x));
+  needSaid(!left.length, "client_files_open", msg("refuse.clientFilesOpen", { client: { org: m.importer }, n: { n: left.length } }), { st });
   m.state = "ended";
   // (an approved declaration not filed yet comes off too: the appointment it was approved under no longer authorises its
   // filing, audit FL-02; a company closing keeps its approved declarations to file, OD-18, closeCompany)
@@ -6081,6 +6085,10 @@ export function inviteClient(st: State, a: Actor, name: string, email: string): 
   const id = newOrgId();
   {
     need(invitesClients(st, a), "not_broker", catalogued("refuse.notBroker"));
+    // (an address whose company is on Sila already: it appoints its broker there, as "Record a client" says; an invitation
+    // to register made a second, invited company and a dead link: readiness audit ws2-30)
+    const at = email.trim().toLowerCase(), onSila = Object.values(st.people).find((p) => !p.left && p.email?.toLowerCase() === at && !!st.orgs[p.org]?.member && !st.orgs[p.org]?.removed);
+    need(!onSila, "client_on_sila", catalogued("refuse.clientOnSila"));
     const n = { en: name.trim(), ar: name.trim() };
     st.orgs[id] = { id, kind: "trading", profile: "importer", name: n, short: n, country: HOME.country, city: HOME.city, verified: "unverified", member: false, email: email.trim(), ids: {} };
     st.mandates.push({ id: mandateId(st), importer: id, broker: a.org, state: "pending", invitedBy: a.org, from: now(), shareWithCustoms: false });

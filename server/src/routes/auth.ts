@@ -10,7 +10,7 @@ import { registrationNumberOk } from "@core/review";
 import type { Org, Person } from "@core/types";
 import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
 import { open, safeEqual } from "../auth/crypto";
-import { kcCredentialList, signOutKcUser } from "../auth/kc-admin";
+import { kcCredentialList, setKcLocale, signOutKcUser } from "../auth/kc-admin";
 import { endAtIdp, idpOf } from "../auth/oidc";
 import { passwordProblem } from "../auth/passwords";
 import { invitationsFor, takeInvitation } from "../auth/invitations";
@@ -280,7 +280,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   route("POST", "/api/auth/lang", async (req) => {
     const s = await sessionFor(req);
     const b = body(z.object({ lang: z.enum(["en", "ar"]) }), req);
-    await pool.query("update users set lang = $2 where id = $1", [s.userId, b.lang]);
+    const u = (await pool.query<{ kc_id: string | null }>("update users set lang = $2 where id = $1 returning kc_id", [s.userId, b.lang])).rows[0];
+    // (Keycloak's own pages, the password change among them, in the same language: readiness audit ws1-27)
+    if (u?.kc_id && keycloakOn(config)) await setKcLocale(config, u.kc_id, b.lang).catch((e) => req.log.warn({ err: (e as Error).message }, "keycloak locale skipped"));
     return { ok: true };
   });
 

@@ -13,7 +13,7 @@ import { atCustoms, bankJoined, bankSettlesOutside } from "../policy";
 import { CUSTOMS, isGov } from "../gov";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { eblToAmend, observe, paperToBank } from "./trace";
-import { guaranteeOf, guaranteeBank, billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblPasser, eblLive, eblOnFile, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
+import { guaranteeOf, guaranteeBank, billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblPasser, eblLive, eblOnFile, eblToBanks, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
 import { collectingOf, amendmentOf, bankHoldOf, collectionDeclinedBy, creditCancelOf, financingGranted, financingKind, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
@@ -301,7 +301,7 @@ export const ACTS: Act[] = [
     // goods aren't the importer's to clear; run C25, "Send the documents on" over documents returned unaccepted)
     stage: "declaration", done: "docs:sent-on", entry: [], if: (st, s) => !!st.orgs && !overOn(st, s) && !!releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.plan.length },
   { id: "documents.release", fromRow: true, quietOpen: true, name: catalogued("workflowActs.t27"), source: "UCP 600 Art. 16; URC 522 Art. 7",
-    by: "bank", asks: "importer", tells: ["supplier"], stage: "payment", done: "bank:released|bank:accepted", due: ["financing:clear"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS }, if: (st, s) => !eblOnFile(st, s) && !eblInSila(s) },
+    by: "bank", asks: "importer", tells: ["supplier"], stage: "payment", done: "bank:released|bank:accepted", due: ["financing:clear"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS }, if: (st, s) => !eblToBanks(st, s) },
   // (refused: the documents unpaid, the draft not accepted, or the accepted draft unpaid at maturity, the bank records it
   // and the seller is told; it holds them for the seller's instruction, or acts on the one its collection instruction gave,
   // and without one in 60 days may return them; the collection over with the documents elsewhere, the sale is off and its
@@ -714,7 +714,11 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
     // credit application open after the file was cancelled)
     // (and the act of a company Sila removed waits, where no one asked for it to take it in its place: the importer names
     // another company first)
-    const ended = !done && ((has(ev, "cancelled") && !act.afterCancel) || (!!by && !!st.orgs[by]?.removed && !(asker && !act.stays)));
+    // (a collection over with the documents back with the seller, or released to another party: the goods aren't the
+    // importer's to clear, so its permits and declaration wait as a cancelled file's do, until the bank releases them to
+    // it after all (URC 522 Art. 26; audit ws3-16: "Send the import permit" and "Approve the declaration" led after it))
+    const over = has(ev, "collection:over") && !(holdReleased(s) && !holdReleased(s)!.to) && !act.afterCancel && (act.by === "importer" || act.by === "broker") && ["papers", "approvals", "asked", "declaration", "arrival"].includes(act.stage);
+    const ended = !done && ((has(ev, "cancelled") && !act.afterCancel) || over || (!!by && !!st.orgs[by]?.removed && !(asker && !act.stays)));
     return { act, org: off && asker && !act.stays ? asker : by, row: row?.key, state: done ? "done" as const : (on.length && !early && !back) || declined || ended ? "waiting" as const : "open" as const, on: waits, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
   }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
   return Object.assign(list, { events: ev });

@@ -49,7 +49,7 @@ for the file's particulars.
 | {name} names you as the forwarder's agent at the port · {file} | سمّتكم {name} بصفة وكيل الشحن في ميناء الوصول · {file} | documents_asked |
 | {name} names you as the shipping agent | سمّتكم {name} بصفة الوكيل الملاحي | notice only |
 | {name} names you as the shipping agent · {file} | سمّتكم {name} بصفة الوكيل الملاحي · {file} | documents_asked |
-| {name}'s bank issued a shipping guarantee · {file} | أصدر بنك {name} ضماناً ملاحياً · {file} | update |
+| {name}'s bank issued a shipping guarantee · {file} | أصدر بنك المستورد ({name}) ضماناً ملاحياً · {file} | update |
 | Bill of lading amended · {file} | عُدّلت سند الشحن · {file} | bill_of_lading |
 | Cancelled · {file} | أُلغي · {file} | update |
 | Codes confirmed · {file} | أُكّدت الرموز · {file} | notice only |
@@ -213,7 +213,7 @@ for the file's particulars.
 | {name} sent you the weight certificate · {file} | أرسل المستورد {name} إليكم شهادة الوزن · {file} | released |
 | {name} shared the {named} with you · {file} | شارك المستورد {name} معكم {named} · {file} | received |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
-| {name}'s bank issued a shipping guarantee · {file} | أصدر بنك {name} ضماناً ملاحياً · {file} | update |
+| {name}'s bank issued a shipping guarantee · {file} | أصدر بنك المستورد ({name}) ضماناً ملاحياً · {file} | update |
 | Air waybill sent back to {name} · {file} | إعادة وثيقة الشحن الجوي إلى {name} للتصحيح · {file} | update |
 | Antiquity reported · {file} | أُبلغ عن الأثر · {file} | update |
 | Arab certificate of origin (GAFTA) sent back to {name} · {file} | إعادة شهادة المنشأ العربية (منطقة التجارة الحرة العربية) إلى {name} للتصحيح · {file} | update |
@@ -364,7 +364,7 @@ for the file's particulars.
 | {name} sent you the proforma invoice (no commercial value) · {file} | أرسل المستورد {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) · {file} | released |
 | {name} shared the {named} with you · {file} | شارك المستورد {name} معكم {named} · {file} | received |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
-| {name}'s bank issued a shipping guarantee · {file} | أصدر بنك {name} ضماناً ملاحياً · {file} | update |
+| {name}'s bank issued a shipping guarantee · {file} | أصدر بنك المستورد ({name}) ضماناً ملاحياً · {file} | update |
 | Air waybill needs correction · {file} | وثيقة الشحن الجوي بحاجة إلى تصحيح · {file} | correction, update |
 | Air waybill: an amended copy is asked · {file} | وثيقة الشحن الجوي: مطلوب نسخة معدّلة · {file} | correction |
 | Amendment asked on bill of lading {ref} | طُلب تعديل سند الشحن {ref} | notice only |
@@ -870,7 +870,7 @@ for the file's particulars.
 | {name}: presented to the importer for payment · {file} | {name}: قُدّمت إلى المستورد للسداد · {file} | update |
 | {name}: proceeds remitted to you · {file} | {name}: حُوّلت الحصيلة إليكم · {file} | update |
 | {name}: released on your instruction · {file} | {name}: أُفرج عنها بتعليماتكم · {file} | update |
-| {name}'s bank: {name} · {file} | بنك {name}: {name} · {file} | update |
+| {name}'s bank: {name} · {file} | بنك المستورد ({name}): {name} · {file} | update |
 | Also asked under the letter of credit: Certificate of origin · {file} | مطلوب أيضاً بموجب الاعتماد: شهادة المنشأ · {file} | documents_asked |
 | Also needed: Certificate of origin · {file} | مطلوب أيضاً: شهادة المنشأ · {file} | documents_asked |
 | Also needed: Health certificate · {file} | مطلوب أيضاً: الشهادة الصحية · {file} | documents_asked |

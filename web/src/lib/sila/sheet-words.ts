@@ -105,7 +105,8 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     KTIR: w("sheet.gets.ktir", { bodies: { text: bodies } }),
     COC: w("sheet.gets.20"),
     PRE: w("sheet.gets.21"),
-    LC: w("sheet.gets.22"),
+    // (the issuing bank holding the credit's row issues it itself, never "has its bank issue it": audit ws3-11)
+    LC: st.orgs[it.owner]?.kind === "bank" ? w("sheet.gets.8") : w("sheet.gets.22"),
   };
   // an approval is the agency's to issue: the file takes the one issued, nothing about the application
   const agency = agencyOf(it) ?? catalogued("part.agency");

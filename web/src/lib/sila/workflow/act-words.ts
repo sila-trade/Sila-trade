@@ -9,7 +9,7 @@ import { askVsInvoice, dealView, eucp, goodsInstructionSaid, originalsLast, type
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, askVsInvoiceSaid, collectingBankSaid, creditRequestSaid, heldNextSaid, releaseHow, tenorOff } from "../bank-words";
 import { fileTitled } from "../titles";
-import { billRevisedForGoods, doAgainstSaid, endorsedMsg, eblOnFile, eblHeldDoc, eblPasser, lastEblStep, handOverBy, handedFor, originalsAt, originalsRecord, originalsSending, originalsLine, originalsSaid, originalsReceived, guaranteeStage, guaranteeSaid, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
+import { billRevisedForGoods, doAgainstSaid, endorsedMsg, eblOnRegister, eblHeldDoc, eblPasser, lastEblStep, handOverBy, handedFor, originalsAt, originalsRecord, originalsSending, originalsLine, originalsSaid, originalsReceived, guaranteeStage, guaranteeSaid, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
 import { actsOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAccepted, cancelOutcome, collectingAnswer, collectingOf, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, presentedOn, waiverOf, waives } from "../money";
 import { byDue } from "../process";
 import type { Bi } from "../../i18n";
@@ -931,7 +931,7 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number, 
   // (the bank the documents went to, on paper: what it has and under which credit, and that it records the originals once
   // they reach it, examining them within five banking days of receipt under a credit (UCP 600 Art. 14(b)), presenting them
   // to the buyer under a collection (URC 522 Art. 6); as the old lead said it, the live run's check)
-  "set.originals": (st, s, org) => { const x = setAtBank(st, s); if (!x || org !== s.bank || eblOnFile(st as never, s)) return undefined;
+  "set.originals": (st, s, org) => { const x = setAtBank(st, s); if (!x || org !== s.bank || eblOnRegister(st as never, s)) return undefined;
     const lc = s.payment === "lc", ref = lc ? creditOf(st as never, s)?.ref : undefined;
     return msg("plan.originals.awaited", { lc: { key: lc ? "yes" : "no" }, count: counted("document", x.docs.length), hasRef: { key: ref ? "yes" : "no" }, ref: { code: ref ?? "" }, buyer: { org: s.importer } }); },
   // (the importer, its broker collecting the delivery order against an original bill endorsed by it: the bank that
@@ -1679,7 +1679,7 @@ const RECEIPT: Record<string, (s: Shipment, st: St) => { title: Msg; body?: Msg 
     const kindOf = { msg: msg("word.kindOf", { lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }) };
     return { title: titled(st, s, s.payment === "lc" ? msg("title.presentSet.3", { bank: { org: bank } }) : msg("title.presentSet.4", { bank: { org: bank } })),
       body: msg("notice.presentSet.yours", { n: { n: set.docs.length }, kindOf,
-        how: { key: eblOnFile(st as never, s) ? "ebl" : eucp(st as never, s) ? "eucp" : "other" }, bank: { org: bank } }) }; },
+        how: { key: eblOnRegister(st as never, s) ? "ebl" : eucp(st as never, s) ? "eucp" : "other" }, bank: { org: bank } }) }; },
 };
 /** The line under an act's notice once done, where what follows from it is news: the order accepted, its documents come. */
 export const NEWS: Record<string, (s: Shipment) => Msg> = {

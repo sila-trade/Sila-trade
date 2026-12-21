@@ -12,7 +12,7 @@ import { approvalAwaits, SHEET_TYPES } from "../procedure";
 import { releasePlan } from "../view";
 import { isLicensed } from "../roles";
 import { licenceLapsed } from "../policy";
-import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, surrenderFor, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
+import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblToBanks, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, surrenderFor, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, askingBank, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
 import { importerSeat, billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
 import { brokerAsked, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
@@ -294,7 +294,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // the bank holds what it examines or presents: the originals on paper once it records them received, or none owed to it
   // (with an eBL, the bank holds it once title reached it)
   // (with an eBL and paper beside it, its certificates and draft: both)
-  const eblFile = eblOnFile(st, s) || eblInSila(s);
+  const eblFile = eblToBanks(st, s);
   if ((!eblFile || e.has("ebl:to-bank") || !throughBanks(s)) && (!paperToBank(st, s) || e.has("bank:received"))) e.add("originals:held");
   return e;
 }
@@ -306,7 +306,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
  */
 export function paperToBank(st: Pick<State, "docs" | "bankSets">, s: Shipment): boolean {
   if (!throughBanks(s) || (s.payment === "lc" && eucp(st, s))) return false;
-  if (!(eblOnFile(st, s) || eblInSila(s))) return true;
+  if (!eblToBanks(st, s)) return true;
   // (with an eBL: what of the set presented goes on paper alone; before it is presented, what the seller has of it)
   const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && !!s.bank && x.to === s.bank && !replacementOf(x));
   return set ? certsToBank(st, s, set.docs).length > 0 : s.checklist.some((i) => paperOnly(i.type) && i.owner === s.exporter);

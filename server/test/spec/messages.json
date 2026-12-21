@@ -3713,7 +3713,7 @@
   },
   {
    "en": "{name}'s bank issued a shipping guarantee · {file}",
-   "ar": "أصدر بنك {name} ضماناً ملاحياً · {file}",
+   "ar": "أصدر بنك المستورد ({name}) ضماناً ملاحياً · {file}",
    "to": [
     "agent",
     "broker",
@@ -3725,7 +3725,7 @@
   },
   {
    "en": "{name}'s bank: {name} · {file}",
-   "ar": "بنك {name}: {name} · {file}",
+   "ar": "بنك المستورد ({name}): {name} · {file}",
    "to": [
     "supplier"
    ],

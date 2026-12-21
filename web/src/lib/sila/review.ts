@@ -117,7 +117,9 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   }
 
   // the same registration or licence already on Sila, under another company
-  const others = Object.values(st.orgs).filter((x) => x.id !== o.id && x.member && !x.removed);
+  // (not a company whose application Sila rejected and never verified: the genuine company's renewal read as a duplicate
+  // of the impostor it was told apart from: readiness audit ws1-24)
+  const others = Object.values(st.orgs).filter((x) => x.id !== o.id && x.member && !x.removed && !refusedOrg(st, x));
   const twin = (pick: (x: Org) => string | undefined, mine?: string) => (mine ? others.find((x) => sameNumber(pick(x), mine)) : undefined);
   const dupCr = twin((x) => x.ids.cr, o.ids.cr), dupLic = o.kind === "broker" ? twin((x) => x.ids.brokerLicence, o.ids.brokerLicence) : undefined;
   // the code its declarations are filed under in the customs system (audit DAT-07)
@@ -137,9 +139,12 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
 /** A company's name without what varies between registrations of the same company: case, punctuation, legal form. */
 export const nameKey = (name: string) => nameWords(name.replace(/&/g, " and ")).join("");
 /** Another company on Sila (not removed) by the same name: the same company registered twice, or one passing as another. */
-export function sameNameOn(st: Pick<State, "orgs">, o: Org): Org | undefined {
+/** A company whose application Sila rejected and never verified since. */
+const refusedOrg = (st: Partial<Pick<State, "verifications">>, x: Org) => x.verified !== "verified"
+  && (st.verifications ?? []).filter((v) => v.org === x.id && !v.person).sort((p, q) => p.at.localeCompare(q.at)).at(-1)?.state === "rejected";
+export function sameNameOn(st: Pick<State, "orgs"> & Partial<Pick<State, "verifications">>, o: Org): Org | undefined {
   const key = nameKey(o.name.en);
-  return key ? Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && nameKey(x.name.en) === key) : undefined;
+  return key ? Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && !refusedOrg(st, x) && nameKey(x.name.en) === key) : undefined;
 }
 const sameNameLine = (x: Org): ReviewCheck => issue("unique", catalogued("review.t8"), "high",
   fragment(msg("review.sameNameLine.1", { v: { text: x.name } })));
