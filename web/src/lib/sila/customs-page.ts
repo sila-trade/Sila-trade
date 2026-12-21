@@ -1,6 +1,7 @@
 import { invoicesCard, otherDocsCard, questionsCard } from "./own-cards";
 import { type Bi } from "../i18n";
-import { testsRowsAll } from "./conformity";
+import { arrivalAll } from "./conformity";
+import { isReleased } from "./engine";
 import { exportCard, originCard, packFactsCard, signalsCard, standsCard, valueCard } from "./customs-card";
 import { checklistCard } from "./checklist-card";
 import { pageOpens } from "./page-opens";
@@ -28,7 +29,7 @@ export function customsFilePage(st: State, s: Shipment, a: Actor, now = clock())
       text: [c.preparing, c.after].filter((t): t is Bi => !!t),
       rows: [...c.rows.map((r) => ({ heading: r.label, line: r.value })), ...c.past.map((x) => ({ heading: x, sentence: true as const }))] },
     // (the tests the goods need, as each agency's plan for this file has them: conformity.ts testsRows)
-    card("the tests", true, testsRowsAll(st, s)),
+    card("the tests", !isReleased(s), arrivalAll(st, s)),
     { id: "the signals", shown: true, title: b("Signals", "المؤشرات"), text: sig.none ? [sig.none] : undefined, card: sig,
       rows: sig.rows.map((x) => ({ heading: x.text, sentence: true as const, more: [x.more].filter((t): t is Bi => !!t) })) },
     card("the agencies"),

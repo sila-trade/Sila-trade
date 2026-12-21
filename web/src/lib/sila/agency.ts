@@ -275,7 +275,7 @@ export const RISK: Record<Risk, Bi> = { high: catalogued("agency.t15"), medium: 
  * chocolate, pasteurised milk; low, soft drinks, fats and oils, sweets, dry grains and pulses. A kind it doesn't name
  * gets no class here.
  */
-function riskByType(hs: string, desc?: string): { risk: Risk; kind: Bi } {
+export function riskByType(hs: string, desc?: string): { risk: Risk; kind: Bi } {
   const c = hs.replace(/\D/g, "");
   if (/^0401/.test(c) && /pasteuri[sz]ed/i.test(desc ?? "")) return { risk: "medium", kind: catalogued("agency.t19") };
   if (/^(02|03|040[1-6]|160[1-5])/.test(c)) return { risk: "high", kind: catalogued("agency.t20") };
@@ -722,6 +722,8 @@ export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type:
 export type Reason = { text: Bi; cite: Cite[] };
 export type PlanCall = {
   path?: AgencyPath; alt?: AgencyPath; altWhen?: Reason; set: boolean;
+  /** the plan step that set it (desk.ts): what on the file brought it in (conformity.ts arrivalOf reads it) */
+  step?: string;
   why: Bi; basis: Bi; cite: Cite[];
   required?: Bi; triggers?: Reason[]; seizure?: Reason[]; always?: Reason[];
 };
@@ -752,7 +754,7 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
   const d = regimeOf(o);
   if (!lines.length || !d) return undefined;
   const x: Ctx = { st, s, o, lines, d };
-  for (const step of d.plan) { const call = STEPS[step.if]?.(x, step); if (call) return call; }
+  for (const step of d.plan) { const call = STEPS[step.if]?.(x, step); if (call) return { ...call, step: step.if }; }
   return undefined;
 }
 
@@ -807,13 +809,17 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     const f = pafnFacts(x);
     const typed = x.lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) }));
     const top = typed.find((y) => y.risk === "medium") ?? typed.find((y) => y.risk === "low") ?? typed[0];
-    const classed: Reason = top.risk !== "unset"
-      ? { text: fragment(msg("agencyRules.foodRisk", { desc: { text: tariffNamed(top.l) }, hs: { code: dotted(hs6(top.l.hs)) }, kind: { text: top.kind }, risk: { text: RISK[top.risk], noun: true } })), cite: art6("1") }
-      : { text: spelled(fragment(msg("agencyRules.STEPS.4", { desc: { text: tariffNamed(top.l) }, hs: { code: dotted(hs6(top.l.hs)) } }))), cite: art6("1", "32") };
+    const classedOf = (y: (typeof typed)[number]): Reason => y.risk !== "unset"
+      ? { text: fragment(msg("agencyRules.foodRisk", { desc: { text: tariffNamed(y.l) }, hs: { code: dotted(hs6(y.l.hs)) }, kind: { text: y.kind }, risk: { text: RISK[y.risk], noun: true } })), cite: art6("1") }
+      : { text: spelled(fragment(msg("agencyRules.STEPS.4", { desc: { text: tariffNamed(y.l) }, hs: { code: dotted(hs6(y.l.hs)) } }))), cite: art6("1", "32") };
+    const classed = classedOf(top);
+    // (each food's own class beside the one that sets the plan, each subheading once: the card of the tests says each
+    // kind of goods by its own reason, conformity.ts arrivalOf)
+    const others = [...new Map(typed.filter((y) => hs6(y.l.hs) !== hs6(top.l.hs)).map((y) => [hs6(y.l.hs), y])).values()].map(classedOf);
     return {
       path: "sample", alt: "documents", set: false, why: classed.text, basis: res("32", "34", "35"), cite: art6("32", "34", "35"), required: f.sampled,
       altWhen: { text: catalogued("agency.t59"), cite: art6("32", "35") },
-      triggers: [classed], seizure: f.seizure, always: f.always,
+      triggers: [classed, ...others], seizure: f.seizure, always: f.always,
     };
   },
   // ---- PAI (KUCAS)

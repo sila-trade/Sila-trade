@@ -1,10 +1,10 @@
 "use client";
 import { decisionTone, passTone, riskTone } from "@/lib/sila/tones";
-import { agencyActs, atCustoms } from "@/lib/sila/policy";
-import { addProofText, agencyNoteWords, agencyViewWords, askAgainText, askAgainWords, askedFor, askedOnWords, byDocument, checkedCountWords, decisionRecordWords, docsStandWords, liftedWords, onFileWords, outcomeShort, reportWords, sampleWords, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, type About } from "@/lib/sila/agency-words";
+import { atCustoms } from "@/lib/sila/policy";
+import { agencyNoteWords, agencyViewWords, askAgainText, askAgainWords, askedFor, byDocument, checkedCountWords, decisionRecordWords, docsStandWords, liftedWords, onFileWords, outcomeShort, reportWords, sampleWords, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, type About } from "@/lib/sila/agency-words";
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
+import { CalendarCheck, CheckCheck, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtNum, homeAt, kwDayOf } from "@/lib/format";
 import { containerList } from "@/lib/sila/engine";
 import { decisionOf, goodsFor, agencyScope, pathAtStart, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeDetail, outcomeName, outcomeLaw, measureLaw, pathName, PLAN_RULES, planMeaning, refusals, RISK, sideSharedFor, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
@@ -15,16 +15,16 @@ import { flags, outcomeBlockers } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
 import { GoAhead } from "./go-ahead";
 import type { Me } from "@/lib/sila/me";
-import { askDocuments, askQuestion, markAgencyChecked, planAgency, recordOutcome, recordResults, recordSample } from "@/lib/sila/store";
+import { askDocuments, markAgencyChecked, planAgency, recordOutcome, recordResults, recordSample } from "@/lib/sila/store";
 import { agencyNames, lineOf } from "@/lib/sila/tariff";
-import { acceptedFor, deskWork, type DeskTest, standingOf, type Proof } from "@/lib/sila/conformity";
+import { deskWork, type DeskTest } from "@/lib/sila/conformity";
 import { authority, type Cite, govName } from "@/lib/sila/law";
 import { endingOf } from "@/lib/sila/ending";
 import { agenciesOn } from "@/lib/sila/env";
 import { Cites } from "./law";
 import { type Bi, kgIn, unitIn } from "@/lib/i18n";
-import type { AgencyTestsCard, TestsCardModel } from "@/lib/sila/conformity";
-import type { AgencyPath, ChecklistItem, DocType, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
+import { testsOwedCount, type AgencyTestsCard, type TestsCardModel } from "@/lib/sila/conformity";
+import type { AgencyPath, ChecklistItem, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More, Select, tap, Btn } from "../ui";
@@ -34,7 +34,7 @@ import type { Meta, PageBlock } from "@/lib/sila/page";
 import { agencyRowCard } from "@/lib/sila/agency-page";
 import { AG_SCREEN_UI } from "@/lib/sila/agency-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
-import { AG_DATA_UI, AG_FILE_UI } from "@/lib/sila/agency-ui";
+import { AG_FILE_UI } from "@/lib/sila/agency-ui";
 import { rowDoc, rowDocId } from "@/lib/sila/rows";
 import { DateField } from "@/components/date-field";
 
@@ -396,8 +396,6 @@ export function AgencyReview({ s, me }: { s: Shipment; me: Me }) {
   const body = authority(me.org);
   const end = endingOf(st, s, now);
   const decision = end.find((x) => x.id === `decision:${body}`), hold = end.find((x) => x.id === `hold:${body}`);
-  const call = suggestPath(st, s, me.org);
-  const plans = (agencyScope(me.org)?.paths.length ?? 0) > 0;
   const yours = s.checklist.filter((i) => rowDocId(i) && seesDoc(st, s, me.org.id, rowDocId(i)!)).map((i) => docOn(s, i.type));
   const rec = decision?.state === "done" ? decision.rec : undefined;
   return (
@@ -418,18 +416,6 @@ export function AgencyReview({ s, me }: { s: Shipment; me: Me }) {
             : <p className="text-muted">{yours.length ? say(onFileWords(yours)) : say(AG_SCREEN_UI.nothingToCheckOnThe)}</p>}
         </div>
       </Card>
-      {plans && call && (
-        <Card>
-          <CardHeader title={say(AG_SCREEN_UI.arrivalPlan)} sub={call.path ? (call.set ? say(AG_SCREEN_UI.requiredByLaw) : say(AG_SCREEN_UI.defaultUnderTheLaw)) : undefined} />
-          <div className="space-y-3 px-5 py-4 text-[13px]">
-            {call.path ? <div className="font-medium text-fg">{L(call.required ?? pathName(me.org, call.path))} <Cites cs={call.cite} /></div> : <NoEntry call={call} />}
-            <Missing call={call} />
-            <Or me={me} call={call} />
-            <Why call={call} />
-            <AllRules me={me} call={call} />
-          </div>
-        </Card>
-      )}
     </div>
   );
 }
@@ -455,8 +441,9 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><span className="text-[13.5px] font-medium">{L(l.desc)}</span><span className="ltr font-mono text-[12px] text-muted">{l.hs}</span></div>
                 <div className="mt-0.5 text-[12px] text-muted"><Flag cc={l.origin ?? s.origin.country} /> {fmtNum(l.qty, lang)} {unitIn(l.unit, lang)}{l.grossKg > 0 ? ` · ${kgIn(fmtNum(l.grossKg, lang), lang)}` : ""}{l.model ? ` · ${l.model}` : ""}{kw && kw.agencies.length ? ` · ${agencyNames(kw.agencies).map(L).join(say(AG_SCREEN_UI.text))}` : ""}</div>
                 {packed?.batch && <div className="text-[12px] text-muted">{say(AG_SCREEN_UI.batch)} <span className="ltr font-mono">{packed.batch}</span>{packed.produced ? ` · ${say(AG_SCREEN_UI.made)} ${fmtDate(packed.produced, lang)}` : ""}{packed.expires ? ` · ${say(AG_SCREEN_UI.expires)} ${fmtDate(packed.expires, lang)}` : ""}</div>}
+                {/* (the risk's reason is the tests card's, on the review: said once) */}
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">{risk
-                  ? <><Badge tone={riskTone(risk.risk)}>{L(RISK[risk.risk])}</Badge><span className="text-muted first-letter:uppercase">{L(risk.reason)}</span></>
+                  ? <Badge tone={riskTone(risk.risk)}>{L(RISK[risk.risk])}</Badge>
                   : regimeOf(me.org)?.scheme === "conformity" && <span className="text-muted">{L(CLASS[kucasClass(l.hs)])}</span>}</div>
               </li>
             );
@@ -464,105 +451,6 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
         </ul>
       ) : <p className="px-5 py-4 text-[12.5px] text-muted">{say(AG_SCREEN_UI.waitingForTheSupplierS)}</p>}
     </Card>
-  );
-}
-
-/**
- * Proof of conformity, for each kind of regulated goods on the file: what Kuwait accepts in place of testing again, what
- * of it is on the file and what is missing (asked of the broker in one press), when the agency tests, and, on demand,
- * what the inspector checks on every consignment, the tests and the rule. The decisions are the agency's.
- */
-/** One list of the conformity card, opened under its own heading. */
-function Opens({ label, children, show }: { label: React.ReactNode; children: React.ReactNode; show?: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} data-show-open={show} className={cx(tap, "inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text hover:underline")}>
-        {label}<ChevronDown className={cx("size-3.5 transition", open && "rotate-180")} />
-      </button>
-      {open && <div className="mb-2 mt-1.5">{children}</div>}
-    </div>
-  );
-}
-
-export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
-  const say = useSay(), L = say;
-  const { consignment, groups } = standingOf(me.st, s, me.org);
-  if (!groups.length) return null;
-  const asked = (type?: DocType) => s.customs.questions.find((q) => q.org === me.org.id && q.type === type && q.state === "open");
-  // (asking the broker is an act: only where agencies act on Sila)
-  const acts = agencyActs(me.st, me.actor, s);
-  const ask = (p: Proof, goods: Bi) => askQuestion(me.actor, s.id, addProofText(p.what, goods), p.doc);
-  const head = "mb-1 mt-3 text-[12px] font-semibold text-muted first:mt-0";
-  return (
-    <div data-show="agency-tests" className="scroll-mt-28"><Card>
-      <CardHeader title={say(AG_SCREEN_UI.certificatesAndTests)} />
-      <ul className="divide-y divide-line">
-        {consignment && (
-          <li className="px-5 py-3.5 text-[13px]">
-            <div className="mb-1.5 font-semibold">{say(AG_SCREEN_UI.thisShipment)}</div>
-            {consignment.missing ? <MissingProof p={consignment.missing} q={asked(consignment.missing.doc)} onAsk={acts ? () => ask(consignment.missing!, AG_DATA_UI.shipment) : undefined} />
-              : consignment.onFile && <OnFileProof p={consignment.onFile} />}
-          </li>
-        )}
-        {groups.map(({ group, lines, missing, onFile, testing, tests }, gi) => (
-          <li key={group.id} className="px-5 py-4 text-[13px]">
-            <div className="font-semibold">{L(group.goods)}</div>
-            <ul className="mt-2 space-y-2">
-              {/* what comes inside the shipment's missing report is asked for there, once */}
-              {missing.map((p, i) => <li key={`m${i}`}><MissingProof p={p} q={asked(p.doc)} onAsk={!acts || consignment?.missing?.doc === p.doc ? undefined : () => ask(p, group.goods)} /></li>)}
-              {onFile.map((p, i) => <li key={`f${i}`}><OnFileProof p={p} /></li>)}
-            </ul>
-            <p className="mt-2 text-fg">{L(testing)}</p>
-            <div className="mt-2">
-              <Opens label={say(AG_SCREEN_UI.details)} show={gi === 0 ? "agency-tests" : undefined}>
-                <div className="rounded-xl bg-surface-2/60 px-4 py-3 text-[12.5px]">
-                  <div className={head}>{say(AG_SCREEN_UI.whatKuwaitAccepts)}</div>
-                  <ul className="list-disc space-y-0.5 ps-5 text-fg">{acceptedFor(group, lines).map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
-                  <div className={head}>{say(AG_SCREEN_UI.checkedOnArrival)}</div>
-                  <ul className="list-disc space-y-0.5 ps-5 text-fg">{group.inspect.map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
-                  <div className={head}>{tests === "needed" ? say(AG_SCREEN_UI.theTestCovers) : say(AG_SCREEN_UI.ifSampledTheLabChecks)}</div>
-                  <ul className="space-y-1">
-                    {group.tests.map((t, i) => (
-                      <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                        <span className="min-w-0 flex-1 basis-56 text-fg">{L(t.what)}</span>{t.cite ? <Cites cs={t.cite} className="min-w-0" /> : <span className="ltr min-w-0 text-muted">{t.basis}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className={head}>{say(AG_SCREEN_UI.tariffLines)}</div>
-                  <p className="ltr text-start font-mono text-muted">{lines.map((l) => l.hs).join(" · ")}</p>
-                  <div className={head}>{say(AG_SCREEN_UI.sources)}</div>
-                  <ul className="space-y-0.5">{group.sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener" className={cx(tap, "ltr text-accent-text hover:underline")}>{x.name}</a></li>)}</ul>
-                </div>
-              </Opens>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </Card></div>
-  );
-}
-
-/** Proof Kuwait accepts that isn't on the file: what it is, and the question to the broker (or when it was asked). */
-function MissingProof({ p, q, onAsk }: { p: Proof; q?: { at: string }; onAsk?: () => void }) {
-  const say = useSay(), L = say;
-  return (
-    <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5">
-      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" />
-      <span className="min-w-0 flex-1 basis-48"><span className="font-medium text-fg">{say(AG_SCREEN_UI.missing)}{L(p.what)}</span>{p.detail && <span className="block text-[12.5px] text-muted">{L(p.detail)}</span>}</span>
-      {onAsk && (q ? <span className="shrink-0 text-muted">{say(askedOnWords(q.at))}</span>
-        : <button type="button" onClick={onAsk} className={cx(btn.secondary, "shrink-0 px-2.5 py-1 text-[12.5px]")}>{say(AG_SCREEN_UI.askTheBroker)}</button>)}
-    </div>
-  );
-}
-
-function OnFileProof({ p }: { p: Proof }) {
-  const L = useSay();
-  return (
-    <div className="flex items-start gap-3">
-      <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />
-      <span className="min-w-0"><span className="text-fg">{L(p.what)}</span>{p.detail && <span className="block text-[12.5px] text-muted">{L(p.detail)}</span>}</span>
-    </div>
   );
 }
 
@@ -857,29 +745,67 @@ export function MeasureRow({ m, st, action }: { m: Measure; st: State; action?: 
 }
 
 /**
- * The tests the goods on a file need, as each agency's plan for this file has them (conformity.ts testsRows): one row per
- * kind of goods, the tests it needs in red, and why in a line; a certificate that stands for them, or a plan that
- * releases the goods without them, said in place of the tests. Customs reads every agency's rows, each naming its agency.
+ * The tests this shipment's goods need before clearance, only where its goods or their origin call for them
+ * (conformity.ts arrivalOf, one model for every screen): goods an agency bars first, in red; then one row per kind of
+ * goods, its tests in red and in one line what on this shipment calls for them. The plan in full, its law and each
+ * test's standard open on demand. Customs reads every agency's. A shipment that calls for none has no card.
  */
-export function TestsCard({ card: rows, withAgency }: { card: TestsCardModel; withAgency?: boolean }) {
+export function TestsCard({ card: cards, withAgency }: { card: TestsCardModel; withAgency?: boolean }) {
   const { lang } = useT();
   const say = useSay(), L = say;
-  if (!rows.length) return null;
-  const owed = rows.filter((r) => r.state === "required").length;
+  if (!cards.length) return null;
+  const owed = testsOwedCount(cards);
   return (
     <div data-show="tests" className="scroll-mt-28"><Card>
-      <CardHeader title={owed ? <span className="inline-flex flex-wrap items-center gap-2">{say(AG_SCREEN_UI.testsRequired)}<Badge tone="bad">{fmtNum(owed, lang)}</Badge></span> : say(AG_SCREEN_UI.testsHeading)} />
+      <CardHeader title={<span className="inline-flex flex-wrap items-center gap-2">{say(AG_SCREEN_UI.testsRequired)}{owed > 0 && <Badge tone="bad">{fmtNum(owed, lang)}</Badge>}</span>} />
       <ul className="divide-y divide-line text-[13px]">
-        {rows.map((r, i) => (
-          <li key={i} className="px-5 py-3">
-            <div className="font-semibold text-fg">{L(r.goods)}{withAgency && <span className="font-normal text-muted"> · {L(r.who)}</span>}</div>
-            {r.state === "required"
-              ? <p className="mt-0.5 font-medium text-bad">{r.list && L(r.list)}</p>
-              : <p className="mt-0.5 text-fg">{r.line && L(r.line)}{r.state === "selected" && r.list && <span className="text-muted">: {L(r.list)}</span>}</p>}
-            {r.why && <p className="mt-0.5 text-[12px] text-muted">{L(r.why)}</p>}
-          </li>
-        ))}
+        {cards.flatMap((c) => [
+          // (customs: each agency once, its goods under it)
+          ...(withAgency ? [<li key={`${c.agency}-who`} className="bg-surface-2/60 px-5 py-2 text-[12px] font-semibold text-muted">{L(c.who)}</li>] : []),
+          ...(c.ban ? [<li key={`${c.agency}-ban`} className="px-5 py-3"><div className="rounded-xl bg-bad-soft px-3 py-2.5 text-bad"><div className="font-medium">{L(c.ban.text)}</div><Cites cs={c.ban.cite} /></div></li>] : []),
+          ...c.rows.map((r, i) => (
+            <li key={`${c.agency}-${i}`} className="px-5 py-3">
+              <div className="font-semibold text-fg">{L(r.goods)}</div>
+              <p className="mt-0.5 font-medium text-bad">{L(r.list)}</p>
+              {r.why && <p className="mt-0.5 text-[12px] text-muted first-letter:uppercase">{L(r.why)}</p>}
+            </li>
+          )),
+        ])}
       </ul>
+      <div className="border-t border-line px-5 py-3">
+        <More show={say(AG_SCREEN_UI.rulesAndStandards)} hide={say(AG_SCREEN_UI.hide)}>
+          <div className="mt-2 space-y-4 text-[12.5px]">{cards.map((c) => <ArrivalRule key={c.agency} c={c} withAgency={withAgency} />)}</div>
+        </More>
+      </div>
     </Card></div>
+  );
+}
+
+/** One agency's plan in full, with its law: what it does on every consignment, and for each kind of goods what Kuwait
+ * accepts in place of tests and the standard each test is made to. */
+function ArrivalRule({ c, withAgency }: { c: TestsCardModel[number]; withAgency?: boolean }) {
+  const say = useSay(), L = say;
+  const head = "mb-1 mt-3 text-[12px] font-semibold text-muted first:mt-0";
+  return (
+    <div className="rounded-xl bg-surface-2/60 px-4 py-3">
+      {withAgency && <div className="mb-1 font-semibold text-fg">{L(c.who)}</div>}
+      {c.rule.plan && <div className="text-fg">{L(c.rule.plan)} <Cites cs={c.rule.cite} /></div>}
+      {c.rule.always.length > 0 && <><div className={head}>{say(AG_SCREEN_UI.onEveryConsignmentWhateverThe)}</div><Reasons rs={c.rule.always} /></>}
+      {c.rule.groups.map((g, gi) => (
+        <div key={gi}>
+          <div className={head}>{L(g.goods)}</div>
+          {g.accepts.length > 0 && <p className="text-fg"><span className="text-muted">{say(AG_SCREEN_UI.whatKuwaitAccepts)}: </span>{g.accepts.map((x) => L(x)).join(" · ")}</p>}
+          {g.tests.length > 0 && (
+            <ul className="mt-1 space-y-1">
+              {g.tests.map((t, i) => (
+                <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <span className="min-w-0 flex-1 basis-56 text-fg">{L(t.what)}</span>{t.cite ? <Cites cs={t.cite} className="min-w-0" /> : <span className="ltr min-w-0 text-muted">{t.basis}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }

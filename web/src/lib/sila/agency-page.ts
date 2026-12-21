@@ -9,7 +9,8 @@ import { authority } from "./law";
 import { docOn, termsWords } from "./catalog";
 import { hasArrived } from "./engine";
 import { deskWork } from "./conformity";
-import { testsRows } from "./conformity";
+import { arrivalOf } from "./conformity";
+import { isReleased } from "./engine";
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 import { agencyDecides, flags, outcomeBlockers, refusals } from "./procedure";
 import type { Org, Shipment, State } from "./types";
@@ -128,11 +129,12 @@ export function agencyFilePage(st: State, s: Shipment, org: Org, now: number, pl
       acts ? { id: "the steps", shown: true, title: b("Steps", "الخطوات"), line: agencyStatusWords(st, s, org, now), steps: agencyStepList(st, s, org, now, planning), act: true }
         : { id: "the review", shown: true },
       // (the tests the goods need, as this desk's plan for the file has them: conformity.ts testsRows)
-      { id: "the tests", shown: true, card: testsRows(st, s, org) },
+      // (gone once the goods are released: the decision says it)
+      ((c) => ({ id: "the tests", shown: !!c && !isReleased(s), card: c ? [c] : [] }))(arrivalOf(st, s, org)),
       { id: "who's on the file", shown: true, title: b("Who's on the file", "أطراف الملف"), line: termsOfSaleWords(termsWords(s)) },
     ]),
     documents: one([{ id: "the checklist", shown: true }]),
-    goods: one([{ id: "its conformity", shown: true }, { id: "the goods", shown: true }]),
+    goods: one([{ id: "the goods", shown: true }]),
     questions: one([{ id: "the questions", shown: acts }]),
     history: one([{ id: "the timeline", shown: true, title: b("Timeline", "السجل الزمني") }, { id: "on the chain", shown: true }, { id: "who viewed it", shown: true }]),
   };
