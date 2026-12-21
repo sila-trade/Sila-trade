@@ -4085,6 +4085,9 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
     // (nor refrigerators or water heaters: PAI's energy-efficiency registration by product group and start day is met on
     // its own lines, regulation.test.ts, audit AGT-021)
     for (const code of ["841821000000", "851610100001"]) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: code }]), { mode: "sea", origin: "CN", from: "CN", originGroup: "other", on: "2026-12-09" }) === true) hit.add(r.id);
+    // (nor soups: the halal certificate for food that may hold meat is asked once the importer answers it at opening, on
+    // its own file, regulation.test.ts; audit t6-15)
+    for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "210410000000" }]), { mode: "sea", origin: "CN", from: "CN", originGroup: "other" }) === true) hit.add(r.id);
     expect(REQUIREMENTS.filter((r) => !hit.has(r.id)).map((r) => r.id)).toEqual([]);
   });
   (SHARE === 1 ? it : it.skip)("goods Kuwait prohibits open no file, with the reason", () => {
