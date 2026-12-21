@@ -28,8 +28,11 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  */
 export function roleOn(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): Bi {
   if (org === CUSTOMS) return b("", "");
-  if (importerSeat(s, org)) return catalogued("partiesCard.t1");
+  // (the broker first: for a client off Sila it holds the importer's seat, yet customs, the agencies and the broker itself
+  // read the client as the importer of record and the brokerage as its broker, as the declaration's boxes 6 and 38 do;
+  // past it, the seat is the importer's alone; A to Z audit t5-02)
   if (org === s.broker || org === brokerAwaited(s)) return catalogued("partiesCard.t2");
+  if (importerSeat(s, org)) return catalogued("partiesCard.t1");
   // the importer's bank, under a credit or a collection
   if (org === s.bank && throughBanks(s)) return s.payment === "lc" ? catalogued("partiesCard.t3") : catalogued("bankWords.t5");
   // (any of the file's suppliers: manual run M8 F82, "Request a document" listed the second without its part)
