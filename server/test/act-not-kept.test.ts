@@ -3,7 +3,6 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
-import { PROBLEM } from "../../web/src/lib/problems";
 import { LIVE_UI } from "../../web/src/lib/sila/live-ui";
 
 // Audit t3b-02: an act the browser showed done that the server never kept. The browser applies an act to its own copy
@@ -14,6 +13,13 @@ import { LIVE_UI } from "../../web/src/lib/sila/live-ui";
 const AT = "2026-10-01T09:00:00.000Z", DAY = 86_400_000;
 const FILE = "SF-26-0412";
 const later = (days: number) => new Date(Date.parse(AT) + days * DAY).toISOString();
+// (the browser's side loaded through a computed path, typed here: the server's typecheck has no DOM to check it with)
+const web = (f: string) => new URL(`../../web/src/lib/${f}.ts`, import.meta.url).pathname;
+type Actor = { org: string; person: string };
+type Store = { updateDates: (a: Actor, file: string, etd?: string, eta?: string) => Promise<boolean>; shownState: () => State };
+type Live = { ensureState: () => Promise<void> };
+/** the screen's problem event (web/src/lib/problems.ts PROBLEM) */
+const PROBLEM = "sila-problem";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 let server: State;
@@ -42,8 +48,9 @@ async function live(command: () => Response | Promise<Response>) {
     if (gets++ === 0) return json({ state: JSON.parse(JSON.stringify(server)), viewer: {}, me: { org: "gulf", person: "p-fatima" } });
     throw new TypeError(`fetch failed: ${String(u)}`);
   }) as typeof fetch;
-  const store = await import("../../web/src/lib/sila/store");
-  const { ensureState } = await import("../../web/src/lib/live/state");
+  expect((await import(web("problems")) as { PROBLEM: string }).PROBLEM).toBe(PROBLEM);
+  const store = await import(web("sila/store")) as Store;
+  const { ensureState } = await import(web("live/state")) as Live;
   await ensureState();
   return { store, told };
 }
