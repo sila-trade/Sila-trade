@@ -58,9 +58,9 @@
     "exceptions": "poultry products heat-treated enough to kill the virus that causes the disease",
     "exceptions_ar": "فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
     "conditions": "",
-    "source_url": "https://nifs.pafn.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-12-04",
+    "source_url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/67b6d_67b6db2e.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "number": "141",
     "scope": {
       "countries": [
@@ -91,7 +91,7 @@
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "تفشي إنفلونزا الطيور",
     "file": "",
-    "notes": "From PAFN's list; the scan was not opened."
+    "notes": "Its text (web/public/law/moci-141-2026.json, from PAFN's copy) says what is recorded here. Read from the decision's own text on 21 December 2026 (PAFN's copy, OCR checked). From PAFN's list; the scan was not opened."
   },
   {
     "id": "T2-003",
@@ -152,9 +152,9 @@
     "exceptions": "poultry products heat-treated enough to kill the virus that causes the disease",
     "exceptions_ar": "فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
     "conditions": "",
-    "source_url": "https://nifs.pafn.gov.kw",
+    "source_url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/13f38_13f389d1.pdf",
     "grade": "Text",
-    "checked_on": "2026-12-04",
+    "checked_on": "2026-12-21",
     "number": "143",
     "scope": {
       "countries": [
@@ -177,7 +177,31 @@
         "Snohomish County, Washington",
         "Ottawa County, Michigan",
         "Allegan County, Michigan",
-        "Hamilton County, Iowa"
+        "Hamilton County, Iowa",
+        "Latah County, Idaho",
+        "Payette County, Idaho",
+        "Anderson County, Kansas",
+        "Jewell County, Kansas",
+        "Nemaha County, Kansas",
+        "Pottawatomie County, Kansas",
+        "Smith County, Kansas",
+        "Butler County, Nebraska",
+        "Cleveland County, Arkansas",
+        "Drew County, Arkansas",
+        "Prairie County, Arkansas",
+        "Elkhart County, Indiana",
+        "LaGrange County, Indiana",
+        "Noble County, Indiana",
+        "Gordon County, Georgia",
+        "Jessamine County, Kentucky",
+        "Obion County, Tennessee",
+        "Orleans County, Vermont",
+        "Queen Anne's County, Maryland",
+        "Sampson County, North Carolina",
+        "Wayne County, North Carolina",
+        "Shelby County, Texas",
+        "Texas County, Missouri",
+        "Volusia County, Florida"
       ],
       "regions_ar": [
         "مقاطعة إدموندز، داكوتا الجنوبية",
@@ -196,7 +220,31 @@
         "مقاطعة سنوهوميش، واشنطن",
         "مقاطعة أوتاوا، ميشيغان",
         "مقاطعة أليغان، ميشيغان",
-        "مقاطعة هاميلتون، آيوا"
+        "مقاطعة هاميلتون، آيوا",
+        "مقاطعة لاتا، أيداهو",
+        "مقاطعة بايت، أيداهو",
+        "مقاطعة أندرسون، كانساس",
+        "مقاطعة جويل، كانساس",
+        "مقاطعة نيماها، كانساس",
+        "مقاطعة بوتاواتومي، كانساس",
+        "مقاطعة سميث، كانساس",
+        "مقاطعة بتلر، نبراسكا",
+        "مقاطعة كليفلاند، أركنساس",
+        "مقاطعة درو، أركنساس",
+        "مقاطعة بريري، أركنساس",
+        "مقاطعة إلكهارت، إنديانا",
+        "مقاطعة لاغرانج، إنديانا",
+        "مقاطعة نوبل، إنديانا",
+        "مقاطعة غوردون، جورجيا",
+        "مقاطعة جيسامين، كنتاكي",
+        "مقاطعة أوبيون، تينيسي",
+        "مقاطعة أورليانز، فيرمونت",
+        "مقاطعة كوين آنز، ميريلاند",
+        "مقاطعة سامبسون، كارولاينا الشمالية",
+        "مقاطعة وين، كارولاينا الشمالية",
+        "مقاطعة شيلبي، تكساس",
+        "مقاطعة تكساس، ميزوري",
+        "مقاطعة فولوشا، فلوريدا"
       ],
       "hs": [
         "0207",
@@ -221,6 +269,6 @@
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "تفشي إنفلونزا الطيور",
     "file": "",
-    "notes": "Counties as PAFN's list names them; Arabic county names are Sila's transliteration, not the decision's (it names them in English). Scan read on PAFN's site."
+    "notes": "All 41 counties in 21 states, as PAFN's copy of the decision lists them (its pages 3 and 4 were missed when first read, 4 December). Names as the counties are spelt; the decision prints \"Backer\", \"Gordan\" and \"Quenn Anne`s County\". Arabic county names are Sila's transliteration, not the decision's (it names them in English)."
   }
 ]

@@ -82,6 +82,15 @@ describe("the monitoring page, every job on", () => {
     expect(by.diligence.ar).toMatch(/تعذّرت قراءتها آخر مرة/);
     expect(s.ok).toBe(false);
   });
+
+  it("says the bans and measures in force by body, and turns amber when a decision read from research waits over a week", async () => {
+    const inForce = (await pool.query<{ n: number }>("select count(*)::int as n from measures where data->'lifted' is null")).rows[0].n;
+    const line = async () => (await opsStatus(pool, config, ALL)).checks.find((c) => c.name === "regulation:measures")!;
+    expect(await line()).toMatchObject({ ok: true, detail: expect.stringMatching(inForce ? new RegExp(`^${inForce} in force \\(PAFN \\d+`) : /^none in force/) });
+    await pool.query("insert into reg_changes (id, data, source, state, at) values ('RC-R-x', '{}', 'research', 'open', now() - interval '8 days')");
+    expect(await line()).toMatchObject({ ok: false, detail: expect.stringMatching(/; 1 decision from research waiting for the reviewer, the oldest loaded 8 days ago$/) });
+    await pool.query("delete from reg_changes where id = 'RC-R-x'");
+  });
 });
 
 describe("Sila's admin's pages on e-mail and the chain", () => {

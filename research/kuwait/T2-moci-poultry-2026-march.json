@@ -1289,7 +1289,8 @@
         "US"
       ],
       "regions": [
-        "Mcpherson-Jerauld, South Dakota",
+        "McPherson County, South Dakota",
+        "Jerauld County, South Dakota",
         "Los Angeles, California",
         "Kidder, North Dakota",
         "Maricopa, Arizona",
@@ -1301,7 +1302,8 @@
       "hs": [],
       "goods": "poultry meat",
       "regions_ar": [
-        "ماكفرسون-جيرولد، داكوتا الجنوبية",
+        "مقاطعة ماكفيرسون، داكوتا الجنوبية",
+        "مقاطعة جيرالد، داكوتا الجنوبية",
         "لوس أنجلوس، كاليفورنيا",
         "كيدر، داكوتا الشمالية",
         "ماريكوبا، أريزونا",
@@ -1314,12 +1316,12 @@
     "exceptions": "",
     "conditions": "",
     "text_ar": "لحوم طيور | رفع الحظر",
-    "summary_en": "Ban on poultry meat lifted for eight US counties.",
+    "summary_en": "Ban on poultry meat and table eggs lifted for nine US counties (the outbreak of highly pathogenic avian influenza there over).",
     "source_url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/89e75_89e75dee.pdf",
     "file": "sources/T2-PAFN-banlist-2026-12-05.txt",
-    "grade": "Body",
-    "checked_on": "2026-12-05",
-    "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). From PAFN's list entry; the decision PDF was not opened. Same preamble as 138/2026."
+    "grade": "Text",
+    "checked_on": "2026-12-21",
+    "notes": "The decision's table names McPherson and Jerauld in South Dakota separately: nine counties, not eight. Read from the decision's own text on 21 December 2026 (PAFN's copy, OCR checked). Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). From PAFN's list entry; the decision PDF was not opened. Same preamble as 138/2026."
   },
   {
     "id": "T2-032",
@@ -1345,8 +1347,8 @@
     "summary_en": "Ban on snails of all kinds from New Zealand lifted (it ends PAFN decision 1443 of 17/10/2024, Perkinsus olseni).",
     "source_url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/a6512_a6512ef6.pdf",
     "file": "sources/T2-PAFN-banlist-2026-12-05.txt",
-    "grade": "Body",
-    "checked_on": "2026-12-05",
-    "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). From PAFN's list entry; the decision PDF was not opened. Same preamble as 138/2026."
+    "grade": "Text",
+    "checked_on": "2026-12-21",
+    "notes": "The decision's text says what is recorded here. Read from the decision's own text on 21 December 2026 (PAFN's copy, OCR checked). Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). From PAFN's list entry; the decision PDF was not opened. Same preamble as 138/2026."
   }
 ]

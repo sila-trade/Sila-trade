@@ -134,7 +134,7 @@ export function System() {
   ];
   const all = s?.checks ?? [];
   // the government sources the regulation watcher reads on time fold to one line (a source behind stays listed)
-  const source = (n: string) => n.startsWith("regulation:") && n !== "regulation:review";
+  const source = (n: string) => n.startsWith("regulation:") && n !== "regulation:review" && n !== "regulation:measures";
   const [sources, setSources] = useState(false);
   const row = (c: Ops["checks"][number], label = name(c.name)) => (
     <li key={c.name} className="flex items-start gap-3 px-5 py-3">

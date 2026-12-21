@@ -146,6 +146,18 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     checks.push({ name: "regulation:review", ok: true, detail: `${open.n} change${open.n === 1 ? "" : "s"} waiting for a reviewer${open.oldest ? `, the oldest found ${mins(ago(open.oldest))}` : ""}`,
       ar: `تغييرات بانتظار المراجعة: ${open.n}${open.oldest ? `؛ أقدمها رُصد ${minsAr(ago(open.oldest))}` : ""}` });
   }
+  // the bodies' bans and measures in force, as Sila's reviewer recorded them, and the decisions read from research still
+  // waiting for the reviewer (regulation/research.ts): a platform with none in force has had the researched bans never
+  // recorded, and a decision left waiting a week reaches no file (audit t6-01)
+  {
+    const m = (await pool.query<{ org: string; n: number }>("select org, count(*)::int as n from measures where data->'lifted' is null group by org order by org")).rows;
+    const r = (await pool.query<{ n: number; oldest: string | null }>("select count(*)::int as n, min(at) as oldest from reg_changes where source = 'research' and state = 'open'")).rows[0];
+    const inForce = m.reduce((s, x) => s + x.n, 0), late = r.oldest ? (ago(r.oldest) ?? 0) > 7 * 24 * 60 : false;
+    const by = m.map((x) => `${x.org.toUpperCase()} ${x.n}`).join(", ");
+    checks.push({ name: "regulation:measures", ok: !late,
+      detail: (inForce ? `${inForce} in force (${by})` : "none in force: the researched bans and measures are not recorded") + `; ${r.n} decision${r.n === 1 ? "" : "s"} from research waiting for the reviewer${r.oldest ? `, the oldest loaded ${mins(ago(r.oldest))}` : ""}`,
+      ar: (inForce ? `السارية: ${inForce} (${by})` : "لا شيء سارٍ: لم تُسجّل قرارات الحظر والتدابير المبحوثة") + `؛ قرارات من البحث بانتظار المراجعة: ${r.n}${r.oldest ? `؛ أقدمها حُمّل ${minsAr(ago(r.oldest))}` : ""}` });
+  }
   // due diligence on every party: each checked within its interval, and the sources that couldn't be read last time
   if (jobs.diligenceDays) {
     const d = (await pool.query<{ parties: number; checked: number; late: number; last: string | null; failing: string[] | null }>(

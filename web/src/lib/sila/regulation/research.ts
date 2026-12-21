@@ -156,7 +156,10 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
     const listed = [...new Set(g.flatMap((x) => countriesOf(x.r)))], countries = known(listed);
     const lines = [...new Set(g.flatMap((x) => [x.r.text_ar, x.r.summary_en].map((l) => l?.trim() ?? "").filter(Boolean)))];
     const base = { id: "", issuer, instrument: r.instrument?.trim() ?? "", url: r.source_url?.trim() ?? "", lines, records: rs };
-    const issued = (r.date_issued ?? "").match(/^\d{4}-\d{2}-\d{2}$/) ? r.date_issued : undefined;
+    // (a decision whose own day isn't printed, known only from a list that holds it in force, as customs' list of
+    // prohibited imports of 1 February 2012: the day the list shows it in force)
+    const iso = (x?: string) => (/^\d{4}-\d{2}-\d{2}$/.test(x ?? "") ? x : undefined);
+    const issued = iso(r.date_issued) ?? iso(r.in_force_from);
     if (lift && liftsItself(r)) {
       // the lifting decision itself: the bans in force on Sila it ends, on its goods, from its countries, in its regions
       const l = loadLifts.get(key)!;

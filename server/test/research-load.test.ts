@@ -49,7 +49,8 @@ describe("research records loaded for review", () => {
     expect(pt.proposal!.hs).toEqual(["0207", "020990", "150190", "16010030", "160231", "160232", "160239", "040721"]);
     expect(pt.added[0]).toContain("فيما عدا المعالجة حراريا");
     const us = change(out.loaded[3]);
-    expect(us.proposal!.regions).toHaveLength(17);
+    expect(us.proposal!.regions).toHaveLength(41);
+    expect(us.proposal!.regions!.at(-1)).toEqual({ en: "Volusia County, Florida", ar: "مقاطعة فولوشا، فلوريدا" });
     expect(us.proposal!.regions![5]).toEqual({ en: "Kandiyohi County, Minnesota", ar: "مقاطعة كانديوهاي، مينيسوتا" });
     // nothing reaches a file until the reviewer records it
     expect(runChecks(st, file(raw)).find((x) => x.key === "measures")).toBeUndefined();
@@ -109,7 +110,7 @@ describe("the Kuwait research of 5 December 2026", () => {
   it("MOCI's March decisions 216 and 217 wait with the 13 UK and 12 French areas their tables name, read as February's", () => {
     const out = COMMANDS.loadResearch(st, reviewer, { records: read("T2-moci-poultry-2026-march.json") });
     expect(out.loaded).toHaveLength(2);
-    // 139 and 140 lift bans Sila hasn't got (eight US counties' poultry, New Zealand's snails): nothing to lift
+    // 139 and 140 lift bans Sila hasn't got (nine US counties' poultry, New Zealand's snails): nothing to lift
     expect(out.skipped.filter((x) => x.why === "nothing_to_lift")).toHaveLength(2);
     const gb = change("RC-R-moci-216-2026-GB"), fr = change("RC-R-moci-217-2026-FR");
     expect(gb.proposal).toMatchObject({ action: "ban", body: "pafn", issuer: "moci", ref: "216/2026", issued: "2026-03-08", countries: ["GB"], exceptOn: ["1501", "1601", "1602"], missing: [] });
@@ -121,7 +122,9 @@ describe("the Kuwait research of 5 December 2026", () => {
 
   it("PAAF's live-animal bans: a ban read from its decision blocks; one known only from customs' 2012 list shows as a condition", () => {
     const out = COMMANDS.loadResearch(st, reviewer, { records: read("T1-paaf-live-animals.json") });
-    expect(out.loaded).toHaveLength(39);
+    // (customs' Instructions 52 to 54 of 2021, read as live ruminants from the list's subject lines, relay MOCI's poultry
+    // and ruminant-meat bans: their texts, read 21 December, put them with PAFN's food bans)
+    expect(out.loaded).toHaveLength(36);
     // lifts in force whose bans Sila hasn't got make nothing, never a ban; a lift of a ban in the same file is taken off it:
     // PAAF 240/2022 lifts German cattle (0102) from customs circular 9/2019, whose sheep, goats and camels stay banned
     expect(out.skipped.filter((x) => x.why !== "nothing_to_lift")).toEqual([{ id: "T1-008", why: "applied_in_load" }]);
@@ -130,16 +133,18 @@ describe("the Kuwait research of 5 December 2026", () => {
     expect(pt.proposal).toMatchObject({ action: "ban", body: "kgac", issuer: "paaf", countries: ["PT"], hs: [...BIRDS, "040711", "040719"] });
     expect(pt.proposal!.conditions).toBeUndefined();
     const birds = open(["010511000000"], "PT");
-    // the record gives no date for the decision; the reviewer gives it (customs registered PAAF's letter on 23/1/2022)
-    expect(pt.proposal!.missing).toEqual(["issued"]);
-    approve({ ...pt, proposal: { ...pt.proposal!, issued: "2022-01-23" } });
+    // the decision's own day isn't printed: PAAF's letter sending it is dated 30 December 2021
+    expect(pt.proposal).toMatchObject({ issued: "2021-12-30", missing: [] });
+    approve(pt);
     expect(runChecks(st, file(birds)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
     // a row of the 2012 list is recorded under the instrument it names, never under its row number (audit W1-003)
     const dj = change("RC-R-kgac-45-2011-DJ");
     expect(dj.proposal).toMatchObject({ issuer: "kgac", ref: "45/2011" });
     expect(dj.proposal!.conditions!.en).toContain("2012");
     const horses = open(["010121100001"], "DJ");
-    approve({ ...dj, proposal: { ...dj.proposal!, issued: "2011-01-01", hazard: { en: "not stated", ar: "غير مذكور" } } });
+    // in force from the list's day, its cause as the list leaves it: unstated
+    expect(dj.proposal).toMatchObject({ issued: "2012-02-01", hazard: { en: "cause not stated in customs' list" }, missing: [] });
+    approve(dj);
     expect(runChecks(st, file(horses)).find((x) => x.key === "measures")?.ban).not.toBe(true);
     // the rows of the 2012 list keep only the countries no later decision lifted
     expect(change("RC-R-paaf-154-2006-IQITNG").proposal!.countries).toEqual(["IQ", "IT", "NG"]);
@@ -163,7 +168,7 @@ describe("the Kuwait research of 5 December 2026", () => {
     // a falcon from a country banned for all kinds of live birds is banned too
     COMMANDS.loadResearch(st, reviewer, { records });
     const pt = change("RC-R-paaf-2241-2021-PT");
-    approve({ ...pt, proposal: { ...pt.proposal!, issued: "2022-01-23" } });
+    approve(pt);
     const falcon = open([linesUnder("010631", 1)[0].code], "PT");
     expect(runChecks(st, file(falcon)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
   });
@@ -185,10 +190,23 @@ describe("the Kuwait research of 5 December 2026", () => {
     expect(change("RC-R-moci-2166-2025-MX").proposal).toMatchObject({ issuer: "moci", ref: "2166/2025", countries: ["MX"] });
     // England and Scotland: regional bans on the United Kingdom
     expect(change("RC-R-kgac-13-2021-GB").proposal!.regions).toEqual([{ en: "England", ar: "إنجلترا" }]);
-    // where the subject line doesn't settle the scope, a condition (a flag), never a ban: Laos, Kenya
-    for (const id of ["RC-R-kgac-130-2020-LA", "RC-R-kgac-14-2021-KE"]) expect(change(id).proposal!.conditions?.en, id).toMatch(/check .*with PAFN/);
-    // Madagascar's names no disease: the reviewer gives it
-    expect(change("RC-R-kgac-57-2021-MG").proposal!.missing).toEqual(["hazard"]);
+    // Laos and Kenya, once flagged for a subject line that left their scope open: their texts settle it, a ban each
+    for (const id of ["RC-R-kgac-130-2020-LA", "RC-R-kgac-14-2021-KE"]) expect(change(id).proposal!.conditions, id).toBeUndefined();
+    // Madagascar's text names the disease
+    expect(change("RC-R-kgac-57-2021-MG").proposal).toMatchObject({ hazard: { en: "Rift Valley fever" }, missing: [] });
+    // customs' Instruction 52/2021: MOCI's ban on poultry meat and table eggs from Hungary's Nádudvar area, not live ruminants
+    expect(change("RC-R-moci-879-2021-HU").proposal).toMatchObject({ body: "pafn", issuer: "moci", ref: "879/2021", countries: ["HU"], regions: [{ en: "Nádudvar" }], exceptOn: ["1501", "1601", "1602"] });
+  });
+
+  it("no decision in force rests on a subject line or a list's row without saying so: each was read from its own text, or says why it couldn't be", () => {
+    // (21 December 2026: the circulars behind the bans were read from customs' PDFs. Three of customs' list's subject
+    // lines named the wrong goods (Instructions 52 to 54 of 2021: poultry and ruminant meat, not live ruminants), twelve
+    // left out the table eggs and the heat-treatment exception their texts state, and three rows linked another notice)
+    const silent: string[] = [];
+    for (const f of ["T1-paaf-live-animals.json", "T2-moci-poultry-2026.json", "T2-moci-poultry-2026-march.json", "T3-pafn-food-bans-2018-2026.json"])
+      for (const r of read(f)) if (r.status === "in force" && (r as { grade?: string }).grade !== "Text"
+        && !/^(The circular's own text isn't published|Customs' list of prohibited imports \(3\.2\)|Its source is customs' list 3\.2)/.test(r.notes ?? "")) silent.push(r.id);
+    expect(silent).toEqual([]);
   });
 
   it("the research as delivered makes no ban of what isn't one: country summaries, searches, names, lifts in force", () => {

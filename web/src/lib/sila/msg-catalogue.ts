@@ -5290,6 +5290,7 @@ export const MESSAGES = {
   "mail.t49": { en: "Read the message", ar: "اقرؤوا الرسالة" },
   "monitoring.t1": { en: "Regulation changes to review", ar: "تغييرات نظامية للمراجعة" },
   "monitoring.t2": { en: "Regulation watcher", ar: "مراقب الأنظمة" },
+  "monitoring.t3": { en: "Bans and measures in force", ar: "قرارات الحظر والتدابير السارية" },
   "orgWords.t1": { en: "Importer · verified", ar: "مستورد · موثّق" },
   "orgWords.t2": { en: "Pre-arrival desk · all posts", ar: "مكتب ما قبل الوصول · كل المراكز" },
   "orgWords.t3": { en: "Platform operator", ar: "مشغّل المنصة" },

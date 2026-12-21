@@ -9,12 +9,12 @@ import { seed } from "@core/seed";
 import type { RegChange, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// (audit LW-04, its proof test moved here) Twelve of the curated poultry bans (Czechia, England, Scotland, Canada, the Netherlands, Sweden, Senegal,
-// Belgium, Niger, Romania, Slovakia, Lesotho) carry "except products heat-treated at 70 °C" and exceptOn 1602, though
-// the circular's text Sila read (its subject line, `text_ar`) states no exception: scripts/research/kuwait-curate.mjs
-// adds it to every avian-influenza ban "as every text read carries". Approved as read, a Dutch prepared-chicken file
-// (1602.32), under a circular banning "all kinds of poultry meat in all its forms", shows a condition, not a ban.
-// Fails on 7f1b7a95.
+// (audit LW-04, its proof test moved here) A curated ban carries an exception only where the text it rests on states
+// one (`text_ar`). LW-04 found twelve poultry bans carrying "except products heat-treated at 70 °C" on a subject line
+// that states none, and the exception was taken off. Their texts, read 21 December 2026 from customs' PDFs, state it
+// for eleven of them (Belgium, Canada, England, Scotland, Laos, Niger, the Netherlands, Romania, Sweden, Slovakia,
+// Senegal; Czechia's Art. 2 with a health certificate), and `text_ar` now holds what they say. Lesotho's text isn't
+// published (customs' site serves another notice under its row), so its ban stays whole.
 
 const AT = "2026-10-01T09:00:00.000Z";
 const reviewer = { org: "sila", person: "p-mariam" }, importer = { org: "gulf", person: "p-fatima" };
@@ -34,14 +34,17 @@ describe("LW-04 an exception the circular doesn't state", () => {
   beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
 
   it("no curated ban carries an exception its source text doesn't state", () => {
-    const invented = T3.filter((r) => (r as { exceptions?: string }).exceptions && !/فيما عدا|المعالج/.test((r as { text_ar?: string }).text_ar ?? "")).map((r) => r.id);
+    const invented = T3.filter((r) => (r as { exceptions?: string }).exceptions && !/فيما عدا|المعالج|يستثنى/.test((r as { text_ar?: string }).text_ar ?? "")).map((r) => r.id);
     expect(invented).toEqual([]);
   });
 
-  it("Netherlands, Circular 15/2021 ('all kinds of poultry meat in all its forms'): prepared chicken is held, not left as a condition", () => {
+  it("Netherlands, Circular 15/2021: frozen chicken is held; prepared chicken comes in once shown heat-treated at 70 °C, as its text excepts", () => {
     COMMANDS.loadResearch(st, reviewer, { records: T3 });
     approve(change("RC-R-kgac-15-2021-NL"));
-    const id = open("160232100000", "NL");
-    expect(runChecks(st, st.shipments.find((s) => s.id === id)!).find((x) => x.key === "measures")?.ban).toBe(true);
+    const held = (code: string) => { const id = open(code, "NL"); return runChecks(st, st.shipments.find((s) => s.id === id)!).find((x) => x.key === "measures"); };
+    expect(held("020712000002")?.ban).toBe(true);
+    expect(held("160232100000")?.ban).not.toBe(true);
+    // Lesotho's text isn't held: no exception on it
+    expect(T3.find((r) => r.id === "T3-LS")!.exceptions).toBeFalsy();
   });
 });

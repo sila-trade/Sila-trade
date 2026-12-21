@@ -13,7 +13,7 @@
     "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Text",
-    "checked_on": "2026-11-13",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "ES"
@@ -43,7 +43,7 @@
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة",
     "file": "A1-2025-10-05-instruction-44-2090096000.pdf",
-    "notes": "Read from customs' list of circulars (subject line) and its PDF (A1-2025-10-05-instruction-44-2090096000.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line) and its PDF (A1-2025-10-05-instruction-44-2090096000.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-AR",
@@ -59,7 +59,7 @@
     "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Text",
-    "checked_on": "2026-11-13",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "AR"
@@ -89,7 +89,7 @@
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة",
     "file": "A1-2025-10-05-instruction-47-5110096300.pdf",
-    "notes": "Read from customs' list of circulars (subject line) and its PDF (A1-2025-10-05-instruction-47-5110096300.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line) and its PDF (A1-2025-10-05-instruction-47-5110096300.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-CZ",
@@ -103,7 +103,7 @@
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Text",
-    "checked_on": "2026-11-13",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "CZ"
@@ -121,14 +121,23 @@
         "040721"
       ],
       "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة"
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "بشأن حظر استيراد جميع لحوم الطيور ( الطازجة / المبرة / المجمدة / المصنعة ) بكافة انواعها ومشتقاتها ومنتجاتها ، وبيض المائدة في جمهورية التشييك بسبب تفشي مرض انفولنزا الطيور شديد الضراوة",
+    "text_ar": "حظر استيراد جميع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة في جمهورية التشيك بسبب تفشي مرض انفلونزا الطيور شديد الضراوة. يستثنى من الحظر لحوم الدواجن وبيض المائدة ومنتجاتهما التي خضعت للمعالجة الحرارية الكفيلة بالقضاء على الفيروس على أن تكون مطابقة للاشتراطات الصحية والمواصفات القياسية المعتمدة مع إرفاق شهادة صحية صادرة من الجهات الرسمية",
     "summary_en": "Instruction 27/2025 of the General Administration of Customs (تعليمات 27 of 11/6/2025): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs from the Czech Republic for highly pathogenic avian influenza.",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة",
     "file": "A1-2025-06-11-instruction-27-7072531600.pdf",
-    "notes": "Read from customs' list of circulars (subject line) and its PDF (A1-2025-06-11-instruction-27-7072531600.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "Customs' Instruction 27/2025 relays MOCI Administrative Decision 455/2025 (Kuwait Al-Youm, 8 June 2025); its Art. 2 excepts heat-treated products with an official health certificate. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line) and its PDF (A1-2025-06-11-instruction-27-7072531600.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "poultry meat, table eggs and their products heat-treated enough to kill the virus",
+    "exceptions_ar": "لحوم الدواجن وبيض المائدة ومنتجاتهما التي خضعت للمعالجة الحرارية الكفيلة بالقضاء على الفيروس",
+    "conditions": "meeting the health requirements and approved standards, with a health certificate from the exporting country's official authorities proving the product free of the virus or the virus destroyed",
+    "conditions_ar": "مطابقة للاشتراطات الصحية والمواصفات القياسية المعتمدة مع إرفاق شهادة صحية صادرة من الجهات الرسمية في بلد المنشأ تثبت خلو المنتج من المسبب للمرض أو القضاء عليه"
   },
   {
     "id": "T3-DZ",
@@ -144,7 +153,7 @@
     "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Text",
-    "checked_on": "2026-11-13",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "DZ"
@@ -174,7 +183,7 @@
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة",
     "file": "A1-2022-11-28-instruction-97-7903731100.pdf",
-    "notes": "Read from customs' list of circulars (subject line) and its PDF (A1-2022-11-28-instruction-97-7903731100.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line) and its PDF (A1-2022-11-28-instruction-97-7903731100.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-DK",
@@ -190,7 +199,7 @@
     "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Text",
-    "checked_on": "2026-11-13",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "DK"
@@ -220,7 +229,7 @@
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة",
     "file": "A1-2023-11-13-instruction-42-4790742900.pdf",
-    "notes": "Read from customs' list of circulars (subject line) and its PDF (A1-2023-11-13-instruction-42-4790742900.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The same instruction bans US regions, whose table must be read from the PDF: Denmark only here."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line) and its PDF (A1-2023-11-13-instruction-42-4790742900.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The same instruction bans US regions, whose table must be read from the PDF: Denmark only here."
   },
   {
     "id": "T3-MX",
@@ -236,7 +245,7 @@
     "exceptions_ar": "فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Text",
-    "checked_on": "2026-11-13",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "MX"
@@ -266,7 +275,7 @@
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "A1-2026-01-04-circular-57-373665500.pdf",
-    "notes": "Read from customs' list of circulars (subject line) and its PDF (A1-2026-01-04-circular-57-373665500.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line) and its PDF (A1-2026-01-04-circular-57-373665500.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-GB-ENG",
@@ -279,8 +288,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "GB"
@@ -298,17 +307,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "تعليمات بشأن حظر استيراد جميع انواع لحوم الطيور بأنجلترا",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من مناطق في إنجلترا (المملكة المتحدة) بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Circular 13/2021 of the General Administration of Customs (تعاميم 13 of 10/2/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from the United Kingdom (England) for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-GB-SCT",
@@ -321,8 +338,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "GB"
@@ -340,17 +357,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "تعميم بشأن حظر استيراد جميع انواع لحوم الطيور بكافة انواعها نت اسكتلندا /المملكه المتحده",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من اسكتلندا (المملكة المتحدة) بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Instruction 38/2021 of the General Administration of Customs (تعليمات 38 of 6/4/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from the United Kingdom (Scotland) for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-CA",
@@ -364,7 +389,7 @@
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Text",
-    "checked_on": "2026-11-13",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "CA"
@@ -378,17 +403,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "بشأن رفع الحظر عن استيراد جميع أنواع الطيور من جمهورية فرنسا وحظر استيراد لحوم الطيور من مملكة كندا",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من كندا بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Instruction 83/2022 of the General Administration of Customs (تعليمات 83 of 5/9/2022): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from Canada for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "A1-2022-09-05-instruction-83-9953323000.pdf",
-    "notes": "Read from customs' list of circulars (subject line) and its PDF (A1-2022-09-05-instruction-83-9953323000.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "Customs' Instruction 83/2022 of 5 September 2022 relays MOCI Administrative Decision 1620/2022 (in force from 18 August 2022): its first part lifts the ban on French areas, its second bans Canada's poultry meat and table eggs. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line) and its PDF (A1-2022-09-05-instruction-83-9953323000.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-NL",
@@ -401,8 +434,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "NL"
@@ -416,17 +449,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "تعليمات بشأن حظر استيراد جميع انواع لحوم الطيور بكافة انواعها من هولندا",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من هولندا بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Circular 15/2021 of the General Administration of Customs (تعاميم 15 of 10/2/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from the Netherlands for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-SE",
@@ -439,8 +480,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "SE"
@@ -454,17 +495,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "بشأن حظر جميع انواع لحوم الطيور من ممكلة السويد",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من مملكة السويد بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Circular 11/2021 of the General Administration of Customs (تعاميم 11 of 10/2/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from Sweden for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-SN",
@@ -477,8 +526,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "SN"
@@ -492,17 +541,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "تعليمات بشأن حظر استيراد جميع انواع لحوم الطيور من جمهورية السنغال",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من جمهورية السنغال بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Circular 12/2021 of the General Administration of Customs (تعاميم 12 of 10/2/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from Senegal for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-BE",
@@ -515,8 +572,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "BE"
@@ -530,17 +587,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "تعميم بشأن حظر استيراد جميع انواع لحوم الطيور بكافة انواعها من مملكة بلجيكا",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من مملكة بلجيكا بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Instruction 36/2021 of the General Administration of Customs (تعليمات 36 of 6/4/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from Belgium for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-NE",
@@ -553,8 +618,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "NE"
@@ -568,17 +633,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "تعميم بشأن حظر استيراد جميع لحوم الطيور بكافة انواعها من جمهورية النيجر",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من جمهورية النيجر بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Instruction 37/2021 of the General Administration of Customs (تعليمات 37 of 6/4/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from Niger for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-RO",
@@ -591,8 +664,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "RO"
@@ -606,17 +679,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "تعميم بشأن حظر استيراد جميع انواع لحوم الطيور بكافة انواعها من جمهورية رومانيا",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من جمهورية رومانيا بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Instruction 40/2021 of the General Administration of Customs (تعليمات 40 of 6/4/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from Romania for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-SK",
@@ -629,8 +710,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "SK"
@@ -644,17 +725,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
     },
-    "text_ar": "تعميم بشان حظر استيراد جميع انواع لحوم الطيور بكافة انواعها من جمهورية سلوفاكيا",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من جمهورية سلوفاكيا بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Instruction 41/2021 of the General Administration of Customs (تعليمات 41 of 6/4/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from Slovakia for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-LS",
@@ -668,7 +757,7 @@
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Body",
-    "checked_on": "2026-11-13",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "LS"
@@ -692,7 +781,7 @@
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
+    "notes": "The circular's own text isn't published: customs' site serves Instruction 64/2021 (weights and measures to PAI) under this row too, so the record rests on the list's subject line. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving."
   },
   {
     "id": "T3-PL",
@@ -707,8 +796,8 @@
     "exceptions": "products heat-treated at 70 °C",
     "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "PL"
@@ -738,7 +827,7 @@
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-HU",
@@ -753,8 +842,8 @@
     "exceptions": "products heat-treated at 70 °C",
     "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "HU"
@@ -784,7 +873,7 @@
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-IN",
@@ -799,8 +888,8 @@
     "exceptions": "products heat-treated at 70 °C",
     "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "IN"
@@ -830,7 +919,7 @@
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-LA",
@@ -842,11 +931,10 @@
     "applied_by": "pafn",
     "status": "in force",
     "lifted_or_amended_by": "",
-    "conditions": "Customs' subject line bans heat-treated poultry meat from Laos, the opposite of every other avian influenza ban, and its text isn't held: check its scope with PAFN before shipping",
-    "conditions_ar": "يحظر عنوان التعميم لحوم الطيور المعالجة حرارياً من لاوس، خلافاً لسائر قرارات حظر إنفلونزا الطيور، ونصه غير متوفر: راجعوا الهيئة العامة للغذاء والتغذية بشأن نطاقه قبل الشحن",
+    "conditions": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "LA"
@@ -860,22 +948,25 @@
         "16010030",
         "160231",
         "160232",
-        "160239"
+        "160239",
+        "040721"
       ],
-      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products",
-      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها",
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
       "except_hs": [
         "1501",
         "1601",
         "1602"
       ]
     },
-    "text_ar": "تعليمات : حظر استيراد لحوم الطيور المعالجه حراريآ بجمهورية لاوس",
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من جمهورية لاوس الديمقراطية الشعبية بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
     "summary_en": "Circular 130/2020 of the General Administration of Customs (تعاميم 130 of 14/12/2020): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from Laos for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Its text bans poultry meat and table eggs and excepts what is heat-treated at 70 °C, as the other avian influenza bans do (the subject line read the exception the other way). Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A).",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
   {
     "id": "T3-TG",
@@ -890,8 +981,8 @@
     "exceptions": "products heat-treated at 70 °C",
     "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "TG"
@@ -921,7 +1012,7 @@
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-BI",
@@ -935,7 +1026,7 @@
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Text",
-    "checked_on": "2026-11-13",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "BI"
@@ -966,7 +1057,7 @@
     "hazard": "Rift Valley fever",
     "hazard_ar": "حمى الوادي المتصدع",
     "file": "A1-2022-07-25-circular-58-5552674700.pdf",
-    "notes": "Read from customs' list of circulars (subject line) and its PDF (A1-2022-07-25-circular-58-5552674700.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line) and its PDF (A1-2022-07-25-circular-58-5552674700.pdf, OCR); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-MG",
@@ -979,8 +1070,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "MG"
@@ -1009,7 +1100,9 @@
     "text_ar": "تعليمات بشأن حظر استيراد جميع انواع لحوم المجترات من جمهورية مدغشقر",
     "summary_en": "Circular 57/2021 of the General Administration of Customs (تعاميم 57 of 7/6/2021): a ban on meat of ruminants (cattle, sheep and goats; fresh, chilled, frozen and processed), its products and derivatives from Madagascar.",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line names no disease: the reviewer gives it."
+    "notes": "The text names Rift Valley fever. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line names no disease: the reviewer gives it.",
+    "hazard": "Rift Valley fever",
+    "hazard_ar": "حمى الوادي المتصدع"
   },
   {
     "id": "T3-KE",
@@ -1021,11 +1114,10 @@
     "applied_by": "pafn",
     "status": "in force",
     "lifted_or_amended_by": "",
-    "conditions": "Customs' subject line concerns importing ruminant meat from Kenya for Rift Valley fever without saying ban, and its text isn't held: check with PAFN before shipping",
-    "conditions_ar": "يتعلق عنوان التعميم باستيراد لحوم المجترات من كينيا بسبب حمى الوادي المتصدع دون أن يذكر الحظر، ونصه غير متوفر: راجعوا الهيئة العامة للغذاء والتغذية قبل الشحن",
+    "conditions": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "KE"
@@ -1051,12 +1143,12 @@
       "goods": "meat of ruminants (cattle, sheep and goats; fresh, chilled, frozen and processed), its products and derivatives",
       "goods_ar": "لحوم المجترات (الأبقار والأغنام والماعز؛ الطازجة والمبردة والمجمدة والمصنعة) ومنتجاتها ومشتقاتها"
     },
-    "text_ar": "تعليمات بشأن استيراد جميع انواع لحوم المجترات من جمهورية كينيا بسبب تفشي مرض حمى الوادي المتصدع",
+    "text_ar": "حظر استيراد جميع أنواع لحوم المجترات (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها من جمهورية كينيا بسبب تفشي مرض حمى الوادي المتصدع",
     "summary_en": "Circular 14/2021 of the General Administration of Customs (تعاميم 14 of 10/2/2021): a ban on meat of ruminants (cattle, sheep and goats; fresh, chilled, frozen and processed), its products and derivatives from Kenya for Rift Valley fever.",
     "hazard": "Rift Valley fever",
     "hazard_ar": "حمى الوادي المتصدع",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Customs' Instruction 14/2021 relays MOCI Administrative Decision 126/2021 (on PAFN's letter 145 of 21 January 2021): a ban on ruminant meat from Kenya for Rift Valley fever. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-HU-MEAT",
@@ -1069,8 +1161,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "HU"
@@ -1101,7 +1193,7 @@
     "hazard": "anthrax",
     "hazard_ar": "الجمرة الخبيثة",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-BW",
@@ -1114,8 +1206,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "BW"
@@ -1146,7 +1238,7 @@
     "hazard": "anthrax",
     "hazard_ar": "الجمرة الخبيثة",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-NA",
@@ -1159,8 +1251,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "NA"
@@ -1191,7 +1283,7 @@
     "hazard": "anthrax",
     "hazard_ar": "الجمرة الخبيثة",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-KR",
@@ -1204,8 +1296,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "KR"
@@ -1233,7 +1325,7 @@
     "hazard": "foot-and-mouth disease",
     "hazard_ar": "الحمى القلاعية",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
   },
   {
     "id": "T3-RU",
@@ -1246,8 +1338,8 @@
     "status": "in force",
     "lifted_or_amended_by": "",
     "source_url": "https://www.customs.gov.kw",
-    "grade": "Body",
-    "checked_on": "2026-11-13",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
     "scope": {
       "countries": [
         "RU"
@@ -1278,6 +1370,149 @@
     "hazard": "foot-and-mouth disease",
     "hazard_ar": "الحمى القلاعية",
     "file": "",
-    "notes": "Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+  },
+  {
+    "id": "T3-HU-2021",
+    "topic": "food import ban",
+    "issuer": "MOCI",
+    "instrument": "Administrative Decision",
+    "number": "879/2021",
+    "date_issued": "2021-05-10",
+    "applied_by": "pafn",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/6136273400_pdfFile.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
+    "scope": {
+      "countries": [
+        "HU"
+      ],
+      "regions": [
+        "Nádudvar"
+      ],
+      "regions_ar": [
+        "منطقة نادودفار"
+      ],
+      "hs": [
+        "0207",
+        "020990",
+        "150190",
+        "16010030",
+        "160231",
+        "160232",
+        "160239",
+        "040721"
+      ],
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
+    },
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من منطقة NADUDVAR بالجمهورية المجرية هنغاريا بسبب تفشي مرض انفلونزا الطيور شديد الضراوة فئة (H5N1)",
+    "summary_en": "MOCI Administrative Decision 879/2021 of 10 May 2021 bans poultry meat of all kinds, its derivatives and products, and table eggs from the Nádudvar area of Hungary for highly pathogenic avian influenza (H5N1), except products heat-treated at 70 °C.",
+    "hazard": "highly pathogenic avian influenza",
+    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة",
+    "file": "",
+    "notes": "Relayed by customs' Instruction 52/2021 of 23 May 2021, on MOCI's letter MOCI_14_08287_2021 of 10 May 2021. Was T1-037 in T1, read from customs' list's subject line, which names live ruminants: the instruction's text bans what is recorded here. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page)."
+  },
+  {
+    "id": "T3-ML",
+    "topic": "food import ban",
+    "issuer": "MOCI",
+    "instrument": "Administrative Decision",
+    "number": "880/2021",
+    "date_issued": "2021-05-10",
+    "applied_by": "pafn",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "exceptions": "products heat-treated at 70 °C",
+    "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9063257600_pdfFile.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
+    "scope": {
+      "countries": [
+        "ML"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "0207",
+        "020990",
+        "150190",
+        "16010030",
+        "160231",
+        "160232",
+        "160239",
+        "040721"
+      ],
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1501",
+        "1601",
+        "1602"
+      ]
+    },
+    "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من جمهورية مالي بسبب تفشي مرض انفلونزا الطيور شديد الضراوة فئة (H5N1)",
+    "summary_en": "MOCI Administrative Decision 880/2021 of 10 May 2021 bans poultry meat of all kinds, its derivatives and products, and table eggs from Mali for highly pathogenic avian influenza (H5N1), except products heat-treated at 70 °C.",
+    "hazard": "highly pathogenic avian influenza",
+    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة",
+    "file": "",
+    "notes": "Relayed by customs' Instruction 53/2021 of 23 May 2021, on MOCI's letter MOCI_14_08287_2021 of 10 May 2021. Was T1-050 in T1, read from customs' list's subject line, which names live ruminants: the instruction's text bans what is recorded here. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page)."
+  },
+  {
+    "id": "T3-SN-MEAT",
+    "topic": "food import ban",
+    "issuer": "MOCI",
+    "instrument": "Administrative Decision",
+    "number": "878/2021",
+    "date_issued": "2021-05-10",
+    "applied_by": "pafn",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "exceptions": "",
+    "exceptions_ar": "",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/387174600_pdfFile.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-21",
+    "scope": {
+      "countries": [
+        "SN"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "0201",
+        "0202",
+        "0204",
+        "020610",
+        "020621",
+        "020622",
+        "020629",
+        "020680",
+        "020690",
+        "021020",
+        "1502",
+        "16010020",
+        "160250",
+        "160290"
+      ],
+      "goods": "meat of ruminants (cattle, sheep and goats; fresh, chilled, frozen and processed), its products and derivatives",
+      "goods_ar": "لحوم المجترات (الأبقار والأغنام والماعز؛ الطازجة والمبردة والمجمدة والمصنعة) ومنتجاتها ومشتقاتها"
+    },
+    "text_ar": "يحظر استيراد جميع أنواع لحوم المجترات (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها من جمهورية السنغال بسبب تفشي مرض حمى الوادي المتصدع",
+    "summary_en": "MOCI Administrative Decision 878/2021 of 10 May 2021 bans meat of ruminants of all kinds (fresh, chilled, frozen and processed), its derivatives and products, from Senegal for Rift Valley fever.",
+    "hazard": "Rift Valley fever",
+    "hazard_ar": "حمى الوادي المتصدع",
+    "file": "",
+    "notes": "Relayed by customs' Instruction 54/2021 of 23 May 2021, on MOCI's letter MOCI_14_08287_2021 of 10 May 2021. Was T1-062 in T1, read from customs' list's subject line, which names live ruminants: the instruction's text bans what is recorded here. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page)."
   }
 ]

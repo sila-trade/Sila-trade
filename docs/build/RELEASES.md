@@ -12,6 +12,11 @@ updated with every release.
 | **Test** | `sila-redesign` (at 3260dac7, batch WW) | 3260dac7 (app, 21 Dec, release run 489 passed; sign-in at c7df7046, unchanged) | Batches A–WW, with SANDBOX on (the agencies' desks in preview, view only) (21 Dec: a heap raised to 340 MB was undone the same hour: the server was then killed at the 512 MB limit, the reader's OCR beside it) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
 | **Work branch** | `wip/seats-2026-12-14` | b9baa0e4 | WW on Test; waiting: the A to Z audit's Phase A as it lands (b9baa0e4: the customs value read one way, e-mail never dropped, a round's reminders as one) |
 
+**Bans and measures in force** (the platform health page's "Bans and measures in force" line; audit t6-01): **Test**
+575 from the 75 decisions of the research, each read from its own text and recorded by Sila's reviewer on 21 December
+(KGAC 213, PAFN 362). Two more on Test are not real: a turmeric measure from India (PAFN-M-2026-048, and 044 lifted), entered through the reviewer's form during a by-hand run on 6 November with no circular behind it; to be removed. **Production**: none yet; the same 75 are recorded there at
+launch, on the owner's word.
+
 ## Batches, in order (SS, TT, UU, VV and WW wait for Production)
 
 | Batch | Commit | Fixes | CI release run | On Test | Owner checked |
