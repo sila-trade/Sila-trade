@@ -256,6 +256,7 @@ export const BROKER_CLIENTS_UI = {
   keptOnceAndAddedTo: b("Kept once and added to every new file.", "تُحفظ مرة وتُضاف إلى كل ملف جديد."),
   messages: b("Messages", "الرسائل"),
   noConsentToShareWith: b("No consent to share with customs", "لا موافقة على المشاركة مع الجمارك"),
+  customsPerFile: b("You choose for each file whether customs sees it before arrival", "تختارون لكل ملف ما إذا كانت الجمارك تطّلع عليه قبل الوصول"),
   noneYet: b("None yet.", "لا شيء بعد."),
   saveTheTeam: b("Save", "احفظوا"),
   since: b("Since", "منذ"),

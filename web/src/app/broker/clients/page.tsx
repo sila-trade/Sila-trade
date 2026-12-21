@@ -109,7 +109,8 @@ function Profile() {
                 <div className="flex justify-between gap-3"><span className="text-muted">{say(BROKER_CLIENTS_UI.since)}</span><span>{page.appointed && say(page.appointed.since)}</span></div>
                 {page.appointed?.authorization && <div className="flex justify-between gap-3"><span className="text-muted">{say(BROKER_CLIENTS_UI.authorization)}</span><span className="text-end">{say(page.appointed.authorization)}</span></div>}
                 <div className="flex items-center gap-1.5 border-t border-line pt-2.5 text-muted">
-                  {m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{say(BROKER_CLIENTS_UI.consentsToShareFilesWith)}</> : <><ShieldOff className="size-4 shrink-0" />{say(BROKER_CLIENTS_UI.noConsentToShareWith)}</>}
+                  {m.outside ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{say(BROKER_CLIENTS_UI.customsPerFile)}</>
+                    : m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{say(BROKER_CLIENTS_UI.consentsToShareFilesWith)}</> : <><ShieldOff className="size-4 shrink-0" />{say(BROKER_CLIENTS_UI.noConsentToShareWith)}</>}
                 </div>
                 {/* who in the brokerage handles the client: its admin assigns it (no one named, the whole team) */}
                 <div className="border-t border-line pt-2.5">

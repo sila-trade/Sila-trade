@@ -12,7 +12,7 @@ import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { emptyForm, wizardModel } from "@core/wizard-page";
 import { barredOrigin, samePlace } from "@core/engine";
-import { canReceiveOriginals, canTopUp, setsCustomsDetails } from "@core/policy";
+import { canReceiveOriginals, canShare, canTopUp, setsCustomsDetails } from "@core/policy";
 import { reviewOf } from "@core/review";
 import { actsNow } from "@core/workflow/acts";
 import { isOpen } from "@core/engine";
@@ -286,5 +286,17 @@ describe("owner, 21 December: no new company in a country the boycott law bars",
     expect(barredOrigin("IL")).toBeTruthy();
     expect(barredOrigin("CN")).toBeUndefined();
     expect(barredOrigin("SA")).toBeUndefined();
+  });
+});
+
+describe("owner, 21 December: for a client off Sila, the broker chooses whether customs sees each file (ws4-21)", () => {
+  it("the file is shared as the broker chose at opening, and the broker may switch it later", () => {
+    const b = seat("mirqab");
+    const client = COMMANDS.recordClient(st, b, { name: "Vas Trading Co", cr: "771299", licence: "IL-2026-7799", customsCode: "KW771299", authorization: { no: "A-9", on: "2026-12-01" } },
+      { file: { name: "il.pdf", size: 1000, sha256: "b".repeat(64) } as never, validUntil: "2027-12-31" });
+    const shared = (share: boolean) => { const id = COMMANDS.createShipment(st, b, { ...FILE, importer: client, share } as never) as string; return st.shipments.find((x) => x.id === id)!; };
+    expect(!!shared(false).customs.shared).toBe(false);
+    expect(!!shared(true).customs.shared).toBe(true);
+    expect(canShare(st, b, shared(false))).toBe(true);
   });
 });

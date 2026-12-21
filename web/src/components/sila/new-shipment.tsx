@@ -599,6 +599,15 @@ function Wizard({ client }: { client: string }) {
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(WIZARD_UI.deadlinesThatCountFromDeparture)}</li>
                 </ul>
               </div>
+              {/* a client off Sila: its broker chooses, for this file, whether customs sees it before arrival (the owner, 21
+                  December; readiness audit ws4-21: the file was shared with nothing asked) */}
+              {forClient && clientOffSila(st, importer) && (
+                <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4 text-[13.5px] leading-relaxed">
+                  <input type="checkbox" checked={f.share} onChange={(e) => set({ share: e.target.checked })} className="mt-1 size-4 accent-[#0e2a4f]" />
+                  <span><span className="font-medium text-fg">{say(WIZARD_UI.letCustomsSeeTheFile)}</span>
+                    <span className="block text-[12.5px] text-muted">{say(WIZARD_UI.customsYourChoice)}</span></span>
+                </label>
+              )}
               {/* how what comes in goes on: by the importer's hand, or by itself to the parties that use it (a client on Sila
                   chooses it itself, not its broker opening the file) */}
               {(!forClient || clientOffSila(st, importer)) && (

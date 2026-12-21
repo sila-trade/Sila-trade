@@ -67,6 +67,8 @@ export const WIZARD_UI = {
   itGetsItsOwnLink: b("It gets its own link to name the broker. No account needed.", "يصلها رابط خاص لتسمية المخلّص دون حاجة إلى حساب."),
   itInvitedYouYouSign: b("It invited you: you sign its appointment as you open the file. The shipment goes to it once it accepts", "دعاكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله"),
   letCustomsSeeTheFile: b("Let customs see the file before the goods arrive", "اسمحوا للجمارك برؤية الملف قبل وصول البضاعة"),
+  // (a client off Sila: its broker chooses for each file, as the owner decided, 21 December; readiness audit ws4-21)
+  customsYourChoice: b("Customs officers see it, with the documents they use, before the goods arrive. Your client isn't on Sila, so this is your choice for this file.", "يطّلع عليه موظفو الجمارك، مع المستندات التي يستخدمونها، قبل وصول البضاعة. عميلكم ليس في صلة، فهذا اختياركم لهذا الملف."),
   licence: b("Licence", "الرخصة"),
   localMarket: b("Local market", "السوق المحلية"),
   multimodalBillOfLading: b("Multimodal bill of lading", "سند الشحن متعدد الوسائط"),
