@@ -17,12 +17,14 @@ import { filingDocs, reportIdOf } from "@core/filing";
 import { freshDb } from "./db";
 import { dbState } from "./state";
 import { deltaHolds, everyone } from "./delta";
+import { worker } from "./worker";
+import { Bus } from "../src/http/bus";
 
 // A bank document set as one PDF, made by Sila on the server: the schedule, then each document as its sender uploaded
 // it. Made once, kept with its fingerprint (and in the ledger), the same bytes after; only those who see the set get
 // it; and anyone can check a copy against Sila by its SHA-256.
 
-let pool: Pool, close: () => Promise<void>, app: FastifyInstance;
+let pool: Pool, close: () => Promise<void>, app: FastifyInstance, jobs: ReturnType<typeof worker>;
 const config = loadConfig();
 const seat = (ws: Ws, org: string, person: string): Caller => ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws, actor: { org, person } });
 let k = 0;
@@ -44,9 +46,12 @@ beforeAll(async () => {
   installServerEnv();
   loadTariffFile(tariffPath());
   await loadScenario(pool, "demo");
-  app = await buildApp(config, pool);
+  // (the PDFs made by the worker beside the app: ops/jobs.ts)
+  const bus = new Bus();
+  app = await buildApp(config, pool, bus);
+  jobs = worker(pool, { bus });
 });
-afterAll(async () => { await app.close(); await close(); });
+afterAll(async () => { await jobs.stop(); await app.close(); await close(); });
 
 describe("a bank set's PDF, made by Sila", () => {
   let setId = "", seller = "", sha = "";

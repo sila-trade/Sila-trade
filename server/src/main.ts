@@ -37,6 +37,9 @@ import { makeBriefs } from "./ops/briefs";
 import { remindInPages } from "./ops/round";
 import { movePapersToAccounts, recheckOpenFiles, retariffOpenFiles } from "./ops/papers";
 import { drainPage } from "./ops/pages";
+import { drainJobs } from "./ops/jobs";
+import { heavyWork, packagesAheadOn } from "./ops/heavy";
+import { Gate } from "./http/kept";
 import { fillAgenciesLive, fillAgencyDesks } from "./ops/columns";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
@@ -134,6 +137,8 @@ if (config.BUS === "pg") await bus.overPostgres(pool, log);
 let stopping = false;
 // the e-mail being sent when Sila is told to stop: it finishes, and is recorded, before the database closes
 let sending: Promise<void> = Promise.resolve();
+// the worker's PDF thread, ended when Sila stops
+let stopWorker: () => Promise<void> = async () => {};
 
 if (config.ROLE !== "worker") await app.listen({ port: config.PORT, host: config.HOST });
 
@@ -186,15 +191,31 @@ if (config.ROLE !== "web") {
     catch (e) { log.error({ err: (e as Error).message }, "eBL transfers"); }
     finally { moving = false; }
   };
+  // the heavy work, one piece at a time in this process, whichever loop it comes from (a PDF's thread and an OCR's page
+  // together are most of a small server's memory: audit t2-01)
+  const heavy = new Gate(1);
   // documents stated from uploaded files, measured against what the reader reads (set aside when no reader is on)
   let reading = false;
   const reads = async () => {
     if (reading) return;
     reading = true;
-    try { while ((await drainReads(pool, reader, log)) > 0 && !stopping); }
+    try { while ((await heavy.run(() => drainReads(pool, reader, log, 1))) > 0 && !stopping); }
     catch (e) { log.error({ err: (e as Error).message }, "reader"); }
     finally { reading = false; }
   };
+  // what a request asked of the worker (ops/jobs.ts): the PDFs Sila joins or draws, a file read for a form, screening
+  // and the regulation watcher read now; and each prepared declaration's filing package, made ahead (audit SC-08)
+  const heavyJobs = heavyWork({ pool, config, publish: (c) => bus.publish(c), reader, screening, regulation: regulationFrom(config), log });
+  stopWorker = heavyJobs.close;
+  let jobbing = false, jobsAgain = false;
+  const asked = async () => {
+    if (jobbing) { jobsAgain = true; return; }
+    jobbing = true;
+    try { do { jobsAgain = false; while (!stopping && (await heavy.run(() => drainJobs(pool, heavyJobs.run, log, 1, () => stopping))) > 0); } while (jobsAgain && !stopping); }
+    catch (e) { log.error({ err: (e as Error).message }, "jobs"); }
+    finally { jobbing = false; }
+  };
+  if (config.PDF_AHEAD) packagesAheadOn(pool, bus, () => void asked(), log);
   // the sanctions lists when they are due, then whoever is due to be screened (new, renamed, or the lists changed)
   let screeningNow = false, screenAgain = false;
   const screen = async () => {
@@ -352,8 +373,9 @@ if (config.ROLE !== "web") {
     } catch (e) { log.error({ err: (e as Error).message }, "work over every file"); }
     finally { paging = false; }
   };
-  bus.onMail(() => { void work(); void transfers(); void reads(); });
-  const tick = setInterval(() => { if (awake()) { void work(); void transfers(); void reads(); void pages(); } }, 5_000);
+  // (the web's wake for a job travels as the mailer's: ops/jobs.ts)
+  bus.onMail(() => { void work(); void transfers(); void reads(); void asked(); });
+  const tick = setInterval(() => { if (awake()) { void work(); void transfers(); void reads(); void pages(); void asked(); } }, 5_000);
   void pages();
   const sweep = setInterval(() => {
     if (!awake()) return;
@@ -404,6 +426,7 @@ if (config.ROLE !== "web") {
   process.once("beforeExit", () => { clearInterval(alerts); clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(weighs); clearInterval(watches); clearInterval(rounds); clearInterval(windows); });
   void work();
   void transfers();
+  void asked();
   void screen();
   void value();
   void rate();
@@ -416,6 +439,7 @@ for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, async () => 
   // at most one e-mail is in flight (each is claimed on its own): it goes and is recorded, within the host's grace period
   await Promise.race([sending, new Promise((r) => setTimeout(r, 25_000))]);
   await app.close().catch(() => {});
+  await stopWorker();
   bus.stop();
   await close().catch(() => {});
   process.exit(0);

@@ -15,6 +15,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { loadConfig } from "../src/config";
 import { finish, sealFrom } from "../src/pdf/seal";
+import { worker } from "./worker";
 import { freshDb } from "./db";
 
 // Sila's seal on the PDFs it makes: with a key and certificate set, each PDF carries a standard signature (CMS,
@@ -124,7 +125,7 @@ describe("the seal", () => {
 describe("Sila's PDFs, sealed", () => {
   const passphrase = "test-passphrase";
   const cert = certificate(passphrase);
-  let pool: Pool, close: () => Promise<void>, app: FastifyInstance;
+  let pool: Pool, close: () => Promise<void>, app: FastifyInstance, jobs: ReturnType<typeof worker>;
 
   beforeAll(async () => {
     resetEnv();
@@ -132,9 +133,12 @@ describe("Sila's PDFs, sealed", () => {
     installServerEnv();
     loadTariffFile(tariffPath());
     await loadScenario(pool, "demo");
-    app = await buildApp(loadConfig({ ...process.env, SEAL_KEY: Buffer.from(cert.key).toString("base64"), SEAL_CERT: cert.cert, SEAL_PASSPHRASE: passphrase }), pool);
+    const sealed = loadConfig({ ...process.env, SEAL_KEY: Buffer.from(cert.key).toString("base64"), SEAL_CERT: cert.cert, SEAL_PASSPHRASE: passphrase });
+    app = await buildApp(sealed, pool);
+    // (the package made, and sealed, by the worker: ops/jobs.ts)
+    jobs = worker(pool, { config: sealed });
   });
-  afterAll(async () => { await app.close(); await close(); });
+  afterAll(async () => { await jobs.stop(); await app.close(); await close(); });
 
   it("the filing package goes out sealed, and its fingerprint is the sealed file's", async () => {
     const user = (await pool.query<{ id: string }>("insert into users (email, name, email_verified_at) values ('k@seal.example', 'k', now()) returning id")).rows[0].id;

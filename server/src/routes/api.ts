@@ -17,19 +17,17 @@ import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
 import { companyAt, foundOf } from "@core/actions";
 import { joinToken } from "../auth/join";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, seesBlob, type Viewer } from "../core/projection";
-import type { Brief, Doc, Org, Person, Shipment, State } from "@core/types";
+import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
 import { latinDigits, typedDigits } from "@core/paper-number";
 import { blobStream, keepBytes, readBlob, storeBlob } from "../core/blobs";
-import { pdfBuilder } from "../pdf/build";
-import { recordPdf } from "../pdf/record";
-import { sealFrom } from "../pdf/seal";
+import { inWorker, notYet, requestOf, type Job } from "../ops/jobs";
 import { reportIdOf } from "@core/filing";
 import { liveLink, seatOpens, sendError, sessionOf, who, type Who } from "../http/caller";
 import { admissible } from "../lib/scan";
 import { forPdf, imagePages } from "../lib/image";
 import type { Bus } from "../http/bus";
 import { CHANGED_MAX, changeOf, refreshFor } from "../http/refresh";
-import { Gate, KeptReads, type Sent } from "../http/kept";
+import { KeptReads, type Sent } from "../http/kept";
 import { awake } from "../ops/idle";
 import { removeCompanies } from "../ops/remove-companies";
 import { restorePartners } from "../ops/restore-partners";
@@ -37,11 +35,9 @@ import { claimSent, createAuthToken } from "../auth/tokens";
 import { bump, INVITES_DAILY } from "../mail/burst";
 import { queueMail } from "../mail/outbox";
 import { PDFDocument } from "pdf-lib";
-import { systemCaller } from "../core/execute";
-import { OPERATOR } from "@core/gov";
 import { POSTS } from "@core/catalog";
 import { storageFull } from "../ops/storage";
-import { declarationOf, packageDue } from "@core/engine";
+import { declarationOf } from "@core/engine";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -83,87 +79,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>, opts: { bodyLimit?: number } = {}) =>
     app.route({ method, url, ...opts, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const uploader = (w: Who) => (w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`);
-  // the PDFs Sila joins (sealed when SEAL_KEY and SEAL_CERT are set), made on a thread of their own, the requests' thread free meanwhile: audit SC-08)
-  const pdfs = pdfBuilder(pool, config);
-  app.addHook("onClose", async () => { await pdfs.close(); });
-  /**
-   * A PDF Sila makes from many files (a bank set, a filing package): one built at a time, a second request for the
-   * same one waiting for it, and none from more than the server can hold at once.
-   */
-  const builds = new Map<string, Promise<unknown>>();
-  let queue: Promise<unknown> = Promise.resolve();
-  const building = <T>(key: string, make: () => Promise<T>): Promise<T> => {
-    let b = builds.get(key) as Promise<T> | undefined;
-    if (!b) {
-      b = queue.then(make, make).finally(() => builds.delete(key));
-      queue = b.catch(() => undefined);
-      builds.set(key, b);
-    }
-    return b;
-  };
-  const JOIN_BYTES = 150 * 1024 * 1024;
-  const joinable = async (docs: string[]) => {
-    const n = Number((await pool.query<{ n: string }>("select coalesce(sum(b.size), 0) as n from docs d join blobs b on b.sha256 = d.blob where d.id = any($1)", [docs])).rows[0].n);
-    if (n > JOIN_BYTES) throw new HttpError(413, "too_large", "These documents are too large to join into one PDF. Download them one by one.");
-  };
-  /** A PDF Sila makes, kept as it is made: one part, or each numbered part stored as it is finished, never two held at
-   * once (audit SC-08); `made` gives what records it. */
-  const keeper = () => {
-    const kept: { sha256: string; size: number; pages: number }[] = [];
-    const keep = async (bytes: Uint8Array, pages: number) => {
-      const buf = Buffer.from(bytes);
-      const h = createHash("sha256").update(buf).digest("hex");
-      await storeBlob(pool, h, buf, "application/pdf", OPERATOR);
-      kept.push({ sha256: h, size: buf.length, pages });
-    };
-    const made = (pages: number) => ({ ...kept[0], pages, ...(kept.length > 1 ? { parts: kept } : {}) });
-    return { keep, made };
-  };
-  /** The file's filing package for its check report, made from the documents as the broker holds them (`held`). */
-  const packageOf = (held: State, id: string, report: string) => building(`pkg:${id}:${report}`, async () => {
-    const s = held.shipments.find((x) => x.id === id)!;
-    await joinable(s.docs);
-    const k = keeper();
-    const kept = k.made(await pdfs.filing(held, s.id, config.PUBLIC_URL, k.keep));
-    const out = await execute(pool, systemCaller("system"), "recordPackagePdf", [id, report, kept], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
-    if (out.changed && !out.quiet) bus.publish(changeOf(out));
-    return { report, ...kept, at: "" };
-  });
-  /**
-   * A PDF being made, as a download answers it: served when it is ready within the wait, else 202, being made (the
-   * screen asks again), and it goes on being made in the background (audit SC-08).
-   */
-  const ready = async <T>(reply: FastifyReply, b: Promise<T>): Promise<T | undefined> => {
-    let timer: NodeJS.Timeout | undefined;
-    const late = new Promise<undefined>((ok) => { timer = setTimeout(() => ok(undefined), config.PDF_WAIT_MS); });
-    const got = await Promise.race([b, late]).finally(() => clearTimeout(timer));
-    if (got !== undefined) return got;
-    b.catch(() => undefined);
-    reply.code(202).header("retry-after", "10").header("cache-control", "no-store").send({ making: true });
-    return undefined;
-  };
-  // (when the broker has prepared the declaration, its filing package is made in the background for the check report,
-  // so the download that follows is served at once: audit SC-08)
-  // (the change's files alone, one at a time: `files` adds to every current file, so each change read the whole platform
-  // and each package made another change, until the server ran out of memory; audit t8, 21 December)
-  const ahead = new Gate(1), waiting = new Set<string>();
-  if (config.PDF_AHEAD) bus.onChange((e) => {
-    if (e.quiet || !e.shipments.length || (e.tables && !e.tables.some((t) => t === "shipments" || t === "docs" || t === "reviews"))) return;
-    const ids = e.shipments.filter((id) => !waiting.has(id));
-    if (!ids.length) return;
-    for (const id of ids) waiting.add(id);
-    void ahead.run(async () => {
-      for (const id of ids) waiting.delete(id);
-      const all = await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { only: ids });
-      for (const s of all.shipments) {
-        if (!s.broker || !packageDue(s)) continue;
-        const report = reportIdOf(s);
-        if (declarationOf(s).package?.report === report || builds.has(`pkg:${s.id}:${report}`)) continue;
-        const held = await projection(pool, { kind: "seat", ws: "broker", org: s.broker, person: "system" }, { only: [s.id] });
-        await packageOf(held, s.id, report).catch((err: Error) => app.log.warn({ file: s.id, err: err.message }, "the filing package could not be made ahead"));
-      }
-    }).catch((err: Error) => app.log.warn({ err: err.message }, "the filing package could not be made ahead"));
-  });
+  // the heavy work a request asks for (a PDF Sila joins or draws), done by the worker: queued, waited on a while, else
+  // answered 202, being made, and the browser asks again (ops/jobs.ts; audit t2-01, t4-01)
+  const worker = <T>(key: string, job: Job) => inWorker(pool, key, job, () => bus.wakeMailer(), config.PDF_WAIT_MS) as Promise<{ done: true; result: T } | { done: false }>;
   /** Which part a download asks for: the first, or `?part=k` of a PDF made in parts. */
   const partOf = (req: FastifyRequest, pdf: { sha256: string; parts?: { sha256: string }[] } | undefined) => {
     const k = Number((req.query as { part?: string }).part ?? 1);
@@ -635,18 +553,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!at) throw new HttpError(404, "not_found");
     const mine = (await projection(pool, w.viewer as Viewer, { only: [at.shipment] })).bankSets?.find((x) => x.id === id);
     if (!mine) throw new HttpError(404, "not_found");
-    const pdf = mine.pdf ?? await ready(reply, building(`set:${id}`, async () => {
-      const all = await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { only: [at.shipment] });
-      const set = all.bankSets!.find((x) => x.id === id)!;
-      await joinable(set.docs);
-      const k = keeper();
-      const kept = k.made(await pdfs.set(all, set, config.PUBLIC_URL, k.keep));
-      // a first request at the same moment may have kept its own: the set keeps one, and that one is served
-      const out = await execute(pool, systemCaller("system"), "recordSetPdf", [at.shipment, id, kept], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
-      if (out.changed && !out.quiet) bus.publish(changeOf(out));
-      return (await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { only: [at.shipment] })).bankSets!.find((x) => x.id === id)!.pdf!;
-    }));
-    if (!pdf) return reply;
+    const made = mine.pdf ? undefined : await worker<NonNullable<typeof mine.pdf>>(`set:${id}`, { job: "set", set: id, shipment: at.shipment });
+    const pdf = mine.pdf ?? (made?.done ? made.result : undefined);
+    if (!pdf) return notYet(reply);
     const n = Number((req.query as { part?: string }).part ?? 1);
     return servePdf(reply, partOf(req, pdf)!, pdf!.parts ? `${id}-part-${n}.pdf` : `${id}.pdf`);
   });
@@ -665,15 +574,15 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const s = held.shipments.find((x) => x.id === id)!;
     const report = reportIdOf(s);
     const was = declarationOf(s).package;
-    const pkg = (was?.report === report ? was : undefined) ?? await ready(reply, packageOf(held, id, report));
-    if (!pkg) return reply;
+    const made = was?.report === report ? undefined : await worker<NonNullable<typeof was>>(`package:${id}:${report}`, { job: "package", file: id, broker: seen.broker, person: v.kind === "seat" && !admin ? v.person : "system" });
+    const pkg = (was?.report === report ? was : undefined) ?? (made?.done ? made.result : undefined);
+    if (!pkg) return notYet(reply);
     const n = Number((req.query as { part?: string }).part ?? 1);
     return servePdf(reply, partOf(req, pkg)!, pkg!.parts ? `${report}-part-${n}.pdf` : `${report}.pdf`);
   });
 
   // a file's record as one PDF (server/src/pdf/record.ts): for whoever on Sila sees the file, made from what they see,
-  // when they ask; never kept (it follows the file)
-  const recordSeal = sealFrom(config);
+  // when they ask; kept only for its download, never as the file's (it follows the file)
   route("GET", "/api/files/:id/record", async (req, reply) => {
     const w = await who(pool, config, req);
     const id = (req.params as { id: string }).id;
@@ -686,10 +595,11 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const s = st.shipments.find((x) => x.id === id);
     if (!s) throw new HttpError(404, "not_found");
     if (!(await hit(pool, LIMITS.download(uploader(w))))) throw new HttpError(429, "too_many_attempts");
-    const { bytes } = await recordPdf(st, s, v.org, new Date(), recordSeal);
-    reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${id}-record.pdf"`).header("content-length", String(bytes.length))
-      .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff");
-    return reply.send(Buffer.from(bytes));
+    // (made by the worker from what this viewer sees, one per download: the browser's tries of one download share its
+    // request id, so a try after 202 waits on the same record)
+    const made = await worker<{ sha256: string }>(`record:${id}:${v.org}:${v.person}:${requestOf(req)}`, { job: "record", file: id, viewer: v });
+    if (!made.done) return notYet(reply);
+    return servePdf(reply, made.result.sha256, `${id}-record.pdf`);
   });
 
   // a post's integrity brief for a month, kept by Sila (server/src/ops/briefs.ts): for those whose state carries it

@@ -37,8 +37,16 @@ const TIMEOUT_MS = 60_000;
 /** pages read by OCR, a document: as many as Sila reads of a PDF's own text */
 const MAX_PAGES = 12;
 
+/**
+ * A child the kernel ends first when memory runs out (Linux's oom_score_adj at its most): a page that needs more than
+ * the server has left fails that page's reading, never the server answering every request (audit t2-01 cause 2: the
+ * OCR, about 150 MB a page, ran out of Test's 512 MB beside the app). Raising it needs no privilege; elsewhere, nothing.
+ */
+export const firstToGo = (pid?: number) => (pid ? fs.writeFile(`/proc/${pid}/oom_score_adj`, "1000").catch(() => {}) : Promise.resolve());
+
 const run = (cmd: string, args: string[], timeout = TIMEOUT_MS) => new Promise<string>((resolve, reject) => {
-  execFile(cmd, args, { timeout, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, OMP_THREAD_LIMIT: "1" }, killSignal: "SIGKILL" }, (err, out) => (err ? reject(err) : resolve(out)));
+  const child = execFile(cmd, args, { timeout, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, OMP_THREAD_LIMIT: "1" }, killSignal: "SIGKILL" }, (err, out) => (err ? reject(err) : resolve(out)));
+  void firstToGo(child.pid);
 });
 
 /** A PDF page's size in points, as poppler reads it ("Page    1 size: 595 x 842 pts"); undefined where it can't. */

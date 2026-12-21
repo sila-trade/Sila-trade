@@ -14,12 +14,14 @@ import { loadScenario } from "../src/core/fixtures";
 import { loadConfig } from "../src/config";
 import { importTariff } from "../src/reference/tariff";
 import { freshDb } from "./db";
+import { worker } from "./worker";
+import { readerFrom } from "../src/reader/reader";
 
 // The routes no other test reached (the gap audit of 7 November): Sila's admin removing companies for good and finding
 // again the companies each worked with, a customs desk looking a number up, the tariff line any visitor may read, and
 // a new account asking for its confirmation e-mail again.
 
-let pool: Pool, close: () => Promise<void>, app: FastifyInstance;
+let pool: Pool, close: () => Promise<void>, app: FastifyInstance, jobs: ReturnType<typeof worker>;
 
 beforeAll(async () => {
   resetEnv();
@@ -28,8 +30,10 @@ beforeAll(async () => {
   loadTariffFile(tariffPath());
   await loadScenario(pool, "demo");
   app = await buildApp({ ...loadConfig(), LOG_LEVEL: "silent" }, pool);
+  // (a declaration's printout read by the worker: ops/jobs.ts)
+  jobs = worker(pool, { reader: readerFrom(loadConfig()) });
 });
-afterAll(async () => { await app.close(); await close(); });
+afterAll(async () => { await jobs.stop(); await app.close(); await close(); });
 
 /** A user holding this seat, signed in, with its cookie and CSRF token. */
 async function seat(email: string, person: string) {

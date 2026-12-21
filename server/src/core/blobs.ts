@@ -213,7 +213,10 @@ export async function sweepBlobs(pool: Pool) {
   await pool.query(`
     with gone as (
       select b.sha256 from blobs b
-       where b.named_at is null and b.created_at < now() - interval '2 days' and b.created_by ~ '^(user|link):'
+       where b.named_at is null
+         and ((b.created_at < now() - interval '2 days' and b.created_by ~ '^(user|link):')
+           -- (a file's record, made by the worker for one download: ops/heavy.ts)
+           or (b.created_at < now() - interval '1 hour' and b.created_by = 'record'))
          and not exists (select 1 from docs d where d.blob = b.sha256 or d.data->'file'->>'sha256' = b.sha256)
        limit 200),
     c as (delete from blob_chunks where sha256 in (select sha256 from gone)),

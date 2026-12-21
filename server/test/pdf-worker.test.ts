@@ -15,13 +15,14 @@ import { projection } from "../src/core/projection";
 import { loadConfig } from "../src/config";
 import { Bus } from "../src/http/bus";
 import { freshDb } from "./db";
+import { worker } from "./worker";
 
 // Audit SC-08: the PDFs Sila joins are made on a thread of their own (pdf/worker.ts), the one every request is answered
 // on free meanwhile; a download that would wait longer than PDF_WAIT_MS is answered 202, being made, and asks again;
 // and a file's filing package is made ahead once its broker has prepared the declaration.
 
 const BIG = "SF-26-0377", PREPARED = "SF-26-0398";
-let pool: Pool, close: () => Promise<void>, app: FastifyInstance;
+let pool: Pool, close: () => Promise<void>, app: FastifyInstance, jobs: ReturnType<typeof worker>;
 const bus = new Bus();
 async function scan(i: number) {
   const pdf = await PDFDocument.create();
@@ -53,8 +54,10 @@ beforeAll(async () => {
   }
   // (no wait: every download of a package not yet kept is answered as being made)
   app = await buildApp({ ...loadConfig(), PDF_WAIT_MS: 0, PDF_AHEAD: true }, pool, bus);
+  // (made by the worker, packages made ahead included: ops/heavy.ts)
+  jobs = worker(pool, { bus, ahead: true });
 }, 300_000);
-afterAll(async () => { await app.close(); await close(); });
+afterAll(async () => { await jobs.stop(); await app.close(); await close(); });
 
 describe("SC-08 the PDFs Sila joins, made on a thread of their own", () => {
   it("a large package is answered as being made, other requests answered meanwhile, then served in parts", async () => {

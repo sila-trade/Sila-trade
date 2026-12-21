@@ -6,7 +6,8 @@ import { HttpError } from "../core/execute";
 import type { Bus } from "../http/bus";
 import { sendError, who } from "../http/caller";
 import { diligenceDue, type DiligenceCtx } from "../diligence/diligence";
-import { refreshLists, screenDue, screeningStatus, type ScreeningCtx } from "../screening/screening";
+import { inWorker, notYet, requestOf } from "../ops/jobs";
+import { screeningStatus, type ScreeningCtx } from "../screening/screening";
 
 // Sanctions screening for Sila's admin: the lists as last fetched (or why a fetch failed), how many companies and
 // signatories are screened, and screening again now (after a list update, or to check a company that just arrived);
@@ -22,12 +23,13 @@ export function screeningRoutes(app: FastifyInstance, pool: Pool, config: Config
 
   route("GET", "/api/screening", async (req) => { await admin(req); return { on: !!screening, ...(await screeningStatus(pool)) }; });
 
-  route("POST", "/api/screening/run", async (req) => {
-    await admin(req, true);
+  // (the lists fetched and everyone due screened by the worker, not in this request: audit t2-01; ops/jobs.ts)
+  route("POST", "/api/screening/run", async (req, reply) => {
+    const w = await admin(req, true);
     if (!screening) throw new HttpError(409, "screening_off");
-    const lists = await refreshLists(pool, screening, quiet, true, (c) => bus.publish(c));
-    const run = await screenDue(pool, quiet, (c) => bus.publish(c));
-    return { on: true, ...lists, ...run, ...(await screeningStatus(pool)) };
+    const r = await inWorker(pool, `screening:${w.kind === "seat" ? w.person.id : ""}:${requestOf(req)}`, { job: "screening" }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
+    if (!r.done) return notYet(reply, { working: true });
+    return { on: true, ...(r.result as object), ...(await screeningStatus(pool)) };
   });
 
   // due diligence on one party, now (docs/adr/0021): Sila's admin asking again after the party changed something

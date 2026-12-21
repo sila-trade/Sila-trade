@@ -13,13 +13,14 @@ import { drainReads, stats, type ReaderCtx } from "../src/reader/reader";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode } from "./db";
+import { worker } from "./worker";
 
 // The reader (research/21): Sila's own reader, fixed rules on the document's text, reads each document a sender states
 // from an uploaded file in the background and is measured against what the sender signed; a type is read onto the form
 // from the first document, Sila may set it back to measuring only; the sender still confirms every field.
 
 const PW = "fixture-password-2026";
-let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
+let app: FastifyInstance, pool: Pool, close: () => Promise<void>, jobs: ReturnType<typeof worker>;
 const config = loadConfig();
 const quiet = { info: () => {}, warn: () => {} };
 const reader: ReaderCtx = { engine: "rules", id: "rules:test", bar: 0.9, min: 2, checkBelow: 0.9 };
@@ -32,8 +33,10 @@ beforeAll(async () => {
   for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
   await loadScenario(pool, "demo", { password: PW, config });
   app = await buildApp(config, pool, undefined, null, reader);
+  // (a file read for the form by the worker: ops/jobs.ts)
+  jobs = worker(pool, { reader });
 });
-afterAll(async () => { await app.close(); await close(); });
+afterAll(async () => { await jobs.stop(); await app.close(); await close(); });
 
 class Browser extends browsers(() => app, { password: PW, code: () => lastSignCode(pool) }) {
   async upload(bytes: Buffer) { return (await this.call("POST", "/api/blobs", bytes, { "content-type": "application/pdf" })).json() as { sha256: string; size: number }; }

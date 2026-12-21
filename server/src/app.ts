@@ -176,7 +176,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   dcsaRoutes(app, pool, config, interop);
   ledgerRoutes(app, pool, config);
   signRoutes(app, pool, config, bus);
-  readerRoutes(app, pool, config, reader === undefined ? readerFrom(config) : reader);
+  readerRoutes(app, pool, config, reader === undefined ? readerFrom(config) : reader, bus);
   screeningRoutes(app, pool, config, bus, screening === undefined ? screeningFrom(config) : screening, diligence === undefined ? diligenceFrom(config) : diligence);
   regulationRoutes(app, pool, config, bus, regulation === undefined ? regulationFrom(config) : regulation);
   opsRoutes(app, pool, config, {
