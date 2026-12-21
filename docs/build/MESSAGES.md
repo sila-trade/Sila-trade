@@ -87,8 +87,7 @@ for the file's particulars.
 |---|---|---|
 | {name} accepted the change to the order · {file} | قبل المورد {name} التغيير في الطلب · {file} | decision |
 | {name} accepted the order · {file} | قبل المورد {name} الطلب · {file} | update |
-| {name} accepted the purchase order | قبل المورد {name} أمر الشراء | notice only |
-| {name} accepted the purchase order · {file} | قبل المورد {name} أمر الشراء · {file} | update |
+| {name} accepted the order | قبل المورد {name} الطلب | notice only |
 | {name} asked {name} for the correction to the air waybill · {file} | طلبت {name} من {name} تصحيح وثيقة الشحن الجوي · {file} | notice only |
 | {name} asked {name} for the correction to the bill of lading · {file} | طلبت {name} من {name} تصحيح سند الشحن · {file} | notice only |
 | {name} asked {name} for the correction to the road consignment note (CMR) · {file} | طلبت {name} من {name} تصحيح سند النقل البري (CMR) · {file} | notice only |
@@ -422,8 +421,7 @@ for the file's particulars.
 | {name} accepted the change to the order · {file} | قبل المورد {name} التغيير في الطلب · {file} | decision |
 | {name} accepted the documents as complying · {file} | قبل {name} المستندات مطابقةً · {file} | decision |
 | {name} accepted the order · {file} | قبل المورد {name} الطلب · {file} | update |
-| {name} accepted the purchase order | قبل المورد {name} أمر الشراء | notice only |
-| {name} accepted the purchase order · {file} | قبل المورد {name} أمر الشراء · {file} | update |
+| {name} accepted the order | قبل المورد {name} الطلب | notice only |
 | {name} accepted your appointment | قبل المخلّص {name} تفويضكم | notice only |
 | {name} accepted your appointment · {file} | قبل المخلّص {name} تفويضكم · {file} | appointment_answered |
 | {name} agreed to handle the collection · {file} | قبل {name} التحصيل · {file} | update |

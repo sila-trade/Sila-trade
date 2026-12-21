@@ -202,7 +202,8 @@ export const BROKER_DESK_UI = {
   appointmentWaitingForTheClient: b("Appointment waiting for the client's signature", "التفويض بانتظار توقيع العميل"),
   arriving: b("Arriving", "الوصول"),
   clients: b("Clients", "العملاء"),
-  clientsAppearHereWhenThey: b("Clients appear here when they appoint you.", "يظهر العملاء هنا عندما يفوّضونكم."),
+  // (a client comes in three ways, the broker's own two among them: never only "when they appoint you"; audit t2-15)
+  clientsAppearHereWhenThey: b("Record a client you clear for, or invite one to Sila. A client that appoints you on Sila appears here too.", "سجّلوا عميلاً تخلّصون له، أو ادعوه إلى صلة. ويظهر هنا أيضاً العميل الذي يفوّضكم في صلة."),
   collecting: b("collecting", "قيد جمع المستندات"),
   companyName: b("Company name", "اسم الشركة"),
   // (approved by the licensed broker, not yet filed in the customs system; declared once filed: audit SCR-005, PS-03)
