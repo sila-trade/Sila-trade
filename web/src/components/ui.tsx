@@ -164,7 +164,7 @@ export const tap = "inline-flex min-h-6 items-center pointer-coarse:min-h-11";
 export const iconTap = "pointer-coarse:min-h-11 pointer-coarse:min-w-11";
 
 /** Larger buttons for the public site's heroes and calls to action (44px+ tap targets on phones). */
-const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:min-h-12";
+const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:h-11 max-sm:rounded-[10px] max-sm:px-[18px] max-sm:py-0";
 export const btnLg = {
   primary: cx(baseLg, "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(6_18_42/0.2)] hover:bg-accent-hover"),
   secondary: cx(baseLg, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),

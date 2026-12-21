@@ -37,10 +37,10 @@ export function SeaBand({ film = false, className, children }: { film?: boolean;
 export function SeaStage({ side = "end", children, className }: { side?: "start" | "end"; children: React.ReactNode; className?: string }) {
   const end = side === "end";
   return (
-    <div className={cx("sea-stage relative pb-10 pt-10 md:pb-16 md:pt-[52px]", className)}>
-      <div aria-hidden className={cx("sea-panel top-0 bottom-16 md:bottom-24",
+    <div className={cx("sea-stage relative md:pb-16 md:pt-[52px]", className)}>
+      <div aria-hidden className={cx("sea-panel top-0 bottom-16 max-md:hidden md:bottom-24",
         end ? "start-10 end-[calc(-1*var(--bleed))] md:start-[120px]" : "end-10 start-[calc(-1*var(--bleed))] md:end-[120px] [transform:scaleX(-1)]")} />
-      <div className={cx("relative", end ? "me-6 md:me-0" : "ms-6 md:ms-0 md:me-9")}>{children}</div>
+      <div className={cx("relative", !end && "md:me-9")}>{children}</div>
     </div>
   );
 }

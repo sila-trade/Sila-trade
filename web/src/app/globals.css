@@ -105,7 +105,8 @@ html[lang="ar"] .title {
   line-height: 1.4;
 }
 /* Public-site headings: one scale, phone sizes first, as the Sea horizon direction has it (the owner, 21 December):
-   the home headline 40 to 60, a page title 34 to 48, a section 28 to 40, a card 18 to 20, in Inter's display cut. */
+   the home headline 32 to 60, a page title 29 to 48, a section 24 to 40, a card 17 to 20, in Inter's display cut (a
+   phone's sizes measured on Linear, Stripe, Apple and Notion at 390 px, 21 December). */
 .hx-display,
 .hx-1,
 .hx-2,
@@ -114,30 +115,30 @@ html[lang="ar"] .title {
   text-wrap: balance;
 }
 .hx-display {
-  font-size: 40px;
-  line-height: 1.08;
-  letter-spacing: -0.022em;
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: -0.026em;
 }
 .hx-1 {
-  font-size: 34px;
-  line-height: 1.1;
-  letter-spacing: -0.022em;
+  font-size: 29px;
+  line-height: 1.13;
+  letter-spacing: -0.024em;
 }
 .hx-2 {
-  font-size: 28px;
-  line-height: 1.15;
-  letter-spacing: -0.021em;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 .hx-3 {
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.3;
-  letter-spacing: -0.014em;
+  letter-spacing: -0.012em;
 }
 @media (min-width: 640px) {
-  .hx-display { font-size: 52px; }
-  .hx-1 { font-size: 40px; }
-  .hx-2 { font-size: 34px; }
-  .hx-3 { font-size: 19px; }
+  .hx-display { font-size: 52px; line-height: 1.08; letter-spacing: -0.022em; }
+  .hx-1 { font-size: 40px; line-height: 1.1; letter-spacing: -0.022em; }
+  .hx-2 { font-size: 34px; line-height: 1.15; letter-spacing: -0.021em; }
+  .hx-3 { font-size: 19px; letter-spacing: -0.014em; }
 }
 @media (min-width: 1024px) {
   .hx-display { font-size: 60px; line-height: 1.05; }
@@ -512,4 +513,83 @@ html[lang="ar"] .site-page {
 /* the site's cards and lists: white sheets with a soft, low shadow */
 .site-page .shadow-card {
   box-shadow: 0 18px 40px -32px rgb(8 28 56 / 0.28);
+}
+
+/* ── The site on a phone (the owner, 21 December: on a phone "clanky, oversized, in your face"). Measured at 390 px on
+   Linear, Stripe, Apple and Notion: headings 24 to 34 px, body 15 to 16, buttons 36 to 44 px tall, a header button a
+   small pill, product screens small and quiet. The laptop's design is kept as it is. ── */
+
+/* the home page's four steps: four frosted cards on a wide screen, one sheet of four rows on a phone */
+@media (min-width: 640px) {
+  .sea-step {
+    background: rgb(255 255 255 / 0.92);
+    border: 1px solid rgb(255 255 255 / 0.9);
+    box-shadow: 0 16px 40px -24px rgb(8 28 56 / 0.3);
+  }
+}
+@media (min-width: 768px) {
+  .sea-step {
+    background: rgb(255 255 255 / 0.78);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+  }
+}
+@media (max-width: 639px) {
+  .sea-band { margin: 8px 8px 0; border-radius: 22px; }
+  .site-page {
+    --text-lead: 16px;
+    --text-lead--line-height: 1.55;
+    --text-body: 15px;
+    --text-body--line-height: 1.6;
+    --text-title: 16px;
+    --text-title--line-height: 1.35;
+  }
+  .sea-steps {
+    overflow: hidden;
+    border-radius: 20px;
+    background: #fff;
+    border: 1px solid rgb(11 29 59 / 0.06);
+    box-shadow: 0 24px 48px -30px rgb(8 28 56 / 0.4);
+  }
+  .sea-step + .sea-step { border-top: 1px solid rgb(11 29 59 / 0.07); }
+}
+
+/* a product screen on a phone: the phone's still, small, a slim screen rising from a panel of sea */
+@media (max-width: 767px) {
+  .shot-stage {
+    position: relative;
+    height: 330px;
+    padding-top: 30px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: url(/media/reel/sea-desk.jpg) no-repeat;
+    background-size: 1920px 1080px;
+    /* the open water and its grid of lights, clear of the film's lettering */
+    background-position: -1120px -300px;
+  }
+  [dir="rtl"] .shot-stage { background-position: -1120px -300px; }
+  .shot-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgb(11 29 59 / 0.05);
+    pointer-events: none;
+  }
+  .shot.window {
+    width: 232px;
+    height: 100%;
+    margin-inline: auto;
+    border: 0;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 0 0 1px rgb(11 29 59 / 0.08), 0 28px 50px -22px rgb(8 28 56 / 0.55);
+  }
+  /* in the sea band of a page's head, the band is its sea: the screen rises from the band's own edge */
+  .sea-band .shot-stage {
+    height: 310px;
+    margin-bottom: -48px;
+    background: none;
+    border-radius: 0;
+  }
+  .sea-band .shot-stage::after { content: none; }
 }

@@ -85,7 +85,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   const solid = !overlay || scrolled || open || mobile;
   const cta = s
     ? <Link href={homeFor(s)} className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}><span className="sm:hidden">{tx("Workspace", "مساحة العمل", "Кабинет")}</span><span className="max-sm:hidden">{tx("Open your workspace", "افتحوا مساحة عملكم", "Перейти в кабинет")}</span><ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-    : <Link href="/contact/" className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}</Link>;
+    // (on a phone a small pill, as the sites it was measured against have it, its target still 44 px)
+    : <Link href="/contact/" className={cx(btn.primary, "whitespace-nowrap max-sm:h-9 max-sm:min-h-0! max-sm:rounded-full max-sm:px-3.5 max-sm:text-[13.5px] max-sm:shadow-none max-sm:after:absolute max-sm:after:-inset-y-1 max-sm:after:inset-x-0 max-sm:relative")}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}</Link>;
   return (
     <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white/95" : "bg-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:h-[72px] sm:px-8">
@@ -233,23 +234,23 @@ export function Crumb({ here }: { here?: React.ReactNode }) {
 export function PageHero({ title, sub, points, actions, visual, crumb, children }: { title: React.ReactNode; sub: React.ReactNode; points?: React.ReactNode[]; actions?: React.ReactNode; visual?: React.ReactNode; crumb?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <SeaBand>
-      <div className={cx("relative mx-auto max-w-[1240px] px-5 pt-24 sm:px-8 sm:pt-28 lg:pt-32", visual ? "pb-12 sm:pb-16 lg:pb-20" : "pb-14 sm:pb-20 lg:pb-24")}>
+      <div className={cx("relative mx-auto max-w-[1240px] px-5 pt-[88px] sm:px-8 sm:pt-28 lg:pt-32", visual ? "pb-12 sm:pb-16 lg:pb-20" : "pb-12 sm:pb-20 lg:pb-24")}>
         <Crumb here={crumb} />
-        <div className={cx(!!visual && "grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14")}>
+        <div className={cx(!!visual && "grid gap-9 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14")}>
           <div className={cx("rise", visual ? "max-w-xl" : "max-w-2xl")}>
             <h1 className="hx-1 text-fg">{title}</h1>
-            <p className="mt-5 text-lead text-[#33476a] lg:mt-6">{sub}</p>
+            <p className="mt-4 text-lead text-[#33476a] sm:mt-5 lg:mt-6">{sub}</p>
             {/* the page's value in a few lines, to be remembered (the owner, 18 December) */}
             {points && points.length > 0 && (
-              <ul className="mt-6 space-y-3">
+              <ul className="mt-5 space-y-2.5 sm:mt-6 sm:space-y-3">
                 {points.map((x, i) => (
-                  <li key={i} className="flex items-start gap-3 text-[15px] font-medium leading-snug text-fg sm:text-[16px]">
-                    <CircleCheck className="mt-0.5 size-5 shrink-0 text-sea-600" strokeWidth={1.9} />{x}
+                  <li key={i} className="flex items-start gap-2.5 text-[14.5px] font-medium leading-snug text-fg sm:gap-3 sm:text-[16px]">
+                    <CircleCheck className="mt-px size-[18px] shrink-0 text-sea-600 sm:mt-0.5 sm:size-5" strokeWidth={1.9} />{x}
                   </li>
                 ))}
               </ul>
             )}
-            {actions && <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">{actions}</div>}
+            {actions && <div className="mt-7 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">{actions}</div>}
             {children}
           </div>
           {visual && <div className="rise min-w-0 [animation-delay:120ms]">{visual}</div>}
@@ -266,10 +267,10 @@ export function Section({ title, sub, children, tone = "plain", className, id, a
     <section id={id} data-tone={tone} className={cx("scroll-mt-20", className)}>
       <div className={cx("mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-20 lg:py-24", flush && "pb-0 sm:pb-0 lg:pb-0")}>
         {(title || sub) && (
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 lg:mb-12">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 sm:mb-8 lg:mb-12">
             <div className="max-w-3xl">
               {title && <h2 className="hx-2 text-fg">{title}</h2>}
-              {sub && <p className="mt-4 text-body text-muted">{sub}</p>}
+              {sub && <p className="mt-3 text-body text-muted sm:mt-4">{sub}</p>}
             </div>
             {action}
           </div>
@@ -494,12 +495,12 @@ export function CtaBand({ title, sub, primary, secondary, links }: { title: Reac
   const p = primary ?? { href: "/contact/", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") };
   return (
     <SeaBand className="mb-3">
-      <div className="relative mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-20 lg:py-24">
+      <div className="relative mx-auto max-w-[1240px] px-5 pb-12 pt-11 sm:px-8 sm:py-20 lg:py-24">
         <div className={cx(links && "grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-center")}>
           <div className="max-w-2xl">
             <h2 className="hx-2 text-fg">{title}</h2>
-            <p className="mt-4 text-body text-muted">{sub}</p>
-            <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
+            <p className="mt-3 text-body text-muted sm:mt-4">{sub}</p>
+            <div className="mt-7 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
               <Link href={p.href} className={btnLg.primary}>{p.label}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
               {secondary && <Link href={secondary.href} className={btnLg.secondary}>{secondary.label}</Link>}
             </div>
