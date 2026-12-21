@@ -94,8 +94,13 @@ export const WIZARD_UI = {
   sendThemOnAutomatically: b("Send them on automatically", "أرسلوها تلقائياً"),
   sendToCustomsBeforeArrival: b("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"),
   shipmentsAreOpenedByThe: b("Shipments are opened by the importer, or by its customs broker for a client it clears for.", "يفتح المستورد ملفات شحناته، أو يفتحها مخلّصه الجمركي لعميل يخلّص له."),
-  youClearAsItsBroker: b("You clear the goods as its customs broker, under its authorization, and run the file.", "تخلّصون البضاعة بصفتكم مخلّصه الجمركي بموجب تفويضه، وتديرون الملف."),
-  clientOffSilaPays: b("Your client isn't on Sila: its file is paid outside the banks, under no electronic bill of lading", "عميلكم ليس في صلة: يُدفع ملفه خارج البنوك، ودون سند شحن إلكتروني"),
+  // (the client named, never "its" after the supplier's sentence; under the authorization the broker recorded for a client
+  // off Sila, under the appointment a client on Sila signed: audit ws4-24, ws2-34)
+  youClearAsItsBroker: b("You clear the goods as your client's customs broker, under its authorization, and run the file.", "تخلّصون البضاعة بصفتكم المخلّص الجمركي لعميلكم بموجب تفويضه الممنوح إليكم، وتديرون الملف."),
+  youClearUnderItsAppointment: b("You clear the goods as your client's customs broker, under its appointment of you on Sila, and run the file.", "تخلّصون البضاعة بصفتكم المخلّص الجمركي لعميلكم بموجب تفويضه لكم في صلة، وتديرون الملف."),
+  coveredByYourClientsAppointmentOf: b("Covered by your client's appointment of", "يغطّيه تفويض عميلكم لـ"),
+  // (what needs the client on Sila, in the trade's names, never "paid outside the banks": audit ws2-33, ws4-23)
+  clientOffSilaPays: b("Your client isn't on Sila: a letter of credit, a documentary collection and an electronic bill of lading need it on Sila. Invite it to use them.", "عميلكم ليس في صلة: يحتاج الاعتماد المستندي والتحصيل المستندي وسند الشحن الإلكتروني أن يكون في صلة. ادعوه إليها لاستخدامها."),
   forClient: b("For", "لـ"),
   show: b("Show", "عرض"),
   signAppointment: b("Sign appointment", "توقيع التفويض"),
@@ -136,6 +141,7 @@ export const WIZARD_UI = {
   localMarketOrFreeZone: b("Local market or free zone", "السوق المحلية أو منطقة حرة"),
   yes: b("Yes", "نعم"),
   you: b("You", "أنتم"),
+  yourBank: b("Your bank", "بنككم"),
   youAcceptADraftPayable: b("You accept a draft payable later, and get the documents then.", "تقبلون كمبيالة تُدفع لاحقاً وتستلمون المستندات عندها."),
   youBookTheTransport: b("You book the transport", "تحجزون أنتم النقل"),
   howTheGoodsAreCarried: b("How the goods are carried", "كيف تُنقل البضاعة"),
@@ -163,6 +169,10 @@ export const WIZARD_CLIENT_UI: Partial<Record<keyof typeof WIZARD_UI, Bi>> = {
   theCompanySellingYouThe: b("The company selling your client the goods. It gets one request for exactly the documents this shipment needs.", "الشركة التي تبيع عميلكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط."),
   whatAreYouImporting: b("What is your client importing?", "ماذا يستورد عميلكم؟"),
   coveredByYourAppointmentOf: b("Covered by your client's authorization to", "يغطّيه تفويض عميلكم الممنوح إلى"),
+  // (the needs panel's senders said of the client, never "You" for its rows: audit ws2-34)
+  you: b("Your client", "عميلكم"),
+  yourBank: b("Your client's bank", "بنك عميلكم"),
+  yourSupplierShort: b("Your client's supplier", "مورّد عميلكم"),
   yourSupplier: b("The supplier", "المورد"),
   yourForwarder: b("Your client's forwarder", "وكيل شحن عميلكم"),
   yourForwarderIfYouVe: b("Your client's forwarder, if it has booked one", "وكيل شحن عميلكم، إن كان قد حجز معه"),

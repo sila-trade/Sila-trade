@@ -61,3 +61,28 @@ describe("the broker's lead and the documents its client keeps", () => {
     expect(seenImp, "the wait on the importer is reached").toBeGreaterThan(0);
   });
 });
+
+describe("the broker waiting for the delivery order against a paper bill is told it collects it (audit ws3-08)", () => {
+  it("its lead names its own collection with the original the importer gives it, as the importer's does; never on a waybill", () => {
+    const told: Record<string, string> = {};
+    for (const bill of ["paper", "swb"] as const) {
+      st = seed(AT);
+      const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["853952000001"],
+        payment: "open", billKind: bill, share: true, broker: "mirqab" }) as string;
+      if (file(id).awaitingBroker) COMMANDS.acceptShipment(st, { org: "mirqab", person: person("mirqab") }, id);
+      COMMANDS.setDistribution(st, imp, id, true);
+      COMMANDS.askForOrder(st, imp, id, "gma");
+      for (let n = 0; n < 20; n++) {
+        const it = file(id).checklist.find((i) => !i.doc && !i.question && i.owner !== "mirqab" && i.type !== "DO");
+        if (!it) break;
+        const by = it.owner === "ningbo" ? sup : { org: it.owner, person: person(it.owner) };
+        try { FORM.submitDocument(st, by, id, it.key, { name: `${it.type}.pdf`, size: 1000 }, by === sup ? "link" : "member", undefined, { number: `${it.type}-1` }); } catch { break; }
+      }
+      const p = lead(id, "mirqab");
+      told[bill] = `${p?.title ?? ""} | ${p?.body ?? ""}`;
+    }
+    expect(told.paper).toMatch(/delivery order/);
+    expect(told.paper).toMatch(/You collect it from .+ against an original bill of lading Gulf Horizon Trading gives you, (endorsed|signed) by the importer/);
+    expect(told.swb).not.toMatch(/You collect it/);
+  });
+});

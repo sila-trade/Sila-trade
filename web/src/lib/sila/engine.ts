@@ -1198,7 +1198,7 @@ const fmt = (n: number) => n.toLocaleString("en-GB");
  * or as the multimodal bill from origin (catalog TITLE_BILLS, the set originals.ts sends). A sea waybill (or a bill the
  * parties chose as one), an air waybill and a road or rail consignment note don't.
  */
-export const orderBill = (tr: Pick<Doc, "id" | "type" | "ebl" | "madeOut">, s: Pick<Shipment, "billKind"> & Partial<Pick<Shipment, "bl">>) =>
+export const orderBill = (tr: Pick<Doc, "id" | "type" | "ebl" | "madeOut"> & Partial<Pick<Doc, "consignee">>, s: Pick<Shipment, "billKind"> & Partial<Pick<Shipment, "bl" | "importer">>) =>
   TITLE_BILLS.includes(tr.type) && s.billKind !== "swb" && madeOutOf(tr, s) !== "straight";
 
 /**
@@ -1206,10 +1206,15 @@ export const orderBill = (tr: Pick<Doc, "id" | "type" | "ebl" | "madeOut">, s: P
  * drafted in Sila, its form; one uploaded, what its sender stated; none is assumed (audit DCT-03). Until 11 December each
  * reader read its own part of the three, so a paper bill stated "to the order of" the issuing bank printed as
  * "Consignee <bank>" in the bank's set, and a paper bill stated straight counted as one passing by endorsement (demo
- * run 1 on Test, R1-7).
+ * run 1 on Test, R1-7). An uploaded bill whose sender left its form unstated but named the importer as its consignee is
+ * straight: a bill naming its consignee with no order words passes by no endorsement (ISBP 821 E5, E6), as the reader
+ * itself reads one (reader/rules.ts madeOut); "to the order of" a named company is read to order as surely as its name
+ * is read, so a named consignee with the form unstated carried no order words (audit t3-07, ws3-09: a bill to the
+ * importer by name asked "endorsed by the importer").
  */
-export const madeOutOf = (tr: Pick<Doc, "id" | "ebl" | "madeOut">, s?: Partial<Pick<Shipment, "bl">>): "to_order" | "straight" | undefined =>
-  tr.ebl ? tr.ebl.form : s?.bl && tr.id && s.bl.doc === tr.id ? (s.bl.toOrder === false ? "straight" : "to_order") : tr.madeOut;
+export const madeOutOf = (tr: Pick<Doc, "id" | "ebl" | "madeOut"> & Partial<Pick<Doc, "consignee">>, s?: Partial<Pick<Shipment, "bl" | "importer">>): "to_order" | "straight" | undefined =>
+  tr.ebl ? tr.ebl.form : s?.bl && tr.id && s.bl.doc === tr.id ? (s.bl.toOrder === false ? "straight" : "to_order")
+    : tr.madeOut ?? (!!tr.consignee && tr.consignee === s?.importer ? "straight" : undefined);
 
 /** The bank behind the file's letter of credit: the bank that sent the credit into the file. */
 /**

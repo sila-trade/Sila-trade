@@ -989,8 +989,10 @@ const anOriginal = (): Msg => msg("plan.anOriginal", { bill: { docType: "BL" } }
 /** The agent's delivery order under the bank's shipping guarantee: who collects it (the importer its title names, as "it",
  * or its broker by name), against whose guarantee, in place of an original; the old lead says it the same (plan.ts). */
 export const guaranteeDoLine = (s: Shipment, ref: string): Msg => { const bank = guaranteeBank(s);
-  return msg("plan.do.issue.sg", { who: { key: s.broker ? "broker" : "it" }, broker: { org: s.broker ?? s.importer, role: true }, bank: { key: bank ? "named" : "its" },
-    bankOf: { org: bank ?? s.importer, owns: true }, ref: { code: ref }, original: { msg: anOriginal() } }); };
+  // (a guarantee naming no bank is the importer's bank's, by the importer's name, as bills.ts guaranteeSaid says it:
+  // "its bank's" after the broker read as the broker's bank; audit t3-24)
+  return msg("plan.do.issue.sg", { who: { key: s.broker ? "broker" : "it" }, broker: { org: s.broker ?? s.importer, role: true },
+    bankOf: { org: bank ?? "", owns: true, or: msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }) }, ref: { code: ref }, original: { msg: anOriginal() } }); };
 
 /**
  * The bank's shipping guarantee as the carrier's agent and the issuing bank read it while it is out: the agent holds it
@@ -1217,8 +1219,12 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     const prepared = declStage(s) === "draft", came = !!actsNow(st, s, now).events?.has("arrived");
     const doWaits = msg("plan.do.waits", { arrived: { key: came ? "yes" : "no" }, against: { msg: deliveredAgainstSaid(s, st) }, eta: { date: s.eta } });
     const agentName = agentIs(st, s);
+    const body = msg(prepared ? (came ? "lead.planOf.559" : "lead.planOf.560") : "lead.planOf.536", { order: { docType: "DO" }, agentName, doWaits: { msg: doWaits } });
+    // (the broker collecting the order against a paper bill is told it collects it, with the original the importer gives
+    // it, as the importer's own lead says it (do.collect, lead.planOf.554): one actor said one way; audit ws3-08)
+    const collects = org === s.broker && paperBill(st, s);
     return { tone: "wait", title: msg(prepared ? "lead.planOf.558" : "lead.planOf.535", { order: { docType: "DO" } }),
-      body: msg(prepared ? (came ? "lead.planOf.559" : "lead.planOf.560") : "lead.planOf.536", { order: { docType: "DO" }, agentName, doWaits: { msg: doWaits } }) };
+      body: collects ? joined([body, msg("lead.brokerCollectsDo", { agent: agentName, anOriginal: { msg: anOriginal() }, imp: { org: s.importer, or: msg("part.importer") }, endorsed: { msg: endorsedMsg(st, s, "it") } })]) : body };
   }
   // (a company's act waiting on a document of its own this party's view doesn't hold, as the supplier's proforma the
   // broker doesn't read: that company's document is what it waits for; run 1, R1-F1)

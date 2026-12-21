@@ -17,7 +17,7 @@ export const A_ACCOUNT_UI = {
   done: b("Done", "تم"),
   download: b("Download", "نزّلوا"),
   eGOurErp: b("e.g. Our ERP", "مثلاً: نظامنا المحاسبي"),
-  howToUseAKey: b("How to use a key", "كيف تستخدم المفتاح"),
+  howToUseAKey: b("How to use a key", "كيف تستخدمون المفتاح"),
   n90Days: b("90 days", "90 يوماً"),
   name: b("Name", "الاسم"),
   newEMail: b("New e-mail", "البريد الجديد"),

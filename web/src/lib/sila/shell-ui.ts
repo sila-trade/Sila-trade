@@ -86,6 +86,9 @@ export const SHELL_NAV_UI = {
   customsDesks: b("Customs desks", "مكاتب الجمارك"),
   customsQuestions: b("Customs questions", "أسئلة الجمارك"),
   desk: b("Desk", "المكتب"),
+  // (a brokerage's first page, beside its "Office" section, المكتب: the home's word, one Arabic name per label; audit
+  // t1-17, ARABIC-TERMS.md)
+  brokerDesk: b("Desk", "الرئيسية"),
   deskSettings: b("Desk settings", "إعدادات المكتب"),
   documentRules: b("Document rules", "قواعد المستندات"),
   documents: b("Documents", "المستندات"),

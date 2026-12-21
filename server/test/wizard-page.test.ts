@@ -5,6 +5,7 @@ import { supplierChoices } from "@core/engine";
 import type { State } from "@core/types";
 import { emptyForm, type WizardForm, wizardModel } from "@core/wizard-page";
 import { customsConsentDefault } from "@core/policy";
+import { COMMANDS } from "@core/actions";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The new-file form as data (wizard-page.ts): what each step asks and whether it is answered, from the importer's
@@ -85,5 +86,32 @@ describe("the new-file form's steps", () => {
     const late = wizardModel(st, "gulf", form({ exporter: sup.id, codes: [LAMPS], mode: "sea", bill: "paper" }), "");
     expect(late.checklist.some((i) => i.layer === "mode")).toBe(true);
     expect(late.sections.find((x) => x.key === "mode")?.title.en).toBe("By sea");
+  });
+});
+
+describe("the needs panel and the opening's lines say who acts with the fact they rest on (audit t4-16, ws2-34, ws4-24)", () => {
+  const seat = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
+  const lcForm = () => form({ exporter: supplierChoices(st, "gulf").find((o) => o.country === "CN")!.id, codes: [LAMPS], mode: "sea", incoterm: "CIF", payment: "lc", bill: "paper", post: "shuwaikh" });
+  it("the credit the importer holds is its bank's to issue, never \"You\"", () => {
+    const m = wizardModel(st, "gulf", lcForm(), "");
+    const lc = m.checklist.find((i) => i.type === "LC")!;
+    expect(m.senderOfDraft(lc)).toEqual({ bank: true });
+    // (a row the importer itself gives stays its own)
+    const own = m.checklist.find((i) => i.owner === "gulf" && i.type !== "LC");
+    if (own) expect(m.senderOfDraft(own)).toEqual({ you: true });
+  });
+  it("a broker's client on Sila is cleared under its appointment; one off Sila under the authorization recorded", () => {
+    COMMANDS.appointBroker(st, seat("gulf"), "mirqab", true);
+    const on = wizardModel(st, "gulf", form({}), "", undefined, "mirqab");
+    expect(on.clientOff).toBe(false);
+    expect(on.clearsAs.en).toBe("You clear the goods as your client's customs broker, under its appointment of you on Sila, and run the file.");
+    expect(on.coveredBy.en).toBe("Covered by your client's appointment of");
+    const client = COMMANDS.recordClient(st, seat("mirqab"), { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "771234", authorization: { no: "A-1", on: "2026-12-01" } },
+      { file: { name: "il.pdf", size: 1000, sha256: "a".repeat(64) } as never, validUntil: "2027-12-31" }) as string;
+    const off = wizardModel(st, client, form({}), "", undefined, "mirqab");
+    expect(off.clientOff).toBe(true);
+    expect(off.clearsAs.en).toBe("You clear the goods as your client's customs broker, under its authorization, and run the file.");
+    expect(off.coveredBy.en).toBe("Covered by your client's authorization to");
+    expect(`${on.clearsAs.en} ${off.clearsAs.en}`).not.toMatch(/as its customs broker/);
   });
 });

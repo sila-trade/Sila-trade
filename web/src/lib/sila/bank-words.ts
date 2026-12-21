@@ -734,14 +734,16 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
 /** How the seller's documents reach the buyer's bank before anything is presented to it: one sentence pair, said by the
  * bank's lead on its desk and by the documents card on its file, so that the page's measure finds it said there once
  * (plan.ts leadSaysOnce; D472, run L12 on Test). */
-export const comingAsReadyWords = (seller: string, lc: boolean): Msg => lc
-  ? msg("bank.presentToBankWords.12", { seller: { org: seller, owns: true } })
+// (`paper`: a credit under UCP 600, presented by its originals, so the bank's five banking days run from their receipt, never
+// from the last scan; under eUCP the last electronic record completes the presentation. Art. 2, 14(b); audit t4-07)
+export const comingAsReadyWords = (seller: string, lc: boolean, paper = true): Msg => lc
+  ? msg("bank.presentToBankWords.12", { seller: { org: seller, owns: true }, paper: { key: paper ? "yes" : "no" } })
   : msg("bank.presentToBankWords.13", { seller: { org: seller, owns: true } });
 
 /** The buyer's bank before anything is presented to it: how many of the documents called for are in (bank-present.tsx ComingToBank). */
 export function comingToBankWords(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const calls = callsOnFile(st, s), inNow = calls.filter((c) => c.in).length, lc = s.payment === "lc";
-  const how = comingAsReadyWords(s.exporter, lc);
+  const how = comingAsReadyWords(s.exporter, lc, !eucp(st, s));
   return {
     title: lc ? catalogued("bankWords.t106") : catalogued("bankWords.t107"),
     sub: renderBi(msg("bank.comingToBankWords.1", { inNow: { n: inNow }, length: { n: calls.length }, how: { msg: how } }), { st }),

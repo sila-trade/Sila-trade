@@ -11,6 +11,8 @@ import type { State } from "@core/types";
 import type { Bi } from "../../web/src/lib/i18n";
 import { bankKeeps, bankSpace, viewFor } from "@core/view";
 import { observe } from "@core/workflow/trace";
+import { guaranteeDoLine } from "@core/workflow/act-words";
+import { renderBi } from "@core/msg";
 
 // The goods arrive before the original bills of lading, still with the importer's bank under a credit or a collection:
 // the bank issues its shipping guarantee to the carrier, and the shipping agent issues the delivery order against it
@@ -244,5 +246,17 @@ describe("once the guarantee frees the goods, the bank's release no longer holds
     expect(p.body).not.toMatch(/can declare the goods/);
     expect(p.body).toMatch(/QB-SG-79/);
     expect(codes(broker)).not.toContain("bank_documents");
+  });
+});
+
+describe("the agent's delivery order line names whose bank gave a guarantee naming none (audit t3-24)", () => {
+  it("\"<importer>'s bank's\", never \"its bank's\" after the broker; a named bank by its name", () => {
+    const s = { ...file(), broker: "bahar", guarantee: { ref: "SG-1" } } as never as State["shipments"][number];
+    const said = renderBi(guaranteeDoLine(s, "SG-1"), { st, s });
+    expect(said.en).toContain("against Kuwait Auto Parts' bank's shipping guarantee SG-1");
+    expect(said.en).not.toMatch(/its bank/);
+    expect(said.ar).toContain(`من بنك ${st.orgs.kap.short.ar}`);
+    const named = renderBi(guaranteeDoLine({ ...s, guarantee: { ref: "SG-1", bank: "qibla" } } as never, "SG-1"), { st, s });
+    expect(named.en).toMatch(new RegExp(`against ${st.orgs.qibla.short.en}'s? shipping guarantee`));
   });
 });

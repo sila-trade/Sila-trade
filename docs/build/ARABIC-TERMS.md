@@ -52,6 +52,15 @@ no other. Kuwaiti law first, then the ICC rules and conventions Kuwait applies, 
 | Certificate of origin | شهادة المنشأ | GCC Common Customs Law |
 | Commercial invoice · packing list · proforma invoice | الفاتورة التجارية · قائمة التعبئة · الفاتورة المبدئية | Practice |
 
+## Screens
+
+One Arabic name for each thing a screen names, never one word for two (screen-words.test.ts).
+
+| English | Arabic | Where |
+|---|---|---|
+| Desk (a brokerage's first page) | الرئيسية | The navigation, as the trade workspace's "Home"; the brokerage's own section beside it is "Office", المكتب |
+| API keys | مفاتيح الواجهة البرمجية | The account page, the mails, the revoke line |
+
 ## Style
 
 Modern Standard Arabic throughout: the trade's own terms above, no coined words, no classical turns. Arabic quoted from

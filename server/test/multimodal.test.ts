@@ -102,8 +102,9 @@ describe("the multimodal bill is the transport document every reader takes (audi
   it("a bank holding the goods endorses it, as a bill of lading to order: the multimodal bill carries title", () => {
     const id = open();
     expect(billOfTitle(file(id))).toBe(true);
+    // (stated to order: a bill naming the importer with its form unstated is straight, audit t3-07)
     FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, item(id, "FBL")!.key, pdf("fbl"), "link", undefined,
-      { number: "FBL-26-0412", date: "2026-10-06", consignee: "gulf", vessel: "Maersk Dammam", voyage: "642W", plate: "SA 4417", grossKg: 3200, packages: 120 });
+      { number: "FBL-26-0412", date: "2026-10-06", consignee: "gulf", madeOut: "to_order", vessel: "Maersk Dammam", voyage: "642W", plate: "SA 4417", grossKg: 3200, packages: 120 });
     const tr = transportDoc(st, file(id))!;
     expect(tr.type).toBe("FBL");
     expect(orderBill(tr, file(id))).toBe(true);

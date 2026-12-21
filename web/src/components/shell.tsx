@@ -37,7 +37,8 @@ import type { Words } from "@/lib/sila/plan";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
-import { atCustoms, awaitsVerification, papersMissing, registersPapers, reviewQueue, staffCan } from "@/lib/sila/policy";
+import { atCustoms, papersMissing, registersPapers, reviewQueue, staffCan } from "@/lib/sila/policy";
+import { verifyingBanner } from "@/lib/sila/papers-page";
 import { seatWords } from "@/lib/sila/org-words";
 import { cx, iconTap, tap, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
@@ -78,7 +79,7 @@ const NAV: Record<Ws, Group[]> = {
   ],
   broker: [
     { items: [
-      { href: "/broker", label: SHELL_NAV_UI.desk, icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: needs },
+      { href: "/broker", label: SHELL_NAV_UI.brokerDesk, icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: needs },
       { href: "/broker/files", label: SHELL_NAV_UI.allFiles, icon: Files },
       { href: "/broker/requests", label: SHELL_NAV_UI.requests, icon: Inbox, count: (me) => requestsOf(me.st, me.org.id).length + shipmentsAskedOf(me.st, me.org.id).length },
       { href: "/broker/messages", label: SHELL_NAV_UI.messages, icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
@@ -359,7 +360,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const registering = (me.ws === "trade" || me.ws === "broker") && registersPapers(me.org) && papersMissing(me.st, me.org.id).length > 0;
   // then Sila verifies it: until it has, the company keeps to its papers, its team and its settings
   const viewing = usePreview();
-  const verifying = !registering && (me.ws === "trade" || me.ws === "broker") && awaitsVerification(me.st, me.org.id);
+  // (the one rule the papers page reads too, so the status is said once there: papers-page.ts verifyingBanner, audit t1-08)
+  const verifying = verifyingBanner(me.st, me.org, me.ws);
   const OWN = ["/trade/settings", "/trade/papers", "/broker/team", "/broker/papers"];
   const ownPages = OWN.some((p) => path === p || path.startsWith(p + "/"));
   // a product view on the public site: the page itself, without the menus around it (app/show)

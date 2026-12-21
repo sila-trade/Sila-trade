@@ -1,6 +1,7 @@
 import { msg, fragment } from "./msg";
 import type { Bi } from "../i18n";
-import { COUNTRY, DOC, PROFILE } from "./catalog";
+import { COUNTRY, DOC } from "./catalog";
+import { PARTY, roleOf } from "./parties";
 import { isHome } from "./home";
 import type { Org } from "./types";
 
@@ -18,7 +19,9 @@ export function settingsPage(o: Org, platform?: string) {
     { key: "name", label: b("Legal name", "الاسم القانوني"), value: o.name },
     { key: "country", label: b("Country", "الدولة"), value: COUNTRY[o.country] ?? b(o.country, o.country) },
     { key: "address", label: b("Address", "العنوان"), value: o.city },
-    { key: "profile", label: b("Profile", "النوع"), value: o.profile ? PROFILE[o.profile] : b("—", "—") },
+    // (the company's part by the one name the header gives it, parties.ts PARTY by roleOf: "Supplier", never "Exporter"
+    // beside it; audit t1-33)
+    { key: "profile", label: b("Profile", "النوع"), value: ((r) => (r ? PARTY[r].name : b("—", "—")))(roleOf(o)) },
     ...(o.ids.cr ? [{ key: "cr" as const, label: DOC.CR.name }] : []),
     ...(o.ids.importLicence || home ? [{ key: "il" as const, label: DOC.IL.name }] : []),
     // the code its broker files its declarations under in Kuwait Customs' system
