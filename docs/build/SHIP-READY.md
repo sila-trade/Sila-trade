@@ -41,7 +41,7 @@ Ready: a sample of tariff lines from every chapter and every agency, every requi
 its source with the source named; nothing a screen claims about the law without its provision.
 
 ## 3. Customs and the agencies see what they need, for the goods in front of them
-For each kind of goods, each agency's desk shows the tests and inspections its law sets (PAFN's food groups, PAI and
+For each kind of goods, each agency's desk, and customs, shows the tests and inspections its law sets (PAFN's food groups, PAI and
 KUCAS conformity, PAAF's veterinary and plant quarantine, MOH, EPA, CITRA, MOCI), the documents it reads and the
 permits that must come first. Customs sees the file before arrival: the checks, the declared values, the signals, the
 pack. Decisions stay with the body that owns them, in its own system: Sila records no agency's decision (the owner, 11
@@ -54,8 +54,9 @@ nothing it doesn't; customs' tools show each file's checks and values correctly.
 - the customs value built by the Incoterm (freight and insurance added where the terms leave them out), in KWD at the
   right exchange rate and day, and the duty on it;
 - the invoice against the proforma, the credit (UCP 600 Art. 30 tolerances), the packing list and the payment;
-- **underpricing and overpricing:** a price far under or over the benchmark for the goods and origin is flagged (a
-  fixed rule on the benchmark, never a guess), with the basis shown; a price right on it raises nothing;
+- **underpricing and overpricing:** a price far under or over the benchmark for the goods and origin is flagged to
+  customs only (a fixed rule on the benchmark, never a guess), with the basis shown; a price right on it raises
+  nothing;
 - Sila's own fee: three free files, then the fee, charged once, to the right company, shown the same everywhere.
 
 Ready: worked examples per Incoterm and currency match a hand calculation to the fils; benchmark flags fire where they
@@ -137,12 +138,13 @@ How often a field read wrong reaches a check unnoticed: the reference set stays 
 low-confidence field goes to its sender to confirm, and a long invoice (many pages, thousands of lines) gets onto the
 file by a defined way.
 
-## What only people can settle
-- Someone in Kuwait reads a sample of the tariff in customs' HS search, and what customs and the agencies published
-  since the last read.
-- Licensed brokers answer the broker questions and compare real declarations with Sila's sheet.
-- A native reader of Kuwaiti trade Arabic signs off the wording.
-- The owner decides what is on at launch and settles the open findings that need a decision.
+## Done by the audit itself (the owner, 21 December: "we are in Kuwait, audit it yourself")
+- The whole tariff read in customs' own HS search, and what customs and the agencies published since the last read,
+  from a computer in Kuwait (the sites refuse machines abroad).
+- The law texts Sila lacks found at their official sources and added to the library; what can't be found is a gap.
+- Sila's declaration sheet compared with MicroClear's declaration, field by field.
+- The Arabic read as a Kuwaiti trade reader reads it.
+The owner still decides what is on at launch and the open findings that need a design or workflow decision.
 
 ## How it is proved
 - The release run on the commit: every walk, the live suites, the contracts, coverage (automatic).

@@ -32,6 +32,61 @@ Rules of the run:
 - **One finding, one defect.** Two causes are two findings; one cause seen in several places is one finding naming
   every place. Name the rule beneath it (the function or check whose answer is wrong), not only the symptom.
 
+## The plan (the owner's answers of 21 December, and how the run is ordered)
+
+**What changed after the gap check.** The owner is in Kuwait and wants the audit itself to do what was left to people,
+gaps surfaced as well as bugs:
+- Gaps count. Besides bugs, every workstream lists **gaps**: what a Kuwaiti import needs that Sila doesn't have or
+  doesn't hold (a document, a rule, a law text, a tariff line, an agency's test, a screen a party needs). A gap is its
+  own kind of finding (`kind: gap`), with what practice needs and where Sila falls short.
+- The whole tariff, not a sample: all 13,467 lines against Kuwait Customs' own HS search (customs.gov.kw/HSCode). The
+  search answers only from Kuwait, and refuses this cloud machine ("not allowed to view due to security reasons"), so
+  it is read from the owner's computer in Kuwait (Remote Control), with `scripts/tariff/kgac-search.py`'s capture
+  extended to every chapter and page. The same computer reads Kuwait Al-Youm (the Gazette) and the other sites that
+  answer only from Kuwait.
+- The law texts Sila lacks are searched for and added. For each of the 56 instruments the rules cite with no text in
+  Sila, and each of the 43 Sila holds from an unofficial copy, t6 finds the official text (the Gazette, the body's own
+  site, the GCC Secretariat, the UN), and the lead adds it to the library (`web/public/law/`) with its source, the day
+  read and its checksum. What can't be found is listed as a gap.
+- All six agency desks on Test. The desks exist in the code for PAFN, PAI, PAAF, MOH, EPA and CITRA; Test's data has only
+  PAFN and PAI as companies with officers. Before the run, Sila's admin opens PAAF, MOH, EPA and CITRA on Test
+  (admin/organisations) with an officer each, so every desk is checked on Test.
+- Price flags fire for customs only (settled: not a defect that the importer and broker don't see them). The tests each
+  agency's law sets for the goods are shown to that agency and to customs: a desk or customs view missing a test the law
+  sets is a finding.
+- Volume on Test, within what Test's servers carry: one volume brokerage and one volume importer with `.example`
+  addresses (Sila sends them no e-mail), built through the API at a steady pace; sizes stepped up (50, 100, 200 files;
+  invoices of 500, 1,000, 2,000 lines; threads of 200, 500 messages) and stopped at the step where Test slows (a page
+  over 3 seconds, errors) or at the largest step; run outside the owner's working hours (Kuwait time), never while
+  others use Test. Bigger sizes, the clock and Production's settings on the local copy.
+- Brokers' practice and the Arabic are the audit's own job: t7 compares Sila's declaration sheet with MicroClear's
+  declaration as customs publishes it (its guides and forms) and with any real declaration the owner provides; every
+  workstream reads its screens and mails in Arabic as a Kuwaiti trade reader would, and t5 makes one full Arabic pass
+  over every screen family at phone width.
+
+**Order of the run.**
+1. **The lead prepares** (before any agent): the owner's computer connected for the Kuwait-only sites; PAAF, MOH, EPA
+   and CITRA opened on Test with officers; a fresh pack set per workstream; the local copy up (t8's second server on
+   its own database); the inbox helper; the run's start noted (Test's commit, the time).
+2. **Reading first:** t6 (the legal database) starts alone, because its tables feed t7. Its tariff pass on the owner's
+   computer runs in the background through the rest.
+3. **On Test, five at a time:** t1 to t5 (the flows), then t7 (goods by goods and the values) once t6's expected tables
+   are out. Never more than five agents on Test at once (Test's server, the Gmail budget of about 500 e-mails a day).
+4. **Volume:** t8 on Test at a quiet hour, within the steps above, then on the local copy.
+5. **The verifier** reproduces every blocking and major finding; the lead fixes what needs no decision, re-runs the
+   affected steps, and writes one report: each area of SHIP-READY.md ready or not, the bugs, the gaps, the owner's
+   decisions, and what wasn't covered.
+
+**Comments and risks.**
+- Test is shared with the owner's demos: the audit's companies carry their workstream prefix and are listed at the end
+  for the owner to keep or remove; nobody changes the demo companies.
+- The Gmail account sending Test's mail carries about 500 a day; if mail stops for everyone the run goes on with the
+  screens and the lead notes it.
+- The tariff capture from the owner's computer is the long pole: thousands of searches, paced so customs' site isn't
+  strained.
+- A finding that needs a design or workflow change is a proposal, never built; last night's open majors (partial
+  shipments, a credit held on Sila's check) are re-confirmed and wait for the owner.
+
 ## Settled: not defects
 - Test's practice mode (the demo sign-in, one tester acting through any party's link, Sila's staff reading every
   e-mail, Sila Test Bank in the bank list) is on purpose. The demo companies and their files belong to the owner's
@@ -39,6 +94,7 @@ Rules of the run:
   companies.
 - The chain after filing in customs' own system and the agencies' decisions are outside Sila: Sila records no agency's
   decision (the owner, 11 December); the agencies' desks are a view-only preview, and see only files shared with customs.
+- Price flags show to customs only; the importer and broker don't see them (the owner, 21 December).
 - The owner's decisions of 21 December: anyone on a company's team signs for it; only the company's admin changes its
   customs code, AEO and industrial exemption certificates; no top-up before Sila verifies the company; for a client off
   Sila the broker chooses, file by file, whether customs sees it before arrival; the bank releases goods returned to the
@@ -90,15 +146,15 @@ certificate has expired.
 ## Before the run (the lead)
 - Fresh packs for each workstream (`scripts/packs/kit.cjs`): its own company names, CRs and licences, and dates that
   haven't passed, so nothing collides with the companies already on Test (Humoud, Nour, Vas) and no credit has expired.
-- The local copy up for t7 and t8: the second server on :8095 with `sila_load_test`, never `sila_manual`.
+- PAAF, MOH, EPA and CITRA opened on Test by Sila's admin (admin/organisations), each with an officer, so all six
+  desks are on Test.
+- The owner's computer connected (Remote Control) for customs' HS search and the Gazette, which answer only from Kuwait.
+- The local copy up for t8: the second server on :8095 with `sila_load_test`, never `sila_manual`.
 - After the run: the audit's companies on Test listed, for the owner to keep or remove.
 
-## What the audit can't settle alone (people, and the owner)
-- Someone in Kuwait reads the tariff sample in customs' HS search (about 450 lines) and what customs and the agencies
-  published after 29 October 2026.
-- Licensed brokers answer the broker questions and replay real declarations against Sila's sheet.
-- A native reader of Kuwaiti trade Arabic signs off the wording.
-- The owner decides what is switched on at launch (eBL, live payments, the agency desks) and who sees price flags.
+## What the owner still decides
+What is switched on at launch (the eBL, live payments, the agency desks), and the open findings that need a design or
+workflow decision.
 
 ## What to ask at every step (besides now against should be)
 1. Does it work at all, and does the server allow what the screen offers (and refuse what it doesn't)?
@@ -241,7 +297,9 @@ organisations, verifications, rules, suggestions, monitoring, audit, team, desks
   presented, honoured, refused, amended, drawn twice; financing; an eBL switched to paper.
 - **t5, brokers' files, other modes, customs and access (rows 2, 5, 6, 7, 8, 11, 14, 18, 19, 20; stages H, I):** air,
   land from the GCC, bulk, multimodal, duty exemptions, the broker for a client off Sila; the customs tools and the
-  agency preview; access between companies by address and API; Arabic at phone width.
+  agency preview; access between companies by address and API; one full Arabic pass over every screen family and
+  every e-mail kind met, at phone width, read as a Kuwaiti trade reader would (terms as the trade and customs write
+  them, agreement, numbers and dates).
 Across t3, t4 and t5, every Incoterms 2020 family appears at least once: the buyer carrying (EXW, FCA, FOB), the seller
 carrying (CFR, CPT), the seller insuring (CIF, CIP: the insurance certificate asked only here), and delivered (DAP, DPU,
 DDP): who books the carriage, who insures, what the importer is asked for and what customs adds to the value.
@@ -260,15 +318,21 @@ or Not found.
    the other. (d) A sample for someone in Kuwait to read in customs' HS search, agencies first: one line per chapter
    (97), every line of each agency number with under 20 lines and 5 of each other, every line marked agency 99 (123),
    every prohibited line (123), the 18 marked, 20 added and 9 unlisted lines: about 450 lines, as a sheet with the
-   page to open. A stratum with more than 2% wrong is checked whole. (e) Specific and minimum duties: none in the copy;
+   page to open. A stratum with more than 2% wrong is checked whole. **Now all of it (the owner, 21 December):** every
+   line read in customs' HS search from the owner's computer in Kuwait (duty, Arabic description, the agencies it
+   names, the prohibition marks), and every difference listed; the sample above is the order to read in, not the limit. (e) Specific and minimum duties: none in the copy;
    check the tobacco and alcohol lines against the GCC tariff.
 2. **The registry's texts.** For each of the 83 instruments the registry, test groups and desks cite, say whether its
    text is in `web/public/law`. For the 56 that aren't, fetch the public ones (the UN Security Council resolutions,
    CITES, Stockholm, Rotterdam, GCC bulletins) and list the rest for Kuwait (customs' instructions and circulars, MOCI
-   and PAFN decisions, the boycott law) or as sold (GSO).
+   and PAFN decisions, the boycott law) or as sold (GSO). **Then add them:** for each one found at its official source,
+   hand the lead the text with its source, the day read and its checksum, to add to the library (`web/public/law/`);
+   what can't be found is a gap. Kuwait Al-Youm and other sites that answer only from Kuwait are read from the owner's
+   computer.
 3. **The corpus (43 texts).** Fetch each `source.url`; compare with `source.sha256`; note any change and any amendment
    since `source.read`; for each text a hold or required document rests on, find the official publication (Kuwait
-   Al-Youm, the body's own site) and say if the copy matches.
+   Al-Youm, the body's own site) and say if the copy matches; where the official text is found and Sila's copy isn't
+   official, hand the official one to the lead to replace it.
 4. **Circulars.** The 262 Sila holds against the list of 841: which of 2007 to 2021 still in force touch imports (by
    title), and which Sila lacks. List everything customs and the agencies published after 29 October 2026 that someone
    in Kuwait must read.
@@ -287,8 +351,8 @@ or Not found.
 10. **Calendars and places.** The holidays against the Central Bank's announcements; the posts and their UN/LOCODEs.
 Hand back `t6.md` (findings as the prompt's format) and `t6/*.csv` (one per item, a row per unit, its grade and source).
 
-**t7, what customs and each agency see for given goods, and the values (Test for PAFN, PAI and customs; the local copy
-for the other desks and the boundary cases).** One importer of your own on Test, one broker; every sample file shared
+**t7, what customs and each agency see for given goods, and the values (Test for all six desks and customs, once the
+lead has opened PAAF, MOH, EPA and CITRA there; the local copy for the boundary cases).** One importer of your own on Test, one broker; every sample file shared
 with customs.
 1. **The sample.** For each of the 28 goods groups in `regulation/tests.ts` one tariff line inside it and, for the PAFN
    general food group, one cereal, one fruit, one oil and one drink; one line per body with no desk (Interior,
@@ -297,7 +361,8 @@ with customs.
    Kuwait accepts, the points checked on arrival, the tests with their citations, and the line every party reads
    (`testsOwed`). t6 judges the law in it; you prove the screens show it.
 3. **The screens.** Open each file through admin/desks as the PAFN and PAI officers on Test, and as the PAAF, Ministry of
-   Health, EPA and CITRA officers on the local copy (Sila's admin opens those bodies in admin/organisations there). The
+   Health, EPA and CITRA officers on Test (opened by the lead before the run). Customs, at the post, sees the same
+   tests for the file's goods: a test the law sets missing from customs' view or the desk is a finding. The
    desk's details panel against the table, word for word, in English and Arabic; the line the importer, the broker and
    customs read; nothing listed that the table lacks.
 4. **Anti-dumping on a file.** Coated aluminium sheet from China (760612100002) by a producer the measure names, then by
@@ -316,11 +381,19 @@ with customs.
    fires where the rule says and not elsewhere, with its basis and the duty at stake. On Test: one file under half,
    one over three times, one on par, read as customs (wait for admin/monitoring to show the benchmark fetched); then
    confirm the importer and the broker can't see the signals by screen or by API.
-8. **Customs' tools for these files.** The pre-arrival view, the checks, the declared values, the signals and the pack,
+8. **Sila's declaration sheet against MicroClear's.** Field by field against the declaration as customs publishes it
+   (its guides and forms on customs.gov.kw, read from the owner's computer where the site refuses this machine) and
+   against any real declaration the owner provides: every box Sila fills, every box it leaves, the values.
+9. **Customs' tools for these files.** The pre-arrival view, the checks, the declared values, the signals and the pack,
    against the documents.
 Hand back `t7.md` and `t7/expected-tests.csv` with each line's result.
 
-**t8, volume, time, messages and Production settings (the local copy only).** Where: a second server on :8095 with its
+**t8, volume, time, messages and Production settings (Test within its limits for volume; the local copy for the rest).**
+On Test first: one volume brokerage and one volume importer of your own, every address on `.example` (Sila sends those
+no e-mail), files, invoices and messages built through the API at a steady pace in steps (50, 100, 200 files; invoices of
+500, 1,000, 2,000 lines; threads of 200 and 500 messages), each list and the big file opened at every step and timed;
+stop at the step where a page takes over 3 seconds or errors appear, and note it. Outside the owner's working hours
+(Kuwait time), never while others use Test. Then on the local copy, for the sizes Test can't carry: Where: a second server on :8095 with its
 own database `sila_load_test` (the scale script empties a database's public schema and refuses one not named for
 tests: never point it at `sila_manual`), `MAIL_TRANSPORT=log`, background jobs on; sessions from `npm run load --
 prepare` (no Keycloak needed), set as the `sila_session` cookie in the browser. Never on Test.
@@ -358,7 +431,7 @@ Test or on the local copy where it was found: confirmed, not reproduced (with wh
 
 ## What to hand back
 `/tmp/claude-0/-home-user-CargoX/a988bc70-5995-5730-88fe-3e0400997532/scratchpad/audit-az/<ws>.md`:
-1. Findings, most severe first: id (`<ws>-NN`); reopens (an earlier id, or "new"); step and window (or mail
+1. Findings, most severe first: id (`<ws>-NN`); kind (bug, or gap: what practice needs that Sila lacks); reopens (an earlier id, or "new"); step and window (or mail
    subject); party; **now** (what Sila does, quoted exactly, with the values that show it); **should be** (with the rule
    or article, its version and whether the copy is official, or the owner's decision); what it threatens for the
    company (only what follows from the rule: "may" stays "may"); severity; confidence (checked, medium, uncertain, and
