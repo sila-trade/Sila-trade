@@ -8,6 +8,9 @@ import { sheetWords } from "@core/sheet-words";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
 import { leadWords } from "@core/workflow/act-words";
+import { dueFrom } from "@core/bank";
+import { FORM } from "./form";
+import { planFor } from "@core/plan";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // A party's page shows its own business (A to Z audit B8): each company reads its own role, its own steps and what is
@@ -67,5 +70,65 @@ describe("a brokerage only asked to take a file on (t4-14)", () => {
     expect(told.map((n) => ("title" in n ? n.title.en : n.subject.en))).toEqual([]);
     // the importer still hears it
     expect(st.notices.slice(0, st.notices.length - before).some((n) => n.org === "gulf")).toBe(true);
+  });
+});
+
+describe("the collecting bank's page: its collection, not the agencies' (ws3-04, ws3-14, ws3-15)", () => {
+  const FILE15 = "SF-26-0415", seller = { org: "siam", person: "p-somchai" }, bank = { org: "qibla", person: "p-dalal" }, kap = { org: "kap", person: "" };
+  const itemOf = (t: string) => file(FILE15).checklist.find((i) => i.type === t)!;
+  const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+  const planOf = (org: string) => {
+    const v = viewFor(st, org), s = v.shipments.find((x) => x.id === FILE15)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;
+    return planFor(s, { ws: "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as never, Date.parse(AT), words as never);
+  };
+  // (a D/P collection presented to Qibla Bank, its advice sent to the importer)
+  const presented = () => {
+    Object.assign(file(FILE15), { payment: "cad", collection: "dp", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    COMMANDS.answerCollection(st, bank, FILE15, true, "QB-COL");
+    COMMANDS.setCollectionTerms(st, seller, FILE15, { account: "TH12", charges: "drawer", protest: false, onUnpaid: "hold" });
+    const set = COMMANDS.makeBankSet(st, seller, FILE15, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE15, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE15, set, "QB-IN");
+    const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
+    COMMANDS.sendAdvice(st, bank, FILE15, set, undefined, { number: "PAY-1", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+    return set;
+  };
+
+  it("the importer's refusal, with its reason, is on the bank's step that records the documents unpaid (ws3-14)", () => {
+    const set = presented();
+    kap.person = Object.values(st.people).find((p) => p.org === "kap" && !p.left)!.id;
+    COMMANDS.refuseCollection(st, kap, FILE15, set, "The goods were not as ordered");
+    const p = planOf("qibla");
+    expect(p?.title).toMatch(/unpaid/);
+    expect(p?.body).toMatch(/refused to pay on .+: The goods were not as ordered\./);
+  });
+});
+
+describe("the collecting bank's lead and its steps taken past something open (ws3-04, ws3-15)", () => {
+  beforeEach(() => { setEnv({ now: () => Date.parse(AT), fabricate: false, sandbox: true }); });
+  const seat = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
+  const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+  it("names only the documents the collection calls for, and none of the importer's permits", () => {
+    const imp = { org: "gulf", person: "p-fatima" }, supplier = seat("ningbo");
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["100630000000"], share: true, payment: "cad", collection: "dp", billKind: "swb" } as never) as string;
+    const s = file(id);
+    FORM.submitDocument(st, supplier, id, s.checklist.find((i) => i.type === "PROFORMA")!.key, pdf("P"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 });
+    COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" });
+    const bank = s.bank!; st.orgs[bank].verified = "verified";
+    COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12", charges: "drawer", protest: false, onUnpaid: "hold" } as never);
+    COMMANDS.answerCollection(st, seat(bank), id, true, "C-1");
+    // the supplier sends what it can: a certificate made from the importer's permit, before the permit is in
+    for (const i of s.checklist.filter((x) => x.owner === "ningbo" && x.state === "to_submit" && !["BL", "INV"].includes(x.type))) FORM.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", undefined, { number: `${i.type}-1`, currency: "USD", total: 30000 });
+    expect(s.wentAhead?.map((w) => w.step)).toContain("submit:PHYTO");
+    const v = viewFor(st, bank), vs = v.shipments.find((x) => x.id === id)!;
+    const lead = leadWords(v, vs, Date.parse(AT), bank);
+    const body = renderBi(lead.body!, { st: v }).en;
+    // (what it still waits for from the seller is what it collects; the importer's own permits aren't its business)
+    expect(body).toMatch(/commercial invoice/);
+    expect(body).not.toMatch(/Also waiting for/);
+    // (the certificate sent before the importer's permit: the importer's side reads it, the bank doesn't)
+    expect((vs.wentAhead ?? []).map((w) => w.step)).not.toContain("submit:PHYTO");
+    expect((viewFor(st, "gulf").shipments.find((x) => x.id === id)!.wentAhead ?? []).map((w) => w.step)).toContain("submit:PHYTO");
   });
 });

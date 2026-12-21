@@ -535,6 +535,10 @@ const readsWent = (st: Pick<State, "orgs">, s: Shipment, org: string, w: { step:
   const aud = wentAheadAudience(w.step), sila = st.orgs[org]?.kind === "operator";
   return aud === "gov" ? seesGovSide(st, s, org)
     : aud === "applicant" ? sila || importerSeat(s, org) || (st.orgs[org]?.kind === "bank" && (org === s.bank || org === w.org))
+    // (a bank reads the steps that are the sale's and its banks', and the bill's issue it takes as title: never a document
+    // sent while the importer's permit was still to come, which is the importer's and the agencies' business; A to Z
+    // audit ws3-15, the collecting bank read "made from the import permit (PAAF), which isn't in yet")
+    : st.orgs[org]?.kind === "bank" ? aud === "banks" || w.step === "bl:issue"
     : true;
 };
 /** Documents sent for the credit itself: the sale's and its banks', whatever was open when they went. */

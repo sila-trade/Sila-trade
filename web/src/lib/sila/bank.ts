@@ -262,6 +262,9 @@ const fits = (t: DocType, d: Pick<Doc, "type">) => answers(t, d.type);
 /** Transport documents, any of which answers a credit's call for one; and an insurance policy, which answers a call for
  * a certificate, though a certificate never answers a call for the policy (UCP 600, Art. 28(d)). */
 const answers = (t: DocType, have: DocType) => have === t || (TRANSPORT.includes(t) && TRANSPORT.includes(have)) || (t === "INSCERT" && have === "INSPOL");
+/** Whether a row's document reaches the bank: one its credit or its collection calls for (URC 522 Art. 4(b)(iii)). A
+ * bank's page names only these, and only the companies owing them (A to Z audit ws3-04). */
+export const bankGets = (st: Pick<State, "docs">, s: Shipment, i: Pick<ChecklistItem, "type">) => bankCalls(st, s).some((t) => answers(t, i.type));
 /** Whether a document of type `have` answers a call for `t` (exported for the screens that list a credit's calls). */
 export const answersCall = answers;
 
