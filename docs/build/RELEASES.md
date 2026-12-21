@@ -9,7 +9,7 @@ updated with every release.
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 9dce87df) | 9dce87df (app and sign-in, 16 Dec) | Test's version: batches A–RR, shipped on the owner's command (16 Dec, after release run 49607952226); the sign-in's realm change since W (the server's service account may read sign-in events, view-events) made through its admin API before the deploy |
-| **Test** | `sila-redesign` (at c7df7046, batch UU) | c7df7046 (app and sign-in, 21 Dec, release run 483 passed) | Batches A–UU, with SANDBOX on (the agencies' desks in preview, view only), NODE_OPTIONS=--max-old-space-size=340 (21 Dec: the default heap of about 250 MB ran out twice under the audit) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
+| **Test** | `sila-redesign` (at c7df7046, batch UU) | c7df7046 (app and sign-in, 21 Dec, release run 483 passed) | Batches A–UU, with SANDBOX on (the agencies' desks in preview, view only) (21 Dec: a heap raised to 340 MB was undone the same hour: the server was then killed at the 512 MB limit, the reader's OCR beside it) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
 | **Work branch** | `wip/seats-2026-12-14` | c7df7046 (on Test as UU) | Nothing waits beyond UU |
 
 ## Batches, in order (SS, TT and UU wait for Production)
