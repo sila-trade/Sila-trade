@@ -1,5 +1,6 @@
 "use client";
 
+import { barredOrigin } from "@/lib/sila/engine";
 import { useEffect, useRef } from "react";
 import type { CompanyRole, NewParty } from "@/lib/sila/actions";
 import { COUNTRY, countriesBy } from "@/lib/sila/catalog";
@@ -58,7 +59,7 @@ export function NewCompanyFields({ id, value, onChange, nameLabel, emailLabel, e
       <div><label className={label} htmlFor={`${id}-country`}>{say(UI.country)}</label>
         <Select id={`${id}-country`} value={value.country} onChange={(e) => onChange({ ...value, country: e.target.value })} className={field}>
           <option value="" disabled>{say(UI.choose)}</option>
-          {countriesBy(L, except).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
+          {countriesBy(L, except).filter(([k]) => !barredOrigin(k)).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
         </Select>
       </div>
     </div>

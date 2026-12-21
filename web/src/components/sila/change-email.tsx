@@ -4,7 +4,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, Select, tap, Btn } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { canChangeEmail, canKeepPapers, canSetArabicName, canSetContact, canSetCustomsCode, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
+import { canChangeEmail, canKeepPapers, canSetArabicName, canSetContact, setsCustomsDetails, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
 import type { DocType } from "@/lib/sila/types";
 import { PaperUpload } from "./paper-upload";
 import { paperValidityWords } from "@/lib/sila/account-words";
@@ -96,7 +96,7 @@ export function CustomsCodeLine({ me }: { me: Me }) {
   const say = useSay();
   const [v, setV] = useState<string | null>(null);
   const code = me.org.ids.customsCode ?? "";
-  const may = canSetCustomsCode(me.st, me.actor);
+  const may = setsCustomsDetails(me.st, me.actor);
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="ltr break-all">{code || (may ? say(A_CHANGE_EMAIL_UI.notGivenYet) : "—")}</span>
@@ -120,7 +120,7 @@ export function AeoLine({ me }: { me: Me }) {
   const { L } = useT();
   const say = useSay();
   const { aeo, aeoBy } = me.org.ids;
-  const may = canSetCustomsCode(me.st, me.actor);
+  const may = setsCustomsDetails(me.st, me.actor);
   const [v, setV] = useState<{ n: string; by: string } | null>(null);
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
@@ -154,7 +154,7 @@ export function IndustryLine({ me }: { me: Me }) {
   const { lang } = useT();
   const say = useSay();
   const c = me.org.industry;
-  const may = canSetCustomsCode(me.st, me.actor);
+  const may = setsCustomsDetails(me.st, me.actor);
   const today = kwDay(clock());
   const [v, setV] = useState<{ ref: string; on: string; codes: string } | null>(null);
   if (v === null) return (

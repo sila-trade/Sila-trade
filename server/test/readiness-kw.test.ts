@@ -11,8 +11,8 @@ import { FORM } from "./form";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { emptyForm, wizardModel } from "@core/wizard-page";
-import { samePlace } from "@core/engine";
-import { canReceiveOriginals } from "@core/policy";
+import { barredOrigin, samePlace } from "@core/engine";
+import { canReceiveOriginals, canTopUp, setsCustomsDetails } from "@core/policy";
 import { reviewOf } from "@core/review";
 import { actsNow } from "@core/workflow/acts";
 import { isOpen } from "@core/engine";
@@ -260,5 +260,31 @@ describe("ws4-26: a broker ending a client off Sila's appointment with a file op
     expect(st.shipments.find((x) => x.id === id)!.broker).toBe("mirqab");
     st.shipments.find((x) => x.id === id)!.cancelled = AT as never;
     expect(code(() => COMMANDS.endMandate(st, b, m.id))).toBeUndefined();
+  });
+});
+
+describe("owner, 21 December: the admin alone changes the customs details; no top-up before verification", () => {
+  it("a member who isn't admin is refused the customs code; the admin sets it", () => {
+    const admin = Object.values(st.people).find((p) => p.org === "gulf" && !p.left && p.admin)!;
+    st.people["p-maryam"] = { ...admin, id: "p-maryam", admin: false, email: "maryam@gulfhorizon.example.com" } as never;
+    const member = st.people["p-maryam"];
+    expect(setsCustomsDetails(st, { org: "gulf", person: admin.id })).toBe(true);
+    expect(setsCustomsDetails(st, { org: "gulf", person: member.id })).toBe(false);
+    expect(code(() => COMMANDS.setCustomsCode(st, { org: "gulf", person: member.id }, "40123457"))).toBe("not_yours");
+    expect(code(() => COMMANDS.setCustomsCode(st, { org: "gulf", person: admin.id }, "40123457"))).toBeUndefined();
+  });
+  it("a company Sila hasn't verified doesn't top up; once verified it does", () => {
+    const a = seat("gulf");
+    expect(canTopUp(st, a)).toBe(true);
+    st.orgs.gulf.verified = "pending";
+    expect(canTopUp(st, a)).toBe(false);
+  });
+});
+
+describe("owner, 21 December: no new company in a country the boycott law bars", () => {
+  it("the country list for a new company leaves out Israel (Law 21/1964), keeps the rest", () => {
+    expect(barredOrigin("IL")).toBeTruthy();
+    expect(barredOrigin("CN")).toBeUndefined();
+    expect(barredOrigin("SA")).toBeUndefined();
   });
 });
