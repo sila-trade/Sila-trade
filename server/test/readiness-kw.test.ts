@@ -5,6 +5,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { dayHeld } from "@core/day-typed";
+import { closedOn } from "../../web/src/lib/format";
 import { billsInLine } from "@core/workflow/act-words";
 import { chargeWords } from "@core/billing-words";
 import { FORM } from "./form";
@@ -298,5 +299,12 @@ describe("owner, 21 December: for a client off Sila, the broker chooses whether 
     expect(!!shared(false).customs.shared).toBe(false);
     expect(!!shared(true).customs.shared).toBe(true);
     expect(canShare(st, b, shared(false))).toBe(true);
+  });
+});
+
+describe("t6-03: the January 2027 holidays the Cabinet set on 8 December 2026", () => {
+  it("3 and 7 January 2027 are closed days (New Year's and Isra' and Mi'raj, in lieu); 4 to 6 January are working days", () => {
+    for (const d of ["2027-01-01", "2027-01-02", "2027-01-03", "2027-01-07", "2027-01-08", "2027-01-09"]) expect(closedOn(`${d}T09:00:00Z`), d).toBe(true);
+    for (const d of ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-10"]) expect(closedOn(`${d}T09:00:00Z`), d).toBe(false);
   });
 });

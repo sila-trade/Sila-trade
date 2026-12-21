@@ -38,6 +38,9 @@ export const HOLIDAYS: { day: string; name: Bi }[] = [
   { day: "2026-06-16", name: { en: "Hijri New Year", ar: "رأس السنة الهجرية" } },
   { day: "2026-08-27", name: { en: "The Prophet's Birthday", ar: "المولد النبوي الشريف" } },
   { day: "2027-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" } },
+  // (the Cabinet, 8 December 2026; Civil Service Commission circulars 15 and 16 of 2026; NBK's 2027 bank holidays)
+  { day: "2027-01-03", name: { en: "New Year's Day, in lieu of Friday 1 January", ar: "رأس السنة الميلادية، بدلاً من الجمعة 1 يناير" } },
+  { day: "2027-01-07", name: { en: "Isra' and Mi'raj, in lieu of Tuesday 5 January", ar: "ذكرى الإسراء والمعراج، بدلاً من الثلاثاء 5 يناير" } },
   { day: "2027-02-25", name: { en: "National Day", ar: "العيد الوطني" } },
   { day: "2027-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" } },
 ];
