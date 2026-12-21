@@ -7,6 +7,7 @@ import { bankJoined } from "@core/policy";
 import { planFor } from "@core/plan";
 import { creditRequestGoes, nameBankWords } from "@core/bank-words";
 import { seed } from "@core/seed";
+import { msg, renderBi } from "@core/msg";
 import type { State } from "@core/types";
 import { bankSpace, seesDoc, viewFor } from "@core/view";
 
@@ -54,6 +55,11 @@ describe("the importer's exchange space with its bank", () => {
     // next step is to send it; the broker reads that the importer sends it
     expect(bankJoined(st, file(), bank.id)).toBe(false);
     expect(st.mails.some((m) => m.to === bank.id)).toBe(false);
+    // (and the importer's lead says the rule as it is, per file: mailed once it has opened the link, never "Sila doesn't
+    // e-mail it"; audit t4-06)
+    const told = renderBi(msg("lead.planOf.655"));
+    expect(told.en).toMatch(/Sila e-mails it about this file once it has opened the link/);
+    expect(told.en).not.toMatch(/doesn't e-mail/);
     // (here the seller's documents are in already: settling with the bank leads, its link beside it)
     expect(planOf("gulf")).toMatchObject({ primary: { kind: "bankRelease" }, secondary: { kind: "share", request: space.id } });
     expect(() => COMMANDS.requestItems(st, imp, FILE, bank.id, [credit().key])).toThrow(expect.objectContaining({ code: "send_the_link" }));

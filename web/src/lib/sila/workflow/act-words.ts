@@ -989,8 +989,10 @@ const anOriginal = (): Msg => msg("plan.anOriginal", { bill: { docType: "BL" } }
 /** The agent's delivery order under the bank's shipping guarantee: who collects it (the importer its title names, as "it",
  * or its broker by name), against whose guarantee, in place of an original; the old lead says it the same (plan.ts). */
 export const guaranteeDoLine = (s: Shipment, ref: string): Msg => { const bank = guaranteeBank(s);
-  return msg("plan.do.issue.sg", { who: { key: s.broker ? "broker" : "it" }, broker: { org: s.broker ?? s.importer, role: true }, bank: { key: bank ? "named" : "its" },
-    bankOf: { org: bank ?? s.importer, owns: true }, ref: { code: ref }, original: { msg: anOriginal() } }); };
+  // (a guarantee naming no bank is the importer's bank's, by the importer's name, as bills.ts guaranteeSaid says it:
+  // "its bank's" after the broker read as the broker's bank; audit t3-24)
+  return msg("plan.do.issue.sg", { who: { key: s.broker ? "broker" : "it" }, broker: { org: s.broker ?? s.importer, role: true },
+    bankOf: { org: bank ?? "", owns: true, or: msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }) }, ref: { code: ref }, original: { msg: anOriginal() } }); };
 
 /**
  * The bank's shipping guarantee as the carrier's agent and the issuing bank read it while it is out: the agent holds it

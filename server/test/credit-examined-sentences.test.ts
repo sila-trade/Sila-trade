@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { maturityFrom } from "@core/bank";
+import { comingToBankWords } from "@core/bank-words";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -26,5 +27,17 @@ describe("FL-08: sentences in the honoured-credit notice are spaced", () => {
     const n = st.notices.find((x) => !seen.has(x) && x.org === file().importer && /maturity/.test(x.body.en))!;
     expect(n.body.en).not.toMatch(/\.[A-Z]/);
     expect(n.body.ar).not.toMatch(/\.[؀-ۿ]/);
+  });
+});
+
+describe("t4-07: the issuing bank's examination clock runs from the presentation the credit's rules make", () => {
+  it("under UCP 600 from the originals' receipt, never the last scan; under eUCP from the last record", () => {
+    const sub = () => comingToBankWords(st, file()).sub;
+    Object.assign(st.docs[itemOf("LC").doc!], { rules: "UCP LATEST VERSION" });
+    expect(sub().en).toMatch(/the originals are the presentation, and your five banking days to examine them run from their receipt/);
+    expect(sub().en).not.toMatch(/With the last, they are presented to you/);
+    expect(sub().ar).toMatch(/من استلامكم الأصول/);
+    Object.assign(st.docs[itemOf("LC").doc!], { rules: "EUCP LATEST VERSION" });
+    expect(sub().en).toMatch(/With the last, they are presented to you, and your examination runs from then/);
   });
 });
