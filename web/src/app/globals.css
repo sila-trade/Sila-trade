@@ -416,6 +416,10 @@ html[lang="ar"] .site-page {
   border-radius: 28px;
   overflow: hidden;
   isolation: isolate;
+  /* a playing video can paint past a rounded corner's overflow clip (Safari, and Chrome on a phone): an opaque mask makes
+     the corners hold */
+  -webkit-mask-image: linear-gradient(#000, #000);
+  mask-image: linear-gradient(#000, #000);
 }
 .sea-band::after {
   content: "";
