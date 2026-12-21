@@ -1,0 +1,89 @@
+{
+"id": "kgac-circ-76-2022",
+"source": {
+"url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1295519400_pdfFile.pdf",
+"lang": "ar",
+"official": true,
+"sha256": "df3b538533fd6c8f9efcb13ee1c21f4d33c317ebefa7f6c6f1695a58ac2850b5",
+"read": "2026-12-21",
+"note": "Transcribed by Sila from the page images of the scan customs publishes in its list of circulars and instructions (fetched 21 December 2026), checked against the image line by line; the Arabic is the authentic text, the English is Sila's reading. Held: the circular's import part (its posts, the documents table and the eight procedures on arrival); its three export procedures are not held."
+},
+"heading": {
+"ar": "تعميم جمركي رقم 76 لسنة 2022م بشأن المهام التعريفية لقسم المحاجر البيطرية. مدير عام الجمارك: بناء على كتاب الهيئة العامة لشئون الزراعة والثروة السمكية رقم 14355 المؤرخ في 2022/6/22 والمقيد لدينا بواردة السجل العام رقم 3217 بتاريخ 2022/6/23 والمتضمن الافادة بالآتي: الأهداف (تعريف بعمل قسم المحاجر البيطرية): تعتبر المحاجر البيطرية التابعة للهيئة بمراكزها المنتشرة على حدود الدولة خط الدفاع الأول لمنع دخول اي أمراض وبائية معدية تصيب الحيوانات. المحاجر البيطرية في دولة الكويت ونظام العمل فيها: محجر المطار البيطري (24*48 ساعة)، محجر ميناء الشويخ البيطري (24*48 ساعة)، محجر ميناء الدوحة البيطري (24*48 ساعة)، محجر السالمي البيطري (48*96 ساعة)، محجر النويصيب (48*96 ساعة). الاوراق المطلوبة عند قدوم الارسالية: تصريح استيراد (الاستيراد التجاري والاستيراد الشخصي)؛ شهادة صحية (التجاري والشخصي)؛ فحص طبي (حسب ما يتم ذكره في تصريح الاستيراد) (التجاري والشخصي)؛ شهادة سايتس (للحيوانات التي تخضع لإتفاقية السايتس) (التجاري والشخصي)؛ بيان جمركي (التجاري فقط)؛ شهادة منشأ (التجاري فقط)؛ فاتورة تجارية (التجاري فقط). صدر بتاريخ 2022/7/23م.",
+"en": "Customs Circular 76 of 2022 on the tasks of the veterinary quarantine section, relaying PAAF's letter 14355 of 22 June 2022. The veterinary quarantines at the borders are the first line of defence against epidemic animal diseases: the airport, Shuwaikh port and Doha port quarantines (working 24/48 hours) and Salmi and Nuwaiseeb (48/96 hours). Documents on arrival: the import permit, the health certificate, the medical examination (as the import permit states) and the CITES certificate (for animals under CITES), for commercial and personal imports alike; the customs declaration, the certificate of origin and the commercial invoice for commercial imports only. Issued 23 July 2022."
+},
+"provisions": [
+{
+"id": "1",
+"marker": "1",
+"text": {
+"ar": "مطابقة المستندات الواردة مع الارسالية (شهادات صحية – شهادة سايتس للحيوانات التي تخضع لاتفاقية السايتس – بيان جمركي – شهادة منشأ – تصريح استيراد – فاتورة تجارية) على أن تكون الشهادة الصحية مطابقة لشروط دولة الكويت الخاصة بالاستيراد مع التأكد من أن تكون الدولة التي تم الاستيراد خالية من الامراض حسب نشرة منظمة الصحة الحيوانية (OIE).",
+"en": "The documents are matched against the consignment (health certificates, the CITES certificate for animals under CITES, the customs declaration, the certificate of origin, the import permit, the commercial invoice); the health certificate must meet Kuwait's import conditions, and the country of import must be free of the diseases according to the World Organisation for Animal Health's (OIE) bulletin."
+},
+"chapter": "اجراءات المحجر البيطري عند قدوم الارسالية"
+},
+{
+"id": "2",
+"marker": "2",
+"text": {
+"ar": "يتم فحص الحيوانات ظاهريا للتأكد من سلامتها وخلوها من الامراض الوبائية والمعدية ظاهريا والافراج عنها بعد التأكد من سلامتها.",
+"en": "The animals are examined visually to make sure they are sound and visibly free of epidemic and infectious diseases, and released once that is confirmed."
+},
+"chapter": "اجراءات المحجر البيطري عند قدوم الارسالية"
+},
+{
+"id": "3",
+"marker": "3",
+"text": {
+"ar": "يتم حجر الارسالية في المحجر المخصص حسب المدة القانونية للحجر البيطري في حال الاشتباه بإصابة مرضية او تكون الارسالية قادمة من منطقة بها اصابات مرضية وبائية.",
+"en": "The consignment is held in the quarantine set aside for it for the legal period of veterinary quarantine where disease is suspected or the consignment comes from an area with epidemic disease."
+},
+"chapter": "اجراءات المحجر البيطري عند قدوم الارسالية"
+},
+{
+"id": "4",
+"marker": "4",
+"text": {
+"ar": "يتم سحب عينات وارسالها الى المختبر لفحصها ضد الامراض والتأكد من خلوها وسلامتها من الامراض الوبائية والمعدية.",
+"en": "Samples are taken and sent to the laboratory to be tested for diseases, to make sure the animals are free of epidemic and infectious diseases."
+},
+"chapter": "اجراءات المحجر البيطري عند قدوم الارسالية"
+},
+{
+"id": "5",
+"marker": "5",
+"text": {
+"ar": "يتم مراقبة الحيوانات ومتابعة الحالة الصحية لها اثناء فترة الحجر.",
+"en": "The animals are watched and their health followed during the quarantine."
+},
+"chapter": "اجراءات المحجر البيطري عند قدوم الارسالية"
+},
+{
+"id": "6",
+"marker": "6",
+"text": {
+"ar": "التأكد من التخلص الآمن من مخلفات وسائل النقل التي تحوي الحيوانات القادمة الى الدولة والحيوانات النافقة أن وجدت.",
+"en": "The waste of the means of transport carrying the animals into the country, and any dead animals, are disposed of safely."
+},
+"chapter": "اجراءات المحجر البيطري عند قدوم الارسالية"
+},
+{
+"id": "7",
+"marker": "7",
+"text": {
+"ar": "يتم الافراج عن الحيوانات بعد اتمام الاجراءات السابقة بعد التأكد من سلامتها من الامراض.",
+"en": "The animals are released once these steps are done and they are confirmed free of disease."
+},
+"chapter": "اجراءات المحجر البيطري عند قدوم الارسالية"
+},
+{
+"id": "8",
+"marker": "8",
+"text": {
+"ar": "في حالة مخالفة الارسالية أو عدم مطابقتها للشروط البيطرية أو تبين وجود اصابة مرضية بعد اجراء الفحوصات البيطرية يتم ارجاع الارسالية الى البلد المصدر أو اعدامها.",
+"en": "Where the consignment breaches or fails the veterinary conditions, or disease is found after the veterinary tests, the consignment is returned to the exporting country or destroyed."
+},
+"chapter": "اجراءات المحجر البيطري عند قدوم الارسالية"
+}
+]
+}

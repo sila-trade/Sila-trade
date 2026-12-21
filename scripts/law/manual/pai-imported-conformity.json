@@ -1,0 +1,89 @@
+{
+ "note": "PAI's page \"Conformity of imported goods\" on its Tabeq platform (ksm.pai.gov.kw), as fetched 21 December 2026: its four services and the notices it carries. Arabic verbatim; the English is Sila's reading.",
+ "provisions": [
+  {
+   "id": "1",
+   "marker": "1.",
+   "text": {
+    "ar": "وصف الخدمة\nهي شهادة تقدم من الهيئة العامة للصناعة لتمكين المستورد من استخراج شهادة موافقة إفراج للمنتجات المستوردة الخاصة به بناء على تقرير المعاينة الفنية (TIR) الصادرة من إحدى الجهات المعتمدة\nلدى الهيئة العامة للصناعة. آلية الاستخدام\n1. يجب تعبئة طلب الحصول على هذه الشهادة وإرفاق الملفات المطلوبة.\n2. متطلبات الحصول على الشهادة هي تفاصيل البيان الجمركي\nتفاصيل تقرير المعاينة الفنية\nتفاصيل بيانات المنتج\nتوفير التعهدات والالتزامات المنصوص عليها باللائحة.\n3. تقديم الطلب\n4. في حال مطابقة الإرسالية للمتطلبات يتم إشعار الشركة من خلال البريد الإلكتروني لإستكمال إجراءات الحصول على موافقة إفراج بعد دفع الرسوم\n5.يستطيع المستخدم متابعة حالة الطلب من خلال حسابه في موقع الهيئة.",
+    "en": "Release approval on a technical inspection report: a certificate PAI gives so the importer can obtain a release approval for its imported products on a technical inspection report (TIR) issued by one of the bodies PAI approves. Requirements: the customs declaration's details, the TIR's details, the product's details, and the undertakings and commitments the regulation sets. Where the consignment meets the requirements, the company is told by e-mail to complete the release approval after paying the fees."
+   },
+   "chapter": "موافقة إفراج – تقرير المعاينة الفنية"
+  },
+  {
+   "id": "2",
+   "marker": "2.",
+   "text": {
+    "ar": "وصف الخدمة\nهي موافقة تصدر من الهيئة العامة للصناعة لتمكين المستورد من استخراج موافقة إفراج للمنتجات المستوردة الخاصة به بناء على طلب حكومي. آلية الاستخدام\n1.يجب تعبئة طلب الحصول على هذه الشهادة وإرفاق الملفات المطلوبة.\n2. متطلبات الحصول على الشهادة هي: تفاصيل البيان الجمركي\nتفاصيل بيانات المنتج\nكتاب تعهد من الجهة الحكومية (تنزيل النموذج).\n3. تقديم الطلب\n4.في حال مطابقة الإرسالية للمتطلبات يتم إشعار المستورد من خلال البريد الإلكتروني لإستكمال إجراءات الحصول على موافقة إفراج بعد دفع الرسوم\n5.يستطيع المستخدم متابعة حالة الطلب من خلال حسابه في موقع الهيئة.",
+    "en": "Release approval on a government request: an approval PAI gives so the importer can obtain a release approval for its imported products on a government body's request. Requirements: the customs declaration's details, the product's details and the government body's letter of undertaking (PAI's form). Where the consignment meets the requirements, the importer is told by e-mail to complete the release approval after paying the fees."
+   },
+   "chapter": "موافقة إفراج – عقد حكومي"
+  },
+  {
+   "id": "3",
+   "marker": "3.",
+   "text": {
+    "ar": "وصف الخدمة\nاصدار افراج مؤقت من قبل الهيئة العامة للصناعة للسلع المستوردة لتمكين المستورد من افراج الشحنة مؤقتا بعد وصولها الى دولة الكويت. آلية الاستخدام\n1.يجب تعبئة طلب الحصول على هذه الشهادة وإرفاق الملفات المطلوبة.\n2.متطلبات الحصول على الشهادة هي: تفاصيل البيان الجمركي\nتفاصيل بيانات البضاعة المستوردة\nإرفاق إقرار وتعهد\n3. تقديم الطلب\n4.في حال مطابقة الإرسالية للمتطلبات يتم إشعار المستورد من خلال البريد الإلكتروني لإستكمال إجراءات الحصول على إفراج مؤقت بعد دفع الرسوم\n5.يستطيع المستخدم متابعة حالة الطلب من خلال حسابه في موقع الهيئة.\nتعهد بعدم استيراد العاب الاطفال الغير مطابقة لاشتراطات\nاللائحة الفنية الخليجية للعب الاطفال رقم BD-131704-01",
+    "en": "Temporary release: PAI issues a temporary release of imported goods so the importer can release the consignment for a time after it arrives in Kuwait. Requirements: the customs declaration's details, the imported goods' details and a declaration and undertaking attached. Where the consignment meets the requirements, the importer is told by e-mail to complete the temporary release after paying the fees. For toys, an undertaking not to import toys that don't meet the Gulf technical regulation for children's toys BD-131704-01."
+   },
+   "chapter": "إفراج مؤقت"
+  },
+  {
+   "id": "4",
+   "marker": "4.",
+   "text": {
+    "ar": "وصف الخدمة\nاصدار شهادة تقييم فني من قبل الهيئة العامة للصناعة بناءً على شهادة المطابقة لتمكين المستورد من استخدامها لاحقا في الإفراجات الجمركية الخاصة بذات المنتج. آلية الاستخدام\n1.يجب تعبئة طلب الحصول على هذه الشهادة وإرفاق الملفات المطلوبة.\n2.متطلبات الحصول على الشهادة هي: تفاصيل شهادة المطابقة التي حصل عليها المستورد مسبقًا للمنتجات المستوردة ذات الصلة\n3. تقديم الطلب\n4. في حال الموافقة يتم إشعار المستورد من خلال البريد الإلكتروني لإستكمال إجراءات الحصول على شهادة التقييم الفني بعد دفع الرسوم\n5.يستطيع المستخدم متابعة حالة الطلب من خلال حسابه في موقع الهيئة.",
+    "en": "Technical evaluation certificate: PAI issues it on a certificate of conformity so the importer can use it later in the customs releases of the same product. Requirement: the details of the certificate of conformity the importer obtained before for the products concerned. On approval, the importer is told by e-mail to complete it after paying the fees."
+   },
+   "chapter": "شهادة التقييم الفني"
+  },
+  {
+   "id": "5",
+   "marker": "5.",
+   "text": {
+    "ar": "للتذكير- الطابوق الأبيض\nابتداء من تاريخ 24 ابريل 2022، يرجى من السادة المستوردين لمنتج الطابوق الالتزام بذكر البيانات الاضاحية التالية في الفاتورة:\n1- كثافة\n2- تصنيف\n3- ابعاد",
+    "en": "Reminder, white brick: from 24 April 2022 importers of bricks state on the invoice the density, the class and the dimensions."
+   }
+  },
+  {
+   "id": "6",
+   "marker": "6.",
+   "text": {
+    "ar": "إلى كافة مصنعي ومستوردي أدوات ترشيد استهلاك المياه\nتعلن الهيئة العامة للصناعة عن اعتماد اللائحة الخليجية لأدوات ترشيد استهلاك المياه وتطبيقها بشكل الزامي من خلال برنامج تأكيد المطابقة الوطني ابتداء من شهر يوليو 2024 ، لذا يرجى من جميع مصنعي ومستوردي منتجات استهلاك المياه الخاضعة للائحة عدم استيراد اي من هذه المنتجات الا بعد استيفاء جميع متطلبات اللائحة والحصول على شهادة المطابقة الخليجية وتثبيت الملصق الخليجي على المنتجات.\nلمعرفة المزيد عن الاشتراطات الفنية الواجب التقيد بها يرجى مراجعة الهيئة العامة للصناعة – ادارة المواصفات والمقاييس أو التواصل على الارقام المبينة أدناه:",
+    "en": "To makers and importers of water-saving fixtures: PAI adopts the Gulf regulation for water-saving fixtures and applies it as mandatory through the national conformity assurance programme from July 2024; none of these products is to be imported until it meets all the regulation's requirements, holds the Gulf certificate of conformity and carries the Gulf label."
+   }
+  },
+  {
+   "id": "7",
+   "marker": "7.",
+   "text": {
+    "ar": "تعميم للشركات المستوردة للاسمنت البورتلاندي المعبأ والسائب\nعلى جميع الشركات المستوردة الاسمنت البورتلاندي المعبأ والسائب ضرورة الالتزام بجميع اشتراطات اللائحة الكويتية رقم KWS GSO 1914l2010 وكتابة تاريخ التصنيع على جميع أكياس الاسمنت المستوردة والمعبأة محلياً، مع ذكر تاريخ التصنيع على مستندات الشحنات الواردة.\nمع ضرورة التزام المصانع المحلية المستوردة للسمنت السائب بذكر تاريخ التصنيع على اكياس الاسمنت طبقاً لشهادات المنشأ الصادرة من بلد التصنيع لمادة الاسمنت البورتلاندي\nعلماً أن الهيئة العامة للصناعة ستقوم بحملات مسح السوق للتحقق من مطابقة منتجات الاسمنت البورتلاندي المعروض بالسوق واتخاذ الاجراءات القانونية اللازمة بحق المخالفين.",
+    "en": "To importers of bagged and bulk Portland cement: comply with all of the Kuwaiti regulation KWS GSO 1914/2010 and print the date of manufacture on every bag, imported or bagged locally, and state it on the consignments' documents; PAI surveys the market and acts against offenders."
+   }
+  },
+  {
+   "id": "8",
+   "marker": "8.",
+   "text": {
+    "ar": "تبغ المعسل\nتود الهيئة العامة للصناعة التنويه لجميع الشركات المستوردة لمنتجات تبغ المعسل الالتزام باشتراطات اللائحة الفنية المحدثة رقم KWS GSO 1415:2022.\nلمزيد من المعلومات عن اشتراطات اللائحة المحدثة يرجى مراجعة الهيئة العامة للصناعة – مكتبة ادارة المواصفات والمقاييس.",
+    "en": "Mu'assel tobacco: importers comply with the updated technical regulation KWS GSO 1415:2022."
+   }
+  },
+  {
+   "id": "9",
+   "marker": "9.",
+   "text": {
+    "ar": "إعلان\nمن الهيئة العامة للصناعة\nإلى كافة مصنعي ومستوردي المنظفات المنزلية\nتود الهيئة العامة للصناعة التنويه لجميع مستوردي ومصنعي المنظفات المنزلية عن موعد تطبيق القرار الوزاري رقم 13 لسنة 2023 بشأن اللائحة الفنية الكويتية رقمKWS GSO 151:2023 الخاصة بالمنظفات التركيبية – مساحيق الغسيل التركيبية المنزلية اعتبارا من 23-07-2024\nوالى القرار الوزاري رقم 3 لسنة 2024 بشأن تطبيق اللائحة الفنية KWS GSO 2555:2022 بشأن متطلبات السلامة العامة للمنظفات المنزلية اعتبارا من 01-01-2025\nوالتأكيد على جميع المستوردين والمصنعين لمنتجات المنظفات المنزلية بالالتزام بمتطلبات هذه اللوائح، علماً بأن الافراج عن جميع شحنات المنظفات المنزلية الواردة الى دولة الكويت سوف يتم انجازها خلال منصة طابق الالكترونية طبقأ لاجراءات نظام تأكيد المطابقة الوطني",
+    "en": "To makers and importers of household detergents: Ministerial Decision 13 of 2023 on the Kuwaiti technical regulation KWS GSO 151:2023 (synthetic household washing powders) applies from 23 July 2024, and Ministerial Decision 3 of 2024 applying KWS GSO 2555:2022 (general safety of household detergents) from 1 January 2025; every consignment of household detergents is released through the Tabeq platform under the national conformity assurance system's procedures."
+   }
+  },
+  {
+   "id": "10",
+   "marker": "10.",
+   "text": {
+    "ar": "إعلان\nعلى السادة مستوردين ومصنعين منتجات مواد البناء\nحديد التسليح ،الأسمنت البورتلاندي ، الطابوق الابيض ،الطابوق الخرساني الالتزام بالقرار الوزاري رقم 16 لسنه 2025 بشأن إلزامية علامة الجودة الكويتية على ان يبدأ تاريخ التطبيق الالزامي 22/12/2025",
+    "en": "To importers and makers of building materials: rebar, Portland cement, white brick and concrete block comply with Ministerial Decision 16 of 2025 making the Kuwait Quality Mark mandatory, from 22 December 2025."
+   }
+  }
+ ]
+}

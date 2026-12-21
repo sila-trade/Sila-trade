@@ -10,6 +10,12 @@
     "lang": "ar",
     "official": false,
     "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+   },
+   {
+    "kind": "manual",
+    "url": "https://pafn.gov.kw/assets/images/Uploads/40118122204.pdf",
+    "lang": "en",
+    "official": true
    }
   ]
  },
@@ -603,5 +609,209 @@
     "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text"
    }
   ]
+ },
+ {
+  "id": "kgac-instr-17-2026",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9413357300_pdfFile.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 2
+ },
+ {
+  "id": "pafn-5-2026",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9413357300_pdfFile.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 2
+ },
+ {
+  "id": "kgac-circ-76-2022",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1295519400_pdfFile.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 8
+ },
+ {
+  "id": "kgac-instr-1-2025",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9141654700_pdfFile.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 1
+ },
+ {
+  "id": "kgac-instr-23-2024",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/8595776700_pdfFile.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 2
+ },
+ {
+  "id": "kgac-instr-41-2022",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5525593800_pdfFile.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 1
+ },
+ {
+  "id": "kgac-circ-66-2020",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5985311000_pdfFile.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 1
+ },
+ {
+  "id": "kgac-instr-26-2026",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7840236600_pdfFile.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 1
+ },
+ {
+  "id": "kgac-instr-18-2026",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 2
+ },
+ {
+  "id": "kgac-instr-19-2026",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 2
+ },
+ {
+  "id": "moci-138-2026",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/ac425_ac425ca5.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 2
+ },
+ {
+  "id": "moci-141-2026",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/67b6d_67b6db2e.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 2
+ },
+ {
+  "id": "moci-142-2026",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/6fce7_6fce7464.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 2
+ },
+ {
+  "id": "moci-143-2026",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/13f38_13f389d1.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 2
+ },
+ {
+  "id": "pai-imported-conformity",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://ksm.pai.gov.kw/sites/cm/ar/Pages/ImportedConformity.aspx",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 10
+ },
+ {
+  "id": "pai-tabeq",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://ksm.pai.gov.kw/Documents/Temporary_Release_NonVehicle.pdf",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 6
+ },
+ {
+  "id": "epa-chem-release",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://epa.gov.kw/IndustrialDept/ChemicalSection",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 5
  }
 ]
