@@ -16,6 +16,8 @@ import { RELEASED, whereNow } from "@core/desk-card";
 import { ACTS } from "@core/workflow/acts";
 import { papersPage, verifyingBanner } from "@core/papers-page";
 import { verifyingWords } from "@core/kyb";
+import { settingsPage } from "@core/settings-page";
+import { seatWords } from "@core/org-words";
 import type { ChecklistItem, Org, Shipment, State } from "@core/types";
 
 // The formulas the screens draw by that only the screens call: each pinned here on its own, so the core lane reaches every
@@ -213,6 +215,17 @@ describe("a company's papers page (papers-page.ts papersPage), for every example
     // (with no banner, on a page outside its own workspace's, the card says the status and what to do itself)
     expect(papersPage(s2, o, undefined, now).verified?.title.en).toBe(banner.title.en);
     expect(papersPage(s2, o, undefined, now).verified?.line.en).toContain(banner.banner.en);
+  });
+  it("a supplier's papers read no broker or shipment of its own; its part has one name, the header's (audit t1-33)", () => {
+    const sup = Object.values(st.orgs).find((o) => o.kind === "trading" && o.profile === "exporter")!;
+    const pg = papersPage(st, sup, "trade", now);
+    expect(pg.sub.en).not.toMatch(/broker|Every shipment/);
+    const imp = Object.values(st.orgs).find((o) => o.kind === "trading" && o.profile === "importer")!;
+    expect(papersPage(st, imp, "trade", now).sub.en).toMatch(/your broker/);
+    for (const o of [sup, imp]) {
+      const header = seatWords({ ws: "trade", org: { ...o, verified: "pending" }, person: {} } as never);
+      expect(settingsPage(o).rows.find((r) => r.key === "profile")?.value).toEqual(header);
+    }
   });
   it("a paper past its day is expired, one without a day never expires", () => {
     const o = Object.values(st.orgs).find((x) => papersPage(st, x, "trade", now).papers.some((p) => !p.data.fileless))!;

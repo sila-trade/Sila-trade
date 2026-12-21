@@ -403,3 +403,12 @@ describe("where a person chooses to work (seats-page.ts)", () => {
     expect(inv.invitations?.cards[0].act.en).toBe("Accept the invitation and open");
   });
 });
+
+describe("a count is its list's (audit t1-11)", () => {
+  it("finishing registering: the papers card counts the papers it lists, never the ones left beside all of them", () => {
+    const src = web("components/sila/finish-registering.tsx");
+    const listed = /\{(\w+)\.map\(\(t\) =>/.exec(src)?.[1];
+    expect(listed).toBe("all");
+    expect(src).toMatch(new RegExp(`yourCompanySPapers\\)\\} count=\\{${listed}\\.length\\}`));
+  });
+});

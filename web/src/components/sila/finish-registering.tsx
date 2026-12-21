@@ -24,6 +24,7 @@ export function FinishRegistering({ me }: { me: Me }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const [adding, setAdding] = useState<DocType | null>(null);
+  // (the count is its list's, every paper, each marked added or to add: never the ones left beside all four; audit t1-11)
   const all = papersFor(me.org);
   const missing = papersMissing(me.st, me.org.id);
   const first = all.find((t) => missing.includes(t));
@@ -32,7 +33,7 @@ export function FinishRegistering({ me }: { me: Me }) {
       <PageHeader title={say(A_FINISH_REGISTERING_UI.finishRegistering)}
         sub={say(papersOnceWords(me.org.kind, L(me.org.name)))} />
       <Card>
-        <CardHeader title={say(A_FINISH_REGISTERING_UI.yourCompanySPapers)} count={missing.length || undefined} sub={say(A_FINISH_REGISTERING_UI.silaSReviewerChecksEach)} />
+        <CardHeader title={say(A_FINISH_REGISTERING_UI.yourCompanySPapers)} count={all.length} sub={say(A_FINISH_REGISTERING_UI.silaSReviewerChecksEach)} />
         <ul className="divide-y divide-line">
           {all.map((t) => {
             const p = me.st.papers.find((x) => x.org === me.org.id && x.type === t);

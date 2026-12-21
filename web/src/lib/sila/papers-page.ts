@@ -47,7 +47,9 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
   const used = st.shipments.filter((s) => s.importer === o.id && !isCancelled(s)).length;
   return {
     title: broker ? b("Office papers", "أوراق المكتب") : b("Company papers", "أوراق الشركة"),
-    sub: titles ? (why === "ebl" ? b("Sila verifies your company from them: an eBL passes only between verified companies.", "توثّق صلة شركتكم منها: لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة.")
+    // (the importer's words for an importer only: a supplier that took an account has no broker using its papers on every
+    // shipment, so it reads the words of the other companies that keep papers here; audit t1-33)
+    sub: titles || (o.kind === "trading" && o.profile !== "importer") ? (why === "ebl" ? b("Sila verifies your company from them: an eBL passes only between verified companies.", "توثّق صلة شركتكم منها: لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة.")
       : b("Kept on your account, given when a file needs them.", "تُحفظ في حسابكم، وتُقدَّم حين يحتاجها ملف.")) : broker ? b("Given when you registered. Sila checks them to verify your office, and tells you before anything expires.", "قُدّمت عند تسجيلكم. تتحقق منها صلة لتوثيق مكتبكم، وتنبّهكم قبل انتهاء أي منها.")
       : b("Given when you registered. Every shipment, your broker and customs use them from here. You're told before anything expires.", "قُدّمت عند تسجيلكم. تستخدمها كل شحنة ومخلّصكم والجمارك من هنا، وتُنبَّهون قبل انتهاء أي منها."),
     papers: papers.map((p) => {
