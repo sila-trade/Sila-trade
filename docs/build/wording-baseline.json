@@ -1,9 +1,9 @@
 {
  "note": "Texts in the rules core that still name a port, airport, flight or sailing themselves, sentences it still composes by hand rather than from the message catalogue, words written in its sentence code, and catalogue messages moved in as code wrote them (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts with typed values.",
  "placed": {
-  "total": 136,
+  "total": 135,
   "files": {
-   "web/src/lib/sila/msg-catalogue.ts": 59,
+   "web/src/lib/sila/msg-catalogue.ts": 58,
    "web/src/lib/sila/guide.ts": 23,
    "web/src/lib/sila/library.ts": 12,
    "web/src/lib/sila/bill-ui.ts": 10,
