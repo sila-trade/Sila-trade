@@ -2854,7 +2854,7 @@ function moveOnce(): boolean {
   if (pace === "details-changed" && !turned && started) {
     taking("sila", `corrects ${owns(nm(s.exporter))} name; ${nm(imp)} updates its contact, its customs code and a person's own e-mail`, () => {
       COMMANDS.editOrg(st, actor("sila"), s.exporter, { name: `${st.orgs[s.exporter].name.en} Ltd`, email: st.orgs[s.exporter].email });
-      COMMANDS.setContact(st, actor(imp), "trade@gulfhorizon.example.com"); COMMANDS.setCustomsCode(st, actor(imp), "KW-IMP-77120"); COMMANDS.setOwnEmail(st, actor(imp), "fatima.m@gulfhorizon.example.com");
+      COMMANDS.setContact(st, actor(imp), "trade@gulfhorizon.example.com"); COMMANDS.setCustomsCode(st, actor(imp), "77120"); COMMANDS.setOwnEmail(st, actor(imp), "fatima.m@gulfhorizon.example.com");
     });
     return true;
   }
