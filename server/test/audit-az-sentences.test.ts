@@ -36,7 +36,7 @@ describe("t2-15: a brokerage's empty client list says how clients come in", () =
 describe("ws3-21: the supplier's acceptance has one name in the mail and on the screens", () => {
   it("\"accepted the order\" in both, never \"the purchase order\" in the mail alone", () => {
     const sup = { org: { org: "ningbo" } };
-    const mail = renderBi(msg("plan.order.accept", { form: { key: "done" }, org: sup.org, doc: { docType: "PO" }, owner: { org: "gulf", owns: true }, buyer: { org: "gulf" } }), { st });
+    const mail = renderBi(msg("plan.order.accept", { form: { key: "done" }, org: sup.org, owner: { org: "gulf", owns: true }, buyer: { org: "gulf" } }), { st });
     const screen = renderBi(msg("title.answerOrder.1", { sup: sup.org }), { st });
     expect(mail).toEqual(screen);
     expect(mail.en).not.toMatch(/purchase order/i);
