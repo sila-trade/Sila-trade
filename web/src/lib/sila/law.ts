@@ -164,12 +164,21 @@ export const authority = (o?: { id: string; agencies?: number[] }) => authorityO
 export const numbersOf = (id: string) => [...(BODY[id as BodyId]?.kgac ?? []), ...BODIES.filter((x) => x.parent === id).flatMap((x) => x.kgac ?? [])];
 /**
  * The bodies that act on a file before the goods arrive, each a desk on Sila, with the tariff's numbers its desk answers
- * for (docs/build/STAGE-B-PLAN.md §2). A body's other numbers mark a licence the importer brings (the Ministry of
- * Health's for public-health pesticides and radiation, the Environment Public Authority's for ozone and waste): an
- * approval on the trader's file, not a file for the desk. Every other body the tariff names acts through the trader's
- * file: an approval before shipping, a ban, or a step once the goods are here.
+ * for (docs/build/STAGE-B-PLAN.md §2): every number of the authority and its departments. The Ministry of Health's desk
+ * sees the public-health pesticide (37) and radiation (38) lines as well as the medicines (4, 29); the Environment
+ * Public Authority's the ozone (31) and waste (32) lines as well as the chemicals (30) (decision 16, audit t6-04: a
+ * licence row counted as the body's while its desk never saw the file). Every other body the tariff names acts through
+ * the trader's file: an approval before shipping, a ban, or a step once the goods are here.
  */
-export const DESKS: Record<string, number[]> = { pafn: [2], paaf: [1, 24, 26], pai: [5, 51, 52, 53], moh: [4, 29], epa: [30], citra: [28] };
+const DESK_BODIES = ["pafn", "paaf", "pai", "moh", "epa", "citra"] as const;
+export const DESKS: Record<string, number[]> = Object.fromEntries(DESK_BODIES.map((id) => [id, numbersOf(id)]));
+/** The desk a body's work reaches: its authority's, where that authority has a desk on Sila. */
+export const deskFor = (id: string): string | undefined => { const a = authorityOf(id); return DESKS[a] ? a : undefined; };
+/**
+ * The desks a tariff line reaches, by its agency numbers: the one answer to "whose desk sees these goods", which the
+ * desks (agency.ts agencyLines), the deciders and the checklist (gov.ts itemOnSila) all read (audit t6-04).
+ */
+export const desksOf = (numbers: number[]): string[] => [...new Set(numbers.map((n) => BODY_BY_KGAC[n]).filter((x): x is BodyId => !!x).map(deskFor).filter((x): x is string => !!x))];
 /** The bodies Sila can put on the platform as agencies: the desks. */
 export const AGENCY_BODIES = BODIES.filter((x) => !!DESKS[x.id]);
 /** The authorities the tariff's agency numbers stand for, each once. */

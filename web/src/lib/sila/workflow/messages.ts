@@ -6,7 +6,7 @@ import { eblConcerns } from "../bills";
 import { isRequested, rowDocId } from "../rows";
 import { fileCompanies } from "../file-companies";
 import { agenciesOf } from "../agency";
-import { authority, numbersOf } from "../law";
+import { authority, desksOf } from "../law";
 
 // What Sila tells the parties as a file runs, checked as each step's notices and e-mails go (docs/build/TRADE-FLOWS.md
 // says who takes part in each step): each goes once, only to a company with a part in the file, never as a per-file
@@ -20,8 +20,7 @@ export function partOf(st: Pick<State, "orgs" | "docs">, s: Shipment, org: strin
   // (an agency, where the file's goods reach it: its numbers on a line or an approval asked, as customs sends it the
   // file; never any agency on any file: audit CR9-011)
   if (o.kind === "agency") {
-    const ns = o.agencies?.length ? o.agencies : numbersOf(authority(o));
-    return agenciesOf(st, s).some((n) => ns.includes(n));
+    return desksOf(agenciesOf(st, s)).includes(authority(o));
   }
   return fileCompanies(s).includes(org)
     || docsOn(s).some((d) => eblConcerns(st.docs[d], org))

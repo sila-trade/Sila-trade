@@ -122,6 +122,25 @@ describe("across the whole tariff, each rule asks on the goods its law covers", 
     expect(epa.some((l) => l.code.startsWith("841810") && has(l, 31))).toBe(true);
   });
 
+  it("the safety data sheet: the chemical release's lines (30) alone, never scrap, waste paper or aluminium waste (audit t6-05)", () => {
+    const sds = hits("G-SDS");
+    expect(sds.every((l) => has(l, 30))).toBe(true);
+    const asks = (code: string) => sds.some((l) => l.code === code);
+    expect(asks("290511000000")).toBe(true);
+    for (const code of ["720410000000", "470710000005", "760200000001"]) expect(asks(code), code).toBe(false);
+    // the waste lines keep the authority's approval (Law 42/2014 Arts. 25, 27)
+    expect(hits("G-CHEM").some((l) => l.code === "720410000000")).toBe(true);
+  });
+
+  it("halal: required on meat; on soups and stuffed pasta, asked as a question at opening (audit t6-15)", () => {
+    const halal = hits("G-HALAL"), maybe = hits("G-HALAL-ANIMAL");
+    expect(halal.some((l) => l.code === "020130000000")).toBe(true);
+    expect(halal.some((l) => l.code.startsWith("2104") || l.code.startsWith("190220"))).toBe(false);
+    expect(maybe.length).toBeGreaterThan(0);
+    expect(maybe.every((l) => l.code.startsWith("2104") || l.code.startsWith("190220"))).toBe(true);
+    expect(goods.find((r) => r.id === "G-HALAL-ANIMAL")?.optional?.en).toMatch(/meat, fats or other ingredients of animal origin/);
+  });
+
   it("temperature records: chilled and frozen food only", () => {
     const temp = hits("G-TEMP");
     expect(temp.every((l) => has(l, 2) && onList(COLD_CHAIN, l.code))).toBe(true);
@@ -207,6 +226,14 @@ describe("a file's checklist from its goods and choices", () => {
   it("fire-safety goods the Fire Force alone releases: no EPA approval", () => {
     const kff = LINES.find((l) => l.agencies.length === 1 && l.agencies[0] === 14)!;
     expect(types(open([kff.code], { country: "CN" }))).not.toContain("CHEM");
+  });
+
+  it("soup: no halal certificate unless the importer says at opening it is made with animal ingredients; beef always", () => {
+    expect(types(open(["210410000000"], { country: "TR" }))).not.toContain("HALAL");
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "TR", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["210410000000"], share: true, broker: "mirqab", payment: "open", asked: ["G-HALAL-ANIMAL"] }) as string;
+    expect(types(st.shipments.find((s) => s.id === id)!)).toContain("HALAL");
+    expect(types(open(["020130000000"], { country: "AU" }))).toContain("HALAL");
   });
 
   it("ground red pepper: the Sudan-dye certificate (a certificate of analysis); medicines: the certificate of analysis", () => {

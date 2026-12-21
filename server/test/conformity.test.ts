@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalAll, arrivalOf, documentChecks, GROUPS, groupFor, groupsOn, testsOwedCount, testsRows } from "@core/conformity";
+import { acceptedFor, arrivalAll, arrivalOf, documentChecks, GROUPS, groupFor, groupsOn, testsOwedCount, testsRows } from "@core/conformity";
 import { hasShort, testShort } from "@core/regulation/tests";
 import { suggestPath } from "@core/agency";
 import { agencyFilePage, agencyRowCard } from "@core/agency-page";
@@ -34,6 +34,37 @@ describe("the groups", () => {
     expect(groupFor("pai", "732111000000")?.id).toBe("kucas");
     expect(groupFor("customs", "091030100000")).toBeUndefined();
     expect(groupsOn("pafn", [line("091030100000"), line("090421000000"), line("200989110000")]).map((x) => [x.group.id, x.lines.length])).toEqual([["spices", 2], ["syrups", 1]]);
+  });
+
+  it("juices, molasses, sugars and food preparations each by their own lines (audit t6-06)", () => {
+    const apple = groupFor("pafn", "200971100000")!;
+    expect(apple.id).toBe("juices");
+    expect(apple.tests.map((t) => t.what.en)).toEqual(expect.arrayContaining(["Pesticide residues", "Patulin, in apple juice"]));
+    expect(groupFor("pafn", "200911100000")?.id).toBe("juices");
+    expect(groupFor("pafn", "200989110000")?.id).toBe("syrups");
+    expect(groupFor("pafn", "200989700000")?.id).toBe("syrups");
+    expect(groupFor("pafn", "170310000000")?.id).toBe("syrups");
+    expect(groupFor("pafn", "170211000000")?.id).toBe("food");
+    expect(groupFor("pafn", "210610000000")?.id).toBe("food");
+  });
+
+  it("the commonest goods in a named group with their standards' tests, not the general rules (audit t7-09)", () => {
+    expect(groupFor("pafn", "100630000000")?.id).toBe("cereals");
+    expect(groupFor("pafn", "150920000000")?.id).toBe("oils");
+    expect(groupFor("pafn", "220210120000")?.id).toBe("drinks");
+    expect(groupFor("pai", "851713000000")?.id).toBe("ict");
+    expect(groupFor("pai", "847130000002")?.id).toBe("ict");
+    expect(groupFor("pai", "851713000000")!.tests.map((t) => t.basis)).toEqual(["IEC 62368-1", "CISPR 32 · CISPR 35"]);
+  });
+
+  it("a body's own law group says what Kuwait accepts: the documents its requirements ask of the goods (audit t7-04)", () => {
+    loadTariffFile(tariffPath());
+    const sample: Record<string, string> = { "live-animals": "010410100001", germplasm: "040711000000", feed: "230910000000", plants: "070310110001",
+      medicines: "300490110001", "health-products": "330300100001", devices: "901811000000", chemicals: "281511000000", telecom: "851762200004" };
+    for (const g of GROUPS.filter((x) => x.scheme === "law" && sample[x.id])) {
+      expect(acceptedFor(g, [line(sample[g.id])]).length, g.id).toBeGreaterThan(0);
+    }
+    expect(acceptedFor(groupFor("epa", "281511000000")!, [line("281511000000")]).map((x) => x.en)).toEqual(expect.arrayContaining(["Safety data sheet (SDS)"]));
   });
 
   it("gives every test its basis, every check and test both languages, every group a source", () => {
