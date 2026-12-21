@@ -71,7 +71,16 @@ gaps surfaced as well as bugs:
 2. **Reading first:** t6 (the legal database) starts alone, because its tables feed t7. Its tariff pass on the owner's
    computer runs in the background through the rest.
 3. **On Test, five at a time:** t1 to t5 (the flows), then t7 (goods by goods and the values) once t6's expected tables
-   are out. Never more than five agents on Test at once (Test's server, the Gmail budget of about 500 e-mails a day).
+   are out.
+   **How the tests are shown to customs and the agencies (t7, first of its jobs; the owner: "now it's completely non
+   user friendly").** For a sample file per desk, screenshot exactly what the officer sees today: the desk's file page,
+   its details panel, customs' view at the post, in English and Arabic, desktop and phone. Judge it as an officer at a
+   busy post would: can they tell in ten seconds which goods need which test, what to sample and how much, what must be
+   in before release, and what the law is (on demand, not in the way)? Then write the screen as it should be, in the
+   design rules of CLAUDE.md (where things stand and the one thing to do first; one line per goods line with its tests;
+   the trade's own test names; standards and articles behind a click; finished items collapsed), as a short spec with a
+   drawn mock-up per desk and for customs, from the same data (`regulation/tests.ts`, `conformity.ts`). It goes to the
+   owner as the first proposal of the run; the lead builds it once the owner says yes. Never more than five agents on Test at once (Test's server, the Gmail budget of about 500 e-mails a day).
 4. **Volume:** t8 on Test at a quiet hour, within the steps above, then on the local copy.
 5. **The verifier** reproduces every blocking and major finding; the lead fixes what needs no decision, re-runs the
    affected steps, and writes one report: each area of SHIP-READY.md ready or not, the bugs, the gaps, the owner's
@@ -144,10 +153,12 @@ note the consignee flags Sila rightly raises. Dates in old packs may have passed
 certificate has expired.
 
 ## Before the run (the lead)
-- Fresh packs for each workstream (`scripts/packs/kit.cjs`): its own company names, CRs and licences, and dates that
-  haven't passed, so nothing collides with the companies already on Test (Humoud, Nour, Vas) and no credit has expired.
-- PAAF, MOH, EPA and CITRA opened on Test by Sila's admin (admin/organisations), each with an officer, so all six
-  desks are on Test.
+- Each workstream makes its own fresh packs first (`scripts/packs/kit.cjs`): its own company names, CRs and licences,
+  and dates that haven't passed, so nothing collides with the companies already on Test (Humoud, Nour, Vas) and no
+  credit has expired.
+- PAAF, MOH, EPA and CITRA opened on Test (t7's first job, as Sila's admin through the demo account's staff seat:
+  admin/organisations, "Add a government agency", then an officer each with a real inbox), so all six desks are on
+  Test.
 - The owner's computer connected (Remote Control) for customs' HS search and the Gazette, which answer only from Kuwait.
 - The local copy up for t8: the second server on :8095 with `sila_load_test`, never `sila_manual`.
 - After the run: the audit's companies on Test listed, for the owner to keep or remove.
