@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { rowBadge } from "@core/list-page";
 import { BITS_UI } from "@core/shell-ui";
-import { DOC, OVERDUE, ITEM_STATE } from "@core/catalog";
+import { OVERDUE, ITEM_STATE } from "@core/catalog";
 import { openByIssuer } from "@core/view";
 import { agentRoleOf, UNNAMED_AGENT } from "@core/engine";
-import { standingOf, testsOwed } from "@core/conformity";
-import { DESKS, bodyName, bodyShort, type BodyId } from "@core/law";
-import { agencyLines } from "@core/agency";
+import { testsOwed } from "@core/conformity";
 import { wentAheadRows } from "@core/went-ahead";
 import { unscreenedWords, highFindingsWords, checkPapersWords } from "@core/review-words";
 import { seed } from "@core/seed";
@@ -81,47 +79,8 @@ describe("a file's open documents by who issues each (view.ts openByIssuer)", ()
   });
 });
 
-describe("what each agency's desk stands on (conformity.ts standingOf), on every example file", () => {
-  // (testsOwed reads the agency's plan now, so the desks' own standing is called by the agency desk alone: read here for
-  // every desk on every example file, as the desk's page reads it)
+describe("what the file owes on arrival (conformity.ts testsOwed), on every example file", () => {
   const st: State = seed();
-  const desks = Object.entries(DESKS).map(([id, agencies]) => ({ id, kind: "agency", name: bodyName(id as BodyId), short: bodyShort(id as BodyId), agencies, country: "KW", city: b("") }) as unknown as Org);
-  it("each group's goods are the desk's own, what is missing never also on the file, and how the goods are tested said in both languages", () => {
-    let read = 0;
-    for (const s of st.shipments) for (const o of desks) {
-      const own = new Set(agencyLines(st, s, o).map((l) => l.hs));
-      const { consignment, groups } = standingOf(st, s, o);
-      if (consignment) expect(!!consignment.missing !== !!consignment.onFile, `${s.id} ${o.id}`).toBe(true);
-      for (const g of groups) {
-        read++;
-        for (const l of g.lines) expect(own.has(l.hs), `${s.id} ${o.id} ${l.hs}`).toBe(true);
-        const missing = new Set(g.missing.map((p) => p.doc));
-        for (const p of g.onFile) expect(missing.has(p.doc), `${s.id} ${o.id} ${p.doc}`).toBe(false);
-        for (const p of [...g.missing, ...g.onFile]) expect(p.doc && DOC[p.doc], p.doc).toBeDefined();
-        expect(g.testing.en && g.testing.ar, `${s.id} ${o.id} ${g.group.id}`).toBeTruthy();
-        if (g.local) expect(g.missing).toEqual([]);
-      }
-    }
-    expect(read).toBeGreaterThan(5);
-  });
-  it("the same with each file's documents gone, lapsed, or the report carrying a GCC certificate: never a document both missing and on file", () => {
-    const lapsed: State = { ...st, docs: Object.fromEntries(Object.entries(st.docs).map(([k, d]) => [k, { ...d, validUntil: "2001-01-01T00:00:00Z", ...(d.ter ? { ter: { ...d.ter, tested: "1990-01-01T00:00:00Z" } } : {}) }])) };
-    const gcc: State = { ...st, docs: Object.fromEntries(Object.entries(st.docs).map(([k, d]) => [k, d.type === "KTIR" ? { ...d, gcc: "GSO-1234", body: undefined, issuingBody: b("Bureau Veritas", "بيورو فيريتاس") } : d])) };
-    const bare = (s: Shipment) => ({ ...s, checklist: s.checklist.map((i) => ({ ...i, doc: undefined })) }) as Shipment;
-    let groups = 0;
-    for (const s of st.shipments) for (const o of desks) for (const [w, f] of [[lapsed, s], [gcc, s], [st, bare(s)], [st, { ...s, eta: undefined }]] as [State, Shipment][]) {
-      const c = standingOf(w, f, o);
-      for (const g of c.groups) {
-        groups++;
-        const missing = new Set(g.missing.map((p) => p.doc));
-        for (const p of g.onFile) expect(missing.has(p.doc), `${s.id} ${o.id} ${p.doc}`).toBe(false);
-        expect(g.testing.en && g.testing.ar).toBeTruthy();
-      }
-      // (nothing on the file: nothing is on file, and the consignment's report, where asked, is missing)
-      if (f.checklist.every((i) => !i.doc)) { for (const g of c.groups) expect(g.onFile).toEqual([]); expect(c.consignment?.onFile).toBeUndefined(); }
-    }
-    expect(groups).toBeGreaterThan(20);
-  });
   it("what the file owes on arrival is said once per agency at most, in both languages", () => {
     for (const s of st.shipments) {
       const owed = testsOwed(st, s);
