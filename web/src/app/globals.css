@@ -459,7 +459,7 @@ html[lang="ar"] .site-page {
   .sea-band { border-radius: 24px; }
   .sea-veil,
   [dir="rtl"] .sea-veil {
-    background: linear-gradient(180deg, rgb(245 248 252 / 0.84) 0%, rgb(245 248 252 / 0.68) 44%, rgb(245 248 252 / 0.18) 62%, rgb(245 248 252 / 0) 76%);
+    background: linear-gradient(180deg, rgb(245 248 252 / 0.66) 0%, rgb(245 248 252 / 0.5) 38%, rgb(245 248 252 / 0.12) 58%, rgb(245 248 252 / 0) 72%);
   }
 }
 
@@ -535,8 +535,7 @@ html[lang="ar"] .site-page {
 }
 @media (max-width: 639px) {
   /* the full width of the screen: no strip of page beside it (the owner, 21 December: "cutting ugly on the sides") */
-  .sea-band { margin: 0; border-radius: 0 0 26px 26px; }
-  .sea-band.sea-end { border-radius: 26px 26px 0 0; }
+  .sea-band { margin: 0; border-radius: 0; }
   .sea-band::after { box-shadow: none; }
   .site-page {
     --text-lead: 16px;

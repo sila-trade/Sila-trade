@@ -9,8 +9,8 @@ import { SolutionPage } from "@/components/site/solution";
  * it lands, the tests the law requires for each product, inspectors' time where the risk is. Sila never checks a
  * certificate on the agency's behalf: the agency decides. Every visual is a computer screen of the agency's own (its
  * week of arrivals, a file under its own measure, a file with a document problem), cropped to what proves the line.
- * The measure on the turmeric file is the example scenario's (lib/sila/seed.ts: entered by PAFN's demo account), so the
- * page shows it as the agency's own measure, never as a law. "Today" is as the research found it (research/06 §4:
+ * Every test shown comes from the corpus the product applies (lib/sila/regulation/tests.ts: the Gulf standards for tyres);
+ * no test made up for the example (the owner, 22 December), so the example scenario's own measure is not shown. "Today" is as the research found it (research/06 §4:
  * agencies see regulated goods only when declared; permits cause delays).
  */
 export default function Agencies() {
@@ -39,10 +39,10 @@ export default function Agencies() {
           tx("The week's arrivals show the inspection and lab samples each needs, so inspectors and labs are scheduled in advance.", "تُظهر شحنات الأسبوع القادمة ما تحتاجه كل منها من معاينة وعينات للمختبر، فيُجدوَل المفتشون والمختبرات مسبقاً.", "По прибывающим за неделю поставкам видно, какой досмотр и пробы нужны каждой, и инспекторы и лаборатории планируются заранее.")],
       ]}
       values={[
-        { scene: "agency-food", title: tx("Your measures applied to every file", "إجراءاتكم مطبّقة على كل ملف", "Ваши меры применяются к каждому досье"),
-          line: tx("A precautionary measure you set, such as sampling a product from one country for a hazard, applies to every new file it covers, with its reference, and the supplier's past refusals show beside it.",
-            "يُطبَّق كل إجراء احترازي تحددونه، كسحب عينات من منتج قادم من بلد معيّن لخطر محدد، على كل ملف جديد يشمله، مع مرجعه، وتظهر بجانبه حالات الرفض السابقة للمورد.",
-            "Предупредительная мера, которую вы задали, например отбор проб товара из одной страны на определённую опасность, применяется к каждому новому досье с её номером, а прежние отказы поставщику видны рядом.") },
+        { scene: "agency-tests", title: tx("The tests the law requires, on every file", "الاختبارات التي يشترطها القانون في كل ملف", "Испытания, которых требует закон, в каждом досье"),
+          line: tx("Each product's required tests and the standards they come from, on the file before the goods arrive: here the tests the Gulf standards set for new tyres.",
+            "الاختبارات المطلوبة لكل منتج والمواصفات التي تستند إليها، في الملف قبل وصول البضاعة: هنا الاختبارات التي تفرضها المواصفات الخليجية على الإطارات الجديدة.",
+            "Нужные испытания по каждому товару и стандарты, на которых они основаны, в досье до прибытия: здесь испытания, которые стандарты ССАГПЗ устанавливают для новых шин.") },
         { scene: "agency-file", title: tx("Document problems found before arrival", "مشكلات المستندات تُكتشف قبل الوصول", "Проблемы с документами до прибытия"),
           line: tx("A missing certificate, or a report already used for another shipment, shows on the file while the importer can still put it right, not when the goods are at the port.",
             "تظهر في الملف أي شهادة ناقصة أو تقرير سبق استخدامه لشحنة أخرى، والمستورد لا يزال قادراً على التصحيح، لا حين تكون البضاعة في الميناء.",
