@@ -1,4 +1,4 @@
-import { formType } from "./doc-fields";
+import { formType, keptTotals } from "./doc-fields";
 import { arrivalDayOf } from "./arrival";
 import { kwDay, kwDays, roundTo, sentences, validYearsFrom } from "../format";
 import { BULK_SEA, carriageName, carriageOf, termOf } from "./mode-words";
@@ -1500,6 +1500,10 @@ function applyEntered(doc: Doc, e?: Entered) {
     // what a document's lines add up to, where the sender didn't give the totals
     const sum = (k: "value" | "packages" | "grossKg" | "netKg") => Math.round(doc.lines!.reduce((n, l) => n + (Number(l[k]) || 0), 0) * 1000) / 1000;
     if (doc.total === undefined && (doc.type === "INV" || doc.type === "PROFORMA")) doc.total = sum("value");
+    // (totals the form keeps unseen beside the lines, a weight certificate's, are the lines' sums: the lines are what
+    // the sender confirmed, never a figure the reader took from one of them; audit t5-03)
+    const kept = keptTotals(doc.type);
+    for (const k of ["packages", "grossKg", "netKg"] as const) if (kept.includes(k)) doc[k] = sum(k) || undefined;
     doc.packages ??= sum("packages"); doc.grossKg ??= sum("grossKg"); doc.netKg ??= sum("netKg");
   }
 }

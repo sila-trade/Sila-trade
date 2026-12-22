@@ -4,7 +4,7 @@ import { HOME } from "./home";
 import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, PACKAGE_KINDS, paymentOf, POSTS, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, makers, goodsLines, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
+import { agentRoleOf, certifiedWeight, docOf, makers, goodsLines, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
@@ -403,13 +403,16 @@ export function packedLines(st: Pick<State, "docs"> & Partial<Pick<State, "paper
     const p = lotsTotal(lots[i] ?? []);
     if (p) return { packages: p.packages || l.packages || 0, kind: p.kind, netKg: p.netKg ?? l.netKg ?? 0, grossKg: p.grossKg ?? l.grossKg ?? 0 };
     if (!s.bulk) return { packages: l.packages || 0, netKg: l.netKg || 0, grossKg: l.grossKg || 0 };
-    const w = weight?.lines?.[i], one = lines.length === 1;
+    // (one item takes the whole certificate, its totals the lines' sums: a certificate of two lines for one item gave the
+    // item its first line's weight; audit t5-03)
+    const one = lines.length === 1, w = one ? undefined : weight?.lines?.[i];
     const stated = l.qty * (kgPer(l.unit) ?? 0);
-    const netKg = l.netKg || w?.netKg || (one ? weight?.netKg : 0) || stated || 0;
-    const grossKg = l.grossKg || w?.grossKg || (one ? weight?.grossKg || tr?.grossKg : 0) || netKg;
+    const all = one && weight ? certifiedWeight(weight) : undefined;
+    const netKg = l.netKg || w?.netKg || all?.netKg || stated || 0;
+    const grossKg = l.grossKg || w?.grossKg || (one ? all?.grossKg || tr?.grossKg : 0) || netKg;
     // (bagged cargo on a charter: the packages the weight certificate or the charter party bill states, where either
     // states any; in bulk, none: the owner, OD-80)
-    const packages = l.packages || w?.packages || (one ? weight?.packages || tr?.packages : 0) || 0;
+    const packages = l.packages || w?.packages || (one ? all?.packages || tr?.packages : 0) || 0;
     return { packages, netKg, grossKg };
   });
   const sum = (k: "packages" | "netKg" | "grossKg") => out.reduce((a, x) => a + (x[k] || 0), 0);

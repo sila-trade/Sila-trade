@@ -1755,7 +1755,14 @@ export function repairAdded(st: Pick<State, "docs">, s: Shipment): number | unde
  */
 // what a document doesn't state (0) is neither a match nor a difference
 // (a weight certificate's draft survey gives the net weight of goods in bulk, which have no tare: its weight either way)
-const kgOf = (d: Doc) => d.grossKg || (d.type === "WEIGHT" ? d.netKg ?? 0 : 0) || 0, pkOf = (d: Doc) => d.packages ?? 0;
+// (a weight certificate's figures are its lines', which its sender confirmed: totals kept from before were the reader's,
+// once its first line's; audit t5-03)
+const lineSum = (d: Pick<Doc, "lines">, k: "grossKg" | "netKg" | "packages") => (d.lines ?? []).reduce((n, l) => n + (Number(l[k]) || 0), 0);
+/** A weight certificate's figures: its lines' sums where it has lines, else its own totals. */
+export const certifiedWeight = (d: Pick<Doc, "lines" | "packages" | "grossKg" | "netKg">) => d.lines?.length
+  ? { packages: lineSum(d, "packages"), grossKg: lineSum(d, "grossKg"), netKg: lineSum(d, "netKg") } : { packages: d.packages ?? 0, grossKg: d.grossKg ?? 0, netKg: d.netKg ?? 0 };
+const kgOf = (d: Doc) => d.type === "WEIGHT" ? certifiedWeight(d).grossKg || certifiedWeight(d).netKg : d.grossKg || 0;
+const pkOf = (d: Doc) => d.type === "WEIGHT" ? certifiedWeight(d).packages : d.packages ?? 0;
 // weights agree when they differ only by rounding to the whole kilogram (ICC DOCDEX 241 took 1,627.7 kg and 1,627 kg as
 // one weight; UCP 600 Art. 14(d): data need not be identical, only not conflict); packages exactly
 const kgAgree = (x: number, y: number) => Math.abs(x - y) < 1;
