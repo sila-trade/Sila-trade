@@ -1,5 +1,5 @@
 "use client";
-import { FileOutput, Truck, Users } from "lucide-react";
+import { PhoneOff, Truck, Users } from "lucide-react";
 import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
@@ -12,8 +12,8 @@ export default function Logistics() {
   const tx = useTx();
   return (
     <SolutionPage scene="home-forwarder"
-      title={tx("Your clients' shipments on one screen, without re-keying", "شحنات عملائكم على شاشة واحدة، دون إعادة إدخال", "Поставки клиентов на одном экране, без повторного ввода")}
-      sub={tx("Submit each transport document once, and every party sees it in the client's file.", "ارفعوا كل مستند نقل مرة واحدة، ويراه كل الأطراف في ملف العميل.", "Загрузите транспортный документ один раз, и все стороны видят его в досье клиента.")}
+      title={tx("Move more freight with the same team", "شحنات أكثر بالفريق نفسه", "Больше грузов тем же составом")}
+      sub={tx("Each document submitted once and checked as it arrives, so clients' shipments clear on time without the calls.", "كل مستند يُرفع مرة واحدة ويُفحص فور وصوله، فتُخلَّص شحنات العملاء في موعدها دون اتصالات.", "Каждый документ загружается один раз и проверяется при поступлении, и поставки клиентов оформляются вовремя без звонков.")}
       action={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       compare={[
         [tx("Shipment data is re-keyed for every client and every border.", "تُعاد كتابة بيانات الشحنة لكل عميل ولكل منفذ.", "Данные поставки перепечатывают для каждого клиента и каждой границы."),
@@ -27,20 +27,18 @@ export default function Logistics() {
           tx("The agent issues the delivery order into the file, against the bill of lading surrendered there.", "يصدر الوكيل إذن التسليم في الملف مقابل سند الشحن المسلَّم فيه.", "Агент выпускает распоряжение о выдаче в досье против сданного там коносамента.")],
       ]}
       values={[
-        { scene: "shipments-forwarder", title: tx("Every client's shipments from one screen", "شحنات كل العملاء من شاشة واحدة", "Поставки всех клиентов с одного экрана"),
-          line: tx("By stage and next action, by sea, air and land.", "بحسب المرحلة والإجراء التالي، بحراً وجواً وبراً.", "По этапам и следующим действиям, морем, воздухом и по суше.") },
-        { scene: "ebl", title: tx("The bill of lading in the client's file", "سند الشحن في ملف العميل", "Коносамент в досье клиента"),
-          line: tx("Issue it from the file once the shipper approves the draft, on paper, as a sea waybill or as an eBL, and the delivery order follows in the same file.",
-            "أصدروه من الملف بعد موافقة الشاحن على المسودة، ورقياً أو بوليصة شحن بحرية أو سند شحن إلكترونياً، ويتبعه إذن التسليم في الملف نفسه.",
-            "Выпускайте его из досье после согласования проекта с отправителем, на бумаге, как морскую накладную или электронный коносамент, а распоряжение о выдаче приходит в то же досье.") },
+        { scene: "shipments-forwarder", title: tx("Every client's shipment and what it needs", "كل شحنة لكل عميل وما تحتاجه", "Каждая поставка клиента и что ей нужно"),
+          line: tx("By stage and next action, by sea, air and land, on one screen.", "بحسب المرحلة والإجراء التالي، بحراً وجواً وبراً، على شاشة واحدة.", "По этапам и следующим действиям, морем, воздухом и по суше, на одном экране.") },
+        { scene: "ebl", title: tx("The delivery order issued in the file", "إذن التسليم يصدر في الملف", "Распоряжение о выдаче выпускается в досье"),
+          line: tx("The bill of lading is surrendered in the file and the delivery order issued there: no queue and no paper copies.", "يُسلَّم سند الشحن في الملف ويصدر إذن التسليم فيه: لا طوابير ولا نسخ ورقية.", "Коносамент сдаётся в досье, и распоряжение о выдаче выпускается там же: без очередей и бумажных копий.") },
       ]}
       items={[
-        { icon: FileOutput, title: tx("Delivery order in the file", "إذن التسليم في الملف", "Распоряжение о выдаче в досье"),
-          line: tx("The shipping agent issues it in the same file once the goods arrive and the charges are paid.", "يصدره الوكيل الملاحي في الملف نفسه عند وصول البضاعة وسداد الرسوم.", "Морской агент выпускает его в том же досье, когда груз прибыл и сборы оплачены.") },
-        { icon: Truck, title: tx("Any mode of transport", "أي وسيلة نقل", "Любой вид транспорта"),
-          line: tx("Sea, air and land, including customs transit.", "بحراً وجواً وبراً، بما في ذلك العبور الجمركي.", "Море, воздух и суша, включая таможенный транзит.") },
+        { icon: PhoneOff, title: tx("Fewer calls from clients", "اتصالات أقل من العملاء", "Меньше звонков клиентов"),
+          line: tx("Clients and brokers see each shipment's status in the file, so they stop calling to ask.", "يرى العملاء والمخلّصون حالة كل شحنة في الملف، فيتوقفون عن الاتصال للسؤال.", "Клиенты и брокеры видят статус каждой поставки в досье и перестают звонить с вопросами.") },
         { icon: Users, title: tx("New clients through the file", "عملاء جدد عبر الملف", "Новые клиенты через досье"),
           line: tx("Importers name their forwarder and shipping agent on each shipment, and you join its file.", "يختار المستوردون وكيل الشحن والوكيل الملاحي لكل شحنة، فتنضمون إلى ملفها.", "Импортёры указывают экспедитора и морского агента для каждой поставки, и вы подключаетесь к её досье.") },
+        { icon: Truck, title: tx("Any mode of transport", "أي وسيلة نقل", "Любой вид транспорта"),
+          line: tx("Sea, air and land, including customs transit.", "بحراً وجواً وبراً، بما في ذلك العبور الجمركي.", "Море, воздух и суша, включая таможенный транзит.") },
       ]}
       end={{ title: tx("Bring your clients' files into Sila", "انقلوا ملفات عملائكم إلى صلة", "Перенесите досье клиентов в Sila"),
         sub: tx("Tell us which carriers you represent.", "أخبرونا بالناقلين الذين تمثلونهم.", "Расскажите, каких перевозчиков вы представляете.") }} />

@@ -7,6 +7,8 @@ import { SCENES, sceneSrc, type Scene, type SceneId } from "@/lib/scenes";
 /** a still's size: the part of its page the window shows (lib/scenes.ts crop), at twice its pixels; a window's usual
  * shape is 764:440 */
 const sizeOf = (scene: SceneId) => {
+  const parts = (SCENES[scene] as Scene).parts;
+  if (parts) return { w: parts[0][2] * 2, h: parts.reduce((n, p) => n + p[3], 0) * 2 };
   const [, , w = 1092, h] = (SCENES[scene] as Scene).crop ?? [];
   return { w: w * 2, h: (h ?? Math.round((w * 440) / 764)) * 2 };
 };

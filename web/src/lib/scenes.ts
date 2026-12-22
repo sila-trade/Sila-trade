@@ -29,6 +29,9 @@ export type Scene = {
   /** the part a phone shows, where the crop is too wide to read on one (the owner, 22 December: "shit screen format"):
    * the same screen, its main column only, so its text stays legible; left, top, width and height as `crop` */
   pcrop?: [number, number, number, number];
+  /** two or more parts of the page stacked into one still, in place of `crop` (each left, top, width, height; one
+   * width): where a card between them says nothing to the reader */
+  parts?: [number, number, number, number][];
   /** the screen runs on past its window: its foot fades out instead of cutting through a row (the owner, 22 December:
    * "why is this cut off") */
   fade?: true;
@@ -68,6 +71,7 @@ export const SCENES = {
   agency: { title: { en: "An agency before arrival", ar: "جهة حكومية قبل الوصول" }, page: "agency/home", as: PAI, height: 600, crop: [12, 170, 760] },
   "agency-file": { title: { en: "A regulated shipment at an agency", ar: "شحنة خاضعة للرقابة لدى جهة حكومية" }, page: "agency/file", params: { id: "SF-26-0416" }, as: PAI, height: 620, crop: [12, 440, 640, 250] },
   "agency-tests": { title: { en: "The tests KUCAS requires for a shipment's goods, before arrival", ar: "الاختبارات التي يشترطها نظام KUCAS لبضائع شحنة، قبل الوصول" }, page: "agency/file", params: { id: "SF-26-0415" }, hash: "review", as: PAI, height: 620, crop: [12, 452, 860, 222] },
+  "agency-plan": { title: { en: "A regulated shipment before arrival, and the tests its goods need", ar: "شحنة خاضعة للرقابة قبل وصولها والاختبارات التي تحتاجها بضاعتها" }, page: "agency/file", params: { id: "SF-26-0415" }, hash: "review", as: PAI, height: 620, crop: [12, 0, 860, 492], parts: [[12, 0, 860, 262], [12, 444, 860, 230]] },
   "agency-goods": { title: { en: "The goods an agency releases, and the route the law sets for each", ar: "البضائع التي تفرج عنها جهة رقابية والمسار الذي يحدده القانون لكل منها" }, page: "agency/file", params: { id: "SF-26-0416" }, hash: "goods", as: PAI, height: 620, crop: [12, 0, 800, 432] },
   "pack-reuse": { title: { en: "A file at customs: documents also on another file", ar: "ملف لدى الجمارك: مستندات في ملف آخر" }, page: "customs/pack", params: { id: "SF-26-0416" }, hash: "checks", as: CUSTOMS, height: 620, crop: [24, 284, 1212, 580] },
   "pack-duty": { title: { en: "A file at customs: its value and the duty at stake", ar: "ملف لدى الجمارك: قيمته والرسوم المعرّضة للخطر" }, page: "customs/pack", params: { id: "SF-26-0416" }, hash: "goods", as: CUSTOMS, height: 620, crop: [24, 284, 760, 428] },
@@ -84,7 +88,7 @@ export const SCENES = {
   bankset: { title: { en: "A document set for a bank", ar: "مجموعة مستندات لبنك" }, page: "trade/bank-set", params: { id: "SF-26-0415" }, as: { ws: "trade", org: "siam", person: "p-somchai" }, height: 640, crop: [12, 0, 1256, 500], pcrop: [12, 0, 900, 470] },
   "home-importer": { title: { en: "Importer home", ar: "الرئيسية للمستورد" }, page: "trade/home", as: IMPORTER, height: 700, crop: [12, 0, 1256], pcrop: [12, 0, 840, 560], fade: true },
   "home-forwarder": { title: { en: "Forwarder home", ar: "الرئيسية لوكيل الشحن" }, page: "trade/home", as: FORWARDER, height: 700, crop: [12, 0, 1100, 360], pcrop: [12, 0, 830, 360] },
-  "home-exporter": { title: { en: "Exporter home", ar: "الرئيسية للمصدّر" }, page: "trade/home", as: { ws: "trade", org: "ningbo", person: "p-chen" }, height: 700, crop: [12, 0, 1100, 330] },
+  "home-exporter": { title: { en: "Exporter home", ar: "الرئيسية للمصدّر" }, page: "trade/home", as: { ws: "trade", org: "ningbo", person: "p-chen" }, height: 700, crop: [12, 0, 852, 382] },
   "home-pafn": { title: { en: "Food authority home", ar: "الرئيسية لهيئة الغذاء" }, page: "agency/home", as: { ws: "agency", org: "pafn", person: "p-dana" }, height: 700 },
 } satisfies Record<string, Scene>;
 

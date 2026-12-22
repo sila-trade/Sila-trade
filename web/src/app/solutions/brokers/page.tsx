@@ -1,5 +1,5 @@
 "use client";
-import { FileSignature, UserPlus, Users } from "lucide-react";
+import { FileSignature, MonitorCheck, UserPlus } from "lucide-react";
 import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
@@ -31,22 +31,18 @@ export default function Brokers() {
           tx("Discrepancies are settled before you file, and the check report goes with the declaration.", "تُحسم الاختلافات قبل التقديم، ويرافق تقرير الفحص البيان.", "Расхождения устранены до подачи, а отчёт о проверках идёт вместе с декларацией.")],
       ]}
       values={[
-        { scene: "package", title: tx("Every document checked for you", "كل مستند مفحوص لكم", "Каждый документ проверен за вас"),
-          line: tx("Cross-checks across the file's documents: weights and packages, codes in the tariff, the invoice's sums, transport references, the consignee's licence, origin. The result goes with the declaration as one PDF.",
-            "مطابقة بين مستندات الملف: الأوزان والطرود، والبنود في التعرفة، ومجاميع الفاتورة، ومراجع النقل، ورخصة المرسل إليه، والمنشأ. وترافق النتيجة البيان في ملف PDF واحد.",
-            "Перекрёстные проверки документов досье: вес и места, коды в тарифе, итоги инвойса, транспортные реквизиты, лицензия получателя, происхождение. Результат идёт с декларацией одним PDF.") },
-        { scene: "desk", title: tx("Every client's file on one desk", "ملفات كل العملاء على مكتب واحد", "Досье всех клиентов на одном столе"),
-          line: tx("What needs you, what is ready to declare and what is still collecting, across all your clients.",
-            "ما يحتاجكم، وما هو جاهز للتصريح، وما لا يزال قيد الجمع، عبر كل عملائكم.",
-            "Что требует вашего участия, что готово к декларированию и что ещё собирается, по всем клиентам.") },
+        { scene: "package", title: tx("Declarations right the first time", "بيانات صحيحة من المرة الأولى", "Декларации верны с первого раза"),
+          line: tx("Every document is cross-checked before you file, and the check report goes with the declaration, so fewer come back queried.", "يُطابَق كل مستند مع بقية المستندات قبل التقديم، ويرافق تقرير الفحص البيان، فتقل البيانات التي تعود بالاستفسارات.", "Каждый документ сверен до подачи, а отчёт о проверках идёт с декларацией, поэтому меньше деклараций возвращается с запросами.") },
+        { scene: "desk", title: tx("Your whole client book at a glance", "كل عملائكم في لمحة", "Все клиенты с первого взгляда"),
+          line: tx("Every client's files, sorted by what needs doing next, so nothing slips and each person handles more.", "ملفات كل العملاء مرتّبة بحسب ما يلزم إنجازه، فلا يفوت شيء ويتولّى كل شخص أكثر.", "Досье всех клиентов по тому, что нужно сделать дальше: ничего не упущено, и каждый сотрудник ведёт больше.") },
       ]}
       items={[
-        { icon: UserPlus, title: tx("New clients", "عملاء جدد", "Новые клиенты"),
-          line: tx("Importers in Sila appoint their broker electronically, and you accept or decline each appointment.", "يعيّن المستوردون في صلة مخلّصهم إلكترونياً، وتقبلون كل تعيين أو ترفضونه.", "Импортёры в Sila назначают брокера электронно, а вы принимаете или отклоняете каждое назначение.") },
-        { icon: Users, title: tx("Team work", "عمل الفريق", "Командная работа"),
-          line: tx("Anyone on the team prepares; a licensed broker approves and signs.", "يُعدّ أي عضو في الفريق، ويعتمد المخلّص المرخّص ويوقّع.", "Готовит любой сотрудник, утверждает и подписывает лицензированный брокер.") },
-        { icon: FileSignature, title: tx("You remain the declarant", "تبقون أنتم المصرّحين", "Декларантом остаётесь вы"),
-          line: tx("You file in the customs system as today; Sila never files for you.", "تقدّمون البيان في النظام الجمركي كما اليوم، ولا تقدّمه صلة نيابة عنكم.", "Вы подаёте декларацию в таможенную систему как сегодня; Sila не подаёт её за вас.") },
+        { icon: UserPlus, title: tx("New business from importers on Sila", "أعمال جديدة من المستوردين على صلة", "Новые клиенты из импортёров в Sila"),
+          line: tx("Importers on Sila name you as their broker, and each appointment comes to you to accept.", "يعيّنكم المستوردون على صلة مخلّصاً لهم، ويصلكم كل تعيين لقبوله.", "Импортёры в Sila назначают вас брокером, и каждое назначение приходит вам на принятие.") },
+        { icon: FileSignature, title: tx("Only a licensed broker signs", "لا يوقّع إلا مخلّص مرخّص", "Подписывает только лицензированный брокер"),
+          line: tx("Anyone on the team prepares a declaration; only a licensed broker approves and signs it.", "يُعدّ أي فرد في الفريق البيان، ولا يعتمده ويوقّعه إلا مخلّص مرخّص.", "Готовить декларацию может любой в команде, утверждает и подписывает только лицензированный брокер.") },
+        { icon: MonitorCheck, title: tx("Nothing to change in how you file", "لا تغيير في طريقة التقديم", "Подача без изменений"),
+          line: tx("You file in the customs system as you do today, with the data already in its order.", "تقدّمون البيان في النظام الجمركي كما اليوم، والبيانات جاهزة بترتيبه.", "Вы подаёте в таможенной системе как сегодня, с данными уже в её порядке.") },
       ]}
       end={{ title: tx("Invite your clients to Sila", "ادعوا عملاءكم إلى صلة", "Пригласите клиентов в Sila"), sub: tx("They open each shipment and name you as their broker.", "يفتحون كل شحنة ويختارونكم مخلّصاً لهم.", "Они открывают каждую поставку и указывают вас своим брокером.") }} />
   );

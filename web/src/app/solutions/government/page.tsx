@@ -1,5 +1,5 @@
 "use client";
-import { BellRing, MessageCircle, Radar } from "lucide-react";
+import { Crosshair, FileLock, MonitorCheck } from "lucide-react";
 import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
@@ -52,12 +52,12 @@ export default function Government() {
             "Каждый месяц: досье, поступившие до прибытия, проблемы, найденные до подачи деклараций, и пошлина под риском по каждому посту.") },
       ]}
       items={[
-        { icon: Radar, title: tx("Risk zones across all imports", "مناطق المخاطر في جميع الواردات", "Зоны риска по всему импорту"),
-          line: tx("Prices, routes and documents that depart from the norm, by goods, country and supplier.", "الأسعار والمسارات والمستندات الخارجة عن المعتاد، بحسب السلعة والبلد والمورد.", "Отклонения цен, маршрутов и документов по товарам, странам и поставщикам.") },
-        { icon: MessageCircle, title: tx("Questions answered in the file", "أسئلة يُجاب عنها في الملف", "Вопросы с ответом в досье"),
-          line: tx("Ask the broker or the importer for a document or an explanation before arrival; the answer comes back to the file.", "اطلبوا من المخلّص أو المستورد مستنداً أو إيضاحاً قبل الوصول، ويعود الرد إلى الملف.", "Запросите у брокера или импортёра документ или пояснение до прибытия; ответ приходит в досье.") },
-        { icon: BellRing, title: tx("The notice you set", "الإشعار المسبق الذي تحددونه", "Срок, который задаёте вы"),
-          line: tx("Each post sets how many days before arrival it wants a file, and a file sent late shows as such.", "يحدد كل مركز عدد الأيام التي يطلب فيها الملف قبل الوصول، ويُعلَّم الملف الذي يُرسل متأخراً.", "Каждый пост задаёт, за сколько дней до прибытия ему нужно досье, а опоздавшее досье так и отмечается.") },
+        { icon: MonitorCheck, title: tx("No integration needed", "دون أي ربط تقني", "Без интеграции"),
+          line: tx("Officers open files in a browser; the customs system stays as it is, and every decision stays in it.", "يفتح الموظفون الملفات في المتصفح؛ ويبقى النظام الجمركي كما هو، وتبقى كل القرارات فيه.", "Инспекторы открывают досье в браузере; таможенная система остаётся как есть, и все решения принимаются в ней.") },
+        { icon: Crosshair, title: tx("Officers' time where the risk is", "وقت الموظفين حيث المخاطر", "Время инспекторов там, где риск"),
+          line: tx("Files with no signals need no extra look, so attention goes to the ones that do.", "الملفات الخالية من المؤشرات لا تحتاج تدقيقاً إضافياً، فيتجه الاهتمام إلى ما يحتاجه.", "Досье без признаков риска не требуют лишней проверки, и внимание уходит туда, где оно нужно.") },
+        { icon: FileLock, title: tx("Evidence for post-clearance audit", "أدلة للتدقيق اللاحق", "Доказательства для постконтроля"),
+          line: tx("Every document signed by its sender and kept unchanged, ready when an audit or a dispute needs it.", "كل مستند موقّع من مرسله ومحفوظ دون تغيير، جاهز حين يحتاجه تدقيق أو نزاع.", "Каждый документ подписан отправителем и хранится без изменений, на случай проверки или спора.") },
       ]}
       end={{ title: tx("Arrange a briefing for your post", "اطلبوا إحاطة لمركزكم الجمركي", "Договоритесь о презентации для вашего поста"),
         sub: tx("We walk your officers through files before arrival, on examples from your post.", "نعرض على موظفيكم ملفات قبل الوصول، بأمثلة من مركزكم.", "Покажем вашим инспекторам досье до прибытия на примерах вашего поста.") }} />

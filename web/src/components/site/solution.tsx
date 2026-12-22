@@ -12,9 +12,10 @@ export type Capability = { icon: React.ComponentType<{ className?: string; strok
 export type Value = { title: string; line: string; scene?: SceneId; visual?: React.ReactNode };
 
 /**
- * One kind of user's page: what Sila is for them in a line, their main screen, how their work changes (today, and with
- * Sila), the value they get, each on the screen of theirs that gives it (the owner, 17 December: "the value of each
- * party inside their windows"), what else Sila does for them, and the way to start. Every Solutions page has this one
+ * One kind of user's page: what Sila is for them in a line, their main screen, the value they get, each on the screen
+ * of theirs that gives it (the owner, 17 December: "the value of each party inside their windows"), what else it gives
+ * them, then how their work changes (today, and with Sila: the value first, the owner, 22 December), and the way to
+ * start. Every Solutions page has this one
  * shape.
  */
 export function SolutionPage({ title, sub, scene, visual, values = [], items, action, end, compare }: {
@@ -35,10 +36,31 @@ export function SolutionPage({ title, sub, scene, visual, values = [], items, ac
       <PageHero title={title} sub={sub}
         actions={<Link href={action.href} className={btnLg.primary}>{action.label}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>}
         visual={visual ?? (scene && <ScreenMini scene={scene} priority />)} />
+      <Section tone="white" title={tx("What Sila gives you", "ما تقدّمه لكم صلة", "Что Sila даёт вам")}>
+        {values.length > 0 && (
+          <div className="mb-16 space-y-16 sm:mb-24 sm:space-y-24">
+            {values.map((v, i) => (
+              <div key={v.title} className={cx("grid grid-cols-1 items-center gap-6 lg:gap-14", i % 2 === 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]" : "lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]")}>
+                <div className={cx(i % 2 === 1 && "lg:order-2")}>
+                  <h3 className="hx-3 text-fg">{v.title}</h3>
+                  <p className="mt-3 text-body text-muted">{v.line}</p>
+                </div>
+                {/* the window on the sea, alternating sides (the Sea horizon direction) */}
+                <SeaStage side={i % 2 === 1 ? "start" : "end"} className={cx(i % 2 === 1 && "lg:order-1")}>
+                  {v.visual ?? (v.scene && <ScreenMini scene={v.scene} />)}
+                </SeaStage>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((it) => <Card key={it.title} icon={it.icon} title={it.title}>{it.line}</Card>)}
+        </div>
+      </Section>
       {compare && (
         // the change as a gain (the owner, 21 December: "you underemphasize transformation"): today in a quiet column, and
         // with Sila the gain in bold over how Sila brings it, on a tinted column of its own
-        <Section tone="white" title={tx("How it changes", "ما الذي يتغير", "Что меняется")}>
+        <Section tone="plain" title={tx("How it changes", "ما الذي يتغير", "Что меняется")}>
           <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
             <div className="hidden grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] border-b border-line text-small font-semibold md:grid">
               <div className="px-6 py-3.5 text-muted">{today}</div>
@@ -64,27 +86,6 @@ export function SolutionPage({ title, sub, scene, visual, values = [], items, ac
           </div>
         </Section>
       )}
-      <Section tone={compare ? "plain" : "white"} title={tx("What Sila gives you", "ما تقدّمه لكم صلة", "Что Sila даёт вам")}>
-        {values.length > 0 && (
-          <div className="mb-16 space-y-16 sm:mb-24 sm:space-y-24">
-            {values.map((v, i) => (
-              <div key={v.title} className={cx("grid grid-cols-1 items-center gap-6 lg:gap-14", i % 2 === 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]" : "lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]")}>
-                <div className={cx(i % 2 === 1 && "lg:order-2")}>
-                  <h3 className="hx-3 text-fg">{v.title}</h3>
-                  <p className="mt-3 text-body text-muted">{v.line}</p>
-                </div>
-                {/* the window on the sea, alternating sides (the Sea horizon direction) */}
-                <SeaStage side={i % 2 === 1 ? "start" : "end"} className={cx(i % 2 === 1 && "lg:order-1")}>
-                  {v.visual ?? (v.scene && <ScreenMini scene={v.scene} />)}
-                </SeaStage>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((it) => <Card key={it.title} icon={it.icon} title={it.title}>{it.line}</Card>)}
-        </div>
-      </Section>
       <CtaBand title={end.title} sub={end.sub} primary={action} />
     </SitePage>
   );

@@ -1,5 +1,5 @@
 "use client";
-import { BadgeCheck, FileStack, FileUp } from "lucide-react";
+import { BadgeCheck, Link2, Timer } from "lucide-react";
 import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
@@ -28,18 +28,16 @@ export default function Banks() {
           tx("An invoice number already used on another shipment file shows at once.", "يظهر فوراً رقم الفاتورة المستخدم في ملف شحنة آخر.", "Номер инвойса, уже использованный в другом досье, виден сразу.")],
       ]}
       values={[
-        { scene: "bankset", title: tx("The documents a credit calls for, in one set", "مستندات الاعتماد في مجموعة واحدة", "Документы по аккредитиву одним комплектом"),
-          line: tx("The bank receives the set with a list of contents through a secure link and sees which documents have arrived and which are still expected.",
-            "يتسلّم البنك المجموعة مع قائمة بمحتوياتها عبر رابط آمن، ويرى ما وصل من المستندات وما لا يزال منتظراً.",
-            "Банк получает комплект с описью по защищённой ссылке и видит, какие документы поступили, а какие ещё ожидаются.") },
+        { scene: "bankset", title: tx("Examination from day one", "الفحص من اليوم الأول", "Проверка с первого дня"),
+          line: tx("The complete set the credit calls for, in one PDF with a schedule and a reference you can verify, the day it is issued.", "المجموعة الكاملة التي يتطلبها الاعتماد، في ملف PDF واحد مع جدول ومرجع يمكنكم التحقق منه، يوم إصدارها.", "Полный комплект по аккредитиву одним PDF с описью и реквизитом для проверки, в день выпуска.") },
       ]}
       items={[
-        { icon: FileStack, title: tx("Collections too", "التحصيل المستندي أيضاً", "И документарное инкассо"),
-          line: tx("Under a documentary collection the documents are presented as listed, under URC 522.", "في التحصيل المستندي تُقدَّم المستندات كما وردت في القائمة، وفق قواعد URC 522.", "По документарному инкассо документы представляются по описи, по правилам URC 522.") },
-        { icon: FileUp, title: tx("Upload what you issue", "ارفعوا ما تصدرونه", "Загружайте то, что выдаёте"),
-          line: tx("The importer can ask you to upload the letter of credit through the same link.", "يمكن للمستورد أن يطلب منكم رفع الاعتماد المستندي عبر الرابط نفسه.", "Импортёр может попросить вас загрузить аккредитив по той же ссылке.") },
-        { icon: BadgeCheck, title: tx("Verified suppliers", "موردون موثّقون", "Проверенные поставщики"),
+        { icon: BadgeCheck, title: tx("Less fraud risk", "مخاطر احتيال أقل", "Меньше риска мошенничества"),
           line: tx("Each supplier is verified at its registry, signatory and bank account, and screened against sanctions lists every day.", "يُتحقق من كل مورد في سجله التجاري ومن المفوّض بالتوقيع عنه وحسابه البنكي، ويُفحص يومياً مقابل قوائم العقوبات.", "Каждый поставщик проверяется по реестру, подписанту и банковскому счёту и ежедневно сверяется с санкционными списками.") },
+        { icon: Timer, title: tx("Your customers' goods released sooner", "بضائع عملائكم يُفرج عنها أسرع", "Товар ваших клиентов выпускается быстрее"),
+          line: tx("Documents in hours rather than days by courier, so the importers you finance clear their goods on arrival.", "المستندات في ساعات لا أيام بالبريد السريع، فيُخلّص المستوردون الذين تموّلونهم بضائعهم عند وصولها.", "Документы за часы, а не дни курьером, и импортёры, которых вы финансируете, оформляют товар по прибытии.") },
+        { icon: Link2, title: tx("No new system to install", "دون نظام جديد", "Без новой системы"),
+          line: tx("Your team opens each set through a secure link; there is nothing to integrate.", "يفتح فريقكم كل مجموعة عبر رابط آمن، دون أي ربط تقني.", "Ваша команда открывает каждый комплект по защищённой ссылке, без интеграции.") },
       ]}
       end={{ title: tx("Receive your next shipment's documents through Sila", "تسلّموا مستندات شحنتكم القادمة عبر صلة", "Получите документы следующей поставки через Sila"),
         sub: tx("We show your trade finance team a shipment file.", "نعرض على فريق تمويل التجارة لديكم ملف شحنة.", "Покажем вашей команде торгового финансирования досье поставки.") }} />

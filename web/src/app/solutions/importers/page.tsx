@@ -1,5 +1,5 @@
 "use client";
-import { Coins, Factory, KeyRound } from "lucide-react";
+import { FileCheck2, KeyRound, Repeat } from "lucide-react";
 import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
@@ -28,24 +28,18 @@ export default function Importers() {
           tx("The declaration is prepared before arrival, so your broker files as soon as the goods land.", "يُعدّ البيان الجمركي قبل الوصول، فيقدّمه المخلّص فور وصول البضاعة.", "Декларация готова до прибытия, и брокер подаёт её сразу, как товар прибыл.")],
       ]}
       values={[
-        { scene: "docs-due", title: tx("Every document tracked to arrival", "كل مستند متابَع حتى الوصول", "Каждый документ под контролем до прибытия"),
-          line: tx("The documents and approvals the tariff code calls for, each with who owes it and by when; Sila reminds whoever is late, so nothing is missing when the goods land.",
-            "المستندات والموافقات التي يتطلبها البند الجمركي، ولكل منها من عليه تقديمه ومتى؛ وتذكّر صلة المتأخر، فلا ينقص شيء عند وصول البضاعة.",
-            "Документы и разрешения, которых требует код ГС, с тем, кто и к какому сроку их представляет; Sila напоминает опаздывающим, и к прибытию всё на месте.") },
-        { scene: "dates-fix", title: tx("Errors fixed before arrival", "الأخطاء تُصحَّح قبل الوصول", "Ошибки исправлены до прибытия"),
-          line: tx("A discrepancy shows the moment a document comes in, such as a transport document 1,240 kg heavier than the invoice, and goes back to its sender to correct while the goods are on the way.",
-            "يظهر الاختلاف لحظة وصول المستند، كمستند نقل يزيد وزنه على الفاتورة بـ1,240 كغ، فيعود إلى مرسله لتصحيحه والبضاعة في الطريق.",
-            "Расхождение видно в момент поступления документа, например транспортный документ на 1 240 кг тяжелее инвойса, и он возвращается отправителю на исправление, пока товар в пути.") },
-        { scene: "home-importer", title: tx("All your imports at a glance", "كل وارداتكم في لمحة", "Весь ваш импорт с первого взгляда"),
-          line: tx("What needs you, what is arriving and when, across every supplier and port.",
-            "ما يحتاجكم، وما يصل ومتى، عبر كل الموردين والموانئ.",
-            "Что требует вашего участия, что и когда прибывает, по всем поставщикам и портам.") },
+        { scene: "docs-due", title: tx("Nothing missing when the goods land", "لا ينقص شيء عند وصول البضاعة", "К прибытию ничего не упущено"),
+          line: tx("Every document and approval the shipment needs, with who owes it and by when; Sila reminds whoever is late.", "كل مستند وموافقة تحتاجها الشحنة، مع من عليه تقديمه ومتى؛ وتذكّر صلة المتأخر.", "Все документы и разрешения, нужные поставке, с тем, кто и к какому сроку их представляет; Sila напоминает опаздывающим.") },
+        { scene: "dates-fix", title: tx("Errors fixed before they cost you", "الأخطاء تُصحَّح قبل أن تكلّفكم", "Ошибки исправлены до того, как обойдутся вам"),
+          line: tx("A discrepancy shows the moment a document comes in, and its sender corrects it while the goods are on the way, not at the port.", "يظهر الاختلاف لحظة وصول المستند، ويصحّحه مرسله والبضاعة في الطريق، لا في الميناء.", "Расхождение видно в момент поступления документа, и отправитель исправляет его, пока товар в пути, а не в порту.") },
+        { scene: "home-importer", title: tx("Every shipment's status, without a phone call", "حالة كل شحنة دون اتصال هاتفي", "Статус каждой поставки без звонков"),
+          line: tx("What needs you, what is arriving and when, across every supplier and port.", "ما يحتاجكم، وما يصل ومتى، عبر كل الموردين والموانئ.", "Что требует вашего участия, что и когда прибывает, по всем поставщикам и портам.") },
       ]}
       items={[
-        { icon: Coins, title: tx("Import prices before you buy", "أسعار الاستيراد قبل الشراء", "Цены импорта до покупки"),
-          line: tx("What the same goods cost from each country, to negotiate on facts.", "كم تكلّف البضائع نفسها من كل بلد، لتفاوضوا على أساس الأرقام.", "Сколько стоят те же товары из каждой страны, чтобы торговаться на фактах.") },
-        { icon: Factory, title: tx("The supplier's record", "سجل المورد", "Надёжность поставщика"),
-          line: tx("Refused consignments, discrepancies and sanctions lists, before you place an order.", "الإرساليات المرفوضة والاختلافات وقوائم العقوبات، قبل أن تطلبوا.", "Отказанные партии, расхождения и санкционные списки до размещения заказа.") },
+        { icon: Repeat, title: tx("No more relaying documents", "لا مزيد من تمرير المستندات", "Больше никаких пересылок"),
+          line: tx("Every party to the deal works in the same file, so you stop passing documents between them.", "يعمل كل أطراف الصفقة في الملف نفسه، فلا تمرّرون المستندات بينهم.", "Все участники сделки работают в одном досье, и вам не нужно пересылать документы между ними.") },
+        { icon: FileCheck2, title: tx("Your broker ready on arrival", "مخلّصكم جاهز عند الوصول", "Брокер готов к прибытию"),
+          line: tx("Your customs broker gets the declaration's data from checked documents before the goods land.", "يتسلّم مخلّصكم الجمركي بيانات البيان من مستندات مفحوصة قبل وصول البضاعة.", "Ваш таможенный брокер получает данные декларации из проверенных документов до прибытия товара.") },
         { icon: KeyRound, title: tx("Your documents stay yours", "مستنداتكم تبقى لكم", "Ваши документы остаются вашими"),
           line: tx("You decide which party gets each document, and every view is logged.", "أنتم تقرّرون أي طرف يتسلّم كل مستند، وتُسجَّل كل مشاهدة.", "Вы решаете, кто получает каждый документ, и каждый просмотр фиксируется.") },
       ]}

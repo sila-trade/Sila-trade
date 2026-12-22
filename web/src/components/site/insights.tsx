@@ -31,17 +31,8 @@ function Panel({ title, kicker, children, foot, className }: { title: string; ki
   );
 }
 
-function Hero({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="mt-4 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-      <span className="text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-fg sm:text-[36px]">{value}</span>
-      <span className="text-small text-muted">{label}</span>
-    </div>
-  );
-}
-
 /** a chart's key: each colour named (the dot's class names the colour, so the build keeps it) */
-const DOT: Record<string, string> = { [SEA]: "bg-[#2b5c9e]", [AMBER]: "bg-[#e0782f]", "#9dbde6": "bg-[#9dbde6]", ring: "border-2 border-[#2b5c9e] bg-white" };
+const DOT: Record<string, string> = { [SEA]: "bg-[#2b5c9e]", [AMBER]: "bg-[#e0782f]", "#9dbde6": "bg-[#9dbde6]" };
 function Key({ items }: { items: [string, string][] }) {
   return (
     <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted">
@@ -53,8 +44,9 @@ function Key({ items }: { items: [string, string][] }) {
 /**
  * Where duty is lost: one product group's imports by origin, the value declared in Kuwait against the value the exporting
  * country records for the same trade (mirror statistics). Imports are normally recorded above exports, since they carry
- * freight and insurance; a declared value below the exporter's record is the sign. Workings: declared 104 + 25.2 + 14.4 +
- * 36.4 = KWD 180 m; the gaps 27, 0.8 and 0.2 at the 5% duty are KWD 1.35, 0.04 and 0.01 m: KWD 1.4 m a year.
+ * freight and insurance; a declared value below the exporter's record is the sign. Laid out for a phone first (the owner,
+ * 22 December: the dot chart was "ugly"): the duty at stake large, then each origin's two values as two bars, labelled at
+ * their ends. Workings: the gaps 27, 0.8 and 0.2 (KWD m) at the 5% duty are 1.35, 0.04 and 0.01: KWD 1.4 m a year.
  */
 export function DutyGapInsight({ className }: { className?: string }) {
   const tx = useTx();
@@ -63,45 +55,45 @@ export function DutyGapInsight({ className }: { className?: string }) {
     { name: tx("China", "الصين", "Китай"), dec: 104, rec: 131 },
     { name: tx("Türkiye", "تركيا", "Турция"), dec: 25.2, rec: 26.0 },
     { name: tx("Italy", "إيطاليا", "Италия"), dec: 14.4, rec: 14.6 },
-    { name: tx("Other", "دول أخرى", "Прочие"), dec: 36.4, rec: 36.0 },
   ];
-  const max = 150, at = (v: number) => `${(v / max) * 100}%`;
+  const max = 131, w = (v: number) => `${(v / max) * 100}%`;
   const decL = tx("Declared in Kuwait", "المصرّح به في الكويت", "Заявлено в Кувейте");
   const recL = tx("Recorded by the exporting country", "المسجّل لدى بلد التصدير", "Учтено страной экспорта");
   return (
-    <Panel className={className}
-      kicker={tx("Furniture, HS 9403 · last 12 months", "الأثاث، البند 9403 · آخر 12 شهراً", "Мебель, ГС 9403 · последние 12 месяцев")}
-      title={tx("Declared below what the exporting countries record", "قيم مصرّح بها أقل مما تسجّله بلدان التصدير", "Заявлено меньше, чем учли страны экспорта")}
-      foot={tx("Imports are normally recorded above exports, as they include freight and insurance.", "تُسجَّل الواردات عادة بأعلى من الصادرات لأنها تشمل الشحن والتأمين.", "Импорт обычно учитывается выше экспорта, так как включает фрахт и страховку.")}>
-      <Hero value={m(1.4)} label={tx("of duty a year at stake", "رسوم سنوية معرّضة للخطر", "пошлины в год под риском")} />
-      <Key items={[[AMBER, decL], ["ring", recL]]} />
-      <div className="mt-4 space-y-3.5">
+    <figure className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", className)}>
+      <div className="text-caption text-faint">{tx("Furniture imports, HS 9403 · last 12 months", "واردات الأثاث، البند 9403 · آخر 12 شهراً", "Импорт мебели, ГС 9403 · последние 12 месяцев")}</div>
+      <div className="mt-2 text-[34px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-fg sm:text-[40px]">{m(1.4)}</div>
+      <figcaption className="mt-2 text-small text-muted">{tx("of duty a year at stake: values declared below what the exporting countries record", "رسوم سنوية معرّضة للخطر: قيم مصرّح بها أقل مما تسجّله بلدان التصدير", "пошлины в год под риском: заявленная стоимость ниже учтённой странами экспорта")}</figcaption>
+      <div className="mt-5 space-y-4 border-t border-line pt-4">
         {rows.map((r) => {
           const gap = (r.dec - r.rec) / r.rec, flag = gap < -0.1;
-          const lo = Math.min(r.dec, r.rec), hi = Math.max(r.dec, r.rec);
           return (
-            <div key={r.name} className="grid grid-cols-[64px_minmax(0,1fr)_48px] items-center gap-3 sm:grid-cols-[76px_minmax(0,1fr)_52px]">
-              <span className="truncate text-small text-fg">{r.name}</span>
-              <svg className="h-5 w-full overflow-visible" aria-hidden>
-                {[0, 50, 100, 150].map((g) => <line key={g} x1={at(g)} x2={at(g)} y1="0" y2="100%" stroke="rgb(11 29 59 / 0.08)" />)}
-                <line x1={at(lo)} x2={at(hi)} y1="50%" y2="50%" strokeWidth="3" strokeLinecap="round" stroke={flag ? "rgb(224 120 47 / 0.45)" : "rgb(11 29 59 / 0.14)"} />
-                {/* the record a ring, the declared value a dot: where they nearly meet, the dot sits inside the ring */}
-                <circle cx={at(r.rec)} cy="50%" r="6.5" fill="#fff" stroke={SEA} strokeWidth="2.5"><title>{`${recL}: ${m(r.rec)}`}</title></circle>
-                <circle cx={at(r.dec)} cy="50%" r="4.5" fill={AMBER}><title>{`${decL}: ${m(r.dec)}`}</title></circle>
-              </svg>
-              <span dir="ltr" className={cx("text-end text-small tabular-nums", flag ? "font-semibold text-[#b4561a]" : "text-muted")}>{gap > 0 ? "+" : "−"}{Math.abs(Math.round(gap * 100))}%</span>
+            <div key={r.name}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-small font-medium text-fg">{r.name}</span>
+                <span dir="ltr" className={cx("text-small tabular-nums", flag ? "font-semibold text-[#b4561a]" : "text-muted")}>{gap > 0 ? "+" : "−"}{Math.abs(Math.round(gap * 100))}%</span>
+              </div>
+              {[[r.dec, AMBER, decL], [r.rec, SEA, recL]].map(([v, c, l]) => (
+                <div key={String(l)} className="mt-1.5 flex items-center gap-2.5">
+                  <svg className="h-2 min-w-0 flex-1 rtl:-scale-x-100" aria-hidden>
+                    <rect width={w(v as number)} height="100%" rx="4" fill={c as string}><title>{`${l}: ${m(v as number)}`}</title></rect>
+                  </svg>
+                  <span className="w-9 shrink-0 text-end text-caption tabular-nums text-muted">{num(v as number)}</span>
+                </div>
+              ))}
             </div>
           );
         })}
-        <div aria-hidden className="grid grid-cols-[64px_minmax(0,1fr)_48px] gap-3 sm:grid-cols-[76px_minmax(0,1fr)_52px]">
-          <span />
-          <div dir="ltr" className="flex justify-between text-[11px] tabular-nums text-faint">
-            {[0, 50, 100, 150].map((g) => <span key={g}>{g}</span>)}
-          </div>
-          <span className="text-end text-[11px] text-faint">{tx("KWD m", "مليون د.ك", "млн KWD")}</span>
-        </div>
       </div>
-    </Panel>
+      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted">
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-[#e0782f]" />{decL}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-[#2b5c9e]" />{recL}</span>
+        <span className="text-faint">{tx("KWD m", "مليون د.ك", "млн KWD")}</span>
+      </div>
+      <p className="mt-4 border-t border-line pt-3 text-caption leading-snug text-faint">
+        {tx("Imports are normally recorded above exports, as they include freight and insurance.", "تُسجَّل الواردات عادة بأعلى من الصادرات لأنها تشمل الشحن والتأمين.", "Импорт обычно учитывается выше экспорта, так как включает фрахт и страховку.")} {tx("Illustrative figures.", "أرقام توضيحية.", "Условные данные.")}
+      </p>
+    </figure>
   );
 }
 

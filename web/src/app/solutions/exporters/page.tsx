@@ -1,5 +1,5 @@
 "use client";
-import { Anchor, BadgeCheck, Share2 } from "lucide-react";
+import { BadgeCheck, Share2, ShieldCheck } from "lucide-react";
 import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
@@ -28,22 +28,18 @@ export default function Exporters() {
           tx("They are compared with the credit's terms before they are presented.", "تُقارَن بشروط الاعتماد قبل تقديمها.", "Их сверяют с условиями аккредитива до представления.")],
       ]}
       values={[
-        { scene: "home-exporter", title: tx("Every buyer's orders and shipments in one place", "طلبات كل المشترين وشحناتهم في مكان واحد", "Заказы и поставки всех покупателей в одном месте"),
-          line: tx("What each buyer has asked for, what you still owe and when each shipment arrives. Orders are accepted or declined in Sila.",
-            "ما طلبه كل مشترٍ، وما بقي عليكم، ومتى تصل كل شحنة. وتُقبل الطلبات أو تُرفض في صلة.",
-            "Что запросил каждый покупатель, что вы ещё должны и когда прибывает каждая поставка. Заказы принимаются или отклоняются в Sila.") },
-        { scene: "bankset", title: tx("Your bank set, ready to present", "مجموعة مستندات البنك جاهزة للتقديم", "Комплект для банка, готовый к представлению"),
-          line: tx("Pick the documents a credit calls for; Sila puts them in one PDF with a schedule and a reference the bank can verify.",
-            "اختاروا المستندات التي يتطلبها الاعتماد، فتجمعها صلة في ملف PDF واحد مع جدول ومرجع يمكن للبنك التحقق منه.",
-            "Выберите документы, которых требует аккредитив; Sila собирает их в один PDF с описью и ссылкой, которую банк может проверить.") },
+        { scene: "home-exporter", title: tx("Every order and what it needs from you", "كل طلب وما يحتاجه منكم", "Каждый заказ и что он требует от вас"),
+          line: tx("What each buyer has asked for, what you still owe and when each shipment leaves, on one screen.", "ما طلبه كل مشترٍ، وما بقي عليكم، وموعد شحن كل شحنة، على شاشة واحدة.", "Что запросил каждый покупатель, что вы ещё должны и когда отгрузка, на одном экране.") },
+        { scene: "bankset", title: tx("Paid on time under a credit", "مستحقاتكم في موعدها بموجب الاعتماد", "Оплата по аккредитиву вовремя"),
+          line: tx("The documents a credit calls for, matched to its terms and put together for the bank in one PDF.", "المستندات التي يتطلبها الاعتماد، مطابَقة لشروطه ومجمّعة للبنك في ملف PDF واحد.", "Документы по аккредитиву, сверенные с его условиями и собранные для банка в один PDF.") },
       ]}
       items={[
-        { icon: Share2, title: tx("Upload once, for every party", "ارفعوا مرة واحدة لكل الأطراف", "Загрузите один раз для всех"),
-          line: tx("Each document goes into the buyer's file once; its broker, its bank and customs receive it from there.", "يدخل كل مستند ملف المشتري مرة واحدة، ومنه يتسلّمه مخلّصه وبنكه والجمارك.", "Каждый документ один раз попадает в досье покупателя; его брокер, банк и таможня получают его оттуда.") },
-        { icon: Anchor, title: tx("Title passed by eBL", "نقل الملكية بسند شحن إلكتروني", "Право собственности по электронному коносаменту"),
-          line: tx("Pass the electronic bill of lading by signature, without couriers.", "انقلوا سند الشحن الإلكتروني بالتوقيع، دون بريد سريع.", "Передавайте электронный коносамент подписью, без курьеров.") },
-        { icon: BadgeCheck, title: tx("A verified supplier", "مورد موثّق", "Проверенный поставщик"),
-          line: tx("Your company is verified when it registers, so buyers and banks deal with a known name.", "تُوثَّق شركتكم عند تسجيلها، فيتعامل المشترون والبنوك مع اسم معروف.", "Ваша компания проверяется при регистрации, и покупатели и банки работают с известным именем.") },
+        { icon: ShieldCheck, title: tx("No rejected documents at destination", "لا مستندات مرفوضة في بلد الوجهة", "Без отклонённых документов в стране назначения"),
+          line: tx("Each document is checked against the order and the destination's rules before it leaves.", "يُطابَق كل مستند مع الطلب وقواعد بلد الوجهة قبل أن يغادر.", "Каждый документ сверяется с заказом и правилами страны назначения до отправки.") },
+        { icon: BadgeCheck, title: tx("A name buyers and banks trust", "اسم يثق به المشترون والبنوك", "Имя, которому доверяют покупатели и банки"),
+          line: tx("Your company is verified when it registers, so buyers and banks know who they deal with.", "يُتحقق من شركتكم عند تسجيلها، فيعرف المشترون والبنوك مع من يتعاملون.", "Ваша компания проверяется при регистрации, и покупатели и банки знают, с кем имеют дело.") },
+        { icon: Share2, title: tx("One upload serves the whole deal", "رفع واحد يخدم الصفقة كلها", "Одна загрузка для всей сделки"),
+          line: tx("Each document goes into the buyer's file once; its broker, bank and customs receive it from there.", "يدخل كل مستند ملف المشتري مرة واحدة، ومنه يتسلّمه مخلّصه وبنكه والجمارك.", "Каждый документ один раз попадает в досье покупателя, а его брокер, банк и таможня получают его оттуда.") },
       ]}
       end={{ title: tx("Prepare your next shipment", "جهّزوا شحنتكم القادمة", "Подготовьте следующую поставку"),
         sub: tx("Ask your buyer to request your documents through Sila.", "اطلبوا من المشتري أن يطلب مستنداتكم عبر صلة.", "Попросите покупателя запросить ваши документы через Sila.") }} />

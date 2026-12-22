@@ -20,6 +20,8 @@ const SCENES_TS = fs.readFileSync(path.join(WEB, "src/lib/scenes.ts"), "utf8");
 const cropsOf = (key) => Object.fromEntries([...SCENES_TS.matchAll(new RegExp(`^ {2}"?([a-z-]+)"?: \\{.*\\b${key}: \\[(\\d+), (\\d+), (\\d+)(?:, (\\d+))?\\]`, "gm"))]
   .map((m) => [m[1], m.slice(2, 6).filter(Boolean).map(Number)]));
 const CROPS = cropsOf("crop"), PCROPS = cropsOf("pcrop");
+// a still made of parts of its page stacked (lib/scenes.ts parts)
+const PARTS = Object.fromEntries([...SCENES_TS.matchAll(/^ {2}"?([a-z-]+)"?: \{.*\bparts: (\[\[[\d, \[\]]+\]\])/gm)].map((m) => [m[1], JSON.parse(m[2])]));
 const WINDOW = 440 / 764;
 const scenes = new Map();
 for (const f of pages(ROOT)) for (const m of fs.readFileSync(f, "utf8").matchAll(/data-show-src="(\/show\/\?scene=[^"]+)"/g)) {
@@ -54,6 +56,17 @@ const srv = http.createServer((q, r) => {
       // the scene's crop from the top of its page, mirrored on an Arabic page (its columns run right to left)
       await p.evaluate(() => { document.documentElement.style.overflow = "visible"; window.scrollTo(0, 0); });
       await p.waitForTimeout(200);
+      if (PARTS[scene]) {
+        const shots = [];
+        for (const [x0, y, w, h] of PARTS[scene]) shots.push(await p.screenshot({ type: "png", clip: { x: lang === "ar" ? SIZE.width - x0 - w : x0, y, width: w, height: h } }));
+        let top = 0;
+        const layers = shots.map((input, i) => { const l = { input, top, left: 0 }; top += PARTS[scene][i][3] * 2; return l; });
+        const webp = await sharp({ create: { width: PARTS[scene][0][2] * 2, height: top, channels: 3, background: "#f3f6fb" } }).composite(layers).webp({ quality: 82 }).toBuffer();
+        const name = `${scene}-${lang}.webp`;
+        for (const d of DEST) fs.writeFileSync(path.join(d, name), webp);
+        console.log(name, `${Math.round(webp.length / 1024)} KB`, "(parts)");
+        continue;
+      }
       for (const [suffix, crop] of [["", CROPS[scene] ?? [0, 0, 1092]], ["-p", PCROPS[scene]]]) {
         if (!crop) continue;
         const [x0, y, w, h] = crop;

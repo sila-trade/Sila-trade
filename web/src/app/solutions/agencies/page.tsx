@@ -16,7 +16,7 @@ import { SolutionPage } from "@/components/site/solution";
 export default function Agencies() {
   const tx = useTx();
   return (
-    <SolutionPage scene="agency"
+    <SolutionPage scene="agency-plan"
       title={tx("Inspection planned before the goods arrive", "تخطيط المعاينة قبل وصول البضاعة", "Досмотр планируется до прибытия товара")}
       sub={tx("Every regulated shipment reaches you before it lands, with the tests its products require.", "تصلكم كل شحنة خاضعة لرقابتكم قبل وصولها، ومعها الاختبارات التي تتطلبها منتجاتها.", "Каждая поднадзорная поставка приходит к вам до прибытия, с испытаниями, которых требуют её товары.")}
       action={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلبوا إحاطة تعريفية", "Договориться о презентации") }}
@@ -32,22 +32,18 @@ export default function Agencies() {
           tx("The week's arrivals show the inspection and lab samples each needs, so inspectors and labs are scheduled in advance.", "تُظهر شحنات الأسبوع القادمة ما تحتاجه كل منها من معاينة وعينات للمختبر، فيُجدوَل المفتشون والمختبرات مسبقاً.", "По прибывающим за неделю поставкам видно, какой досмотр и пробы нужны каждой, и инспекторы и лаборатории планируются заранее.")],
       ]}
       values={[
-        { scene: "agency-tests", title: tx("The tests the law requires, on every file", "الاختبارات التي يشترطها القانون في كل ملف", "Испытания, которых требует закон, в каждом досье"),
-          line: tx("Each product's required tests and the standards they come from, on the file before the goods arrive: here the tests the Gulf standards set for new tyres.",
-            "الاختبارات المطلوبة لكل منتج والمواصفات التي تستند إليها، في الملف قبل وصول البضاعة: هنا الاختبارات التي تفرضها المواصفات الخليجية على الإطارات الجديدة.",
-            "Нужные испытания по каждому товару и стандарты, на которых они основаны, в досье до прибытия: здесь испытания, которые стандарты ССАГПЗ устанавливают для новых шин.") },
+        { scene: "agency", title: tx("Inspection and samples booked by arrival day", "المعاينة والعينات محجوزة حسب يوم الوصول", "Досмотр и пробы запланированы ко дню прибытия"),
+          line: tx("The week's regulated arrivals, each with the inspection and lab samples it needs, so inspectors and labs are scheduled ahead.", "شحنات الأسبوع الخاضعة للرقابة، ولكل منها ما تحتاجه من معاينة وعينات للمختبر، فيُجدوَل المفتشون والمختبرات مسبقاً.", "Поднадзорные поставки недели, у каждой нужный досмотр и пробы для лаборатории, и инспекторы и лаборатории планируются заранее.") },
         { scene: "agency-goods", title: tx("The route the law sets for each product", "المسار الذي يحدده القانون لكل منتج", "Порядок, который закон задаёт каждому товару"),
-          line: tx("Each product with its tariff code, quantity and category under KUCAS: sampled on arrival, or released on its inspection report.",
-            "كل منتج ببنده الجمركي وكميته وفئته في نظام KUCAS: تُسحب منه عينات عند الوصول، أو يُفرج عنه بتقرير فحصه.",
-            "Каждый товар с кодом ГС, количеством и категорией по KUCAS: отбор проб при прибытии или выпуск по отчёту об инспекции.") },
+          line: tx("Each product with its tariff code, quantity and category under KUCAS: sampled on arrival, or released on its inspection report.", "كل منتج ببنده الجمركي وكميته وفئته في نظام KUCAS: تُسحب منه عينات عند الوصول، أو يُفرج عنه بتقرير فحصه.", "Каждый товар с кодом ГС, количеством и категорией по KUCAS: отбор проб при прибытии или выпуск по отчёту об инспекции.") },
       ]}
       items={[
-        { icon: LayoutList, title: tx("Every post on one desk", "كل المنافذ في مكتب واحد", "Все пункты на одном рабочем месте"),
+        { icon: LayoutList, title: tx("Every entry point on one desk", "كل المنافذ في مكتب واحد", "Все пункты пропуска на одном месте"),
           line: tx("Files for each port, airport and land border, by post and arrival day.", "ملفات كل ميناء ومطار ومنفذ بري، بحسب المنفذ ويوم الوصول.", "Досье по каждому порту, аэропорту и сухопутному пункту, по пункту и дню прибытия.") },
-        { icon: ShieldAlert, title: tx("Repeated non-compliance flagged", "تكرار عدم المطابقة يظهر", "Повторные несоответствия отмечены"),
+        { icon: ShieldAlert, title: tx("Repeat offenders flagged", "المخالفون المتكررون يظهرون", "Повторные нарушители отмечены"),
           line: tx("A supplier whose record shows refusals is marked for strict control on its next file.", "يُحدَّد المورد الذي يُظهر سجله حالات رفض للرقابة المشددة في ملفه التالي.", "Поставщик с отказами в истории отмечается для усиленного контроля в следующем досье.") },
-        { icon: MessageCircle, title: tx("Questions to the importer", "أسئلة إلى المستورد", "Вопросы импортёру"),
-          line: tx("A request for a document or an explanation goes into the file, and the answer comes back there.", "يُرسَل طلب المستند أو الإيضاح في الملف، ويصل الرد إليه.", "Запрос документа или пояснения направляется в досье, и ответ поступает туда же.") },
+        { icon: MessageCircle, title: tx("Answers without letters or calls", "أجوبة دون مراسلات أو اتصالات", "Ответы без писем и звонков"),
+          line: tx("Ask the importer for a document or an explanation in the file; the answer comes back there.", "اطلبوا من المستورد مستنداً أو إيضاحاً في الملف، ويصل الرد إليه.", "Запросите у импортёра документ или пояснение в досье, и ответ придёт туда же.") },
       ]}
       end={{ title: tx("Arrange a briefing for your agency", "اطلبوا إحاطة لجهتكم", "Договоритесь о презентации для вашего органа"),
         sub: tx("We walk your inspectors through a file of regulated goods.", "نعرض على مفتشيكم ملف بضائع خاضعة للرقابة.", "Покажем вашим инспекторам досье подконтрольных товаров.") }} />
