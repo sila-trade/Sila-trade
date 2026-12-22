@@ -8,7 +8,7 @@ import { registerCompany, useSila } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { btn, Card, cx, field, label, Btn } from "@/components/ui";
+import { btn, Card, cx, field, label, tap, Btn } from "@/components/ui";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { Done, PasswordField, PasswordRule, Problem, problemText } from "@/components/live/auth";
@@ -84,14 +84,16 @@ function Inner() {
   const missing = [
     !kind && A_REGISTER_UI.theKindOfCompany,
     !f.name.trim() && A_REGISTER_UI.theCompanySLegalName,
-    !crNumber(f.cr) && A_REGISTER_UI.theCommercialRegistrationNumber,
+    // (a field typed but not as it must be says what it needs, not that it is empty: "CR 41A2B6" read "Still needed: the
+    // commercial registration number" with a number typed, the simulation, SIM-S1-005)
+    !crNumber(f.cr) && (f.cr.trim() ? A_REGISTER_UI.theCommercialRegistrationNumberInDigits : A_REGISTER_UI.theCommercialRegistrationNumber),
     f.city.trim().length < 2 && A_REGISTER_UI.theRegisteredAddress,
     kind === "broker" && !f.licence.trim() && A_REGISTER_UI.theCustomsBrokerLicenceNumber,
     kind === "trading" && !f.licence.trim() && A_REGISTER_UI.theImportLicenceNumber,
-    kind === "trading" && !customsCodeNumber(f.customsCode) && A_REGISTER_UI.theCustomsCode,
-    !isEmail(f.email) && A_REGISTER_UI.theCompanyEMail,
+    kind === "trading" && !customsCodeNumber(f.customsCode) && (f.customsCode.trim() ? A_REGISTER_UI.theCustomsCodeInDigits : A_REGISTER_UI.theCustomsCode),
+    !isEmail(f.email) && (f.email.trim() ? A_REGISTER_UI.aWholeCompanyEMail : A_REGISTER_UI.theCompanyEMail),
     !f.person.trim() && (kind === "broker" ? A_REGISTER_UI.theLicensedBrokerSName : A_REGISTER_UI.theSignatorySName),
-    !isEmail(f.personEmail) && A_REGISTER_UI.theirEMail,
+    !isEmail(f.personEmail) && (f.personEmail.trim() ? A_REGISTER_UI.aWholeEMailForThem : A_REGISTER_UI.theirEMail),
     LIVE && pw.a.length < 12 && passwordShortWords(pw.a.length),
     LIVE && pw.a.length >= 12 && pw.a !== pw.b && A_REGISTER_UI.theSamePasswordAgain,
   ].filter((x): x is Bi => !!x);
@@ -133,7 +135,7 @@ function Inner() {
         </div>
       </header>
       <div className="mx-auto max-w-[880px] px-4 pb-16 pt-8 sm:px-8">
-        <Link href={LIVE ? "/login/" : "/workspaces/"} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{LIVE ? say(UI.signIn) : say(A_REGISTER_UI.workspaces)}</Link>
+        <Link href={LIVE ? "/login/" : "/workspaces/"} className={cx("-mt-2 mb-2 gap-1.5 py-2 text-[13px] text-muted hover:text-fg", tap)}><ArrowLeft className="size-4 rtl:-scale-x-100" />{LIVE ? say(UI.signIn) : say(A_REGISTER_UI.workspaces)}</Link>
         <h1 className="title text-[24px] sm:text-[28px]">{fixed === "broker" ? say(A_REGISTER_UI.registerYourBrokerage) : say(A_REGISTER_UI.registerYourCompany)}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{fixed === "broker" ? say(A_REGISTER_UI.yourCompanySPapersCome)
           : fixed === "trading" ? say(A_REGISTER_UI.yourCompanySPapersCome2)

@@ -7,7 +7,7 @@ import { useSay } from "@/components/sila/bits";
 import { shipmentsAskedOf } from "@/components/sila/appoint";
 import { AskedOfYou } from "@/components/sila/asked-of-you";
 import { FileView } from "@/components/sila/file-view";
-import { btn, Card, Empty } from "@/components/ui";
+import { btn, PageEmpty } from "@/components/ui";
 import { stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
@@ -27,7 +27,7 @@ function Inner() {
   if (!s && shipmentsAskedOf(me.st, me.org.id).some((x) => x.id === id)) return <AskedOfYou id={id} />;
   // (a file deleted after it was asked of this brokerage: the page says so, with who deleted it; audit t2-09)
   const gone = !s ? deletedNotice(me.st, me.org.id, id) : undefined;
-  if (!s) return waiting ? null : <Card><Empty icon="queue" title={say(gone?.title ?? BROKER_FILE_UI.fileNotFound)} sub={say(gone?.body ?? BROKER_FILE_UI.itMayBelongToAnother)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_FILE_UI.backToTheDesk)}</Link>} /></Card>;
+  if (!s) return waiting ? null : <PageEmpty icon="queue" title={say(gone?.title ?? BROKER_FILE_UI.fileNotFound)} sub={say(gone?.body ?? BROKER_FILE_UI.itMayBelongToAnother)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_FILE_UI.backToTheDesk)}</Link>} />;
   const k = stage(s);
   // (keyed by the file: what its page holds open, its dialogs and folds, is its own; audit t3-19)
   return <FileView key={s.id} s={s} me={me} back={{ href: "/broker/", label: say(BROKER_FILE_UI.clientFiles) }}

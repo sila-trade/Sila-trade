@@ -10,7 +10,7 @@ import { nowMinute } from "@/components/sila/bits";
 import { Thread } from "@/components/sila/messages";
 import { InvitationShare } from "@/components/sila/share-link";
 import { SubmitModal } from "@/components/sila/submit";
-import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, TabBar, PageEmpty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { assignClient, endMandate } from "@/lib/sila/store";
 import { canAssignClient, mandateEndHeldBy, opensFor, working } from "@/lib/sila/policy";
@@ -49,7 +49,7 @@ function Profile() {
   const st = me.st;
   // the client as its page's model has it (client-page.ts clientPage): its appointment, files, papers, suppliers and codes
   const page = clientPage(me, id, now, nowMinute());
-  if (!page) return <Card><Empty icon="contacts" title={say(BROKER_CLIENTS_UI.clientNotFound)} sub={say(BROKER_CLIENTS_UI.itMayNotHaveAppointed)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_CLIENTS_UI.backToTheDesk)}</Link>} /></Card>;
+  if (!page) return <PageEmpty icon="contacts" title={say(BROKER_CLIENTS_UI.clientNotFound)} sub={say(BROKER_CLIENTS_UI.itMayNotHaveAppointed)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_CLIENTS_UI.backToTheDesk)}</Link>} />;
   const { c, org, mandate: m } = page.data;
   const selFile = sel ? st.shipments.find((x) => x.id === sel.id) : undefined;
   const unread = page.unread;
@@ -96,7 +96,7 @@ function Profile() {
             <div id="messages" className={cx("scroll-mt-20", view !== "messages" && "max-xl:hidden")}>
               <Card className="overflow-hidden">
                 <CardHeader title={say(BROKER_CLIENTS_UI.messages)} count={unread || undefined} sub={say(conversationWithWords(st, org.id))} />
-                <Thread key={id} me={me} other={id} files={c.files} className="h-[460px]" />
+                <Thread key={id} me={me} other={id} files={c.files} className="max-h-[460px]" />
               </Card>
             </div>
           )}

@@ -51,6 +51,10 @@ export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; ste
   /** it draws a document of its own (the bill of lading as issued): it stays on the page when its heading is said above,
    * the document alone */
   drawn?: true;
+  /** an offer the party may take or leave beside its work (another company sending its documents, the carriage told
+   * otherwise, its company verified, an account): the page lists them last, folded under one line, so the one act leads
+   * (simulation SIM-S2-001, audit FC-08) */
+  offer?: true;
   /** which of several blocks of one kind it is (a card for each company that sent documents: its company) */
   key?: string;
   /** the element id the screen gives it, where a step's link takes the party to the act it carries ("#goods"): the

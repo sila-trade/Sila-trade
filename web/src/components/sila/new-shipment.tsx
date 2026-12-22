@@ -9,7 +9,7 @@ import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
 import { autoSendWords, dealMeansWords, openingWords, wizardWords, orderGoesWords, otherSuppliersWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
-import { btn, Card, CardHeader, cx, field, label, PageHeader, Select, tap, Btn } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, PageHeader, Select, tap, Btn, PageEmpty } from "../ui";
 import { type Bi, lowerFirst, listBi } from "@/lib/i18n";
 import { billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, originGroup, RULES } from "@/lib/sila/catalog";
 import { customsSide, packingKept } from "@/lib/sila/engine";
@@ -90,7 +90,7 @@ function Wizard({ client }: { client: string }) {
   if (!me || !st) return null;
   // the importer opens its own shipment; its customs broker opens one for a client it clears for (policy.ts opensFor)
   const forClient = !!client && me.org.kind === "broker" && opensFor(st, me.actor, client);
-  if (me.org.profile !== "importer" && !forClient) return <Card className="p-8 text-center text-muted">{say(IMPORTER_UI.shipmentsAreOpenedByThe)}</Card>;
+  if (me.org.profile !== "importer" && !forClient) return <PageEmpty title={say(IMPORTER_UI.shipmentsAreOpenedByThe)} />;
 
   const importer = forClient ? client : me.org.id;
   // (the buyer's own words said of the client where its broker opens the file: wizard-ui.ts WIZARD_CLIENT_UI)

@@ -24,7 +24,7 @@ import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
-import { btn, Card, CardHeader, cx, Empty, field, label, Select, tap, Btn } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, label, Select, tap, Btn, PageEmpty } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { docOn, isBill } from "@/lib/sila/catalog";
 import { travelsBy } from "@/lib/sila/mode-words";
@@ -139,22 +139,22 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
     </main>
   );
 
-  if (declined) return frame(<Card><Empty icon="inbox" title={say(declined.title)} sub={say(declined.sub)} /></Card>);
+  if (declined) return frame(<PageEmpty icon="inbox" title={say(declined.title)} sub={say(declined.sub)} />);
   if (LIVE && !link.ready && !link.failed) return <Loading />;
   if (mine) return <Loading />;
   // a suspended company acts on no file: said before any one file's state
   const failedWords = linkFailedWords(link.failed, link.why);
-  if (failedWords) return frame(<Card><Empty icon="inbox" title={say(failedWords.title)} sub={say(failedWords.sub)} /></Card>);
+  if (failedWords) return frame(<PageEmpty icon="inbox" title={say(failedWords.title)} sub={say(failedWords.sub)} />);
   // declined from here just now: the file left this party's view at once, and the page says what it declined (from the
   // file's record, which outlives the screen's own state)
   const gone = !s && req0 ? all.shipments.find((x) => x.id === req0.shipment) : undefined;
   const down = (gone ? turnedDownOf(gone) : []).filter((d) => d.org === req0!.to).at(-1);
-  if (gone && down) { const w = declinedWords(all, gone, down.as); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
-  if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.invalid)} sub={say(PARTY_UI.fail.invalidSub)} /></Card>);
-  if (org.suspended) return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.suspended)} sub={say(linkClosedWords(st, s, org).suspended)} /></Card>);
+  if (gone && down) { const w = declinedWords(all, gone, down.as); return frame(<PageEmpty icon="inbox" title={say(w.title)} sub={say(w.sub)} />); }
+  if (!req || !s || !org || !person) return frame(<PageEmpty icon="inbox" title={say(PARTY_UI.fail.invalid)} sub={say(PARTY_UI.fail.invalidSub)} />);
+  if (org.suspended) return frame(<PageEmpty icon="inbox" title={say(PARTY_UI.fail.suspended)} sub={say(linkClosedWords(st, s, org).suspended)} />);
   // (titled as its step is)
   const closed = linkClosedWords(st, s, org);
-  if (closed.cancelled) return frame(<Card><Empty icon="inbox" title={say(closed.cancelled.title)} sub={say(closed.cancelled.sub)} /></Card>);
+  if (closed.cancelled) return frame(<PageEmpty icon="inbox" title={say(closed.cancelled.title)} sub={say(closed.cancelled.sub)} />);
   // not signed in: the company's account, where this file is
   if (inAccount && session === null) return frame(
     <Card><Empty icon="inbox" title={say(closed.signedOut.title)} sub={say(closed.signedOut.sub)}
@@ -175,7 +175,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const head = linkHeadWords(st, s, org, { from: req.from, space, now });
   // a bank the goods are consigned to still releases them after its space closed, a bank holding the file's eBL still
   // passes it on, and the issuing bank's shipping guarantee stands until it comes back
-  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={say(closed.spaceClosed.title)} sub={say(closed.spaceClosed.sub)} /></Card>);
+  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<PageEmpty icon="inbox" title={say(closed.spaceClosed.title)} sub={say(closed.spaceClosed.sub)} />);
   // everything this party owes on the file, what its list says and each document's line (file-page.ts askedList, what
   // the walks read)
   // (where the seller's documents for the bank come on the page: file-page.ts presentsFirst, in the page's block list)
@@ -335,6 +335,12 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
     }
   };
 
+  const drawnBlocks = page.filter((b) => b.shown && !TOP.has(b.id) && !(stepsLed && b.id === "the collection's steps") && !(ordering && b.id === "the order to answer"));
+  // (where a step's link takes the party: the block's anchor, as its model gives it; file-page.ts PARTY_ANCHORS)
+  const placed = (b: PageBlock) => b.anchor
+    ? <div key={`${b.id}|${b.key ?? ""}`} id={b.anchor} className="scroll-mt-20">{draw(b)}</div>
+    : <Fragment key={`${b.id}|${b.key ?? ""}`}>{draw(b)}</Fragment>;
+
   return frame(
     <fieldset disabled={LIVE && preview} className="m-0 min-w-0 border-0 p-0">
       <div className="rise">
@@ -377,10 +383,14 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       </Card>
 
       {/* the page as its model lays it out, block by block in its order, each said once (file-page.ts partyFilePage) */}
-      {page.filter((b) => b.shown && !TOP.has(b.id) && !(stepsLed && b.id === "the collection's steps") && !(ordering && b.id === "the order to answer")).map((b) => b.anchor
-        // (where a step's link takes the party: the block's anchor, as its model gives it; file-page.ts PARTY_ANCHORS)
-        ? <div key={`${b.id}|${b.key ?? ""}`} id={b.anchor} className="scroll-mt-20">{draw(b)}</div>
-        : <Fragment key={`${b.id}|${b.key ?? ""}`}>{draw(b)}</Fragment>)}
+      {drawnBlocks.filter((b) => !b.offer).map(placed)}
+      {/* the offers beside the party's work, folded under one line (file-page.ts partyFilePage; SIM-S2-001) */}
+      {drawnBlocks.some((b) => b.offer) && (
+        <details className="group mt-6">
+          <summary className={cx(tap, "cursor-pointer list-none gap-1.5 [&::-webkit-details-marker]:hidden text-[13px] font-medium text-accent-text")}><ChevronDown className="size-4 transition group-open:rotate-180" />{say(PARTY_UI.moreOptions)}</summary>
+          {drawnBlocks.filter((b) => b.offer).map(placed)}
+        </details>
+      )}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </fieldset>,
@@ -870,7 +880,7 @@ function PartyMessages({ s, me, asker, talk, card }: { s: Shipment; me: Me; aske
           ))}
         </div>
       )}
-      <Thread me={me} other={with_} shipment={s.id} className="h-[420px]" />
+      <Thread me={me} other={with_} shipment={s.id} className="max-h-[420px]" />
     </Card>
   );
 }

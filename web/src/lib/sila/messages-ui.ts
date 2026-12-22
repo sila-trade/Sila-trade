@@ -9,7 +9,6 @@ export const MESSAGES_UI = {
   allFolders: b("All folders", "كل المجلدات"),
   chooseAConversation: b("Choose a conversation", "اختاروا محادثة"),
   chooseAShipment: b("Choose a shipment", "اختاروا شحنة"),
-  documentsGoIntoTheFile: b("Documents go into the file, where they are signed and checked.", "تُرفق المستندات بالملف، حيث تُوقّع وتُفحص."),
   documentsInThisFile: b("Documents in this file", "مستندات هذا الملف"),
   eachShipmentHasItsOwn: b("Each shipment has its own folder here, with its parties.", "لكل شحنة مجلدها هنا مع أطرافها."),
   files: b("Files", "الملفات"),

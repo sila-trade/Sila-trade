@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { useT } from "@/components/i18n-provider";
 import type { LegalBlock, LegalDoc } from "@/lib/legal";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { tap } from "../ui";
 import { PageHero, Section, SitePage, useTx } from "./shell";
 
 const link = "font-medium text-accent-text hover:text-navy-800";
@@ -56,7 +57,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
           <nav aria-label={tx("Contents", "المحتويات")} className="lg:sticky lg:top-24 lg:self-start">
             <div className="text-small font-semibold text-fg">{tx("Contents", "المحتويات")}</div>
             <ol className="mt-3 space-y-1.5 text-small">
-              {doc.sections.map((s, i) => <li key={i} className="flex gap-2"><span className="w-5 shrink-0 tabular-nums text-faint">{i + 1}.</span><a href={`#s${i + 1}`} className="text-muted hover:text-fg">{L(s.title)}</a></li>)}
+              {doc.sections.map((s, i) => <li key={i} className="flex gap-2"><span className="w-5 shrink-0 tabular-nums text-faint">{i + 1}.</span><a href={`#s${i + 1}`} className={`text-muted hover:text-fg ${tap}`}>{L(s.title)}</a></li>)}
             </ol>
           </nav>
           <div className="max-w-[52rem] space-y-10">

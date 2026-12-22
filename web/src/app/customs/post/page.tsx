@@ -2,7 +2,7 @@
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
 import { postOf } from "@/components/sila/customs";
-import { Card, CardHeader, cx, field, label, PageHeader, TabBar, useHashTab } from "@/components/ui";
+import { Card, CardHeader, cx, field, label, PageHeader, TabBar, useHashTab, PageEmpty } from "@/components/ui";
 import { useMe } from "@/lib/sila/me";
 import { setPostConfig } from "@/lib/sila/store";
 import { headsPost } from "@/lib/sila/policy";
@@ -24,7 +24,7 @@ export default function PostSettings() {
   const say = useSay();
   const { tab, go, bar } = useHashTab(["overview", ...LAYERS] as const);
   if (!me) return null;
-  if (!me.admin) return <Card className="p-8 text-center text-muted">{say(POST_UI.forTheHeadOfThe)}</Card>;
+  if (!me.admin) return <PageEmpty title={say(POST_UI.forTheHeadOfThe)} />;
   const st = me.st;
   const post = postOf(me);
   // the post's settings as their model has them (post-page.ts postPage): its notice, and the rules layer by layer

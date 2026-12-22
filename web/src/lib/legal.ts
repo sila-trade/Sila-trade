@@ -327,6 +327,7 @@ export const TERMS: LegalDoc = {
       title: b("Electronic bills of lading", "سندات الشحن الإلكترونية"),
       blocks: [
         { p: b("Electronic bills of lading are issued in the Services by carriers and their agents, and title passes as the Services record a transfer from one holder to the next.", "يصدر الناقلون ووكلاؤهم سندات الشحن الإلكترونية في الخدمات، وتنتقل الملكية بتسجيل الخدمات لنقلها من حامل إلى الحامل التالي.") },
+        { p: b("Every holder of an electronic bill of lading in the Services accepts the [eBL Rulebook](/ebl-rulebook/), which prevails over these terms on electronic bills of lading.", "يقبل كل حامل لسند شحن إلكتروني في الخدمات [قواعد سند الشحن الإلكتروني](/ebl-rulebook/)، وتسود على هذه الشروط فيما يخص سندات الشحن الإلكترونية.") },
         { p: b("Sila is not a party to any contract of carriage. The legal effect of an electronic bill of lading depends on the contract of carriage and the law that applies to it.", "صلة ليست طرفاً في أي عقد نقل. ويتوقف الأثر القانوني لسند الشحن الإلكتروني على عقد النقل والقانون المنطبق عليه.") },
         { p: b("Transfers to and from other electronic bill of lading platforms use published interoperability standards. Sila is not responsible for the operation of other platforms.", "يتم النقل من منصات سندات الشحن الإلكترونية الأخرى وإليها وفق معايير توافق منشورة، ولا تتحمل صلة مسؤولية تشغيل المنصات الأخرى.") },
       ],

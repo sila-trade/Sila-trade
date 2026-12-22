@@ -159,7 +159,11 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     // (what the page shows outside its cards, the dialogs and sheets it opens with them: page-opens.ts)
     ...pageOpens(st, s, org, a),
   ];
-  const anchored = blocks.map((b) => (PARTY_ANCHORS[b.id] ? { ...b, anchor: PARTY_ANCHORS[b.id] } : b));
+  // (the offers beside the party's work last, the page's own blocks in their order before them)
+  const offer = (b: PageBlock) => !own && b.shown && (b.id === "how the goods travel" || b.id === "its account line"
+    || (b.id === "who sends its documents" && !handOverCard(st, s, org, a)?.handed) || (b.id === "its verification" && !!o && verifyAsk(st, o) !== "needed"));
+  const ordered = [...blocks.filter((b) => !offer(b)), ...blocks.filter(offer).map((b): PageBlock => ({ ...b, offer: true }))];
+  const anchored = ordered.map((b) => (PARTY_ANCHORS[b.id] ? { ...b, anchor: PARTY_ANCHORS[b.id] } : b));
   return own ? anchored : onePage(anchored, pageNames(st, s), pageThings(s));
 }
 

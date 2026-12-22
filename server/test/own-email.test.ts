@@ -63,6 +63,9 @@ describe("a person's own e-mail", () => {
 
     // it wasn't them: the old address takes the account back, every session ends, a reset link goes there
     const revert = new URL(told.data.url!).searchParams.get("revert")!;
+    // (the page asks on opening whether the link still opens: FC-25)
+    const peek = () => app.inject({ method: "GET", url: `/api/auth/email/revert?token=${encodeURIComponent(revert)}` });
+    expect((await peek()).statusCode).toBe(200);
     const back = await app.inject({ method: "POST", url: "/api/auth/email/revert", payload: { token: revert } });
     expect(back.statusCode, back.body).toBe(200);
     expect((await pool.query("select email from users where id = $1", [user])).rows[0].email).toBe("khalid@own.example");
@@ -71,6 +74,8 @@ describe("a person's own e-mail", () => {
     // (the e-mail says to set one now, never that it may be ignored: whoever changed the address may know the password)
     expect(await lastMail("khalid@own.example")).toMatchObject({ template: "reset", data: { back: true } });
     expect((await app.inject({ method: "POST", url: "/api/auth/email/revert", payload: { token: revert } })).statusCode).toBe(410);
+    // a used link says so on opening, before the act is offered again
+    expect((await peek()).statusCode).toBe(410);
   });
 
   it("only the newest link works: an earlier change or reset ends when a newer one is asked for", async () => {

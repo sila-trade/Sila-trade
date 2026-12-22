@@ -7,7 +7,7 @@ import { FileDown, Printer } from "lucide-react";
 import { useNow, useSay } from "@/components/sila/bits";
 import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
 import { ownPosts } from "@/components/sila/customs";
-import { btn, Card, CardHeader, cx, Empty, Flag, PageHeader, Stat, TabBar, useHashTab } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, Flag, PageHeader, Stat, TabBar, useHashTab, PageEmpty } from "@/components/ui";
 import { download } from "@/lib/live/api";
 import { monthName, sharedAt } from "@/lib/sila/brief";
 import { briefPage } from "@/lib/sila/brief-page";
@@ -32,7 +32,7 @@ export default function Brief() {
   const now = useNow();
   const { tab, go, bar } = useHashTab(["overview", "files", "problems", "months"] as const);
   if (!me) return null;
-  if (!me.admin) return <Card className="p-8 text-center text-muted">{say(BRIEF_UI.theBriefIsForThe)}</Card>;
+  if (!me.admin) return <PageEmpty title={say(BRIEF_UI.theBriefIsForThe)} />;
   const st = me.st;
   // the head of a post: its files; the pre-arrival desk, which covers every post: all of them
   const posts = ownPosts(me);

@@ -160,6 +160,20 @@ export { NOT_DONE } from "./outcome";
 /** Run an action, and say whether it was done: refused here, refused or not reached by the server, it wasn't (audit
  * CR3-003: a screen moves on only on success, and keeps what was typed otherwise). */
 function attempt<N extends CommandName>(name: N, a: Actor | null, ...args: Args<N>): Promise<Tried<Out<N>>> {
+  // the same act while the first is on its way (a double click, a button pressed again before Sila answered): one act,
+  // and the second press gets the first one's answer; run again, it met this browser's copy with the act already shown
+  // and refused it, a problem shown after a success (simulation SIM-S2-004)
+  const key = `${name}\u0000${a?.person ?? ""}\u0000${JSON.stringify(args)}`;
+  const going = inFlight.get(key) as Promise<Tried<Out<N>>> | undefined;
+  if (going) return going;
+  const p = tryOnce(name, a, ...args);
+  inFlight.set(key, p);
+  const clear = () => { if (inFlight.get(key) === p) inFlight.delete(key); };
+  p.then(clear, clear);
+  return p;
+}
+const inFlight = new Map<string, Promise<unknown>>();
+function tryOnce<N extends CommandName>(name: N, a: Actor | null, ...args: Args<N>): Promise<Tried<Out<N>>> {
   if (LIVE && !transport) return notDone();
   // Sila's admin viewing a customs or agency desk: nothing is done from it (what only marks a read is let go quietly)
   if (LIVE && preview()) {

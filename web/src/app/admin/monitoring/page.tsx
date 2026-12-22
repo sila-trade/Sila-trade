@@ -107,7 +107,7 @@ export default function MonitoringPage() {
                   <div className="min-w-0 flex-1 basis-72">
                     <div className="text-[13px] font-semibold"><OrgLine org={o} /></div>
                     <p className="mt-1 text-[13px]">{L(findingOf(c, o).title)}</p>
-                    <p className="mt-1 text-[12px] text-muted">{c.review!.relevant ? say(AD_MONITORING_UI.countedAsARisk) : say(AD_MONITORING_UI.notAConcern)} · {L(st.people[c.review!.by]?.name ?? { en: "", ar: "" })} · {fmtDate(c.review!.at, lang)}{c.review!.note ? ` · ${c.review!.note}` : ""}</p>
+                    <p className="mt-1 text-[12px] text-muted">{c.review!.verification ? say(AD_MONITORING_UI.weighedWhenVerifying) : c.review!.relevant ? say(AD_MONITORING_UI.countedAsARisk) : say(AD_MONITORING_UI.notAConcern)} · {L(st.people[c.review!.by]?.name ?? { en: "", ar: "" })} · {fmtDate(c.review!.at, lang)}{c.review!.note ? ` · ${c.review!.note}` : ""}</p>
                   </div>
                 </li>
               ))}

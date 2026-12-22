@@ -47,6 +47,13 @@ export const SHEET_GROUPS: Record<SheetGroup, Bi> = {
   documents: catalogued("filing.t8"),
 };
 
+/** The sheet's rows in runs by part, in their order, each part its own list under its heading (FC-17). */
+export function sheetGroups<R extends { group: SheetGroup }>(rows: R[]): { group: SheetGroup; rows: R[] }[] {
+  const out: { group: SheetGroup; rows: R[] }[] = [];
+  for (const r of rows) { const last = out.at(-1); if (last?.group === r.group) last.rows.push(r); else out.push({ group: r.group, rows: [r] }); }
+  return out;
+}
+
 type Words = { L: (b: Bi) => string; tx: (en: string, ar: string) => string; lang: Lang };
 
 /** The check report's number: the file and the last step of its history, so any later change gives a new number. */

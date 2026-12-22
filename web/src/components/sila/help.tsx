@@ -8,7 +8,7 @@ import { OPERATOR } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { sendMessage } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label, Modal, tap, Btn } from "../ui";
+import { btn, cx, field, iconTap, label, Modal, tap, Btn } from "../ui";
 import { useSay } from "./bits";
 import { aboutFileWords } from "@/lib/sila/talk-words";
 import { L_HELP_UI } from "@/lib/sila/library-ui";
@@ -43,7 +43,7 @@ export function HelpButton({ me }: { me: Me }) {
   if (!inbox || !helpOn()) return null;
   return (
     <>
-      <button onClick={start} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(L_HELP_UI.help)} title={say(L_HELP_UI.help)}><LifeBuoy className="size-[18px]" /></button>
+      <button onClick={start} className={cx("rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg", iconTap)} aria-label={say(L_HELP_UI.help)} title={say(L_HELP_UI.help)}><LifeBuoy className="size-[18px]" /></button>
       <Modal open={open} onClose={() => setOpen(false)} title={say(L_HELP_UI.askSilaSTeam)}
         footer={sent
           ? <button onClick={() => setOpen(false)} className={btn.secondary}>{say(L_HELP_UI.close)}</button>

@@ -75,7 +75,7 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
   it("is asked where an agency asks it: PAAF's, attested by the embassy, for animals and their products", () => {
     const id = open({ country: "NO", codes: ["030614000000"] });
     expect(item(id, "COO")?.rule).toBe("G-COO-VET");
-    expect(st.rules.find((r) => r.id === "G-COO-VET")?.note?.en).toMatch(/^Attested by the Kuwaiti embassy/);
+    expect(st.rules.find((r) => r.id === "G-COO-VET")?.note?.en).toMatch(/^Attested by the embassy of Kuwait or of another GCC state/);
   });
 
   it("is good to add on goods an anti-dumping measure covers from the countries it names, for a named producer's rate", () => {

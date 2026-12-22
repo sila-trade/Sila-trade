@@ -18,7 +18,7 @@ import { download } from "@/lib/live/api";
 import type { BankSet, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Logo } from "../logo";
-import { btn, Card, CardHeader, cx, Empty, field, label, Btn } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Btn, PageEmpty } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useSay } from "./bits";
 import { docOfSet, pageNo, pickedOf, replacedSince, setIssuerOf, toBankLabel } from "@/lib/sila/bank-words";
@@ -339,6 +339,6 @@ export function BankSetScreen({ s, me, setId, token, back }: { s: Shipment; me: 
   const say = useSay();
   const set = setId ? (me.st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id && seesSet(s, x, me.org.id)) : undefined;
   if (set) return <BankSetPrint s={s} me={me} set={set} token={token} back={back} />;
-  if (setId || !canMakeBankSet(me.st, s, me.actor)) return <Card><Empty icon="inbox" title={say(BANK_SET_UI.setNotFound)} action={<Link href={back.href} className={btn.secondary}>{back.label}</Link>} /></Card>;
+  if (setId || !canMakeBankSet(me.st, s, me.actor)) return <PageEmpty icon="inbox" title={say(BANK_SET_UI.setNotFound)} action={<Link href={back.href} className={btn.secondary}>{back.label}</Link>} />;
   return <BankSetMaker s={s} me={me} token={token} back={back} />;
 }

@@ -25,7 +25,7 @@ import { AgentPicker, onDay, partyOk } from "@/components/sila/sailing";
 import type { NewParty } from "@/lib/sila/actions";
 import { useSay, useTx } from "@/components/sila/bits";
 import { blIssueWords, blStartWords } from "@/lib/sila/bl-words";
-import { btn, Btn, Card, cx, Empty, field, label } from "@/components/ui";
+import { btn, Btn, Card, cx, field, label, PageEmpty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { paymentOf, billRow } from "@/lib/sila/catalog";
 import { endBlAmendment, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
@@ -88,9 +88,9 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   if (mine) return <Loading />;
   // a link that ended says why, from the one table every link page reads (party-words.ts linkFailedWords)
   const failedWords = linkFailedWords(link.failed, link.why);
-  if (failedWords) return frame(<Card><Empty icon="inbox" title={say(failedWords.title)} sub={say(failedWords.sub)} /></Card>);
+  if (failedWords) return frame(<PageEmpty icon="inbox" title={say(failedWords.title)} sub={say(failedWords.sub)} />);
 
-  if (!req || !s || !org || !person || !item || issuerOf(s, item) !== org.id && billIssuer(s) !== org.id) return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkIsNotValid)} sub={say(T_BL_SCREEN_UI.itMayHaveExpiredOr)} /></Card>);
+  if (!req || !s || !org || !person || !item || issuerOf(s, item) !== org.id && billIssuer(s) !== org.id) return frame(<PageEmpty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkIsNotValid)} sub={say(T_BL_SCREEN_UI.itMayHaveExpiredOr)} />);
   return frame(<>
     <Link href={back.href} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
     {draftBill(s) && (billIssuedOnce(s) || s.billKind === "ebl") ? <Editor key={`${billStage(s)}-${billVersion(s)}`} s={s} st={st} org={org.id} person={person} />

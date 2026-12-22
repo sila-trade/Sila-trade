@@ -532,6 +532,17 @@ describe("a company that can't be what it says", () => {
     expect(weighs(st, v).find(([key]) => key === "cr")).toEqual(["cr", "medium", "A scan or a photo: Sila couldn't read CR 600012 on it. Compare it by eye"]);
   });
 
+  it("a number too short to look for in its paper's text is said so, never that Sila didn't find it (the simulation, SIM-S3-012)", async () => {
+    const org = await register("Al-Sadaf Trading", "alsadaf.com.kw", "CR 007");
+    const sys = { kind: "system" as const, actor: { org, person: `p-${org.slice(4)}` } };
+    await execute(pool, sys, "addPaper", ["CR", await textPdf("sadaf-cr", ["Al-Sadaf Trading", "Commercial registration", "Number 007"]), { number: "007", issuingBody: "Ministry of Commerce and Industry" }], "t-sadaf-cr");
+    for (const [type, number] of [["IL", "IL-CR 600077"], ["SIG", "SIG-7"], ["KCCI", "KCCI-7"]])
+      await execute(pool, sys, "addPaper", [type, await textPdf(`sadaf-${type}`, ["Al-Sadaf Trading", `No. ${number}`]), { number, issuingBody: "Ministry of Commerce and Industry" }], `t-sadaf-${type}`);
+    await diligenceDue(pool, ctx, quiet, heard, 50);
+    const st = await admin.state(), v = await verification(org);
+    expect(weighs(st, v).find(([key]) => key === "cr")).toEqual(["cr", "medium", "007 is too short for Sila to look for in the file's text. Compare it by eye"]);
+  });
+
   it("the same file given as two of its papers (its commercial registration as its import licence too): both weigh high, each naming the other (the simulation, SIM-S3-004)", async () => {
     const org = await register("Al-Waha Trading", "alwaha.com.kw", "CR 600031");
     const sys = { kind: "system" as const, actor: { org, person: `p-${org.slice(4)}` } };

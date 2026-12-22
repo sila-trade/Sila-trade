@@ -8,9 +8,10 @@ import { fmtDate, fmtMoney } from "@/lib/format";
 import { CHECK_STATE, docNamed, docOn, STAGE, stageName } from "@/lib/sila/catalog";
 import { asksCorrected, docOf, reusedOn, stage, CHECK, senderOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { askDocuments, confirmPriceChange, returnItem } from "@/lib/sila/store";
+import { askDocuments, confirmPriceChange } from "@/lib/sila/store";
 import { CHECK_LAW } from "@/lib/sila/check-law";
 import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
+import type { Bi } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Card, cx, Flag, tap } from "../ui";
 import { AnswerBy, byOf, OrgLine, useSay } from "./bits";
@@ -25,7 +26,9 @@ const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", f
 
 
 /** The checks run on every document of the file, each with its rule, the evidence and, when it fails, where it stands. */
-export function Checks({ s: file, st, me, card }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void; card?: unknown }) {
+/** `onReturn`: the file's one dialog for sending a document back, opened with the check's reason to keep or rewrite (a
+ * check's own button sent it back at once, with no room for the sender's words, simulation SIM-S1-012). */
+export function Checks({ s: file, st, me, card, onReturn }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void; card?: unknown; onReturn?: (key: string, reason: Bi) => void }) {
   const { L } = useT();
   const say = useSay();
   // which checks this reader sees and what the card says of them: the rules core decides (goods-card.ts checksCard)
@@ -56,7 +59,7 @@ export function Checks({ s: file, st, me, card }: { s: Shipment; st?: State; me?
               <div className="min-w-0 flex-1">
                 <div className="text-[13.5px] font-medium"><span className="sr-only">{L(CHECK_STATE[c.state].label)}: </span>{L(c.label)}</div>
                 <p className={cx("mt-0.5 text-[12.5px] leading-relaxed", c.state === "fail" ? "text-bad" : c.state === "warn" ? "text-warn" : "text-muted")}>{L(c.detail)}</p>
-                {flagged && st && <Explain c={c} s={s} st={st} me={me} />}
+                {flagged && st && <Explain c={c} s={s} st={st} me={me} onReturn={onReturn} />}
                 {st && c.docs.some((d) => st.docs[d]) && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {c.docs.filter((d) => st.docs[d]).map((d) => (
@@ -87,7 +90,7 @@ export function Checks({ s: file, st, me, card }: { s: Shipment; st?: State; me?
 }
 
 /** Under a failed or flagged check: the rule, the evidence (for reused papers, the two files), where it stands, and what to do. */
-function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }) {
+function Explain({ c, s, st, me, onReturn }: { c: Check; s: Shipment; st: State; me?: Me; onReturn?: (key: string, reason: Bi) => void }) {
   const { L } = useT();
   const say = useSay();
   // who has to act: the checklist items this check sent back
@@ -118,8 +121,8 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
           change was agreed (engine.ts proformaCheck; never a hold) */}
       {c.key === CHECK.proforma && me && canConfirmPriceChange(st, s, me.actor) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
-          {s.checklist.filter((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)).map((i) => (
-            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail, rowDocId(i))} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
+          {onReturn && s.checklist.filter((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)).map((i) => (
+            <button key={i.key} onClick={() => onReturn(i.key, c.detail)} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
           <button onClick={() => confirmPriceChange(me.actor, s.id)} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><CircleCheck className="size-3.5" />{say(CHECKS_UI.theChangeWasAgreed)}</button>
         </div>
@@ -127,10 +130,10 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {/* a code, or an invoice's origin, that differs from the file's: flagged, nothing sent back on its own; the importer
           or its broker asks for a corrected one when the document is wrong, or corrects the file when it is right (the
           owner, 8 November; engine.ts asksCorrected) */}
-      {asksCorrected(st, c) && me && me.ws !== "customs" && s.checklist.some((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)) && (
+      {asksCorrected(st, c) && me && onReturn && me.ws !== "customs" && s.checklist.some((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
-          {s.checklist.filter((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)).map((i) => (
-            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail, rowDocId(i))} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
+          {onReturn && s.checklist.filter((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)).map((i) => (
+            <button key={i.key} onClick={() => onReturn(i.key, c.detail)} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
         </div>
       )}

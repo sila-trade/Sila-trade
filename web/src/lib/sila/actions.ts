@@ -9103,6 +9103,10 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
   const org = st.orgs[v.org];
   if (approve && !v.person && org) for (const al of [...(org.kyb?.alerts ?? []), ...(org.alerts ?? [])])
     if (al.state === "open" && al.kind === "sanctions") Object.assign(al, { state: "cleared", decided: { by: a.person, at: now(), note: note.trim() } });
+  // and so is a due diligence finding the application showed, weighed with its reason: decided once, here, never asked
+  // again on Screening (the simulation, SIM-S3-008); it still counts on the company's next application
+  if (!v.person && org && note.trim()) for (const c of org.dd?.checks ?? [])
+    if (c.state === "found" && !c.review) c.review = { relevant: true, by: a.person, at: now(), note: note.trim(), verification: v.id };
   if (v.person) {
     const p = st.people[v.person];
     need(p, "no_person", catalogued("refuse.noPerson.2"));

@@ -9,7 +9,7 @@ import type { Tri } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { LangToggle } from "../lang-toggle";
 import { Logo } from "../logo";
-import { btn, btnLg, cx } from "../ui";
+import { btn, btnLg, cx, tap } from "../ui";
 import { SHOWING } from "@/lib/mode";
 
 /** The public site's inline copy in its language: English, Arabic, or Russian where the line gives it. */
@@ -88,7 +88,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   return (
     <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white/90 backdrop-blur-xl" : "bg-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:px-8">
-        <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة", "Главная страница Sila")} className="shrink-0"><Logo lang={lang} size="sm" /></Link>
+        <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة", "Главная страница Sila")} className={cx("shrink-0", tap)}><Logo lang={lang} size="sm" /></Link>
         <nav aria-label={tx("Main", "القائمة الرئيسية", "Основное меню")} className="hidden items-center gap-0.5 lg:flex">
           {SITE_NAV.map((m) => (
             <div key={m.key} className="relative" onMouseEnter={() => setOpen(m.key)} onMouseLeave={() => setOpen(null)}>
@@ -170,7 +170,7 @@ export function SiteFooter() {
         <div className="col-span-2 max-w-xs lg:col-span-1">
           <Logo lang={lang} size="sm" />
           <p className="mt-4 text-small text-muted">{tx("Trade and customs on one platform.", "التجارة والجمارك على منصة واحدة.", "Торговля и таможня на одной платформе.")}</p>
-          <a href={`mailto:${CONTACT_EMAIL}`} className="ltr mt-4 inline-block text-small font-medium text-accent-text hover:text-navy-800">{CONTACT_EMAIL}</a>
+          <a href={`mailto:${CONTACT_EMAIL}`} className={cx("ltr mt-4 text-small font-medium text-accent-text hover:text-navy-800", tap)}>{CONTACT_EMAIL}</a>
           <div className="mt-4"><LangToggle site up align="start" className="-ms-2.5 rounded-lg text-muted hover:bg-ice-50 hover:text-fg" /></div>
         </div>
         {SITE_NAV.map((m) => (
@@ -401,7 +401,7 @@ export function SiteTabs({ items, orientation = "horizontal", label, className }
     return (
       <button key={it.id} ref={(el) => { refs.current[i] = el; }} role="tab" type="button" id={`${base}-t-${it.id}`} aria-selected={sel} aria-controls={`${base}-p-${it.id}`} tabIndex={sel ? 0 : -1}
         onClick={() => setActive(it.id)}
-        className={cx("shrink-0 text-start transition",
+        className={cx("shrink-0 text-start transition pointer-coarse:min-h-11",
           vertical
             ? cx("rounded-lg px-3.5 py-2 lg:w-full lg:rounded-2xl lg:border lg:px-5 lg:py-4", sel ? "bg-white shadow-[0_1px_2px_rgb(6_18_42/0.08)] lg:border-sea-300 lg:shadow-raised" : "hover:text-fg lg:border-transparent lg:hover:bg-white/60")
             : cx("rounded-lg px-3.5 py-2 text-small font-medium", sel ? "bg-white text-fg shadow-[0_1px_2px_rgb(6_18_42/0.08)]" : "text-muted hover:text-fg"))}>
@@ -512,7 +512,7 @@ export function CtaBand({ title, sub, primary, secondary, links }: { title: Reac
 /** A text link with an arrow, underlined (the home page's "Learn more"). */
 export function ArrowLink({ href, children, className, label }: { href: string; children: React.ReactNode; className?: string; label?: string }) {
   return (
-    <Link href={href} aria-label={label} className={cx("group inline-flex items-center gap-1.5 self-start border-b border-fg/25 pb-0.5 text-small font-medium text-fg transition hover:border-fg", className)}>
+    <Link href={href} aria-label={label} className={cx("group inline-flex items-center gap-1.5 self-start border-b border-fg/25 pb-0.5 text-small font-medium text-fg transition hover:border-fg", tap, className)}>
       {children}<ArrowRight className="size-3.5 transition group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
     </Link>
   );

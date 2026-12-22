@@ -224,14 +224,17 @@ async function domainCheck(ctx: DiligenceCtx, p: Party): Promise<Omit<DdCheck, "
 const PAPERS_SRC = b("The papers the company gave, against the files Sila holds", "الأوراق التي قدّمتها الشركة، مقابل الملفات التي تحفظها صلة");
 /** Arabic-Indic and Persian digits as Latin ones, then a number as printed: the same whatever its spaces, dashes, dots and case. */
 const printed = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0)).replace(/[\s\-–./]/g, "").toUpperCase();
-/** Whether a paper's number, as the company gave it, is printed in the PDF's own text; "scan" when the file carries no text to read. */
-async function numberPrinted(pool: Pool, blob: string | null, number?: string): Promise<boolean | "scan"> {
+/** Whether a paper's number, as the company gave it, is printed in the PDF's own text; "scan" when the file carries no text
+ * to read; "short" when the number is too short to look for (three characters match anywhere in a page), which says
+ * nothing of whether it is there (the simulation, SIM-S3-012: "Sila didn't find 007" on a paper printing "Number 007"). */
+async function numberPrinted(pool: Pool, blob: string | null, number?: string): Promise<boolean | "scan" | "short"> {
   const no = printed(number ?? "");
   if (!blob) return false;
   const file = await readBlob(pool, blob);
   const t = file ? await pdfText(file.bytes) : null;
   if (!t || !hasText(t)) return "scan";
-  return no.length >= 4 && printed(t.text).includes(no);
+  if (no.length < 4) return "short";
+  return printed(t.text).includes(no);
 }
 const DAY_MS = 86_400_000;
 
@@ -250,11 +253,11 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
       `select d.id, d.type, d.data, d.blob, b.created_by as made,
               exists (select 1 from docs x where x.blob = d.blob and x.id <> d.id and x.submitted_by is distinct from $2 and x.data->>'at' < d.data->>'at') as copied
          from docs d left join blobs b on b.sha256 = d.blob where d.id = any($1)`, [p.papers, o.id])).rows;
-    const items: DdItem[] = [], read = new Set<string>(), scans = new Set<string>();
+    const items: DdItem[] = [], read = new Set<string>(), scans = new Set<string>(), short = new Set<string>();
     for (const r of rows) {
       const d = r.data, name = DOC[r.type]?.name.en ?? r.type, label = `${name}${d.number ? ` ${d.number}` : ""}`;
       const n = await numberPrinted(pool, r.blob, d.number);
-      if (n === "scan") scans.add(r.id); else if (n) read.add(r.id);
+      if (n === "scan") scans.add(r.id); else if (n === "short") short.add(r.id); else if (n) read.add(r.id);
       if (r.made === "sila") items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "made", doc: r.id });
       if (r.copied) items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "copied", doc: r.id });
       // the same file given as another of its papers (a commercial registration given as the broker's licence too: the
@@ -266,7 +269,7 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
     const out: Omit<DdCheck, "review"> = items.length
       ? { key: "papers", state: "found", at, source: PAPERS_SRC, note: (() => { const n = new Set(items.map((i) => i.label)).size; return b(`${n} of ${rows.length} paper${rows.length === 1 ? "" : "s"} may not be the company's own`, `${n} من ${arN(rows.length, ["ورقة واحدة", "ورقتين", "أوراق", "ورقة"])} قد لا تكون أوراق الشركة نفسها`); })(), items }
       : { key: "papers", state: "clear", at, source: PAPERS_SRC, note: b(`${rows.length} paper${rows.length === 1 ? "" : "s"}, each the company's own file`, `${arN(rows.length, ["ورقة واحدة", "ورقتان", "أوراق", "ورقة"])}، كلٌّ منها ملف الشركة نفسها`) };
-    return { ...out, ...(read.size ? { read: [...read] } : {}), ...(scans.size ? { scans: [...scans] } : {}) };
+    return { ...out, ...(read.size ? { read: [...read] } : {}), ...(scans.size ? { scans: [...scans] } : {}), ...(short.size ? { short: [...short] } : {}) };
   } catch (e) { return failed("papers", PAPERS_SRC, e); }
 }
 

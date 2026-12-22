@@ -170,8 +170,12 @@ function searchPlace(list: Place[], q: string, mode: Mode, limit: number): Place
   // (a name or a spelling it goes by that is the very word typed comes first, then one that starts with it)
   const names = (p: Place) => [p.name, ...(p.aliases ?? [])].map(fold);
   const exact = (p: Place) => names(p).includes(s), starts = (p: Place) => names(p).some((n) => n.startsWith(s));
-  return found.sort((a, b) => Number(b.fn.includes(FN[mode])) - Number(a.fn.includes(FN[mode])) || Number(exact(b)) - Number(exact(a))
-    || Number(starts(b)) - Number(starts(a)) || a.name.length - b.name.length).slice(0, limit);
+  // (by road the goods are taken over at any place, the city as much as its dry port: the very name typed comes first, and
+  // "Riyadh" offers Riyadh before Riyadh Dry Port; by sea and air the place that serves the mode does. Of two places of one
+  // name, the code carriers print comes first, CNNGB for Ningbo, never CNNBO: the simulation, SIM-S2-013)
+  const serves = (p: Place) => Number(p.fn.includes(FN[mode])), printed = (p: Place) => Number(mode !== "air" && !!CARRIER_PORTS[p.code]);
+  return found.sort((a, b) => (mode === "land" ? Number(exact(b)) - Number(exact(a)) || serves(b) - serves(a) : serves(b) - serves(a) || Number(exact(b)) - Number(exact(a)))
+    || printed(b) - printed(a) || Number(starts(b)) - Number(starts(a)) || a.name.length - b.name.length).slice(0, limit);
 }
 
 /** A UN/LOCODE as five letters and digits: two for the country, three for the place. */

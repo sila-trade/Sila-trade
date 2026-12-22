@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useSay } from "@/components/sila/bits";
 import { FileView } from "@/components/sila/file-view";
 import { PartyScreen } from "@/components/sila/party-screen";
-import { Card, Empty, btn } from "@/components/ui";
+import { btn, PageEmpty } from "@/components/ui";
 import { importerSeat, fileParties } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
@@ -24,11 +24,11 @@ function Inner() {
   // declined from its account what it was asked: the file is no longer its, and the page says so as the link's does
   const [declined, setDeclined] = useState<{ title: Bi; sub: Bi } | null>(null);
   if (!me) return null;
-  if (declined) return <Card><Empty icon="inbox" title={say(declined.title)} sub={say(declined.sub)} action={<Link href="/trade/shipments/" className={btn.secondary}>{say(T_SHIPMENT_UI.allShipments)}</Link>} /></Card>;
+  if (declined) return <PageEmpty icon="inbox" title={say(declined.title)} sub={say(declined.sub)} action={<Link href="/trade/shipments/" className={btn.secondary}>{say(T_SHIPMENT_UI.allShipments)}</Link>} />;
   const s = me.st.shipments.find((x) => x.id === id && fileParties(x).includes(me.org.id));
   // (a file deleted after this company was on it: the page says so, with who deleted it; audit t2-09)
   const gone = !s ? deletedNotice(me.st, me.org.id, id) : undefined;
-  if (!s) return waiting ? null : <Card><Empty icon="queue" title={say(gone?.title ?? T_SHIPMENT_UI.shipmentNotFound)} sub={say(gone?.body ?? T_SHIPMENT_UI.itMayBelongToAnother)} action={<Link href="/trade/shipments/" className={btn.secondary}>{say(T_SHIPMENT_UI.allShipments)}</Link>} /></Card>;
+  if (!s) return waiting ? null : <PageEmpty icon="queue" title={say(gone?.title ?? T_SHIPMENT_UI.shipmentNotFound)} sub={say(gone?.body ?? T_SHIPMENT_UI.itMayBelongToAnother)} action={<Link href="/trade/shipments/" className={btn.secondary}>{say(T_SHIPMENT_UI.allShipments)}</Link>} />;
   // a supplier, forwarder, shipping line, shipping agent or bank in its account: what it is asked for on the file, the
   // same screen as its link's, signed as the person at the keys
   const asked = !importerSeat(s, me.org.id) && (me.org.kind === "trading" || me.org.kind === "carrier" || me.org.kind === "bank") ? me.st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id && r.token) : [];

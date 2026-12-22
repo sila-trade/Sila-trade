@@ -112,6 +112,8 @@ export const accountBackWords = (email: string): Bi => renderBi(msg("orgWords.to
 export const emailNowWords = (email: string): Bi => renderBi(msg("orgWords.top.40", { email: { code: `${email}` } }));
 /** A post's settings, and its morning e-mail. */
 export const postSettingsWords = (post: Bi): Bi => fragment(msg("orgWords.top.41", { post: { text: post } }));
+/** An empty pre-arrival desk: what arrives on it, at the post it shows (audit FL-01: "Nothing here" said nothing). */
+export const deskEmptyWords = (post?: Bi): Bi => renderBi(post ? msg("orgWords.top.deskEmptyAt", { post: { text: post } }) : msg("orgWords.top.deskEmpty"));
 export const morningMailWords = (post: Bi): Bi => renderBi(msg("orgWords.top.42", { post: { text: post } }));
 /** Papers turned down with a note: the note, then what to do. */
 export const papersTurnedWords = (note?: string): Bi =>

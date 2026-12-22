@@ -199,8 +199,12 @@ export type DdCheck = {
   /** papers: the papers (their documents' ids) whose number is printed in the file's own text, as Sila read it; and
    * those that carry no text to read (a scan or a photo) */
   read?: string[]; scans?: string[];
+  /** the papers whose number is too short to look for in their text (diligence.ts numberPrinted) */
+  short?: string[];
   /** Sila's reviewer on what was found: relevant (the same person, a real concern) or not */
-  review?: { relevant: boolean; by: string; at: string; note: string };
+  review?: { relevant: boolean; by: string; at: string; note: string;
+    /** weighed on this verification, decided with it and its reason (SIM-S3-008: decided twice) */
+    verification?: string };
 };
 export type Diligence = { at: string; checks: DdCheck[] };
 
@@ -267,7 +271,7 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
  * longer one (server/src/core/registry.ts), so the form says which field before it is signed.
  */
 export const ENTERED_MAX = {
-  number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 40, container: 500, issuingBody: 200, entitlement: 80,
+  number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 80, container: 500, issuingBody: 200, entitlement: 80,
   producerName: 200, consigneeName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
   rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60, haulier: 200, seals: 200,
 } as const;

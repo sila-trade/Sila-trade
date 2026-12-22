@@ -14,7 +14,7 @@ import { Checklist } from "@/components/sila/checklist";
 import { FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
 import { Questions } from "@/components/sila/questions";
-import { Card, CardHeader, Empty, TabBar, useHashTab } from "@/components/ui";
+import { Card, CardHeader, TabBar, useHashTab, PageEmpty } from "@/components/ui";
 import { isOpen } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { viewAgencyFile } from "@/lib/sila/store";
@@ -52,7 +52,7 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewAgencyFile(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
-  if (!s) return waiting ? null : <Card><Empty icon="verify" title={say(AG_FILE_UI.notSentToYou)} sub={say(AG_FILE_UI.youSeeTheFilesTraders)} /></Card>;
+  if (!s) return waiting ? null : <PageEmpty icon="verify" title={say(AG_FILE_UI.notSentToYou)} sub={say(AG_FILE_UI.youSeeTheFilesTraders)} />;
   const openQs = s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").length;
   const acts = deskActsFor(me.org);
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [

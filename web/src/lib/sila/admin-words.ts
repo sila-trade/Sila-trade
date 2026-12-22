@@ -24,4 +24,7 @@ export const handledByWords = (by?: string): Bi => fragment(msg("admin.handledBy
 
 /** The organisations Sila's staff see listed and counted: none removed, and the agencies only while they work in Sila
  * (the overview counted them when they were off, 9 against the list's 7: audit 15 November, N13). */
-export const listedOrgs = (orgs: Record<string, Org>): Org[] => Object.values(orgs).filter((o) => !o.removed && (o.kind !== "agency" || agencyDesksOn()));
+// (a registration counts once confirmed: one no one confirmed is listed apart and in no count, audit FC-22, B1)
+export const listedOrgs = (orgs: Record<string, Org>): Org[] => Object.values(orgs).filter((o) => !o.removed && !o.unconfirmed && (o.kind !== "agency" || agencyDesksOn()));
+/** The registrations whose e-mail no one confirmed yet: on Sila's list of companies apart, never in its counts. */
+export const unconfirmedOrgs = (orgs: Record<string, Org>): Org[] => Object.values(orgs).filter((o) => !o.removed && !!o.unconfirmed);

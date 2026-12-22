@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { BankSetScreen } from "@/components/sila/bank-set";
 import { useSay } from "@/components/sila/bits";
-import { btn, Card, Empty } from "@/components/ui";
+import { btn, PageEmpty } from "@/components/ui";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
 import { BROKER_BANK_SET_UI } from "@/lib/sila/bank-ui";
@@ -19,7 +19,7 @@ function Inner() {
   const say = useSay();
   if (!me) return null;
   const s = me.st.shipments.find((x) => x.id === id && x.broker === me.org.id);
-  if (!s) return waiting ? null : <Card><Empty icon="drafts" title={say(BROKER_BANK_SET_UI.fileNotFound)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_BANK_SET_UI.backToTheDesk)}</Link>} /></Card>;
+  if (!s) return waiting ? null : <PageEmpty icon="drafts" title={say(BROKER_BANK_SET_UI.fileNotFound)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_BANK_SET_UI.backToTheDesk)}</Link>} />;
   return <BankSetScreen key={q.get("set") ?? "new"} s={s} me={me} setId={q.get("set") ?? undefined} back={{ href: `/broker/file/?id=${s.id}#documents`, label: say(BROKER_BANK_SET_UI.backToTheFile) }} />;
 }
 

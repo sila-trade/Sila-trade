@@ -676,7 +676,7 @@ describe("a code on the invoice that differs from the file's (owner, 8 Nov)", ()
     // (one rule for the flags that ask for a corrected copy, engine.ts asksCorrected: a code's, and since manual run E1
     // an invoice's origin)
     expect(asksCorrected(st, declared(id))).toBe(true);
-    expect(screen).toMatch(/asksCorrected\(st, c\) && me && me\.ws !== "customs"[^\n]*canReturn/);
+    expect(screen).toMatch(/asksCorrected\(st, c\) && me && onReturn && me\.ws !== "customs"[^\n]*canReturn/);
   });
 
   it("a quantity that differs still goes back, told its own error and not the code", () => {

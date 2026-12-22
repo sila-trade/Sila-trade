@@ -40,7 +40,7 @@ export function LangToggle({ className, wrap, site = false, up = false, align = 
   return (
     <div ref={ref} className={cx("relative", wrap)}>
       <button type="button" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} aria-label={`${cur.label}: ${cur.name}`}
-        className={cx("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5", className)}>
+        className={cx("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5 pointer-coarse:min-h-11", className)}>
         <Languages className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
         <span lang={cur.id} className="sm:hidden">{cur.short}</span>
         <span lang={cur.id} className="max-sm:hidden">{cur.name}</span>

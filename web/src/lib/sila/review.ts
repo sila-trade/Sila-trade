@@ -89,7 +89,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   const out: ReviewCheck[] = [];
   const paper = (type: DocType) => st.papers.find((p) => p.org === o.id && p.type === type);
   const papers = o.dd?.checks.find((c) => c.key === "papers");
-  const read = new Set(papers?.read ?? []), scans = new Set(papers?.scans ?? []);
+  const read = new Set(papers?.read ?? []), scans = new Set(papers?.scans ?? []), short = new Set(papers?.short ?? []);
 
   // a paper against what the company registered: uploaded (the number typed at registration is no paper), the company's
   // own file, its number the one given and printed in its text, in date
@@ -116,6 +116,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
       return found_(issue(key, name, "medium", renderBi(msg("review.runsOutSoon", { validUntil: { date: p.validUntil }, days: { n: kwDays(p.validUntil, today) } })), p.doc));
     // its number in the file's own text, as Sila read it: a scan carries none; a file whose text doesn't carry it is compared by eye
     if (papers && scans.has(p.doc)) return found_(issue(key, name, "medium", renderBi(msg("review.registrationLines.6", { number: { code: `${p.number}` } })), p.doc));
+    if (papers && short.has(p.doc)) return found_(issue(key, name, "medium", renderBi(msg("review.numberTooShort", { number: { code: `${p.number}` } })), p.doc));
     if (papers && !read.has(p.doc)) return found_(issue(key, name, "medium", renderBi(msg("review.registrationLines.7", { number: { code: `${p.number}` } })), p.doc));
     // it agrees with itself and with the registration, which is all Sila can see: whether the issuer issued it is the
     // reviewer's to check

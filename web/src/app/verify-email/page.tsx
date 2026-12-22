@@ -25,6 +25,7 @@ function Inner() {
   const [back, setBack] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [dead, setDead] = useState(false);
   const once = useRef(false);
   // the old address taking the account back: on a press, never by opening the link alone
   const takeBack = () => {
@@ -35,8 +36,13 @@ function Inner() {
       .finally(() => setBusy(false));
   };
   useEffect(() => {
-    if (once.current || (!token && !change)) return;
+    if (once.current || (!token && !change && !revert)) return;
     once.current = true;
+    // the take-back link asks before it acts: one used or expired says so on opening, not after the press (FC-25)
+    if (revert) {
+      api("GET", `/api/auth/email/revert?token=${encodeURIComponent(revert)}`).catch((e) => { setDead(true); setProblem(problemText(e, tx)); });
+      return;
+    }
     // a person's new address (from their account): theirs from now on
     if (change) {
       api<{ email: string }>("POST", "/api/auth/email/confirm", { token: change })
@@ -53,6 +59,7 @@ function Inner() {
   if (revert) return (
     <AuthPage title={say(A_VERIFY_EMAIL_UI.takeYourAccountBack)}>
       {back ? <Done title={say(accountBackWords(back))}><p className="mt-0.5 text-muted">{say(A_VERIFY_EMAIL_UI.everySessionWasSignedOut)}</p></Done>
+        : dead ? <Problem text={problem} />
         : <>
           <p className="text-[13.5px] text-muted">{say(A_VERIFY_EMAIL_UI.yourSilaSignInE)}</p>
           <button type="button" disabled={busy} onClick={takeBack} className={cx(btn.primary, "mt-4")}>{busy && <Loader2 className="size-4 animate-spin" />}{say(A_VERIFY_EMAIL_UI.takeTheAccountBack)}</button>

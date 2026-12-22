@@ -5,7 +5,7 @@ import { Lightbulb, X } from "lucide-react";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, Btn } from "../ui";
+import { btn, cx, field, Btn, iconTap } from "../ui";
 import { L_SUGGESTIONS_UI } from "@/lib/sila/library-ui";
 import { useSay } from "@/components/sila/bits";
 
@@ -56,10 +56,10 @@ export function Suggestions() {
           )}
         </div>
       )}
-      {/* clear enough to be seen while working: a labelled pill in Sila's navy, on a phone too */}
+      {/* a quiet link beside the bell: never louder than the page's one act (the owner's Phase D; audit FC-23) */}
       <button onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} aria-label={say(L_SUGGESTIONS_UI.suggestions)}
-        className="group flex h-9 items-center gap-2 rounded-full bg-gradient-to-br from-accent to-sea-600 ps-1 pe-1 text-[13px] font-semibold text-white shadow-[0_1px_2px_rgb(6_18_42/0.2)] sm:pe-4">
-        <span className="grid size-7 place-items-center rounded-full bg-white/15"><Lightbulb className="size-4 text-sea-200 transition group-hover:text-white" strokeWidth={2} /></span>
+        className={cx("flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-muted transition hover:bg-surface-2 hover:text-fg", iconTap)}>
+        <Lightbulb className="size-4" strokeWidth={1.75} />
         <span className="hidden sm:inline">{say(L_SUGGESTIONS_UI.suggestions)}</span>
       </button>
     </div>

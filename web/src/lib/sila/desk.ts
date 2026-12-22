@@ -193,7 +193,10 @@ export const DESK: Record<string, Desk> = {
     ],
     always: [{ text: renderBi(msg("desk.n2", { d: { docType: "PHYTO" }, d2: { docType: "PAAF", short: true } })), cite: [...vet("5"), ...agri("17")] }],
     checks: [
-      { kind: "in-force", doc: "PAAF", label: catalogued("desk.t55"), cite: [...vetReg("2"), ...agri("15")] },
+      // (the permit by the law of its goods: plants by the agricultural quarantine law, animals and their products by the
+      // veterinary regulation, never both laws on dates; the simulation, SIM-S3-015, as the steps above, audit t7-14)
+      { kind: "in-force", doc: "PAAF", label: catalogued("desk.t55"), cite: agri("15"), on: { kgac: [26] } },
+      { kind: "in-force", doc: "PAAF", label: catalogued("desk.t55"), cite: vetReg("2"), on: { kgac: [24] } },
       { kind: "before-shipping", doc: "VET", label: renderBi(msg("desk.n3", { d: { docType: "HEALTH" } })), cite: vet("5") },
       { kind: "before-shipping", doc: "PHYTO", label: renderBi(msg("desk.n4", { d: { docType: "PHYTO" } })), cite: agri("15") },
       // (made to meet the permit's conditions, so issued once the permit is: one dated before it can't meet them; run C3)

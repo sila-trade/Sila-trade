@@ -26,7 +26,7 @@ import { DocModal } from "@/components/sila/paper";
 import { AgenciesCard, TestsCard } from "@/components/sila/agency";
 import type { TestsCardModel } from "@/lib/sila/conformity";
 import { Questions } from "@/components/sila/questions";
-import { Badge, btn, Card, CardHeader, cx, Empty, TabBar, tap, useHashTab } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, TabBar, tap, useHashTab, PageEmpty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { customsQuestions, customsSide } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
@@ -66,8 +66,8 @@ function Inner() {
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
   // (its importer withdrew the access it gave: the number alone, "Access withdrawn"; audit PRC-02, the owner, 5 December)
-  if (!s && withdrawnAt(me.st, ALL_POSTS).some((w) => w.id === id)) return <Card><Empty icon="verify" title={say(CUSTOMS_DESK_UI.accessWithdrawn)} /></Card>;
-  if (!s) return waiting ? null : <Card><Empty icon="verify" title={say(PACK_UI.notSentToCustoms)} sub={say(PACK_UI.customsOnlySeesFilesThe)} /></Card>;
+  if (!s && withdrawnAt(me.st, ALL_POSTS).some((w) => w.id === id)) return <PageEmpty icon="verify" title={say(CUSTOMS_DESK_UI.accessWithdrawn)} />;
+  if (!s) return waiting ? null : <PageEmpty icon="verify" title={say(PACK_UI.notSentToCustoms)} sub={say(PACK_UI.customsOnlySeesFilesThe)} />;
   // a signal's link also brings the tab into view
   const go = (t: Tab, reveal = false) => {
     pick(t);

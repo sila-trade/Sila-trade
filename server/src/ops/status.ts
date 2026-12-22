@@ -22,10 +22,15 @@ import { RETENTION_LAST, type RetentionRun } from "./retention";
 
 /** `detail` in English, `ar` the same in Arabic (Sila's admin reads either) */
 export type Check = { name: string; ok: boolean; detail: string; ar: string };
-export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number; regulationHours?: number; diligenceDays?: number };
+// (`upSeconds`: how long the server has been up, its own by default: a job not run yet is starting for the first hour, keptUp)
+export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number; regulationHours?: number; diligenceDays?: number; upSeconds?: number };
 
 const ago = (iso: string | null | undefined) => (iso ? Math.round((Date.now() - Date.parse(iso)) / 60_000) : null);
-const mins = (m: number | null) => (m === null ? "never" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
+/** A job's last run, `m` minutes ago, within `limit`: one not run yet is starting for the first hour the server is up, and
+ * behind only after it (the simulation, SIM-S3-006: "2 of Sila's own jobs are behind" a minute after a start; the
+ * country-risk check already allowed that hour) */
+export const keptUp = (m: number | null, limit: number, upSeconds = process.uptime()) => (m === null ? upSeconds < 3600 : m < limit);
+const mins = (m: number | null) => (m === null ? "not yet" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
 const minsAr = (m: number | null) => (m === null ? "لم يحدث بعد" : m < 90 ? `منذ ${arN(m, ["دقيقة", "دقيقتين", "دقائق", "دقيقة"])}`
   : m < 2880 ? `منذ ${arN(Math.round(m / 60), ["ساعة", "ساعتين", "ساعات", "ساعة"])}` : `منذ ${arN(Math.round(m / 1440), ["يوم", "يومين", "أيام", "يوماً"])}`);
 
@@ -116,7 +121,7 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     for (const id of ["un", "eu", "ofac", "uk", "us"]) {
       const l = lists.find((x) => x.id === id);
       const m = ago(l?.checked_at);
-      checks.push({ name: `sanctions:${id}`, ok: m !== null && m < 2 * 60 * jobs.screeningHours && !l?.error, detail: `checked ${mins(m)}${l?.error ? `; last fetch failed: ${l.error}` : ""}`,
+      checks.push({ name: `sanctions:${id}`, ok: keptUp(m, 2 * 60 * jobs.screeningHours, jobs.upSeconds) && !l?.error, detail: `checked ${mins(m)}${l?.error ? `; last fetch failed: ${l.error}` : ""}`,
         ar: `آخر فحص ${minsAr(m)}${l?.error ? `؛ تعذّر آخر جلب: ${l.error}` : ""}` });
     }
   }
@@ -129,7 +134,7 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   if (jobs.fx) {
     const r = (await pool.query<{ day: string | null; at: string | null; n: number }>("select max(day) as day, max(fetched_at) as at, count(*) filter (where day = (select max(day) from ref_fx_rates))::int as n from ref_fx_rates")).rows[0];
     const old = r.day ? Math.round((Date.now() - Date.parse(`${r.day}T00:00:00Z`)) / 86_400_000) : null;
-    checks.push({ name: "reference:fx", ok: old !== null && old <= 4, detail: r.day ? `Central Bank of Kuwait's table via Frankfurter, ${r.n} currencies for ${r.day}; fetched ${mins(ago(r.at))}` : "never fetched: no duty estimates or value comparisons until it is",
+    checks.push({ name: "reference:fx", ok: old === null ? keptUp(null, 0, jobs.upSeconds) : old <= 4, detail: r.day ? `Central Bank of Kuwait's table via Frankfurter, ${r.n} currencies for ${r.day}; fetched ${mins(ago(r.at))}` : "never fetched: no duty estimates or value comparisons until it is",
       ar: r.day ? `بنك الكويت المركزي، العملات: ${r.n} ليوم ${r.day}؛ جُلبت ${minsAr(ago(r.at))}` : "لم تُجلب بعد: لا تقدير للرسوم ولا مقارنة للقيمة حتى تُجلب" });
   }
   // the regulation watcher: each source read within twice its interval, and the changes waiting for a reviewer
@@ -141,7 +146,7 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
         ar: `${s.title.ar} (${s.publisher.ar}): لا يجيب إلا من داخل الكويت؛ يُقرأ حين تعمل صلة هناك` }); continue; }
       const r = src.find((x) => x.id === s.id);
       const m = ago(r?.checked_at);
-      checks.push({ name: `regulation:${s.id}`, ok: m !== null && m < 2 * 60 * jobs.regulationHours && !r?.error, detail: `${s.title.en} (${s.publisher.en}): read ${mins(m)}${r?.error ? `; last read failed: ${r.error}` : ""}`,
+      checks.push({ name: `regulation:${s.id}`, ok: keptUp(m, 2 * 60 * jobs.regulationHours, jobs.upSeconds) && !r?.error, detail: `${s.title.en} (${s.publisher.en}): read ${mins(m)}${r?.error ? `; last read failed: ${r.error}` : ""}`,
         ar: `${s.title.ar} (${s.publisher.ar}): آخر قراءة ${minsAr(m)}${r?.error ? `؛ تعذّرت آخر قراءة: ${r.error}` : ""}` });
     }
     checks.push({ name: "regulation:review", ok: true, detail: `${open.n} change${open.n === 1 ? "" : "s"} waiting for a reviewer${open.oldest ? `, the oldest found ${mins(ago(open.oldest))}` : ""}`,

@@ -562,7 +562,20 @@ const reportAsked = (s: Shipment) => s.checklist.some((i) => i.type === "KTIR");
 
 /** The agency's checks on a file's documents, before arrival: the ones its desk names, each built from its kind. */
 export function agencyChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
-  return (regimeOf(o)?.checks ?? []).flatMap((c) => CHECKS[c.kind](st, s, o, c));
+  // (a check whose law governs only some of the desk's goods (`on`) runs where they are on the file, whatever its kind;
+  // the same check under two laws, for a file with goods of both, is one check citing both: the plant permit read
+  // against the veterinary regulation too, the simulation, SIM-S3-015)
+  const lines = agencyLines(st, s, o), out: AgencyCheck[] = [];
+  for (const c of regimeOf(o)?.checks ?? []) {
+    if (c.on && !lines.some((l) => onStep(c.on!, l))) continue;
+    for (const x of CHECKS[c.kind](st, s, o, c)) {
+      const same = out.find((y) => y.key === x.key);
+      if (!same) { out.push(x); continue; }
+      const cite = [...same.cite, ...x.cite.filter((n) => !same.cite.some((m) => m.law === n.law && m.art === n.art && m.item === n.item))];
+      Object.assign(same, by(cite));
+    }
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ the checks a desk's record names, by kind

@@ -11,7 +11,6 @@ import type { State } from "./types";
 export const peopleAtWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("talkWords.peopleAtWords.1", { same: { org } }), { st });
 /** A conversation closed to new messages, or not started yet; and the box to write in. */
 export const noMessagesWords = (st: Pick<State, "orgs" | "people">, person: string, org: string): Bi => renderBi(msg("talkWords.noMessagesWords.1", { to: { person, org } }), { st });
-export const startWithWords = (st: Pick<State, "orgs" | "people">, person: string, org: string): Bi => renderBi(msg("talkWords.startWithWords.1", { to: { person, org } }), { st });
 export const messageToWords = (st: Pick<State, "orgs" | "people">, person: string, org: string): Bi => renderBi(msg("talkWords.messageToWords.1", { to: { person, org } }), { st });
 /** A question to Sila asked from a file names it first. */
 export const aboutFileWords = (id: string): Bi => edged(renderBi(msg("talkWords.aboutFileWords.1", { id: { code: `${id}` } })), "", " ");

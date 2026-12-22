@@ -867,7 +867,7 @@ describe("a body's spelled-out name reads with its article in running text (M50,
     expect(spellOut("You apply to CITRA with the manufacturer's test reports.")).toBe("You apply to the Communication and Information Technology Regulatory Authority (CITRA) with the manufacturer's test reports.");
     expect(spellOut("PAFN Resolution 6/2023")).toBe("Public Authority for Food and Nutrition (PAFN) Resolution 6/2023");
     expect(spellOut("Ask the PAFN office")).toBe("Ask the Public Authority for Food and Nutrition (PAFN) office");
-    expect(spellOut("a KUCAS certificate")).toBe("a Kuwait Conformity Assessment Scheme (KUCAS) certificate");
+    expect(spellOut("a KUCAS certificate")).toBe("a Kuwait Conformity Assurance Scheme (KUCAS) certificate");
     expect(spellOut("Approved by MOH and PAFN")).toBe("Approved by the Ministry of Health (MOH) and the Public Authority for Food and Nutrition (PAFN)");
   });
 });

@@ -15,6 +15,8 @@ import { catalogued } from "./catalogued";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const PARTY_UI = {
+  // the offers beside the party's work, folded under one line (file-page.ts partyFilePage)
+  moreOptions: catalogued("partyWords.moreOptions"),
   // a link that opens no file: why, and what follows
   fail: {
     suspended: catalogued("partyWords.t1"),

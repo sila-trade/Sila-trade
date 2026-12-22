@@ -13,7 +13,7 @@ import { POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { setDigest } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
-import { morningMailWords } from "@/lib/sila/org-words";
+import { deskEmptyWords, morningMailWords } from "@/lib/sila/org-words";
 import { CUSTOMS_DESK_UI } from "@/lib/sila/customs-ui";
 import { arrivalAhead, arrivesWithin } from "@/lib/sila/arrival";
 import { noAccessAt } from "@/lib/sila/brief";
@@ -133,7 +133,8 @@ export default function CustomsDesk() {
           ))}
         </div>
         {pager}
-      </>) : <Card><Empty icon="filings" title={tab === "reviewed" ? say(CUSTOMS_DESK_UI.nothingReviewedHere) : say(CUSTOMS_DESK_UI.nothingHere)} /></Card>}
+      </>) : <Card><Empty icon="filings" title={tab === "reviewed" ? say(CUSTOMS_DESK_UI.nothingReviewedHere) : say(CUSTOMS_DESK_UI.nothingHere)}
+        sub={!open.length && !closed.length ? say(deskEmptyWords(post === "all" ? undefined : POSTS[post]?.name)) : undefined} /></Card>}
       <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
         <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
         {me.person.post

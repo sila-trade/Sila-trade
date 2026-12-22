@@ -8,12 +8,12 @@ import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useSay, useTx } from "@/components/sila/bits";
-import { packagesIn, packedLines, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
+import { packagesIn, packedLines, SHEET_GROUPS, sheetDuty, sheetGroups, sheetRows, sheetSource, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
 import { packagePage } from "@/lib/sila/package-page";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
 import { Paper } from "@/components/sila/paper";
-import { btn, Card, cx, Empty } from "@/components/ui";
+import { btn, cx, PageEmpty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { fmtFilsNum, fmtNum, short } from "@/lib/format";
 import { DOC, docOn } from "@/lib/sila/catalog";
@@ -51,7 +51,7 @@ function Inner() {
   if (!me) return null;
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
-  if (!s) return waiting ? null : <Card><Empty icon="drafts" title={say(BROKER_PACKAGE_UI.fileNotFound)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_PACKAGE_UI.backToTheDesk)}</Link>} /></Card>;
+  if (!s) return waiting ? null : <PageEmpty icon="drafts" title={say(BROKER_PACKAGE_UI.fileNotFound)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_PACKAGE_UI.backToTheDesk)}</Link>} />;
   const inv = docOf(st, s, "INV");
   const rows = sheetRows(st, s, me.org, { L, tx, lang });
   // the report as its model has it (package-page.ts packagePage): its facts, cross-checks and what it leaves out
@@ -168,16 +168,25 @@ function Inner() {
         <Page>
           <h2 className="text-[18px] font-semibold">{say(BROKER_PACKAGE_UI.declarationValues)}</h2>
           <p className="mt-1 text-[12px] text-muted">{say(BROKER_PACKAGE_UI.groupedAsOnTheCustoms)}</p>
-          <dl className="mt-4 border-y border-line text-[12.5px]">
-            {rows.map((r, i) => (<div key={i}>
-              {r.group !== rows[i - 1]?.group && <div className="border-t border-line pb-0.5 pt-2.5 text-[12px] font-semibold first:border-t-0">{L(SHEET_GROUPS[r.group])}</div>}
-              <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-line/60 py-1.5">
-                <dt className="text-muted">{r.k}{r.box && <span className="block text-[11px] text-faint">{boxesSaid(r.box, lang, r.k)}</span>}</dt>
-                <dd className={cx("min-w-0 break-words font-medium", r.id && r.v !== "—" && "ltr text-start font-mono text-[12px]")}>{r.v}</dd>
-                <span className="whitespace-nowrap text-[11px] text-faint">{sheetSource(s, r, L) ?? ""}</span>
-              </div>
-            </div>))}
-          </dl>
+          {/* one list per group under its heading, each row a term and its value alone (audit FC-17) */}
+          <div className="mt-4 border-y border-line text-[12.5px]">
+            {sheetGroups(rows).map((g, gi) => (
+              <section key={`${g.group}-${gi}`} className="border-t border-line first:border-t-0">
+                <h4 className="pb-0.5 pt-2.5 text-[12px] font-semibold">{L(SHEET_GROUPS[g.group])}</h4>
+                <dl>
+                  {g.rows.map((r, i) => (
+                    <div key={i} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-baseline gap-x-3 border-t border-line/60 py-1.5">
+                      <dt className="text-muted">{r.k}{r.box && <span className="block text-[11px] text-faint">{boxesSaid(r.box, lang, r.k)}</span>}</dt>
+                      <dd className="flex min-w-0 items-baseline justify-between gap-3">
+                        <span className={cx("min-w-0 break-words font-medium", r.id && r.v !== "—" && "ltr text-start font-mono text-[12px]")}>{r.v}</span>
+                        <span className="whitespace-nowrap text-[11px] text-faint">{sheetSource(s, r, L) ?? ""}</span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </div>
           <h3 className="mt-6 text-[14px] font-semibold">{say(BROKER_PACKAGE_UI.items)}</h3>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[800px] text-[11.5px]">

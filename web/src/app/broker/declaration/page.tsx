@@ -9,7 +9,7 @@ import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
-import { Btn, btn, Card, CardHeader, cx, Empty, field, More, tap } from "@/components/ui";
+import { Btn, btn, Card, CardHeader, cx, field, More, tap, PageEmpty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
 import { UI, needOf } from "@/lib/sila/ui-words";
@@ -21,7 +21,7 @@ import { MetaLine, StepList } from "@/components/sila/steps";
 import { declarationSheetPage, declarationSteps } from "@/lib/sila/declaration-page";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
+import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetGroups, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -106,7 +106,7 @@ function Inner() {
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
   // (one a client asked it to take on is in its requests until it answers, as on the file)
   if (!s && shipmentsAskedOf(st, me.org.id).some((x) => x.id === id)) return <AskedOfYou id={id} />;
-  if (!s) return waiting ? null : <Card><Empty icon="drafts" title={say(DECLARATION_UI.fileNotFound)} action={<Link href="/broker/" className={btn.secondary}>{say(DECLARATION_UI.backToTheDesk)}</Link>} /></Card>;
+  if (!s) return waiting ? null : <PageEmpty icon="drafts" title={say(DECLARATION_UI.fileNotFound)} action={<Link href="/broker/" className={btn.secondary}>{say(DECLARATION_UI.backToTheDesk)}</Link>} />;
   const imp = st.orgs[s.importer];
   // the goods the declaration states: the file's lines (of an invoice shipped in parts, the part this file carries)
   const inv = docOf(st, s, "INV"), shipped = shippedInvoice(st, s) ?? inv;
@@ -229,18 +229,25 @@ function Inner() {
 
           <Card>
             <CardHeader title={say(DECLARATION_UI.valuesForTheCustomsSystem)} sub={say(DECLARATION_UI.groupedAsOnTheCustoms)} />
-            <dl className="divide-y divide-line text-[13px]">
-              {header.map((h, i) => (<div key={i}>
-                {h.group !== header[i - 1]?.group && <div className="bg-surface-2/60 px-5 py-1.5 text-[12px] font-semibold text-muted">{L(SHEET_GROUPS[h.group])}</div>}
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
-                  <dt className="col-span-2 text-[12px] text-muted sm:col-span-1 sm:text-[13px]">{h.k}</dt>
-                  <dd className={cx("min-w-0 break-words font-medium", h.id && h.v !== "—" && !mixed(h.v) && "ltr text-start font-mono text-[12.5px]")}>{h.id && mixed(h.v) ? <><span className="ltr font-mono text-[12.5px]">{h.v.slice(0, h.v.indexOf(" · "))}</span>{h.v.slice(h.v.indexOf(" · "))}</> : h.v}</dd>
-                  <div className="flex items-center gap-1.5">{src(h)}<CopyBtn value={h.v} /></div>
-                  {/* the box of the customs declaration it goes in, by the form's own label */}
-                  {h.box && <div className="col-span-2 text-[12px] text-faint sm:col-span-1 sm:col-start-1 sm:row-start-2">{boxesSaid(h.box, lang, h.k)}</div>}
-                </div>
-              </div>))}
-            </dl>
+            {/* one list per group under its heading, each row a term and its value alone (a heading or a button inside the
+                list broke the pairing a screen reader reads, audit FC-17) */}
+            {sheetGroups(header).map((g, gi) => (
+              <section key={`${g.group}-${gi}`} className="border-t border-line first:border-t-0">
+                <h3 className="bg-surface-2/60 px-5 py-1.5 text-[12px] font-semibold text-muted">{L(SHEET_GROUPS[g.group])}</h3>
+                <dl className="divide-y divide-line text-[13px]">
+                  {g.rows.map((h, i) => (
+                    <div key={i} className="grid grid-cols-1 gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)]">
+                      {/* (the box of the customs declaration it goes in, by the form's own label, under the term) */}
+                      <dt className="text-[12px] text-muted sm:text-[13px]">{h.k}{h.box && <span className="block text-[12px] text-faint">{boxesSaid(h.box, lang, h.k)}</span>}</dt>
+                      <dd className="flex min-w-0 items-center justify-between gap-3">
+                        <span className={cx("min-w-0 break-words font-medium", h.id && h.v !== "—" && !mixed(h.v) && "ltr text-start font-mono text-[12.5px]")}>{h.id && mixed(h.v) ? <><span className="ltr font-mono text-[12.5px]">{h.v.slice(0, h.v.indexOf(" · "))}</span>{h.v.slice(h.v.indexOf(" · "))}</> : h.v}</span>
+                        <span className="flex shrink-0 items-center gap-1.5">{src(h)}<CopyBtn value={h.v} /></span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
           </Card>
         </div>
 

@@ -185,6 +185,10 @@ export function Flag({ cc }: { cc: string }) {
   return <span aria-hidden className="text-base leading-none">{f}</span>;
 }
 
+/** A tab with nothing in it: no count, so the tabs with something to see lead (audit FL-01: six
+ * tabs at 0 drawn as loud as full ones on an empty desk). Still a tab: a person may open it. */
+const quiet = (t: { count?: number }) => t.count === 0;
+
 /** Tabs that filter a list (shipments by stage, documents sent or received): the same underlined look as a view's TabBar, in place rather than sticky. */
 export function Tabs<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { value: T; label: React.ReactNode; count?: number }[]; label?: string }) {
   // the tab shown is in sight, on a phone too where the row scrolls (a list that opens on its archive): the row scrolls
@@ -205,7 +209,7 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
             className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] font-medium transition",
               value === it.value ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
             {it.label}
-            {it.count !== undefined && <span className="min-w-5 rounded-full bg-surface-2 px-1.5 text-center text-[12px] font-semibold tabular-nums text-muted">{it.count}</span>}
+            {it.count !== undefined && !quiet(it) && <span className="min-w-5 rounded-full bg-surface-2 px-1.5 text-center text-[12px] font-semibold tabular-nums text-muted">{it.count}</span>}
           </button>
         ))}
       </div>
@@ -279,7 +283,7 @@ export function TabBar<T extends string>({ label, value, onChange, items, barRef
             className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition",
               value === t.value ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
             {t.label}
-            {t.count !== undefined && <span className={cx("min-w-5 rounded-full px-1.5 text-center text-[12px] font-semibold tabular-nums",
+            {t.count !== undefined && !quiet(t) && <span className={cx("min-w-5 rounded-full px-1.5 text-center text-[12px] font-semibold tabular-nums",
               t.tone === "bad" ? "bg-bad-soft text-bad" : t.tone === "warn" ? "bg-warn-soft text-warn" : t.tone === "mark" ? "bg-mark-soft text-mark" : "bg-surface-2 text-muted")}>{t.count}</span>}
           </button>
         ))}
@@ -365,15 +369,21 @@ export function useConfirm() {
   return [node, setQ] as const;
 }
 
-export function Empty({ icon, title, sub, action }: { icon: string; title: React.ReactNode; sub?: React.ReactNode; action?: React.ReactNode }) {
+export function Empty({ icon, title, sub, action, page }: { icon?: string; title: React.ReactNode; sub?: React.ReactNode; action?: React.ReactNode; page?: boolean }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
-      <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-faint">{createElement(iconOf(icon), { className: "size-5", strokeWidth: 1.75 })}</span>
-      <div className="mt-3 text-[14.5px] font-semibold">{title}</div>
+      {icon && <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-faint">{createElement(iconOf(icon), { className: "size-5", strokeWidth: 1.75 })}</span>}
+      {page ? <h1 className={cx("text-[14.5px] font-semibold", icon && "mt-3")}>{title}</h1> : <div className={cx("text-[14.5px] font-semibold", icon && "mt-3")}>{title}</div>}
       {sub && <p className="mt-1 max-w-sm text-[13px] text-muted">{sub}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
+}
+
+/** A page that is only a note (a file not found, a link that no longer opens, a page for another seat): the note is the
+ * page's title, its one h1 (audit FC-19: such pages had none). */
+export function PageEmpty(p: { icon?: string; title: React.ReactNode; sub?: React.ReactNode; action?: React.ReactNode }) {
+  return <Card><Empty {...p} page /></Card>;
 }
 
 /** The values a select's options carry, as the browser reads them (an option without a value, its text). */

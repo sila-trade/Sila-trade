@@ -7,7 +7,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, isolateNames, tidy } from "@/lib/i18n";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
-import { kybNeed, leavesFrom } from "@/lib/sila/engine";
+import { kybNeed, leavesFrom, shipsFromUnder } from "@/lib/sila/engine";
 import type { ChecklistItem, Me, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { throughBanks } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
@@ -237,7 +237,7 @@ export function ShipSide({ s, st, side, self, extra, onParty }: { s: Shipment; s
       {o && <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words"><PartyName o={o} self={self} onParty={onParty} /></span>{o.id !== self && <TrustMark org={o} className="mt-0.5" />}</div>}
       <div className="mt-0.5 flex min-w-0 items-start gap-1.5 text-muted">
         {side === "from" ? <Flag cc={s.origin.from ?? s.origin.country} /> : <Icon className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} />}
-        <span className="min-w-0 break-words">{side === "from" ? L(leavesFrom(s)) : L(POSTS[s.post].name)}</span>
+        <span className="min-w-0 break-words">{side === "from" ? L(shipsFromUnder(s, o)) : L(POSTS[s.post].name)}</span>
       </div>
       {extra}
     </div>

@@ -7,7 +7,7 @@ import { createSession } from "../src/auth/sessions";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { loadConfig } from "../src/config";
-import { opsStatus, type Jobs } from "../src/ops/status";
+import { keptUp, opsStatus, type Jobs } from "../src/ops/status";
 import { SOURCES } from "../src/regulation/sources";
 import { freshDb } from "./db";
 
@@ -73,7 +73,9 @@ describe("the monitoring page, every job on", () => {
     expect(by["sanctions:ofac"]).toMatchObject({ ok: false, detail: "checked 60 min ago; last fetch failed: HTTP 503" });
     expect(by.benchmarks.ok).toBe(false);
     expect(by.benchmarks.detail).toMatch(/^1 product and origin priced, 1 with none on Comtrade, 1 failing \(since 2 days ago\)/);
-    expect(by["reference:fx"]).toMatchObject({ ok: false, detail: expect.stringMatching(/^never fetched/) });
+    // (never fetched, in the server's first hour: starting, not behind; after it, behind: SIM-S3-006)
+    expect(by["reference:fx"]).toMatchObject({ ok: true, detail: expect.stringMatching(/^never fetched/) });
+    expect([keptUp(null, 60, 120), keptUp(null, 60, 4000), keptUp(30, 60, 4000), keptUp(90, 60, 120)]).toEqual([true, false, true, false]);
     expect(by[`regulation:${read.id}`].ok).toBe(true);
     expect(by[`regulation:${failed.id}`]).toMatchObject({ ok: false, detail: expect.stringMatching(/last read failed: HTTP 404$/) });
     expect(by["regulation:review"].detail).toBe("1 change waiting for a reviewer, the oldest found 5 h ago");

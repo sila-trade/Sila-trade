@@ -1,5 +1,5 @@
 "use client";
-import { CtaBand, PageHero, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
+import { CtaBand, More, PageHero, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
 
 /** Platform: bills of lading issued in the file and passed on by signature. */
@@ -18,6 +18,8 @@ export default function Ebl() {
           { title: tx("Title passes by signature", "تنتقل الملكية بالتوقيع", "Право собственности переходит по подписи"), body: tx("The file always shows who holds it.", "يُظهر الملف دائماً حاملها.", "Файл всегда показывает, кто держатель.") },
           { title: tx("Surrendered for delivery", "تُعاد إلى الناقل لاستلام البضاعة", "Сдаётся для выдачи груза"), body: tx("The agent issues the delivery order into the same file.", "يصدر الوكيل إذن التسليم في الملف نفسه.", "Агент выпускает деливери-ордер в тот же файл.") },
         ]} />
+        {/* the rules every holder accepts before its first act, which prevail over the terms on eBLs (audit FC-24) */}
+        <div className="mt-8"><More href="/ebl-rulebook/">{tx("The eBL Rulebook every holder accepts", "قواعد سند الشحن الإلكتروني التي يقبلها كل حامل", "Правила электронного коносамента, которые принимает каждый держатель")}</More></div>
       </Section>
       <CtaBand title={tx("Issue your bills of lading in the file", "أصدروا سندات الشحن في الملف", "Выпускайте коносаменты в файле поставки")} sub={tx("From the draft to the delivery order, in one shared file.", "من المسودة إلى إذن التسليم، في ملف مشترك واحد.", "От проекта до деливери-ордера — в одном общем файле.")}
         primary={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }} />

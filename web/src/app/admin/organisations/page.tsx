@@ -4,7 +4,7 @@ import { modeTerms } from "@/lib/sila/mode-words";
 import { agencyDesksOn, deskActs } from "@/lib/sila/env";
 import { useState } from "react";
 import { Search } from "lucide-react";
-import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Select, Tabs, Td, Th, Btn } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader, Select, Tabs, Td, Th, Btn } from "@/components/ui";
 import { OrgLine, useSay, useTx } from "@/components/sila/bits";
 import { countriesBy, COUNTRY, DOC, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -25,7 +25,7 @@ import { opensAccountWords } from "@/lib/sila/org-words";
 import { PARTY } from "@/lib/sila/parties";
 import { AD_ORGANISATIONS_UI } from "@/lib/sila/admin-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
-import { listedOrgs } from "@/lib/sila/admin-words";
+import { listedOrgs, unconfirmedOrgs } from "@/lib/sila/admin-words";
 
 /** Every organisation on Sila: trading companies, brokerages, customs and the operator. */
 export default function Organisations() {
@@ -60,6 +60,7 @@ export default function Organisations() {
   // a company Sila removed is gone from the list (its record stays in the audit log)
   // (agencies are set aside in the MVP: none is listed or added: docs/build/MVP-PLAN.md §1)
   const orgs = me ? listedOrgs(me.st.orgs) : [];
+  const unconfirmed = me ? unconfirmedOrgs(me.st.orgs).filter((o) => tab === "all" || o.kind === tab) : [];
   // (found by its name in either language, its e-mail or an identifier)
   const k = q.trim().toLowerCase();
   const all = orgs.filter((o) => (tab === "all" || o.kind === tab) && (!k || [o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, ...Object.values(o.ids)].some((x) => typeof x === "string" && x.toLowerCase().includes(k))));
@@ -154,6 +155,14 @@ export default function Organisations() {
         </div>
         </>}
       </div>{pager}</Card>
+      {unconfirmed.length > 0 && (
+        <Card className="mt-6">
+          <CardHeader title={say(AD_ORGANISATIONS_UI.notConfirmed)} count={unconfirmed.length} sub={say(AD_ORGANISATIONS_UI.notConfirmedSub)} />
+          <ul className="divide-y divide-line text-[13px]">
+            {unconfirmed.map((o) => <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-2.5"><OrgLine org={o} className="font-medium" /><span className="ltr text-muted">{o.email}</span></li>)}
+          </ul>
+        </Card>
+      )}
       <Modal open={!!edit} onClose={() => setEdit(null)} title={say(editWho(st, edit?.id ?? ""))}
         footer={<><button onClick={() => setEdit(null)} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!f.name.trim(), AD_ORGANISATIONS_UI.legalName]])} onClick={async () => { if (edit && !(await editOrg(me.actor, edit.id, f))) return; setEdit(null); }} className={btn.primary}>{say(AD_ORGANISATIONS_UI.save)}</Btn></>}>
         <div className="grid gap-3 sm:grid-cols-2">

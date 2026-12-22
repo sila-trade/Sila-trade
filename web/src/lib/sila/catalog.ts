@@ -68,7 +68,7 @@ export const PERMIT_DOCS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "M
  * "Inspection report : …" (run G, 10 November). */
 export const docRef = (name: Bi, number?: string): Bi => (number?.trim() ? fragment(msg("act.sendDocs.2", { n: { text: name }, no: { code: number.trim() } })) : name);
 
-export type OnFile = (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; transit?: true; financing?: Shipment["financing"]; checklist?: FileRow[] }) | null | undefined;
+export type OnFile = (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; transit?: true; financing?: Shipment["financing"]; checklist?: FileRow[]; origin?: Shipment["origin"] }) | null | undefined;
 
 /**
  * One document named on its file: as its type is (docOn), but an agency's approval, or one Sila doesn't know by its
@@ -87,8 +87,9 @@ export function docNamed(s: OnFile, d: { id?: string; type: DocType }, form: "na
  */
 export function docOn(s: OnFile, t: DocType, form: "name" | "short" = "name"): Bi {
   // the first point of entry's declaration of goods that passed on under seal, the duty unpaid there, is a transit
-  // declaration (GCC Common Customs Law Arts. 69-73; owner, 13 November)
-  if (t === "ENTRYDECL" && s?.transit) return { en: "Transit declaration", ar: "بيان العبور" };
+  // declaration (GCC Common Customs Law Arts. 69-73; owner, 13 November); goods trucked in from a free zone never entered
+  // the customs union, so theirs is one from the first ask, before it comes in (the simulation, SIM-S2-014)
+  if (t === "ENTRYDECL" && (s?.transit || (s?.origin?.freeZone && s.mode === "land"))) return { en: "Transit declaration", ar: "بيان العبور" };
   // a document the file's rules ask for by its own name (a GCC certificate of origin) is named so wherever the file
   // names its type, the opening form's send-on list included (run D, 10 November: "GCC certificate of origin" in the list
   // of what the shipment needs, "Certificate of origin" in the list of what goes to the broker, on one screen)

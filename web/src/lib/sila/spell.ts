@@ -26,7 +26,7 @@ export const SPELLED: Record<string, string> = {
   KwFIU: "Kuwait Financial Intelligence Unit",
   KDIPA: "Kuwait Direct Investment Promotion Authority",
   GSO: "GCC Standardization Organization",
-  KUCAS: "Kuwait Conformity Assessment Scheme",
+  KUCAS: "Kuwait Conformity Assurance Scheme",
 };
 // (initials inside a reference are part of it, not a name: "PAFN-PM-26-021", "CBK-BL-26-0031", "KCCI-SIG-0071"; a
 // reference goes on in capitals or digits, a word made with the name in lower case: "a PAI-approved body" names PAI)

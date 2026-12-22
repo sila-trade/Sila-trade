@@ -3074,6 +3074,11 @@ export const leavesFrom = (s: Shipment): Bi => {
   // "دبي", takes it: run C5)
   return at.ar.includes(country.ar) ? at : { en: at.en, ar: `${at.ar}، ${country.ar}` };
 };
+/** Where the goods leave from, said under the supplier's name: as the goods' place where the company is elsewhere ("Ships
+ * from Brazil" under a free-zone company in Dubai, never "Brazil" read as where the company is; FL-06), the place alone
+ * where it is the company's own country. */
+export const shipsFromUnder = (s: Shipment, o?: { country?: string }): Bi =>
+  o?.country && o.country !== (s.origin.from ?? s.origin.country) ? renderBi(msg("engine.shipsFrom", { place: { text: leavesFrom(s) } })) : leavesFrom(s);
 /** A country inside a sentence: "the United Arab Emirates", "Spain". */
 export const landInMsg = (cc: string) => msg("word.landIn", { land: { country: cc }, the: { key: ["AE", "GB", "US"].includes(cc) ? "yes" : "no" } });
 export const landIn = (cc: string): Bi => fragment(landInMsg(cc));
@@ -3181,7 +3186,8 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
   const exp = st.orgs[s.exporter];
   const zone = producer?.freeZone ?? (exp?.id === producer?.id || !producer ? exp?.freeZone : undefined);
   const uea = (...a: string[]) => cite("gcc-uea-1981", ...a), ccl = (...a: string[]) => cite("gcc-ccl", ...a), roo = cite("gafta-roo");
-  const rule: Cite[] = group === "gcc" ? [...uea("1", "2", "3"), ...ccl("25")] : [...roo, ...ccl("25")];
+  // (the 1981 rule on national products, which the 2001 Agreement keeps applying, Art. 32(3): audit FA-10)
+  const rule: Cite[] = group === "gcc" ? [...cite("gcc-ea-2001", "32"), ...uea("1", "2", "3"), ...ccl("25")] : [...roo, ...ccl("25")];
   const at = landIn(country);
   const proofs: OriginProof[] = [];
   // the certificate, in the agreement's form

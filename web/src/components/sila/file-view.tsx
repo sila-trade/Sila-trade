@@ -72,7 +72,7 @@ import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, cus
 import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, APPOINTMENT, needOf } from "@/lib/sila/ui-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
-import { listIn } from "@/lib/i18n";
+import { listIn, type Bi } from "@/lib/i18n";
 import type { AgencyTestsCard } from "@/lib/sila/conformity";
 import { versionWords } from "@/lib/sila/doc-words";
 import { billStage, telexRelease } from "@/lib/sila/bills";
@@ -904,6 +904,10 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   });
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  // a check's reason the dialog opens with: kept as it is, it goes in both languages; rewritten, as the sender wrote it
+  const [checkReason, setCheckReason] = useState<Bi | null>(null);
+  const returnFromCheck = (key: string, why: Bi) => { setCheckReason(why); setReason(L(why)); setReturnKey(key); };
+  const reasonSent = (v: string): Bi => checkReason && v === L(checkReason).trim() ? checkReason : { en: v, ar: v };
   const [amendSign, setAmendSign] = useState(false);
   const returning = s.checklist.find((i) => i.key === returnKey);
   // what the dialog asks: a credit's amendment of its bank, the importer's correction, or the document sent back
@@ -949,7 +953,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       case "the originals back": return <OriginalsBackCard s={s} me={me} block={b} />;
       case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" showDone={showDone} onShowDone={setShowDone} onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || importerSeat(s, me.org.id) ? setReturnKey : undefined} onRemind={remind} />;
       case "steps taken with something open": return <WentAheadCard block={b} />;
-      case "the checks": return <Checks s={s} st={me.st} me={me} onView={setViewDoc} card={b.card} />;
+      case "the checks": return <Checks s={s} st={me.st} me={me} onView={setViewDoc} card={b.card} onReturn={me.ws === "broker" || importerSeat(s, me.org.id) ? returnFromCheck : undefined} />;
       case "who is on the file": return <PartiesCard s={s} me={me} card={b.card} />;
       case "other documents": return <DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} card={b.card as OtherDocsCard} />;
       case "its bank": return <BankSpaceCard s={s} me={me} card={b.card} />;
@@ -1021,11 +1025,11 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {closing && <CloseModal s={s} me={me} onClose={() => setClosing(false)} />}
       {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
-      <Modal open={!!asking} onClose={() => setReturnKey(null)} title={<>{asking ? say(asking.title) : ""} · {returning ? L(docOn(s, returning.type)) : ""}</>}
+      <Modal open={!!asking} onClose={() => { setReturnKey(null); setCheckReason(null); setReason(""); }} title={<>{asking ? say(asking.title) : ""} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
-          <button onClick={() => setReturnKey(null)} className={btn.ghost}>{say(UI.cancel)}</button>
+          <button onClick={() => { setReturnKey(null); setCheckReason(null); setReason(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
           {/* (a credit's amendment is the applicant's instruction to its bank: signed, audit t4-11) */}
-          <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { if (asking?.kind === "amend") { setAmendSign(true); return; } const v = reason.trim(); if (await (asking?.kind === "importer" ? askImporter(me.actor, s.id, returnKey!, { en: v, ar: v }) : returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }, returning ? rowDocId(returning) : undefined))) { setReturnKey(null); setReason(""); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
+          <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { if (asking?.kind === "amend") { setAmendSign(true); return; } const v = reasonSent(reason.trim()); if (await (asking?.kind === "importer" ? askImporter(me.actor, s.id, returnKey!, v) : returnItem(me.actor, s.id, returnKey!, v, returning ? rowDocId(returning) : undefined))) { setReturnKey(null); setReason(""); setCheckReason(null); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{asking ? say(asking.hint) : ""}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />

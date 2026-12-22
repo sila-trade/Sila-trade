@@ -9,7 +9,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { BankSetScreen } from "@/components/sila/bank-set";
 import { useSay } from "@/components/sila/bits";
-import { Card, Empty } from "@/components/ui";
+import { PageEmpty } from "@/components/ui";
 import type { Me } from "@/lib/sila/me";
 import { useSila } from "@/lib/sila/store";
 import { REQUEST_BANK_SET_UI } from "@/lib/sila/bank-ui";
@@ -44,12 +44,12 @@ function Inner() {
   if (LIVE && !link.ready && !link.failed) return <Loading />;
   // why a link opened nothing, as the request page says it (a cancelled credit file is cancelled, not "expired")
   const failedWords = linkFailedWords(link.failed, link.why);
-  if (failedWords) return frame(<Card><Empty icon="inbox" title={say(failedWords.title)} sub={say(failedWords.sub)} /></Card>);
+  if (failedWords) return frame(<PageEmpty icon="inbox" title={say(failedWords.title)} sub={say(failedWords.sub)} />);
 
   // the seller makes and presents its sets here; the bank a set was presented to examines it here, while its space is open
   const setId = q.get("set") ?? undefined;
   const bank = !!org && !!s && org.kind === "bank" && !!setId && (st.bankSets ?? []).some((x) => x.id === setId && x.shipment === s.id && x.to === org.id) && !!bankSpace(st, s, org.id);
-  if (!req || !s || !org || !person || (org.id !== s.exporter && !bank) || org.suspended) return frame(<Card><Empty icon="inbox" title={say(REQUEST_BANK_SET_UI.thisLinkIsNotValid)} sub={say(REQUEST_BANK_SET_UI.itMayHaveExpiredOr)} /></Card>);
+  if (!req || !s || !org || !person || (org.id !== s.exporter && !bank) || org.suspended) return frame(<PageEmpty icon="inbox" title={say(REQUEST_BANK_SET_UI.thisLinkIsNotValid)} sub={say(REQUEST_BANK_SET_UI.itMayHaveExpiredOr)} />);
   const me: Me = { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st };
   return frame(<BankSetScreen key={q.get("set") ?? "new"} s={s} me={me} setId={q.get("set") ?? undefined} token={token} back={{ href: `/request/?t=${token}`, label: say(REQUEST_BANK_SET_UI.backToTheRequest) }} />);
 }

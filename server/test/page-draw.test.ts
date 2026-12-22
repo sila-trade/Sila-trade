@@ -66,9 +66,10 @@ describe("the party's page is drawn from its model", () => {
     }
   });
   it("the screen places no card of its own outside the block list", () => {
-    // (between the file's own card and the dialogs, the page is the block list, nothing else)
+    // (between the file's own card and the dialogs, the page is the block list, nothing else: its offers folded under
+    // one line, the disclosure's chevron the only other element, SIM-S2-001)
     const body = screen.slice(screen.indexOf("{/* the page as its model lays it out"), screen.indexOf("<SubmitModal"));
-    expect(body.match(/<[A-Z][A-Za-z]+/g)).toEqual(["<Fragment", "<AddDocument"]);
+    expect(body.match(/<[A-Z][A-Za-z]+/g)).toEqual(["<ChevronDown", "<AddDocument"]);
   });
 });
 

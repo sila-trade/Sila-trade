@@ -78,7 +78,7 @@ function Workspaces() {
           <div className="ms-auto flex items-center gap-1">
             <span className="hidden text-[13px] text-muted sm:inline">{UI.signedInAs[lang]} <span className="ltr font-mono text-fg">{s.user}</span></span>
             <LangToggle className="rounded-lg text-muted hover:bg-surface-2" />
-            <button onClick={() => void logout().then(() => router.replace("/login/"))}
+            <button onClick={() => void logout().then(() => router.replace("/login/"))} aria-label={UI.signOut[lang]}
               className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg">
               <LogOut className="size-4 rtl:rotate-180" /><span className="hidden sm:inline">{UI.signOut[lang]}</span>
             </button>
