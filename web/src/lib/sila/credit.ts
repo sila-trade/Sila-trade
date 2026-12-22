@@ -55,7 +55,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   // the goods as the proforma offers them; their codes and origin as the file has them (the proforma asks neither)
   (pf?.lines ?? []).forEach((l, i) => {
     const hs = l.hs || s.lines[i]?.hs, o = country(l.origin || s.lines[i]?.origin || s.origin.country);
-    rows.push({ k: catalogued("credit.t4"), v: fragment(msg("credit.goodsLine", { desc: { text: l.desc }, hs: { code: hs ?? "" }, qty: { text: n(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, cur: { code: cur }, price: { text: price(l.unitPrice) },
+    rows.push({ k: catalogued("credit.t4"), v: fragment(msg("credit.goodsLine", { desc: { text: l.desc }, hs: { code: hs ?? "" }, qty: { text: n(l.qty) }, unit: { text: { en: unitIn(l.unit, "en"), ar: unitIn(l.unit, "ar") } }, cur: { code: cur }, price: { text: price(l.unitPrice) },
       origin: { key: o ? "yes" : "no" }, o: { text: o ?? b("", "") } })) });
   });
   const term = termOf(st, s);

@@ -384,6 +384,10 @@ export const termsWords = (s: { incoterm?: string; termsPlace?: Bi; origin?: { p
   // Doha, "CIF Doha" on an Arabic screen, 15 December; then the trade's other places, then the file's own origin)
   const post = rule && place ? postTerms(rule, place) : undefined;
   if (post) return { en: t, ar: post };
+  // (a post's place written in Arabic, typed on an Arabic screen: its English name on the English side, never "CFR ميناء
+  // الشعيبة" in a bank's English credit application; audit FL-09)
+  const inEn = rule && place ? postTermsEn(rule, place) : undefined;
+  if (inEn) return { en: inEn, ar: t };
   const ar = termsIn(t, "ar");
   return { en: t, ar: ar !== t || !rule || !place ? ar : originTerms(rule, place, s.origin) ?? t };
 };
@@ -397,6 +401,18 @@ function postTerms(rule: string, place: string): string | undefined {
     return Object.values(COUNTRY).find((c) => c.en.toLowerCase() === p.toLowerCase())?.ar;
   });
   return parts.length && parts.every(Boolean) && !!Object.values(POSTS).find((x) => [x.name.en.toLowerCase(), bare(x.name.en)].includes(place.split(/,\s*/)[0].toLowerCase())) ? `${rule} ${listIn(parts, "ar", { and: false })}` : undefined;
+}
+/** Terms whose named place is one of Kuwait's posts written in Arabic ("ميناء الشعيبة", "الشعيبة"), with the country after
+ * it if given, in English: "CFR Shuaiba Port". All or nothing, as postTerms. */
+function postTermsEn(rule: string, place: string): string | undefined {
+  if (!/[\u0600-\u06FF]/.test(place)) return undefined;
+  const bare = (x: string) => x.replace(/^(ميناء|منفذ|مطار) /, "").replace(/ الدولي$/, "").trim();
+  const [first, ...rest] = place.split(/\s*[،,]\s*/).map((p) => p.trim());
+  const post = Object.values(POSTS).find((x) => x.name.ar === first || bare(x.name.ar) === first);
+  if (!post) return undefined;
+  const more = rest.map((r) => Object.values(COUNTRY).find((c) => c.ar === r)?.en);
+  const head = post.name.ar === first ? post.name.en : post.name.en.replace(/\s+(Port|border|International Airport)$/, "");
+  return more.every(Boolean) ? `${rule} ${listIn([head, ...more as string[]], "en", { and: false })}` : undefined;
 }
 /** Terms whose named place is the file's own origin, known by its code, in Arabic with its country: "FOB Kwinana,
  *  Australia" is "FOB كوينانا، أستراليا" (run C7). All or nothing, as termsIn: a part it can't name keeps them as written. */

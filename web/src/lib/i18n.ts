@@ -224,7 +224,10 @@ export const termsIn = (terms: string, lang: Lang) => {
 const UNIT_AR: Record<string, string> = { pcs: "قطعة", pieces: "قطعة", piece: "قطعة", bags: "كيس", bag: "كيس", ctn: "كرتونة", cartons: "كرتونة", carton: "كرتونة", boxes: "صندوق", box: "صندوق",
   pallets: "منصة", pallet: "منصة", sets: "طقم", m: "م", t: "طن", kg: "كغ" };
 /** A unit of quantity in the reader's language; the supplier's own documents keep theirs. */
-export const unitIn = (unit: string, lang: Lang) => (lang === "ar" ? UNIT_AR[unit] ?? UNIT_AR[unit.toLowerCase()] ?? unit : unit);
+// (a unit typed on an Arabic screen, "طن", in English as Sila writes it: a bank's English credit application read "1,600
+// طن", audit FL-09)
+const UNIT_EN: Record<string, string> = { "قطعة": "pcs", "كيس": "bags", "كرتونة": "cartons", "صندوق": "boxes", "منصة": "pallets", "طقم": "sets", "م": "m", "طن": "t", "كغ": "kg" };
+export const unitIn = (unit: string, lang: Lang) => (lang === "ar" ? UNIT_AR[unit] ?? UNIT_AR[unit.toLowerCase()] ?? unit : UNIT_EN[unit.trim()] ?? unit);
 /** A weight in kilograms, its number already formatted, in the reader's language: never a hand-written "kg" on a screen
  * (server/scripts/check-wording.mjs; manual run M36). */
 export const kgIn = (n: string, lang: Lang) => `${n} ${unitIn("kg", lang)}`;

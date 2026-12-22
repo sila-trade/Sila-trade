@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { PLACE_AR, placeBi, placesIn, type CountryFile } from "@core/places";
 import { leavesFrom } from "@core/engine";
 import { termsWords } from "@core/catalog";
+import { unitIn } from "../../web/src/lib/i18n";
 import type { Shipment } from "@core/types";
 import { installServerEnv } from "../src/core/env";
 
@@ -29,6 +30,14 @@ describe("places named in Arabic", () => {
     expect(termsWords({ incoterm: "FOB Kwinana, Australia", origin })).toEqual({ en: "FOB Kwinana, Australia", ar: "FOB كوينانا، أستراليا" });
     expect(termsWords({ incoterm: "FOB Kwinana Grain Terminal, Australia", origin }).ar).toBe("FOB Kwinana Grain Terminal, Australia");
     expect(termsWords({ incoterm: "CFR Shuwaikh Port" }).ar).toBe("CFR ميناء الشويخ");
+  });
+  // audit FL-09: a bank's English credit application read "CFR ميناء الشعيبة" and "1,600 طن", as typed on an Arabic screen
+  it("terms and units typed in Arabic read in English on English screens", () => {
+    expect(termsWords({ incoterm: "CFR ميناء الشعيبة" })).toEqual({ en: "CFR Shuaiba Port", ar: "CFR ميناء الشعيبة" });
+    expect(termsWords({ incoterm: "CIF الشويخ، الكويت" }).en).toBe("CIF Shuwaikh, Kuwait");
+    expect(termsWords({ incoterm: "FOB ميناء جدة" }).en).toBe("FOB ميناء جدة");
+    expect(unitIn("طن", "en")).toBe("t");
+    expect(unitIn("t", "ar")).toBe("طن");
   });
 
 });
