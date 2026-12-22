@@ -84,19 +84,18 @@ describe("ws4-01: the importer's mail on a file its broker opened asks for a sup
   });
 });
 
-describe("ws4-03: a broker opening a file for a client short of the fee is told so, never the client's balance", () => {
-  it("the refusal names the client and its account, with no amounts", () => {
+describe("ws4-03, t2-04: a broker opening a file for its client never charges the client's balance", () => {
+  it("opens, short or not, and the client's account is untouched (the owner, 21 December, decision 2)", () => {
     setEnv({ billing: { fee: 10000, free: 3 } });
     COMMANDS.appointBroker(st, seat("gulf"), "mirqab", true);
     for (let i = 0; i < 3; i++) COMMANDS.createShipment(st, seat("gulf"), FILE);
-    let said = "", ar = "";
-    try { COMMANDS.createShipment(st, seat("mirqab"), { ...FILE, importer: "gulf" }); } catch (e) { said = `${(e as { code?: string }).code} ${(e as Error).message}`; ar = (e as { reason?: { ar: string } }).reason?.ar ?? ""; }
-    expect(said).toMatch(/^payment_needed/);
-    expect(said).not.toMatch(/KWD|د\.ك|\d+\.\d{3}/);
-    // (the client by its name in both languages, never "—": audit t2-04, t5-09)
-    expect(said).toContain(st.orgs.gulf.short.en);
-    expect(ar).toContain(st.orgs.gulf.short.ar);
-    expect(`${said} ${ar}`).not.toContain("—");
+    const before = JSON.stringify(st.orgs.gulf.billing), charges = (st.charges ?? []).length;
+    const id = COMMANDS.createShipment(st, seat("mirqab"), { ...FILE, importer: "gulf" }) as string;
+    expect(st.shipments.some((s) => s.id === id)).toBe(true);
+    expect(JSON.stringify(st.orgs.gulf.billing)).toBe(before);
+    expect((st.charges ?? []).length).toBe(charges);
+    // (the importer opening its own fourth file pays for it, and is refused when short)
+    expect(() => COMMANDS.createShipment(st, seat("gulf"), FILE)).toThrow(expect.objectContaining({ code: "payment_needed" }));
   });
 });
 
