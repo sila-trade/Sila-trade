@@ -29,12 +29,12 @@ export default function HowItWorks() {
       line: tx("The importer obtains the approvals and permits the goods need from the agencies, and payment is arranged on the agreed terms, whatever they are: advance payment, open account, documentary collection or letter of credit, with the bank working in the same file.",
         "يحصل المستورد من الجهات الرقابية على الموافقات والتصاريح التي تحتاجها البضاعة، ويُرتَّب الدفع وفق الشروط المتفق عليها أياً كانت: دفع مقدّم أو حساب مفتوح أو تحصيل مستندي أو اعتماد مستندي، والبنك يعمل في الملف نفسه.",
         "Импортёр получает у контролирующих органов разрешения, нужные для товара, а оплата идёт на согласованных условиях, каких угодно: предоплата, открытый счёт, документарное инкассо или аккредитив, и банк работает в том же досье."),
-      scene: "documents", cap: tx("The importer's screen: the documents the tariff code calls for, among them the KUCAS technical inspection report and PAI's import approval.", "شاشة المستورد: المستندات التي يتطلبها البند الجمركي، ومنها تقرير الفحص الفني (KUCAS) وموافقة الاستيراد من الهيئة العامة للصناعة.", "Экран импортёра: документы, которые требует код ГС, в том числе отчёт технической инспекции (KUCAS) и разрешение PAI на ввоз.") },
+      scene: "documents", cap: tx("The importer's screen: the documents the tariff code calls for, among them the KUCAS technical inspection report and the EPA's import approval, each checked.", "شاشة المستورد: المستندات التي يتطلبها البند الجمركي، ومنها تقرير الفحص الفني (KUCAS) وموافقة الاستيراد من الهيئة العامة للبيئة، وكلها مفحوصة.", "Экран импортёра: документы, которых требует код ГС, в том числе отчёт технической инспекции (KUCAS) и разрешение EPA на ввоз, каждый проверен.") },
     { icon: FileText, name: tx("The supplier's documents", "مستندات المورد", "Документы поставщика"), who: [tx("Supplier", "المورد", "Поставщик"), "Sila"],
       line: tx("Before the goods ship, the supplier uploads the invoice, the packing list and the certificates. Sila checks each against the order and the file's other documents, and the sender corrects any discrepancy.",
         "قبل الشحن يرفع المورد الفاتورة التجارية وقائمة التعبئة والشهادات، وتطابق صلة كل مستند مع الطلب ومع بقية مستندات الملف، ويصحّح المرسل أي اختلاف.",
         "До отгрузки поставщик загружает инвойс, упаковочный лист и сертификаты. Sila сверяет каждый документ с заказом и остальными документами файла, а расхождение исправляет отправитель."),
-      scene: "release", cap: tx("The importer's screen: the shipment's steps in order, and the supplier's documents checked as they come in.", "شاشة المستورد: خطوات الشحنة بالترتيب، ومستندات المورد مفحوصة فور وصولها.", "Экран импортёра: шаги поставки по порядку и документы поставщика, проверенные при поступлении.") },
+      scene: "dates-fix", cap: tx("The importer's screen: a road consignment note returned to the supplier, its weight 1,240 kg over the invoice's.", "شاشة المستورد: بوليصة شحن بري أُعيدت إلى المورد، ووزنها يزيد على وزن الفاتورة بـ1,240 كغ.", "Экран импортёра: автонакладная возвращена поставщику, её вес на 1 240 кг больше, чем в инвойсе.") },
     { icon: Send, name: tx("Loading", "التحميل", "Погрузка"), who: [tx("Carrier", "الناقل", "Перевозчик"), tx("Supplier", "المورد", "Поставщик"), tx("Bank", "البنك", "Банк")],
       line: tx("The carrier issues the transport document: the bill of lading, the road consignment note or the air waybill. Under a letter of credit or a collection, the set of documents goes to the bank.",
         "يصدر الناقل مستند النقل: سند الشحن البحري أو بوليصة الشحن البري أو بوليصة الشحن الجوي. وفي الاعتماد المستندي والتحصيل المستندي تُرسل مجموعة المستندات إلى البنك.",
@@ -91,7 +91,7 @@ export default function HowItWorks() {
       <PageHero
         title={tx("How Sila works", "كيف تعمل صلة", "Как работает Sila")}
         sub={tx("One shipment file carries the deal from the order to release. Each party does its part of the work in it.", "ملف شحنة واحد يقود الصفقة من الطلب حتى الإفراج، ويؤدي فيه كل طرف دوره في العمل.", "Один файл поставки ведёт сделку от заказа до выпуска товаров. Каждый участник выполняет в нём свою часть работы.")}
-        visual={<ScreenMini scene="file" priority />} />
+        visual={<ScreenMini scene="release" priority />} />
       <Section tone="white" title={tx("From the order to release", "من الطلب حتى الإفراج", "От заказа до выпуска")}>
         <ol className="relative mx-auto max-w-[1080px]">
           <span aria-hidden className="absolute bottom-8 start-5 top-5 w-0.5 bg-[linear-gradient(180deg,#9fbbe6,var(--color-sea-600))] sm:start-6" />

@@ -24,18 +24,15 @@ export default function Exporters() {
       ]}
       action={{ href: "/contact/#exporters", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       compare={[
-        [tx("Each buyer's requirements arrive piecemeal, by email.", "تصل متطلبات كل مشترٍ متفرقة بالبريد.", "Требования покупателей приходят по частям, по почте."),
+        [tx("Every destination asks for something different, and each buyer's requirements arrive piecemeal.", "تطلب كل وجهة شيئاً مختلفاً، وتصل متطلبات كل مشترٍ متفرقة.", "Каждая страна назначения требует своего, а требования покупателя приходят по частям."),
           tx("Requirements clear from the first order", "المتطلبات واضحة من الطلب الأول", "Требования ясны с первого заказа"),
           tx("The request lists every document the destination requires for these goods.", "يذكر الطلب كل مستند تشترطه دولة الوجهة لهذه البضاعة.", "В запросе перечислены все документы, которые страна назначения требует для этих товаров.")],
-        [tx("An error is found at customs, and the goods are held.", "يُكتشف الخطأ في الجمارك، وتُحتجز البضاعة.", "Ошибку находят на таможне, и товар задерживают."),
+        [tx("Documents are rejected at the destination, and the goods are held.", "تُرفض المستندات في بلد الوجهة، وتُحتجز البضاعة.", "Документы отклоняют в стране назначения, и товар задерживают."),
           tx("Errors fixed before the goods leave", "الأخطاء تُصحَّح قبل مغادرة البضاعة", "Ошибки исправлены до отгрузки"),
           tx("A discrepancy shows as soon as you send the document, and you correct it at once.", "يظهر الاختلاف فور إرسال المستند، فتصحّحونه في الحال.", "Расхождение видно сразу при отправке документа, и вы исправляете его немедленно.")],
-        [tx("The bank returns documents under a credit with discrepancies, and payment waits.", "يُعيد البنك مستندات الاعتماد بسبب اختلافات، وينتظر الدفع.", "Банк возвращает документы по аккредитиву с расхождениями, и оплата ждёт."),
+        [tx("Most presentations under a letter of credit are refused the first time, 60 to 70% by the ICC's estimate, and payment waits.", "تُرفض معظم المستندات المقدَّمة بموجب الاعتماد المستندي في المرة الأولى، من 60 إلى 70% وفق تقديرات غرفة التجارة الدولية، وينتظر الدفع.", "Большинство комплектов по аккредитиву отклоняют при первом представлении, 60–70% по оценке МТП, и оплата ждёт."),
           tx("Documents that match the credit", "مستندات تطابق الاعتماد", "Документы, соответствующие аккредитиву"),
           tx("They are compared with the credit's terms before they are presented.", "تُقارَن بشروط الاعتماد قبل تقديمها.", "Их сверяют с условиями аккредитива до представления.")],
-        [tx("Buyers call to ask where their shipment stands.", "يتصل المشترون للسؤال عن حال شحنتهم.", "Покупатели звонят узнать, где их поставка."),
-          tx("Buyers who see the status themselves", "مشترون يرون حال الشحنة بأنفسهم", "Покупатели сами видят статус"),
-          tx("The buyer and its broker follow the shipment in the file.", "يتابع المشتري ومخلّصه الشحنة في الملف.", "Покупатель и его брокер следят за поставкой в досье.")],
       ]}
       values={[
         { scene: "home-exporter", title: tx("Every buyer's orders and shipments in one place", "طلبات كل المشترين وشحناتهم في مكان واحد", "Заказы и поставки всех покупателей в одном месте"),

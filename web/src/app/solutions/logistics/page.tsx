@@ -23,18 +23,15 @@ export default function Logistics() {
       ]}
       action={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       compare={[
-        [tx("Transport documents are emailed to the importer, the broker and the bank, one by one.", "تُرسَل مستندات النقل بالبريد إلى المستورد والمخلّص والبنك، واحداً تلو الآخر.", "Транспортные документы рассылают импортёру, брокеру и банку по почте, каждому отдельно."),
+        [tx("Shipment data is re-keyed for every client and every border.", "تُعاد كتابة بيانات الشحنة لكل عميل ولكل منفذ.", "Данные поставки перепечатывают для каждого клиента и каждой границы."),
           tx("Submitted once, seen by every party", "تُرفع مرة واحدة ويراها كل الأطراف", "Загружено один раз, видно всем"),
           tx("Each document goes into the client's file, where the importer, the broker and the bank see it.", "يدخل كل مستند ملف العميل، حيث يراه المستورد والمخلّص والبنك.", "Каждый документ попадает в досье клиента, где его видят импортёр, брокер и банк.")],
-        [tx("A weight or a consignee that doesn't match is found at the port.", "يُكتشف الوزن أو المرسل إليه غير المطابق في الميناء.", "Несовпадение веса или получателя обнаруживается в порту."),
-          tx("Mismatches fixed before arrival", "الاختلافات تُصحَّح قبل الوصول", "Расхождения исправлены до прибытия"),
-          tx("Weights, packages and the consignee are reconciled with the invoice as you submit.", "تُطابَق الأوزان والطرود والمرسل إليه مع الفاتورة عند الرفع.", "Вес, места и получатель сверяются с инвойсом при загрузке.")],
-        [tx("Original bills of lading travel by courier, and the cargo waits until they arrive.", "تنتقل سندات الشحن الأصلية بالبريد السريع، وتنتظرها البضاعة.", "Оригиналы коносаментов едут курьером, и груз их ждёт."),
-          tx("Title and release without paper", "الملكية والإفراج دون ورق", "Право на груз и выдача без бумаги"),
-          tx("eBLs pass by signature, and the delivery order is issued into the same file.", "تنتقل سندات الشحن الإلكترونية بالتوقيع، ويصدر إذن التسليم في الملف نفسه.", "Электронные коносаменты передаются подписью, а распоряжение о выдаче выпускается в то же досье.")],
-        [tx("Clients call to ask where their goods are.", "يتصل العملاء للسؤال عن مكان بضائعهم.", "Клиенты звонят узнать, где их груз."),
-          tx("Fewer calls", "اتصالات أقل", "Меньше звонков"),
-          tx("Clients and brokers follow the file instead.", "يتابع العملاء والمخلّصون الملف بدلاً من ذلك.", "Клиенты и брокеры следят за досье.")],
+        [tx("Documents are chased from clients and their suppliers.", "تُلاحَق المستندات من العملاء ومورديهم.", "Документы приходится выпрашивать у клиентов и их поставщиков."),
+          tx("Status everyone can see", "حالة يراها الجميع", "Статус, который видят все"),
+          tx("Clients and brokers follow the file, and Sila reminds whoever owes a document.", "يتابع العملاء والمخلّصون الملف، وتذكّر صلة كل من عليه مستند.", "Клиенты и брокеры следят за досье, а Sila напоминает тем, кто должен документ.")],
+        [tx("A delivery order means a counter queue, the paper bill of lading and Civil ID copies.", "يعني إذن التسليم طابوراً عند الشباك، وسند الشحن الورقي ونسخاً من البطاقة المدنية.", "Распоряжение о выдаче означает очередь у окна, бумажный коносамент и копии гражданского удостоверения."),
+          tx("Delivery orders without the counter", "أذون تسليم دون شباك", "Распоряжения о выдаче без окна"),
+          tx("eBLs pass by signature, and the agent issues the delivery order into the same file.", "تنتقل سندات الشحن الإلكترونية بالتوقيع، ويصدر الوكيل إذن التسليم في الملف نفسه.", "Электронные коносаменты передаются подписью, а агент выпускает распоряжение о выдаче в то же досье.")],
       ]}
       values={[
         { scene: "home-forwarder", title: tx("Every client's shipments from one screen", "شحنات كل العملاء من شاشة واحدة", "Поставки всех клиентов с одного экрана"),

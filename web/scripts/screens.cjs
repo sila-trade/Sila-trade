@@ -14,6 +14,10 @@ const SIZE = { width: 1280, height: 800 };
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".json": "application/json", ".mp4": "video/mp4" };
 
 function* pages(dir) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) yield* pages(p); else if (e.name.endsWith(".html")) yield p; } }
+// each scene's crop (lib/scenes.ts): the part of the page the site shows, at 1280 wide; the height follows the window
+const CROPS = Object.fromEntries([...fs.readFileSync(path.join(WEB, "src/lib/scenes.ts"), "utf8").matchAll(/^ {2}"?([a-z-]+)"?: \{.*crop: \[(\d+), (\d+), (\d+)(?:, (\d+))?\]/gm)]
+  .map((m) => [m[1], m.slice(2, 6).filter(Boolean).map(Number)]));
+const WINDOW = 440 / 764;
 const scenes = new Map();
 for (const f of pages(ROOT)) for (const m of fs.readFileSync(f, "utf8").matchAll(/data-show-src="(\/show\/\?scene=[^"]+)"/g)) {
   const src = m[1].replace(/&amp;/g, "&");
@@ -34,7 +38,8 @@ const srv = http.createServer((q, r) => {
   for (const d of DEST) fs.mkdirSync(d, { recursive: true });
   const browser = await chromium.launch();
   for (const lang of ["en", "ar"]) {
-    const ctx = await browser.newContext({ viewport: SIZE, deviceScaleFactor: 1, reducedMotion: "reduce" });
+    // tall enough for any crop, at twice the pixels so a crop shown larger stays sharp
+    const ctx = await browser.newContext({ viewport: { width: SIZE.width, height: 1600 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
     await ctx.addInitScript((l) => { try { localStorage.setItem("lang", l); } catch { /* a still without the setting */ } }, lang);
     const p = await ctx.newPage();
     for (const [scene, src] of scenes) {
@@ -43,7 +48,13 @@ const srv = http.createServer((q, r) => {
       await p.waitForTimeout(2500);
       const text = (await p.locator("body").innerText()).trim();
       if (text.length < 100) throw new Error(`${scene} (${lang}): the screen didn't draw`);
-      const webp = await sharp(await p.screenshot({ type: "png" })).webp({ quality: 82 }).toBuffer();
+      // the scene's crop from the top of its page, mirrored on an Arabic page (its columns run right to left)
+      await p.evaluate(() => { document.documentElement.style.overflow = "visible"; window.scrollTo(0, 0); });
+      await p.waitForTimeout(200);
+      const [x0, y, w, h] = CROPS[scene] ?? [0, 0, 1092];
+      const x = lang === "ar" ? SIZE.width - x0 - w : x0;
+      const clip = { x, y, width: w, height: h ?? Math.round(w * WINDOW) };
+      const webp = await sharp(await p.screenshot({ type: "png", clip })).webp({ quality: 82 }).toBuffer();
       const name = `${scene}-${lang}.webp`;
       for (const d of DEST) fs.writeFileSync(path.join(d, name), webp);
       console.log(name, `${Math.round(webp.length / 1024)} KB`);
