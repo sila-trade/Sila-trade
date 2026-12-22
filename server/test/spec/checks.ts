@@ -96,7 +96,7 @@ export const CHECKS: CheckCard[] = [
     cite: [CCL("48")],
   },
   {
-    key: "measures", rule: "No ban the deciding body put on the goods, in its own system or its circular, covers them from where they come.",
+    key: "measures", rule: "No ban covers the goods from where they come.",
     fails: "holds", corrects: "body decides",
     cases: [
       { given: "goods and an origin no ban covers", then: "passes" },

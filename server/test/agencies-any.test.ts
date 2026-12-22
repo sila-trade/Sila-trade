@@ -90,11 +90,11 @@ describe("an agency on Sila", () => {
 });
 
 describe("a body the tariff names that isn't on Sila", () => {
-  it("is named to the importer as deciding on the declaration in its own system", () => {
+  it("is named to the importer as deciding on the declaration", () => {
     const id = take(COMMANDS.createShipment(st, imp, { ...BASE, codes: ["300490919999"] }) as string);
     const named = deciders(st, file(id));
     expect(named.map((d) => d.id)).toContain("moh");
-    expect(agencyDecidesSaid(st, file(id)).map((m) => renderBi(m).en).join(" ")).toMatch(/Ministry of Health .*decides on the declaration in its own system/);
+    expect(agencyDecidesSaid(st, file(id)).map((m) => renderBi(m).en).join(" ")).toMatch(/Ministry of Health .*decides on the declaration\./);
   });
 });
 

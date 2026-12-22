@@ -214,7 +214,7 @@ describe("the collecting bank", () => {
     // not answered yet: it may take the collection on in Sila, or handle it in its own system, whose release the importer
     // records; the link stays beside it
     expect(canRecordBankRelease(st, file(id), imp)).toBe(true);
-    expect(planOf(id, "gulf")).toMatchObject({ primary: { kind: "bankRelease" }, secondary: { kind: "share" }, body: expect.stringMatching(/^The bank can agree to handle the collection from the link to this file you send it, or handle it in its own system\./) });
+    expect(planOf(id, "gulf")).toMatchObject({ primary: { kind: "bankRelease" }, secondary: { kind: "share" }, body: expect.stringMatching(/^The bank can agree to handle the collection from the link to this file you send it\./) });
     // the bank opens the link: it has joined the file, and Sila e-mails it from now on
     COMMANDS.openedLink(st, desk, link.token);
     expect(bankJoined(st, file(id), desk.org)).toBe(true);

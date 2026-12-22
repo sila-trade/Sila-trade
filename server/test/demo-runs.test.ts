@@ -240,7 +240,7 @@ describe("an agency's desk is told who records its decision as the MVP has it (r
     installServerEnv(); resetEnv(); const st = seed("2026-12-10T09:00:00.000Z");
     const s = st.shipments[0];
     setEnv({ afterFiling: false } as never);
-    expect(decisionRecordWords(st, s).en).toBe("You decide in your own system; Sila doesn't record your decision. The importer marks the goods released once customs releases them.");
+    expect(decisionRecordWords(st, s).en).toBe("Sila doesn't record your decision. The importer marks the goods released once customs releases them.");
     setEnv({ afterFiling: true } as never);
     expect(decisionRecordWords(st, s).en).toMatch(/The broker records your decision here/);
     resetEnv();
