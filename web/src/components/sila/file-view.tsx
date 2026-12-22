@@ -926,7 +926,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   // (each card as its block draws it: its words from the block, its form and buttons its own)
   const draw = (b: PageBlock): React.ReactNode => {
     switch (b.id) {
-      case "the step leading the page": return <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={(only) => setDetails(only ?? "all")} onDates={() => setDating(true)} onCloseFile={() => setClosing(true)} />;
+      case "the step leading the page": return <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onAmend={setReturnKey} onBroker={() => setChoosing(true)} onDetails={(only) => setDetails(only ?? "all")} onDates={() => setDating(true)} onCloseFile={() => setClosing(true)} />;
       // (paid in advance: the importer's "I have paid", where the next step isn't already the payment)
       case "the advance payment": return <AdvancePayment s={s} me={me} card={b.card as AdvanceCard} />;
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;

@@ -17,7 +17,7 @@ import { eblToAmend } from "./trace";
 import { issueDeliveryMsg } from "../sheet-words";
 import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, heldFromBroker, releasePlan, seesDoc, usersOf } from "../view";
-import { dueReason, previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
+import { dueReason, previousVersion, amendmentAsked, amendmentDeclined, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
 import { dutyOnFiling } from "../filing";
 import { arFem, lowerFirst, upperFirst } from "../../i18n";
@@ -26,7 +26,7 @@ import { collectsAtPremises, modeTerms, termOf } from "../mode-words";
 import { certBody, originalsOwed, originalsWhat, originalsWhatList, sentSet } from "../originals";
 import { brokerAwaited, brokerDeclinedOf, brokerOffOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
-import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
+import { awaitsVerification, bankCredit, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
 import { importerHand, importerSeat, amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
@@ -564,7 +564,7 @@ export type LeadWords = { tone: "do" | "fix" | "wait" | "done"; title: Msg; body
   to?: string;
   /** a condition the importer (or the broker) settles in the file's details: another supplier or broker, a goods line's code;
    * or a document its company declined, asked again: another agent, the line or forwarder named, or it uploaded itself */
-  fix?: "supplier" | "broker" | "details" | "codes" | "agent" | "carrier" | "forwarder" | "close"; row?: string;
+  fix?: "supplier" | "broker" | "details" | "codes" | "agent" | "carrier" | "forwarder" | "close" | "amend"; row?: string;
   /** a condition on the file, not one of the party's acts: no act's button goes with it */
   cond?: true };
 
@@ -674,6 +674,26 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
     if (supplier && org === s.broker) return { tone: "wait", title: msg("plan.suspended", { org: { org: barred } }), body: why, also: [msg("plan.decides", { org: { org: s.importer } })] };
   }
   return undefined;
+}
+
+/**
+ * Sila's check holds the seller's documents back from the bank on findings settled only on the credit (its latest
+ * shipment date, its expiry, its amount): the applicant's own step is to ask its bank to amend the credit, leading its
+ * page while no amendment is asked or waiting; once the bank declined one, the bank's reference and reason, and the ways
+ * on: ask again, or the documents go as they are and the bank decides on them (UCP 600 Art. 10, 16; audit ws3-10).
+ */
+function amendWords(st: St, s: Shipment, org: string, now: number): LeadWords | undefined {
+  if (s.payment !== "lc" || !importerSeat(s, org) || !st.orgs || isCancelled(s)) return undefined;
+  const lc = s.checklist.find((i) => i.type === "LC" && bankCredit(st, i));
+  if (!lc || amendmentAsked(lc) || amendmentWaiting(st, s)) return undefined;
+  const held = presentationDue({ docs: st.docs, orgs: st.orgs, bankSets: st.bankSets ?? [] }, s, new Date(now).toISOString())?.held.filter((r) => r.credit) ?? [];
+  if (!held.length) return undefined;
+  const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: { en: upperFirst(x.en.replace(/[.\s]+$/, "")), ar: x.ar.replace(/[.\s]+$/, "") } } });
+  const no = amendmentDeclined(lc), bank = { org: lc.owner };
+  return { tone: "fix", fix: "amend", row: lc.key,
+    title: no ? msg("lead.amendDeclined", { bank, ref: { code: no.ref ?? "" }, has: { key: no.ref ? "yes" : "no" } }) : msg("lead.amendCredit", { bank, credit: { docType: "LC" } }),
+    body: no ? line({ en: no.reason, ar: no.reason }) : line(held[0].detail),
+    also: [...(no ? [] : held.slice(1).map((r) => line(r.detail))), msg(no ? "lead.amendDeclined.next" : "lead.amendCredit.next", { bank })] };
 }
 
 /**
@@ -1049,6 +1069,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   const closing = !!creditCancelOf(s) && !cancelOutcome(s);
   const hold = (closing ? undefined : holdWords(st, s, org)) ?? fileWords(st, s, org);
   if (hold) return hold;
+  { const a = amendWords(st, s, org, now); if (a) return a; }
   { const g = guaranteeWords(st, s, org, l, now); if (g) return g; }
   // (released by customs: the file's story ends there for the importer and its broker, who marked it when, with customs'
   // own reference where it was given)

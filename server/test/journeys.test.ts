@@ -3176,7 +3176,7 @@ function moveOnce(): boolean {
   // and, once its bank issues the credit, asks the bank to amend it where it reads something to change (its own reading:
   // Sila compares nothing), by sending it back with its reason, once
   const credit = s.checklist.find((i) => i.type === "LC"), issued = credit?.doc ? st.docs[credit.doc] : undefined;
-  if (["amended", "amendment-declined", "amendment-rejected"].includes(pace) && !turned && credit && issued && st.orgs[issued.submittedBy]?.kind === "bank" && issued.version === 1 && !credit.amendAsked && issued.amendment?.state !== "pending" && rules.canReturn(st, actor(imp), s, credit)) {
+  if (["amended", "amendment-declined", "amendment-rejected"].includes(pace) && !turned && credit && issued && st.orgs[issued.submittedBy]?.kind === "bank" && issued.version === 1 && !credit.amendAsked && issued.amendment?.state !== "pending" && rules.canAskCreditAmendment(st, actor(imp), s, credit)) {
     taking(imp, "asks its bank to amend the credit", () => COMMANDS.askCreditAmendment(st, actor(imp), id, credit.key, { en: "Extend the latest shipment date by two weeks", ar: "مدّدوا آخر موعد للشحن أسبوعين" })); return true;
   }
   // the importer cancels the file once its credit is issued and taken: the cancellation goes to the credit's bank, and
