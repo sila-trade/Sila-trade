@@ -33,6 +33,8 @@ const STAFF_PW = process.env.STAFF_PW ?? `Stress-${randomBytes(6).toString("hex"
 const [IMPORTERS, BROKERS] = [Number(process.argv[2] ?? 80), Number(process.argv[3] ?? 20)];
 const PW = `Stress-${randomBytes(6).toString("hex")}-Pass`;
 const RUN = randomBytes(3).toString("hex");
+// (the run's numbers in digits: a CR and a customs code are digits, as their papers print them; review.ts crNumber)
+const RUNN = String(parseInt(RUN, 16) % 1_000_000).padStart(6, "0");
 
 // ---------------------------------------------------------------- the clock and the record of every request
 type Timed = { what: string; ms: number; status: number };
@@ -132,7 +134,7 @@ const ip = (i: number) => `10.${20 + Math.floor(i / 250)}.${i % 250}.${7 + (i % 
 const companies: Co[] = [
   ...Array.from({ length: IMPORTERS }, (_, i) => ({ i, kind: "trading" as const, name: `Stress Trading ${RUN}-${i}`, domain: `st${RUN}${i}.example` })),
   ...Array.from({ length: BROKERS }, (_, i) => ({ i: IMPORTERS + i, kind: "broker" as const, name: `Stress Clearing ${RUN}-${i}`, domain: `sc${RUN}${i}.example` })),
-].map((c) => ({ ...c, email: `info@${c.domain}`, person: `Owner ${c.i}`, personEmail: `owner@${c.domain}`, cr: `CR-${RUN}-${c.i}`, ip: ip(c.i), b: new Browser() }));
+].map((c) => ({ ...c, email: `info@${c.domain}`, person: `Owner ${c.i}`, personEmail: `owner@${c.domain}`, cr: `${RUNN}${String(c.i).padStart(3, "0")}`, ip: ip(c.i), b: new Browser() }));
 for (const c of companies) c.b.ip = c.ip;
 const importers = companies.filter((c) => c.kind === "trading"), brokerages = companies.filter((c) => c.kind === "broker");
 const SHARED = `export@shared${RUN}.example`;
@@ -157,7 +159,7 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
   // ---------------------------------------------------------------- 1. every company registers in the same moment
   await phase("register", companies, async (c) => {
     const r = await c.b.call("POST", "/api/auth/register", {
-      kind: c.kind, company: { name: c.name, cr: c.cr, city: "Kuwait City", email: c.email, licence: c.kind === "broker" ? `CB-${RUN}-${c.i}` : `IL-${RUN}-${c.i}`, ...(c.kind === "trading" ? { customsCode: `${RUN}${c.i}`.slice(0, 20) } : {}) },
+      kind: c.kind, company: { name: c.name, cr: c.cr, city: "Kuwait City", email: c.email, licence: c.kind === "broker" ? `CB-${RUN}-${c.i}` : `IL-${RUN}-${c.i}`, ...(c.kind === "trading" ? { customsCode: `${RUNN}${c.i}` } : {}) },
       person: { name: c.person, role: "Owner", email: c.personEmail }, password: PW, lang: c.i % 3 ? "en" : "ar",
     });
     if (r.statusCode !== 201) fail(`${c.name} registers → ${r.statusCode} ${r.body.slice(0, 200)}`);
@@ -167,7 +169,7 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
   const dbl = `owner@dbl${RUN}.example`;
   const twice = await Promise.all([dbl, dbl.toUpperCase()].map((email, n) => {
     const b = new Browser(); b.ip = `10.250.0.${n + 1}`;
-    return b.call("POST", "/api/auth/register", { kind: "trading", company: { name: `Stress Double ${RUN}`, cr: `CR-${RUN}-D`, city: "Kuwait City", email: `info@dbl${RUN}.example`, licence: `IL-${RUN}-D`, customsCode: `${RUN}D` },
+    return b.call("POST", "/api/auth/register", { kind: "trading", company: { name: `Stress Double ${RUN}`, cr: `${RUNN}999`, city: "Kuwait City", email: `info@dbl${RUN}.example`, licence: `IL-${RUN}-D`, customsCode: `${RUNN}998` },
       person: { name: "Owner Double", role: "Owner", email }, password: PW, lang: "en" });
   }));
   if (!twice.some((r) => r.statusCode === 201) || twice.some((r) => r.statusCode >= 500)) fail(`a registration sent twice at once → ${twice.map((r) => `${r.statusCode} ${r.body.slice(0, 120)}`).join(" | ")}`);
