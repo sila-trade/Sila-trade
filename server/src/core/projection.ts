@@ -31,6 +31,11 @@ export type Viewer =
 
 type Row = { id: string; data: unknown };
 
+// A list read in the order its rows were made, as the rules keep it (actions.ts: appointments, papers and requests are
+// added at the end, applications to verify at the front). Read with no order, a row just written came back last: the
+// reviewer's queue reshuffled at each paper checked (SIM-S3-003).
+const MADE = "order by created_at, id", NEWEST = "order by created_at desc, id desc";
+
 async function rows<T>(q: Q, table: string, where: string, params: unknown[], extra = ""): Promise<T[]> {
   return (await q.query<Row>(`select id, data from ${table} where ${where} ${extra}`, params)).rows.map((x) => openRow(table, x.data) as T);
 }
@@ -220,9 +225,9 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   for (const d of await rows<State["docs"][string]>(q, "docs", "shipment = any($1)", [ids])) st.docs[d.id] = d;
   const refs = files.flatMap((s) => [...s.docs, ...s.checklist.map((i) => i.doc).filter((x): x is string => !!x)]).filter((d) => !st.docs[d]);
 
-  st.requests = await rows(q, "requests", "shipment = any($1)", [ids]);
-  st.reviews = await rows(q, "reviews", "shipment = any($1)", [ids]);
-  st.bankSets = await rows(q, "bank_sets", "shipment = any($1)", [ids]);
+  st.requests = await rows(q, "requests", "shipment = any($1)", [ids], MADE);
+  st.reviews = await rows(q, "reviews", "shipment = any($1)", [ids], MADE);
+  st.bankSets = await rows(q, "bank_sets", "shipment = any($1)", [ids], MADE);
   // what the regulation watcher found, and the sources it reads: Sila's to review (ADR 0016)
   // each month's integrity brief: the post's head's (the head of the pre-arrival desk: every post's), and Sila's
   const briefs = await briefsSeen(q, v);
@@ -246,10 +251,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
       : rows<T>(q, table, where, params, `order by at desc limit ${caps[table]}`);
   };
   if (v.kind === "seat") {
-    st.mandates = admin ? await rows(q, "mandates", "true", []) : (await rows<State["mandates"][number]>(q, "mandates", "importer = $1 or broker = $1", [v.org]))
+    st.mandates = admin ? await rows(q, "mandates", "true", [], MADE) : (await rows<State["mandates"][number]>(q, "mandates", "importer = $1 or broker = $1", [v.org], MADE))
       // (who in the brokerage handles a client is the brokerage's own business)
       .map((m) => (m.broker === v.org ? m : { ...m, team: undefined }));
-    st.verifications = admin ? await rows(q, "verifications", "org not in (select id from orgs where data->'removed' is not null)", []) : (await rows<State["verifications"][number]>(q, "verifications", "org = $1", [v.org])).map((x) => ({
+    st.verifications = admin ? await rows(q, "verifications", "org not in (select id from orgs where data->'removed' is not null)", [], NEWEST) : (await rows<State["verifications"][number]>(q, "verifications", "org = $1", [v.org], NEWEST)).map((x) => ({
       // (its own application shows that it was screened, never the result: a possible match is the reviewer's alone)
       ...x, evidence: x.evidence.map((e) => (e.label.en === "Sanctions lists" ? { ...e, ok: null, note: SCREENED, matches: undefined } : e)),
     }));
@@ -278,7 +283,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // (and a client's that signed the appointment and asks the brokerage to accept it: view.ts, audit t3-06)
   const clients = st.mandates.filter((m) => (m.state === "active" || m.state === "requested") && v.kind === "seat" && m.broker === v.org).map((m) => m.importer);
   const paperOrgs = [...new Set([...importers, ...(v.kind === "seat" ? [v.org] : []), ...clients])];
-  st.papers = admin ? await rows(q, "papers", "true", []) : await rows(q, "papers", "org = any($1)", [paperOrgs]);
+  st.papers = admin ? await rows(q, "papers", "true", [], MADE) : await rows(q, "papers", "org = any($1)", [paperOrgs], MADE);
   const more = [...refs, ...st.papers.map((p) => p.doc), ...st.mandates.map((m) => m.doc).filter((x): x is string => !!x)].filter((d) => !st.docs[d]);
   if (more.length) for (const d of await rows<State["docs"][string]>(q, "docs", "id = any($1)", [[...new Set(more)]])) st.docs[d.id] = d;
   // eBLs received from other platforms that their holder hasn't attached to a file yet

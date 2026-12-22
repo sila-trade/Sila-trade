@@ -76,7 +76,8 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
     const clearance = (await pool.query<{ month: string; files: string; filed: string | null; arrival: string | null }>(
       `select to_char((data->'declaration'->'release'->>'on')::date, 'YYYY-MM') as month, count(*) as files,
         avg((data->'declaration'->'release'->>'on')::date - ((data->'declaration'->>'filedAt')::timestamptz at time zone 'Asia/Kuwait')::date) as filed,
-        avg((data->'declaration'->'release'->>'on')::date - (data->>'eta')::date) filter (where data->>'eta' is not null) as arrival
+        avg((data->'declaration'->'release'->>'on')::date - ((data->>'eta')::timestamptz at time zone 'Asia/Kuwait')::date) filter (where data->>'eta' is not null) as arrival
+       -- (the arrival as Kuwait's day, as the filing: stored as Kuwait's midnight, the day before in UTC; SIM-S3-017)
        from shipments where not cancelled and data->'declaration'->'release'->>'on' is not null
          and (data->'declaration'->'release'->>'on')::date > (now() - interval '12 months')::date
        group by 1 order by 1 desc`)).rows;

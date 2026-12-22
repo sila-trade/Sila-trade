@@ -90,3 +90,28 @@ describe("what one company sends another", () => {
     expect(customs.mails.some((m) => m.shipment === "SF-26-0412" && m.to === "ningbo")).toBe(false);
   });
 });
+
+describe("the lists a viewer reads keep their order", () => {
+  // SIM-S3-003 (simulation, 22 December): Sila's reviewer marked one paper of the first application "checked with the
+  // issuer", and that application jumped to the last page of the queue: the lists were read with no order, so a row
+  // just written came back last.
+  it("Sila's verifications stay newest first, and the appointments and papers in the order made, after a row is written", async () => {
+    const admin = { kind: "seat" as const, ws: "admin" as const, org: "sila", person: "p-staff" };
+    const ids = (await pool.query<{ id: string }>("select id from verifications order by id")).rows.map((r) => r.id);
+    expect(ids.length).toBeGreaterThan(1);
+    // the applications made one after another, a minute apart
+    for (const [i, id] of ids.entries()) await pool.query("update verifications set created_at = now() - make_interval(mins => $2::int), data = jsonb_set(data, '{at}', to_jsonb((now() - make_interval(mins => $2::int))::text)) where id = $1", [id, ids.length - i]);
+    const before = (await projection(pool, admin)).verifications.map((v) => v.id);
+    expect(before).toEqual([...ids].reverse());
+    const mandatesBefore = (await projection(pool, admin)).mandates.map((m) => m.id);
+    const papersBefore = (await projection(pool, admin)).papers.map((p) => p.doc);
+    // the reviewer works on the newest one, an appointment and a paper change: each is written again
+    await pool.query("update verifications set data = data, updated_at = now() where id = $1", [before[0]]);
+    await pool.query("update mandates set data = data, updated_at = now() where id = $1", [mandatesBefore[0]]);
+    await pool.query("update papers set data = data, updated_at = now() where data->>'doc' = $1", [papersBefore[0]]);
+    const after = await projection(pool, admin);
+    expect(after.verifications.map((v) => v.id)).toEqual(before);
+    expect(after.mandates.map((m) => m.id)).toEqual(mandatesBefore);
+    expect(after.papers.map((p) => p.doc)).toEqual(papersBefore);
+  });
+});

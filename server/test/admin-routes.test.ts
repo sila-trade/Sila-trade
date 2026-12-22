@@ -234,3 +234,17 @@ describe("the company at an e-mail (/api/companies/at)", () => {
     expect((await ask(officer, sup.email, "exporter")).statusCode).toBe(404);
   });
 });
+
+// SIM-S3-017 (simulation, 22 December): goods that arrived on 5 January and were released that day showed on Sila's
+// analytics as cleared "1 day" from arrival: the arrival (stored as Kuwait's midnight, 21:00 the day before in UTC)
+// was taken as its UTC day
+describe("Sila's analytics", () => {
+  it("counts the clearance time from arrival by Kuwait's day, as from filing", async () => {
+    const mariam = await seat("mariam3@routes.example", "p-mariam");
+    const id = (await pool.query<{ id: string }>("select id from shipments where not cancelled order by id limit 1")).rows[0].id;
+    await pool.query(`update shipments set data = jsonb_set(jsonb_set(data, '{eta}', '"2027-02-09T21:00:00.000Z"'), '{declaration}',
+      coalesce(data->'declaration', '{}'::jsonb) || '{"filedAt":"2027-02-10T05:00:00.000Z","release":{"on":"2027-02-10"}}'::jsonb) where id = $1`, [id]);
+    const r = (await mariam("GET", "/api/admin/analytics")).json() as { clearance: { month: string; files: number; filed: number | null; arrival: number | null }[] };
+    expect(r.clearance.find((x) => x.month === "2027-02")).toEqual({ month: "2027-02", files: 1, filed: 0, arrival: 0 });
+  });
+});

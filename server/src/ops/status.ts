@@ -49,9 +49,10 @@ type BenchmarkCounts = { priced: number; none: number; failing: number; failing_
  * kept is no longer being refreshed), a price was answered over 45 days ago (the monthly refresh missed), or products on
  * files wait for their first fetch while nothing has been tried for a day (the job isn't running).
  */
-export function benchmarksCheck(b: BenchmarkCounts & { waiting: number }, now = Date.now()): Check {
+export function benchmarksCheck(b: BenchmarkCounts & { waiting: number }, now = Date.now(), upSeconds = process.uptime()): Check {
   const days = (iso: string | null) => (iso ? (now - Date.parse(iso)) / 86_400_000 : null);
-  const failing = (days(b.failing_since) ?? 0) > 1, old = (days(b.oldest) ?? 0) > 45, stuck = b.waiting > 0 && (days(b.tried) ?? Infinity) > 1;
+  // (never tried: stuck only once Sila has been up a day; a first run stopped by Comtrade's rate limit writes no try)
+  const failing = (days(b.failing_since) ?? 0) > 1, old = (days(b.oldest) ?? 0) > 45, stuck = b.waiting > 0 && (days(b.tried) ?? (upSeconds > 86_400 ? Infinity : 0)) > 1;
   const m = (iso: string | null) => (iso ? Math.round((now - Date.parse(iso)) / 60_000) : null);
   return { name: "benchmarks", ok: !failing && !old && !stuck,
     detail: `${b.priced} ${b.priced === 1 ? "product and origin" : "products and origins"} priced, ${b.none} with none on Comtrade, ${b.failing} failing${b.failing ? ` (since ${mins(m(b.failing_since))})` : ""}, ${b.waiting} not fetched yet; the oldest price answered ${mins(m(b.oldest))}${failing ? ". Comtrade has failed for over a day: see the server's log" : ""}${old ? ". A price is over 45 days old: the monthly refresh missed it" : ""}${stuck ? ". Nothing tried for a day: the job isn't running" : ""}`,

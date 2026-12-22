@@ -274,6 +274,14 @@ describe("the import prices kept current", () => {
     expect(benchmarksCheck({ ...base, waiting: 3, tried: at(2) })).toMatchObject({ ok: false, detail: expect.stringMatching(/the job isn't running/) });
     expect(benchmarksCheck({ ...base, waiting: 3 }).ok).toBe(true);
   });
+
+  // SIM-S3-009 (simulation, 22 December): files opened on a new database, Comtrade's rate limit stopped the first run
+  // before any try was written, and the overview said at once "1 of Sila's own jobs is behind … the job isn't running"
+  it("a job that has never tried yet isn't called stuck until it has been up a day", () => {
+    const fresh = { priced: 0, none: 0, failing: 0, failing_since: null, oldest: null, tried: null, waiting: 8 };
+    expect(benchmarksCheck(fresh, Date.now(), 600)).toMatchObject({ ok: true, detail: expect.not.stringMatching(/isn't running/) });
+    expect(benchmarksCheck(fresh, Date.now(), 2 * 86_400)).toMatchObject({ ok: false, detail: expect.stringMatching(/the job isn't running/) });
+  });
 });
 
 // FATF's lists, from HM Treasury's advisory notice on GOV.UK (the June 2026 one, as GOV.UK's content API serves it):
