@@ -336,13 +336,19 @@ export const partnersOf = (st: Pick<State, "shipments" | "orgs">, org: string) =
 /**
  * The brokerages the party the importer left the clearance to may name (name-broker.tsx): those on Sila, the ones the
  * importer has appointed first and marked (one appointed takes the shipment once it accepts, without a new appointment),
- * then the verified, each by name (manual run M5 F47, 12 November: nothing marked the importer's own broker).
+ * then the brokerages Sila verified with their customs broker licence, each by name (manual run M5 F47, 12 November:
+ * nothing marked the importer's own broker). A brokerage stands once: one row per licence, the appointed one first; one
+ * not verified, or with no licence, is not offered (audit t3-15: companies that aren't brokerages, and the same
+ * brokerage three times, offered to a DDP supplier). Another stays named by its e-mail.
  */
 export function brokersToName(st: Pick<State, "orgs" | "mandates">, s: Pick<Shipment, "importer">) {
   const appointed = new Set((st.mandates ?? []).filter((m) => m.importer === s.importer && m.state === "active").map((m) => m.broker));
-  return Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.removed && !o.suspended)
+  const licence = (o: Org) => (o.ids.brokerLicence ?? "").replace(/[\s-]+/g, "").toUpperCase();
+  const rows = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.removed && !o.suspended && (appointed.has(o.id) || (o.verified === "verified" && !!licence(o))))
     .map((o) => ({ org: o, appointed: appointed.has(o.id) }))
     .sort((a, b) => Number(b.appointed) - Number(a.appointed) || Number(b.org.verified === "verified") - Number(a.org.verified === "verified") || a.org.name.en.localeCompare(b.org.name.en));
+  const seen = new Set<string>();
+  return rows.filter(({ org: o }) => { const k = licence(o) || o.id; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
 export function banksToName(st: Pick<State, "shipments" | "orgs" | "requests">, org: string, s?: Pick<Shipment, "collecting" | "creditDeclined">): string[] {

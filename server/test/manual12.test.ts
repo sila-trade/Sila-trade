@@ -424,6 +424,21 @@ describe("the party naming the broker sees the importer's appointed brokerages f
     expect(list[0]).toMatchObject({ org: { id: last }, appointed: true });
     expect(list.filter((x) => x.appointed)).toHaveLength(1);
   });
+  it("only brokerages Sila verified with their licence, each once (audit t3-15)", () => {
+    st.mandates = st.mandates.filter((m) => m.importer !== "gulf");
+    // (one not verified yet, a company of no licence, and the same brokerage registered twice under its licence)
+    st.orgs["t315-twin"] = { ...st.orgs.mirqab, id: "t315-twin", ids: { brokerLicence: " cb-2231 " } };
+    st.orgs["t315-nolic"] = { ...st.orgs.bahar, id: "t315-nolic", name: { en: "Nour test supplier", ar: "نور" }, ids: { cr: "245663" } };
+    const ids = brokersToName(st, { importer: "gulf" }).map((x) => x.org.id);
+    expect(ids).toContain("mirqab");
+    expect(ids).toContain("bahar");
+    expect(ids).not.toContain("fanar");
+    expect(ids).not.toContain("t315-nolic");
+    expect(ids.filter((x) => x === "mirqab" || x === "t315-twin")).toHaveLength(1);
+    // (the importer's own appointed brokerage is offered, marked, whatever its standing)
+    st.mandates.push({ id: "MD-T315", importer: "gulf", broker: "fanar", state: "active", from: "2026-10-01T09:00:00.000Z" } as never);
+    expect(brokersToName(st, { importer: "gulf" })[0]).toMatchObject({ org: { id: "fanar" }, appointed: true });
+  });
 });
 
 describe("the party the importer left the clearance to reads which broker it named (D531, M5 F51)", () => {
