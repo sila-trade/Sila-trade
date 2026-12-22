@@ -323,6 +323,7 @@ export function docFields(type: DocType): Row[] {
       currencyRow(type === "FREIGHT" ? amountNeed : undefined),
       num("total", ui(type === "FREIGHT" ? ENTRY_UI.freightToKuwait : ENTRY_UI.sumInsured), type === "FREIGHT" ? { need: amountNeed, why: AMOUNT_WHY, empty: positive } : {}));
     // (the voyage the insurance covers, and the day its cover takes effect: UCP 600 Art. 28(e), (f)(iii))
+    // (required where the terms leave the insurance to the buyer: agency.ts lawRequires, decision 19)
     if (type !== "FREIGHT") add(num("premium", ui(ENTRY_UI.premiumPaidIfItStates)),
       // (its own currency where the document states it in another: a Kuwaiti insurer's premium in KWD; run C14)
       { key: "premiumCurrency", widget: "currency", label: ui(ENTRY_UI.premiumCurrency), read: "premiumCurrency", start: () => "" },

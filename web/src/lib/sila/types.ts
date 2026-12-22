@@ -1037,6 +1037,14 @@ export type Shipment = {
    */
   bulk?: true;
   /**
+   * Under terms that leave the insurance to the buyer (E, F, CFR, CPT), the importer's word whether it insured the goods
+   * for the voyage: yes, its premium is part of the customs value and its insurance document is asked with the premium;
+   * no, nothing is added. GCC Common Customs Law, Rules of Implementation Art. 1 IV.B.1(viii) and IV.B.2: an addition
+   * only to the extent incurred, on objective and quantifiable data (the owner's decision 19). Unanswered on files opened
+   * before it was asked.
+   */
+  insured?: boolean;
+  /**
    * By road, carried from origin under one multimodal bill of lading the forwarder issues (FIATA FBL; UCP 600 Art. 19):
    * by sea to a GCC port, then on by truck to the border. It is the file's transport document in place of the road
    * consignment note, and a document of title: its originals go by courier or through the banks, not with the truck.

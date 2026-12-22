@@ -71,6 +71,7 @@
         "collection": "recorded",
         "billKind": "recorded",
         "bulk": "recorded",
+        "insured": "recorded",
         "multimodal": "recorded",
         "transit": "recorded",
         "suppliers": "recorded",

@@ -35,6 +35,10 @@ export const termsOf = (x?: string) => INCOTERM_RULES[incotermOf(x).rule as (typ
 export const sellerCarries = (x?: string) => termsOf(x)?.carriage === "seller";
 /** The price covers the insurance: the seller insures (CIF, CIP) or bears the risk to the destination (D rules). */
 export const insuranceInPrice = (x?: string) => { const t = termsOf(x); return t?.insures === "seller" || t?.transitRisk === "seller"; };
+/** The buyer bears the risk in transit and no one must insure for it (E, F, CFR, CPT): it insures at its own choice (B5). */
+export const insuresAtChoice = (x?: string) => { const t = termsOf(x); return !!t && !t.insures && t.transitRisk === "buyer"; };
+/** The rule that asks the buyer's own insurance document, where it insured the goods (catalog.ts). */
+export const BUYER_INSURANCE = "T-INSBUYER";
 /** The buyer contracts the main carriage (E and F rules): it books the transport and names the forwarder. */
 export const buyerCarries = (x?: string) => termsOf(x)?.carriage === "buyer";
 /** The rules under which the buyer contracts the main carriage (E and F). */

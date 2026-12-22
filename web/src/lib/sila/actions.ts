@@ -7,7 +7,7 @@ import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
-import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
+import { BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
@@ -1046,6 +1046,8 @@ export type NewShipment = {
   autoRelease?: boolean;
   /** the optional documents (their rules' ids) the importer asks for as it opens the file */
   asked?: string[];
+  /** under terms leaving the insurance to the buyer, whether the importer insured the goods (Shipment.insured) */
+  insured?: boolean;
   /**
    * the customs clearance left to another party, which names the brokerage: the importer's forwarder or the shipping
    * line (on Sila, or named by its e-mail), or the supplier under D terms (Shipment.clearance)
@@ -1268,6 +1270,11 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     id = `SF-26-0${num}`;
     while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
   }
+  // under terms leaving the insurance to the buyer, its word whether it insured the goods: yes asks its insurance document
+  // with the premium, the customs value's addition; no adds nothing (the owner's decision 19; Shipment.insured)
+  const buyerInsures = insuresAtChoice(d.incoterm);
+  const asked = [...new Set([...(d.asked ?? []).filter((r) => !(r === BUYER_INSURANCE && buyerInsures && d.insured === false)), ...(buyerInsures && d.insured ? [BUYER_INSURANCE] : [])])]
+    .filter((r) => st.rules.some((x) => x.id === r && x.optional));
   const s: Shipment = {
     id, goods, category: kw ? goodsOf(kw) : "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: placeBi(at.name, at.code), locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}),
       ...(d.from && d.from !== d.country && (d.freeZone || (!!d.exporter && !!st.orgs[d.exporter]?.freeZone && st.orgs[d.exporter].country === d.from)) ? { freeZone: true as const } : {}) }, post: d.post,
@@ -1287,7 +1294,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...(d.bulk && d.mode === "sea" ? { bulk: true as const } : {}),
     ...(d.multimodal ? { multimodal: true as const } : {}),
     // only documents that are optional and apply to these goods stay asked for
-    ...(d.asked?.length ? { asked: [...new Set(d.asked)].filter((r) => st.rules.some((x) => x.id === r && x.optional)) } : {}),
+    ...(asked.length ? { asked } : {}),
+    ...(buyerInsures && d.insured !== undefined ? { insured: d.insured } : {}),
     ...(arranger ? { clearance: { by: arranger, as: arranging!.as, at: now() } } : {}),
     ...(drawn ? { drawnUnder: { file: drawn.file, ref: drawn.ref } } : {}) };
   if (kw) nameFileGoods(s, kw);
@@ -2962,7 +2970,7 @@ function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
   const missing = formRequires(st, s, type, { lines: e?.lines }).filter((r) => !has(r.key));
   if (!missing.length) return;
   const field = (k: string): Bi => k.endsWith(".year") ? catalogued("actions.t6") : k.endsWith(".batch") ? catalogued("actions.t7") : k.endsWith(".packSize") ? catalogued("actions.t8") : k.endsWith(".produced") ? catalogued("actions.t9") : k.endsWith(".expires") ? catalogued("actions.t10") : k === "verifyRef" ? catalogued("actions.t11")
-    : k.endsWith(".origin") ? catalogued("actions.t12") : k.endsWith(".packages") ? catalogued("actions.t13") : k.endsWith(".netKg") ? catalogued("actions.t14") : k.endsWith(".grossKg") ? catalogued("actions.t15") : k === "marks" ? catalogued("actions.t16") : b(k, k);
+    : k.endsWith(".origin") ? catalogued("actions.t12") : k.endsWith(".packages") ? catalogued("actions.t13") : k.endsWith(".netKg") ? catalogued("actions.t14") : k.endsWith(".grossKg") ? catalogued("actions.t15") : k === "marks" ? catalogued("actions.t16") : k === "premium" ? catalogued("actions.premium") : b(k, k);
   const lines = [...new Set(missing.map((r) => r.key.match(/^lines\.(\d+)\./)?.[1]).filter((x): x is string => !!x))].map((i) => Number(i) + 1);
   const what = [...new Map(missing.map((r) => [field(r.key).en, field(r.key)])).values()];
   const why = [...new Map(missing.map((r) => [r.why.en, r.why])).values()];
@@ -7832,6 +7840,8 @@ export function askOptional(st: State, a: Actor, shipId: string, ruleId: string)
   const r = goodToAdd(st, s).find((x) => x.id === ruleId);
   need(r, "not_optional", catalogued("refuse.notOptional"));
   s.asked = [...(s.asked ?? []), r.id];
+  // (its own insurance added: it insured the goods, and the premium is part of the value; decision 19)
+  if (r.id === BUYER_INSURANCE) s.insured = true;
   const it = itemFor(r, s, tariffLines(s.lines));
   // (asked now: not due before, though the file's other documents may be late)
   owedFrom(it, now());

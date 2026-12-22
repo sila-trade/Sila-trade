@@ -14,7 +14,7 @@ import { type Bi, lowerFirst, listBi } from "@/lib/i18n";
 import { billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, originGroup, RULES } from "@/lib/sila/catalog";
 import { customsSide, packingKept } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
-import { buyerCarries } from "@/lib/sila/incoterms";
+import { BUYER_INSURANCE, buyerCarries } from "@/lib/sila/incoterms";
 import { currencies } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
@@ -96,7 +96,7 @@ function Wizard({ client }: { client: string }) {
   // (the buyer's own words said of the client where its broker opens the file: wizard-ui.ts WIZARD_CLIENT_UI)
   const WIZARD_UI = wizardUiFor(st, importer, forClient ? me.org.id : undefined);
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
-  const { clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
+  const { clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found, asksInsured } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
   // (where Sila charges per file: billing.ts)
   // (where Sila charges per file: billing.ts; a broker opening for its client on Sila sees only that the client pays,
   // its view carries no client's account: readiness audit ws4-02, ws4-07)
@@ -153,6 +153,7 @@ function Wizard({ client }: { client: string }) {
       ...(f.auto && (!forClient || clientOffSila(st, importer)) ? { autoRelease: true } : {}),
       ...(more.length ? { others: more } : {}),
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
+      ...(asksInsured && f.insured ? { insured: f.insured === "yes" } : {}),
       // the clearance left to another party: a forwarder or line on Sila by its id, a new one by its e-mail
       ...(arranging ? { clearance: { as: arranging, ...(arranging === "supplier" ? {} : { org: clrPick === "__fwd" ? forwarder! : clrPick === "__new" ? { name: f.clrName!.trim(), email: f.clrEmail!.trim(), country: f.clrCountry! } : clrPick }) } } : {}),
     });
@@ -396,6 +397,18 @@ function Wizard({ client }: { client: string }) {
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}
+                  </div>}
+                  {/* terms leaving the insurance to the buyer: whether it insured the goods, as customs adds only a premium paid
+                      (the owner's decision 19) */}
+                  {asksInsured && <div className="mt-4">
+                    <h3 className="text-[14px] font-semibold">{say(WIZARD_UI.didYouInsureTheGoods)}</h3>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      {([["yes", say(WIZARD_UI.insuredYes), say(WIZARD_UI.insuredYesHint)], ["no", say(WIZARD_UI.insuredNo), say(WIZARD_UI.insuredNoHint)]] as const).map(([k, n, h]) => (
+                        <button key={k} onClick={() => set({ insured: k })} aria-pressed={f.insured === k} className={choice(f.insured === k)}>
+                          <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>}
                   {/* paid through the banks against payment: the importer's bank may finance it (the bank decides) */}
                   {financeable(f) && <div className="mt-4">
@@ -655,8 +668,9 @@ function Wizard({ client }: { client: string }) {
             <div className={cx(!needs && "max-xl:hidden")}>
             {/* grouped by why each document is needed, so each answer shows what it changes */}
             {sections.map((sec) => {
-              const items = checklist.filter((i) => i.layer === sec.key && !optional.some((r) => r.id === i.rule));
-              const extras = optional.filter((r) => r.layer === sec.key);
+              // (the buyer's own insurance is asked by the question above, never ticked here: decision 19)
+              const items = checklist.filter((i) => i.layer === sec.key && (!optional.some((r) => r.id === i.rule) || (i.rule === BUYER_INSURANCE && asking(i.rule))));
+              const extras = optional.filter((r) => r.layer === sec.key && r.id !== BUYER_INSURANCE);
               if (!items.length && !extras.length && !sec.empty) return null;
               return (
                 <div key={sec.key}>

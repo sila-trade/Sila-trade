@@ -44,6 +44,12 @@ export const WIZARD_UI = {
   deadlinesThatCountFromDeparture: b("Deadlines that count from departure start once the booking sets its dates.", "تبدأ المهل التي تُحسب من موعد الشحن عندما يحدد الحجز مواعيده."),
   deliveryTerms: b("Delivery terms", "شروط التسليم"),
   doesYourBankFinanceIt: b("Does your bank finance it?", "هل يموّلها بنككم؟"),
+  // (under terms leaving the insurance to the buyer: customs adds the premium only where one was paid; decision 19)
+  didYouInsureTheGoods: b("Did you insure the goods for the voyage?", "هل أمّنتم البضاعة خلال النقل؟"),
+  insuredYes: b("Yes, we insured them", "نعم، أمّنّاها"),
+  insuredYesHint: b("You add the insurance certificate or policy with the premium: customs adds the premium to the value.", "تضيفون شهادة التأمين أو وثيقته مع القسط، وتضيف الجمارك القسط إلى القيمة."),
+  insuredNo: b("No", "لا"),
+  insuredNoHint: b("Nothing is added to the value for insurance.", "لا يُضاف شيء إلى القيمة عن التأمين."),
   doorDeliveryTheLineHas: b("Door delivery: the line has the goods cleared and delivered, and names the broker", "التوصيل إلى المستودع: يتولى الخط تخليص البضاعة وتوصيلها ويسمّي المخلّص"),
   eachComesToYouFirst: b("Each comes to you first. You check it and send it on from the file.", "يصل كل مستند إليكم أولاً، فتراجعونه وترسلونه من الملف."),
   findTheGoods: b("Find the goods", "ابحثوا عن البضاعة"),
@@ -199,6 +205,9 @@ export const WIZARD_CLIENT_UI: Partial<Record<keyof typeof WIZARD_UI, Bi>> = {
   theBankBuysTheGoods: b("The bank buys the goods and sells them to your client, payable later.", "يشتري البنك البضاعة ويبيعها لعميلكم بثمن مؤجل."),
   theBankPaysReleasesThe: b("The bank pays, releases the documents against your client's trust receipt, and your client repays later.", "يدفع البنك، ويفرج عن المستندات مقابل إيصال الأمانة من عميلكم، ويسدّد عميلكم لاحقاً."),
   doesYourBankFinanceIt: b("Does your client's bank finance it?", "هل يموّلها بنك عميلكم؟"),
+  didYouInsureTheGoods: b("Did your client insure the goods for the voyage?", "هل أمّن عميلكم البضاعة خلال النقل؟"),
+  insuredYes: b("Yes, it insured them", "نعم، أمّنها"),
+  insuredYesHint: b("Its insurance certificate or policy comes with the premium: customs adds the premium to the value.", "تأتي شهادة تأمينه أو وثيقته مع القسط، وتضيف الجمارك القسط إلى القيمة."),
   chosenNowWithTheFile: b("Your client's bank decides. Your client can change or withdraw the request on the file until it does.", "يقرّر بنك عميلكم. ويمكن لعميلكم تغيير الطلب أو سحبه في الملف حتى يقرّر."),
   openTheFileAndAsk: b("Open the file and ask the supplier", "افتحوا الملف واطلبوا من المورد"),
 };
