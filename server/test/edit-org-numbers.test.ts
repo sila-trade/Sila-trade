@@ -41,3 +41,20 @@ describe("Sila's staff editing a company's numbers", () => {
   });
 });
 
+// The name screens show (`short`) follows a correction of the legal name where it was the legal name: a company that
+// registered with an Arabic name kept its old English name on every screen and e-mail (final audit FC-15).
+describe("Sila's staff correcting a company's name", () => {
+  it("renames it where screens show it, in the language corrected", () => {
+    const o = st.orgs.dhow;
+    o.name = { en: "Al-Dhow Foodstuf Company", ar: "شركة الذاو للمواد الغذائية" }; o.short = { ...o.name };
+    COMMANDS.editOrg(st, staff, "dhow", { name: "Al-Dhow Foodstuff Company", email: o.email });
+    expect(o.name).toEqual({ en: "Al-Dhow Foodstuff Company", ar: "شركة الذاو للمواد الغذائية" });
+    expect(o.short).toEqual({ en: "Al-Dhow Foodstuff Company", ar: "شركة الذاو للمواد الغذائية" });
+  });
+  it("keeps a short name the company goes by that isn't its legal name", () => {
+    const o = st.orgs.dhow;
+    o.name = { en: "Al-Dhow Foodstuff Company W.L.L.", ar: "شركة الذاو" }; o.short = { en: "Al-Dhow Foodstuff", ar: "الذاو" };
+    COMMANDS.editOrg(st, staff, "dhow", { name: "Al-Dhow Foodstuff Company K.S.C.", email: o.email });
+    expect(o.short.en).toBe("Al-Dhow Foodstuff");
+  });
+});

@@ -9152,7 +9152,13 @@ export function editOrg(st: State, a: Actor, id: string, d: OrgDetails) {
   for (const l of [d.importLicence, d.brokerLicence]) need(!l?.trim() || registrationNumberOk(l), "bad_licence", catalogued("refuse.licenceAsPrinted"));
   need(!d.email.trim() || ONE_EMAIL.test(d.email.trim()), "bad_email", catalogued("refuse.badEmail.4"));
   const name = d.name.trim();
-  if (name && name !== o.name.en) { o.name = { en: name, ar: o.name.ar === o.name.en ? name : o.name.ar }; if (o.short.en === o.short.ar) o.short = { en: name, ar: name }; }
+  // (the name screens and e-mails show, `short`, follows the correction in each language where it was the legal name
+  // there: a company registered with its Arabic name kept the misspelt English one everywhere; final audit FC-15)
+  if (name && name !== o.name.en) {
+    const was = o.name;
+    o.name = { en: name, ar: was.ar === was.en ? name : was.ar };
+    o.short = { en: o.short.en === was.en ? name : o.short.en, ar: o.short.ar === was.ar ? o.name.ar : o.short.ar };
+  }
   o.email = d.email.trim() || o.email;
   // a company not on Sila yet: the contact Sila writes to is a placeholder, and takes the corrected address
   if (!o.member) for (const p of Object.values(st.people)) if (p.org === id && !p.left) p.email = o.email;
