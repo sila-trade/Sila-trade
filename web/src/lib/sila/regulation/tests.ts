@@ -1,7 +1,7 @@
 import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type Cite, cite, citeText, INSTRUMENT } from "../law";
-import { GMARK_LIST2 } from "./lists";
+import { GERMPLASM, GMARK_LIST2 } from "./lists";
 
 // What the agencies test the goods for, by kind of goods (conformity.ts reads it for each file): the tests a sample is
 // checked for, what the inspector checks on every consignment, and where each is written. PAFN's food groups rest on
@@ -233,7 +233,7 @@ export const GROUPS: Group[] = [
     tests: [test(b("Clinical examination in the veterinary quarantine", "الفحص السريري في المحجر البيطري"), vet("7", "8")),
       test(b("The tests the import permit names, for the epidemic and infectious diseases PAAF sets", "الفحوص التي يحددها إذن الاستيراد، للأمراض الوبائية والمعدية التي تحددها الهيئة"), vetReg("6", "7"), vet("8"))],
     inspect: [b("The animals' marks and numbers against the veterinary health certificate", "علامات الحيوانات وأعدادها مقابل الشهادة الصحية البيطرية"), b("The master's or captain's report: deaths on the voyage, no contact with diseased animals or infected areas", "تقرير الربان أو القائد: النفوق أثناء الرحلة، وعدم المخالطة مع حيوانات مريضة أو مناطق موبوءة")], sources: [] },
-  { id: "germplasm", agency: "paaf", scheme: "law", hs: ["040711", "040719", "051110", "051199"], goods: b("Semen, embryos and hatching eggs", "السائل المنوي والأجنة وبيض التفريخ"),
+  { id: "germplasm", agency: "paaf", scheme: "law", hs: GERMPLASM, goods: b("Semen, embryos and hatching eggs", "السائل المنوي والأجنة وبيض التفريخ"),
     tests: [test(b("The necessary tests for epidemic disease, on samples from every consignment", "الفحوص اللازمة للأمراض الوبائية، على عينات من كل إرسالية"), vet("16", "17"))],
     inspect: [b("The certificate of origin and the attested veterinary certificate that they come from animals free of disease and genetic defects", "شهادة المنشأ والشهادة البيطرية المصدقة بأنها من حيوانات خالية من الأمراض والعيوب الوراثية")], sources: [] },
   { id: "feed", agency: "paaf", scheme: "law", hs: ["2309"], goods: b("Animal feed", "الأعلاف"),

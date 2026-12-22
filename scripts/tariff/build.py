@@ -84,6 +84,10 @@ MARKED = {
     # the lines Customs Instruction 26/2026 lists under the Ministry of Health's Occupational Health Department (tobacco
     # and its substitutes, nicotine products, electronic smoking devices) that KGAC's copy leaves without the Ministry
     **{c: ([4], [], ["kgac-instr-26-2026"]) for c in ["240399210000", "382499999999", "854340100000", "854340200000", "854340300000", "854340900000"]},
+    # semen, ova and embryos: animal products the GCC Veterinary Quarantine Law (Art. 1) sends to the veterinary
+    # quarantine with a certificate of origin and an attested veterinary certificate, sampled (Art. 16, 17); KGAC's copy
+    # names no agency on them (the owner's decision 18, 21 December 2026; final audit FA-01)
+    **{c: ([24], [], ["gcc-vet-quarantine"]) for c in ["051110000000", "051199900002", "051199900003", "051199900004", "051199900005", "051199900006", "051199900007", "051199900008", "051199900009"]},
 }
 # lines whose marks Kuwait's copy lost when HS 2022 divided a subheading: the marks of the lines beside them
 # lines the copy names with the next line's words, each with the Arabic customs' own HS search gives it

@@ -66,6 +66,14 @@ export const MEAT_PRODUCTS = ["1601", "1602"];
  */
 export const HALAL_HS = [...MEAT_HS, "0504", "1501", "1502", "1503", "1506", "151610", "15179011", "160300100", "3503", "2104", "190220"];
 
+/**
+ * Semen for artificial insemination, ova, embryos and hatching eggs: they enter with a certificate of origin and an
+ * attested veterinary certificate, and are sampled for the necessary tests (GCC Veterinary Quarantine Law, Art. 1
+ * "animal products", Art. 16, 17). By their own lines: the rest of 05.11 (horse hair, cochineal, sinews) is not them
+ * (final audit FA-01).
+ */
+export const GERMPLASM = ["040711", "040719", "051110", "051199900002", "051199900003", "051199900004", "051199900005", "051199900006", "051199900007", "051199900008", "051199900009"];
+
 /** Chilled carcasses and cuts, poultry and birds: the veterinary inspection at the border (Resolution 6/2023, Art. 31). */
 export const CHILLED_MEAT = [
   "0201", // bovine meat, fresh or chilled
