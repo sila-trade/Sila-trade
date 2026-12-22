@@ -2384,7 +2384,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const soonest = [...food].sort((a, c) => a.expires!.localeCompare(c.expires!))[0];
       const lapsed = gone.length ? fragment(msg("engine.food.lapsed", { items: { list: gone.map((l) => ({ text: fragment(msg("engine.food.runsOut", { goods: { goods: l }, date: { date: l.expires! } })) })), join: "semi" }, arrives: { key: s.eta ? "yes" : "no" }, eta: { date: s.eta } })) : undefined;
       const art15 = citeText(cite("pafn-res-6-2023", "15"));
-      const missing = undated.length ? fragment(msg("engine.food.undated", { pl: { docType: "PL" }, items: { text: { en: listIn(undated.map((l) => l.desc.en), "en"), ar: listIn(undated.map((l) => l.desc.ar), "ar", { and: false }) } }, art: { text: art15 } })) : undefined;
+      // (the goods by their descriptions, each once and three at most, then how many more: a list of 3,000 typed lines is
+      // never one sentence; audit t8-06)
+      const undatedDescs = [...new Map(undated.map((l) => [l.desc.en, l.desc])).values()];
+      const undatedNamed = { msg: msg("said.itemsMore", { items: { list: undatedDescs.slice(0, 3).map((x) => ({ text: x })), join: "semi" }, more: { code: undatedDescs.length > 3 ? `${undatedDescs.length - 3}` : "" } }) };
+      const missing = undated.length ? fragment(msg("engine.food.undated", { pl: { docType: "PL" }, items: undatedNamed, art: { text: art15 } })) : undefined;
       const wrong = [lapsed, missing].filter((x): x is Bi => !!x);
       checks.push({ key: "shelf-life", label: checkLabel("shelf-life"), state: wrong.length ? "fail" : "pass",
         detail: wrong.length ? fragment(msg("check.validity.pass", { certs: { list: wrong.map((x) => ({ text: x })), join: "stop" } }))

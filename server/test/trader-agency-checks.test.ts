@@ -45,6 +45,16 @@ describe("food (PAFN Resolution 6/2023)", () => {
     expect(row(s, "PL").state).toBe("needs_correction");
   });
 
+  it("3,000 undated lines name their goods once each, three at most, then how many more (t8-06)", () => {
+    const s = file(FOOD), pl = doc(s, "PL"), first = pl.lines![0];
+    pl.lines = Array.from({ length: 3000 }, (_, i) => ({ ...first, expires: undefined, desc: { en: `canned goods ${i % 5}`, ar: `معلبات ${i % 5}` } }));
+    const c = check(s, "shelf-life")!;
+    expect(c.state).toBe("fail");
+    expect(c.detail.en).toContain("for canned goods 0; canned goods 1; canned goods 2; and 2 more:");
+    expect(c.detail.en.length).toBeLessThan(400);
+    expect(c.detail.ar).toContain("؛ و2 أخرى");
+  });
+
   it("a health certificate dated before the goods were made is no certificate for them", () => {
     const s = file(FOOD), hc = doc(s, "HEALTH");
     expect(check(s, "certificate-goods")?.state).toBe("pass");
