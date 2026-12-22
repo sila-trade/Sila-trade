@@ -108,3 +108,29 @@ from outside Kuwait, WOAH's notices): `docs/build/REGULATORY-GAPS.md`.
 - **Translations:** the English PAFN translation numbers articles differently from the Arabic; it isn't merged, so the
   Arabic shows. The GCC laws are held in the Secretariat's English reference text.
 - **Standards:** GSO's texts are sold; Sila cites number and edition and doesn't restate limits.
+
+## 6. Testing and release texts (21 December 2026)
+
+What the agencies and customs do while a shipment's goods are tested, and what waives a test, read from their own
+sources and added article by article (each transcribed from the publisher's page or scan, read 21 December 2026):
+- **Customs' scans** fetched by the legal-database audit (t6): Instructions 17/2026 (relaying PAFN Decision 5/2026),
+  1/2025 (the importer's undertaking to keep chemicals in its warehouse until EPA's results), 23/2024 (five chemicals out
+  of EPA's control, eight gases not tested), 41/2022, 66/2020, 26/2026, 18 and 19/2026 (poultry bans), and Circular
+  76/2022 (PAAF's veterinary quarantine on arrival).
+- **MOCI's poultry bans 138, 141, 142 and 143 of 2026**, as PAFN publishes them (its list answers from outside Kuwait).
+- **PAI's own Tabeq texts**: the temporary-release guide (samples at the port or at the importer's warehouse, on a
+  declaration and undertaking) and its page on imported goods (release on a TIR or a government request, the technical
+  evaluation certificate, and the notices: the Kuwait Quality Mark mandatory for rebar, cement and blocks from 22
+  December 2025, Gulf certificates for water-saving fixtures).
+- **EPA's own page** on its Chemical Section: the licence, the release (the qualified company samples and checks; EPA's
+  stamp makes the release conditional on the inspection), studies, hazard letters.
+- **PAFN's own English** of Resolution 6/2023, merged for the articles on the path, sampling, results, re-test, holding,
+  temporary release and non-commercial food, each matched to the Arabic by content (its layout prints some headings out
+  of place).
+- Held by title only, their scans refused by customs' firewall: Instructions 56/2024, 28/2023, 43/2022, 19/2023,
+  94/2017, 81/2008; Circulars 21/2023, 3/2020, 17/2019, 3/2019, 71/2021; and EPA Decisions 5/2016 and 12/2022, whose
+  PDFs give no text without OCR.
+
+An instruction customs prints without articles is held as one provision, id `text` ("the text"). What each of these
+texts asks of Sila's rules, and where the rules already apply it, is mapped for the owner's review before any rule
+changes.

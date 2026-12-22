@@ -4,8 +4,8 @@
 "url": "https://naserlawyer.com/%d8%a7%d9%84%d9%87%d9%8a%d8%a6%d8%a9-%d8%a7%d9%84%d8%b9%d8%a7%d9%85%d8%a9-%d9%84%d9%84%d8%ba%d8%b0%d8%a7%d8%a1-%d9%88%d8%a7%d9%84%d8%aa%d8%ba%d8%b0%d9%8a%d8%a9-%d9%82%d8%b1%d8%a7%d8%b1-%d8%b1%d9%82/",
 "lang": "ar",
 "official": false,
-"sha256": "cd943e3d3bbd3bd354d3143b7ff401aa6fe1ee288b119e6551cc4710daec1fb4",
-"read": "2026-10-12",
+"sha256": "e0d1fc18aa2fe5981fd4694a48c5277327080b403ef21958086e27b1f1d4d352",
+"read": "2026-12-21",
 "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
 },
 "provisions": [
@@ -75,7 +75,8 @@
 "marker": "المادة (6)",
 "chapter": "الباب الثاني : المواد والمضافات الغذائية",
 "text": {
-"ar": "تعتبر الأغذية التالية عالية الخطورة بغض النظر عن طبيعتها ،: –\nالأغذية المستوردة لأول مرة.\nالأغذية التي يبين سجلها التحليلي تكرار عدم المطابقة لمعايير السلامة الغذائية حسب المتطلبات الوطنية والخليجية.\nالاغذية غير المطابقة لمتطلبات السلامة الغذائية في بلد المنشأ أو بلد التصدير.\nالأغذية المرفوضة من دول أخرى بسبب عدم المطابقة غير المرتبطة بأسباب صحية مباشرة.\nالاغذية الاخرى التي تحددها الهيئة لضمان سلامة الأغذية وصحة المستهلكين.\nوتقوم الادارات المختصة بالهيئة بتشديد الاجراءات والتدقيق والتفتيش وطلب وثائق وشهادات إضافية وإصدار اخطار بذلك للأغذية المشار اليها، و قد تتضمن الإجراءات المشددة الحجز على الإرسالية / الشحنة."
+"ar": "تعتبر الأغذية التالية عالية الخطورة بغض النظر عن طبيعتها ،: –\nالأغذية المستوردة لأول مرة.\nالأغذية التي يبين سجلها التحليلي تكرار عدم المطابقة لمعايير السلامة الغذائية حسب المتطلبات الوطنية والخليجية.\nالاغذية غير المطابقة لمتطلبات السلامة الغذائية في بلد المنشأ أو بلد التصدير.\nالأغذية المرفوضة من دول أخرى بسبب عدم المطابقة غير المرتبطة بأسباب صحية مباشرة.\nالاغذية الاخرى التي تحددها الهيئة لضمان سلامة الأغذية وصحة المستهلكين.\nوتقوم الادارات المختصة بالهيئة بتشديد الاجراءات والتدقيق والتفتيش وطلب وثائق وشهادات إضافية وإصدار اخطار بذلك للأغذية المشار اليها، و قد تتضمن الإجراءات المشددة الحجز على الإرسالية / الشحنة.",
+"en": "The following food items are considered high-risk, regardless of their nature:\n1. Food imported for the first time.\n2. Food that its records show repeated non-compliance with food safety standards according to National and Gulf requirements.\n3. Food that does not comply with food safety requirements in the country of origin or country of export.\n4. Food rejected from other countries due to non-conformity and not related to direct health reasons.\n5. Other foods specified by PAFN to ensure food safety and consumer health.\nThe competent departments of PAFN should apply strict control measures, inspection, request additional documents and certificates, issue notification regarding the food imported. The strict procedures may include seizing of the consignment/shipment."
 }
 },
 {
@@ -91,7 +92,8 @@
 "marker": "المادة ( 8 )",
 "chapter": "الباب الثاني : المواد والمضافات الغذائية",
 "text": {
-"ar": "الأغذية المستوردة لغايات غير تجارية هي:\n1-الأغذية ذات الاستخدام الشخصي كما حددتها الهيئة.\n2-عينات الأغذية المستوردة لقصد اجراء الدراسات والبحوث العلمية ولن تستخدم للاستهلاك الآدمي.\n3-عينات العرض والتسويق غير المخصصة للبيع والمرفقة بوثائق صحية والمدون على بطاقة بياناتها ” عينة مجانية” باستثناء عينات أغذية الرضع والأطفال.\n4-عينات الأغذية المستخدمة في المعارض والمهرجانات غير المخصصة للبيع والمدون على بطاقة بيناتها عبارة “عينات مجانية” شريطة أن يقوم صاحب الشأن بضمان صلاحية تلك الأغذية للغرض المقصود منها."
+"ar": "الأغذية المستوردة لغايات غير تجارية هي:\n1-الأغذية ذات الاستخدام الشخصي كما حددتها الهيئة.\n2-عينات الأغذية المستوردة لقصد اجراء الدراسات والبحوث العلمية ولن تستخدم للاستهلاك الآدمي.\n3-عينات العرض والتسويق غير المخصصة للبيع والمرفقة بوثائق صحية والمدون على بطاقة بياناتها ” عينة مجانية” باستثناء عينات أغذية الرضع والأطفال.\n4-عينات الأغذية المستخدمة في المعارض والمهرجانات غير المخصصة للبيع والمدون على بطاقة بيناتها عبارة “عينات مجانية” شريطة أن يقوم صاحب الشأن بضمان صلاحية تلك الأغذية للغرض المقصود منها.",
+"en": "Imported food for non-commercial purposes are:\n1. Food for personal use as specified by PAFN.\n2. Imported food samples for the purpose of conducting scientific studies and research and will not be used for human consumption.\n3. Marketing and display samples that are not intended for sale, and are accompanied by health documents and whose labels clearly states “Free Sample,” with the exception of infant and children food samples.\n4. Food samples used in exhibitions and festivals that are not intended for sale, and their labels clearly states “Free Samples,” and the concerned party should guarantee the validity of those samples for their intended purposes."
 }
 },
 {
@@ -99,7 +101,8 @@
 "marker": "المادة (9)",
 "chapter": "الباب الثاني : المواد والمضافات الغذائية",
 "text": {
-"ar": "يشترط للسماح بدخول الأغذية المستوردة لغايات غير تجارية ما يأتي\nأن تكون صالحة ظاهريا للاستهلاك الآدمي\nأن تكون مباحة شرعاً وغير ضارة بالصحة.\nأن يتم إثبات اسم صاحب الشأن وجميع بيناته وجميع بيانات هذه المواد الغذائية في سجلات إدارة الأغذية المستوردة.\nأخذ تعهد كتابي من صاحب الشأن بعدم التصرف بالمواد الغذائية لغير الغرض المستورد لأجله.\nوللهيئة الحق في فحص العينات إذا دعت الحاجة لذلك."
+"ar": "يشترط للسماح بدخول الأغذية المستوردة لغايات غير تجارية ما يأتي\nأن تكون صالحة ظاهريا للاستهلاك الآدمي\nأن تكون مباحة شرعاً وغير ضارة بالصحة.\nأن يتم إثبات اسم صاحب الشأن وجميع بيناته وجميع بيانات هذه المواد الغذائية في سجلات إدارة الأغذية المستوردة.\nأخذ تعهد كتابي من صاحب الشأن بعدم التصرف بالمواد الغذائية لغير الغرض المستورد لأجله.\nوللهيئة الحق في فحص العينات إذا دعت الحاجة لذلك.",
+"en": "To allow the entry of imported food for non-commercial purposes, the following should be met:\n1. They must be visibly suitable for human consumption.\n2. They must be permissible according to Islamic law (Halal) and not harmful to health.\n3. The name of the person concerned, all his information, and all data on these food items must be recorded in the records of the Imported Food Department.\n4. Obtaining a written pledge from the person concerned stating that the food will not be used for purposes other than the purposes for which they were imported.\nAnd PAFN has the right to examine samples if deem necessary."
 }
 },
 {
@@ -107,7 +110,8 @@
 "marker": "المادة (10)",
 "chapter": "الباب الثاني : المواد والمضافات الغذائية",
 "text": {
-"ar": "يسمح بدخول المواد الغذائية ذات الاستخدام الشخصي غير التجاري ،دون التقيد بأحكام كل من المادة ( 12 ، 13 ) من هذه اللائحة ، شريطة:-\nأن ترد بكميات قليلة، في حدود الكميات التي تحددها الهيئة بالتناسب مع طبيعة المادة الغذائية.\nأن تكون صالحة ظاهريا للاستهلاك الآدمي .\nأن تكون مباحة شرعاً وغير ضارة بالصحة.\nان يتم إثبات اسم صاحب الشأن ومحل إقامته ورقمه المدني وجميع بيانات هذه المواد الغذائية في سجلات إدارة الأغذية المستوردة.\nأخذ تعهد كتابي من صاحب الشأن بعدم التصرف بالمواد الغذائية لغير الغرض المستورد لأجله.\nوللهيئة الحق في فحص هذه العينات إذا دعت الحاجة لذلك.\nثانيا : المضافات الغذائية"
+"ar": "يسمح بدخول المواد الغذائية ذات الاستخدام الشخصي غير التجاري ،دون التقيد بأحكام كل من المادة ( 12 ، 13 ) من هذه اللائحة ، شريطة:-\nأن ترد بكميات قليلة، في حدود الكميات التي تحددها الهيئة بالتناسب مع طبيعة المادة الغذائية.\nأن تكون صالحة ظاهريا للاستهلاك الآدمي .\nأن تكون مباحة شرعاً وغير ضارة بالصحة.\nان يتم إثبات اسم صاحب الشأن ومحل إقامته ورقمه المدني وجميع بيانات هذه المواد الغذائية في سجلات إدارة الأغذية المستوردة.\nأخذ تعهد كتابي من صاحب الشأن بعدم التصرف بالمواد الغذائية لغير الغرض المستورد لأجله.\nوللهيئة الحق في فحص هذه العينات إذا دعت الحاجة لذلك.\nثانيا : المضافات الغذائية",
+"en": "Non-commercial food items for personal use are allowed to enter the country, without adhering to the provisions of Articles (12, 13) of these regulations but they should be:\n1. Supplied in small quantities, within the limits of quantities determined by PAFN.\n2. Visibly suitable for human consumption.\n3. Permissible according to Islamic law (Halal) and not harmful to health.\n4. Registering the name of the person concerned, his place of residence, his civil ID number, and all data of the food items in the records of the Imported Food Department.\n5. Obtaining a written pledge from the person concerned not to use the food items for a purpose other than that for which it was imported.\nThe Public Authority for Food and Nutrition has the right to examine these samples if deem necessary."
 }
 },
 {
@@ -251,7 +255,8 @@
 "marker": "المادة (28)",
 "chapter": "الباب الرابع : الوثائق والشهادات",
 "text": {
-"ar": "لمدير عام الهيئة بعد موافقة مجلس الإدارة استثناء بعض الدول أو بعض الإرساليات بصورة مؤقتة من بعض البيانات أو الوثائق أو الشهادات الأصلية الواردة في هذه اللائحة في حالات الطوارئ والكوارث والأوبئة والحروب، مع اتخاذ جميع التدابير اللازمة للتأكد من صلاحية المواد الغذائية للاستهلاك الآدمي ومطابقتها للوائح الفنية والمواصفات القياسية المعتمدة."
+"ar": "لمدير عام الهيئة بعد موافقة مجلس الإدارة استثناء بعض الدول أو بعض الإرساليات بصورة مؤقتة من بعض البيانات أو الوثائق أو الشهادات الأصلية الواردة في هذه اللائحة في حالات الطوارئ والكوارث والأوبئة والحروب، مع اتخاذ جميع التدابير اللازمة للتأكد من صلاحية المواد الغذائية للاستهلاك الآدمي ومطابقتها للوائح الفنية والمواصفات القياسية المعتمدة.",
+"en": "Upon the approval of the Board of Directors, the Director General of the Authority has the authority to temporarily waive certain requirements stipulated in these regulations for specific countries or consignments in cases of emergencies, disasters, epidemics, or wars. However, in doing so, all necessary precautions will be taken to ensure that the food products remain safe for human consumption and comply with technical regulations and approved standard specifications."
 }
 },
 {
@@ -283,7 +288,8 @@
 "marker": "المادة (32)",
 "chapter": "الباب الخامس : الموظف / المفتش المختص",
 "text": {
-"ar": "يقوم الموظف / المفتش المختص بتحديد مسار الأغذية المستوردة وفقاً لدرجة الخطورة الصحية وبحسب المعايير الصحية وقوائم الأغذية المدرجة على النظام الالي للأغذية المستوردة والتي تحدد نوع الإجراء المطلوب اتخاذه على المنتج الغذائي، ويتم توثيق إجراءات الإرساليات الغذائية المستوردة."
+"ar": "يقوم الموظف / المفتش المختص بتحديد مسار الأغذية المستوردة وفقاً لدرجة الخطورة الصحية وبحسب المعايير الصحية وقوائم الأغذية المدرجة على النظام الالي للأغذية المستوردة والتي تحدد نوع الإجراء المطلوب اتخاذه على المنتج الغذائي، ويتم توثيق إجراءات الإرساليات الغذائية المستوردة.",
+"en": "The competent employee/inspector determines the path of the imported foods according to the degree of health risk and according to the health standards and food lists included in the automated system for imported food, which determine the type of action required to be taken on the food product, and all procedures for imported food consignments should be documented."
 }
 },
 {
@@ -291,7 +297,8 @@
 "marker": "المادة (33)",
 "chapter": "الباب الخامس : الموظف / المفتش المختص",
 "text": {
-"ar": "عند اجراء الفحص الظاهري وظهور ما يؤكد فساد أو تلف جزء من العينة الممثلة عن الارسالية/ الشحنة الغذائية، يقوم الموظف / المفتش المختص برفض الارسالية/ الشحنة الغذائية ومنعها من الدخول الى البلاد واخطار صاحب الشأن كتابيا بما تم.\nو تقوم الهيئة بإتلاف الارسالية/ الشحنة الغذائية المشار اليها فورا وتحرير محضر بذلك ، في الاحوال التي تقتضي المصلحة العامة ذلك ، وفقا لأحكام هذه اللائحة، وذلك على نفقة صاحب الشأن."
+"ar": "عند اجراء الفحص الظاهري وظهور ما يؤكد فساد أو تلف جزء من العينة الممثلة عن الارسالية/ الشحنة الغذائية، يقوم الموظف / المفتش المختص برفض الارسالية/ الشحنة الغذائية ومنعها من الدخول الى البلاد واخطار صاحب الشأن كتابيا بما تم.\nو تقوم الهيئة بإتلاف الارسالية/ الشحنة الغذائية المشار اليها فورا وتحرير محضر بذلك ، في الاحوال التي تقتضي المصلحة العامة ذلك ، وفقا لأحكام هذه اللائحة، وذلك على نفقة صاحب الشأن.",
+"en": "When visual inspection reveals spoilage or damage of the representative sample of the food consignment, the relevant employee/inspector rejects the entire food consignment and prevents it from entering the country and a written notification of the action taken should be provided to the concerned party.\nThe Authority will immediately destroy the aforementioned rejected food shipment/consignment and issue a report, all at the expense of the party responsible, in accordance with the provisions outlined in this regulation."
 }
 },
 {
@@ -299,7 +306,8 @@
 "marker": "المادة (34)",
 "chapter": "الباب الخامس : الموظف / المفتش المختص",
 "text": {
-"ar": "عند التأكد ظاهريا من سلامة الارسالية/ الشحنة الغذائية بعد اجراء الفحص الظاهري عليها، يقوم الموظف / المفتش المختص بسحب عينات ممثلة لحجم الارسالية/ الشحنة الغذائية بالطرق العلمية المعتمدة ووضعها داخل حرز مغلق مرفقا به استمارة الفحص المعتمدة مدونا بها:\n1-كافة البيانات الخاصة بالإرسالية/ الشحنة.\n2-اسم المفتش الذي قام بسحب العينات ورقم هوية الضبطية القضائية له.\n3-تاريخ السحب والوقت.\nثم يقوم الموظف / المفتش المختص بإرسال العينات المشار اليها بواسطة وسائل نقل العينات الخاصة بالهيئة ، وتحت ظروف نقل مناسبة ، الى مختبرات الهيئة أو المختبرات المعتمدة لديها لإجراء الفحوصات المخبرية عليها."
+"ar": "عند التأكد ظاهريا من سلامة الارسالية/ الشحنة الغذائية بعد اجراء الفحص الظاهري عليها، يقوم الموظف / المفتش المختص بسحب عينات ممثلة لحجم الارسالية/ الشحنة الغذائية بالطرق العلمية المعتمدة ووضعها داخل حرز مغلق مرفقا به استمارة الفحص المعتمدة مدونا بها:\n1-كافة البيانات الخاصة بالإرسالية/ الشحنة.\n2-اسم المفتش الذي قام بسحب العينات ورقم هوية الضبطية القضائية له.\n3-تاريخ السحب والوقت.\nثم يقوم الموظف / المفتش المختص بإرسال العينات المشار اليها بواسطة وسائل نقل العينات الخاصة بالهيئة ، وتحت ظروف نقل مناسبة ، الى مختبرات الهيئة أو المختبرات المعتمدة لديها لإجراء الفحوصات المخبرية عليها.",
+"en": "When visual inspection confirms the safety of the food consignment/shipment, the competent employee/inspector draws a representable sample representing the size of the food consignment/shipment using approved scientific methods then placing the samples inside a sealed bag, attaching to it the approved inspection form with the following information written in the form:\n1. All data relevant to the consignment/shipment.\n2. The name of the inspector who took the samples and his judicial officer ID number.\n3. Date and time of when the samples were collected.\nThen the relevant employee/inspector sends the aforementioned samples using the approved transportation means, and under appropriate transport conditions, to the authority’s laboratories or its accredited laboratories to conduct laboratory tests."
 }
 },
 {
@@ -307,7 +315,8 @@
 "marker": "المادة (35)",
 "chapter": "الباب الخامس : الموظف / المفتش المختص",
 "text": {
-"ar": "يحق للموظف / المفتش المختص الاكتفاء بالفحص الظاهري في بعض الاحوال استنادا على مبدأ درجة الخطورة للمواد الغذائية وفقا للبرامج المعدة لتحديد نوع وتكرار خطوات التفتيش الواجب اتباعها لضمان سلامة الغذاء وبناء على نتائج الفحص المخبري في مختبرات الهيئة أو المختبرات المعتمدة لدى الهيئة."
+"ar": "يحق للموظف / المفتش المختص الاكتفاء بالفحص الظاهري في بعض الاحوال استنادا على مبدأ درجة الخطورة للمواد الغذائية وفقا للبرامج المعدة لتحديد نوع وتكرار خطوات التفتيش الواجب اتباعها لضمان سلامة الغذاء وبناء على نتائج الفحص المخبري في مختبرات الهيئة أو المختبرات المعتمدة لدى الهيئة.",
+"en": "The competent employee/inspector has the right to suffice with visual inspection in some cases based on the principle of the risk-based analysis according to the approved criteria to determine the type and frequency of the inspection to be followed to ensure food safety and based on the results of the laboratory examination in the Authority's laboratories or the laboratories accredited by the Authority."
 }
 },
 {
@@ -347,7 +356,8 @@
 "marker": "المادة (40)",
 "chapter": "الباب السادس : سحب العينات وتحليلها",
 "text": {
-"ar": "إذا ثبت من التحليل صلاحية العينة للاستهلاك الادمي ومطابقتها للوائح الفنية والمواصفات القياسية واستيفائها لأحكام هذه اللائحة والقرارات الأخرى ذات العلاقة، تقوم الهيئة بالإفراج عنها والتصريح بتداولها."
+"ar": "إذا ثبت من التحليل صلاحية العينة للاستهلاك الادمي ومطابقتها للوائح الفنية والمواصفات القياسية واستيفائها لأحكام هذه اللائحة والقرارات الأخرى ذات العلاقة، تقوم الهيئة بالإفراج عنها والتصريح بتداولها.",
+"en": "If it is proven by the analysis that the sample is suitable for human consumption and that it conforms to the technical regulations and standard specifications and fulfills the provisions of these regulations and other relevant decisions, the Authority shall release it and authorize its circulation."
 }
 },
 {
@@ -355,7 +365,8 @@
 "marker": "المادة (41)",
 "chapter": "الباب السادس : سحب العينات وتحليلها",
 "text": {
-"ar": "إذا ثبت من الفحص أو التحليل أن العينة ضارة بصحة الانسان، أو فاسدة، أو تالفة، أو غير صالحة للاستهلاك الآدمي أو مغشوشة أو غير مطابقة للمواصفات على نحو يجعلها ضارة بصحة الانسان، يجب على صاحب الشأن أن يقوم خلال 30 يوم من تاريخ ظهور النتيجة النهائية للفحص بإعادة تصدير الارسالية / الشحنة الى بلد المنشأ بالنسبة للأغذية المستوردة\nوتقوم الهيئة بإتلاف الارسالية/ الشحنة الغذائية المشار اليها فورا وتحرير محضر بذلك، في الاحوال التي تقتضي المصلحة العامة ذلك، وفقا لأحكام هذه اللائحة، وذلك على نفقة صاحب الشأن."
+"ar": "إذا ثبت من الفحص أو التحليل أن العينة ضارة بصحة الانسان، أو فاسدة، أو تالفة، أو غير صالحة للاستهلاك الآدمي أو مغشوشة أو غير مطابقة للمواصفات على نحو يجعلها ضارة بصحة الانسان، يجب على صاحب الشأن أن يقوم خلال 30 يوم من تاريخ ظهور النتيجة النهائية للفحص بإعادة تصدير الارسالية / الشحنة الى بلد المنشأ بالنسبة للأغذية المستوردة\nوتقوم الهيئة بإتلاف الارسالية/ الشحنة الغذائية المشار اليها فورا وتحرير محضر بذلك، في الاحوال التي تقتضي المصلحة العامة ذلك، وفقا لأحكام هذه اللائحة، وذلك على نفقة صاحب الشأن.",
+"en": "If the examination or analysis proves that the sample is harmful to human health, spoiled, damaged, unfit for human consumption, adulterated, or does not conform to the specifications in a way that makes it harmful to human health, the concerned party must re-export the consignment/shipment to the country of origin of imported food within 30 days from the date of final analysis report.\nIn cases where the public interest requires, the authority should immediately destroy the aforementioned food consignment/shipment and write a report, in accordance with the provisions of these regulations, and at the expense of the concerned body."
 }
 },
 {
@@ -363,7 +374,8 @@
 "marker": "المادة (42)",
 "chapter": "الباب السادس : سحب العينات وتحليلها",
 "text": {
-"ar": "إذا ثبت من الفحص أو التحليل أن العينة صالحة للاستهلاك الادمي وغير مطابقة للمواصفات، يجب على صاحب الشأن خلال 30 يوم من تاريخ ظهور النتيجة النهائية للفحـــــص بإعادة تصدير الارسالية / الشحنة الي بلد المنشأ أو الي بلد آخر.\nويحق للهيئة خلال المدة المذكورة بالفقرة السابقة اتخاذ اية تدابير أو اجراءات أخرى حيال الارسالية/ الشحنة الغذائية المشار اليها وتحرير محضر بذلك، في الاحوال التي تقتضي المصلحة العامة ذلك طالما ان صاحب الشأن لن يقوم بإعادة تصدير الارسالية / الشحنة."
+"ar": "إذا ثبت من الفحص أو التحليل أن العينة صالحة للاستهلاك الادمي وغير مطابقة للمواصفات، يجب على صاحب الشأن خلال 30 يوم من تاريخ ظهور النتيجة النهائية للفحـــــص بإعادة تصدير الارسالية / الشحنة الي بلد المنشأ أو الي بلد آخر.\nويحق للهيئة خلال المدة المذكورة بالفقرة السابقة اتخاذ اية تدابير أو اجراءات أخرى حيال الارسالية/ الشحنة الغذائية المشار اليها وتحرير محضر بذلك، في الاحوال التي تقتضي المصلحة العامة ذلك طالما ان صاحب الشأن لن يقوم بإعادة تصدير الارسالية / الشحنة.",
+"en": "If the analysis proves that the sample is suitable for human consumption but does not conform to the specifications, the concerned party must, within 30 days from the date of the final analysis report, re-export the consignment to the country of origin or to any other country.\nDuring the period mentioned in the previous paragraph, the authority has the right to take any other measures or actions regarding the food shipment/consignment referred to, and to issue a report on this regard in cases where the public interest requires that, as long as the concerned party will not re-export the consignment/shipment."
 }
 },
 {
@@ -403,7 +415,8 @@
 "marker": "المادة (47)",
 "chapter": "الباب الثامن : صاحب الشأن",
 "text": {
-"ar": "يجوز لصاحب الشأن أن يطلب إعادة فحص عينة المواد الغذائية المتحفظ عليها وذلك في مختبرات الهيئة أو المختبرات المعتمدة لدى الهيئة خلال 15 يوم من تاريخ نتيجة الفحص شريطة ألا يكون قد تصرف في أي جزء منها، وفي حالة اختلاف نتيجة الفحص الأول عن الفحص الثاني تقوم الهيئة بإعادة الفحص لمرة أخيرة على نفقة صاحب الشأن للتأكد من سلامة تلك المواد الغذائية، وتكون نتيجتها نهائية وملزمة."
+"ar": "يجوز لصاحب الشأن أن يطلب إعادة فحص عينة المواد الغذائية المتحفظ عليها وذلك في مختبرات الهيئة أو المختبرات المعتمدة لدى الهيئة خلال 15 يوم من تاريخ نتيجة الفحص شريطة ألا يكون قد تصرف في أي جزء منها، وفي حالة اختلاف نتيجة الفحص الأول عن الفحص الثاني تقوم الهيئة بإعادة الفحص لمرة أخيرة على نفقة صاحب الشأن للتأكد من سلامة تلك المواد الغذائية، وتكون نتيجتها نهائية وملزمة.",
+"en": "The concerned party may request a re-examination of the seized food sample in PAFN's laboratories or laboratories accredited by PAFN within 15 days from the date of the analysis result, provided that no part of it has been disposed of. In the event that the result of the first lab analysis differs from the second analysis, the authority shall re-examine it for one final time at the expense of the concerned party to ensure the safety of these foodstuffs, and the results thereof shall be final and binding."
 }
 },
 {
@@ -411,7 +424,8 @@
 "marker": "المادة (48)",
 "chapter": "الباب الثامن : صاحب الشأن",
 "text": {
-"ar": "إذا انقضت المهلة المحددة في المواد ( 41 ، 42 ، 56 ) دون أن يقوم صاحب الشأن بإعادة تصدير الارسالية / الشحنة ، تقوم الهيئة بإتلافها وفقا لأحكام هذه اللائحة على نفقة صاحب الشأن وتحرير محضر بذلك.\nو يحق للهيئة قبل انقضاء المهلة المحددة في المواد ( 41 ، 42 ، 56 ) اتخاذ اية تدابير أو اجراءات أخري حيال الارسالية/ الشحنة الغذائية المشار اليها ، وتحرير محضر بذلك، في الاحوال التي تقتضي المصلحة العامة ذلك ، طالما استبان للهيئة ان صاحب الشأن لن يقوم بإعادة تصدير الارسالية / الشحنة ."
+"ar": "إذا انقضت المهلة المحددة في المواد ( 41 ، 42 ، 56 ) دون أن يقوم صاحب الشأن بإعادة تصدير الارسالية / الشحنة ، تقوم الهيئة بإتلافها وفقا لأحكام هذه اللائحة على نفقة صاحب الشأن وتحرير محضر بذلك.\nو يحق للهيئة قبل انقضاء المهلة المحددة في المواد ( 41 ، 42 ، 56 ) اتخاذ اية تدابير أو اجراءات أخري حيال الارسالية/ الشحنة الغذائية المشار اليها ، وتحرير محضر بذلك، في الاحوال التي تقتضي المصلحة العامة ذلك ، طالما استبان للهيئة ان صاحب الشأن لن يقوم بإعادة تصدير الارسالية / الشحنة .",
+"en": "If the period specified in Article No. (41, 42, 56) lapses without the concerned party re-exporting the consignment/shipment, PAFN shall destroy it in accordance with the provisions of these regulations at the expense of the concerned party and issue a report thereon.\nBefore the expiration of the period specified in Articles No. (41, 42, and 56), the authority has the right to take any other measures or procedures regarding the aforementioned food consignment/shipment, and to issue a report in cases where the public interest requires the above, as long as it becomes clear to the authority that the concerned body will not re-export the consignment/shipment."
 }
 },
 {
@@ -419,7 +433,8 @@
 "marker": "المادة (49)",
 "chapter": "الباب الثامن : صاحب الشأن",
 "text": {
-"ar": "لا يجوز بيع أو تداول الأغذية المستوردة قبل تقرير صلاحيتها للاستهلاك الآدمي ومطابقتها للمواصفات المقررة وفقاً لأحكام هذه اللائحة، وللهيئة أن تتحفظ على هذه المواد في الأماكن التي تحددها ووفق الضوابط التي تقررها، على أن يتعهد صاحب الشأن بعدم التصرف فيها قبل تصريح الهيئة بتداولها والاحتفاظ بها في الأماكن المخصصة لتخزينها، فإذا ثبت استيفاء الأغذية المستوردة للشروط والضوابط المقررة بموجب هذه اللائحة والتشريعات الأخرى ذات العلاقة، فعلى الهيئة الإفراج عنها والسماح لصاحب الشأن بتداولها."
+"ar": "لا يجوز بيع أو تداول الأغذية المستوردة قبل تقرير صلاحيتها للاستهلاك الآدمي ومطابقتها للمواصفات المقررة وفقاً لأحكام هذه اللائحة، وللهيئة أن تتحفظ على هذه المواد في الأماكن التي تحددها ووفق الضوابط التي تقررها، على أن يتعهد صاحب الشأن بعدم التصرف فيها قبل تصريح الهيئة بتداولها والاحتفاظ بها في الأماكن المخصصة لتخزينها، فإذا ثبت استيفاء الأغذية المستوردة للشروط والضوابط المقررة بموجب هذه اللائحة والتشريعات الأخرى ذات العلاقة، فعلى الهيئة الإفراج عنها والسماح لصاحب الشأن بتداولها.",
+"en": "Imported food may not be sold or traded before determining its suitability for human consumption and its conformity with the specifications established in accordance with the provisions of this regulation. The authority may reserve these foodstuffs in the places it determines and in accordance with the controls (regulations) it determines, provided that the concerned party undertakes not to dispose of them before the authority authorizes them to be circulated and to keep them in the places designated for their storage. If it is proved that the imported food meets the conditions and controls (rules and regulations) set forth in this regulation and other relevant legislations, the authority shall release it and allow the concerned body to circulate it."
 }
 },
 {
@@ -475,7 +490,8 @@
 "marker": "المادة (56)",
 "chapter": "الباب العاشر : الحجز والفسح والحظر والاتلاف والغلق",
 "text": {
-"ar": "مع عدم الاخلال بأحكام المادة (54) يحق للهيئة ،في حال عدم استيفاء متطلبات المطابقة غير المرتبطة بالسلامة الغذائية المباشرة ، السماح بالفسح / الافراج المؤقت عن الارسالية/ الشحنة ، لحين استيفاء هذه المتطلبات خلال مده اقصاها 15 يوم – مقابل :-\nتعهد مكتوب بعدم التصرف لحين الفسح / الافراج النهائي.\nو / أو تقديم ضمان مالي.\nو / أو أي ترتيبات رقابية أو تدبير أخرى تتخذها الهيئة خلال عملية الفسح / الافراج المؤقت تضمن عدم التصرف لحين الفسح / الافراج النهائي عن الارسالية/ الشحنة.\nويحق للهيئة تحديد المكان الذي تنقل اليه محتويات الارسالية / الشحنة، على أن يتم النقل وفق الضوابط التي تحددها الهيئة على نفقة صاحب الشأن وتحت مسئوليته .\nوفي حالة عدم استيفاء صاحب الشأن للمتطلبات المطلوبة خلال المدة المشار اليها بالفقرة الاولى يتعين علية أن يعيد تصدير الارسالية/ الشحنة الى بلد المنشأ أو أي بلد آخر يقبلها.\nويعتمد مجلس ادارة الهيئة القواعد اللازمة لتنفيذ احكام هذه المادة .\nثالثا :الحظـــــر"
+"ar": "مع عدم الاخلال بأحكام المادة (54) يحق للهيئة ،في حال عدم استيفاء متطلبات المطابقة غير المرتبطة بالسلامة الغذائية المباشرة ، السماح بالفسح / الافراج المؤقت عن الارسالية/ الشحنة ، لحين استيفاء هذه المتطلبات خلال مده اقصاها 15 يوم – مقابل :-\nتعهد مكتوب بعدم التصرف لحين الفسح / الافراج النهائي.\nو / أو تقديم ضمان مالي.\nو / أو أي ترتيبات رقابية أو تدبير أخرى تتخذها الهيئة خلال عملية الفسح / الافراج المؤقت تضمن عدم التصرف لحين الفسح / الافراج النهائي عن الارسالية/ الشحنة.\nويحق للهيئة تحديد المكان الذي تنقل اليه محتويات الارسالية / الشحنة، على أن يتم النقل وفق الضوابط التي تحددها الهيئة على نفقة صاحب الشأن وتحت مسئوليته .\nوفي حالة عدم استيفاء صاحب الشأن للمتطلبات المطلوبة خلال المدة المشار اليها بالفقرة الاولى يتعين علية أن يعيد تصدير الارسالية/ الشحنة الى بلد المنشأ أو أي بلد آخر يقبلها.\nويعتمد مجلس ادارة الهيئة القواعد اللازمة لتنفيذ احكام هذه المادة .\nثالثا :الحظـــــر",
+"en": "Without prejudice to the provisions of Article (54), the Public Authority for Food and Nutrition (PAFN) has the right, in the event that conformity requirements not related to direct food safety are not met, to allow temporary release of the shipment, provided these requirements are met within a maximum period of 15 days - considering the following:\n1. A written pledge not to act until final release.\n2. And/or providing a financial guarantee.\n3. And/or any other control arrangements or measures undertaken by the authority during the clearance/temporary release process to ensure that no action is taken until the final clearing/release of the consignment.\nThe authority has the right to determine the place to which the contents of the consignment/shipment are transferred and the transportation shall be carried out in accordance with the guidelines determined by the authority at the expense of the concerned person and under his responsibility. In the event that the concerned person does not fulfill the requirements during the period referred to in the first paragraph, he must re-export the consignment to the country of origin or any other country that accepts it.\nPAFN's Board of Directors shall adopt the necessary rules to implement the provisions of this Article."
 }
 },
 {
@@ -483,7 +499,8 @@
 "marker": "المادة (57)",
 "chapter": "الباب العاشر : الحجز والفسح والحظر والاتلاف والغلق",
 "text": {
-"ar": "للهيئة الحق في حظر استيراد أو ادخال أي ارسالية / شحنة غذائية احترازيا يمكن أن تشكل خطرا أو تكون مصدر خطر محتمل على الصحة العامة، استنادا الى الأدلة العلمية والبلاغات الواردة من الهيئات والمنظمات العلمية الإقليمية او الدولية، وللهيئة الحق في طلب إعادة تصدير الارسالية / الشحنة الغذائية الى بلد المنشأ ومنع دخولها للبلاد."
+"ar": "للهيئة الحق في حظر استيراد أو ادخال أي ارسالية / شحنة غذائية احترازيا يمكن أن تشكل خطرا أو تكون مصدر خطر محتمل على الصحة العامة، استنادا الى الأدلة العلمية والبلاغات الواردة من الهيئات والمنظمات العلمية الإقليمية او الدولية، وللهيئة الحق في طلب إعادة تصدير الارسالية / الشحنة الغذائية الى بلد المنشأ ومنع دخولها للبلاد.",
+"en": "The authority has the right to precautionary prohibit the import or entry of any food consignment/shipment that could pose a danger or be a potential source of danger to public health, based on scientific evidence and reports received from regional or international scientific bodies and organizations. The Authority has the right to request the re-export of the food consignment/shipment to country of origin and preventing entry into the country."
 }
 },
 {
@@ -541,6 +558,16 @@
 "text": {
 "ar": "مع عدم الإخلال بأية عقوبة أشد ينص عليها في قانون آخر أو لائحة أخري:\nيعاقب صاحب الشأن بالغرامة التي لا تقل عن مائة دينار ولا تزيد على ألف دينار في حالة :-\nمخالفة أي من احكام المواد ارقام ( 41 ، 42 ، 56 ) من هذه اللائحة .\nعدم إمساك صاحب الشأن السجلات المقررة اعمالا لأحكام هذه اللائحة.\nيعاقب صاحب الشأن بالغرامة التي لا تقل عن ألفي دينار ولا تزيد على خمسة آلاف دينار إذا قام بنقل المواد الغذائية المتحفظ عليها من قبل الهيئة إلى مكان آخر دون الحصول على تصريح مسبق من الهيئة.\nويجوز للمحكمة في جميع الاحوال السابقة أن تقضي بوقف النشاط لمدة لا تزيد على شهر.\nوتضاعف عقوبة الغرامة في حديها إذا عاد المتهم لارتكاب فعل مشابه خلال خمس سنوات .\nويجوز للمحكمة أن تقضي بوقف النشاط مدة لا تقل عن ثلاثة أشهر، وتعتبر جميع الأفعال الواردة في البندين (1 ، 2 ) متشابهة في تطبيق أحكام العود."
 }
+}
+],
+"translations": [
+{
+"url": "https://pafn.gov.kw/assets/images/Uploads/40118122204.pdf",
+"lang": "en",
+"official": true,
+"sha256": "dfa69e640eb285cf73cd5a96027c8674b4a6ef9a9857a023e8fd59de83c078b8",
+"read": "2026-12-21",
+"note": "PAFN's own English translation of Ministerial Resolution 6/2023 (pafn.gov.kw/assets/images/Uploads/40118122204.pdf, 24 pages, last modified 18 January 2024), fetched 21 December 2026. Its two-column layout prints some article headings out of place (\"ARTICLE (33) ARTICLE (35)\" over Art. 33's text), so each article here was matched to the Arabic by its content; only the articles on the path, sampling, results, re-test, holding, temporary release and non-commercial food are taken. The Arabic remains the authentic text."
 }
 ]
 }

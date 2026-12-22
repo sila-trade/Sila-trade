@@ -1,0 +1,25 @@
+{
+"id": "kgac-instr-26-2026",
+"source": {
+"url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7840236600_pdfFile.pdf",
+"lang": "ar",
+"official": true,
+"sha256": "87890abd4367e86f8ca72532f628f6514eaff532b6ebe672aab544106489888d",
+"read": "2026-12-21",
+"note": "Transcribed by Sila from the page images of the scan customs publishes in its list of circulars and instructions (fetched 21 December 2026), checked against the image line by line; the Arabic is the authentic text, the English is Sila's reading. Held: the instruction (page 1). Pages 2 to 5 are the committee's letter and the lists, not transcribed; the lines are held as data (lists.ts MOH_OH_RELEASE)."
+},
+"heading": {
+"ar": "تعليمات جمركية رقم 26 لسنة 2026 بشأن العمل بالقوائم المحدثة للسلع والمنتجات المقيدة برقابة وإفراج وزارة الصحة – إدارة الصحة المهنية. صدر بتاريخ 2026/7/28م.",
+"en": "Customs Instruction 26 of 2026 applying the updated lists of goods under the Ministry of Health's Occupational Health Department. Issued 28 July 2026."
+},
+"provisions": [
+{
+"id": "text",
+"marker": "",
+"text": {
+"ar": "بناء على كتاب رئيس لجنة مراجعة وتعديل الإفراجات والمقيد بواردة السجل العام رقم 3341 بتاريخ 2026/6/3 والمتضمن باعتماد القوائم المحدثة للسلع والمنتجات الخاضعة للإفراج الجمركي من قبل وزارة الصحة – إدارة الصحة المهنية – والمرفق طيه نسخة عنها وذلك للعمل بها من خلال النظام الجمركي الآلي، مع إلغاء أي قوائم أخرى أو تعليمات أو تعاميم تخالف ذلك.\nوعليه يرجى من السادة المدراء العلم والإيعاز للمختصين لديهم للعمل والتقيد بالتعليمات المشار اليها اعلاه والعمل عليها من تاريخه.",
+"en": "On the letter of the head of the committee reviewing releases, registered 3 June 2026, approving the updated lists of goods and products under the customs release of the Ministry of Health's Occupational Health Department, attached, to be applied through the automated customs system, cancelling any other list, instruction or circular contrary to it.\nThe directors are asked to take note and have their staff apply it from its date."
+}
+}
+]
+}

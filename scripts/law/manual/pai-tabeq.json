@@ -1,0 +1,59 @@
+{
+ "note": "PAI's Tabeq user guide for issuing a temporary release of imported goods (PDF, Kuwait Standards and Metrology Department, 18 pages, created 4 October 2020), as fetched from ksm.pai.gov.kw on 21 December 2026. The Arabic is transcribed from its text with the PDF's broken lam-alef joins repaired; the forms on pages 7 to 12 are screenshots, read from the page images. The English is Sila's reading.",
+ "provisions": [
+  {
+   "id": "1",
+   "marker": "1.",
+   "text": {
+    "ar": "اصدار افراج مؤقت من قبل الهيئة العامة للصناعة للسلع المستوردة لتمكين المستورد من افراج الشحنة مؤقتا بعد وصولها الى دولة الكويت.\nآلية الاستخدام:\n1. يجب تعبئة طلب الحصول على هذه الشهادة وإرفاق الملفات المطلوبة.\n2. متطلبات الحصول على الشهادة هي: تفاصيل البيان الجمركي؛ تفاصيل بيانات المنتج؛ إرفاق إقرار وتعهد.\n3. تقديم الطلب.\n4. في حال مطابقة الإرسالية للمتطلبات يتم إشعار المستورد من خلال البريد الإلكتروني لإستكمال إجراءات الحصول على إفراج مؤقت بعد دفع الرسوم.\n5. يستطيع المستخدم متابعة حالة الطلب من خلال حسابه في موقع الهيئة.",
+    "en": "PAI issues a temporary release of imported goods so the importer can release the consignment for a time after it arrives in Kuwait. How: fill in the application and attach the files; the requirements are the customs declaration's details, the product's details and a declaration and undertaking; submit; where the consignment meets the requirements the importer is told by e-mail to complete the temporary release after paying the fees; the application is followed in the importer's account."
+   },
+   "chapter": "وصف الخدمة"
+  },
+  {
+   "id": "2",
+   "marker": "2.",
+   "text": {
+    "ar": "يجب إضافة جميع تفاصيل الفواتير لهذه الإرسالية.\nإذا كان لدى المستورد شهادة صالحة مرتبطة بالمنتج المضاف، يتم عندها إختيار الشهادة: نوع الشهادة: علامة مطابقة خليجية (لمنتج لغير ألعاب، أو لمنتج ألعاب)؛ شهادة التقييم الفني؛ علامة الجودة الكويتية الحاصل عليها المستورد للمنتج؛ تقرير المعاينة الفنية (TIR) الحاصل عليها المستورد للمنتج؛ لا يوجد شهادة (في حالة عدم وجود أي شهادة حاصل عليها المستورد للمنتج).",
+    "en": "Every invoice of the consignment is entered. Where the importer holds a valid certificate tied to the product, it chooses it: the Gulf conformity mark (for a product other than toys, or for toys); the technical evaluation certificate; the Kuwait Quality Mark the importer holds for the product; the technical inspection report (TIR) it holds for the product; or no certificate, where it holds none."
+   },
+   "chapter": "تفاصيل المنتجات والشهادات"
+  },
+  {
+   "id": "3",
+   "marker": "3.",
+   "text": {
+    "ar": "ثم يتم إرفاق صورة من البيان الجمركي الخاص بهذه الإرسالية، ونموذج إقرار وتعهد ثم الموافقة على الإلتزامات والتعهدات والضغط على تقديم الطلب.\nمرفقات إقرار وتعهد في حالة إستيراد لغير لعب الأطفال: أقر أنا ... بصفتي ... وأحمل البطاقة المدنية رقم ... بأن المعلومات المزودة صحيحة؛ أقر بأن جميع البيانات والمعلومات المذكورة في هذا الطلب وفي المرفقات صحيحة.\nمرفقات إقرار وتعهد في حالة إستيراد لعب الأطفال: لعب الأطفال – إقرار وتعهد؛ اقرار المستورد؛ اقرار الصانع.",
+    "en": "A copy of the consignment's customs declaration and the declaration and undertaking form are attached, the commitments and undertakings accepted, and the application submitted. For goods other than toys the authorised signatory declares, with its civil ID, that the information and attachments are true; for toys three attachments are required: the toys declaration and undertaking, the importer's declaration and the maker's declaration."
+   },
+   "chapter": "الإقرار والتعهد"
+  },
+  {
+   "id": "4",
+   "marker": "4.",
+   "text": {
+    "ar": "بعدها يتم إرسال الطلب إلى قسم تنمية الجودة في الهيئة العامة للصناعة للموافقة على الطلب.\nسحب العينات داخل الميناء: في حال مطابقة الإرسالية للمتطلبات وإختيار سحب العينات داخل الميناء من قبل قسم تنمية الجودة، يقوم المستورد بتسليم العينات للمختبر، ثم يتم بعدها إشعار الشركة من خلال البريد الإلكتروني لإستكمال إجراءات الحصول على إفراج مؤقت بعد دفع الرسوم.",
+    "en": "The application then goes to PAI's Quality Development Section for approval. Samples drawn inside the port: where the consignment meets the requirements and the section chooses to draw samples inside the port, the importer delivers the samples to the laboratory, and the company is then told by e-mail to complete the temporary release after paying the fees."
+   },
+   "chapter": "سحب العينات"
+  },
+  {
+   "id": "5",
+   "marker": "5.",
+   "text": {
+    "ar": "سحب العينات خارج الميناء: في حال مطابقة الإرسالية للمتطلبات وإختيار سحب العينات خارج الميناء من قبل قسم تنمية الجودة، يتم إشعار الشركة من خلال البريد الإلكتروني لإستكمال إجراءات الحصول على إفراج مؤقت بعد دفع الرسوم الخاصة بالتفتيش والإفراج المؤقت.\nفي حالة سحب العينات خارج الميناء، يجب إدخال عنوان المخزن لإستكمال عملية التفتيش لاحقاً.",
+    "en": "Samples drawn outside the port: where the consignment meets the requirements and the section chooses to draw samples outside the port, the company is told by e-mail to complete the temporary release after paying the inspection and temporary release fees; it enters its warehouse's address so the inspection can be completed there later."
+   },
+   "chapter": "سحب العينات"
+  },
+  {
+   "id": "6",
+   "marker": "6.",
+   "text": {
+    "ar": "بعد موافقة قسم تنمية الجودة في الهيئة العامة للصناعة على الطلب، سيتم إخطار الشركة بالموافقة عبر البريد الإلكتروني وذلك لإستكمال عملية دفع رسوم التفتيش (في حالة سحب العينات خارج الميناء) والإفراج المؤقت. يقوم المستخدم بدفع الرسوم الخاصة بهذه الخدمة والحصول على إفراج مؤقت عبر بوابة الدفع الإلكتروني (K-net) أو من خلال أجهزة التحصيل الآلي (ATM) الخاصة بالهيئة، ثم يتم عرض إيصال الدفع وإصدار الشهادة.",
+    "en": "Once the Quality Development Section approves, the company is told by e-mail to pay the inspection fee (where samples are drawn outside the port) and the temporary release fee, through K-net or PAI's payment machines; the receipt shows and the temporary release is issued."
+   },
+   "chapter": "الدفع وإصدار الإفراج المؤقت"
+  }
+ ]
+}

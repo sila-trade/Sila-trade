@@ -29,7 +29,8 @@ const moh = (...a: string[]) => cite("moh-340-2025", ...a);
 const epa = (...a: string[]) => cite("kw-law-42-2014", ...a);
 // (the tariff's mark and the customs law's article behind a release no text of the body's describes: regulation/requirements.ts release)
 const marked = [...cite("gcc-ccl", "24"), ...cite("kw-tariff")];
-const epaRelease = cite("epa-chem-release");
+// (the EPA's own page, §2: the release, where its qualified company samples and checks the goods; held since 21 December 2026)
+const epaRelease = cite("epa-chem-release", "2");
 const citra = (...a: string[]) => cite("citra-153-2021", ...a);
 
 /** A rule for the plan, as the desk's law reads: what brings it in, what follows, where it is written. */
@@ -138,7 +139,9 @@ export const DESK: Record<string, Desk> = {
     onDocuments: catalogued("desk.t22"),
     outcomes: {
       released: { name: RELEASED, final: true },
-      temporary: { name: catalogued("desk.t23"), final: false },
+      // (KUCAS §4: a temporary clearance on the importer's undertaking; PAI's Tabeq guide §1 and §4 to §5: on a declaration and
+      // undertaking, samples drawn at the port or at the importer's warehouse)
+      temporary: { name: catalogued("desk.t23"), final: false, cite: [...ks("4"), ...cite("pai-tabeq", "1", "4", "5")] },
       retest: { name: catalogued("agency.t29"), final: false },
       reexport: { name: catalogued("desk.t24"), final: true },
     },

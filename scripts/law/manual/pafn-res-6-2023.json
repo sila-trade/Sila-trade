@@ -1,0 +1,124 @@
+{
+ "note": "PAFN's own English translation of Ministerial Resolution 6/2023 (pafn.gov.kw/assets/images/Uploads/40118122204.pdf, 24 pages, last modified 18 January 2024), fetched 21 December 2026. Its two-column layout prints some article headings out of place (\"ARTICLE (33) ARTICLE (35)\" over Art. 33's text), so each article here was matched to the Arabic by its content; only the articles on the path, sampling, results, re-test, holding, temporary release and non-commercial food are taken. The Arabic remains the authentic text.",
+ "provisions": [
+  {
+   "id": "6",
+   "marker": "ARTICLE (6)",
+   "text": {
+    "en": "The following food items are considered high-risk, regardless of their nature:\n1. Food imported for the first time.\n2. Food that its records show repeated non-compliance with food safety standards according to National and Gulf requirements.\n3. Food that does not comply with food safety requirements in the country of origin or country of export.\n4. Food rejected from other countries due to non-conformity and not related to direct health reasons.\n5. Other foods specified by PAFN to ensure food safety and consumer health.\nThe competent departments of PAFN should apply strict control measures, inspection, request additional documents and certificates, issue notification regarding the food imported. The strict procedures may include seizing of the consignment/shipment."
+   }
+  },
+  {
+   "id": "8",
+   "marker": "ARTICLE (8)",
+   "text": {
+    "en": "Imported food for non-commercial purposes are:\n1. Food for personal use as specified by PAFN.\n2. Imported food samples for the purpose of conducting scientific studies and research and will not be used for human consumption.\n3. Marketing and display samples that are not intended for sale, and are accompanied by health documents and whose labels clearly states “Free Sample,” with the exception of infant and children food samples.\n4. Food samples used in exhibitions and festivals that are not intended for sale, and their labels clearly states “Free Samples,” and the concerned party should guarantee the validity of those samples for their intended purposes."
+   }
+  },
+  {
+   "id": "9",
+   "marker": "ARTICLE (9)",
+   "text": {
+    "en": "To allow the entry of imported food for non-commercial purposes, the following should be met:\n1. They must be visibly suitable for human consumption.\n2. They must be permissible according to Islamic law (Halal) and not harmful to health.\n3. The name of the person concerned, all his information, and all data on these food items must be recorded in the records of the Imported Food Department.\n4. Obtaining a written pledge from the person concerned stating that the food will not be used for purposes other than the purposes for which they were imported.\nAnd PAFN has the right to examine samples if deem necessary."
+   }
+  },
+  {
+   "id": "10",
+   "marker": "ARTICLE (10)",
+   "text": {
+    "en": "Non-commercial food items for personal use are allowed to enter the country, without adhering to the provisions of Articles (12, 13) of these regulations but they should be:\n1. Supplied in small quantities, within the limits of quantities determined by PAFN.\n2. Visibly suitable for human consumption.\n3. Permissible according to Islamic law (Halal) and not harmful to health.\n4. Registering the name of the person concerned, his place of residence, his civil ID number, and all data of the food items in the records of the Imported Food Department.\n5. Obtaining a written pledge from the person concerned not to use the food items for a purpose other than that for which it was imported.\nThe Public Authority for Food and Nutrition has the right to examine these samples if deem necessary."
+   }
+  },
+  {
+   "id": "28",
+   "marker": "ARTICLE (28)",
+   "text": {
+    "en": "Upon the approval of the Board of Directors, the Director General of the Authority has the authority to temporarily waive certain requirements stipulated in these regulations for specific countries or consignments in cases of emergencies, disasters, epidemics, or wars. However, in doing so, all necessary precautions will be taken to ensure that the food products remain safe for human consumption and comply with technical regulations and approved standard specifications."
+   }
+  },
+  {
+   "id": "32",
+   "marker": "ARTICLE (32)",
+   "text": {
+    "en": "The competent employee/inspector determines the path of the imported foods according to the degree of health risk and according to the health standards and food lists included in the automated system for imported food, which determine the type of action required to be taken on the food product, and all procedures for imported food consignments should be documented."
+   }
+  },
+  {
+   "id": "33",
+   "marker": "ARTICLE (33)",
+   "text": {
+    "en": "When visual inspection reveals spoilage or damage of the representative sample of the food consignment, the relevant employee/inspector rejects the entire food consignment and prevents it from entering the country and a written notification of the action taken should be provided to the concerned party.\nThe Authority will immediately destroy the aforementioned rejected food shipment/consignment and issue a report, all at the expense of the party responsible, in accordance with the provisions outlined in this regulation."
+   }
+  },
+  {
+   "id": "34",
+   "marker": "ARTICLE (34)",
+   "text": {
+    "en": "When visual inspection confirms the safety of the food consignment/shipment, the competent employee/inspector draws a representable sample representing the size of the food consignment/shipment using approved scientific methods then placing the samples inside a sealed bag, attaching to it the approved inspection form with the following information written in the form:\n1. All data relevant to the consignment/shipment.\n2. The name of the inspector who took the samples and his judicial officer ID number.\n3. Date and time of when the samples were collected.\nThen the relevant employee/inspector sends the aforementioned samples using the approved transportation means, and under appropriate transport conditions, to the authority’s laboratories or its accredited laboratories to conduct laboratory tests."
+   }
+  },
+  {
+   "id": "35",
+   "marker": "ARTICLE (35)",
+   "text": {
+    "en": "The competent employee/inspector has the right to suffice with visual inspection in some cases based on the principle of the risk-based analysis according to the approved criteria to determine the type and frequency of the inspection to be followed to ensure food safety and based on the results of the laboratory examination in the Authority's laboratories or the laboratories accredited by the Authority."
+   }
+  },
+  {
+   "id": "40",
+   "marker": "ARTICLE (40)",
+   "text": {
+    "en": "If it is proven by the analysis that the sample is suitable for human consumption and that it conforms to the technical regulations and standard specifications and fulfills the provisions of these regulations and other relevant decisions, the Authority shall release it and authorize its circulation."
+   }
+  },
+  {
+   "id": "41",
+   "marker": "ARTICLE (41)",
+   "text": {
+    "en": "If the examination or analysis proves that the sample is harmful to human health, spoiled, damaged, unfit for human consumption, adulterated, or does not conform to the specifications in a way that makes it harmful to human health, the concerned party must re-export the consignment/shipment to the country of origin of imported food within 30 days from the date of final analysis report.\nIn cases where the public interest requires, the authority should immediately destroy the aforementioned food consignment/shipment and write a report, in accordance with the provisions of these regulations, and at the expense of the concerned body."
+   }
+  },
+  {
+   "id": "42",
+   "marker": "ARTICLE (42)",
+   "text": {
+    "en": "If the analysis proves that the sample is suitable for human consumption but does not conform to the specifications, the concerned party must, within 30 days from the date of the final analysis report, re-export the consignment to the country of origin or to any other country.\nDuring the period mentioned in the previous paragraph, the authority has the right to take any other measures or actions regarding the food shipment/consignment referred to, and to issue a report on this regard in cases where the public interest requires that, as long as the concerned party will not re-export the consignment/shipment."
+   }
+  },
+  {
+   "id": "47",
+   "marker": "ARTICLE (47)",
+   "text": {
+    "en": "The concerned party may request a re-examination of the seized food sample in PAFN's laboratories or laboratories accredited by PAFN within 15 days from the date of the analysis result, provided that no part of it has been disposed of. In the event that the result of the first lab analysis differs from the second analysis, the authority shall re-examine it for one final time at the expense of the concerned party to ensure the safety of these foodstuffs, and the results thereof shall be final and binding."
+   }
+  },
+  {
+   "id": "48",
+   "marker": "ARTICLE (48)",
+   "text": {
+    "en": "If the period specified in Article No. (41, 42, 56) lapses without the concerned party re-exporting the consignment/shipment, PAFN shall destroy it in accordance with the provisions of these regulations at the expense of the concerned party and issue a report thereon.\nBefore the expiration of the period specified in Articles No. (41, 42, and 56), the authority has the right to take any other measures or procedures regarding the aforementioned food consignment/shipment, and to issue a report in cases where the public interest requires the above, as long as it becomes clear to the authority that the concerned body will not re-export the consignment/shipment."
+   }
+  },
+  {
+   "id": "49",
+   "marker": "ARTICLE (49)",
+   "text": {
+    "en": "Imported food may not be sold or traded before determining its suitability for human consumption and its conformity with the specifications established in accordance with the provisions of this regulation. The authority may reserve these foodstuffs in the places it determines and in accordance with the controls (regulations) it determines, provided that the concerned party undertakes not to dispose of them before the authority authorizes them to be circulated and to keep them in the places designated for their storage. If it is proved that the imported food meets the conditions and controls (rules and regulations) set forth in this regulation and other relevant legislations, the authority shall release it and allow the concerned body to circulate it."
+   }
+  },
+  {
+   "id": "56",
+   "marker": "ARTICLE (56)",
+   "text": {
+    "en": "Without prejudice to the provisions of Article (54), the Public Authority for Food and Nutrition (PAFN) has the right, in the event that conformity requirements not related to direct food safety are not met, to allow temporary release of the shipment, provided these requirements are met within a maximum period of 15 days - considering the following:\n1. A written pledge not to act until final release.\n2. And/or providing a financial guarantee.\n3. And/or any other control arrangements or measures undertaken by the authority during the clearance/temporary release process to ensure that no action is taken until the final clearing/release of the consignment.\nThe authority has the right to determine the place to which the contents of the consignment/shipment are transferred and the transportation shall be carried out in accordance with the guidelines determined by the authority at the expense of the concerned person and under his responsibility. In the event that the concerned person does not fulfill the requirements during the period referred to in the first paragraph, he must re-export the consignment to the country of origin or any other country that accepts it.\nPAFN's Board of Directors shall adopt the necessary rules to implement the provisions of this Article."
+   }
+  },
+  {
+   "id": "57",
+   "marker": "ARTICLE (57)",
+   "text": {
+    "en": "The authority has the right to precautionary prohibit the import or entry of any food consignment/shipment that could pose a danger or be a potential source of danger to public health, based on scientific evidence and reports received from regional or international scientific bodies and organizations. The Authority has the right to request the re-export of the food consignment/shipment to country of origin and preventing entry into the country."
+   }
+  }
+ ]
+}
