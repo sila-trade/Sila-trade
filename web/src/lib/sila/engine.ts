@@ -845,7 +845,7 @@ export function nationalInvoice(st: Pick<State, "docs" | "orgs">, s: Shipment): 
   if (!invs.length) return false;
   return invs.every((i) => {
     const d = i.doc ? st.docs[i.doc] : undefined;
-    return !!d?.lines?.length && certifiesOrigin(d, s) && d.lines.every((l) => l.origin === country) && !!(d.producer || d.producerName?.trim());
+    return !!d?.lines?.length && certifiesOrigin(d, s) && d.lines.every((l) => l.origin === country) && !!(d.producer || nameGiven(d.producerName));
   });
 }
 
@@ -1939,6 +1939,10 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
  * a property of the check, set below where the checks are made, never a list of names in each reader (the owner, 9 Nov).
  */
+/** A name a document gives a party (its producer, its maker), where it gives one: a paper that leaves the box blank
+ * prints a dash ("Producer: —", vas-14's GCC certificate, simulation SIM-S1-011), and a placeholder with no letter in it
+ * names no one. The one test every rule asking "does it name the producer" takes. */
+export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
 export const CHECK = { added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
@@ -2375,7 +2379,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     the marketing authorisation holder or the batch release site), and each product's batch and manufacturing and
   //     expiry dates (MOH Resolution 340/2025 Art. 3(1))
   if (inv && s.checklist.some((i) => i.rule === "G-RELREQ")) {
-    const maker = inv.producerName?.trim(), agent = inv.agentName?.trim();
+    const maker = nameGiven(inv.producerName), agent = nameGiven(inv.agentName);
     const goods = goodsLines(st, s);
     const medical = (inv.lines ?? []).map((l, i) => ({ l, n: i + 1, hs: goods[i]?.hs || l.hs })).filter((x) => !!x.hs && (lineOf(x.hs)?.agencies ?? []).includes(29));
     const undated = medical.filter((x) => !x.l.batch?.trim() || !x.l.produced || !x.l.expires);
@@ -3204,7 +3208,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
     // (its producer: a plant for goods made there, a farm for produce grown there; manual run 3, Omani tomatoes read "a plant")
     need: renderBi(msg("engine.origin.producerNeed", { at: { text: at } })),
     // a producer that isn't a company on Sila rests on the certificate naming it: the issuing chamber vouches for it
-    ...(!producer && coo.producerName?.trim() ? { state: "ok" as const, detail: b(coo.producerName.trim(), coo.producerName.trim()) }
+    ...(!producer && nameGiven(coo.producerName) ? { state: "ok" as const, detail: b(nameGiven(coo.producerName)!, nameGiven(coo.producerName)!) }
       : !producer ? { state: "fails" as const, detail: catalogued("engine.t28") }
       : producer.country && producer.country !== country ? { state: "fails" as const, detail: renderBi(msg("engine.origin.producerAbroad", { producer: { org: producer.id }, at: { text: landIn(producer.country) } }), { st }) }
         : { state: "ok" as const, detail: producer.short }) });
