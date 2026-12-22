@@ -797,6 +797,9 @@ export const canReturn = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) => 
  */
 export const canAskCreditAmendment = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
   bankCredit(st, it) && actsAsImporter(st, s, a) && !amendmentAsked(it) && correctable(st, a, s, it);
+/** The applicant states the terms it asks its bank to issue the credit on, until the credit is in (audit t4-08). */
+export const canSetCreditTerms = (st: StB, s: Shipment, a: Actor) =>
+  isLive(s) && s.payment === "lc" && actsAsImporter(st, s, a) && !s.checklist.some((i) => i.type === "LC" && docIn(i));
 /** The row's correction: sent back, or (a credit) its amendment asked. */
 export const canCorrect = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) => canReturn(st, a, s, it) || canAskCreditAmendment(st, a, s, it);
 /**

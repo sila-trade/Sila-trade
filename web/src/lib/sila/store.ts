@@ -410,6 +410,7 @@ export const inviteAgain = (a: Actor, ...args: Args<"inviteAgain">) => done("inv
 export const closeCompany = (a: Actor) => command("closeCompany", a);
 export const returnItem = (a: Actor, ...args: Args<"returnItem">) => done("returnItem", a, ...args);
 export const askCreditAmendment = (a: Actor, ...args: Args<"askCreditAmendment">) => done("askCreditAmendment", a, ...args);
+export const setCreditTerms = (a: Actor, ...args: Args<"setCreditTerms">) => done("setCreditTerms", a, ...args);
 export const askImporter = (a: Actor, ...args: Args<"askImporter">) => done("askImporter", a, ...args);
 export const answerBrokerAsk = (a: Actor, ...args: Args<"answerBrokerAsk">) => done("answerBrokerAsk", a, ...args);
 export const prepareDeclaration = (a: Actor, ...args: Args<"prepareDeclaration">) => done("prepareDeclaration", a, ...args);

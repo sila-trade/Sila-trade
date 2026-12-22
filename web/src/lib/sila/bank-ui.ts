@@ -201,6 +201,28 @@ export const FINANCING_UI = {
   shipment: b("Shipment", "الشحنة"),
 } as const;
 
+/** The terms the applicant asks its bank to issue the credit on (credit-request.tsx CreditAsk; SWIFT MT700). */
+export const CREDIT_ASK_UI = {
+  title: b("The terms you ask", "الشروط التي تطلبونها"),
+  sub: b("As on your bank's application form. The credit your bank issues decides.", "كما في نموذج طلب الاعتماد لدى بنككم. والاعتماد الذي يصدره بنككم هو الذي يحكم."),
+  latestShipment: b("Latest date of shipment", "آخر موعد للشحن"),
+  expiry: b("Expiry date", "تاريخ الصلاحية"),
+  expiryPlace: b("Place of expiry", "مكان الصلاحية"),
+  presentationDays: b("Period for presentation, days after shipment", "مدة التقديم، أيام بعد الشحن"),
+  partials: b("Partial shipments", "الشحن الجزئي"),
+  tranship: b("Transhipment", "إعادة الشحن"),
+  allowed: b("Allowed", "مسموح"),
+  notAllowed: b("Not allowed", "غير مسموح"),
+  notStated: b("Not stated", "غير محدد"),
+  availableBy: b("Available by", "يُستخدم بطريق"),
+  sight: b("Sight payment", "الدفع بالاطلاع"),
+  deferred: b("Deferred payment", "الدفع المؤجل"),
+  acceptance: b("Acceptance", "القبول"),
+  negotiation: b("Negotiation", "التداول"),
+  tenorDays: b("Tenor, days", "الأجل بالأيام"),
+  save: b("Save the terms", "احفظوا الشروط"),
+} as const;
+
 export const ADVANCE_UI = {
   // (a company speaks in the plural: "دفعنا", never the singular "دفعتُ"; audit CR3-002)
   iHavePaid: b("I have paid", "دفعنا"),

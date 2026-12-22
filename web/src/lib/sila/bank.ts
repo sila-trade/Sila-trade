@@ -286,7 +286,8 @@ export function creditAsks(st: Pick<State, "docs">, s: Shipment): DocType[] {
  */
 export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefined {
   const k = creditOf(st, s);
-  if (!k) return undefined;
+  // (until the credit is in, the terms its applicant asked: the bank's credit decides once it issues it; audit t4-08)
+  if (!k) return s.payment === "lc" ? askedPresentBy(st, s) : undefined;
   const tr = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean);
   const shipped = tr ? shippedOn(tr) : undefined;
   const by = shipped ? addDays(shipped, k.presentationDays) : undefined;
@@ -294,6 +295,17 @@ export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefi
   // a last day on which the issuing bank is closed moves to its next banking day (UCP 600 Art. 29 a; Commercial Code
   // Art. 373(2)); a credit available with a bank abroad keeps the day: that bank's week isn't Sila's to know
   return last ? lastDayOf(k, last) : last;
+}
+/** The last day to present by the terms the applicant asked, while its credit isn't in: the period asked (21 days where
+ * none is, UCP 600 Art. 14(c)) after shipment, never past the expiry asked, at the issuing bank (Art. 29(a)). */
+function askedPresentBy(st: Pick<State, "docs">, s: Shipment): string | undefined {
+  const ak = s.creditAsked;
+  if (!ak?.expiry && !ak?.presentationDays) return undefined;
+  const tr = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean);
+  const shipped = tr ? shippedOn(tr) : undefined;
+  const by = shipped ? addDays(shipped, ak.presentationDays ?? PERIODS.presentationDays) : undefined;
+  const last = by && ak.expiry ? (kwDay(by) < kwDay(ak.expiry) ? by : ak.expiry) : by ?? ak.expiry;
+  return last ? bankOpenFrom(last) : undefined;
 }
 /** A credit's last day (its expiry, or the last day to present), moved to the next banking day where Kuwait's banks are
  * closed on it and the presentation goes to the issuing bank here (UCP 600 Art. 29(a)): available with any bank, with

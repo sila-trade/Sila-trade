@@ -50,6 +50,7 @@ export const COMMAND_DESKS: Record<string, Ws[]> = {
   askAmendment: ["trade",  "broker"],
   returnItem: ["trade",  "broker"],
   askCreditAmendment: ["trade"],
+  setCreditTerms: ["trade"],
   askImporter: ["broker"],
   answerBrokerAsk: ["trade"],
   prepareDeclaration: ["broker"],

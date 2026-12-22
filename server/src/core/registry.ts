@@ -345,6 +345,8 @@ export const TYPED = {
   // ---- the broker's declaration
   returnItem: spec(t(id, id, bi), onFile),
   askCreditAmendment: spec(t(id, id, bi), onFile),
+  setCreditTerms: spec(t(id, z.object({ latestShipment: iso.optional(), expiry: iso.optional(), expiryPlace: text(80).optional(), presentationDays: z.number().int().min(1).max(180).optional(),
+    partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation"]).optional(), usanceDays: z.number().int().min(1).max(360).optional() }).strict()), onFile),
   // under a credit, the broker asks the importer for a correction to a document presented to the bank; the importer
   // answers: asks the seller (sent back, or added to the seller's correction of what the bank refused), or in its words
   askImporter: spec(t(id, id, bi), onFile),
