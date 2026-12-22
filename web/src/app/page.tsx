@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight, Package, Send, ShieldCheck, Ship } from "lucide-react";
 import { ArrowLink, SitePage, useSiteL, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
-import { DutyGapInsight } from "@/components/site/insights";
 import { SeaBand, SeaStage } from "@/components/site/sea";
 import { btnLg, cx } from "@/components/ui";
 import type { SceneId } from "@/lib/scenes";
@@ -42,7 +41,8 @@ export default function Home() {
 
   /** each part of the ecosystem: a line, the screen that shows it, and its page */
   // each with the screen that proves it (the owner, 21 December: an error where errors are spoken of, the declaration
-  // where declarations are, the signals where signals are), and analytics on its own example, the state's view
+  // where declarations are, the signals where signals are); analytics waits for a screen of its own (the owner, 22
+  // December: no window for it "until this whole side is developed")
   const parts: { scene?: SceneId; visual?: React.ReactNode; href: string; title: string; line: string }[] = [
     { scene: "release", href: "/platform/how-it-works/",
       title: tx("Every party to the deal in one ecosystem", "كل أطراف الصفقة في منظومة واحدة", "Все участники сделки в одной экосистеме"),
@@ -64,11 +64,6 @@ export default function Home() {
       line: tx("Customs and the agencies see the file and its risk signs while the goods are on the way, so they plan inspection and sampling in advance and clear the goods smoothly and quickly.",
         "ترى الجمارك والجهات الرقابية الملف ومؤشرات المخاطر فيه والبضاعة في الطريق، فتخطط للمعاينة وسحب العينات مسبقاً ويجري التخليص بسلاسة وسرعة.",
         "Таможня и контролирующие органы видят досье и признаки риска, пока товар в пути, поэтому заранее планируют досмотр и отбор проб, и оформление проходит быстро и без задержек.") },
-    { visual: <DutyGapInsight />, href: "/analytics/",
-      title: tx("Analytics for trade policy", "تحليلات لصنع السياسات التجارية", "Аналитика для торговой политики"),
-      line: tx("Every shipment's verified data shows where duty is lost, where supply depends on one country and what a measure would change, before it is taken.",
-        "تُظهر البيانات المفحوصة لكل شحنة أين تضيع الرسوم، وأين يعتمد الإمداد على بلد واحد، وما الذي سيغيّره أي إجراء قبل اتخاذه.",
-        "Проверенные данные каждой поставки показывают, где теряется пошлина, где снабжение зависит от одной страны и что изменит мера ещё до её принятия.") },
   ];
   const who = SITE_NAV.find((m) => m.key === "solutions")?.items ?? [];
 

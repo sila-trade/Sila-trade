@@ -2,16 +2,15 @@
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, Coins, Gauge, Landmark, Network, Route } from "lucide-react";
 import { CtaBand, IconTile, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
-import { SeaStage } from "@/components/site/sea";
-import { DutyGapInsight, MeasureInsight, SupplyInsight } from "@/components/site/insights";
-import { btnLg, cx } from "@/components/ui";
+import { btnLg } from "@/components/ui";
 
 /**
  * Analytics: the state's view of its foreign trade, sold on the macro level (the owner, 21 December: "analytics is to
  * enhance the government's knowledge and assist in structuring foreign trade policy"): the whole of imports, what each
  * measure changes, revenue and supply ahead, for the bodies that set trade, fiscal and supply policy. No analytics for
  * business: Sila offers none (the owner, 21 December). What the state sees is one concise grid, each area with the bodies
- * it serves. Sila shows where the risks are and proposes nothing; no AI is claimed (the owner, 6 December).
+ * it serves. Sila shows where the risks are and proposes nothing; no AI is claimed (the owner, 6 December). No chart and
+ * no figure until the analytics are built (the owner, 22 December: nothing illustrative, "make it solid").
  */
 export default function Analytics() {
   const tx = useTx();
@@ -29,41 +28,12 @@ export default function Analytics() {
     { icon: Landmark, title: tx("Import payments", "مدفوعات الاستيراد", "Расчёты по импорту"), who: tx("The central bank", "البنك المركزي", "Центральный банк"),
       line: tx("Currencies and terms by product; advance payments with no import behind them.", "العملات وشروط الدفع لكل سلعة؛ والدفعات المقدّمة التي لا يقابلها استيراد.", "Валюты и условия по товарам; авансы без реального импорта.") },
   ];
-  const answers = [
-    { title: tx("Supply, weeks ahead", "الإمدادات قبل أسابيع", "Снабжение на недели вперёд"),
-      line: tx("Essential goods on the way, week by week against consumption, and how much depends on a single country.",
-        "السلع الأساسية في الطريق، أسبوعاً بأسبوع مقابل الاستهلاك، وما يعتمد منها على بلد واحد.",
-        "Основные товары в пути, по неделям против потребления, и насколько они зависят от одной страны."),
-      visual: <SupplyInsight /> },
-    { title: tx("Measures modelled before they are taken", "نمذجة الإجراءات قبل اتخاذها", "Моделирование мер до их принятия"),
-      line: tx("What a change of duty or a new requirement would do to imports and revenue, on the year's actual trade.",
-        "ما الذي يُحدثه تغيير الرسوم أو اشتراط جديد في الواردات والإيرادات، على تجارة العام الفعلية.",
-        "Что изменение пошлины или новое требование сделает с импортом и поступлениями, на фактической торговле за год."),
-      visual: <MeasureInsight /> },
-  ];
   return (
     <SitePage>
       <PageHero
         title={tx("Foreign trade analytics for policy", "تحليلات التجارة الخارجية لصنع السياسات", "Аналитика внешней торговли для политики")}
         sub={tx("The country's imports as they happen: prices, supply and what each measure would change.", "واردات الدولة لحظة بلحظة: الأسعار والإمدادات وما سيغيّره كل إجراء.", "Импорт страны в реальном времени: цены, снабжение и то, что изменит каждая мера.")}
-        actions={<Link href="/contact/#government" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>}
-        visual={<DutyGapInsight />} />
-      {/* what the data answers, each a finding on its own chart (the owner, 22 December: "truly insightful and smart") */}
-      <Section tone="white" title={tx("What the data answers", "ما تجيب عنه البيانات", "На что отвечают данные")}>
-        <div className="space-y-16 sm:space-y-24">
-          {answers.map((a, i) => (
-            <div key={a.title} className={cx("grid grid-cols-1 items-center gap-6 lg:gap-14", i % 2 === 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]" : "lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]")}>
-              <div className={cx(i % 2 === 1 && "lg:order-2")}>
-                <h3 className="hx-3 text-fg">{a.title}</h3>
-                <p className="mt-3 text-body text-muted">{a.line}</p>
-              </div>
-              <SeaStage side={i % 2 === 1 ? "start" : "end"} className={cx(i % 2 === 1 && "lg:order-1")}>
-                <div className="mx-auto max-w-[560px]">{a.visual}</div>
-              </SeaStage>
-            </div>
-          ))}
-        </div>
-      </Section>
+        actions={<Link href="/contact/#government" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>} />
       {/* What the state sees: one concise grid, each area with the bodies it serves (the owner, 21 December: "comprehensive
           but concise", not a long scroll) */}
       <Section tone="white" title={tx("What the state sees", "ما تراه الدولة", "Что видит государство")}>
