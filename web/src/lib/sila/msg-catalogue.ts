@@ -5980,6 +5980,7 @@ export const MESSAGES = {
   "partyCards.eblBank": { en: "This shipment's transport document is an {ebl}: it is held and passed only between companies with an account on Sila. Sila's team opens a bank's account: get in touch at", ar: "مستند النقل في هذه الشحنة {ebl}: لا يُحمل ولا ينتقل إلا بين شركات لها حساب في صلة. يفتح فريق صلة حسابات البنوك: تواصلوا معنا على", p: { ebl: "docType" } },
   "partyCards.meanwhile": { en: "Meanwhile, work on this file from its link.", ar: "وفي الأثناء، اعملوا على هذا الملف من رابطه." },
   "partyCards.bankAccount": { en: "Sila's team opens a bank's account. Get in touch:", ar: "يفتح فريق صلة حسابات البنوك. تواصلوا معنا:" },
+  "partyCards.termsPremises": { en: "the importer's address, as Sila filled it: the named place your invoice states replaces it", ar: "عنوان المستورد كما أضافته صلة: يحلّ محلّه المكان المسمّى في فاتورتكم" },
   "partyCards.verifiedBySila": { en: "verified by Sila", ar: "وثّقتها صلة" },
   "plan.yourBroker": { en: "your broker {broker}", ar: "مخلّصكم {broker}", p: { broker: "text" } },
   "plan.renewLicence": { en: "Renew {il}", ar: "جدّدوا {il}", p: { il: "docType" } },

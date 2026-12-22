@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
 import { openingPlace, termsWords } from "@core/catalog";
+import { orderAnswerCard } from "@core/party-cards";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -83,5 +84,23 @@ describe("the named place by the rule", () => {
     const named = open({ incoterm: "DAP Sabhan, Kuwait", post: "shuaiba" });
     COMMANDS.setCarriage(st, imp, named, { post: "shuwaikh" });
     expect(file(named).incoterm).toBe("DAP Sabhan, Kuwait");
+  });
+});
+
+// Audit t3b-07: the supplier's order read "Terms · DAP Al-Rai Industrial Area, Block 2, Street 21, Kuwait", the
+// importer's registered address, which nobody named for this order. The card says the place is the importer's address
+// as Sila filled it, which the invoice's named place replaces; a place the importer gave, or the port, is said as it is.
+describe("the importer's address as the order's place, said as Sila's", () => {
+  it("is marked on the supplier's order card until the invoice names the place", () => {
+    const terms = (id: string) => orderAnswerCard(st, file(id)).rows.find((r) => r.label.en === "Terms")!;
+    const road = open({ mode: "land", country: "SA", exporter: "najd", post: "salmi", incoterm: "DAP", billKind: undefined });
+    expect(terms(road).value?.en).toBe(`DAP ${premises().en}`);
+    expect(terms(road).note?.en).toContain("the importer's address, as Sila filled it: the named place your invoice states replaces it");
+    expect(terms(road).note?.ar).toContain("عنوان المستورد كما أضافته صلة");
+    const ddp = open({ incoterm: "DDP" });
+    expect(terms(ddp).note).toBeDefined();
+    // (the port of arrival the importer chose, a place it named itself: as they are)
+    expect(terms(open()).note).toBeUndefined();
+    expect(terms(open({ mode: "land", country: "SA", exporter: "najd", post: "salmi", incoterm: "DAP Sabhan, Kuwait", billKind: undefined })).note).toBeUndefined();
   });
 });
