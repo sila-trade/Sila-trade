@@ -6264,6 +6264,7 @@ export const MESSAGES = {
   "refuse.notNow.26": { en: "Only the importer records its bank's release of the documents, once, while they are with it", ar: "لا يسجّل إفراج البنك عن المستندات إلا المستورد، مرة واحدة، ما دامت لديه" },
   "refuse.noRef.4": { en: "Give the bank's reference for the release", ar: "أدخلوا مرجع البنك للإفراج" },
   "refuse.notNow.27": { en: "Only the importer records its bank's shipping guarantee, once, while the original bills are with the bank and the {do} is still to come", ar: "لا يسجّل الضمان الملاحي إلا المستورد، مرة واحدة، ما دامت أصول سند الشحن لدى البنك ولم يصدر {do} بعد", p: { do: "docType" } },
+  "refuse.noGuaranteeBank": { en: "Name the bank that issued the shipping guarantee.", ar: "اذكروا البنك الذي أصدر الضمان الملاحي." },
   "refuse.noRef.5": { en: "Give the bank's reference for the guarantee", ar: "أدخلوا مرجع البنك للضمان" },
   "refuse.notNow.28": { en: "Recorded once, by the importer or the shipping agent, after the {do} against the guarantee and once the bank has released the original bills", ar: "يُسجَّل مرة واحدة، من المستورد أو الوكيل الملاحي، بعد {do} مقابل الضمان وبعد إفراج البنك عن أصول سند الشحن", p: { do: "docType" } },
   "refuse.notNow.29": { en: "Only the importer records the shipping guarantee returned to its bank, once, after the shipping agent gave it back", ar: "لا يسجّل إعادة الضمان الملاحي إلى البنك إلا المستورد، مرة واحدة، بعد أن يعيده الوكيل الملاحي" },

@@ -270,7 +270,7 @@ export const TYPED = {
   // the goods in before the original bills: the importer's record of its bank's shipping guarantee to the carrier (the
   // bank's reference and the day), of an original bill handed to the agent after for the guarantee (by the importer or
   // the agent), of the guarantee returned to the bank (the importer) and of its cancellation (the bank, from its link)
-  recordGuarantee: spec(t(id, text(80), iso.optional()), onFile),
+  recordGuarantee: spec(t(id, text(80), iso.optional(), text(120).optional()), onFile),
   returnGuarantee: spec(t(id), onFile, { link: true }),
   returnGuaranteeToBank: spec(t(id), onFile),
   cancelGuarantee: spec(t(id), onFile, { link: true }),

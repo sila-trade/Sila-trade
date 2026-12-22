@@ -10,6 +10,8 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { linkLive, viewFor } from "@core/view";
 import { actsNow } from "@core/workflow/acts";
+import { guaranteeDoLine } from "@core/workflow/act-words";
+import { renderBi } from "@core/msg";
 import { observe } from "@core/workflow/trace";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -91,7 +93,15 @@ describe("the original bills outside the banks", () => {
     expect(canRecordGuarantee(st, s, imp)).toBe(false);
     now += 25 * DAY;
     expect(canRecordGuarantee(st, s, imp)).toBe(true);
-    COMMANDS.recordGuarantee(st, imp, id, "NBK-SG-9");
+    // (outside the banks no bank is on the file: the importer names the one that issued it; audit t3-04)
+    expect(() => COMMANDS.recordGuarantee(st, imp, id, "NBK-SG-9")).toThrow(expect.objectContaining({ code: "no_bank" }));
+    COMMANDS.recordGuarantee(st, imp, id, "NBK-SG-9", "", "National Bank of Kuwait");
+    expect(s.guarantee).toMatchObject({ bankName: "National Bank of Kuwait", ref: "NBK-SG-9" });
+    expect(s.guarantee?.bank).toBeUndefined();
+    expect(renderBi(guaranteeDoLine(s, "NBK-SG-9"), { st, s }).en).toContain("National Bank of Kuwait's shipping guarantee");
+    expect(st.notices.find((n) => n.org === "gma" && /shipping guarantee/.test(n.title.en))?.title.en).toMatch(/^National Bank of Kuwait/);
+    // (the broker isn't told which bank)
+    expect(viewFor(st, "mirqab").shipments.find((x) => x.id === id)?.guarantee?.bankName).toBeUndefined();
     expect(isActionable(dlv, s, now)).toBe(true);
     dlv.doc = "doc-do"; dlv.state = "checked";
     // nothing to hand in until the originals reach the importer
@@ -112,7 +122,7 @@ describe("the original bills outside the banks", () => {
     shipped(id);
     const s = file(id), dlv = item(id, "DO");
     now += 25 * DAY;
-    COMMANDS.recordGuarantee(st, imp, id, "NBK-SG-10");
+    COMMANDS.recordGuarantee(st, imp, id, "NBK-SG-10", "", "National Bank of Kuwait");
     dlv.doc = "doc-do"; dlv.state = "checked";
     // (customs released the goods: the originals were never sent)
     s.declaration = { ...s.declaration, state: "released" };

@@ -2,7 +2,7 @@ import { formType } from "./doc-fields";
 import { arrivalDayOf } from "./arrival";
 import { kwDay, kwDays, roundTo, sentences, validYearsFrom } from "../format";
 import { BULK_SEA, carriageName, carriageOf, termOf } from "./mode-words";
-import { billAmending, billDraftOpen, eblActive, eblLive, titleWithImporter } from "./bills";
+import { billAmending, billDraftOpen, eblActive, eblLive, guaranteeBankRef, titleWithImporter } from "./bills";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
@@ -5266,7 +5266,7 @@ export function recordBankRelease(st: State, a: Actor, shipId: string, ref: stri
  * a credit, banks issue one against the applicant's undertaking to take up the documents whatever their discrepancies:
  * that stays between the importer and its bank.
  */
-export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string, on = "") {
+export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string, on = "", bank = "") {
   const s = ship(st, shipId);
   stillOpen(s);
   need(canRecordGuarantee(st, s, a), "not_now", renderBi(msg("refuse.notNow.27", { do: { docType: "DO" } })));
@@ -5274,15 +5274,21 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   need(theirs, "no_ref", catalogued("refuse.noRef.5"));
   needSaid(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= bankActFrom(st, s)), "bad_day", msg("refuse.badDay", { act: { key: "issued" }, from: { date: bankActFrom(st, s) } }));
   const day = on ? new Date(on).toISOString() : t;
-  s.guarantee = { ...(s.bank ? { bank: s.bank } : {}), ref: theirs, on: day, at: t, by: a.person };
-  const bankOr = msg("lead.planOf.89", { owns: { org: a.org, owns: true } });
+  // the bank that issued it, as the importer names it: the file's own bank under a credit or a collection; else one on
+  // Sila it picks, or another by its name (audit t3-04: an open-account guarantee named no bank, read "your bank", and
+  // the agent released on a reference whose bank nobody named). No act of the bank's: the importer adds it, the agent
+  // records the delivery order it issued against it (decision 13)
+  const named = bank.trim().slice(0, 120), onSila = !s.bank && named && st.orgs[named]?.kind === "bank" ? named : undefined;
+  need(!!s.bank || !!named, "no_bank", catalogued("refuse.noGuaranteeBank"));
+  s.guarantee = { ...(s.bank ? { bank: s.bank } : onSila ? { bank: onSila } : { bankName: named }), ref: theirs, on: day, at: t, by: a.person };
+  const bankOr = msg("lead.planOf.89", { owns: { org: a.org, owns: true } }), bankRef = guaranteeBankRef(s, bankOr);
   // under Murabaha the importer takes delivery as the bank's agent, the goods the bank's until it sells them (the owner, 3 November)
   const murabahaAgent = s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold
-    ? fragment(msg("act.recordGuarantee.2", { imp: { org: a.org }, bank: { org: s.bank ?? "", owns: true, or: bankOr } }), { st }) : b("", "");
-  addEvent(s, t, renderBi(msg("history.recordGuarantee", { imp: { org: a.org }, bank: { org: s.bank ?? "", owns: true, or: bankOr }, day: { date: day }, ref: { code: (theirs)?.trim() ?? "" }, named: { key: s.agent ? "yes" : "no" }, agent: { org: s.agent ?? "", role: true }, agentRole: { msg: agentPartOf(st, s) }, order: { docType: "DO" }, murabaha: { text: murabahaAgent } }), { st, s }), nameOf(st, a), "banks");
-  audit(st, a, "trade", renderBi(msg("audit.recordGuarantee.1", { bank: { org: s.bank ?? "", owns: true, or: bankOr }, id: { code: `${s.id}` }, theirs: { code: (theirs)?.trim() ?? "" } }), { st }));
+    ? fragment(msg("act.recordGuarantee.2", { imp: { org: a.org }, bank: { ...bankRef, owns: true } }), { st }) : b("", "");
+  addEvent(s, t, renderBi(msg("history.recordGuarantee", { imp: { org: a.org }, bank: { ...bankRef, owns: true }, day: { date: day }, ref: { code: (theirs)?.trim() ?? "" }, named: { key: s.agent ? "yes" : "no" }, agent: { org: s.agent ?? "", role: true }, agentRole: { msg: agentPartOf(st, s) }, order: { docType: "DO" }, murabaha: { text: murabahaAgent } }), { st, s }), nameOf(st, a), "banks");
+  audit(st, a, "trade", renderBi(msg("audit.recordGuarantee.1", { bank: { ...bankRef, owns: true }, id: { code: `${s.id}` }, theirs: { code: (theirs)?.trim() ?? "" } }), { st }));
   // the agent issues the delivery order against it, and the broker collects it there (the broker isn't told which bank)
-  tell(st, "guarantee.recorded", { s, importer: s.importer, by: a.org, bank: s.bank, theirs, ref: refIn(theirs) });
+  tell(st, "guarantee.recorded", { s, importer: s.importer, by: a.org, bank: s.guarantee.bank, bankName: s.guarantee.bankName, theirs, ref: refIn(theirs) });
 }
 
 /**
@@ -5295,12 +5301,12 @@ export function returnGuarantee(st: State, a: Actor, shipId: string) {
   need(canReturnGuarantee(st, s, a), "not_now", renderBi(msg("refuse.notNow.28", { do: { docType: "DO" } })));
   const g = s.guarantee!, t = now();
   g.back = { at: t, by: a.person };
-  addEvent(s, t, renderBi(msg("history.returnGuarantee.1", { bill: { docType: "BL" }, agent: agentIs(st, s), bank: { org: g.bank ?? "", owns: true, or: msg("lead.planOf.89", { owns: { org: s.importer, owns: true } }) }, ref: { code: `${refIn(g.ref)}` }, imp: { org: s.importer } }), { st, s }), nameOf(st, a), "banks");
+  addEvent(s, t, renderBi(msg("history.returnGuarantee.1", { bill: { docType: "BL" }, agent: agentIs(st, s), bank: { ...guaranteeBankRef(s, msg("lead.planOf.89", { owns: { org: s.importer, owns: true } })), owns: true }, ref: { code: `${refIn(g.ref)}` }, imp: { org: s.importer } }), { st, s }), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnGuarantee.1", { bill: { docType: "BL" }, id: { code: `${s.id}` }, ref: { code: (g.ref)?.trim() ?? "" } }), { st, s }));
   // (the act whole in each title; the line what it was for and what follows)
   // (the agent hears it from the act table: guarantee.handIn)
   // (the importer reads the agent as an Arabic sentence's subject: its part on the file, then its name)
-  tell(st, "guarantee.returned", { s, by: a.org, bank: g.bank, bankJoined: !!g.bank && remindable(st, s, g.bank), ref: g.ref, agent: agentIs(st, s) });
+  tell(st, "guarantee.returned", { s, by: a.org, bank: g.bank, bankName: g.bankName, bankJoined: !!g.bank && remindable(st, s, g.bank), ref: g.ref, agent: agentIs(st, s) });
 }
 
 /**
@@ -5313,8 +5319,8 @@ export function returnGuaranteeToBank(st: State, a: Actor, shipId: string) {
   const g = s.guarantee!, t = now();
   g.returned = { at: t, by: a.person };
   const bankOr = msg("lead.planOf.89", { owns: { org: s.importer, owns: true } });
-  addEvent(s, t, renderBi(msg("history.returnGuaranteeToBank.1", { imp: { org: s.importer }, bank: { org: g.bank ?? "", owns: true, or: bankOr }, ref: { code: (g.ref)?.trim() ?? "" } }), { st }), nameOf(st, a), "banks");
-  audit(st, a, "trade", renderBi(msg("audit.returnGuaranteeToBank.1", { bank: { org: g.bank ?? "", or: bankOr }, id: { code: `${s.id}` }, ref: { code: (g.ref)?.trim() ?? "" } }), { st }));
+  addEvent(s, t, renderBi(msg("history.returnGuaranteeToBank.1", { imp: { org: s.importer }, bank: { ...guaranteeBankRef(s, bankOr), owns: true }, ref: { code: (g.ref)?.trim() ?? "" } }), { st }), nameOf(st, a), "banks");
+  audit(st, a, "trade", renderBi(msg("audit.returnGuaranteeToBank.1", { bank: guaranteeBankRef(s, bankOr), id: { code: `${s.id}` }, ref: { code: (g.ref)?.trim() ?? "" } }), { st }));
   // (the bank hears it from the act table: guarantee.toBank)
 }
 

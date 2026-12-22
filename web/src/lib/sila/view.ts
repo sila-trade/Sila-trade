@@ -817,7 +817,7 @@ function releasedTo(st: State, org: string, now = clock()): State {
         creditAskedAt: undefined, bankSettled: undefined, bankRelease: undefined,
         // (the bank's shipping guarantee: the shipping agent delivers against it and the broker collects the delivery
         // order on it, without the broker knowing the bank; customs and the agencies, nothing)
-        guarantee: gov || !s.guarantee ? undefined : broker ? { ...s.guarantee, bank: undefined } : org === s.agent || org === s.guarantee.bank ? s.guarantee : undefined,
+        guarantee: gov || !s.guarantee ? undefined : broker ? { ...s.guarantee, bank: undefined, bankName: undefined } : org === s.agent || org === s.guarantee.bank ? s.guarantee : undefined,
         // (the forwarder's transport document waits for the credit's terms, and the broker waits on the supplier's
         // documents that follow it: whether the credit is in, not its terms; customs and the agencies, nothing)
         creditPending: s.payment === "lc" && !gov ? creditPending(st, s) : undefined,

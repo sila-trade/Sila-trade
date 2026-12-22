@@ -221,9 +221,9 @@ export const EVENTS = {
   },
   /** The importer took delivery against its bank's shipping guarantee: the shipping agent issues the delivery order
    * against it, and the broker collects it there (the broker isn't told which bank). */
-  "guarantee.recorded": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "agent" | "broker">; importer: string; by: string; bank?: string; theirs: string; ref: string }): EventNotice[] => [
+  "guarantee.recorded": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "agent" | "broker">; importer: string; by: string; bank?: string; bankName?: string; theirs: string; ref: string }): EventNotice[] => [
     ...(x.s.agent && st.orgs[x.s.agent] ? [{ to: x.s.agent,
-      title: fileTitled(x.s, x.bank ? msg("title.recordGuarantee.1", { bank: { org: x.bank }, imp: { org: x.importer } }) : msg("title.recordGuarantee.2", { bank: { msg: msg("lead.planOf.89", { owns: { org: x.importer, owns: true } }) } })),
+      title: fileTitled(x.s, x.bank || x.bankName ? msg("title.recordGuarantee.1", { bank: { org: x.bank ?? "", ...(x.bankName ? { named: x.bankName } : {}) }, imp: { org: x.importer } }) : msg("title.recordGuarantee.2", { bank: { msg: msg("lead.planOf.89", { owns: { org: x.importer, owns: true } }) } })),
       body: msg("notice.recordGuarantee.1", { bill: { docType: "BL" }, order: { docType: "DO" }, theirs: { code: x.theirs } }), href: "", file: x.s.id, mail: "update" as const }] : []),
     // (not the broker that recorded it, for a client off Sila: Shipment.clientOff)
     ...(x.s.broker && st.orgs[x.s.broker] && x.s.broker !== x.by ? [{ to: x.s.broker, title: msg("notice.recordGuarantee.2", { imp: { org: x.importer, owns: true }, file: { code: x.s.id } }),
@@ -231,9 +231,9 @@ export const EVENTS = {
   ],
   /** The guarantee came back for an original bill: the importer hears it when the agent recorded it, and its bank, whose
    * liability under it ends once it is back with it and cancelled (Sila e-mails no bank that hasn't joined the file). */
-  "guarantee.returned": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer">; by: string; bank?: string; bankJoined: boolean; agent: { org: string; or: Msg }; ref: string }): EventNotice[] => [
+  "guarantee.returned": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer">; by: string; bank?: string; bankName?: string; bankJoined: boolean; agent: { org: string; or: Msg }; ref: string }): EventNotice[] => [
     ...(!importerSeat(x.s, x.by) ? [{ to: importerHand(x.s), title: msg("notice.returnGuarantee.3", { agent: { ...x.agent, role: true }, file: { code: x.s.id } }),
-      body: msg("notice.returnGuarantee.4", { bill: { docType: "BL" }, bank: x.bank ? { org: x.bank, owns: true } : { org: "", owns: true, or: msg("lead.planOf.89", { owns: { org: x.s.importer, owns: true } }) }, ref: { code: x.ref } }), href: "", file: x.s.id, mail: "update" as const }] : []),
+      body: msg("notice.returnGuarantee.4", { bill: { docType: "BL" }, bank: { org: x.bank ?? "", owns: true, ...(x.bankName ? { named: x.bankName } : {}), or: msg("lead.planOf.89", { owns: { org: x.s.importer, owns: true } }) }, ref: { code: x.ref } }), href: "", file: x.s.id, mail: "update" as const }] : []),
     ...(x.bank && st.orgs[x.bank] && x.bankJoined ? [{ to: x.bank, title: msg("notice.returnGuarantee.5", { bill: { docType: "BL" }, file: { code: x.s.id } }),
       body: msg("notice.returnGuarantee.6", { bill: { docType: "BL" }, agent: x.agent, ref: { code: x.ref }, imp: { org: x.s.importer } }), href: "", file: x.s.id, mail: "update" as const }] : []),
   ],

@@ -1260,7 +1260,7 @@ export type Shipment = {
    * handed to the agent once the bank released them, and the agent gave the guarantee back to the importer.
    * `returned`: the importer returned it to its bank. `cancelled`: the bank recorded it cancelled, its liability ended.
    */
-  guarantee?: { bank?: string; ref: string; on: string; at: string; by: string; back?: { at: string; by: string }; returned?: { at: string; by: string };
+  guarantee?: { bank?: string; /** the issuing bank by the name the importer gave, where it isn't on Sila (audit t3-04) */ bankName?: string; ref: string; on: string; at: string; by: string; back?: { at: string; by: string }; returned?: { at: string; by: string };
     cancelled?: { at: string; by: string }; delivered?: string };
   /**
    * PAI's industrial exemption for this shipment, which it sends to the customs system on the importer's application:
