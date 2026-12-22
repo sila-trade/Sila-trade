@@ -118,7 +118,7 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
     if (!s.bulk && !(Number(e.packages) > 0)) e.packages = packed?.packages || s.lines.reduce((n, l) => n + (l.packages || 1), 0) || 1;
     if (!(Number(e.grossKg) > 0)) e.grossKg = packed?.grossKg || s.lines.reduce((n, l) => n + (l.grossKg || 10), 0) || 10;
   }
-  if (TRANSPORT.includes(type) && e.consignee === undefined) e.consignee = s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer;
+  if (TRANSPORT.includes(type) && e.consignee === undefined && !e.consigneeName?.trim()) e.consignee = s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer;
   // (a delivery order names the transport document it releases the goods under: the file's, as its agent issues it)
   if (type === "DO" && !e.releases?.trim()) e.releases = [...s.docs].reverse().map((d) => st.docs[d]).find((d) => d && TRANSPORT.includes(d.type))?.number || `BL-${s.id.slice(-4)}`;
   // (a bill of title under a credit or a collection says whether it is made out to order: to order, as those usually ask)

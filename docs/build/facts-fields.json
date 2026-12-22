@@ -340,6 +340,7 @@
         "marks": "recorded",
         "parts": "recorded",
         "consignee": "recorded",
+        "consigneeName": "recorded",
         "holder": "recorded",
         "validUntil": "recorded",
         "latestShipment": "recorded",

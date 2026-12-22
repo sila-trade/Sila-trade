@@ -169,6 +169,7 @@ export const ENTRY_UI = {
   shippingMarksAsPrintedOn: b("Shipping marks, as printed on the packages", "علامات الشحن كما هي مطبوعة على الطرود"),
   signedByTheManufacturer: b("Signed by (the manufacturer)", "وقّعه (المصنّع)"),
   someoneElse: b("Someone else", "طرف آخر"),
+  consigneeAsNamed: b("Consignee, as the document names it", "المرسل إليه كما يذكره المستند"),
   stampedAndLegalised: b("Stamped and legalised", "مختومة ومصدّقة"),
   sumInsured: b("Sum insured", "مبلغ التأمين"),
   swiftCodeBic: b("SWIFT code (BIC)", "رمز السويفت (BIC)"),
