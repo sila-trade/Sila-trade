@@ -47,3 +47,20 @@ describe("DR-11 a line read without its unit", () => {
     expect(withReading(start, { mode: "prefill", type: "PL", entered: p.entered, doubt: p.doubt }, [])!.entered.lines?.[0].origin).toBe("CN");
   });
 });
+
+// SIM-S2-006 (shipment simulation, 22 December, nour-17's Arabic invoice): the reader put each line's unit price into its
+// unit, sure of it ("14.00" and "11.00" where the paper prints "كغ"), and left the price empty: a number is never a unit
+// of quantity, so it is no unit read, left for the sender with the field marked.
+describe("SIM-S2-006 a number read as a line's unit", () => {
+  it("is no unit: the line's unit is left empty and marked for the sender", () => {
+    const reading: Reading = { lines: [
+      { desc: { value: "تمر سكري مكنوز، كرتون 5 كغ", confidence: 0.95 }, qty: { value: 9000, confidence: 1 }, unit: { value: "14.00", confidence: 0.97 }, value: { value: 126000, confidence: 1 } },
+      { desc: { value: "Frozen chicken thighs", confidence: 0.95 }, qty: { value: 10000, confidence: 1 }, unit: { value: "kg", confidence: 0.97 }, value: { value: 21500, confidence: 1 } },
+    ] };
+    const p = prefill(reading, 0.9);
+    expect(p.entered.lines?.[0].unit).toBe("");
+    expect(p.doubt).toContain("lines.0.unit");
+    expect(p.entered.lines?.[1].unit).toBe("kg");
+    expect(p.doubt).not.toContain("lines.1.unit");
+  });
+});
