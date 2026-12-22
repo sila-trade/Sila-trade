@@ -1073,6 +1073,7 @@ export const MESSAGES = {
   "ebl.needsLineContainer": { en: "which container goods line {n} is in", ar: "الحاوية التي فيها بند البضاعة {n}", p: { n: "n" } },
   "ebl.dcsaRefuses": { en: "DCSA's schema refuses {path}: {why}", ar: "يرفض مخطط DCSA الحقل {path}: {why}", p: { path: "code", why: "code" } },
   "date.notKnown": { en: "not known yet", ar: "لم يُعرف بعد" },
+  "money.currency": { en: "{code}", ar: "{code, select, KWD {د.ك} USD {دولار أمريكي} EUR {يورو} GBP {جنيه إسترليني} CNY {يوان صيني} JPY {ين ياباني} INR {روبية هندية} AED {درهم إماراتي} SAR {ريال سعودي} QAR {ريال قطري} BHD {دينار بحريني} OMR {ريال عماني} JOD {دينار أردني} EGP {جنيه مصري} TRY {ليرة تركية} CHF {فرنك سويسري} AUD {دولار أسترالي} CAD {دولار كندي} SGD {دولار سنغافوري} HKD {دولار هونغ كونغ} KRW {وون كوري جنوبي} THB {بات تايلندي} MYR {رينغيت ماليزي} IDR {روبية إندونيسية} VND {دونغ فيتنامي} PKR {روبية باكستانية} BDT {تاكا بنغلاديشي} LKR {روبية سريلانكية} other {{code}}}", p: { code: "key" }, note: "A currency after an amount in Arabic, by the name Kuwaiti banks write (\"49,968 دولار أمريكي\", the dinar \"د.ك\"); English writes its ISO code before the amount. A code with no Arabic name here keeps its code, after the amount (audit ws3-07)" },
   "date.tomorrow": { en: "tomorrow", ar: "غداً" },
   "date.yesterday": { en: "yesterday", ar: "أمس" },
   "date.inDays": { en: "in {n, plural, one {# day} other {# days}}", ar: "خلال {n, plural, zero {# أيام} one {يوم واحد} two {يومين} few {# أيام} many {# يوماً} other {# يوم}}", p: { n: "n" } },

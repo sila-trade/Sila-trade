@@ -179,23 +179,30 @@ export function fmtPrice(n: number, currency: string, lang: Lang) {
   return numberFormat(loc(lang), Number.isInteger(n) ? {} : { minimumFractionDigits: digits, maximumFractionDigits: Math.max(digits, 4) }).format(n);
 }
 
-/** The amount with its currency's code ahead of it, as every screen, notice and e-mail writes money ("USD 48,600",
- * "KWD 1,250.500"); the figure alone where no currency is known. */
+/** A figure and its currency, as each language writes money: the ISO code ahead of it in English ("USD 48,600"), the
+ * currency's Arabic name after it in Arabic ("48,600 دولار أمريكي", "1,250.500 د.ك"; audit ws3-07, ws2-24). The one
+ * way an amount and its currency are put together. */
+const withCurrency = (figure: string, code: string, lang: Lang) =>
+  !code ? figure : lang === "en" ? `${code} ${figure}` : `${figure} ${formatMessage(MESSAGES["money.currency"].ar, "ar", { code }, false)}`;
+
+/** The amount with its currency, as every screen, notice and e-mail writes money ("USD 48,600", "KWD 1,250.500";
+ * "48,600 دولار أمريكي"); the figure alone where no currency is known. */
 export function fmtMoney(n: number, currency: string | undefined, lang: Lang) {
   const c = (currency ?? "").trim().toUpperCase();
-  return `${c ? `${c} ` : ""}${fmtAmount(n, c, lang)}`;
+  return withCurrency(fmtAmount(n, c, lang), c, lang);
 }
 
-/** The home currency to its smallest unit (dinars to the fils), as agents and customs quote them. */
+/** The home currency to its smallest unit (dinars to the fils), as agents and customs quote them: "KWD 10.000",
+ * "10.000 د.ك", never Intl's "د.ك.‏" with its stop before a comma (audit ws2-24). */
 export function fmtFils(n: number, lang: Lang) {
-  return Number.isFinite(n) ? numberFormat(loc(lang), { style: "currency", currency: HOME.currency.code, minimumFractionDigits: HOME.currency.decimals, maximumFractionDigits: HOME.currency.decimals }).format(n) : "—";
+  return Number.isFinite(n) ? withCurrency(fmtFilsNum(n, lang), HOME.currency.code, lang) : "—";
 }
 
 /** The home currency as customs' figures at stake read it: its code before the figure in English, its name after it in
  * Arabic ("KWD 1,250", "1,250 د.ك"). `digits`: the decimals it shows (0: to the dinar), else as many as it has. */
 export function fmtHomeAt(n: number, lang: Lang, digits?: number) {
   const x = digits === undefined || !Number.isFinite(n) ? fmtNum(n, lang) : numberFormat(loc(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(digits === 0 ? Math.round(n) : n);
-  return lang === "en" ? `${HOME.currency.code} ${x}` : `${x} ${HOME.currency.ar}`;
+  return withCurrency(x, HOME.currency.code, lang);
 }
 
 /** The same, where the heading already names the currency. */

@@ -88,6 +88,10 @@ a law, the tariff or a body's own text stays exactly as the source has it.
   authorization; no longer وزارة الشؤون الاجتماعية)، غرفة تجارة وصناعة الكويت، الإدارة العامة للجمارك (audit t1-10).
 - **Numbers:** 3 to 10 take the plural (7 أيام، 3 ملفات), 11 and over the singular accusative (14 يوماً); a counted
   object takes its case ("كشفت الفحوص عن مشكلتين"); "and N more" names what is counted ("وملفان آخران", "وصنف آخر").
+- **Money:** the figure, then the currency's Arabic name, as Kuwaiti banks write it: "1,250.500 د.ك" (no stop after
+  د.ك), "49,968 دولار أمريكي"، "3,166.40 يورو"؛ a currency with no Arabic name in the catalogue keeps its ISO code, after
+  the figure. One formatter writes it (format.ts fmtMoney, fmtFils, fmtHomeAt; the names in msg-catalogue.ts
+  money.currency); English keeps the code ahead of the figure, "USD 49,968" (audit ws2-24, ws3-07).
 - **Punctuation:** the Arabic comma "،" and question mark "؟" in Arabic text.
 - **Mixed scripts:** a reference (a file number, an e-mail address, a Latin company name) and someone's own words typed
   in another script are kept whole and in their own direction inside an Arabic sentence.

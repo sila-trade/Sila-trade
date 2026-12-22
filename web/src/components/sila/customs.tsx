@@ -222,7 +222,7 @@ function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][numb
   const total = inv.total ?? (inv.lines ?? []).reduce((n, l) => n + (l.value || 0), 0);
   return (
     <Card>
-      <CardHeader title={<>{say(row.title)} · <span className="ltr tabular-nums">{fmtMoney(total, inv.currency, lang)}</span></>} sub={<span className="inline-flex flex-wrap items-center gap-1.5">{say(row.signed)}</span>} />
+      <CardHeader title={<>{say(row.title)} · <bdi className="tabular-nums">{fmtMoney(total, inv.currency, lang)}</bdi></>} sub={<span className="inline-flex flex-wrap items-center gap-1.5">{say(row.signed)}</span>} />
       <div className="divide-y divide-line">
         {(inv.lines ?? []).map((l, i) => (
           <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
