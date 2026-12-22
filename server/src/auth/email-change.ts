@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import type { Config } from "../config";
 import { queueMail } from "../mail/outbox";
+import { personName } from "./accounts";
 import { createAuthToken, useAuthToken } from "./tokens";
 
 // A person's new sign-in address, once they have signed in again (routes/oidc.ts, purpose "reauth"): the address they
@@ -14,7 +15,7 @@ export async function emailChangeAfterReauth(pool: Pool, config: Config, userId:
   if (!taken) {
     const u = (await pool.query<{ name: string; lang: string }>("select name, lang from users where id = $1", [userId])).rows[0];
     const token = await createAuthToken(pool, "email", { userId, email: t.email });
-    await queueMail(pool, t.email, "emailChange", { url: `${config.PUBLIC_URL}/verify-email/?change=${encodeURIComponent(token)}`, name: u.name }, u.lang as "en" | "ar");
+    await queueMail(pool, t.email, "emailChange", { url: `${config.PUBLIC_URL}/verify-email/?change=${encodeURIComponent(token)}`, name: await personName(pool as never, userId, u.name) }, u.lang as "en" | "ar");
   }
   return "sent";
 }

@@ -650,7 +650,7 @@ export const MESSAGES = {
   "notice.recordDutyExempt.1": { en: "{imp} recorded {exemption} · {file}", ar: "سجّل المستورد {imp} {exemption} · {file}", p: { imp: "org", exemption: "name", file: "code" } },
   "notice.claimAccount.1": { en: "New verification to review", ar: "توثيق جديد للمراجعة" },
   "notice.claimAccount.2": { en: "{short} finished sign-up from a request link", ar: "اكتمل تسجيل {short} من رابط طلب", p: { short: "text" } },
-  "notice.registerCompany.1": { en: "{part2} registered on Sila", ar: "اكتمل تسجيل {part2} في صلة", p: { part2: "code" } },
+  "notice.registerCompany.1": { en: "{org} registered on Sila", ar: "اكتمل تسجيل {org} في صلة", p: { org: "org" } },
   "notice.registerCompany.2": { en: "It signs your appointment as its broker once Sila has verified it.", ar: "يوقّع تفويضكم مخلّصاً له بعد أن توثّقه صلة." },
   "notice.registerCompany.4": { en: "Sign its appointment as your customs broker: the files waiting for it go to it once it accepts.", ar: "وقّعوا تفويضه مخلّصاً جمركياً لكم، فتصله الملفات التي تنتظره عند قبوله." },
   "notice.registerCompany.5": { en: "It answers your appointment once Sila has verified it: the files waiting for it go to it once it accepts.", ar: "يردّ على تفويضكم بعد أن توثّقه صلة، فتصله الملفات التي تنتظره عند قبوله." },

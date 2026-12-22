@@ -9,7 +9,7 @@ import { EVENTS } from "@core/workflow/events";
 describe("the brokerage told its invited client registered", () => {
   it("is linked to that client's page", () => {
     const st = { mandates: [{ id: "MD-1", importer: "newco", broker: "mirqab", state: "pending" }] } as never;
-    const out = EVENTS["company.registered"](st, { org: "newco", name: "New Co Trading" });
+    const out = EVENTS["company.registered"](st, { org: "newco" });
     expect(out).toHaveLength(1);
     expect(out[0].href).toBe("/broker/clients/?id=newco");
   });

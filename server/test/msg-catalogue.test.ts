@@ -163,7 +163,8 @@ const NOT_THE_COMPANY: Record<string, string> = {
 };
 describe("Arabic agreement after a company's name", () => {
   it.each(entries.filter(([id]) => !FEMININE_BY_NAME.has(id)))("%s: nothing after a company's name agrees with it", (id, e) => {
-    const AR = "[\\u0600-\\u06FF\\u064B-\\u0652]+";
+    // (an Arabic word, its marks with it: they are in the same block)
+    const AR = "[\\u0600-\\u06FF]+";
     for (const n of Object.keys(e.p ?? {}).filter((x) => (e.p![x] === "org" || COMPANY_VALUE.test(x)) && !/^(bank\d*|bk)$/.test(x))) {
       if (ROLE_GIVEN.has(`${id} ${n}`)) continue;
       for (const m of e.ar.matchAll(new RegExp(`(\\S*) \\{${n}\\}([^.:؛{}]*)`, "g"))) {
@@ -172,7 +173,7 @@ describe("Arabic agreement after a company's name", () => {
         if (ROLE_NOUN.test(before) || NOT_THE_COMPANY[id]) continue;
         // (the clause the name is in, and the clauses after it, each after its comma; "مرسلاً إليه", the consignee, is a
         // term of its own)
-        const [clause, ...after] = m[2].replace(/(?:ال)?مرسلا?ً? إليه/g, "").split("،"), words = clause.match(new RegExp(AR, "g")) ?? [];
+        const [clause, ...after] = m[2].replace(/(?:ال)?مرسل(?:ا\u064B?)? إليه/g, "").split("،"), words = clause.match(new RegExp(AR, "g")) ?? [];
         // a verb right after it, or behind a particle
         const first = words.findIndex((w) => !PARTICLE.has(w));
         if (first >= 0 && clause.startsWith(` ${words[0]}`) && !NOT_A_VERB_AFTER.has(words[first]) && isVerb(words[first]))
@@ -184,7 +185,7 @@ describe("Arabic agreement after a company's name", () => {
         expect(owned, `${id}: "${m[0]}": a company's own thing said with a pronoun for a gender its name doesn't tell; say the part it plays before it, or name its thing without one`).toEqual([]);
         if (!isVerb(before)) continue;
         const back = [...words.filter((w) => !NOT_A_PRONOUN.has(w) && (/^[وف]يُ?[\u0600-\u06FF]{2,}/.test(w) || /[^ة](ه|ها)$/.test(w) || ["له", "منه", "إليه", "عليه", "لديه", "عنه", "به"].includes(w))),
-          ...after.map((c) => c.trim().match(new RegExp(`^(?:أو )?[وف]?ي${AR}`))?.[0]).filter((w): w is string => !!w && !/^(?:أو )?[وف]?(?:يمكن|يُ)/.test(w))];
+          ...after.map((c) => c.trim().match(new RegExp(`^(?:أو )?[وف]?ي${AR}`))?.[0]).filter((w): w is string => !!w && !/^(?:أو )?[وف]?(?:يمكن|ي\u064F)/.test(w))];
         expect(back, `${id}: "${m[0]}": a word pointing back to a company's name, which doesn't tell its gender; say the part it plays before it ("العميل {${n}}", or role: true), or word it so nothing points back`).toEqual([]);
       }
     }

@@ -107,3 +107,12 @@ export async function setPassword(q: Q, c: Config, userId: string, password: str
   // (and the API keys made on the account: taking it back ends what was made with it, audit SC-06)
   await q.query("update api_keys set revoked_at = now() where user_id = $1 and revoked_at is null", [userId]);
 }
+
+/**
+ * A person's name in both languages, from their seat (the Arabic one they gave at registration or on their account),
+ * for the account e-mails' two halves; the account's own name where they hold no seat (audit t1-07, t8-16).
+ */
+export async function personName(q: Q, userId: string, fallback: string): Promise<{ en: string; ar: string }> {
+  const n = (await q.query<{ name: { en?: string; ar?: string } | null }>(`select data->'name' as name from people where user_id = $1 and not "left" order by id limit 1`, [userId])).rows[0]?.name;
+  return { en: n?.en?.trim() || fallback, ar: n?.ar?.trim() || n?.en?.trim() || fallback };
+}

@@ -31,11 +31,14 @@ ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;mar
 }
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
+/** A person's name in each half of an e-mail: the Arabic one where they gave it (audit t1-07, t8-16); a name kept as one
+ * string (a mail queued before names went in both languages) reads the same in both. */
+const nameIn = (name: string | Bi): Bi => (typeof name === "string" ? b(name, name) : b(name.en, name.ar.trim() || name.en));
 const NOT_YOU = b("If you didn't ask for this, you can ignore this e-mail.", "إن لم تطلبوا ذلك فتجاهلوا هذه الرسالة.");
 
 export const TEMPLATES = {
-  verify: (d: { url: string; name: string }, lang: "en" | "ar") => render(lang, b("Confirm your e-mail address", "أكّدوا بريدكم الإلكتروني"),
-    [b(`Hello ${d.name}, confirm this address to finish setting up your Sila account. The link works for 24 hours.`, `مرحباً ${d.name}، أكّدوا هذا العنوان لإكمال إعداد حسابكم في صلة. الرابط صالح لمدة 24 ساعة.`)],
+  verify: (d: { url: string; name: string | Bi }, lang: "en" | "ar") => render(lang, b("Confirm your e-mail address", "أكّدوا بريدكم الإلكتروني"),
+    [b(`Hello ${nameIn(d.name).en}, confirm this address to finish setting up your Sila account. The link works for 24 hours.`, `مرحباً ${nameIn(d.name).ar}، أكّدوا هذا العنوان لإكمال إعداد حسابكم في صلة. الرابط صالح لمدة 24 ساعة.`)],
     { url: d.url, label: b("Confirm e-mail", "أكّدوا البريد") }, NOT_YOU),
   // (`back`: the account was just taken back to this address, after someone changed it: the old password may be known,
   // so the person is told to set a new one now, never that the e-mail may be ignored)
@@ -69,8 +72,8 @@ export const TEMPLATES = {
       b(`Someone signing for ${d.org.en} in Sila asked for it. Type it where you are signing. It works for 10 minutes, once.`, `طلبه من يوقّع عن ${d.org.ar} في صلة. اكتبوه حيث توقّعون. صالح لمدة 10 دقائق ولمرة واحدة.`)], null,
     // (anyone signing on a link gets it: a supplier, a forwarder, a line or a bank; a supplier read "at your bank", 7 November)
     b("If no one at your company is signing in Sila now, don't share this code: someone else has your request link. Tell Sila.", "إن لم يكن أحد في شركتكم يوقّع في صلة الآن فلا تشاركوا هذا الرمز: رابط طلبكم لدى غيركم. أبلغوا صلة.")),
-  emailChange: (d: { url: string; name: string }, lang: "en" | "ar") => render(lang, b("Confirm your new e-mail address", "أكّدوا بريدكم الإلكتروني الجديد"),
-    [b(`Hello ${d.name}, open the link to make this your Sila address. Until then nothing changes. The link works for 24 hours.`, `مرحباً ${d.name}، افتحوا الرابط ليصبح هذا عنوانكم في صلة. لا يتغيّر شيء قبل ذلك. الرابط صالح لمدة 24 ساعة.`)],
+  emailChange: (d: { url: string; name: string | Bi }, lang: "en" | "ar") => render(lang, b("Confirm your new e-mail address", "أكّدوا بريدكم الإلكتروني الجديد"),
+    [b(`Hello ${nameIn(d.name).en}, open the link to make this your Sila address. Until then nothing changes. The link works for 24 hours.`, `مرحباً ${nameIn(d.name).ar}، افتحوا الرابط ليصبح هذا عنوانكم في صلة. لا يتغيّر شيء قبل ذلك. الرابط صالح لمدة 24 ساعة.`)],
     { url: d.url, label: b("Confirm the new address", "أكّدوا العنوان الجديد") }, NOT_YOU),
   emailChanged: (d: { to: string; url?: string }, lang: "en" | "ar") => render(lang, b("Your Sila e-mail was changed", "تغيّر بريدكم في صلة"),
     [b(`Your Sila account now uses ${d.to}. Sila writes to you there from now on.`, `يستخدم حسابكم في صلة الآن ${d.to}، وتراسلكم صلة عليه من الآن.`),

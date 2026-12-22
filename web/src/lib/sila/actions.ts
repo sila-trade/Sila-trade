@@ -6499,7 +6499,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     // the broker who invited them hears they're on Sila; the appointment waits for their signature
     // the importer who invited its broker hears it is on Sila (the appointment waits for its signature), and so does one
     // that signed as it invited them (asked of the brokerage once Sila has verified it, appointmentAsked)
-    tell(st, "company.registered", { org, name: r.name });
+    tell(st, "company.registered", { org });
     st.audit.unshift({ at: t, who: fragment(msg("act.registerCompany.6", { trim: { code: `${r.person.name.trim()}` }, trim2: { code: `${r.name.trim()}` } })), what: catalogued("actions.t41"), ws: r.kind === "broker" ? "broker" : "trade", org, id: uid("AU") });
   }
   return { org, person };

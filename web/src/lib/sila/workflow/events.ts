@@ -65,8 +65,9 @@ const home = (ws: Ws) => (ws === "broker" ? "/broker/" : "/trade/");
 
 export const EVENTS = {
   /** A company registered: whoever waits on it in an appointment hears it is on Sila, and what comes next. */
-  "company.registered": (st: Pick<State, "mandates">, x: { org: string; name: string }): EventNotice[] => {
-    const title = msg("notice.registerCompany.1", { part2: { code: x.name.trim() } });
+  // (the company by its own name in each language, as it registered: the Arabic title never in English, audit t1-27)
+  "company.registered": (st: Pick<State, "mandates">, x: { org: string }): EventNotice[] => {
+    const title = msg("notice.registerCompany.1", { org: { org: x.org } });
     return [
       // the broker who invited the importer: the appointment waits for the importer's signature
       ...st.mandates.filter((m) => m.importer === x.org && m.state === "pending").map((m): EventNotice => ({ to: m.broker, title, body: msg("notice.registerCompany.2"), href: `/broker/clients/?id=${x.org}`, mail: "registered" })),
