@@ -4,6 +4,7 @@ import { buildBatch, proofsForFile } from "../src/ledger/batch";
 import { checkLedger } from "../src/ledger/check";
 import { ensureGenesis } from "../src/ledger/genesis";
 import { installServerEnv } from "../src/core/env";
+import { useRowSecret } from "../src/core/sealed";
 
 // The evidence ledger by hand: `check` (every history, batch and row), `batch` (put the waiting events in a batch now),
 // `proof <sha256>` (the proof bundles for a file), `genesis` (start the histories of a database loaded before the ledger).
@@ -11,6 +12,9 @@ import { installServerEnv } from "../src/core/env";
 const [cmd, arg] = process.argv.slice(2);
 const config = loadConfig();
 installServerEnv();
+// (a request's and an e-mail's link token is kept sealed under the app's secret: read with it, as the server reads them,
+// or every such row reads as changed since its event; final audit FB-04)
+useRowSecret(config.APP_SECRET, config.APP_SECRET_PREVIOUS);
 const { pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, 2);
 try {
   if (cmd === "check") {
