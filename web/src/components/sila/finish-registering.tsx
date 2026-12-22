@@ -7,12 +7,13 @@ import { useSay, useTx } from "./bits";
 import { ISSUER, PaperUpload } from "./paper-upload";
 import { papersFor, DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { PAPER_BASIS } from "@/lib/sila/parties";
+import { paperBasis } from "@/lib/sila/parties";
 import { papersMissing } from "@/lib/sila/policy";
 import { Cites } from "./law";
 import type { DocType } from "@/lib/sila/types";
 import { papersOnceWords } from "@/lib/sila/org-words";
 import { A_FINISH_REGISTERING_UI } from "@/lib/sila/account-ui";
+import { CloseCompanyCard } from "./close-account";
 
 /**
  * Registering's second step, for an importer, a brokerage, and a carrier, ship agent or bank that took an account: the
@@ -43,7 +44,7 @@ export function FinishRegistering({ me }: { me: Me }) {
               <li key={t} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <span className="min-w-0 flex-1 basis-56">
                   <span className="block text-[14px] font-semibold text-fg">{L(DOC[t].name)}</span>
-                  <span className="mt-0.5 block text-[12.5px] text-muted">{given && p ? <span className="ltr">{p.number}</span> : by ? tx(by.en, by.ar) : PAPER_BASIS[t] ? <>{say(A_FINISH_REGISTERING_UI.askedUnder)} <Cites cs={PAPER_BASIS[t]!} /></> : ""}</span>
+                  <span className="mt-0.5 block text-[12.5px] text-muted">{given && p ? <span className="ltr">{p.number}</span> : by ? tx(by.en, by.ar) : paperBasis(t, me.org) ? <>{say(A_FINISH_REGISTERING_UI.askedUnder)} <Cites cs={paperBasis(t, me.org)!} /></> : ""}</span>
                 </span>
                 {given
                   ? <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ok"><Check className="size-4" />{say(A_FINISH_REGISTERING_UI.added)}</span>
@@ -53,6 +54,8 @@ export function FinishRegistering({ me }: { me: Me }) {
           })}
         </ul>
       </Card>
+      {/* (the way out, before verification too: this screen stands in for every page, settings among them; audit t1-28) */}
+      <div className="mt-4"><CloseCompanyCard me={me} /></div>
       {adding && <PaperUpload me={me} type={adding} onClose={() => setAdding(null)} />}
     </div>
   );

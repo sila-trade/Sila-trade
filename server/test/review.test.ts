@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { addPaper, joined, registerCompany as register, screened } from "@core/actions";
 import { resetEnv } from "@core/env";
-import { registrationNumberOk, reviewOf, reviewSummary } from "@core/review";
+import { paperNumberDiffers, registrationNumberOk, reviewOf, reviewSummary } from "@core/review";
+import { readFileSync } from "node:fs";
 import type { State } from "@core/types";
 import { installServerEnv } from "../src/core/env";
 import { scenarioState } from "../src/core/fixtures";
@@ -41,6 +42,15 @@ describe("Sila's review of a brokerage's registration", () => {
     expect(lines(st, org).find((c) => c.key === "cr")?.note.en).toMatch(/Sila can't check it with the Ministry of Commerce and Industry: confirm the paper with the issuer$/);
   });
 
+  it("weighs a paper that runs out within 60 days, as its holder is warned of it (audit t1-25)", () => {
+    const { org, person } = registerCompany(st, null, { ...brokerage, name: "Wafra Clearing", cr: "CR 662011", licence: "CB-2026-662", email: "office@wafra-clearing.example", person: { ...brokerage.person, email: "owner@wafra-clearing.example" } });
+    addPaper(st, { org, person }, "KCCI", pdf("kcci1"), { number: "KCCI-66201", validUntil: "2026-10-16T00:00:00.000Z" });
+    expect(states(st, org).kcci).toBe("medium");
+    expect(lines(st, org).find((c) => c.key === "kcci")?.note.en).toMatch(/^Runs out on .+, 10 days from now: ask for the renewed paper, or verify knowing it$/);
+    addPaper(st, { org, person }, "KCCI", pdf("kcci2"), { number: "KCCI-66201", validUntil: "2027-01-04T00:00:00.000Z" });
+    expect(states(st, org).kcci).toBe("manual");
+  });
+
   it("says when another company on Sila holds the same registration or licence", () => {
     const { org } = registerCompany(st, null, { ...brokerage, name: "Fahaheel Clearing Again", email: "x@fahaheel2.example", person: { ...brokerage.person, email: "y@fahaheel2.example" } });
     expect(states(st, org).unique).toBe("high");
@@ -67,6 +77,16 @@ describe("Sila's review of a brokerage's registration", () => {
     // its registrant confirms after all: two companies hold one registration, and the review says so
     joined(st, squat);
     expect(states(st, real.org).unique).toBe("high");
+  });
+
+  it("tells the sender, as it tells the reviewer, when a paper's number isn't the one registered (audit t1-02)", () => {
+    const o = { kind: "trading" as const, ids: { cr: "771020", importLicence: "2026/731905" } };
+    expect(paperNumberDiffers(o, "IL", "2026/731950")).toBe("2026/731905");
+    expect(paperNumberDiffers(o, "IL", "2026 / 731905")).toBeUndefined();
+    expect(paperNumberDiffers(o, "CR", "س.ت ٧٧١٠٢٠")).toBeUndefined();
+    expect(paperNumberDiffers(o, "KCCI", "123")).toBeUndefined();
+    // the paper dialog reads the same fact before the paper is added
+    expect(readFileSync(new URL("../../web/src/components/sila/paper-upload.tsx", import.meta.url), "utf8")).toMatch(/paperNumberDiffers\(me\.org, type, entered\.number\)/);
   });
 
   it("takes as a registration number only what can be one: three letters or digits at least, one a digit", () => {

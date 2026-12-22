@@ -59,3 +59,13 @@ describe("an agent at arrival typed again by its name", () => {
     expect(Object.values(st.orgs).filter((o) => /harbour line agencies/i.test(o.name.en))).toHaveLength(1);
   });
 });
+
+describe("a company that registered and changed its mind", () => {
+  it("closes before Sila has verified it, its papers never given (audit t1-28)", () => {
+    const r = COMMANDS.registerCompany(st, null, { kind: "trading", name: "Abdali Farms Trading", cr: "661203", city: "Abdali", email: "office@abdali-farms.example", licence: "IL-2026-6612", customsCode: "661203",
+      person: { name: "Hamad Al-Shammari", role: "Owner", email: "hamad@abdali-farms.example" } });
+    COMMANDS.joined(st, r);
+    COMMANDS.closeCompany(st, r);
+    expect(st.orgs[r.org].removed?.reason).toBe("Closed by the company");
+  });
+});

@@ -132,10 +132,13 @@ export const signatoriesOf = (o?: Pick<Org, "signatories" | "kyb">) =>
 /** The papers that name who signs for a company. */
 export const NAMES_SIGNERS: DocType[] = ["AUTH", "SIG"];
 
-/** Why Sila asks for each paper: the provision it rests on. */
+/** Why Sila asks for each paper: the provision it rests on (the commercial registration and the chamber's membership by
+ * the kind of company: paperBasis). */
 export const PAPER_BASIS: Partial<Record<DocType, Cite[]>> = {
-  CR: etl("9"), EXTRACT: etl("9"), KCCI: etl("9"),
   SIG: [...etl("11", "19"), ...cite("kw-law-1-2016")], AUTH: etl("11", "19"),
+  // a customs broker's licence: clearance is licensed by the Administration (GCC Common Customs Law, Art. 109), on the
+  // requirements its director general sets (Art. 113); audit t1-04
+  CBL: cite("gcc-ccl", "109", "113"),
   IL: cite("kw-law-43-1964", "1", "2"),
   // Kuwait licenses no shell bank, and its banks deal with none (Law 106/2013, Art. 8); its banks are CBK's to license
   BANKLIC: [...aml("8"), ...cite("kw-law-32-1968")],
@@ -145,6 +148,17 @@ export const PAPER_BASIS: Partial<Record<DocType, Cite[]>> = {
   // the bill is signed by the carrier or for it (Art. 176(3)); what it adds to or waives of its liability is on the bill (Art. 196)
   CARRIAGE: [...mar("176", "196"), ...cite("hague-1924")],
 };
+
+/**
+ * The provision a paper is asked under, for this kind of company. An importer's commercial registration and chamber
+ * membership: the import licence goes to importers registered in both (Law 43/1964, Art. 2). Another company's, and a
+ * supplier's registry extract: no instrument in Sila's corpus requires them yet, so no "asked under" line, never a wrong
+ * one (audit t1-03: the Electronic Transactions Law's Art. 9, on when an electronic record has effect, was cited).
+ */
+export function paperBasis(type: DocType, o?: Pick<Org, "kind" | "profile">): Cite[] | undefined {
+  if (type === "CR" || type === "KCCI") return o?.kind === "trading" && o.profile === "importer" ? cite("kw-law-43-1964", "2") : undefined;
+  return PAPER_BASIS[type];
+}
 
 // ------------------------------------------------------------------ the numbers each registers with
 

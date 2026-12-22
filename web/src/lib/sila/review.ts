@@ -1,6 +1,7 @@
 import { msg, renderBi, fragment, type Msg } from "./msg";
 import { nameWords } from "./legal-forms";
-import { kwDay } from "../format";
+import { kwDay, kwDays } from "../format";
+import { PERIODS } from "./periods";
 import { paperNumber } from "./paper-number";
 import { isHome } from "./home";
 import type { Bi } from "../i18n";
@@ -32,6 +33,17 @@ export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity
  * types CR 498221, as the form shows): a paper's number as Sila compares it (paper-number.ts), without the label. */
 const norm = (x?: string) => paperNumber((x ?? "").normalize("NFKC").toUpperCase().replace(/^\s*(?:C\.?\s?R\.?|NO\.?|س\.?\s?ت\.?)(?=[\s\-:#.]*[\d٠-٩۰-۹])/, ""));
 const sameNumber = (a?: string, c?: string) => !!norm(a) && norm(a) === norm(c);
+/** The number a company registered for one of its papers: its commercial registration, import licence or broker licence. */
+export const registeredNumber = (o: Pick<Org, "ids" | "kind">, type: DocType) =>
+  type === "CR" ? o.ids.cr : type === "IL" ? o.ids.importLicence : type === "CBL" && o.kind === "broker" ? o.ids.brokerLicence : undefined;
+/**
+ * The number registered, where the paper's says otherwise: the reviewer weighs it, and the sender is told before adding
+ * the paper (audit t1-02: a check only the reviewer ran, the company's settings and papers each showing their own number).
+ */
+export const paperNumberDiffers = (o: Pick<Org, "ids" | "kind">, type: DocType, number?: string) => {
+  const r = registeredNumber(o, type);
+  return r && norm(number) && !sameNumber(number, r) ? r : undefined;
+};
 /** A value that can be a company's registration number, licence number or customs code: three letters or digits at
  * least, one of them a digit, as compared (audit DAT-07). */
 export const registrationNumberOk = (x?: string) => /^[A-Z0-9]{3,30}$/.test(norm(x)) && /[0-9]/.test(norm(x));
@@ -94,10 +106,14 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     // found that not relevant)
     const file = papers && !(papers.review && !papers.review.relevant) ? papers.items?.find((i) => i.paper === type && (i.finding === "made" || i.finding === "copied")) : undefined;
     if (file?.finding) return found_(issue(key, name, "high", paperNote(file.finding), p.doc));
-    if (registered && !sameNumber(p.number, registered))
+    if (registered && paperNumberDiffers(o, type, p.number))
       return found_(issue(key, name, "high", renderBi(msg("review.registrationLines.4", { number: { code: `${p.number}` }, registered: { code: `${registered}` } })), p.doc));
     if (p.validUntil && kwDay(p.validUntil) < kwDay(today))
       return found_(issue(key, name, "high", renderBi(msg("review.registrationLines.5", { validUntil: { date: p.validUntil } })), p.doc));
+    // (running out within the time Sila warns its holder of: the reviewer weighs it too, as the papers page and the
+    // renewal lead already read it; audit t1-25)
+    if (p.validUntil && kwDays(p.validUntil, today) < PERIODS.paperExpiryWarnDays)
+      return found_(issue(key, name, "medium", renderBi(msg("review.runsOutSoon", { validUntil: { date: p.validUntil }, days: { n: kwDays(p.validUntil, today) } })), p.doc));
     // its number in the file's own text, as Sila read it: a scan carries none; a file whose text doesn't carry it is compared by eye
     if (papers && scans.has(p.doc)) return found_(issue(key, name, "medium", renderBi(msg("review.registrationLines.6", { number: { code: `${p.number}` } })), p.doc));
     if (papers && !read.has(p.doc)) return found_(issue(key, name, "medium", renderBi(msg("review.registrationLines.7", { number: { code: `${p.number}` } })), p.doc));
@@ -107,10 +123,10 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     if (done && checkedNote) return found_(pass(key, name, fragment(msg("review.registrationLines.9", { number: { code: `${p.number}` }, ...until, checkedNote: { msg: checkedNote } })), p.doc));
     found_(manual(key, name, fragment(msg("review.registrationLines.10", { registered: { key: registered ? "yes" : "no" }, number: { code: `${p.number}` }, ...until, who: { msg: who } })), p.doc));
   };
-  papered("CR", o.ids.cr, "cr");
+  papered("CR", registeredNumber(o, "CR"), "cr");
   // an import licence from a company that imports, not from a forwarder or an exporter on Sila (its role's papers)
-  if (o.kind === "trading" && papersFor(o).includes("IL")) papered("IL", o.ids.importLicence, "il");
-  if (o.kind === "broker") papered("CBL", o.ids.brokerLicence, "cbl");
+  if (o.kind === "trading" && papersFor(o).includes("IL")) papered("IL", registeredNumber(o, "IL"), "il");
+  if (o.kind === "broker") papered("CBL", registeredNumber(o, "CBL"), "cbl");
   papered("SIG", undefined, "sig");
   papered("KCCI", undefined, "kcci");
 

@@ -9263,7 +9263,9 @@ const RAW = {
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */
 const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "registerCompany", "joined", "addPaper", "renewPaper", "papersToAccounts", "recheckFiles", "retariffFiles",
-  "setOwnEmail", "setContact", "setArabicName", "setCustomsCode", "setAeo", "addMember", "removeMember", "inviteAgain", "setAccess", "readMessages", "markRead", "setDigest"]);
+  "setOwnEmail", "setContact", "setArabicName", "setCustomsCode", "setAeo", "addMember", "removeMember", "inviteAgain", "setAccess", "readMessages", "markRead", "setDigest",
+  // (leaving is no trade act: a company that registered and changed its mind closes before it is verified; audit t1-28)
+  "closeCompany", "closeAccount"]);
 
 /**
  * Every command (refused to a company Sila hasn't verified yet, but for finishing its registration), and after it the

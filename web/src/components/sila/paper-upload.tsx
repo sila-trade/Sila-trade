@@ -12,13 +12,15 @@ import { LIVE } from "@/lib/mode";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import { byLink, type Entered, type PaperDetails } from "@/lib/sila/actions";
 import { DOC } from "@/lib/sila/catalog";
-import { NAMES_SIGNERS, PAPER_BASIS, validBic, validCarrierCode, validLei } from "@/lib/sila/parties";
+import { NAMES_SIGNERS, paperBasis, validBic, validCarrierCode, validLei } from "@/lib/sila/parties";
 import { Cites } from "./law";
 import type { Me } from "@/lib/sila/me";
 import { addPaper, renewPaper } from "@/lib/sila/store";
 import type { CarrierProvider, DocType } from "@/lib/sila/types";
 import { newPaperWords, pagesWords } from "@/lib/sila/upload-words";
 import { paperReplacesWords } from "@/lib/sila/account-words";
+import { paperNumberDiffersWords } from "@/lib/sila/org-words";
+import { paperNumberDiffers } from "@/lib/sila/review";
 import { T_PAPER_ISSUER, T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
@@ -69,12 +71,14 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const isNew = !cur || !st.docs[cur.doc]?.file;
   const name = L(DOC[type].name);
   const entryWrong = LIVE && file ? (entered ? entryProblem(type, entered, tx) : null) : null;
+  // (the number typed or read against the one registered: said before it is added, the reviewer's same check; t1-02)
+  const differs = file && entered?.number ? paperNumberDiffers(me.org, type, entered.number) : undefined;
   const title = isNew ? name : say(newPaperWords(name));
   return (
     <>
       <Modal open={!sign} onClose={onClose} wide={file && LIVE ? autofillWidth(auto) : false} title={title}
         footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={(entryWrong || (file && (idsWrong || namesWrong))) ? entryWrong ?? (namesWrong ? say(T_PAPER_UPLOAD_UI.nameWhoItAuthorisesTo) : type === "BANKLIC" ? say(T_PAPER_UPLOAD_UI.giveTheBankSBic) : say(T_PAPER_UPLOAD_UI.giveTheCarrierCode)) : needOf([[!file, SUBMIT_UI.chooseTheFileFirst, "said"]])} busy={!!file && LIVE && !entered} onClick={() => setSign(true)} className={btn.primary}>{isNew ? say(T_PAPER_UPLOAD_UI.signAndAdd) : say(T_PAPER_UPLOAD_UI.signAndReplace)}</Btn></>}>
-        {PAPER_BASIS[type] && <p className="mb-2 text-[12px] text-muted">{say(T_PAPER_UPLOAD_UI.askedUnder)} <Cites cs={PAPER_BASIS[type]!} /></p>}
+        {paperBasis(type, me.org) && <p className="mb-2 text-[12px] text-muted">{say(T_PAPER_UPLOAD_UI.askedUnder)} <Cites cs={paperBasis(type, me.org)!} /></p>}
         <p className="text-[13px] text-muted">{isNew ? say(T_PAPER_UPLOAD_UI.silaSReviewerChecksIt) : L(paperReplacesWords(me.org.kind))}</p>
         {file && LIVE && entered ? (
           <div className="mt-4"><AutofillForm a={auto} type={type} value={entered} onChange={(read) => {
@@ -82,7 +86,8 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
             const { bic, ...e } = read as Entered & { bic?: string };
             if (type === "BANKLIC" && bic && !ids.bic.trim()) setIds((x) => ({ ...x, bic }));
             setEntered(e);
-          }} st={st} parties={[]} /></div>
+          }} st={st} parties={[]} />
+          {differs && <p role="status" className="mt-2 text-[12.5px] text-warn">{say(paperNumberDiffersWords(entered.number!, differs))}</p>}</div>
         ) : file ? (
           <div className="mt-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]"><span className="font-medium">{file.name}</span><span className="block text-[12px] text-muted">{say(T_PAPER_UPLOAD_UI.readyToSign)}</span></div>
         ) : (

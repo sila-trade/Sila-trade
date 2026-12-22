@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { endorse } from "./endorse";
 import { resetEnv, setEnv } from "@core/env";
-import { byHand, PAPER_BASIS, partyPapers, roleOf, signatoriesOf, titleNext, validBic, validCarrierCode, validLei, acceptRulebook } from "@core/parties";
+import { byHand, PAPER_BASIS, paperBasis, partyPapers, roleOf, signatoriesOf, titleNext, validBic, validCarrierCode, validLei, acceptRulebook } from "@core/parties";
 import { blDraft, runChecks } from "@core/engine";
 import { seed } from "@core/seed";
 import { releaseTargets } from "@core/policy";
@@ -332,7 +332,15 @@ describe("the parties", () => {
     expect(partyPapers("agent")).toEqual(["CR", "SIG", "KCCI", "KPALIC", "AGENTAPPT"]);
     expect(partyPapers("line", "AE")).toEqual(["EXTRACT", "AUTH", "CARRIAGE"]);
     // each paper says what it is asked under, and the article is in the text Sila holds
-    for (const t of ["CR", "EXTRACT", "SIG", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"] as const) expect(PAPER_BASIS[t]?.length, t).toBeGreaterThan(0);
+    for (const t of ["SIG", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE", "CBL"] as const) expect(PAPER_BASIS[t]?.length, t).toBeGreaterThan(0);
+    // an importer's registration and chamber membership under the Import Law; no wrong article for a company the corpus
+    // names no instrument for (audit t1-03, t1-04)
+    const at = (cs?: { law: string; art?: string }[]) => cs?.map((c) => `${c.law} ${c.art ?? ""}`);
+    expect(at(paperBasis("CR", { kind: "trading", profile: "importer" }))).toEqual(["kw-law-43-1964 2"]);
+    expect(at(paperBasis("KCCI", { kind: "trading", profile: "importer" }))).toEqual(["kw-law-43-1964 2"]);
+    expect(paperBasis("CR", { kind: "carrier", profile: undefined })).toBeUndefined();
+    expect(paperBasis("EXTRACT", { kind: "trading", profile: "exporter" })).toBeUndefined();
+    expect(at(PAPER_BASIS.CBL)).toEqual(["gcc-ccl 109", "gcc-ccl 113"]);
     expect(PAPER_BASIS.KPALIC!.map((c) => `${c.law} ${c.art ?? ""}`)).toContain("kw-dl-28-1980 139");
   });
 

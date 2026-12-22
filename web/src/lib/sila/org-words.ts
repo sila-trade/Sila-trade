@@ -27,6 +27,8 @@ export const appointedYouWords = (importer: Bi): Bi => fragment(msg("orgWords.to
 /** An importer invited a brokerage: it signs the appointment once the brokerage registers. */
 export const invitedYouAsBrokerWords = (importer: Bi): Bi => fragment(msg("orgWords.top.4", { importer: { text: importer } }));
 /** The confirmation link sent on registering, and the papers that follow it. */
+/** The paper's number against the one the company registered, said to its sender before it adds the paper (audit t1-02). */
+export const paperNumberDiffersWords = (number: string, registered: string): Bi => renderBi(msg("paper.numberDiffers", { number: { code: number }, registered: { code: registered } }));
 export const confirmLinkSentWords = (email: string): Bi => renderBi(msg("orgWords.top.5", { email: { code: `${email}` } }));
 export const passwordForWords = (email?: string): Bi => renderBi(msg("org.passwordFor", { email: { code: email ?? "" } }));
 /** The company's papers, given once, and what they open: verification for an eBL, the clients' files, every shipment. */

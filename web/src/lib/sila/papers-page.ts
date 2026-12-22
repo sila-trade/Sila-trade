@@ -8,7 +8,7 @@ import { sinceWords } from "./count-words";
 import { kwDays } from "../format";
 import { isHome } from "./home";
 import { verifyingWords } from "./kyb";
-import { PAPER_BASIS } from "./parties";
+import { paperBasis } from "./parties";
 import { PERIODS } from "./periods";
 import { awaitsVerification, papersMissing, papersWhy, registersPapers } from "./policy";
 import type { DocType, Org, State } from "./types";
@@ -64,7 +64,7 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
         status: fileless ? undefined : !p.validUntil ? b("No expiry", "دون انتهاء") : left < 0 ? b("Expired", "منتهية") : renderBi(msg("papersPage.papersPage.1", { validUntil: { date: p.validUntil } })),
       };
     }),
-    missing: missing.map((t: DocType) => ({ data: { type: t, basis: PAPER_BASIS[t] }, name: DOC[t].name })),
+    missing: missing.map((t: DocType) => ({ data: { type: t, basis: paperBasis(t, o) }, name: DOC[t].name })),
     empty: b("No company papers", "لا أوراق للشركة"),
     // (under the shell's banner the card is the review's, its status said by the banner alone: audit t1-08)
     verified: verified || registersPapers(o) || !!why ? { ok: verified, title: verified ? b("Verified by Sila", "موثّقة لدى صلة") : bannered ? b("Sila's review", "مراجعة صلة") : verifyingWords(st, o).title, line: how } : undefined,
