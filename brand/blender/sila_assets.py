@@ -1640,18 +1640,44 @@ if WHAT == "hero-check":
 # deepens toward the lower right.
 BAND = dict(alignment=0.85, direction=-127, ocean_res=22, wave_scale=0.24)
 
-def build_band(cam_z=1.6, aim_z=0.8, aim_x=0.6, lens=34, base="#0a2f72", dots="#a8cfff"):
+KEY, RIM = 4500.0, 6500.0
+
+def build_band(cam_z=1.6, aim_z=0.8, aim_x=0.6, lens=34, base="#0a2f72", dots="#a8cfff", word_x=4.9, word_y=14.0, word_size=2.27, word_rot=-10.0, rtl=False):
+    """The band's film: the sea at 2.22:1, and the glass SILA standing on it on the open water at the right, clear of the
+    words on the left of a laptop's band and inside a phone's slice of it (the owner, 22 December: the sign is the
+    film's own; it was left out of the first band render by mistake)."""
+    # an Arabic page: the scene mirrored, its light side on the right under the words, the sign on the left and still
+    # reading left to right (the page can't mirror a film with letters in it)
+    if rtl:
+        aim_x, word_x, word_rot = -aim_x, -word_x, -word_rot
     s = reset()
-    s.cycles.max_bounces = 8
+    s.cycles.max_bounces = 16
     s.cycles.glossy_bounces = 4
+    s.cycles.transmission_bounces = 16
     world(0.5, rot=1.1)
-    sea = sea_plane(-1.35, mat_sea(base=base, rough=0.08, scale=2.2, radius=0.04, strength=4.2, centre=(2.6, -2.6), reach=13.0),
+    glass = mat_clear_glass((0.34, 0.58, 0.96), 3.4)
+    col = bpy.data.collections.new("Mark")
+    s.collection.children.link(col)
+    # far out on the water, so cut deeper than the hero's letters to keep their glass edges at this distance
+    word = glass_word("SILA", glass, size=word_size, extrude=0.2, bevel=0.024)
+    s.collection.objects.unlink(word)
+    col.objects.link(word)
+    word.rotation_euler = (math.radians(90), 0, math.radians(word_rot))
+    word.location = (word_x, word_y, -1.33)
+    # lights on the glass only (linked to it), so none falls on the water
+    for L in (area("Key", (word_x - 2.8, word_y - 5.9, 6), size=5, power=KEY),
+              area("Top", (word_x, word_y - 1.0, 7), size=8, power=KEY * 0.5, color=(0.86, 0.92, 1)),
+              strip("RimL", (word_x - 1.3, word_y + 3.6, 2.6), (word_x, word_y, -0.5), length=8, width=0.3, power=RIM, color=(0.85, 0.92, 1)),
+              strip("RimR", (word_x + 3.8, word_y + 3.1, 1.2), (word_x, word_y, -0.5), length=8, width=0.3, power=RIM * 0.8, color=(0.62, 0.78, 1))):
+        L.light_linking.receiver_collection = col
+        L.data.use_shadow = False
+    sea = sea_plane(-1.35, mat_sea(base=base, rough=0.08, scale=2.2, radius=0.04, strength=4.2, centre=(-2.6 if rtl else 2.6, -2.6), reach=13.0),
                     res=BAND["ocean_res"], alignment=BAND["alignment"], direction=BAND["direction"], wave_scale=BAND["wave_scale"])
     for n in sea.data.materials[0].node_tree.nodes:
         if n.type == "BSDF_PRINCIPLED":
             n.inputs["Emission Color"].default_value = (*lin(dots), 1)
     # ice at the upper left, through sky blue to deep navy at the lower right
-    gradient_backdrop([(0.0, "#e3eefc"), (0.2, "#b2cbee"), (0.45, "#5c8dd3"), (0.7, "#2154a3"), (1.0, "#08214d")], centre=(-16, 10), radius=42.0)
+    gradient_backdrop([(0.0, "#e3eefc"), (0.2, "#b2cbee"), (0.45, "#5c8dd3"), (0.7, "#2154a3"), (1.0, "#08214d")], centre=(16 if rtl else -16, 10), radius=42.0)
     # no lamp over the water: the sky's own glow lights it, so no glare lies on the near swell
     camera((0, -12.5, cam_z), (aim_x, 0, aim_z), lens=lens)
     return s, sea
@@ -1659,7 +1685,9 @@ def build_band(cam_z=1.6, aim_z=0.8, aim_x=0.6, lens=34, base="#0a2f72", dots="#
 if WHAT == "band-check":
     # <outdir> band-check <width> <samples> <frame> <cam_z> <aim_z> <aim_x> <lens>: one still of the band at 2.22:1
     xs = argv[4:]
-    s, sea = build_band(*(float(x) for x in xs[1:5]))
+    rtl = "rtl" in xs
+    xs = [x for x in xs if x != "rtl"]
+    s, sea = build_band(*(float(x) for x in xs[1:5]), rtl=rtl, **({"word_x": float(xs[5]), "word_y": float(xs[6]), "word_size": float(xs[7])} if len(xs) > 7 else {}))
     oc = sea.modifiers["Ocean"]
     fc = oc.driver_add("time")
     fc.driver.type = "SCRIPTED"
@@ -1675,9 +1703,11 @@ if WHAT == "band-check":
 if WHAT == "band-anim":
     # <outdir> band-anim <width> <samples> <loop_frames> <fade> <speed> <name> [cam_z aim_z aim_x lens]
     xs = argv[4:]
+    rtl = "rtl" in xs
+    xs = [x for x in xs if x != "rtl"]
     cam = [float(x) for x in xs[4:8]]
     render_hero_anim(SIZE, int(SIZE / 2.2222), SAMPLES, int(xs[0]), int(xs[1]), float(xs[2]), os.path.abspath(OUTDIR), xs[3],
-                     build=lambda: build_band(*cam), encode=False)
+                     build=lambda: build_band(*cam, rtl=rtl), encode=False)
 
 if WHAT == "hero-plate":
     # <outdir> hero-plate <width> <samples>: the hero sea without the wordmark, one still

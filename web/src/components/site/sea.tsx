@@ -1,6 +1,10 @@
 "use client";
-import { HeroVideo, SEA_REEL } from "../hero-video";
+import { HeroVideo, SEA_REEL, SEA_REEL_AR } from "../hero-video";
+import { useT } from "../i18n-provider";
 import { cx } from "../ui";
+
+/** the plain sea, no letters: the still under every band but the home page's, and under the windows' panels */
+const SEA_STILL = "/media/reel/sea-panel.jpg";
 
 
 /**
@@ -9,15 +13,20 @@ import { cx } from "../ui";
  * children; the header lies over its top.
  */
 export function SeaBand({ film = false, className, children }: { film?: boolean; className?: string; children: React.ReactNode }) {
+  const { lang } = useT();
+  const ar = lang === "ar";
   return (
     <section className={cx("sea-band", className)}>
       {film
-        ? <HeroVideo reel={SEA_REEL} className="sea-film" focus={{ desk: "30% 50%", phone: "40% 50%" }} />
-        // the film's still, covering the band whatever its height, cropped as the film is
+        // the home page's film, its glass SILA on the open water clear of the words: on a phone the slice of it the
+        // sign stands in (the owner, 22 December: "where did the Sila sign disappear from the film?")
+        ? <HeroVideo reel={ar ? SEA_REEL_AR : SEA_REEL} className="sea-film" focus={ar ? { desk: "70% 50%", phone: "34% 50%" } : { desk: "30% 50%", phone: "66% 50%" }} />
+        // the plain sea's still, covering the band whatever its height, cropped as the film is (mirrored on an Arabic
+        // page, so its pale side lies under the words)
         : (
-          <div aria-hidden className="sea-film">
+          <div aria-hidden className="sea-film sea-still">
             {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the still is served as it is */}
-            <img src={SEA_REEL.desk.poster} alt="" className="h-full w-full object-cover object-[30%_50%] max-md:object-[40%_50%]" />
+            <img src={SEA_STILL} alt="" className="h-full w-full object-cover object-[30%_50%] max-md:object-[40%_50%]" />
           </div>
         )}
       <div aria-hidden className="sea-veil" />

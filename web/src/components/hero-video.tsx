@@ -16,6 +16,10 @@ const cut = (name: string, w: number, h: number): Cut => ({ h264: `/media/reel/$
  * (brand/blender/sila_assets.py band-anim, the owner, 21 December: "stunning quality", "more blueish"). */
 const SEA_BAND = cut("sea-band", 2560, 1152);
 export const SEA_REEL: Reel = { desk: SEA_BAND, phone: SEA_BAND };
+/** the same film for an Arabic page: the scene mirrored, the glass SILA on the left and still reading left to right (a
+ * page can't mirror a film with letters in it) */
+const SEA_BAND_AR = cut("sea-band-ar", 2560, 1152);
+export const SEA_REEL_AR: Reel = { desk: SEA_BAND_AR, phone: SEA_BAND_AR };
 
 export const PORTRAIT = "(max-aspect-ratio: 1/1)";
 const AV1 = 'video/mp4; codecs="av01.0.08M.08"';

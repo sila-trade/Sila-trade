@@ -437,8 +437,9 @@ html[lang="ar"] .site-page {
   z-index: -2;
   inset: 0;
 }
-/* on an Arabic page the sea is mirrored, so its pale side lies under the text */
-[dir="rtl"] .sea-film {
+/* on an Arabic page the plain sea is mirrored, so its pale side lies under the text; the home page's film has its own
+   Arabic cut, its letters reading the right way */
+[dir="rtl"] .sea-still {
   transform: scaleX(-1);
 }
 .sea-veil {
@@ -503,7 +504,7 @@ html[lang="ar"] .site-page {
   position: absolute;
   border-radius: 28px;
   overflow: hidden;
-  background: url(/media/reel/sea-band.jpg) no-repeat;
+  background: url(/media/reel/sea-panel.jpg) no-repeat;
   background-size: 2560px 1152px;
   background-position: -1180px -520px;
 }
@@ -614,7 +615,7 @@ html[lang="ar"] .site-page {
     inset-block: 0 40px;
     inset-inline: 40px 0;
     border-radius: 20px;
-    background: url(/media/reel/sea-band.jpg) no-repeat;
+    background: url(/media/reel/sea-panel.jpg) no-repeat;
     background-size: 2560px 1152px;
     /* the open water and its grid of lights */
     background-position: -1260px -600px;
