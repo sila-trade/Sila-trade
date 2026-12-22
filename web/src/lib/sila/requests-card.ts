@@ -41,6 +41,23 @@ export const shipmentsAskedOf = (st: State, broker: string) => askedOf(st, broke
 export const invitationsOf = (st: State, broker: string) =>
   st.mandates.filter((m) => m.broker === broker && m.state === "pending" && m.invitedBy !== broker && st.orgs[m.importer]?.member).sort((x, y) => y.from.localeCompare(x.from));
 
+/**
+ * The client as a brokerage weighs it before accepting its appointment: its commercial registration and import licence
+ * with their validity, its customs code, who signed the appointment for it, and whether Sila verified it (audit t3-06;
+ * the appointment shares the importer's papers with its broker from its signature on, view.ts).
+ */
+export function clientPaperLines(st: Pick<State, "orgs" | "papers" | "people">, importer: string, m?: Pick<Mandate, "signed">): Bi[] {
+  const o = st.orgs[importer];
+  if (!o) return [];
+  const paper = (type: "CR" | "IL") => st.papers.find((p) => p.org === importer && p.type === type);
+  return [
+    ...(["CR", "IL"] as const).flatMap((t) => { const p = paper(t); return p ? [renderBi(msg("requestsCard.paper", { doc: { docType: t }, number: { code: p.number }, dated: { key: p.validUntil ? "yes" : "no" }, until: { date: p.validUntil ?? "" } }))] : []; }),
+    ...(o.ids.customsCode ? [renderBi(msg("requestsCard.customsCode", { code: { code: o.ids.customsCode } }))] : []),
+    ...(m?.signed ? [renderBi(msg("requestsCard.signedBy", { person: { person: m.signed.by } }), { st })] : []),
+    renderBi(msg("requestsCard.verified", { v: { key: o.verified === "verified" ? "yes" : "no" } })),
+  ];
+}
+
 /** The brokerage's requests page for `broker`. */
 export function requestsCard(st: State, broker: string) {
   const row = (x: Asked, client: boolean) => ({ data: { x }, title: fragment(msg("notice.createShipment.2", { file: { code: `${x.id}` }, goods: { text: x.goods } })), line: askedLine(st, x, client) });
@@ -105,7 +122,7 @@ export function requestsPage(st: State, broker: string): PageBlock[] {
   const row = (r: (typeof c.shipments)[number]): NonNullable<PageBlock["rows"]>[number] => ({ kind: r.data.x.mode, key: r.data.x.id, heading: r.title, line: r.line });
   return [
     { id: "shipments asked", shown: c.shipments.length > 0, title: catalogued("requestsCard.t10"), rows: c.shipments.map(row), act: true },
-    ...c.appointments.map(({ data: { m }, sub, files, none, consent }): PageBlock => ({ id: "an appointment", key: m.importer, shown: true, title: st.orgs[m.importer]?.name, line: sub, rows: files.map(row), text: [...(none ? [none] : []), consent], act: true })),
+    ...c.appointments.map(({ data: { m }, sub, files, none, consent }): PageBlock => ({ id: "an appointment", key: m.importer, shown: true, title: st.orgs[m.importer]?.name, line: sub, rows: files.map(row), text: [...clientPaperLines(st, m.importer, m), ...(none ? [none] : []), consent], act: true })),
     { id: "no requests", shown: !c.appointments.length && !c.invites.length && !c.shipments.length, title: catalogued("requestsCard.t11"), line: catalogued("requestsCard.t12") },
     { id: "invites", shown: c.invites.length > 0, title: catalogued("requestsCard.t13"), rows: c.invites.map(({ data: { m }, line }) => ({ key: m.importer, heading: st.orgs[m.importer]?.name ?? b("", ""), line })) },
   ];

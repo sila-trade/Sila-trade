@@ -839,7 +839,9 @@ function releasedTo(st: State, org: string, now = clock()): State {
     };
   });
   // company papers: the viewer's own, a broker's clients', and any other only where the viewer sees it on a file
-  const papers = st.papers.filter((p) => p.org === org || seen.has(p.doc) || st.mandates.some((m) => m.importer === p.org && m.broker === org && m.state === "active"));
+  // (and a client's that signed the appointment and asks the brokerage to accept it: it weighs the client by them first;
+  // audit t3-06)
+  const papers = st.papers.filter((p) => p.org === org || seen.has(p.doc) || st.mandates.some((m) => m.importer === p.org && m.broker === org && (m.state === "active" || m.state === "requested")));
   const unpapered = st.papers.filter((p) => !papers.includes(p)).map((p) => p.doc);
   // a bank's link on a file is between the bank and whoever sent it: the importer's to its own bank is the applicant's
   // and that bank's; the seller's to its bank, the sale's parties' and their banks'; nobody else learns it exists

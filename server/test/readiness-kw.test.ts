@@ -11,6 +11,7 @@ import { chargeWords } from "@core/billing-words";
 import { FORM } from "./form";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
+import { requestsPage } from "@core/requests-card";
 import { emptyForm, wizardModel } from "@core/wizard-page";
 import { barredOrigin, samePlace } from "@core/engine";
 import { canReceiveOriginals, canShare, canTopUp, mandateEndHeldBy, setsCustomsDetails } from "@core/policy";
@@ -325,5 +326,20 @@ describe("t2-18: a colleague answering a file the brokerage already accepted", (
     let said = "";
     try { COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-mona" }, id); } catch (e) { said = `${(e as { code?: string }).code} ${(e as Error).message}`; }
     expect(said).toMatch(/^already_accepted Khalid Al-Mirqab accepted this file for your brokerage on /);
+  });
+});
+
+describe("t3-06: a brokerage asked to accept an appointment weighs the client first", () => {
+  it("its request shows the client's registration, import licence with its validity, customs code, signatory and verification", () => {
+    COMMANDS.appointBroker(st, seat("gulf"), "bahar", true);
+    const m = st.mandates.find((x) => x.importer === "gulf" && x.broker === "bahar")!;
+    expect(m.state).toBe("requested");
+    const block = requestsPage(st, "bahar").find((b) => b.id === "an appointment" && b.key === "gulf")!;
+    const lines = (block.text ?? []).map((t) => t.en);
+    const cr = st.papers.find((p) => p.org === "gulf" && p.type === "CR")!, il = st.papers.find((p) => p.org === "gulf" && p.type === "IL")!;
+    expect(lines).toEqual(expect.arrayContaining([expect.stringContaining(cr.number), expect.stringMatching(new RegExp(`${il.number.replace(/[/.]/g, "\\\\$&")}, valid until `)),
+      `Customs code ${st.orgs.gulf.ids.customsCode}`, expect.stringMatching(/^Appointment signed by /), "Verified by Sila"]));
+    // and the papers reach the brokerage's view from the signature on (view.ts, the server's projection alike)
+    expect(viewFor(st, "bahar").papers.some((p) => p.org === "gulf" && p.type === "IL")).toBe(true);
   });
 });

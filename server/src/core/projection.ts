@@ -275,7 +275,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
       .map((s) => askedBrief(st, s));
   }
   // the papers the files use, and the viewer's own (a broker sees its clients')
-  const clients = st.mandates.filter((m) => m.state === "active" && v.kind === "seat" && m.broker === v.org).map((m) => m.importer);
+  // (and a client's that signed the appointment and asks the brokerage to accept it: view.ts, audit t3-06)
+  const clients = st.mandates.filter((m) => (m.state === "active" || m.state === "requested") && v.kind === "seat" && m.broker === v.org).map((m) => m.importer);
   const paperOrgs = [...new Set([...importers, ...(v.kind === "seat" ? [v.org] : []), ...clients])];
   st.papers = admin ? await rows(q, "papers", "true", []) : await rows(q, "papers", "org = any($1)", [paperOrgs]);
   const more = [...refs, ...st.papers.map((p) => p.doc), ...st.mandates.map((m) => m.doc).filter((x): x is string => !!x)].filter((d) => !st.docs[d]);
