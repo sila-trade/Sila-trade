@@ -17,22 +17,29 @@ const sizeOf = (scene: SceneId) => {
  * `/show/` (named here, so the script and the scenes test find it). A computer's screen on every device (the owner,
  * 21 December: "computer screens across all the screens ... more elegant and professional"), and only the part of it
  * that shows what the section says (the scene's crop: "a screen which shows value, not generic"). The screen at the
- * head of a page (`priority`) is fetched first, with the page; the others as they come into view.
+ * head of a page (`priority`) is fetched first, with the page; the others with it too, behind it, so none is still
+ * empty when it scrolls into view (a phone's browser waits too long for a lazy one).
  */
 export function ScreenMini({ scene, className, priority = false }: { scene: SceneId; className?: string; priority?: boolean }) {
   const { L, lang } = useT();
   const base = `/media/screens/${scene}-${lang === "ar" ? "ar" : "en"}`, src = `${base}.webp`;
   const pcrop = (SCENES[scene] as Scene).pcrop;
-  if (priority) preload(src, { as: "image", fetchPriority: "high" });
+  // the head of a page's screen is fetched with the page, the phone's own crop on a phone (the owner, 22 December: the
+  // screen "loaded longer than the page")
+  if (priority && !pcrop) preload(src, { as: "image", fetchPriority: "high" });
   const size = sizeOf(scene);
   return (
     <div className="shot-stage">
+      {priority && pcrop && <>
+        <link rel="preload" as="image" href={`${base}-p.webp`} media="(max-width: 767px)" fetchPriority="high" />
+        <link rel="preload" as="image" href={src} media="(min-width: 768px)" fetchPriority="high" />
+      </>}
       <figure className={cx("shot window relative w-full", (SCENES[scene] as Scene).fade && "shot-fade", className)}>
         <picture>
           {/* on a phone, the screen's main column only, so its text can be read (the owner, 22 December) */}
           {pcrop && <source media="(max-width: 767px)" srcSet={`${base}-p.webp`} width={pcrop[2] * 2} height={pcrop[3] * 2} />}
           <img src={src} data-show-src={sceneSrc(scene)} alt={L(SCENES[scene].title)}
-            width={size.w} height={size.h} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
+            width={size.w} height={size.h} loading="eager" fetchPriority={priority ? "high" : "low"}
             decoding="async" draggable={false} className="block h-auto w-full select-none" />
         </picture>
       </figure>

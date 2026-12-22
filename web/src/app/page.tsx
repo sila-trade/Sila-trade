@@ -18,7 +18,7 @@ import { learnMoreWords } from "@/lib/site-words";
  * the pages where it is product fact. On a phone (the owner, 22 December: the words "bunched on top" over an empty sea
  * looked made by a machine) the film fills the first screen and the words stand low on its dark water, white, like a
  * title over a picture; as the page scrolls, the rest of it rises over the film as one sheet, and the shipment's four
- * steps are cards to swipe across.
+ * steps are cards one under another.
  */
 export default function Home() {
   const tx = useTx();
@@ -100,7 +100,7 @@ export default function Home() {
       <div className="home-sheet">
 
       {/* One shipment, from the order to its arrival: frosted cards over the band's edge; on a phone, under their own
-          heading, cards to swipe across */}
+          heading, cards one under another */}
       <h2 className="px-5 pb-4 pt-10 text-[22px] font-semibold leading-tight tracking-[-0.015em] text-fg sm:hidden">{tx("From the order to release", "من الطلب حتى الإفراج", "От заказа до выпуска")}</h2>
       <ol className="sea-steps relative z-10 flex sm:mx-auto sm:-mt-[72px] sm:grid sm:max-w-[1240px] sm:grid-cols-2 sm:gap-4 sm:px-8 lg:grid-cols-4">
         {stops.map((st) => (

@@ -1,14 +1,15 @@
 "use client";
-import { Fingerprint, KeyRound, Network, Scale, Stamp } from "lucide-react";
-import { Callout, Card, CtaBand, PageHero, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
+import { DoorOpen, History, Landmark, Timer } from "lucide-react";
+import { Card, CtaBand, PageHero, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
 
 /**
  * Platform: the electronic bill of lading as the product makes it, without claiming links it does not have yet (the owner,
  * 22 December: careful with the eBL "when we aren't integrated yet"): issued, endorsed and surrendered in Sila, its data
- * on DCSA's Bill of Lading standard. What makes an electronic record a bill of lading: one original, under the exclusive
- * control of one holder, its integrity kept (UNCITRAL MLETR Art. 10 and 11; the UK Electronic Trade Documents Act 2023,
- * s. 2). A platform's eBL rests on its users' agreement under a law that recognises eBLs: Kuwait's Maritime Law
+ * on DCSA's Bill of Lading standard; the page says what it changes for the people on the shipment, not why it is lawful
+ * (the owner, 22 December). Behind it: one original, under the exclusive control of one holder, its integrity kept
+ * (UNCITRAL MLETR Art. 10 and 11; the UK Electronic Trade Documents Act 2023, s. 2); a platform's eBL rests on its users'
+ * agreement under a law that recognises eBLs: Kuwait's Maritime Law
  * (Decree-Law 28 of 1980, Art. 176 and 177) asks for a written bill and Law No. 20 of 2014 leaves negotiable documents
  * out (the FAQ says so). Transfer to other eBL platforms (DCSA's PINT API) is not claimed.
  */
@@ -28,20 +29,14 @@ export default function Ebl() {
           { title: tx("Surrendered for delivery", "يُسلَّم مقابل إذن التسليم", "Сдан для выдачи груза"), body: tx("The holder surrenders it, and the agent issues the delivery order into the same file.", "يسلّمه حامله، فيصدر الوكيل إذن التسليم في الملف نفسه.", "Держатель сдаёт его, и агент выпускает распоряжение о выдаче в то же досье.") },
         ]} />
       </Section>
-      <Section title={tx("What makes it a bill of lading", "ما الذي يجعله سند شحن", "Что делает его коносаментом")}
-        sub={tx("An electronic record carries title only if it does what the paper original does.", "لا يحمل السجل الإلكتروني الملكية إلا إذا أدّى ما يؤديه الأصل الورقي.", "Электронная запись даёт право на груз, только если делает то же, что бумажный оригинал.")}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card icon={Stamp} title={tx("One original", "أصل واحد", "Один оригинал")}>{tx("A single authoritative record at any moment; copies carry no title.", "سجل أصلي واحد في كل لحظة، ولا تحمل النسخ أي ملكية.", "В каждый момент одна подлинная запись; копии права не дают.")}</Card>
-          <Card icon={KeyRound} title={tx("Exclusive control", "سيطرة حصرية", "Исключительный контроль")}>{tx("Only the holder can transfer or surrender it, and the record shows who holds it.", "لا يحوّله أو يسلّمه إلا حامله، ويُظهر السجل من يحمله.", "Передать или сдать его может только держатель, и запись показывает, кто он.")}</Card>
-          <Card icon={Fingerprint} title={tx("Integrity", "سلامة السجل", "Целостность")}>{tx("Every endorsement is signed and chained to the one before; any change shows.", "كل تظهير موقّع ومرتبط بما قبله، ويظهر أي تغيير.", "Каждый индоссамент подписан и связан с предыдущим; любое изменение видно.")}</Card>
-          <Card icon={Scale} title={tx("Governed by law", "خاضع للقانون", "Под действием права")}>{tx("Users agree to rules under a law that recognises electronic bills of lading, so the eBL has the effect of paper.", "يوافق المستخدمون على قواعد يحكمها قانون يعترف بسندات الشحن الإلكترونية، فيكون للسند أثر الورق.", "Пользователи принимают правила по праву, признающему электронные коносаменты, и коносамент действует как бумажный.")}</Card>
-        </div>
-        <div className="mt-4">
-          <Callout icon={Network} title={tx("Built on the DCSA standard", "مبني على معيار DCSA", "На стандарте DCSA")}>
-            {tx("Its data follows DCSA's Bill of Lading standard, the format carriers and eBL platforms use to exchange bills of lading.",
-              "تتبع بياناته معيار سند الشحن لرابطة DCSA، وهو الصيغة التي يتبادل بها الناقلون ومنصات سندات الشحن الإلكترونية سندات الشحن.",
-              "Его данные следуют стандарту коносамента DCSA, формату, в котором перевозчики и платформы электронных коносаментов обмениваются коносаментами.")}
-          </Callout>
+      {/* what it changes for the people on the shipment, not why it is lawful (the owner, 22 December: "why are you
+          justifying it?") */}
+      <Section title={tx("What it changes", "ما الذي يتغير", "Что меняется")}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Card icon={Timer} title={tx("Title in minutes, not days", "الملكية في دقائق لا أيام", "Право на груз за минуты, а не дни")}>{tx("Endorsed to the buyer or the bank in the file, with no original sent by courier.", "يُظهَّر إلى المشتري أو البنك في الملف، دون إرسال الأصل بالبريد السريع.", "Индоссамент покупателю или банку в досье, без пересылки оригинала курьером.")}</Card>
+          <Card icon={DoorOpen} title={tx("The delivery order without the counter", "إذن التسليم دون شباك", "Распоряжение о выдаче без окна")}>{tx("The holder surrenders the bill in the file, and the agent issues the delivery order there.", "يسلّم الحامل السند في الملف، ويصدر الوكيل إذن التسليم فيه.", "Держатель сдаёт коносамент в досье, и агент выпускает там распоряжение о выдаче.")}</Card>
+          <Card icon={Landmark} title={tx("The bank holds title until it is paid", "البنك يحوز الملكية حتى السداد", "Банк держит право на груз до оплаты")}>{tx("Under a letter of credit the bill is endorsed to the bank, and passes on when it is paid.", "في الاعتماد المستندي يُظهَّر السند إلى البنك، ويُنقل حين يُسدَّد.", "По аккредитиву коносамент индоссируется банку и передаётся дальше после оплаты.")}</Card>
+          <Card icon={History} title={tx("Who holds it, at every moment", "من يحوزه في كل لحظة", "Кто держит его в каждый момент")}>{tx("Every endorsement is signed and kept in order, so who holds the bill is never in doubt.", "كل تظهير موقّع ومحفوظ بترتيبه، فلا شك أبداً فيمن يحوز السند.", "Каждый индоссамент подписан и хранится по порядку, и держатель коносамента всегда известен.")}</Card>
         </div>
       </Section>
       <CtaBand title={tx("See an electronic bill of lading in Sila", "شاهدوا سند شحن إلكترونياً في صلة", "Посмотрите электронный коносамент в Sila")}

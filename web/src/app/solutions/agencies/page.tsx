@@ -36,10 +36,10 @@ export default function Agencies() {
           line: tx("Each product's required tests and the standards they come from, on the file before the goods arrive: here the tests the Gulf standards set for new tyres.",
             "الاختبارات المطلوبة لكل منتج والمواصفات التي تستند إليها، في الملف قبل وصول البضاعة: هنا الاختبارات التي تفرضها المواصفات الخليجية على الإطارات الجديدة.",
             "Нужные испытания по каждому товару и стандарты, на которых они основаны, в досье до прибытия: здесь испытания, которые стандарты ССАГПЗ устанавливают для новых шин.") },
-        { scene: "agency-file", title: tx("Document problems found before arrival", "مشكلات المستندات تُكتشف قبل الوصول", "Проблемы с документами до прибытия"),
-          line: tx("A missing certificate, or a report already used for another shipment, shows on the file while the importer can still put it right, not when the goods are at the port.",
-            "تظهر في الملف أي شهادة ناقصة أو تقرير سبق استخدامه لشحنة أخرى، والمستورد لا يزال قادراً على التصحيح، لا حين تكون البضاعة في الميناء.",
-            "Недостающий сертификат или отчёт, уже использованный по другой поставке, виден в досье, пока импортёр ещё может это исправить, а не когда товар уже в порту.") },
+        { scene: "agency-goods", title: tx("The route the law sets for each product", "المسار الذي يحدده القانون لكل منتج", "Порядок, который закон задаёт каждому товару"),
+          line: tx("Each product with its tariff code, quantity and category under KUCAS: sampled on arrival, or released on its inspection report.",
+            "كل منتج ببنده الجمركي وكميته وفئته في نظام KUCAS: تُسحب منه عينات عند الوصول، أو يُفرج عنه بتقرير فحصه.",
+            "Каждый товар с кодом ГС, количеством и категорией по KUCAS: отбор проб при прибытии или выпуск по отчёту об инспекции.") },
       ]}
       items={[
         { icon: LayoutList, title: tx("Every post on one desk", "كل المنافذ في مكتب واحد", "Все пункты на одном рабочем месте"),

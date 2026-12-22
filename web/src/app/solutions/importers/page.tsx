@@ -12,7 +12,7 @@ import { SolutionPage } from "@/components/site/solution";
 export default function Importers() {
   const tx = useTx();
   return (
-    <SolutionPage scene="open"
+    <SolutionPage scene="documents"
       title={tx("Ready for clearance the day your goods arrive", "شحنتكم جاهزة للتخليص يوم وصولها", "Готово к оформлению в день прибытия")}
       sub={tx("Documents checked and the declaration ready before arrival, so nothing waits at the port.", "المستندات مفحوصة والبيان الجمركي جاهز قبل الوصول، فلا تنتظر بضاعتكم في الميناء.", "Документы проверены, а декларация готова до прибытия, и товар не ждёт в порту.")}
       action={{ href: "/contact/", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}

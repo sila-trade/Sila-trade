@@ -524,8 +524,8 @@ html[lang="ar"] .site-page {
    Linear, Stripe, Apple and Notion: headings 24 to 34 px, body 15 to 16, buttons 36 to 44 px tall, a header button a
    small pill, product screens small and quiet. The laptop's design is kept as it is. ── */
 
-/* the home page's four steps: four frosted cards on a wide screen; on a phone, cards to swipe across (the owner, 22
-   December: the one sheet of four rows "looks like 2000s") */
+/* the home page's four steps: four frosted cards on a wide screen; on a phone four cards one under another, all within
+   the screen's width (the owner, 22 December: not one sheet of four rows, "2000s", and not cards running off the side) */
 @media (min-width: 640px) {
   .sea-step {
     background: rgb(255 255 255 / 0.92);
@@ -553,18 +553,11 @@ html[lang="ar"] .site-page {
     --text-title--line-height: 1.35;
   }
   .sea-steps {
-    padding: 6px 20px 28px;
+    flex-direction: column;
     gap: 12px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 20px;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
+    padding: 0 20px 12px;
   }
-  .sea-steps::-webkit-scrollbar { display: none; }
   .sea-step {
-    flex: 0 0 82%;
-    scroll-snap-align: start;
     background: rgb(255 255 255 / 0.97);
     border: 1px solid rgb(11 29 59 / 0.06);
     box-shadow: 0 22px 44px -28px rgb(8 28 56 / 0.42);

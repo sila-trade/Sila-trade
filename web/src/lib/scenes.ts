@@ -50,7 +50,7 @@ const DHOW = { ws: "trade", org: "dhow", person: "p-saud" } as const;
 
 export const SCENES = {
   hero: { title: { en: "A shipment file in Sila: the documents the shipment needs, who owes each one and by when", ar: "ملف شحنة في صلة: المستندات التي تحتاجها الشحنة، ومن عليه كل مستند ومتى" }, page: "trade/shipment", params: { id: "SF-26-0412" }, hash: "documents", as: IMPORTER, height: 680, phoneHeight: 600 },
-  file: { title: { en: "A shipment file", ar: "ملف شحنة" }, page: "trade/shipment", params: { id: "SF-26-0377" }, as: IMPORTER, height: 600, crop: [12, 280, 1264] },
+  file: { title: { en: "A shipment file", ar: "ملف شحنة" }, page: "trade/shipment", params: { id: "SF-26-0377" }, as: IMPORTER, height: 600, crop: [12, 470, 1256, 650], pcrop: [12, 726, 860, 290] },
   open: { title: { en: "Opening a shipment file", ar: "فتح ملف شحنة" }, page: "trade/new", as: IMPORTER, height: 680, crop: [12, 0, 1256], pcrop: [848, 176, 412, 430], fade: true },
   duty: { title: { en: "The goods, their duty and approvals, by the tariff code", ar: "البضائع ورسومها وموافقاتها بحسب البند الجمركي" }, page: "trade/shipment", params: { id: "SF-26-0377" }, hash: "customs", as: IMPORTER, height: 640 },
   documents: { title: { en: "The file's documents", ar: "مستندات الملف" }, page: "trade/shipment", params: { id: "SF-26-0377" }, hash: "documents", as: IMPORTER, height: 620, crop: [12, 285, 1264, 706], pcrop: [12, 285, 860, 500], fade: true },
@@ -67,7 +67,8 @@ export const SCENES = {
   brief: { title: { en: "A post's integrity brief", ar: "تقرير النزاهة لمركز جمركي" }, page: "customs/brief", as: HEAD, height: 600, crop: [12, 170, 880, 430] },
   agency: { title: { en: "An agency before arrival", ar: "جهة حكومية قبل الوصول" }, page: "agency/home", as: PAI, height: 600, crop: [12, 170, 760] },
   "agency-file": { title: { en: "A regulated shipment at an agency", ar: "شحنة خاضعة للرقابة لدى جهة حكومية" }, page: "agency/file", params: { id: "SF-26-0416" }, as: PAI, height: 620, crop: [12, 440, 640, 250] },
-  "agency-tests": { title: { en: "The tests KUCAS requires for a shipment's goods, before arrival", ar: "الاختبارات التي يشترطها نظام KUCAS لبضائع شحنة، قبل الوصول" }, page: "agency/file", params: { id: "SF-26-0415" }, hash: "review", as: PAI, height: 620, crop: [12, 452, 860, 360] },
+  "agency-tests": { title: { en: "The tests KUCAS requires for a shipment's goods, before arrival", ar: "الاختبارات التي يشترطها نظام KUCAS لبضائع شحنة، قبل الوصول" }, page: "agency/file", params: { id: "SF-26-0415" }, hash: "review", as: PAI, height: 620, crop: [12, 452, 860, 222] },
+  "agency-goods": { title: { en: "The goods an agency releases, and the route the law sets for each", ar: "البضائع التي تفرج عنها جهة رقابية والمسار الذي يحدده القانون لكل منها" }, page: "agency/file", params: { id: "SF-26-0416" }, hash: "goods", as: PAI, height: 620, crop: [12, 0, 800, 432] },
   "pack-reuse": { title: { en: "A file at customs: documents also on another file", ar: "ملف لدى الجمارك: مستندات في ملف آخر" }, page: "customs/pack", params: { id: "SF-26-0416" }, hash: "checks", as: CUSTOMS, height: 620, crop: [24, 284, 1212, 580] },
   "pack-duty": { title: { en: "A file at customs: its value and the duty at stake", ar: "ملف لدى الجمارك: قيمته والرسوم المعرّضة للخطر" }, page: "customs/pack", params: { id: "SF-26-0416" }, hash: "goods", as: CUSTOMS, height: 620, crop: [24, 284, 760, 428] },
   "docs-due": { title: { en: "The documents a shipment still needs, who owes each and by when", ar: "المستندات التي لا تزال الشحنة تحتاجها، ومن عليه كل منها ومتى" }, page: "trade/shipment", params: { id: "SF-26-0412" }, hash: "documents", as: IMPORTER, height: 620, crop: [12, 285, 1264], pcrop: [12, 285, 860, 500], fade: true },
