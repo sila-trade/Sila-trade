@@ -9177,14 +9177,27 @@ export function editOrg(st: State, a: Actor, id: string, d: OrgDetails) {
   needPerm(st, a, "companies");
   const o = st.orgs[id];
   need(o, "no_company", catalogued("refuse.noCompany.2"));
-  const name = d.name.trim();
-  if (name && name !== o.name.en) { o.name = { en: name, ar: o.name.ar === o.name.en ? name : o.name.ar }; if (o.short.en === o.short.ar) o.short = { en: name, ar: name }; }
+  // (each number by the rule registration, "Record a client" and the company's own customs code hold it to: a commercial
+  // registration and a customs code in digits, a licence as letters and digits, kept as the paper prints it: audit C3,
+  // B4; final audit FC-09, where "41AB99" was kept as a registration)
+  const cr = d.cr?.trim() ? crNumber(d.cr) : undefined, code = d.customsCode?.trim() ? customsCodeNumber(d.customsCode) : undefined;
+  need(!d.cr?.trim() || cr, "bad_cr", renderBi(msg("refuse.crDigits", { cr: { docType: "CR" } })));
+  need(!d.customsCode?.trim() || code, "bad_customs_code", catalogued("refuse.badCustomsCode"));
+  for (const l of [d.importLicence, d.brokerLicence]) need(!l?.trim() || registrationNumberOk(l), "bad_licence", catalogued("refuse.licenceAsPrinted"));
   need(!d.email.trim() || ONE_EMAIL.test(d.email.trim()), "bad_email", catalogued("refuse.badEmail.4"));
+  const name = d.name.trim();
+  // (the name screens and e-mails show, `short`, follows the correction in each language where it was the legal name
+  // there: a company registered with its Arabic name kept the misspelt English one everywhere; final audit FC-15)
+  if (name && name !== o.name.en) {
+    const was = o.name;
+    o.name = { en: name, ar: was.ar === was.en ? name : was.ar };
+    o.short = { en: o.short.en === was.en ? name : o.short.en, ar: o.short.ar === was.ar ? o.name.ar : o.short.ar };
+  }
   o.email = d.email.trim() || o.email;
   // a company not on Sila yet: the contact Sila writes to is a placeholder, and takes the corrected address
   if (!o.member) for (const p of Object.values(st.people)) if (p.org === id && !p.left) p.email = o.email;
-  o.ids = { ...o.ids, cr: d.cr?.trim() || undefined, importLicence: d.importLicence?.trim() || undefined, brokerLicence: d.brokerLicence?.trim() || undefined,
-    ...(d.customsCode !== undefined ? { customsCode: d.customsCode.trim() || undefined } : {}) };
+  o.ids = { ...o.ids, cr, importLicence: d.importLicence?.trim() || undefined, brokerLicence: d.brokerLicence?.trim() || undefined,
+    ...(d.customsCode !== undefined ? { customsCode: code } : {}) };
   if (d.street !== undefined) o.address = d.street.trim() ? { street: d.street.trim(), postCode: d.postCode?.trim() || undefined } : undefined;
   if (o.kind === "carrier" && d.modes !== undefined) o.modes = d.modes.length ? MODES.filter((m) => d.modes!.includes(m)) : undefined;
   if (o.kind === "carrier" && d.carrierCode !== undefined) o.carrier = d.carrierCode.trim() ? { code: d.carrierCode.trim().toUpperCase(), provider: d.carrierProvider ?? "SMDG", terms: d.terms?.trim() || undefined } : undefined;
