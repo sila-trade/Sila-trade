@@ -204,9 +204,16 @@ export type RulesWere = Pick<State, "rules" | "posts">;
  * A change to the document rules reaching the running files loaded (every file in Sila's core; a page of them on the
  * server, ops/pages.ts, after the change itself was recorded: an admin's change answers at once, audit t8-02).
  */
-export function rulesReach(st: State, _a: Actor | null, _ids: string[] | undefined, was: RulesWere) {
-  for (const s of st.shipments) applyRules(st, s, rulesAt(was));
+export function rulesReach(st: State, _a: Actor | null, ids: string[] | undefined, was: RulesWere) {
+  for (const s of onPage(st, ids)) applyRules(st, s, rulesAt(was));
 }
+/**
+ * The files a page of platform-wide work reaches: the page's own ids where the server gave them (ops/pages.ts), never
+ * the files loaded beside them only to be read (another file carrying the same paper's number, core/slice.ts related),
+ * which a later page reaches in turn; every file where the core holds the whole state (final audit FB-12: a page whose
+ * file shared a paper with one outside it failed, six times, and the ban, the tariff or the recheck stopped there).
+ */
+const onPage = (st: State, ids?: string[]) => (ids ? st.shipments.filter((s) => ids.includes(s.id)) : st.shipments);
 
 /**
  * The letter of credit names the documents the seller presents to be paid. Each the file's checklist doesn't hold goes
@@ -1110,9 +1117,9 @@ export function papersToAccounts(st: State, _a: Actor): number {
  * what its lines now call for is asked of whoever owes it, what they no longer do leaves the file, and the checks read
  * the new version. Returns how many files it changed.
  */
-export function retariffFiles(st: State, _a: Actor): number {
+export function retariffFiles(st: State, _a: Actor, ids?: string[]): number {
   let n = 0;
-  for (const s of st.shipments) {
+  for (const s of onPage(st, ids)) {
     if (isClosed(s) || isDeclared(s)) continue;
     const was = JSON.stringify(s.checklist.map((i) => [i.key, i.state]));
     applyTariff(st, s);
@@ -1129,9 +1136,9 @@ const canon = (x: unknown) => JSON.stringify(x, (_k, v) => (v && typeof v === "o
  * Sila's checks on every live file run again, as the rules read now: after a release changes a rule or how it is worded,
  * a file nobody has touched since shows what the rules say today. Returns how many files changed.
  */
-export function recheckFiles(st: State, _a: Actor): number {
+export function recheckFiles(st: State, _a: Actor, ids?: string[]): number {
   let n = 0;
-  for (const s of st.shipments) {
+  for (const s of onPage(st, ids)) {
     if (isDone(s)) continue;
     const was = JSON.parse(JSON.stringify({ checks: s.checks, checklist: s.checklist })) as Pick<Shipment, "checks" | "checklist">;
     // only the checks: a restart never asks anyone for anything or e-mails anyone (whoever's turn it is acts)
@@ -8348,13 +8355,13 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
  * importer and broker, and its checks run again. Sila's core runs it over every file with the act; the server over a page
  * of files at a time after the act is recorded (ops/pages.ts), so the reviewer's act answers at once (audit t8-02).
  */
-export function measureReaches(st: State, _a: Actor | null, _ids: string[] | undefined, measures: string[]) {
+export function measureReaches(st: State, _a: Actor | null, ids: string[] | undefined, measures: string[]) {
   const made = (st.measures ?? []).filter((m) => measures.includes(m.id) && !m.lifted);
   if (!made.length) return;
   const by = measureBody(st, made[0]), o = st.orgs[made[0].org], ref = made[0].ref;
   // (its countries, where each of its measures names one; none, every origin)
   const countries = made.every((m) => !!m.country) ? [...new Set(made.map((m) => m.country!))] : [];
-  for (const s of filesUnder(st, [...new Set(made.map((m) => m.hs))], countries)) {
+  for (const s of filesUnder(st, [...new Set(made.map((m) => m.hs))], countries).filter((x) => !ids || ids.includes(x.id))) {
     const hit = measuresFor(st, s).filter((m) => made.some((x) => x.id === m.id));
     if (!hit.length) continue;
     const what = { en: hit.map((m) => measureText(st, m).en).join(" "), ar: hit.map((m) => measureText(st, m).ar).join(" ") };
@@ -8369,12 +8376,12 @@ export function measureReaches(st: State, _a: Actor | null, _ids: string[] | und
  * reaches hears of it, on its history and to its importer and broker; every one is checked again. As measureReaches: all
  * files in the core, a page at a time on the server.
  */
-export function liftReaches(st: State, _a: Actor | null, _ids: string[] | undefined, lifted: string[], keptIds: string[], ref: string, bodyId: string) {
+export function liftReaches(st: State, _a: Actor | null, ids: string[] | undefined, lifted: string[], keptIds: string[], ref: string, bodyId: string) {
   const ms = (st.measures ?? []).filter((m) => lifted.includes(m.id));
   if (!ms.length) return;
   const short = st.orgs[bodyId]?.short ?? b(bodyId, bodyId), refs = [...new Set(ms.map((m) => m.ref))];
   const what = renderBi(msg("act.measureLifted", { body: { org: bodyId, named: bodyId }, ref: { code: ref }, codes: { list: refs.map((x) => ({ code: x })), join: "bare" } }), { st });
-  for (const s of st.shipments.filter((x) => ms.some((m) => measureCovers(st, x, m)))) {
+  for (const s of onPage(st, ids).filter((x) => ms.some((m) => measureCovers(st, x, m)))) {
     const still = measuresFor(st, s).some((m) => keptIds.includes(m.id));
     if (!still && !isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tell(st, "measure.lifted", { s, kind: measureKind(ms), body: short, ref, what }); }
     recheck(st, s);
@@ -8409,11 +8416,11 @@ export function withdrawMeasure(st: State, a: Actor, c: { body: string; ref: str
  * A measure withdrawn as entered in error, reaching the open files loaded it was on: on each file's history, to its
  * importer and broker, and its checks run again; on the server a page of files at a time after the act (ops/pages.ts).
  */
-export function withdrawReaches(st: State, _a: Actor | null, _ids: string[] | undefined, scope: { hs: string; country?: string; exporter?: string }[], bodyId: string, ref: string, why: string) {
+export function withdrawReaches(st: State, _a: Actor | null, ids: string[] | undefined, scope: { hs: string; country?: string; exporter?: string }[], bodyId: string, ref: string, why: string) {
   if (!scope.length) return;
   const short = st.orgs[bodyId]?.short ?? b(bodyId, bodyId), sila = { ...(st.orgs[OPERATOR]?.short ?? short), org: OPERATOR };
   const what = renderBi(msg("act.measureWithdrawn", { body: { org: bodyId, named: bodyId }, ref: { code: ref }, why: { code: why } }), { st });
-  for (const s of st.shipments.filter((x) => scope.some((m) => measureCovers(st, x, m as Measure)))) {
+  for (const s of onPage(st, ids).filter((x) => scope.some((m) => measureCovers(st, x, m as Measure)))) {
     if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, sila, "gov"); tell(st, "measure.withdrawn", { s, body: short, ref, what }); }
     recheck(st, s);
   }
