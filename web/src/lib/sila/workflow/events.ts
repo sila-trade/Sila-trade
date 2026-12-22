@@ -659,7 +659,8 @@ export const EVENTS = {
   "verification.decided": (_st: unknown, x: { org: string; approve: boolean; profile?: string; note: string }): EventNotice[] =>
     [{ to: x.org, title: msg("notice.settled.title", { ok: { key: x.approve ? "yes" : "no" } }),
       body: x.approve ? msg("notice.settled.body", { as: { key: x.profile === "exporter" || x.profile === "importer" ? x.profile : "other" } }) : x.note ? { en: x.note, ar: x.note } : msg("notice.settled.note"),
-      href: (ws: Ws) => (ws === "broker" ? "/broker/team/" : x.profile === "importer" ? "/trade/" : "/trade/settings/"), mail: "verification" }],
+      // (refused, it corrects its papers: their page holds the reviewer's reason and the paper to replace on its line)
+      href: (ws: Ws) => (!x.approve ? `/${ws === "broker" ? "broker" : "trade"}/papers/` : ws === "broker" ? "/broker/team/" : x.profile === "importer" ? "/trade/" : "/trade/settings/"), mail: "verification" }],
   /** A company closed its own account: the company it worked with under an appointment hears it ended, with the
    * declarations approved and still to file between them (OD-18). */
   "company.closed": (_st: unknown, x: { org: string; to: string; waiting: string[] }): EventNotice[] =>
