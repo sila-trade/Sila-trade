@@ -4,7 +4,7 @@ Encode the hero film's web reels from the seamless-loop frames that brand/blende
 (brand/renders/<job>-work/loop/0001.png ...), the way ameen-ae.com ships its film: one H.264 file that every
 browser plays, an AV1 file for devices that decode it smoothly, and a poster for first paint.
 
-  - H.264 High, CRF 18 (REEL_CRF), 24 fps, a keyframe every 2 s, +faststart (the index sits at the front, so playback starts
+  - H.264 High, CRF 20 (REEL_CRF), 24 fps, a keyframe every 2 s, +faststart (the index sits at the front, so playback starts
     while the file is still downloading instead of after it)
   - AV1 (libaom), same frames, about half the size
   - poster: the first frame as JPEG
@@ -18,11 +18,12 @@ Needs ffmpeg: either on PATH or from the imageio-ffmpeg package (pip install ima
 """
 import os, shutil, subprocess, sys
 
-# Quality (the owner, 21 December: the band's film "has to be stunning quality"): H.264 at CRF 18 and AV1 at CRF 26 by
-# default, each overridable (REEL_CRF, REEL_AV1_CRF). The H.264 level follows the frame size: 4.1 holds 8,192 macroblocks
+# Quality (the owner, 21 and 22 December: the band's film "has to be stunning quality", "at least decent max which keeps
+# it light"): AV1 at CRF 22, which most browsers load (about 2-3 MB for the band's 10 s at 2560 x 1152), and H.264 at CRF 20
+# for the rest (CRF 18 was 6.2 MB for no visible gain), each overridable (REEL_CRF, REEL_AV1_CRF). The H.264 level follows the frame size: 4.1 holds 8,192 macroblocks
 # a frame (1920 x 1080), a wider cut needs 5.1.
-CRF = os.environ.get("REEL_CRF", "18")
-AV1_CRF = os.environ.get("REEL_AV1_CRF", "26")
+CRF = os.environ.get("REEL_CRF", "20")
+AV1_CRF = os.environ.get("REEL_AV1_CRF", "22")
 
 def ffmpeg():
     exe = shutil.which("ffmpeg")
