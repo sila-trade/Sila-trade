@@ -234,7 +234,14 @@ function once<T>(list: string[], k: string, make: () => T): T {
   return r;
 }
 /** A name as it stands in a text, never as the start of a longer word ("Document" in "Documents"). */
-const wordEnd = (n: string) => new RegExp(`${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}\\p{M}])`, "gu");
+// (made when a sentence holds the name, and kept: a Unicode pattern takes long to make, and a file of 3,000 goods lines
+// made 12,000 of them for its page, most never used; audit t8-05)
+const ends = new Map<string, RegExp>();
+const wordEnd = (n: string) => {
+  let re = ends.get(n);
+  if (!re) { if (ends.size >= 50000) ends.clear(); re = new RegExp(`${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}\\p{M}])`, "gu"); ends.set(n, re); }
+  return re;
+};
 /** A list's number by what it holds, worked out once for each list (the same names in a new list, the same number). */
 const listIds = new WeakMap<string[], number>(), contentIds = new Map<string, number>();
 let lastListId = 0;
@@ -273,21 +280,45 @@ function wordsOfNow(x: string, names: string[], things: string[]): string[] {
   // sentence holds swapped, in the list's order: D465)
   // (a name only where it ends a word: the document "مستند" is never inside "المستندات", the documents in general, nor
   // "Document" inside "Documents"; run 355, D469)
-  for (const [n, id, re] of once(things, "marks", () => {
+  for (const [n, id] of holding(once(things, "marks", () => {
     const ids = new Map<string, number>(), key = (n: string) => n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-    return [...new Set(things.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length).map((n): [string, number, RegExp] => {
+    return [...new Set(things.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length).map((n): [string, number] => {
       if (!ids.has(key(n))) ids.set(key(n), ids.size);
-      return [n, ids.get(key(n))!, wordEnd(n)];
+      return [n, ids.get(key(n))!];
     });
-  })) if (t.includes(n)) t = t.replace(re, `\u0001${id}\u0001`);
-  for (const [n, re] of once(names, "longest", () => [...new Set(names.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length).map((n): [string, RegExp] => [n, wordEnd(n)])))
-    if (t.includes(n)) t = t.replace(re, "\u0002");
+  }), t)) if (t.includes(n)) t = t.replace(wordEnd(n), `\u0001${id}\u0001`);
+  for (const [n] of holding(once(names, "longest", () => [...new Set(names.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length).map((n): [string] => [n])), t))
+    if (t.includes(n)) t = t.replace(wordEnd(n), "\u0002");
   t = t.replace(/\u0001(\d+)\u0001/g, " thing$1 ").replace(/\u0002/g, " co ");
   // (Arabic marks, the shadda and the vowels, belong to their word: "قُدّمت" is one word, never three)
   const all = t.toLowerCase().replace(/\p{M}/gu, "").replace(/['’]s\b/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean)
     .map((w) => (w === "the" || w === "seller" || w === "buyer" || w === "importer" || w === "supplier" ? "co" : w));
   // (what the sentence says: its words that carry something, each once; numbers and dates aside)
   return [...new Set(all.filter((w) => !LIGHT.has(w) && !/^\d+$/.test(w) && !/^sf$/.test(w)))];
+}
+/**
+ * The entries of a list (each a name first) that a text may hold, in the list's own order: those whose first two
+ * characters are somewhere in it. Every other entry can't be in the text, so swapping only these gives the same text as
+ * swapping them all; a page of a file of 3,000 goods lines looked for 12,000 names in each of its sentences (audit t8-05).
+ */
+const prefixes = new WeakMap<object, Map<string, number[]>>();
+function holding<T extends [string, ...unknown[]]>(list: T[], text: string): T[] {
+  if (list.length < 64) return list;
+  let by = prefixes.get(list);
+  if (!by) {
+    by = new Map();
+    list.forEach(([n], i) => { const k = n.slice(0, 2); let at = by!.get(k); if (!at) by!.set(k, (at = [])); at.push(i); });
+    prefixes.set(list, by);
+  }
+  const hit: number[] = [], seen = new Set<string>();
+  for (let i = 0; i + 1 < text.length; i++) {
+    const k = text.slice(i, i + 2);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const at = by.get(k);
+    if (at) for (const x of at) hit.push(x);
+  }
+  return hit.sort((a, b) => a - b).map((i) => list[i]);
 }
 /** Two sentences that say the same: the shorter's words, four in five of them at least, in the longer. */
 function alike(x: string[], y: string[]): boolean {
