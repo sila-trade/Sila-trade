@@ -519,7 +519,9 @@ const ASKED = {
  * needs on demand, the notes said on it, and the one thing the party may do on it, or why it may not. The screen draws
  * the row and decides nothing.
  */
-export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: ChecklistItem, now: number, rowLine: (it: ChecklistItem) => Bi | undefined) {
+// (`led`: the document the page's lead asks for now, with its own button there: its row says where it stands and offers
+// no second button for the one act; FL-07, a supplier's link offered "Submit" and, just under it, "Upload")
+export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: ChecklistItem, now: number, rowLine: (it: ChecklistItem) => Bi | undefined, led?: string) {
   const o = st.orgs[org], bank = o?.kind === "bank", open = isOpen(it);
   const rule = st.rules.find((r) => r.id === it.rule), sheet = sheetOn(st, s, it.type);
   // a document in that customs or an agency asked for again, amended or replaced: its new row carries the status
@@ -536,6 +538,7 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
     isBill(it.type) && open && (issuesEbl || amendsBl) ? { kind: "bill" as const }
     : open && refused ? { kind: "refused" as const, line: refused.reason }
     : handed ? { kind: "handed" as const, line: handedRowWords(st, handed.to) }
+    : open && it.key === led ? { kind: "led" as const }
     : open ? { kind: "send" as const, label: sentBack(it) ? ASKED.correction : ASKED.upload, primary: !usually, usually, declineCredit: it.type === "LC" && bank }
     // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
     : it.type === "LC" && bank && it.owner === org && !bankSettledAt(s) ? { kind: "amend" as const, label: ASKED.amendment, primary: !!amendmentAsked(it) }

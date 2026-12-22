@@ -210,7 +210,6 @@ export const BROKER_DESK_UI = {
   // (approved by the licensed broker, not yet filed in the customs system; declared once filed: audit SCR-005, PS-03)
   approved: b("approved", "معتمدة"),
   declared: b("declared", "قُدّم البيان"),
-  desk: b("Desk", "المكتب"),
   done: b("Done", "تم"),
   due: b("Due", "المستحق"),
   inviteAClient: b("Invite a client", "ادعوا عميلاً"),

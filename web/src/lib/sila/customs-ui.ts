@@ -145,7 +145,6 @@ export const POST_UI = {
   notice: b("Notice", "الإشعار المسبق"),
   overview: b("Overview", "نظرة عامة"),
   postSettings: b("Post settings", "إعدادات المركز"),
-  rulesAtThisPost: b("Rules at this post", "القواعد في هذا المركز"),
 } as const;
 
 export const CUSTOMS_QUESTIONS_UI = {

@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+// (the page is titled as the menu names it: "الرئيسية", never the "Office" section's word, FC-26)
+import { SHELL_NAV_UI } from "@/lib/sila/shell-ui";
 import { useState } from "react";
 import { ChevronRight, FilePlus2, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -60,7 +62,7 @@ export default function Desk() {
 
   return (
     <>
-      <PageHeader title={say(BROKER_DESK_UI.desk)} 
+      <PageHeader title={say(SHELL_NAV_UI.brokerDesk)} 
         // (a client on Sila is invited and appoints the broker there; one that authorized it outside Sila is recorded, and
         // the broker opens and runs its files: the owner, 17 December)
         actions={invitesClients(me.st, me.actor) || recordsClients(me.st, me.actor) ? <>
@@ -77,7 +79,7 @@ export default function Desk() {
         <div className="min-w-0 space-y-6">
           {needs && <NeedsYou me={me} block={needs} />}
           <div className="xl:hidden">
-            <TabBar label={say(BROKER_DESK_UI.desk)} value={view} onChange={setView} items={[
+            <TabBar label={say(SHELL_NAV_UI.brokerDesk)} value={view} onChange={setView} items={[
               { value: "clients", label: say(BROKER_DESK_UI.clients), count: clients.length },
               { value: "arriving", label: say(BROKER_DESK_UI.arriving), count: live.length || undefined },
               { value: "due", label: say(BROKER_DESK_UI.due), count: dueCount || undefined },

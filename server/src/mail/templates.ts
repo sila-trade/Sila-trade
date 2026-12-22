@@ -34,6 +34,11 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** A person's name in each half of an e-mail: the Arabic one where they gave it (audit t1-07, t8-16); a name kept as one
  * string (a mail queued before names went in both languages) reads the same in both. */
 const nameIn = (name: string | Bi): Bi => (typeof name === "string" ? b(name, name) : b(name.en, name.ar.trim() || name.en));
+/** A company "on Sila", unless the company is Sila itself: "Layla Al-Sabah added you to Sila on Sila" to a new member of
+ * Sila's team (simulation SIM-S3-001). */
+const SILA = b("Sila", "صلة");
+const isSila = (o: Bi) => o.en.trim() === SILA.en || o.ar.trim() === SILA.ar;
+const onSila = (o: Bi): Bi => (isSila(o) ? SILA : b(`${o.en} on Sila`, `${o.ar} في صلة`));
 const NOT_YOU = b("If you didn't ask for this, you can ignore this e-mail.", "إن لم تطلبوا ذلك فتجاهلوا هذه الرسالة.");
 
 export const TEMPLATES = {
@@ -47,7 +52,7 @@ export const TEMPLATES = {
       ? b("Your Sila account is back on this address, and every session was signed out. Set a new password now: whoever changed your address may know the old one. The link works for one hour, once.", "عاد حسابكم في صلة إلى هذا العنوان، وانتهت كل الجلسات. عيّنوا كلمة مرور جديدة الآن، فقد يعرف كلمة المرور القديمة من غيّر عنوانكم. الرابط صالح لساعة واحدة ولمرة واحدة.")
       : b("Someone asked to reset the password for this Sila account. The link works for one hour, once.", "طُلب إعادة تعيين كلمة المرور لهذا الحساب في صلة. الرابط صالح لساعة واحدة ولمرة واحدة.")],
     { url: d.url, label: b("Set a new password", "عيّنوا كلمة المرور") }, d.back ? undefined : NOT_YOU),
-  invite: (d: { url: string; org: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} added you to ${d.org.en} on Sila`, `أُضفتم إلى ${d.org.ar} في صلة، بدعوة من ${d.by.ar}`),
+  invite: (d: { url: string; org: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} added you to ${onSila(d.org).en}`, `أُضفتم إلى ${onSila(d.org).ar}، بدعوة من ${d.by.ar}`),
     [b("Set your password to start. The link works for 7 days.", "عيّنوا كلمة المرور للبدء. الرابط صالح لمدة 7 أيام.")],
     { url: d.url, label: b("Accept and set a password", "اقبلوا وعيّنوا كلمة المرور") }, NOT_YOU),
   // (to any company that registers from its request link, a supplier, a line, an agent or a forwarder alike: the
@@ -56,7 +61,7 @@ export const TEMPLATES = {
     [b("Someone asked for a Sila account for your company from one of its request links. Open the link to set your password, and every shipment you are asked to work on in Sila then comes to one place. The link works for 7 days.", "طلب أحدهم حساباً لشركتكم في صلة من أحد روابط طلباتها. افتحوا الرابط لتعيين كلمة المرور، فتصلكم بعدها في مكان واحد كل شحنة يُطلب منكم العمل عليها في صلة. الرابط صالح لمدة 7 أيام.")],
     { url: d.url, label: b("Set up the account", "أعدّوا الحساب") }, NOT_YOU),
   // someone asking to join customs from a colleague's link: their address confirmed before a head sees the ask
-  joinConfirm: (d: { url: string; org: Bi }, lang: "en" | "ar") => render(lang, b(`Confirm your request to join ${d.org.en} on Sila`, `أكّدوا طلب الانضمام إلى ${d.org.ar} في صلة`),
+  joinConfirm: (d: { url: string; org: Bi }, lang: "en" | "ar") => render(lang, b(`Confirm your request to join ${onSila(d.org).en}`, `أكّدوا طلب الانضمام إلى ${onSila(d.org).ar}`),
     [b(`Open the link to confirm this address. Your request then goes to a head at ${d.org.en}, who approves or refuses it. If it is approved, Sila e-mails you to set your sign-in. The link works for 24 hours.`,
       `افتحوا الرابط لتأكيد هذا العنوان. يصل طلبكم بعدها إلى رئيس في ${d.org.ar}، فيوافق عليه أو يرفضه؛ وإن وافق تراسلكم صلة لإعداد دخولكم. الرابط صالح لمدة 24 ساعة.`)],
     { url: d.url, label: b("Confirm and send the request", "أكّدوا وأرسلوا الطلب") }, NOT_YOU),

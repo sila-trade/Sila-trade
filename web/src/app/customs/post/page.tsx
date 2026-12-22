@@ -1,5 +1,4 @@
 "use client";
-import { ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
 import { postOf } from "@/components/sila/customs";
@@ -49,18 +48,7 @@ export default function PostSettings() {
               <p className="mt-2 text-[12.5px] text-muted">{say(page.notice)}</p>
             </div>
           </Card>
-          <Card>
-            <CardHeader title={say(POST_UI.rulesAtThisPost)} count={page.data.rules} />
-            <ul className="divide-y divide-line">
-              {page.layers.map((l) => (
-                <li key={l.data.layer}><button onClick={() => go(l.data.layer)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
-                  <span className="min-w-0 flex-1 text-[13.5px] font-semibold">{L(l.title)}</span>
-                  <span className="text-[12.5px] tabular-nums text-muted">{l.count}</span>
-                  <ChevronRight className="size-4 text-faint rtl:-scale-x-100" />
-                </button></li>
-              ))}
-            </ul>
-          </Card>
+          {/* (each layer of rules with its count is a tab above: never listed twice, SIM-S3-005) */}
         </div>
       ) : page.layers.filter((l) => l.data.layer === shown).map((l) => {
         return (

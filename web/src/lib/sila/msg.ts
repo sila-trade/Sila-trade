@@ -3,7 +3,7 @@ import { type Bi, type Lang, arFem, listIn, lowerFirst, owns, tidy } from "../i1
 import { COUNTRY, customsAt, docNamed, docOn, type OnFile, POSTS } from "./catalog";
 import { HOME } from "./home";
 import { bodyName, bodyShort, type BodyId } from "./law";
-import { type Carried, modeTerms, type TermKey } from "./mode-words";
+import { type Carried, modeTerms, ROLE_WORDS_AR, type TermKey } from "./mode-words";
 import { partAr } from "./parties";
 import { tariffNamed } from "./tariff";
 import { formatMessage, type MsgArg } from "./msg-format";
@@ -141,8 +141,16 @@ export function render(m: Msg, lang: Lang, ctx: MsgCtx = {}, start = true): stri
     v.length <= 2 ? v : `${v[0]}\uE002${inside.push(v.slice(1, -1)) - 1}\uE003${v[v.length - 1]}`);
   const out = masked.replace(/ {2,}/g, " ").replace(/ ([,;:.،؛])(?![\d.])/g, "$1").trim().replace(/\uE002(\d+)\uE003/g, (_, i: string) => inside[Number(i)]);
   // (a value that ends on a stop before the message's own reads one stop, in either language: "before the goods ship.")
-  return lang === "en" ? (start ? capital(tidy(out)) : tidy(out)) : tidy(out);
+  return lang === "en" ? (start ? capital(tidy(out)) : tidy(out)) : once(tidy(out));
 }
+/**
+ * An Arabic sentence says a party's role once: a template that writes "قبل المورد {sup}" and a name given with its role
+ * read "قبل المورد المورد …" in a supplier's e-mail (audit FC-11). Every role word an org value can carry (partAr), said
+ * twice in a row, reads once.
+ */
+const ROLE_TWICE = new RegExp(`(^|[\\s(«"])(${["المستورد", "المورد", "المخلّص", "وكيل الشحن", "البنك", "الناقل", "الطرف", ...ROLE_WORDS_AR]
+  .sort((x, y) => y.length - x.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}) \\2(?=[\\s،؛.:)»"]|$)`, "g");
+const once = (x: string) => x.replace(ROLE_TWICE, "$1$2");
 /**
  * A message in the language a word module's `tx` picks, as a part of the sentence it builds: its words as the
  * catalogue writes them, nothing trimmed or put in capitals (the module joins and tidies its own sentence). The bridge

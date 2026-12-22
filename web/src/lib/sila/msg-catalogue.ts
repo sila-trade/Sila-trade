@@ -2345,6 +2345,7 @@ export const MESSAGES = {
   "orgWords.top.3": { en: "{importer} has appointed you as its customs broker. Register your brokerage: the appointment waits for your answer in Sila.", ar: "فوّضكم المستورد {importer} مخلّصاً جمركياً له. سجّلوا مكتبكم، وينتظر التفويض ردّكم في صلة.", p: { importer: "text" } },
   "orgWords.top.4": { en: "{importer} invited you to Sila as its customs broker. Register your brokerage. {importer} then signs your appointment.", ar: "دعاكم المستورد {importer} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم، ثم يوقّع المستورد تفويضكم.", p: { importer: "text" } },
   "orgWords.top.5": { en: "Sila sent a link to {email}. Open it to confirm the address and sign in. Then you add these papers, which finish registering:", ar: "أرسلت صلة رابطاً إلى {email}. افتحوه لتأكيد العنوان وتسجيل الدخول، ثم أضيفوا هذه الأوراق لإكمال التسجيل:", p: { email: "code" } },
+  "orgWords.top.joinSila": { en: "Join Sila's team", ar: "انضمّوا إلى فريق صلة" },
   "orgWords.top.7": { en: "Join {same} on Sila", ar: "انضمّوا إلى {same} في صلة", p: { same: "text" } },
   "orgWords.top.8": { en: "{email} already has a Sila account: accept to add this company to it.", ar: "لدى {email} حساب في صلة: اقبلوا لإضافة هذه الجهة إليه.", p: { email: "code" } },
   "orgWords.top.9": { en: "Set a password for {email}.", ar: "عيّنوا كلمة مرور لـ{email}.", p: { email: "code" } },

@@ -48,9 +48,7 @@ export default function Papers() {
                     {p.data.soon && p.data.until && <span className="text-[12px] text-warn">{rel(p.data.until, lang)}</span>}
                     <div className="flex gap-2">
                       {!p.data.fileless && <button onClick={() => setView(p.data.doc)} aria-label={say(UI.view)} title={say(UI.view)} className={cx(btn.ghost, "px-2.5 py-1.5")}><Eye className="size-4" /></button>}
-                      {p.data.fileless
-                        ? <button onClick={() => setAdding(p.data.type)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{say(T_PAPERS_UI.upload)}</button>
-                        : <button onClick={() => setAdding(p.data.type)} className={cx(btn.secondary, "px-3 py-1.5")}><RefreshCcw className="size-4" />{say(T_PAPERS_UI.uploadRenewed)}</button>}
+                      <button onClick={() => setAdding(p.data.type)} className={cx(p.data.fileless ? btn.primary : btn.secondary, "px-3 py-1.5")}>{p.data.fileless ? <FileUp className="size-4" /> : <RefreshCcw className="size-4" />}{say(p.act)}</button>
                     </div>
                   </li>
               ))}

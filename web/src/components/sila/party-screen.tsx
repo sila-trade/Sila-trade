@@ -168,6 +168,8 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const collecting = bank && s.payment === "cad" && s.bank === org.id;
   // (its lead step the collection's step in hand: the list leads the page with it, the step said once; file-page.ts)
   const plan = collecting ? planFor(s, me, now, { L, lang, tx }) : undefined;
+  // (the document the lead asks for now, with its button there: its row in the list offers no second one, FL-07)
+  const lead = plan ?? planFor(s, me, now, { L, lang, tx }), ledKey = lead.primary?.kind === "submit" ? lead.primary.key : undefined;
   const stepsLed = !!plan && stepsLead(st, s, org.id, me.actor, plan.step);
   // the page's head, from the rules core (link-words.ts): a bank's page is named for the customer and what it runs for it
   const head = linkHeadWords(st, s, org, { from: req.from, space, now });
@@ -248,7 +250,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       <Card className="mt-6">
         <BlockHeader title={b.title} sub={b.line} action={bank ? undefined : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{L(ASKED_ADD)}</button>} />
         <ul className="divide-y divide-line">
-          {items.map((it) => askedRowCard(st, s, org.id, me.actor, it, now, rowLine)).map((r) => (
+          {items.map((it) => askedRowCard(st, s, org.id, me.actor, it, now, rowLine, ledKey)).map((r) => (
             <li key={r.data.key} id={`item-${r.data.key}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
               <div className="min-w-0 flex-1 basis-64">
                 <div className="flex items-center gap-1 text-[14px] font-semibold">{L(r.name)}<DocHelp type={r.data.type} s={s} /></div>

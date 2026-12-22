@@ -859,6 +859,18 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  // a link on the page to a tab or a card on one (#questions) opens it and scrolls there, also when the address already
+  // ends with it: the browser fires no hashchange then, and the broker's "Answer" did nothing (simulation SIM-S1-013)
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as HTMLElement | null)?.closest?.("a[href^='#']"), h = link?.getAttribute("href")?.slice(1) ?? "", t = tabFrom(h);
+      if (!t) return;
+      setTab(t); setShowHistory(false);
+      requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(h)?.scrollIntoView({ block: "start" })));
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
   // a link to a card on a tab (#credit-check) scrolls to it once its tab shows
   useEffect(() => {
     const h = window.location.hash.slice(1);

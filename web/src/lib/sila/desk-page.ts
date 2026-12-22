@@ -63,7 +63,8 @@ function bankBlocks(me: Me, now: number): PageBlock[] {
   const clients = [...new Set(files.map((f) => clientOf(f.s, org)))]
     .map((c) => ({ c, files: files.filter((f) => clientOf(f.s, org) === c) }))
     .sort((a, z) => z.files.filter((f) => f.step).length - a.files.filter((f) => f.step).length || (st.orgs[a.c]?.short.en ?? "").localeCompare(st.orgs[z.c]?.short.en ?? ""));
-  if (!files.length) return [{ id: "no files", shown: true, title: b("Your files", "ملفاتكم"), line: b("No file names you yet", "لم يُسمّكم أي ملف بعد") }];
+  // (the page's own title says "Your files": the empty state under it says only that none names it yet, FC-04)
+  if (!files.length) return [{ id: "no files", shown: true, line: b("No file names you yet", "لم يُسمّكم أي ملف بعد") }];
   return clients.map(({ c, files }) => {
     const n = files.filter((f) => f.step).length;
     return { id: "a client's files", key: c, shown: true, title: st.orgs[c]?.short, line: n ? toActOn(n) : undefined,

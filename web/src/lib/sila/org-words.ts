@@ -38,7 +38,8 @@ export const papersOnceWords = (kind: string, org: string): Bi => renderBi(msg("
 
 // invitations and links to join
 /** An invitation to a company: join it, add it to an existing account, or set a password. */
-export const joinOrgWords = (org: Bi): Bi => renderBi(msg("orgWords.top.7", { same: { text: org } }));
+// (Sila's own team joins Sila, never "Sila on Sila": simulation SIM-S3-001)
+export const joinOrgWords = (org: Bi): Bi => (org.en.trim() === "Sila" ? renderBi(msg("orgWords.top.joinSila")) : renderBi(msg("orgWords.top.7", { same: { text: org } })));
 export const existingAccountWords = (email: string): Bi => fragment(msg("orgWords.top.8", { email: { code: `${email}` } }));
 export const setPasswordForWords = (email: string): Bi => renderBi(msg("orgWords.top.9", { email: { code: `${email}` } }));
 /** Asking to join from a colleague's link: the link sent to confirm, the addresses it takes, until when it works. */

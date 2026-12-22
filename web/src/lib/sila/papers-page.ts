@@ -7,7 +7,7 @@ import { DOC, papersFor } from "./catalog";
 import { sinceWords } from "./count-words";
 import { kwDays } from "../format";
 import { isHome } from "./home";
-import { verifyingWords } from "./kyb";
+import { turnedDown, verifyingWords } from "./kyb";
 import { paperBasis, paperIssuer } from "./parties";
 import { PERIODS } from "./periods";
 import { awaitsVerification, papersMissing, papersWhy, registersPapers } from "./policy";
@@ -63,6 +63,10 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
         // audit t1-10)
         name: DOC[p.type].name, issuer: (isHome(o.country) ? paperIssuer(p.type) : undefined) ?? (p.issuedBy.en ? p.issuedBy : undefined),
         upload: fileless ? b("Upload the paper itself so Sila can verify it.", "ارفعوا الورقة نفسها لتتحقق منها صلة.") : undefined,
+        // (the row's one act as the page asks it: a corrected copy after the reviewer turned the company down, else the
+        // renewed paper; the page asked "Upload the corrected paper on its row" over a button reading "Upload renewed",
+        // simulation SIM-S1-006)
+        act: fileless ? b("Upload", "ارفعوا") : turnedDown(st, o) ? b("Upload a corrected copy", "ارفعوا النسخة المصحّحة") : b("Upload renewed", "ارفعوا النسخة المجدّدة"),
         status: fileless ? undefined : !p.validUntil ? b("No expiry", "دون انتهاء") : left < 0 ? renderBi(msg("papersPage.expired", { paper: { docType: p.type } }))
           // (each in its paper's gender: السجل التجاري ساري، الرخصة سارية; audit t1-09)
           : renderBi(msg("papersPage.papersPage.1", { paper: { docType: p.type }, validUntil: { date: p.validUntil } })),

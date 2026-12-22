@@ -109,6 +109,9 @@ const ANY: ModeTerms = {
   booked: b("the booking", "تفاصيل الحجز"), terminal: b("the place of arrival", "مكان الوصول"), booking: b("the booking", "الحجز"), carrier: b("the carrier", "الناقل"), youBook: b("the transport you book", "النقل الذي تحجزونه"), clientBooks: b("the transport your client books", "النقل الذي يحجزه عميلكم"), carrierPart: b("the carrier", "الناقل"), name: b("Any transport", "أي وسيلة نقل"), way: b("by any transport", "بأي وسيلة نقل"), freight: b("carriage", "النقل"), transport: b("any transport", "أي وسيلة نقل"), underway: b("On the way", "في الطريق"), handedTo: b("your forwarder", "لوكيل شحنكم"), clientHandedTo: b("your client's forwarder", "لوكيل شحن عميلكم"),
 };
 
+/** Every Arabic word a party's role is said by on a file, whatever its carriage (partAr): the agent's and the carrier's. */
+export const ROLE_WORDS_AR: string[] = [...new Set([...Object.values(TERMS), ANY].flatMap((t) => [t.agent.ar, t.carrierPart.ar]))];
+
 /** How the goods travel, as a route says it: by sea to a GCC port and on by truck under one multimodal bill is "Sea and
  * land", never "Land" alone; the mode at the border, as the declaration states it, stays the file's (name). Manual run
  * 8, M119: the supplier's order read "Land from China to Salmi border". */
