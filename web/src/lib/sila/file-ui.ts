@@ -28,7 +28,6 @@ export const FILE_UI = {
   // (the applicant's amendment request to its bank, signed as its instruction: UCP 600 Art. 10; audit t4-11)
   creditAmendmentRequest: b("Request for amendment of the letter of credit", "طلب تعديل الاعتماد المستندي"),
   issuingBank: b("Issuing bank", "البنك المصدر"),
-  letterOfCredit: b("Letter of credit", "الاعتماد المستندي"),
   amendmentAsked: b("Amendment requested", "التعديل المطلوب"),
   signAndSendToTheBank: b("Sign and send to the bank", "وقّعوا وأرسلوا إلى البنك"),
   askTheBrokerToClear: b("Ask the broker to clear it", "اطلبوا من المخلّص تخليصها"),

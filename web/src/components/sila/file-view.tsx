@@ -1018,7 +1018,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {returning && asking?.kind === "amend" && (
         <SignDrawer open={amendSign} onClose={() => setAmendSign(false)} act={{ name: "askCreditAmendment", subject: s.id }} title={say(FILE_UI.creditAmendmentRequest)}
           fields={[{ label: say(FILE_UI.thisShipment), value: s.id, mono: true }, { label: say(FILE_UI.issuingBank), value: L(me.st.orgs[returning.owner]?.name ?? { en: "", ar: "" }) },
-            { label: say(FILE_UI.letterOfCredit), value: me.st.docs[rowDocId(returning) ?? ""]?.number ?? "", mono: true }, { label: say(FILE_UI.amendmentAsked), value: reason.trim() }]}
+            { label: L(DOC.LC.name), value: me.st.docs[rowDocId(returning) ?? ""]?.number ?? "", mono: true }, { label: say(FILE_UI.amendmentAsked), value: reason.trim() }]}
           confirmLabel={say(FILE_UI.signAndSendToTheBank)}
           onSigned={async () => { const v = reason.trim(); if (await askCreditAmendment(me.actor, s.id, returning.key, { en: v, ar: v })) { setAmendSign(false); setReturnKey(null); setReason(""); } }} />
       )}

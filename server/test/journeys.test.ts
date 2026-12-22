@@ -3708,7 +3708,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (setup.bank === "link") st.orgs.qibla = { ...st.orgs.qibla, member: false };
   // the importer's import licence, on its account, runs out five days before the goods arrive
   if (p === "licence-renewed") for (const x of st.papers.filter((y) => y.org === "gulf" && y.type === "IL")) { x.validUntil = iso(ETA - 5 * DAY); st.docs[x.doc] = { ...st.docs[x.doc], validUntil: x.validUntil }; }
-  const o: Partial<NewShipment> = { currency: "USD", share: setup.share, ...(setup.optional === "opening" ? { asked: st.rules.filter((r) => r.optional).map((r) => r.id) } : {}), ...(setup.release === "auto" ? { autoRelease: true } : {}), ...(setup.dates ? { etd: iso(ETD), eta: iso(ETA) } : {}), ...opening };
+  const o: Partial<NewShipment> = { currency: "USD", share: setup.share, ...(setup.optional === "opening" ? { asked: st.rules.filter((r) => r.optional).map((r) => r.id), insured: true } : {}), ...(setup.release === "auto" ? { autoRelease: true } : {}), ...(setup.dates ? { etd: iso(ETD), eta: iso(ETA) } : {}), ...opening };
   // a supplier new to Sila is named by its e-mail (a maker in Iraq always is)
   if (o.exporter && (setup.supplier === "new" || o.exporter === "basra")) o.exporter = newSupplier(o.from ?? o.country!);
   // the importer's forwarder named at opening, under E and F terms, only where it booked with one already

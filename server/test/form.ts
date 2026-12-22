@@ -137,7 +137,7 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
   }
   if (type === "HEALTH" && !e.verifyRef?.trim() && formRequires(st, s, type, {}).some((r) => r.key === "verifyRef")) e.verifyRef = `HC-${s.id}`;
   // (the premium of the buyer's own insurance, which customs adds to the value: the insurer's figure, a modest one)
-  if (e.premium === undefined && formRequires(st, s, type, {}).some((r) => r.key === "premium")) e.premium = 25;
+  if (e.premium === undefined && formRequires(st, s, type, {}).some((r) => r.key === "premium")) { e.premium = 25; e.currency ??= s.currency; }
   // (and the law's fields on the document itself, as its sender would type them: the maker an invoice names for the
   // Ministry of Health, the seller where it makes its own goods, Resolution 340/2025 Art. 3)
   const seller = s.checklist.find((i) => i.type === type && (part === undefined || i.part === part))?.owner ?? s.exporter;

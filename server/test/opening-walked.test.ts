@@ -18,7 +18,7 @@ const WALKED: Record<string, RegExp> = {
   incoterm: /incoterm: "/, termsCode: /termsCode/, lines: /lines: /, codes: /codes: /, value: /value: /, share: /share: setup\.share/,
   transportRef: /transportRef/, payment: /payment: "lc"/, collection: /collection: "dp"/, billKind: /billKind: "ebl"/, telex: /o\.telex = true/, bulk: /o\.bulk = true/,
   multimodal: /o\.multimodal = true/, credit: /o\.credit = id/, financing: /o\.financing = /, importer: /importer: "gulf"/, awaitingBroker: /o\.awaitingBroker = /,
-  autoRelease: /autoRelease: true/, asked: /asked: st\.rules/, clearance: /o\.clearance = /, invoice: /invoice: "INV-2026-0418"/, freeZone: /freeZone: true/,
+  autoRelease: /autoRelease: true/, asked: /asked: st\.rules/, insured: /insured: true/, clearance: /o\.clearance = /, invoice: /invoice: "INV-2026-0418"/, freeZone: /freeZone: true/,
   others: /o\.others = \[/,
 };
 /** Opening fields no walk sets yet: each is the matrix's to take (ROLLOUT-PLAN.md Phase 4). The list only falls. */
