@@ -39,8 +39,15 @@ export const clientOffSila = (st: Pick<State, "orgs" | "mandates">, org: string)
   !!st.orgs[org] && !st.orgs[org].member && st.orgs[org].kind === "trading" && st.mandates.some((m) => m.importer === org && m.outside && m.state === "active");
 export const inForce = (st: Pick<State, "mandates">, importer: string, broker: string) =>
   st.mandates.some((m) => m.importer === importer && m.broker === broker && m.state === "active");
-/** The file's broker, appointed by its importer and still appointed. */
-export const appointedOn = (st: Pick<State, "mandates">, s: Shipment, org: string) => !!s.broker && org === s.broker && inForce(st, s.importer, org);
+/**
+ * The file's broker of record: appointed by its importer and still appointed, or, on a file it declared, the broker that
+ * declared it whatever its appointment since. The declaration is its act, and the release and customs' questions on it
+ * are its (an appointment that ends authorises nothing new, Common Customs Law Arts. 108 to 110, but undoes nothing
+ * done: actions.ts brokerOff keeps it on declared files). One fact, so what the broker sees and what the importer is
+ * asked to send on agree (audit t3b-03: the importer was asked to send the appointment and the delivery order to a
+ * brokerage whose appointment had ended, on every file it had declared).
+ */
+export const brokerOfRecord = (st: Pick<State, "mandates">, s: Shipment, org: string) => !!s.broker && org === s.broker && (inForce(st, s.importer, org) || isDeclared(s));
 
 /**
  * Released to `org` by the importer (or by the broker, to customs and the agencies). A release into a bank's exchange
@@ -158,17 +165,17 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // a bill of lading prepared in Sila: its shipper checked the draft
   if (s.bl?.doc === id && s.bl.shipper === org) return true;
   // the appointment shares the importer's company papers with its broker
-  if (appointedOn(st, s, org) && (d.type === "MANDATE" || (d.source === "papers" && d.submittedBy === s.importer))) return true;
+  if (brokerOfRecord(st, s, org) && (d.type === "MANDATE" || (d.source === "papers" && d.submittedBy === s.importer))) return true;
   // an agency's release is its decision on the broker's declaration: the broker who filed it and customs, which releases
   // the goods after it, see it as MicroClear shows it to them, without waiting for the importer
-  if (RELEASED_BY[d.type] && RELEASED_BY[d.type] === bodyOf(st.orgs[d.issuer ?? ""]) && (appointedOn(st, s, org) || org === CUSTOMS)) return true;
+  if (RELEASED_BY[d.type] && RELEASED_BY[d.type] === bodyOf(st.orgs[d.issuer ?? ""]) && (brokerOfRecord(st, s, org) || org === CUSTOMS)) return true;
   // the carrier's agent at the arrival port delivers against the bill its principal issued: it reads that bill, its
   // consignee and how it is made out, to know who hands in an original and how (run C9: its lead read "endorsed by it"
   // of a straight bill it couldn't see)
   if (org === s.agent && CARRIAGE_TYPES.includes(d.type)) return true;
   // the shipping agent's arrival notice and delivery order are addressed to the importer and the broker clearing the
   // goods, who pays the charges and collects the order: the broker has them as the agent sends them
-  if (d.type === "DO" && !!s.agent && d.issuer === s.agent && appointedOn(st, s, org)) return true;
+  if (d.type === "DO" && !!s.agent && d.issuer === s.agent && brokerOfRecord(st, s, org)) return true;
   // customs and the agencies see only what they use, whatever was released to them
   return released(s, org, id) && govNeeds(st, s, org, id);
 }
