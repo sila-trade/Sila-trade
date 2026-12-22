@@ -1456,8 +1456,9 @@ export type Rule = {
     bulk?: boolean;
     /** by road under one multimodal bill from origin (true), or under the road consignment note (false); absent, either */
     multimodal?: boolean;
-    /** "gcc": the goods leave from a GCC country other than the one they were made in (already inside the customs union) */
-    from?: "gcc";
+    /** "gcc": the goods leave from a GCC country other than the one they were made in, from its own market (already inside
+     * the customs union); "outside": they don't (from where they were made, or a free zone there, in transit) */
+    from?: "gcc" | "outside";
     /** only while an invoice on the file doesn't state the goods' origin with its exporter's certification */
     invoiceUncertified?: true;
     /** only while no national invoice stands for it (Customs Instruction 58/2015; engine.ts nationalInvoice) */

@@ -172,7 +172,9 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   if (r.when.origin === "gcc" && !GCC.includes(s.origin.country)) return false;
   if (r.when.origin === "non_gcc" && GCC.includes(s.origin.country)) return false;
   // (goods from a free zone there never entered the GCC: they are imports from outside, charged in Kuwait)
-  if (r.when.from === "gcc" && (!(s.origin.from && s.origin.from !== s.origin.country && GCC.includes(s.origin.from)) || s.origin.freeZone)) return false;
+  const fromGccMarket = !!(s.origin.from && s.origin.from !== s.origin.country && GCC.includes(s.origin.from)) && !s.origin.freeZone;
+  if (r.when.from === "gcc" && !fromGccMarket) return false;
+  if (r.when.from === "outside" && fromGccMarket) return false;
   if ((r.when.origin === "arab" || r.when.origin === "other") && originGroup(s.origin.country) !== r.when.origin) return false;
   if (!aboutGoods(r)) return true;
   if (kw) return tariffMatch(r, kw, s).hit;

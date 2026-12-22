@@ -39,6 +39,18 @@ describe("foreign goods by road from another GCC state", () => {
     expect(govUses(st, CUSTOMS)).toContain("ENTRYDECL");
   });
 
+  // Audit t5-04: goods from a GCC seller's own stock (imported into Saudi Arabia before) trucked to Kuwait: the seller
+  // that imported them holds the first point of entry's declaration, never the importer's haulier; the haulier's is only
+  // the transit declaration of goods crossing in transit, or from a free zone there
+  it("asks the GCC seller, not the haulier, for goods from its own market by road; the carrier for goods from a free zone", () => {
+    const road = (more: Record<string, unknown>) => COMMANDS.createShipment(st, imp, { mode: "land", country: "JP", post: "nuwaiseeb", exporter: "najd", currency: "USD", incoterm: "EXW Riyadh",
+      codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", ...more } as never) as string;
+    const stock = road({ from: "SA" });
+    expect(entry(stock)).toMatchObject({ owner: "najd", rule: "M-ENTRY-GCC" });
+    expect(file(stock).checklist.filter((i) => i.type === "ENTRYDECL")).toHaveLength(1);
+    expect(entry(road({ from: "SA", freeZone: true }))).toMatchObject({ rule: "M-ENTRY" });
+  });
+
   it("puts no duty on goods whose first point of entry collected it, and the usual duty on goods in transit", () => {
     const paid = open("nuwaiseeb");
     FORM.submitDocument(st, seller, paid, entry(paid)!.key, pdf(`E-${paid}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true });

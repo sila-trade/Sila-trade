@@ -1625,6 +1625,7 @@ export const MESSAGES = {
   "rule.when.conformity": { en: "on PAI's conformity list", ar: "في قائمة المطابقة لدى الهيئة العامة للصناعة" },
   "rule.when.origin": { en: "{o, select, gcc {GCC origin} other {Non-GCC origin}}", ar: "{o, select, gcc {منشأ خليجي} other {منشأ غير خليجي}}", p: { o: "key" } },
   "rule.when.fromGcc": { en: "Leaving from a GCC country", ar: "مشحونة من دولة خليجية" },
+  "rule.when.notFromGcc": { en: "In transit, or from a free zone", ar: "عابرة، أو من منطقة حرة" },
   "rule.when.goods": { en: "Goods {goods}{known, select, yes {} other { (before the codes are known: {before})}}", ar: "بضائع {goods}{known, select, yes {} other { (قبل معرفة الرموز: {before})}}", p: { goods: "list", known: "key", before: "list" },
     note: "A rule's goods, as the rules page says when it applies (process.ts whenOf): what releases or classes them, then the kind of goods it was written for before the codes are known." },
   "rule.when.every": { en: "Every import", ar: "جميع عمليات الاستيراد" },
