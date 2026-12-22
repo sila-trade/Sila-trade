@@ -14,8 +14,7 @@ import { extrasFor } from "@core/library";
 import { kindOf } from "@core/entry-rules";
 import { askedOnly, importerHand, importerSeat, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, preparable, shippedOn as boardedOn } from "@core/engine";
 import { declStage } from "@core/declared";
-import { fileMeets, REQUIREMENTS } from "@core/regulation";
-import { lineOf, setTariff, tariffLines, tariffNamed, type TariffData } from "@core/tariff";
+import { lineOf, setTariff, tariffNamed, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { correctable, fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
@@ -565,17 +564,13 @@ const TRIPLE_DIMS = { pay: DIMS.pay, carriage: DIMS.carriage, broker: OPENER };
 const OPENER_TURNS = () => MORE_TURNS.flatMap((pace) => ["opens", "alone"].map((broker) => ({ pace, broker }) as Combo)).filter(turnValid);
 const TRIPLES = running !== "triples" ? []
   : (SAMPLE ? firstEach(every(TRIPLE_DIMS).map((c) => ({ ...c, pace: "as-told" })), (c) => c.broker, turnValid, OPENER.length) : [...every(TRIPLE_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid), ...OPENER_TURNS()]).map((c) => complete(USUAL, validCombo, c)!);
-// Goods that bring in every requirement of the registry (regulation/requirements.ts), chosen by set cover over the
-// tariff, each walked pairwise with the carriage, the seller's origin, the payment, every agency on Sila or not, and
-// an arrival before or after 1 January 2027 (the Ministry of Health's nicotine rules apply from then); and files that
-// mix regimes. Goods Kuwait prohibits never open a file; goods of a barred origin open one that can't be declared.
+// Goods whose files take a distinct way through Sila, each walked pairwise with the carriage, the seller's origin, the
+// payment, every agency on Sila or not, and an arrival before or after 1 January 2027 (the Ministry of Health's nicotine
+// rules apply from then): files that mix regimes, each desk's own goods, the bars customs' circulars set, tobacco, and
+// antiquities (their days after arrival). Which goods bring in which requirement is the registry's own table test
+// (requirement-cases.test.ts, one case a requirement), never a walk's. Goods Kuwait prohibits never open a file; goods of
+// a barred origin open one that can't be declared.
 const REGULATED: Record<string, string[]> = {
-  orangutans: ["010611100001"], "pesticide (Rotterdam)": ["380859000000"], methanol: ["290511000000"], "ivory handles": ["821191200000"], bees: ["010641000000"],
-  tobacco: ["240110100000"], "radioactive compounds": ["284443110000"], fireworks: ["360410100000"], HBFC: ["382712000000"], "radio transmitters": ["851771000001"],
-  "car exhausts": ["870892100007"], drones: ["880623200000"], antiques: ["970610000000"], locusts: ["010649000001"], trout: ["030211000000"], "animal guts": ["050400110000"],
-  "ground pepper": ["090422000000"], "frankincense seeds": ["120799300000"], "sowing seed": ["120999000000"], "gas cylinders": ["731100300000"], turkey: ["160231000000"], caviar: ["160431000000"], oranges: ["200830200000"],
-  "pet food": ["230910000000"], sulphur: ["250300000001"], peat: ["270300100001"], "cinema film": ["370610100000"], "printed cards": ["490110100000"], pearls: ["710110000000"],
-  coins: ["711810000000"], fans: ["841451100001"], printers: ["844331000000"], buses: ["870210000000"], "armoured vehicles": ["871000000001"], "clinical waste": ["382530000000"],
   // several regimes on one file: a conformity product, chilled meat and a cosmetic; a food, a chemical and a vehicle; a
   // plant, an animal product and telecoms equipment
   "lamps, beef and lipstick": ["940542000000", "020130000000", "330410000000"], "biscuits, methanol and buses": ["190531000000", "290511000000", "870210000000"],
@@ -585,6 +580,7 @@ const REGULATED: Record<string, string[]> = {
   // each desk's own goods, walked with every desk on Sila: the Ministry of Health's release to the warehouse and its
   // permission to circulate, EPA's release on the licence, PAAF's veterinary quarantine
   medicines: ["300410000001"], "caustic soda": ["281511000000"], "live sheep": ["010410900001"],
+  tobacco: ["240110100000"], antiques: ["970610000000"],
 };
 /** Goods the tariff marks prohibited: live swine, and asbestos (Kuwait's ban on its import) */
 const PROHIBITED: Record<string, string> = { "live swine": "010310000000", asbestos: "252410000000" };
@@ -603,9 +599,6 @@ function regOpening(c: Combo): [Partial<NewShipment>, Setup] {
   return [{ ...PAYS[c.pay as Pay], ...CARRIAGE[c.carriage], post, exporter: x.exporter, country: x.country, from: x.from, incoterm: `${term} ${place}`, codes: REGULATED[c.goods], ...dates },
     { ...SETUP, agencies: c.agencies as Setup["agencies"] }];
 }
-/** what a combination's file reads in the registry's triggers: its goods lines, carriage, origin and arrival day */
-const factsOfCombo = (c: Combo, codes: string[]) => ({ kw: tariffLines(codes.map((hs) => ({ hs }))), facts: { mode: CARRIAGE[c.carriage].mode, origin: SELLERS[c.seller].country,
-  originGroup: SELLERS[c.seller].country === "SA" ? "gcc" as const : ["EG", "IQ"].includes(SELLERS[c.seller].country) ? "arab" as const : "other" as const, on: c.arrival === "2027" ? "2027-01-25" : "2026-10-31" } });
 const on = (part: string) => (part === PART.split(":")[0] ? describe : describe.skip);
 const DAY = 86_400_000, AT = Date.parse("2026-10-01T09:00:00.000Z"), ETD = AT + 10 * DAY, ETA = AT + 30 * DAY;
 const iso = (t: number) => new Date(t).toISOString();
@@ -4066,40 +4059,6 @@ function openFile(pay: Pay, form: Form) {
 const presented = () => { const x = sets()[0]; return !!x?.to && !!x.received && !x.acts?.length; };
 
 on("regulated")("goods bringing in every requirement of the registry, walked", () => {
-  (SHARE === 1 ? it : it.skip)("the walks bring in every requirement: by their goods, origin, carriage and arrival; a prohibited line refused at opening, a barred origin's file", () => {
-    installServerEnv(); loadTariffFile(tariffPath());
-    const walked = [...REG_PAIRS.map((c) => [c, REGULATED[c.goods]] as const), ...[...picked, ...PAIRS].map((c) => [{ ...c, arrival: "2026" }, GOODS[c.goods]] as const)];
-    const hit = new Set(REQUIREMENTS.filter((r) => walked.some(([c, codes]) => { const { kw, facts } = factsOfCombo(c, codes); return !!kw && fileMeets(r.when, kw, facts) === true; })).map((r) => r.id));
-    // (the prohibited lines never open a file: their requirements are met by the refusal; the boycott by the barred origin's walk)
-    for (const code of Object.values(PROHIBITED)) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: code }]), { mode: "sea", origin: "CN", originGroup: "other" }) === true) hit.add(r.id);
-    // (the full bans are refused at opening too: the boycott law, and the UN's goods bans on North Korea)
-    for (const r of REQUIREMENTS) if (r.full && fileMeets(r.when, undefined, { origin: "IL", from: "IL", parties: ["IL"] }) === true) hit.add(r.id);
-    for (const r of REQUIREMENTS) if (r.full && fileMeets(r.when, tariffLines([{ hs: "610910000001" }]), { mode: "sea", origin: "KP", from: "KP", originGroup: "other" }) === true) hit.add(r.id);
-    // (and the UN's arms ban on Iran, refused at opening: full-bans.test.ts)
-    for (const r of REQUIREMENTS) if (r.full && fileMeets(r.when, tariffLines([{ hs: "930200000001" }]), { mode: "sea", origin: "IR", from: "IR", originGroup: "other" }) === true) hit.add(r.id);
-    // (no seller of the walks is in Iran: the UN's nuclear and missile items, a condition on a reactor's parts from there, are
-    // met on their own file, iran-listed.test.ts, final audit FA-04)
-    for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "840140000000" }]), { mode: "sea", origin: "IR", from: "IR", originGroup: "other", parties: ["IR"] }) === true) hit.add(r.id);
-    // (and the UN's bans on trade in Iraqi and Syrian cultural property, named on an antique of either origin)
-    for (const cc of ["IQ", "SY"]) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "970610000000" }]), { mode: "land", origin: cc, from: cc, originGroup: "arab" }) === true) hit.add(r.id);
-    // (no seller of the walks is in Somalia: the UN's ban on Somali charcoal is met on its own file, somali-charcoal.test.ts)
-    for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "440290000001" }]), { mode: "sea", origin: "SO", from: "SO", originGroup: "other" }) === true) hit.add(r.id);
-    // (nor in the Netherlands: the BSE statement on its beef, MOCI 143/2025, is met on its own line)
-    for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "020210000001" }]), { mode: "sea", origin: "NL", from: "NL", originGroup: "other" }) === true) hit.add(r.id);
-    // (nor do they carry scales, a cinema's projectors or spectacles: PAI's calibration release, the Media Law's Art. 50
-    // and MOH's approval are met on their own lines, law-corpus.test.ts, audit AGT-020, AGT-024 and AGT-003)
-    for (const [code, origin] of [["842310000003", "CN"], ["900720000000", "JP"], ["900490100001", "CN"]]) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: code }]), { mode: "sea", origin, from: origin, originGroup: "other" }) === true) hit.add(r.id);
-    // (nor refrigerators or water heaters: PAI's energy-efficiency registration by product group and start day is met on
-    // its own lines, regulation.test.ts, audit AGT-021)
-    for (const code of ["841821000000", "851610100001"]) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: code }]), { mode: "sea", origin: "CN", from: "CN", originGroup: "other", on: "2026-12-09" }) === true) hit.add(r.id);
-    // (nor nicotine pouches: MOH Decision 237/2026's ban on oral nicotine products from 1 January 2027 is met on its own
-    // line, nicotine-pouches.test.ts, final audit FA-16)
-    for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "240491300000" }]), { mode: "air", origin: "SE", from: "SE", originGroup: "other", on: "2027-01-02" }) === true) hit.add(r.id);
-    // (nor soups: the halal certificate for food that may hold meat is asked once the importer answers it at opening, on
-    // its own file, regulation.test.ts; audit t6-15)
-    for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "210410000000" }]), { mode: "sea", origin: "CN", from: "CN", originGroup: "other" }) === true) hit.add(r.id);
-    expect(REQUIREMENTS.filter((r) => !hit.has(r.id)).map((r) => r.id)).toEqual([]);
-  });
   (SHARE === 1 ? it : it.skip)("goods Kuwait prohibits open no file, with the reason", () => {
     for (const [what, code] of Object.entries(PROHIBITED)) {
       expect(() => COMMANDS.createShipment(st, actor("gulf"), { currency: "USD", share: true, mode: "sea", billKind: "paper", post: "shuwaikh", country: "CN", exporter: "ningbo", incoterm: "CIF Shuwaikh", codes: [code], broker: "mirqab" } as NewShipment), what)
