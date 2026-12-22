@@ -67,6 +67,8 @@ export type Need = {
   twinsOf?: string[];
   /** the foreign suppliers Sila verifies (the daily round asks them, and refuses those that gave nothing by the day) */
   kybOrgs?: boolean;
+  /** the companies' papers that run out, with their companies and people: the round tells them ahead (actions.ts papersRound) */
+  papersDue?: boolean;
   /** carriers, banks or brokerages with these e-mail addresses (a party named by e-mail is found, not made twice) */
   partyEmails?: { email: string; kind: "carrier" | "bank" | "broker" }[];
 };
@@ -347,6 +349,10 @@ export class Slice {
     if (onFiles.length) await this.loadFiles([...new Set(onFiles)]);
     if (docRows.length) await this.orgs(docRows.flatMap((r) => { const d = r.data as { issuer?: string; submittedBy?: string; ebl?: { holder?: string; carrier?: string } }; return [d.issuer, d.submittedBy, d.ebl?.holder, d.ebl?.carrier].filter((x): x is string => !!x); }));
     for (const id of need.twinsOf ?? []) await this.twins(id);
+    if (need.papersDue) {
+      const ps = await this.rows("papers", "data->>'validUntil' is not null", []);
+      await this.orgs(ps.map((p) => (p.data as { org: string }).org));
+    }
     if (need.kybOrgs) {
       const kyb = (await this.q.query<{ id: string }>("select id from orgs where data ? 'kyb'")).rows.map((r) => r.id);
       await this.orgs(kyb);

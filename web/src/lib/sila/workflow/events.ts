@@ -656,6 +656,11 @@ export const EVENTS = {
    * declarations approved and still to file between them (OD-18). */
   "company.closed": (_st: unknown, x: { org: string; to: string; waiting: string[] }): EventNotice[] =>
     [{ to: x.to, title: msg("notice.closeCompany.1", { org: { org: x.org } }), body: msg("notice.closeCompany.2", { n: { key: !x.waiting.length ? "none" : x.waiting.length === 1 ? "one" : "other" }, ids: { list: x.waiting.map((id) => ({ code: id })), join: "bare" } }), href: "", mail: "account" }],
+  /** One of a company's papers runs out: its people, ahead and on the day, to renew it (actions.ts papersRound; t8-11). */
+  "paper.runsOut": (st: Pick<State, "orgs">, x: { org: string; type: DocType; until: string; days: number }): EventNotice[] =>
+    [{ to: x.org, title: msg("notice.paperRunsOut.1", { doc: { docType: x.type }, n: { n: x.days }, on: { date: x.until } }),
+      body: msg("notice.paperRunsOut.2", { doc: { docType: x.type } }),
+      href: st.orgs[x.org]?.kind === "broker" ? "/broker/papers/" : st.orgs[x.org]?.kind === "trading" ? "/trade/papers/" : "/", mail: "reminder" }],
   /** Sila removed a company: its people hear why, while they still work there. */
   "company.removed": (_st: unknown, x: { org: string; why: string }): EventNotice[] =>
     [{ to: x.org, title: msg("notice.removeOrg.1"), body: { en: x.why, ar: x.why }, href: "/", mail: "account" }],

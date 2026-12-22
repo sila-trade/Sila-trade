@@ -2535,10 +2535,12 @@ function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", mod
   // (a company Sila adds is named: one given by e-mail alone isn't added, and the command refuses it as it refuses a
   // company that isn't a carrier or a bank; audit HLD-003)
   if (!x.name.trim()) return undefined;
-  // (the same company typed again by its name, not on Sila and in the same country: the one already added, never a second
-  // of the same name; audit t3-18, an agent the importer's earlier file named typed again by its supplier)
-  const key = nameKey(x.name);
-  const same = key ? Object.values(st.orgs).find((o) => o.kind === kind && !o.member && !o.removed && o.country === x.country && nameKey(o.name.en) === key) : undefined;
+  // (the same company typed again by its name, at an address of the same domain, not on Sila and in the same country: the
+  // one already added, never a second of the same name; audit t3-18, an agent the importer's earlier file named typed again
+  // by its supplier. A namesake at another domain is another company, or another bank's branch: never taken for it)
+  const key = nameKey(x.name), domain = (e?: string) => e?.trim().toLowerCase().split("@")[1];
+  const same = key ? Object.values(st.orgs).find((o) => o.kind === kind && !o.member && !o.removed && o.country === x.country && nameKey(o.name.en) === key
+    && !!domain(o.email) && domain(o.email) === domain(x.email)) : undefined;
   if (same) return same.id;
   const id = newOrgId();
   const n = (kind === "bank" ? kwBank(x.name)?.name : undefined) ?? { en: x.name.trim(), ar: x.name.trim() };
@@ -7474,7 +7476,7 @@ export function viewPack(st: State, a: Actor, shipId: string) {
 export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
   // (a round in pages, server ops/round.ts: the companies are asked for their papers once, on the first; each page
   // reminds its own files only, never another loaded beside them, such as one carrying the same document number)
-  if (first) kybRound(st);
+  if (first) { kybRound(st); papersRound(st); }
   const ours = page && new Set(page);
   const files = ours ? st.shipments.filter((s) => ours.has(s.id)) : st.shipments;
   const at = clock(), soon = PERIODS.reminderWindowDays * DAY, again = PERIODS.reminderGapHours * 3_600_000;
@@ -8838,6 +8840,24 @@ function verifiedUnchecked(st: State, o: Org) {
  */
 function kybRound(st: State) {
   for (const o of Object.values(st.orgs)) if (o.kyb) { verifiedUnchecked(st, o); askKyb(st, o); }
+}
+/** The days ahead a company is told one of its papers runs out, and on the day (audit t8-11). */
+const PAPER_TOLD = [60, 30, 7, 0];
+/**
+ * A company's papers running out: its people told 60, 30 and 7 days ahead and on the day, once each for the paper's
+ * validity (a renewed paper starts again). A round that missed a day tells the step it is at, once (audit t8-11: an
+ * import licence and every chamber membership ran out with no word but a row on the desk).
+ */
+function papersRound(st: State) {
+  const today = kwDay(new Date(clock()).toISOString());
+  for (const p of st.papers) {
+    const o = st.orgs[p.org];
+    if (!p.validUntil || !o?.member || o.removed || o.kind === "operator") continue;
+    const left = kwDays(p.validUntil, today), step = PAPER_TOLD.filter((d) => left <= d).at(-1);
+    if (step === undefined || left < -1 || (p.told?.until === p.validUntil && p.told.days <= step)) continue;
+    tell(st, "paper.runsOut", { org: p.org, type: p.type, until: p.validUntil, days: Math.max(left, 0) });
+    p.told = { until: p.validUntil, days: step };
+  }
 }
 
 // ------------------------------------------------------------------ Sila admin

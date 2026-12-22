@@ -575,8 +575,8 @@ export const TYPED = {
   // (with the D/A collections whose accepted draft falls due after the declaration)
   // (in pages of the files' ids, as the round takes them, ops/round.ts: the first page also asks companies for their papers)
   remindDue: spec(t(z.array(id).max(1000).optional(), z.boolean().optional()), (a) => (a[0]
-    ? { filesWhere: [{ where: "id = any($1)", params: [a[0]] }], kybOrgs: a[1] !== false }
-    : { filesWhere: [{ where: REMINDED, params: [] }], kybOrgs: true }), { system: true }),
+    ? { filesWhere: [{ where: "id = any($1)", params: [a[0]] }], kybOrgs: a[1] !== false, papersDue: a[1] !== false }
+    : { filesWhere: [{ where: REMINDED, params: [] }], kybOrgs: true, papersDue: true }), { system: true }),
   sendDigests: spec(t(), () => ({ digests: true }), { system: true }),
   // ---- the regulation watcher (ADR 0016): what it found at a source, and what Sila's reviewer made of it
   regulationChanged: spec(t(z.object({

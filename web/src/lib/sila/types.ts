@@ -1346,7 +1346,9 @@ export type Release = { id: string; at: string; org: string; by: string; to: str
 /** Where a file stands; "declared" once the licensed broker approved the declaration, Sila's last step: archived. */
 export type Stage = "collecting" | "problems" | "held" | "ready" | "declared" | "cancelled";
 
-export type Paper = { org: string; type: DocType; number: string; issuedBy: Bi; validUntil?: string; doc: string };
+export type Paper = { org: string; type: DocType; number: string; issuedBy: Bi; validUntil?: string; doc: string;
+  /** the days ahead its company was last told it runs out (60, 30, 7, 0), for this validity (actions.ts papersRound) */
+  told?: { until: string; days: number } };
 
 /**
  * A customs broker's appointment by an importer: `pending` while the importer invited the brokerage (or the brokerage
