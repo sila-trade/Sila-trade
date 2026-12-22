@@ -65,6 +65,34 @@ describe("when a file reaches customs and the agencies", () => {
     expect(atCustoms(file(id))).toBe(false);
   });
 
+  it("an agency desk in preview hears of a file as it reaches customs, as an acting desk does (the simulation, SIM-S3-018)", () => {
+    resetEnv(); setEnv({ agencyPreview: true }); st = seed(AT);
+    const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
+    send(id, "INV", { currency: "USD", incoterm: "CIF Shuwaikh Port", total: 20000, lines: [line] });
+    send(id, "PL", { lines: [{ ...line, batch: "ES-VGO-2609-041", produced: "2026-09-18", expires: "2028-09-17" }] });
+    const notices = st.notices.length;
+    COMMANDS.setDistribution(st, imp, id, true);
+    expect(atCustoms(file(id))).toBe(true);
+    expect(agencySees(st, seat("pafn"), file(id))).toBe(true);
+    const fresh = st.notices.slice(0, st.notices.length - notices);
+    expect(fresh.filter((n) => n.org === "pafn").map((n) => n.title.en)).toEqual([expect.stringMatching(/^New file for you/)]);
+  });
+
+  it("news of a file someone at the company acted on since leaves the day's e-mail (the owner, 22 December; SIM-S3-019)", () => {
+    setEnv({ now: () => Date.parse(AT) });
+    const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
+    // (news of the file waiting for the importer, not e-mailed on its own)
+    st.notices.unshift({ id: "N-open", ws: "trade", org: "gulf", at: new Date(Date.parse(AT) + 60_000).toISOString(), title: { en: "Open news", ar: "Open news" }, body: { en: id, ar: id }, href: `/trade/shipment/?id=${id}`, read: false });
+    const digest = () => { const n = st.mails.length; COMMANDS.sendDigests(st, { org: "sila", person: "p-mariam" }); return st.mails.slice(0, st.mails.length - n).filter((m) => m.kind === "digest" && m.person === "p-fatima"); };
+    setEnv({ now: () => Date.parse(AT) + 90_000 });
+    const twin = structuredClone(st);
+    expect(digest()[0]?.lines?.some((l) => l.en.startsWith("Open news"))).toBe(true);
+    // the importer acts on the file after it: the e-mail leaves the news out
+    st = twin; setEnv({ now: () => Date.parse(AT) + 120_000 });
+    COMMANDS.setDistribution(st, imp, id, true);
+    expect(digest()[0]?.lines?.some((l) => l.en.startsWith("Open news")) ?? false).toBe(false);
+  });
+
   it("the invoice and packing list sent on reach the post and the food agency at one moment, with one notice each; later documents add none", () => {
     // (agencies on Sila: a later stage, off in the MVP)
     setEnv({ agencies: true, afterFiling: true });

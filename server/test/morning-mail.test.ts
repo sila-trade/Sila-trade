@@ -18,7 +18,7 @@ let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 /** a command as the server runs it: the file it names (or opens) is the person's (server/src/core/execute.ts) */
 const as = <T,>(a: { org: string; person: string }, f: () => T, file?: string) => { const r = f(); noteWork(st, a, [file, r]); return r; };
-const news = (org: string, id: string, title: string) => st.notices.unshift({ id: `N-${title}`, ws: "trade", org, at: new Date(Date.parse(AT) + 60_000).toISOString(), title: { en: title, ar: title }, body: { en: id, ar: id }, href: `/trade/shipment/?id=${id}`, read: false });
+const news = (org: string, id: string, title: string) => st.notices.unshift({ id: `N-${title}`, ws: "trade", org, at: new Date(Date.parse(AT) + 3_600_000).toISOString(), title: { en: title, ar: title }, body: { en: id, ar: id }, href: `/trade/shipment/?id=${id}`, read: false });
 const morning = () => { const n = st.mails.length; COMMANDS.sendDigests(st, { org: "sila", person: "p-mariam" }); return st.mails.slice(0, st.mails.length - n).filter((m) => m.kind === "digest" && m.to === "gulf"); };
 const of = (ms: ReturnType<typeof morning>, person: string) => ms.find((m) => m.person === person);
 

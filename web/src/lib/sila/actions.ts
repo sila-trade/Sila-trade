@@ -19,7 +19,7 @@ import { entryProblem } from "./entry-rules";
 import { chargeFile, fileFee, payerOf, topUp } from "./billing";
 import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState, sideShared } from "./env";
 import { agencyOf, permitsFirst } from "./process";
-import { agencyScope, itemOnSila, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, formRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
+import { agencyScope, itemOnSila, previewDesk, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, formRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsSaid, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, ddSaid, findingKey, notOwnPaper } from "./diligence";
@@ -973,6 +973,9 @@ function reachCustoms(st: State, s: Shipment, docs: Bi[]) {
   // (customs' desk notice, with the documents it was sent: the act table's pre-arrival review is customs' to take or not,
   // and tells no one as it opens, the file reaching the desk after arrival too)
   tell(st, "file.reachedCustoms", { s, docs });
+  // an agency desk in preview, whose goods the file carries, lists it from now as well (agency.ts previewDesk): its people
+  // hear of it as an acting desk does, with the documents customs was sent (the simulation, SIM-S3-018)
+  for (const o of Object.values(st.orgs)) if (o.kind === "agency" && !s.customs.agencies?.includes(o.id) && previewDesk(st, s, o)) tell(st, "file.reachedAgency", { s, agency: o.id, docs });
 }
 
 /**
@@ -6837,8 +6840,11 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   const title = m.title?.trim();
   // (another seat on a company's own team is no one's head: the title it is given, if any)
   const team = o.kind === "trading" || o.kind === "broker";
-  st.people[id] = { ...(desk ?? {}), id, org, name, email: m.email.trim(), invited: now(), admin: true,
-    role: title ? { en: title, ar: title } : team ? b("", "") : o.kind === "customs" ? (m.post ? fragment(msg("people.customsRole", { head: { key: "yes" }, post: { post: m.post } })) : catalogued("actions.t45")) : catalogued("actions.t46"),
+  // (an agency's first person Sila adds heads it, and those after are its officers unless named its head: the
+  // simulation, SIM-S3-018, every agency officer read "Head"; customs' heads, one a post, and others as before)
+  const head = m.admin ?? (o.kind !== "agency" || !Object.values(st.people).some((x) => x.org === org && !x.left && x.id !== id && x.admin));
+  st.people[id] = { ...(desk ?? {}), id, org, name, email: m.email.trim(), invited: now(), ...(head ? { admin: true } : {}),
+    role: title ? { en: title, ar: title } : team ? b("", "") : o.kind === "customs" ? (m.post ? fragment(msg("people.customsRole", { head: { key: "yes" }, post: { post: m.post } })) : catalogued("actions.t45")) : head ? catalogued("actions.t46") : b("", ""),
     post: o.kind === "customs" ? m.post : undefined };
   delete st.people[id].unnamed;
   // the company hears that someone was added to its team other than by its own admins
@@ -7798,7 +7804,11 @@ export function sendDigests(st: State, _a: Actor) {
     const own = (s: Shipment | undefined) => !s || !(ws === "trade" || ws === "broker") || ownFile(st, s, p);
     // (the last three days' news, as the server reads it for the day's e-mail: core/slice.ts digests; older news went in
     // an earlier day's)
-    const fresh = st.notices.filter((n) => n.org === p.org && n.ws === ws && !n.read && !n.mailed && !n.desk && (!p.digestAt || n.at > p.digestAt) && Date.parse(n.at) > day - DIGEST_DAYS * 86_400_000
+    // (news still open: not read, not e-mailed already, and nobody at the company acted on its file since, as the file's
+    // history has it (the owner, 22 December: the e-mail lists what is still open; SIM-S3-019); Sila's application notices
+    // stand for the queue, said below as what waits there now)
+    const dealt = (n: Notice) => { const f = noticeFile(st, n); return !!f && f.events.some((e) => e.by === p.org && e.at > n.at); };
+    const fresh = st.notices.filter((n) => n.org === p.org && n.ws === ws && !n.read && !n.mailed && !n.desk && !dealt(n) && !(ws === "admin" && n.href.startsWith("/admin/verifications/")) && (!p.digestAt || n.at > p.digestAt) && Date.parse(n.at) > day - DIGEST_DAYS * 86_400_000
       && (n.person ? n.person === p.id : own(noticeFile(st, n))) && (!n.post || !p.post || n.post === p.post));
     // (the same news twice, a check run again with the same finding, says it once)
     const said = new Set<string>();
@@ -7825,6 +7835,10 @@ export function sendDigests(st: State, _a: Actor) {
     if (news.length > 12) lines.push(fragment(msg("act.sendDigests.4", { length: { n: news.length - 12 } })));
     // the count says how many things are new, the ones counted in "and N more" too
     let count = news.length;
+    // Sila's reviewers: the applications waiting for a decision now, whatever their notices said (once a day, as what is
+    // due is)
+    if (ws === "admin" && (!p.digestAt || kwDay(p.digestAt) < today)) { const n = st.verifications.filter((v) => v.state === "pending_review" && applicationComplete(st, v)).length;
+      if (n) { lines.unshift(renderBi(msg("act.sendDigests.toReview", { n: { n } }))); count++; } }
     if (ws === "customs" && p.digest) {
       // each post's files arriving within the notice its head set (a post that set none has no such line); an officer
       // at the pre-arrival desk (no post) gets every post's

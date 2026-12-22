@@ -2857,6 +2857,7 @@ export const MESSAGES = {
   "act.sendDigests.2": { en: "Arriving today: {id} · {goods}", ar: "يصل اليوم: {id} · {goods}", p: { id: "code", goods: "text" } },
   "act.sendDigests.3": { en: "and {length} more due", ar: "و{length} أخرى مستحقة", p: { length: "n" } },
   "act.sendDigests.4": { en: "and {length} more", ar: "و{length} أخرى", p: { length: "n" } },
+  "act.sendDigests.toReview": { en: "{n, plural, =0 {No applications} one {1 application} other {# applications}} to review", ar: "{n, plural, zero {لا طلبات} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلباً} other {# طلب}} للمراجعة", p: { n: "n" } },
   "act.sendDigests.5": { en: "What's new for you on Sila ({count})", ar: "الجديد لكم في صلة ({count})", p: { count: "n" } },
   "act.sendDigests.6": { en: "For you today on Sila: {length} due, {count} new", ar: "لكم اليوم في صلة: {length} مستحقة، {count} جديدة", p: { length: "n", count: "n" } },
   "act.sendDigests.7": { en: "For you today on Sila: {length} due", ar: "لكم اليوم في صلة: {length} مستحقة", p: { length: "n" } },

@@ -75,6 +75,11 @@ describe("an agency on Sila", () => {
     expect(govUses(st, paaf)).toEqual(expect.arrayContaining(["INV", "PL", "PHYTO", "PAAF"]));
     const head = COMMANDS.addPersonAt(st, sila, paaf, { name: "Head of quarantine", email: "head@paaf.example" }) as string;
     const officer = { org: paaf, person: head };
+    // the first person Sila adds heads the agency; the next is an officer under the title given (SIM-S3-018)
+    expect(st.people[head]).toMatchObject({ admin: true, role: { en: "Head" } });
+    const next = COMMANDS.addPersonAt(st, sila, paaf, { name: "Quarantine inspector", email: "inspector@paaf.example", title: "Plant quarantine inspector" }) as string;
+    expect(st.people[next].admin).toBeUndefined();
+    expect(st.people[next].role.en).toBe("Plant quarantine inspector");
     // live plants: the file reaches PAAF once they ship; inspected at the point of entry, sampled where it finds cause
     const id = sentIn(["060290009999"]);
     expect(file(id).customs.agencies).toContain(paaf);

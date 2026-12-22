@@ -317,6 +317,16 @@ export class Slice {
         or exists (select 1 from jsonb_array_elements(data->'checklist') i where i->>'state' in ('to_submit', 'needs_correction') and i ? 'dueAt' and (i->>'dueAt')::timestamptz < now() + interval '1 day'))`, []);
       const about = [...new Set(this.st.notices.map((n) => /[?&]id=([^&#]+)/.exec(n.href)?.[1]).filter((x): x is string => !!x).map(decodeURIComponent))];
       if (about.length) await this.loadFiles(about.filter((id) => !this.files.has(id)));
+      // the applications waiting for Sila's reviewers, with what tells a complete one (actions.ts sendDigests: what waits in
+      // the queue now, said in its e-mail; policy.ts applicationComplete)
+      const waiting = await this.rows("verifications", "state = 'pending_review'", []);
+      const orgs = [...new Set(waiting.map((r) => (r.data as { org: string }).org))];
+      if (orgs.length) {
+        await this.orgs(orgs);
+        const papers = await this.rows("papers", "org = any($1)", [orgs]);
+        const docs = papers.map((r) => (r.data as { doc?: string }).doc).filter((d): d is string => !!d && !this.st.docs[d]);
+        if (docs.length) await this.rows("docs", "id = any($1)", [docs]);
+      }
     }
     if (need.messagesTo) await this.rows("messages", "to_org = $1 and from_org = $2 and not (data->>'read')::boolean", [need.messagesTo.to, need.messagesTo.from]);
     if (need.messagesAbout) await this.rows("messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [need.messagesAbout.shipment, need.messagesAbout.org]);
