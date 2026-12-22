@@ -211,6 +211,50 @@ export const ANTI_DUMPING: AntiDumping[] = [
     },
   },
   {
+    // GCC-wide from 1 October 2022 for five years (Gazette 38, items 1 to 3): no Kuwaiti instruction applying it on
+    // customs' list of circulars and instructions as read 21 December 2026 (final audit FA-02)
+    law: "gcc-tsaip-gazette-38",
+    bulletin: "38",
+    goods: b("Lead-acid accumulators of 32 to 225 Ah for starting piston engines, separators included", "مدخرات كهربائية بالرصاص والحامض بما فيها فواصلها، سعة 32 حتى 225 أمبير، من الأنواع المستعملة لإطلاق الحركة للمحركات ذات المكابس"),
+    hs: ["85071000"],
+    only: b("32 to 225 Ah, not on AGM or EFB batteries", "سعة 32 حتى 225 أمبير، ولا يشمل بطاريات AGM وEFB"),
+    from: "2022-10-01", until: "2027-09-30",
+    noInstruction: true,
+    origins: {
+      IN: {
+        named: [
+          ["Amara Raja Batteries Ltd", 8],
+          ["Exide Industries Limited", 28.5],
+          ["Livguard Batteries Pvt Ltd", 22.4],
+        ],
+        others: 41,
+      },
+      TR: { named: [], others: 39 },
+    },
+  },
+  {
+    // GCC-wide from 5 September 2026 for five years (Gazette 58, items 1 to 3); no Kuwaiti instruction applying it on
+    // customs' list as read 21 December 2026 (final audit FA-02)
+    law: "gcc-tsaip-gazette-58",
+    bulletin: "58",
+    goods: b("Non-wired float glass and surface ground or polished glass, in sheets, whether or not having an absorbent, reflecting or non-reflecting layer, not otherwise worked", "زجاج غير مسلح متحصل عليه بالتعويم (فلوت) وزجاج مجلو أو مصقول الوجه أو الوجهين، صفائح، وإن كان ذا طبقة ماصة أو عاكسة أو غير عاكسة، ولكن غير مشغول بطريقة أخرى"),
+    hs: ["70051000", "70052100", "70052900"],
+    only: b("not on low-iron ultra-clear float glass (iron oxide 0.01% or less, light transmittance over 91%)", "لا يشمل الزجاج فائق الشفافية منخفض الحديد (أكسيد الحديد 0.01% أو أقل، ونفاذية الضوء أكثر من 91%)"),
+    from: "2026-09-05", until: "2031-09-04",
+    noInstruction: true,
+    origins: {
+      CN: {
+        named: [
+          ["Yaohua (Qinhuangdao) Glass Co., Ltd.", 6.7],
+          ["CNG (Weihai) Special Glass Co., Ltd.", 8.3],
+        ],
+        others: 14.4,
+        annex: 8.3,
+      },
+      IR: { named: [], others: 56.3 },
+    },
+  },
+  {
     // Kuwait's Instruction 64 of 2025 (issued 29 December 2025; numbered 64/2026 in customs' list), applying the GCC's
     // final measure from 13 January 2026 for five years
     law: "kgac-instr-64-2025",

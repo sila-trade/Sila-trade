@@ -66,6 +66,14 @@ export const MEAT_PRODUCTS = ["1601", "1602"];
  */
 export const HALAL_HS = [...MEAT_HS, "0504", "1501", "1502", "1503", "1506", "151610", "15179011", "160300100", "3503", "2104", "190220"];
 
+/**
+ * Semen for artificial insemination, ova, embryos and hatching eggs: they enter with a certificate of origin and an
+ * attested veterinary certificate, and are sampled for the necessary tests (GCC Veterinary Quarantine Law, Art. 1
+ * "animal products", Art. 16, 17). By their own lines: the rest of 05.11 (horse hair, cochineal, sinews) is not them
+ * (final audit FA-01).
+ */
+export const GERMPLASM = ["040711", "040719", "051110", "051199900002", "051199900003", "051199900004", "051199900005", "051199900006", "051199900007", "051199900008", "051199900009"];
+
 /** Chilled carcasses and cuts, poultry and birds: the veterinary inspection at the border (Resolution 6/2023, Art. 31). */
 export const CHILLED_MEAT = [
   "0201", // bovine meat, fresh or chilled
@@ -209,6 +217,9 @@ export const VEHICLES = ["8702", "8703", "8704", "8705", "87111", "87112", "8711
 export const KUCAS_GROUP_III = ["4011", "8702", "8703", "8704", "8705", "8711"];
 /** Tobacco and nicotine products (chapter 24) and the electronic smoking devices of 8543.40: MOH Decision 237/2026. */
 export const TOBACCO_NICOTINE = ["24", "854340"];
+/** Nicotine pouches and the other nicotine products taken orally or through a mucous membrane, outside the cessation
+ * aids Kuwait's tariff lists apart: MOH Decision 237/2026 bans importing them unless registered as a medicine (Art. 3(1)). */
+export const NICOTINE_ORAL = ["240491300000", "240491990000", "240499900000"];
 /** The 53 lines customs releases only on the Ministry of Health's Occupational Health Department's release through the
  * customs system: raw and manufactured tobacco, water-pipe tobacco, nicotine products, e-cigarettes and their liquids
  * (Customs Instruction 26/2026 of 28 July 2026, its list pp.3–5, replacing the earlier lists; research of 5 December 2026) */

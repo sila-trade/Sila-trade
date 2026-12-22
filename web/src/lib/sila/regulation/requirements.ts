@@ -2,7 +2,7 @@ import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "../law";
 import type { DocType, Goods, Milestone, Mode, RuleOwner } from "../types";
-import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, MEAT_PRODUCTS, KUCAS_GROUP_III, CAR_EXHAUSTS, CINEMA_EQUIPMENT, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, TOBACCO_SEED,
+import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, MEAT_PRODUCTS, KUCAS_GROUP_III, CAR_EXHAUSTS, CINEMA_EQUIPMENT, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, NICOTINE_ORAL, TOBACCO_SEED,
   HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, MOH_OH_RELEASE, TOBACCO_NICOTINE, VEHICLES, DPRK_BANNED, IRAN_ARMS } from "./lists";
 import type { Trigger } from "./trigger";
 
@@ -343,6 +343,10 @@ export const REQUIREMENTS: Requirement[] = [
   R("tobacco-seeds", "moh", { hs: TOBACCO_SEED }, "prohibition", b("Tobacco seeds and seedlings may be imported only for scientific purposes", "يحظر استيراد بذور التبغ وشجيراته إلا للأغراض العلمية"), "before-import", cite("kw-law-15-1995", "1"), "text"),
   R("moh-nicotine", "moh", { all: [{ hs: TOBACCO_NICOTINE }, { from: "2027-01-01" }] }, "registration", b("Every tobacco and nicotine product registered and approved by the Ministry of Health, its maker and supplier disclosing its ingredients, nicotine concentration, country of origin and batch; products of unknown origin, failing the approved specifications or over the approved limits for nicotine, ingredients or emissions may not be imported", "تسجيل جميع منتجات التبغ والنيكوتين واعتمادها من وزارة الصحة، مع إفصاح المصنع والمورد عن مكوناتها وتركيز النيكوتين وبلد المنشأ والتشغيلة؛ ويحظر استيراد مجهول المصدر منها أو غير المطابق للمواصفات المعتمدة أو المتجاوز للحدود المعتمدة للنيكوتين أو المكونات أو الانبعاثات"),
     "before-import", cite("moh-237-2026"), "secondary", { by: "importer" }),
+  // from 1 January 2027 (Art. 11): nicotine pouches and oral or mucosal nicotine products not registered as a medicine may
+  // not be imported (Art. 3(1)); the code can't tell a registered medicine, so a condition, never a block (final audit FA-16)
+  R("moh-nicotine-oral", "moh", { all: [{ hs: NICOTINE_ORAL }, { from: "2027-01-01" }] }, "prohibition", b("Nicotine pouches and oral or mucosal nicotine products not registered as a medicine may not be imported", "يحظر استيراد أكياس النيكوتين ومنتجات النيكوتين الفموية أو المخاطية غير المسجلة كدواء"),
+    "before-import", cite("moh-237-2026", "3"), "secondary", { by: "importer" }),
 
   // ---------------------------------------------------------------- industry and conformity (PAI, KGAC agencies 5, 51, 52, 53)
   release("pai", [5, 51, 52, 53], b("PAI's conformity approval: on a technical inspection report from a PAI-approved body backed by a valid technical evaluation (the exporting-country route), or inspection and testing at the point of entry (the local route)", "موافقة المطابقة من الهيئة العامة للصناعة: على تقرير فحص فني من جهة معتمدة لدى الهيئة يستند إلى تقييم فني ساري (مسار بلد التصدير)، أو الفحص والاختبار في المنفذ (المسار المحلي)"),

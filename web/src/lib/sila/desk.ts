@@ -4,7 +4,7 @@ import { type Cite, cite, citeText, nameWithShort } from "./law";
 import { CARRIAGE_TYPES, DOC } from "./catalog";
 import type { AgencyPath, DocType, Org, Outcome, Shipment } from "./types";
 import { catalogued } from "./catalogued";
-import { MOH_OH_RELEASE } from "./regulation/lists";
+import { GERMPLASM, MOH_OH_RELEASE } from "./regulation/lists";
 import type { Trigger } from "./regulation/trigger";
 
 // Every desk on Sila as data (docs/build/STAGE-B-PLAN.md §2): the six bodies that act on a file before the goods arrive,
@@ -306,7 +306,7 @@ export const PLAN_RULES: Record<string, PlanRule[]> = Object.fromEntries(Object.
 
 /** The posts with a veterinary quarantine, where live animals enter (Decree 151/2015, Art. 5). */
 export const VET_POSTS = ["airport", "salmi", "nuwaiseeb", "abdali", "doha", "shuwaikh"];
-/** Semen, embryos and hatching eggs: sampled on every consignment (GCC veterinary quarantine law, Art. 16). */
-export const GERMPLASM = ["040711", "040719", "051110", "051199"];
+/** Semen, embryos and hatching eggs: sampled on every consignment (GCC veterinary quarantine law, Art. 16): regulation/lists.ts. */
+export { GERMPLASM };
 /** Medical devices, supplies and consumables (Resolution 340/2025, Art. 4 second, Art. 5). */
 export const MEDICAL_DEVICES = ["3005", "3006", "9018", "9019", "9020", "9021", "9022", "9402"];

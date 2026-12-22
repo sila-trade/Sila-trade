@@ -57,4 +57,23 @@ describe("the GCC's anti-dumping duties from its gazette", () => {
     expect(antiDumping("690722000000", "IN", [], day, "CN")).toMatchObject({ rate: 106 });
     expect(antiDumping("690722000000", "IN", [], day, "CN")!.exportedFrom).toBeUndefined();
   });
+
+  it("the GCC's measures Kuwait's customs hasn't instructed, said beside: Indian and Turkish starter batteries (Gazette 38), Chinese and Iranian float glass (Gazette 58) (final audit FA-02)", () => {
+    // Gazette 38 (25 August 2022): 32 to 225 Ah, AGM and EFB excluded, five years from 1 October 2022
+    expect(antiDumping("850710000006", "IN", ["Exide Industries Limited"], day)).toMatchObject({ law: "gcc-tsaip-gazette-38", rate: 28.5, noInstruction: true });
+    expect(antiDumping("850710000006", "IN", ["Amara Raja Batteries Ltd"], day)).toMatchObject({ rate: 8 });
+    expect(antiDumping("850710000006", "IN", ["Livguard Batteries Private Limited"], day)).toMatchObject({ rate: 22.4 });
+    expect(antiDumping("850710000006", "IN", [], day)).toMatchObject({ rate: 41 });
+    expect(antiDumping("850710009999", "TR", [], day)).toMatchObject({ law: "gcc-tsaip-gazette-38", rate: 39, one: true });
+    expect(antiDumping("850710000006", "IN", [], "2022-09-30")).toBeUndefined();
+    expect(antiDumping("850710000006", "IN", [], "2027-10-01")).toBeUndefined();
+    // Gazette 58 (30 July 2026): five years from 5 September 2026, ultra-clear glass excluded
+    expect(antiDumping("700510000000", "CN", ["Yaohua (Qinhuangdao) Glass Co., Ltd."], day)).toMatchObject({ law: "gcc-tsaip-gazette-58", rate: 6.7, noInstruction: true });
+    expect(antiDumping("700521000000", "CN", ["CNG (Weihai) Special Glass Co., Ltd."], day)).toMatchObject({ rate: 8.3 });
+    expect(antiDumping("700529000000", "CN", [], day)).toMatchObject({ rate: 14.4, annex: 8.3 });
+    expect(antiDumping("700529000000", "IR", [], day)).toMatchObject({ rate: 56.3, one: true });
+    expect(antiDumping("700530000000", "CN", [], day)).toBeUndefined();
+    expect(antiDumping("700529000000", "CN", [], "2026-09-04")).toBeUndefined();
+    for (const id of ["gcc-tsaip-gazette-38", "gcc-tsaip-gazette-58"]) expect(INSTRUMENT[id]?.short.en).toBe(`GCC-TSAIP Gazette ${id.slice(-2)}`);
+  });
 });

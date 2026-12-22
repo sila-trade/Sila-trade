@@ -4089,6 +4089,9 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
     // (nor refrigerators or water heaters: PAI's energy-efficiency registration by product group and start day is met on
     // its own lines, regulation.test.ts, audit AGT-021)
     for (const code of ["841821000000", "851610100001"]) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: code }]), { mode: "sea", origin: "CN", from: "CN", originGroup: "other", on: "2026-12-09" }) === true) hit.add(r.id);
+    // (nor nicotine pouches: MOH Decision 237/2026's ban on oral nicotine products from 1 January 2027 is met on its own
+    // line, nicotine-pouches.test.ts, final audit FA-16)
+    for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "240491300000" }]), { mode: "air", origin: "SE", from: "SE", originGroup: "other", on: "2027-01-02" }) === true) hit.add(r.id);
     // (nor soups: the halal certificate for food that may hold meat is asked once the importer answers it at opening, on
     // its own file, regulation.test.ts; audit t6-15)
     for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "210410000000" }]), { mode: "sea", origin: "CN", from: "CN", originGroup: "other" }) === true) hit.add(r.id);
