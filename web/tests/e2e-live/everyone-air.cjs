@@ -126,7 +126,9 @@ let t;
     ok(/'s documentary collection/.test(asked) && /Handle the collection/.test(asked) && !/documents received/.test(asked), `named, the bank is asked on its link to take the collection on; nothing reaches it before (${asked.split("\n").slice(0, 4).join(" / ")})`);
     // (the bank's own reference for the collection, which every bank act carries: audit 4 FD-03)
     await bk.fill("#col-ref", "COL-AIR-0117");
-    await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(1500);
+    await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(400);
+    // (taking the collection on is the bank's decision: signed, audit t4-11)
+    await signHere(bk, "Mona Al-Fadhli", /^Sign and record$/); await bk.waitForTimeout(1100);
     // the seller's documents go for collection with its collection instruction (URC 522 Art. 4), given on its link
     await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
     const terms = sp.locator("#ct-account");
@@ -146,7 +148,8 @@ let t;
     // the originals reach it by courier: it records them received, under its collection number, before it presents
     // them (URC 522 Art. 6)
     await bk.locator("input[id^=or-]").first().fill("BB-IN-1");
-    await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
+    await bk.getByRole("button", { name: /^Record them received$/ }).first().click(); await bk.waitForTimeout(400);
+    await signHere(bk, "Mona Al-Fadhli", /^Sign and record$/);
     await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.received?.ref === "BB-IN-1"));
     await openBankFile();
     // it presents them to the importer by uploading its request for payment, as its own system issues it, with its

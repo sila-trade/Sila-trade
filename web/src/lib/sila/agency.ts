@@ -6,7 +6,7 @@ import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
 import { docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
-import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
+import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, insuresAtChoice, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
 import { KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
 import { meets, type Trigger } from "./regulation/trigger";
 import { agencyOwn } from "./gov";
@@ -696,6 +696,10 @@ export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type:
     // (manual run 5, M62: the invoice signed without it, then read "on an invoice that gives the maker")
     if (moh.length) out.push({ key: "producerName", why: catalogued("agency.t54") });
   }
+  // the premium of insurance the buyer took, where the terms leave the insurance to it: customs adds it to the value,
+  // only to the extent incurred, on objective and quantifiable data (GCC Rules of Implementation, Art. 1 IV.B.1(viii) and
+  // IV.B.2; the owner's decision 19)
+  if ((type === "INSCERT" || type === "INSPOL") && insuresAtChoice(s.incoterm)) out.push({ key: "premium", why: catalogued("agency.premium") });
   // food, by the tariff's numbers for the food authority (Resolution 6/2023 is its), whether or not it works on Sila
   const isFood = (hs: string) => isFoodBy(lineOf(hs)?.agencies ?? []);
   if (!isFoodBy(agenciesOf(st, s))) return out;

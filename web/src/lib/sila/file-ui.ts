@@ -25,6 +25,11 @@ export const FILE_UI = {
   arrivesAt: b("Arrives at", "يصل إلى"),
   askForAnAmendment: b("Ask for an amendment", "اطلبوا تعديلاً"),
   askForIt: b("Ask for it", "اطلبوه"),
+  // (the applicant's amendment request to its bank, signed as its instruction: UCP 600 Art. 10; audit t4-11)
+  creditAmendmentRequest: b("Request for amendment of the letter of credit", "طلب تعديل الاعتماد المستندي"),
+  issuingBank: b("Issuing bank", "البنك المصدر"),
+  amendmentAsked: b("Amendment requested", "التعديل المطلوب"),
+  signAndSendToTheBank: b("Sign and send to the bank", "وقّعوا وأرسلوا إلى البنك"),
   askTheBrokerToClear: b("Ask the broker to clear it", "اطلبوا من المخلّص تخليصها"),
   askedThisShipmentCanWait: b("Asked: this shipment can wait for its answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً"),
   askedThisShipmentGoesTo: b("Asked: this shipment goes to it once it accepts", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله"),

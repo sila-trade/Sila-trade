@@ -16,7 +16,11 @@ import { FINANCING_UI } from "@/lib/sila/bank-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { financingGranted, financingKind, financingOf } from "@/lib/sila/money";
 import { DateField } from "@/components/date-field";
+import { SignDrawer } from "../sign-drawer";
+import { fmtDate } from "@/lib/format";
 import { importerSeat } from "@/lib/sila/engine";
+
+const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
 /**
  * The bank's financing of the goods (types.ts FINANCING): chosen once, as the file opens (the owner, 3 November); the
@@ -26,7 +30,7 @@ import { importerSeat } from "@/lib/sila/engine";
  * (asked afresh) or, under Murabaha, closes the file and opens a new one.
  */
 export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me; className?: string; card?: unknown }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const say = useSay();
   const [letter, setLetter] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -36,6 +40,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
   const [due, setDue] = useState("");
   const [why, setWhy] = useState("");
   const [typed, setSale] = useState<string | null>(null);
+  const [signing, setSigning] = useState(false);
   const f = financingOf(s), bankOrg = s.bank ? me.st.orgs[s.bank] : undefined, fw = (card as ReturnType<typeof financingWords> | undefined) ?? financingWords(me.st, s, me.org.id);
   const bank = L(bankOrg?.short ?? FINANCING_UI.yourBank);
   const isBank = me.org.id === s.bank;
@@ -83,12 +88,12 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             {deciding === "grant" && (isBank || hasLetter) && <div className="flex flex-wrap items-end gap-3">
               <div className="w-48"><label htmlFor="fin-ref" className={label}>{say(FINANCING_UI.bankSReference)}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
               <div className="w-44"><label htmlFor="fin-due" className={label}>{financingKind(s) === "murabaha" ? say(FINANCING_UI.pricePayableByOptional) : say(FINANCING_UI.repaidByOptional)}</label><DateField id="fin-due" value={due} onChange={(v) => setDue(v)} className={field} /></div>
-              <Btn wait={needOf([[!ref.trim(), FINANCING_UI.bankSReference]])} ask onClick={async () => { if (await answerFinancing(me.actor, s.id, true, ref, due || undefined)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</Btn>
+              <Btn wait={needOf([[!ref.trim(), FINANCING_UI.bankSReference]])} onClick={() => setSigning(true)} className={btn.primary}>{say(FINANCING_UI.recordIt)}</Btn>
             </div>}
             {deciding === "decline" && <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1 basis-64"><label htmlFor="fin-why" className={label}>{say(FINANCING_UI.reason)}</label><input id="fin-why" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} className={field} /></div>
               <div className="w-48"><label htmlFor="fin-ref2" className={label}>{say(isBank ? FINANCING_UI.bankSReference : FINANCING_UI.bankSReferenceOptional)}</label><input id="fin-ref2" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <Btn wait={needOf([[!why.trim(), FINANCING_UI.reason], [isBank && !ref.trim(), FINANCING_UI.bankSReference]])} onClick={async () => { if (await answerFinancing(me.actor, s.id, false, ref, undefined, why)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</Btn>
+              <Btn wait={needOf([[!why.trim(), FINANCING_UI.reason], [isBank && !ref.trim(), FINANCING_UI.bankSReference]])} onClick={() => setSigning(true)} className={btn.primary}>{say(FINANCING_UI.recordIt)}</Btn>
             </div>}
           </div>
         )}
@@ -104,6 +109,21 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
           </div>
         )}
       </div>
+      {/* the bank's decision on the financing, or the importer's record of it from the bank's letter: signed (audit t4-11) */}
+      <SignDrawer open={signing && !!deciding} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "answerFinancing", subject: s.id }}
+        title={say(deciding === "grant" ? FINANCING_UI.financingGranted : FINANCING_UI.financingDeclined)}
+        fields={[
+          { label: say(FINANCING_UI.shipment), value: s.id, mono: true },
+          { label: say(FINANCING_UI.financing), value: financingKind(s) ? name(financingKind(s)!) : "" },
+          ...(ref.trim() ? [{ label: say(FINANCING_UI.bankSReference), value: ref.trim(), mono: true }] : []),
+          ...(deciding === "grant" && due ? [{ label: financingKind(s) === "murabaha" ? say(FINANCING_UI.pricePayableBy) : say(FINANCING_UI.repaidBy), value: fmtDate(due, lang) }] : []),
+          ...(deciding === "decline" ? [{ label: say(FINANCING_UI.reason), value: why.trim() }] : []),
+        ]}
+        confirmLabel={say(FINANCING_UI.signAndRecord)}
+        onSigned={async () => {
+          const ok = deciding === "grant" ? await answerFinancing(me.actor, s.id, true, ref, due || undefined) : await answerFinancing(me.actor, s.id, false, ref, undefined, why);
+          if (ok) { setSigning(false); setDeciding(""); }
+        }} />
       {letter && <AddDocument s={s} me={me} open={letter} onClose={() => setLetter(false)} send={{
         type: "FINLETTER", act: "addDocument", title: say(fw.letterTitle),
         fields: [{ label: say(FINANCING_UI.shipment), value: s.id, mono: true }, { label: say(FINANCING_UI.from), value: bank }],

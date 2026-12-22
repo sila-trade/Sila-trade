@@ -10,7 +10,7 @@ import { incotermChoices, incotermTitle } from "@core/incoterm-words";
 import { questionTag } from "@core/item-words";
 import { originalsRoute } from "@core/originals";
 import { nthOf } from "@core/catalog";
-import { buyerCarries, INCOTERMS } from "@core/incoterms";
+import { buyerCarries, INCOTERMS, offeredIncoterms } from "@core/incoterms";
 import { seatWords } from "@core/org-words";
 import { bankCredit, fromBank, openFor } from "@core/policy";
 import { seed } from "@core/seed";
@@ -100,11 +100,15 @@ describe("the broker's desk", () => {
 });
 
 describe("the Incoterms 2020 rules on the new-shipment form", () => {
-  it("offers every rule for every transport, a sea rule by air or road saying which rule fits instead", () => {
-    for (const m of ["sea", "air", "land"] as const) expect(incotermChoices(m).map((x) => x.k)).toEqual([...INCOTERMS]);
+  // FAS, FOB, CFR and CIF are for sea and inland waterway transport only: by air or road they aren't offered, FCA, CPT
+  // and CIP stand for them (Incoterms 2020; audit t5-06)
+  it("offers every rule by sea, and by air or road leaves the sea rules out", () => {
+    expect(incotermChoices("sea").map((x) => x.k)).toEqual([...INCOTERMS]);
+    for (const m of ["air", "land"] as const) expect(incotermChoices(m).map((x) => x.k), m).toEqual(["EXW", "FCA", "CPT", "CIP", "DAP", "DPU", "DDP"]);
+    // (a file by air already on a sea rule keeps it among the choices when it is corrected)
+    expect(offeredIncoterms("air", "FOB")).toEqual(["EXW", "FCA", "FOB", "CPT", "CIP", "DAP", "DPU", "DDP"]);
     const air = Object.fromEntries(incotermChoices("air").map((x) => [x.k, x.hint]));
-    expect(air.FOB.en).toBe("The supplier loads the goods on the transport you book. A sea rule: FCA fits air transport");
-    expect(air.CIF.en).toBe("The supplier pays the air freight and the insurance to Kuwait. A sea rule: CIP fits air transport");
+    expect(air.CIP.en).toBe("The supplier pays the air freight and the insurance to Kuwait");
     const sea = Object.fromEntries(incotermChoices("sea").map((x) => [x.k, x.hint]));
     expect(sea.CFR).toEqual({ en: "The supplier pays the sea freight to Kuwait, and you insure the goods", ar: "يدفع المورد الشحن البحري حتى الكويت، وتؤمّنون أنتم البضاعة" });
     expect(sea.DDP.en).toBe("The supplier delivers to Kuwait, cleared and with the duty paid");

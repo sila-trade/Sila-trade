@@ -135,6 +135,9 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
   const [note, setNote] = useState<Record<string, string>>({});
   const later = shortDue(set), listing = s.payment === "cad" && !later, w = receiveOriginalsWords(me.st, s, set, bare);
   const short = Object.entries(how).filter(([, v]) => !!v).map(([doc, v]) => ({ doc, how: v as Short, ...(v === "other" ? { note: (note[doc] ?? "").trim() } : {}) }));
+  // (the bank's receipt binds it: the examination runs from it, and it advises what is missing; signed, audit t4-11)
+  const [signing, setSigning] = useState(false);
+  const docName = (id: string) => L(docAs(s, me.st.docs[id]) ?? { en: id, ar: id });
   return (
     <div className={bare ? "" : "border-t border-line px-5 py-4"}>
       {w.title && <h3 className="text-[13.5px] font-semibold">{L(w.title)}</h3>}
@@ -156,7 +159,17 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
         <p className="mt-1.5 text-[12px] text-muted">{say(BANK_ACTS_UI.theSellerHearsItAt)}</p>
       </details>}
       <div className="mt-3 max-w-sm"><label className={label} htmlFor={`or-${set.id}`}>{say(BANK_ACTS_UI.yourReference)}</label><input id={`or-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-      <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReference], [!shortAdviceOk(set.docs, short), BANK_ACTS_UI.howItDiffers]])} onClick={() => receiveOriginals(me.actor, s.id, set.id, ref.trim(), short)} className={cx(btn.primary, "mt-3")}>{short.length ? say(BANK_ACTS_UI.recordThemReceivedAndAdvise) : say(BANK_ACTS_UI.recordThemReceived)}</Btn>
+      <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReference], [!shortAdviceOk(set.docs, short), BANK_ACTS_UI.howItDiffers]])} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{short.length ? say(BANK_ACTS_UI.recordThemReceivedAndAdvise) : say(BANK_ACTS_UI.recordThemReceived)}</Btn>
+      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "receiveOriginals", subject: s.id }}
+        title={say(BANK_ACTS_UI.originalsReceived)}
+        fields={[
+          { label: say(BANK_ACTS_UI.set), value: set.id, mono: true },
+          { label: say(BANK_ACTS_UI.shipment), value: s.id, mono: true },
+          { label: say(BANK_ACTS_UI.yourReference), value: ref.trim(), mono: true },
+          ...short.map((x) => ({ label: docName(x.doc), value: x.how === "other" && x.note ? `${L(SHORT[x.how])}: ${x.note}` : L(SHORT[x.how]) })),
+        ]}
+        confirmLabel={say(BANK_ACTS_UI.signAndRecord)}
+        onSigned={async () => { if (await receiveOriginals(me.actor, s.id, set.id, ref.trim(), short)) setSigning(false); }} />
     </div>
   );
 }
@@ -942,6 +955,8 @@ function AnswerCollection({ s, me, onDeclined }: { s: Shipment; me: Me; onDeclin
   const [why, setWhy] = useState("");
   const [ref, setRef] = useState("");
   const [declining, setDeclining] = useState(false);
+  // (taking the collection on, or declining it, is the bank's decision: signed, audit t4-11)
+  const [signing, setSigning] = useState(false);
   if (!canAnswerCollection(me.st, s, me.actor)) return null;
   const w = answerCollectionWords(me.st, s);
   return (
@@ -954,14 +969,26 @@ function AnswerCollection({ s, me, onDeclined }: { s: Shipment; me: Me; onDeclin
       {declining && <div><label className={label} htmlFor="col-why">{say(w.why)}</label><textarea id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
       <div className="flex flex-wrap gap-2">
         {!declining ? <>
-          <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReferenceForTheCollection]])} onClick={() => answerCollection(me.actor, s.id, true, ref.trim())} className={btn.primary}>{say(BANK_ACTS_UI.handleTheCollection)}</Btn>
+          <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReferenceForTheCollection]])} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_ACTS_UI.handleTheCollection)}</Btn>
           <button onClick={() => setDeclining(true)} className={btn.secondary}>{say(UI.declineIt)}</button>
         </> : <>
           {/* (declined, the file is no longer its to see: back to its files, its answer kept in its activity; M9 F97) */}
-          <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReferenceForTheCollection], [!why.trim(), w.why]])} onClick={async () => { if (await answerCollection(me.actor, s.id, false, ref.trim(), why.trim())) { if (onDeclined) onDeclined(COLLECTION_DECLINED); else router.push("/trade/shipments/"); } }} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</Btn>
+          <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReferenceForTheCollection], [!why.trim(), w.why]])} onClick={() => setSigning(true)} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</Btn>
           <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </>}
       </div>
+      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "answerCollection", subject: s.id }}
+        title={say(declining ? BANK_ACTS_UI.declineTheCollection : BANK_ACTS_UI.handleTheCollection)}
+        fields={[
+          { label: say(BANK_ACTS_UI.shipment), value: s.id, mono: true },
+          { label: say(BANK_ACTS_UI.yourReferenceForTheCollection), value: ref.trim(), mono: true },
+          ...(declining ? [{ label: say(BANK_ACTS_UI.reason), value: why.trim() }] : []),
+        ]}
+        confirmLabel={say(BANK_ACTS_UI.signAndRecord)}
+        onSigned={async () => {
+          if (!declining) { if (await answerCollection(me.actor, s.id, true, ref.trim())) setSigning(false); return; }
+          if (await answerCollection(me.actor, s.id, false, ref.trim(), why.trim())) { setSigning(false); if (onDeclined) onDeclined(COLLECTION_DECLINED); else router.push("/trade/shipments/"); }
+        }} />
     </div>
   );
 }

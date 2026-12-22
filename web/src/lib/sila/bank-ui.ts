@@ -58,6 +58,7 @@ export const BANK_ACTS_UI = {
   // (the bank's own act, offered: never said as a finding over a set that is all there; run C24, URC 522 Art. 12(a))
   notAllAsTheCollection: b("Mark any missing or other than listed", "حدّدوا ما نقص منها أو جاء خلاف ما تذكره التعليمات"),
   note: b("Note", "ملاحظة"),
+  originalsReceived: b("Original documents received", "استلام أصول المستندات"),
   noteOptional: b("Note (optional)", "ملاحظة (اختيارية)"),
   noteToTheBankOptional: b("Note to the bank (optional)", "ملاحظة للبنك (اختياري)"),
   otherInstructions: b("Other instructions", "تعليمات أخرى"),
@@ -180,6 +181,11 @@ export const FINANCING_UI = {
   bankSReferenceOptional: b("Bank's reference (optional)", "مرجع البنك (اختياري)"),
   contractReference: b("Contract reference", "مرجع العقد"),
   financing: b("Financing", "التمويل"),
+  financingGranted: b("Financing granted", "منح التمويل"),
+  financingDeclined: b("Financing declined", "الاعتذار عن التمويل"),
+  pricePayableBy: b("Price payable by", "الثمن مستحق بحلول"),
+  repaidBy: b("Repaid by", "يُسدَّد بحلول"),
+  signAndRecord: b("Sign and record", "وقّعوا وسجّلوا"),
   from: b("From", "من"),
   grantIt: b("Grant it", "امنحوه"),
   granted: b("Granted", "مُنح"),
@@ -195,6 +201,28 @@ export const FINANCING_UI = {
   recordYourSaleOfThe: b("Record your sale of the goods to the importer under the Murabaha contract: you release the documents once sold.", "سجّلوا بيعكم البضاعة إلى المستورد بموجب عقد المرابحة: تفرجون عن المستندات بعد بيعها."),
   repaidByOptional: b("Repaid by (optional)", "يُسدَّد بحلول (اختياري)"),
   shipment: b("Shipment", "الشحنة"),
+} as const;
+
+/** The terms the applicant asks its bank to issue the credit on (credit-request.tsx CreditAsk; SWIFT MT700). */
+export const CREDIT_ASK_UI = {
+  title: b("The terms you ask", "الشروط التي تطلبونها"),
+  sub: b("As on your bank's application form. The credit your bank issues decides.", "كما في نموذج طلب الاعتماد لدى بنككم. والاعتماد الذي يصدره بنككم هو الذي يحكم."),
+  latestShipment: b("Latest date of shipment", "آخر موعد للشحن"),
+  expiry: b("Expiry date", "تاريخ الصلاحية"),
+  expiryPlace: b("Place of expiry", "مكان الصلاحية"),
+  presentationDays: b("Period for presentation, days after shipment", "مدة التقديم، أيام بعد الشحن"),
+  partials: b("Partial shipments", "الشحن الجزئي"),
+  tranship: b("Transhipment", "إعادة الشحن"),
+  allowed: b("Allowed", "مسموح"),
+  notAllowed: b("Not allowed", "غير مسموح"),
+  notStated: b("Not stated", "غير محدد"),
+  availableBy: b("Available by", "يُستخدم بطريق"),
+  sight: b("Sight payment", "الدفع بالاطلاع"),
+  deferred: b("Deferred payment", "الدفع المؤجل"),
+  acceptance: b("Acceptance", "القبول"),
+  negotiation: b("Negotiation", "التداول"),
+  tenorDays: b("Tenor, days", "الأجل بالأيام"),
+  save: b("Save the terms", "احفظوا الشروط"),
 } as const;
 
 export const ADVANCE_UI = {

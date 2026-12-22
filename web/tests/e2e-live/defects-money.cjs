@@ -114,7 +114,8 @@ let t;
   await bk.goto("about:blank"); await bk.goto(bankSetUrl); await bk.waitForTimeout(1800);
   if (await bk.locator("input[id^=or-]").count()) {
     await bk.locator("input[id^=or-]").first().fill("BB-IN-7731");
-    await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
+    await bk.getByRole("button", { name: /^Record them received$/ }).first().click(); await bk.waitForTimeout(400);
+    await signHere(bk, "Hamad Al-Ghanim", /^Sign and record$/);
     await until(bk, (x) => x.bankSets?.some((s) => s.id === set?.id && !!s.received));
     await bk.reload(); await bk.waitForTimeout(1800);
   }

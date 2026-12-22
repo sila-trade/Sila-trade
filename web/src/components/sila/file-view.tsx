@@ -19,12 +19,12 @@ import { useRouter } from "next/navigation";
 import { download } from "@/lib/live/api";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Download, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, isBill, paymentOf, PAYMENTS, POSTS, postTakes } from "@/lib/sila/catalog";
+import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, offeredIncoterms, isBill, paymentOf, PAYMENTS, POSTS, postTakes } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { useCompanyAt } from "./company-at";
-import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, askCreditAmendment, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
 import { customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
@@ -748,7 +748,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
           : <GoodsPicker codes={f.codes} origin={s.origin.country} onChange={(codes) => setF({ ...f, codes })} label={say(FILE_UI.addGoods)} />}
         {!codesOnly && <>
         <div className="grid gap-4 sm:grid-cols-2">
-          {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.map((t) => ({ v: t, l: t })), termsFix ? L(termsFix) : undefined)}
+          {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), offeredIncoterms(way.mode, incotermOf(s.incoterm).rule).map((t) => ({ v: t, l: t })), termsFix ? L(termsFix) : undefined)}
           {/* (the place goes with the terms: fixed with them under an issued credit) */}
           {!termsFix && <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
             label={say(aw.place)} />}
@@ -892,6 +892,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   });
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [amendSign, setAmendSign] = useState(false);
   const returning = s.checklist.find((i) => i.key === returnKey);
   // what the dialog asks: a credit's amendment of its bank, the importer's correction, or the document sent back
   const asking = returning ? correctionAskWords(me.st, s, me.actor, returning) : undefined;
@@ -928,7 +929,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   // (each card as its block draws it: its words from the block, its form and buttons its own)
   const draw = (b: PageBlock): React.ReactNode => {
     switch (b.id) {
-      case "the step leading the page": return <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={(only) => setDetails(only ?? "all")} onDates={() => setDating(true)} onCloseFile={() => setClosing(true)} />;
+      case "the step leading the page": return <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onAmend={setReturnKey} onBroker={() => setChoosing(true)} onDetails={(only) => setDetails(only ?? "all")} onDates={() => setDating(true)} onCloseFile={() => setClosing(true)} />;
       // (paid in advance: the importer's "I have paid", where the next step isn't already the payment)
       case "the advance payment": return <AdvancePayment s={s} me={me} card={b.card as AdvanceCard} />;
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
@@ -1011,11 +1012,19 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       <Modal open={!!asking} onClose={() => setReturnKey(null)} title={<>{asking ? say(asking.title) : ""} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{say(UI.cancel)}</button>
-          <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { const v = reason.trim(); if (await (asking?.kind === "importer" ? askImporter : returnItem)(me.actor, s.id, returnKey!, { en: v, ar: v })) { setReturnKey(null); setReason(""); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
+          {/* (a credit's amendment is the applicant's instruction to its bank: signed, audit t4-11) */}
+          <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { if (asking?.kind === "amend") { setAmendSign(true); return; } const v = reason.trim(); if (await (asking?.kind === "importer" ? askImporter : returnItem)(me.actor, s.id, returnKey!, { en: v, ar: v })) { setReturnKey(null); setReason(""); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{asking ? say(asking.hint) : ""}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />
       </Modal>
+      {returning && asking?.kind === "amend" && (
+        <SignDrawer open={amendSign} onClose={() => setAmendSign(false)} act={{ name: "askCreditAmendment", subject: s.id }} title={say(FILE_UI.creditAmendmentRequest)}
+          fields={[{ label: say(FILE_UI.thisShipment), value: s.id, mono: true }, { label: say(FILE_UI.issuingBank), value: L(me.st.orgs[returning.owner]?.name ?? { en: "", ar: "" }) },
+            { label: L(DOC.LC.name), value: me.st.docs[rowDocId(returning) ?? ""]?.number ?? "", mono: true }, { label: say(FILE_UI.amendmentAsked), value: reason.trim() }]}
+          confirmLabel={say(FILE_UI.signAndSendToTheBank)}
+          onSigned={async () => { const v = reason.trim(); if (await askCreditAmendment(me.actor, s.id, returning.key, { en: v, ar: v })) { setAmendSign(false); setReturnKey(null); setReason(""); } }} />
+      )}
     </>
   );
 }

@@ -1049,6 +1049,19 @@ export type Shipment = {
    */
   bulk?: true;
   /**
+   * Under terms that leave the insurance to the buyer (E, F, CFR, CPT), the importer's word whether it insured the goods
+   * for the voyage: yes, its premium is part of the customs value and its insurance document is asked with the premium;
+   * no, nothing is added. GCC Common Customs Law, Rules of Implementation Art. 1 IV.B.1(viii) and IV.B.2: an addition
+   * only to the extent incurred, on objective and quantifiable data (the owner's decision 19). Unanswered on files opened
+   * before it was asked.
+   */
+  insured?: boolean;
+  /** an eBL agreed under a credit, on paper while the issuing bank named can't hold it (no account Sila verified): that
+   * bank, until it joins (actions.ts eblHolderFollows; the owner's decision 12) */
+  eblAwaits?: string;
+  /** the credit's terms the applicant asks its bank for, until the credit is in (actions.ts setCreditTerms; audit t4-08) */
+  creditAsked?: CreditAsked;
+  /**
    * By road, carried from origin under one multimodal bill of lading the forwarder issues (FIATA FBL; UCP 600 Art. 19):
    * by sea to a GCC port, then on by truck to the border. It is the file's transport document in place of the road
    * consignment note, and a document of title: its originals go by courier or through the banks, not with the truck.
@@ -1403,6 +1416,15 @@ export type Mandate = {
  * which post and when, the goods by their tariff lines, the delivery terms, the documents and who sends each, and whether
  * the importer consented to customs seeing it before arrival. The documents themselves reach the broker once it accepts.
  */
+/**
+ * The terms an applicant asks its bank to issue the credit on, as every bank's application form takes them (SWIFT MT700:
+ * 44C latest date of shipment, 31D date and place of expiry, 48 period for presentation, 43P partial shipments, 43T
+ * transhipment, 41a available by, 42C drafts at). Sila records what the applicant asks; the credit the bank issues decides
+ * (UCP 600 Art. 6, 14(c), 29, 31, 20(c)).
+ */
+export type CreditAsked = { latestShipment?: string; expiry?: string; expiryPlace?: string; presentationDays?: number; partials?: "allowed" | "not allowed";
+  tranship?: "allowed" | "not allowed"; availableBy?: "sight" | "deferred" | "acceptance" | "negotiation"; usanceDays?: number };
+
 export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; bulk?: true; multimodal?: true; post: string; eta?: string; askedAt?: string;
   etd?: string; origin?: Shipment["origin"]; incoterm?: string; termsPlace?: Bi; lines?: { hs: string; desc: Bi }[]; docs?: { owner: string; items: Bi[]; who?: Bi }[]; customs?: boolean;
   /** the importer sends the documents on itself (no autoRelease): they reach the broker as it does, not on accepting */
@@ -1470,8 +1492,9 @@ export type Rule = {
     bulk?: boolean;
     /** by road under one multimodal bill from origin (true), or under the road consignment note (false); absent, either */
     multimodal?: boolean;
-    /** "gcc": the goods leave from a GCC country other than the one they were made in (already inside the customs union) */
-    from?: "gcc";
+    /** "gcc": the goods leave from a GCC country other than the one they were made in, from its own market (already inside
+     * the customs union); "outside": they don't (from where they were made, or a free zone there, in transit) */
+    from?: "gcc" | "outside";
     /** only while an invoice on the file doesn't state the goods' origin with its exporter's certification */
     invoiceUncertified?: true;
     /** only while no national invoice stands for it (Customs Instruction 58/2015; engine.ts nationalInvoice) */

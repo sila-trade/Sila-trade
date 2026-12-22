@@ -49,6 +49,8 @@ export const COMMAND_DESKS: Record<string, Ws[]> = {
   eblToPaper: ["trade",  "broker"],
   askAmendment: ["trade",  "broker"],
   returnItem: ["trade",  "broker"],
+  askCreditAmendment: ["trade"],
+  setCreditTerms: ["trade"],
   askImporter: ["broker"],
   answerBrokerAsk: ["trade"],
   prepareDeclaration: ["broker"],

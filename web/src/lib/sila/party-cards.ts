@@ -1,3 +1,4 @@
+import { dutyBySellerWords } from "./incoterm-words";
 import { type Bi, listBi } from "../i18n";
 import { fmtMoney } from "../format";
 import { COUNTRY, DOC, orderedAs, paymentOf, premisesFilled, termsWords } from "./catalog";
@@ -169,7 +170,9 @@ export function orderAnswerCard(st: State, s: Shipment) {
     { label: catalogued("partyCards.t8"), value: termsWords(s), note: premisesFilled(s) ? edged(catalogued("partyCards.termsPremises"), " · ") : undefined },
     { label: catalogued("partyCards.t9"), value: pay?.name },
     { label: catalogued("partyCards.t10"), value: w.route },
-    { label: catalogued("partyCards.t11"), value: estimate > 0 ? b(fmtMoney(estimate, s.currency, "en"), fmtMoney(estimate, s.currency, "ar")) : undefined },
+    { label: catalogued("partyCards.t11"), value: estimate > 0 ? b(fmtMoney(estimate, s.currency, "en"), fmtMoney(estimate, s.currency, "ar")) : undefined, ltr: true },
+    // (under DDP, the duty is the supplier's: audit t3-16)
+    { label: catalogued("terms.ddpDutyLabel"), value: dutyBySellerWords(st, s, "supplier") },
   ];
   return {
     ...w,

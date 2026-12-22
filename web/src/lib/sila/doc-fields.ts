@@ -341,6 +341,7 @@ export function docFields(type: DocType): Row[] {
       currencyRow(type === "FREIGHT" ? amountNeed : undefined),
       num("total", ui(type === "FREIGHT" ? ENTRY_UI.freightToKuwait : ENTRY_UI.sumInsured), type === "FREIGHT" ? { need: amountNeed, why: AMOUNT_WHY, empty: positive } : {}));
     // (the voyage the insurance covers, and the day its cover takes effect: UCP 600 Art. 28(e), (f)(iii))
+    // (required where the terms leave the insurance to the buyer: agency.ts lawRequires, decision 19)
     if (type !== "FREIGHT") add(num("premium", ui(ENTRY_UI.premiumPaidIfItStates)),
       // (its own currency where the document states it in another: a Kuwaiti insurer's premium in KWD; run C14)
       { key: "premiumCurrency", widget: "currency", label: ui(ENTRY_UI.premiumCurrency), read: "premiumCurrency", start: () => "" },
@@ -418,6 +419,8 @@ export function docFields(type: DocType): Row[] {
  * of a form's rows takes it from here, on the screen and on the server alike.
  */
 export const formType = (s: Pick<Shipment, "mode" | "billKind"> | undefined, type: DocType): DocType => (s ? billForm(s, type) : type);
+/** The document's totals the form keeps unseen beside its goods lines (a weight certificate's): the lines' sums. */
+export const keptTotals = (type: DocType): string[] => docFields(type).filter((r) => r.kept).map((r) => r.key);
 /** The rows the form shows now, as its file and its own fields have it. */
 export const shownRows = (c: FieldCtx) => docFields(formType(c.s, c.type)).filter((r) => !r.confirmed && !r.kept && (!r.show || r.show(c)));
 

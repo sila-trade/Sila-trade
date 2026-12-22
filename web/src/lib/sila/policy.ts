@@ -789,17 +789,28 @@ export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) &
 /** Sending a paper bill's earlier originals back for its correction: whoever holds them, once, on a live file. */
 export const canReturnOriginals = (st: St, a: Actor, s: Shipment) =>
   isLive(s) && !!originalsBackFrom(s) && a.org === originalsBackFrom(s) && !!person(st, a);
-export const canReturn = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
+const correctable = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
   // (not one already back with its sender for correction: manual run E1 again, the checks card asked again)
   isLive(s) && docIn(it) && !sentBack(it) && it.owner !== a.org && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, rowDocId(it)!)
   // an eBL is corrected as the carrier's amendment, which only the one holding it asks
   && (!isEbl(rowDoc(st, it)) || holdsActiveEbl(rowDoc(st, it), a.org))
-  // a credit's amendment, asked once while its bank hasn't answered it: a second ask isn't a new request on top of the
-  // first (manual run E5: it silently took the first one's place)
-  && !(bankCredit(st, it) && !!amendmentAsked(it))
   // a credit's document presented to the bank is the importer's to have corrected: its broker asks the importer
   // (canAskImporter), and never learns what the bank found in it (manual run E5, D854)
   && !(!importerSeat(s, a.org) && presentedUnderCredit(st, s, it));
+/** Sends a document back to its sender for correction. A credit its bank issued is amended instead (canAskCreditAmendment). */
+export const canReturn = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) => !bankCredit(st, it) && correctable(st, a, s, it);
+/**
+ * The applicant asks its bank to amend the credit it issued (UCP 600 Art. 10), signed (audit t4-11): once while its bank
+ * hasn't answered it, as a second ask isn't a new request on top of the first (manual run E5: it silently took the
+ * first one's place).
+ */
+export const canAskCreditAmendment = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
+  bankCredit(st, it) && actsAsImporter(st, s, a) && !amendmentAsked(it) && correctable(st, a, s, it);
+/** The applicant states the terms it asks its bank to issue the credit on, until the credit is in (audit t4-08). */
+export const canSetCreditTerms = (st: StB, s: Shipment, a: Actor) =>
+  isLive(s) && s.payment === "lc" && actsAsImporter(st, s, a) && !s.checklist.some((i) => i.type === "LC" && docIn(i));
+/** The row's correction: sent back, or (a credit) its amendment asked. */
+export const canCorrect = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) => canReturn(st, a, s, it) || canAskCreditAmendment(st, a, s, it);
 /**
  * Under a credit, a document in a set presented to the bank: the bank examines it against the credit (UCP 600 Art. 14),
  * and what the sale's parties do about it is between the importer, the seller and their banks. Read alike on the full

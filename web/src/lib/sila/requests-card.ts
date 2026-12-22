@@ -1,3 +1,4 @@
+import { dutyBySellerWords } from "./incoterm-words";
 import { arrivalCome } from "./engine";
 import { termsWords } from "./catalog";
 import type { Bi } from "../i18n";
@@ -90,6 +91,8 @@ export function briefCard(st: State, x: Asked, now: number) {
       { label: catalogued("partyCards.t10"), value: w.route },
       { label: catalogued("requestsCard.t6"), value: w.dates },
       { label: catalogued("partyCards.t8"), data: { terms: x.incoterm ? termsWords(x) : undefined } },
+      // (under DDP, the duty is the supplier's though the broker files in the importer's name: audit t3-16)
+      { label: catalogued("terms.ddpDutyLabel"), value: dutyBySellerWords(st, x, "broker") },
       { label: catalogued("requestsCard.t7"), value: approvals && agenciesOn() ? (approvals.length ? dotted(approvals) : catalogued("requestsCard.t8")) : undefined },
       // (once the goods are in, the review before arrival is past: nothing to say of it)
       { label: catalogued("requestsCard.t9"), value: arrivalCome(x.eta, now) ? undefined : w.customs },

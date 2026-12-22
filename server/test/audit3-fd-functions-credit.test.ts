@@ -44,7 +44,7 @@ describe("F1-IMP-044: the importer asks its bank to amend or cancel the credit",
   it("asks an amendment (UCP 600 Art. 10) and, cancelling the file, the credit's cancellation", () => {
     const id = open();
     issued(id, "FD-ILC-1");
-    COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date", ar: "مدّدوا آخر موعد للشحن" });
+    COMMANDS.askCreditAmendment(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date", ar: "مدّدوا آخر موعد للشحن" });
     expect(item(id, "LC").amendAsked).toBeDefined();
     const id2 = open();
     issued(id2, "FD-ILC-2");
@@ -94,7 +94,7 @@ describe("F1-BNK-008: the bank declines an amendment; sends and records a cancel
   it("declines the amendment asked, under its reference", () => {
     const id = open();
     const { desk } = issued(id, "FD-ILC-5");
-    COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Raise the amount", ar: "زيدوا المبلغ" });
+    COMMANDS.askCreditAmendment(st, imp, id, item(id, "LC").key, { en: "Raise the amount", ar: "زيدوا المبلغ" });
     COMMANDS.declineAmendment(st, desk, id, item(id, "LC").key, "FD-ILC-5/AR1", "Over the facility");
     expect(creditNote(st, file(id), item(id, "LC"))?.en).toContain("FD-ILC-5/AR1");
   });

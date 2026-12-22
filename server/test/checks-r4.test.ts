@@ -120,6 +120,25 @@ describe("the checks, as their rules say", () => {
     expect(s.checks?.find((c) => c.key === "insurance-clauses")?.state).toBe("pass");
   });
 
+  // Incoterms 2020 CIF A5 and CIP A5: the seller insures at least the contract price plus 10 %, in the contract's
+  // currency, whatever the payment; a cover at 100 % of the invoice passed every check (audit t5-05, t3b-04)
+  it("insurance below 110 % of the invoice under CIP is flagged for the buyer, outside a credit too (t5-05, t3b-04)", () => {
+    const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIP Shuwaikh",
+      codes: ["940542000000"], share: true, payment: "open", billKind: "swb" }) as string;
+    const s = file(id), ins = s.checklist.find((i) => i.type === "INSCERT" || i.type === "INSPOL")!, inv = s.checklist.find((i) => i.type === "INV")!;
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "inv.pdf", size: 1000 }, "link", undefined,
+      { number: "INV-26-55", date: "2026-09-27", currency: "USD", total: 26100, lines: [L("LED panel lights", "940542000000", { qty: 261, unitPrice: 100, value: 26100 })] });
+    const send = (total: number, currency = "USD") => FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, ins.key, { name: `ins-${total}.pdf`, size: 1000 }, "link", undefined,
+      { number: `INS-26-${total}-${currency}`, date: "2026-09-28", currency, total, clauses: "A" });
+    send(26100);
+    expect(s.checks?.find((c) => c.key === "insurance-clauses")).toMatchObject({ state: "warn", detail: { en: expect.stringMatching(/insures USD 26,100.*at least the contract price plus 10 %, USD 28,710/) } });
+    expect(s.checklist.find((i) => i.key === ins.key)?.state).not.toBe("needs_correction");
+    send(28710, "EUR");
+    expect(s.checks?.find((c) => c.key === "insurance-clauses")).toMatchObject({ state: "warn", detail: { en: expect.stringMatching(/in EUR, the contract is in USD/) } });
+    send(28710);
+    expect(s.checks?.find((c) => c.key === "insurance-clauses")).toMatchObject({ state: "pass", detail: { en: expect.stringMatching(/USD 28,710, at least 110 %/) } });
+  });
+
   it("a bill received for shipment is shipped on its on-board notation's day, which the credit's latest shipment is read against (DOC-005)", () => {
     const s = st.shipments.find((x) => x.payment === "lc" && !x.cancelled && docOf(st, x, "LC")?.latestShipment && (docOf(st, x, "BL") ?? docOf(st, x, "EBL")))!;
     const lc = docOf(st, s, "LC")!, tr = (docOf(st, s, "BL") ?? docOf(st, s, "EBL"))!;

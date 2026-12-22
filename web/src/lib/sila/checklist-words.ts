@@ -5,7 +5,7 @@ import { importerSeat, agentPartOf, isOpen, underHouseBill } from "./engine";
 import { laterWords } from "./item-words";
 import type { BodyId } from "./law";
 import { partyLabel } from "./plan";
-import { canReturn, clearanceOpen, isLive, releaseTargets, type Actor } from "./policy";
+import { canCorrect, clearanceOpen, isLive, releaseTargets, type Actor } from "./policy";
 import { receivedWarnings } from "./doc-words";
 import { agencyOf } from "./process";
 import { termOf } from "./mode-words";
@@ -79,7 +79,7 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
     requiredBy: agencyOf(it) ? renderBi(msg("checklist.row.requiredBy", { agency: { text: agencyOf(it)! } })) : undefined,
     status,
     // (what the checks flag on a document another company sent, to the importer or broker that can send it back)
-    warnings: isImporter || org === s.broker ? receivedWarnings(s, it, org, canReturn(st, a, s, it)) : [],
+    warnings: isImporter || org === s.broker ? receivedWarnings(s, it, org, canCorrect(st, a, s, it)) : [],
     ebl,
     seenBy: seen ? (seen.length ? renderBi(msg("fileWords.seenBy", { names: { list: seen.map((x) => ({ text: x })) } })) : catalogued("checklistWords.t5")) : undefined,
     // (the party that is the reader is "you", and its verb is yours: "You issue it next", "تصدرونه تالياً")
