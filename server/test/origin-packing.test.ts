@@ -184,6 +184,19 @@ describe("a national invoice in place of the GCC certificate of origin", () => {
     expect([added?.state, added?.detail.en]).toEqual(["warn", "The certificate of origin lists goods the file doesn't declare"]);
   });
 
+  it("a producer box left blank names no producer, whatever mark fills it: the duty-free claim isn't met (simulation SIM-S1-011)", () => {
+    // (vas-14's GCC certificate prints "Producer: —"; read as a name, the claim passed and the duty read 0.000)
+    for (const blank of ["—", "-", "–", "/", "...", "0", " — "]) {
+      const id = openSaudi();
+      saudiInvoice(id, { producerName: blank });
+      expect(file(id).gccInvoice).toBeUndefined();
+      FORM.submitDocument(st, saudi, id, item(id, "COO")!.key, pdf(`CO-${id}-${n++}`), "link", undefined,
+        { number: `RC-GCC-${n}`, form: "gcc", issuedIn: "SA", issuingBody: "Ministry of Commerce", producerName: blank, lines: [fans({ origin: "SA" })] } as unknown as Entered);
+      const claim = originClaim(st, file(id));
+      expect([blank, claim?.proofs.find((p) => p.key === "producer")?.state, claim?.state]).toEqual([blank, "fails", "fail"]);
+    }
+  });
+
   it("isn't one for goods of another origin, nor from a seller outside the GCC", () => {
     const id = openSaudi();
     saudiInvoice(id, { producerName: "Najd Food Industries", lines: [fans({ ...weighed, origin: "CN" })] });
