@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, noticesFor } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
@@ -114,6 +116,78 @@ describe("Arabic agreement with a company", () => {
         expect(verbOf(m[1]), `${id}: "${m[0]}": a feminine verb before a company's name; say the part it plays ("المستورد {${n}}", or role: true) after a masculine one`).not.toBe("f");
       for (const m of e.ar.matchAll(new RegExp(`\\{${n}\\} (${AR})`, "g")))
         expect(/^bank\d*$/.test(n) && verbOf(m[1]) === "m" ? "" : verbOf(m[1]), `${id}: "${m[0]}": a verb after a company's name agrees with a gender the name doesn't tell; put the verb first`).toBe("");
+    }
+  });
+});
+
+// The same rule further on (audit A to Z, C7: t2-17, t4-12, t1-15): nothing after a company's name agrees with it, not a
+// verb behind a particle ("ما دام {importer} قد يسدّد") nor a second verb or a pronoun in the clause it is the subject of
+// ("يدفع {org} رسم هذا الملف من حسابه", "يدعوكم {actor} إلى صلة لتفويضه"). The name read as "شركة …" is feminine, read as
+// "المرقاب" masculine, so the clause says the part the company plays before its name ("العميل {org}", or `role: true`
+// where the code gives it) and agrees with that, or is worded so nothing points back to it. A bank is masculine by name.
+const PARTICLE = new Set(["قد", "لم", "لن", "لا", "أن", "سوف", "كي", "لكي", "إن", "إذا", "لو", "حين", "عندما", "متى"]);
+/** words after a name that read as a verb elsewhere but are a noun or a preposition there: "{seller} قبل السداد", "طلب {org} فتح {doc}" */
+const NOT_A_VERB_AFTER = new Set(["قبل", "بعد", "طلب", "فتح"]);
+/** a word ending as a pronoun does that is none: "أوجه عدم المطابقة" */
+const NOT_A_PRONOUN = new Set(["أوجه"]);
+/** a preposition with its pronoun, which may point to anything the sentence names */
+const PREPOSITION = new Set(["له", "منه", "إليه", "عليه", "لديه", "عنه", "به", "أنه", "لصالحه"]);
+/** the part a company plays, said before its name: its verb and pronouns agree with this word */
+const ROLE_NOUN = /^(?:[وفبكل]|لل)?(?:ال)?(?:مستورد|مورد|مخلّص|بنك|ناقل|عميل|طرف|وكيل|مصدّر|بائع|مشتري|شاحن|خط|مكتب|مرسل|مسحوب|حامل|مصرف)$/;
+/** a third person's verb, as the catalogue's own words tell one: يفعل (with تفعل beside it), or فعل (with فعلت) */
+const isVerb = (word: string) => {
+  const w = word.replace(/^[وف]/, ""), bare = w.replace(/(كم|ه|ها|هم)$/, "");
+  if (NOT_A_VERB.has(w)) return false;
+  if (/^يُ?[\u0600-\u06FF]{2,}/.test(w) || verbOf(word)) return true;
+  // (دعا beside دعت: a verb whose last letter is a long a drops it before the feminine's ت)
+  return [bare, bare.replace(/ا$/, "")].some((x) => ["", "ه", "ها", "كم", "هم"].some((end) => WORDS_AR.has(`${x}ت${end}`)));
+};
+/** the messages whose company the code names with its part (`role: true`), as their calls give it (and every step of a
+ * plan, said by act-words.ts actSaid with its company's part) */
+const ROLE_GIVEN = (() => {
+  const out = new Set<string>(entries.filter(([id, e]) => id.startsWith("plan.") && e.p?.org === "org").map(([id]) => `${id} org`));
+  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? files(path.join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [path.join(dir, d.name)] : []);
+  for (const f of [...files(path.resolve(import.meta.dirname, "../../web/src")), ...files(path.resolve(import.meta.dirname, "../src"))]) {
+    const src = readFileSync(f, "utf8");
+    for (const m of src.matchAll(/msg\("([\w.]+)",\s*\{/g)) for (const r of src.slice(m.index, m.index + 800).matchAll(/(\w+):\s*\{\s*org:[^{}]*\brole:\s*true/g)) out.add(`${m[1]} ${r[1]}`);
+  }
+  return out;
+})();
+/** a pronoun after the name that points elsewhere: a document, the goods, what someone asked */
+const NOT_THE_COMPANY: Record<string, string> = {
+  "decl.toConfirm": "ما قرأته: what Sila read", "customs.packWords.5": "the declaration and its number", "notice.declineRequest.2": "غيره: another company than the one who declined",
+  "notice.receiveBills.4": "one of the originals", "sheetWords.sheetWords.11": "this shipment", "plan.order.accept": "the order", "plan.financing.answer": "the request",
+  "checklist.row.issuesOnSurrender": "the bill's charges", "act.bankAct.6": "the bill's holder", "history.surrenderAnswered.paper": "the eBL the originals follow",
+  "link.telex.sent": "the originals the goods are released without", "bank.anotherBankWords.1": "a bank, masculine by name",
+  "notice.endBlAmendment.4": "the bill stays as issued", "history.confirmPayment.reached": "the supplier's account, its part said before it", "link.draft.next": "the draft", "sheetWords.sheetWords.8": "the advice the payment is traced by", "plan.set.again.body": "the discrepancies",
+};
+describe("Arabic agreement after a company's name", () => {
+  it.each(entries.filter(([id]) => !FEMININE_BY_NAME.has(id)))("%s: nothing after a company's name agrees with it", (id, e) => {
+    // (an Arabic word, its marks with it: they are in the same block)
+    const AR = "[\\u0600-\\u06FF]+";
+    for (const n of Object.keys(e.p ?? {}).filter((x) => (e.p![x] === "org" || COMPANY_VALUE.test(x)) && !/^(bank\d*|bk)$/.test(x))) {
+      if (ROLE_GIVEN.has(`${id} ${n}`)) continue;
+      for (const m of e.ar.matchAll(new RegExp(`(\\S*) \\{${n}\\}([^.:؛{}]*)`, "g"))) {
+        // (the word before it, at the start of a choice's case too: "{form, select, done {أكّد {org} …")
+        const before = m[1].replace(/^.*\{/, "");
+        if (ROLE_NOUN.test(before) || NOT_THE_COMPANY[id]) continue;
+        // (the clause the name is in, and the clauses after it, each after its comma; "مرسلاً إليه", the consignee, is a
+        // term of its own)
+        const [clause, ...after] = m[2].replace(/(?:ال)?مرسل(?:ا\u064B?)? إليه/g, "").split("،"), words = clause.match(new RegExp(AR, "g")) ?? [];
+        // a verb right after it, or behind a particle
+        const first = words.findIndex((w) => !PARTICLE.has(w));
+        if (first >= 0 && clause.startsWith(` ${words[0]}`) && !NOT_A_VERB_AFTER.has(words[first]) && isVerb(words[first]))
+          expect.fail(`${id}: "{${n}}${clause}": a verb after a company's name agrees with a gender the name doesn't tell; say the part it plays before it, or put the verb first`);
+        // the clause it is the subject of: a second verb, or a pronoun pointing back to it; and a clause after it going
+        // on with its verb ("، ويشحن")
+        // its own thing, said with a pronoun after its name, as the reader's is with theirs ("تعليماته", "تعليماتكم")
+        const owned = words.filter((w) => /[^ة]ه$/.test(w) && WORDS_AR.has(`${w.slice(0, -1)}كم`) && !PREPOSITION.has(w) && !isVerb(w));
+        expect(owned, `${id}: "${m[0]}": a company's own thing said with a pronoun for a gender its name doesn't tell; say the part it plays before it, or name its thing without one`).toEqual([]);
+        if (!isVerb(before)) continue;
+        const back = [...words.filter((w) => !NOT_A_PRONOUN.has(w) && (/^[وف]يُ?[\u0600-\u06FF]{2,}/.test(w) || /[^ة](ه|ها)$/.test(w) || ["له", "منه", "إليه", "عليه", "لديه", "عنه", "به"].includes(w))),
+          ...after.map((c) => c.trim().match(new RegExp(`^(?:أو )?[وف]?ي${AR}`))?.[0]).filter((w): w is string => !!w && !/^(?:أو )?[وف]?(?:يمكن|ي\u064F)/.test(w))];
+        expect(back, `${id}: "${m[0]}": a word pointing back to a company's name, which doesn't tell its gender; say the part it plays before it ("العميل {${n}}", or role: true), or word it so nothing points back`).toEqual([]);
+      }
     }
   });
 });
@@ -430,8 +504,9 @@ describe("every count from the catalogue", () => {
       ["request.subject", "link.linkHeadWords.documentsFor"],
       // (customs or an agency asking, and the importer passing it on: the Arabic verb agrees with each)
       ["notice.askDocuments.1", "notice.passOn.1"],
-      // (the documents owed, and customs or an agency that asked, each "the" in English and bare in Arabic)
-      ["plan.owed.docs", "notice.passOn.asker"],
+      // (the documents owed, customs or an agency that asked, and a Kuwaiti paper's issuer, each "the" in English and bare
+      // in Arabic)
+      ["plan.owed.docs", "notice.passOn.asker", "part.issuerBody"],
       // (a day something is due by, and the modes goods come by)
       ["lead.planOf.785", "regulation.byMode"],
       // (from a company, from a day on, and from the origins a circular names)

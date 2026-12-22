@@ -279,7 +279,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <div className="text-[13px] font-semibold">{say(ENTRY_UI.goodsLinesAsOnThe)}</div>
-        {kind === "invoice" && <div className="ltr text-[12.5px] text-muted">{fmtMoney(total, currency, lang)}</div>}
+        {kind === "invoice" && <div className="text-[12.5px] text-muted"><bdi>{fmtMoney(total, currency, lang)}</bdi></div>}
       </div>
       <ol className="space-y-3">
         {lines.map((l, i) => {

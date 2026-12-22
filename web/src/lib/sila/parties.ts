@@ -4,7 +4,7 @@ import { modeTerms } from "./mode-words";
 import { nameWords } from "./legal-forms";
 import type { Bi } from "../i18n";
 import { HOME, isHome } from "./home";
-import { type Cite, cite } from "./law";
+import { BODY, type BodyId, type Cite, cite } from "./law";
 import type { CarrierProvider, DocType, Ebl, Org, Shipment, State } from "./types";
 import { brokerAwaited, turnedDownBy } from "./stage";
 import { financingGranted, financingOf, holdingBank } from "./money";
@@ -159,6 +159,16 @@ export function paperBasis(type: DocType, o?: Pick<Org, "kind" | "profile">): Ci
   if (type === "CR" || type === "KCCI") return o?.kind === "trading" && o.profile === "importer" ? cite("kw-law-43-1964", "2") : undefined;
   return PAPER_BASIS[type];
 }
+
+/** Who issues each of a Kuwaiti company's papers, and for how many years one runs: the one table the papers page, the
+ * upload dialog and Sila's review read, the issuer named by its own name in each language (law.ts BODY; audit t1-10).
+ * The signature authorization is the Public Authority for Manpower's since it took over the Ministry of Social Affairs'
+ * labour work (Law 109/2013); a paper runs a year, so none in force is the ministry's. */
+export const PAPER_ISSUER: Partial<Record<DocType, { body: BodyId; years?: number }>> = {
+  CR: { body: "moci" }, IL: { body: "moci", years: 1 }, SIG: { body: "pam", years: 1 }, KCCI: { body: "kcci", years: 1 }, CBL: { body: "kgac", years: 1 },
+};
+/** A paper's issuer by its own name ("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), where Sila knows it. */
+export const paperIssuer = (type: DocType): Bi | undefined => { const x = PAPER_ISSUER[type]; return x ? BODY[x.body].name : undefined; };
 
 // ------------------------------------------------------------------ the numbers each registers with
 

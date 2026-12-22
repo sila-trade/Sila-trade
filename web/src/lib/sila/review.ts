@@ -6,6 +6,7 @@ import { paperNumber } from "./paper-number";
 import { isHome } from "./home";
 import type { Bi } from "../i18n";
 import { DOC, papersFor } from "./catalog";
+import { paperIssuer } from "./parties";
 import { checked as ddChecked, DD_NAME, ddSaid, givenProblems, paperNote, riskOf } from "./diligence";
 import { alertsOf, kybByHand, kybKeysOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
@@ -60,12 +61,9 @@ const pass = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({
 const issue = (key: string, label: Bi, severity: Severity, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "issue", severity, note, ...(doc ? { doc } : {}) });
 const waiting = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "waiting", note, ...(doc ? { doc } : {}) });
 const manual = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "manual", note, ...(doc ? { doc } : {}) });
-/** Who issues each Kuwaiti company paper: Sila can't ask any of them, so the reviewer checks the paper with them */
-const ISSUER: Partial<Record<DocType, Msg>> = {
-  CR: msg("review.t1"), IL: msg("review.t1"),
-  CBL: msg("review.t2"), SIG: msg("review.t3"),
-  KCCI: msg("review.t4"),
-};
+/** Who issues each Kuwaiti company paper (parties.ts PAPER_ISSUER, the one table): Sila can't ask any of them, so the
+ * reviewer checks the paper with them */
+const issuerOf = (type: DocType): Msg | undefined => { const x = paperIssuer(type); return x ? msg("part.issuerBody", { issuer: { text: x } }) : undefined; };
 
 /** The registrations Sila reviews line by line: a Kuwaiti trading company's or brokerage's own (not a person's licence, not a foreign supplier). */
 export const reviewed = (st: Pick<State, "orgs">, v: Verification) => {
@@ -99,7 +97,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     if (!p) return out.push(waiting(key, name, registered ? fragment(msg("review.registrationLines.1", { registered: { code: `${registered}` } })) : catalogued("review.t5")));
     // every paper uploaded is the reviewer's to check with its issuer, whatever else Sila found on it: done, it says who
     // and when beside what was found
-    const who = ISSUER[type] ?? msg("part.itsIssuer"), done = v?.handChecked?.[key];
+    const who = issuerOf(type) ?? msg("part.itsIssuer"), done = v?.handChecked?.[key];
     const checkedNote = done ? msg("review.registrationLines.2", { who: { msg: who }, by: { person: done.by, or: msg("part.silaReviewer") }, at: { date: done.at } }) : undefined;
     const found_ = (line: ReviewCheck): number => out.push({ ...line, ...(checkedNote && line.state === "issue" ? { note: fragment(msg("check.notes", { was: { text: line.note }, now: { msg: checkedNote } }), { st }) } : {}), byHand: done ?? {} });
     // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer
@@ -109,7 +107,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     if (registered && paperNumberDiffers(o, type, p.number))
       return found_(issue(key, name, "high", renderBi(msg("review.registrationLines.4", { number: { code: `${p.number}` }, registered: { code: `${registered}` } })), p.doc));
     if (p.validUntil && kwDay(p.validUntil) < kwDay(today))
-      return found_(issue(key, name, "high", renderBi(msg("review.registrationLines.5", { validUntil: { date: p.validUntil } })), p.doc));
+      return found_(issue(key, name, "high", renderBi(msg("review.registrationLines.5", { paper: { docType: type }, validUntil: { date: p.validUntil } })), p.doc));
     // (running out within the time Sila warns its holder of: the reviewer weighs it too, as the papers page and the
     // renewal lead already read it; audit t1-25)
     if (p.validUntil && kwDays(p.validUntil, today) < PERIODS.paperExpiryWarnDays)
@@ -121,7 +119,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     // reviewer's to check
     const until = { hasUntil: { key: p.validUntil ? "yes" : "no" }, validUntil: { date: p.validUntil } };
     if (done && checkedNote) return found_(pass(key, name, fragment(msg("review.registrationLines.9", { number: { code: `${p.number}` }, ...until, checkedNote: { msg: checkedNote } })), p.doc));
-    found_(manual(key, name, fragment(msg("review.registrationLines.10", { registered: { key: registered ? "yes" : "no" }, number: { code: `${p.number}` }, ...until, who: { msg: who } })), p.doc));
+    found_(manual(key, name, fragment(msg("review.registrationLines.10", { registered: { key: registered ? "yes" : "no" }, number: { code: `${p.number}` }, ...until, who: { msg: who }, paper: { docType: type } })), p.doc));
   };
   papered("CR", registeredNumber(o, "CR"), "cr");
   // an import licence from a company that imports, not from a forwarder or an exporter on Sila (its role's papers)

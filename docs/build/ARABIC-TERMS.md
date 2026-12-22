@@ -74,8 +74,24 @@ a law, the tariff or a body's own text stays exactly as the source has it.
   write "العميل" or "المورد" as the subject, or a noun phrase. After the name, no verb at all: put the verb first.
   Customs and the agencies are feminine by name (الجمارك، الهيئة، الوزارة). server/test/msg-catalogue.test.ts checks
   every catalogue entry for this.
+  Nothing after the name agrees with it either: not a verb behind a particle ("ما دام {importer} قد يسدّد"), not a
+  second verb or a pronoun in the clause it is the subject of ("يدفع {org} رسم هذا الملف من حسابه"), not its own thing
+  said with a pronoun ("لصالح {seller} بناءً على تعليماته"). Say the part it plays before the name, and agree with that
+  ("يدفع العميل {org} رسم هذا الملف من حسابه", "ما دام بوسع المستورد {importer} السداد", "دعاكم المخلّص {broker}"), or
+  in code with `role: true` where the file names its part; or word it so nothing points back ("أُغلق حساب {org} في
+  صلة"). Sila does not guess a company's gender from its name (audit A to Z, C7: t2-17, t4-12, t1-15, 22 December): a
+  name may open on شركة, on بنك or on nothing that tells, and the owner's rule is that no verb agrees with a company's
+  name. A bank is masculine by name (بنك، مصرف، بيت التمويل).
+  A paper's validity agrees with the paper: "السجل التجاري ساري حتى …"، "اعتماد التوقيع ساري"، "رخصة الاستيراد سارية"؛ run
+  out, "منتهٍ" or "منتهية" (audit t1-09). The issuers of a Kuwaiti company's papers are named by their own Arabic names
+  from one table (parties.ts PAPER_ISSUER): وزارة التجارة والصناعة، الهيئة العامة للقوى العاملة (the signature
+  authorization; no longer وزارة الشؤون الاجتماعية)، غرفة تجارة وصناعة الكويت، الإدارة العامة للجمارك (audit t1-10).
 - **Numbers:** 3 to 10 take the plural (7 أيام، 3 ملفات), 11 and over the singular accusative (14 يوماً); a counted
   object takes its case ("كشفت الفحوص عن مشكلتين"); "and N more" names what is counted ("وملفان آخران", "وصنف آخر").
+- **Money:** the figure, then the currency's Arabic name, as Kuwaiti banks write it: "1,250.500 د.ك" (no stop after
+  د.ك), "49,968 دولار أمريكي"، "3,166.40 يورو"؛ a currency with no Arabic name in the catalogue keeps its ISO code, after
+  the figure. One formatter writes it (format.ts fmtMoney, fmtFils, fmtHomeAt; the names in msg-catalogue.ts
+  money.currency); English keeps the code ahead of the figure, "USD 49,968" (audit ws2-24, ws3-07).
 - **Punctuation:** the Arabic comma "،" and question mark "؟" in Arabic text.
 - **Mixed scripts:** a reference (a file number, an e-mail address, a Latin company name) and someone's own words typed
   in another script are kept whole and in their own direction inside an Arabic sentence.

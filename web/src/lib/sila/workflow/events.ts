@@ -65,8 +65,9 @@ const home = (ws: Ws) => (ws === "broker" ? "/broker/" : "/trade/");
 
 export const EVENTS = {
   /** A company registered: whoever waits on it in an appointment hears it is on Sila, and what comes next. */
-  "company.registered": (st: Pick<State, "mandates">, x: { org: string; name: string }): EventNotice[] => {
-    const title = msg("notice.registerCompany.1", { part2: { code: x.name.trim() } });
+  // (the company by its own name in each language, as it registered: the Arabic title never in English, audit t1-27)
+  "company.registered": (st: Pick<State, "mandates">, x: { org: string }): EventNotice[] => {
+    const title = msg("notice.registerCompany.1", { org: { org: x.org } });
     return [
       // the broker who invited the importer: the appointment waits for the importer's signature
       ...st.mandates.filter((m) => m.importer === x.org && m.state === "pending").map((m): EventNotice => ({ to: m.broker, title, body: msg("notice.registerCompany.2"), href: `/broker/clients/?id=${x.org}`, mail: "registered" })),
@@ -432,7 +433,7 @@ export const EVENTS = {
     [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.1", { why: { code: x.why } }), href: "", file: x.s.id, mail: "decision" }],
   /** The eBL was switched to paper: its holder hears the originals come to it. */
   "ebl.switchedToPaper": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id">; holder: string; title: Words; by: string }): EventNotice[] =>
-    st.orgs[x.holder] ? [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.2", { by: { org: x.by } }), href: "", file: x.s.id }] : [],
+    st.orgs[x.holder] ? [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.2", { by: { org: x.by, role: true } }), href: "", file: x.s.id }] : [],
   /** The importer answered its broker's request on a document: it asked the seller for the correction, or answered in
    * its own words. */
   "brokerAsk.answered": (_st: unknown, x: { s: Pick<Shipment, "id" | "broker">; by: string; it: Pick<ChecklistItem, "owner" | "type">; seller: boolean; said: Bi }): EventNotice[] =>

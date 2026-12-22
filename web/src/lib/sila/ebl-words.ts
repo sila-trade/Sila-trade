@@ -96,12 +96,12 @@ export function eblHolderWords(st: Pick<State, "orgs">, doc: Doc, ship: Shipment
   return {
     elsewhere: reach ? { button: renderBi(msg("ebl.eblHolderWords.1", { reach: { code: `${reach.name}` } })), body: renderBi(msg("ebl.eblHolderWords.2", { platform: { code: `${reach.platform}` } })) } : undefined,
     through: renderBi(msg("ebl.eblHolderWords.3", { platform: { text: e.platform } })),
-    surrender: e.dcsa?.api ? fragment(msg("ebl.eblHolderWords.4", { carrier: { org: e.carrier, or: msg("word.term", { term: termOf(ship, "carrier") }) } }), { st })
+    surrender: e.dcsa?.api ? fragment(msg("ebl.eblHolderWords.4", { carrier: { org: e.carrier, role: true, or: msg("word.term", { term: termOf(ship, "carrier") }) } }), { st })
       : agent && unregistered ? fragment(msg("ebl.eblHolderWords.5", { carrier: termOf(ship, "carrier"), agent: { org: ship.agent! }, agent2: { org: agent } }), { st })
       : agent && agent === e.carrier ? renderBi(msg("ebl.eblHolderWords.6", { carrier: termOf(ship, "carrier"), doc: { docType: "DO" }, agent: { org: agent } }), { st })
       : agent ? fragment(msg("ebl.eblHolderWords.7", { doc: { docType: "DO" }, agent: { org: agent } }), { st })
       : catalogued("eblWords.t5"),
-    paper: fragment(msg("ebl.eblHolderWords.8", { carrier: { org: e.carrier, or: msg("word.term", { term: termOf(ship, "carrier") }) } }), { st }),
+    paper: fragment(msg("ebl.eblHolderWords.8", { carrier: { org: e.carrier, role: true, or: msg("word.term", { term: termOf(ship, "carrier") }) } }), { st }),
     amendAsked: billAmendAsked(ship) ? renderBi(msg("history.askAmendment.1", { trim: { code: `${billAmendText(ship)}` } })) : undefined,
     signTitle: (act: "surrender" | "paper") => act === "surrender" ? renderBi(msg("ebl.eblHolderWords.10", { id: { code: `${ship.id}` } })) : renderBi(msg("ebl.eblHolderWords.11", { id: { code: `${ship.id}` } })),
   };

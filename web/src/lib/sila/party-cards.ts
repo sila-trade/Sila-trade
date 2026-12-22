@@ -168,7 +168,7 @@ export function orderAnswerCard(st: State, s: Shipment) {
     { label: catalogued("partyCards.t8"), value: termsWords(s) },
     { label: catalogued("partyCards.t9"), value: pay?.name },
     { label: catalogued("partyCards.t10"), value: w.route },
-    { label: catalogued("partyCards.t11"), value: estimate > 0 ? b(fmtMoney(estimate, s.currency, "en"), fmtMoney(estimate, s.currency, "ar")) : undefined, ltr: true },
+    { label: catalogued("partyCards.t11"), value: estimate > 0 ? b(fmtMoney(estimate, s.currency, "en"), fmtMoney(estimate, s.currency, "ar")) : undefined },
   ];
   return {
     ...w,

@@ -8,7 +8,7 @@ import { roleOf } from "@core/parties";
 import { claimsAccount } from "@core/policy";
 import { crNumber, customsCodeNumber, registrationNumberOk } from "@core/review";
 import type { Org, Person } from "@core/types";
-import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
+import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, personName, setPassword } from "../auth/accounts";
 import { open, safeEqual } from "../auth/crypto";
 import { kcCredentialList, setKcLocale, signOutKcUser } from "../auth/kc-admin";
 import { endAtIdp, idpOf } from "../auth/oidc";
@@ -148,7 +148,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       if (b.invite) await useAuthToken(pool, "client-invite", b.invite);
       if (inviteOrg) await pool.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and data->>'org' = $1 and used_at is null", [inviteOrg]);
       const token = await createAuthToken(pool, "verify", { userId, email: b.person.email });
-      await queueMail(pool, b.person.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: b.person.name }, b.lang ?? "en");
+      // (the greeting in each half by the name in that language: the Arabic one where given, audit t1-07)
+      await queueMail(pool, b.person.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: { en: b.person.name, ar: b.person.nameAr || b.person.name } }, b.lang ?? "en");
       reply.code(201);
       return { verify: true };
     } catch (e) {
@@ -180,7 +181,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const u = await userByEmail(b.email);
     if (u && !u.email_verified_at) {
       const token = await createAuthToken(pool, "verify", { userId: u.id, email: u.email });
-      await queueMail(pool, u.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: u.name }, u.lang as "en" | "ar");
+      await queueMail(pool, u.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: await personName(pool as never, u.id, u.name) }, u.lang as "en" | "ar");
     }
     return { ok: true };
   });

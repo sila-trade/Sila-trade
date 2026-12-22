@@ -50,7 +50,7 @@ function Simulated() {
             {pay === null ? <p className="text-muted">{say(A_BILLING_UI.simGone)}</p> : <>
               <p className="text-muted">{say(A_BILLING_UI.simLine)}</p>
               {pay && <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-y-1.5">
-                <dt className="text-muted">{say(A_BILLING_UI.simAmount)}</dt><dd className="ltr font-medium tabular-nums">{fmtFils(pay.amount / 1000, lang)}</dd>
+                <dt className="text-muted">{say(A_BILLING_UI.simAmount)}</dt><dd className="font-medium tabular-nums"><bdi>{fmtFils(pay.amount / 1000, lang)}</bdi></dd>
                 <dt className="text-muted">{say(A_BILLING_UI.payBy)}</dt><dd>{say(pay.method === "knet" ? A_BILLING_UI.knet : A_BILLING_UI.card)}</dd>
               </dl>}
               <div className="flex flex-wrap gap-2 pt-1">

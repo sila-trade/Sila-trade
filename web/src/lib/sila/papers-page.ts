@@ -8,7 +8,7 @@ import { sinceWords } from "./count-words";
 import { kwDays } from "../format";
 import { isHome } from "./home";
 import { verifyingWords } from "./kyb";
-import { paperBasis } from "./parties";
+import { paperBasis, paperIssuer } from "./parties";
 import { PERIODS } from "./periods";
 import { awaitsVerification, papersMissing, papersWhy, registersPapers } from "./policy";
 import type { DocType, Org, State } from "./types";
@@ -59,9 +59,13 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
       const fileless = !st.docs[p.doc]?.file;
       return {
         data: { doc: p.doc, type: p.type, fileless, tone: validityTone(left < 0, soon), soon: !!p.validUntil && soon, until: p.validUntil },
-        name: DOC[p.type].name, issuer: p.issuedBy.en ? p.issuedBy : undefined,
+        // (a Kuwaiti company's paper by its issuer's own name in each language, from Sila's one table; another's as typed:
+        // audit t1-10)
+        name: DOC[p.type].name, issuer: (isHome(o.country) ? paperIssuer(p.type) : undefined) ?? (p.issuedBy.en ? p.issuedBy : undefined),
         upload: fileless ? b("Upload the paper itself so Sila can verify it.", "ارفعوا الورقة نفسها لتتحقق منها صلة.") : undefined,
-        status: fileless ? undefined : !p.validUntil ? b("No expiry", "دون انتهاء") : left < 0 ? b("Expired", "منتهية") : renderBi(msg("papersPage.papersPage.1", { validUntil: { date: p.validUntil } })),
+        status: fileless ? undefined : !p.validUntil ? b("No expiry", "دون انتهاء") : left < 0 ? renderBi(msg("papersPage.expired", { paper: { docType: p.type } }))
+          // (each in its paper's gender: السجل التجاري ساري، الرخصة سارية; audit t1-09)
+          : renderBi(msg("papersPage.papersPage.1", { paper: { docType: p.type }, validUntil: { date: p.validUntil } })),
       };
     }),
     missing: missing.map((t: DocType) => ({ data: { type: t, basis: paperBasis(t, o) }, name: DOC[t].name })),

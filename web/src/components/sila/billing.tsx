@@ -87,7 +87,7 @@ export function BillingCard({ me }: { me: Me }) {
             {lines.map((c) => <li key={c.id} className="grid grid-cols-[6rem_minmax(0,1fr)_auto] gap-3 py-2">
               <span className="text-muted">{fmtDate(c.at, lang)}</span>
               <span className="min-w-0 break-words">{say(chargeWords(c))}</span>
-              <span className={cx("ltr tabular-nums", c.amount > 0 ? "text-sea-600" : "")}>{c.amount ? fmtFils(c.amount / 1000, lang) : "—"}</span>
+              <bdi className={cx("tabular-nums whitespace-nowrap", c.amount > 0 ? "text-sea-600" : "")}>{c.amount ? fmtFils(c.amount / 1000, lang) : "—"}</bdi>
             </li>)}
           </ul>
         </div>}

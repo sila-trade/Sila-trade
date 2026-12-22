@@ -4,10 +4,10 @@ import { Check, FileUp } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, PageHeader } from "../ui";
 import { useSay, useTx } from "./bits";
-import { ISSUER, PaperUpload } from "./paper-upload";
+import { PaperUpload } from "./paper-upload";
 import { papersFor, DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { paperBasis } from "@/lib/sila/parties";
+import { paperBasis, paperIssuer } from "@/lib/sila/parties";
 import { papersMissing } from "@/lib/sila/policy";
 import { Cites } from "./law";
 import type { DocType } from "@/lib/sila/types";
@@ -39,7 +39,7 @@ export function FinishRegistering({ me }: { me: Me }) {
           {all.map((t) => {
             const p = me.st.papers.find((x) => x.org === me.org.id && x.type === t);
             const given = !missing.includes(t);
-            const by = ISSUER[t];
+            const by = paperIssuer(t);
             return (
               <li key={t} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <span className="min-w-0 flex-1 basis-56">
