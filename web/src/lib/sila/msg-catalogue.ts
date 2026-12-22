@@ -1030,6 +1030,7 @@ export const MESSAGES = {
   // (the importer's transfer differs from the proforma: what it can do while the seller waits on the money; manual run
   // 9, M132)
   "lead.transferOff.do": { en: "If the money didn't reach your supplier, ask your bank to recall the transfer, pay as the {proforma} asks, and send that transfer's confirmation.", ar: "إن لم يصل المبلغ إلى مورّدكم، فاطلبوا من بنككم استرجاع الحوالة، وادفعوا كما تطلب {proforma}، وأرسلوا تأكيد ذلك التحويل.", p: { proforma: "docType" } },
+  "lead.transferOff.title": { en: "Your transfer isn't as the {proforma} asks", ar: "حوالتكم ليست كما تطلب {proforma}", p: { proforma: "docType" } },
   "lead.transferOff.send": { en: "Send the new transfer's confirmation", ar: "أرسلوا تأكيد التحويل الجديد" },
   "lead.planOf.776": { en: "Once {named, select, yes {{seller}} other {the supplier}} confirms that the payment has reached it, Sila asks it for its shipping documents. There is nothing for you to do until then.", ar: "بعد أن يؤكّد المورد{named, select, yes { {seller}} other {}} وصول الدفعة إليه، تطلب منه صلة مستندات الشحن. لا شيء مطلوب منكم حتى ذلك الحين.", p: { named: "key", seller: "org" } },
   "lead.planOf.785": { en: "by {dueAt}", ar: "بحلول {dueAt}", p: { dueAt: "date" } },
