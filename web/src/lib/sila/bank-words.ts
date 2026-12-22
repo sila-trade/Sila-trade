@@ -293,7 +293,10 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
       // Dec … It falls due on 30 Dec", release run 353's walks, D468)
       fallsDue: !act("dishonoured") && !due && maturity && kwDay(maturity) > kwDay(now) ? renderBi(msg("bank.collectionStepsWords.24", { maturity: { date: maturity } })) : undefined,
     },
-    remit: {
+    // (no proceeds to remit where the collection ended unpaid, the documents returned or released on the seller's word:
+    // the list ends where the collection did, as the draft's does; "Remit the proceeds … once paid" stood under a
+    // collection returned unpaid, SIM-S2-010)
+    remit: !act(take) && endedBy ? undefined : {
       name: renderBi(msg("bank.collectionStepsWords.25", { sel: { org: s.exporter } }), { st }), done: renderBi(msg("bank.collectionStepsWords.26", { sel: { org: s.exporter } }), { st }),
       // (in full where the collection charges are the importer's, as the step in hand says it: plan.ts, manual run 23)
       hint: fin ? catalogued("bankWords.t32")

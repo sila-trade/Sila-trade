@@ -31,8 +31,9 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
   // (with no files, nothing to average: never "sent on the day of arrival on average" over none; audit 15 November, N14)
   if (!g.files) return [catalogued("briefWords.t1")];
   const out: Bi[] = [];
+  // (no file's arrival known yet: no average to say, SIM-S3-013)
   const avg = g.noticeDays;
-  out.push(renderBi(msg("brief.sentAhead", { when: { key: avg > 0 ? "before" : avg < 0 ? "after" : "on" }, days: { text: countAfter("day", Math.abs(avg)) } })));
+  if (avg !== undefined) out.push(renderBi(msg("brief.sentAhead", { when: { key: avg > 0 ? "before" : avg < 0 ? "after" : "on" }, days: { text: countAfter("day", Math.abs(avg)) } })));
   out.push(renderBi(msg("brief.caught", { problems: { text: countAfter("docProblem", g.caught) } })));
   if (g.stake > 0) out.push(renderBi(msg("brief.stake", { money: { money: g.stake }, files: { text: files(g.staked) }, decl: { docType: "EXPORTDECL" } })));
   if (g.invoices > 0) out.push(renderBi(msg("brief.signedByVerified", { signed: { n: g.signedByVerified }, invoices: { n: g.invoices } })));

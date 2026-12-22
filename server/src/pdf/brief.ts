@@ -49,7 +49,8 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
   const facts: [string, string][] = [
     [w2("Files shared during the month", "الملفات المشاركة خلال الشهر"), String(g.files)],
     [w2("Reviewed by customs before arrival", "راجعتها الجمارك قبل الوصول"), `${g.reviewed}${pct(g.reviewed, g.files)}`],
-    [w2("Shared, on average", "شوركت، في المتوسط"), w2(sharedAhead(g.noticeDays), sharedAheadAr(g.noticeDays))],
+    // (no file's arrival known yet: no average, never "on the day of arrival" over none; SIM-S3-013)
+    ...(g.noticeDays === undefined ? [] : [[w2("Shared, on average", "شوركت، في المتوسط"), w2(sharedAhead(g.noticeDays), sharedAheadAr(g.noticeDays))] as [string, string]]),
     [w2("Problems the checks found", "مشكلات وجدتها الفحوص"), String(g.caught)],
     [w2("Duty at stake", "الرسوم المعرّضة للخطر"), g.stake ? w2(`${kwd} ${g.stake.toLocaleString("en-GB")} on ${g.staked} file${g.staked === 1 ? "" : "s"}`, `${kwd} ${g.stake.toLocaleString("en-GB")} على ${filesAr(g.staked)}`) : w2("None found", "لا شيء")],
     [w2("Invoices signed by a verified exporter", "فواتير وقّعها مصدّر موثّق"), g.invoices ? w2(`${g.signedByVerified} of ${g.invoices}`, `${g.signedByVerified} من ${g.invoices}`) : w2("No invoices", "لا فواتير")],

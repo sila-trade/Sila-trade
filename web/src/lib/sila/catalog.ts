@@ -44,8 +44,10 @@ export const ruleName = (i: Pick<ChecklistItem, "type" | "rule">): Bi => (i.rule
 function askedName(list: FileRow[] | undefined, t: DocType): Bi | undefined {
   // an agency's approval is named by the agency its row names ("Approval from the Ministry of Information, Engineering
   // Affairs Sector"), where the file asks for one; with several, each document by its own row (docNamed)
-  if (t === "AGENCY") { const rows = list?.filter((i) => i.type === t && i.label) ?? []; return rows.length === 1 ? rows[0].label : undefined; }
-  if (!list || t === "OTHER") return undefined;
+  // (and a document of no set type, by its own row's name where the file asks one: "Send the pre-shipment inspection
+  // report", never "Send the other document"; simulation SIM-S2-011)
+  if (t === "AGENCY" || t === "OTHER") { const rows = list?.filter((i) => i.type === t && i.label) ?? []; return rows.length === 1 ? rows[0].label : undefined; }
+  if (!list) return undefined;
   const named = [...new Set(list.filter((i) => i.type === t).map((i) => (i.rule ? NAMED_RULES.get(i.rule) : undefined) ?? null))];
   return named.length === 1 && named[0] ? named[0] : undefined;
 }

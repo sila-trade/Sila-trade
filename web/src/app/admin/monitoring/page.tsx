@@ -54,7 +54,10 @@ export default function MonitoringPage() {
   // the last screening: when the server last checked the lists (the real product), or this morning's run (the demo)
   const checked = st.screening ? st.screening.lists.map((l) => l.checked ?? "").sort().pop() || undefined : lastScreening(now);
   const open = alerts.filter((x) => x.a.state === "open").length + findings.length;
-  const decided = alerts.filter((x) => x.a.state !== "open");
+  // (decided is everything decided here, the diligence findings a reviewer weighed with the alerts: "Decided 0" stood
+  // beside six findings decided, SIM-S3-007)
+  const weighed = orgs.flatMap((o) => (o.dd?.checks ?? []).filter((c) => c.state === "found" && !!c.review).map((c) => ({ o, c })));
+  const decided = [...alerts.filter((x) => x.a.state !== "open"), ...weighed];
   // (a party found by its name in either language, its e-mail or its country)
   const parties = orgs.filter((o) => found(q, o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, COUNTRY[o.country]?.en, COUNTRY[o.country]?.ar));
   const target = decide ? alerts.find((x) => x.a.id === decide.alert) : undefined;
@@ -96,6 +99,16 @@ export default function MonitoringPage() {
                     <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: false }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(AD_MONITORING_UI.notAConcern)}</button>
                     <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: true }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{say(AD_MONITORING_UI.countAsARisk)}</button>
                   </div>}
+                </li>
+              ))}
+              {tab === "decided" && weighed.map(({ o, c }) => (
+                <li key={`${o.id}:${c.key}:decided`} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
+                  <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />
+                  <div className="min-w-0 flex-1 basis-72">
+                    <div className="text-[13px] font-semibold"><OrgLine org={o} /></div>
+                    <p className="mt-1 text-[13px]">{L(findingOf(c, o).title)}</p>
+                    <p className="mt-1 text-[12px] text-muted">{c.review!.relevant ? say(AD_MONITORING_UI.countedAsARisk) : say(AD_MONITORING_UI.notAConcern)} · {L(st.people[c.review!.by]?.name ?? { en: "", ar: "" })} · {fmtDate(c.review!.at, lang)}{c.review!.note ? ` · ${c.review!.note}` : ""}</p>
+                  </div>
                 </li>
               ))}
               {alerts.filter((x) => (x.a.state === "open") === (tab === "alerts")).map(({ o, a }) => (

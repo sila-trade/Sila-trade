@@ -263,13 +263,16 @@ export function collectionStepList(st: State, s: Shipment, org: string, a: Actor
       text: set && !act("presented") ? advice : [] },
     // (a step the collection ended otherwise reads as the act that ended it, never as what didn't happen: "the importer's
     // payment, and the documents released" over the documents returned, or released free of payment; manual run E6, F10)
-    { key: "settle", name: w.settle.name, done: settleEnd ? w.settle.ended! : w.settle.done, state: settleEnd ? "done" : m.steps.settle, hint: w.settle.hint, ...(set && (m.answering || (act("presented") && m.sendAdvice)) ? { form: true as const } : {}),
+    { key: "settle", name: w.settle.name, done: settleEnd ? w.settle.ended! : w.settle.done, state: settleEnd ? "done" : m.steps.settle, hint: w.settle.hint,
+      // (no form under a step the collection ended: "Your reference · Review and sign" stood under the documents
+      // returned unpaid, SIM-S2-010)
+      ...(set && !settleEnd && (m.answering || (act("presented") && m.sendAdvice)) ? { form: true as const } : {}),
       meta: meta(act(take) ?? ended),
       text: set ? [...(act("presented") ? advice : []), ...(w.instructed ? [w.instructed] : [])] : [] },
     ...(w.draft ? [{ key: "draft", name: w.draft.name, done: draftEnd ? w.draft.ended! : w.draft.done, state: draftEnd ? "done" as const : m.steps.draft ?? "later" as const, ...(set ? { form: true as const } : {}),
       meta: draftEnd ? meta(act("returned") ?? act("dishonoured")) : meta(act("paid")),
       text: set ? [...(act("dishonoured") ? [] : w.draft.body ? [w.draft.body] : w.draft.fallsDue ? [w.draft.fallsDue] : [])] : [] }] : []),
-    ...(m.steps.remit ? [{ key: "remit", name: w.remit.name, done: w.remit.done, state: m.steps.remit, meta: meta(act("remitted")), hint: w.remit.hint, text: [], ...(set ? { form: true as const } : {}) }] : []),
+    ...(m.steps.remit && w.remit ? [{ key: "remit", name: w.remit.name, done: w.remit.done, state: m.steps.remit, meta: meta(act("remitted")), hint: w.remit.hint, text: [], ...(set ? { form: true as const } : {}) }] : []),
   ];
   return steps;
 }

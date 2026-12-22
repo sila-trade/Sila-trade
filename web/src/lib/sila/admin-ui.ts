@@ -79,6 +79,7 @@ export const AD_MONITORING_UI = {
   confirmTheListing: b("Confirm the listing", "تأكيد الإدراج"),
   confirmedCompanySuspended: b("Confirmed. Company suspended", "أُكّد، وعُلّقت الشركة"),
   countAsARisk: b("Count as a risk", "احتسبه خطراً"),
+  countedAsARisk: b("Counted as a risk", "احتُسب خطراً"),
   countedAsARiskIt: b("Counted as a risk: it raises the party's risk, and enhanced diligence applies.", "يُحتسب خطراً: يرفع مخاطر الطرف، وتنطبق العناية المعزّزة."),
   decided: b("Decided", "تم البت"),
   eGADifferentCompany: b("e.g. A different company: registration, address and directors don't match", "مثال: شركة أخرى: التسجيل والعنوان والمديرون لا يتطابقون"),

@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { shareOf } from "./stats";
 import { briefOf, PROBLEMS, type Problem, SIGNALS, type SignalKind } from "./brief";
 import { briefSummaryWords, reviewedOfWords, stakeOnWords, thisWeekWords } from "./brief-words";
 import { customsSide, DAY, reachedCustomsAt } from "./engine";
@@ -20,7 +21,7 @@ export function briefPage(st: State, files: Shipment[], now: number) {
   const signals = (Object.keys(SIGNALS) as SignalKind[]).map((k) => ({ data: { key: k, n: g.signals[k] }, label: SIGNALS[k] }));
   const flagged = signals.reduce((n, k) => n + k.data.n, 0);
   return {
-    data: { g, weekly, flagged, sent: weekly.reduce((a, x) => a + x, 0), reviewedShare: Math.round((g.reviewed / Math.max(1, g.files)) * 100) },
+    data: { g, weekly, flagged, sent: weekly.reduce((a, x) => a + x, 0), reviewedShare: shareOf(g.reviewed, g.files) },
     hints: { week: thisWeekWords(weekly[7]), reviewed: reviewedOfWords(g.reviewed, g.files), stake: stakeOnWords(g.staked) } as Record<string, Bi>,
     summary: briefSummaryWords(st, g),
     problems, signals,

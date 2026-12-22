@@ -1,4 +1,5 @@
 import { type Bi } from "../i18n";
+import { meanOf } from "./stats";
 import { atCustoms } from "./policy";
 import { arrivalAhead, type CountStage, countStage, customsReview, customsSide, docOf, goodsLines, isDone, noticeDays, reachedCustomsAt } from "./engine";
 import { kybStatus } from "./kyb";
@@ -46,7 +47,8 @@ export type BriefFigures = {
   files: number;
   reviewed: number;
   /** days between sharing and arrival, on average */
-  noticeDays: number;
+  /** how many days before arrival files reached customs, on average; none where no file's arrival is known yet */
+  noticeDays?: number;
   /** files with each problem the checks caught, and the total */
   problems: Record<Problem, number>;
   caught: number;
@@ -95,7 +97,7 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
   return {
     files: files.length,
     reviewed: files.filter((s) => customsReview(s)).length,
-    noticeDays: Math.round(notice.reduce((a, x) => a + x, 0) / Math.max(1, notice.length)),
+    noticeDays: ((m) => (m === undefined ? undefined : Math.round(m)))(meanOf(notice)),
     problems, caught: Object.values(problems).reduce((a, n) => a + n, 0),
     signals,
     stake: all.reduce((a, x) => a + dutyAtStake(x), 0), staked: all.filter((x) => dutyAtStake(x) > 0).length,

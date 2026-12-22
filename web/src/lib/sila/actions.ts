@@ -93,9 +93,9 @@ export function applyTariff(st: State, s: Shipment, quiet?: string) {
 export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []) {
   const packed = repack(st, s), origin = reorigin(st, s);
   const sila = SILA;
-  const off = (it: ChecklistItem, why: Msg, said?: Bi) => {
+  const off = (it: ChecklistItem, why: Msg, said?: Bi, by: "national" | "invoice" = "invoice") => {
     if (fresh.includes(it)) return;
-    addEvent(s, now(), said ?? renderBi(msg("history.applyInvoice.1", { label: { name: it.label }, why: { msg: why } })), sila);
+    addEvent(s, now(), said ?? renderBi(msg("history.applyInvoice.1", { label: { name: it.label }, why: { msg: why }, by: { key: by } })), sila);
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
   };
   const on = (it: ChecklistItem, why?: Msg) => {
@@ -111,7 +111,10 @@ export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []
   for (const it of packed.added) { const why = packingListOwed(st, s, it.part); on(it, why ? packingOwedSaid(why) : undefined); }
   // (the other group's certificate on a file with goods of both: its goods' own reason)
   const group = (it: ChecklistItem) => ({ group: { key: it.rule === "O-COO-GCC" ? "gcc" : "arab" } });
-  for (const it of origin.dropped) off(it, msg("invoice.gives.origin"), origin.mixed.includes(it) ? renderBi(msg("history.origin.groupGone", { ...group(it), coo: { docType: "COO" } })) : undefined);
+  // (a GCC certificate a GCC state's national invoice stands for is dropped under Instruction 58/2015, not 43/2024:
+  // simulation SIM-S2-007)
+  const national = (it: ChecklistItem) => it.rule === "O-COO-GCC" && !!s.gccInvoice;
+  for (const it of origin.dropped) off(it, national(it) ? msg("invoice.national") : msg("invoice.gives.origin"), origin.mixed.includes(it) ? renderBi(msg("history.origin.groupGone", { ...group(it), coo: { docType: "COO" } })) : undefined, national(it) ? "national" : "invoice");
   for (const it of origin.added) on(it, origin.mixed.includes(it) ? msg("history.origin.groupOn", group(it)) : msg("invoice.lacksOrigin"));
   return { added: [...packed.added, ...origin.added], dropped: [...packed.dropped, ...origin.dropped] };
 }

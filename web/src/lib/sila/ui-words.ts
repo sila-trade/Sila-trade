@@ -7,6 +7,8 @@ import { msg, renderBi } from "./msg";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const UI = {
+  /** a figure over nothing yet: an average or a share of no files or documents (stats.ts) */
+  noFigure: b("None yet", "لا يوجد بعد"),
   journey: b("Journey", "مسار الشحنة"),
   copy: b("Copy", "نسخ"),
   /** A list's separators, as each language writes them. */

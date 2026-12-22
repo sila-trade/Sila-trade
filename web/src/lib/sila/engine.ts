@@ -2102,7 +2102,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const uncoded = (pl?.lines ?? []).filter((l) => l.fileCode);
     if (pl && (pl.lines?.length ?? 0) > 1 && uncoded.length)
-      checks.push({ key: CHECK.packingCodes, label: renderBi(msg("engine.n4", { d: { docType: "PL" } })), state: "warn",
+      // (said, never asked of the supplier: no customs rule asks a packing list for HS codes, Customs Instruction 43/2024
+      // names its packages, weights and marks; as a warning it sent suppliers to re-issue good papers, SIM-S2-008)
+      checks.push({ key: CHECK.packingCodes, label: renderBi(msg("engine.n4", { d: { docType: "PL" } })), state: "pass",
         detail: renderBi(msg("engine.packingCodes", { pl: { docType: "PL" }, number: { code: pl.number }, n: { n: uncoded.length } }), { st, s }), docs: [pl.id] });
   }
   // 3b'. the delivery order against the transport document it releases the goods under, the party it releases them to

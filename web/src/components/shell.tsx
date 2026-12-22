@@ -55,7 +55,7 @@ type Group = { title?: Bi; items: Item[] };
 
 /** The home and desk badges count what the "Needs you" list shows, so the two always agree. */
 const needs = (me: Me, w: Words) => needsYou(me, liveFiles(me), nowMinute(), w).length
-  + (me.ws === "trade" ? me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - nowMinute() < PERIODS.paperExpiryWarnDays * DAY).length + toAppointAlone(me).length : 0);
+  + (me.ws === "trade" ? me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - nowMinute() < PERIODS.paperExpiryWarnDays * DAY).length + (me.org.verified === "verified" ? toAppointAlone(me).length : 0) : 0);
 const importer = (me: Me) => me.org.profile === "importer";
 
 const NAV: Record<Ws, Group[]> = {
@@ -446,9 +446,9 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           )}
           {me.org.suspended ? (
             <div className="rounded-xl border border-bad/30 bg-bad-soft px-5 py-4 text-[13.5px] text-bad">
-              <div className="font-semibold">{SHELL_UI.suspended[lang]}</div>
-              <p className="mt-1 text-fg">{me.org.suspended.reason}</p>
-              <p className="mt-1 text-muted">{SHELL_UI.suspendedNote[lang]}</p>
+              <div className="font-semibold">{(me.org.removed ? SHELL_UI.closed : SHELL_UI.suspended)[lang]}</div>
+              {!me.org.removed && <p className="mt-1 text-fg">{me.org.suspended.reason}</p>}
+              <p className="mt-1 text-muted">{(me.org.removed ? SHELL_UI.closedNote : SHELL_UI.suspendedNote)[lang]}</p>
             </div>
           ) : registering ? <FinishRegistering me={me} /> : verifying && !ownPages ? <BeingVerified me={me} /> : <OwnBack.Provider value={setBackSay}>{children}</OwnBack.Provider>}
         </main>

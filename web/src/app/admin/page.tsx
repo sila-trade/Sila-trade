@@ -1,4 +1,6 @@
 "use client";
+import { UI } from "@/lib/sila/ui-words";
+import { shareOf } from "@/lib/sila/stats";
 import { agencyDesksOn, clock } from "@/lib/sila/env";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -92,7 +94,7 @@ export default function AdminHome() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <Stat label={say(AD_ADMIN_UI.openShipmentFiles)} value={live.length} hint={say(sentToCustomsWords(shared))} />
         <Stat label={say(AD_ADMIN_UI.documentsInTheLast14)} value={perDay.reduce((a, b) => a + b, 0)} hint={say(AD_ADMIN_UI.signedIntoShipmentFiles)} />
-        <Stat label={say(AD_ADMIN_UI.sentByThePartiesAbroad)} value={`${Math.round((direct / Math.max(1, docs.length)) * 100)}%`} hint={say(AD_ADMIN_UI.ofDocumentsByTheirSuppliers)} />
+        <Stat label={say(AD_ADMIN_UI.sentByThePartiesAbroad)} value={((p) => (p === undefined ? say(UI.noFigure) : `${p}%`))(shareOf(direct, docs.length))} hint={say(AD_ADMIN_UI.ofDocumentsByTheirSuppliers)} />
       </div>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">

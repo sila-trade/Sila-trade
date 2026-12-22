@@ -55,7 +55,7 @@ describe("an ended appointment, whichever way it ended", () => {
     expect(row.licence?.en).toMatch(/Ended on 1 Oct 2026$/);
     const page = clientPage(meOf("mirqab", "p-khalid", "broker"), "gulf", Date.parse(AT), Date.parse(AT));
     expect(page?.appointed?.ended).toBe(true);
-    expect(page?.appointed?.since.en).toBe("1 Oct 2026");
+    expect(page?.appointed?.since?.en).toBe("1 Oct 2026");
     expect(page?.papersNone.en).toMatch(/went with the appointment/);
   });
 

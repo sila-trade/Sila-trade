@@ -35,7 +35,9 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
       label: m.state === "active" && m.outside ? b("Authorized", "مفوَّض") : m.state === "active" ? b("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? b("Waiting for the client's signature", "بانتظار توقيع العميل") : b("Invited", "مدعوّ")) : b("Appointment ended", "انتهى التفويض"),
       // (ended, whichever way: the day it ended, never "since" the day it began; audit ws2-22)
       ended: m.state === "ended",
-      since: ((at: string) => b(fmtDate(at, "en"), fmtDate(at, "ar")))(m.state === "ended" ? appointmentEndedOn(m) : m.from),
+      // (an appointment still waiting, an invitation not taken up, is in force from no day: "Since 22 Dec" under "Invited",
+      // FC-16)
+      since: m.state === "pending" ? undefined : ((at: string) => b(fmtDate(at, "en"), fmtDate(at, "ar")))(m.state === "ended" ? appointmentEndedOn(m) : m.from),
       ...(m.authorization ? { authorization: renderBi(msg("client.authorization", { no: { code: m.authorization.no }, on: { date: m.authorization.on } })) } : {}) } : undefined,
     invite: m?.state === "pending" && !org.member ? b("Not registered yet. Send it its invitation link:", "لم يسجّل بعد. أرسلوا إليه رابط دعوته:") : undefined,
     open: c.open.length === 0 ? b("No open files", "لا ملفات مفتوحة") : openFilesWords(c.open.length),

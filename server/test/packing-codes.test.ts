@@ -35,10 +35,12 @@ describe("a packing list of several items without its codes", () => {
     expect(pl.lines!.map((l) => l.hs)).toEqual([...file().lines].reverse().map((l) => l.hs));
   });
 
-  it("flags the file, in both languages", () => {
+  // (said, never a warning: no customs rule asks a packing list for HS codes, and a warning sent suppliers to re-issue
+  // good papers; simulation SIM-S2-008)
+  it("says so on the file, in both languages, as a note that asks the supplier for nothing", () => {
     send(packed(false));
     const c = flag()!;
-    expect(c.state).toBe("warn");
+    expect(c.state).toBe("pass");
     expect(c.detail.en).toBe(`Packing list NB-PL-26-0091 gives no HS code for ${file().lines.length} items: the codes shown are the file's, matched by the goods' description`);
     expect(c.detail.ar).toContain("الرموز المعروضة هي رموز الملف");
     expect(c.docs).toEqual([row("PL").doc]);

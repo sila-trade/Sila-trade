@@ -36,6 +36,9 @@ export const SHELL_UI = {
   nothingNew: b("Nothing new", "لا إشعارات"),
   backToSilaAdmin: b("Back to Sila admin", "العودة إلى إدارة صلة"),
   suspended: b("Your company's account is suspended", "حساب شركتكم معلّق"),
+  // (a company that closed its own account: closed, never "suspended … contact Sila to reinstate it", FC-07)
+  closed: b("Your company's account is closed", "أُغلق حساب شركتكم"),
+  closedNote: b("Its files are kept as the law requires. To work in Sila again, register again.", "تُحفظ ملفاتها كما يقتضي القانون. وللعمل في صلة من جديد، سجّلوا مرة أخرى."),
   suspendedNote: b("Contact Sila to reinstate it. Your files are kept as they are.", "تواصل مع صلة لإعادة تفعيله. تبقى ملفاتكم محفوظة كما هي."),
 } as const;
 

@@ -176,9 +176,9 @@ describe("the collecting bank's remittance, by whose the collection charges are 
     cooOff(st);
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: false, onUnpaid: "hold" });
-    expect(collectionCard(st, file(), "qibla", bank)!.words.remit.hint.en).toBe("Once paid, without delay, in full: the collection charges are the importer's.");
+    expect(collectionCard(st, file(), "qibla", bank)!.words.remit?.hint.en).toBe("Once paid, without delay, in full: the collection charges are the importer's.");
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawer", protest: false, onUnpaid: "hold" });
-    expect(collectionCard(st, file(), "qibla", bank)!.words.remit.hint.en).toBe("Once paid, without delay, less your charges.");
+    expect(collectionCard(st, file(), "qibla", bank)!.words.remit?.hint.en).toBe("Once paid, without delay, less your charges.");
   });
 });
 

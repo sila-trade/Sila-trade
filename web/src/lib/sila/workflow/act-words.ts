@@ -31,7 +31,7 @@ import { kwDay, sentences } from "../../format";
 import { importerHand, importerSeat, amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
 import { isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, deliveredAgainstSaid, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
-import { atCustoms, canClose } from "../policy";
+import { atCustoms, canClose, onImporterSide } from "../policy";
 import { CUSTOMS } from "../gov";
 import { catalogued } from "../catalogued";
 
@@ -840,6 +840,9 @@ function asking(st: St, s: Shipment, org: string, owner: string, now: number): M
   const req = st.requests.filter((r) => r.shipment === s.id && r.to === owner).pop();
   const reminded = remindedToday(st.requests, s, owner, now), asked = askedRecently(st.requests, s, owner, now);
   const unjoined = st.orgs?.[owner]?.kind === "bank" && !bankJoined(st as never, s, owner);
+  // (how a request went and whether it was opened is the business of the side that sent it, never of a bank or another
+  // party waiting on the same documents: the bank was told whether the seller had opened its e-mail, SIM-S2-009)
+  if (req && req.from !== org && !onImporterSide(s, org)) return [];
   const out: Msg[] = unjoined ? [msg("lead.planOf.882", { importer: { org: s.importer } })]
     : byLink(st as never, owner) ? [msg("plan.request.link", { sent: { date: requestSent(req) }, opened: { key: req && openedSinceAsked(req) ? "yes" : "no" } })]
     : asked && req && !reminded ? [msg("plan.request.today")] : [];

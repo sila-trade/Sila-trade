@@ -1,4 +1,5 @@
 "use client";
+import { UI } from "@/lib/sila/ui-words";
 import { HS_CHAPTERS } from "@/lib/sila/hs-chapters";
 import { useState } from "react";
 import { HOME } from "@/lib/sila/home";
@@ -59,7 +60,7 @@ export default function Brief() {
       <section className={cx("space-y-6", tab !== "overview" && "hidden print:block")}>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Stat label={say(BRIEF_UI.filesSentIn8Weeks)} value={page.data.sent} hint={say(page.hints.week)} />
-          <Stat label={say(BRIEF_UI.reviewedBeforeArrival)} value={`${page.data.reviewedShare}%`} hint={say(page.hints.reviewed)} />
+          <Stat label={say(BRIEF_UI.reviewedBeforeArrival)} value={page.data.reviewedShare === undefined ? say(UI.noFigure) : `${page.data.reviewedShare}%`} hint={say(page.hints.reviewed)} />
           <Stat label={<span className="inline-flex items-center gap-1">{say(BRIEF_UI.dutyAtStake)}<TermHelp term="dutyAtStake" /></span>} value={lang === "ar" ? <>{stake.toLocaleString("en-GB")}<span className="text-[18px] text-muted"> {HOME.currency.ar}</span></> : <><span className="text-[18px] text-muted">{HOME.currency.code} </span>{stake.toLocaleString("en-GB")}</>} hint={say(page.hints.stake)} tone={stake ? "warn" : "ok"} />
           <Stat label={say(BRIEF_UI.problemsTheChecksFound)} value={totalCaught} hint={say(BRIEF_UI.inTheDocumentsBeforeDeclaration)} tone={totalCaught ? "warn" : "ok"} />
         </div>
