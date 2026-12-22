@@ -11,7 +11,7 @@ import { hit, hitBy, LIMITS, lookerOf } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs, type Outcome } from "../core/execute";
 import { deleteAccount } from "../auth/account-deletion";
-import { isSigned, REGISTRY } from "../core/registry";
+import { COMMAND_BODY_LIMIT, isSigned, REGISTRY } from "../core/registry";
 import { agencyDesksSet, agencyPreview, billingSet, inSandbox, nowIso } from "@core/env";
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
 import { companyAt, foundOf } from "@core/actions";
@@ -304,7 +304,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // what changed may be a party Sila checks (named, invited, its papers or details given): its checks run now
     if (out.changed && !out.replay) bus.wakeChecks();
     return { result: out.result, changed: out.changed, replay: !!out.replay, refresh: out.changed ? await refreshFor(pool, w.viewer, changeOf(out)) : { none: true } };
-  }, { bodyLimit: 4 * 1024 * 1024 });
+  }, { bodyLimit: COMMAND_BODY_LIMIT });
 
   // a company invited to register, its link for the inviter to pass on themselves (copied, or through the device's share
   // sheet): the same one-time invitation Sila e-mails, while it waits; whoever registers from it still confirms their own

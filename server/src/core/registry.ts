@@ -110,6 +110,14 @@ type Spec = {
 const t = <T extends [z.ZodType, ...z.ZodType[]] | []>(...items: T) => z.tuple(items as never) as unknown as z.ZodTuple<T, null>;
 /** The files the daily reminders look at: those still moving, and the D/A collections whose accepted draft falls due
  * after the declaration. */
+/**
+ * The most a command's body may hold: what the schema allows a file's lines to carry (ENTERED_LIMITS.lines lines, each
+ * a description of LINE_MAX.desc characters in two languages at up to 4 bytes a character in UTF-8, with its other
+ * fields), and a margin for the rest. One limit, from the schema's own: the route took 4 MB while the schema allowed
+ * 5,000 lines of 500 characters, 7.2 MB, and answered Fastify's English 413 (audit t8-12).
+ */
+export const COMMAND_BODY_LIMIT = L.lines * (LINE_MAX.desc * 2 * 4 + 1024) + 2 * 1024 * 1024;
+
 export const REMINDED = `not cancelled and (decl_state not in ${DECLARED} or (data->>'payment' = 'cad' and data->>'bankSettled' is null))`;
 const onFile = (a: never[]): Need => ({ files: [a[0] as string] });
 const spec = <A extends z.ZodType>(args: A, need: Spec["need"] = onFile, more: Partial<Spec> = {}) => ({ args, need, ...more }) as Omit<Spec, "args"> & { args: A };

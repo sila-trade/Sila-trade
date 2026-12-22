@@ -35,6 +35,8 @@ export const REFUSAL_UI: Record<string, Bi> = {
   // (work Sila does in the background that stopped before it finished: ops/jobs.ts)
   not_made: b("Sila couldn't finish this. Try again.", "تعذّر على صلة إتمام هذا. حاولوا مجدداً."),
   too_large: b("These files are too large together. Send them one by one.", "هذه الملفات كبيرة معاً. أرسلوها واحداً واحداً."),
+  // (a command past what Sila takes at once: a file's lines past the schema's own limit; audit t8-12)
+  body_too_large: b("This is more than Sila takes at once. Split the invoice's lines across two files, or send fewer at a time.", "هذا أكثر مما تقبله صلة دفعة واحدة. وزّعوا بنود الفاتورة على ملفين، أو أرسلوا عدداً أقل في كل مرة."),
   link_done: b("Nothing more is needed from you: the declaration for this shipment is approved and your part in it is finished, so this link has closed.", "لا شيء مطلوب منكم بعد الآن: اعتُمد البيان لهذه الشحنة وانتهى دوركم فيها، فأُغلق هذا الرابط."),
   link_closed: b("This link no longer works: you are no longer on this shipment, or its exchange space has closed.", "لم يعد هذا الرابط يعمل: لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل."),
   file_cancelled: b("This shipment was cancelled.", "أُلغيت هذه الشحنة."),
