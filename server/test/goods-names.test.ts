@@ -57,8 +57,9 @@ describe("lines shown together read apart", () => {
   });
   it("names in Arabic the item the English names, where the line's own Arabic only qualifies or gives a state", () => {
     const ar = (hs: string) => goodsName(tariffLines([{ hs }])!).ar;
-    // (the line's own words only qualify or give a state: the heading's text before them, as the tariff joins its levels)
-    expect(ar("091030100000")).toBe("زنجبيل وزعفران وكركم وزعتر وأوراق غار (رند) وكاري وبهارات وتوابل أخر - غير مجروش ولا مسحوق");
+    // (the line's own words only qualify or give a state: the words of the level its English stands under, else the
+    // heading's, before them, as the tariff joins its levels; turmeric once read every spice its heading names, FC-20)
+    expect(ar("091030100000")).toBe("كركم - غير مجروش ولا مسحوق");
     expect(ar("091012000000")).toBe("زنجبيل : مجروشة أو مسحوقة");
     expect(ar("090421000000")).toMatch(/^فلفل من جنس بيبر؛ ثمار من جنس كابسكوم .* - مجففة، غير مجروشة ولا مسحوقة$/);
     expect(ar("070320000000")).toBe("ثوم، طازج أو مبرد");
