@@ -12,14 +12,14 @@ export type Reel = { desk: Cut; phone: Cut };
 export type Shape = keyof Reel;
 
 const cut = (name: string, w: number, h: number): Cut => ({ h264: `/media/reel/${name}.mp4`, av1: `/media/reel/${name}.av1.mp4`, poster: `/media/reel/${name}.jpg`, frames: `/media/reel/${name}.frames`, w, h });
-/** The sea film behind the site's pages: one cut framed for the wide sea band, cropped to a phone's band by the page
- * (brand/blender/sila_assets.py band-anim, the owner, 21 December: "stunning quality", "more blueish"). */
-const SEA_BAND = cut("sea-band", 2560, 1152);
-export const SEA_REEL: Reel = { desk: SEA_BAND, phone: SEA_BAND };
+/** The sea film behind the home page: the wide cut for the sea band, and for a portrait screen the frame's middle
+ * around the glass SILA at 1.5 times, so a phone shows the sign at its own pixels (brand/blender/sila_assets.py band-anim
+ * and sign-anim, brand/film/sign_comp.py; the owner, 21 and 22 December: "stunning quality", "make the sign itself
+ * crystal clear"). */
+export const SEA_REEL: Reel = { desk: cut("sea-band", 2560, 1152), phone: cut("sea-band-phone", 1536, 1728) };
 /** the same film for an Arabic page: the scene mirrored, the glass SILA on the left and still reading left to right (a
  * page can't mirror a film with letters in it) */
-const SEA_BAND_AR = cut("sea-band-ar", 2560, 1152);
-export const SEA_REEL_AR: Reel = { desk: SEA_BAND_AR, phone: SEA_BAND_AR };
+export const SEA_REEL_AR: Reel = { desk: cut("sea-band-ar", 2560, 1152), phone: cut("sea-band-ar-phone", 1536, 1728) };
 /** the same sea with no letters, for a screen whose own content stands where the sign would (the sign-in page) */
 const SEA_PLAIN = cut("sea-plain", 2560, 1152);
 export const SEA_PLAIN_REEL: Reel = { desk: SEA_PLAIN, phone: SEA_PLAIN };

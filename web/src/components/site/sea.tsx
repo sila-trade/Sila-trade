@@ -18,10 +18,10 @@ export function SeaBand({ film = false, className, children }: { film?: boolean;
   return (
     <section className={cx("sea-band", className)}>
       {film
-        // the home page's film, its glass SILA on the open water clear of the words: on a phone the slice of it the
-        // sign stands in; an Arabic page has its own cut, the scene mirrored and the same Latin SILA on the left
+        // the home page's film, its glass SILA on the open water clear of the words: on a phone its own cut, centred on
+        // the sign; an Arabic page has its own cut, the scene mirrored and the same Latin SILA on the left
         // (the owner, 22 December: "where did the Sila sign disappear from the film?")
-        ? <HeroVideo reel={ar ? SEA_REEL_AR : SEA_REEL} className="sea-film" focus={ar ? { desk: "70% 50%", phone: "32% 50%" } : { desk: "30% 50%", phone: "68% 50%" }} />
+        ? <HeroVideo reel={ar ? SEA_REEL_AR : SEA_REEL} className="sea-film" focus={ar ? { desk: "70% 50%", phone: "50% 50%" } : { desk: "30% 50%", phone: "50% 50%" }} />
         // the plain sea's still, covering the band whatever its height, cropped as the film is (mirrored on an Arabic
         // page, so its pale side lies under the words)
         : (
