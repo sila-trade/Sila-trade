@@ -134,3 +134,14 @@ sources and added article by article (each transcribed from the publisher's page
 An instruction customs prints without articles is held as one provision, id `text` ("the text"). What each of these
 texts asks of Sila's rules, and where the rules already apply it, is mapped for the owner's review before any rule
 changes.
+
+## 7. Which text of the GCC Common Customs Law Kuwait applies (22 December 2026)
+
+Kuwait applies the 2003 text (Law 10/2003). The 2020-2021 amendments (Financial and Economic Cooperation Committee,
+meetings 112 and 113) need each state's own instrument: Bahrain's is Decree-Law 45/2022 and Saudi Arabia's Royal Decree
+M/14 of 2021; no Kuwaiti one was found. Customs' own administrative circular of 1 September 2024 (kgac.gov.kw,
+CustomsAnnouncement 324), adopting the GCC Customs Union's guide to the Director General's powers, applies only the
+guide's articles "consistent with Law 10/2003", and its table leaves out the amended or added ones (18(b), 47 bis, 49,
+56(c), 104 bis). So the corpus holds the 2003 text, and Sila claims no commercial samples exemption (Art. 104 bis);
+customs' Instruction of 2020 on the KWD 100 threshold covers personal, non-commercial consignments only. The owner
+confirmed the removal on 22 December 2026.

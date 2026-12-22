@@ -179,7 +179,7 @@ describe("a national invoice in place of the GCC certificate of origin", () => {
     const nat = openSaudi();
     saudiInvoice(nat, { producerName: "Najd Food Industries, Riyadh" });
     expect(item(nat, "COO")).toBeUndefined();
-    FORM.addDocument(st, saudi, nat, "COO", pdf(`CO-added-${nat}`), { number: "RC-GCC-9", form: "gcc", issuedIn: "SA", producerName: "Najd Food Industries, Riyadh", lines: [dates] } as never);
+    FORM.addDocument(st, saudi, nat, "COO", pdf(`CO-added-${nat}`), { number: "RC-GCC-9", form: "gcc", issuedIn: "SA", lines: [dates] } as never);
     const added = runChecks(st, file(nat)).find((c) => c.key === "added");
     expect([added?.state, added?.detail.en]).toEqual(["warn", "The certificate of origin lists goods the file doesn't declare"]);
   });

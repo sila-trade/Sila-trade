@@ -107,10 +107,10 @@ describe("packs 12 to 16 through Sila's rules", () => {
     invoice(id, f, [], true);
     log(`14 asked: ${file(id).checklist.map((i) => `${i.type}(${i.owner})`).join(", ")}`);
     expect(file(id).checklist.map((i) => i.type)).not.toContain("PL");
-    // the planted certificate names no producer: signing asks for it, as the form marks it (SIM-S2-012: never only
-    // flagged on the declaration sheet after)
-    expect(() => send(id, sup, "COO", { number: "RC-GCC-26-31507", date: f.dates.coo, form: "gcc", issuedIn: "SA", issuingBody: "Ministry of Industry and Mineral Resources", lines: lines(f) }, "coo-v1")).toThrow(/Give the producer the certificate names/);
+    send(id, sup, "COO", { number: "RC-GCC-26-31507", date: f.dates.coo, form: "gcc", issuedIn: "SA", issuingBody: "Ministry of Industry and Mineral Resources", lines: lines(f) }, "coo-v1");
     send(id, sup, "CMR", { number: f.cmr, date: f.dates.cmr, plate: "RKA 7712", packages: f.packages, grossKg: f.gross, consignee: "gulf" }, "CMR", { etd: f.dates.cmr, eta: f.dates.eta });
+    const v1 = check(id, "origin"); log(`14 v1 ${v1}`);
+    expect(v1[0]).toMatch(/^warn: Duty-free origin claim .*names no producer/);
     send(id, sup, "COO", { number: "RC-GCC-26-31544", date: f.dates.coo, form: "gcc", issuedIn: "SA", issuingBody: "Ministry of Industry and Mineral Resources", producerName: f.producer.name, lines: lines(f) }, "coo-v2");
     const v2 = check(id, "origin"); log(`14 v2 ${v2}`);
     expect(v2[0]).toMatch(/^pass/);

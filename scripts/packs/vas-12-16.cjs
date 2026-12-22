@@ -368,7 +368,7 @@ const SELECT14 = {
       [S14.inspector.name, "05 pre-shipment inspection report, from the e-mail Sila sends it"],
     ] },
     { heading: "What Sila should catch", rows: [
-      ["03 GCC certificate v1", "Signing asks for the producer the certificate names, and the certificate names none: the supplier asks the issuer for a corrected one (the GCC's Unified Economic Agreement)"],
+      ["03 GCC certificate v1", "Duty-free origin claim: not met, the certificate names no producer (the GCC's Unified Economic Agreement)"],
       ["05 inspection report", "The inspection company sees only Vas & co on the file. Vas & co's file says it came in, with \"Open it\", until opened"],
     ] },
   ],
@@ -468,7 +468,7 @@ Fawaz & co, Al Sulay Industrial Area, Street 112, Riyadh, Saudi Arabia. Contact 
 - **Goods:** 24,000 sets of food storage containers (392410100002) and 6,000 waste baskets (392490900005), made by ${S14.producer.name}, Riyadh. USD ${num(S14.total)}, DAP Nuwaiseeb border.
 - **Shipment:** ${num(S14.packages, 0)} cartons, ${num(S14.gross, 0)} kg; CMR ${S14.cmr}.
 - **Duty:** none, as GCC national products, on the Riyadh Chamber's GCC certificate of origin.
-- **Defect:** the certificate's producer box is empty. Signing asks for the producer the certificate names, and it names none. Send \`03 GCC certificate of origin (corrected)\`.
+- **Defect:** the certificate's producer box is empty. "Duty-free origin claim" shows not met: the certificate names no producer. Send \`03 GCC certificate of origin (corrected)\`.
 - **The inspection report:** on the file, Request a document, then another company by e-mail: ${S14.inspector.name}, at an address you can open. From Sila's e-mail to it, upload \`05\`. It sees only Vas & co on the file; your file then shows that it came in, with Open it.
 
 ## ${SELECT15.title}

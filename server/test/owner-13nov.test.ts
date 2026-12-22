@@ -136,28 +136,19 @@ describe("a document the importer asked for goes on like its others, where custo
   });
 });
 
-describe("commercial samples of no commercial value up to SAR 5,000: the declaration claims their exemption (owner, 13 November, Q4; F74)", () => {
-  it("claimed under the limit, with the duty it would lift; not over it", async () => {
-    const { dutySaid, samplesClaim, sheetRows } = await import("@core/filing");
+describe("goods of no commercial value: no samples exemption is claimed, Kuwait applies the 2003 text of the GCC Common Customs Law (owner, 22 December)", () => {
+  it("the sheet says the duty, and claims no exemption; Art. 104 bis (2021) is not in force in Kuwait (KGAC administrative circular, 1 September 2024)", async () => {
+    const { dutySaid, sheetRows } = await import("@core/filing");
     const { setRates } = await import("@core/tariff");
-    // (the Central Bank of Kuwait's rates, as the server loads them; the riyal's is what the limit is converted at)
     setRates({ USD: 0.307, SAR: 0.0818 }, { date: "2026-09-30", source: "Central Bank of Kuwait" });
     const W = { L: (x: { en: string }) => x.en, tx: (en: string) => en, lang: "en" as const };
-    const samples = (value: number) => {
-      const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "air", country: "CN", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "CPT Kuwait Airport",
-        codes: ["940542000000"], share: true, broker: "mirqab", payment: "ncv" } as never) as string;
-      const s0 = file(id);
-      if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, actor(s0.awaitingBroker), id);
-      FORM.submitDocument(st, actor(item(id, "INV").owner), id, item(id, "INV").key, pdf(`inv-${value}`), "link", undefined, { number: `PI-${value}`, date: "2026-09-29", currency: "USD", incoterm: "CPT Kuwait Airport",
-        lines: [{ desc: { en: "LED panel lights, samples", ar: "ألواح إنارة LED، عينات" }, hs: "940542000000", qty: 4, unit: "pce", unitPrice: value / 4, value, netKg: 8, grossKg: 10, packages: 1, origin: "CN" }] } as never);
-      return id;
-    };
-    const under = samples(300);
-    expect(samplesClaim(st, file(under))).toBeTruthy();
-    expect(dutySaid(st, file(under), W as never)).toMatch(/^None if customs grants the commercial samples exemption \(GCC Common Customs Law Art\. 104 bis\)\. KWD.+ otherwise$/);
-    expect(sheetRows(st, file(under), st.orgs.mirqab, W as never).find((r) => r.k === "Exemption claimed")?.v).toBe("Commercial samples, value up to SAR 5,000 (GCC Common Customs Law Art. 104 bis)");
-    const over = samples(2000);
-    expect(samplesClaim(st, file(over))).toBeUndefined();
-    expect(sheetRows(st, file(over), st.orgs.mirqab, W as never).some((r) => r.k === "Exemption claimed")).toBe(false);
+    const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "air", country: "CN", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "CPT Kuwait Airport",
+      codes: ["940542000000"], share: true, broker: "mirqab", payment: "ncv" } as never) as string;
+    const s0 = file(id);
+    if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, actor(s0.awaitingBroker), id);
+    FORM.submitDocument(st, actor(item(id, "INV").owner), id, item(id, "INV").key, pdf("inv-300"), "link", undefined, { number: "PI-300", date: "2026-09-29", currency: "USD", incoterm: "CPT Kuwait Airport",
+      lines: [{ desc: { en: "LED panel lights, samples", ar: "ألواح إنارة LED، عينات" }, hs: "940542000000", qty: 4, unit: "pce", unitPrice: 75, value: 300, netKg: 8, grossKg: 10, packages: 1, origin: "CN" }] } as never);
+    expect(dutySaid(st, file(id), W as never) ?? "").not.toMatch(/samples|104 bis/);
+    expect(sheetRows(st, file(id), st.orgs.mirqab, W as never).some((r) => r.k === "Exemption claimed")).toBe(false);
   });
 });

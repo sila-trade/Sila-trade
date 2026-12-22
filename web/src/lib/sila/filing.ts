@@ -118,26 +118,10 @@ function sheetDutyNow(st: State, s: Shipment) {
  */
 
 /**
- * Commercial samples: goods of no commercial value worth up to SAR 5,000, or the same in another currency, are exempt
- * from duty (GCC Common Customs Law Art. 104 bis), under the conditions customs' Director General sets against their use
- * in trade. No body decides it beforehand: the broker claims it on the declaration, and customs grants it or not there.
- * The sheet states the claim and the duty it would lift (owner, 13 November; manual run M7, F74).
- */
-export const SAMPLES_LIMIT_SAR = 5000;
-function samplesClaimNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): { valueKwd: number; limitKwd: number } | undefined {
-  if (s.payment !== "ncv" || s.dutyExempt) return undefined;
-  const inv = docOf(st, s, "INV");
-  if (!inv) return undefined;
-  const total = inv.total ?? (inv.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0);
-  const valueKwd = toKwd(total, inv.currency?.trim().toUpperCase() || s.currency), limitKwd = toKwd(SAMPLES_LIMIT_SAR, "SAR");
-  return Number.isFinite(valueKwd) && Number.isFinite(limitKwd) && valueKwd <= limitKwd ? { valueKwd, limitKwd } : undefined;
-}
-
-/**
  * The duty as the sheet says it where the file pays on terms of its own (an exemption, the duty paid at the first point
- * of entry, samples claimed exempt), for every screen that shows an estimate: one figure and one reason everywhere.
+ * of entry), for every screen that shows an estimate: one figure and one reason everywhere.
  */
-export const ownDuty = (st: State, s: Shipment, w: Words): string | undefined => (s.dutyExempt || paidAtEntry(st, s) || samplesClaim(st, s) ? dutySaid(st, s, w) : undefined);
+export const ownDuty = (st: State, s: Shipment, w: Words): string | undefined => (s.dutyExempt || paidAtEntry(st, s) ? dutySaid(st, s, w) : undefined);
 
 /** `customs`: the customs duty alone, as the declaration's box 48 states it, the anti-dumping duty in box 48C apart */
 function dutySaidNow(st: State, s: Shipment, { tx, lang }: Words, part: "all" | "customs" = "all"): string | undefined {
@@ -147,8 +131,6 @@ function dutySaidNow(st: State, s: Shipment, { tx, lang }: Words, part: "all" | 
   const all = sheetDuty(st, s);
   const est = part === "customs" ? { ...all, kwd: all.dutyKwd, each: all.each.map((x) => ({ ...x, kwd: x.dutyKwd })) } : all;
   if (!est.each.length) return undefined;
-  // commercial samples claimed exempt: none if customs grants it, the duty otherwise (samplesClaim)
-  if (samplesClaim(st, s) && est.rated && est.kwd > 0) return inLang(tx, msg("filing.duty.samples", { duty: { money: est.kwd, fils: true } }));
   // a body's duty exemption for the shipment: none on the lines it covers (customs applies it on the declaration); goods
   // returned after repair, the duty on the value the repair added
   const ex = s.dutyExempt, named = ex ? DUTY_BASIS[ex.basis].name : undefined;
@@ -340,8 +322,6 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       // declaration claims it under its reference
       ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: dottedIn([s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [inLang(tx, msg("filing.sheetRows.3", { cert: { code: `${s.dutyExempt.cert}` } }))] : []),
         ...(repairAdded(st, s) !== undefined ? [inLang(tx, msg("filing.exempt.added", { amount: { money: repairAdded(st, s)!, currency: invoiceCurrency(st, s) } }))] : [])], lang), id: true }] : []),
-      // commercial samples of no commercial value within the limit: the declaration claims their exemption, customs decides
-      ...(samplesClaim(st, s) ? [{ k: inLang(tx, msg("filing.x37")), v: inLang(tx, msg("filing.sheetRows.4", { uS: { n: SAMPLES_LIMIT_SAR } })) }] : []),
     ],
   ];
   const groups: SheetGroup[] = ["declaration", "parties", "transport", "goods", "value", "documents"];
@@ -556,8 +536,6 @@ export function filingDocs(st: State, s: Shipment): Doc[] {
 export const dutyOnFiling = (st: State, s: Shipment): Bi => atRates(declRates(s), () => dutyOnFilingNow(st, s));
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */
 export const sheetDuty = (st: State, s: Shipment) => atRates(declRates(s), () => sheetDutyNow(st, s));
-/** (at the rates kept on the declaration, once approved: audit DAT-06) */
-export const samplesClaim = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment) => atRates(declRates(s), () => samplesClaimNow(st, s));
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */
 export const dutySaid = (st: State, s: Shipment, w: Words, part: "all" | "customs" = "all") => atRates(declRates(s), () => dutySaidNow(st, s, w, part));
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */

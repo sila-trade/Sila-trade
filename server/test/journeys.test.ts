@@ -4077,6 +4077,9 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
     for (const r of REQUIREMENTS) if (r.full && fileMeets(r.when, tariffLines([{ hs: "610910000001" }]), { mode: "sea", origin: "KP", from: "KP", originGroup: "other" }) === true) hit.add(r.id);
     // (and the UN's arms ban on Iran, refused at opening: full-bans.test.ts)
     for (const r of REQUIREMENTS) if (r.full && fileMeets(r.when, tariffLines([{ hs: "930200000001" }]), { mode: "sea", origin: "IR", from: "IR", originGroup: "other" }) === true) hit.add(r.id);
+    // (no seller of the walks is in Iran: the UN's nuclear and missile items, a condition on a reactor's parts from there, are
+    // met on their own file, iran-listed.test.ts, final audit FA-04)
+    for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "840140000000" }]), { mode: "sea", origin: "IR", from: "IR", originGroup: "other", parties: ["IR"] }) === true) hit.add(r.id);
     // (and the UN's bans on trade in Iraqi and Syrian cultural property, named on an antique of either origin)
     for (const cc of ["IQ", "SY"]) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "970610000000" }]), { mode: "land", origin: cc, from: cc, originGroup: "arab" }) === true) hit.add(r.id);
     // (no seller of the walks is in Somalia: the UN's ban on Somali charcoal is met on its own file, somali-charcoal.test.ts)

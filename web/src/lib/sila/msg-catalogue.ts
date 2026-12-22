@@ -2161,7 +2161,6 @@ export const MESSAGES = {
   "filing.cif": { en: "{value}{freight, select, without { without the freight} other {}}{after, select, apart {, without the duty and delivery after import the invoice shows apart ({apart})} ddp {, the DDP price with Kuwait's duty and delivery after import in it: declare it without them where the invoice shows them apart} other {}}", ar: "{value}{freight, select, without { دون أجور الشحن} other {}}{after, select, apart {، دون الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة ({apart})} ddp {، سعر DDP شاملاً الرسوم الكويتية والتوصيل بعد الاستيراد: يُصرَّح بها دونهما متى فصلتهما الفاتورة} other {}}", p: { value: "money", freight: "key", after: "key", apart: "money" } },
   "filing.exempt.added": { en: "value added {amount}", ar: "القيمة المضافة {amount}", p: { amount: "money" } },
   "filing.gaps.at": { en: "{at, select, every {every item's {words}} items {the {words} of items {nums}} other {item {nums}'s {words}}}", ar: "{at, select, every {{words} لكل البنود} items {{words} للبنود {nums}} other {{words} للبند {nums}}}", p: { at: "key", words: "text", nums: "list" } },
-  "filing.duty.samples": { en: "None if customs grants the commercial samples exemption (GCC Common Customs Law Art. 104 bis). {duty} otherwise", ar: "لا رسوم إن منحت الجمارك إعفاء العينات التجارية (قانون الجمارك الموحد، المادة 104 مكرر)، و{duty} دونه", p: { duty: "money" } },
   "filing.duty.repaired": { en: "{duty}, on the value the repair added ({named} {ref})", ar: "{duty}، على ما أضافه الإصلاح من قيمة ({named} {ref})", p: { duty: "money", named: "text", ref: "code" } },
   "filing.duty.exemptLeftOut": { en: "{duty}, the lines exempt under {named} {ref} left out", ar: "{duty}، دون البنود المعفاة بموجب {named} {ref}", p: { duty: "money", named: "text", ref: "code" } },
   "filing.duty.claim": { en: "{met, select, fail {About {duty}: the duty-free claim isn't met} other {None once the {coo} backs the duty-free claim. About {duty} otherwise}}", ar: "{met, select, fail {نحو {duty}: لم يثبت الإعفاء} other {لا رسوم بعد أن تثبت {coo} الإعفاء، ونحو {duty} دونها}}", p: { met: "key", duty: "money", coo: "docType" } },
@@ -4041,7 +4040,6 @@ export const MESSAGES = {
   "lead.codesDiffer": { en: "The codes on the documents differ from the file's: {detail}. The goods' classification is yours and your broker's: if a document's code is right, correct the file's, since the declaration states the file's.", ar: "رموز البضائع في المستندات تختلف عن رموز الملف: {detail}. تصنيف البضائع قراركم وقرار مخلّصكم: إن كان رمز المستند صحيحاً فصحّحوا رمز الملف، لأن البيان يذكر رموز الملف.", p: { detail: "text" } },
   "lead.referenceFails": { en: "{detail}. Check it against your own copy, and send the document corrected if it was mistyped.", ar: "{detail}. راجعوه على نسختكم، وأرسلوا المستند مصحّحاً إن كان فيه خطأ في الكتابة.", p: { detail: "text" } },
   "engine.originOpened": { en: "{said} on the invoice, {file} when the file was opened", ar: "{said} في الفاتورة، و{file} عند فتح الملف", p: { said: "country", file: "country" } },
-  "filing.sheetRows.4": { en: "Commercial samples, value up to SAR {uS} (GCC Common Customs Law Art. 104 bis)", ar: "عينات تجارية لا تتجاوز قيمتها {uS} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)", p: { uS: "n" } },
   // ---------------------------------------------------------------- the customs declaration's boxes (declaration-form.ts)
   // each box's own label on Kuwait's customs declaration, the developed GCC form (Customs Instruction 19/2024), by its
   // number ("b37A"); the boxes naming a place are mode-words.ts FORM_PLACE_BOXES
@@ -5031,7 +5029,6 @@ export const MESSAGES = {
   "docFields.t21": { en: "Enter the carnet's holder, as it names it.", ar: "أدخلوا صاحب الدفتر كما يذكره." },
   "docFields.t22": { en: "Enter the entitlement number printed with the declaration's barcode.", ar: "أدخلوا رقم الاستحقاق المطبوع مع باركود البيان." },
   "docFields.t23": { en: "Say whether the duty was paid there or the goods passed in transit.", ar: "حدّدوا هل سُدّدت الرسوم هناك أم مرّت البضاعة عبوراً." },
-  "docFields.producerName": { en: "Give the producer the certificate names.", ar: "اذكروا المنتِج الذي تسمّيه الشهادة." },
   "docFields.t24": { en: "Pick the country the certificate was issued in.", ar: "اختاروا الدولة التي صدرت فيها الشهادة." },
   "docFields.t25": { en: "Name the inspection body.", ar: "اذكروا جهة الفحص." },
   "docFields.t26": { en: "Pick what the declaration rests on.", ar: "اختاروا ما يستند إليه الإعلان." },
@@ -5925,7 +5922,6 @@ export const MESSAGES = {
   "filing.x34": { en: "Freight", ar: "أجور الشحن" },
   "filing.x35": { en: "Customs value (CIF), approximate", ar: "القيمة الجمركية (CIF)، تقريبية" },
   "filing.x36": { en: "Duty, Sila's estimate", ar: "الرسوم، تقدير صلة" },
-  "filing.x37": { en: "Exemption claimed", ar: "الإعفاء المطلوب" },
   "limits.x1": { en: "The packages are a whole number.", ar: "عدد الطرود عدد صحيح." },
   "limits.x2": { en: "The packages it covers are a whole number.", ar: "عدد الطرود التي تغطيها عدد صحيح." },
   "plan.x1": { en: "Review the prices", ar: "راجعوا الأسعار" },
