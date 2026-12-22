@@ -57,6 +57,13 @@ describe("the admin told of a spike", () => {
   });
   afterAll(async () => { await app.close(); await close(); });
 
+  // SIM-S3-010 (simulation, 22 December): four pages left open after their sessions ended, each asking for its event
+  // stream again once a minute, turned the check red with no one attacking: 69 refusals in an hour, all GET /api/events
+  it("a page left open after its session ended, asking for its event stream again, isn't counted as an attack", async () => {
+    for (let i = 0; i < LIMITS.refused; i++) expect((await app.inject({ method: "GET", url: "/api/events" })).statusCode).toBe(401);
+    expect(refusalsIn().refused).toBe(0);
+  });
+
   it("requests refused past the limit turn the check red, and Sila's admin hears it once", async () => {
     const check = async () => (await opsStatus(pool, config, jobs)).checks.find((c) => c.name === "security:refusals")!;
     expect((await check()).ok).toBe(true);

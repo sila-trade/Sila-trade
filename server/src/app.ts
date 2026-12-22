@@ -127,7 +127,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   const SEARCH = searchHost(config);
 
   // refused requests and limits reached, counted for the monitoring check on attacks (ops/refusals.ts; audit SEC-A023)
-  app.addHook("onResponse", async (req, reply) => { if (req.url.startsWith("/api/")) noteRefusal(reply.statusCode); });
+  // (a page whose session ended asks for its event stream again, a minute apart: not an attack, SIM-S3-010)
+  app.addHook("onResponse", async (req, reply) => { if (req.url.startsWith("/api/") && !(reply.statusCode === 401 && req.url.split("?")[0] === "/api/events")) noteRefusal(reply.statusCode); });
   app.addHook("onSend", async (req, reply, payload) => {
     if (hidden(SEARCH, req)) reply.header("x-robots-tag", "noindex, nofollow");
     reply.header("x-content-type-options", "nosniff");
