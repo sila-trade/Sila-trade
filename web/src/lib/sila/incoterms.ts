@@ -22,6 +22,13 @@ export const INCOTERM_RULES: Record<(typeof INCOTERMS)[number], { carriage: Side
   // the seller clears the goods for import, as the importer of record
   DDP: { carriage: "seller", transitRisk: "seller", sellerClears: true },
 };
+/**
+ * The rules a file is opened or corrected on, by the way the goods travel: FAS, FOB, CFR and CIF are for sea and inland
+ * waterway transport only, so by air or road they aren't offered, and FCA, CPT and CIP stand for them (Incoterms 2020,
+ * the introduction and each rule's guidance note; audit t5-06). A document or a contract that names one anyway is still
+ * read as written (actions.ts termsNamed), and a file already on one keeps it among its choices (`current`).
+ */
+export const offeredIncoterms = (mode?: string, current?: string) => INCOTERMS.filter((r) => mode === "sea" || !INCOTERM_RULES[r].seaOnly || r === current);
 /** What a file's or a document's incoterm makes each side do (undefined for a term that isn't an Incoterms 2020 rule). */
 export const termsOf = (x?: string) => INCOTERM_RULES[incotermOf(x).rule as (typeof INCOTERMS)[number]] as (typeof INCOTERM_RULES)[keyof typeof INCOTERM_RULES] | undefined;
 /** The seller contracts the main carriage (C and D rules): the freight is in its price, and it names the forwarder. */

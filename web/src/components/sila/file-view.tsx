@@ -19,7 +19,7 @@ import { useRouter } from "next/navigation";
 import { download } from "@/lib/live/api";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Download, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, isBill, paymentOf, PAYMENTS, POSTS, postTakes } from "@/lib/sila/catalog";
+import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, offeredIncoterms, isBill, paymentOf, PAYMENTS, POSTS, postTakes } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
@@ -745,7 +745,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
           : <GoodsPicker codes={f.codes} origin={s.origin.country} onChange={(codes) => setF({ ...f, codes })} label={say(FILE_UI.addGoods)} />}
         {!codesOnly && <>
         <div className="grid gap-4 sm:grid-cols-2">
-          {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.map((t) => ({ v: t, l: t })), termsFix ? L(termsFix) : undefined)}
+          {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), offeredIncoterms(way.mode, incotermOf(s.incoterm).rule).map((t) => ({ v: t, l: t })), termsFix ? L(termsFix) : undefined)}
           {/* (the place goes with the terms: fixed with them under an issued credit) */}
           {!termsFix && <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
             label={say(aw.place)} />}
