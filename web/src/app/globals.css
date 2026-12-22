@@ -331,14 +331,12 @@ html[lang="ar"] main p {
 }
 
 /* Background films never show the browser's own controls: no play button when autoplay is refused (iOS Low Power Mode,
-   data saver), only the still until the film plays */
-.film-video::-webkit-media-controls,
-.film-video::-webkit-media-controls-start-playback-button,
-.film-video::-webkit-media-controls-overlay-play-button,
-.film-video::-webkit-media-controls-panel {
-  display: none !important;
-  -webkit-appearance: none;
-}
+   data saver), only the still until the film plays; one rule each, so a browser that doesn't know one name still
+   applies the others */
+.film-video::-webkit-media-controls { display: none !important; -webkit-appearance: none; }
+.film-video::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
+.film-video::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; }
+.film-video::-webkit-media-controls-panel { display: none !important; -webkit-appearance: none; }
 
 /* Documents saved as a PDF from a page (one, or all with a cover): only they print */
 @media screen {
@@ -504,7 +502,7 @@ html[lang="ar"] .site-page {
   position: absolute;
   border-radius: 28px;
   overflow: hidden;
-  background: url(/media/reel/sea-panel.jpg) no-repeat;
+  background: url(/media/reel/sea-plain.jpg) no-repeat;
   background-size: 2560px 1152px;
   background-position: -1180px -520px;
 }
@@ -566,7 +564,15 @@ html[lang="ar"] .site-page {
 
   /* the home page's first screen: the film whole, light over the header and dark under the words that stand low on its
      water; it stays where it is while the rest of the page rises over it as one sheet */
-  .sea-home { position: sticky; top: 0; z-index: 0; }
+  .sea-home { position: sticky; top: 0; z-index: 0; background: #04396f; }
+  /* the glass SILA whole across a phone's width: the film no taller than 182vw (the sign then fills about 83% of the
+     width), held at the top and fading at its foot into the water's own blue, under the dark of the veil */
+  .sea-home .sea-film {
+    inset: 0 0 auto;
+    height: min(100%, 182vw);
+    -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent);
+    mask-image: linear-gradient(180deg, #000 84%, transparent);
+  }
   .sea-home .sea-veil,
   [dir="rtl"] .sea-home .sea-veil {
     background: linear-gradient(180deg, rgb(245 248 252 / 0.6) 0%, rgb(245 248 252 / 0) 22%, rgb(5 20 44 / 0) 40%, rgb(5 20 44 / 0.38) 62%, rgb(5 20 44 / 0.74) 100%);
@@ -615,7 +621,7 @@ html[lang="ar"] .site-page {
     inset-block: 0 40px;
     inset-inline: 40px 0;
     border-radius: 20px;
-    background: url(/media/reel/sea-panel.jpg) no-repeat;
+    background: url(/media/reel/sea-plain.jpg) no-repeat;
     background-size: 2560px 1152px;
     /* the open water and its grid of lights */
     background-position: -1260px -600px;

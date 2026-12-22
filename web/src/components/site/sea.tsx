@@ -4,7 +4,7 @@ import { useT } from "../i18n-provider";
 import { cx } from "../ui";
 
 /** the plain sea, no letters: the still under every band but the home page's, and under the windows' panels */
-const SEA_STILL = "/media/reel/sea-panel.jpg";
+const SEA_STILL = "/media/reel/sea-plain.jpg";
 
 
 /**
@@ -17,12 +17,12 @@ export function SeaBand({ film = false, className, children }: { film?: boolean;
   const ar = lang === "ar";
   return (
     <section className={cx("sea-band", className)}>
-      {film
+      {film && !ar
         // the home page's film, its glass SILA on the open water clear of the words: on a phone the slice of it the
         // sign stands in (the owner, 22 December: "where did the Sila sign disappear from the film?")
-        ? <HeroVideo reel={ar ? SEA_REEL_AR : SEA_REEL} className="sea-film" focus={ar ? { desk: "70% 50%", phone: "34% 50%" } : { desk: "30% 50%", phone: "66% 50%" }} />
+        ? <HeroVideo reel={ar ? SEA_REEL_AR : SEA_REEL} className="sea-film" focus={ar ? { desk: "70% 50%", phone: "32% 50%" } : { desk: "30% 50%", phone: "68% 50%" }} />
         // the plain sea's still, covering the band whatever its height, cropped as the film is (mirrored on an Arabic
-        // page, so its pale side lies under the words)
+        // page, so its pale side lies under the words); the Arabic home page's too until its own cut of the film is in
         : (
           <div aria-hidden className="sea-film sea-still">
             {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the still is served as it is */}
