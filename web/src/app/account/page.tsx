@@ -19,6 +19,7 @@ import { deviceZoneWords, emailLinkSentWords, emailUntilWords, removePasskeyWord
 import { type AccountCredentials as Credentials, type AccountKey as ApiKey, type AccountPage, accountPage, apiKeysCard, KEY_ACCESS } from "@/lib/sila/account-page";
 import { A_ACCOUNT_UI } from "@/lib/sila/account-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { isEmail } from "@/lib/sila/review";
 import { keyFor } from "@/lib/live/keys";
 
 /** A sentence the rules core says (account-words.ts), in the reader's language. */
@@ -337,7 +338,9 @@ function EmailCard({ current, card }: { current: string; card: AccountPage["emai
   const [v, setV] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const ok = !!v && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) && v.trim().toLowerCase() !== current.toLowerCase();
+  // (two reasons, each said: an address not written right, and the one already in use; as the company contact's form
+  // says them, change-email.tsx; audit t1-37)
+  const same = !!v && v.trim().toLowerCase() === current.toLowerCase();
   // back from signing in again: the link went to the new address, or why not
   const [back] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("email")));
   const send = async () => {
@@ -361,8 +364,9 @@ function EmailCard({ current, card }: { current: string; card: AccountPage["emai
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={say(A_ACCOUNT_UI.newEMail)} className={cx(field, "ltr min-w-[240px] flex-1")} />
-          <Btn type="button" wait={needOf([[!ok, A_ACCOUNT_UI.newEMail]])} ask onClick={() => void send()} className={btn.primary}>{say(A_ACCOUNT_UI.sendTheLink)}</Btn>
+          <label htmlFor="new-email" className="w-full text-[12.5px] font-medium text-muted">{say(A_ACCOUNT_UI.newEMail)}</label>
+          <input id="new-email" type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus className={cx(field, "ltr min-w-[240px] flex-1")} />
+          <Btn type="button" wait={needOf([[!isEmail(v), A_ACCOUNT_UI.newEMail], [isEmail(v) && same, UI.nothingChanged, "said"]])} ask onClick={() => void send()} className={btn.primary}>{say(A_ACCOUNT_UI.sendTheLink)}</Btn>
           <button type="button" onClick={() => { setV(null); setProblem(null); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </div>
       )}

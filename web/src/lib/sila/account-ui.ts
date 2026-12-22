@@ -155,6 +155,7 @@ export const A_FORGOT_PASSWORD_UI = {
 } as const;
 
 export const A_RESET_PASSWORD_UI = {
+  askForANewLink: b("Ask for a new link", "اطلبوا رابطاً جديداً"),
   again: b("Again", "مرة أخرى"),
   atLeast12CharactersEvery: b("At least 12 characters. Every other session is signed out.", "12 حرفاً على الأقل. تُنهى كل الجلسات الأخرى."),
   newPassword: b("New password", "كلمة المرور الجديدة"),
@@ -171,6 +172,7 @@ export const PASSWORD_RULE_AR: Record<string, string> = {
   "not one character repeated": "ليست حرفاً واحداً مكرّراً",
   "not your e-mail name": "لا تتضمن اسم بريدكم الإلكتروني",
   "not a common password": "ليست من كلمات المرور الشائعة",
+  "not an easy pattern": "ليست نمطاً سهلاً كمقطع مكرّر أو تسلسل أحرف أو أرقام أو اسم صلة",
 };
 
 export const A_AUTH_UI = {

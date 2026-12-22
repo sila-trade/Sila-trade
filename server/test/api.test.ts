@@ -173,9 +173,13 @@ describe("signing in", () => {
     const b = new Browser();
     await b.call("POST", "/api/auth/password/forgot", { email: "yousef@gulfhorizon.example.com" });
     const token = tokenIn(await lastLink("yousef@gulfhorizon.example.com"));
+    // (the page asks on opening whether its link still opens: audit t1-35)
+    const peek = () => b.call("GET", `/api/auth/password/reset?token=${encodeURIComponent(token)}`);
+    expect((await peek()).statusCode).toBe(200);
     expect((await b.call("POST", "/api/auth/password/reset", { token, password: "short" })).json().error).toBe("weak_password");
     expect((await b.call("POST", "/api/auth/password/reset", { token, password: "a-brand-new-password-9" })).statusCode).toBe(200);
     expect((await b.call("POST", "/api/auth/password/reset", { token, password: "a-brand-new-password-9" })).json().error).toBe("link_expired");
+    expect([(await peek()).statusCode, (await peek()).json().error]).toEqual([410, "link_expired"]);
     expect((await a.call("GET", "/api/state")).statusCode).toBe(401);
     expect((await new Browser().login("yousef@gulfhorizon.example.com", PW)).ok).toBe(false);
     expect((await b.login("yousef@gulfhorizon.example.com", "a-brand-new-password-9")).ok).toBe(true);

@@ -10,8 +10,9 @@ export const DICT = {
   signIn: { en: "Sign in", ar: "تسجيل الدخول" },
   signInTitle: { en: "Sign in to your workspace", ar: "سجّلوا الدخول إلى مساحة عملكم" },
   signInSub: {
-    en: "One secure sign-in for trading companies, customs brokers and customs officers.",
-    ar: "تسجيل دخول آمن واحد للشركات التجارية والمخلّصين الجمركيين وموظفي الجمارك.",
+    // (every company and authority on a shipment, never three kinds of user: audit t1-22)
+    en: "One secure sign-in for every company and authority working on a shipment.",
+    ar: "تسجيل دخول آمن واحد لكل شركة وجهة تعمل على الشحنة.",
   },
   username: { en: "Username", ar: "اسم المستخدم" },
   password: { en: "Password", ar: "كلمة المرور" },

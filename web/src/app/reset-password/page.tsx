@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api } from "@/lib/live/api";
@@ -15,6 +15,12 @@ function Inner() {
   const [done, setDone] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // (a link used or run out says so on opening, with the way to a new one, before a password is typed: audit t1-35)
+  const [dead, setDead] = useState(false);
+  useEffect(() => {
+    if (!token) return;
+    api("GET", `/api/auth/password/reset?token=${encodeURIComponent(token)}`).catch((err) => { setDead(true); setProblem(problemText(err, tx)); });
+  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -26,7 +32,9 @@ function Inner() {
   };
   return (
     <AuthPage title={say(A_RESET_PASSWORD_UI.setANewPassword)} sub={say(A_RESET_PASSWORD_UI.atLeast12CharactersEvery)}>
-      {done ? <div className="space-y-4"><Done title={say(A_RESET_PASSWORD_UI.passwordChanged)} /><SignInNext href={done} /></div> : (
+      {done ? <div className="space-y-4"><Done title={say(A_RESET_PASSWORD_UI.passwordChanged)} /><SignInNext href={done} /></div> : dead ? (
+        <div className="space-y-4"><Problem text={problem} /><a href="/forgot-password/" className={cx(btn.primary, "w-full justify-center py-2.5")}>{say(A_RESET_PASSWORD_UI.askForANewLink)}</a></div>
+      ) : (
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Problem text={problem} />
           <div><label htmlFor="password" className={label}>{say(A_RESET_PASSWORD_UI.newPassword)}</label><PasswordField id="password" auto="new-password" /></div>

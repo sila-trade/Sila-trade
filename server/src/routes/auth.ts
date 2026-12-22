@@ -496,6 +496,15 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     return { ok: true };
   });
 
+  // whether a reset link still opens, asked by its page on opening: one used or expired says so before a password is
+  // typed (audit t1-35)
+  route("GET", "/api/auth/password/reset", async (req) => {
+    await limited(LIMITS.link(ipOf(req)));
+    const token = String((req.query as { token?: string }).token ?? "");
+    if (!(await peekAuthToken(pool, "reset", token))?.user_id) throw new HttpError(410, "link_expired");
+    return { ok: true };
+  });
+
   route("POST", "/api/auth/password/reset", async (req) => {
     const b = body(z.object({ token: z.string().max(100), password }), req);
     const peek = await peekAuthToken(pool, "reset", b.token);
