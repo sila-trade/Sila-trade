@@ -217,6 +217,9 @@ export const VEHICLES = ["8702", "8703", "8704", "8705", "87111", "87112", "8711
 export const KUCAS_GROUP_III = ["4011", "8702", "8703", "8704", "8705", "8711"];
 /** Tobacco and nicotine products (chapter 24) and the electronic smoking devices of 8543.40: MOH Decision 237/2026. */
 export const TOBACCO_NICOTINE = ["24", "854340"];
+/** Nicotine pouches and the other nicotine products taken orally or through a mucous membrane, outside the cessation
+ * aids Kuwait's tariff lists apart: MOH Decision 237/2026 bans importing them unless registered as a medicine (Art. 3(1)). */
+export const NICOTINE_ORAL = ["240491300000", "240491990000", "240499900000"];
 /** The 53 lines customs releases only on the Ministry of Health's Occupational Health Department's release through the
  * customs system: raw and manufactured tobacco, water-pipe tobacco, nicotine products, e-cigarettes and their liquids
  * (Customs Instruction 26/2026 of 28 July 2026, its list pp.3–5, replacing the earlier lists; research of 5 December 2026) */
