@@ -7,7 +7,7 @@ import { placesFor } from "./agency-words";
 import { BANK_DOCS, creditAsks } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck, ruleDueAt } from "./engine";
 import { keptRatesNow, recordOutcome } from "./actions";
-import { withEnv } from "./env";
+import { agencyDesksSet, withEnv } from "./env";
 import { fileTitle } from "./titles";
 import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
 import { throughBanks } from "./types";
@@ -513,8 +513,10 @@ function seedWorld(nowIso: string): State {
   });
   // PAI's releases, given on the filed declarations once the goods were in, recorded as PAI records them (its
   // certificate on the file, with its reference): the test world's history, from when agencies acted on Sila (env.ts)
-  const paiReleased = (id: string, when: string, ref: string) =>
-    withEnv({ now: () => Date.parse(when), agenciesAct: true }, () => recordOutcome(st, { org: "pai", person: "p-faisal" }, id, "released", ref));
+  // (none where the server keeps PAI's desk in preview, which views only: its release is in PAI's own system, and the
+  // base scenario failed to load on a server with every desk in preview; the final simulation's stack, 22 December)
+  const paiReleased = (id: string, when: string, ref: string) => agencyDesksSet()?.pai === "preview" ? undefined
+    : withEnv({ now: () => Date.parse(when), agenciesAct: true }, () => recordOutcome(st, { org: "pai", person: "p-faisal" }, id, "released", ref));
   paiReleased("SF-26-0353", at(-25, 14), "PAI-COC-26-11820");
   // the fridges (SF-26-0377) are filed and here; PAI's decision on them is still to come
   side("SF-26-0389", "pafn", (x) => {
