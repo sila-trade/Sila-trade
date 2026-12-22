@@ -1145,7 +1145,8 @@ export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: s
 // (past the declaration too, until the goods are released: by sea and land under one multimodal bill, the declaration is
 // approved before the originals come, and the goods are delivered at the border against one; manual run 8, M128)
 // (and only originals Sila knows are owed to it: a button whose dialog has nothing to record did nothing, audit SCR-015)
-export const canReceiveBills = (st: St, s: Shipment, a: Actor) => importerSeat(s, a.org) && !!person(st, a) && !isCancelled(s) && !isDone(s) && (billsOnTheWay(s) || certsOnTheWay(s))
+// (and past the release while the goods went against a shipping guarantee: one original is handed in for it; audit t3-02)
+export const canReceiveBills = (st: St, s: Shipment, a: Actor) => importerSeat(s, a.org) && !!person(st, a) && !isCancelled(s) && (!isDone(s) || guaranteeOut(s)) && (billsOnTheWay(s) || certsOnTheWay(s))
   && !!originalsOwed(st, s);
 /** Outside the banks, original certificates alone sent to the importer, not yet recorded arrived: it records them received
  * as it would the bills (the owner, OD-83). */

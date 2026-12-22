@@ -8,7 +8,8 @@ import { planFor } from "@core/plan";
 import { billsOnTheWay, canReceiveBills, canRecordGuarantee, canReturnGuarantee } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { viewFor } from "@core/view";
+import { linkLive, viewFor } from "@core/view";
+import { actsNow } from "@core/workflow/acts";
 import { observe } from "@core/workflow/trace";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -104,6 +105,31 @@ describe("the original bills outside the banks", () => {
     const p = planOf("gulf", id);
     expect(p.primary?.kind).toBe("guaranteeBack");
     expect(p.body).toMatch(/Now that the original bills have reached you/);
+  });
+
+  it("released before the originals came, a standing guarantee keeps their chain open to its end (audit t3-02)", () => {
+    const id = open();
+    shipped(id);
+    const s = file(id), dlv = item(id, "DO");
+    now += 25 * DAY;
+    COMMANDS.recordGuarantee(st, imp, id, "NBK-SG-10");
+    dlv.doc = "doc-do"; dlv.state = "checked";
+    // (customs released the goods: the originals were never sent)
+    s.declaration = { ...s.declaration, state: "released" };
+    const act = (a: string) => actsNow(st, s, now).find((x) => x.act.id === a);
+    expect(act("originals.send")?.state).toBe("open");
+    expect(linkLive(s, { to: s.exporter, state: "open" }, now, false, true)).toBe("live");
+    expect(linkLive(s, { to: "gma", state: "open" }, now)).toBe("live");
+    COMMANDS.sendOriginals(st, by(s.exporter), id, "DHL", "DHL-4");
+    expect(canReceiveBills(st, s, imp)).toBe(true);
+    expect(act("originals.receive")?.state).toBe("open");
+    COMMANDS.receiveBills(st, imp, id);
+    expect(canReturnGuarantee(st, s, imp)).toBe(true);
+    COMMANDS.returnGuarantee(st, imp, id);
+    COMMANDS.returnGuaranteeToBank(st, imp, id);
+    expect(s.guarantee?.returned).toBeTruthy();
+    // (an original handed in for it, the guarantee is no longer out: the agent's link has done its part)
+    expect(linkLive(s, { to: "gma", state: "open" }, now)).not.toBe("live");
   });
 
   it("the delivery order issued against one, an original is with the agent: nobody is asked to record them received (manual run E1)", () => {

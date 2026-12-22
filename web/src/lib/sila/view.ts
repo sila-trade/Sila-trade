@@ -17,6 +17,7 @@ import type { Asked, ChecklistItem, DocType, LedgerEvent, Request, Shipment, Sta
 import { throughBanks } from "./types";
 import { wentAheadAudience } from "./went-ahead";
 import { fileCompanies } from "./file-companies";
+import { guaranteeOut } from "./bills";
 
 // Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
 // the importer releases it to them, unless the rules of the step give it to them (its sender, its issuer, an eBL's
@@ -79,7 +80,10 @@ export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until" 
   // still on the file that owes nothing more is told its part is done, not that it is off the file)
   // (and a party that still sends the originals, the seller by courier under open account, until it records them sent:
   // originals.ts owesOriginals; manual run 8, M126, closed the supplier's link with the original bills still to go)
-  if (isDeclared(s)) return holdsTitle || sendsOriginals || s.checklist.some((i) => owedBy(s, r.to, i) && isOpen(i)) || (r.to === s.exporter && throughBanks(s) && !!s.bank && !s.bankSettled) ? "live" : on.includes(r.to) ? "done" : "closed";
+  // (and the carrier's agent while the shipping guarantee it holds stands, until an original is handed in for it: it
+  // records the original it took; audit t3-02)
+  if (isDeclared(s)) return holdsTitle || sendsOriginals || s.checklist.some((i) => owedBy(s, r.to, i) && isOpen(i)) || (r.to === s.exporter && throughBanks(s) && !!s.bank && !s.bankSettled)
+    || (!!s.agent && r.to === s.agent && guaranteeOut(s)) ? "live" : on.includes(r.to) ? "done" : "closed";
   return on.includes(r.to) ? "live" : "closed";
 }
 

@@ -3,7 +3,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { isOpenForCustoms } from "@core/brief";
 import { resetEnv, setEnv } from "@core/env";
 import { isDone, isReleased } from "@core/engine";
-import { canDate } from "@core/policy";
+import { canDate, datesClosedTo } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -44,11 +44,13 @@ describe("a file is done once cancelled or released", () => {
     expect(isOpenForCustoms({ ...s, eta: undefined })).toBe(true);
     expect(isOpenForCustoms({ ...s, declaration: { ...s.declaration, state: "filed", release: { on: AT, by: "p-fatima", org: "gulf", at: AT } } })).toBe(false);
     // filed before the goods arrive, the arrival still moves (they come early or late), until they are released: by the
-    // carrier, its agent or the broker, no longer the importer (audit PRC-03, test/dates-who.test.ts)
+    // carrier, its agent or the broker; the importer the arrival alone, never the ship date (audit PRC-03, t3b-08,
+    // test/dates-who.test.ts)
     // (a declaration filed is filed by the file's broker)
     file(id).declaration.state = "filed"; file(id).broker = "mirqab";
     const broker = { org: "mirqab", person: Object.values(st.people).find((p) => p.org === "mirqab" && !p.left)!.id };
-    expect(canDate(file(id), imp)).toBe(false);
+    expect(canDate(file(id), imp)).toBe(true);
+    expect(datesClosedTo(file(id), imp.org)).toBe("filed");
     expect(canDate(file(id), broker)).toBe(true);
     COMMANDS.updateDates(st, broker, id, undefined, "2026-11-18T00:00:00.000Z");
     expect(file(id).eta).toBe("2026-11-18T00:00:00.000Z");
