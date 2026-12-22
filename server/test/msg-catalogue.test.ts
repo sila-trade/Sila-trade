@@ -504,8 +504,9 @@ describe("every count from the catalogue", () => {
       ["request.subject", "link.linkHeadWords.documentsFor"],
       // (customs or an agency asking, and the importer passing it on: the Arabic verb agrees with each)
       ["notice.askDocuments.1", "notice.passOn.1"],
-      // (the documents owed, and customs or an agency that asked, each "the" in English and bare in Arabic)
-      ["plan.owed.docs", "notice.passOn.asker"],
+      // (the documents owed, customs or an agency that asked, and a Kuwaiti paper's issuer, each "the" in English and bare
+      // in Arabic)
+      ["plan.owed.docs", "notice.passOn.asker", "part.issuerBody"],
       // (a day something is due by, and the modes goods come by)
       ["lead.planOf.785", "regulation.byMode"],
       // (from a company, from a day on, and from the origins a circular names)

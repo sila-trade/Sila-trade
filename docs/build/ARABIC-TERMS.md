@@ -82,6 +82,10 @@ a law, the tariff or a body's own text stays exactly as the source has it.
   صلة"). Sila does not guess a company's gender from its name (audit A to Z, C7: t2-17, t4-12, t1-15, 22 December): a
   name may open on شركة, on بنك or on nothing that tells, and the owner's rule is that no verb agrees with a company's
   name. A bank is masculine by name (بنك، مصرف، بيت التمويل).
+  A paper's validity agrees with the paper: "السجل التجاري ساري حتى …"، "اعتماد التوقيع ساري"، "رخصة الاستيراد سارية"؛ run
+  out, "منتهٍ" or "منتهية" (audit t1-09). The issuers of a Kuwaiti company's papers are named by their own Arabic names
+  from one table (parties.ts PAPER_ISSUER): وزارة التجارة والصناعة، الهيئة العامة للقوى العاملة (the signature
+  authorization; no longer وزارة الشؤون الاجتماعية)، غرفة تجارة وصناعة الكويت، الإدارة العامة للجمارك (audit t1-10).
 - **Numbers:** 3 to 10 take the plural (7 أيام، 3 ملفات), 11 and over the singular accusative (14 يوماً); a counted
   object takes its case ("كشفت الفحوص عن مشكلتين"); "and N more" names what is counted ("وملفان آخران", "وصنف آخر").
 - **Punctuation:** the Arabic comma "،" and question mark "؟" in Arabic text.

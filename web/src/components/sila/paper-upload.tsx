@@ -12,20 +12,17 @@ import { LIVE } from "@/lib/mode";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import { byLink, type Entered, type PaperDetails } from "@/lib/sila/actions";
 import { DOC } from "@/lib/sila/catalog";
-import { NAMES_SIGNERS, PAPER_BASIS, validBic, validCarrierCode, validLei } from "@/lib/sila/parties";
+import { NAMES_SIGNERS, PAPER_BASIS, PAPER_ISSUER, paperIssuer, validBic, validCarrierCode, validLei } from "@/lib/sila/parties";
 import { Cites } from "./law";
 import type { Me } from "@/lib/sila/me";
 import { addPaper, renewPaper } from "@/lib/sila/store";
 import type { CarrierProvider, DocType } from "@/lib/sila/types";
 import { newPaperWords, pagesWords } from "@/lib/sila/upload-words";
 import { paperReplacesWords } from "@/lib/sila/account-words";
-import { T_PAPER_ISSUER, T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
+import { T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
 import { listIn } from "@/lib/i18n";
-
-/** Who issues each of a company's papers in Kuwait, and how long it runs. */
-export const ISSUER: Partial<Record<DocType, { en: string; ar: string; years?: number }>> = T_PAPER_ISSUER;
 
 /** The paper as the demo's example states it: the number the company registered with, its issuer and a year's validity. */
 function example(me: Me, type: DocType): Entered {
@@ -33,8 +30,8 @@ function example(me: Me, type: DocType): Entered {
   const n = (len: number) => String(Math.abs([...`${me.org.id}${type}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 10 ** len).padStart(len, "0");
   const number = type === "CR" ? ids.cr || `CR ${n(6)}` : type === "IL" ? ids.importLicence || `IL-2026-${n(6)}` : type === "CBL" ? ids.brokerLicence || `CB-${n(4)}`
     : type === "SIG" ? `SA-2026-${n(5)}` : type === "KCCI" ? `KCCI-M-${n(6)}` : `${type}-${n(5)}`;
-  const years = ISSUER[type]?.years;
-  return { number, date: new Date(clock()).toISOString(), holder: me.org.id, issuingBody: ISSUER[type]?.en, ...(years ? { validUntil: new Date(clock() + years * 365 * 864e5).toISOString() } : {}) };
+  const years = PAPER_ISSUER[type]?.years;
+  return { number, date: new Date(clock()).toISOString(), holder: me.org.id, issuingBody: paperIssuer(type)?.en, ...(years ? { validUntil: new Date(clock() + years * 365 * 864e5).toISOString() } : {}) };
 }
 
 /**

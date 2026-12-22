@@ -42,6 +42,7 @@ export const MESSAGES = {
   "part.aLicensedBroker": { en: "a licensed broker", ar: "مخلّص مرخّص" },
   "part.silaReviewer": { en: "Sila's reviewer", ar: "مراجع صلة" },
   "part.itsIssuer": { en: "its issuer", ar: "مُصدره" },
+  "part.issuerBody": { en: "the {issuer}", ar: "{issuer}", p: { issuer: "text" }, note: "A Kuwaiti paper's issuer by its own name, from Sila's table (parties.ts PAPER_ISSUER), with its article in English" },
   "part.theIssuer": { en: "the issuer", ar: "المُصدِر" },
   "part.clearanceArranger": { en: "the party arranging the clearance", ar: "الجهة التي تتولى التخليص" },
   "part.yourBroker": { en: "your broker", ar: "مخلّصكم" },
@@ -3567,11 +3568,11 @@ export const MESSAGES = {
   "review.registrationLines.1": { en: "{registered} registered; the paper isn't uploaded yet", ar: "{registered} مسجّل؛ لم تُرفع الورقة بعد", p: { registered: "code" } },
   "review.registrationLines.2": { en: "Checked with {who} by {by}, {at}", ar: "تحقّق منه {by} لدى {who}، {at}", p: { who: "msg", by: "person", at: "date" } },
   "review.registrationLines.4": { en: "The paper says {number}; the company registered {registered}", ar: "الرقم في الورقة {number}، والشركة سجّلت {registered}", p: { number: "code", registered: "code" } },
-  "review.registrationLines.5": { en: "Expired on {validUntil}", ar: "انتهت في {validUntil}", p: { validUntil: "date" } },
+  "review.registrationLines.5": { en: "{paper, select, other {Expired}} on {validUntil}", ar: "{paper, select, f {انتهت} other {انتهى}} في {validUntil}", p: { paper: "docType", validUntil: "date" } },
   "review.registrationLines.6": { en: "A scan or a photo: Sila couldn't read {number} on it. Compare it by eye", ar: "صورة أو مسح ضوئي: تعذّر على صلة قراءة {number} فيها. قارنوه بالنظر", p: { number: "code" } },
   "review.registrationLines.7": { en: "Sila didn't find {number} in the file's text. Compare it by eye", ar: "لم تجد صلة {number} في نص الملف. قارنوه بالنظر", p: { number: "code" } },
   "review.registrationLines.9": { en: "{number}{hasUntil, select, yes {, valid until {validUntil}} other {}}. {checkedNote}", ar: "{number}{hasUntil, select, yes {، السريان حتى {validUntil}} other {}}. {checkedNote}", p: { number: "code", hasUntil: "key", validUntil: "date", checkedNote: "msg" } },
-  "review.registrationLines.10": { en: "{number}{registered, select, yes {, as registered} other {}}{hasUntil, select, yes {, valid until {validUntil}} other {}}. Sila can't check it with {who}: confirm the paper with the issuer", ar: "{number}{registered, select, yes { كما سُجّل} other {}}{hasUntil, select, yes {، سارية حتى {validUntil}} other {}}. لا تستطيع صلة التحقق منه لدى {who}: تحقّقوا من الورقة لدى الجهة المُصدِرة", p: { registered: "key", number: "code", hasUntil: "key", validUntil: "date", who: "msg" } },
+  "review.registrationLines.10": { en: "{number}{registered, select, yes {, as registered} other {}}{hasUntil, select, yes {, {paper, select, other {valid until {validUntil}}}} other {}}. Sila can't check it with {who}: confirm the paper with the issuer", ar: "{number}{registered, select, yes { كما سُجّل} other {}}{hasUntil, select, yes {، {paper, select, f {سارية} other {ساري}} حتى {validUntil}} other {}}. لا تستطيع صلة التحقق منه لدى {who}: تحقّقوا من الورقة لدى الجهة المُصدِرة", p: { registered: "key", number: "code", hasUntil: "key", validUntil: "date", who: "msg", paper: "docType" } },
   "review.registrationLines.11": { en: "{lic}, held by {holder}, the licensed broker who registered", ar: "{lic}، يحملها {holder}، المخلّص المرخّص الذي سجّل", p: { lic: "code", holder: "text" } },
   "review.registrationLines.12": { en: "{lic} registered, but no one at the brokerage holds it", ar: "{lic} مسجّلة، ولا يحملها أحد في المكتب", p: { lic: "code" } },
   "review.registrationLines.14": { en: "Licence {brokerLicence} is {dupLic} on Sila", ar: "الرخصة {brokerLicence} لـ{dupLic} في صلة", p: { brokerLicence: "code", dupLic: "text" } },
@@ -3897,7 +3898,8 @@ export const MESSAGES = {
   "deskCard.whereNow.1": { en: "Ships {etd}", ar: "تُشحن {etd}", p: { etd: "date" } },
 
   // ---------------------------------------------------------------- papers-page.ts, more as it says each
-  "papersPage.papersPage.1": { en: "Valid until {validUntil}", ar: "سارية حتى {validUntil}", p: { validUntil: "date" } },
+  "papersPage.papersPage.1": { en: "{paper, select, other {Valid until {validUntil}}}", ar: "{paper, select, f {سارية} other {ساري}} حتى {validUntil}", p: { paper: "docType", validUntil: "date" }, note: "A company's paper on its papers page: the Arabic agrees with the paper, السجل التجاري ساري، الرخصة سارية (audit t1-09)" },
+  "papersPage.expired": { en: "{paper, select, other {Expired}}", ar: "{paper, select, f {منتهية} other {منتهٍ}}", p: { paper: "docType" } },
 
   // ---------------------------------------------------------------- review.ts, more as it says each
 
@@ -5520,10 +5522,6 @@ export const MESSAGES = {
   "requestsWords.t2": { en: "No shipment yet", ar: "لا شحنة بعد" },
   "requestsWords.t3": { en: "No open files", ar: "لا ملفات مفتوحة" },
   "reviewWords.t1": { en: "hasn't given its checklist yet", ar: "لم تقدّم قائمتها بعد" },
-  "review.t1": { en: "the Ministry of Commerce and Industry", ar: "وزارة التجارة والصناعة" },
-  "review.t2": { en: "the General Administration of Customs", ar: "الإدارة العامة للجمارك" },
-  "review.t3": { en: "the Public Authority for Manpower or the Ministry of Social Affairs", ar: "الهيئة العامة للقوى العاملة أو وزارة الشؤون الاجتماعية" },
-  "review.t4": { en: "the Kuwait Chamber of Commerce and Industry", ar: "غرفة تجارة وصناعة الكويت" },
   "review.t5": { en: "Not uploaded yet", ar: "لم تُرفع بعد" },
   "review.t6": { en: "Licensed broker", ar: "المخلّص المرخّص" },
   "review.t7": { en: "No licence number registered", ar: "لم يُسجَّل رقم رخصة" },
