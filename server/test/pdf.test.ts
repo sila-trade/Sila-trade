@@ -64,7 +64,7 @@ describe("a bank set's PDF, made by Sila", () => {
     const fileSha = createHash("sha256").update(bytes).digest("hex");
     await storeBlob(pool, fileSha, bytes, "application/pdf", "seller");
     const SIAM = seat("trade", "siam", "p-somchai");
-    await run(SIAM, "addDocument", ["SF-26-0415", "INSCERT", { name: "insurance.pdf", size: bytes.length, sha256: fileSha }, { number: "SIAM-IC-26-0091" }]);
+    await run(SIAM, "addDocument", ["SF-26-0415", "INSCERT", { name: "insurance.pdf", size: bytes.length, sha256: fileSha }, { number: "SIAM-IC-26-0091", premium: 412.5, currency: "USD" }]);
     const st = await dbState(pool);
     const s = st.shipments.find((x) => x.id === "SF-26-0415")!;
     const insurance = Object.values(st.docs).find((d) => d.number === "SIAM-IC-26-0091")!;

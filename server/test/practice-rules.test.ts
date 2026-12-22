@@ -152,8 +152,9 @@ describe("paid in advance: the importer's transfer against the proforma", () => 
     const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === id)!, p = Object.values(v.people).find((x) => x.org === "gulf")!;
     const plan = planFor(s, { ws: "trade", org: v.orgs.gulf, person: p, actor: imp, admin: true, licensed: false, st: v } as never, Date.now(), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
     const said = [plan.title, plan.body].map(String).join(" | ");
-    expect(said).toMatch(/Waiting for .+ to confirm your payment arrived/);
-    expect(said).toMatch(/It went to account 91802004567812, not the proforma's 50200071234561\. .+ has your bank's transfer confirmation/);
+    // (since audit t3-01, the transfer to another account leads the file as the fix, the recall before anything else)
+    expect(said).toMatch(/Your transfer isn't as the proforma/);
+    expect(said).toMatch(/It went to account 91802004567812, not the proforma's 50200071234561\. If the money didn't reach your supplier, ask your bank to recall the transfer/);
   });
 });
 

@@ -24,7 +24,7 @@ const L = (desc: string, hs: string, qty: number, price: number, pk: number, gro
   ({ desc: { en: desc, ar: desc }, hs, qty, unit: "m", unitPrice: price, value: Math.round(qty * price * 100) / 100, packages: pk, grossKg: gross, netKg: net, origin: "CN" });
 const INV = [L("Cotton poplin white", "520821000000", 10000, 1.2, 50, 1000, 900), L("Cotton poplin dyed", "520822000000", 5000, 1.6, 25, 500, 450)];
 const BANK = { payBank: "Bank of Ningbo", payBic: "BKNBCN2NXXX", payAccount: "6222 0212 3456 7890" };
-const BL = { number: "COSU6123456780", date: "2026-10-22", vessel: "MSC ANNA", voyage: "123W", container: "CSNU6903312", packages: 75, grossKg: 1500, pol: "Ningbo", polCode: "CNNGB", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: "gulf" };
+const BL = { issuedAs: "house" as const, number: "COSU6123456780", date: "2026-10-22", vessel: "MSC ANNA", voyage: "123W", container: "CSNU6903312", packages: 75, grossKg: 1500, pol: "Ningbo", polCode: "CNNGB", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: "gulf" };
 const DATES = { etd: "2026-10-22T00:00:00.000Z", eta: "2026-11-20T00:00:00.000Z" };
 let seen = new Set<string>();
 /** The notices since the last call: who, and what it is about. */

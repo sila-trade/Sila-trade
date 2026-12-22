@@ -85,7 +85,7 @@ describe("a paper bill found wrong before its originals go out", () => {
     const id = open();
     // a bill naming another consignee than the importer holding the licence: sent back for correction as it comes in
     FORM.submitDocument(st, sender(id), id, bill(id).key, { name: "BL-1.pdf", size: 1000 }, "member",
-      { dates: { etd: "2026-10-05", eta: "2026-10-25" }, originals: { issued: 3 } }, { number: "BL-1", consignee: "" } as never);
+      { dates: { etd: "2026-10-05", eta: "2026-10-25" }, originals: { issued: 3 } }, { number: "BL-1", consignee: "", consigneeName: "Al-Dhow Trading Co." } as never);
     expect(bill(id).state).toBe("needs_correction");
     expect(originalsOwed(st, file(id))).toBeUndefined();
     expect(() => COMMANDS.sendOriginals(st, sender(id), id, "DHL", "D-1")).toThrow(expect.objectContaining({ code: "not_yours" }));

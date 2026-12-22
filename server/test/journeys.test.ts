@@ -17,7 +17,7 @@ import { declStage } from "@core/declared";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, tariffNamed, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
-import { fileContacts, planFor, type Plan } from "@core/plan";
+import { correctable, fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
 import { eblLive, guaranteeStage, originalsAt } from "@core/bills";
 import { fileViewHere, guideSteps, pageNames, pageThings, partyFilePage } from "@core/file-page";
@@ -2350,6 +2350,9 @@ function sendTold(): boolean {
     // booking the carriage: the carrier issues its document once it has the goods, loaded on the day they leave
     if (p.offline && p.primary?.kind !== "submit" && now < Date.parse(file().etd ?? iso(ETD))) continue;
     const it = file().checklist.find((i) => i.key === a.key);
+    // (a new version of a document already in, which its sender may still correct: the transfer to another account, its
+    // recall leading the importer's file, audit t3-01; the turn that sent it wrong sends the right one)
+    if (it && !isOpen(it) && correctable(st, file(), actor(org), it)) continue;
     if (!it || !isOpen(it) || refusals(submitBlockers(st, file(), actor(org), it)).length) { problems.push(`step ${step}: ${nm(org)} is told to send the ${it?.label.en ?? a.key}, which Sila refuses from it`); continue; }
     // (a seller that presents short holds its last document the credit calls for back until it has presented the rest,
     // sending its own transport document, where it has one, once the goods are loaded)
