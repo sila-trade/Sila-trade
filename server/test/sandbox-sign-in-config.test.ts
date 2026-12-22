@@ -72,3 +72,21 @@ describe("the payment simulation (the owner, 10 December)", () => {
     expect(() => loadConfig({ ...SIM, DB_NAME: "sila_production" })).toThrow(/refused on Production/);
   });
 });
+
+// Final audit B, FB-02: the sandbox (ADR 0017: Sila's admins open any seat and read every e-mail; anyone acts through
+// another's link) and the test routes are for test data only; on Production's address or database they are refused by
+// the configuration itself, as the sandbox's sign-in and the payment simulation are, never only by its settings kept by hand.
+describe("the sandbox and the test routes on Production (final audit FB-02)", () => {
+  const T = { ...process.env, TEST_ROUTES: "false", PUBLIC_URL: "https://sila-iyj8.onrender.com", DATABASE_URL: "postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/sila?sslmode=require" };
+  it("the sandbox is taken on Test and refused on Production's address or database", () => {
+    expect(loadConfig({ ...T, SANDBOX: "on" }).SANDBOX).toBe("on");
+    expect(() => loadConfig({ ...T, SANDBOX: "on", PUBLIC_URL: "https://sila-trading.com" })).toThrow(/SANDBOX.*refused on Production/);
+    expect(() => loadConfig({ ...T, SANDBOX: "on", DB_NAME: "sila_production" })).toThrow(/SANDBOX.*refused on Production/);
+    expect(loadConfig({ ...T, SANDBOX: "off", PUBLIC_URL: "https://sila-trading.com" }).SANDBOX).toBe("off");
+  });
+  it("the test routes are refused on Production's address or database, whatever NODE_ENV says", () => {
+    expect(loadConfig({ ...T, NODE_ENV: "development", TEST_ROUTES: "true" }).TEST_ROUTES).toBe(true);
+    expect(() => loadConfig({ ...T, NODE_ENV: "development", TEST_ROUTES: "true", PUBLIC_URL: "https://sila-trading.com" })).toThrow(/TEST_ROUTES.*refused on Production/);
+    expect(() => loadConfig({ ...T, NODE_ENV: "development", TEST_ROUTES: "true", DB_NAME: "sila_production" })).toThrow(/TEST_ROUTES.*refused on Production/);
+  });
+});
