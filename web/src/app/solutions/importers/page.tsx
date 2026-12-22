@@ -14,14 +14,7 @@ export default function Importers() {
   return (
     <SolutionPage scene="open"
       title={tx("Ready for clearance the day your goods arrive", "شحنتكم جاهزة للتخليص يوم وصولها", "Готово к оформлению в день прибытия")}
-      sub={tx("Late or wrong documents keep goods at the port while demurrage, storage charges and penalties build up. Sila collects every document from your supplier and forwarders, checks it while the goods are on the way, and has the declaration ready before they land.",
-        "المستندات المتأخرة أو الخاطئة تُبقي البضاعة في الميناء بينما تتراكم غرامات تأخير الحاويات ورسوم الأرضيات والمخالفات. تجمع صلة كل مستند من المورد ووكلاء الشحن، وتفحصه والبضاعة في الطريق، ويكون البيان الجمركي جاهزاً قبل وصولها.",
-        "Опоздавшие или ошибочные документы держат товар в порту, а демередж, плата за хранение и штрафы растут. Sila собирает все документы от поставщика и экспедиторов, проверяет их, пока товар в пути, и готовит декларацию до прибытия.")}
-      points={[
-        tx("Requirements, approvals and duty known before you buy", "المتطلبات والموافقات والرسوم معروفة قبل الشراء", "Требования, разрешения и пошлина известны до покупки"),
-        tx("Errors corrected on the way, not at the port", "الأخطاء تُصحَّح في الطريق لا في الميناء", "Ошибки исправляются в пути, а не в порту"),
-        tx("Fewer days in port, less demurrage and storage", "أيام أقل في الميناء، وغرامات تأخير ورسوم أرضيات أقل", "Меньше дней в порту, меньше демереджа и платы за хранение"),
-      ]}
+      sub={tx("Documents checked and the declaration ready before arrival, so nothing waits at the port.", "المستندات مفحوصة والبيان الجمركي جاهز قبل الوصول، فلا تنتظر بضاعتكم في الميناء.", "Документы проверены, а декларация готова до прибытия, и товар не ждёт в порту.")}
       action={{ href: "/contact/", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       compare={[
         [tx("Customs queries come as a surprise at clearance.", "تأتي استفسارات الجمارك مفاجئة عند التخليص.", "Запросы таможни при оформлении становятся сюрпризом."),

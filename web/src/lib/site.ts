@@ -22,13 +22,13 @@ export const SITE_NAV: NavMenu[] = [
   },
   {
     key: "solutions", title: b("Who it's for", "لمن صلة", "Для кого"), items: [
-      { href: "/solutions/government/", icon: Landmark, title: b("Customs", "الجمارك", "Таможня"), desc: b("Risk and revenue before arrival", "المخاطر والإيرادات قبل الوصول", "Риски и платежи до прибытия") },
-      { href: "/solutions/agencies/", icon: ClipboardCheck, title: b("Agencies", "الجهات الرقابية", "Контролирующие органы"), desc: b("Inspections planned before arrival", "تخطيط المعاينة قبل الوصول", "Досмотр спланирован до прибытия") },
       { href: "/solutions/importers/", icon: Building2, title: b("Importers", "المستوردون", "Импортёры"), desc: b("Clearance without delays or port charges", "تخليص دون تأخير أو رسوم أرضيات", "Оформление без простоев и сборов за хранение") },
       { href: "/solutions/brokers/", icon: BriefcaseBusiness, title: b("Customs brokers", "المخلّصون الجمركيون", "Таможенные брокеры"), desc: b("Documents checked, declarations prepared", "مستندات مفحوصة وبيانات جمركية جاهزة", "Документы проверены, декларации подготовлены") },
-      { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون", "Экспортёры и поставщики"), desc: b("Documents accepted the first time", "مستندات مقبولة من المرة الأولى", "Документы принимаются с первого раза") },
-      { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون", "Экспедиторы и морские агенты"), desc: b("Every client's shipments, nothing to chase", "شحنات كل العملاء دون ملاحقة", "Все поставки клиентов без лишних звонков") },
-      { href: "/solutions/banks/", icon: Banknote, title: b("Banks", "البنوك", "Банки"), desc: b("Credits and collections on verified documents", "اعتمادات وتحصيلات بمستندات مفحوصة", "Аккредитивы и инкассо по проверенным документам") },
+      { href: "/solutions/government/", icon: Landmark, title: b("Customs", "الجمارك", "Таможня"), desc: b("Risk and revenue before arrival", "المخاطر والإيرادات قبل الوصول", "Риски и платежи до прибытия") },
+      { href: "/solutions/agencies/", icon: ClipboardCheck, title: b("Agencies", "الجهات الرقابية", "Контролирующие органы"), desc: b("Inspections planned before arrival", "تخطيط المعاينة قبل الوصول", "Досмотр спланирован до прибытия") },
+      { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون", "Экспортёры и поставщики"), desc: b("Paid on time, no rejected documents", "مستحقات في موعدها دون مستندات مرفوضة", "Оплата вовремя, без отклонённых документов") },
+      { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون", "Экспедиторы и морские агенты"), desc: b("Clients' shipments on one screen", "شحنات العملاء على شاشة واحدة", "Поставки клиентов на одном экране") },
+      { href: "/solutions/banks/", icon: Banknote, title: b("Banks", "البنوك", "Банки"), desc: b("More trade financed, with less risk", "تمويل تجارة أكثر بمخاطر أقل", "Больше финансирования при меньшем риске") },
     ],
   },
   {

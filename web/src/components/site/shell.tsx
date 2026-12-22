@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, CircleCheck, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
 import { homeFor, useSession } from "@/lib/auth";
 import { CONTACT_EMAIL, SITE_NAV, type NavMenu } from "@/lib/site";
 import type { Tri } from "@/lib/i18n";
@@ -230,26 +230,19 @@ export function Crumb({ here }: { here?: React.ReactNode }) {
   );
 }
 
-/** Page hero for inner pages: breadcrumb, title, description, actions, and a visual beside them (or a text-only layout). */
-export function PageHero({ title, sub, points, actions, visual, crumb, children }: { title: React.ReactNode; sub: React.ReactNode; points?: React.ReactNode[]; actions?: React.ReactNode; visual?: React.ReactNode; crumb?: React.ReactNode; children?: React.ReactNode }) {
+/** Page hero for inner pages (the owner, 22 December: "a short banger", the rest said on the page): the title, one short
+ * line, the page's button, and a visual beside them (or a text-only layout). No breadcrumb and no list of points over it:
+ * the header carries the way around. On a phone the sea fades into the page below it. */
+export function PageHero({ title, sub, actions, visual, children }: { title: React.ReactNode; sub: React.ReactNode; actions?: React.ReactNode; visual?: React.ReactNode; crumb?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <SeaBand>
-      <div className={cx("relative mx-auto max-w-[1240px] px-5 pt-[88px] sm:px-8 sm:pt-28 lg:pt-32", visual ? "pb-12 sm:pb-16 lg:pb-20" : "pb-12 sm:pb-20 lg:pb-24")}>
-        <Crumb here={crumb} />
+    <SeaBand className="sea-head">
+      {/* with no visual, on a phone the words keep to the band's light upper part and the open sea lies below them (the
+          owner, 22 December: over the dark water "you can't read" them) */}
+      <div className={cx("relative mx-auto max-w-[1240px] px-5 pt-[104px] sm:px-8 sm:pt-32 lg:pt-36", visual ? "pb-12 sm:pb-16 lg:pb-20" : "pb-[34svh] sm:pb-20 lg:pb-24")}>
         <div className={cx(!!visual && "grid gap-9 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14")}>
           <div className={cx("rise", visual ? "max-w-xl" : "max-w-2xl")}>
             <h1 className="hx-1 text-fg">{title}</h1>
-            <p className="mt-4 text-lead text-[#33476a] sm:mt-5 lg:mt-6">{sub}</p>
-            {/* the page's value in a few lines, to be remembered (the owner, 18 December) */}
-            {points && points.length > 0 && (
-              <ul className="mt-5 space-y-2.5 sm:mt-6 sm:space-y-3">
-                {points.map((x, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-[14.5px] font-medium leading-snug text-fg sm:gap-3 sm:text-[16px]">
-                    <CircleCheck className="mt-px size-[18px] shrink-0 text-sea-600 sm:mt-0.5 sm:size-5" strokeWidth={1.9} />{x}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <p className="mt-4 max-w-[34rem] text-lead text-[#33476a] sm:mt-5 lg:mt-6">{sub}</p>
             {actions && <div className="mt-7 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">{actions}</div>}
             {children}
           </div>
@@ -495,7 +488,7 @@ export function CtaBand({ title, sub, primary, secondary, links }: { title: Reac
   const p = primary ?? { href: "/contact/", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") };
   return (
     <SeaBand className="sea-end mb-3 max-sm:mb-0">
-      <div className="relative mx-auto max-w-[1240px] px-5 pb-12 pt-11 sm:px-8 sm:py-20 lg:py-24">
+      <div className="relative mx-auto max-w-[1240px] px-5 pb-[24svh] pt-16 sm:px-8 sm:py-20 lg:py-24">
         <div className={cx(links && "grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-center")}>
           <div className="max-w-2xl">
             <h2 className="hx-2 text-fg">{title}</h2>

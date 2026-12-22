@@ -18,14 +18,7 @@ export default function Agencies() {
   return (
     <SolutionPage scene="agency"
       title={tx("Inspection planned before the goods arrive", "تخطيط المعاينة قبل وصول البضاعة", "Досмотр планируется до прибытия товара")}
-      sub={tx("Every regulated shipment reaches you before it lands, with the tests and documents the law requires for its products. Your inspectors plan sampling in advance, spend their time where the risk is, and safe goods are released sooner.",
-        "تصلكم كل شحنة خاضعة لرقابتكم قبل وصولها، ومعها الاختبارات والمستندات التي يشترطها القانون لمنتجاتها. فيخطط مفتشوكم لسحب العينات مسبقاً، ويصرفون وقتهم حيث تكون المخاطر، ويُفرج عن البضائع السليمة أسرع.",
-        "Каждая поднадзорная поставка поступает к вам до прибытия, вместе с испытаниями и документами, которые закон требует для её товаров. Инспекторы заранее планируют отбор проб, тратят время там, где риск, а безопасные товары выпускаются быстрее.")}
-      points={[
-        tx("The tests the law requires, for each product", "الاختبارات التي يشترطها القانون لكل منتج", "Испытания, которых требует закон, по каждому товару"),
-        tx("Sampling and inspection planned before arrival", "سحب العينات والمعاينة مخطط لهما قبل الوصول", "Отбор проб и досмотр спланированы до прибытия"),
-        tx("Inspectors' time on the files that need it", "وقت المفتشين للملفات التي تحتاجه", "Время инспекторов на досье, которым оно нужно"),
-      ]}
+      sub={tx("Every regulated shipment reaches you before it lands, with the tests its products require.", "تصلكم كل شحنة خاضعة لرقابتكم قبل وصولها، ومعها الاختبارات التي تتطلبها منتجاتها.", "Каждая поднадзорная поставка приходит к вам до прибытия, с испытаниями, которых требуют её товары.")}
       action={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلبوا إحاطة تعريفية", "Договориться о презентации") }}
       compare={[
         [tx("The agencies see regulated goods only when they are declared.", "لا ترى الجهات الرقابية البضائع الخاضعة لرقابتها إلا عند التصريح عنها.", "Контролирующие органы видят подконтрольные товары только при декларировании."),

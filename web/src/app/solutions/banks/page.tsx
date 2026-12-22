@@ -13,15 +13,8 @@ export default function Banks() {
   const tx = useTx();
   return (
     <SolutionPage scene="credit"
-      title={tx("Every import payment backed by documents and title", "كل دفعة استيراد مدعومة بالمستندات والملكية", "Каждый платёж за импорт обеспечен документами и правом на груз")}
-      sub={tx("Finance trade on documents you can rely on. The full set reaches you as soon as it is issued, compared with each other and with the credit's terms, with duplicate invoices flagged and title in step with payment.",
-        "موّلوا التجارة بمستندات يمكن الاعتماد عليها. تصلكم المجموعة كاملة فور إصدارها، مطابَقة مع بعضها ومع شروط الاعتماد، مع إظهار الفواتير المكررة، والملكية متزامنة مع الدفع.",
-        "Финансируйте торговлю по надёжным документам. Полный комплект поступает сразу после выпуска, сверенный между собой и с условиями аккредитива, повторные инвойсы выявляются, а право на груз переходит синхронно с оплатой.")}
-      points={[
-        tx("The complete set on the day it is issued", "المجموعة كاملة يوم إصدارها", "Полный комплект в день выпуска"),
-        tx("Double financing caught: an invoice used twice shows at once", "التمويل المزدوج مكشوف: تظهر الفاتورة المستخدمة مرتين فوراً", "Двойное финансирование видно: повторный инвойс выявляется сразу"),
-        tx("Title in step with payment", "الملكية متزامنة مع الدفع", "Право на груз синхронно с оплатой"),
-      ]}
+      title={tx("Finance more trade, with less risk", "موّلوا تجارة أكثر بمخاطر أقل", "Финансируйте больше торговли с меньшим риском")}
+      sub={tx("The full document set the day it is issued, compared with the credit's terms and checked for double financing.", "مجموعة المستندات كاملة يوم إصدارها، مقارَنة بشروط الاعتماد ومفحوصة من التمويل المزدوج.", "Полный комплект документов в день выпуска, сверенный с условиями аккредитива и проверенный на двойное финансирование.")}
       action={{ href: "/contact/#banks", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       compare={[
         [tx("Original documents travel by courier, days after shipment.", "تنتقل المستندات الأصلية بالبريد السريع، بعد الشحن بأيام.", "Оригиналы документов едут курьером через несколько дней после отгрузки."),

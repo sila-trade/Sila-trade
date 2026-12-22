@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight, Package, Send, ShieldCheck, Ship } from "lucide-react";
 import { ArrowLink, SitePage, useSiteL, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
-import { TradePolicyExample } from "@/components/site/examples";
+import { DutyGapInsight } from "@/components/site/insights";
 import { SeaBand, SeaStage } from "@/components/site/sea";
 import { btnLg, cx } from "@/components/ui";
 import type { SceneId } from "@/lib/scenes";
@@ -15,7 +15,8 @@ import { learnMoreWords } from "@/lib/site-words";
  * one light band holding the ecosystem in a line (the narrative set for the Russian site, 17 December); a shipment from
  * the order to its arrival on frosted cards over the band's edge; each part of the ecosystem with its real screen as a
  * window on the sea; and who works in Sila. No splash screen. The home page names no country: Kuwait appears on
- * the pages where it is product fact.
+ * the pages where it is product fact. On a phone (the owner, 22 December) the band fills the first screen and dissolves
+ * into the page as it scrolls away, and the shipment's four steps are cards to swipe across.
  */
 export default function Home() {
   const tx = useTx();
@@ -43,9 +44,9 @@ export default function Home() {
   const parts: { scene?: SceneId; visual?: React.ReactNode; href: string; title: string; line: string }[] = [
     { scene: "release", href: "/platform/how-it-works/",
       title: tx("Every party to the deal in one ecosystem", "كل أطراف الصفقة في منظومة واحدة", "Все участники сделки в одной экосистеме"),
-      line: tx("The importer, the supplier, the forwarder, the bank and the customs broker work in one shipment file and see what is left for each of them to do.",
-        "يعمل المستورد والمورد ووكيل الشحن والبنك والمخلّص الجمركي في ملف شحنة واحد، ويرى كل منهم ما بقي عليه.",
-        "Импортёр, поставщик, экспедитор, банк и таможенный брокер работают в одном файле поставки и видят, что осталось сделать каждому.") },
+      line: tx("One shipment file for the whole deal: each party does its part in it, sees what is left to do, and works on documents already checked.",
+        "ملف شحنة واحد للصفقة كلها: يؤدي فيه كل طرف دوره، ويرى ما بقي عليه، ويعمل على مستندات سبق فحصها.",
+        "Одно досье поставки на всю сделку: каждая сторона делает в нём свою часть, видит, что осталось, и работает с уже проверенными документами.") },
     { scene: "dates-checks", href: "/platform/how-it-works/",
       title: tx("Checked before the goods arrive", "فحص قبل وصول البضاعة", "Проверка до прибытия товаров"),
       line: tx("Errors are caught and corrected before the goods arrive, not at the port: every document is checked against the others, the requirements for the goods and import prices for similar goods.",
@@ -61,45 +62,47 @@ export default function Home() {
       line: tx("Customs and the agencies see the file and its risk signs while the goods are on the way, so they plan inspection and sampling in advance and clear the goods smoothly and quickly.",
         "ترى الجمارك والجهات الرقابية الملف ومؤشرات المخاطر فيه والبضاعة في الطريق، فتخطط للمعاينة وسحب العينات مسبقاً ويجري التخليص بسلاسة وسرعة.",
         "Таможня и контролирующие органы видят досье и признаки риска, пока товар в пути, поэтому заранее планируют досмотр и отбор проб, и оформление проходит быстро и без задержек.") },
-    { scene: "ebl", href: "/platform/ebl/",
-      title: tx("Title and trade finance", "الملكية وتمويل التجارة", "Право собственности и торговое финансирование"),
-      line: tx("Title to the goods passes by signature on the electronic bill of lading, and the bank works on the same verified documents under a letter of credit or a collection.",
-        "تنتقل ملكية البضاعة بالتوقيع على سند الشحن الإلكتروني، ويعمل البنك على المستندات المفحوصة نفسها في الاعتماد المستندي أو التحصيل المستندي.",
-        "Право собственности на товар передаётся подписью на электронном коносаменте, а банк работает с теми же проверенными документами по аккредитиву или инкассо.") },
-    { visual: <TradePolicyExample />, href: "/analytics/",
+    { scene: "credit", href: "/solutions/banks/",
+      title: tx("Trade finance on verified documents", "تمويل التجارة على مستندات مفحوصة", "Торговое финансирование по проверенным документам"),
+      line: tx("Under a letter of credit or a collection, the bank receives each document as it is issued, already checked against the others, not days later by courier.",
+        "في الاعتماد المستندي أو التحصيل المستندي، يتسلّم البنك كل مستند فور إصداره مطابَقاً مع بقية المستندات، لا بعد أيام بالبريد السريع.",
+        "При аккредитиве или инкассо банк получает каждый документ сразу после выпуска, уже сверенным с остальными, а не через несколько дней курьером.") },
+    { visual: <DutyGapInsight />, href: "/analytics/",
       title: tx("Analytics for trade policy", "تحليلات لصنع السياسات التجارية", "Аналитика для торговой политики"),
-      line: tx("A complete, verified picture of the country's imports: prices, origins, routes and what each measure changes, for customs and the ministries that set trade policy.",
-        "صورة شاملة ومفحوصة لواردات الدولة: الأسعار والمنشأ والمسارات وما يغيّره كل إجراء، للجمارك والوزارات التي ترسم السياسات التجارية.",
-        "Полная проверенная картина импорта страны: цены, происхождение, маршруты и то, что меняет каждая мера, для таможни и министерств, формирующих торговую политику.") },
+      line: tx("Every shipment's verified data shows where duty is lost, where supply depends on one country and what a measure would change, before it is taken.",
+        "تُظهر البيانات المفحوصة لكل شحنة أين تضيع الرسوم، وأين يعتمد الإمداد على بلد واحد، وما الذي سيغيّره أي إجراء قبل اتخاذه.",
+        "Проверенные данные каждой поставки показывают, где теряется пошлина, где снабжение зависит от одной страны и что изменит мера ещё до её принятия.") },
   ];
   const who = SITE_NAV.find((m) => m.key === "solutions")?.items ?? [];
 
   return (
     <SitePage>
-      {/* The ecosystem in a line, on the sea film's light band (the Sea horizon direction, the owner, 21 December) */}
-      <SeaBand film>
-        <div className="relative mx-auto flex min-h-[min(84svh,620px)] max-w-[1240px] flex-col justify-start px-5 pb-14 pt-[104px] sm:min-h-[min(78vh,760px)] sm:px-8 sm:pb-[148px] sm:pt-28 md:justify-center md:pb-28 md:pt-24 lg:min-h-[max(640px,min(78vh,760px))]">
+      {/* The ecosystem in a line, on the sea film's light band (the Sea horizon direction, the owner, 21 December); on a
+          phone the first screen whole, the sea dissolving into the page as it scrolls away (the owner, 22 December) */}
+      <SeaBand film className="sea-home">
+        <div className="sea-home-in relative mx-auto flex min-h-[100svh] max-w-[1240px] flex-col justify-start px-5 pb-40 pt-[120px] sm:min-h-[min(78vh,760px)] sm:px-8 sm:pb-[148px] sm:pt-28 md:justify-center md:pb-28 md:pt-24 lg:min-h-[max(640px,min(78vh,760px))]">
           <h1 className="hx-display text-fg sm:max-w-[14ch]">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</h1>
-          <p className="mt-4 max-w-[480px] text-[15.5px] leading-[1.6] text-[#33476a] sm:mt-6 sm:text-[18px] sm:leading-relaxed">
-            {tx("Every party to a trade deal, from the supplier abroad to customs and the banks, works on the same verified data. Documents are checked before the goods arrive, and every shipment's data gives the state a full picture of its trade.",
-              "يعمل كل أطراف الصفقة التجارية، من المورد في الخارج إلى الجمارك والبنوك، على البيانات المفحوصة نفسها. وتُفحص المستندات قبل وصول البضاعة، وتمنح بيانات كل شحنة الدولة صورة كاملة عن تجارتها.",
-              "Все участники внешнеторговой сделки, от иностранного поставщика до таможни и банков, работают в одной экосистеме с одними проверенными данными. Документы проверяются до прибытия товаров, а данные каждой поставки дают государству полную картину торговли.")}
+          <p className="mt-4 max-w-[440px] text-[16.5px] leading-[1.55] text-[#33476a] sm:mt-6 sm:text-[19px] sm:leading-relaxed">
+            {tx("One verified file for every party to a trade deal, from the order to release.",
+              "ملف واحد مفحوص لكل أطراف الصفقة التجارية، من الطلب حتى الإفراج.",
+              "Одно проверенное досье для всех участников сделки, от заказа до выпуска.")}
           </p>
           <div className="mt-7 flex flex-wrap gap-2.5 sm:mt-9 sm:gap-3">
             <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
             <Link href="/platform/how-it-works/" className="inline-flex h-11 items-center justify-center rounded-[10px] border border-white/90 bg-white/70 px-[18px] text-[15px] font-medium text-fg shadow-[0_8px_20px_-16px_rgb(8_28_56/0.35)] sm:h-12 sm:px-5 sm:font-semibold">{tx("How Sila works", "كيف تعمل صلة", "Как работает Sila")}</Link>
           </div>
         </div>
+        <div aria-hidden className="sea-fade" />
       </SeaBand>
 
-      {/* One shipment, from the order to its arrival: frosted cards over the band's edge (on a phone, one sheet of four
-          rows) */}
-      <ol className="sea-steps relative z-10 mx-4 mt-4 grid grid-cols-1 sm:mx-auto sm:-mt-[72px] sm:max-w-[1240px] sm:grid-cols-2 sm:gap-4 sm:px-8 lg:grid-cols-4">
+      {/* One shipment, from the order to its arrival: frosted cards over the band's edge; on a phone, cards to swipe
+          across, rising out of the sea's fade */}
+      <ol className="sea-steps relative z-10 flex sm:mx-auto sm:-mt-[72px] sm:grid sm:max-w-[1240px] sm:grid-cols-2 sm:gap-4 sm:px-8 lg:grid-cols-4">
         {stops.map((st) => (
-          <li key={st.when} className="sea-step px-5 py-[18px] sm:rounded-2xl sm:p-6">
+          <li key={st.when} className="sea-step rounded-[20px] p-5 sm:rounded-2xl sm:p-6">
             <div className="flex items-center gap-2 text-[13px] font-semibold text-sea-600 sm:gap-2.5 sm:text-[14px]"><st.icon className="size-4 sm:size-5" strokeWidth={1.75} />{st.when}</div>
-            <h3 className="mt-2 text-[15.5px] font-semibold leading-snug text-fg sm:mt-3.5 sm:text-[16px]">{st.title}</h3>
-            <p className="mt-1 text-[14px] leading-[1.55] text-muted sm:mt-1.5 sm:text-small">{st.line}</p>
+            <h3 className="mt-3 text-[16px] font-semibold leading-snug text-fg sm:mt-3.5">{st.title}</h3>
+            <p className="mt-1.5 text-[14px] leading-[1.55] text-muted sm:text-small">{st.line}</p>
           </li>
         ))}
       </ol>

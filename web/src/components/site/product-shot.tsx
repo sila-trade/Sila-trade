@@ -21,16 +21,20 @@ const sizeOf = (scene: SceneId) => {
  */
 export function ScreenMini({ scene, className, priority = false }: { scene: SceneId; className?: string; priority?: boolean }) {
   const { L, lang } = useT();
-  const src = `/media/screens/${scene}-${lang === "ar" ? "ar" : "en"}.webp`;
+  const base = `/media/screens/${scene}-${lang === "ar" ? "ar" : "en"}`, src = `${base}.webp`;
+  const pcrop = (SCENES[scene] as Scene).pcrop;
   if (priority) preload(src, { as: "image", fetchPriority: "high" });
   const size = sizeOf(scene);
   return (
     <div className="shot-stage">
       <figure className={cx("shot window relative w-full", className)}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a still of the product, already sized by the script */}
-        <img src={src} data-show-src={sceneSrc(scene)} alt={L(SCENES[scene].title)}
-          width={size.w} height={size.h} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
-          decoding="async" draggable={false} className="block h-auto w-full select-none" />
+        <picture>
+          {/* on a phone, the screen's main column only, so its text can be read (the owner, 22 December) */}
+          {pcrop && <source media="(max-width: 767px)" srcSet={`${base}-p.webp`} width={pcrop[2] * 2} height={pcrop[3] * 2} />}
+          <img src={src} data-show-src={sceneSrc(scene)} alt={L(SCENES[scene].title)}
+            width={size.w} height={size.h} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
+            decoding="async" draggable={false} className="block h-auto w-full select-none" />
+        </picture>
       </figure>
     </div>
   );

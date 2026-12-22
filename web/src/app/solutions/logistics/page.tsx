@@ -11,16 +11,9 @@ import { SolutionPage } from "@/components/site/solution";
 export default function Logistics() {
   const tx = useTx();
   return (
-    <SolutionPage scene="shipments-forwarder"
-      title={tx("Every client's shipment moving, without the chasing", "شحنات كل العملاء تتقدم دون ملاحقة", "Поставки всех клиентов движутся без лишней переписки")}
-      sub={tx("Your transport documents go once into each client's file, checked against the invoice as you submit, and the delivery order follows in the same file. No re-sending, no couriers and no calls asking where the goods are.",
-        "تدخل مستندات النقل لديكم مرة واحدة في ملف كل عميل، وتُطابَق مع الفاتورة عند رفعها، ويتبعها إذن التسليم في الملف نفسه. لا إعادة إرسال، ولا بريد سريع، ولا اتصالات للسؤال عن مكان البضاعة.",
-        "Ваши транспортные документы один раз попадают в досье каждого клиента, сверяются с инвойсом при загрузке, а распоряжение о выдаче приходит в то же досье. Без повторных отправок, курьеров и звонков с вопросом, где груз.")}
-      points={[
-        tx("Mismatches caught before the port", "الاختلافات تُكتشف قبل الميناء", "Расхождения выявляются до порта"),
-        tx("Clients follow the file, not the phone", "العملاء يتابعون الملف لا الهاتف", "Клиенты следят за досье, а не звонят"),
-        tx("eBLs and delivery orders without couriers", "سندات شحن إلكترونية وأذون تسليم دون بريد سريع", "Электронные коносаменты и распоряжения о выдаче без курьеров"),
-      ]}
+    <SolutionPage scene="home-forwarder"
+      title={tx("Your clients' shipments on one screen, without re-keying", "شحنات عملائكم على شاشة واحدة، دون إعادة إدخال", "Поставки клиентов на одном экране, без повторного ввода")}
+      sub={tx("Submit each transport document once, and every party sees it in the client's file.", "ارفعوا كل مستند نقل مرة واحدة، ويراه كل الأطراف في ملف العميل.", "Загрузите транспортный документ один раз, и все стороны видят его в досье клиента.")}
       action={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       compare={[
         [tx("Shipment data is re-keyed for every client and every border.", "تُعاد كتابة بيانات الشحنة لكل عميل ولكل منفذ.", "Данные поставки перепечатывают для каждого клиента и каждой границы."),
@@ -31,15 +24,15 @@ export default function Logistics() {
           tx("Clients and brokers follow the file, and Sila reminds whoever owes a document.", "يتابع العملاء والمخلّصون الملف، وتذكّر صلة كل من عليه مستند.", "Клиенты и брокеры следят за досье, а Sila напоминает тем, кто должен документ.")],
         [tx("A delivery order means a counter queue, the paper bill of lading and Civil ID copies.", "يعني إذن التسليم طابوراً عند الشباك، وسند الشحن الورقي ونسخاً من البطاقة المدنية.", "Распоряжение о выдаче означает очередь у окна, бумажный коносамент и копии гражданского удостоверения."),
           tx("Delivery orders without the counter", "أذون تسليم دون شباك", "Распоряжения о выдаче без окна"),
-          tx("eBLs pass by signature, and the agent issues the delivery order into the same file.", "تنتقل سندات الشحن الإلكترونية بالتوقيع، ويصدر الوكيل إذن التسليم في الملف نفسه.", "Электронные коносаменты передаются подписью, а агент выпускает распоряжение о выдаче в то же досье.")],
+          tx("The agent issues the delivery order into the file, against the bill of lading surrendered there.", "يصدر الوكيل إذن التسليم في الملف مقابل سند الشحن المسلَّم فيه.", "Агент выпускает распоряжение о выдаче в досье против сданного там коносамента.")],
       ]}
       values={[
-        { scene: "home-forwarder", title: tx("Every client's shipments from one screen", "شحنات كل العملاء من شاشة واحدة", "Поставки всех клиентов с одного экрана"),
+        { scene: "shipments-forwarder", title: tx("Every client's shipments from one screen", "شحنات كل العملاء من شاشة واحدة", "Поставки всех клиентов с одного экрана"),
           line: tx("By stage and next action, by sea, air and land.", "بحسب المرحلة والإجراء التالي، بحراً وجواً وبراً.", "По этапам и следующим действиям, морем, воздухом и по суше.") },
-        { scene: "ebl", title: tx("Cargo released without couriers", "الإفراج عن البضاعة دون بريد سريع", "Выдача груза без курьеров"),
-          line: tx("Issue the eBL from the file once the shipper approves the draft, or from your own system over the DCSA standard; title passes by signature, and the surrender comes back to you.",
-            "أصدروا سند الشحن الإلكتروني من الملف بعد موافقة الشاحن على المسودة، أو من نظامكم وفق معيار DCSA؛ فتنتقل الملكية بالتوقيع ويعود إليكم التسليم.",
-            "Выпускайте электронный коносамент из досье после согласования проекта с отправителем или из своей системы по стандарту DCSA; право на груз передаётся подписью, а сдача коносамента возвращается к вам.") },
+        { scene: "ebl", title: tx("The bill of lading in the client's file", "سند الشحن في ملف العميل", "Коносамент в досье клиента"),
+          line: tx("Issue it from the file once the shipper approves the draft, on paper, as a sea waybill or as an eBL, and the delivery order follows in the same file.",
+            "أصدروه من الملف بعد موافقة الشاحن على المسودة، ورقياً أو بوليصة شحن بحرية أو سند شحن إلكترونياً، ويتبعه إذن التسليم في الملف نفسه.",
+            "Выпускайте его из досье после согласования проекта с отправителем, на бумаге, как морскую накладную или электронный коносамент, а распоряжение о выдаче приходит в то же досье.") },
       ]}
       items={[
         { icon: FileOutput, title: tx("Delivery order in the file", "إذن التسليم في الملف", "Распоряжение о выдаче в досье"),

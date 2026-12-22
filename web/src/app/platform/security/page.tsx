@@ -27,14 +27,7 @@ export default function Security() {
     <SitePage>
       <PageHero
         title={tx("Evidence no one can rewrite", "سجل لا يستطيع أحد إعادة كتابته", "Записи, которые никто не может переписать")}
-        sub={tx("Every document, signature and act on a shipment is kept as tamper-evident evidence: who sent what, when, and what each party did. It holds in an audit, a dispute or a claim, and no one, Sila included, can alter or remove a record without it showing.",
-          "يُحفظ كل مستند وتوقيع وإجراء في الشحنة دليلاً يكشف أي عبث: من أرسل ماذا، ومتى، وماذا فعل كل طرف. ويصمد في التدقيق والنزاع والمطالبة، ولا يستطيع أحد، ولا صلة نفسها، تعديل سجل أو حذفه دون أن يظهر ذلك.",
-          "Каждый документ, подпись и действие по поставке хранятся как свидетельство, защищённое от подделки: кто что отправил, когда и что сделала каждая сторона. Оно выдерживает аудит, спор или претензию, и никто, включая Sila, не может изменить или удалить запись незаметно.")}
-        points={[
-          tx("Every version kept, nothing overwritten", "كل نسخة محفوظة، ولا شيء يُستبدل", "Каждая версия сохраняется, ничего не перезаписывается"),
-          tx("Each document signed by the company that sent it", "كل مستند موقّع من الشركة التي أرسلته", "Каждый документ подписан отправившей его компанией"),
-          tx("Kept for ten years after the file closes", "يُحفظ عشر سنوات بعد إغلاق الملف", "Хранится десять лет после закрытия досье"),
-        ]}
+        sub={tx("Every document, signature and step kept as evidence that holds in an audit, a dispute or a claim.", "كل مستند وتوقيع وخطوة محفوظة دليلاً يصمد في التدقيق والنزاع والمطالبة.", "Каждый документ, подпись и шаг хранятся как доказательство для аудита, спора или претензии.")}
         visual={<ScreenMini scene="history" priority />} />
       <Section tone="white" title={tx("Where it counts", "حيث يُحدث الفرق", "Где это важно")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

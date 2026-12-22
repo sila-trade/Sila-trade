@@ -1,13 +1,14 @@
 "use client";
-import { Anchor, Banknote, CircleCheck, Coins, FileText, Globe, ListChecks, Scale, ScrollText, Send, ShieldCheck, SlidersHorizontal, Truck } from "lucide-react";
+import { Anchor, BadgeCheck, Banknote, CircleCheck, Coins, FileText, Globe, ListChecks, Scale, ScanSearch, ScrollText, Ship, ShieldCheck, SlidersHorizontal, Truck } from "lucide-react";
 import { Card, CtaBand, IconTile, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
 import type { SceneId } from "@/lib/scenes";
 
 /**
  * Platform: how Sila works, as the shipment file runs, in the order the trade runs it (the product's own steps,
- * lib/sila/process.ts): the order is set up, the supplier accepts it, approvals and payment, the supplier's documents,
- * loading, the declaration prepared on the way, arrival and release; at each step who acts, and the importer's own
+ * lib/sila/process.ts): the order is set up, the supplier accepts it, the import approvals, the supplier's documents,
+ * shipping, payment on the agreed terms, the declaration prepared on the way, customs' and the agencies' review before
+ * arrival, arrival and release, one thing to a step (the owner, 22 December); at each step who acts, and the importer's own
  * screen at the steps that are the importer's to see or do (the owner, 17 December, on the Russian site: "chronological,
  * starting from the order's set-up", "more screens, what depends on the importer"). Then what is checked, and what
  * Sila covers.
@@ -25,31 +26,26 @@ export default function HowItWorks() {
         "يتلقى المورد الطلب عبر رابط، فيقبله ويصدر الفاتورة المبدئية. ويتولّى المخلّص الجمركي الشحنة.",
         "Поставщик получает запрос по ссылке, принимает заказ и выставляет проформу-инвойс. Таможенный брокер принимает поставку к оформлению."),
       scene: "request", cap: tx("The supplier's screen: the buyer's order and the documents it will owe, to accept or decline.", "شاشة المورد: طلب المشتري والمستندات المطلوبة منه، لقبوله أو رفضه.", "Экран поставщика: заказ покупателя и документы, которые нужно будет представить, чтобы принять или отклонить заказ.") },
-    { icon: Banknote, name: tx("Approvals and payment", "الموافقات والدفع", "Разрешения и оплата"), who: [tx("Importer", "المستورد", "Импортёр"), tx("Agencies", "الجهات الرقابية", "Контролирующие органы"), tx("Bank", "البنك", "Банк")],
-      line: tx("The importer obtains the approvals and permits the goods need from the agencies, and payment is arranged on the agreed terms, whatever they are: advance payment, open account, documentary collection or letter of credit, with the bank working in the same file.",
-        "يحصل المستورد من الجهات الرقابية على الموافقات والتصاريح التي تحتاجها البضاعة، ويُرتَّب الدفع وفق الشروط المتفق عليها أياً كانت: دفع مقدّم أو حساب مفتوح أو تحصيل مستندي أو اعتماد مستندي، والبنك يعمل في الملف نفسه.",
-        "Импортёр получает у контролирующих органов разрешения, нужные для товара, а оплата идёт на согласованных условиях, каких угодно: предоплата, открытый счёт, документарное инкассо или аккредитив, и банк работает в том же досье."),
+    { icon: BadgeCheck, name: tx("Import approvals", "موافقات الاستيراد", "Разрешения на ввоз"), who: [tx("Importer", "المستورد", "Импортёр"), tx("Agencies", "الجهات الرقابية", "Контролирующие органы")],
+      line: tx("Before the goods ship, the importer obtains the approvals the goods need from the agencies, such as the EPA's import approval, and adds them to the file.", "قبل الشحن يحصل المستورد من الجهات الرقابية على الموافقات التي تحتاجها البضاعة، كموافقة الاستيراد من الهيئة العامة للبيئة، ويضيفها إلى الملف.", "До отгрузки импортёр получает у контролирующих органов нужные для товара разрешения, например разрешение EPA на ввоз, и добавляет их в досье."),
       scene: "documents", cap: tx("The importer's screen: the documents the tariff code calls for, among them the KUCAS technical inspection report and the EPA's import approval, each checked.", "شاشة المستورد: المستندات التي يتطلبها البند الجمركي، ومنها تقرير الفحص الفني (KUCAS) وموافقة الاستيراد من الهيئة العامة للبيئة، وكلها مفحوصة.", "Экран импортёра: документы, которых требует код ГС, в том числе отчёт технической инспекции (KUCAS) и разрешение EPA на ввоз, каждый проверен.") },
     { icon: FileText, name: tx("The supplier's documents", "مستندات المورد", "Документы поставщика"), who: [tx("Supplier", "المورد", "Поставщик"), "Sila"],
-      line: tx("Before the goods ship, the supplier uploads the invoice, the packing list and the certificates. Sila checks each against the order and the file's other documents, and the sender corrects any discrepancy.",
-        "قبل الشحن يرفع المورد الفاتورة التجارية وقائمة التعبئة والشهادات، وتطابق صلة كل مستند مع الطلب ومع بقية مستندات الملف، ويصحّح المرسل أي اختلاف.",
-        "До отгрузки поставщик загружает инвойс, упаковочный лист и сертификаты. Sila сверяет каждый документ с заказом и остальными документами файла, а расхождение исправляет отправитель."),
+      line: tx("Before the goods ship, the supplier uploads the invoice, the packing list and the certificates. Sila checks each against the order and the file's other documents, and the sender corrects any discrepancy.", "قبل الشحن يرفع المورد الفاتورة التجارية وقائمة التعبئة والشهادات، وتطابق صلة كل مستند مع الطلب ومع بقية مستندات الملف، ويصحّح المرسل أي اختلاف.", "До отгрузки поставщик загружает инвойс, упаковочный лист и сертификаты. Sila сверяет каждый документ с заказом и остальными документами досье, а расхождение исправляет отправитель."),
       scene: "dates-fix", cap: tx("The importer's screen: a road consignment note returned to the supplier, its weight 1,240 kg over the invoice's.", "شاشة المستورد: بوليصة شحن بري أُعيدت إلى المورد، ووزنها يزيد على وزن الفاتورة بـ1,240 كغ.", "Экран импортёра: автонакладная возвращена поставщику, её вес на 1 240 кг больше, чем в инвойсе.") },
-    { icon: Send, name: tx("Loading", "التحميل", "Погрузка"), who: [tx("Carrier", "الناقل", "Перевозчик"), tx("Supplier", "المورد", "Поставщик"), tx("Bank", "البنك", "Банк")],
-      line: tx("The carrier issues the transport document: the bill of lading, the road consignment note or the air waybill. Under a letter of credit or a collection, the set of documents goes to the bank.",
-        "يصدر الناقل مستند النقل: سند الشحن البحري أو بوليصة الشحن البري أو بوليصة الشحن الجوي. وفي الاعتماد المستندي والتحصيل المستندي تُرسل مجموعة المستندات إلى البنك.",
-        "Перевозчик выдаёт транспортный документ: коносамент, автомобильную накладную или авианакладную. При аккредитиве и инкассо комплект документов направляется в банк."),
+    { icon: Ship, name: tx("Shipping", "الشحن", "Отгрузка"), who: [tx("Carrier", "الناقل", "Перевозчик"), tx("Supplier", "المورد", "Поставщик")],
+      line: tx("The goods leave, and the carrier issues the transport document into the same file: the bill of lading, the road consignment note or the air waybill.", "تغادر البضاعة، ويُصدر الناقل مستند النقل في الملف نفسه: سند الشحن البحري أو بوليصة الشحن البري أو بوليصة الشحن الجوي.", "Товар отправлен, и перевозчик выпускает транспортный документ в то же досье: коносамент, автонакладную или авианакладную.") },
+    { icon: Banknote, name: tx("Payment", "الدفع", "Оплата"), who: [tx("Bank", "البنك", "Банк"), tx("Importer", "المستورد", "Импортёр"), tx("Supplier", "المورد", "Поставщик")],
+      line: tx("Payment follows the agreed terms: in advance, on open account, or against the documents through the banks under a letter of credit or a collection, where the bank receives the set in the same file.", "يجري الدفع وفق الشروط المتفق عليها: مقدّماً، أو بحساب مفتوح، أو مقابل المستندات عبر البنوك في الاعتماد المستندي أو التحصيل المستندي، حيث يتسلّم البنك المجموعة في الملف نفسه.", "Оплата идёт на согласованных условиях: авансом, по открытому счёту или против документов через банки по аккредитиву или инкассо, где банк получает комплект в том же досье."),
       scene: "bankset", cap: tx("The supplier's screen: the documents a letter of credit calls for, put together for the bank in one PDF.", "شاشة المورد: المستندات التي يتطلبها الاعتماد المستندي، مجمّعة للبنك في ملف PDF واحد.", "Экран поставщика: документы по аккредитиву, собранные для банка в один PDF.") },
-    { icon: ScrollText, name: tx("On the way", "في الطريق", "В пути"), who: [tx("Customs broker", "المخلّص الجمركي", "Таможенный брокер"), tx("Customs", "الجمارك", "Таможня"), tx("Agencies", "الجهات الرقابية", "Контролирующие органы")],
-      line: tx("The declaration is prepared for the customs broker from checked data, with nothing to check by hand. Customs and the agencies see the file before arrival, plan inspection and sampling, and clear the goods smoothly and quickly.",
-        "يُعدّ البيان الجمركي للمخلّص من بيانات مفحوصة، دون تدقيق يدوي. وتطّلع الجمارك والجهات الرقابية على الملف قبل الوصول، فتخطط للمعاينة وسحب العينات، ويجري التخليص بسلاسة وسرعة.",
-        "Декларация готовится для брокера по проверенным данным, без ручных проверок. Таможня и контролирующие органы видят досье до прибытия, планируют досмотр и отбор проб, и оформление проходит быстро и без задержек."),
+    { icon: ScrollText, name: tx("The declaration", "البيان الجمركي", "Декларация"), who: [tx("Customs broker", "المخلّص الجمركي", "Таможенный брокер"), "Sila"],
+      line: tx("While the goods are on the way, the customs declaration is prepared from the checked documents, ready for the broker to review and file.", "والبضاعة في الطريق، يُعدّ البيان الجمركي من المستندات المفحوصة، جاهزاً ليراجعه المخلّص ويقدّمه.", "Пока товар в пути, таможенная декларация готовится по проверенным документам, и брокеру остаётся проверить и подать её."),
+      scene: "declaration", cap: tx("The broker's screen: the declaration's values in the customs system's order, each from a checked document.", "شاشة المخلّص: قيم البيان بترتيب نظام التخليص، كل منها من مستند مفحوص.", "Экран брокера: значения декларации в порядке таможенной системы, каждое из проверенного документа.") },
+    { icon: ScanSearch, name: tx("Review before arrival", "المراجعة قبل الوصول", "Проверка до прибытия"), who: [tx("Customs", "الجمارك", "Таможня"), tx("Agencies", "الجهات الرقابية", "Контролирующие органы")],
+      line: tx("Customs and the agencies see the file and what the checks found before the goods arrive, and plan inspection and sampling.", "تطّلع الجمارك والجهات الرقابية على الملف ونتائج الفحص قبل وصول البضاعة، وتخطط للمعاينة وسحب العينات.", "Таможня и контролирующие органы видят досье и результаты проверок до прибытия товара и планируют досмотр и отбор проб."),
       scene: "pack", cap: tx("Customs' screen: the file before arrival, with what the checks found and the duty at stake.", "شاشة الجمارك: الملف قبل الوصول، مع نتائج الفحص والرسوم المعرّضة للخطر.", "Экран таможни: досье до прибытия, с результатами проверок и пошлиной под риском.") },
-    { icon: Anchor, name: tx("Arrival and release", "الوصول والإفراج", "Прибытие и выпуск"), who: [tx("Shipping agent", "الوكيل الملاحي", "Морской агент"), tx("Customs", "الجمارك", "Таможня"), tx("Importer", "المستورد", "Импортёр")],
-      line: tx("The shipping agent issues the delivery order, the broker files the declaration in the customs system, the agencies inspect and customs releases the goods. The whole history of the shipment stays in the file.",
-        "يصدر الوكيل الملاحي إذن التسليم، ويقدّم المخلّص البيان في النظام الجمركي، وتعاين الجهات الرقابية البضاعة، وتفرج عنها الجمارك. ويبقى سجل الشحنة كاملاً في الملف.",
-        "Морской агент выдаёт деливери-ордер, брокер подаёт декларацию в таможенную систему, контролирующие органы проводят досмотр, таможня выпускает товары. Вся история поставки остаётся в файле."),
-      scene: "history", cap: tx("The importer's screen: the file's history, every step with its time.", "شاشة المستورد: سجل الملف، كل خطوة بوقتها.", "Экран импортёра: история файла, каждый шаг с отметкой времени.") },
+    { icon: Anchor, name: tx("Arrival and release", "الوصول والإفراج", "Прибытие и выпуск"), who: [tx("Shipping agent", "الوكيل الملاحي", "Морской агент"), tx("Customs broker", "المخلّص الجمركي", "Таможенный брокер"), tx("Customs", "الجمارك", "Таможня")],
+      line: tx("The shipping agent issues the delivery order, the broker files the declaration in the customs system, and customs releases the goods. Every step stays in the file's history.", "يُصدر الوكيل الملاحي إذن التسليم، ويقدّم المخلّص البيان في النظام الجمركي، وتفرج الجمارك عن البضاعة. وتبقى كل خطوة في سجل الملف.", "Морской агент выдаёт распоряжение о выдаче, брокер подаёт декларацию в таможенную систему, и таможня выпускает товар. Каждый шаг остаётся в истории досье."),
+      scene: "history", cap: tx("The importer's screen: the file's history, every step with its time.", "شاشة المستورد: سجل الملف، كل خطوة بوقتها.", "Экран импортёра: история досье, каждый шаг с отметкой времени.") },
   ];
   /** what is checked, by family, each check one the product makes (engine.ts check labels, signals.ts, diligence.ts) */
   const checks = [
@@ -90,7 +86,7 @@ export default function HowItWorks() {
     <SitePage>
       <PageHero
         title={tx("How Sila works", "كيف تعمل صلة", "Как работает Sila")}
-        sub={tx("One shipment file carries the deal from the order to release. Each party does its part of the work in it.", "ملف شحنة واحد يقود الصفقة من الطلب حتى الإفراج، ويؤدي فيه كل طرف دوره في العمل.", "Один файл поставки ведёт сделку от заказа до выпуска товаров. Каждый участник выполняет в нём свою часть работы.")}
+        sub={tx("One shipment file carries the deal from the order to release.", "ملف شحنة واحد يقود الصفقة من الطلب حتى الإفراج.", "Одно досье поставки ведёт сделку от заказа до выпуска.")}
         visual={<ScreenMini scene="release" priority />} />
       <Section tone="white" title={tx("From the order to release", "من الطلب حتى الإفراج", "От заказа до выпуска")}>
         <ol className="relative mx-auto max-w-[1080px]">
@@ -109,7 +105,7 @@ export default function HowItWorks() {
               <div className="sm:pt-2.5">
                 <p className="text-small text-muted">{st.line}</p>
                 {st.scene && (
-                  <figure className="mt-5 md:max-w-[680px]">
+                  <figure className="mt-5 max-sm:-ms-16 md:max-w-[680px]">
                     <ScreenMini scene={st.scene} />
                     <figcaption className="mt-2.5 text-center text-caption text-faint md:text-start">{st.cap}</figcaption>
                   </figure>

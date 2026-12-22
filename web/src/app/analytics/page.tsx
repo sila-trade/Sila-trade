@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, Coins, Gauge, Landmark, Network, Route } from "lucide-react";
 import { CtaBand, IconTile, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
-import { TradePolicyExample } from "@/components/site/examples";
-import { btnLg } from "@/components/ui";
+import { SeaStage } from "@/components/site/sea";
+import { DutyGapInsight, MeasureInsight, SupplyInsight } from "@/components/site/insights";
+import { btnLg, cx } from "@/components/ui";
 
 /**
  * Analytics: the state's view of its foreign trade, sold on the macro level (the owner, 21 December: "analytics is to
@@ -28,20 +29,41 @@ export default function Analytics() {
     { icon: Landmark, title: tx("Import payments", "مدفوعات الاستيراد", "Расчёты по импорту"), who: tx("The central bank", "البنك المركزي", "Центральный банк"),
       line: tx("Currencies and terms by product; advance payments with no import behind them.", "العملات وشروط الدفع لكل سلعة؛ والدفعات المقدّمة التي لا يقابلها استيراد.", "Валюты и условия по товарам; авансы без реального импорта.") },
   ];
+  const answers = [
+    { title: tx("Supply, weeks ahead", "الإمدادات قبل أسابيع", "Снабжение на недели вперёд"),
+      line: tx("Essential goods on the way, week by week against consumption, and how much depends on a single country.",
+        "السلع الأساسية في الطريق، أسبوعاً بأسبوع مقابل الاستهلاك، وما يعتمد منها على بلد واحد.",
+        "Основные товары в пути, по неделям против потребления, и насколько они зависят от одной страны."),
+      visual: <SupplyInsight /> },
+    { title: tx("Measures modelled before they are taken", "نمذجة الإجراءات قبل اتخاذها", "Моделирование мер до их принятия"),
+      line: tx("What a change of duty or a new requirement would do to imports and revenue, on the year's actual trade.",
+        "ما الذي يُحدثه تغيير الرسوم أو اشتراط جديد في الواردات والإيرادات، على تجارة العام الفعلية.",
+        "Что изменение пошлины или новое требование сделает с импортом и поступлениями, на фактической торговле за год."),
+      visual: <MeasureInsight /> },
+  ];
   return (
     <SitePage>
       <PageHero
         title={tx("Foreign trade analytics for policy", "تحليلات التجارة الخارجية لصنع السياسات", "Аналитика внешней торговли для политики")}
-        sub={tx("A complete, verified picture of the country's imports, built from every shipment: what comes in, from where, at what price, how it is paid for and what each measure changes. For customs and the ministries that shape trade, fiscal and supply policy.",
-          "صورة شاملة ومفحوصة لواردات الدولة، مبنية من كل شحنة: ما الذي يدخل، ومن أين، وبأي سعر، وكيف يُدفع ثمنه، وما الذي يغيّره كل إجراء. للجمارك والوزارات التي ترسم السياسات التجارية والمالية وسياسات الإمداد.",
-          "Полная проверенная картина импорта страны, собранная из каждой поставки: что ввозится, откуда, по какой цене, как оплачивается и что меняет каждая мера. Для таможни и министерств, формирующих торговую, бюджетную политику и политику снабжения.")}
-        points={[
-          tx("Market prices and supply chains across all imports", "أسعار السوق وسلاسل الإمداد عبر جميع الواردات", "Рыночные цены и цепочки поставок по всему импорту"),
-          tx("Measures modelled before they are taken", "نمذجة الإجراءات قبل اتخاذها", "Моделирование мер до их принятия"),
-          tx("Revenue and supply forecast ahead", "توقعات الإيرادات والإمدادات مسبقاً", "Прогноз поступлений и снабжения"),
-        ]}
+        sub={tx("The country's imports as they happen: prices, supply and what each measure would change.", "واردات الدولة لحظة بلحظة: الأسعار والإمدادات وما سيغيّره كل إجراء.", "Импорт страны в реальном времени: цены, снабжение и то, что изменит каждая мера.")}
         actions={<Link href="/contact/#government" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>}
-        visual={<TradePolicyExample />} />
+        visual={<DutyGapInsight />} />
+      {/* what the data answers, each a finding on its own chart (the owner, 22 December: "truly insightful and smart") */}
+      <Section tone="white" title={tx("What the data answers", "ما تجيب عنه البيانات", "На что отвечают данные")}>
+        <div className="space-y-16 sm:space-y-24">
+          {answers.map((a, i) => (
+            <div key={a.title} className={cx("grid grid-cols-1 items-center gap-6 lg:gap-14", i % 2 === 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]" : "lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]")}>
+              <div className={cx(i % 2 === 1 && "lg:order-2")}>
+                <h3 className="hx-3 text-fg">{a.title}</h3>
+                <p className="mt-3 text-body text-muted">{a.line}</p>
+              </div>
+              <SeaStage side={i % 2 === 1 ? "start" : "end"} className={cx(i % 2 === 1 && "lg:order-1")}>
+                <div className="mx-auto max-w-[560px]">{a.visual}</div>
+              </SeaStage>
+            </div>
+          ))}
+        </div>
+      </Section>
       {/* What the state sees: one concise grid, each area with the bodies it serves (the owner, 21 December: "comprehensive
           but concise", not a long scroll) */}
       <Section tone="white" title={tx("What the state sees", "ما تراه الدولة", "Что видит государство")}>

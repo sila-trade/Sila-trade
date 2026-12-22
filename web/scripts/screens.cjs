@@ -15,8 +15,11 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 
 function* pages(dir) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) yield* pages(p); else if (e.name.endsWith(".html")) yield p; } }
 // each scene's crop (lib/scenes.ts): the part of the page the site shows, at 1280 wide; the height follows the window
-const CROPS = Object.fromEntries([...fs.readFileSync(path.join(WEB, "src/lib/scenes.ts"), "utf8").matchAll(/^ {2}"?([a-z-]+)"?: \{.*crop: \[(\d+), (\d+), (\d+)(?:, (\d+))?\]/gm)]
+// where none is given; and the narrower part a phone shows (pcrop), taken as <scene>-<lang>-p.webp
+const SCENES_TS = fs.readFileSync(path.join(WEB, "src/lib/scenes.ts"), "utf8");
+const cropsOf = (key) => Object.fromEntries([...SCENES_TS.matchAll(new RegExp(`^ {2}"?([a-z-]+)"?: \\{.*\\b${key}: \\[(\\d+), (\\d+), (\\d+)(?:, (\\d+))?\\]`, "gm"))]
   .map((m) => [m[1], m.slice(2, 6).filter(Boolean).map(Number)]));
+const CROPS = cropsOf("crop"), PCROPS = cropsOf("pcrop");
 const WINDOW = 440 / 764;
 const scenes = new Map();
 for (const f of pages(ROOT)) for (const m of fs.readFileSync(f, "utf8").matchAll(/data-show-src="(\/show\/\?scene=[^"]+)"/g)) {
@@ -51,13 +54,16 @@ const srv = http.createServer((q, r) => {
       // the scene's crop from the top of its page, mirrored on an Arabic page (its columns run right to left)
       await p.evaluate(() => { document.documentElement.style.overflow = "visible"; window.scrollTo(0, 0); });
       await p.waitForTimeout(200);
-      const [x0, y, w, h] = CROPS[scene] ?? [0, 0, 1092];
-      const x = lang === "ar" ? SIZE.width - x0 - w : x0;
-      const clip = { x, y, width: w, height: h ?? Math.round(w * WINDOW) };
-      const webp = await sharp(await p.screenshot({ type: "png", clip })).webp({ quality: 82 }).toBuffer();
-      const name = `${scene}-${lang}.webp`;
-      for (const d of DEST) fs.writeFileSync(path.join(d, name), webp);
-      console.log(name, `${Math.round(webp.length / 1024)} KB`);
+      for (const [suffix, crop] of [["", CROPS[scene] ?? [0, 0, 1092]], ["-p", PCROPS[scene]]]) {
+        if (!crop) continue;
+        const [x0, y, w, h] = crop;
+        const x = lang === "ar" ? SIZE.width - x0 - w : x0;
+        const clip = { x, y, width: w, height: h ?? Math.round(w * WINDOW) };
+        const webp = await sharp(await p.screenshot({ type: "png", clip })).webp({ quality: 82 }).toBuffer();
+        const name = `${scene}-${lang}${suffix}.webp`;
+        for (const d of DEST) fs.writeFileSync(path.join(d, name), webp);
+        console.log(name, `${Math.round(webp.length / 1024)} KB`);
+      }
     }
     await ctx.close();
   }

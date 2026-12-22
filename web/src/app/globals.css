@@ -518,7 +518,8 @@ html[lang="ar"] .site-page {
    Linear, Stripe, Apple and Notion: headings 24 to 34 px, body 15 to 16, buttons 36 to 44 px tall, a header button a
    small pill, product screens small and quiet. The laptop's design is kept as it is. ── */
 
-/* the home page's four steps: four frosted cards on a wide screen, one sheet of four rows on a phone */
+/* the home page's four steps: four frosted cards on a wide screen; on a phone, cards to swipe across (the owner, 22
+   December: the one sheet of four rows "looks like 2000s") */
 @media (min-width: 640px) {
   .sea-step {
     background: rgb(255 255 255 / 0.92);
@@ -546,13 +547,58 @@ html[lang="ar"] .site-page {
     --text-title--line-height: 1.35;
   }
   .sea-steps {
-    overflow: hidden;
-    border-radius: 20px;
-    background: #fff;
-    border: 1px solid rgb(11 29 59 / 0.06);
-    box-shadow: 0 24px 48px -30px rgb(8 28 56 / 0.4);
+    margin-top: -120px;
+    padding: 6px 20px 28px;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
   }
-  .sea-step + .sea-step { border-top: 1px solid rgb(11 29 59 / 0.07); }
+  .sea-steps::-webkit-scrollbar { display: none; }
+  .sea-step {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+    background: rgb(255 255 255 / 0.97);
+    border: 1px solid rgb(11 29 59 / 0.06);
+    box-shadow: 0 22px 44px -28px rgb(8 28 56 / 0.42);
+  }
+
+  /* the home page's first screen: the sea whole, dissolving into the page at its foot, where the steps rise out of it */
+  .sea-fade {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 44%;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgb(245 248 252 / 0) 0%, rgb(245 248 252 / 0.6) 48%, #f5f8fc 100%);
+  }
+  /* the closing band: out of the page above and into the footer below, no hard edge (the owner, 22 December) */
+  .sea-end::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, #f5f8fc 0%, rgb(245 248 252 / 0) 30%),
+      linear-gradient(0deg, #fff 0%, rgb(255 255 255 / 0) 22%);
+  }
+}
+.sea-fade { display: none; }
+@media (max-width: 639px) { .sea-fade { display: block; } }
+
+/* as the first screen scrolls away, its words lift and fade and the sea draws closer (scroll-driven, where the browser
+   has it; still where motion is reduced) */
+@keyframes sea-lift { to { opacity: 0; translate: 0 -56px; } }
+@keyframes sea-near { to { scale: 1.12; } }
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+    .sea-home .sea-home-in { animation: sea-lift linear both; animation-timeline: scroll(root); animation-range: 0 55svh; }
+    .sea-home .sea-film { animation: sea-near linear both; animation-timeline: scroll(root); animation-range: 0 100svh; }
+  }
 }
 
 /* a product screen on a phone: the computer's screen, smaller, on a panel of sea set back from it (the laptop's design,

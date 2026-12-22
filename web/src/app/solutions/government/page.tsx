@@ -17,14 +17,7 @@ export default function Government() {
   return (
     <SolutionPage scene="pack-origin"
       title={tx("Know every shipment before it arrives", "اعرفوا كل شحنة قبل وصولها", "Каждая поставка известна до прибытия")}
-      sub={tx("See which shipments need a closer look days before they arrive, protect duty revenue and clear compliant goods faster. Each file reaches your post with its documents, what the checks found and the duty at stake.",
-        "اعرفوا الشحنات التي تستحق التدقيق قبل وصولها بأيام، واحموا الإيرادات الجمركية، وأفرجوا عن البضائع الملتزمة أسرع. يصل كل ملف إلى مركزكم بمستنداته ونتائج الفحص والرسوم المعرّضة للخطر.",
-        "Видите, какие поставки требуют внимания, за дни до их прибытия, защищайте таможенные платежи и быстрее выпускайте добросовестные товары. Каждое досье поступает на пост с документами, результатами проверок и пошлиной под риском.")}
-      points={[
-        tx("Risk signals on every file, before arrival", "مؤشرات المخاطر في كل ملف قبل الوصول", "Признаки риска по каждому досье до прибытия"),
-        tx("Under- and overvaluation, with the duty at stake", "تخفيض القيمة والمغالاة فيها، مع الرسوم المعرّضة للخطر", "Заниженная и завышенная стоимость с суммой пошлины под риском"),
-        tx("Faster release for compliant goods", "إفراج أسرع عن البضائع الملتزمة", "Быстрый выпуск добросовестных поставок"),
-      ]}
+      sub={tx("Risk signals and the duty at stake on every file, while the goods are on the way.", "مؤشرات المخاطر والرسوم المعرّضة للخطر في كل ملف، والبضاعة لا تزال في الطريق.", "Признаки риска и пошлина под риском по каждому досье, пока товар ещё в пути.")}
       action={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلبوا إحاطة تعريفية", "Договориться о презентации") }}
       compare={[
         [tx("Supporting documents arrive only with the declaration, as scans the broker uploads; a ship's manifest is due 36 hours after it arrives.", "لا تصل المستندات المؤيدة إلا مع البيان، صوراً يرفعها المخلّص؛ ويُستحق بيان حمولة السفينة بعد وصولها بـ36 ساعة.", "Подтверждающие документы поступают только с декларацией, сканами от брокера; манифест судна подаётся через 36 часов после его прихода."),
@@ -41,10 +34,14 @@ export default function Government() {
           tx("PAFN and PAI see regulated goods before arrival and plan sampling and inspection; attention goes to the files that need it.", "تطّلع الهيئة العامة للغذاء والتغذية والهيئة العامة للصناعة على البضائع الخاضعة للرقابة قبل الوصول وتخططان لسحب العينات والمعاينة، ويتجه الاهتمام إلى الملفات التي تحتاجه.", "PAFN и PAI видят подконтрольные товары до прибытия и планируют отбор проб и досмотр; внимание уходит на досье, которым оно нужно.")],
       ]}
       values={[
-        { scene: "pack", title: tx("Risk signals on every file", "مؤشرات المخاطر في كل ملف", "Признаки риска по каждому досье"),
-          line: tx("What the checks found, before arrival, with the duty at stake: here an invoice and packing list already used on another file, and a value 27% below the exporter's own export declaration.",
-            "نتائج الفحص قبل الوصول مع الرسوم المعرّضة للخطر: هنا فاتورة وقائمة تعبئة سبق استخدامهما في ملف آخر، وقيمة أقل بـ27% مما في بيان التصدير لدى المصدّر.",
-            "Что нашли проверки до прибытия, с пошлиной под риском: здесь инвойс и упаковочный лист, уже использованные в другом досье, и стоимость на 27% ниже экспортной декларации.") },
+        { scene: "pack-reuse", title: tx("Risk signals on every file", "مؤشرات المخاطر في كل ملف", "Признаки риска по каждому досье"),
+          line: tx("What the checks found, before arrival: here an invoice and packing list already used on another shipment to the same importer, the two files side by side.",
+            "نتائج الفحص قبل الوصول: هنا فاتورة وقائمة تعبئة سبق استخدامهما في شحنة أخرى للمستورد نفسه، والملفان جنباً إلى جنب.",
+            "Что нашли проверки до прибытия: здесь инвойс и упаковочный лист, уже использованные в другой поставке тому же импортёру, оба досье рядом.") },
+        { scene: "pack-duty", title: tx("The duty at stake, before release", "الرسوم المعرّضة للخطر قبل الإفراج", "Пошлина под риском до выпуска"),
+          line: tx("The value set against Kuwait's import prices for the product and the exporter's own export declaration, with the duty at stake in Kuwaiti dinars.",
+            "القيمة مقابل أسعار استيراد السلعة في الكويت وبيان التصدير لدى المصدّر، مع الرسوم المعرّضة للخطر بالدينار الكويتي.",
+            "Стоимость против цен импорта товара в Кувейт и экспортной декларации, с пошлиной под риском в кувейтских динарах.") },
         { scene: "package", title: tx("A verified set with every declaration", "مجموعة مفحوصة مع كل بيان", "Проверенный комплект с каждой декларацией"),
           line: tx("The check report and every document of the file reach the post with the declaration as one PDF, each document signed by the company that sent it.",
             "يصل تقرير الفحص وكل مستندات الملف إلى المركز مع البيان في ملف PDF واحد، وكل مستند موقّع من الشركة التي أرسلته.",

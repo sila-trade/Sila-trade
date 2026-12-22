@@ -17,10 +17,8 @@ export type Value = { title: string; line: string; scene?: SceneId; visual?: Rea
  * party inside their windows"), what else Sila does for them, and the way to start. Every Solutions page has this one
  * shape.
  */
-export function SolutionPage({ title, sub, points, scene, visual, values = [], items, action, end, compare }: {
+export function SolutionPage({ title, sub, scene, visual, values = [], items, action, end, compare }: {
   title: string; sub: string; scene?: SceneId; values?: Value[]; items: Capability[];
-  /** the value in three lines under the title, to be remembered */
-  points?: string[];
   /** an example in place of the main screen, where no one screen shows the point whole */
   visual?: React.ReactNode;
   /** the page's button: where it goes and what it says */
@@ -34,7 +32,7 @@ export function SolutionPage({ title, sub, points, scene, visual, values = [], i
   const today = tx("Today", "اليوم", "Сегодня"), withSila = tx("With Sila", "مع صلة", "С Sila");
   return (
     <SitePage>
-      <PageHero title={title} sub={sub} points={points}
+      <PageHero title={title} sub={sub}
         actions={<Link href={action.href} className={btnLg.primary}>{action.label}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>}
         visual={visual ?? (scene && <ScreenMini scene={scene} priority />)} />
       {compare && (

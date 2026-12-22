@@ -14,16 +14,12 @@ export default function Brokers() {
   return (
     <SolutionPage scene="declaration"
       title={tx("Declarations prepared for you, from documents already checked", "بيانات جمركية مُعدّة لكم من مستندات مفحوصة", "Декларации готовятся за вас по уже проверенным документам")}
-      sub={tx("Sila checks every document automatically and prepares the declaration's data in the customs system's order. Your team reviews and files instead of chasing, checking and retyping, and serves more clients with fewer customs queries.",
-        "تفحص صلة كل مستند تلقائياً وتُعدّ بيانات البيان الجمركي بترتيب نظام التخليص. فيراجع فريقكم ويقدّم البيان بدلاً من ملاحقة المستندات وتدقيقها وإعادة إدخالها، ويخدم عملاء أكثر باستفسارات جمركية أقل.",
-        "Sila автоматически проверяет каждый документ и готовит данные декларации в порядке таможенной системы. Ваша команда проверяет и подаёт, а не собирает, сверяет и перепечатывает, и обслуживает больше клиентов с меньшим числом запросов таможни.")}
-      points={[
-        tx("Every document checked automatically", "كل مستند يُفحص تلقائياً", "Каждый документ проверяется автоматически"),
-        tx("Declaration data prepared, ready to file", "بيانات البيان مُعدّة وجاهزة للتقديم", "Данные декларации подготовлены к подаче"),
-        tx("More clients with the same team", "عملاء أكثر بالفريق نفسه", "Больше клиентов той же командой"),
-      ]}
+      sub={tx("Serve more clients with the same team: review and file, instead of chasing, checking and retyping.", "خدمة عملاء أكثر بالفريق نفسه: مراجعة البيان وتقديمه، بدلاً من ملاحقة المستندات وتدقيقها وإعادة إدخالها.", "Больше клиентов тем же составом: проверяйте и подавайте, а не собирайте, сверяйте и перепечатывайте.")}
       action={{ href: "/register/?kind=broker", label: tx("Register your brokerage", "سجّلوا مكتب التخليص", "Зарегистрировать брокерскую компанию") }}
       compare={[
+        [tx("Each declaration costs hours of collecting, checking and retyping, so more clients means more staff.", "يستهلك كل بيان ساعات من جمع المستندات وتدقيقها وإعادة إدخالها، فيعني كل عميل جديد موظفين أكثر.", "Каждая декларация стоит часов сбора, сверки и перепечатки, и новые клиенты требуют новых сотрудников."),
+          tx("More clients, the same team", "عملاء أكثر بالفريق نفسه", "Больше клиентов тем же составом"),
+          tx("Collecting, checking and typing are done before your team opens the file; its time goes to review and filing, so the same people handle more shipments.", "يُنجَز جمع المستندات وتدقيقها وإدخالها قبل أن يفتح فريقكم الملف، فيذهب وقته إلى المراجعة والتقديم، ويتولّى الأشخاص أنفسهم شحنات أكثر.", "Сбор, сверка и ввод сделаны до того, как команда открывает досье; её время уходит на проверку и подачу, и те же люди ведут больше поставок.")],
         [tx("The team chases documents from clients and their suppliers on WhatsApp and email.", "يلاحق الفريق المستندات من العملاء ومورديهم عبر واتساب والبريد.", "Команда собирает документы у клиентов и их поставщиков в WhatsApp и по почте."),
           tx("Documents come in, already checked", "المستندات تصل مفحوصة", "Документы поступают уже проверенными"),
           tx("Each party uploads into the file, and Sila compares weights, values, codes, parties and references across every document; the sender corrects any discrepancy.", "يرفع كل طرف مستنداته في الملف، وتطابق صلة الأوزان والقيم والبنود والأطراف والمراجع عبر كل المستندات، ويصحّح المرسل أي اختلاف.", "Каждая сторона загружает документы в досье, Sila сверяет вес, стоимость, коды, стороны и реквизиты по всем документам, а отправитель исправляет расхождения.")],

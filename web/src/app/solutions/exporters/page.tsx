@@ -13,15 +13,8 @@ export default function Exporters() {
   const tx = useTx();
   return (
     <SolutionPage scene="request"
-      title={tx("Sell abroad with documents accepted the first time", "صدّروا بمستندات مقبولة من المرة الأولى", "Экспортируйте с документами, принятыми с первого раза")}
-      sub={tx("Each buyer's requirements come with the order, your documents are checked before they reach the buyer, customs or the bank, and payment under a credit isn't held up by discrepancies. Sales run smoothly, and buyers can rely on what you ship.",
-        "تصلكم متطلبات كل مشترٍ مع الطلب، وتُفحص مستنداتكم قبل أن تصل إلى المشتري أو الجمارك أو البنك، فلا يتعطل الدفع بموجب الاعتماد المستندي بسبب الاختلافات. تسير المبيعات بسلاسة، ويعتمد المشترون على ما تشحنونه.",
-        "Требования каждого покупателя приходят вместе с заказом, документы проверяются до того, как попадут к покупателю, на таможню или в банк, и оплата по аккредитиву не задерживается из-за расхождений. Продажи идут гладко, а покупатели могут полагаться на ваши поставки.")}
-      points={[
-        tx("Every buyer's requirements with the order", "متطلبات كل مشترٍ مع الطلب", "Требования покупателя вместе с заказом"),
-        tx("Errors caught before the goods leave", "الأخطاء تُكتشف قبل مغادرة البضاعة", "Ошибки выявляются до отгрузки"),
-        tx("Credit documents that match its terms", "مستندات مطابقة لشروط الاعتماد", "Документы, соответствующие условиям аккредитива"),
-      ]}
+      title={tx("Get paid on time, with no rejected documents", "احصلوا على مستحقاتكم في موعدها، دون مستندات مرفوضة", "Оплата вовремя и без отклонённых документов")}
+      sub={tx("Each buyer's requirements known from the order, and your documents checked before they leave.", "متطلبات كل مشترٍ معروفة من الطلب، ومستنداتكم مفحوصة قبل أن تغادر.", "Требования покупателя известны с заказа, а документы проверены до отправки.")}
       action={{ href: "/contact/#exporters", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       compare={[
         [tx("Every destination asks for something different, and each buyer's requirements arrive piecemeal.", "تطلب كل وجهة شيئاً مختلفاً، وتصل متطلبات كل مشترٍ متفرقة.", "Каждая страна назначения требует своего, а требования покупателя приходят по частям."),

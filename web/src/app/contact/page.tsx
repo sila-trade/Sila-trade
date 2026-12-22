@@ -51,7 +51,7 @@ export default function Contact() {
     <SitePage>
       <PageHero
         title={tx("Talk to the Sila team", "تحدّثوا إلى فريق صلة", "Свяжитесь с командой Sila")}
-        sub={tx("Tell us who you are and how your shipments move today. We reply in Arabic or English.", "أخبرنا من أنتم وكيف تُدار شحناتكم اليوم، ونرد بالعربية أو الإنجليزية.", "Расскажите, кто вы и как сейчас проходят ваши поставки. Мы отвечаем на арабском или английском языке.")} />
+        sub={tx("Tell us who you are and how your shipments move today.", "أخبرونا من أنتم وكيف تُدار شحناتكم اليوم.", "Расскажите, кто вы и как сейчас проходят ваши поставки.")} />
 
       <Section tone="white">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.5fr_1fr] lg:gap-12">

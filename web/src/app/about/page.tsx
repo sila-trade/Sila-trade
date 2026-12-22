@@ -1,11 +1,13 @@
 "use client";
-import { Building2, Database, Gift, Landmark, Languages, Puzzle, Store } from "lucide-react";
-import { Card, CtaBand, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
+import { Building2, Clock, Database, FileStack, Gift, Landmark, Puzzle, ScanLine, SearchCheck, Store } from "lucide-react";
+import { Card, CtaBand, IconTile, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 
 /**
  * Company: about Sila, on the logic of the group's own about page (the name, the mission and the goal, why, what it gives
- * each side, how it works), as the owner had it on the Russian site (17 December: "About Sila is rubbish"). It names no
- * market and talks no market strategy.
+ * each side, how it works), as the owner had it on the Russian site (17 December: "About Sila is rubbish"). The mission is
+ * one statement, why is the problem in four plain facts, then what Sila gives and how it works (the owner, 22 December:
+ * the stack of headed paragraphs was "unprofessional"; the language of the screens is no principle). It names no market
+ * and talks no market strategy.
  */
 export default function About() {
   const tx = useTx();
@@ -15,7 +17,7 @@ export default function About() {
     { icon: Building2, title: tx("The state", "الدولة", "Государству"),
       line: tx("Control before the goods arrive, the duty due collected, and analytics for planning and trade policy.", "رقابة قبل وصول البضاعة، وتحصيل الرسوم المستحقة كاملة، وتحليلات للتخطيط والسياسة التجارية.", "Контроль до прибытия товаров, полный сбор причитающейся пошлины и аналитика для планирования и торговой политики.") },
     { icon: Landmark, title: tx("Banks", "البنوك", "Банкам"),
-      line: tx("Verified documents under credits and collections, and title in step with payment.", "مستندات مفحوصة للاعتمادات والتحصيلات، وملكية متوافقة مع الدفع.", "Проверенные документы по аккредитивам и инкассо и право собственности, согласованное с оплатой.") },
+      line: tx("Verified documents under credits and collections, the day they are issued.", "مستندات مفحوصة للاعتمادات والتحصيلات، يوم إصدارها.", "Проверенные документы по аккредитивам и инкассо в день их выпуска.") },
   ];
   const ways = [
     { icon: Gift, title: tx("Value first", "القيمة أولاً", "Сначала польза"),
@@ -24,36 +26,47 @@ export default function About() {
       line: tx("Sila works with the systems customs, the agencies and the banks run, and does not replace them.", "تعمل صلة مع أنظمة الجمارك والجهات الرقابية والبنوك، ولا تحل محلها.", "Sila работает вместе с системами таможни, контролирующих органов и банков и не заменяет их.") },
     { icon: Database, title: tx("Verified data from every shipment", "بيانات مفحوصة من كل شحنة", "Проверенные данные по каждой поставке"),
       line: tx("Every action is recorded in the file's history, and legally binding acts are signed.", "يُسجَّل كل إجراء في سجل الملف، وتُوقَّع الإجراءات الملزمة قانوناً.", "Каждое действие фиксируется в истории файла, а юридически значимые действия подписываются.") },
-    { icon: Languages, title: tx("Arabic and English", "العربية والإنجليزية", "Арабский и английский"),
-      line: tx("Every screen and notice works in both, equally.", "كل شاشة وكل إشعار متاح باللغتين على حد سواء.", "Все экраны и уведомления работают на обоих языках одинаково.") },
+  ];
+  const why = [
+    { icon: FileStack, title: tx("Copies, not documents", "نسخ لا مستندات", "Копии вместо документов"),
+      line: tx("Trade documents still travel as copies by email and messaging apps.", "لا تزال مستندات التجارة تنتقل نسخاً عبر البريد الإلكتروني وتطبيقات المراسلة.", "Документы внешней торговли по-прежнему ходят копиями по почте и в мессенджерах.") },
+    { icon: ScanLine, title: tx("Seen only at declaration", "لا تُرى إلا عند التصريح", "Видны только при декларировании"),
+      line: tx("Customs sees them only with the declaration, as scans the broker uploads.", "لا تراها الجمارك إلا مع البيان الجمركي، صوراً يرفعها المخلّص.", "Таможня видит их только с декларацией, сканами от брокера.") },
+    { icon: SearchCheck, title: tx("Checked after release", "تدقيق بعد الإفراج", "Проверка после выпуска"),
+      line: tx("Value and origin are often checked in depth only after the goods are released.", "كثيراً ما لا يُدقَّق في القيمة والمنشأ بعمق إلا بعد الإفراج عن البضاعة.", "Стоимость и происхождение часто углублённо проверяют уже после выпуска товара.") },
+    { icon: Clock, title: tx("Time and money lost", "وقت ومال ضائعان", "Потери времени и денег"),
+      line: tx("Business pays for delays, storage and repeated requests.", "يدفع قطاع الأعمال ثمن التأخير ورسوم الأرضيات والطلبات المتكررة.", "Бизнес платит за простои, хранение и повторные запросы.") },
   ];
   return (
     <SitePage>
       <PageHero
         title={tx("About Sila", "عن صلة", "О Sila")}
-        sub={tx("Sila (صلة) means connection. We are building the digital ecosystem of foreign trade, where business, banks and the state work with the same verified data.",
-          "صلة تعني الربط. نبني المنظومة الرقمية للتجارة الخارجية، حيث يعمل قطاع الأعمال والبنوك والدولة على البيانات المفحوصة نفسها.",
-          "Sila (صلة) означает «связь». Мы строим цифровую экосистему внешней торговли, в которой бизнес, банки и государство работают с одними проверенными данными.")} />
+        sub={tx("Sila (صلة) means connection: every party to a trade deal on one verified file.",
+          "صلة تعني الربط: كل أطراف الصفقة التجارية على ملف واحد مفحوص.",
+          "Sila (صلة) означает «связь»: все участники сделки в одном проверенном досье.")} />
+      {/* the mission in one statement, the goal under it */}
       <Section tone="white">
-        <div className="grid grid-cols-1 gap-10 md:gap-14 lg:grid-cols-3">
-          <div>
-            <h2 className="hx-2 text-fg">{tx("Why", "لماذا", "Зачем")}</h2>
-            <p className="mt-3 text-body text-muted">{tx("Trade documents still travel as copies by email and messaging apps. Customs sees them only with the declaration, and value and origin are often checked in depth only after release. Business loses time and money on delays and repeated requests.",
-          "لا تزال مستندات التجارة تنتقل نسخاً عبر البريد الإلكتروني وتطبيقات المراسلة. ولا تراها الجمارك إلا مع البيان الجمركي، وكثيراً ما لا يُدقَّق في القيمة والمنشأ بعمق إلا بعد الإفراج. ويخسر قطاع الأعمال الوقت والمال في التأخير والطلبات المتكررة.",
-          "Документы внешней торговли по-прежнему ходят копиями по почте и в мессенджерах. Таможня видит их только при декларировании, стоимость и происхождение часто углублённо проверяются уже после выпуска, а бизнес теряет время и деньги на простоях и повторных запросах.")}</p>
-          </div>
-          <div>
-            <h2 className="hx-2 text-fg">{tx("Mission", "الرسالة", "Миссия")}</h2>
-            <p className="mt-3 text-body text-muted">{tx("To connect companies, customs brokers, banks, customs and the agencies around every shipment, so that goods clear on signed and verified documents.",
-              "أن نربط الشركات والمخلّصين الجمركيين والبنوك والجمارك والجهات الرقابية حول كل شحنة، لتُخلَّص البضائع بمستندات موقّعة ومفحوصة.",
-              "Связать компании, таможенных брокеров, банки, таможню и контролирующие органы вокруг каждой поставки, чтобы товары оформлялись по подписанным и проверенным документам.")}</p>
-          </div>
-          <div>
-            <h2 className="hx-2 text-fg">{tx("Goal", "الهدف", "Цель")}</h2>
-            <p className="mt-3 text-body text-muted">{tx("One digital environment for foreign trade, where business and the state work with the same data.",
-              "بيئة رقمية واحدة للتجارة الخارجية، يعمل فيها قطاع الأعمال والدولة على البيانات نفسها.",
-              "Единая цифровая среда внешней торговли, в которой бизнес и государство работают с одними данными.")}</p>
-          </div>
+        <p className="max-w-4xl text-[24px] font-semibold leading-[1.3] tracking-[-0.015em] text-fg sm:text-[34px] sm:leading-[1.25]">
+          {tx("We connect everyone on a shipment around one verified file, so goods clear on signed documents checked before they arrive.",
+            "نربط كل من له صلة بالشحنة حول ملف واحد مفحوص، لتُخلَّص البضائع بمستندات موقّعة فُحصت قبل وصولها.",
+            "Мы объединяем всех участников поставки вокруг одного проверенного досье, чтобы товар оформлялся по подписанным документам, проверенным до прибытия.")}
+        </p>
+        <p className="mt-5 max-w-2xl text-body text-muted sm:mt-6">
+          {tx("Our goal is one digital environment for foreign trade, where business and the state work with the same data.",
+            "هدفنا بيئة رقمية واحدة للتجارة الخارجية، يعمل فيها قطاع الأعمال والدولة على البيانات نفسها.",
+            "Наша цель: единая цифровая среда внешней торговли, в которой бизнес и государство работают с одними данными.")}
+        </p>
+      </Section>
+      {/* why: the problem in four plain facts */}
+      <Section title={tx("Why Sila", "لماذا صلة", "Зачем Sila")}>
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[rgb(11_29_59/0.08)] bg-[rgb(11_29_59/0.08)] shadow-card sm:grid-cols-2 lg:grid-cols-4">
+          {why.map((w) => (
+            <div key={w.title} className="bg-white p-5 sm:p-6">
+              <IconTile icon={w.icon} size="sm" />
+              <h3 className="mt-3 text-[15.5px] font-semibold leading-snug text-fg sm:mt-4 sm:text-title">{w.title}</h3>
+              <p className="mt-1 text-small text-muted">{w.line}</p>
+            </div>
+          ))}
         </div>
       </Section>
       <Section tone="white" title={tx("What Sila gives", "ما تقدّمه صلة", "Что даёт Sila")}>
@@ -62,11 +75,11 @@ export default function About() {
         </div>
       </Section>
       <Section title={tx("How we work", "كيف نعمل", "Как мы работаем")}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {ways.map((w) => <Card key={w.title} icon={w.icon} title={w.title}>{w.line}</Card>)}
         </div>
       </Section>
-      <CtaBand title={tx("Talk to us about your shipments", "تحدّثوا إلينا عن شحناتكم", "Расскажите нам о своих поставках")} sub={tx("We reply in Arabic or English.", "نرد بالعربية أو الإنجليزية.", "Мы отвечаем на арабском или английском языке.")} />
+      <CtaBand title={tx("Talk to us about your shipments", "تحدّثوا إلينا عن شحناتكم", "Расскажите нам о своих поставках")} sub={tx("We walk you through Sila on your own shipments.", "نعرض عليكم صلة على شحناتكم أنتم.", "Покажем Sila на ваших собственных поставках.")} />
     </SitePage>
   );
 }
