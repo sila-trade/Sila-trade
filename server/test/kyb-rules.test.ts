@@ -168,9 +168,10 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(k.checks.bank).toMatchObject({ state: "missing", severity: "high", source: { en: "The account given, 6222021001123456789, isn't on the bank's letter" } });
     const lines = reviewOf(st, application()!);
     expect(lines.filter((c) => c.state === "issue").map((c) => [c.key, c.severity])).toEqual(expect.arrayContaining([["registry", "high"], ["signatory", "medium"], ["bank", "high"]]));
-    // the supplier hears what to give, once for what is new: in Sila, each of its people by e-mail
+    // the supplier hears what to give, once for what is new: in Sila, its admins by e-mail (news of the company, with no
+    // file: the owner's decision 5; final audit FB-09)
     const told = () => st.mails.filter((m) => m.to === "ningbo" && /^What Sila needs to verify your company/.test(m.subject.en));
-    const people = Object.values(st.people).filter((p) => p.org === "ningbo" && !p.left && !!p.email).length;
+    const people = Object.values(st.people).filter((p) => p.org === "ningbo" && !p.left && !!p.email && p.admin).length;
     expect(told()).toHaveLength(people);
     expect(told()[0]?.body?.en).toMatch(/^The registration number given, 91330212MA2H000006, isn't on the extract\. Chen Wei isn't named on the extract/);
     expect(told().every((m) => !!m.person && !m.token)).toBe(true);

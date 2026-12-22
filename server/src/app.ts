@@ -118,7 +118,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     const status = typeof e.statusCode === "number" && e.statusCode >= 400 && e.statusCode < 500 ? e.statusCode : 500;
     if (status === 500) { req.log.error({ err: e }, "unhandled"); return reply.code(500).send({ error: "internal" }); }
     // (a body past the route's limit, said by its own code the screens word, not Fastify's English: audit t8-12)
-    if (e.code === "FST_ERR_CTP_BODY_TOO_LARGE") return reply.code(413).send({ error: "body_too_large" });
+    // (an upload past its own limit by the code the screens word for a file, never the command's: final audit FB-10)
+    if (e.code === "FST_ERR_CTP_BODY_TOO_LARGE") return reply.code(413).send({ error: req.url.split("?")[0] === "/api/blobs" ? "file_too_large" : "body_too_large" });
     return reply.code(status).send({ error: e.code ?? "invalid", message: e.message });
   });
   await app.register(cookie);

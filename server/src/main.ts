@@ -34,7 +34,7 @@ import { diligenceDue, diligenceFrom } from "./diligence/diligence";
 import { execute, systemCaller } from "./core/execute";
 import { endedSignIns } from "./core/hooks";
 import { makeBriefs } from "./ops/briefs";
-import { remindInPages } from "./ops/round";
+import { remindInPages, roundDay } from "./ops/round";
 import { movePapersToAccounts, recheckOpenFiles, retariffOpenFiles } from "./ops/papers";
 import { drainPage } from "./ops/pages";
 import { drainJobs } from "./ops/jobs";
@@ -46,7 +46,7 @@ import { sealFrom } from "./pdf/seal";
 import { awake, restAfter, wakeFor, windowOpens } from "./ops/idle";
 import { alertOps } from "./ops/alerts";
 import type { Jobs } from "./ops/status";
-import { homeClock, kwDay } from "../../web/src/lib/format";
+import { homeClock } from "../../web/src/lib/format";
 import { PERIODS } from "@core/periods";
 import { usePayments } from "./pay/setup";
 
@@ -324,7 +324,7 @@ if (config.ROLE !== "web") {
   const round = async () => {
     if (rounding || homeClock().hour < PERIODS.dailyRoundHour) return;
     rounding = true;
-    const day = kwDay(Date.now());
+    const day = roundDay();
     try {
       // a brief that fails to make is tried again at the next round, without holding up the reminders
       await makeBriefs(pool, { publicUrl: config.PUBLIC_URL, seal }, (c) => bus.publish(c))

@@ -13,6 +13,18 @@ export type LedgerReport = {
 };
 
 export async function checkLedger(pool: Pool, opts: { chain?: string } = {}): Promise<LedgerReport> {
+  // (one snapshot for every read: a change committed between reading the events and reading the rows, the worker
+  // keeping a filing package while Sila works, is no row changed outside the rules; final audit FB-05)
+  const client = await pool.connect();
+  try {
+    await client.query("begin isolation level repeatable read read only");
+    const r = await checkOn(client as unknown as Pool, opts);
+    await client.query("commit");
+    return r;
+  } catch (e) { await client.query("rollback").catch(() => {}); throw e; } finally { client.release(); }
+}
+
+async function checkOn(pool: Pool, opts: { chain?: string }): Promise<LedgerReport> {
   const problems: LedgerReport["problems"] = [];
   const where = opts.chain ? "where chain = $1" : "";
   const params = opts.chain ? [opts.chain] : [];

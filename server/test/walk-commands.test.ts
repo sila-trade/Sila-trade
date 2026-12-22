@@ -17,6 +17,7 @@ import { REGISTRY } from "../src/core/registry";
 import { freshDb } from "./db";
 import { byId, dbState } from "./state";
 import { drainPages } from "../src/ops/pages";
+import { hashReplaced } from "../src/core/sealed";
 
 // Every command the rules' tests use, the walks' among them, as the server runs it: the state a test had just before the
 // command's first use is loaded into the database, then the command runs twice from it, by the server on the slice it
@@ -140,6 +141,8 @@ describe("every command the walks use, run by the server from its database as by
       // numbering what it makes from its own start: compared without the numbers; ops/pages.ts)
       const paged = await drainPages(pool);
       expect(out.result ?? null).toEqual(JSON.parse(JSON.stringify(expected ?? null)));
+      // (a request's replaced links, as the server stores them: their hashes only, sealed.ts hashReplaced; final audit FB-11)
+      for (const r of memory.requests) hashReplaced("requests", r);
       const a = tokens(byId(await dbState(pool))), m = tokens(byId(memory));
       const canon = (v: unknown) => JSON.stringify(v, (_k, y) => (y && typeof y === "object" && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([p], [q]) => (p < q ? -1 : 1))) : y));
       const bare = (x: unknown) => (paged ? Object.values((x ?? {}) as Record<string, unknown>).map((v) => canon(v).replace(/\b([A-Z]{1,4})-(?:[A-Z0-9]{8,}|[A-Z]\d+X[A-Z0-9]+)\b/g, "$1-#")).sort() : x);
