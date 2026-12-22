@@ -182,6 +182,8 @@ async function fillNeededImpl(p) {
   if ((f = await empty("#e-date"))) { await f.fill(dayOf(-1)); await f.blur(); }
   if ((f = await empty("select#e-boarding"))) await f.selectOption("shipped");
   if ((f = await empty("select#e-madeOut"))) await f.selectOption("to_order");
+  // (a forwarder's transport document: its own house bill, as the scripts' forwarders issue; audit t3-08)
+  if ((f = await empty("select#e-issuedAs"))) await f.selectOption("house");
   // (the file as the page reads it: through its link where it works from one, else its session)
   let file;
   const fileOf = async () => {

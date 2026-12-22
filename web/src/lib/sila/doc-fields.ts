@@ -202,6 +202,13 @@ export function docFields(type: DocType): Row[] {
     text("payBic", ui(ENTRY_UI.swiftCodeBic), { ltr: true, placeholder: "HDFCINBBDEL", show: (c) => asksBank(c.type, c.payment ?? c.s?.payment), why: "On open account the importer pays into the account the invoice states (the owner, 11 December).", need: bankNeed }),
     text("payAccount", (c) => payBankLabels(c.s, c.by).account, { ltr: true, show: (c) => asksBank(c.type, c.payment ?? c.s?.payment), why: "On open account the importer pays into the account the invoice states (the owner, 11 December).", need: bankNeed }));
   if (TRANSPORT.includes(type)) {
+    // (a forwarder's: its own house bill, or the carrier's bill it passes on, which decides who issues the delivery order
+    // at arrival: the forwarder's agent against its house bill, the carrier's agent against the carrier's; audit t3-08)
+    add({ key: "issuedAs", widget: "choice", label: ui(ENTRY_UI.whoseBill), unpicked: ENTRY_UI.notStated, put: (v) => ({ issuedAs: (v || undefined) as Entered["issuedAs"] }),
+      options: () => [{ value: "house", label: ENTRY_UI.ourHouseBill }, { value: "line", label: ENTRY_UI.theCarrierSBill }],
+      show: (c) => !!c.s?.forwarder && c.by === c.s.forwarder,
+      why: "The delivery order is issued by the agent of whoever issued the transport document surrendered: the forwarder's against its house bill, the carrier's against its own (carriers' practice).",
+      need: (c) => (!!c.s?.forwarder && c.by === c.s.forwarder ? catalogued("docFields.whoseBill") : undefined) });
     add(text("issuingBody", (c) => AIR.includes(c.type) ? ENTRY_UI.issuedByTheAirlineOr : c.type === "BL" && (c.bulk || c.s?.bulk) ? ENTRY_UI.issuedByTheMasterOwner : ENTRY_UI.issuedByTheCarrierOr, { wide: true }));
     if (SEA.includes(type)) add(text("vessel", ui(SEA_BILL_FIELDS.vessel), { ltr: true, start: () => "" }), text("voyage", ui(SEA_BILL_FIELDS.voyage), { ltr: true, start: () => "" }));
     // (bulk on a chartered vessel: the bill is subject to the charter party, of which date, UCP 600 Art. 22 a)

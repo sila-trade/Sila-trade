@@ -375,6 +375,7 @@
         "charterParty": "recorded",
         "boarding": "recorded",
         "madeOut": "recorded",
+        "issuedAs": "recorded",
         "against": "recorded",
         "freight": "recorded",
         "releases": "recorded",

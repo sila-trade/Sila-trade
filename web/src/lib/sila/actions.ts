@@ -1451,7 +1451,7 @@ export type Entered = Partial<Pick<Doc,
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "consigneeName" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "agentName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "premiumCurrency" | "effective" | "cover" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "invoiceStates" | "charterParty" | "afterImport"
-  | "onBoard" | "boarding" | "madeOut" | "freight" | "releases" | "against" | "masterNo" | "clauses">> & {
+  | "onBoard" | "boarding" | "madeOut" | "issuedAs" | "freight" | "releases" | "against" | "masterNo" | "clauses">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
   /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */
@@ -1554,6 +1554,15 @@ function moveAgent(st: State, s: Shipment, next: string, from: string, by = from
   askAgent(st, s, from, by);
 }
 
+/** The file's agent at arrival comes off it, nothing issued yet: what it issues waits for the importer's side to collect it
+ *  or to ask the agent the transport document names (askForOrder), and the old agent's link stops asking for it. */
+function agentOff(st: State, s: Shipment) {
+  const old = s.agent;
+  s.agent = undefined;
+  for (const i of s.checklist) if (stillToCome(i) && agentItem(st, i)) i.owner = ownerOf("agent", s);
+  if (old) for (const r of st.requests) if (r.shipment === s.id && r.to === old && r.state === "open") { r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === old); if (!r.keys.length) r.state = "done"; }
+}
+
 /** The documents that carry the goods' sailing: their sender gives the departure and the expected arrival. */
 
 /** The transport document's port of loading is where the goods leave from, where the file didn't know it yet: the
@@ -1605,6 +1614,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(fabricating() || entered?.number?.trim(), "no_number", catalogued("refuse.noNumber"));
   formStated(formType(s, it.type), entered, codesAt(st, s, it.type, it.part), a.org === s.exporter, s.payment, !!s.bulk);
   lawStated(st, s, it.type, entered);
+  // (the file's forwarder says whose transport document it sends, its own house bill or the carrier's: the form's own
+  // rule, held however it is sent; audit t3-08)
+  need(fabricating() || a.org !== s.forwarder || !CARRIAGE_TYPES.includes(formType(s, it.type)) || !!entered?.issuedAs, "incomplete", catalogued("docFields.whoseBill"));
   // a company paper (its registration, import licence, signatory) the importer sends on a shipment is kept on its
   // papers: this shipment and its other open ones take it, and so does every shipment it opens while the paper is valid
   const prev = it.doc ? st.docs[it.doc] : undefined;
@@ -1757,6 +1769,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (CARRIAGE_TYPES.includes(type)) { ref("plate", doc.plate); ref("flight", doc.flight); ref("vessel", doc.vessel); ref("voyage", doc.voyage); ref("container", doc.container); }
   // goods consigned to a bank wait for its release; the forwarder bills its freight once they are loaded
   if (CARRIAGE_TYPES.includes(type)) { holdFor(st, s, doc.consignee); askFreight(st, s); }
+  // the carrier's own bill, which the forwarder in Kuwait passes on: the carrier's agent at arrival issues the delivery
+  // order against it, never the forwarder, which Sila took for the agent as the file opened (agentAtOpening); the order
+  // is the importer's side's to collect until the importer or its broker asks that agent for it (askForOrder). Carriers'
+  // practice: the order is issued by the agent of whoever issued the bill surrendered (audit t3-08)
+  if (CARRIAGE_TYPES.includes(type) && doc.issuedAs === "line" && a.org === s.forwarder && s.agent === s.forwarder) agentOff(st, s);
   // a credit the bank uploaded itself: that bank is the file's
   if (type === "LC" && st.orgs[a.org]?.kind === "bank" && s.payment === "lc") s.bank ??= a.org;
   // a paper bill of lading: its originals travel through the banks when they are paid through them, else by courier or,

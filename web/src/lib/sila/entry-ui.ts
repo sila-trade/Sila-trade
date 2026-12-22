@@ -124,6 +124,9 @@ export const ENTRY_UI = {
   receivedForShipment: b("Received for shipment", "مستلمة برسم الشحن"),
   onBoardNotationDated: b("On-board notation dated", "تاريخ تأشيرة الشحن على متن السفينة"),
   toOrderOrStraight: b("To order or straight", "لأمر أم باسم المرسل إليه"),
+  whoseBill: b("Whose transport document it is", "لمن مستند النقل"),
+  ourHouseBill: b("Our own, as the forwarder (house bill)", "مستندنا نحن، بصفتنا وكيل الشحن (بوليصة الوكيل)"),
+  theCarrierSBill: b("The carrier's own (master bill)", "مستند الناقل نفسه (البوليصة الرئيسية)"),
   issuedAgainst: b("Issued against", "صادر مقابل"),
   // (handed in as its consignee box asks: endorsed if made out to order, signed by the consignee it names if straight;
   // run C9, a straight bill's order read "endorsed")

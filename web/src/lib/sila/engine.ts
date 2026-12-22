@@ -3850,6 +3850,8 @@ export { arrivalAhead, arrivalCome, datesInOrder, hasArrived } from "./arrival";
 export function underHouseBill(st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist">): boolean {
   if (s.bl) return s.bl.house;
   const row = transportRow(s), d = row?.doc ? st.docs[row.doc] : undefined, by = d ? st.orgs[d.issuer] : undefined;
+  // (its sender said whose it is: the forwarder's own house bill, or the carrier's it passes on; audit t3-08)
+  if (d?.issuedAs) return d.issuedAs === "house";
   // (a multimodal bill is the forwarder's own, whoever sent it in: its agent at arrival takes the goods from the last
   // carrier and releases them against it, UCP 600 Art. 19)
   return !!d && (HOUSE_BILLS.includes(d.type) || d.type === "FBL" || (by?.kind === "trading" && by.profile === "forwarder"));

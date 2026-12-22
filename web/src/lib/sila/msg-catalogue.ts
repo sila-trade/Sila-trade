@@ -4987,6 +4987,7 @@ export const MESSAGES = {
   "docFields.t18": { en: "Enter the number of packages the document states.", ar: "أدخلوا عدد الطرود الوارد في المستند." },
   "docFields.t19": { en: "Enter the gross weight the document states.", ar: "أدخلوا الوزن القائم الوارد في المستند." },
   "docFields.consigneeName": { en: "Type the consignee's name as the document gives it.", ar: "اكتبوا اسم المرسل إليه كما يذكره المستند." },
+  "docFields.whoseBill": { en: "Say whether it is your own house bill or the carrier's.", ar: "بيّنوا إن كان مستندكم أنتم (بوليصة الوكيل) أم مستند الناقل." },
   "docFields.t20": { en: "Pick the consignee the document names.", ar: "اختاروا المرسل إليه المذكور في المستند." },
   "docFields.t21": { en: "Enter the carnet's holder, as it names it.", ar: "أدخلوا صاحب الدفتر كما يذكره." },
   "docFields.t22": { en: "Enter the entitlement number printed with the declaration's barcode.", ar: "أدخلوا رقم الاستحقاق المطبوع مع باركود البيان." },

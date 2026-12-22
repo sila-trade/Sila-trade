@@ -509,6 +509,9 @@ export type Doc = {
   against?: "original" | "telex" | "ebl" | "guarantee";
   /** an uploaded bill of title: made out to order, or straight to the consignee it names (ISBP 821 E5, E6) */
   madeOut?: "to_order" | "straight";
+  /** a forwarder's transport document: its own house bill, or the line's (or airline's) bill it passes on, as it says;
+   *  which decides who issues the delivery order at arrival (audit t3-08) */
+  issuedAs?: "house" | "line";
   /** the freight as the transport document states it: prepaid, or collect at destination */
   freight?: "prepaid" | "collect";
   flight?: string;
