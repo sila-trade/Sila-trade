@@ -2214,18 +2214,27 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         docs: [...(out.length ? out : certs), ...undated].map((d) => d.id) });
     }
   }
-  // 5b'. the insurance's risks against what the terms of sale set (Incoterms 2020 A5): under CIF the seller insures on
-  //     at least Institute Cargo Clauses (C), under CIP (A); flagged for the buyer, never sent back, as the cover is
-  //     theirs to agree (OD-49, audit DOC-004)
+  // 5b'. the insurance against what the terms of sale set (Incoterms 2020 CIF A5, CIP A5): the risks, on at least
+  //     Institute Cargo Clauses (C) under CIF and (A) under CIP; the amount, at least the contract price plus 10 % (110 %)
+  //     in the contract's currency, under CIF and CIP whatever the payment (audit t5-05, t3b-04; under a credit its own
+  //     check reads the credit's cover too, UCP 600 Art. 28(f)(ii)). Flagged for the buyer, never sent back, as the cover
+  //     is theirs to agree (OD-49, audit DOC-004)
   {
     const ins = docOf(st, s, "INSCERT") ?? docOf(st, s, "INSPOL"), rule = incotermOf(s.incoterm).rule;
     const min = rule === "CIP" ? "A" : rule === "CIF" ? "C" : undefined;
-    if (ins?.clauses && min) {
-      const rank = { A: 3, B: 2, C: 1, other: 0 } as const, below = rank[ins.clauses] < rank[min];
+    const cover = min && ins ? coverShort(s, ins, inv) : undefined;
+    if (min && ins && (ins.clauses || cover)) {
+      const rank = { A: 3, B: 2, C: 1, other: 0 } as const, below = !!ins.clauses && rank[ins.clauses] < rank[min];
       const doc = { doc: ins.id, short: true as const, numbered: true as const };
-      checks.push({ key: "insurance-clauses", label: checkLabel("insurance-clauses"), state: below ? "warn" : "pass",
-        detail: renderBi(ins.clauses === "other" ? msg("engine.clauses.other", { doc, rule: { code: rule }, min: { code: min } })
-          : below ? msg("engine.clauses.below", { doc, has: { code: ins.clauses }, rule: { code: rule }, min: { code: min } }) : msg("engine.clauses.meets", { doc, has: { code: ins.clauses } }), { st, s }),
+      const parts = [
+        ...(ins.clauses ? [ins.clauses === "other" ? msg("engine.clauses.other", { doc, rule: { code: rule }, min: { code: min } })
+          : below ? msg("engine.clauses.below", { doc, has: { code: ins.clauses }, rule: { code: rule }, min: { code: min } }) : msg("engine.clauses.meets", { doc, has: { code: ins.clauses } })] : []),
+        ...(!cover ? [] : cover.currency ? [msg("engine.cover.currency", { doc, has: { code: cover.currency }, contract: { code: cover.contract }, rule: { code: rule } })]
+          : cover.short ? [msg("engine.cover.short", { doc, total: { money: cover.total, currency: cover.contract }, rule: { code: rule }, min: { money: cover.min, currency: cover.contract } })]
+          : [msg("engine.cover.meets", { doc, total: { money: cover.total, currency: cover.contract } })]),
+      ];
+      checks.push({ key: "insurance-clauses", label: checkLabel("insurance-clauses"), state: below || cover?.currency || cover?.short ? "warn" : "pass",
+        detail: renderBi(msg("check.validity.pass", { certs: { list: parts.map((m) => ({ msg: m })), join: "semi" } }), { st, s }),
         docs: [ins.id] });
     }
   }
@@ -2922,6 +2931,17 @@ export function madeOutTo(st: Partial<Pick<State, "orgs">>, s: Shipment, inv?: D
   if (!named || !imp) return undefined;
   return sameCompany(imp, named) ? { ok: true, m: fragment(msg("engine.madeOutTo.1", { imp: { text: imp.name } })) }
     : { ok: false, m: fragment(msg("engine.madeOutTo.2", { named: { code: `${named}` }, imp: { text: imp.name } })) };
+}
+/**
+ * The insurance's sum against the least Incoterms 2020 asks under CIF and CIP (A5): the contract price plus 10 % (110 %),
+ * in the contract's currency, the invoice standing for the contract. `currency`: the cover is stated in another currency;
+ * `short`: below the least. Undefined while the sum or the invoice's total isn't known.
+ */
+export function coverShort(s: Pick<Shipment, "currency">, ins: Pick<Doc, "total" | "currency">, inv: Pick<Doc, "total" | "currency"> | undefined) {
+  if (ins.total === undefined || !inv?.total) return undefined;
+  const contract = inv.currency?.trim().toUpperCase() || s.currency, has = ins.currency?.trim().toUpperCase() || contract;
+  const min = Math.round(inv.total * 110) / 100;
+  return { total: ins.total, min, contract, currency: has !== contract ? has : undefined, short: has === contract && ins.total + 0.005 < min };
 }
 /** The file's insurance document (added beside its checklist too: the latest certificate or policy). */
 export const insuranceDoc = (st: Pick<State, "docs">, s: Shipment) =>

@@ -174,6 +174,9 @@ export const MESSAGES = {
   },
   "engine.clauses.below": { en: "{doc} covers on Institute Cargo Clauses ({has}); under {rule} the seller insures on at least clauses ({min})", ar: "{doc} {doc, select, f {تغطي} other {يغطي}} وفق شروط معهد البضائع ({has})، ووفق {rule} يؤمّن البائع على الشروط ({min}) على الأقل", p: { doc: "doc", has: "code", rule: "code", min: "code" } },
   "engine.clauses.other": { en: "{doc} states other cover than the Institute Cargo Clauses; under {rule} the seller insures on at least clauses ({min})", ar: "{doc} {doc, select, f {تذكر} other {يذكر}} تغطية غير شروط معهد البضائع، ووفق {rule} يؤمّن البائع على الشروط ({min}) على الأقل", p: { doc: "doc", rule: "code", min: "code" } },
+  "engine.cover.short": { en: "{doc} insures {total}; under {rule} the seller insures at least the contract price plus 10 %, {min}", ar: "{doc} {doc, select, f {تؤمّن} other {يؤمّن}} {total}، ووفق {rule} يؤمّن البائع ثمن العقد مضافاً إليه 10% على الأقل، أي {min}", p: { doc: "doc", total: "money", rule: "code", min: "money" } },
+  "engine.cover.currency": { en: "{doc} insures in {has}, the contract is in {contract}; under {rule} the cover is in the contract's currency", ar: "{doc} {doc, select, f {تؤمّن} other {يؤمّن}} بعملة {has} والعقد بعملة {contract}، ووفق {rule} يكون التأمين بعملة العقد", p: { doc: "doc", has: "code", contract: "code", rule: "code" } },
+  "engine.cover.meets": { en: "{doc} insures {total}, at least 110 % of the invoice", ar: "{doc} {doc, select, f {تؤمّن} other {يؤمّن}} {total}، أي 110% من الفاتورة على الأقل", p: { doc: "doc", total: "money" } },
   "engine.clauses.meets": { en: "{doc} covers on Institute Cargo Clauses ({has})", ar: "{doc} {doc, select, f {تغطي} other {يغطي}} وفق شروط معهد البضائع ({has})", p: { doc: "doc", has: "code" } },
   "check.validity.one": {
     en: "{doc} valid to {until}", ar: "{doc} {doc, select, f {سارية} other {ساري}} حتى {until}", p: { doc: "doc", until: "date" },
@@ -5888,7 +5891,7 @@ export const MESSAGES = {
   "requestMessage.x7": { en: "Upload them from this link, no account needed:", ar: "ارفعوها من هذا الرابط دون الحاجة إلى حساب:" },
   "agency.t80": { en: "No reference number or QR code to verify it with the authority that issued it", ar: "لا رقم مرجعي ولا رمز QR للتحقق منها لدى الجهة التي أصدرتها" },
   "agency.t81": { en: "G-mark: a notified body's certificate for the models, in force on arrival", ar: "علامة G: شهادة جهة مُخطَرة للطرازات، سارية عند الوصول" },
-  "checkLaw.t25": { en: "Under CIF the seller insures on at least Institute Cargo Clauses (C), under CIP on clauses (A).", ar: "وفق CIF يؤمّن البائع على شروط معهد البضائع (C) على الأقل، ووفق CIP على الشروط (A)." },
+  "checkLaw.t25": { en: "Under CIF and CIP the seller insures at least the contract price plus 10 % (110 %), in the contract's currency: under CIF on at least Institute Cargo Clauses (C), under CIP on clauses (A).", ar: "وفق CIF وCIP يؤمّن البائع ثمن العقد مضافاً إليه 10% (110%) على الأقل، بعملة العقد: وفق CIF على شروط معهد البضائع (C) على الأقل، ووفق CIP على الشروط (A)." },
   "conformity.t21": { en: "Accredited lab test report (ISO/IEC 17025): valid 2 years", ar: "تقرير اختبار من مختبر معتمد (ISO/IEC 17025): صالح سنتين" },
   "connections.t31": { en: "The agencies' published lists, or an agreement for their data", ar: "القوائم المنشورة لدى الجهات، أو اتفاقية لبياناتها" },
   "connections.t32": { en: "A subscription to each registry's service, or to a company-data provider covering the suppliers' countries", ar: "اشتراك في خدمة كل سجل، أو لدى مزوّد بيانات شركات يغطي بلدان الموردين" },
