@@ -25,7 +25,7 @@ export const COMMAND_DESKS: Record<string, Ws[]> = {
   confirmCodes: ["broker"],
   nameBank: ["trade"],
   askAnotherBank: ["trade"],
-  nameSupplier: ["trade"],
+  nameSupplier: ["trade",  "broker"],
   withdrawOrderChange: ["trade",  "broker"],
   answerWaiver: ["trade"],
   confirmPriceChange: ["trade"],

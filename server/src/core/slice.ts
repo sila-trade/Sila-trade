@@ -277,7 +277,12 @@ export class Slice {
       const ms = await this.rows("mandates", "importer = any($1) or broker = any($1)", [need.mandatesOf]);
       await this.orgs(ms.flatMap((m) => { const d = m.data as { importer?: string; broker?: string }; return [d.importer ?? "", d.broker ?? ""]; }));
     }
-    if (need.mandates?.length) await this.rows("mandates", "id = any($1)", [need.mandates]);
+    // (an appointment by its id, with its two companies: what is said of it names them; walk-commands, assignClient's audit
+    // read "Assigned — to" with the client not loaded)
+    if (need.mandates?.length) {
+      const ms = await this.rows("mandates", "id = any($1)", [need.mandates]);
+      await this.orgs(ms.flatMap((m) => { const d = m.data as { importer?: string; broker?: string }; return [d.importer ?? "", d.broker ?? ""]; }));
+    }
     if (need.papersOf?.length) await this.rows("papers", "org = any($1)", [need.papersOf]);
     if (need.regChanges?.length) await this.rows("regChanges", "id = any($1)", [need.regChanges]);
     if (need.charges?.length) await this.rows("charges", "id = any($1)", [need.charges]);
