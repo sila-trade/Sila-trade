@@ -34,4 +34,16 @@ describe("the sign-in's own pages", () => {
     expect(src).toMatch(/\[isEmail\(v\) && same, UI\.nothingChanged, "said"\]/);
     expect(src).toMatch(/<label htmlFor="new-email"/);
   });
+  it("the test platform's sign-in says why the last try failed and offers a forgotten password (audit t1-23)", () => {
+    const src = readFileSync(new URL("../../web/src/components/live/auth.tsx", import.meta.url), "utf8");
+    expect(src).toMatch(/<SandboxSignIn error=\{error \?\? undefined\} \/>/);
+    const sandbox = src.slice(src.indexOf("function SandboxSignIn"));
+    expect(sandbox.slice(0, sandbox.indexOf("\n}\n"))).toMatch(/href="\/forgot-password\/"/);
+  });
+  it("every page that sets a password says the one rule, with the count so far (audit t1-36)", () => {
+    for (const page of ["register", "accept", "reset-password"]) {
+      const src = readFileSync(new URL(`../../web/src/app/${page}/page.tsx`, import.meta.url), "utf8");
+      expect(src, page).toMatch(/<PasswordRule value=\{pw(\.a)?\} \/>/);
+    }
+  });
 });

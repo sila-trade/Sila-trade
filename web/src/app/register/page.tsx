@@ -11,7 +11,7 @@ import { Logo } from "@/components/logo";
 import { btn, Card, cx, field, label, Btn } from "@/components/ui";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
-import { Done, PasswordField, Problem, problemText } from "@/components/live/auth";
+import { Done, PasswordField, PasswordRule, Problem, problemText } from "@/components/live/auth";
 import type { Bi } from "@/lib/i18n";
 import { TermsLine, WithRefs } from "@/components/sila/bits";
 import { appointedYouWords, confirmLinkSentWords, invitedBrokerageWords, invitedToAppointWords, invitedYouAsBrokerWords, passwordForWords, passwordShortWords } from "@/lib/sila/org-words";
@@ -191,7 +191,7 @@ function Inner() {
               <h2 className="text-[16px] font-semibold">{say(A_REGISTER_UI.yourPassword)}</h2>
               <p className="mt-1 text-[13px] text-muted">{say(passwordForWords(f.personEmail))}</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <div><label htmlFor="r-pw" className={label}>{say(A_REGISTER_UI.password)}</label><PasswordField id="r-pw" auto="new-password" value={pw.a} onChange={(v) => setPw((x) => ({ ...x, a: v }))} /></div>
+                <div><label htmlFor="r-pw" className={label}>{say(A_REGISTER_UI.password)}</label><PasswordField id="r-pw" auto="new-password" value={pw.a} onChange={(v) => setPw((x) => ({ ...x, a: v }))} /><PasswordRule value={pw.a} /></div>
                 <div><label htmlFor="r-pw2" className={label}>{say(A_REGISTER_UI.again)}</label><PasswordField id="r-pw2" auto="new-password" value={pw.b} onChange={(v) => setPw((x) => ({ ...x, b: v }))} /></div>
               </div>
             </section>}

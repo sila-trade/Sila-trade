@@ -17,6 +17,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 // registering
 /** The password still too short, as typed. */
+/** The password rule with the count so far, once 1 to 11 characters are typed (audit t1-36). */
+export const passwordRuleWords = (n: number): Bi => renderBi(msg("password.rule", { n: { n: n > 0 && n < 12 ? n : 0 } }));
 export const passwordShortWords = (n: number): Bi => fragment(msg("orgWords.top.1", { n: { n: n } }));
 /** A broker invited an importer, to be appointed by it. */
 export const invitedToAppointWords = (broker: Bi): Bi => fragment(msg("orgWords.top.2", { broker: { text: broker } }));

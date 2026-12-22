@@ -10,7 +10,7 @@ import type { Bi } from "@/lib/i18n";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label, tap } from "@/components/ui";
-import { domainOnlyWords, weakPasswordWords } from "@/lib/sila/org-words";
+import { domainOnlyWords, passwordRuleWords, weakPasswordWords } from "@/lib/sila/org-words";
 import { A_AUTH_UI, A_REGISTER_UI, PASSWORD_RULE_AR } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
 
@@ -81,6 +81,12 @@ export function Done({ title, children }: { title: string; children?: React.Reac
   );
 }
 
+/** The password rule, one for every page that sets a password, with the count so far (audit t1-36). */
+export function PasswordRule({ value }: { value: string }) {
+  const say = useSay();
+  return <p className="mt-1 text-[12px] text-muted" aria-live="polite">{say(passwordRuleWords(value.length))}</p>;
+}
+
 export function PasswordField({ id, name, auto, value, onChange }: { id: string; name?: string; auto: "current-password" | "new-password"; value?: string; onChange?: (v: string) => void }) {
   const [show, setShow] = useState(false);
   const say = useSay();
@@ -134,7 +140,8 @@ export function LiveLoginForm() {
   }, [s, error, deleted, lang, sandbox]);
 
   if (mounted && deleted) return <Done title={say(A_AUTH_UI.yourAccountIsDeleted)}>{say(A_AUTH_UI.yourSignInAndE)}</Done>;
-  if (mounted && sandbox && s === null) return <SandboxSignIn />;
+  // (the test platform's own sign-in says why the last try failed, as the usual page does: audit t1-23, t3-11)
+  if (mounted && sandbox && s === null) return <SandboxSignIn error={error ?? undefined} />;
   if (!mounted || !error) return <p className="flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{say(A_AUTH_UI.openingTheSignIn)}</p>;
   return (
     <div className="w-full space-y-4">
@@ -155,13 +162,13 @@ export function LiveLoginForm() {
 }
 
 /** The test platform's own sign-in: everyone's own e-mail and password, checked without Keycloak running. */
-function SandboxSignIn() {
+function SandboxSignIn({ error }: { error?: string }) {
   const tx = useTx(), say = useSay();
   const { lang } = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(() => (error ? signInProblem(error, tx) : null));
   return (
     <form className="w-full space-y-4" onSubmit={async (e) => {
       e.preventDefault();
@@ -187,6 +194,7 @@ function SandboxSignIn() {
         {busy && <Loader2 className="size-4 animate-spin" />}{say(UI.signIn)}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
       </button>
       <a href={signInUrl({ lang })} className={cx(tap, "text-[12.5px] font-medium text-accent-text w-full")}>{say(A_AUTH_UI.signInOnTheUsualPage)}</a>
+      <Link href="/forgot-password/" className={cx(tap, "text-[12.5px] font-medium text-accent-text w-full")}>{say(A_AUTH_UI.forgotYourPassword)}</Link>
     </form>
   );
 }

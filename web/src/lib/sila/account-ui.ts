@@ -157,7 +157,7 @@ export const A_FORGOT_PASSWORD_UI = {
 export const A_RESET_PASSWORD_UI = {
   askForANewLink: b("Ask for a new link", "اطلبوا رابطاً جديداً"),
   again: b("Again", "مرة أخرى"),
-  atLeast12CharactersEvery: b("At least 12 characters. Every other session is signed out.", "12 حرفاً على الأقل. تُنهى كل الجلسات الأخرى."),
+  everyOtherSessionIsSignedOut: b("Every other session is signed out.", "تُنهى كل الجلسات الأخرى."),
   newPassword: b("New password", "كلمة المرور الجديدة"),
   passwordChanged: b("Password changed", "تغيّرت كلمة المرور"),
   saveThePassword: b("Save the password", "احفظوا كلمة المرور"),

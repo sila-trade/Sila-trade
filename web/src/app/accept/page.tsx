@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
 import { withLang } from "@/lib/live/session";
-import { AuthPage, PasswordField, Problem, problemText, useTx, useSay } from "@/components/live/auth";
+import { AuthPage, PasswordField, PasswordRule, Problem, problemText, useTx, useSay } from "@/components/live/auth";
 import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, label, tap } from "@/components/ui";
@@ -26,6 +26,7 @@ function Inner() {
   const [problemSet, setProblem] = useState<string | null>(null);
   const problem = problemSet ?? (!token ? say(LIVE_UI.linkIncomplete) : null);
   const [pending, setPending] = useState(false);
+  const [pw, setPw] = useState("");
   // the invitation is read once: asked again after it was accepted, it is gone
   const asked = useRef("");
   useEffect(() => {
@@ -55,7 +56,7 @@ function Inner() {
           {!invite.existing && <>
             {/* the account's username, for a browser's password manager to save with the new password */}
             <input type="email" name="username" autoComplete="username" value={invite.email} readOnly hidden />
-            <div><label htmlFor="password" className={label}>{say(A_ACCEPT_UI.password)}</label><PasswordField id="password" auto="new-password" /></div>
+            <div><label htmlFor="password" className={label}>{say(A_ACCEPT_UI.password)}</label><PasswordField id="password" auto="new-password" value={pw} onChange={setPw} /><PasswordRule value={pw} /></div>
             <div><label htmlFor="again" className={label}>{say(A_ACCEPT_UI.again)}</label><PasswordField id="again" auto="new-password" /></div>
           </>}
           <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{say(A_ACCEPT_UI.accept)}</button>
