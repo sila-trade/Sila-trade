@@ -83,7 +83,8 @@ describe("Kuwait days", () => {
       person: { name: "Hamad Al-Salem", role: "Licensed broker", email: "hamad@salmiya.example" } });
     addPaper(st, { org, person }, "CR", { name: "cr.pdf", size: 40_000, sha256: "c".repeat(64) }, { number: "CR 660101", validUntil: picked("2026-10-09") });
     const cr = (now: number) => reviewOf(st, st.verifications.find((v) => v.org === org && !v.person)!, new Date(now).toISOString()).find((c) => c.key === "cr")!;
-    expect(cr(kw("2026-10-09", "23:30")).state).toBe("manual");
+    // (in date on its last day, weighed as running out, medium, never as expired; audit t1-25)
+    expect(cr(kw("2026-10-09", "23:30"))).toMatchObject({ state: "issue", severity: "medium" });
     // 00:30 on the 10th in Kuwait: still the 9th in UTC, already the day after in Kuwait
     expect(cr(kw("2026-10-10", "00:30"))).toMatchObject({ state: "issue", severity: "high" });
   });
