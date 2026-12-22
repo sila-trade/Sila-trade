@@ -299,6 +299,7 @@ export const T_AUTOFILL_UI = {
 } as const;
 
 export const T_PAPER_UPLOAD_UI = {
+  useThePaperSNumber: b("Use the paper's number", "اعتمدوا الرقم المطبوع في الوثيقة"),
   aCarrierWithoutItsOwn: b("A carrier without its own ships (SCAC)", "ناقل لا يملك سفناً (رمز SCAC)"),
   aShippingLineSmdgCode: b("A shipping line (SMDG code)", "خط ملاحي (رمز SMDG)"),
   anAirlineIataCode: b("An airline (IATA code)", "شركة طيران (رمز IATA)"),

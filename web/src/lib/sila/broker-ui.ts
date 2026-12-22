@@ -103,6 +103,7 @@ export const GOODS_UI = {
   n0GccOrigin: b("0% · GCC origin", "0% · منشأ خليجي"),
   noExchangeRateForOne: b("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير."),
   noneOnTheFile: b("none on the file", "لا يوجد في الملف"),
+  insuranceNotKnown: b("not known yet: say on the checklist whether the goods are insured", "غير معروف بعد: اذكروا في القائمة هل البضاعة مؤمّنة"),
   notALineInKuwait: b("not a line in Kuwait's tariff", "ليس بنداً في التعرفة الكويتية"),
   // (whose release the goods need, said as a rule of the line, never as a release done)
   releasedBy: b("Release by", "تُفرج عنه"),

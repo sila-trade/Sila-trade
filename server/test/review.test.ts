@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { addPaper, joined, registerCompany as register, screened } from "@core/actions";
+import { addPaper, joined, registerCompany as register, screened, takePaperNumber } from "@core/actions";
 import { resetEnv } from "@core/env";
 import { paperNumberDiffers, registrationNumberOk, reviewOf, reviewSummary } from "@core/review";
 import { readFileSync } from "node:fs";
@@ -87,6 +87,22 @@ describe("Sila's review of a brokerage's registration", () => {
     expect(paperNumberDiffers(o, "KCCI", "123")).toBeUndefined();
     // the paper dialog reads the same fact before the paper is added
     expect(readFileSync(new URL("../../web/src/components/sila/paper-upload.tsx", import.meta.url), "utf8")).toMatch(/paperNumberDiffers\(me\.org, type, entered\.number\)/);
+  });
+
+  it("takes the paper's number as the one registered with one press, until Sila verifies the company (the owner's decision 9; final audit FC-01)", () => {
+    const s = scenarioState("demo");
+    const { org, person } = registerCompany(s, null, { ...brokerage, name: "Jahra Clearing", cr: "CR 771099", email: "office@jahra.example", licence: "CB-2026-799", person: { ...brokerage.person, email: "yousef@jahra.example" } });
+    const a = { org, person };
+    expect(paperNumberDiffers(s.orgs[org], "CR", "771090")).toBe("771099");
+    takePaperNumber(s, a, "CR", "س.ت ٧٧١٠٩٠");
+    expect(s.orgs[org].ids.cr).toBe("771090");
+    expect(paperNumberDiffers(s.orgs[org], "CR", "771090")).toBeUndefined();
+    takePaperNumber(s, a, "CBL", "CB-2026-790");
+    expect(s.orgs[org].ids.brokerLicence).toBe("CB-2026-790");
+    expect(() => takePaperNumber(s, a, "CR", "N/A")).toThrow(expect.objectContaining({ code: "bad_number" }));
+    // verified, the number is locked: Sila's team changes it
+    s.orgs[org].verified = "verified";
+    expect(() => takePaperNumber(s, a, "CR", "771091")).toThrow(expect.objectContaining({ code: "number_locked" }));
   });
 
   it("takes as a registration number only what can be one: three letters or digits at least, one a digit", () => {

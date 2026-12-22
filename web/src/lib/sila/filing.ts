@@ -228,7 +228,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
   };
   const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${fmtAmount(p.amount ?? 0, p.currency ?? "", lang)}`, from: p.doc }
     : { v: p.state === "included" ? inLang(tx, msg("filing.sheetRows.1", { rule: { code: `${v.rule}` } })) : p.state === "owed" ? inLang(tx, msg("engine.originWaitWords.2", { c: { list: [{ docType: p === v.insurance ? "INSCERT" : "FREIGHT" }] } }), { s })
-      : p.declined ? inLang(tx, msg("filing.notInsured")) : p.doc ? inLang(tx, msg("filing.x2")) : inLang(tx, msg("filing.x3")), from: p.doc };
+      : p.declined ? inLang(tx, msg("filing.notInsured")) : p.unanswered ? inLang(tx, msg("filing.insuranceUnanswered")) : p.doc ? inLang(tx, msg("filing.x2")) : inLang(tx, msg("filing.x3")), from: p.doc };
   const means = s.mode === "sea" ? dottedIn([tr?.vessel, tr?.voyage], lang)
     : s.mode === "air" ? tr?.flight ?? "" : tr?.plate ?? "";
   const place = (p?: Bi, code?: string) => (p ? `${L(p)}${code ? ` (${code})` : ""}` : code ?? "—");

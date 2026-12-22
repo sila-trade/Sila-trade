@@ -171,7 +171,7 @@ export type DdKey = (typeof DD_KEYS)[number];
  * issued (`made`); a file another company gave Sila first (`copied`); a registry extract issued more than six months
  * ago (`old`). (A paper's number and expiry against the registration are review.ts's.)
  */
-export type PaperFinding = "made" | "copied" | "old";
+export type PaperFinding = "made" | "copied" | "same" | "old";
 /** One thing a check found, for the reviewer to compare: a name, what it says, and where to see it (papers: which paper, what about it). */
 export type DdItem = { label: string; detail?: string; url?: string; paper?: DocType; /** the paper's number, as given */ number?: string; finding?: PaperFinding; /** the paper it is about, when the party gave several of a kind */ doc?: string };
 export type DdCheck = {

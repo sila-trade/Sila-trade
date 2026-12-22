@@ -11,6 +11,7 @@ export const CHECKLIST_UI = {
   aNewSupplier: b("A new supplier", "مورد جديد"),
   addAnInvoice: b("Add an invoice", "أضيفوا فاتورة"),
   addItToTheList: b("Add it to the list", "أضيفوه إلى القائمة"),
+  notInsured: b("The goods aren't insured", "البضاعة غير مؤمّنة"),
   addItsInvoice: b("Add its invoice", "أضيفوا فاتورته"),
   addMoreOfItsGoods: b("Add more of its goods", "أضيفوا بضاعة أخرى له"),
   alsoShareItWith: b("Also share it with", "شاركوه أيضاً مع"),

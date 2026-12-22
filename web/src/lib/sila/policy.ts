@@ -1,7 +1,7 @@
 import { agencyScope, deskActsFor, forAgency, previewDesk } from "./agency";
 import { isHome } from "./home";
 import { lastDayOf, advancePending, adviceDue, dealRow, ownDeal, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
-import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
+import { DOC_GROUPS, hasAgent, insuranceUnanswered, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
 import { importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, goodsOriginOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
@@ -567,6 +567,9 @@ const gov = (st: St, o: string) => o === CUSTOMS || st.orgs[o]?.kind === "custom
  * other, at any stage while the file is live. Customs and the agencies ask through their own questions.
  */
 // (a supplier that declined the order is out of the deal: it asks no one for anything on the file, manual run E2)
+/** Says the goods aren't insured, where the terms leave the insurance to the buyer and nobody has said: the importer's
+ * side (its broker for it), before the declaration is filed (decision 19; FA-03). */
+export const canDeclineInsurance = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && onImporterSide(s, a.org) && insuranceUnanswered(s) && !filedInCustoms(s);
 export const canAskDocument = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && fileParties(s).includes(a.org) && !gov(st, a.org) && !declinedOrder(s, a);
 /** The companies on the file `a` may ask for a document: every other one, customs and the agencies aside. */
 /**
@@ -1298,14 +1301,23 @@ export const canCloseJoinLink = (st: St, a: Actor, link: string) => {
   const l = st.orgs[a.org]?.joins?.links.find((x) => x.id === link);
   return !!l && !l.off && kind(st, a) === "customs" && (l.by === a.person || customsHead(st, a));
 };
+/** The post an ask from a join link is for: the post of the colleague who made the link (none: customs as a whole). */
+export const askPost = (st: St, org: string, x: Pick<JoinAsk, "link">): string | undefined =>
+  st.people[st.orgs[org]?.joins?.links.find((l) => l.id === x.link)?.by ?? ""]?.post;
+/** A head decides the asks for its post, and a head at no post every ask (the simulation, SIM-S3-002: a Shuwaikh
+ * officer's link asked every post's head, the airport's included). */
+const headOfAsk = (st: St, a: Actor, x: Pick<JoinAsk, "link">) => {
+  const post = askPost(st, a.org, x), mine = person(st, a)?.post;
+  return customsHead(st, a) && (!post || !mine || post === mine);
+};
 /** A head at customs approves or refuses an ask, once. */
 export const canDecideJoin = (st: St, a: Actor, ask: string) => {
   const x = st.orgs[a.org]?.joins?.asks.find((y) => y.id === ask);
-  return !!x && !x.decided && customsHead(st, a);
+  return !!x && !x.decided && headOfAsk(st, a, x);
 };
-/** The asks waiting for a head. */
+/** The asks waiting for a head: those for its post. */
 export const joinAsksFor = (st: St, a: Actor): JoinAsk[] =>
-  customsHead(st, a) ? (st.orgs[a.org]?.joins?.asks ?? []).filter((x) => !x.decided) : [];
+  customsHead(st, a) ? (st.orgs[a.org]?.joins?.asks ?? []).filter((x) => !x.decided && headOfAsk(st, a, x)) : [];
 /**
  * A company working from links asks for its own account from one: a supplier, a forwarder, a shipping line or agent. A
  * bank gets in touch with Sila instead: Sila's team onboards it and opens its account (addPersonAt).
@@ -1376,6 +1388,9 @@ export const registersPapers = (o?: Pick<State["orgs"][string], "kind" | "profil
  * A Kuwaiti importer or a brokerage registered on Sila acts on shipments only once Sila has verified it: until then it
  * finishes registering (its papers, its team, its own details) and nothing else.
  */
+/** Takes the number its paper prints as the one it registered (the owner's decision 9): one who keeps its papers, until
+ * Sila has verified the company; after, the number is Sila's team's to change (final audit FC-01). */
+export const usesPaperNumber = (st: St, a: Actor) => canKeepPapers(st, a) && awaitsVerification(st, a.org);
 export const awaitsVerification = (st: Pick<State, "orgs">, org: string) => registersPapers(st.orgs[org]) && st.orgs[org].verified !== "verified";
 /**
  * The companies whose papers make their verification: those that register with them, and a carrier, ship agent,

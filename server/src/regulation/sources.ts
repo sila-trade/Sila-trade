@@ -38,7 +38,8 @@ const BASE: Source[] = [
     title: { en: "Customs circulars and instructions", ar: "التعاميم والتعليمات الجمركية" },
     url: "https://www.customs.gov.kw/CustomAnnouncement",
     rules: ["M-DO", "M-AWB", "M-CMR"],
-    kuwaitOnly: true,
+    // (read wherever Sila runs: customs' list answered from abroad on 21 December 2026; a refusal is an error shown with
+    // its day and tried again, never a source left unread; final audit FA-06)
     // the table of circulars: its column headings end with the number; the page's side links follow it
     from: /^موضوع المستند الجمركي · النوع · التاريخ · الرقم$/,
     until: /^النظام الجمركي$/,

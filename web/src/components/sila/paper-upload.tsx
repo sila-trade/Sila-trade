@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { FileUp, Sparkles } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, field, label as labelCls, Modal, Select, Btn } from "../ui";
+import { btn, cx, field, label as labelCls, Modal, Select, Btn } from "../ui";
 import { useSay, useTx } from "./bits";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryOut, entryProblem } from "./entry";
@@ -15,12 +15,13 @@ import { DOC } from "@/lib/sila/catalog";
 import { NAMES_SIGNERS, paperBasis, PAPER_ISSUER, paperIssuer, validBic, validCarrierCode, validLei } from "@/lib/sila/parties";
 import { Cites } from "./law";
 import type { Me } from "@/lib/sila/me";
-import { addPaper, renewPaper } from "@/lib/sila/store";
+import { addPaper, renewPaper, takePaperNumber } from "@/lib/sila/store";
 import type { CarrierProvider, DocType } from "@/lib/sila/types";
 import { newPaperWords, pagesWords } from "@/lib/sila/upload-words";
 import { paperReplacesWords } from "@/lib/sila/account-words";
 import { paperNumberDiffersWords } from "@/lib/sila/org-words";
 import { paperNumberDiffers } from "@/lib/sila/review";
+import { usesPaperNumber } from "@/lib/sila/policy";
 import { T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
@@ -84,7 +85,9 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
             if (type === "BANKLIC" && bic && !ids.bic.trim()) setIds((x) => ({ ...x, bic }));
             setEntered(e);
           }} st={st} parties={[]} />
-          {differs && <p role="status" className="mt-2 text-[12.5px] text-warn">{say(paperNumberDiffersWords(entered.number!, differs))}</p>}</div>
+          {differs && <div role="status" className="mt-2 text-[12.5px] text-warn"><p>{say(paperNumberDiffersWords(entered.number!, differs))}</p>
+            {/* (the owner's decision 9: one press takes the paper's number, before Sila verifies the company; FC-01) */}
+            {usesPaperNumber(me.st, me.actor) && (type === "CR" || type === "IL" || type === "CBL") && <button onClick={() => takePaperNumber(me.actor, type, entered.number!)} className={cx(btn.secondary, "mt-1.5 px-3 py-1.5")}>{say(T_PAPER_UPLOAD_UI.useThePaperSNumber)}</button>}</div>}</div>
         ) : file ? (
           <div className="mt-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]"><span className="font-medium">{file.name}</span><span className="block text-[12px] text-muted">{say(T_PAPER_UPLOAD_UI.readyToSign)}</span></div>
         ) : (

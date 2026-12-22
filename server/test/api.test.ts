@@ -904,7 +904,7 @@ describe("asking to join customs from a head's link", () => {
     expect(asks[0]).toMatchObject({ name: "Yousef Al-Hajri", lang: "en" });
     expect(asks[0].post).toBeUndefined();
 
-    // approved: invited as an officer, in the language it asked in, and signs in at no post
+    // approved: invited as an officer, in the language it asked in, and signs in at the post of the head whose link it was
     expect((await head.cmd("decideJoin", [asks[0].id, true])).json().changed).toBe(true);
     expect((await pool.query("select payload->>'lang' as l from outbox where kind = 'account' and lower(ref) = $1 and payload->>'template' = 'invite' order by id desc limit 1", ["y.alhajri@customs.example.com"])).rows[0].l).toBe("en");
     const yousef = new Browser();
@@ -912,7 +912,7 @@ describe("asking to join customs from a head's link", () => {
     expect((await yousef.login("y.alhajri@customs.example.com", "joined-officer-password-2026")).ok).toBe(true);
     const mine = (await yousef.call("GET", "/api/state")).json();
     expect(mine.viewer.ws).toBe("customs");
-    expect(mine.viewer.post ?? undefined).toBeUndefined();
+    expect(mine.viewer.post).toBe("shuwaikh");
     expect(mine.state.people[mine.me.person].admin).toBeFalsy();
     expect(mine.state.orgs.kgac.joins.asks).toEqual([]);
 

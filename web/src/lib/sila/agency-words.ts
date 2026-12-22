@@ -8,6 +8,7 @@ import { releaseOf as customsRelease } from "./declared";
 import { agencyDecides, outcomeBlockers } from "./procedure";
 import type { AgencyPath, AgencySample, AgencySide, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 import { catalogued } from "./catalogued";
+import { docIn } from "./rows";
 
 // What the agency's desk says (components/sila/agency.tsx): where a file stands for the agency, what is wrong with its
 // documents and what it asks for, its plan and its outcome, as functions of the file and of the agency reading it (the
@@ -50,6 +51,11 @@ export function byDocument(checks: AgencyCheck[]): About[] {
 export const askedFor = (s: Pick<Shipment, "customs" | "checklist">, org: string, doc?: DocType) =>
   s.customs.questions.find((q) => q.org === org && q.type === doc && s.checklist.some((i) => i.question === q.id && isOpen(i)));
 /** The worst a document's checks found. */
+/** The documents the checks wait for that aren't on the file yet. A check waiting on another fact (a certificate in,
+ * the shipping date not known yet) waits for that fact, never for its document (the simulation, SIM-S3-014: PAAF read
+ * "Not sent yet: phytosanitary certificate" with the certificate on the file). */
+export const stillToComeOf = (s: Pick<Shipment, "checklist">, groups: About[]) =>
+  groups.filter((g) => worst(g) === "pending" && !!g.doc && !s.checklist.some((i) => i.type === g.doc && docIn(i)));
 export const worst = (a: About) => (a.checks.some((c) => c.state === "fail") ? "fail" : a.checks.some((c) => c.state === "warn") ? "warn" : a.checks.some((c) => c.state === "pending") ? "pending" : "pass");
 
 /** What the agency asks for a document it found wrong: what it found, and a replacement (a certificate, from whoever
@@ -68,9 +74,9 @@ export const askAgainWords = (docs: DocType[]): Bi => docs.length === 1
 /** The problems on a file's documents, on the agency's list. */
 export const docProblemsWords = (n: number): Bi => countOf("docProblem", n);
 /** Where the documents stand, on the documents card: the problems, what is still to come, or all in order. */
-export const docsStandWords = (sum: { fail: number; pending: number }, checked: boolean): Bi | undefined => sum.fail ? countOf("problem", sum.fail)
-  : sum.pending ? waitingForWords(sum.pending)
-  : checked ? catalogued("agencyWords.t2") : undefined;
+export const docsStandWords = (sum: { fail: number; pending: number }, coming: number, checked: boolean): Bi | undefined => sum.fail ? countOf("problem", sum.fail)
+  : coming ? waitingForWords(coming)
+  : checked && !sum.pending ? catalogued("agencyWords.t2") : undefined;
 const waitingForWords = (n: number): Bi => renderBi(msg("lead.planOf.453", { anOriginal: counted("document", n, "of") }));
 /** Every check Sila ran on the documents, on demand. */
 export const checkedCountWords = (n: number): Bi => renderBi(msg("agency.checkedCountWords.1", { n: { n: n } }));
@@ -122,7 +128,8 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
     // a body without its own scheme here has no plan step: it decides in its own system
     const plans = (agencyScope(org)?.paths.length ?? 0) > 0;
     if (plans && !side?.plan) return hasArrived(s, now) ? catalogued("agencyWords.t4") : s.eta ? renderBi(msg("agency.agencyStatusWords.4", { eta: { date: s.eta } })) : catalogued("agencyWords.t5");
-    if (!side?.checked) return sum.pending ? waitingForWords(sum.pending) : catalogued("agencyWords.t6");
+    const coming = stillToComeOf(s, byDocument(checks)).length;
+    if (!side?.checked) return coming ? waitingForWords(coming) : catalogued("agencyWords.t6");
   }
   if (s.eta && hasArrived(s, now)) {
     return renderBi(msg("agency.agencyStatusWords.5", { eta: { date: s.eta }, has: { key: side?.booked ? "yes" : "no" }, kind: { text: side?.booked ? BOOKING[side.booked.kind] : NO_NAME }, on: { date: side?.booked?.on } }));

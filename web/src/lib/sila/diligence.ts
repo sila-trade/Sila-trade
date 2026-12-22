@@ -3,7 +3,7 @@ import type { Bi } from "../i18n";
 import { HOME as HOME_SITE } from "./home";
 import { COUNTRY, DOC } from "./catalog";
 import { alertsOf, usListsSaid, usListsOnly } from "./kyb";
-import { DD_KEYS, type DdCheck, type DdKey, type Org, type PaperFinding } from "./types";
+import { DD_KEYS, type DdCheck, type DdKey, type Org, type PaperFinding, type DocType } from "./types";
 import { catalogued } from "./catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -42,6 +42,7 @@ export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?
       const n = { msg: named(i), opens: true as const };
       if (i.finding === "made") return fragment(msg("diligence.findingOf.1", { n }));
       if (i.finding === "copied") return fragment(msg("diligence.findingOf.2", { n }));
+      if (i.finding === "same" && i.detail && i.detail in DOC) return fragment(msg("diligence.findingOf.same", { n, other: { docType: i.detail as DocType } }));
       if (i.finding === "old") return fragment(msg("diligence.findingOf.3", { n, detail: { code: `${i.detail ?? ""}` } }));
       return fragment(msg("diligence.findingOf.4", { n, detail: { code: i.detail ? `${i.detail}` : "" } }));
     };
@@ -238,18 +239,23 @@ export type DdLevel = "simplified" | "standard" | "enhanced";
 export type Factor = { risk: "medium" | "high"; on: DdKey | "lists" | "country" | "bank"; text: Bi };
 
 /** What the papers check found, as fixed rules: a file Sila made, or another company's, is no paper of the company's. */
-const PAPER_FINDING: Record<PaperFinding, { fail: boolean }> = { made: { fail: true }, copied: { fail: true }, old: { fail: false } };
+const PAPER_FINDING: Record<PaperFinding, { fail: boolean }> = { made: { fail: true }, copied: { fail: true }, same: { fail: true }, old: { fail: false } };
+/** A paper that isn't the company's own file for what it was given as: one Sila made, another company's, or the file it
+ * gave as another of its papers (the simulation, SIM-S3-004: a commercial registration given as the broker's licence too). */
+export const notOwnPaper = (f?: PaperFinding) => f === "made" || f === "copied" || f === "same";
 export function paperText(paper: keyof typeof DOC, finding: PaperFinding, detail = ""): Bi {
   // read by the company itself, its buyers and Sila's reviewer alike: about the paper given, not "its"
   const bare = (x: string) => x.replace(/\s*\([^)]*\)/g, "");
   const n = DOC[paper]?.name ? b(bare(DOC[paper].name.en), bare(DOC[paper].name.ar)) : b(paper, paper);
   switch (finding) {
+    case "same": return renderBi(msg("diligence.paperSame", { doc: { name: n }, other: { docType: (detail in DOC ? detail : paper) as DocType } }));
     case "made": case "copied": case "old": return renderBi(msg("diligence.paper", { doc: { name: n }, finding: { key: finding }, detail: { code: detail } }));
   }
 }
 /** The same, on the paper's own line (the registration review names the paper beside it). */
-export function paperNote(finding: PaperFinding): Bi {
+export function paperNote(finding: PaperFinding, detail?: string): Bi {
   switch (finding) {
+    case "same": return renderBi(msg("diligence.noteSame", { other: { docType: (detail && detail in DOC ? detail : "CR") as DocType } }));
     case "made": return catalogued("diligence.t8");
     case "copied": return catalogued("diligence.t9");
     case "old": return catalogued("diligence.t10");

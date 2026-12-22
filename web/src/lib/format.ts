@@ -137,10 +137,11 @@ export const validYearsFrom = (tested: string, years: number, on: string | numbe
   const until = new Date(Date.UTC(y + years, m - 1, d)).getUTCMonth() === m - 1 ? `${y + years}-${t.slice(5)}` : `${y + years}-02-28`;
   return kwDay(on) <= until;
 };
-/** Whether Kuwait's banks and offices are closed on the day: the weekend, or an official holiday (home.ts HOLIDAYS). */
-export const closedOn = (t: string | number) => {
+/** Whether Kuwait's banks and offices are closed on the day: the weekend, or an official holiday (home.ts HOLIDAYS).
+ * `offices`: the government's working days, without the days only the banks have announced. */
+export const closedOn = (t: string | number, offices = false) => {
   const day = kwDay(t);
-  return HOME.weekend.includes(new Date(`${day}T12:00:00Z`).getUTCDay()) || HOLIDAYS.some((h) => h.day === day);
+  return HOME.weekend.includes(new Date(`${day}T12:00:00Z`).getUTCDay()) || HOLIDAYS.some((h) => h.day === day && !(offices && h.banks));
 };
 /** A day picked in a date field (YYYY-MM-DD), as the moment it starts in Kuwait: dates on Sila are Kuwait's. */
 export const kwStart = (day: string) => homeAt(day);

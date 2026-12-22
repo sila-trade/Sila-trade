@@ -226,6 +226,8 @@ export const TYPED = {
   answerQuestion: spec(t(id, id, bi), onFile),
   passOn: spec(t(id, z.array(id).min(1).max(30)), onFile),
   askOptional: spec(t(id, id), onFile),
+  declineInsurance: spec(t(id), onFile),
+  takePaperNumber: spec(t(z.enum(["CR", "IL", "CBL"]), text(40)), () => ({})),
   replyQuestion: spec(t(id, id, bi, id.optional()), onFile),
   confirmCodes: spec(t(id), onFile),
 
@@ -513,7 +515,7 @@ export const TYPED = {
       key: z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), state: z.enum(["clear", "found", "none", "failed"]), at: iso,
       source: bi, note: bi,
       items: z.array(z.object({ label: text(300), detail: text(500).optional(), url: z.string().url().max(500).optional(), paper: docType.optional(), number: text(100).optional(),
-        finding: z.enum(["made", "copied", "old"]).optional() }).strict()).max(30).optional(),
+        finding: z.enum(["made", "copied", "same", "old"]).optional() }).strict()).max(30).optional(),
       lei: text(20).optional(), entity: text(40).optional(), registration: text(40).optional(), registeredAs: text(80).optional(),
       countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(20).optional(), freeMail: z.boolean().optional(), ageDays: z.number().int().min(0).max(100_000).optional(),
       reserved: z.boolean().optional(), exists: z.boolean().optional(), throwaway: text(120).optional(), read: z.array(id).max(30).optional(),

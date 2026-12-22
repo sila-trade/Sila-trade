@@ -2,17 +2,17 @@
 import { useState } from "react";
 import { ArrowRightLeft, BellRing, ChevronDown, Eye, FilePlus, FileUp, Handshake, MessageSquareText, Plus, RotateCcw, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { askedAgain, DOC } from "@/lib/sila/catalog";
+import { askedAgain, BUYER_INSURANCE, DOC } from "@/lib/sila/catalog";
 import { importerSeat, dueOf, exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote, UNNAMED_AGENT, agentRoleOf, issuerOf, owedBy, senderOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { addInvoice, answerBrokerAsk, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, shareAsk, withdrawAsk } from "@/lib/sila/store";
+import { addInvoice, answerBrokerAsk, askDocument, askOptional, chooseSender, declineInsurance, correctDetails, dropInvoice, passOn, recordExemption, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
 import { creditNote } from "@/lib/sila/doc-words";
 import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
 import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly } from "@/lib/sila/engine";
-import { askableOf, askRefusal, bankCredit, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canCorrect, canWithdrawAsk, senderChoosable, sendersOf, shareTargets } from "@/lib/sila/policy";
+import { askableOf, askRefusal, bankCredit, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canDeclineInsurance, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canCorrect, canWithdrawAsk, senderChoosable, sendersOf, shareTargets } from "@/lib/sila/policy";
 import { hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -160,9 +160,13 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
                   <div className="text-[13.5px] font-semibold text-fg">{L(r.label ?? DOC[r.type].name)}</div>
                   <p className="mt-0.5 text-[12.5px] text-muted">{L(r.optional!)}</p>
                 </div>
-                <button onClick={() => askOptional(me.actor, s.id, r.id)} className={cx(btn.secondary, "max-w-full px-3 py-1.5 text-start")}>
-                  {ask ? say(ask) : say(CHECKLIST_UI.addItToTheList)}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={() => askOptional(me.actor, s.id, r.id)} className={cx(btn.secondary, "max-w-full px-3 py-1.5 text-start")}>
+                    {ask ? say(ask) : say(CHECKLIST_UI.addItToTheList)}
+                  </button>
+                  {/* (the buyer's own insurance, nobody having said whether it insured: the other answer; FA-03) */}
+                  {r.id === BUYER_INSURANCE && canDeclineInsurance(me.st, s, me.actor) && <button onClick={() => declineInsurance(me.actor, s.id)} className={cx(btn.secondary, "max-w-full px-3 py-1.5 text-start")}>{say(CHECKLIST_UI.notInsured)}</button>}
+                </div>
               </li>
             );
           })}</ul>

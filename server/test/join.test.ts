@@ -10,7 +10,8 @@ import { installServerEnv } from "../src/core/env";
 
 // People asking to join customs from a colleague's link (the owner, 1 November): anyone at customs makes a link (some
 // days, one domain if they like), whoever opens it asks with their address confirmed, and only a head approves (the
-// person then invited as an officer, under the title they gave, at no post: they may work at headquarters) or refuses.
+// person then invited as an officer, under the title they gave, at the post of who made the link) or refuses. Only the
+// heads of that post hear of an ask and decide it (the simulation, SIM-S3-002: every post's head heard of every ask).
 // Nobody joins from the link alone.
 
 const AT = "2026-11-01T09:00:00.000Z";
@@ -44,31 +45,34 @@ describe("asking to join customs from a head's link", () => {
     expect(joins().links.find((l) => l.id === mine)?.off).toBeTruthy();
   });
 
-  it("an ask from an officer's link waits for any head, who approves it: the person is an officer, at no post, invited", () => {
+  it("an ask from an officer's link waits for the heads of its post, who approve it: the person is an officer there, invited", () => {
     const link = COMMANDS.openJoinLink(st, officer, { domain: "customs.example.com" }) as string;
     // the address must be at the link's domain, and nobody already there
     expect(refusal(() => COMMANDS.askToJoin(st, system, link, { name: "Salem Al-Ajmi", email: "salem@gmail.com" }))).toBe("join_domain_only");
     expect(refusal(() => COMMANDS.askToJoin(st, system, link, { name: "Abdullah", email: "A.Alenezi@customs.example.com" }))).toBe("already_on_team");
     const ask = COMMANDS.askToJoin(st, system, link, { name: "Salem Al-Ajmi", email: "s.alajmi@customs.example.com", title: "Customs inspector, HQ", lang: "ar" }) as string;
     expect(refusal(() => COMMANDS.askToJoin(st, system, link, { name: "Salem", email: "S.ALAJMI@customs.example.com" }))).toBe("join_waiting");
-    // every head hears of it, whatever its post; the officer who sent the link doesn't decide
-    for (const h of ["p-fahad", "p-shuaiba", "p-airport"]) expect(st.notices.some((x) => x.person === h && /Salem Al-Ajmi asks to join customs/.test(x.title.en))).toBe(true);
+    // the head of the post of the officer who sent the link hears of it, no other post's head; the officer doesn't decide
+    for (const h of ["p-fahad", "p-shuaiba", "p-airport"]) expect(st.notices.some((x) => x.person === h && /Salem Al-Ajmi asks to join customs/.test(x.title.en))).toBe(h === "p-fahad");
     expect(st.notices.find((x) => x.person === "p-fahad" && /asks to join/.test(x.title.en))?.body.en).toMatch(/from Abdullah Al-Enezi's link/);
     expect(joinAsksFor(st, head).map((x) => x.id)).toEqual([ask]);
-    expect(joinAsksFor(st, other).map((x) => x.id)).toEqual([ask]);
+    expect(joinAsksFor(st, other)).toEqual([]);
+    expect(canDecideJoin(st, other, ask)).toBe(false);
+    expect(refusal(() => COMMANDS.decideJoin(st, other, ask, true))).toBe("not_head");
     expect(joinAsksFor(st, officer)).toEqual([]);
     expect(canDecideJoin(st, officer, ask)).toBe(false);
     expect(refusal(() => COMMANDS.decideJoin(st, officer, ask, true))).toBe("not_head");
-    const p = COMMANDS.decideJoin(st, other, ask, true) as string;
+    const p = COMMANDS.decideJoin(st, head, ask, true) as string;
     expect(st.people[p]).toMatchObject({ org: "kgac", email: "s.alajmi@customs.example.com", role: { en: "Customs inspector, HQ" } });
-    expect(st.people[p].post).toBeUndefined();
+    expect(st.people[p].post).toBe("shuwaikh");
     expect(st.people[p].admin).toBeUndefined();
     expect(st.people[p].invited).toBeTruthy();
-    expect(joins().asks[0].decided).toMatchObject({ ok: true, by: "p-shuaiba", person: p });
+    expect(joins().asks[0].decided).toMatchObject({ ok: true, by: "p-fahad", person: p });
     // decided once
     expect(refusal(() => COMMANDS.decideJoin(st, head, ask, false))).toBe("not_head");
-    // at no post, any head may remove them; an officer may not
+    // the head of their post removes them; another post's head or an officer may not
     expect(refusal(() => COMMANDS.removeMember(structuredClone(st), officer, p))).toBe("not_admin");
+    expect(refusal(() => COMMANDS.removeMember(structuredClone(st), other, p))).toBe("other_post");
     COMMANDS.removeMember(st, head, p);
     expect(st.people[p].left).toBeTruthy();
   });

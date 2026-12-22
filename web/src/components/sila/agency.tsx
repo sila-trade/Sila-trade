@@ -1,7 +1,7 @@
 "use client";
 import { decisionTone, passTone, riskTone } from "@/lib/sila/tones";
 import { atCustoms } from "@/lib/sila/policy";
-import { agencyNoteWords, agencyViewWords, askAgainText, askAgainWords, askedFor, byDocument, checkedCountWords, decisionRecordWords, docsStandWords, liftedWords, onFileWords, outcomeShort, reportWords, sampleWords, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, type About } from "@/lib/sila/agency-words";
+import { agencyNoteWords, agencyViewWords, askAgainText, askAgainWords, askedFor, byDocument, stillToComeOf, checkedCountWords, decisionRecordWords, docsStandWords, liftedWords, onFileWords, outcomeShort, reportWords, sampleWords, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, type About } from "@/lib/sila/agency-words";
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
@@ -106,7 +106,9 @@ function DocumentCheck({ s, me, checks, ahead, readOnly }: { s: Shipment; me: Me
   const say = useSay(), L = say;
   const groups = byDocument(checks);
   const wrong = groups.filter((g) => worst(g) === "fail" || worst(g) === "warn");
-  const coming = groups.filter((g) => worst(g) === "pending");
+  const coming = stillToComeOf(s, groups);
+  // (in, and a check waiting on another fact: what it waits for, in the check's own words)
+  const waiting = groups.filter((g) => worst(g) === "pending" && !coming.includes(g));
   // the documents in order (the goods themselves only say something when something is wrong with them)
   const fine = groups.filter((g) => worst(g) === "pass" && !!g.doc);
   const asked = (g: About) => askedFor(s, me.org.id, g.doc);
@@ -138,6 +140,7 @@ function DocumentCheck({ s, me, checks, ahead, readOnly }: { s: Shipment; me: Me
         </ul>
       )}
       {coming.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" /><span>{say(AG_SCREEN_UI.notSentYet)}{names(coming)}</span></p>}
+      {waiting.map((g) => <p key={g.key} className="flex items-start gap-2 text-muted"><CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" /><span><span className="text-fg">{L(g.name)}</span>{g.checks.filter((c) => c.state === "pending").map((c) => <span key={c.key}> · <WithRefs text={L(c.detail)} /></span>)}</span></p>)}
       {fine.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /><span>{say(AG_SCREEN_UI.inOrder)}{names(fine)}</span></p>}
       {toAsk.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button onClick={askAll} className={cx(btn.primary, "w-full sm:w-auto")}>{say(askAgainWords(toAsk.map((g) => g.doc!)))}</button>
         <AnswerBy id="agency-by" value={by} onChange={setBy} /></div>}
@@ -417,7 +420,7 @@ export function AgencyDocuments({ s, me }: { s: Shipment; me: Me }) {
   const yours = s.checklist.filter((i) => rowDocId(i) && seesDoc(st, s, me.org.id, rowDocId(i)!)).map((i) => docOn(s, i.type));
   return (
     <Card>
-      <CardHeader title={say(AG_SCREEN_UI.documents)} sub={say(docsStandWords(sum, checks.length > 0)) || undefined} />
+      <CardHeader title={say(AG_SCREEN_UI.documents)} sub={say(docsStandWords(sum, stillToComeOf(s, byDocument(checks)).length, checks.length > 0)) || undefined} />
       <div className="px-5 py-4 text-[13px]">
         {checks.length ? <DocumentCheck s={s} me={me} checks={checks} ahead={false} readOnly />
           : <p className="text-muted">{yours.length ? say(onFileWords(yours)) : say(AG_SCREEN_UI.nothingToCheckOnThe)}</p>}

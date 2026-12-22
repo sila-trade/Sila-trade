@@ -19,8 +19,8 @@ const DAYS = [1, 3, 7, 14, 30];
 /**
  * Anyone at customs invites colleagues (the owner, 1 November): a link to pass on (copied, through the device's share
  * sheet, or e-mailed by Sila), open for some days, from addresses at one domain if they give one. Whoever opens it gives
- * a name and confirms their address; each ask then waits here for a head to approve (Sila invites them to set their
- * sign-in) or refuse. No post is assumed: who joins may work at headquarters. Nobody joins customs from a link alone.
+ * a name and confirms their address; each ask then waits here for a head of the link maker's post to approve (Sila
+ * invites them to set their sign-in, at that post) or refuse. Nobody joins customs from a link alone.
  */
 export function JoinCards({ me }: { me: Me }) {
   const { L, lang } = useT();

@@ -33,12 +33,13 @@ function PartLine({ name, p, rule, kind, rated }: { name: string; p: ValuePart; 
   const what = p.state === "included" ? say(inPriceWords(rule))
     : p.state === "in" ? `${fmtMoney(p.amount ?? 0, p.currency, lang)} · ${L(DOC[p.doc!.type].name)} ${p.doc!.number}`
     : p.state === "owed" ? say(GOODS_UI.waitingForTheFreightInvoice)
+    : p.unanswered ? say(GOODS_UI.insuranceNotKnown)
     : p.doc ? say(GOODS_UI.theDocumentDoesnTState) : say(GOODS_UI.noneOnTheFile);
   return (
     <li className="flex items-baseline justify-between gap-3">
-      <span className={cx("min-w-0", p.state === "owed" && "text-warn")}>{name} · {what}</span>
+      <span className={cx("min-w-0", (p.state === "owed" || p.unanswered) && "text-warn")}>{name} · {what}</span>
       {/* (a premium the document doesn't state is not known, never a zero: D253) */}
-      <span className="shrink-0 tabular-nums">{!rated || p.state === "included" || (kind === "freight" && p.state === "owed") || (p.state === "none" && !!p.doc) ? "—" : fmtFils(p.state === "in" ? p.kwd : 0, lang)}</span>
+      <span className="shrink-0 tabular-nums">{!rated || p.state === "included" || (kind === "freight" && p.state === "owed") || (p.state === "none" && (!!p.doc || !!p.unanswered)) ? "—" : fmtFils(p.state === "in" ? p.kwd : 0, lang)}</span>
     </li>
   );
 }

@@ -3,7 +3,7 @@ import { msg, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { kwDayOf } from "../format";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, deskActsFor, finalFor, outcomeName, pathName, releaseOf, sideSharedFor, suggestPath } from "./agency";
-import { agencyStatusWords, arrivesAfterWords, checkedCountWords, docProblemsWords, pathShort, termsOfSaleWords, yoursToCheckWords } from "./agency-words";
+import { agencyStatusWords, arrivesAfterWords, byDocument, stillToComeOf, checkedCountWords, docProblemsWords, pathShort, termsOfSaleWords, yoursToCheckWords } from "./agency-words";
 import { AG_SCREEN_UI } from "./agency-ui";
 import { authority } from "./law";
 import { docOn, termsWords } from "./catalog";
@@ -63,7 +63,7 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
       text: [checks.length ? undefined
         // a body whose rules Sila doesn't check: the documents it has on the file, to check in its own terms
         : yours.length ? yoursToCheckWords(yours) : b("Nothing to check on the documents for these goods.", "لا شيء يُفحص في مستندات هذه البضاعة."),
-        sum.fail ? b("You mark them checked once they're put right.", "تعلّمونها مراجَعةً بعد تصحيحها.") : sum.pending ? b("You mark them checked once they're all in.", "تعلّمونها مراجَعةً بعد وصولها كلها.") : undefined].filter((t): t is Bi => !!t) }
+        sum.fail ? b("You mark them checked once they're put right.", "تعلّمونها مراجَعةً بعد تصحيحها.") : stillToComeOf(s, byDocument(checks)).length ? b("You mark them checked once they're all in.", "تعلّمونها مراجَعةً بعد وصولها كلها.") : undefined].filter((t): t is Bi => !!t) }
     : { key: "check", ...CHECK, state: "skipped", meta: { status: released ? b("Not checked here before your certificate was issued", "لم تُراجع هنا قبل إصدار شهادتكم") : b("Not checked before the declaration", "لم تُراجع قبل تقديم البيان"), extra: checked } };
   const booked = side?.booked;
   const plan: PageStep | undefined = !plans ? undefined
@@ -149,7 +149,7 @@ export function agencyFilePage(st: State, s: Shipment, org: Org, now: number, pl
  * still to come. The screen lays it out; the walks read it.
  */
 export function agencyRowCard(st: State, s: Shipment, o: Org, inTodo = false) {
-  const side = s.agencies?.[o.id], open = agencyDecides(s, o.id, st), c = checkSummary(agencyChecks(st, s, o));
+  const side = s.agencies?.[o.id], open = agencyDecides(s, o.id, st), checks = agencyChecks(st, s, o), c = checkSummary(checks);
   const decided = s.after?.[`decision:${authority(o)}`], suggested = open ? suggestPath(st, s, o)?.path : undefined;
   const mark: { tone: "ok" | "bad" | "warn" | "plain" | "muted"; text: Bi; booked?: { kind: Bi; on: string } } | undefined =
     releaseOf(s, o) ? { tone: "ok", text: AG_SCREEN_UI.released }
@@ -158,5 +158,5 @@ export function agencyRowCard(st: State, s: Shipment, o: Org, inTodo = false) {
     : suggested && !deskActsFor(o) ? { tone: "muted", text: pathShort(o, suggested) }
     : suggested && !inTodo ? { tone: "warn", text: AG_SCREEN_UI.toPlan } : undefined;
   return { problems: open && c.fail > 0 ? docProblemsWords(c.fail) : undefined, mark,
-    toCome: open && !c.fail && c.pending > 0 && !side?.plan ? AG_SCREEN_UI.documentsToCome : undefined };
+    toCome: open && !c.fail && stillToComeOf(s, byDocument(checks)).length > 0 && !side?.plan ? AG_SCREEN_UI.documentsToCome : undefined };
 }

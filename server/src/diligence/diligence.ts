@@ -237,7 +237,8 @@ const DAY_MS = 86_400_000;
 
 /**
  * The papers a party gave, each against the files Sila holds: one Sila made itself (its own PDFs) is no paper the
- * issuer issued; one another company gave Sila first was not issued to this one; a
+ * issuer issued; one another company gave Sila first was not issued to this one; one it gave as another of its papers
+ * is not this one; a
  * registry extract issued more than six months ago is out of date. Fixed rules on what Sila already has, no source read
  * (a paper's number and expiry against the registration are the registration review's: web/src/lib/sila/review.ts).
  */
@@ -256,6 +257,10 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
       if (n === "scan") scans.add(r.id); else if (n) read.add(r.id);
       if (r.made === "sila") items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "made", doc: r.id });
       if (r.copied) items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "copied", doc: r.id });
+      // the same file given as another of its papers (a commercial registration given as the broker's licence too: the
+      // simulation, SIM-S3-004): no paper of that other kind, whichever of the two it is
+      const twin = r.blob ? rows.find((x) => x.id !== r.id && x.blob === r.blob && x.type !== r.type) : undefined;
+      if (twin) items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "same", detail: twin.type, doc: r.id });
       if (r.type === "EXTRACT" && d.date && Date.now() - Date.parse(d.date) > 183 * DAY_MS) items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "old", detail: d.date.slice(0, 10) });
     }
     const out: Omit<DdCheck, "review"> = items.length

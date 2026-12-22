@@ -23,7 +23,8 @@ export const HOME: { country: string; city: Bi; timeZone: string; locale: Record
  * as a banking day (Art. 14(b), 33). The holidays that follow the Hijri calendar are announced each year shortly before
  * they fall: they are added here as they are, with the announcement (OD-47; audit PST-001, DEF-008).
  */
-export const HOLIDAYS: { day: string; name: Bi }[] = [
+export const HOLIDAYS: { day: string; name: Bi; /** a day the banks close that the government hasn't announced (yet): counted
+  * for banking days only (final audit FA-07) */ banks?: true }[] = [
   { day: "2026-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" } },
   { day: "2026-01-18", name: { en: "Isra and Mi'raj (in lieu of Friday 16 January)", ar: "الإسراء والمعراج (بدلاً من الجمعة 16 يناير)" } },
   { day: "2026-02-25", name: { en: "National Day", ar: "العيد الوطني" } },
@@ -43,6 +44,9 @@ export const HOLIDAYS: { day: string; name: Bi }[] = [
   { day: "2027-01-07", name: { en: "Isra' and Mi'raj, in lieu of Tuesday 5 January", ar: "ذكرى الإسراء والمعراج، بدلاً من الثلاثاء 5 يناير" } },
   { day: "2027-02-25", name: { en: "National Day", ar: "العيد الوطني" } },
   { day: "2027-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" } },
+  // (NBK, "2027 List of Bank Holidays in Kuwait", 15 December 2026: in lieu of Friday 26 February; the Cabinet hasn't
+  // announced it for the government)
+  { day: "2027-02-28", name: { en: "Liberation Day, in lieu of Friday 26 February", ar: "عيد التحرير، بدلاً من الجمعة 26 فبراير" }, banks: true },
 ];
 
 /** Sila's own address, for what only its team does: a bank's account, a suspended company. */

@@ -145,6 +145,22 @@ describe("whether the importer insured the goods (decision 19)", () => {
     expect(file(open("CIF Shuwaikh", true)).insured).toBeUndefined();
   });
 
+  it("unanswered: never read as \"no\"; the sheet says it isn't known, and the importer's side answers it on the checklist (final audit FA-03)", () => {
+    const id = open("FOB Ningbo"), s = file(id);
+    expect(s.insured).toBeUndefined();
+    expect(customsValue(st, s).insurance).toMatchObject({ state: "none", kwd: 0, unanswered: true });
+    expect(sheetRows(st, s, st.orgs.mirqab, words).find((r) => r.k === "Insurance")?.v).toBe("Not known: the importer hasn't said whether it insured the goods");
+    // the supplier doesn't answer it; the importer says no, once, and the sheet then says it didn't insure
+    expect(() => COMMANDS.declineInsurance(st, { org: "ningbo", person: "p-chen" }, id)).toThrow(expect.objectContaining({ code: "not_importer_side" }));
+    COMMANDS.declineInsurance(st, imp, id);
+    expect(file(id).insured).toBe(false);
+    expect(customsValue(st, file(id)).insurance).toMatchObject({ declined: true });
+    expect(file(id).events.at(-1)?.action.en).toMatch(/said the goods aren't insured/);
+    expect(() => COMMANDS.declineInsurance(st, imp, id)).toThrow(expect.objectContaining({ code: "insurance_answered" }));
+    // terms corrected to the seller's insurance: nothing to answer
+    expect(customsValue(st, file(open("CIF Shuwaikh"))).insurance.unanswered).toBeUndefined();
+  });
+
   it("the insurance added later says the importer insured", () => {
     const id = open("EXW Ningbo");
     expect(file(id).insured).toBeUndefined();

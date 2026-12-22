@@ -51,7 +51,7 @@ export type EndStep = {
 /** The day `n` working days after `iso`: neither the weekend nor an official holiday (home.ts; audit DEF-008). */
 export function workingDaysAfter(iso: string, n: number): string {
   let d = iso, left = n;
-  while (left > 0) { d = addDays(d, 1); if (!closedOn(d)) left--; }
+  while (left > 0) { d = addDays(d, 1); if (!closedOn(d, true)) left--; }
   return d;
 }
 

@@ -22,10 +22,10 @@ import { agencyOf, permitsFirst } from "./process";
 import { agencyScope, itemOnSila, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, formRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsSaid, usListsOnly, verifiedAccounts } from "./kyb";
-import { accountOf, accountProblem, checked as ddChecked, ddSaid, findingKey } from "./diligence";
+import { accountOf, accountProblem, checked as ddChecked, ddSaid, findingKey, notOwnPaper } from "./diligence";
 import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
-import { crNumber, customsCodeNumber, handChecks, isEmail, highOn, nameKey, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
+import { crNumber, licenceNumber, customsCodeNumber, handChecks, isEmail, highOn, nameKey, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
 import { PERIODS } from "./periods";
 import { actName, actSaid, advanceFirst, docsGoneAway, docsGoneMsg, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceSum, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionSaid, heldBack, heldOn, importerAsk, inDue, instructionSaid, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortRef, bankActAlso, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
@@ -33,7 +33,7 @@ import type { BriefFigures } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { setsCustomsDetails, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
+import { setsCustomsDetails, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSetSaid, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -6417,6 +6417,25 @@ export function setArabicName(st: State, a: Actor, ar: string, whose: "company" 
 }
 
 /** An importer gives its code in Kuwait Customs' system: the one its broker files its declarations under. */
+/**
+ * The number a company registered, corrected to the one its own paper prints (the owner's decision 9: the uploader sees
+ * both and one press takes the paper's): the commercial registration, the import licence, or a brokerage's licence.
+ * Before Sila verifies the company only; the reviewer then sees one number (final audit FC-01).
+ */
+export function takePaperNumber(st: State, a: Actor, type: "CR" | "IL" | "CBL", number: string) {
+  need(usesPaperNumber(st, a), "number_locked", catalogued("refuse.numberLocked"));
+  const o = st.orgs[a.org];
+  need(type !== "CBL" || o.kind === "broker", "not_a_paper", catalogued("refuse.notAPaper"));
+  // (a licence as typed, as registration keeps it; a commercial registration as its digits)
+  const n = type === "CR" ? crNumber(number) : licenceNumber(number) && number.trim();
+  need(n, "bad_number", renderBi(msg("refuse.badCr", { cr: { docType: type } })));
+  const key = type === "CR" ? "cr" : type === "IL" ? "importLicence" : "brokerLicence";
+  if (o.ids[key] === n) return;
+  const was = o.ids[key];
+  o.ids = { ...o.ids, [key]: n };
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.takePaperNumber", { paper: { docType: type }, was: { code: was ?? "" }, now: { code: n! } })));
+}
+
 export function setCustomsCode(st: State, a: Actor, code: string) {
   need(setsCustomsDetails(st, a), "not_yours", catalogued("refuse.notYours.18"));
   // (the rule registration holds it to: digits, as customs' system gives it; audit RUN-001, C3)
@@ -6721,8 +6740,8 @@ const customsHeads = (st: State, org: string) => Object.values(st.people).filter
 /**
  * Anyone at customs makes a link for colleagues to ask to join (the owner, 1 November: every officer invites, a head
  * approves), for some days, from addresses at one domain if they give one. Their link before it stops: one open link a
- * person. No post: who joins may not work at one, and Sila doesn't assume it. Whoever opens it confirms their address
- * and waits; a head decides (decideJoin).
+ * person. Whoever opens it confirms their address and waits; a head of its maker's post decides (decideJoin), and
+ * the officer starts at that post (every officer sees every post's files, customsSees).
  */
 export function openJoinLink(st: State, a: Actor, o: { days?: number; domain?: string }) {
   need(canOpenJoinLink(st, a), "not_customs", catalogued("refuse.notCustoms"));
@@ -6765,13 +6784,15 @@ export function askToJoin(st: State, a: Actor, link: string, m: { name: string; 
   j.asks.unshift({ id, link, name, email, ...(title ? { title } : {}), ...(m.lang ? { lang: m.lang } : {}), at: now() });
   // (in the log of the post whose head made the link: the asker has none yet)
   audit(st, a, "customs", renderBi(via ? msg("audit.askToJoin.via", { name: { code: name }, email: { code: email }, via: { text: via, owns: true } }) : msg("audit.askToJoin.link", { name: { code: name }, email: { code: email } })), st.people[l!.by]?.post);
-  tell(st, "officer.askedToJoin", { org: org!.id, heads: customsHeads(st, org!.id).map((h) => h.id), name: `${name}`, email: `${email}`, title, via });
+  // (the heads of the post whose colleague made the link, and the heads at no post: SIM-S3-002)
+  const post = st.people[l!.by]?.post;
+  tell(st, "officer.askedToJoin", { org: org!.id, heads: customsHeads(st, org!.id).filter((h) => !post || !h.post || h.post === post).map((h) => h.id), name: `${name}`, email: `${email}`, title, via });
   return id;
 }
 
 /**
- * A head approves an ask (the person is added as an officer at customs, under the title they gave, at no post, and
- * invited by e-mail to set their sign-in) or refuses it (the server tells them by e-mail). Returns the new person, when
+ * A head approves an ask (the person is added as an officer at customs, under the title they gave, at the link
+ * maker's post, and invited by e-mail to set their sign-in) or refuses it (the server tells them by e-mail). Returns the new person, when
  * approved.
  */
 export function decideJoin(st: State, a: Actor, ask: string, ok: boolean): string | undefined {
@@ -6784,8 +6805,11 @@ export function decideJoin(st: State, a: Actor, ask: string, ok: boolean): strin
   }
   need(!Object.values(st.people).some((p) => p.org === a.org && !p.left && p.email.trim().toLowerCase() === low), "already_on_team", catalogued("refuse.alreadyOnTeam.2"));
   const id = `p-${uid("").toLowerCase().slice(1, fabricating() ? 9 : undefined)}`;
+  // (at the post of the colleague who made the link, else the deciding head's: an officer starts at a post, SIM-S3-002;
+  // which post's files a desk shows stays the officer's choice)
+  const post = askPost(st, a.org, x) ?? st.people[a.person]?.post;
   st.people[id] = { id, org: a.org, name: { en: x.name, ar: x.name }, email: x.email, invited: at,
-    role: x.title ? { en: x.title, ar: x.title } : catalogued("actions.t44") };
+    role: x.title ? { en: x.title, ar: x.title } : catalogued("actions.t44"), ...(post ? { post } : {}) };
   x.decided = { ok: true, by: a.person, at, person: id };
   audit(st, a, "customs", renderBi(msg("audit.decideJoin.1", { name: { code: `${x.name}` }, email: { code: `${x.email}` } })));
   return id;
@@ -7973,6 +7997,19 @@ export function passOn(st: State, a: Actor, shipId: string, keys: string[]) {
 }
 
 /**
+ * The importer's side says the goods aren't insured, where the terms leave the insurance to the buyer (decision 19):
+ * customs adds nothing for it, and the insurance certificate stays only good to add (FA-03: unanswered was read as "no").
+ */
+export function declineInsurance(st: State, a: Actor, shipId: string) {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  need(onImporterSide(s, a.org), "not_importer_side", catalogued("refuse.notImporterSide.4"));
+  need(canDeclineInsurance(st, s, a), "insurance_answered", catalogued("refuse.insuranceAnswered"));
+  s.insured = false;
+  addEvent(s, now(), renderBi(msg("history.declineInsurance", { actor: { org: a.org, role: true } }), { st, s }), nameOf(st, a));
+}
+
+/**
  * The importer's side asks for a document no rule requires that helps the goods through (goodToAdd): it goes on the
  * file, and to whoever issues it, with what it gets the importer.
  */
@@ -8551,7 +8588,7 @@ function accountsByRules(st: State, o: Org, read: (LetterRead & { id: string })[
     if (accountProblem(acc.iban, o.country) || at.problem || !at.country) { ask(at.problem ?? catalogued("actions.t51"), "high"); continue; }
     const letter = read.find((x) => x.id === acc.id);
     if (!letter) continue;
-    if (papers?.items?.some((i) => i.paper === "BANKREF" && i.doc === acc.letter && (i.finding === "made" || i.finding === "copied"))) { ask(catalogued("actions.t52"), "high"); continue; }
+    if (papers?.items?.some((i) => i.paper === "BANKREF" && i.doc === acc.letter && notOwnPaper(i.finding))) { ask(catalogued("actions.t52"), "high"); continue; }
     if (!letter.read) { ask(catalogued("actions.t53"), "medium"); continue; }
     if (!letter.account) { ask(catalogued("actions.t54"), "high"); continue; }
     if (!letter.name) { ask(renderBi(msg("act.accountsByRules.1", { o: { text: o.name } })), "high"); continue; }
@@ -8782,7 +8819,7 @@ function kybByRules(st: State, o: Org, r: Diligenced) {
   const make = (key: KybKey, source: Bi, ref?: string) => { k.checks[key] = { state: "ok", at: now(), source, ...(ref ? { ref } : {}) }; made.push(key); };
   const ask = (key: KybKey, source: Bi, severity: "high" | "medium") => { if (k.checks[key].state !== "missing" || k.checks[key].source.en !== source.en) k.checks[key] = { state: "missing", at: now(), source, severity }; };
   // a file Sila made, or another company's, refuses the supplier (verdict); nothing is made from it
-  const usable = !found("made") && !found("copied");
+  const usable = !found("made") && !found("copied") && !found("same");
   const unread = catalogued("actions.t58");
   if (open("registry")) {
     if (r.vat?.valid && r.vat.fits) make("registry", renderBi(msg("act.viesValid", { number: { code: r.vat.number ?? "" }, name: { code: r.vat.name ?? "" } })), `VAT ${r.vat.number}`);
@@ -8825,7 +8862,7 @@ function bankByRules(st: State, o: Org, letter?: LetterRead): KybKey[] {
   if (!g.letter) return ask(catalogued("actions.t60"), "medium");
   if (!letter) return [];
   const papers = o.dd?.checks.find((x) => x.key === "papers");
-  if (papers?.items?.some((i) => i.paper === "BANKREF" && (i.finding === "made" || i.finding === "copied"))) return [];
+  if (papers?.items?.some((i) => i.paper === "BANKREF" && notOwnPaper(i.finding))) return [];
   if (!letter.read) return ask(catalogued("actions.t53"), "medium");
   if (!letter.account) return ask(renderBi(msg("act.bankByRules.1", { iban: { code: `${g.iban}` } })), "high");
   if (!letter.name) return ask(renderBi(msg("act.accountsByRules.1", { o: { text: o.name } })), "high");
@@ -9449,14 +9486,14 @@ const RAW = {
   papersToAccounts, recheckFiles, retariffFiles, measureReaches, liftReaches, withdrawReaches, rulesReach, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, recordStep,
-  markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
+  markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, declineInsurance, takePaperNumber, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, addAccount, pickAccount,
   decideVerification, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, loadResearch, publishBan, liftBan, withdrawMeasure, setDistribution, giveKyb, kybCarried } as const;
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */
 const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "registerCompany", "joined", "addPaper", "renewPaper", "papersToAccounts", "recheckFiles", "retariffFiles",
-  "setOwnEmail", "setContact", "setArabicName", "setCustomsCode", "setAeo", "addMember", "removeMember", "inviteAgain", "setAccess", "readMessages", "markRead", "setDigest",
+  "setOwnEmail", "setContact", "setArabicName", "setCustomsCode", "takePaperNumber", "setAeo", "addMember", "removeMember", "inviteAgain", "setAccess", "readMessages", "markRead", "setDigest",
   // (leaving is no trade act: a company that registered and changed its mind closes before it is verified; audit t1-28)
   "closeCompany", "closeAccount"]);
 

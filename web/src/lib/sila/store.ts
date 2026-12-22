@@ -428,6 +428,8 @@ export const askQuestion = (a: Actor, ...args: Args<"askQuestion">) => done("ask
 export const askDocuments = (a: Actor, ...args: Args<"askDocuments">) => done("askDocuments", a, ...args);
 export const passOn = (a: Actor, ...args: Args<"passOn">) => done("passOn", a, ...args);
 export const askOptional = (a: Actor, ...args: Args<"askOptional">) => done("askOptional", a, ...args);
+export const takePaperNumber = (a: Actor, ...args: Args<"takePaperNumber">) => done("takePaperNumber", a, ...args);
+export const declineInsurance = (a: Actor, ...args: Args<"declineInsurance">) => done("declineInsurance", a, ...args);
 export const viewAgencyFile = (a: Actor, ...args: Args<"viewAgencyFile">) => done("viewAgencyFile", a, ...args);
 export const markAgencyChecked = (a: Actor, ...args: Args<"markAgencyChecked">) => done("markAgencyChecked", a, ...args);
 export const planAgency = (a: Actor, ...args: Args<"planAgency">) => done("planAgency", a, ...args);

@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { agencyChecks } from "@core/agency";
-import { agencyNoteWords, agencyStatusWords, outcomeShort, agencyViewWords, askAgainText, askAgainWords, decisionRecordWords, liftedWords, placesFor, refusalRecordWords, refusedTimesWords } from "@core/agency-words";
+import { agencyNoteWords, agencyStatusWords, byDocument, docsStandWords, stillToComeOf, outcomeShort, agencyViewWords, askAgainText, askAgainWords, decisionRecordWords, liftedWords, placesFor, refusalRecordWords, refusedTimesWords } from "@core/agency-words";
 import { resetEnv, setEnv } from "@core/env";
 import { fmtDate } from "../../web/src/lib/format";
 import { seed } from "@core/seed";
@@ -106,5 +106,20 @@ describe("the agency's plan and its record", () => {
     expect(refusedTimesWords(1).en).toBe("Refused by you once");
     expect(refusedTimesWords(3)).toEqual({ en: "Refused by you 3 times", ar: "رفضتم شحناته 3 مرات" });
     expect(liftedWords({ at: AT, by: "p-dana", circular: { ref: "PAFN-C-9", issued: AT } } as never).en).toBe(`lifted by PAFN-C-9, ${fmtDate(AT, "en")}`);
+  });
+
+  it("a document in with a check waiting on another fact is never \"not sent yet\" (the simulation, SIM-S3-014)", () => {
+    // PAAF's phytosanitary certificate in, the shipping date not known yet: its check waits for the date, not the
+    // certificate; the health certificate not in waits for the document
+    const bi = (en: string) => ({ en, ar: en });
+    const chk = (key: string, doc: "PHYTO" | "HEALTH") => ({ key, doc, state: "pending" as const, label: bi(key), detail: bi(key), rule: bi(key), cite: [] });
+    const checks = [chk("before-shipping", "PHYTO"), chk("health-in", "HEALTH")];
+    const s = { checklist: [{ type: "PHYTO", doc: "D-1" }, { type: "HEALTH" }] } as never;
+    expect(stillToComeOf(s, byDocument(checks)).map((g) => g.doc)).toEqual(["HEALTH"]);
+    expect(docsStandWords({ fail: 0, pending: 2 }, 1, true)?.en).toBe("Waiting for 1 document");
+    // both in: nothing is "waiting for a document", and nothing reads "In order" while a check still waits
+    const both = { checklist: [{ type: "PHYTO", doc: "D-1" }, { type: "HEALTH", doc: "D-2" }] } as never;
+    expect(stillToComeOf(both, byDocument(checks))).toEqual([]);
+    expect(docsStandWords({ fail: 0, pending: 2 }, 0, true)).toBeUndefined();
   });
 });

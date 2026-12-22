@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SOURCES } from "../src/regulation/sources";
-import { contentOf, lineDiff } from "../src/regulation/watch";
+import { contentOf, lineDiff, regulationFrom } from "../src/regulation/watch";
+import { loadConfig } from "../src/config";
 
 // The pages the regulation watcher reads for bans and anti-dumping duties (audit 2.4): PAFN's ban and lift decisions,
 // where MOCI's food bans are published, and the GCC-wide trade remedies list. Each is read as the watcher reads it
@@ -36,5 +37,12 @@ describe("the watcher reads the ban list and the GCC trade remedies", () => {
     expect(c.some((l) => /Last modified date|KSA time/.test(l))).toBe(false);
     // the Saudi-only measures above the GCC section are left out
     expect(c.some((l) => l.includes("Saudi Riyals per kg"))).toBe(false);
+  });
+
+  it("customs' circulars and instructions are read wherever Sila runs, never left waiting for a server in Kuwait (final audit FA-06)", () => {
+    expect(source("kgac-circulars").kuwaitOnly).toBeUndefined();
+    const ctx = regulationFrom({ ...loadConfig(), REGULATION_WATCH: "on" as const, HOST_COUNTRY: undefined, REGULATION_MIRROR: undefined })!;
+    expect(ctx.waiting?.has("kgac-circulars")).toBe(false);
+    expect(ctx.waiting?.size).toBe(0);
   });
 });

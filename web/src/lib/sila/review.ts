@@ -7,7 +7,7 @@ import { isHome } from "./home";
 import type { Bi } from "../i18n";
 import { DOC, papersFor } from "./catalog";
 import { paperIssuer } from "./parties";
-import { checked as ddChecked, DD_NAME, ddSaid, givenProblems, paperNote, riskOf } from "./diligence";
+import { checked as ddChecked, DD_NAME, ddSaid, givenProblems, notOwnPaper, paperNote, riskOf } from "./diligence";
 import { alertsOf, kybByHand, kybKeysOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
 import { catalogued } from "./catalogued";
@@ -48,6 +48,8 @@ export const paperNumberDiffers = (o: Pick<Org, "ids" | "kind">, type: DocType, 
 /** A value that can be a company's registration number, licence number or customs code: three letters or digits at
  * least, one of them a digit, as compared (audit DAT-07). */
 export const registrationNumberOk = (x?: string) => /^[A-Z0-9]{3,30}$/.test(norm(x)) && /[0-9]/.test(norm(x));
+/** A licence number as Sila keeps it, compared as above; none when it can't be one. */
+export const licenceNumber = (x?: string) => (registrationNumberOk(x) ? norm(x) : undefined);
 /** A Kuwaiti commercial registration number as the ministry prints it: its digits, the register's label left out; none
  * when what was typed can't be one ("4A7B19"). Registration, Record a client and the review read this one rule, and the
  * number is kept as it prints (audit C3: t1-01, t1-39, t2-14). */
@@ -102,8 +104,8 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     const found_ = (line: ReviewCheck): number => out.push({ ...line, ...(checkedNote && line.state === "issue" ? { note: fragment(msg("check.notes", { was: { text: line.note }, now: { msg: checkedNote } }), { st }) } : {}), byHand: done ?? {} });
     // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer
     // found that not relevant)
-    const file = papers && !(papers.review && !papers.review.relevant) ? papers.items?.find((i) => i.paper === type && (i.finding === "made" || i.finding === "copied")) : undefined;
-    if (file?.finding) return found_(issue(key, name, "high", paperNote(file.finding), p.doc));
+    const file = papers && !(papers.review && !papers.review.relevant) ? papers.items?.find((i) => i.paper === type && notOwnPaper(i.finding)) : undefined;
+    if (file?.finding) return found_(issue(key, name, "high", paperNote(file.finding, file.detail), p.doc));
     if (registered && paperNumberDiffers(o, type, p.number))
       return found_(issue(key, name, "high", renderBi(msg("review.registrationLines.4", { number: { code: `${p.number}` }, registered: { code: `${registered}` } })), p.doc));
     if (p.validUntil && kwDay(p.validUntil) < kwDay(today))
@@ -271,7 +273,7 @@ function supplierLines(st: State, o: Org, now: number, v?: Verification): Review
   if (papers && !(papers.review && !papers.review.relevant)) for (const it of papers.items ?? []) if (it.finding && it.paper) {
     const bare = (x: string) => x.replace(/\s*\([^)]*\)/g, ""), n = DOC[it.paper]?.name ?? b(it.paper, it.paper), name = b(bare(n.en), bare(n.ar));
     out.push(issue(`paper-${it.paper}-${it.finding}`, catalogued("review.t16"), it.finding === "old" ? "medium" : "high",
-      renderBi(msg("line.docSays", { doc: { name }, said: { text: paperNote(it.finding), noun: true } })), it.paper === "EXTRACT" ? k.given?.extract : it.paper === "BANKREF" ? k.given?.letter : undefined));
+      renderBi(msg("line.docSays", { doc: { name }, said: { text: paperNote(it.finding, it.detail), noun: true } })), it.paper === "EXTRACT" ? k.given?.extract : it.paper === "BANKREF" ? k.given?.letter : undefined));
   }
   out.push(sanctionsLine(st, o, undefined, now));
   for (const x of diligenceLines(o)) if (!out.some((y) => y.note.en === x.note.en)) out.push(x);

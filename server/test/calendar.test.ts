@@ -13,6 +13,12 @@ describe("Kuwait's calendar", () => {
     expect(closedOn("2026-03-23T09:00:00Z")).toBe(true);
     expect(closedOn("2026-12-04T09:00:00Z")).toBe(true); // a Friday
     expect(closedOn("2026-12-06T09:00:00Z")).toBe(false);
+    // the banks' own announced closure the government hasn't announced (NBK's 2027 list: Sunday 28 February in lieu of
+    // Liberation Day): a closed banking day, an open working day for offices (final audit FA-07)
+    expect(closedOn("2027-02-28T09:00:00Z")).toBe(true);
+    expect(closedOn("2027-02-28T09:00:00Z", true)).toBe(false);
+    expect(addBankingDays("2027-02-24T09:00:00Z", 1).slice(0, 10)).toBe("2027-03-01");
+    expect(workingDaysAfter("2027-02-24", 1).slice(0, 10)).toBe("2027-02-28");
   });
 
   it("five banking days skip Eid, and a last day on a holiday moves to the next banking day (UCP 600 Arts. 14(b), 29(a))", () => {

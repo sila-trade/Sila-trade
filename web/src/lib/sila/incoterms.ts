@@ -37,6 +37,9 @@ export const sellerCarries = (x?: string) => termsOf(x)?.carriage === "seller";
 export const insuranceInPrice = (x?: string) => { const t = termsOf(x); return t?.insures === "seller" || t?.transitRisk === "seller"; };
 /** The buyer bears the risk in transit and no one must insure for it (E, F, CFR, CPT): it insures at its own choice (B5). */
 export const insuresAtChoice = (x?: string) => { const t = termsOf(x); return !!t && !t.insures && t.transitRisk === "buyer"; };
+/** Terms leave the insurance to the buyer and nobody has said whether it insured the goods: never read as "no" (the
+ * owner's decision 19; final audit FA-03: a file opened without the answer, or its terms corrected, valued as uninsured). */
+export const insuranceUnanswered = (s: { incoterm?: string; insured?: boolean }) => insuresAtChoice(s.incoterm) && s.insured === undefined;
 /** The rule that asks the buyer's own insurance document, where it insured the goods (catalog.ts). */
 export const BUYER_INSURANCE = "T-INSBUYER";
 /** The buyer contracts the main carriage (E and F rules): it books the transport and names the forwarder. */

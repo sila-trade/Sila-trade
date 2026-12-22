@@ -532,6 +532,19 @@ describe("a company that can't be what it says", () => {
     expect(weighs(st, v).find(([key]) => key === "cr")).toEqual(["cr", "medium", "A scan or a photo: Sila couldn't read CR 600012 on it. Compare it by eye"]);
   });
 
+  it("the same file given as two of its papers (its commercial registration as its import licence too): both weigh high, each naming the other (the simulation, SIM-S3-004)", async () => {
+    const org = await register("Al-Waha Trading", "alwaha.com.kw", "CR 600031");
+    const sys = { kind: "system" as const, actor: { org, person: `p-${org.slice(4)}` } };
+    const cr = await textPdf("waha-cr", ["Ministry of Commerce and Industry", "Commercial registration certificate", "Al-Waha Trading", "No. CR 600031"]);
+    await execute(pool, sys, "addPaper", ["CR", cr, { number: "CR 600031", issuingBody: "Ministry of Commerce and Industry" }], "t-waha-cr");
+    await execute(pool, sys, "addPaper", ["IL", cr, { number: "IL-600031", issuingBody: "Ministry of Commerce and Industry" }], "t-waha-il");
+    await diligenceDue(pool, ctx, quiet, heard, 50);
+    const st = await admin.state(), v = await verification(org);
+    const w = weighs(st, v);
+    expect(w.find(([key]) => key === "il")).toEqual(["il", "high", "The same file the company gave as its commercial registration"]);
+    expect(w.find(([key]) => key === "cr")).toEqual(["cr", "high", "The same file the company gave as its import licence"]);
+  });
+
   it("a supplier is asked to verify only when a file requires it (an eBL); asked once, with no period: it stays not verified until it gives; nothing is refused", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.example.com");
     const org = (await imp.cmd("inviteOrg", ["Silent Exports Ltd", "AE", "info@silentexports.ae", "exporter"])).json().result as string;

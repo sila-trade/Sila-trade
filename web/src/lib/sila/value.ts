@@ -1,4 +1,4 @@
-import { incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./catalog";
+import { incotermOf, insuranceInPrice, insuresAtChoice, sellerCarries, termsOf } from "./catalog";
 import { HOME } from "./home";
 import { docOf, shippedInvoice } from "./engine";
 import { atRates, hasRate, toKwd } from "./tariff";
@@ -17,7 +17,9 @@ import type { Doc, Shipment, State } from "./types";
 
 /** One part of the value: in the price already, in from its document, owed (the freight under E and F terms, the
  * premium of insurance the buyer took), or none (`declined`: the importer said it didn't insure). */
-export type ValuePart = { state: "included" | "in" | "owed" | "none"; kwd: number; doc?: Doc; amount?: number; currency?: string; declined?: true };
+export type ValuePart = { state: "included" | "in" | "owed" | "none"; kwd: number; doc?: Doc; amount?: number; currency?: string; declined?: true;
+  /** terms leaving the insurance to the buyer, and nobody has said whether it insured: not known, never "none" (FA-03) */
+  unanswered?: true };
 export type CustomsValue = {
   /** the Incoterms rule the price is on: the invoice's, else the file's */
   rule: string;
@@ -105,6 +107,7 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
   const freight = part(sellerCarries(rule), fr, fr?.total, true);
   // (at the premium's own currency where it states one: run C14)
   const insurance = s.insured === false && !insuranceInPrice(rule) && ins?.premium === undefined ? { state: "none" as const, kwd: 0, declined: true as const }
+    : s.insured === undefined && insuresAtChoice(rule) && ins?.premium === undefined ? { state: "none" as const, kwd: 0, doc: ins, unanswered: true as const }
     : part(insuranceInPrice(rule), ins, ins?.premium, s.insured === true, ins?.premiumCurrency);
   // a D-term price that shows apart what it includes after import (Kuwait's duty and taxes, the delivery after import):
   // customs values the goods without it (WTO Valuation Agreement, note to Art. 1, which the GCC rules follow)

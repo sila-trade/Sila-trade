@@ -304,7 +304,11 @@ export function docFields(type: DocType): Row[] {
     text("issuingBody", (c) => originIssuerLabel(c.value.form), { start: () => "" }),
     // (the producer the certificate names: the supplier sending it where it made the goods, else its name as printed)
     { key: "producer", widget: "producer", label: (c) => namesProducerWords(c.st?.orgs[formSeller(c.s!, c.by)]?.name), wide: true, show: (c) => !!c.s },
-    text("producerName", ui(ENTRY_UI.producerAsTheCertificateNames), { wide: true, show: (c) => !!c.s && c.value.producer !== formSeller(c.s, c.by) }),
+    // (a GCC or an Arab certificate names its producer: asked at signing, never only flagged on the declaration sheet
+    // after; the simulation, SIM-S2-012: a GCC certificate signed with none, the importer sent it back two days later)
+    text("producerName", ui(ENTRY_UI.producerAsTheCertificateNames), { wide: true, show: (c) => !!c.s && c.value.producer !== formSeller(c.s, c.by),
+      why: "A GCC or an Arab certificate of origin names the producer in the State the goods are of; the duty-free claim rests on it (GCC Unified Economic Agreement Art. 3(1); GAFTA rules of origin).",
+      need: (c) => ((c.value.form === "gcc" || c.value.form === "arab") && !c.value.producer ? catalogued("docFields.producerName") : undefined) }),
     { key: "legalised", widget: "check", label: ui(ENTRY_UI.stampedAndLegalised), read: "legalised" });
   if (CERTIFICATE.includes(type)) add(type === "KTIR"
     ? { key: "body", widget: "body", label: ui(ENTRY_UI.inspectionBody), read: "issuingBody", start: () => "", put: (v) => ({ body: v, issuingBody: v }), why: "An inspection report is the inspection body's; the file and the agency's review name who inspected.", need: () => catalogued("docFields.t25") }
