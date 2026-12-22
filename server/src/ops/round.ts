@@ -1,6 +1,12 @@
 import type { Pool } from "pg";
 import { execute, systemCaller } from "../core/execute";
 import { REMINDED } from "../core/registry";
+import { clock } from "@core/env";
+import { kwDay } from "../../../web/src/lib/format";
+
+/** The round's day in Kuwait by the rules' clock (the real day, but where a test platform moved it on): the day its
+ * reminders and its e-mail are keyed by (audit t8-15, final audit FB-08). */
+export const roundDay = () => kwDay(clock());
 
 /** Files to a page of the daily reminders (security finding O4). */
 export const REMIND_PAGE = 200;
