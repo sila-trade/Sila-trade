@@ -6351,6 +6351,8 @@ export const MESSAGES = {
   "refuse.noName": { en: "Give the client's name", ar: "اذكروا اسم العميل" },
   "refuse.badCr": { en: "Give the client's {cr} number, in digits", ar: "اذكروا رقم {cr} للعميل بالأرقام", p: { cr: "docType" } },
   "refuse.badLicence": { en: "Give the client's {il} number", ar: "اذكروا رقم {il} للعميل", p: { il: "docType" } },
+  "refuse.crDigits": { en: "Give the {cr} number in digits, as the certificate prints it.", ar: "أدخلوا رقم {cr} بالأرقام كما هو مطبوع في الشهادة.", p: { cr: "docType" }, note: "Sila's staff editing a company's numbers (editOrg; the registration screen's own sentence, account-ui.ts crInvalid; final audit FC-09)" },
+  "refuse.licenceAsPrinted": { en: "Give the licence number as the licence prints it.", ar: "أدخلوا رقم الرخصة كما هو مطبوع فيها.", note: "Sila's staff editing a company's numbers (editOrg; the registration screen's own sentence, account-ui.ts licenceInvalid; final audit FC-09)" },
   "refuse.badCode": { en: "Give the client's importer code in Kuwait Customs' system", ar: "اذكروا رمز المستورد للعميل في نظام الجمارك الكويتية" },
   "refuse.badEmail": { en: "Give the client's e-mail as an address, or leave it out", ar: "اذكروا البريد الإلكتروني للعميل أو اتركوه فارغاً" },
   "refuse.noFile.2": { en: "Upload the copy of the client's {il}", ar: "ارفعوا نسخة {il} للعميل", p: { il: "docType" } },
