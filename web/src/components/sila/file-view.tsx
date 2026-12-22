@@ -1013,7 +1013,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{say(UI.cancel)}</button>
           {/* (a credit's amendment is the applicant's instruction to its bank: signed, audit t4-11) */}
-          <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { if (asking?.kind === "amend") { setAmendSign(true); return; } const v = reason.trim(); if (await (asking?.kind === "importer" ? askImporter : returnItem)(me.actor, s.id, returnKey!, { en: v, ar: v })) { setReturnKey(null); setReason(""); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
+          <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { if (asking?.kind === "amend") { setAmendSign(true); return; } const v = reason.trim(); if (await (asking?.kind === "importer" ? askImporter(me.actor, s.id, returnKey!, { en: v, ar: v }) : returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }, returning ? rowDocId(returning) : undefined))) { setReturnKey(null); setReason(""); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{asking ? say(asking.hint) : ""}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />

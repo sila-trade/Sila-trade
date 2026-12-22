@@ -351,7 +351,7 @@ export const TYPED = {
   endBlAmendment: spec(t(id, text(500).optional()), onFile, { link: true }),
 
   // ---- the broker's declaration
-  returnItem: spec(t(id, id, bi), onFile),
+  returnItem: spec(t(id, id, bi, id.optional()), onFile),
   askCreditAmendment: spec(t(id, id, bi), onFile),
   setCreditTerms: spec(t(id, z.object({ latestShipment: iso.optional(), expiry: iso.optional(), expiryPlace: text(80).optional(), presentationDays: z.number().int().min(1).max(180).optional(),
     partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation"]).optional(), usanceDays: z.number().int().min(1).max(360).optional() }).strict()), onFile),

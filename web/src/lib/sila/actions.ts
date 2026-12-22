@@ -7208,7 +7208,7 @@ function addToCorrection(st: State, a: Actor, shipId: string, key: string, reaso
   tell(st, "seller.alsoAsked", { s, to: it.owner, by: a.org, type: it.type, reason });
 }
 
-export function returnItem(st: State, a: Actor, shipId: string, key: string, reason: Bi) {
+export function returnItem(st: State, a: Actor, shipId: string, key: string, reason: Bi, seen?: string) {
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
   // the importer, or the broker it released the document to, sends it back
@@ -7221,6 +7221,10 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   // (askCreditAmendment)
   need(!bankCredit(st, it), "amend_the_credit", renderBi(msg("refuse.amendTheCredit", { credit: { docType: "LC" } })));
   need(!sentBack(it), "already_returned", catalogued("refuse.alreadyReturned"));
+  // (the version its sender read: one that came in since, the corrected one perhaps, is read before it goes back; the
+  // simulation, SIM-S2-005: sent back from a screen still showing version 1, 0.4 s after version 2 came in, the corrected
+  // invoice went back and its sender could no longer send it)
+  need(!seen || it.doc === seen, "doc_changed", catalogued("refuse.docChanged"));
   need(canReturn(st, a, s, it), "not_released", catalogued("refuse.notReleased"));
   need(reason.en.trim(), "no_reason", catalogued("refuse.noReason.14"));
   // a bill issued in Sila is corrected by its issuer as an amendment: a new version of the same bill

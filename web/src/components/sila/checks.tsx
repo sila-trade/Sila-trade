@@ -119,7 +119,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {c.key === CHECK.proforma && me && canConfirmPriceChange(st, s, me.actor) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
           {s.checklist.filter((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)).map((i) => (
-            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
+            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail, rowDocId(i))} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
           <button onClick={() => confirmPriceChange(me.actor, s.id)} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><CircleCheck className="size-3.5" />{say(CHECKS_UI.theChangeWasAgreed)}</button>
         </div>
@@ -130,7 +130,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {asksCorrected(st, c) && me && me.ws !== "customs" && s.checklist.some((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
           {s.checklist.filter((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)).map((i) => (
-            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
+            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail, rowDocId(i))} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
         </div>
       )}

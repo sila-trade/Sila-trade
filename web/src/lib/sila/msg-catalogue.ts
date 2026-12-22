@@ -6163,6 +6163,7 @@ export const MESSAGES = {
   "refuse.notYours.7": { en: "Only the bill's issuer declines an amendment, or its holder withdraws it", ar: "لا يعتذر عن التعديل إلا مُصدِر سند الشحن، ولا يسحبه إلا حامله" },
   "refuse.noReason.3": { en: "Say why you decline it", ar: "اذكروا سبب الاعتذار" },
   "refuse.notOnFile.3": { en: "Only the parties on the file add documents to it", ar: "لا يضيف المستندات إلى الملف إلا أطرافه" },
+  "refuse.docChanged": { en: "A newer version of this document came in since you opened it. Read it, then send it back if it still needs correcting", ar: "وصل إصدار أحدث من هذا المستند منذ أن فتحتموه. اطّلعوا عليه، ثم أعيدوه إن كان لا يزال يحتاج إلى تصحيح" },
   "refuse.notReplaceable": { en: "Only a document your company added to this file, at its latest version, takes a new version", ar: "لا يأخذ إصداراً جديداً إلا مستند أضافته شركتكم إلى هذا الملف، بآخر إصدار له" },
   "refuse.notTheBroker": { en: "Only the file's broker confirms the codes", ar: "لا يؤكد الرموز إلا مخلّص الملف" },
   "refuse.codesBlocked": { en: "A code isn't a 12-digit line of Kuwait's tariff, or a line is prohibited: correct the codes first", ar: "رمز ليس بنداً من 12 رقماً في التعرفة الكويتية، أو بند محظور: صحّحوا الرموز أولاً" },
