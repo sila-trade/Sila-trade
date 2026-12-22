@@ -99,6 +99,25 @@ describe("a body's duty exemption for a shipment", () => {
     expect(st.requests.some((r) => r.shipment === f.id && r.to === f.exporter && r.keys.includes(repair!.key))).toBe(true);
   });
 
+  // Audit t5-10: a repair dearer than the goods' declared value was charged on the goods' value at most (the share capped at
+  // one). The duty falls on the value the repair added (Art. 105(3)), whatever the goods' value; the check flags it.
+  it("goods returned after a repair dearer than their declared value: duty on the whole repair value, flagged", () => {
+    const full = sheetDuty(st, file());
+    const inv = file().docs.map((id) => st.docs[id]).find((d) => d?.type === "INV")!;
+    const value = inv.total ?? (inv.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0);
+    expect(value).toBeGreaterThan(0);
+    COMMANDS.recordDutyExempt(st, imp, FILE, "repaired", "EXP-2", new Date(Date.parse(AT) - 60 * DAY).toISOString(), undefined, value * 2);
+    const part = sheetDuty(st, file());
+    expect(full.kwd).toBeGreaterThan(0);
+    expect(Math.abs(part.kwd - 2 * full.kwd)).toBeLessThan(0.01 * full.kwd + 0.01);
+    const f = file(), it = f.checklist.find((i) => i.type === "REPAIR")!;
+    FORM.submitDocument(st, { org: f.exporter, person: Object.values(st.people).find((p) => p.org === f.exporter && !p.left)!.id }, FILE, it.key,
+      { name: "R.pdf", size: 1000, sha256: "7".padEnd(64, "0") }, "link", undefined, { number: "RI-2X", currency: (inv.currency ?? f.currency).toUpperCase(), total: value * 2 });
+    const check = runChecks(st, file()).find((c) => c.key === "repair");
+    expect(check?.state).toBe("warn");
+    expect(check?.detail.en).toMatch(/more than the goods' declared value/);
+  });
+
   // Run C28 (16 December): the repairer's invoice was asked as an untyped document, carrying no amount: the importer's
   // typed figure was all the duty rested on, never checked against the repairer's. It is a document of its own now: its
   // total is the value the duty falls on once it is in (engine.ts repairAdded), and the check flags a difference.

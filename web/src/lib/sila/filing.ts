@@ -82,9 +82,11 @@ export const claimsUnmet = (st: State, s: Shipment): ReadonlySet<ClaimGroup> => 
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 function sheetDutyNow(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
-  // (goods returned after repair abroad: the duty falls only on the value the repair added, a share of the invoice's)
+  // (goods returned after repair abroad: the duty falls on the value the repair added, as a share of the invoice's; a
+  // repair dearer than the goods' declared value is charged on the whole of it, never capped at the goods' value: GCC
+  // Common Customs Law Art. 105(3); the repair check flags it, audit t5-10)
   const ex = s.dutyExempt, total = inv?.total ?? (inv?.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0);
-  const added = repairAdded(st, s), share = ex?.basis === "repaired" && added !== undefined && total > 0 ? Math.min(1, added / total) : 1;
+  const added = repairAdded(st, s), share = ex?.basis === "repaired" && added !== undefined && total > 0 ? added / total : 1;
   // (a duty-free origin claim the certificate doesn't bear out: the tariff's rate, as the origin check says; audit ASG-05)
   const lines = inv?.lines?.length ? goodsLines(st, s) : [], cur = inv?.currency?.trim().toUpperCase() || s.currency, up = valueUplift(customsValue(st, s));
   // (box 28 once: the items' values add up to the value row's, audit DT-07; goods repaired abroad declare the whole value

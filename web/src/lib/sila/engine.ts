@@ -2566,13 +2566,18 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const ex = s.dutyExempt;
     if (ex?.basis === "repaired" && ex.added !== undefined) {
       const d = docOf(st, s, "REPAIR"), cur = invoiceCurrency(st, s), dc = d?.currency?.trim().toUpperCase() || cur;
+      const goodsValue = inv ? inv.total ?? (inv.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0) : undefined;
       const label = renderBi(msg("check.repair.label", { doc: { docType: "REPAIR" } }));
       if (!d?.total) checks.push({ key: "repair", label, state: "pending", detail: renderBi(msg("lead.planOf.552", { order: { docType: "REPAIR" }, agentName: { org: s.exporter } }), { st, s }), docs: [] });
       else checks.push({ key: "repair", label, docs: [d.id], ...(dc !== cur
         ? { state: "warn" as const, detail: renderBi(msg("check.repair.currency", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, cur: { code: dc }, inv: { code: cur } })) }
         : Math.abs(d.total - ex.added) > 0.005
           ? { state: "warn" as const, detail: renderBi(msg("check.repair.differs", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, amount: { money: d.total, currency: cur }, recorded: { money: ex.added, currency: cur } })) }
-          : { state: "pass" as const, detail: renderBi(msg("check.repair.same", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, amount: { money: d.total, currency: cur } })) }) });
+          // (a repair dearer than the goods' declared value: the duty falls on the repair's, and the goods' value is
+          // worth a look; audit t5-10)
+          : goodsValue !== undefined && d.total > goodsValue + 0.005
+            ? { state: "warn" as const, detail: renderBi(msg("check.repair.above", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, amount: { money: d.total, currency: cur }, value: { money: goodsValue, currency: cur } })) }
+            : { state: "pass" as const, detail: renderBi(msg("check.repair.same", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, amount: { money: d.total, currency: cur } })) }) });
     }
   }
   // 10. issuers verified, documents signed and unaltered
