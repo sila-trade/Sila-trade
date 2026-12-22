@@ -15,8 +15,10 @@ import { learnMoreWords } from "@/lib/site-words";
  * one light band holding the ecosystem in a line (the narrative set for the Russian site, 17 December); a shipment from
  * the order to its arrival on frosted cards over the band's edge; each part of the ecosystem with its real screen as a
  * window on the sea; and who works in Sila. No splash screen. The home page names no country: Kuwait appears on
- * the pages where it is product fact. On a phone (the owner, 22 December) the band fills the first screen and dissolves
- * into the page as it scrolls away, and the shipment's four steps are cards to swipe across.
+ * the pages where it is product fact. On a phone (the owner, 22 December: the words "bunched on top" over an empty sea
+ * looked made by a machine) the film fills the first screen and the words stand low on its dark water, white, like a
+ * title over a picture; as the page scrolls, the rest of it rises over the film as one sheet, and the shipment's four
+ * steps are cards to swipe across.
  */
 export default function Home() {
   const tx = useTx();
@@ -80,23 +82,26 @@ export default function Home() {
       {/* The ecosystem in a line, on the sea film's light band (the Sea horizon direction, the owner, 21 December); on a
           phone the first screen whole, the sea dissolving into the page as it scrolls away (the owner, 22 December) */}
       <SeaBand film className="sea-home">
-        <div className="sea-home-in relative mx-auto flex min-h-[100svh] max-w-[1240px] flex-col justify-start px-5 pb-40 pt-[120px] sm:min-h-[min(78vh,760px)] sm:px-8 sm:pb-[148px] sm:pt-28 md:justify-center md:pb-28 md:pt-24 lg:min-h-[max(640px,min(78vh,760px))]">
-          <h1 className="hx-display text-fg sm:max-w-[14ch]">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</h1>
-          <p className="mt-4 max-w-[440px] text-[16.5px] leading-[1.55] text-[#33476a] sm:mt-6 sm:text-[19px] sm:leading-relaxed">
+        <div className="sea-home-in relative mx-auto flex min-h-[100svh] max-w-[1240px] flex-col justify-end px-5 pb-[76px] pt-[120px] sm:min-h-[min(78vh,760px)] sm:justify-start sm:px-8 sm:pb-[148px] sm:pt-28 md:justify-center md:pb-28 md:pt-24 lg:min-h-[max(640px,min(78vh,760px))]">
+          <h1 className="hx-display text-fg max-sm:text-white sm:max-w-[14ch]">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</h1>
+          <p className="mt-4 max-w-[440px] text-[16.5px] leading-[1.55] text-[#33476a] max-sm:text-white/85 sm:mt-6 sm:text-[19px] sm:leading-relaxed">
             {tx("One verified file for every party to a trade deal, from the order to release.",
               "ملف واحد مفحوص لكل أطراف الصفقة التجارية، من الطلب حتى الإفراج.",
               "Одно проверенное досье для всех участников сделки, от заказа до выпуска.")}
           </p>
           <div className="mt-7 flex flex-wrap gap-2.5 sm:mt-9 sm:gap-3">
-            <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-            <Link href="/platform/how-it-works/" className="inline-flex h-11 items-center justify-center rounded-[10px] border border-white/90 bg-white/70 px-[18px] text-[15px] font-medium text-fg shadow-[0_8px_20px_-16px_rgb(8_28_56/0.35)] sm:h-12 sm:px-5 sm:font-semibold">{tx("How Sila works", "كيف تعمل صلة", "Как работает Sila")}</Link>
+            <Link href="/contact/" className={cx(btnLg.primary, "max-sm:bg-white max-sm:text-navy-900 max-sm:hover:bg-white")}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+            <Link href="/platform/how-it-works/" className="inline-flex h-11 items-center justify-center rounded-[10px] border border-white/90 bg-white/70 px-[18px] text-[15px] font-medium text-fg shadow-[0_8px_20px_-16px_rgb(8_28_56/0.35)] max-sm:border-white/45 max-sm:bg-white/10 max-sm:text-white max-sm:shadow-none sm:h-12 sm:px-5 sm:font-semibold">{tx("How Sila works", "كيف تعمل صلة", "Как работает Sila")}</Link>
           </div>
         </div>
-        <div aria-hidden className="sea-fade" />
       </SeaBand>
 
-      {/* One shipment, from the order to its arrival: frosted cards over the band's edge; on a phone, cards to swipe
-          across, rising out of the sea's fade */}
+      {/* the rest of the page: on a phone one sheet rising over the film */}
+      <div className="home-sheet">
+
+      {/* One shipment, from the order to its arrival: frosted cards over the band's edge; on a phone, under their own
+          heading, cards to swipe across */}
+      <h2 className="px-5 pb-4 pt-10 text-[22px] font-semibold leading-tight tracking-[-0.015em] text-fg sm:hidden">{tx("From the order to release", "من الطلب حتى الإفراج", "От заказа до выпуска")}</h2>
       <ol className="sea-steps relative z-10 flex sm:mx-auto sm:-mt-[72px] sm:grid sm:max-w-[1240px] sm:grid-cols-2 sm:gap-4 sm:px-8 lg:grid-cols-4">
         {stops.map((st) => (
           <li key={st.when} className="sea-step rounded-[20px] p-5 sm:rounded-2xl sm:p-6">
@@ -149,6 +154,7 @@ export default function Home() {
           ))}
         </ul>
       </section>
+      </div>
     </SitePage>
   );
 }

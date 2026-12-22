@@ -27,7 +27,7 @@ export function ScreenMini({ scene, className, priority = false }: { scene: Scen
   const size = sizeOf(scene);
   return (
     <div className="shot-stage">
-      <figure className={cx("shot window relative w-full", className)}>
+      <figure className={cx("shot window relative w-full", (SCENES[scene] as Scene).fade && "shot-fade", className)}>
         <picture>
           {/* on a phone, the screen's main column only, so its text can be read (the owner, 22 December) */}
           {pcrop && <source media="(max-width: 767px)" srcSet={`${base}-p.webp`} width={pcrop[2] * 2} height={pcrop[3] * 2} />}
