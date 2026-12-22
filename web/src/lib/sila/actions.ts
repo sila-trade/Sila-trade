@@ -9238,8 +9238,11 @@ export const unreadFor = (st: State, org: string, shipment?: string) =>
 /** A notice is for this person: their company's, and at customs their post's (the pre-arrival desk sees every post) or their own. */
 const forPerson = (n: Notice, ws: Ws, org: string, person?: Person) =>
   n.ws === ws && n.org === org && (!n.person || n.person === person?.id) && (!n.post || !person?.post || n.post === person.post);
-export function markRead(st: State, a: Actor, ws: Ws) {
-  for (const n of st.notices) if (forPerson(n, ws, a.org, st.people[a.person])) n.read = true;
+/** Marks read what the bell showed (`ids`), never a notice it didn't: past the latest the bell lists, a notice stays
+ * unread until it is shown (audit t8-08). Without ids, every notice of the seat (no screen sends that now). */
+export function markRead(st: State, a: Actor, ws: Ws, ids?: string[]) {
+  const shown = ids ? new Set(ids) : undefined;
+  for (const n of st.notices) if (forPerson(n, ws, a.org, st.people[a.person]) && (!shown || shown.has(n.id))) n.read = true;
 }
 export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Notice[] => st.notices.filter((n) => forPerson(n, ws, org, person)).map((n) => noticeWords(st, n));
 /**

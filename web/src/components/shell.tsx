@@ -190,7 +190,7 @@ function Notifications({ me }: { me: Me }) {
           <button onClick={() => setFresh(null)} className="shrink-0 rounded p-0.5 text-faint hover:text-fg" aria-label={UI.close[lang]}><X className="size-4" /></button>
         </div>, document.body,
       )}
-      <button onClick={() => { setOpen(!open); if (!open && unread) setTimeout(() => markRead(me.ws, me.org.id, me.person.id), 1500); }} className={cx(iconTap, "relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg")} aria-label={SHELL_UI.notifications[lang]}>
+      <button onClick={() => { setOpen(!open); if (!open && unread) { const shown = list.slice(0, 30).map((n) => n.id); setTimeout(() => markRead(me.ws, me.org.id, me.person.id, shown), 1500); } }} className={cx(iconTap, "relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg")} aria-label={SHELL_UI.notifications[lang]}>
         <Bell className="size-[18px]" />
         {unread > 0 && <span className="absolute end-1 top-1 grid min-w-4 place-items-center rounded-full bg-sea-500 px-1 text-[10px] font-semibold text-white">{unread}</span>}
       </button>

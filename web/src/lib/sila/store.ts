@@ -320,7 +320,7 @@ export function readMessages(a: Actor, other: string, shipment?: string, person?
   if (!load().messages.some((m) => m.to === a.org && m.from === other && !m.read && (!shipment || m.shipment === shipment) && (!person || !m.toPerson || m.by === person))) return;
   command("readMessages", a, other, shipment, person);
 }
-export const markRead = (ws: Ws, org: string, person?: string) => done("markRead", { org, person: person ?? "" }, ws);
+export const markRead = (ws: Ws, org: string, person?: string, ids?: string[]) => done("markRead", { org, person: person ?? "" }, ws, ids);
 
 export const surrenderEbl = (a: Actor, ...args: Args<"surrenderEbl">) => done("surrenderEbl", a, ...args);
 export const eblToPaper = (a: Actor, ...args: Args<"eblToPaper">) => done("eblToPaper", a, ...args);

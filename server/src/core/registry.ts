@@ -484,7 +484,7 @@ export const TYPED = {
     ? { files: [a[2] as string], orgs: [a[0] as string], messagesTo: { to: a[0] as string, from: actor.org }, messagesAbout: { shipment: a[2] as string, org: actor.org } }
     : { orgs: [a[0] as string], mandatesOf: [actor.org], filesWhere: [{ where: "parties @> $1::text[]", params: [[actor.org, a[0] as string]] }], messagesTo: { to: a[0] as string, from: actor.org } }, { link: true }),
   readMessages: spec(t(id, id.optional(), id.optional()), (a, actor) => ({ messagesTo: { to: actor.org, from: a[0] as string } }), { link: true }),
-  markRead: spec(t(z.enum(WORKSPACES)), (a, actor) => ({ noticesFor: { org: actor.org, ws: a[0] as string } })),
+  markRead: spec(t(z.enum(WORKSPACES), z.array(id).max(100).optional()), (a, actor) => ({ noticesFor: { org: actor.org, ws: a[0] as string } })),
 
   // ---- Sila
   decideVerification: spec(t(id, z.boolean(), text(1000).optional(), z.enum(["maker", "trader"]).optional()), (a) => ({ verifications: [a[0] as string], verificationFiles: true })),
