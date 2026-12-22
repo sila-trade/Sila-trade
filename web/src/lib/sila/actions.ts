@@ -4179,14 +4179,16 @@ function distribute(st: State, s: Shipment, waiting?: Set<string>) {
 /** What a file set to send automatically would send now, and in whose name. */
 function autoPlan(st: State, s: Shipment) {
   if (!s.autoRelease || !isLive(s)) return undefined;
-  const set = st.people[s.autoRelease.by];
-  const who = set && set.org === s.importer && !set.left ? s.autoRelease.by : Object.keys(st.people).find((k) => st.people[k].org === s.importer && !st.people[k].left);
+  // (in the name of whoever holds the importer's seat: the importer, or the broker doing its part for a client off Sila,
+  // which has no people; before, a client off Sila's file sent nothing automatically: audit t5-01, ws4-25)
+  const hand = importerHand(s), set = st.people[s.autoRelease.by];
+  const who = set && set.org === hand && !set.left ? s.autoRelease.by : Object.keys(st.people).find((k) => st.people[k].org === hand && !st.people[k].left);
   if (!who) return undefined;
-  const a = { org: s.importer, person: who };
+  const a = { org: hand, person: who };
   const targets = releaseTargets(st, a, s);
   const plan = (releasePlan(st, s)?.plan ?? [])
     .map((x) => ({ doc: x.doc, to: x.to.filter((o) => targets.includes(o) && needsDoc(st, s, o, x.doc)) }))
-    .filter((x) => x.to.length && seesDoc(st, s, s.importer, x.doc));
+    .filter((x) => x.to.length && seesDoc(st, s, hand, x.doc));
   return { a, plan };
 }
 /** Each document a file sending automatically would send now, with each party it goes to. */

@@ -10,7 +10,7 @@ import { billsInLine } from "@core/workflow/act-words";
 import { chargeWords } from "@core/billing-words";
 import { FORM } from "./form";
 import { planFor } from "@core/plan";
-import { viewFor } from "@core/view";
+import { seesDoc, viewFor } from "@core/view";
 import { requestsPage } from "@core/requests-card";
 import { emptyForm, wizardModel } from "@core/wizard-page";
 import { barredOrigin, samePlace } from "@core/engine";
@@ -352,5 +352,23 @@ describe("t2-05: recording a client off Sila keeps the authorization it signed",
     const id = COMMANDS.recordClient(st, b, { ...c, authorization: { no: "A-5", on: "2026-09-01", file: { name: "auth.pdf", size: 1000, sha256: "c".repeat(64) } } }, il);
     const m = st.mandates.find((x) => x.importer === id && x.broker === "mirqab")!;
     expect(st.docs[m.doc!]).toMatchObject({ type: "MANDATE", number: "A-5", file: { name: "auth.pdf" } });
+  });
+});
+
+describe("t5-01: a broker's file for a client off Sila, set to send documents on as they come in", () => {
+  it("sends the supplier's documents to customs as they come in, in the broker's name", () => {
+    const b = seat("mirqab");
+    const client = COMMANDS.recordClient(st, b, { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "771234",
+      authorization: { no: "A-1", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "il.pdf", size: 1000, sha256: "a".repeat(64) } as never, validUntil: "2027-12-31" });
+    const id = COMMANDS.createShipment(st, b, { ...FILE, importer: client, share: true, autoRelease: true } as never) as string;
+    const s = st.shipments.find((x) => x.id === id)!;
+    expect(s.clientOff).toBeTruthy();
+    // (customs gets the file from the commercial set on: the invoice, and the packing list it asks; reach.ts)
+    for (const [t, number] of [["INV", "NB-INV-26-77"], ["PL", "NB-PL-26-77"]] as const) {
+      const it = s.checklist.find((i) => i.type === t && !i.doc);
+      if (it) FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, it.key, { name: `${t}.pdf`, size: 1000 }, "member", undefined, { number, date: "2026-10-01" });
+    }
+    const doc = s.checklist.find((i) => i.type === "INV")!.doc!;
+    expect(seesDoc(st, s, "kgac", doc)).toBe(true);
   });
 });
