@@ -191,7 +191,9 @@ function scopeOf(v: Viewer): [string, unknown[]] {
   // October); each one's own post is only where their desk starts (web: the location filter)
   if (v.ws === "customs") return ["shared and not cancelled", []];
   if (v.ws === "agency") return ["$1 = any(agency_orgs) and not cancelled", [v.org]];
-  return ["$1 = any(parties)", [v.org]];
+  // (a company that took up a broker's record of it sees the record's files once Sila has verified it: registering by a
+  // client's commercial registration opens nothing; owner's decision 7)
+  return ["$1 = any(parties) and not exists (select 1 from orgs o where o.id = $1 and o.data ? 'fromRecord' and coalesce(o.data->>'verified', '') <> 'verified')", [v.org]];
 }
 
 async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {

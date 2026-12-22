@@ -6625,7 +6625,12 @@ export type Registration = {
 export function registerCompany(st: State, _a: Actor | null, r: Registration, invite?: string): { org: string; person: string } {
   // invited: a broker's client company, or an importer's broker, waiting to be completed
   const invited = invite && st.orgs[invite] && !st.orgs[invite].member && !st.orgs[invite].removed && st.orgs[invite].kind === r.kind && (r.kind === "broker" || st.orgs[invite].profile === "importer") ? invite : undefined;
-  const org = invited ?? newOrgId(8), person = `p-${org.slice(4)}`;
+  // a client a broker recorded off Sila, registering itself by the same commercial registration: it takes up that record,
+  // one company a registration, as an invited one does; the record's files open to it once Sila has verified it (the
+  // server's projection, scopeOf; owner's decision 7)
+  const crGiven = crNumber(r.cr);
+  const recorded = !invited && r.kind === "trading" && crGiven ? Object.values(st.orgs).find((o) => !o.member && !o.removed && o.kind === "trading" && o.profile === "importer" && !!o.ids.cr && crNumber(o.ids.cr) === crGiven) : undefined;
+  const org = invited ?? recorded?.id ?? newOrgId(8), person = `p-${org.slice(4)}`;
   // (the registration and customs code as their papers print them, by the rules the server's registration reads: C3)
   const cr = crNumber(r.cr), customsCode = r.customsCode?.trim() ? customsCodeNumber(r.customsCode) : undefined;
   need(cr, "bad_cr", renderBi(msg("refuse.badCr", { cr: { docType: "CR" } })));
@@ -6636,7 +6641,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     const name = { en: r.name.trim(), ar: r.nameAr?.trim() || r.name.trim() };
     st.orgs[org] = {
       id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: HOME.country, city: { en: r.city.trim() || HOME.city.en, ar: r.city.trim() || HOME.city.ar },
-      verified: "pending", member: true, unconfirmed: t, email: r.email.trim(),
+      verified: "pending", member: true, unconfirmed: t, email: r.email.trim(), ...(recorded ? { fromRecord: t } : {}),
       ids: r.kind === "trading" ? { cr, importLicence: r.licence.trim() || undefined, customsCode } : { cr, brokerLicence: r.licence.trim() } };
     st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.nameAr?.trim() || r.person.name.trim() }, role: r.person.role.trim() ? { en: r.person.role.trim(), ar: r.person.role.trim() } : catalogued("kyb.t2"), admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
     // the numbers it registers with; the papers themselves are the registration's next step (addPaper), before it
@@ -6647,6 +6652,8 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
         ? { label: DOC.CBL.name, ok: null, note: fragment(msg("act.registerCompany.2", { trim: { code: `${r.licence.trim()}` } })) }
         : { label: DOC.IL.name, ok: r.licence.trim() ? null : false, note: r.licence.trim() ? fragment(msg("act.registerCompany.3", { trim: { code: `${r.licence.trim()}` } })) : catalogued("actions.t38") },
       ...(r.kind === "trading" ? [{ label: catalogued("actions.t39"), ok: customsCode ? null : false, note: customsCode ? fragment(msg("act.registerCompany.2", { trim: { code: `${customsCode}` } })) : catalogued("actions.t40") }] : []),
+      // (the record it takes up, for the reviewer: whose client it was, and its files waiting for the verification)
+      ...(recorded ? [{ label: catalogued("act.fromRecord.label"), ok: null as null, note: renderBi(msg("act.fromRecord.note", { broker: { org: st.mandates.find((m) => m.importer === org && m.state !== "ended")?.broker ?? "" }, files: { n: st.shipments.filter((s) => importerSeat(s, org)).length } }), { st }) }] : []),
       { label: catalogued("actions.t35"), ok: null, note: fragment(msg("act.registerCompany.5", { trim: { code: `${r.person.name.trim()}` }, trim2: { code: `${r.person.email.trim()}` } })) },
       NOT_SCREENED(),
     ] });

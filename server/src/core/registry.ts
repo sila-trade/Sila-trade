@@ -167,7 +167,9 @@ export const TYPED = {
   registerCompany: spec(t(z.object({
     kind: z.enum(["trading", "broker"]), name: text(200), nameAr: text(200).optional(), cr: text(60), city: text(80), email, licence: text(60), customsCode: text(40).optional(),
     person: z.object({ name: text(200), nameAr: text(200).optional(), role: text(120), email }).strict(),
-  }).strict(), id.optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string], filesWhere: [{ where: "awaiting_broker = $1", params: [a[1] as string] }] } : {}), { system: true }),
+  }).strict(), id.optional()), (a) => ({ ...(a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string], filesWhere: [{ where: "awaiting_broker = $1", params: [a[1] as string] }] } : {}),
+    // (a client a broker recorded by the same registration: the record it takes up, with its appointment and files)
+    orgsByCr: (a[0] as { cr: string }).cr }), { system: true }),
 
   // ---- the importer's side opens and keeps the file
   createShipment: spec(t(z.object({

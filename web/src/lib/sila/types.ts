@@ -29,6 +29,10 @@ export type Verify = "verified" | "pending" | "unverified";
 /** Who issues a carrier's code: SMDG a line's, NMFTA an NVOCC's SCAC, IATA an airline's two-character designator. */
 export type CarrierProvider = "SMDG" | "NMFTA" | "IATA";
 export type Org = {
+  /** registered by a company a broker had recorded as its client off Sila, on this day: it took up that record (one company
+   * a commercial registration), and the record's files open to it once Sila has verified it (owner's decision 7;
+   * the simulation, SIM-S1-008, SIM-S3-011) */
+  fromRecord?: string;
   id: string;
   kind: OrgKind;
   name: Bi;

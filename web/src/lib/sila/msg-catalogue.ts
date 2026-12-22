@@ -2858,6 +2858,8 @@ export const MESSAGES = {
   "act.sendDigests.3": { en: "and {length} more due", ar: "و{length} أخرى مستحقة", p: { length: "n" } },
   "act.sendDigests.4": { en: "and {length} more", ar: "و{length} أخرى", p: { length: "n" } },
   "act.sendDigests.toReview": { en: "{n, plural, =0 {No applications} one {1 application} other {# applications}} to review", ar: "{n, plural, zero {لا طلبات} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلباً} other {# طلب}} للمراجعة", p: { n: "n" } },
+  "act.fromRecord.label": { en: "Recorded by its broker", ar: "سجّلها مخلّصها" },
+  "act.fromRecord.note": { en: "Takes up the record {broker} made of it as a client, with its {files, plural, =0 {no files} one {1 file} other {# files}}: they open to it once you verify it", ar: "تتولى سجلاً أنشأه المخلّص {broker} لهذا العميل، {files, plural, zero {دون ملفات} one {مع ملف واحد} two {مع ملفين} few {مع # ملفات} many {مع # ملفاً} other {مع # ملف}}: تُفتح الملفات بعد أن تتحققوا من الشركة", p: { broker: "org", files: "n" } },
   "act.sendDigests.5": { en: "What's new for you on Sila ({count})", ar: "الجديد لكم في صلة ({count})", p: { count: "n" } },
   "act.sendDigests.6": { en: "For you today on Sila: {length} due, {count} new", ar: "لكم اليوم في صلة: {length} مستحقة، {count} جديدة", p: { length: "n", count: "n" } },
   "act.sendDigests.7": { en: "For you today on Sila: {length} due", ar: "لكم اليوم في صلة: {length} مستحقة", p: { length: "n" } },

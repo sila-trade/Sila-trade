@@ -269,6 +269,8 @@ export class Slice {
         const docs = papers.map((r) => (r.data as { doc?: string }).doc).filter((d): d is string => !!d && !this.st.docs[d]);
         if (docs.length) await this.rows("docs", "id = any($1)", [docs]);
         await this.filesWhere("importer = any($1) and not cancelled", [ids]);
+        const ms = await this.rows("mandates", "importer = any($1)", [ids]);
+        await this.orgs(ms.map((m) => (m.data as { broker?: string }).broker ?? "").filter(Boolean));
       }
     }
     if (need.files?.length) await this.loadFiles(need.files);
