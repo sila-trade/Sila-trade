@@ -2016,7 +2016,7 @@ export function answerSurrender(st: State, a: Actor, shipId: string, docId: stri
   if (paper) {
     doc.ebl.state = "paper";
     onPaper(s, holder);
-    const what = renderBi(msg("history.answerSurrender.paper", { by: { org: a.org }, them: { org: holder } }), { st });
+    const what = renderBi(msg("history.answerSurrender.paper", { by: { org: a.org, role: true }, them: { org: holder } }), { st });
     addEvent(s, t, what, nameOf(st, a));
     const switched = fileTitled(s, msg("title.ebl.toPaper"));
     // (the holder hears it as its own: the originals come to it)

@@ -432,7 +432,7 @@ export const EVENTS = {
     [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.1", { why: { code: x.why } }), href: "", file: x.s.id, mail: "decision" }],
   /** The eBL was switched to paper: its holder hears the originals come to it. */
   "ebl.switchedToPaper": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id">; holder: string; title: Words; by: string }): EventNotice[] =>
-    st.orgs[x.holder] ? [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.2", { by: { org: x.by } }), href: "", file: x.s.id }] : [],
+    st.orgs[x.holder] ? [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.2", { by: { org: x.by, role: true } }), href: "", file: x.s.id }] : [],
   /** The importer answered its broker's request on a document: it asked the seller for the correction, or answered in
    * its own words. */
   "brokerAsk.answered": (_st: unknown, x: { s: Pick<Shipment, "id" | "broker">; by: string; it: Pick<ChecklistItem, "owner" | "type">; seller: boolean; said: Bi }): EventNotice[] =>

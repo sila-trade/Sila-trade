@@ -236,7 +236,7 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
     button: k ? renderBi(msg("fileWords.closeWords.2", { issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") } }), { st }) : catalogued("fileWords.t13"),
     body: c.deletes ? catalogued("fileWords.t14")
       : c.bank ? fragment(msg("fileWords.closeWords.3", { bank: { org: c.bank, or: msg("part.bank") } }), { st })
-      : c.goods ? renderBi(msg("fileWords.closeWords.4", { g: { org: c.goods, or: msg("part.bank") }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st })
+      : c.goods ? renderBi(msg("fileWords.closeWords.4", { g: { org: c.goods, role: true, or: msg("part.bank") }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st })
       : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { carrier: termOf(s, "carrier"), holder: { key: holder ? "yes" : "no" }, holder2: { org: c.holder ?? "", or: msg("part.holder") } }), { st })
       : c.seller && !k ? renderBi(msg("fileWords.close.seller", { importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { org: s.exporter, or: msg("part.supplier"), owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") }, importer: { org: s.importer, or: msg("part.importer") } }), { st })

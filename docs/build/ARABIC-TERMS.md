@@ -74,6 +74,14 @@ a law, the tariff or a body's own text stays exactly as the source has it.
   write "العميل" or "المورد" as the subject, or a noun phrase. After the name, no verb at all: put the verb first.
   Customs and the agencies are feminine by name (الجمارك، الهيئة، الوزارة). server/test/msg-catalogue.test.ts checks
   every catalogue entry for this.
+  Nothing after the name agrees with it either: not a verb behind a particle ("ما دام {importer} قد يسدّد"), not a
+  second verb or a pronoun in the clause it is the subject of ("يدفع {org} رسم هذا الملف من حسابه"), not its own thing
+  said with a pronoun ("لصالح {seller} بناءً على تعليماته"). Say the part it plays before the name, and agree with that
+  ("يدفع العميل {org} رسم هذا الملف من حسابه", "ما دام بوسع المستورد {importer} السداد", "دعاكم المخلّص {broker}"), or
+  in code with `role: true` where the file names its part; or word it so nothing points back ("أُغلق حساب {org} في
+  صلة"). Sila does not guess a company's gender from its name (audit A to Z, C7: t2-17, t4-12, t1-15, 22 December): a
+  name may open on شركة, on بنك or on nothing that tells, and the owner's rule is that no verb agrees with a company's
+  name. A bank is masculine by name (بنك، مصرف، بيت التمويل).
 - **Numbers:** 3 to 10 take the plural (7 أيام، 3 ملفات), 11 and over the singular accusative (14 يوماً); a counted
   object takes its case ("كشفت الفحوص عن مشكلتين"); "and N more" names what is counted ("وملفان آخران", "وصنف آخر").
 - **Punctuation:** the Arabic comma "،" and question mark "؟" in Arabic text.
