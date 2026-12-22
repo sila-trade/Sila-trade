@@ -152,9 +152,9 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
 
 /** The duty as the file's estimate has it, where there is some: paid by the supplier under DDP, or the figure. None is
  * said as the declaration sheet says it, with its reason (filing.ts dutySaid). */
+// (under DDP the duty is the supplier's, and no figure of it is kept on the file: the owner's decision 20)
 export function dutyAboutWords({ kwd, inPrice }: { kwd: number; inPrice: boolean }): Bi {
-  const f = { money: kwd, fils: true as const };
-  return inPrice ? fragment(msg("fileWords.dutyAboutWords.1", { f })) : fragment(msg("fileWords.dutyAboutWords.2", { f }));
+  return inPrice ? catalogued("fileWords.dutyAboutWords.1") : fragment(msg("fileWords.dutyAboutWords.2", { f: { money: kwd, fils: true as const } }));
 }
 
 /**

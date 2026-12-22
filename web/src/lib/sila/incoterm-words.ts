@@ -3,8 +3,8 @@ import { msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
 import { landIn, landInMsg } from "./engine";
 import { HOME } from "./home";
-import { INCOTERMS, offeredIncoterms } from "./incoterms";
-import type { Mode } from "./types";
+import { INCOTERMS, offeredIncoterms, termsOf } from "./incoterms";
+import type { Mode, State } from "./types";
 import { modeTerms, termOf } from "./mode-words";
 import { catalogued } from "./catalogued";
 
@@ -37,6 +37,15 @@ const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode, bulk: boolean, client:
 /** The rules a file may be opened on, in the table's order: by air or road, the sea rules left out (offeredIncoterms,
  * audit t5-06). `client`: said to the customs broker opening the file for its client. */
 export const incotermChoices = (m: Mode, bulk = false, client = false) => offeredIncoterms(m).map((k) => ({ k: k as string, hint: HINTS[k](m, m === "sea" && bulk, client) }));
+
+/**
+ * Under DDP the seller clears the goods for import and bears Kuwait's duty and taxes (Incoterms 2020 DDP A7, A9), while
+ * the importer's broker files the declaration in the importer's name: said to the supplier on its order and to the broker
+ * on the request it answers (audit t3-16). No figure of the duty is kept on the file for it (the owner's decision 20).
+ * Undefined under every other rule.
+ */
+export const dutyBySellerWords = (st: Pick<State, "orgs">, s: { incoterm?: string; importer: string }, to: "supplier" | "broker"): Bi | undefined =>
+  termsOf(s.incoterm)?.sellerClears ? fragment(msg("terms.ddpDuty", { to: { key: to }, imp: { org: s.importer } }), { st: { docs: {}, ...st } }) : undefined;
 
 /** A rule as its help names it: "FOB (Incoterms 2020)". */
 export const incotermTitle = (rule: string): Bi => fragment(msg("credit.creditDetails.2", { term: { text: termsWords({ incoterm: rule }) } }));

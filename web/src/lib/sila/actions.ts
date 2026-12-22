@@ -7047,7 +7047,7 @@ export function askCreditAmendment(st: State, a: Actor, shipId: string, key: str
   const it = s.checklist.find((i) => i.key === key);
   need(it, "no_item", catalogued("refuse.noItem"));
   stillOpen(s);
-  need(bankCredit(st, it), "not_a_credit", catalogued("refuse.notACredit"));
+  need(bankCredit(st, it), "not_a_credit", renderBi(msg("refuse.notACredit", { credit: { docType: "LC", a: true } })));
   need(actsAsImporter(st, s, a), "not_importer", catalogued("refuse.notImporter.12"));
   need(!amendmentAsked(it), "amendment_asked", catalogued("refuse.amendmentAsked"));
   need(canAskCreditAmendment(st, a, s, it), "not_released", catalogued("refuse.notReleased"));
@@ -7080,7 +7080,7 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   need(it.owner !== a.org, "own_document", catalogued("refuse.ownDocument"));
   // a credit its bank issued is amended, never corrected: the applicant asks its bank for an amendment, signed
   // (askCreditAmendment)
-  need(!bankCredit(st, it), "amend_the_credit", catalogued("refuse.amendTheCredit"));
+  need(!bankCredit(st, it), "amend_the_credit", renderBi(msg("refuse.amendTheCredit", { credit: { docType: "LC" } })));
   need(!sentBack(it), "already_returned", catalogued("refuse.alreadyReturned"));
   need(canReturn(st, a, s, it), "not_released", catalogued("refuse.notReleased"));
   need(reason.en.trim(), "no_reason", catalogued("refuse.noReason.14"));
