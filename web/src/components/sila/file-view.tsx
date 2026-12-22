@@ -27,7 +27,7 @@ import { useCompanyAt } from "./company-at";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -461,6 +461,7 @@ function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onParty
 /** New sailing or arrival dates: the deadlines that hang off them move with them. */
 function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const say = useSay();
+  const { lang } = useT();
   const [etd, setEtd] = useState(kwDayOf(s.etd));
   const [eta, setEta] = useState(kwDayOf(s.eta));
   // (the dates the form opened on, sent with the new ones: another party's change made meanwhile is said, never
@@ -471,6 +472,8 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   // (and neither field holding text that isn't its day: audit UI-02)
   const [bad, setBad] = useState<Record<string, boolean>>({});
   const left = shipped(s);
+  // (the ship date fixed for this party: the importer records the arrival after the filing, never the ship date)
+  const shipFixed = !!s.etd && !!datesClosedTo(s, me.actor.org);
   return (
     <Modal open onClose={onClose} title={s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}
       footer={<>
@@ -479,7 +482,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><label className={label}>{left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)}</label><DateField aria-label={left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)} value={etd} onChange={(v) => setEtd(v)} onProblem={(w) => setBad((x) => (x.etd === w ? x : { ...x, etd: w }))} className={field} /></div>
+          <div><label className={label}>{left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)}</label>{shipFixed ? <p className="py-2 text-[14px]">{fmtDate(s.etd!, lang)}</p> : <DateField aria-label={left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)} value={etd} onChange={(v) => setEtd(v)} onProblem={(w) => setBad((x) => (x.etd === w ? x : { ...x, etd: w }))} className={field} />}</div>
           <div><label className={label}>{say(FILE_UI.arrivesAround)}</label><DateField aria-label={say(FILE_UI.arrivesAround)} min={etd} value={eta} onChange={(v) => setEta(v)} onProblem={(w) => setBad((x) => (x.eta === w ? x : { ...x, eta: w }))} className={field} /></div>
         </div>
         <p className="text-[13px] leading-relaxed text-muted">{say(FILE_UI.theDeadlinesForEachDocument)}</p>

@@ -3068,8 +3068,10 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   need(!isReleased(s), "released", catalogued("refuse.released"));
   // (the dates follow the carrier once the goods ship, and are corrected only by it, its agent or the broker once the
   // declaration is filed: policy.ts datesClosedTo, audit PRC-03)
-  const closed = datesClosedTo(s, a.org);
-  need(closed !== "filed", "dates_filed", catalogued("refuse.datesFiled"));
+  // (the ship date moved or not: the importer records the arrival after the filing, never the ship date; audit t3b-08)
+  const movesShip = setEtd !== undefined && Date.parse(setEtd) !== Date.parse(s.etd ?? "");
+  const closed = datesClosedTo(s, a.org, movesShip ? undefined : "arrive");
+  need(closed !== "filed", "dates_filed", catalogued(datesClosedTo(s, a.org, "arrive") ? "refuse.datesFiled" : "refuse.datesFiledShip"));
   need(closed !== "shipped", "dates_shipped", catalogued("refuse.datesShipped"));
   const etd = setEtd ?? s.etd, eta = setEta ?? s.eta;
   // (dates another party changed since the form opened: said as they now stand, for the reader to look again, unless

@@ -11,7 +11,7 @@ import { FORM } from "./form";
 // Who moves a file's shipping and arrival dates (audit PRC-03). The manifest and the arrival are the carrier's to state
 // (GCC Common Customs Law Arts. 30, 39): once the goods ship, the dates follow the transport document, and a supplier
 // that doesn't carry them no longer moves them; once the declaration is filed, only the carrier, its agent at arrival or
-// the broker corrects them.
+// the broker corrects them, and the importer records the day its goods arrived, never the ship date (audit t3b-08).
 
 const AT = "2026-10-01T09:00:00.000Z", DAY = 86_400_000;
 const FILE = "SF-26-0412";
@@ -45,10 +45,12 @@ describe("who moves the file's dates", () => {
     expect(file().eta).toBe(later(24));
   });
 
-  it("once the declaration is filed: only the carrier, its agent or the broker; never the importer", () => {
+  it("once the declaration is filed: only the carrier, its agent or the broker; the importer the arrival alone", () => {
     file().declaration.state = "filed";
-    expect(() => move(file().importer, later(25))).toThrow("The declaration is filed: only the carrier, its agent at arrival or the broker corrects the dates");
-    expect(file().eta).toBe(later(20));
+    expect(() => COMMANDS.updateDates(st, actor(file().importer), FILE, later(-4))).toThrow("The declaration is filed: only the carrier, its agent at arrival or the broker corrects the ship date");
+    expect(file().etd).toBe(later(-5));
+    move(file().importer, later(19));
+    expect(file().eta).toBe(later(19));
     move(file().broker!, later(23));
     expect(file().eta).toBe(later(23));
   });

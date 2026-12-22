@@ -11,7 +11,7 @@ import { bankSetHref, correctable, reachable } from "../plan";
 import { bankSpace } from "../view";
 import { docIn, requestOpen, toAskOf } from "../rows";
 import { DOC, TRANSPORT_ITEMS } from "../catalog";
-import { bankJoined, licenceLapsed, canCancelGuarantee, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee, instructsBankOnGoods } from "../policy";
+import { bankJoined, licenceLapsed, canCancelGuarantee, canDate, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee, instructsBankOnGoods } from "../policy";
 import { eblHeldDoc, eblOf, guaranteeBank, handOverBy, lastEblStep } from "../bills";
 import { brokerAwaited } from "../stage";
 import { advanceSentOf, holdInstruction, holdingBank } from "../money";
@@ -139,7 +139,11 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (its documents handed to another company to send for it: it may take them back)
   const hand = w.title.id === "lead.planOf.638" ? handOverBy(s, org) : undefined;
   if (hand) return { ...base, primary: { kind: "takeBack", label: label(msg("lead.planOf.639")) }, ...(message(hand.to) ? { secondary: message(hand.to) } : {}) };
-  const primary = own ?? message(by), secondary = aside ?? sendProof ?? resend ?? (own ? message(by) : link(by));
+  // (the importer waiting for the goods to arrive to mark their release: the arrival it records itself, the goods in
+  // early, after the filing as before it; audit t3b-08)
+  const arrival: Action | undefined = importerSeat(s, org) && l.act.act.id === "release.record" && l.act.on.includes("arrived") && canDate(s, me.actor)
+    ? { kind: "dates", label: label(msg("lead.arrival.dates")) } : undefined;
+  const primary = own ?? message(by), secondary = aside ?? sendProof ?? resend ?? arrival ?? (own ? message(by) : link(by));
   return { ...base, ...(primary ? { primary } : {}), ...(secondary ? { secondary } : {}) };
 }
 
