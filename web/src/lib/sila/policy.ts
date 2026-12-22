@@ -424,9 +424,9 @@ export function canSetCustomsCode(st: Pick<State, "orgs" | "people">, a: Actor) 
   return !!o?.member && o.kind === "trading" && !!p && p.org === a.org && !p.left;
 }
 
-/** Adds to the company's balance: the importer's own people, once Sila has verified it (the owner, 21 December: no
- * top-up before verification; readiness audit ws1-12). */
-export const canTopUp = (st: Pick<State, "orgs" | "people">, a: Actor) => canSetCustomsCode(st, a) && !awaitsVerification(st, a.org);
+/** Adds to the company's balance: the importer's admin, once Sila has verified it (the owner, 21 December: no top-up
+ * before verification, readiness audit ws1-12; "Top-up: admin only", decision 3, final audit FB-01). */
+export const canTopUp = (st: Pick<State, "orgs" | "people">, a: Actor) => canSetCustomsCode(st, a) && isAdmin(st.people[a.person]) && !awaitsVerification(st, a.org);
 /** The importer's customs details (its customs code, AEO and industrial exemption certificates): its admin alone, as
  * its name in Arabic (the owner, 21 December: readiness audit ws1-34). */
 export const setsCustomsDetails = (st: Pick<State, "orgs" | "people">, a: Actor) => canSetCustomsCode(st, a) && isAdmin(st.people[a.person]);
