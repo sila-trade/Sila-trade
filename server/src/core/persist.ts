@@ -3,7 +3,7 @@ import { Conflict, type Q } from "../db/q";
 import { COLLS, fileParties, rowsOf, type Coll } from "./rows";
 import type { Slice } from "./slice";
 import { CUSTOMS, OPERATOR } from "@core/gov";
-import { sealRow } from "./sealed";
+import { hashReplaced, sealRow } from "./sealed";
 
 // Write what a command changed: the slice before and after, compared row by row. New rows are inserted; changed rows
 // are updated only if nobody changed them since they were read (`version`); removed rows are deleted the same way.
@@ -29,6 +29,7 @@ export function diff(before: State, after: State, slice: Slice): Change[] {
   for (const coll of COLLS) {
     const a = rowsOf(before, coll), b = rowsOf(after, coll);
     for (const [id, row] of b) {
+      hashReplaced(coll.table, row);
       const prev = a.get(id);
       if (prev === undefined) { out.push({ table: coll.table, id, op: "insert", row }); continue; }
       if (JSON.stringify(prev) === JSON.stringify(row)) continue;

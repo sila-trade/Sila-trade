@@ -40,6 +40,7 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "weak_password": return tx(weakPasswordWords(detail, PASSWORD_RULE_AR[detail]).en, weakPasswordWords(detail, PASSWORD_RULE_AR[detail]).ar);
     case "email_taken": return say(A_AUTH_UI.anAccountWithThisE);
     case "link_expired": case "invitation_expired": return say(A_AUTH_UI.thisLinkHasExpiredOr);
+    case "invitation_used": return say(A_AUTH_UI.invitationUsed);
     case "licence_needed": return say(A_AUTH_UI.giveTheLicenceNumberThe);
     case "customs_code_needed": return say(A_AUTH_UI.giveTheCompanySCustoms);
     case "cr_invalid": return say(A_AUTH_UI.crInvalid);

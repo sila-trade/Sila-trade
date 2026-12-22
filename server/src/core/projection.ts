@@ -385,7 +385,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     }
     st.requests = st.requests.map((r) => (failed.has(r.token) && (r.from === v.org || r.to === v.org) ? { ...r, mailNotSent: failed.get(r.token) } : r));
   }
-  st.requests = st.requests.map((r) => (r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));
+  st.requests = st.requests.map((r) => (r.from === v.org || r.to === v.org ? r : { ...r, token: "", replaced: undefined }));
   // UN Comtrade's benchmarks for the products and origins on the goods lines in view, and each product from every country:
   // customs' alone, so a trader never sees the reference prices its values are compared with
   const keys = new Set<string>();

@@ -23,6 +23,8 @@ export const REFUSAL_UI: Record<string, Bi> = {
   register_first: b("This shipment's transport document is an electronic bill of lading (eBL): register your company on Sila from this link first.", "سند شحن هذه الشحنة إلكتروني: سجّلوا شركتكم في صلة من هذا الرابط أولاً."),
   bank_by_contact: renderBi(msg("live.bankByContact", { contact: { code: CONTACT } })),
   link_not_found: b("This link has ended. Ask the sender for a new one.", "انتهى هذا الرابط. اطلبوا رابطاً جديداً من المرسل."),
+  // (the address it went to was corrected, and a new link went to the new one: audit t3-26)
+  link_replaced: b("This link was replaced: the company that sent it corrected your address, and the new link went there. Open the latest e-mail from Sila, or ask the sender.", "استُبدل هذا الرابط: صحّحت الجهة المرسلة عنوانكم وأُرسل الرابط الجديد إليه. افتحوا أحدث رسالة من صلة أو اطلبوه من المرسل."),
   preview_only: b("You're signed in to Sila at another company: this page only shows what the party sees.", "سجّلتم الدخول في صلة لدى شركة أخرى: تعرض هذه الصفحة ما يراه الطرف فقط."),
   image_too_large: b("Images up to 25 megapixels. Save it smaller, or as a JPEG.", "الصور حتى 25 ميغابكسل. احفظوها بحجم أصغر أو بصيغة JPEG."),
   too_complex: b("This PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that.", "لا يمكن قراءة ملف PDF هذا بأمان. احفظوه كملف PDF عادي (طباعة إلى PDF) وارفعوه."),

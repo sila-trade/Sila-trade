@@ -291,6 +291,11 @@ describe("invitations", () => {
     expect(o).toMatchObject({ member: true, kind: "broker" });
     // registered: there is no invitation left to send
     expect((await imp.call("POST", `/api/invitations/${broker}/link`)).statusCode).toBe(404);
+    // and the other copy, the link the importer shared, retired with it: it says the company registered (audit t1-29)
+    const again = await new Browser().call("GET", `/api/auth/invite?token=${encodeURIComponent(sharedToken)}`);
+    expect([again.statusCode, again.json().error]).toEqual([410, "invitation_used"]);
+    const twice = await new Browser().call("POST", "/api/auth/register", { ...reg, kind: "broker", invite: sharedToken, person: { ...reg.person, email: "second@fahaheel-clearing.example" } });
+    expect([twice.statusCode, twice.json().error]).toEqual([410, "invitation_used"]);
   });
   it("a brokerage appointed by its e-mail alone, signed, finds the appointment waiting once it registers, and its client hears", async () => {
     const imp = new Browser();

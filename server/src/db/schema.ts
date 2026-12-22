@@ -103,7 +103,10 @@ export const requests = pgTable("requests", {
   state: text("state").notNull(),
   /** SHA-256 of the link's token: links are looked up by it */
   tokenHash: text("token_hash").notNull(),
-}, (t) => [index("requests_shipment").on(t.shipment), uniqueIndex("requests_token").on(t.tokenHash), index("requests_to").on(t.toOrg, t.state)]);
+  /** SHA-256 of the links it went out under before, replaced when the company's address was corrected (audit t3-26) */
+  replacedHashes: text("replaced_hashes").array().notNull().default(sql`'{}'::text[]`),
+}, (t) => [index("requests_shipment").on(t.shipment), uniqueIndex("requests_token").on(t.tokenHash), index("requests_to").on(t.toOrg, t.state),
+  index("requests_replaced").using("gin", t.replacedHashes)]);
 
 export const verifications = pgTable("verifications", { ...aggregate<Verification>(), org: text("org").notNull(), state: text("state").notNull() },
   (t) => [index("verifications_org").on(t.org), index("verifications_state").on(t.state)]);

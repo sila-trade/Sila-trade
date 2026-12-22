@@ -7,6 +7,8 @@ import { csrfFor, createSession } from "../src/auth/sessions";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { openRow, sealOldTokens } from "../src/core/sealed";
+import { execute } from "../src/core/execute";
+import { sha256hex } from "../src/auth/crypto";
 import { checkLedger } from "../src/ledger/check";
 import { loadConfig } from "../src/config";
 import { freshDb } from "./db";
@@ -71,6 +73,24 @@ describe("request links sealed at rest", () => {
       expect(again.token).toBeUndefined();
       expect(openRow("requests", again)).toMatchObject({ token: link.token });
     }
+    expect((await checkLedger(pool)).problems.filter((p) => p.kind === "row")).toEqual([]);
+  });
+
+  it("a link replaced when the company's address was corrected says it was replaced, and is kept as its hash alone (audit t3-26)", async () => {
+    const gulf = { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws: "trade", actor: { org: "gulf", person: "p-fatima" } } as const;
+    const other = (await execute(pool, gulf, "inviteOrg", ["Replaced Lamps Co.", "CN", "sales@replaced-lamps.exmaple", "exporter"], "k-t326-a")).result as string;
+    const id = (await execute(pool, gulf, "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: other, currency: "USD", incoterm: "FOB Tianjin", codes: ["940330100000"], share: false, payment: "open" }], "k-t326-b")).result as string;
+    const row = async () => (await pool.query<{ data: Record<string, unknown>; replaced_hashes: string[] }>("select data, replaced_hashes from requests where shipment = $1 and to_org = $2", [id, other])).rows[0];
+    const was = (openRow("requests", (await row()).data) as { token: string }).token;
+    await execute(pool, gulf, "changeEmail", [other, "sales@replaced-lamps.example"], "k-t326-c");
+    const after = await row(), now = (openRow("requests", after.data) as { token: string }).token;
+    expect(now).not.toBe(was);
+    expect(JSON.stringify(after.data)).not.toContain(was);
+    expect(after.replaced_hashes).toEqual([sha256hex(was)]);
+    const old = await app.inject({ method: "GET", url: "/api/state", headers: { "x-sila-link": was } });
+    expect([old.statusCode, old.json().error]).toEqual([410, "link_replaced"]);
+    expect((await app.inject({ method: "GET", url: "/api/state", headers: { "x-sila-link": now } })).statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/api/state", headers: { "x-sila-link": "no-such-link-at-all" } })).statusCode).toBe(404);
     expect((await checkLedger(pool)).problems.filter((p) => p.kind === "row")).toEqual([]);
   });
 

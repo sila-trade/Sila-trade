@@ -18,7 +18,7 @@ import { linkOfToken, openJoinLinkOf } from "../auth/join";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { sessionCookie, csrfFor, endAllSessions, endOtherSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { askDeletion, deleteAccount } from "../auth/account-deletion";
-import { claimSent, createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
+import { claimSent, createAuthToken, invitedOrgOf, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
 import { createApiKey, DAYS, listApiKeys, liveKeyCount, MAX_KEYS, revokeApiKey, type KeyRow } from "../auth/apikeys";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
@@ -117,11 +117,15 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     }
     await limited(LIMITS.mail(b.person.email));
     const invite = b.invite ? await peekAuthToken(pool, "client-invite", b.invite) : null;
+    const usedBy = b.invite && !invite ? await invitedOrgOf(pool, b.invite) : null;
+    if (usedBy && (await pool.query("select 1 from orgs where id = $1 and (data->>'member')::boolean", [usedBy])).rowCount) throw new HttpError(410, "invitation_used");
     if (b.invite && !invite) throw new HttpError(410, "invitation_expired");
     const inviteOrg = invite?.data?.org as string | undefined;
     // an invitation is for a kind of company: a brokerage registers as one, a client company as a trading company
-    const invited = inviteOrg ? (await pool.query<{ kind: string }>("select kind from orgs where id = $1", [inviteOrg])).rows[0] : undefined;
+    const invited = inviteOrg ? (await pool.query<{ kind: string; member: boolean }>("select kind, (data->>'member')::boolean as member from orgs where id = $1", [inviteOrg])).rows[0] : undefined;
     if (invited && invited.kind !== b.kind) throw new HttpError(422, "invitation_kind");
+    // (the company registered already, from another copy of the invitation: its people sign in; audit t1-29)
+    if (invited?.member) throw new HttpError(410, "invitation_used");
     // the sign-in is made at Keycloak, with the password, and confirmed once the e-mail link is used. An account made
     // with this address but never confirmed is nobody's yet: this registration takes its place, and whoever opens the
     // link in the mailbox is the one it ends up with
@@ -140,7 +144,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       await pool.query("update people set user_id = $1 where id = $2", [userId, made.person]);
       // a new company: its screening and due diligence start now
       bus?.wakeChecks();
+      // (every copy of the company's invitation retires with the one used: the e-mailed one and the copied link; t1-29)
       if (b.invite) await useAuthToken(pool, "client-invite", b.invite);
+      if (inviteOrg) await pool.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and data->>'org' = $1 and used_at is null", [inviteOrg]);
       const token = await createAuthToken(pool, "verify", { userId, email: b.person.email });
       await queueMail(pool, b.person.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: b.person.name }, b.lang ?? "en");
       reply.code(201);
@@ -512,10 +518,15 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   route("GET", "/api/auth/invite", async (req) => {
     const token = String((req.query as { token?: string }).token ?? "");
     const t = await peekAuthToken(pool, "invite", token) ?? await peekAuthToken(pool, "client-invite", token);
+    // (a copy of an invitation its company registered from already: said so, not "expired"; audit t1-29)
+    const usedBy = t ? null : await invitedOrgOf(pool, token);
+    if (usedBy && (await pool.query("select 1 from orgs where id = $1 and (data->>'member')::boolean", [usedBy])).rowCount) throw new HttpError(410, "invitation_used");
     if (!t) throw new HttpError(410, "invitation_expired");
     if (t.purpose === "client-invite") {
       const o = await pool.query<{ data: Org }>("select data from orgs where id = $1", [t.data?.org]);
       // a broker's client company, or an importer's broker: the kind of company it registers as, and who invited it
+      // (a company already registered, from another copy of the invitation, isn't invited any more: t1-29)
+      if (o.rows[0]?.data.member) throw new HttpError(410, "invitation_used");
       const broker = o.rows[0]?.data.kind === "broker";
       // (an appointment the importer signed as it invited the brokerage waits for its answer: "requested")
       const m = await pool.query<{ by: string; state: string }>(`select ${broker ? "importer" : "broker"} as by, data->>'state' as state from mandates where ${broker ? "broker" : "importer"} = $1 and data->>'state' in ('pending', 'requested') order by id limit 1`, [t.data?.org]);

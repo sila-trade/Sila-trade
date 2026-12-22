@@ -1,4 +1,4 @@
-import { open, openAny, seal } from "../auth/crypto";
+import { open, openAny, seal, sha256hex } from "../auth/crypto";
 import type { Q } from "../db/q";
 
 // A request link's token, kept sealed where it is stored (SECURITY_BACKLOG.md O2): on its request, and on the e-mail
@@ -23,6 +23,15 @@ export function sealRow<T>(table: string, row: T): T {
   if (!secret || !IN.has(table) || !r || typeof r.token !== "string") return row;
   const { token, ...rest } = r;
   return { ...rest, tokenSealed: seal(secret, "link-token", token as string) } as T;
+}
+/**
+ * A request's replaced links, kept as their hashes only, in the row itself before it is diffed, digested and stored: they
+ * open nothing, and say only that they were replaced (audit t3-26).
+ */
+export function hashReplaced(table: string, row: unknown) {
+  const r = row as { replaced?: { token?: string; hash?: string; at: string }[] } | undefined;
+  if (table !== "requests" || !r?.replaced?.some((x) => x.token !== undefined)) return;
+  r.replaced = r.replaced.map((x) => ({ hash: x.hash ?? sha256hex(x.token ?? ""), at: x.at }));
 }
 
 /** The row as the rules read it: its token opened. */

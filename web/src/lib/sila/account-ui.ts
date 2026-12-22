@@ -209,6 +209,8 @@ export const A_AUTH_UI = {
   thisCompanyAlreadyHasAn: b("This company already has an account. Sign in instead.", "لهذه الشركة حساب بالفعل. سجّلوا الدخول بدلاً من ذلك."),
   thisInvitationIsForAnother: b("This invitation is for another kind of company. Open the link from the e-mail again.", "هذه الدعوة لنوع آخر من الشركات. افتحوا الرابط من البريد مجدداً."),
   thisLinkHasExpiredOr: b("This link has expired or was already used.", "انتهت صلاحية هذا الرابط أو استُخدم من قبل."),
+  // (another copy of the invitation was used: the company is on Sila, its people sign in; audit t1-29)
+  invitationUsed: b("Your company has registered on Sila already, from another copy of this invitation. Sign in instead.", "سُجّلت شركتكم في صلة من نسخة أخرى من هذه الدعوة. سجّلوا الدخول بدلاً من ذلك."),
   thisLinkHasExpiredOr2: b("This link has expired or was already used. Ask to join again from the head's link.", "انتهت صلاحية هذا الرابط أو استُخدم من قبل. اطلبوا الانضمام مجدداً من رابط الرئيس."),
   thisLinkIsnTRight: b("This link isn't right. Ask for it again.", "هذا الرابط غير صحيح. اطلبوه مجدداً."),
   thisLinkNoLongerOpens: b("This link no longer opens: ask the head for a new one.", "لم يعد هذا الرابط يعمل: اطلبوا من الرئيس رابطاً جديداً."),

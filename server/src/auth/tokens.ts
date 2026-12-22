@@ -38,6 +38,13 @@ export async function peekAuthToken(q: Q, purpose: Purpose, token: string): Prom
   return rows[0] ?? null;
 }
 
+/** The company a client invitation was for, whether or not it is still live (an invitation is the company's, not the copy's). */
+export async function invitedOrgOf(q: Q, token: string): Promise<string | null> {
+  if (!token || token.length > 100) return null;
+  const { rows } = await q.query<{ org: string | null }>("select data->>'org' as org from auth_tokens where id = $1 and purpose = 'client-invite'", [sha256hex(token)]);
+  return rows[0]?.org ?? null;
+}
+
 /** Use a token once: null if unknown, used or expired. */
 export async function useAuthToken(q: Q, purpose: Purpose, token: string): Promise<AuthToken | null> {
   if (!token || token.length > 100) return null;

@@ -84,7 +84,12 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
     // while one office working on many real links is not
     if (!(await within(pool, LIMITS.link(req.ip)))) throw new HttpError(429, "too_many_attempts");
     const r = await liveLink(pool, linkToken);
-    if (!r) { await hit(pool, LIMITS.link(req.ip)); throw new HttpError(404, "link_not_found"); }
+    if (!r) {
+      await hit(pool, LIMITS.link(req.ip));
+      // (a link replaced when the company's address was corrected says so, never "not valid": audit t3-26)
+      if ((await pool.query("select 1 from requests where replaced_hashes @> array[$1::text] limit 1", [sha256hex(linkToken)])).rowCount) throw new HttpError(410, "link_replaced");
+      throw new HttpError(404, "link_not_found");
+    }
     const people = await pool.query<{ data: Person }>("select data from people where org = $1 and not \"left\" order by (data->>'admin')::boolean is not true, id", [r.data.to]);
     const person = people.rows[0]?.data;
     const actor = { org: r.data.to, person: person?.id ?? "" };

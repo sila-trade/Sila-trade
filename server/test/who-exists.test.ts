@@ -31,3 +31,31 @@ describe("an invited colleague, not signed in yet", () => {
     expect(m.team).toEqual([id]);
   });
 });
+
+describe("a brokerage the importer invited for one file, then replaced", () => {
+  it("loses its unsigned invitation for that file: the file no longer offers it (audit t3-25)", () => {
+    const imp = { org: "gulf", person: "p-fatima" }, FILE = "SF-26-0418";
+    const s = st.shipments.find((x) => x.id === FILE)!;
+    delete s.broker;
+    const first = COMMANDS.inviteBroker(st, imp, "Najma Clearing", "desk@najma-clearing.example", FILE)!;
+    expect(st.mandates.some((m) => m.broker === first && m.file === FILE && m.state === "pending")).toBe(true);
+    const second = COMMANDS.inviteBroker(st, imp, "Wafra Clearing", "desk@wafra-clearing.example", FILE)!;
+    expect(s.awaitingBroker).toBe(second);
+    expect(st.mandates.some((m) => m.broker === first && m.file === FILE && m.state === "pending")).toBe(false);
+    expect(st.mandates.some((m) => m.broker === second && m.file === FILE && m.state === "pending")).toBe(true);
+  });
+});
+
+describe("an agent at arrival typed again by its name", () => {
+  it("is the same company, never a second of the same name (audit t3-18)", () => {
+    const imp = { org: "gulf", person: "p-fatima" };
+    const past = new Date(Date.parse(AT) - 86_400_000).toISOString();
+    setEnv({ fabricate: false, now: () => Date.parse(AT) });
+    const files = ["SF-26-0418", "SF-26-0412"].map((id) => st.shipments.find((x) => x.id === id)!);
+    for (const s of files) s.eta = past;
+    COMMANDS.askForOrder(st, imp, files[0].id, { name: "Harbour Line Agencies Co.", email: "do@harbour-agencies.example", country: "KW" });
+    COMMANDS.askForOrder(st, imp, files[1].id, { name: "Harbour Line Agencies Co", email: "ops@harbour-agencies.example", country: "KW" });
+    expect(files[1].agent).toBe(files[0].agent);
+    expect(Object.values(st.orgs).filter((o) => /harbour line agencies/i.test(o.name.en))).toHaveLength(1);
+  });
+});

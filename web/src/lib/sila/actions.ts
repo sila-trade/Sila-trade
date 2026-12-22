@@ -25,7 +25,7 @@ import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SA
 import { accountOf, accountProblem, checked as ddChecked, ddSaid, findingKey } from "./diligence";
 import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
-import { crNumber, customsCodeNumber, handChecks, isEmail, highOn, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
+import { crNumber, customsCodeNumber, handChecks, isEmail, highOn, nameKey, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
 import { PERIODS } from "./periods";
 import { actName, actSaid, advanceFirst, docsGoneAway, docsGoneMsg, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceSum, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionSaid, heldBack, heldOn, importerAsk, inDue, instructionSaid, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortRef, bankActAlso, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
@@ -2535,6 +2535,11 @@ function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", mod
   // (a company Sila adds is named: one given by e-mail alone isn't added, and the command refuses it as it refuses a
   // company that isn't a carrier or a bank; audit HLD-003)
   if (!x.name.trim()) return undefined;
+  // (the same company typed again by its name, not on Sila and in the same country: the one already added, never a second
+  // of the same name; audit t3-18, an agent the importer's earlier file named typed again by its supplier)
+  const key = nameKey(x.name);
+  const same = key ? Object.values(st.orgs).find((o) => o.kind === kind && !o.member && !o.removed && o.country === x.country && nameKey(o.name.en) === key) : undefined;
+  if (same) return same.id;
   const id = newOrgId();
   const n = (kind === "bank" ? kwBank(x.name)?.name : undefined) ?? { en: x.name.trim(), ar: x.name.trim() };
   st.orgs[id] = { id, kind, name: n, short: n, country: x.country, city: b("", ""), verified: "unverified", member: false, email: x.email.trim(), ids: {}, ...(kind === "carrier" && mode ? { modes: [mode] } : {}) };
@@ -3306,9 +3311,18 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
  * The appointments named on a file and never signed go with it when it is cancelled or deleted: the importer named the
  * broker for that shipment. One another of its open files waits for stays.
  */
-function dropUnsigned(st: State, s: Shipment) {
+function dropUnsigned(st: State, s: Shipment, only?: string) {
   const waits = (broker: string) => st.shipments.some((o) => o.id !== s.id && o.importer === s.importer && o.awaitingBroker === broker && !o.broker && !o.cancelled);
-  st.mandates = st.mandates.filter((m) => !(m.file === s.id && m.state === "pending" && !m.invitedBy && !waits(m.broker)));
+  st.mandates = st.mandates.filter((m) => !(m.file === s.id && m.state === "pending" && !m.invitedBy && (!only || m.broker === only) && !waits(m.broker)));
+}
+/**
+ * The file waits for this brokerage. One it waited for before, invited for this file alone and waited on by no other
+ * file, loses its unsigned invitation, never offered again as the file's broker (audit t3-25).
+ */
+function awaitBroker(st: State, s: Shipment, broker: string) {
+  const before = s.awaitingBroker;
+  s.awaitingBroker = broker;
+  if (before && before !== broker) dropUnsigned(st, s, before);
 }
 
 /** The other live files a file's going changes: those whose checks name it, and those carrying one of its papers issued
@@ -3845,7 +3859,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.push("broker");
   }
   if (c.awaiting && c.awaiting !== s.awaitingBroker) {
-    s.awaitingBroker = c.awaiting;
+    awaitBroker(st, s, c.awaiting);
     delete s.brokerAskedAt;
     changed.push("broker");
   }
@@ -5486,7 +5500,7 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
     // signed from this file, consenting: it goes to customs once the broker accepts
     if (s.id === file && shareWithCustoms && !s.customs.shared) s.customs.shareOnAccept = true;
     if (s.awaitingBroker === broker && !s.brokerAskedAt) continue;
-    s.awaitingBroker = broker;
+    awaitBroker(st, s, broker);
     delete s.brokerAskedAt;
     addEvent(s, now(), ahead ? renderBi(msg("history.appointBroker.1", { broker: { org: broker } }), { st })
       : renderBi(msg("history.appointBroker.2", { broker: { org: broker } }), { st }), nameOf(st, a));
@@ -5602,7 +5616,7 @@ export function nameBroker(st: State, a: Actor, shipId: string, pick: string | {
   const appointed = engaged(st, s.importer, id);
   if (!appointed && !st.mandates.some((m) => m.importer === s.importer && m.broker === id && m.state !== "ended"))
     st.mandates.push({ id: mandateId(st), importer: s.importer, broker: id, state: "pending", file: s.id, from: now(), shareWithCustoms: false });
-  s.awaitingBroker = id;
+  awaitBroker(st, s, id);
   delete s.brokerAskedAt;
   s.clearance!.named = { broker: id, by: a.person, at: now() };
   closeRequest(st, s, a.org);
@@ -5709,7 +5723,7 @@ const engaged = (st: State, importer: string, broker: string) => st.mandates.som
 
 /** The importer asks its broker to take this shipment on: the file waits for the broker's answer (acceptShipment, declineShipment). */
 function askBroker(st: State, a: Actor, s: Shipment, broker: string) {
-  s.awaitingBroker = broker;
+  awaitBroker(st, s, broker);
   s.brokerAskedAt = now();
   addEvent(s, now(), renderBi(msg("history.appointBroker.2", { broker: { org: broker } }), { st }), nameOf(st, a));
   // (the brokerage hears it from the act table: broker.accept)
@@ -6210,7 +6224,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
       st.mandates.push({ id: mandateId(st), importer: a.org, broker: known.id, state: "pending", ...(s ? { file: s.id } : {}), from: now(), shareWithCustoms: false });
     audit(st, a, "trade", renderBi(msg("audit.inviteBroker.1", { name: { text: known.name } })));
     if (s) {
-      s.awaitingBroker = known.id;
+      awaitBroker(st, s, known.id);
       delete s.brokerAskedAt;
       addEvent(s, now(), renderBi(msg("history.inviteBroker.1", { short: { org: known.id } }), { st }), nameOf(st, a));
     }
@@ -6224,7 +6238,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
   st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: fragment(msg("act.inviteBroker.1", { actor: { org: a.org } }), { st }), href: `/register/?invite=${id}`, kind: "invite_broker" });
   audit(st, a, "trade", renderBi(msg("audit.inviteBroker.2", { n: { text: n }, trim: { code: `${email.trim()}` } })));
   if (s) {
-    s.awaitingBroker = id;
+    awaitBroker(st, s, id);
     delete s.brokerAskedAt;
     addEvent(s, now(), renderBi(msg("history.inviteBroker.2", { n: { text: n } })), nameOf(st, a));
   }
@@ -6253,6 +6267,7 @@ export function changeEmail(st: State, a: Actor, org: string, email: string): st
   for (const r of st.requests.filter((x) => x.to === org && x.state === "open")) {
     const s = st.shipments.find((x) => x.id === r.shipment);
     if (!s || s.cancelled) continue;
+    r.replaced = [...(r.replaced ?? []), { token: r.token, at: now() }].slice(-5);
     r.token = newToken(); delete r.opened; delete r.sent;
     addEvent(s, now(), renderBi(msg("history.changeEmail.1", { o: { org: o.id, owns: true }, e: { code: `${e}` } }), { st }), nameOf(st, a));
     // (the order it never received: sent again now, to the address corrected)

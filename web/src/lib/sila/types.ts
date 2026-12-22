@@ -914,6 +914,10 @@ export type Request = {
   keys: string[];
   at: string;
   token: string;
+  /** the links this request went out under before, replaced when the company's address was corrected: each answers that
+   * it was replaced, never that it isn't valid (audit t3-26). Stored as the link's hash only (server/src/core/sealed.ts):
+   * `token` just after the correction, `hash` once kept. */
+  replaced?: { token?: string; hash?: string; at: string }[];
   via: "sila" | "link";
   state: "open" | "done";
   /** Sila e-mailed the link; the link was first opened. */
