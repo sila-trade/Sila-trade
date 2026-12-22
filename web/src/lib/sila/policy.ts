@@ -424,9 +424,16 @@ export function canSetCustomsCode(st: Pick<State, "orgs" | "people">, a: Actor) 
   return !!o?.member && o.kind === "trading" && !!p && p.org === a.org && !p.left;
 }
 
-/** Adds to the company's balance: the importer's admin, once Sila has verified it (the owner, 21 December: no top-up
- * before verification, readiness audit ws1-12; "Top-up: admin only", decision 3, final audit FB-01). */
-export const canTopUp = (st: Pick<State, "orgs" | "people">, a: Actor) => canSetCustomsCode(st, a) && isAdmin(st.people[a.person]) && !awaitsVerification(st, a.org);
+/** One of the people of a company that pays for the files it opens: an importer or a brokerage on Sila (billing.ts payerOf;
+ * the owner, 22 December). */
+export function paysForFiles(st: Pick<State, "orgs" | "people">, a: Actor) {
+  const o = st.orgs[a.org], p = st.people[a.person];
+  return !!o?.member && (o.kind === "trading" || o.kind === "broker") && !!p && p.org === a.org && !p.left;
+}
+/** Adds to the company's balance: the admin of an importer or a brokerage, once Sila has verified it (the owner, 21
+ * December: no top-up before verification, readiness audit ws1-12; "Top-up: admin only", decision 3, final audit FB-01;
+ * 22 December: the broker pays for the files it opens). */
+export const canTopUp = (st: Pick<State, "orgs" | "people">, a: Actor) => paysForFiles(st, a) && isAdmin(st.people[a.person]) && !awaitsVerification(st, a.org);
 /** The importer's customs details (its customs code, AEO and industrial exemption certificates): its admin alone, as
  * its name in Arabic (the owner, 21 December: readiness audit ws1-34). */
 export const setsCustomsDetails = (st: Pick<State, "orgs" | "people">, a: Actor) => canSetCustomsCode(st, a) && isAdmin(st.people[a.person]);

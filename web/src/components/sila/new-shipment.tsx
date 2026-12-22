@@ -657,7 +657,7 @@ function Wizard({ client }: { client: string }) {
             {step > 0 ? <button onClick={() => setStep(step - 1)} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{say(WIZARD_UI.back)}</button> : <span />}
             {step < last
               ? <Btn wait={stepNeeds[keys[step]]} onClick={() => setStep(step + 1)} className={btn.primary}>{say(WIZARD_UI.continue)}<ArrowRight className="size-4 rtl:-scale-x-100" /></Btn>
-              : fee.kind === "short" ? <PayButton amount={fee.fee} back="/trade/new/" />
+              : fee.kind === "short" ? <PayButton amount={fee.fee} back={me.ws === "broker" ? "/broker/new/" : "/trade/new/"} />
               : <Btn busy={busy} wait={keys.map((k) => stepNeeds[k]).find(Boolean)} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{busy ? say(WIZARD_UI.openingTheFile) : say(WIZARD_UI.openTheFileAndAsk)}</Btn>}
           </div>
         </Card>

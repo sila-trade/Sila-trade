@@ -86,7 +86,7 @@ describe("ws4-01: the importer's mail on a file its broker opened asks for a sup
 });
 
 describe("ws4-03, t2-04: a broker opening a file for its client never charges the client's balance", () => {
-  it("opens, short or not, and the client's account is untouched (the owner, 21 December, decision 2)", () => {
+  it("the broker pays from its own account and the client's is untouched (decision 2; the owner, 22 December: whoever opens it pays)", () => {
     setEnv({ billing: { fee: 10000, free: 3 } });
     COMMANDS.appointBroker(st, seat("gulf"), "mirqab", true);
     for (let i = 0; i < 3; i++) COMMANDS.createShipment(st, seat("gulf"), FILE);
@@ -94,7 +94,7 @@ describe("ws4-03, t2-04: a broker opening a file for its client never charges th
     const id = COMMANDS.createShipment(st, seat("mirqab"), { ...FILE, importer: "gulf" }) as string;
     expect(st.shipments.some((s) => s.id === id)).toBe(true);
     expect(JSON.stringify(st.orgs.gulf.billing)).toBe(before);
-    expect((st.charges ?? []).length).toBe(charges);
+    expect((st.charges ?? []).slice(0, (st.charges ?? []).length - charges).map((c) => c.org)).toEqual(["mirqab"]);
     // (the importer opening its own fourth file pays for it, and is refused when short)
     expect(() => COMMANDS.createShipment(st, seat("gulf"), FILE)).toThrow(expect.objectContaining({ code: "payment_needed" }));
   });

@@ -29,12 +29,13 @@ export function fileFee(st: Pick<State, "orgs">, org: string | undefined): FileF
 /** The free files a company has left, where charging is on. */
 export const freeLeft = (st: Pick<State, "orgs">, org: string) => { const b = billing(); return b ? Math.max(0, b.free - accountOf(st.orgs[org]).files) : 0; };
 
-/** Who pays for a file: its importer, where it is on Sila and opens the file itself. Importers pay (OD-42) and brokers
- * use Sila free (05 North Star, stage 1): a file a broker opens, for a client on Sila or not, is charged to no one, never
- * to the client's balance (the owner, 21 December, decision 2: "a broker never opens a file on a client's money"; before,
- * a broker's file for a client on Sila took the client's fee, and was refused when the client's balance was short). */
-export const payerOf = (st: Pick<State, "orgs">, importer: string, opener?: string): string | undefined =>
-  (st.orgs[importer]?.member && (!opener || opener === importer) ? importer : undefined);
+/** Who pays for a file: the company that opens it, the importer or its broker (the owner, 22 December: "whoever opens the
+ * shipment file pays whether it's a broker or the importer"; decision 2, 21 December: a broker never opens a file on its
+ * client's money). Each has its own free files and balance; a company not on Sila pays nothing. */
+export const payerOf = (st: Pick<State, "orgs">, importer: string, opener?: string): string | undefined => {
+  const by = opener ?? importer, o = st.orgs[by];
+  return o?.member && (o.kind === "trading" || o.kind === "broker") ? by : undefined;
+};
 
 /** Take a new file's fee (or one of the free files) from the payer's account, and record it on its statement. */
 export function chargeFile(st: State, payer: string | undefined, file: string, at: string, by?: string) {

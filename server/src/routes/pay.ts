@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import { z } from "zod";
 import type { Config } from "../config";
 import { execute, HttpError, systemCaller } from "../core/execute";
-import { awaitsVerification, canSetCustomsCode } from "@core/policy";
+import { awaitsVerification, paysForFiles } from "@core/policy";
 import { isAdmin } from "@core/roles";
 import { billingSet } from "@core/env";
 import type { Bus } from "../http/bus";
@@ -47,7 +47,7 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const b = billingSet(), g = gateway();
     if (!g || !b) throw new HttpError(409, "payments_off");
     // (the company's admin alone, decision 3, final audit FB-01; never before Sila verifies the company: policy.ts canTopUp)
-    if (w.kind !== "seat" || w.key || !canSetCustomsCode({ orgs: { [w.org.id]: w.org }, people: { [w.person.id]: w.person } }, w.caller.actor) || !isAdmin(w.person)) throw new HttpError(403, "not_yours");
+    if (w.kind !== "seat" || w.key || !paysForFiles({ orgs: { [w.org.id]: w.org }, people: { [w.person.id]: w.person } }, w.caller.actor) || !isAdmin(w.person)) throw new HttpError(403, "not_yours");
     if (awaitsVerification({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(409, "unverified");
     const q = z.object({ amount: z.number().int().min(b.fee).max(MOST), method: z.enum(["knet", "card"]), back: z.string().regex(BACK) }).strict().safeParse(req.body);
     if (!q.success) throw new HttpError(422, "invalid");

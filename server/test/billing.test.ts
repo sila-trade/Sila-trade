@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
-import { accountOf, fileFee, freeLeft } from "@core/billing";
+import { accountOf, fileFee, freeLeft, topUp } from "@core/billing";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -64,18 +64,23 @@ describe("billing per shipment file (audit R7)", () => {
   });
 });
 
-describe("who pays for a file: importers pay, brokers use Sila free (OD-42; readiness audit, 21 December)", () => {
-  it("a broker's files for a client off Sila are charged to no one: its fourth opens, nothing on the broker's account", () => {
+describe("who pays for a file: whoever opens it, the importer or its broker (the owner, 22 December)", () => {
+  it("a broker's files for a client off Sila are the broker's: three free, the fourth waits for its balance, the client's untouched", () => {
     setEnv({ billing: { fee: 10000, free: 3 } });
     const broker = { org: "mirqab", person: "p-mona" };
     const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734",
       authorization: { no: "TF-2026/311", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;
     const { exporter: _e, broker: _b, ...rest } = { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
       codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-12-20", eta: "2027-01-10" } as NewShipment;
-    const ids = [1, 2, 3, 4].map(() => COMMANDS.createShipment(st, broker, { ...rest, importer: client } as NewShipment) as string);
+    const ids = [1, 2, 3].map(() => COMMANDS.createShipment(st, broker, { ...rest, importer: client } as NewShipment) as string);
     expect(ids.every(Boolean)).toBe(true);
-    expect(st.orgs.mirqab.billing).toBeUndefined();
-    expect((st.charges ?? []).filter((c) => c.org === "mirqab" || c.org === client)).toEqual([]);
+    expect(st.orgs.mirqab.billing).toMatchObject({ files: 3, balance: 0 });
+    expect((st.charges ?? []).filter((c) => c.org === "mirqab").map((c) => c.kind)).toEqual(["free", "free", "free"]);
+    expect(() => COMMANDS.createShipment(st, broker, { ...rest, importer: client } as NewShipment)).toThrow(expect.objectContaining({ code: "payment_needed" }));
+    topUp(st, "mirqab", { ref: "SIM_brokerpays0001", amount: 10000, method: "knet" }, "2026-10-02T09:00:00.000Z");
+    expect(COMMANDS.createShipment(st, broker, { ...rest, importer: client } as NewShipment)).toBeTruthy();
+    expect(st.orgs.mirqab.billing).toMatchObject({ files: 4, balance: 0 });
+    expect((st.charges ?? []).filter((c) => c.org === client)).toEqual([]);
     expect(fileFee(st, undefined)).toEqual({ kind: "off" });
   });
 

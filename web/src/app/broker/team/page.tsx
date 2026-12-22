@@ -3,6 +3,7 @@ import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { useSay } from "@/components/sila/bits";
 import { TeamCard } from "@/components/sila/team";
 import { CloseCompanyCard } from "@/components/sila/close-account";
+import { BillingCard } from "@/components/sila/billing";
 import { ArabicNameLine, ContactLine, PaperDetail } from "@/components/sila/change-email";
 import { A_CHANGE_EMAIL_UI } from "@/lib/sila/account-ui";
 import { useMe } from "@/lib/sila/me";
@@ -40,6 +41,8 @@ export default function Team() {
           </dl>
         </Card>
         <TeamCard me={me} />
+        {/* (the files it opens, paid from its own balance: the owner, 22 December) */}
+        <BillingCard me={me} />
         <CloseCompanyCard me={me} />
         <Card className="h-fit">
           <CardHeader title={say(BROKER_TEAM_UI.declarationsByPerson)} />

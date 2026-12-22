@@ -8,7 +8,7 @@ import type { Me } from "@/lib/sila/me";
 import { accountOf, billing, freeLeft } from "@/lib/sila/billing";
 import { balanceWords, chargeWords, feeWords, payWords } from "@/lib/sila/billing-words";
 import { A_BILLING_UI } from "@/lib/sila/billing-ui";
-import { canSetCustomsCode, canTopUp } from "@/lib/sila/policy";
+import { canTopUp, paysForFiles } from "@/lib/sila/policy";
 import { api, ApiError } from "@/lib/live/api";
 import { fmtDate, fmtFils } from "@/lib/format";
 
@@ -63,8 +63,8 @@ export function BillingCard({ me }: { me: Me }) {
   const back = usePaymentReturn();
   const b = billing();
   const [kd, setKd] = useState(() => String((b?.fee ?? 0) / 1000));
-  if (!b || me.org.profile !== "importer") return null;
-  const acc = accountOf(me.org), left = freeLeft(me.st, me.org.id), own = canSetCustomsCode(me.st, me.actor), may = canTopUp(me.st, me.actor);
+  if (!b || !paysForFiles(me.st, me.actor)) return null;
+  const acc = accountOf(me.org), left = freeLeft(me.st, me.org.id), own = paysForFiles(me.st, me.actor), may = canTopUp(me.st, me.actor);
   const fils = Math.round(Number(kd) * 1000), ok = Number.isFinite(fils) && fils >= b.fee && fils <= 5_000_000;
   const lines = (me.st.charges ?? []).filter((c) => c.org === me.org.id);
   return (
@@ -78,7 +78,7 @@ export function BillingCard({ me }: { me: Me }) {
           <label htmlFor="pay-amount" className="text-muted">{say(A_BILLING_UI.amount)}</label>
           <span className="flex flex-wrap items-center gap-2">
             <input id="pay-amount" inputMode="decimal" value={kd} onChange={(e) => setKd(e.target.value)} className={cx(field, "ltr w-32 py-1.5 text-[13px]")} />
-            {ok && <PayButton amount={fils} back="/trade/settings/" />}
+            {ok && <PayButton amount={fils} back={me.ws === "broker" ? "/broker/team/" : "/trade/settings/"} />}
           </span>
         </div>}
         {lines.length > 0 && <div>
