@@ -1,4 +1,5 @@
 "use client";
+import { tabTitle } from "@/lib/tab-titles";
 import { SPELLED } from "@/lib/sila/spell";
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { DICT, isolateNames, tidy, type Bi, type DictKey, type Lang, type SiteLang } from "@/lib/i18n";
@@ -14,6 +15,9 @@ const readSite = (): SiteLang => {
   try { const v = localStorage.getItem(KEY); return v === "ar" || v === "ru" ? v : "en"; } catch { return "en"; }
 };
 const read = (): Lang => (readSite() === "ar" ? "ar" : "en");
+/** The language the reader chose, read now: for what leaves the page on its first render, before the store is read
+ * (the sign-in page opened in English for an Arabic reader, FL-08). */
+export const storedLang = (): Lang => (typeof window === "undefined" ? "en" : read());
 const subscribe = (cb: () => void) => {
   window.addEventListener(EVT, cb);
   window.addEventListener("storage", cb);
@@ -32,6 +36,17 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }, [lang]);
+  // the tab's title in the reader's language: the pages' settings carry it in English, fixed at build (FC-14); kept so as
+  // each page sets its own
+  useEffect(() => {
+    const put = () => { const t = tabTitle(document.title, lang); if (t !== document.title) document.title = t; };
+    put();
+    const head = document.querySelector("head");
+    if (!head) return;
+    const seen = new MutationObserver(put);
+    seen.observe(head, { subtree: true, childList: true, characterData: true });
+    return () => seen.disconnect();
   }, [lang]);
   return <Ctx.Provider value={{ lang, site, setLang }}>{children}</Ctx.Provider>;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { storedLang } from "@/components/i18n-provider";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AlertCircle, ArrowRight, CircleCheck, Eye, EyeOff, Loader2 } from "lucide-react";
@@ -136,7 +137,8 @@ export function LiveLoginForm() {
   const [sandbox, setSandbox] = useState<boolean>();
   useEffect(() => { api<{ on?: boolean }>("GET", "/api/auth/test-sign-in").then((r) => setSandbox(!!r?.on), () => setSandbox(false)); }, []);
   useEffect(() => {
-    if (s === null && !error && !deleted && sandbox === false) window.location.replace(signInUrl({ lang }));
+    // (the language read now, never the first render's "en": the sign-in page opened in English for an Arabic reader, FL-08)
+    if (s === null && !error && !deleted && sandbox === false) window.location.replace(signInUrl({ lang: storedLang() }));
   }, [s, error, deleted, lang, sandbox]);
 
   if (mounted && deleted) return <Done title={say(A_AUTH_UI.yourAccountIsDeleted)}>{say(A_AUTH_UI.yourSignInAndE)}</Done>;

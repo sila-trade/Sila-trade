@@ -66,7 +66,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       [sha256hex(state), f.purpose, nonce, seal(config.APP_SECRET, "oidc", verifier), f.returnTo, f.signature ?? null, f.userId ?? null, new Date(Date.now() + TEN_MINUTES).toISOString()]);
     // bound to this browser: a code brought back by another can't finish it
     reply.setCookie(`${FLOW}_${f.purpose}`, state, cookieOpts);
-    return reply.redirect(signInUrl(idp, { redirect: callback, state, nonce, verifier, loginHint: f.loginHint, uiLocales: f.lang, prompt: f.prompt, maxAge: f.prompt ? 0 : undefined, action: f.action }));
+    return reply.redirect(signInUrl(idp, { redirect: callback, state, nonce, verifier, loginHint: f.loginHint, uiLocales: f.lang ?? (f.arabic ? "ar" : undefined), prompt: f.prompt, maxAge: f.prompt ? 0 : undefined, action: f.action }));
   }
 
   const langOf = (q: { lang?: string }) => (q.lang === "ar" ? "ar" : q.lang === "en" ? "en" : undefined);

@@ -552,7 +552,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   });
 
   route("POST", "/api/auth/invite/accept", async (req, _reply) => {
-    const b = body(z.object({ token: z.string().max(100), password: password.optional() }), req);
+    const b = body(z.object({ token: z.string().max(100), password: password.optional(), lang: z.enum(["en", "ar"]).optional() }), req);
     const t = await peekAuthToken(pool, "invite", b.token);
     if (!t?.person || !t.email) throw new HttpError(410, "invitation_expired");
     const p = await pool.query<{ data: Person; user_id: string | null }>("select data, user_id from people where id = $1", [t.person]);
@@ -561,7 +561,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!person || person.left || !at || !seatOpens(at)) throw new HttpError(410, "invitation_expired");
     let u = await userByEmail(t.email);
     // (the account takes the invitation's language, else its company's country's: never English for everyone, audit UI-07)
-    const lang: "en" | "ar" = t.data?.lang === "ar" || t.data?.lang === "en" ? t.data.lang : langOfCountry(at.country);
+    // (and before both, the language the person accepted it in: Hamad accepted on an English page and every e-mail since
+    // came Arabic first, simulation SIM-S1-007)
+    const lang: "en" | "ar" = b.lang ?? (t.data?.lang === "ar" || t.data?.lang === "en" ? t.data.lang : langOfCountry(at.country));
     const fresh = () => {
       if (!b.password) throw new HttpError(422, "password_needed");
       const problem = passwordProblem(b.password, t.email!);
@@ -582,6 +584,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     await tx(pool, async (q) => {
       if (!(await useAuthToken(q, "invite", b.token))) throw new HttpError(410, "invitation_expired");
       await q.query("update people set user_id = $1 where id = $2", [u!.id, person.id]);
+      // (an account that had one already takes the language this invitation was accepted in too)
+      if (b.lang) await q.query("update users set lang = $2 where id = $1", [u!.id, b.lang]);
     });
     const claim = t.data?.claim as string | undefined;
     if (claim) {

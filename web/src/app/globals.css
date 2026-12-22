@@ -374,3 +374,9 @@ html[lang="ar"] main p {
     box-shadow: none !important;
   }
 }
+
+/* A value typed into a field reads in its own direction, whatever the page's: a Latin company name in an Arabic form kept
+   its final full stop at its end, never ".Throwaway Testing Co" (FL-04). Every field, one rule. */
+input:not([type]), input[type="text"], input[type="email"], input[type="search"], input[type="url"], input[type="tel"], textarea {
+  unicode-bidi: plaintext;
+}

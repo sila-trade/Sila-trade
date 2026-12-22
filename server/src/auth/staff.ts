@@ -10,7 +10,9 @@ import { argon2Credential, deleteKcUser, kcUser, KcError, setKcPassword, signOut
  * password again, and ends the sessions it had. The password is as typed (Keycloak's policy applies) or an argon2 hash
  * of it (staging's `ALLOW_ANY_PASSWORD`).
  */
-export async function createStaff(pool: Pool, config: Config, s: { email: string; name: string; username?: string; password?: string; passwordHash?: string }) {
+// (`nameAr`: the person's name as Arabic writes it; without it every Arabic line about Sila's own staff read their Latin
+// name, FL-05, and their initials in Latin, FL-02)
+export async function createStaff(pool: Pool, config: Config, s: { email: string; name: string; nameAr?: string; username?: string; password?: string; passwordHash?: string }) {
   if (!keycloakOn(config)) throw new Error("Keycloak is not configured: KEYCLOAK_URL, KEYCLOAK_CLIENT_SECRET and KEYCLOAK_ADMIN_CLIENT_SECRET");
   if (!s.password && !s.passwordHash) throw new Error("a password, or its hash");
   const org = await pool.query<{ id: string }>("select id from orgs where kind = 'operator' limit 1");
@@ -42,8 +44,9 @@ export async function createStaff(pool: Pool, config: Config, s: { email: string
       await q.query("delete from sessions where user_id = $1", [userId]);
     }
     const id = `p-${userId.slice(0, 8)}`;
-    const person = { id, org: sila, name: { en: s.name, ar: s.name }, role: { en: "Sila staff", ar: "فريق صلة" }, admin: true, email };
-    await q.query("insert into people (id, data, org, email, user_id) values ($1, $2, $3, $4, $5) on conflict (id) do nothing", [id, person, sila, email, userId]);
+    const person = { id, org: sila, name: { en: s.name, ar: s.nameAr?.trim() || s.name }, role: { en: "Sila staff", ar: "فريق صلة" }, admin: true, email };
+    // (run again, its name is set again in both languages, as the script says; the rest of its seat stays)
+    await q.query("insert into people (id, data, org, email, user_id) values ($1, $2, $3, $4, $5) on conflict (id) do update set data = jsonb_set(people.data, '{name}', excluded.data->'name')", [id, person, sila, email, userId]);
     return id;
   });
 }

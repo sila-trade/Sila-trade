@@ -12,7 +12,7 @@ export function deviceZone(): string {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; }
 }
 export function applyZone() {
-  if (typeof window !== "undefined") setViewZone(chosenZone() || deviceZone());
+  if ("window" in globalThis) setViewZone(chosenZone() || deviceZone());
 }
 export function chooseZone(z: string | null) {
   try { if (z) localStorage.setItem(KEY, z); else localStorage.removeItem(KEY); } catch { /* the device's zone stays */ }
@@ -24,10 +24,14 @@ export function allZones(): string[] {
 }
 /** A zone as its reader names it: the zone's own name in the reader's language (the browser's, Intl), and its city as
  * the zone's identifier gives it in English only (audit SCR-012: 891 Latin words on the Arabic account page). */
+// (and where the browser has no Arabic name for a zone, its offset as Arabic writes it, "غرينتش-٠٥:٠٠", never the
+// identifier's Latin city: "Eirunepe", "Godthab", "Troll" read on the Arabic account page, FC-06)
 export function zoneLabel(z: string, lang: "en" | "ar"): string {
   const city = z.split("/").pop()!.replace(/_/g, " ");
-  try {
-    const name = new Intl.DateTimeFormat(lang, { timeZone: z, timeZoneName: "longGeneric" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value;
-    return lang === "ar" ? name ?? city : name && name !== z ? `${city} · ${name}` : city;
-  } catch { return city; }
+  const named = (style: "longGeneric" | "longOffset") => {
+    try { return new Intl.DateTimeFormat(lang, { timeZone: z, timeZoneName: style }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value; } catch { return undefined; }
+  };
+  const name = named("longGeneric");
+  if (lang === "ar") return name && /[\u0600-\u06FF]/.test(name) ? name : named("longOffset") ?? name ?? city;
+  return name && name !== z ? `${city} · ${name}` : city;
 }

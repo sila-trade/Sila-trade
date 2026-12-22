@@ -46,3 +46,19 @@ describe("a customs officer who sets a sign-in from an invitation", () => {
     expect(lang).toBe("ar");
   });
 });
+
+// Simulation SIM-S1-007: Hamad and Yousef accepted their invitations on English pages, and every e-mail since came Arabic
+// first: the account took its company's country's language. The language the invitation is accepted in comes first.
+describe("a person who accepts an invitation on a page in one language", () => {
+  it("gets Sila's e-mails in that language, whatever the company's country", async () => {
+    const email = "noura.en@customs.example.com";
+    const token = await createAuthToken(pool as never, "invite", { email, person: "p-noura" });
+    // (the same seat's invitation, taken up again on an English page: a person keeps the language it reads in)
+    await pool.query("update people set user_id = null where id = 'p-noura'");
+    const r = await app.inject({ method: "POST", url: "/api/auth/invite/accept", payload: { token, password: "a-long-officer-password-2026", lang: "en" } });
+    expect(r.statusCode, r.body).toBe(200);
+    const lang = (await pool.query<{ lang: string }>("select lang from users where lower(email) = $1", [email])).rows[0]?.lang;
+    expect(lang).toBe("en");
+  });
+});
+
