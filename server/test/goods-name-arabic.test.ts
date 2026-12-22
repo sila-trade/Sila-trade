@@ -5,7 +5,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The Arabic goods names are the government's own words (the owner, 10 November: "they come from literally government
 // documents"): the GCC tariff's whole description of the line where Sila has it, else the line's own published words
-// where they say what the goods are, else the heading's and then the line's, joined as the GCC tariff joins its levels.
+// where they say what the goods are, else the nearest level's that names them (the subheading's or group's as the GCC
+// tariff book prints them, else the heading's) and then the line's, joined as the GCC tariff joins its levels.
 // Nothing reworded, cut, respelled or dropped. The English is Sila's own rendering and keeps its short names.
 
 const ar = (hs: string) => goodsName([lineOf(hs)!]).ar;
@@ -18,8 +19,8 @@ describe("the Arabic goods name is the government's published text, word for wor
     const off: string[] = [];
     for (const [c] of JSON.parse(fs.readFileSync(tariffPath(), "utf8")).lines as [string][]) {
       const l = lineOf(c)!, own = clean(l.desc.ar), full = clean(l.full?.ar), head = clean(l.heading.ar);
-      const g = ar(c);
-      if (![full, own, `${head} - ${own}`, head].filter(Boolean).includes(g)) off.push(`${c}: ${g}`);
+      const g = ar(c), levels = [l.subAr, l.groupAr].map(clean).filter(Boolean).map((x) => `${x} - ${own}`);
+      if (![full, own, `${head} - ${own}`, head, ...levels].filter(Boolean).includes(g)) off.push(`${c}: ${g}`);
       if (lineName(l).ar !== g) off.push(`${c} (line): ${lineName(l).ar}`);
     }
     expect(off.slice(0, 10)).toEqual([]);
@@ -45,10 +46,18 @@ describe("the Arabic goods name is the government's published text, word for wor
     expect(ar("020714000015")).toBe("قطع وأحشاء وأطراف صالحة للأكل من ديوك أو دجاجات من جنس جالوس دوميستكوس، مجمدة. - صدور مجمدة");
     expect(ar("610349009999")).toMatch(/^بنطلونات عادية وبنطلونات بصدرية.* - غيرها$/);
   });
-  it("names a line whose own words only qualify, and that has no whole description, by its heading and then its own words", () => {
+  // audit FC-20: turmeric read as its heading, "زنجبيل وزعفران وكركم وزعتر…", every spice the heading names
+  it("names a line whose own words only qualify, and that has no whole description, by the nearest level naming its goods", () => {
     const l = lineOf("091030100000")!;
     expect(l.full).toBeUndefined();
-    expect(ar("091030100000")).toBe(`${clean(l.heading.ar)} - غير مجروش ولا مسحوق`);
+    expect(ar("091030100000")).toBe("كركم - غير مجروش ولا مسحوق");
+    expect(ar("252921000000")).toBe("فلورسبار - يحتوي على 97% وزناً أو أقل من فلوريد الكالسيوم");
+  });
+  it("a level that only qualifies its goods is no name for them: the heading's words instead", () => {
+    // (rubber tubes "بدون لوازم", without fittings, read under their heading as before)
+    const l = lineOf("400911100000")!;
+    expect(l.subAr).toBe("بدون لوازم");
+    expect(ar("400911100000")).toBe(`${clean(l.heading.ar)} - ${clean(l.desc.ar)}`);
   });
   it("sets two lines' published names apart, each whole", () => {
     expect(goodsName([lineOf("630260000000")!, lineOf("841510109999")!]).ar).toBe(`${ar("630260000000")}؛ ${ar("841510109999")}`);

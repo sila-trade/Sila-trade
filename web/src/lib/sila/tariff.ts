@@ -28,6 +28,9 @@ export type TariffData = {
    * makes sense under them ("Other", "Crushed or ground") */
   subheadings: Record<string, string>;
   groups: Record<string, string>;
+  /** the Arabic names of the groups (5 digits) and subheadings (6 digits) the GCC tariff book prints whole
+   * (scripts/tariff/gcc-book.py) */
+  levelsAr?: Record<string, string>;
   decrees: string[];
   /** the GCC Integrated Customs Tariff's whole description of a line whose own name says little ("Other"), [en, ar] */
   names?: Record<string, [string, string]>;
@@ -49,7 +52,7 @@ export type TariffData = {
 export type KwLine = {
   /** the goods' own origin, where read with it (kwFrom) */
   origin?: string; originGroup?: "gcc" | "arab" | "other";
-  code: string; desc: Bi; heading: Bi; sub?: string; group?: string; rate: number | null; note: string; unit: Bi;
+  code: string; desc: Bi; heading: Bi; sub?: string; group?: string; subAr?: string; groupAr?: string; rate: number | null; note: string; unit: Bi;
   /** the GCC tariff's whole description, where the line's own name says little */
   full?: Bi;
   /** a line taken from the GCC tariff: the Kuwaiti line whose agencies and marks it carries until KGAC's own is read */
@@ -148,6 +151,7 @@ const lineAt = ({ d }: Source, i: number): KwLine => {
   const u = d.units[unit] ?? ["", ""];
   const full = d.names?.[code];
   return { code, desc: { en, ar }, heading: { en: h[0], ar: h[1] }, sub: d.subheadings[code.slice(0, 6)], group: d.groups[code.slice(0, 5)], rate, note, unit: { en: u[0], ar: u[1] }, agencies, prohibited, decree: decree >= 0 ? d.decrees[decree] : undefined,
+    ...(d.levelsAr?.[code.slice(0, 6)] ? { subAr: d.levelsAr[code.slice(0, 6)] } : {}), ...(d.levelsAr?.[code.slice(0, 5)] ? { groupAr: d.levelsAr[code.slice(0, 5)] } : {}),
     ...(full ? { full: { en: full[0], ar: full[1] } } : {}), ...(d.added?.[code] ? { like: d.added[code] } : {}), ...(d.marked?.[code] ? { law: d.marked[code] } : {}),
     ...(d.unlisted?.[code] ? { unlisted: d.unlisted[code] } : {}), ...(d.barred?.[code] ? { barred: d.barred[code] } : {}) };
 };
@@ -636,6 +640,17 @@ const arQualifier = (x: string) => x.length < 3 || /^(غيرها|غيره|غير
 const arStateOnly = (x: string) => x.replace(/[،,.]/g, " ").split(/\s+/).filter(Boolean)
   .every((w) => /^(و?لا|أو|و|غير|وغير)$/.test(w) || /^و?(طازج|مبرد|مجمد|مجفف|مجروش|مسحوق|مطحون|مقشور|مقشر|مملح|مدخن|مطبوخ|كامل|جامد|سائل|مكلس|مائي|لامائي|مفرد|مزدوج)(ة|ه|ات)?$/.test(w)
     || /^و?بقشر(ه|ها|ته|تها|ة)?$/.test(w));
+/** The tariff book's one-word levels that only qualify their goods or say little of them, never name them (every
+ * one-word level read, 22 December 2026): a line under them reads under its heading. */
+const AR_LEVEL_SAYS_LITTLE = new Set(["مصبوغة", "مطبوعة", "مقصورة", "محمص", "محشوة", "مخاليط", "جامد", "مهلجنة", "ملدنة", "بلوازمها", "بصوفها",
+  "بدهنها", "محمضة", "مندوفة", "ممشطة", "مفردة", "منسوجة", "بأطر", "مشغول", "مكسوة", "بجنازير", "بالألوان", "كهربائية", "منجدة", "طازج", "آلية",
+  "كيماوية", "للبذار", "للملاريا", "للمضخات", "للقاطرات", "كوبوليمرات"]);
+/** Whether a level's Arabic names goods: "كركم" does; "غيرها", "من بولي أميدات", "مجمدة", "أجزاء", "بدون لوازم" and "حية،
+ * طازجة أو مبردة" don't (every level a line's name stood under, read 22 December 2026). */
+const arLevelNames = (x?: string) => {
+  const w = (x ?? "").replace(/\u0640/g, "");
+  return !!w && !arQualifier(w) && !arStateOnly(w) && !/^(أجزاء|اجزاء|أجزاؤها|بدون|مقواة|حية)(\s|،|$)/.test(w) && !(!/\s/.test(w) && AR_LEVEL_SAYS_LITTLE.has(w));
+};
 /** Whether a line's own published Arabic says what its goods are: "غيرها من أجهزة تكييف الهواء…" does; "غيرها", "من قطن" and "مجففة" don't. */
 function ownArNames(l: KwLine, own: string): boolean {
   if (/^(غيرها|غيره)\s+من\s+\S{2,}\s+\S{2,}/.test(own)) return true;
@@ -647,18 +662,23 @@ function ownArNames(l: KwLine, own: string): boolean {
  * A line's goods in Arabic as the government publishes them, word for word (the owner, 10 November: the Arabic comes
  * from the government's own tariff, so Sila never rewords, cuts, joins or respells it). The GCC tariff's whole
  * description of the line where Sila has one (it is kept for the lines whose own words say little, and names the goods
- * through their levels); else the line's own words where they say what the goods are; else its heading's words and
- * then its own, joined as the GCC tariff joins its levels (" - "). Only spaces run together and a closing full stop are
+ * through their levels); else the line's own words where they say what the goods are; else the words of the nearest
+ * level that names them (its subheading, its group, its heading) and then its own, joined as the GCC tariff joins its
+ * levels (" - "). Only spaces run together and a closing full stop are
  * left out, and the level dashes a line opens on (tidy).
  */
-export function officialAr(l: KwLine): string {
+export function officialAr(l: KwLine, at?: "sub" | "group"): string {
   // (the published copy's comma slips are read away as the tariff loads: tidy, arStops)
   const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").trim().replace(/\s*\.$/, "");
   const own = clean(l.desc.ar), full = clean(l.full?.ar);
   // (where the GCC copy's whole description says no more than "غيرها", the line's own and its heading's words)
   if (full && (!arQualifier(full) || /^(غيرها|غيره)\s+من\s+\S{2,}\s+\S{2,}/.test(full))) return full;
   if (own && ownArNames(l, own)) return own;
-  const head = clean(l.heading.ar);
+  // a line whose own words only qualify its goods ("غير مجروش ولا مسحوق") reads under the level its English name stands
+  // under (`at`, ownName), its subheading or its group as the GCC tariff book prints them ("كركم"), where those words
+  // name goods; else under its heading, which can name several ("زنجبيل وزعفران وكركم…": audit FC-20)
+  const level = clean(at === "sub" ? l.subAr : at === "group" ? l.groupAr : undefined);
+  const head = (level !== own && arLevelNames(level) ? level : "") || clean(l.heading.ar);
   return head && own ? `${head} - ${own}` : head || own;
 }
 
@@ -729,6 +749,8 @@ function ownName(l: KwLine, underHeading = false, uncut = false): Bi {
   // (a name, without the full stop the tariff's description ends on)
   const d = noStop(l.desc.en.trim());
   let en = d;
+  // (the level the name stands under, where it is the line's subheading or group: the Arabic stands under the same one)
+  let at: "sub" | "group" | undefined;
   // too few words of its own to say what the goods are ("Other", "Of steel", "coal powder"): the GCC tariff's whole
   // description, where it has one; a name with words of its own keeps them, read under its levels
   const thin = (x: string) => x.replace(/^others?\b[,:\s]*/i, "").split(/\s+/).filter((w) => w.replace(/\W/g, "").length > 2).length < 3;
@@ -747,6 +769,7 @@ function ownName(l: KwLine, underHeading = false, uncut = false): Bi {
     const noGoods = !d || /^others?\W*$/i.test(d) || vague(d.replace(/^others?\b[,:\s]*/i, "").trim() || undefined);
     const ctx = levels.find((c) => !vague(c) && !/^[a-z]/.test(c)) ?? (noGoods ? levels.find((c) => /^others?\s+[a-z]{3,}\s/i.test(c) && !/^others?\s+(of|in|for|with|than|not)\b/i.test(c)) : undefined)
       ?? (thin(d) ? levels.find((c) => c.replace(/^others?\b[,:\s]*/i, "").trim()) : undefined);
+    at = !ctx ? undefined : l.sub && ctx === first(l.sub) ? "sub" : l.group && ctx === first(l.group) ? "group" : undefined;
     // a heading that lists different goods ("water heaters; space heaters; hair dryers; irons; other electro-thermic
     // appliances…") names only its first one: a line naming its own goods ("Other electric heating appliances") reads
     // alone, never under that first one (an electric kettle's line read "Electric instantaneous or storage water
@@ -775,7 +798,7 @@ function ownName(l: KwLine, underHeading = false, uncut = false): Bi {
   // (a name opens on a capital, "Potassium silicate" of the GCC copy's "potassium silicate"; "n-Heptene" as written)
   if (/^[a-z]{2}/.test(en)) en = `${en[0].toUpperCase()}${en.slice(1)}`;
   // the Arabic: the government's own words for the line, never reworded (officialAr)
-  return { en, ar: officialAr(l) };
+  return { en, ar: officialAr(l, at) };
 }
 
 /**
@@ -952,8 +975,9 @@ function nameOf(kw: KwLine[], whole = false): Bi {
     const back = /^(their|its)\s+(\S.*)$/i.exec(noStop(l.desc.en.trim()));
     if (back && !/\bparts?\b/i.test(en)) en = `${back[2][0].toUpperCase()}${back[2].slice(1)} of ${lowerFirst(en.replace(/…$/, ""))}`;
     const pa = /^(parts?)( and accessories)?$/i.exec(en);
-    // (the Arabic: the government's own words for the line, never reworded: officialAr)
-    return { en: pa ? partsOf(l, en) : (en.match(/[A-Za-z]/g) ?? []).length >= 3 ? en : sentence(short(l.heading.en, 0, true)), ar: officialAr(l) };
+    // (the Arabic: the government's own words for the line, never reworded, under the level its English stands under:
+    // officialAr through lineName)
+    return { en: pa ? partsOf(l, en) : (en.match(/[A-Za-z]/g) ?? []).length >= 3 ? en : sentence(short(l.heading.en, 0, true)), ar: lineName(l).ar };
   };
 
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")
