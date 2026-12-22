@@ -4,7 +4,7 @@ import { HOME } from "./home";
 import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, PACKAGE_KINDS, paymentOf, POSTS, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, makers, goodsLines, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
+import { agentRoleOf, certifiedWeight, docOf, makers, goodsLines, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
@@ -82,9 +82,11 @@ export const claimsUnmet = (st: State, s: Shipment): ReadonlySet<ClaimGroup> => 
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 function sheetDutyNow(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
-  // (goods returned after repair abroad: the duty falls only on the value the repair added, a share of the invoice's)
+  // (goods returned after repair abroad: the duty falls on the value the repair added, as a share of the invoice's; a
+  // repair dearer than the goods' declared value is charged on the whole of it, never capped at the goods' value: GCC
+  // Common Customs Law Art. 105(3); the repair check flags it, audit t5-10)
   const ex = s.dutyExempt, total = inv?.total ?? (inv?.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0);
-  const added = repairAdded(st, s), share = ex?.basis === "repaired" && added !== undefined && total > 0 ? Math.min(1, added / total) : 1;
+  const added = repairAdded(st, s), share = ex?.basis === "repaired" && added !== undefined && total > 0 ? added / total : 1;
   // (a duty-free origin claim the certificate doesn't bear out: the tariff's rate, as the origin check says; audit ASG-05)
   const lines = inv?.lines?.length ? goodsLines(st, s) : [], cur = inv?.currency?.trim().toUpperCase() || s.currency, up = valueUplift(customsValue(st, s));
   // (box 28 once: the items' values add up to the value row's, audit DT-07; goods repaired abroad declare the whole value
@@ -225,8 +227,8 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
         source: { text: fx ? fragment(msg("filing.sheetRows.2", { source: { text: fx.source === FX_CBK ? bodyName("cbk") : fx.source === FX_CBK_MIRROR ? catalogued("filing.fxMirror") : { en: fx.source, ar: fx.source } }, date: { date: fx.date } })) : { en: "", ar: "" } } }));
   };
   const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${fmtAmount(p.amount ?? 0, p.currency ?? "", lang)}`, from: p.doc }
-    : { v: p.state === "included" ? inLang(tx, msg("filing.sheetRows.1", { rule: { code: `${v.rule}` } })) : p.state === "owed" ? inLang(tx, msg("engine.originWaitWords.2", { c: { list: [{ docType: "FREIGHT" }] } }), { s })
-      : p.doc ? inLang(tx, msg("filing.x2")) : inLang(tx, msg("filing.x3")), from: p.doc };
+    : { v: p.state === "included" ? inLang(tx, msg("filing.sheetRows.1", { rule: { code: `${v.rule}` } })) : p.state === "owed" ? inLang(tx, msg("engine.originWaitWords.2", { c: { list: [{ docType: p === v.insurance ? "INSCERT" : "FREIGHT" }] } }), { s })
+      : p.declined ? inLang(tx, msg("filing.notInsured")) : p.doc ? inLang(tx, msg("filing.x2")) : inLang(tx, msg("filing.x3")), from: p.doc };
   const means = s.mode === "sea" ? dottedIn([tr?.vessel, tr?.voyage], lang)
     : s.mode === "air" ? tr?.flight ?? "" : tr?.plate ?? "";
   const place = (p?: Bi, code?: string) => (p ? `${L(p)}${code ? ` (${code})` : ""}` : code ?? "—");
@@ -401,13 +403,16 @@ export function packedLines(st: Pick<State, "docs"> & Partial<Pick<State, "paper
     const p = lotsTotal(lots[i] ?? []);
     if (p) return { packages: p.packages || l.packages || 0, kind: p.kind, netKg: p.netKg ?? l.netKg ?? 0, grossKg: p.grossKg ?? l.grossKg ?? 0 };
     if (!s.bulk) return { packages: l.packages || 0, netKg: l.netKg || 0, grossKg: l.grossKg || 0 };
-    const w = weight?.lines?.[i], one = lines.length === 1;
+    // (one item takes the whole certificate, its totals the lines' sums: a certificate of two lines for one item gave the
+    // item its first line's weight; audit t5-03)
+    const one = lines.length === 1, w = one ? undefined : weight?.lines?.[i];
     const stated = l.qty * (kgPer(l.unit) ?? 0);
-    const netKg = l.netKg || w?.netKg || (one ? weight?.netKg : 0) || stated || 0;
-    const grossKg = l.grossKg || w?.grossKg || (one ? weight?.grossKg || tr?.grossKg : 0) || netKg;
+    const all = one && weight ? certifiedWeight(weight) : undefined;
+    const netKg = l.netKg || w?.netKg || all?.netKg || stated || 0;
+    const grossKg = l.grossKg || w?.grossKg || (one ? all?.grossKg || tr?.grossKg : 0) || netKg;
     // (bagged cargo on a charter: the packages the weight certificate or the charter party bill states, where either
     // states any; in bulk, none: the owner, OD-80)
-    const packages = l.packages || w?.packages || (one ? weight?.packages || tr?.packages : 0) || 0;
+    const packages = l.packages || w?.packages || (one ? all?.packages || tr?.packages : 0) || 0;
     return { packages, netKg, grossKg };
   });
   const sum = (k: "packages" | "netKg" | "grossKg") => out.reduce((a, x) => a + (x[k] || 0), 0);

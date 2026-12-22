@@ -12,7 +12,7 @@ import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
 import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly } from "@/lib/sila/engine";
-import { askableOf, askRefusal, bankCredit, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canReturn, canWithdrawAsk, senderChoosable, sendersOf, shareTargets } from "@/lib/sila/policy";
+import { askableOf, askRefusal, bankCredit, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canCorrect, canWithdrawAsk, senderChoosable, sendersOf, shareTargets } from "@/lib/sila/policy";
 import { hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -437,7 +437,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {!readOnly && canWithdrawAsk(it, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{say(UI.withdraw)}</button>}
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
           {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={say(CHECKLIST_UI.sendACorrectedVersion)} aria-label={say(CHECKLIST_UI.sendACorrectedVersion)}><FileUp className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.correct)}</span></button>}
-          {!readOnly && (me.ws === "broker" || importerSeat(s, me.org.id)) && onReturn && doc && rowChecked(it) && !it.fromPapers && it.type !== "MANDATE" && !owedBy(s, me.org.id, it) && canReturn(me.st, me.actor, s, it) && (
+          {!readOnly && (me.ws === "broker" || importerSeat(s, me.org.id)) && onReturn && doc && rowChecked(it) && !it.fromPapers && it.type !== "MANDATE" && !owedBy(s, me.org.id, it) && canCorrect(me.st, me.actor, s, it) && (
             // (a credit's amendment, the importer's to ask of its bank, named on the button: an icon alone hid it, the
             // owner, 8 November)
             bankCredit(me.st, it)

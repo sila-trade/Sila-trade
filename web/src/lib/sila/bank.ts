@@ -286,7 +286,8 @@ export function creditAsks(st: Pick<State, "docs">, s: Shipment): DocType[] {
  */
 export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefined {
   const k = creditOf(st, s);
-  if (!k) return undefined;
+  // (until the credit is in, the terms its applicant asked: the bank's credit decides once it issues it; audit t4-08)
+  if (!k) return s.payment === "lc" ? askedPresentBy(st, s) : undefined;
   const tr = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean);
   const shipped = tr ? shippedOn(tr) : undefined;
   const by = shipped ? addDays(shipped, k.presentationDays) : undefined;
@@ -294,6 +295,17 @@ export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefi
   // a last day on which the issuing bank is closed moves to its next banking day (UCP 600 Art. 29 a; Commercial Code
   // Art. 373(2)); a credit available with a bank abroad keeps the day: that bank's week isn't Sila's to know
   return last ? lastDayOf(k, last) : last;
+}
+/** The last day to present by the terms the applicant asked, while its credit isn't in: the period asked (21 days where
+ * none is, UCP 600 Art. 14(c)) after shipment, never past the expiry asked, at the issuing bank (Art. 29(a)). */
+function askedPresentBy(st: Pick<State, "docs">, s: Shipment): string | undefined {
+  const ak = s.creditAsked;
+  if (!ak?.expiry && !ak?.presentationDays) return undefined;
+  const tr = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean);
+  const shipped = tr ? shippedOn(tr) : undefined;
+  const by = shipped ? addDays(shipped, ak.presentationDays ?? PERIODS.presentationDays) : undefined;
+  const last = by && ak.expiry ? (kwDay(by) < kwDay(ak.expiry) ? by : ak.expiry) : by ?? ak.expiry;
+  return last ? bankOpenFrom(last) : undefined;
 }
 /** A credit's last day (its expiry, or the last day to present), moved to the next banking day where Kuwait's banks are
  * closed on it and the presentation goes to the issuing bank here (UCP 600 Art. 29(a)): available with any bank, with
@@ -566,11 +578,12 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
       : k.consignee === "issuing_bank" ? msg("bankRules.againstTerms.11", { bankName })
       : k.consignee === "order_shipper" ? msg("bankRules.againstTerms.orderShipper") : msg("bankRules.againstTerms.11", { bankName: imp });
     const want = fragment(wanted, ctx);
-    const ok = !tr.consignee ? null : k.consignee === "applicant" ? tr.consignee === s.importer
+    // (a consignee kept by its name, no company on the file: not the one the credit asks for)
+    const ok = !tr.consignee ? (tr.consigneeName ? false : null) : k.consignee === "applicant" ? tr.consignee === s.importer
       : k.consignee === "order_shipper" ? (tr.consignee !== s.exporter ? false : order ?? null)
       : !bank ? null : tr.consignee !== bank ? false : k.consignee !== "order_issuing_bank" ? true : order ?? null;
     // (the consignee on Sila by its name, else as the document names it)
-    const named = tr.consignee ? { org: tr.consignee, named: tr.consignee } : undefined;
+    const named = tr.consignee ? { org: tr.consignee, named: tr.consignee } : tr.consigneeName ? { org: "", named: tr.consigneeName } : undefined;
     const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named }), ctx) : fragment(msg("bankRules.againstTerms.11", { bankName: named }), ctx)) : undefined;
     rows.push({ label: catalogued("bank.t14"), ok,
       detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { msg: wanted }, ref: { code: `${k.ref}` } }), ctx)

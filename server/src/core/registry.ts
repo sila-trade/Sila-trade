@@ -64,13 +64,13 @@ const enteredFields = {
   date: iso.optional(), currency: currency.optional(), incoterm: text(M.incoterm).optional(), total: money.optional(),
   packages: z.number().int().min(0).max(1e9).optional(), grossKg: money.optional(), netKg: money.optional(), vessel: text(M.vessel).optional(), voyage: text(M.voyage).optional(),
   flight: text(M.flight).optional(), plate: text(M.plate).optional(), haulier: text(M.haulier).optional(), seals: text(M.seals).optional(), container: text(M.container).optional(), validUntil: iso.optional(), issuedIn: z.string().length(2).optional(),
-  issuingBody: text(M.issuingBody).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(L.lines).optional(), consignee: id.optional(),
+  issuingBody: text(M.issuingBody).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(L.lines).optional(), consignee: id.optional(), consigneeName: text(M.consigneeName).optional(),
   covers: z.object({ packages: z.number().int().min(0).max(1e9).optional(), netKg: money.optional(), grossKg: money.optional(), batches: z.array(text(LINE_MAX.batch)).max(L.batches).optional(), models: z.array(text(LINE_MAX.model)).max(L.models).optional(), qty: money.optional() }).strict().optional(),
   legalised: z.boolean().optional(), originCertified: z.boolean().optional(), dutyPaid: z.boolean().optional(), entitlement: text(M.entitlement).optional(), partial: z.boolean().optional(), holder: id.optional(), producer: id.optional(), producerName: text(M.producerName).optional(), agentName: text(M.agentName).optional(), verifyRef: text(M.verifyRef).optional(), produced: iso.optional(), body: text(M.body).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(L.terNumber), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(M.gcc).optional(), basis: z.enum(["ce", "lab", "mra"]).optional(),
   pol: text(M.pol).optional(), pod: text(M.pod).optional(), polCode: locode.optional(), podCode: locode.optional(),
   // (an uploaded bill's own statements: shipped or received, its on-board notation, to order or straight, its freight)
-  onBoard: iso.optional(), boarding: z.enum(["shipped", "received"]).optional(), clauses: z.enum(["A", "B", "C", "other"]).optional(), madeOut: z.enum(["to_order", "straight"]).optional(), freight: z.enum(["prepaid", "collect"]).optional(),
+  onBoard: iso.optional(), boarding: z.enum(["shipped", "received"]).optional(), clauses: z.enum(["A", "B", "C", "other"]).optional(), madeOut: z.enum(["to_order", "straight"]).optional(), issuedAs: z.enum(["house", "line"]).optional(), freight: z.enum(["prepaid", "collect"]).optional(),
   // (a delivery order by sea: what it was issued against, as its issuer states it)
   against: z.enum(["original", "telex", "ebl", "guarantee"]).optional(),
   // (a delivery order: the transport document it releases the goods under)
@@ -176,7 +176,7 @@ export const TYPED = {
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id.optional(), forwarder: id.optional(), broker: id.optional(),
     currency, incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(L.lines).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
     value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), telex: z.boolean().optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional(), freeZone: z.boolean().optional(), credit: id.optional(), financing: z.enum(FINANCING).optional(), importer: id.optional(),
-    awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(),
+    awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(), insured: z.boolean().optional(),
     // further suppliers in the same shipment, each with its goods' lines in Kuwait's tariff
     others: z.array(z.object({ exporter: id, codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200), origin: z.string().regex(/^[A-Z]{2}$/).optional() }).strict()).max(9).optional(),
     // the customs clearance left to the importer's forwarder, the shipping line (on Sila or by its e-mail) or the supplier
@@ -278,7 +278,7 @@ export const TYPED = {
   // the goods in before the original bills: the importer's record of its bank's shipping guarantee to the carrier (the
   // bank's reference and the day), of an original bill handed to the agent after for the guarantee (by the importer or
   // the agent), of the guarantee returned to the bank (the importer) and of its cancellation (the bank, from its link)
-  recordGuarantee: spec(t(id, text(80), iso.optional()), onFile),
+  recordGuarantee: spec(t(id, text(80), iso.optional(), text(120).optional()), onFile),
   returnGuarantee: spec(t(id), onFile, { link: true }),
   returnGuaranteeToBank: spec(t(id), onFile),
   cancelGuarantee: spec(t(id), onFile, { link: true }),
@@ -352,6 +352,9 @@ export const TYPED = {
 
   // ---- the broker's declaration
   returnItem: spec(t(id, id, bi), onFile),
+  askCreditAmendment: spec(t(id, id, bi), onFile),
+  setCreditTerms: spec(t(id, z.object({ latestShipment: iso.optional(), expiry: iso.optional(), expiryPlace: text(80).optional(), presentationDays: z.number().int().min(1).max(180).optional(),
+    partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation"]).optional(), usanceDays: z.number().int().min(1).max(360).optional() }).strict()), onFile),
   // under a credit, the broker asks the importer for a correction to a document presented to the bank; the importer
   // answers: asks the seller (sent back, or added to the seller's correction of what the bank refused), or in its words
   askImporter: spec(t(id, id, bi), onFile),
@@ -568,7 +571,7 @@ export const TYPED = {
     // each condition a short list: every rule is weighed on every file, so none may be made heavy
     when: z.object({ modes: z.array(z.enum(MODES)).min(1).max(MODES.length).optional(), origin: z.enum(ORIGIN_GROUPS).optional(), goods: z.array(z.enum(GOODS_KINDS)).min(1).max(GOODS_KINDS.length).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional(), payments: z.array(z.enum(PAYMENT_KINDS)).min(1).max(PAYMENT_KINDS.length).optional(), collections: z.array(z.enum(COLLECTIONS)).min(1).max(COLLECTIONS.length).optional(),
       posts: z.array(id).min(1).max(20).optional(), trigger: trigger.refine((x) => JSON.stringify(x).length <= 20_000, "trigger too large").optional(),
-      bulk: z.boolean().optional(), multimodal: z.boolean().optional(), from: z.literal("gcc").optional(), invoiceUncertified: z.literal(true).optional(), noGccInvoice: z.literal(true).optional() }).strict(),
+      bulk: z.boolean().optional(), multimodal: z.boolean().optional(), from: z.enum(["gcc", "outside"]).optional(), invoiceUncertified: z.literal(true).optional(), noGccInvoice: z.literal(true).optional() }).strict(),
     source: bi, note: bi, optional: bi.optional(),
     // a goods rule built from the requirements: the requirements it asks for, and the body that issues its permit
     law: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).min(1).max(20).optional(), issuer: z.string().regex(/^[a-z-]{2,30}$/).optional(),

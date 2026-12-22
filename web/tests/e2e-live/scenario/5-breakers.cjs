@@ -143,7 +143,8 @@ stage("breakers", async (k) => {
     // a collecting bank takes the collection on first (URC 522 Art. 1(c)); the documents go to it with the last of them
     const take = bk.getByRole("button", { name: /^Handle the collection$/ });
     ok(await take.count() > 0, "the collecting bank's link asks it first to take on the collection, or decline it");
-    if (await take.count()) { await take.first().click(); await bk.waitForTimeout(1500); await openBank(); }
+    // (taking the collection on is the bank's decision: signed, audit t4-11)
+    if (await take.count()) { await take.first().click(); await bk.waitForTimeout(400); await signHere(bk, SB.officer, /^Sign and record$/); await bk.waitForTimeout(1100); await openBank(); }
     // taken on, the seller's documents wait for its collection instruction (URC 522 Art. 4(a)): the bank and Al-Fanar read
     // that, and Al-Fanar isn't offered to record a release the bank records itself
     ok(/for collection once it gives its collection instruction/.test(await main(bk)), `taken on, the bank reads that the documents come with Rheinwerk's collection instruction (${(await main(bk)).split("\n").slice(0, 8).join(" / ")})`);
@@ -167,7 +168,8 @@ stage("breakers", async (k) => {
     // the originals reach it by courier: it records them received under its collection number, then presents them to
     // Al-Fanar by uploading its request for payment as its own system issues it (URC 522 Arts. 5, 6)
     await bk.locator("input[id^=or-]").first().fill("CBK-IC-26-30418");
-    await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
+    await bk.getByRole("button", { name: /^Record them received$/ }).first().click(); await bk.waitForTimeout(400);
+    await signHere(bk, SB.officer, /^Sign and record$/);
     await until(bk, (st) => st.bankSets?.some((x) => x.shipment === id && x.received?.ref === "CBK-IC-26-30418"));
     await openBank();
     await bk.getByRole("button", { name: /^Upload the request$/ }).first().click(); await bk.waitForTimeout(500);

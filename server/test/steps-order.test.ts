@@ -203,10 +203,11 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     const late = open({ etd: "2026-09-25", eta: "2026-10-15" });
     expect(file(late).shippedAtOpening).toBe(true);
     expect(file(late).checklist.filter((i) => i.dueAt && i.dueAt.slice(0, 10) < AT.slice(0, 10))).toEqual([]);
-    // (opened before the goods left, the ship date then moved back past: the supplier's documents are late)
+    // (opened before the goods left, the ship date then moved back past the opening: the supplier's documents are due
+    // from the day the file opened, never a day before it existed, and late from the next; audit t3-27)
     const early = open({ etd: "2026-10-10", eta: "2026-10-30" });
     COMMANDS.updateDates(st, imp, early, "2026-09-29T06:00:00.000Z");
-    expect(item(early, "INV").dueAt!.slice(0, 10) < AT.slice(0, 10)).toBe(true);
+    expect(item(early, "INV").dueAt!.slice(0, 10)).toBe(AT.slice(0, 10));
   });
 
   it("a file opened once the goods left asks the supplier for its shipping documents first: the deal is behind it", () => {

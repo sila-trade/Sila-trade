@@ -97,6 +97,25 @@ describe("the readiness sweep's fixes", () => {
     expect(row.v).toBe("In bulk · 25,000 kg · 24,800 kg");
   });
 
+  // Audit t5-03: a certificate of two lines (1,500,000 kg and 1,000,000 kg) was kept with the reader's totals, its first
+  // line's, unseen on the form: the weights check told customs of a difference that wasn't there, while the sheet read the
+  // lines. The totals are the lines' sums, the figures the sender confirmed.
+  it("a weight certificate's totals are its lines' sums, which the check and the sheet both read (t5-03)", () => {
+    const id = open({ bulk: true, billKind: "paper", incoterm: "CFR Shuwaikh" });
+    const rebar = { hs: "721410000000", desc: { en: "Steel rebar", ar: "حديد التسليح" }, unit: "KGM", origin: "CN", qty: 0, unitPrice: 0, value: 0 };
+    send(id, "WEIGHT", { number: "WC-3", date: AT, packages: 750, grossKg: 1_500_000, netKg: 2_500_000,
+      lines: [{ ...rebar, grossKg: 1_500_000, netKg: 1_500_000, packages: 750 }, { ...rebar, grossKg: 1_000_000, netKg: 1_000_000, packages: 500 }] });
+    const w = file(id).docs.map((d) => st.docs[d]).find((d) => d?.type === "WEIGHT")!;
+    expect({ packages: w.packages, grossKg: w.grossKg, netKg: w.netKg }).toEqual({ packages: 1250, grossKg: 2_500_000, netKg: 2_500_000 });
+    const row = sheetRows(st, file(id), st.orgs.mirqab, EN).find((r) => r.k === "Packages · gross · net")!;
+    expect(row.v).toMatch(/2,500,000 kg/);
+    // (a certificate kept before with the reader's totals is read by its lines too)
+    w.grossKg = 1_500_000; w.packages = 750;
+    send(id, "INV", { number: `INV-${id}`, currency: "USD", incoterm: "CFR Shuwaikh", total: 1000, lines: [{ ...rebar, qty: 2_500_000, unitPrice: 0.0004, value: 1000, netKg: 2_500_000, grossKg: 2_500_000, packages: 1250 }] });
+    const weights = file(id).checks?.find((c) => c.key === "weights");
+    expect(weights?.detail.en ?? "").not.toMatch(/1,500,000/);
+  });
+
   it("bulk: a weight certificate that states the net only (a draft survey) gives the sheet its net (D246)", () => {
     const id = open({ bulk: true, billKind: "paper", incoterm: "CFR Shuwaikh" });
     send(id, "WEIGHT", { number: "WC-2", date: AT, netKg: 5_000_000 });

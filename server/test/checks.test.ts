@@ -390,7 +390,7 @@ describe("the checks on a file's documents", () => {
     FORM.submitDocument(st, by, FILE, bl.key, { name: "BL.pdf", size: 1000 }, by.org === "gulf" ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: "gulf" });
     expect(check("consignee").state).toBe("pass");
     COMMANDS.returnItem(st, importer, FILE, bl.key, { en: "Check it", ar: "راجعها" });
-    FORM.submitDocument(st, by, FILE, bl.key, { name: "BL.pdf", size: 1000 }, by.org === "gulf" ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: "" });
+    FORM.submitDocument(st, by, FILE, bl.key, { name: "BL.pdf", size: 1000 }, by.org === "gulf" ? "member" : "link", undefined, { number: "PGLU6284410350", consigneeName: "Al-Rayyan Trading Est., Fahaheel" });
     const c = check("consignee");
     expect(c.state).toBe("fail");
     expect(c.docs).toEqual([docOf("BL").id]);

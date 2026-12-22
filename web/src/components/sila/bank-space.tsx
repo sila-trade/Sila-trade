@@ -328,17 +328,32 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(today);
   const [signing, setSigning] = useState(false);
-  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? BANK_SPACE_UI.yourBankInASentence), w = recordGuaranteeWords(me.st, s);
+  // (no bank on the file, outside a credit or a collection: the importer names the bank that issued it, one it works
+  // with on Sila or another by its name; audit t3-04)
+  const banks = s.bank ? [] : banksOf(me, s);
+  const [pick, setPick] = useState("");
+  const [other, setOther] = useState("");
+  const issuer = s.bank ?? (pick === "__other" ? other.trim() : pick);
+  const bank = s.bank ? L(me.st.orgs[s.bank]?.short ?? BANK_SPACE_UI.yourBankInASentence) : pick === "__other" ? other.trim() : L(me.st.orgs[pick]?.short ?? BANK_SPACE_UI.yourBankInASentence), w = recordGuaranteeWords(me.st, s);
   return (<>
     <Modal open={open && !signing} onClose={onClose} title={say(BANK_SPACE_UI.recordAShippingGuarantee)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <Btn wait={needOf([[!ref.trim(), BANK_SPACE_UI.theBankSReference], [!on || on > today || on < from, BANK_SPACE_UI.issuedOn]])} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_SPACE_UI.reviewAndSign)}</Btn>
+        <Btn wait={needOf([[!issuer, BANK_SPACE_UI.issuingBank], [!ref.trim(), BANK_SPACE_UI.theBankSReference], [!on || on > today || on < from, BANK_SPACE_UI.issuedOn]])} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_SPACE_UI.reviewAndSign)}</Btn>
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{/* (where the originals are, with the bank or not sent to it yet, the step that opens this says already) */}
           {say(w.body)}</p>
         {s.payment === "lc" && <p className="text-[13px] text-muted">{say(BANK_SPACE_UI.underACreditBanksIssue)}</p>}
+        {!s.bank && <div className="grid gap-3 sm:grid-cols-2">
+          <div><label className={label} htmlFor="sg-bank">{say(BANK_SPACE_UI.issuingBank)}</label>
+            <Select id="sg-bank" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
+              <option value="" disabled>{say(UI.choose)}</option>
+              {banks.map((id) => <option key={id} value={id}>{L(me.st.orgs[id]?.name ?? { en: id, ar: id })}</option>)}
+              <option value="__other">{say(BANK_SPACE_UI.anotherBank)}</option>
+            </Select></div>
+          {pick === "__other" && <div><label className={label} htmlFor="sg-bank-name">{say(BANK_SPACE_UI.theBankSName)}</label><input id="sg-bank-name" value={other} maxLength={120} onChange={(e) => setOther(e.target.value)} className={field} /></div>}
+        </div>}
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="sg-ref">{say(BANK_SPACE_UI.theBankSReference)}</label><input id="sg-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="sg-on">{say(BANK_SPACE_UI.issuedOn)}</label><DateField id="sg-on" value={on} min={from} max={today} onChange={(v) => setOn(v)} className={cx(field, "ltr")} /></div>
@@ -354,7 +369,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
         { label: say(BANK_SPACE_UI.issuedOn), value: fmtDate(`${on}T12:00:00Z`, lang) },
       ]}
       confirmLabel={say(BANK_SPACE_UI.signAndRecord)}
-      onSigned={async () => { if (await recordGuarantee(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString())) { setSigning(false); setRef(""); onClose(); } }} />
+      onSigned={async () => { if (await recordGuarantee(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString(), s.bank ? "" : issuer)) { setSigning(false); setRef(""); onClose(); } }} />
   </>);
 }
 

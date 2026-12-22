@@ -9,7 +9,7 @@ import { askVsInvoice, bankGets, dealView, eucp, goodsInstructionSaid, originals
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, askVsInvoiceSaid, collectingBankSaid, creditRequestSaid, heldNextSaid, releaseHow, tenorOff } from "../bank-words";
 import { fileTitled } from "../titles";
-import { billRevisedForGoods, doAgainstSaid, endorsedMsg, eblOnRegister, eblHeldDoc, eblPasser, lastEblStep, handOverBy, handedFor, originalsAt, originalsRecord, originalsSending, originalsLine, originalsSaid, originalsReceived, guaranteeStage, guaranteeSaid, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
+import { billRevisedForGoods, guaranteeBankRef, importersBank, doAgainstSaid, endorsedMsg, eblOnRegister, eblHeldDoc, eblPasser, lastEblStep, handOverBy, handedFor, originalsAt, originalsRecord, originalsSending, originalsLine, originalsSaid, originalsReceived, guaranteeStage, guaranteeSaid, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
 import { actsOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAccepted, cancelOutcome, collectingAnswer, collectingOf, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, presentedOn, waiverOf, waives } from "../money";
 import { byDue } from "../process";
 import type { Bi } from "../../i18n";
@@ -17,7 +17,7 @@ import { eblToAmend } from "./trace";
 import { issueDeliveryMsg } from "../sheet-words";
 import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, heldFromBroker, releasePlan, seesDoc, usersOf } from "../view";
-import { dueReason, previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
+import { dueReason, previousVersion, amendmentAsked, amendmentDeclined, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
 import { dutyOnFiling } from "../filing";
 import { arFem, lowerFirst, upperFirst } from "../../i18n";
@@ -26,7 +26,7 @@ import { collectsAtPremises, modeTerms, termOf } from "../mode-words";
 import { certBody, originalsOwed, originalsWhat, originalsWhatList, sentSet } from "../originals";
 import { brokerAwaited, brokerDeclinedOf, brokerOffOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
-import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
+import { awaitsVerification, bankCredit, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
 import { importerHand, importerSeat, amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
@@ -285,9 +285,9 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
         land: { key: s.mode === "land" ? "yes" : "no" }, certs: { key: owed?.certs.length ? "yes" : "no" }, endorsed: { msg: endorsedMsg(st, s, true) } }); }
     const from = originalsOwed(st, s)?.from ?? s.exporter, sent = originalsSending(s);
     const where = sent ? msg("lead.planOf.215", { name: { org: from, role: true }, courier: { code: sent.courier ?? "" }, day: { date: sent.at } }) : msg("lead.planOf.216", { name: { org: from, role: true } });
-    return msg("lead.planOf.219", { agent: { org: s.agent, role: true }, bank: { org: g.bank ?? s.bank ?? s.importer, owns: true }, ref: { code: g.ref }, where: { msg: where }, endorsed: { msg: endorsedMsg(st, s, true) } }); },
+    return msg("lead.planOf.219", { agent: { org: s.agent, role: true }, bank: { ...guaranteeBankRef(s, importersBank(s)), owns: true }, ref: { code: g.ref }, where: { msg: where }, endorsed: { msg: endorsedMsg(st, s, true) } }); },
   // (the goods delivered against the bank's guarantee and the original bills free: one handed in for it; bills.ts)
-  "guarantee.handIn": (st, s) => msg("plan.guarantee.handIn.body", { endorsed: { msg: endorsedMsg(st, s, true) }, ref: { code: guaranteeOf(s)?.ref ?? "" }, bank: { org: guaranteeBank(s) ?? s.bank ?? s.importer }, why: { key: originalsReceived(s) ? "in" : "released" } }),
+  "guarantee.handIn": (st, s) => msg("plan.guarantee.handIn.body", { endorsed: { msg: endorsedMsg(st, s, true) }, ref: { code: guaranteeOf(s)?.ref ?? "" }, bank: guaranteeBankRef(s, importersBank(s)), why: { key: originalsReceived(s) ? "in" : "released" } }),
   "guarantee.toBank": (st, s) => { const line = guaranteeSaid(st, s, s.importer); return [...(line ? [line.m] : []), msg("lead.planOf.222")]; },
   "guarantee.cancel": (st, s) => { const bank = guaranteeBank(s), line = bank ? guaranteeSaid(st, s, bank) : undefined; return [...(line ? [line.m] : []), msg("lead.planOf.316")]; },
   // (what the bank does in its own system and what releases the documents, then the record of it here: the declaration
@@ -457,7 +457,7 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   // (who issues the eBL by the file's carriage: the line, a chartered vessel's shipowner; mode-words.ts carrier)
   "line.name": (s) => ({ carrier: termOf(s, "carrier") }),
   "guarantee.handIn": (s) => ({ original: { msg: anOriginal() }, agent: { org: s.agent ?? s.line ?? s.importer } }),
-  "guarantee.toBank": (s) => ({ ref: { code: guaranteeOf(s)?.ref ?? "" }, bank: { org: guaranteeBank(s) ?? s.bank ?? s.importer } }),
+  "guarantee.toBank": (s) => ({ ref: { code: guaranteeOf(s)?.ref ?? "" }, bank: guaranteeBankRef(s, importersBank(s)) }),
   "guarantee.cancel": (s) => ({ ref: { code: guaranteeOf(s)?.ref ?? "" } }),
   "bank.settle": (s) => ({ kind: { key: s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, bank: { org: s.bank ?? s.importer } }),
   // (what the importer sends on, and to whom, where every document goes to the same parties: named as the step's title;
@@ -564,7 +564,7 @@ export type LeadWords = { tone: "do" | "fix" | "wait" | "done"; title: Msg; body
   to?: string;
   /** a condition the importer (or the broker) settles in the file's details: another supplier or broker, a goods line's code;
    * or a document its company declined, asked again: another agent, the line or forwarder named, or it uploaded itself */
-  fix?: "supplier" | "broker" | "details" | "codes" | "agent" | "carrier" | "forwarder" | "close"; row?: string;
+  fix?: "supplier" | "broker" | "details" | "codes" | "agent" | "carrier" | "forwarder" | "close" | "amend"; row?: string;
   /** a condition on the file, not one of the party's acts: no act's button goes with it */
   cond?: true };
 
@@ -674,6 +674,26 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
     if (supplier && org === s.broker) return { tone: "wait", title: msg("plan.suspended", { org: { org: barred } }), body: why, also: [msg("plan.decides", { org: { org: s.importer } })] };
   }
   return undefined;
+}
+
+/**
+ * Sila's check holds the seller's documents back from the bank on findings settled only on the credit (its latest
+ * shipment date, its expiry, its amount): the applicant's own step is to ask its bank to amend the credit, leading its
+ * page while no amendment is asked or waiting; once the bank declined one, the bank's reference and reason, and the ways
+ * on: ask again, or the documents go as they are and the bank decides on them (UCP 600 Art. 10, 16; audit ws3-10).
+ */
+function amendWords(st: St, s: Shipment, org: string, now: number): LeadWords | undefined {
+  if (s.payment !== "lc" || !importerSeat(s, org) || !st.orgs || isCancelled(s)) return undefined;
+  const lc = s.checklist.find((i) => i.type === "LC" && bankCredit(st, i));
+  if (!lc || amendmentAsked(lc) || amendmentWaiting(st, s)) return undefined;
+  const held = presentationDue({ docs: st.docs, orgs: st.orgs, bankSets: st.bankSets ?? [] }, s, new Date(now).toISOString())?.held.filter((r) => r.credit) ?? [];
+  if (!held.length) return undefined;
+  const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: { en: upperFirst(x.en.replace(/[.\s]+$/, "")), ar: x.ar.replace(/[.\s]+$/, "") } } });
+  const no = amendmentDeclined(lc), bank = { org: lc.owner };
+  return { tone: "fix", fix: "amend", row: lc.key,
+    title: no ? msg("lead.amendDeclined", { bank, ref: { code: no.ref ?? "" }, has: { key: no.ref ? "yes" : "no" } }) : msg("lead.amendCredit", { bank, credit: { docType: "LC" } }),
+    body: no ? line({ en: no.reason, ar: no.reason }) : line(held[0].detail),
+    also: [...(no ? [] : held.slice(1).map((r) => line(r.detail))), msg(no ? "lead.amendDeclined.next" : "lead.amendCredit.next", { bank })] };
 }
 
 /**
@@ -1006,11 +1026,11 @@ const latestLc = (st: St, s: Shipment): Doc | undefined => { const it = s.checkl
 const anOriginal = (): Msg => msg("plan.anOriginal", { bill: { docType: "BL" } });
 /** The agent's delivery order under the bank's shipping guarantee: who collects it (the importer its title names, as "it",
  * or its broker by name), against whose guarantee, in place of an original; the old lead says it the same (plan.ts). */
-export const guaranteeDoLine = (s: Shipment, ref: string): Msg => { const bank = guaranteeBank(s);
+export const guaranteeDoLine = (s: Shipment, ref: string): Msg => {
   // (a guarantee naming no bank is the importer's bank's, by the importer's name, as bills.ts guaranteeSaid says it:
   // "its bank's" after the broker read as the broker's bank; audit t3-24)
   return msg("plan.do.issue.sg", { who: { key: s.broker ? "broker" : "it" }, broker: { org: s.broker ?? s.importer, role: true },
-    bankOf: { org: bank ?? "", owns: true, or: msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }) }, ref: { code: ref }, original: { msg: anOriginal() } }); };
+    bankOf: { ...guaranteeBankRef(s, importersBank(s)), owns: true }, ref: { code: ref }, original: { msg: anOriginal() } }); };
 
 /**
  * The bank's shipping guarantee as the carrier's agent and the issuing bank read it while it is out: the agent holds it
@@ -1049,6 +1069,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   const closing = !!creditCancelOf(s) && !cancelOutcome(s);
   const hold = (closing ? undefined : holdWords(st, s, org)) ?? fileWords(st, s, org);
   if (hold) return hold;
+  { const a = amendWords(st, s, org, now); if (a) return a; }
   { const g = guaranteeWords(st, s, org, l, now); if (g) return g; }
   // (released by customs: the file's story ends there for the importer and its broker, who marked it when, with customs'
   // own reference where it was given)
@@ -1650,7 +1671,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // (the original bill handed in for the guarantee, as the importer records it: the agent told what it took and gave back;
   // the importer, as the agent records it, by the command's own words)
   "guarantee.handIn": (s, st, to, by) => { if (to !== s.agent || !importerSeat(s, by)) return null;
-    const g = guaranteeBank(s), bank = g ? { org: g, owns: true as const } : { org: "", owns: true as const, or: msg("lead.planOf.89", { owns: { org: s.importer, owns: true } }) };
+    const bank = { ...guaranteeBankRef(s, msg("lead.planOf.89", { owns: { org: s.importer, owns: true } })), owns: true as const };
     return { title: msg("notice.returnGuarantee.1", { bill: { docType: "BL" }, imp: { org: s.importer }, file: { code: s.id } }), body: msg("notice.returnGuarantee.2", { bank, ref: { code: `${guaranteeOf(s)?.ref ?? ""}` } }) }; },
   // (customs' review is news on the desk alone: no e-mail)
   "customs.review": (s) => ({ title: msg("notice.markReviewed.1", { file: { code: s.id } }), mail: null }),

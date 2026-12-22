@@ -9,6 +9,12 @@ describe("signed acts are the binding ones", () => {
   it("signs a document sent in, the broker's appointment, the declaration, title and the bank's presentation", () => {
     for (const n of ["submitDocument", "addDocument", "appointBroker", "approveDeclaration", "issueBl", "transferEbl", "surrenderEbl", "presentBankSet", "recordBankAct"]) expect(isSigned(n), n).toBe(true);
   });
+  // a bank's decision on the file, like its others, and the applicant's instruction to its bank (audit t4-11, ws3-19):
+  // taking a collection on (URC 522 Art. 1(c)), the originals received (the examination runs from them: UCP 600 Art.
+  // 14(b); URC 522 Art. 12), financing granted or declined, the credit's amendment asked (UCP 600 Art. 10)
+  it("signs a bank's decision on the file and the applicant's amendment request", () => {
+    for (const n of ["answerCollection", "receiveOriginals", "answerFinancing", "askCreditAmendment"]) expect(isSigned(n), n).toBe(true);
+  });
   it("doesn't sign routine acts: they stay in the history with who and when", () => {
     for (const n of ["releaseDocuments", "setShared", "shareWithBank", "markAgencyChecked", "markReviewed", "decideVerification", "decideAlert", "makeCheck", "decideRegChange", "sendMessage", "createShipment"]) expect(isSigned(n), n).toBe(false);
   });

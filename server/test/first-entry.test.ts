@@ -5,6 +5,10 @@ import { resetEnv, setEnv } from "@core/env";
 import { dutyOnFiling, dutySaid } from "@core/filing";
 import { govUses, CUSTOMS } from "@core/gov";
 import { seed } from "@core/seed";
+import { orderAnswerCard } from "@core/party-cards";
+import { briefCard } from "@core/requests-card";
+import { askedBrief } from "@core/view";
+import { dutyAboutWords } from "@core/file-words";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -37,6 +41,18 @@ describe("foreign goods by road from another GCC state", () => {
     expect(entry(open("nuwaiseeb", "SA"))).toBeUndefined();
     // customs uses it
     expect(govUses(st, CUSTOMS)).toContain("ENTRYDECL");
+  });
+
+  // Audit t5-04: goods from a GCC seller's own stock (imported into Saudi Arabia before) trucked to Kuwait: the seller
+  // that imported them holds the first point of entry's declaration, never the importer's haulier; the haulier's is only
+  // the transit declaration of goods crossing in transit, or from a free zone there
+  it("asks the GCC seller, not the haulier, for goods from its own market by road; the carrier for goods from a free zone", () => {
+    const road = (more: Record<string, unknown>) => COMMANDS.createShipment(st, imp, { mode: "land", country: "JP", post: "nuwaiseeb", exporter: "najd", currency: "USD", incoterm: "EXW Riyadh",
+      codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", ...more } as never) as string;
+    const stock = road({ from: "SA" });
+    expect(entry(stock)).toMatchObject({ owner: "najd", rule: "M-ENTRY-GCC" });
+    expect(file(stock).checklist.filter((i) => i.type === "ENTRYDECL")).toHaveLength(1);
+    expect(entry(road({ from: "SA", freeZone: true }))).toMatchObject({ rule: "M-ENTRY" });
   });
 
   it("puts no duty on goods whose first point of entry collected it, and the usual duty on goods in transit", () => {
@@ -112,5 +128,21 @@ describe("the duty on a delivered duty paid (DDP) file", () => {
     const cif = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
       codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", billKind: "swb" }) as string;
     expect(dutyOnFiling(st, file(cif)).en).not.toMatch(/DDP/);
+  });
+
+  // Audit t3-16 and the owner's decision 20: under DDP the duty is the seller's, said to the supplier on its order and
+  // to the broker on the request it answers; and no figure of it is kept on the file's facts
+  it("is said as the supplier's on its order and the broker's request, with no figure on the file's facts", () => {
+    const ddp = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "DDP Kuwait",
+      codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", billKind: "swb" }) as string;
+    const cif = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", billKind: "swb" }) as string;
+    const duty = (rows: { label: { en: string }; value?: { en: string } }[]) => rows.find((r) => r.label.en === "Duty and taxes")?.value?.en;
+    expect(duty(orderAnswerCard(st, file(ddp)).rows)).toMatch(/^Yours under DDP: Kuwait's duty and taxes are for your account\. .+'s broker files the declaration in its name$/);
+    expect(duty(briefCard(st, askedBrief(st, file(ddp)), Date.parse(AT)).rows)).toMatch(/^The supplier's under DDP: .*You file the declaration in .+'s name$/);
+    expect(duty(orderAnswerCard(st, file(cif)).rows)).toBeUndefined();
+    expect(duty(briefCard(st, askedBrief(st, file(cif)), Date.parse(AT)).rows)).toBeUndefined();
+    expect(dutyAboutWords({ kwd: 496.325, inPrice: true }).en).toBe("The supplier's, under DDP");
+    expect(dutyAboutWords({ kwd: 496.325, inPrice: false }).en).toMatch(/496\.325/);
   });
 });

@@ -49,7 +49,7 @@ const batchOnFile = (st: State, s: Shipment) =>
   s.checklist.flatMap((i) => (i.doc ? st.docs[i.doc]?.covers?.batches ?? [] : [])).find((x) => !!x?.trim()) ?? "B-1";
 
 /** The document as its form would hold it: what the test gave, and what the form requires filled from the file. */
-export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, part: number | undefined, given: Entered | undefined): Entered | undefined {
+export function formFilled(st: State, s: Shipment, a: Actor, type: DocType, part: number | undefined, given: Entered | undefined): Entered | undefined {
   // (where Sila makes the documents up, the demo's way, no form is filled and none is held to its rule: actions.ts formStated)
   if (fabricating()) return given;
   const e: Entered = { ...(given ?? {}) };
@@ -118,7 +118,9 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
     if (!s.bulk && !(Number(e.packages) > 0)) e.packages = packed?.packages || s.lines.reduce((n, l) => n + (l.packages || 1), 0) || 1;
     if (!(Number(e.grossKg) > 0)) e.grossKg = packed?.grossKg || s.lines.reduce((n, l) => n + (l.grossKg || 10), 0) || 10;
   }
-  if (TRANSPORT.includes(type) && e.consignee === undefined) e.consignee = s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer;
+  // (the file's forwarder says whose transport document it sends: its own house bill, unless the test says otherwise)
+  if (TRANSPORT.includes(type) && a.org === s.forwarder && !e.issuedAs) e.issuedAs = "house";
+  if (TRANSPORT.includes(type) && e.consignee === undefined && !e.consigneeName?.trim()) e.consignee = s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer;
   // (a delivery order names the transport document it releases the goods under: the file's, as its agent issues it)
   if (type === "DO" && !e.releases?.trim()) e.releases = [...s.docs].reverse().map((d) => st.docs[d]).find((d) => d && TRANSPORT.includes(d.type))?.number || `BL-${s.id.slice(-4)}`;
   // (a bill of title under a credit or a collection says whether it is made out to order: to order, as those usually ask)
@@ -136,6 +138,8 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
     if (!e.payAccount?.trim()) e.payAccount = verified || SELLER_PAY.payAccount;
   }
   if (type === "HEALTH" && !e.verifyRef?.trim() && formRequires(st, s, type, {}).some((r) => r.key === "verifyRef")) e.verifyRef = `HC-${s.id}`;
+  // (the premium of the buyer's own insurance, which customs adds to the value: the insurer's figure, a modest one)
+  if (e.premium === undefined && formRequires(st, s, type, {}).some((r) => r.key === "premium")) { e.premium = 25; e.currency ??= s.currency; }
   // (and the law's fields on the document itself, as its sender would type them: the maker an invoice names for the
   // Ministry of Health, the seller where it makes its own goods, Resolution 340/2025 Art. 3)
   const seller = s.checklist.find((i) => i.type === type && (part === undefined || i.part === part))?.owner ?? s.exporter;

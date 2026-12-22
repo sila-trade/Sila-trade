@@ -3,7 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { creditOf } from "@core/bank";
 import { creditNote } from "@core/doc-words";
-import { canRecordCreditCancel, canReturn } from "@core/policy";
+import { canAskCreditAmendment, canRecordCreditCancel, canReturn } from "@core/policy";
 import { amendmentCard } from "@core/bank-card";
 import { askedItemLine } from "@core/link-words";
 import { amendmentWaiting, isActionable } from "@core/engine";
@@ -164,7 +164,7 @@ describe("under a letter of credit", () => {
     const { bank, desk } = bankOn(id);
     st.orgs[bank].verified = "verified";
     FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000 });
-    COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date", ar: "مدّدوا آخر موعد للشحن" });
+    COMMANDS.askCreditAmendment(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date", ar: "مدّدوا آخر موعد للشحن" });
     expect(item(id, "LC").state).toBe("checked");
     expect(item(id, "LC").amendAsked).toBeDefined();
     // an issued credit isn't declined
@@ -278,18 +278,21 @@ describe("a credit's exceptions, each where the parties read them (manual run E5
     setEnv({ sandbox: true });
     const id = open();
     const { desk } = issued(id, "STB-ILC-7");
-    COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date", ar: "مدّدوا آخر موعد للشحن" });
+    COMMANDS.askCreditAmendment(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date", ar: "مدّدوا آخر موعد للشحن" });
     // (a second ask silently replaced the first, under the same button: F31)
+    expect(canAskCreditAmendment(st, imp, file(id), item(id, "LC"))).toBe(false);
+    expect(() => COMMANDS.askCreditAmendment(st, imp, id, item(id, "LC").key, { en: "Raise the amount", ar: "زيدوا المبلغ" })).toThrow(expect.objectContaining({ code: "amendment_asked" }));
+    // (a credit is amended, never sent back: the unsigned send back refuses it, audit t4-11)
     expect(canReturn(st, imp, file(id), item(id, "LC"))).toBe(false);
-    expect(() => COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Raise the amount", ar: "زيدوا المبلغ" })).toThrow(expect.objectContaining({ code: "amendment_asked" }));
+    expect(() => COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Raise the amount", ar: "زيدوا المبلغ" })).toThrow(expect.objectContaining({ code: "amend_the_credit" }));
     COMMANDS.declineAmendment(st, desk, id, item(id, "LC").key, "STB-ILC-7/AR1", "The new date runs past the facility");
     // (the row read "In" with "Ask for an amendment", as if never asked: F33)
     const note = creditNote(st, file(id), item(id, "LC"));
     expect(note?.en).toMatch(/declined/i);
     expect(note?.en).toContain("STB-ILC-7/AR1");
     // asked again, the decline gives way to the new ask
-    expect(canReturn(st, imp, file(id), item(id, "LC"))).toBe(true);
-    COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date to 20 November", ar: "مدّدوا آخر موعد للشحن إلى 20 نوفمبر" });
+    expect(canAskCreditAmendment(st, imp, file(id), item(id, "LC"))).toBe(true);
+    COMMANDS.askCreditAmendment(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date to 20 November", ar: "مدّدوا آخر موعد للشحن إلى 20 نوفمبر" });
     expect(creditNote(st, file(id), item(id, "LC"))?.en ?? "").not.toContain("STB-ILC-7/AR1");
   });
 

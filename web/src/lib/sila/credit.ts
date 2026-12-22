@@ -63,6 +63,15 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const from = country(s.origin.from ?? s.origin.country), to = POSTS[s.post]?.name;
   // with the day the goods are planned to leave: the latest shipment date the applicant gives falls on or after it
   rows.push({ k: catalogued("credit.t6"), v: fragment(msg("credit.creditDetails.3", { travelsBy: { text: travelsBy(s) }, from: { text: from ?? { en: "", ar: "" } }, to: { text: to ?? { en: "", ar: "" } }, etd: { date: s.etd }, to2: { key: to ? "yes" : "no" }, from2: { key: from ? "yes" : "no" } })) });
+  // the terms the applicant asks (SWIFT MT700 44C, 31D, 48, 43P, 43T, 41a/42C), as it stated them: the bank's own form
+  // takes them, and the credit it issues decides (audit t4-08)
+  const ak = s.creditAsked;
+  if (ak?.latestShipment) rows.push({ k: catalogued("credit.asked.latest"), v: fragment(msg("credit.asked.expiryAt", { date: { date: ak.latestShipment }, place: { key: "no" }, at: { code: "" } })) });
+  if (ak?.expiry) rows.push({ k: catalogued("credit.asked.expiry"), v: fragment(msg("credit.asked.expiryAt", { date: { date: ak.expiry }, place: { key: ak.expiryPlace ? "yes" : "no" }, at: { code: ak.expiryPlace ?? "" } })) });
+  if (ak?.presentationDays) rows.push({ k: catalogued("credit.asked.period"), v: fragment(msg("credit.asked.days", { n: { n: ak.presentationDays } })) });
+  if (ak?.partials) rows.push({ k: catalogued("bankWords.t84"), v: fragment(msg("credit.asked.allowed", { ok: { key: ak.partials === "allowed" ? "yes" : "no" } })) });
+  if (ak?.tranship) rows.push({ k: catalogued("bank.t2"), v: fragment(msg("credit.asked.allowed", { ok: { key: ak.tranship === "allowed" ? "yes" : "no" } })) });
+  if (ak?.availableBy) rows.push({ k: catalogued("credit.asked.by"), v: fragment(msg("credit.asked.byHow", { how: { key: ak.availableBy }, days: { n: ak.usanceDays ?? 0 } })) });
   // the insurance, where the credit carries no insurance document: the applicant's own cover, or the seller's risk to
   // the destination under the D rules
   const t = termsOf(term);

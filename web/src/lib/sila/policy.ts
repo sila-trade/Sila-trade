@@ -498,17 +498,19 @@ export const declinedOrder = (s: Shipment, a: Actor) => a.org === s.exporter && 
 /** Adding a document from the library: anyone on the file. */
 export const canAddDocument = (s: Shipment, a: Actor) => (isLive(s) || onBanksSide(s, a.org)) && isParty(s, a.org) && !declinedOrder(s, a);
 /** Moving the dates: anyone on the file, until the goods are released (filed before arrival, they may come early or late). */
-export const canDate = (s: Shipment, a: Actor) => !isCancelled(s) && !isReleased(s) && isParty(s, a.org) && !declinedOrder(s, a) && !datesClosedTo(s, a.org);
+export const canDate = (s: Shipment, a: Actor) => !isCancelled(s) && !isReleased(s) && isParty(s, a.org) && !declinedOrder(s, a) && !datesClosedTo(s, a.org, "arrive");
 /**
- * Whether the file's dates are closed to a company, and why (audit PRC-03). The manifest and the arrival are the
- * carrier's to state (GCC Common Customs Law Arts. 30, 39): once the declaration is filed, the dates the customs system
- * holds are corrected only by the carrier (the company the transport document is asked of, or the line), its agent at
- * arrival, or the broker; once the goods have shipped (the transport document is in), they follow the carrier's
- * documents, and a supplier that doesn't carry them no longer moves them.
+ * Whether the file's dates are closed to a company, and why (audit PRC-03): `which`, the ship date or the arrival (both
+ * when not said). The manifest and the arrival are the carrier's to state (GCC Common Customs Law Arts. 30, 39): once the
+ * declaration is filed, the dates the customs system holds are corrected only by the carrier (the company the transport
+ * document is asked of, or the line), its agent at arrival, or the broker; the importer, whose goods they are, still
+ * records the day they arrived, which its release waits on (audit t3b-08: a truck in a day early, and the importer
+ * could neither move the arrival nor mark the release), never the ship date. Once the goods have shipped (the transport
+ * document is in), the dates follow the carrier's documents, and a supplier that doesn't carry them no longer moves them.
  */
-export const datesClosedTo = (s: Shipment, org: string): "filed" | "shipped" | undefined => {
+export const datesClosedTo = (s: Shipment, org: string, which?: "ship" | "arrive"): "filed" | "shipped" | undefined => {
   const tr = transportRow(s), carriage = [tr?.owner, s.line, s.agent].includes(org);
-  if (filedInCustoms(s)) return carriage || org === s.broker ? undefined : "filed";
+  if (filedInCustoms(s)) return carriage || org === s.broker || (which === "arrive" && importerSeat(s, org)) ? undefined : "filed";
   // (in, whether the viewer sees it or holds it only as in: another supplier's carrier's document, view.ts heldItem)
   return tr && (docIn(tr) || keptByImporter(tr)) && !carriage && suppliersOf(s).includes(org) ? "shipped" : undefined;
 };
@@ -787,17 +789,28 @@ export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) &
 /** Sending a paper bill's earlier originals back for its correction: whoever holds them, once, on a live file. */
 export const canReturnOriginals = (st: St, a: Actor, s: Shipment) =>
   isLive(s) && !!originalsBackFrom(s) && a.org === originalsBackFrom(s) && !!person(st, a);
-export const canReturn = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
+const correctable = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
   // (not one already back with its sender for correction: manual run E1 again, the checks card asked again)
   isLive(s) && docIn(it) && !sentBack(it) && it.owner !== a.org && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, rowDocId(it)!)
   // an eBL is corrected as the carrier's amendment, which only the one holding it asks
   && (!isEbl(rowDoc(st, it)) || holdsActiveEbl(rowDoc(st, it), a.org))
-  // a credit's amendment, asked once while its bank hasn't answered it: a second ask isn't a new request on top of the
-  // first (manual run E5: it silently took the first one's place)
-  && !(bankCredit(st, it) && !!amendmentAsked(it))
   // a credit's document presented to the bank is the importer's to have corrected: its broker asks the importer
   // (canAskImporter), and never learns what the bank found in it (manual run E5, D854)
   && !(!importerSeat(s, a.org) && presentedUnderCredit(st, s, it));
+/** Sends a document back to its sender for correction. A credit its bank issued is amended instead (canAskCreditAmendment). */
+export const canReturn = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) => !bankCredit(st, it) && correctable(st, a, s, it);
+/**
+ * The applicant asks its bank to amend the credit it issued (UCP 600 Art. 10), signed (audit t4-11): once while its bank
+ * hasn't answered it, as a second ask isn't a new request on top of the first (manual run E5: it silently took the
+ * first one's place).
+ */
+export const canAskCreditAmendment = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
+  bankCredit(st, it) && actsAsImporter(st, s, a) && !amendmentAsked(it) && correctable(st, a, s, it);
+/** The applicant states the terms it asks its bank to issue the credit on, until the credit is in (audit t4-08). */
+export const canSetCreditTerms = (st: StB, s: Shipment, a: Actor) =>
+  isLive(s) && s.payment === "lc" && actsAsImporter(st, s, a) && !s.checklist.some((i) => i.type === "LC" && docIn(i));
+/** The row's correction: sent back, or (a credit) its amendment asked. */
+export const canCorrect = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) => canReturn(st, a, s, it) || canAskCreditAmendment(st, a, s, it);
 /**
  * Under a credit, a document in a set presented to the bank: the bank examines it against the credit (UCP 600 Art. 14),
  * and what the sale's parties do about it is between the importer, the seller and their banks. Read alike on the full
@@ -1150,7 +1163,8 @@ export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: s
 // (past the declaration too, until the goods are released: by sea and land under one multimodal bill, the declaration is
 // approved before the originals come, and the goods are delivered at the border against one; manual run 8, M128)
 // (and only originals Sila knows are owed to it: a button whose dialog has nothing to record did nothing, audit SCR-015)
-export const canReceiveBills = (st: St, s: Shipment, a: Actor) => importerSeat(s, a.org) && !!person(st, a) && !isCancelled(s) && !isDone(s) && (billsOnTheWay(s) || certsOnTheWay(s))
+// (and past the release while the goods went against a shipping guarantee: one original is handed in for it; audit t3-02)
+export const canReceiveBills = (st: St, s: Shipment, a: Actor) => importerSeat(s, a.org) && !!person(st, a) && !isCancelled(s) && (!isDone(s) || guaranteeOut(s)) && (billsOnTheWay(s) || certsOnTheWay(s))
   && !!originalsOwed(st, s);
 /** Outside the banks, original certificates alone sent to the importer, not yet recorded arrived: it records them received
  * as it would the bills (the owner, OD-83). */

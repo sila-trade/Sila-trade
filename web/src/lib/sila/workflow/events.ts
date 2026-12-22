@@ -221,9 +221,9 @@ export const EVENTS = {
   },
   /** The importer took delivery against its bank's shipping guarantee: the shipping agent issues the delivery order
    * against it, and the broker collects it there (the broker isn't told which bank). */
-  "guarantee.recorded": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "agent" | "broker">; importer: string; by: string; bank?: string; theirs: string; ref: string }): EventNotice[] => [
+  "guarantee.recorded": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "agent" | "broker">; importer: string; by: string; bank?: string; bankName?: string; theirs: string; ref: string }): EventNotice[] => [
     ...(x.s.agent && st.orgs[x.s.agent] ? [{ to: x.s.agent,
-      title: fileTitled(x.s, x.bank ? msg("title.recordGuarantee.1", { bank: { org: x.bank }, imp: { org: x.importer } }) : msg("title.recordGuarantee.2", { bank: { msg: msg("lead.planOf.89", { owns: { org: x.importer, owns: true } }) } })),
+      title: fileTitled(x.s, x.bank || x.bankName ? msg("title.recordGuarantee.1", { bank: { org: x.bank ?? "", ...(x.bankName ? { named: x.bankName } : {}) }, imp: { org: x.importer } }) : msg("title.recordGuarantee.2", { bank: { msg: msg("lead.planOf.89", { owns: { org: x.importer, owns: true } }) } })),
       body: msg("notice.recordGuarantee.1", { bill: { docType: "BL" }, order: { docType: "DO" }, theirs: { code: x.theirs } }), href: "", file: x.s.id, mail: "update" as const }] : []),
     // (not the broker that recorded it, for a client off Sila: Shipment.clientOff)
     ...(x.s.broker && st.orgs[x.s.broker] && x.s.broker !== x.by ? [{ to: x.s.broker, title: msg("notice.recordGuarantee.2", { imp: { org: x.importer, owns: true }, file: { code: x.s.id } }),
@@ -231,9 +231,9 @@ export const EVENTS = {
   ],
   /** The guarantee came back for an original bill: the importer hears it when the agent recorded it, and its bank, whose
    * liability under it ends once it is back with it and cancelled (Sila e-mails no bank that hasn't joined the file). */
-  "guarantee.returned": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer">; by: string; bank?: string; bankJoined: boolean; agent: { org: string; or: Msg }; ref: string }): EventNotice[] => [
+  "guarantee.returned": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer">; by: string; bank?: string; bankName?: string; bankJoined: boolean; agent: { org: string; or: Msg }; ref: string }): EventNotice[] => [
     ...(!importerSeat(x.s, x.by) ? [{ to: importerHand(x.s), title: msg("notice.returnGuarantee.3", { agent: { ...x.agent, role: true }, file: { code: x.s.id } }),
-      body: msg("notice.returnGuarantee.4", { bill: { docType: "BL" }, bank: x.bank ? { org: x.bank, owns: true } : { org: "", owns: true, or: msg("lead.planOf.89", { owns: { org: x.s.importer, owns: true } }) }, ref: { code: x.ref } }), href: "", file: x.s.id, mail: "update" as const }] : []),
+      body: msg("notice.returnGuarantee.4", { bill: { docType: "BL" }, bank: { org: x.bank ?? "", owns: true, ...(x.bankName ? { named: x.bankName } : {}), or: msg("lead.planOf.89", { owns: { org: x.s.importer, owns: true } }) }, ref: { code: x.ref } }), href: "", file: x.s.id, mail: "update" as const }] : []),
     ...(x.bank && st.orgs[x.bank] && x.bankJoined ? [{ to: x.bank, title: msg("notice.returnGuarantee.5", { bill: { docType: "BL" }, file: { code: x.s.id } }),
       body: msg("notice.returnGuarantee.6", { bill: { docType: "BL" }, agent: x.agent, ref: { code: x.ref }, imp: { org: x.s.importer } }), href: "", file: x.s.id, mail: "update" as const }] : []),
   ],
@@ -411,6 +411,13 @@ export const EVENTS = {
     ...(x.s.agent && st.orgs[x.s.agent] && x.s.agent !== x.by ? [{ to: x.s.agent, title: x.title, body: msg("notice.releaseByTelex.1", { order: { docType: "DO" }, imp: { org: x.s.importer } }), href: "", file: x.s.id, mail: "update" as const }] : []),
   ],
   /** A bank named on the file under a credit, not working by link: it hears it is named, and for what. */
+  /** An eBL under a credit whose issuing bank isn't on Sila to hold it: the file goes on a paper bill, the importer and
+   * the seller hear why, and Sila's team is asked to invite the bank; once it joins, back on the eBL (decision 12). */
+  "ebl.awaitsBank": (_st: unknown, x: { s: Shipment; bank: string; joined: boolean }): EventNotice[] => [
+    ...[...new Set([importerHand(x.s), x.s.exporter])].map((to): EventNotice => ({ to, title: msg("notice.eblAwaitsBank", { joined: { key: x.joined ? "yes" : "no" }, ebl: { docType: "EBL", short: true }, bl: { docType: "BL" }, file: { code: x.s.id } }),
+      body: msg("notice.eblAwaitsBank.body", { joined: { key: x.joined ? "yes" : "no" }, bank: { org: x.bank } }), href: "", file: x.s.id, mail: "update" })),
+    ...(x.joined ? [] : [{ to: OPERATOR, title: msg("notice.eblInviteBank", { bank: { org: x.bank } }), body: fileLine(x.s), href: "/admin/" }]),
+  ],
   "bank.namedUnderCredit": (_st: unknown, x: { s: Shipment; bank: string; by: string }): EventNotice[] =>
     [{ to: x.bank, title: msg("notice.nameBank.2", { org: { org: x.by, role: true }, lc: { key: x.s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }), body: fileLine(x.s), href: "", file: x.s.id }],
   /** An amendment to a bill issued in Sila ended: the issuer declined it (the one who asked hears why), or the one who

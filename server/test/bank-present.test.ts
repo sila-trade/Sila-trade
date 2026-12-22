@@ -150,6 +150,31 @@ describe("the documents under a credit", () => {
     expect(lead.body).toBe("");
   });
 
+  // Readiness audit ws3-10: the set held on Sila's check for what only the credit's amendment settles, the importer's
+  // lead still read "Settle with the bank to receive the documents" and the amendment hid under "Done"; once the bank
+  // declined it, the file said nothing. The applicant's step leads: ask for the amendment; declined, the bank's reference
+  // and reason, and the ways on (UCP 600 Art. 10, 16).
+  it("held on the credit's own terms, the importer's lead is its amendment, then the bank's decline (ws3-10)", () => {
+    const now = Date.parse(AT) + 25 * 86_400_000;
+    setEnv({ now: () => now });
+    const lc = st.docs[itemOf("LC").doc!];
+    lc.total = (st.docs[itemOf("INV").doc!].total ?? 0) - 500;
+    confirmCoo();
+    const imp = { org: "kap", person: "p-kap" };
+    const lead = () => {
+      const v = viewFor(st, "kap"), sv = v.shipments.find((x) => x.id === FILE)!, p = Object.values(v.people).find((x) => x.org === "kap")!;
+      const me = { ws: "trade", org: v.orgs.kap, person: p, actor: imp, admin: true, licensed: true, st: v } as never;
+      return planFor(sv, me, now, { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never)!;
+    };
+    expect(lead()).toMatchObject({ tone: "fix", title: "Ask Qibla Bank to amend the letter of credit", primary: { kind: "amend", key: itemOf("LC").key } });
+    expect(lead().body).toMatch(/credit/i);
+    COMMANDS.askCreditAmendment(st, imp, FILE, itemOf("LC").key, { en: "Raise the amount by USD 500", ar: "زيدوا المبلغ" });
+    expect(lead().title).not.toMatch(/^Ask Qibla Bank to amend/);
+    COMMANDS.declineAmendment(st, bank, FILE, itemOf("LC").key, "QB-AMD-7-D1", "The credit line doesn't allow it");
+    expect(lead()).toMatchObject({ tone: "fix", title: "Qibla Bank declined the amendment you asked (QB-AMD-7-D1)", primary: { kind: "amend" } });
+    expect(lead().body).toMatch(/The credit line doesn't allow it/);
+  });
+
   it("go again, corrected, once the bank's refusal is answered by a new version of what it sent back", async () => {
     confirmCoo();
     const first = sets()[0];

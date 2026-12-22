@@ -84,6 +84,13 @@ const text = (key: string, label: (c: FieldCtx) => Bi, more: Partial<Row> = {}):
 const num = (key: string, label: (c: FieldCtx) => Bi, more: Partial<Row> = {}): Row => ({ key, widget: "number", label, read: key, ...more });
 const day = (key: string, label: (c: FieldCtx) => Bi, more: Partial<Row> = {}): Row => ({ key, widget: "date", label, read: key, ...more });
 const ui = (x: Bi) => () => x;
+/** The consignee "someone else" names: its name as the document prints it, kept as stated so the consignee check runs
+ *  on what the document says (audit t3-03: the form had no field for it, and signing was refused). The form holds the
+ *  choice "someone else" as an empty consignee; the server, the name alone. */
+const consigneeNamed = (): Row => ({ key: "consigneeName", widget: "text", label: ui(ENTRY_UI.consigneeAsNamed), wide: true, start: () => "",
+  show: (c) => c.value.consignee === "",
+  why: "A transport document is recorded as it states its consignee (UCP 600 Arts. 19 to 22), and Sila checks it is the importer or the bank the payment names.",
+  need: (c) => (c.value.consignee === "" ? catalogued("docFields.consigneeName") : undefined) });
 /** A delivery order's field for the transport document it releases the goods under, by the file's own (audit DCT-05). */
 export const releasesUnder = (c: Pick<FieldCtx, "s" | "type">): Bi => {
   const t = c.s?.checklist ? transportRow(c.s)?.type : undefined;
@@ -155,6 +162,7 @@ export function docFields(type: DocType): Row[] {
     text("releases", (c) => releasesUnder(c), { ltr: true, start: () => "",
       why: "A delivery order releases the goods under one transport document; Sila checks it is the file's (audit DCT-05).", need: () => catalogued("docFields.t12") }),
     { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.releasedTo), wide: true, read: "consigneeName", empty: (v) => v === undefined },
+    consigneeNamed(),
     text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }),
     // what the order was issued against, as its issuer states it: under a bill of title the line or its agent delivers
     // only against an original handed in (or its telex release, the eBL surrendered, a bank's guarantee in its place);
@@ -194,6 +202,13 @@ export function docFields(type: DocType): Row[] {
     text("payBic", ui(ENTRY_UI.swiftCodeBic), { ltr: true, placeholder: "HDFCINBBDEL", show: (c) => asksBank(c.type, c.payment ?? c.s?.payment), why: "On open account the importer pays into the account the invoice states (the owner, 11 December).", need: bankNeed }),
     text("payAccount", (c) => payBankLabels(c.s, c.by).account, { ltr: true, show: (c) => asksBank(c.type, c.payment ?? c.s?.payment), why: "On open account the importer pays into the account the invoice states (the owner, 11 December).", need: bankNeed }));
   if (TRANSPORT.includes(type)) {
+    // (a forwarder's: its own house bill, or the carrier's bill it passes on, which decides who issues the delivery order
+    // at arrival: the forwarder's agent against its house bill, the carrier's agent against the carrier's; audit t3-08)
+    add({ key: "issuedAs", widget: "choice", label: ui(ENTRY_UI.whoseBill), unpicked: ENTRY_UI.notStated, put: (v) => ({ issuedAs: (v || undefined) as Entered["issuedAs"] }),
+      options: () => [{ value: "house", label: ENTRY_UI.ourHouseBill }, { value: "line", label: ENTRY_UI.theCarrierSBill }],
+      show: (c) => !!c.s?.forwarder && c.by === c.s.forwarder,
+      why: "The delivery order is issued by the agent of whoever issued the transport document surrendered: the forwarder's against its house bill, the carrier's against its own (carriers' practice).",
+      need: (c) => (!!c.s?.forwarder && c.by === c.s.forwarder ? catalogued("docFields.whoseBill") : undefined) });
     add(text("issuingBody", (c) => AIR.includes(c.type) ? ENTRY_UI.issuedByTheAirlineOr : c.type === "BL" && (c.bulk || c.s?.bulk) ? ENTRY_UI.issuedByTheMasterOwner : ENTRY_UI.issuedByTheCarrierOr, { wide: true }));
     if (SEA.includes(type)) add(text("vessel", ui(SEA_BILL_FIELDS.vessel), { ltr: true, start: () => "" }), text("voyage", ui(SEA_BILL_FIELDS.voyage), { ltr: true, start: () => "" }));
     // (bulk on a chartered vessel: the bill is subject to the charter party, of which date, UCP 600 Art. 22 a)
@@ -242,7 +257,10 @@ export function docFields(type: DocType): Row[] {
         why: "The declaration states the number of packages, and the checks compare it across the transport document, packing list and delivery order.", need: (c) => ((c.bulk ?? c.s?.bulk) ? undefined : catalogued("docFields.t18")) }),
       num("grossKg", ui(ENTRY_UI.grossWeightKg), { empty: positive, why: "The declaration states the gross weight, and the checks compare it across the transport document, packing list and delivery order.", need: () => catalogued("docFields.t19") }),
       { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.consigneeNamedOnIt), read: "consigneeName", wide: true, empty: (v) => v === undefined,
-        why: "The consignee is who may take delivery; Sila checks it is the importer or the bank the payment names.", need: () => catalogued("docFields.t20") },
+        why: "The consignee is who may take delivery; Sila checks it is the importer or the bank the payment names.",
+        // (named as someone else, by its name as printed: stated; the server holds the name alone)
+        need: (c) => (c.value.consigneeName?.trim() ? undefined : catalogued("docFields.t20")) },
+      consigneeNamed(),
       // (the expected arrival, from the carrier's schedule, is confirmed in the sending step: sailing.tsx)
       { key: "eta", widget: "date", label: ui(BILL_UI.expectedArrival), read: "eta", confirmed: "sending" });
     // (a paper bill states how many originals were issued, UCP 600 Art. 20(a)(iv): confirmed in the sending step)
@@ -323,6 +341,7 @@ export function docFields(type: DocType): Row[] {
       currencyRow(type === "FREIGHT" ? amountNeed : undefined),
       num("total", ui(type === "FREIGHT" ? ENTRY_UI.freightToKuwait : ENTRY_UI.sumInsured), type === "FREIGHT" ? { need: amountNeed, why: AMOUNT_WHY, empty: positive } : {}));
     // (the voyage the insurance covers, and the day its cover takes effect: UCP 600 Art. 28(e), (f)(iii))
+    // (required where the terms leave the insurance to the buyer: agency.ts lawRequires, decision 19)
     if (type !== "FREIGHT") add(num("premium", ui(ENTRY_UI.premiumPaidIfItStates)),
       // (its own currency where the document states it in another: a Kuwaiti insurer's premium in KWD; run C14)
       { key: "premiumCurrency", widget: "currency", label: ui(ENTRY_UI.premiumCurrency), read: "premiumCurrency", start: () => "" },
@@ -400,6 +419,8 @@ export function docFields(type: DocType): Row[] {
  * of a form's rows takes it from here, on the screen and on the server alike.
  */
 export const formType = (s: Pick<Shipment, "mode" | "billKind"> | undefined, type: DocType): DocType => (s ? billForm(s, type) : type);
+/** The document's totals the form keeps unseen beside its goods lines (a weight certificate's): the lines' sums. */
+export const keptTotals = (type: DocType): string[] => docFields(type).filter((r) => r.kept).map((r) => r.key);
 /** The rows the form shows now, as its file and its own fields have it. */
 export const shownRows = (c: FieldCtx) => docFields(formType(c.s, c.type)).filter((r) => !r.confirmed && !r.kept && (!r.show || r.show(c)));
 

@@ -264,7 +264,7 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
  */
 export const ENTERED_MAX = {
   number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 40, container: 500, issuingBody: 200, entitlement: 80,
-  producerName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
+  producerName: 200, consigneeName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
   rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60, haulier: 200, seals: 200,
 } as const;
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120, packSize: 60, container: 20 } as const;
@@ -421,6 +421,9 @@ export type Doc = {
   /** a document read as several together (each supplier's invoice or packing list, engine.ts together): how many, never stored */
   parts?: number;
   consignee?: string; // org id named as consignee on the transport document
+  /** the consignee as the document prints it, where it is no company on the file ("someone else"): kept as stated, so
+   *  the consignee check runs on what the document says (audit t3-03; UCP 600 Arts. 19 to 22) */
+  consigneeName?: string;
   holder?: string; // licence holder org id (IL)
   validUntil?: string; // a letter of credit: its expiry
   /** a letter of credit: the latest date the goods may ship, and the documents it calls for */
@@ -506,6 +509,9 @@ export type Doc = {
   against?: "original" | "telex" | "ebl" | "guarantee";
   /** an uploaded bill of title: made out to order, or straight to the consignee it names (ISBP 821 E5, E6) */
   madeOut?: "to_order" | "straight";
+  /** a forwarder's transport document: its own house bill, or the line's (or airline's) bill it passes on, as it says;
+   *  which decides who issues the delivery order at arrival (audit t3-08) */
+  issuedAs?: "house" | "line";
   /** the freight as the transport document states it: prepaid, or collect at destination */
   freight?: "prepaid" | "collect";
   flight?: string;
@@ -1043,6 +1049,19 @@ export type Shipment = {
    */
   bulk?: true;
   /**
+   * Under terms that leave the insurance to the buyer (E, F, CFR, CPT), the importer's word whether it insured the goods
+   * for the voyage: yes, its premium is part of the customs value and its insurance document is asked with the premium;
+   * no, nothing is added. GCC Common Customs Law, Rules of Implementation Art. 1 IV.B.1(viii) and IV.B.2: an addition
+   * only to the extent incurred, on objective and quantifiable data (the owner's decision 19). Unanswered on files opened
+   * before it was asked.
+   */
+  insured?: boolean;
+  /** an eBL agreed under a credit, on paper while the issuing bank named can't hold it (no account Sila verified): that
+   * bank, until it joins (actions.ts eblHolderFollows; the owner's decision 12) */
+  eblAwaits?: string;
+  /** the credit's terms the applicant asks its bank for, until the credit is in (actions.ts setCreditTerms; audit t4-08) */
+  creditAsked?: CreditAsked;
+  /**
    * By road, carried from origin under one multimodal bill of lading the forwarder issues (FIATA FBL; UCP 600 Art. 19):
    * by sea to a GCC port, then on by truck to the border. It is the file's transport document in place of the road
    * consignment note, and a document of title: its originals go by courier or through the banks, not with the truck.
@@ -1259,7 +1278,7 @@ export type Shipment = {
    * handed to the agent once the bank released them, and the agent gave the guarantee back to the importer.
    * `returned`: the importer returned it to its bank. `cancelled`: the bank recorded it cancelled, its liability ended.
    */
-  guarantee?: { bank?: string; ref: string; on: string; at: string; by: string; back?: { at: string; by: string }; returned?: { at: string; by: string };
+  guarantee?: { bank?: string; /** the issuing bank by the name the importer gave, where it isn't on Sila (audit t3-04) */ bankName?: string; ref: string; on: string; at: string; by: string; back?: { at: string; by: string }; returned?: { at: string; by: string };
     cancelled?: { at: string; by: string }; delivered?: string };
   /**
    * PAI's industrial exemption for this shipment, which it sends to the customs system on the importer's application:
@@ -1397,6 +1416,15 @@ export type Mandate = {
  * which post and when, the goods by their tariff lines, the delivery terms, the documents and who sends each, and whether
  * the importer consented to customs seeing it before arrival. The documents themselves reach the broker once it accepts.
  */
+/**
+ * The terms an applicant asks its bank to issue the credit on, as every bank's application form takes them (SWIFT MT700:
+ * 44C latest date of shipment, 31D date and place of expiry, 48 period for presentation, 43P partial shipments, 43T
+ * transhipment, 41a available by, 42C drafts at). Sila records what the applicant asks; the credit the bank issues decides
+ * (UCP 600 Art. 6, 14(c), 29, 31, 20(c)).
+ */
+export type CreditAsked = { latestShipment?: string; expiry?: string; expiryPlace?: string; presentationDays?: number; partials?: "allowed" | "not allowed";
+  tranship?: "allowed" | "not allowed"; availableBy?: "sight" | "deferred" | "acceptance" | "negotiation"; usanceDays?: number };
+
 export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; bulk?: true; multimodal?: true; post: string; eta?: string; askedAt?: string;
   etd?: string; origin?: Shipment["origin"]; incoterm?: string; termsPlace?: Bi; lines?: { hs: string; desc: Bi }[]; docs?: { owner: string; items: Bi[]; who?: Bi }[]; customs?: boolean;
   /** the importer sends the documents on itself (no autoRelease): they reach the broker as it does, not on accepting */
@@ -1464,8 +1492,9 @@ export type Rule = {
     bulk?: boolean;
     /** by road under one multimodal bill from origin (true), or under the road consignment note (false); absent, either */
     multimodal?: boolean;
-    /** "gcc": the goods leave from a GCC country other than the one they were made in (already inside the customs union) */
-    from?: "gcc";
+    /** "gcc": the goods leave from a GCC country other than the one they were made in, from its own market (already inside
+     * the customs union); "outside": they don't (from where they were made, or a free zone there, in transit) */
+    from?: "gcc" | "outside";
     /** only while an invoice on the file doesn't state the goods' origin with its exporter's certification */
     invoiceUncertified?: true;
     /** only while no national invoice stands for it (Customs Instruction 58/2015; engine.ts nationalInvoice) */

@@ -191,3 +191,34 @@ describe("the credit's payment and insurance", () => {
     expect(rows.find((r) => r.k.en === "Documents to call for")!.v.en).toMatch(/insurance certificate for at least 110% of the CIF value/);
   });
 });
+
+// Audit t4-08: the credit's application gave applicant, beneficiary, amount, goods, terms, route, insurance and documents,
+// but no latest shipment date, expiry or presentation period: the terms a credit can't be issued without (UCP 600 Art. 6,
+// 14(c), 29). The applicant states them, as every bank's application form takes them (MT700 44C, 31D, 48, 43P, 43T, 41a,
+// 42C); the bank reads them on its application; the last day to present follows them until the credit is in.
+describe("the terms the applicant asks the credit on (t4-08)", () => {
+  it("are stated by the applicant, read by the bank on the application, and give the last day to present until the credit is in", async () => {
+    setEnv({ now: () => Date.parse(AT) });
+    const { id, desk } = asked();
+    const day = (n: number) => new Date(Date.parse(AT) + n * 86_400_000).toISOString().slice(0, 10) + "T12:00:00Z";
+    expect(() => COMMANDS.setCreditTerms(st, desk, id, { expiry: day(60) })).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(() => COMMANDS.setCreditTerms(st, imp, id, { latestShipment: day(40), expiry: day(30) })).toThrow(expect.objectContaining({ code: "expiry_before_shipment" }));
+    expect(() => COMMANDS.setCreditTerms(st, imp, id, { availableBy: "deferred" })).toThrow(expect.objectContaining({ code: "no_tenor" }));
+    COMMANDS.setCreditTerms(st, imp, id, { latestShipment: day(30), expiry: day(60), expiryPlace: "Kuwait", presentationDays: 15, partials: "not allowed", tranship: "allowed", availableBy: "deferred", usanceDays: 90 });
+    const rows = Object.fromEntries(creditDetails(st, file(id)).map((r) => [r.k.en, r.v.en]));
+    expect(rows["Latest date of shipment"]).toMatch(/2026/);
+    expect(rows["Date and place of expiry"]).toMatch(/, at Kuwait$/);
+    expect(rows["Period for presentation"]).toBe("15 days after the date of shipment, within the credit's validity");
+    expect(rows["Partial shipments"]).toBe("Not allowed");
+    expect(rows["Transhipment"]).toBe("Allowed");
+    expect(rows["Available by"]).toBe("Deferred payment at 90 days");
+    // the bank's application card reads the same rows
+    const { creditTermsCard } = await import("@core/file-page");
+    expect(creditTermsCard(st, file(id), desk.org)?.rows.some((r) => r.k.en === "Period for presentation")).toBe(true);
+    // until the credit is in, the last day to present is the expiry asked, before any shipment
+    const { presentBy } = await import("@core/bank");
+    // (on the expiry asked, or the next day Kuwait's banks are open: UCP 600 Art. 29(a))
+    const by = presentBy(st, file(id))!.slice(0, 10);
+    expect(by >= day(60).slice(0, 10) && by <= day(63).slice(0, 10)).toBe(true);
+  });
+});

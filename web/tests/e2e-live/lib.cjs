@@ -182,6 +182,8 @@ async function fillNeededImpl(p) {
   if ((f = await empty("#e-date"))) { await f.fill(dayOf(-1)); await f.blur(); }
   if ((f = await empty("select#e-boarding"))) await f.selectOption("shipped");
   if ((f = await empty("select#e-madeOut"))) await f.selectOption("to_order");
+  // (a forwarder's transport document: its own house bill, as the scripts' forwarders issue; audit t3-08)
+  if ((f = await empty("select#e-issuedAs"))) await f.selectOption("house");
   // (the file as the page reads it: through its link where it works from one, else its session)
   let file;
   const fileOf = async () => {
@@ -229,6 +231,16 @@ async function fillNeededImpl(p) {
   await p.waitForTimeout(200);
 }
 
+/** On the new-shipment form, the insurance question left unanswered: answered no (a suite that insures answers it itself). */
+async function answerInsured(p) {
+  const q = p.getByText(/^Did (you|your client) insure the goods for the voyage\?$/);
+  if (!(await q.count().catch(() => 0))) return;
+  const box = q.first().locator("xpath=..");
+  if (await box.locator("button[aria-pressed=true]").count()) return;
+  await box.locator("button").filter({ hasText: /^No/ }).first().click().catch(() => {});
+  await p.waitForTimeout(200);
+}
+
 /**
  * A person's page that fills what a form requires before any "Sign and …" button a script presses or reads
  * (fillNeededImpl), whichever way the script reaches the button; a suite that makes its own pages hands each here.
@@ -244,15 +256,24 @@ function fillOnSign(p) {
     if (["click", "isDisabled", "isEnabled"].includes(prop)) return async (...a) => { await fillNeededImpl(p); await p.waitForTimeout(600); await fillNeededImpl(p); return v.apply(target, a); };
     return v.bind(target);
   } });
+  // (the new-shipment form asks, under terms leaving the insurance to the buyer, whether it insured the goods: a suite
+  // that doesn't answer it answers no, as nothing it checks rests on a premium; the owner's decision 19)
+  const continuing = (l) => new Proxy(l, { get(target, prop) {
+    const v = Reflect.get(target, prop, target);
+    if (typeof v !== "function") return v;
+    if (["click", "isDisabled", "isEnabled"].includes(prop)) return async (...a) => { await answerInsured(p); return v.apply(target, a); };
+    return v.bind(target);
+  } });
+  const wrap = (role, o, x) => role !== "button" ? hooked(x) : /Sign and/.test(String(o?.name ?? "")) ? signing(x) : /Continue|Open the file/.test(String(o?.name ?? "")) ? continuing(x) : hooked(x);
   const hooked = (l) => new Proxy(l, { get(target, prop) {
     const v = Reflect.get(target, prop, target);
     if (typeof v !== "function") return v;
-    if (prop === "getByRole") return (role, o) => { const x = v.call(target, role, o); return role === "button" && /Sign and/.test(String(o?.name ?? "")) ? signing(x) : hooked(x); };
+    if (prop === "getByRole") return (role, o) => wrap(role, o, v.call(target, role, o));
     if (["locator", "filter", "first", "last", "nth"].includes(prop)) return (...a) => hooked(v.apply(target, a));
     return v.bind(target);
   } });
   const byRole = p.getByRole.bind(p), byLocator = p.locator.bind(p);
-  p.getByRole = (role, o) => { const x = byRole(role, o); return role === "button" && /Sign and/.test(String(o?.name ?? "")) ? signing(x) : hooked(x); };
+  p.getByRole = (role, o) => wrap(role, o, byRole(role, o));
   p.locator = (...a) => hooked(byLocator(...a));
   return p;
 }

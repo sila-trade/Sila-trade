@@ -306,7 +306,7 @@ export const PROFILE: Record<Profile, Bi> = {
   forwarder: b("Forwarder", "وكيل شحن"),
 };
 
-export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./incoterms";
+export { BUYER_CARRIES, BUYER_INSURANCE, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, insuresAtChoice, offeredIncoterms, sellerCarries, termsOf } from "./incoterms";
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
 import { fromQuestion, questionAnswer, questionThread } from "./rows";
 import { declStage, filedInCustoms, releaseOf } from "./declared";
@@ -369,6 +369,12 @@ export function openingPlace(terms: string, mode: Mode, post: string, importer?:
   if (rule === "DDP" || mode === "land") return importer?.city?.en.trim() ? { place: importer.city } : undefined;
   return at && at.mode === mode ? { place: at.name, ...(at.locode ? { locode: at.locode } : {}) } : undefined;
 }
+/** The named place Sila filled as the file opened from the importer's own address (road D rules, DDP: openingPlace),
+ *  a place neither party gave: said as Sila's until the invoice names the place (audit t3b-07). */
+export const premisesFilled = (s: { incoterm?: string; termsFrom?: "invoice" | "opening"; mode: Mode }) => {
+  const { rule } = incotermOf(s.incoterm ?? "");
+  return s.termsFrom === "opening" && (rule === "DDP" || (s.mode === "land" && INCOTERM_RULES[rule as keyof typeof INCOTERM_RULES]?.carriage === "seller"));
+};
 /** The file's delivery terms as each reader reads them: a place Sila filled in both languages, any other as written. */
 export const termsWords = (s: { incoterm?: string; termsPlace?: Bi; origin?: { place?: Bi; locode?: string } }): Bi => {
   const t = s.incoterm ?? "", { rule, place } = incotermOf(t);
@@ -587,14 +593,17 @@ export const RULES: Rule[] = [
   { id: "M-FBL", layer: "mode", type: "FBL", label: b("Multimodal bill of lading", "سند الشحن متعدد الوسائط"), owner: "forwarder", due: "before_arrival", when: { multimodal: true }, active: true,
     source: b("UCP 600 Art. 19: a transport document covering at least two modes of transport; the land manifest on arrival is the road carrier's (Art. 36)", "المادة 19 من UCP 600: مستند نقل يغطي وسيلتي نقل على الأقل؛ وبيان الحمولة البري عند الوصول على الناقل البري (المادة 36)"),
     note: b("Issued by the forwarder at origin, covering the sea and road legs to the border. The originals go by courier or through the banks", "يصدره وكيل الشحن في بلد المنشأ ويغطي الرحلتين البحرية والبرية حتى المنفذ. وتُرسل الأصول بالبريد السريع أو عبر البنوك") },
-  { id: "M-ENTRY", layer: "mode", type: "ENTRYDECL", owner: "forwarder", due: "before_arrival", when: { modes: ["land"], posts: ["nuwaiseeb", "salmi"], origin: "non_gcc" }, active: true,
+  // (by road, the carrier's: goods made outside trucked across Saudi Arabia in transit, or from a free zone there, under
+  // its transit declaration; goods from a GCC country's own market are the seller's, M-ENTRY-GCC: audit t5-04)
+  { id: "M-ENTRY", layer: "mode", type: "ENTRYDECL", owner: "forwarder", due: "before_arrival", when: { modes: ["land"], posts: ["nuwaiseeb", "salmi"], origin: "non_gcc", from: "outside" }, active: true,
     source: b("GCC customs union: duty is collected once, at the first point of entry, and the goods move on with a copy of its declaration (GCC Common Customs Law Arts. 69–73 for transit)", "الاتحاد الجمركي الخليجي: تُحصّل الرسوم مرة واحدة في منفذ الدخول الأول، وتنتقل البضاعة بنسخة من بيانه (قانون الجمارك الموحد، المواد 69–73 للعبور)"),
     note: b("The declaration from the GCC port where the goods first entered. If it shows the duty paid there, Kuwait doesn't charge it again. Goods in transit pay the duty at the Kuwait border", "بيان المنفذ الخليجي الذي دخلت منه البضاعة أولاً. إذا أثبت سداد الرسوم هناك لا تُحصّل مرة أخرى في الكويت. وتُحصّل الرسوم على البضاعة العابرة في منفذ الكويت") },
-  // by sea or air from another GCC country, foreign goods there (a seller's stock) entered the customs union at that
-  // country's port; the seller that imported them holds that declaration (by road, M-ENTRY: the truck crosses Saudi Arabia).
+  // by sea, air or road from another GCC country, foreign goods there (a seller's stock) entered the customs union at
+  // that country's port; the seller that imported them holds that declaration, not the haulier that trucks them on
+  // (audit t5-04; by road in transit, M-ENTRY: the truck crosses Saudi Arabia under the carrier's transit declaration).
   // Goods from a free zone there never entered: they are imports from outside, charged in Kuwait, and none is asked
   // (GCC Secretariat, the customs union, item 4; the GCC guide for first points of entry, 0304 item 4)
-  { id: "M-ENTRY-GCC", layer: "mode", type: "ENTRYDECL", owner: "exporter", due: "before_arrival", when: { modes: ["sea", "air"], origin: "non_gcc", from: "gcc" }, active: true,
+  { id: "M-ENTRY-GCC", layer: "mode", type: "ENTRYDECL", owner: "exporter", due: "before_arrival", when: { modes: ["sea", "air", "land"], origin: "non_gcc", from: "gcc" }, active: true,
     source: b("GCC customs union: duty is collected once, at the first point of entry, and the goods move on with a copy of its declaration (GCC Common Customs Law; GCC Customs Union single point of entry)", "الاتحاد الجمركي الخليجي: تُحصّل الرسوم مرة واحدة في منفذ الدخول الأول، وتنتقل البضاعة بنسخة من بيانه (قانون الجمارك الموحد؛ نقطة الدخول الواحدة في الاتحاد الجمركي الخليجي)"),
     note: b("The import declaration of the GCC country the goods leave from, where they first entered: where it shows the duty paid there, Kuwait doesn't charge it again", "بيان الاستيراد في الدولة الخليجية التي تُشحن منها البضاعة، حيث دخلت أولاً: إذا أثبت سداد الرسوم هناك لا تُحصّل مرة أخرى في الكويت") },
   { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.order,

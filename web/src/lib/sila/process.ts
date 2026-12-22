@@ -106,7 +106,7 @@ export function whenOf(r: Rule): Bi {
   const parts: Msg[] = [
     ...(w.modes?.length ? [msg("check.validity.pass", { certs: { list: w.modes.map((m) => ({ text: modeTerms(m).name })), join: "slash" } })] : []),
     ...(w.origin === "gcc" || w.origin === "non_gcc" ? [msg("rule.when.origin", { o: { key: w.origin } })] : []),
-    ...(w.from === "gcc" ? [msg("rule.when.fromGcc")] : []),
+    ...(w.from === "gcc" ? [msg("rule.when.fromGcc")] : w.from === "outside" ? [msg("rule.when.notFromGcc")] : []),
     ...(w.incoterms?.length ? [msg("check.validity.pass", { certs: { list: w.incoterms.map((t) => ({ code: t })), join: "slash" } })] : []),
     ...(goods.length ? [msg("rule.when.goods", { goods: { list: goods.map((m) => ({ msg: m, noun: true as const })), join: "or" }, before: before ?? { list: [] }, known: { key: before ? "no" : "yes" } })]
       : before ? [msg("check.validity.pass", { certs: before })] : []),

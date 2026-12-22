@@ -36,12 +36,14 @@ import { sharedWithCustoms } from "@/lib/sila/engine";
  * nothing to do yet), and who acts next. Worked out from the checklist, the dates and the declaration; it changes as
  * soon as anything in the file does.
  */
-export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, onBroker, onDetails, onDates, onCloseFile }: {
+export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, onAmend, onBroker, onDetails, onDates, onCloseFile }: {
   s: Shipment; me: Me;
   /** the request link of the page it leads (a party working from its link, or in its account from one): the step's
    * links into that page go to the card on it where the step is taken */
   here?: string;
   onSubmit: (key: string) => void; onRemind: (owner: string, keys: string[]) => void; onMessage: (org: string) => void; onOpen?: (key: string) => void;
+  /** the credit's amendment to ask of its bank, from the row's own signed request (file-view.tsx) */
+  onAmend?: (key: string) => void;
   /** a file with no broker yet: choose one (an appointed broker, one on Sila to appoint, or one to invite) */
   onBroker?: () => void;
   /** the file's details to correct (the shipping agent at the port, when the file doesn't know it) */
@@ -80,6 +82,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "askSeller") answerBrokerAsk(me.actor, s.id, a.key, { seller: true });
     else if (a.kind === "message") onMessage(a.org);
     else if (a.kind === "sheet") onOpen?.(a.key);
+    else if (a.kind === "amend") onAmend?.(a.key);
     else if (a.kind === "surrender") setSurrender(a.doc);
     else if (a.kind === "toPaper") setToPaper(a.doc);
     else if (a.kind === "release") setReleasing(true);

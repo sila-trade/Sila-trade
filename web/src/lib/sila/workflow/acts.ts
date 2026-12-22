@@ -356,13 +356,14 @@ export const ACTS: Act[] = [
     by: "bank", who: (_st, s) => guaranteeBank(s), stage: "arrival", done: "guarantee:cancelled", entry: [], due: ["guarantee:returned"],
     if: (st, s) => !!guaranteeOf(s) && !!guaranteeBank(s) && !!st.orgs && bankJoined({ orgs: st.orgs, requests: st.requests ?? [], bankSets: st.bankSets, docs: st.docs }, s, guaranteeBank(s)!) },
   { id: "originals.send", source: "Maritime Commercial Law Art. 176(3); Hague Rules Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",
-    // (no longer awaited once customs released the goods: what they were for is past)
-    by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", tells: ["broker"], stage: "shipping", done: "originals:sent|bill:in", exit: ["goods:released"], fromRow: true, quietOpen: true,
+    // (no longer awaited once customs released the goods: what they were for is past; unless the goods went against a
+    // shipping guarantee, which stands until an original is handed in for it: audit t3-02)
+    by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", tells: ["broker"], stage: "shipping", done: "originals:sent|bill:in", exit: ["originals:moot"], fromRow: true, quietOpen: true,
     // (under an eUCP credit the presentation is electronic: no courier step for the seller, the paper going to the importer
     // direct; owner, 5 Nov)
     if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" && !(s.payment === "lc" && eucp(st, s)) },
   { id: "originals.receive", source: "TRADE-FLOWS P1.4–P1.5 (handed in for the delivery order)",
-    by: "importer", tells: ["broker"], stage: "shipping", done: "bill:in", due: ["originals:sent"], exit: ["goods:released"], fromRow: true, if: (st, s) => (!!originalsOwed(st, s)?.bills || !!originalsOwed(st, s)?.certs.length) && originalsOwed(st, s)?.how !== "bank" && !throughBanks(s) },
+    by: "importer", tells: ["broker"], stage: "shipping", done: "bill:in", due: ["originals:sent"], exit: ["originals:moot"], fromRow: true, if: (st, s) => (!!originalsOwed(st, s)?.bills || !!originalsOwed(st, s)?.certs.length) && originalsOwed(st, s)?.how !== "bank" && !throughBanks(s) },
   { id: "carriage.book", fromRow: true, source: "Incoterms 2020 B4 (the buyer contracts the carriage under E and F terms); TRADE-FLOWS S5",
     // (booked once the goods may be loaded: the deal struck, and under a credit or an advance the credit in or the money
     // received; the owner's runs: the forwarder waits for the proforma, then the payment or the credit)

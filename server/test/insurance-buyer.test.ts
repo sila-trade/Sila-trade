@@ -3,11 +3,15 @@ import { COMMANDS } from "@core/actions";
 import { goodToAdd, isActionable, reterms, servedOut } from "@core/engine";
 import { stepOfRow } from "@core/process";
 import { docActs } from "@core/workflow/acts";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { approveBlockers, refusals } from "@core/procedure";
 import { declarationCard } from "@core/declaration-card";
 import { seed } from "@core/seed";
 import type { Shipment, State } from "@core/types";
+import { customsValue } from "@core/value";
+import { sheetRows } from "@core/filing";
+import { FORM } from "./form";
+import { formRequires } from "@core/agency";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Where the terms of sale leave the insurance to the buyer (EXW, FCA, FAS, FOB, CFR, CPT), the buyer insures at its own
@@ -100,5 +104,51 @@ describe("the importer's own insurance under the buyer's terms", () => {
     const card = declarationCard(st, g, gb);
     expect(card.status?.en).toBe("Ready for you to approve and sign");
     expect(card.open?.sub.en).toMatch(/approve and sign it now/);
+  });
+});
+
+// The owner's decision 19: insurance is added to the customs value only to the extent incurred, on objective and
+// quantifiable data (GCC Rules of Implementation, Art. 1 IV.B.1(viii) and IV.B.2). Under terms leaving it to the buyer,
+// Sila asks whether the importer insured the goods: yes, its insurance document is asked with the premium, which the
+// value waits for; no, nothing is added and the sheet says why.
+describe("whether the importer insured the goods (decision 19)", () => {
+  const imp = { org: "gulf", person: "p-fatima" };
+  const open = (incoterm: string, insured?: boolean) => COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm,
+    codes: ["940542000000"], share: true, payment: "open", billKind: "swb", ...(insured === undefined ? {} : { insured }) }) as string;
+  const words = { L: (b: { en: string }) => b.en, tx: (en: string) => en, lang: "en" as const };
+
+  it("insured: its document is asked, the premium required and owed to the value until it is in", () => {
+    const id = open("FOB Ningbo", true), s = file(id), it = item(s)!;
+    expect(s.insured).toBe(true);
+    expect(it).toMatchObject({ owner: "gulf", type: "INSCERT" });
+    expect(customsValue(st, s).insurance.state).toBe("owed");
+    expect(customsValue(st, s).complete).toBe(false);
+    // (the premium is what customs adds: the importer's form, and the server however it is sent, don't take it without)
+    expect(formRequires(st, s, "INSCERT", {}).map((r) => r.key)).toContain("premium");
+    setEnv({ fabricate: false });
+    expect(() => COMMANDS.submitDocument(st, imp, id, it.key, { name: "ins.pdf", size: 1000 }, "member", undefined, { number: "POL-1", date: "2026-09-28", currency: "USD", total: 1100 }))
+      .toThrow(expect.objectContaining({ code: "law_requires" }));
+    resetEnv();
+    FORM.submitDocument(st, imp, id, it.key, { name: "ins2.pdf", size: 1000 }, "member", undefined, { number: "POL-2", date: "2026-09-28", currency: "USD", total: 1100, premium: 12.5 });
+    expect(customsValue(st, file(id)).insurance).toMatchObject({ state: "in", amount: 12.5 });
+  });
+
+  it("not insured: nothing asked, nothing added, and the sheet says the importer didn't insure", () => {
+    const id = open("CFR Shuwaikh", false), s = file(id);
+    expect(s.insured).toBe(false);
+    expect(item(s)).toBeUndefined();
+    expect(customsValue(st, s).insurance).toMatchObject({ state: "none", kwd: 0, declined: true });
+    expect(sheetRows(st, s, st.orgs.mirqab, words).find((r) => r.k === "Insurance")?.v).toBe("None: the importer didn't insure the goods");
+  });
+
+  it("isn't asked where the seller insures (CIF): the answer isn't kept", () => {
+    expect(file(open("CIF Shuwaikh", true)).insured).toBeUndefined();
+  });
+
+  it("the insurance added later says the importer insured", () => {
+    const id = open("EXW Ningbo");
+    expect(file(id).insured).toBeUndefined();
+    COMMANDS.askOptional(st, imp, id, "T-INSBUYER");
+    expect(file(id).insured).toBe(true);
   });
 });
