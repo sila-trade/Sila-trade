@@ -143,6 +143,8 @@ let t;
   await col.screenshot({ path: `${t.OUT}/advance-paper-2-originals-late.png`, fullPage: true });
   if (await sgOffer.count()) {
     await sgOffer.first().click(); await col.waitForTimeout(400);
+    // (no bank on an advance's file: the importer names the bank that issued it; audit t3-04)
+    if (await col.locator("#sg-bank").count()) { await col.selectOption("#sg-bank", "__other"); await col.fill("#sg-bank-name", "National Bank of Kuwait"); }
     await col.fill("#sg-ref", "NBK-SG-26-0526");
     await col.getByRole("dialog").getByRole("button", { name: /^Review and sign$/ }).click();
     await signHere(col, PW.colleague, /^Sign and record/);

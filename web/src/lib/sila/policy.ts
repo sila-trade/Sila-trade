@@ -498,17 +498,19 @@ export const declinedOrder = (s: Shipment, a: Actor) => a.org === s.exporter && 
 /** Adding a document from the library: anyone on the file. */
 export const canAddDocument = (s: Shipment, a: Actor) => (isLive(s) || onBanksSide(s, a.org)) && isParty(s, a.org) && !declinedOrder(s, a);
 /** Moving the dates: anyone on the file, until the goods are released (filed before arrival, they may come early or late). */
-export const canDate = (s: Shipment, a: Actor) => !isCancelled(s) && !isReleased(s) && isParty(s, a.org) && !declinedOrder(s, a) && !datesClosedTo(s, a.org);
+export const canDate = (s: Shipment, a: Actor) => !isCancelled(s) && !isReleased(s) && isParty(s, a.org) && !declinedOrder(s, a) && !datesClosedTo(s, a.org, "arrive");
 /**
- * Whether the file's dates are closed to a company, and why (audit PRC-03). The manifest and the arrival are the
- * carrier's to state (GCC Common Customs Law Arts. 30, 39): once the declaration is filed, the dates the customs system
- * holds are corrected only by the carrier (the company the transport document is asked of, or the line), its agent at
- * arrival, or the broker; once the goods have shipped (the transport document is in), they follow the carrier's
- * documents, and a supplier that doesn't carry them no longer moves them.
+ * Whether the file's dates are closed to a company, and why (audit PRC-03): `which`, the ship date or the arrival (both
+ * when not said). The manifest and the arrival are the carrier's to state (GCC Common Customs Law Arts. 30, 39): once the
+ * declaration is filed, the dates the customs system holds are corrected only by the carrier (the company the transport
+ * document is asked of, or the line), its agent at arrival, or the broker; the importer, whose goods they are, still
+ * records the day they arrived, which its release waits on (audit t3b-08: a truck in a day early, and the importer
+ * could neither move the arrival nor mark the release), never the ship date. Once the goods have shipped (the transport
+ * document is in), the dates follow the carrier's documents, and a supplier that doesn't carry them no longer moves them.
  */
-export const datesClosedTo = (s: Shipment, org: string): "filed" | "shipped" | undefined => {
+export const datesClosedTo = (s: Shipment, org: string, which?: "ship" | "arrive"): "filed" | "shipped" | undefined => {
   const tr = transportRow(s), carriage = [tr?.owner, s.line, s.agent].includes(org);
-  if (filedInCustoms(s)) return carriage || org === s.broker ? undefined : "filed";
+  if (filedInCustoms(s)) return carriage || org === s.broker || (which === "arrive" && importerSeat(s, org)) ? undefined : "filed";
   // (in, whether the viewer sees it or holds it only as in: another supplier's carrier's document, view.ts heldItem)
   return tr && (docIn(tr) || keptByImporter(tr)) && !carriage && suppliersOf(s).includes(org) ? "shipped" : undefined;
 };
@@ -1150,7 +1152,8 @@ export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: s
 // (past the declaration too, until the goods are released: by sea and land under one multimodal bill, the declaration is
 // approved before the originals come, and the goods are delivered at the border against one; manual run 8, M128)
 // (and only originals Sila knows are owed to it: a button whose dialog has nothing to record did nothing, audit SCR-015)
-export const canReceiveBills = (st: St, s: Shipment, a: Actor) => importerSeat(s, a.org) && !!person(st, a) && !isCancelled(s) && !isDone(s) && (billsOnTheWay(s) || certsOnTheWay(s))
+// (and past the release while the goods went against a shipping guarantee: one original is handed in for it; audit t3-02)
+export const canReceiveBills = (st: St, s: Shipment, a: Actor) => importerSeat(s, a.org) && !!person(st, a) && !isCancelled(s) && (!isDone(s) || guaranteeOut(s)) && (billsOnTheWay(s) || certsOnTheWay(s))
   && !!originalsOwed(st, s);
 /** Outside the banks, original certificates alone sent to the importer, not yet recorded arrived: it records them received
  * as it would the bills (the owner, OD-83). */

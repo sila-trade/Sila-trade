@@ -73,10 +73,11 @@ describe("each document type's one table", () => {
       if (r.confirmed || r.kept || !r.show) { expect(r.confirmed || r.kept || shows({ type: t, value: {} }, r), `${t}.${r.key}`).toBeTruthy(); continue; }
       // (one shown only so: shown for some file, payment and fields of its own)
       // (in bulk and not: a bulk file's forms ask no containers, packages or marks, manual run of 1 December)
-      const files = (["sea", "air", "land"] as const).flatMap((mode) => PAYMENTS.flatMap((payment) => [true, false].map((bulk) => ({ mode, payment, ...(bulk ? { bulk } : {}), incoterm: "DAP Kuwait", checklist: [{ type: "INV", rule: "G-RELREQ" }] } as unknown as Shipment))));
-      const values: Entered[] = [{}, complete(t), { ...complete(t), basis: "lab" } as Entered, { ...complete(t), amendment: "1" }];
+      const files = (["sea", "air", "land"] as const).flatMap((mode) => PAYMENTS.flatMap((payment) => [true, false].map((bulk) => ({ mode, payment, ...(bulk ? { bulk } : {}), incoterm: "DAP Kuwait", forwarder: "fwd", checklist: [{ type: "INV", rule: "G-RELREQ" }] } as unknown as Shipment))));
+      const values: Entered[] = [{}, complete(t), { ...complete(t), basis: "lab" } as Entered, { ...complete(t), amendment: "1" }, { ...complete(t), consignee: "" }];
       const st = { orgs: {}, docs: {} };
-      const shown = files.some((s) => values.some((value) => shows({ type: t, value, s, st, payment: s.payment }, r)));
+      // (and as the file's forwarder fills it in: whose transport document it sends, audit t3-08)
+      const shown = files.some((s) => values.some((value) => [undefined, "fwd"].some((by) => shows({ type: t, value, s, st, payment: s.payment, by }, r))));
       expect(shown, `${t}.${r.key}: shown on no form`).toBe(true);
     }
   });

@@ -11,10 +11,10 @@ import { bankSetHref, correctable, reachable } from "../plan";
 import { bankSpace } from "../view";
 import { docIn, requestOpen, toAskOf } from "../rows";
 import { DOC, TRANSPORT_ITEMS } from "../catalog";
-import { bankJoined, licenceLapsed, canCancelGuarantee, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee, instructsBankOnGoods } from "../policy";
+import { bankJoined, licenceLapsed, canCancelGuarantee, canDate, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee, instructsBankOnGoods } from "../policy";
 import { eblHeldDoc, eblOf, guaranteeBank, handOverBy, lastEblStep } from "../bills";
 import { brokerAwaited } from "../stage";
-import { advanceSentOf, holdInstruction, holdingBank } from "../money";
+import { advanceReceivedOf, advanceSentOf, holdInstruction, holdingBank } from "../money";
 import { setAtBank } from "./act-rules";
 import { askerOf, bankToLink, leadAct, stepsNow, type ActNow } from "./acts";
 import { leadWords } from "./act-words";
@@ -109,6 +109,17 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
       body: label(msg("decl.licenceLapsed", { org: { org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } })),
       primary: { kind: "link", href: "/broker/papers/", label: label(msg("lead.brokerLicence.renewLink")) } };
   }
+  // (paid in advance, the importer's transfer into another account than the proforma's, or in another currency, and the
+  // seller not yet saying the money arrived: the recall leads the file, whatever else is open, as a fix. A changed
+  // beneficiary account is the mark of a payment diverted by a forged e-mail, and a recall works only in its first hours
+  // or days; a flag, never a hold on the seller, whose word that the money arrived stays its own (audit t3-01, the
+  // owner's rule of 6 November). The new transfer's confirmation is one click away.)
+  const astray = importerSeat(s, org) && !advanceReceivedOf(s) ? s.checks.find((c) => c.key === "transfer" && c.state !== "pass") : undefined;
+  const paid = astray ? s.checklist.find((i) => i.type === "SETTLE" && !i.part && docIn(i)) : undefined;
+  if (astray && paid) return { tone: "fix", title: label(msg("lead.transferOff.title", { proforma: { docType: "PROFORMA" } })),
+    body: [say(msg("notice.applyRules.2", { note: { text: astray.detail, clause: true } })), say(msg("lead.transferOff.do", { proforma: { docType: "PROFORMA" } }))].join(" "),
+    ...(correctable(st, s, me.actor, paid) ? { primary: { kind: "submit", key: paid.key, label: label(msg("lead.transferOff.send")) } } : {}),
+    ...(message(s.exporter) ? { secondary: message(s.exporter)! } : {}) };
   if (l.tone === "do") {
     const at = placeOf(s, me, l.act, label, message, words, !!w.held), asker = askerOf(s, l.act.act);
     const second = at.secondary ?? message(asker);
@@ -139,7 +150,11 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (its documents handed to another company to send for it: it may take them back)
   const hand = w.title.id === "lead.planOf.638" ? handOverBy(s, org) : undefined;
   if (hand) return { ...base, primary: { kind: "takeBack", label: label(msg("lead.planOf.639")) }, ...(message(hand.to) ? { secondary: message(hand.to) } : {}) };
-  const primary = own ?? message(by), secondary = aside ?? sendProof ?? resend ?? (own ? message(by) : link(by));
+  // (the importer waiting for the goods to arrive to mark their release: the arrival it records itself, the goods in
+  // early, after the filing as before it; audit t3b-08)
+  const arrival: Action | undefined = importerSeat(s, org) && l.act.act.id === "release.record" && l.act.on.includes("arrived") && canDate(s, me.actor)
+    ? { kind: "dates", label: label(msg("lead.arrival.dates")) } : undefined;
+  const primary = own ?? message(by), secondary = aside ?? sendProof ?? resend ?? arrival ?? (own ? message(by) : link(by));
   return { ...base, ...(primary ? { primary } : {}), ...(secondary ? { secondary } : {}) };
 }
 

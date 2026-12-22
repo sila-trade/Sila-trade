@@ -268,6 +268,7 @@ export const EVENTS: Record<string, string> = {
   "order:accepted": "the supplier accepted the order",
   "docs:ready": "every document but the delivery order is in and checked",
   "goods:released": "customs released the goods",
+  "originals:moot": "the goods released, and no shipping guarantee out in place of an original bill: the originals are past what they were for",
   "maturing": "the accepted draft falls due within a week",
   "originals:sent": "the seller recorded sending the original bills to the importer",
   "set:originals": "the seller recorded sending the set's originals to the bank",

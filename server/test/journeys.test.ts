@@ -2941,7 +2941,7 @@ function moveOnce(): boolean {
   }
   // ---- the goods in before the original bills: the importer records its bank's shipping guarantee (offered beside its
   // step), and hands an original to the agent once the bank releases them
-  if (pace === "shipping-guarantee" && !turned && rules.canRecordGuarantee(st, s, actor(imp))) { taking(imp, "records its bank's shipping guarantee to the carrier", () => COMMANDS.recordGuarantee(st, actor(imp), id, `SG-${step}`)); return true; }
+  if (pace === "shipping-guarantee" && !turned && rules.canRecordGuarantee(st, s, actor(imp))) { taking(imp, "records its bank's shipping guarantee to the carrier", () => COMMANDS.recordGuarantee(st, actor(imp), id, `SG-${step}`, "", s.bank ? "" : "Gulf Bank")); return true; }
   // the importer a licensed plant: PAI's certificate on its account, and PAI's exemption for this shipment on the file
   if (pace === "industry-exemption" && !turned && st.orgs[imp]?.member && !!s.broker && !isDeclared(s) && s.lines.length) {
     taking(imp, "gives PAI's industrial exemption certificate and records PAI's exemption for this shipment", () => {

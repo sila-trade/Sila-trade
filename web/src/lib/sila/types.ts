@@ -264,7 +264,7 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
  */
 export const ENTERED_MAX = {
   number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 40, container: 500, issuingBody: 200, entitlement: 80,
-  producerName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
+  producerName: 200, consigneeName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
   rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60, haulier: 200, seals: 200,
 } as const;
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120, packSize: 60, container: 20 } as const;
@@ -421,6 +421,9 @@ export type Doc = {
   /** a document read as several together (each supplier's invoice or packing list, engine.ts together): how many, never stored */
   parts?: number;
   consignee?: string; // org id named as consignee on the transport document
+  /** the consignee as the document prints it, where it is no company on the file ("someone else"): kept as stated, so
+   *  the consignee check runs on what the document says (audit t3-03; UCP 600 Arts. 19 to 22) */
+  consigneeName?: string;
   holder?: string; // licence holder org id (IL)
   validUntil?: string; // a letter of credit: its expiry
   /** a letter of credit: the latest date the goods may ship, and the documents it calls for */
@@ -506,6 +509,9 @@ export type Doc = {
   against?: "original" | "telex" | "ebl" | "guarantee";
   /** an uploaded bill of title: made out to order, or straight to the consignee it names (ISBP 821 E5, E6) */
   madeOut?: "to_order" | "straight";
+  /** a forwarder's transport document: its own house bill, or the line's (or airline's) bill it passes on, as it says;
+   *  which decides who issues the delivery order at arrival (audit t3-08) */
+  issuedAs?: "house" | "line";
   /** the freight as the transport document states it: prepaid, or collect at destination */
   freight?: "prepaid" | "collect";
   flight?: string;
@@ -1259,7 +1265,7 @@ export type Shipment = {
    * handed to the agent once the bank released them, and the agent gave the guarantee back to the importer.
    * `returned`: the importer returned it to its bank. `cancelled`: the bank recorded it cancelled, its liability ended.
    */
-  guarantee?: { bank?: string; ref: string; on: string; at: string; by: string; back?: { at: string; by: string }; returned?: { at: string; by: string };
+  guarantee?: { bank?: string; /** the issuing bank by the name the importer gave, where it isn't on Sila (audit t3-04) */ bankName?: string; ref: string; on: string; at: string; by: string; back?: { at: string; by: string }; returned?: { at: string; by: string };
     cancelled?: { at: string; by: string }; delivered?: string };
   /**
    * PAI's industrial exemption for this shipment, which it sends to the customs system on the importer's application:

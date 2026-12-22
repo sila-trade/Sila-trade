@@ -369,6 +369,12 @@ export function openingPlace(terms: string, mode: Mode, post: string, importer?:
   if (rule === "DDP" || mode === "land") return importer?.city?.en.trim() ? { place: importer.city } : undefined;
   return at && at.mode === mode ? { place: at.name, ...(at.locode ? { locode: at.locode } : {}) } : undefined;
 }
+/** The named place Sila filled as the file opened from the importer's own address (road D rules, DDP: openingPlace),
+ *  a place neither party gave: said as Sila's until the invoice names the place (audit t3b-07). */
+export const premisesFilled = (s: { incoterm?: string; termsFrom?: "invoice" | "opening"; mode: Mode }) => {
+  const { rule } = incotermOf(s.incoterm ?? "");
+  return s.termsFrom === "opening" && (rule === "DDP" || (s.mode === "land" && INCOTERM_RULES[rule as keyof typeof INCOTERM_RULES]?.carriage === "seller"));
+};
 /** The file's delivery terms as each reader reads them: a place Sila filled in both languages, any other as written. */
 export const termsWords = (s: { incoterm?: string; termsPlace?: Bi; origin?: { place?: Bi; locode?: string } }): Bi => {
   const t = s.incoterm ?? "", { rule, place } = incotermOf(t);

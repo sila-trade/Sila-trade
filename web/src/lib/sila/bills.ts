@@ -145,6 +145,12 @@ export const guaranteeOut = (s: Pick<Shipment, "guarantee" | "checklist">) => { 
 export const deliveredOnGuarantee = (s: Pick<Shipment, "guarantee" | "checklist">) => { const g = guaranteeStage(s); return !!g && g !== "recorded"; };
 /** The bank that issued the guarantee. */
 export const guaranteeBank = (s: Pick<Shipment, "guarantee">) => s.guarantee?.bank;
+/** The bank that issued the guarantee, as a sentence names it: its company on Sila, else the name the importer gave it
+ *  (audit t3-04: "your bank" on a guarantee naming none); `or`, said only where neither is known. */
+export const guaranteeBankRef = (s: Pick<Shipment, "guarantee">, or: Msg) =>
+  ({ org: s.guarantee?.bank ?? "", ...(s.guarantee?.bankName ? { named: s.guarantee.bankName } : {}), or });
+/** The importer's bank, as a sentence names it where no bank is known ("Gulf Horizon Trading's bank"). */
+export const importersBank = (s: Pick<Shipment, "importer">): Msg => msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } });
 
 /** The guarantee where it stands, as `org` reads it: one whole sentence. The broker's view doesn't carry the bank. */
 export function guaranteeLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): Bi | undefined {
@@ -157,7 +163,7 @@ export function guaranteeSaid(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   if (!g || !stage) return undefined;
   const r = readerOf(s, org);
   const agentV = agentIs(st, s);
-  const bankV = { org: g.bank ?? "", or: r === "importer" ? msg("part.yourBank") : msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }) }, billV = { docType: billType(s) };
+  const bankV = guaranteeBankRef(s, r === "importer" ? msg("part.yourBank") : importersBank(s)), billV = { docType: billType(s) };
   // (the agent's part ends with the original in its hands and the guarantee given back: what the bank does after is not its)
   if (g.back && r === "agent") {
     return { m: msg("bills.guaranteeLine.2", { bill: billV, d: { date: g.back.at }, bank: { ...bankV, owns: true as const }, ref: { code: `${g.ref}` }, imp: { org: s.importer, or: msg("part.importer") } }) };

@@ -566,11 +566,12 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
       : k.consignee === "issuing_bank" ? msg("bankRules.againstTerms.11", { bankName })
       : k.consignee === "order_shipper" ? msg("bankRules.againstTerms.orderShipper") : msg("bankRules.againstTerms.11", { bankName: imp });
     const want = fragment(wanted, ctx);
-    const ok = !tr.consignee ? null : k.consignee === "applicant" ? tr.consignee === s.importer
+    // (a consignee kept by its name, no company on the file: not the one the credit asks for)
+    const ok = !tr.consignee ? (tr.consigneeName ? false : null) : k.consignee === "applicant" ? tr.consignee === s.importer
       : k.consignee === "order_shipper" ? (tr.consignee !== s.exporter ? false : order ?? null)
       : !bank ? null : tr.consignee !== bank ? false : k.consignee !== "order_issuing_bank" ? true : order ?? null;
     // (the consignee on Sila by its name, else as the document names it)
-    const named = tr.consignee ? { org: tr.consignee, named: tr.consignee } : undefined;
+    const named = tr.consignee ? { org: tr.consignee, named: tr.consignee } : tr.consigneeName ? { org: "", named: tr.consigneeName } : undefined;
     const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named }), ctx) : fragment(msg("bankRules.againstTerms.11", { bankName: named }), ctx)) : undefined;
     rows.push({ label: catalogued("bank.t14"), ok,
       detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { msg: wanted }, ref: { code: `${k.ref}` } }), ctx)

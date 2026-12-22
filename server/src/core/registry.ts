@@ -64,13 +64,13 @@ const enteredFields = {
   date: iso.optional(), currency: currency.optional(), incoterm: text(M.incoterm).optional(), total: money.optional(),
   packages: z.number().int().min(0).max(1e9).optional(), grossKg: money.optional(), netKg: money.optional(), vessel: text(M.vessel).optional(), voyage: text(M.voyage).optional(),
   flight: text(M.flight).optional(), plate: text(M.plate).optional(), haulier: text(M.haulier).optional(), seals: text(M.seals).optional(), container: text(M.container).optional(), validUntil: iso.optional(), issuedIn: z.string().length(2).optional(),
-  issuingBody: text(M.issuingBody).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(L.lines).optional(), consignee: id.optional(),
+  issuingBody: text(M.issuingBody).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(L.lines).optional(), consignee: id.optional(), consigneeName: text(M.consigneeName).optional(),
   covers: z.object({ packages: z.number().int().min(0).max(1e9).optional(), netKg: money.optional(), grossKg: money.optional(), batches: z.array(text(LINE_MAX.batch)).max(L.batches).optional(), models: z.array(text(LINE_MAX.model)).max(L.models).optional(), qty: money.optional() }).strict().optional(),
   legalised: z.boolean().optional(), originCertified: z.boolean().optional(), dutyPaid: z.boolean().optional(), entitlement: text(M.entitlement).optional(), partial: z.boolean().optional(), holder: id.optional(), producer: id.optional(), producerName: text(M.producerName).optional(), agentName: text(M.agentName).optional(), verifyRef: text(M.verifyRef).optional(), produced: iso.optional(), body: text(M.body).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(L.terNumber), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(M.gcc).optional(), basis: z.enum(["ce", "lab", "mra"]).optional(),
   pol: text(M.pol).optional(), pod: text(M.pod).optional(), polCode: locode.optional(), podCode: locode.optional(),
   // (an uploaded bill's own statements: shipped or received, its on-board notation, to order or straight, its freight)
-  onBoard: iso.optional(), boarding: z.enum(["shipped", "received"]).optional(), clauses: z.enum(["A", "B", "C", "other"]).optional(), madeOut: z.enum(["to_order", "straight"]).optional(), freight: z.enum(["prepaid", "collect"]).optional(),
+  onBoard: iso.optional(), boarding: z.enum(["shipped", "received"]).optional(), clauses: z.enum(["A", "B", "C", "other"]).optional(), madeOut: z.enum(["to_order", "straight"]).optional(), issuedAs: z.enum(["house", "line"]).optional(), freight: z.enum(["prepaid", "collect"]).optional(),
   // (a delivery order by sea: what it was issued against, as its issuer states it)
   against: z.enum(["original", "telex", "ebl", "guarantee"]).optional(),
   // (a delivery order: the transport document it releases the goods under)
@@ -278,7 +278,7 @@ export const TYPED = {
   // the goods in before the original bills: the importer's record of its bank's shipping guarantee to the carrier (the
   // bank's reference and the day), of an original bill handed to the agent after for the guarantee (by the importer or
   // the agent), of the guarantee returned to the bank (the importer) and of its cancellation (the bank, from its link)
-  recordGuarantee: spec(t(id, text(80), iso.optional()), onFile),
+  recordGuarantee: spec(t(id, text(80), iso.optional(), text(120).optional()), onFile),
   returnGuarantee: spec(t(id), onFile, { link: true }),
   returnGuaranteeToBank: spec(t(id), onFile),
   cancelGuarantee: spec(t(id), onFile, { link: true }),

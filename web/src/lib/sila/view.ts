@@ -17,6 +17,7 @@ import type { Asked, ChecklistItem, DocType, LedgerEvent, Request, Shipment, Sta
 import { throughBanks } from "./types";
 import { wentAheadAudience } from "./went-ahead";
 import { fileCompanies } from "./file-companies";
+import { guaranteeOut } from "./bills";
 
 // Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
 // the importer releases it to them, unless the rules of the step give it to them (its sender, its issuer, an eBL's
@@ -39,8 +40,15 @@ export const clientOffSila = (st: Pick<State, "orgs" | "mandates">, org: string)
   !!st.orgs[org] && !st.orgs[org].member && st.orgs[org].kind === "trading" && st.mandates.some((m) => m.importer === org && m.outside && m.state === "active");
 export const inForce = (st: Pick<State, "mandates">, importer: string, broker: string) =>
   st.mandates.some((m) => m.importer === importer && m.broker === broker && m.state === "active");
-/** The file's broker, appointed by its importer and still appointed. */
-export const appointedOn = (st: Pick<State, "mandates">, s: Shipment, org: string) => !!s.broker && org === s.broker && inForce(st, s.importer, org);
+/**
+ * The file's broker of record: appointed by its importer and still appointed, or, on a file it declared, the broker that
+ * declared it whatever its appointment since. The declaration is its act, and the release and customs' questions on it
+ * are its (an appointment that ends authorises nothing new, Common Customs Law Arts. 108 to 110, but undoes nothing
+ * done: actions.ts brokerOff keeps it on declared files). One fact, so what the broker sees and what the importer is
+ * asked to send on agree (audit t3b-03: the importer was asked to send the appointment and the delivery order to a
+ * brokerage whose appointment had ended, on every file it had declared).
+ */
+export const brokerOfRecord = (st: Pick<State, "mandates">, s: Shipment, org: string) => !!s.broker && org === s.broker && (inForce(st, s.importer, org) || isDeclared(s));
 
 /**
  * Released to `org` by the importer (or by the broker, to customs and the agencies). A release into a bank's exchange
@@ -72,7 +80,10 @@ export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until" 
   // still on the file that owes nothing more is told its part is done, not that it is off the file)
   // (and a party that still sends the originals, the seller by courier under open account, until it records them sent:
   // originals.ts owesOriginals; manual run 8, M126, closed the supplier's link with the original bills still to go)
-  if (isDeclared(s)) return holdsTitle || sendsOriginals || s.checklist.some((i) => owedBy(s, r.to, i) && isOpen(i)) || (r.to === s.exporter && throughBanks(s) && !!s.bank && !s.bankSettled) ? "live" : on.includes(r.to) ? "done" : "closed";
+  // (and the carrier's agent while the shipping guarantee it holds stands, until an original is handed in for it: it
+  // records the original it took; audit t3-02)
+  if (isDeclared(s)) return holdsTitle || sendsOriginals || s.checklist.some((i) => owedBy(s, r.to, i) && isOpen(i)) || (r.to === s.exporter && throughBanks(s) && !!s.bank && !s.bankSettled)
+    || (!!s.agent && r.to === s.agent && guaranteeOut(s)) ? "live" : on.includes(r.to) ? "done" : "closed";
   return on.includes(r.to) ? "live" : "closed";
 }
 
@@ -158,17 +169,17 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // a bill of lading prepared in Sila: its shipper checked the draft
   if (s.bl?.doc === id && s.bl.shipper === org) return true;
   // the appointment shares the importer's company papers with its broker
-  if (appointedOn(st, s, org) && (d.type === "MANDATE" || (d.source === "papers" && d.submittedBy === s.importer))) return true;
+  if (brokerOfRecord(st, s, org) && (d.type === "MANDATE" || (d.source === "papers" && d.submittedBy === s.importer))) return true;
   // an agency's release is its decision on the broker's declaration: the broker who filed it and customs, which releases
   // the goods after it, see it as MicroClear shows it to them, without waiting for the importer
-  if (RELEASED_BY[d.type] && RELEASED_BY[d.type] === bodyOf(st.orgs[d.issuer ?? ""]) && (appointedOn(st, s, org) || org === CUSTOMS)) return true;
+  if (RELEASED_BY[d.type] && RELEASED_BY[d.type] === bodyOf(st.orgs[d.issuer ?? ""]) && (brokerOfRecord(st, s, org) || org === CUSTOMS)) return true;
   // the carrier's agent at the arrival port delivers against the bill its principal issued: it reads that bill, its
   // consignee and how it is made out, to know who hands in an original and how (run C9: its lead read "endorsed by it"
   // of a straight bill it couldn't see)
   if (org === s.agent && CARRIAGE_TYPES.includes(d.type)) return true;
   // the shipping agent's arrival notice and delivery order are addressed to the importer and the broker clearing the
   // goods, who pays the charges and collects the order: the broker has them as the agent sends them
-  if (d.type === "DO" && !!s.agent && d.issuer === s.agent && appointedOn(st, s, org)) return true;
+  if (d.type === "DO" && !!s.agent && d.issuer === s.agent && brokerOfRecord(st, s, org)) return true;
   // customs and the agencies see only what they use, whatever was released to them
   return released(s, org, id) && govNeeds(st, s, org, id);
 }
@@ -806,7 +817,7 @@ function releasedTo(st: State, org: string, now = clock()): State {
         creditAskedAt: undefined, bankSettled: undefined, bankRelease: undefined,
         // (the bank's shipping guarantee: the shipping agent delivers against it and the broker collects the delivery
         // order on it, without the broker knowing the bank; customs and the agencies, nothing)
-        guarantee: gov || !s.guarantee ? undefined : broker ? { ...s.guarantee, bank: undefined } : org === s.agent || org === s.guarantee.bank ? s.guarantee : undefined,
+        guarantee: gov || !s.guarantee ? undefined : broker ? { ...s.guarantee, bank: undefined, bankName: undefined } : org === s.agent || org === s.guarantee.bank ? s.guarantee : undefined,
         // (the forwarder's transport document waits for the credit's terms, and the broker waits on the supplier's
         // documents that follow it: whether the credit is in, not its terms; customs and the agencies, nothing)
         creditPending: s.payment === "lc" && !gov ? creditPending(st, s) : undefined,

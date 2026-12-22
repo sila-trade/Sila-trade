@@ -88,7 +88,8 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   // "to order" (or to the shipper's order) is a bill to the shipper's own order, endorsed on
   if (consigneeName && shipper && /^to (the )?order( of (the )?shipper)?[.\s]*$/i.test(consigneeName.trim())) entered.consignee = shipper;
   // (a name that is no company on the file is someone else's: the consignee check says whether that is right)
-  else if (consigneeName && !doubt.includes("consigneeName")) entered.consignee = party(consigneeName)?.id ?? "";
+  // (and kept by its name as printed, the consignee check reading what the document says: audit t3-03)
+  else if (consigneeName && !doubt.includes("consigneeName")) { const hit = party(consigneeName); entered.consignee = hit?.id ?? ""; if (!hit) entered.consigneeName = consigneeName.trim(); }
   // the maker, as the type's form asks it (doc-fields.ts): a certificate of origin's producer is a company on
   // the file where it names one (the supplier, when it made the goods); an invoice gives its maker's name as printed, the
   // supplier's own included (manual run 5, M67: the invoice's maker, the supplier, was taken for a party and dropped)

@@ -210,7 +210,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
           onChange={(p) => set(pol ? { pol: p?.name ?? "", polCode: p?.code } : { pod: p?.name ?? "", podCode: p?.code })} onType={(q) => set(pol ? { pol: q, polCode: undefined } : { pod: q, podCode: undefined })} />);
       }
       case "consignee": return wrap(r, <>{head(r, id)}
-        <Select id={id} value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d(r.key))}>
+        <Select id={id} value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set(e.target.value === "__other" ? { consignee: "" } : { consignee: e.target.value || undefined, consigneeName: undefined })} className={cx(field, d(r.key))}>
           <option value="">—</option>
           {/* a bill made out "to order" is to the shipper's order, endorsed on (URC 522, UCP 600 Art. 20) */}
           {parties.map((p) => <option key={p} value={p}>{say(consigneeOptionWords(st, s ?? undefined, type, p))}</option>)}

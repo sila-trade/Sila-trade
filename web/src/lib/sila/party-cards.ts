@@ -1,6 +1,6 @@
 import { type Bi, listBi } from "../i18n";
 import { fmtMoney } from "../format";
-import { COUNTRY, DOC, orderedAs, paymentOf, termsWords } from "./catalog";
+import { COUNTRY, DOC, orderedAs, paymentOf, premisesFilled, termsWords } from "./catalog";
 import { dotted, lineName, lineOf } from "./tariff";
 import { UI } from "./ui-words";
 import { advanceWords } from "./acts-words";
@@ -165,7 +165,8 @@ export function orderAnswerCard(st: State, s: Shipment) {
     { label: catalogued("actions.t24"), value: place },
     { label: DOC.CR.name, value: id(o?.ids.cr), ltr: true },
     { label: DOC.IL.name, value: id(o?.ids.importLicence), ltr: true },
-    { label: catalogued("partyCards.t8"), value: termsWords(s) },
+    // (a place Sila filled from the importer's address, which nobody named for this order: said so; audit t3b-07)
+    { label: catalogued("partyCards.t8"), value: termsWords(s), note: premisesFilled(s) ? edged(catalogued("partyCards.termsPremises"), " · ") : undefined },
     { label: catalogued("partyCards.t9"), value: pay?.name },
     { label: catalogued("partyCards.t10"), value: w.route },
     { label: catalogued("partyCards.t11"), value: estimate > 0 ? b(fmtMoney(estimate, s.currency, "en"), fmtMoney(estimate, s.currency, "ar")) : undefined },

@@ -924,6 +924,19 @@ describe("a corrected transport document says the place it now brings the goods 
 });
 
 describe("a transfer to another account than the proforma's (manual run 9, M132, M133)", () => {
+  it("with no broker yet, the recall leads the importer's file, not the broker's appointment (audit t3-01)", () => {
+    const id = open({ billKind: "paper", payment: "advance", incoterm: "CFR Shuwaikh", etd: "2026-10-10", eta: "2026-10-30", broker: undefined });
+    expect(file(id).broker).toBeUndefined();
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    send(id, "PROFORMA", { number: "PI-9", date: "2026-09-26", currency: "USD", incoterm: "CFR", total: 14700, payAccount: "TR83 0007 1000 0029 3817 4600 12" });
+    send(id, "SETTLE", { number: "KHB-1", date: "2026-09-29", currency: "USD", total: 14700, payAccount: "TR21 0021 8000 0067 1104 5299 38" });
+    const p = planOf("gulf", id);
+    expect([p.tone, p.title]).toEqual(["fix", "Your transfer isn't as the proforma invoice asks"]);
+    expect(p.primary).toMatchObject({ kind: "submit", key: item(id, "SETTLE").key });
+    // (the seller confirms the money reached its account all the same: nothing left to recall)
+    COMMANDS.confirmPayment(st, actor("ningbo"), id);
+    expect(planOf("gulf", id).tone).not.toBe("fix");
+  });
   it("the importer reads what it can do and sends the new transfer's confirmation; the seller's notice names no account", () => {
     const id = open({ billKind: "paper", payment: "advance", incoterm: "CFR Shuwaikh", etd: "2026-10-10", eta: "2026-10-30" });
     COMMANDS.answerOrder(st, actor("ningbo"), id, true);
@@ -936,11 +949,15 @@ describe("a transfer to another account than the proforma's (manual run 9, M132,
     const toSeller = st.notices.filter((n) => !before.has(n) && n.org === "ningbo");
     expect(toSeller.map((n) => n.body.en).join(" ")).toMatch(/it differs from your proforma invoice: see how in Sila\./);
     expect(toSeller.map((n) => `${n.body.en} ${n.body.ar}`).join(" ")).not.toMatch(/TR\d\d/);
-    // the importer: what it can do, and the new transfer's confirmation one click away
+    // the importer: the recall leads its file as a fix, whatever else is open (audit t3-01), and the new transfer's
+    // confirmation is one click away
     const p = planOf("gulf", id);
-    expect(p.tone).toBe("wait");
+    expect(p.tone).toBe("fix");
+    expect(p.title).toBe("Your transfer isn't as the proforma invoice asks");
     expect(p.body).toMatch(/It went to account TR21 .*, not the proforma's TR83 .*\. If the money didn't reach your supplier, ask your bank to recall the transfer, pay as the proforma invoice asks, and send that transfer's confirmation\./);
-    expect(p.secondary).toMatchObject({ kind: "submit", key: item(id, "SETTLE").key, label: "Send the new transfer's confirmation" });
+    expect(p.primary).toMatchObject({ kind: "submit", key: item(id, "SETTLE").key, label: "Send the new transfer's confirmation" });
+    // (the seller's word that the money arrived stays its own: no hold on it)
+    expect(planOf("ningbo", id).title).toMatch(/payment/i);
     // put right: the new transfer to the proforma's account; nothing more to do but wait for the seller
     const before2 = new Set(st.notices);
     send(id, "SETTLE", { number: "KHB-2", date: "2026-09-30", currency: "USD", total: 14700, payAccount: "TR83 0007 1000 0029 3817 4600 12" });
@@ -949,6 +966,7 @@ describe("a transfer to another account than the proforma's (manual run 9, M132,
     const again = st.notices.filter((n) => !before2.has(n) && n.org === "ningbo");
     expect(again.map((n) => n.body.en).join(" ")).toMatch(/Its bank's transfer confirmation KHB-2 is on the file\. Confirm in Sila once the money reaches your account/);
     const q = planOf("gulf", id);
+    expect(q.tone).not.toBe("fix");
     expect(q.body).not.toMatch(/recall/);
     expect(q.secondary).toBeUndefined();
     // the money in, the seller ships: its originals go by courier, the agent issuing the delivery order against one (M134)

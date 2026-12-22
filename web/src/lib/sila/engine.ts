@@ -57,11 +57,13 @@ export const validTo = (d: Pick<Doc, "type" | "validUntil" | "date">): string | 
 
 // ------------------------------------------------------------------ checklist
 
-export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil"> & Partial<Pick<Shipment, "createdAt" | "shippedAtOpening" | "postNotice">>): string | undefined {
+export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil"> & Partial<Pick<Shipment, "createdAt" | "postNotice">>): string | undefined {
   const t = dueBy(m, s);
-  // a file opened once the goods had shipped, or arrived, has what fell due before then due the day it opened: nothing
-  // is overdue from before Sila was asked (a file opened before, whose ship date then passes, has its documents late)
-  return t && s.shippedAtOpening && s.createdAt && kwDay(t) < kwDay(s.createdAt) ? s.createdAt : t;
+  // nothing is due before the file existed: a file opened once the goods had shipped or arrived, or whose dates were
+  // set back past its opening day, or whose arrival is so near that its notice days fall before it, has what fell due
+  // before then due the day it opened, never "was due" a day before anyone asked (audit t3-27, ws5-12; a file opened
+  // before, whose ship date then passes, still has its documents late)
+  return t && s.createdAt && kwDay(t) < kwDay(s.createdAt) ? s.createdAt : t;
 }
 /**
  * A rule's item's due date: its milestone's, except the proforma invoice's, which has none under any payment: the seller
@@ -334,13 +336,19 @@ export const partnersOf = (st: Pick<State, "shipments" | "orgs">, org: string) =
 /**
  * The brokerages the party the importer left the clearance to may name (name-broker.tsx): those on Sila, the ones the
  * importer has appointed first and marked (one appointed takes the shipment once it accepts, without a new appointment),
- * then the verified, each by name (manual run M5 F47, 12 November: nothing marked the importer's own broker).
+ * then the brokerages Sila verified with their customs broker licence, each by name (manual run M5 F47, 12 November:
+ * nothing marked the importer's own broker). A brokerage stands once: one row per licence, the appointed one first; one
+ * not verified, or with no licence, is not offered (audit t3-15: companies that aren't brokerages, and the same
+ * brokerage three times, offered to a DDP supplier). Another stays named by its e-mail.
  */
 export function brokersToName(st: Pick<State, "orgs" | "mandates">, s: Pick<Shipment, "importer">) {
   const appointed = new Set((st.mandates ?? []).filter((m) => m.importer === s.importer && m.state === "active").map((m) => m.broker));
-  return Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.removed && !o.suspended)
+  const licence = (o: Org) => (o.ids.brokerLicence ?? "").replace(/[\s-]+/g, "").toUpperCase();
+  const rows = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.removed && !o.suspended && (appointed.has(o.id) || (o.verified === "verified" && !!licence(o))))
     .map((o) => ({ org: o, appointed: appointed.has(o.id) }))
     .sort((a, b) => Number(b.appointed) - Number(a.appointed) || Number(b.org.verified === "verified") - Number(a.org.verified === "verified") || a.org.name.en.localeCompare(b.org.name.en));
+  const seen = new Set<string>();
+  return rows.filter(({ org: o }) => { const k = licence(o) || o.id; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
 export function banksToName(st: Pick<State, "shipments" | "orgs" | "requests">, org: string, s?: Pick<Shipment, "collecting" | "creditDeclined">): string[] {
@@ -3842,6 +3850,8 @@ export { arrivalAhead, arrivalCome, datesInOrder, hasArrived } from "./arrival";
 export function underHouseBill(st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist">): boolean {
   if (s.bl) return s.bl.house;
   const row = transportRow(s), d = row?.doc ? st.docs[row.doc] : undefined, by = d ? st.orgs[d.issuer] : undefined;
+  // (its sender said whose it is: the forwarder's own house bill, or the carrier's it passes on; audit t3-08)
+  if (d?.issuedAs) return d.issuedAs === "house";
   // (a multimodal bill is the forwarder's own, whoever sent it in: its agent at arrival takes the goods from the last
   // carrier and releases them against it, UCP 600 Art. 19)
   return !!d && (HOUSE_BILLS.includes(d.type) || d.type === "FBL" || (by?.kind === "trading" && by.profile === "forwarder"));

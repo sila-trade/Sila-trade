@@ -8,7 +8,10 @@ import { planFor } from "@core/plan";
 import { billsOnTheWay, canReceiveBills, canRecordGuarantee, canReturnGuarantee } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { viewFor } from "@core/view";
+import { linkLive, viewFor } from "@core/view";
+import { actsNow } from "@core/workflow/acts";
+import { guaranteeDoLine } from "@core/workflow/act-words";
+import { renderBi } from "@core/msg";
 import { observe } from "@core/workflow/trace";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -90,7 +93,15 @@ describe("the original bills outside the banks", () => {
     expect(canRecordGuarantee(st, s, imp)).toBe(false);
     now += 25 * DAY;
     expect(canRecordGuarantee(st, s, imp)).toBe(true);
-    COMMANDS.recordGuarantee(st, imp, id, "NBK-SG-9");
+    // (outside the banks no bank is on the file: the importer names the one that issued it; audit t3-04)
+    expect(() => COMMANDS.recordGuarantee(st, imp, id, "NBK-SG-9")).toThrow(expect.objectContaining({ code: "no_bank" }));
+    COMMANDS.recordGuarantee(st, imp, id, "NBK-SG-9", "", "National Bank of Kuwait");
+    expect(s.guarantee).toMatchObject({ bankName: "National Bank of Kuwait", ref: "NBK-SG-9" });
+    expect(s.guarantee?.bank).toBeUndefined();
+    expect(renderBi(guaranteeDoLine(s, "NBK-SG-9"), { st, s }).en).toContain("National Bank of Kuwait's shipping guarantee");
+    expect(st.notices.find((n) => n.org === "gma" && /shipping guarantee/.test(n.title.en))?.title.en).toMatch(/^National Bank of Kuwait/);
+    // (the broker isn't told which bank)
+    expect(viewFor(st, "mirqab").shipments.find((x) => x.id === id)?.guarantee?.bankName).toBeUndefined();
     expect(isActionable(dlv, s, now)).toBe(true);
     dlv.doc = "doc-do"; dlv.state = "checked";
     // nothing to hand in until the originals reach the importer
@@ -104,6 +115,31 @@ describe("the original bills outside the banks", () => {
     const p = planOf("gulf", id);
     expect(p.primary?.kind).toBe("guaranteeBack");
     expect(p.body).toMatch(/Now that the original bills have reached you/);
+  });
+
+  it("released before the originals came, a standing guarantee keeps their chain open to its end (audit t3-02)", () => {
+    const id = open();
+    shipped(id);
+    const s = file(id), dlv = item(id, "DO");
+    now += 25 * DAY;
+    COMMANDS.recordGuarantee(st, imp, id, "NBK-SG-10", "", "National Bank of Kuwait");
+    dlv.doc = "doc-do"; dlv.state = "checked";
+    // (customs released the goods: the originals were never sent)
+    s.declaration = { ...s.declaration, state: "released" };
+    const act = (a: string) => actsNow(st, s, now).find((x) => x.act.id === a);
+    expect(act("originals.send")?.state).toBe("open");
+    expect(linkLive(s, { to: s.exporter, state: "open" }, now, false, true)).toBe("live");
+    expect(linkLive(s, { to: "gma", state: "open" }, now)).toBe("live");
+    COMMANDS.sendOriginals(st, by(s.exporter), id, "DHL", "DHL-4");
+    expect(canReceiveBills(st, s, imp)).toBe(true);
+    expect(act("originals.receive")?.state).toBe("open");
+    COMMANDS.receiveBills(st, imp, id);
+    expect(canReturnGuarantee(st, s, imp)).toBe(true);
+    COMMANDS.returnGuarantee(st, imp, id);
+    COMMANDS.returnGuaranteeToBank(st, imp, id);
+    expect(s.guarantee?.returned).toBeTruthy();
+    // (an original handed in for it, the guarantee is no longer out: the agent's link has done its part)
+    expect(linkLive(s, { to: "gma", state: "open" }, now)).not.toBe("live");
   });
 
   it("the delivery order issued against one, an original is with the agent: nobody is asked to record them received (manual run E1)", () => {

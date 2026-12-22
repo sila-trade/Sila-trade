@@ -122,6 +122,8 @@ export const bankEmailHint = (domain: string): Bi => renderBi(msg("bank.emailHin
 export const BANK_SPACE_UI = {
   yourBankInASentence: b("your bank", "بنككم"),
   anotherBank: b("Another bank", "بنك آخر"),
+  issuingBank: b("The bank that issued it", "البنك المُصدِر"),
+  theBankSName: b("The bank's name", "اسم البنك"),
   askTheBankToUpload: b("Ask the bank to upload", "اطلبوا من البنك رفع"),
   bank: b("Bank", "البنك"),
   closeTheSpace: b("Close the space", "أغلقوا المساحة"),
