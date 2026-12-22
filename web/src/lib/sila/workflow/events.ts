@@ -410,6 +410,13 @@ export const EVENTS = {
     ...(x.s.agent && st.orgs[x.s.agent] && x.s.agent !== x.by ? [{ to: x.s.agent, title: x.title, body: msg("notice.releaseByTelex.1", { order: { docType: "DO" }, imp: { org: x.s.importer } }), href: "", file: x.s.id, mail: "update" as const }] : []),
   ],
   /** A bank named on the file under a credit, not working by link: it hears it is named, and for what. */
+  /** An eBL under a credit whose issuing bank isn't on Sila to hold it: the file goes on a paper bill, the importer and
+   * the seller hear why, and Sila's team is asked to invite the bank; once it joins, back on the eBL (decision 12). */
+  "ebl.awaitsBank": (_st: unknown, x: { s: Shipment; bank: string; joined: boolean }): EventNotice[] => [
+    ...[...new Set([importerHand(x.s), x.s.exporter])].map((to): EventNotice => ({ to, title: msg("notice.eblAwaitsBank", { joined: { key: x.joined ? "yes" : "no" }, ebl: { docType: "EBL", short: true }, bl: { docType: "BL" }, file: { code: x.s.id } }),
+      body: msg("notice.eblAwaitsBank.body", { joined: { key: x.joined ? "yes" : "no" }, bank: { org: x.bank } }), href: "", file: x.s.id, mail: "update" })),
+    ...(x.joined ? [] : [{ to: OPERATOR, title: msg("notice.eblInviteBank", { bank: { org: x.bank } }), body: fileLine(x.s), href: "/admin/" }]),
+  ],
   "bank.namedUnderCredit": (_st: unknown, x: { s: Shipment; bank: string; by: string }): EventNotice[] =>
     [{ to: x.bank, title: msg("notice.nameBank.2", { org: { org: x.by, role: true }, lc: { key: x.s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }), body: fileLine(x.s), href: "", file: x.s.id }],
   /** An amendment to a bill issued in Sila ended: the issuer declined it (the one who asked hears why), or the one who

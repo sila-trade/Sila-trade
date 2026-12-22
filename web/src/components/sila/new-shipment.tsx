@@ -584,7 +584,8 @@ function Wizard({ client }: { client: string }) {
                   {/* the importer's forwarder books once the deal stands: after the proforma, the credit, or the payment in advance */}
                   {fwdName && mode && fwdAsk && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.forwarderAsked(fwdNamed, fwdAsk, f.payment))}</li>}
                   {/* an eBL: who it passes through registers from its link (policy: mustRegister); everyone else works from links */}
-                  {mode === "sea" && f.bill === "ebl" && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{throughBanks(f)
+                  {mode === "sea" && f.bill === "ebl" && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{f.payment === "lc"
+                    ? say(WIZARD_UI.theBillOfLadingIsLc) : throughBanks(f)
                     ? say(WIZARD_UI.theBillOfLadingIs)
                     : say(WIZARD_UI.theBillOfLadingIs2)}</li>}
                   {!forClient && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.papers(signing ? "signing" : mandate ? "signed" : undefined))}</li>}

@@ -2487,6 +2487,8 @@ export function sendBlForCheck(st: State, a: Actor, shipId: string) {
 const eblWaitsOn = (st: State, s: Shipment) => (s.bl ? [s.bl.issuer, s.bl.shipper].find((o) => !eblReady(st, o)) : undefined);
 /** A company just verified: the issuer of each approved draft eBL that waited on it is told it can issue now. */
 function eblIssuable(st: State, org: string) {
+  // (a bank now on Sila: the files waiting on it to hold their eBL are back on it)
+  for (const s of st.shipments) if (s.eblAwaits === org) eblHolderFollows(st, s);
   for (const s of st.shipments)
     if (s.bl?.state === "approved" && !s.cancelled && (s.bl.issuer === org || s.bl.shipper === org) && !eblWaitsOn(st, s))
       tell(st, "ebl.issuable", { s, issuer: s.bl.issuer, verified: org });
@@ -4390,6 +4392,31 @@ export function returnOriginals(st: State, a: Actor, shipId: string, courier: st
 function tellCollectingBank(st: State, s: Shipment, a: Actor, id: string) {
   tell(st, "collectingBank.named", { s, by: a.org, bank: id, line: collectingBankSaid(s) });
 }
+/**
+ * An eBL under a credit is the issuing bank's security: the bank holds it. A bank that can't hold it yet (no account Sila
+ * has verified) blocks nothing: the bill is issued on paper until it joins, the importer is told, and Sila's team is
+ * asked to invite the bank; once it joins, while no bill is issued yet, the file is back on the eBL (the owner's decision
+ * 12; audit t4-04). Run when the bank is named, and when a bank's account is verified (eblIssuable).
+ */
+function eblHolderFollows(st: State, s: Shipment) {
+  if (s.payment !== "lc" || !s.bank || s.cancelled) return;
+  const bill = blItemOf(s);
+  if (bill?.doc || s.bl?.state === "issued") return;
+  const ready = eblReady(st, s.bank);
+  if (s.billKind === "ebl" && !ready) {
+    s.billKind = "paper"; s.eblAwaits = s.bank;
+    if (bill) bill.label = { ...DOC[transportDocType(s)].name };
+    if (s.bl) delete s.bl;
+    addEvent(s, now(), renderBi(msg("history.eblAwaitsBank", { bank: { org: s.bank }, ebl: { docType: "EBL", short: true }, bl: { docType: "BL" } }), { st, s }), SILA);
+    tell(st, "ebl.awaitsBank", { s, bank: s.bank, joined: false });
+  } else if (s.eblAwaits === s.bank && ready && (s.billKind ?? "paper") === "paper" && eblOn()) {
+    s.billKind = "ebl"; delete s.eblAwaits;
+    if (bill) bill.label = { ...DOC[transportDocType(s)].name };
+    addEvent(s, now(), renderBi(msg("history.eblBankJoined", { bank: { org: s.bank }, ebl: { docType: "EBL", short: true } }), { st, s }), SILA);
+    tell(st, "ebl.awaitsBank", { s, bank: s.bank, joined: true });
+  }
+}
+
 export function nameBank(st: State, a: Actor, shipId: string, bank: string | NewParty) {
   const s = ship(st, shipId);
   // a credit issued binds its bank until it is cancelled with the beneficiary's agreement (UCP 600, Art. 7(b), 10(a))
@@ -4426,6 +4453,8 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   // (what comes, never what to do: the e-mail's request says that, mail.ts; run K, 10 November, said it twice)
   if (s.payment === "cad") tell(st, "collection.bankAsked", { s, bank: id, by: a.org });
   else if (!byLink(st, id)) tell(st, "bank.namedUnderCredit", { s, bank: id, by: a.org });
+  // (an eBL under the credit: held by this bank, on paper until it is on Sila)
+  eblHolderFollows(st, s);
   // the seller presents to it: it hears which bank that is (under a credit, with the credit itself: askUnderCredit)
   // the seller hears which bank collects: its collection instruction names it, and its documents go to it (URC 522 Art. 4)
   if (s.payment !== "lc") tellCollectingBank(st, s, a, id);
@@ -6715,6 +6744,8 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   if ((o.kind === "bank" || o.kind === "carrier") && (!o.member || o.verified !== "verified")) {
     o.member = true; o.verified = "verified";
     audit(st, a, "admin", renderBi(msg("audit.addPersonAt.2", { o: { org: o.id, owns: true } }), { st }));
+    // (a bank now on Sila: an eBL under its credit waiting for it is back on the eBL; decision 12)
+    eblIssuable(st, o.id);
   }
   audit(st, a, "admin", renderBi(msg("audit.addPersonAt.1", { name: { text: name }, trim: { code: `${m.email.trim()}` }, short: { org: o.id } }), { st }));
   return id;

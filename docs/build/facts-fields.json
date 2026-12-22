@@ -72,6 +72,7 @@
         "billKind": "recorded",
         "bulk": "recorded",
         "insured": "recorded",
+        "eblAwaits": "recorded",
         "multimodal": "recorded",
         "transit": "recorded",
         "suppliers": "recorded",

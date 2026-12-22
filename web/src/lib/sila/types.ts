@@ -1044,6 +1044,9 @@ export type Shipment = {
    * before it was asked.
    */
   insured?: boolean;
+  /** an eBL agreed under a credit, on paper while the issuing bank named can't hold it (no account Sila verified): that
+   * bank, until it joins (actions.ts eblHolderFollows; the owner's decision 12) */
+  eblAwaits?: string;
   /**
    * By road, carried from origin under one multimodal bill of lading the forwarder issues (FIATA FBL; UCP 600 Art. 19):
    * by sea to a GCC port, then on by truck to the border. It is the file's transport document in place of the road
