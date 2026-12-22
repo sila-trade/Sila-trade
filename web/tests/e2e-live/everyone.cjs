@@ -147,7 +147,8 @@ let t;
   {
     await bk.locator("main a").filter({ hasText: /^BDS-/ }).first().click(); await bk.waitForTimeout(1800);
     await bk.locator("input[id^=or-]").first().fill("BB-IN-4417");
-    await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
+    await bk.getByRole("button", { name: /^Record them received$/ }).first().click(); await bk.waitForTimeout(400);
+    await signHere(bk, "Hamad Al-Ghanim", /^Sign and record$/);
     await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.received?.ref === "BB-IN-4417"));
     await bk.reload(); await bk.waitForTimeout(1800);
     const actOn = async (ref, kind) => {

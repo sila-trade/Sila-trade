@@ -1135,6 +1135,7 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
     for (const it of s.checklist) {
       if (rules.canPassOn(s, a, it)) add(`"Ask ${nm(it.from)} for it" (${it.label.en})`, (c, x) => ACTS.passOn(c, x, id, [it.key]));
       if (rules.canReturn(st, a, s, it)) add(`"Send back" (${it.label.en})`, (c, x) => ACTS.returnItem(c, x, id, it.key, { en: "Offered test", ar: "اختبار" }));
+      if (rules.canAskCreditAmendment(st, a, s, it)) add(`"Ask for an amendment" (${it.label.en})`, (c, x) => ACTS.askCreditAmendment(c, x, id, it.key, { en: "Offered test", ar: "اختبار" }));
       if (rules.canAskImporter(st, a, s, it)) add(`"Ask the importer for a correction" (${it.label.en})`, (c, x) => ACTS.askImporter(c, x, id, it.key, { en: "Offered test", ar: "اختبار" }));
       if (rules.canAnswerBrokerAsk(st, a, s, it)) add(`"Answer the broker" (${it.label.en})`, (c, x) => ACTS.answerBrokerAsk(c, x, id, it.key, { text: "Offered test" }));
       if (rules.canAskSellerFor(st, a, s, it)) add(`"Ask the seller for the correction" (${it.label.en})`, (c, x) => ACTS.answerBrokerAsk(c, x, id, it.key, { seller: true }));
@@ -3176,7 +3177,7 @@ function moveOnce(): boolean {
   // Sila compares nothing), by sending it back with its reason, once
   const credit = s.checklist.find((i) => i.type === "LC"), issued = credit?.doc ? st.docs[credit.doc] : undefined;
   if (["amended", "amendment-declined", "amendment-rejected"].includes(pace) && !turned && credit && issued && st.orgs[issued.submittedBy]?.kind === "bank" && issued.version === 1 && !credit.amendAsked && issued.amendment?.state !== "pending" && rules.canReturn(st, actor(imp), s, credit)) {
-    taking(imp, "asks its bank to amend the credit", () => COMMANDS.returnItem(st, actor(imp), id, credit.key, { en: "Extend the latest shipment date by two weeks", ar: "مدّدوا آخر موعد للشحن أسبوعين" })); return true;
+    taking(imp, "asks its bank to amend the credit", () => COMMANDS.askCreditAmendment(st, actor(imp), id, credit.key, { en: "Extend the latest shipment date by two weeks", ar: "مدّدوا آخر موعد للشحن أسبوعين" })); return true;
   }
   // the importer cancels the file once its credit is issued and taken: the cancellation goes to the credit's bank, and
   // the credit is cancelled only with its beneficiary's agreement (UCP 600 Art. 10(a)); the seller agrees, or keeps it
@@ -4357,7 +4358,7 @@ on("paths")("the paths that go wrong", () => {
     // (no card setting the credit against the application: the importer reads its credit, as with any document)
     expect(titleOf("gulf")).not.toMatch(/against your application/);
     // it asks the bank to amend it, sending the credit back with its reason
-    COMMANDS.returnItem(st, actor("gulf"), id, lc.key, { en: "Amount: USD 1,000. Latest shipment after the sailing.", ar: "المبلغ 1,000 دولار." });
+    COMMANDS.askCreditAmendment(st, actor("gulf"), id, lc.key, { en: "Amount: USD 1,000. Latest shipment after the sailing.", ar: "المبلغ 1,000 دولار." });
     expect(titleOf("qibla")).toMatch(/asks for an amendment to the credit|^Issue the amendment to the letter of credit/);
   });
 

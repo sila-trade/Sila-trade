@@ -71,7 +71,9 @@ let t;
   await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
   // (the bank's own reference for the collection, which every bank act carries: audit 4 FD-03)
   await bk.fill("#col-ref", "COL-PLANT-0042");
-  await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(1500);
+  await bk.getByRole("button", { name: /^Handle the collection$/ }).click(); await bk.waitForTimeout(400);
+  // (taking the collection on is the bank's decision: signed, audit t4-11)
+  await signHere(bk, "Mona Al-Fadhli", /^Sign and record$/); await bk.waitForTimeout(1100);
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   if (await sp.locator("#ct-account").count()) {
     // (a seller with accounts Sila verified names one of them, already chosen: only an unverified one is typed)
@@ -126,7 +128,8 @@ let t;
   await openBankFile();
   if (await bk.locator("input[id^=or-]").count()) {
     await bk.locator("input[id^=or-]").first().fill("BB-IN-0417");
-    await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
+    await bk.getByRole("button", { name: /^Record them received$/ }).first().click(); await bk.waitForTimeout(400);
+    await signHere(bk, "Mona Al-Fadhli", /^Sign and record$/);
     await until(bk, (x) => x.bankSets?.some((y) => y.shipment === fileId && y.received?.ref === "BB-IN-0417"));
   } else ok(false, `the bank's link has no originals to record received: ${(await main(bk)).split("\n").slice(0, 16).join(" / ")}`);
   await release(col, PW.colleague, fileId, [/^Customs/]);

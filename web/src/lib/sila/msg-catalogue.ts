@@ -6381,6 +6381,8 @@ export const MESSAGES = {
   "refuse.notImporterSide.2": { en: "Only the importer, or the broker it released the document to, sends a document back", ar: "لا يعيد المستند إلا المستورد أو المخلّص الذي أُفرج له عنه" },
   "refuse.ownDocument": { en: "A document isn't sent back by its own sender: send the corrected one", ar: "لا يعيد المرسل مستنده: أرسلوا النسخة المصححة" },
   "refuse.amendmentAsked": { en: "An amendment you asked is with the bank: it answers that one first", ar: "التعديل الذي طلبتموه لدى البنك: يجيب عنه أولاً" },
+  "refuse.amendTheCredit": { en: "A letter of credit is amended, never sent back: ask its bank for an amendment, signed", ar: "يُعدَّل الاعتماد المستندي ولا يُعاد: اطلبوا من البنك تعديله بطلب موقّع" },
+  "refuse.notACredit": { en: "Only a letter of credit its bank issued is amended", ar: "لا يُعدَّل إلا اعتماد مستندي أصدره البنك" },
   "refuse.alreadyReturned": { en: "It is already back with its sender for correction", ar: "أُعيد بالفعل إلى مرسله لتصحيحه" },
   "refuse.notReleased": { en: "The document hasn't been sent to you", ar: "لم يُرسل إليكم هذا المستند" },
   "refuse.notImporter.12": { en: "Only the applicant asks its bank for an amendment", ar: "لا يطلب تعديل الاعتماد إلا طالب فتحه" },

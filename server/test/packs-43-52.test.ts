@@ -110,10 +110,10 @@ function refusedThenBrokerAsks(id: string, f: F, type: string, refusedDoc: strin
  * supplier accepts it. */
 function amendedCredit(id: string, f: F, calls: string[], consigneeAsked: string) {
   const bank = actorOf(bankId()), lc = () => file(id).checklist.find((i) => i.type === "LC")!;
-  COMMANDS.returnItem(st, imp, id, lc().key, { en: f.amend.first, ar: f.amend.first });
+  COMMANDS.askCreditAmendment(st, imp, id, lc().key, { en: f.amend.first, ar: f.amend.first });
   COMMANDS.declineAmendment(st, bank, id, lc().key, f.amend.declined.ref, f.amend.declined.reason);
   expect(lc().amendDeclined?.ref).toBe(f.amend.declined.ref);
-  COMMANDS.returnItem(st, imp, id, lc().key, { en: f.amend.second, ar: f.amend.second });
+  COMMANDS.askCreditAmendment(st, imp, id, lc().key, { en: f.amend.second, ar: f.amend.second });
   FORM.submitDocument(st, bank, id, lc().key, pdf(`${id}-lc-amended`), "member", undefined,
     { number: f.credit.number, date: f.dates.amend, currency: f.currency, total: f.total, latestShipment: f.credit.amended, validUntil: f.credit.expiry,
       availableWith: "Any bank", presentationDays: f.credit.days, calls, consigneeAsked, partials: "not allowed", amendment: f.credit.amendment } as never);

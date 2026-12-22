@@ -24,7 +24,7 @@ import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { useCompanyAt } from "./company-at";
-import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, askCreditAmendment, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
 import { customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
@@ -889,6 +889,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   });
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [amendSign, setAmendSign] = useState(false);
   const returning = s.checklist.find((i) => i.key === returnKey);
   // what the dialog asks: a credit's amendment of its bank, the importer's correction, or the document sent back
   const asking = returning ? correctionAskWords(me.st, s, me.actor, returning) : undefined;
@@ -1008,11 +1009,19 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       <Modal open={!!asking} onClose={() => setReturnKey(null)} title={<>{asking ? say(asking.title) : ""} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{say(UI.cancel)}</button>
-          <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { const v = reason.trim(); if (await (asking?.kind === "importer" ? askImporter : returnItem)(me.actor, s.id, returnKey!, { en: v, ar: v })) { setReturnKey(null); setReason(""); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
+          {/* (a credit's amendment is the applicant's instruction to its bank: signed, audit t4-11) */}
+          <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { if (asking?.kind === "amend") { setAmendSign(true); return; } const v = reason.trim(); if (await (asking?.kind === "importer" ? askImporter : returnItem)(me.actor, s.id, returnKey!, { en: v, ar: v })) { setReturnKey(null); setReason(""); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{asking ? say(asking.hint) : ""}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />
       </Modal>
+      {returning && asking?.kind === "amend" && (
+        <SignDrawer open={amendSign} onClose={() => setAmendSign(false)} act={{ name: "askCreditAmendment", subject: s.id }} title={say(FILE_UI.creditAmendmentRequest)}
+          fields={[{ label: say(FILE_UI.thisShipment), value: s.id, mono: true }, { label: say(FILE_UI.issuingBank), value: L(me.st.orgs[returning.owner]?.name ?? { en: "", ar: "" }) },
+            { label: say(FILE_UI.letterOfCredit), value: me.st.docs[rowDocId(returning) ?? ""]?.number ?? "", mono: true }, { label: say(FILE_UI.amendmentAsked), value: reason.trim() }]}
+          confirmLabel={say(FILE_UI.signAndSendToTheBank)}
+          onSigned={async () => { const v = reason.trim(); if (await askCreditAmendment(me.actor, s.id, returning.key, { en: v, ar: v })) { setAmendSign(false); setReturnKey(null); setReason(""); } }} />
+      )}
     </>
   );
 }

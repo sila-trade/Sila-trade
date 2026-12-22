@@ -86,7 +86,9 @@ let t;
     if (!(await go.count())) return ok(false, `"Ask for an amendment" isn't offered: ${(await main(col)).split("\n").slice(0, 30).join(" / ")}`);
     await go.first().click(); await col.waitForTimeout(300);
     await col.getByRole("dialog").locator("textarea").fill(why);
-    await col.getByRole("dialog").getByRole("button").last().click(); await col.waitForTimeout(800);
+    await col.getByRole("dialog").getByRole("button").last().click(); await col.waitForTimeout(400);
+    // (the applicant's instruction to its bank: signed, audit t4-11)
+    await signHere(col, PW.colleague, /^Sign and send to the bank$/);
     return true;
   };
   if (await askAmendment("Extend the latest shipment date by 15 days")) {

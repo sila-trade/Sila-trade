@@ -234,7 +234,8 @@ let t;
   await ib.goto("about:blank"); await ib.goto(ibSet); await ib.waitForTimeout(1800);
   if (await ib.locator("input[id^=or-]").count()) {
     await ib.locator("input[id^=or-]").first().fill("BB-IN-26-0412");
-    await ib.getByRole("button", { name: /^Record them received$/ }).first().click();
+    await ib.getByRole("button", { name: /^Record them received$/ }).first().click(); await ib.waitForTimeout(400);
+    await signHere(ib, BANK_PW, /^Sign and record$/);
     await until(col, (st) => !!setOf(st)?.received, 20000);
     await ib.reload(); await ib.waitForTimeout(1800);
   }

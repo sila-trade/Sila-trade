@@ -344,6 +344,7 @@ export const TYPED = {
 
   // ---- the broker's declaration
   returnItem: spec(t(id, id, bi), onFile),
+  askCreditAmendment: spec(t(id, id, bi), onFile),
   // under a credit, the broker asks the importer for a correction to a document presented to the bank; the importer
   // answers: asks the seller (sent back, or added to the seller's correction of what the bank refused), or in its words
   askImporter: spec(t(id, id, bi), onFile),
