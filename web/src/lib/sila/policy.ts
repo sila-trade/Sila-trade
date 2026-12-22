@@ -216,6 +216,13 @@ export const opensFor = (st: St, a: Actor, importer: string) => !!person(st, a)
 export const canSetMandateSharing = (m: { importer: string }, a: Actor) => m.importer === a.org;
 /** Ends a standing appointment, or withdraws or declines one asked: either side of it. */
 export const canEndMandate = (m: { importer: string; broker: string }, a: Actor) => m.importer === a.org || m.broker === a.org;
+/**
+ * The files that hold an appointment from ending: a client off Sila has no one to take its files back, so while one is
+ * open and not declared the appointment stands (readiness audit ws4-26). One rule for the command and the client page,
+ * which says so and offers no button it would refuse (audit t2-08).
+ */
+export const mandateEndHeldBy = (st: Pick<State, "orgs" | "shipments">, m: { importer: string; broker: string; state?: string }) =>
+  m.state === "pending" || st.orgs[m.importer]?.member ? [] : st.shipments.filter((x) => x.importer === m.importer && x.broker === m.broker && !isCancelled(x) && !isDeclared(x));
 /** Assigns a client to people on the brokerage's team: an admin of the brokerage, for an appointment still standing. */
 export const canAssignClient = (st: St, a: Actor, m: { broker: string; state: string }) =>
   kind(st, a) === "broker" && m.broker === a.org && isTeamAdmin(st, a) && (m.state === "active" || m.state === "pending");

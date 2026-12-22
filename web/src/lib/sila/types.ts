@@ -1007,6 +1007,8 @@ export type Shipment = {
   /** the broker that came off the file as its appointment ended, when, and the company that ended it: the importer's
    * lead says so until another broker has the file (A to Z audit t3b-11) */
   brokerOff?: { org: string; at: string; by: string };
+  /** who at the brokerage accepted the file, and when: a colleague answering after is told who did (audit t2-18) */
+  brokerAccepted?: { by: string; at: string };
   currency: string;
   /** the Incoterms 2020 rule and its named place ("FOB Ningbo"); the place alone may wait for the supplier's invoice */
   incoterm: string;

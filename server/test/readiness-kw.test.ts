@@ -13,7 +13,7 @@ import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { emptyForm, wizardModel } from "@core/wizard-page";
 import { barredOrigin, samePlace } from "@core/engine";
-import { canReceiveOriginals, canShare, canTopUp, setsCustomsDetails } from "@core/policy";
+import { canReceiveOriginals, canShare, canTopUp, mandateEndHeldBy, setsCustomsDetails } from "@core/policy";
 import { reviewOf } from "@core/review";
 import { actsNow } from "@core/workflow/acts";
 import { isOpen } from "@core/engine";
@@ -261,8 +261,12 @@ describe("ws4-26: a broker ending a client off Sila's appointment with a file op
     const m = st.mandates.find((x) => x.importer === client && x.broker === "mirqab")!;
     const id = COMMANDS.createShipment(st, b, { ...FILE, importer: client } as never) as string;
     expect(code(() => COMMANDS.endMandate(st, b, m.id))).toBe("client_files_open");
+    // (the client page reads the same rule: it says why, with no button the command refuses; audit t2-08)
+    expect(mandateEndHeldBy(st, m).map((x) => x.id)).toEqual([id]);
+    expect(readFileSync(join(import.meta.dirname, "../../web/src/app/broker/clients/page.tsx"), "utf8")).toMatch(/mandateEndHeldBy\(st, m\)\.length \?/);
     expect(st.shipments.find((x) => x.id === id)!.broker).toBe("mirqab");
     st.shipments.find((x) => x.id === id)!.cancelled = AT as never;
+    expect(mandateEndHeldBy(st, m)).toEqual([]);
     expect(code(() => COMMANDS.endMandate(st, b, m.id))).toBeUndefined();
   });
 });
@@ -309,5 +313,17 @@ describe("t6-03: the January 2027 holidays the Cabinet set on 8 December 2026", 
   it("3 and 7 January 2027 are closed days (New Year's and Isra' and Mi'raj, in lieu); 4 to 6 January are working days", () => {
     for (const d of ["2027-01-01", "2027-01-02", "2027-01-03", "2027-01-07", "2027-01-08", "2027-01-09"]) expect(closedOn(`${d}T09:00:00Z`), d).toBe(true);
     for (const d of ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-10"]) expect(closedOn(`${d}T09:00:00Z`), d).toBe(false);
+  });
+});
+
+describe("t2-18: a colleague answering a file the brokerage already accepted", () => {
+  it("is told who accepted it and when, not that it wasn't asked", () => {
+    const id = COMMANDS.createShipment(st, seat("gulf"), { ...FILE, broker: "mirqab" } as never) as string;
+    const s = st.shipments.find((x) => x.id === id)!;
+    if (s.awaitingBroker) COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
+    expect(s.broker).toBe("mirqab");
+    let said = "";
+    try { COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-mona" }, id); } catch (e) { said = `${(e as { code?: string }).code} ${(e as Error).message}`; }
+    expect(said).toMatch(/^already_accepted Khalid Al-Mirqab accepted this file for your brokerage on /);
   });
 });

@@ -13,7 +13,8 @@ import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { assignClient, endMandate } from "@/lib/sila/store";
-import { canAssignClient, opensFor, working } from "@/lib/sila/policy";
+import { canAssignClient, mandateEndHeldBy, opensFor, working } from "@/lib/sila/policy";
+import { endHeldWords } from "@/lib/sila/broker-words";
 import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
 import { listIn } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
@@ -135,7 +136,9 @@ function Profile() {
                 </div></>}
                 {/* the broker ends its appointment too (Civil Code, the agent's withdrawal): the files not declared go back to the client */}
                 {m.state === "active" && <div className="border-t border-line pt-2.5">
-                  {ending ? <div className="space-y-2">
+                  {/* (held by a client off Sila's open files: said, with no button the rule refuses; audit t2-08) */}
+                  {mandateEndHeldBy(st, m).length ? <p className="text-[12.5px] text-muted">{say(endHeldWords(st, m.importer, mandateEndHeldBy(st, m).length))}</p>
+                  : ending ? <div className="space-y-2">
                     <p className="text-muted">{say(BROKER_CLIENTS_UI.yourClientSFilesThat)}</p>
                     <div className="flex flex-wrap gap-2">
                       <button onClick={async () => { if (await endMandate(me.actor, m.id)) { setEnding(false); } }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(BROKER_CLIENTS_UI.endTheAppointment)}</button>
