@@ -124,11 +124,13 @@ describe("an importer bringing its customs broker to Sila", () => {
 });
 
 describe("e-mails for people working in Sila", () => {
-  it("go to everyone at the company at once, and the day's e-mail leaves them out", () => {
+  // (news of the company with no file goes to its admins, never to everyone there: the owner's decision 5, 21 December;
+  // final audit FB-09)
+  it("go to the company's admins at once, and the day's e-mail leaves them out", () => {
     const n = st.mails.length;
     COMMANDS.appointBroker(st, imp, "mirqab", true);
     const sent = fresh(n);
-    const people = Object.values(st.people).filter((p) => p.org === "mirqab" && !p.left && p.email);
+    const people = Object.values(st.people).filter((p) => p.org === "mirqab" && !p.left && p.email && p.admin);
     expect(sent.map((m) => m.person).sort()).toEqual(people.map((p) => p.id).sort());
     expect(sent.every((m) => m.kind === "appointed" && m.href === "/broker/clients/?id=gulf")).toBe(true);
     // the day's e-mail for the broker doesn't repeat it

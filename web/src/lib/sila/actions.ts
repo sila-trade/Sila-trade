@@ -894,9 +894,32 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
  * those at the post (customs). Returns whether anyone was e-mailed.
  */
 function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string; lines?: Bi[] }, notice?: string) {
-  const people = Object.values(st.people).filter((p) => p.org === org && working(p) && !!p.email && (!to?.person || p.id === to.person) && (!to?.post || !p.post || p.post === to.post));
+  const all = Object.values(st.people).filter((p) => p.org === org && working(p) && !!p.email && (!to?.person || p.id === to.person) && (!to?.post || !p.post || p.post === to.post));
+  const s = shipment && !to?.person && !to?.post ? st.shipments.find((x) => x.id === shipment) : undefined;
+  // (news of the company itself, its papers or an appointment, no file named: its admins; FB-09)
+  const people = s ? concernedBy(st, s, org, all) : !shipment && !to?.person && !to?.post ? adminsOf(all) : all;
   for (const p of people) st.mails.unshift({ id: uid("ML"), at: now(), to: org, person: p.id, email: p.email, shipment, subject, body, href, kind, ...(to?.lines?.length ? { lines: to.lines } : {}), ...(notice ? { notice } : {}) });
   return people.length > 0;
+}
+/**
+ * The people at a company a file's e-mail is for (the owner's decision 5, 21 December: "only the people the shipment
+ * concerns. No company-wide mail, no spam"; final audit FB-03): those who worked it in Sila (noteWork); where nobody
+ * there has yet, a brokerage's people its admin assigned the client to (assignClient), else the company's admins; a
+ * company with no admin among them, everyone (a company of one). The rest read it on their desk and in the morning's
+ * e-mail (ownFile). News of the company itself, with no file, goes to its admins (adminsOf).
+ */
+function concernedBy<P extends Person>(st: State, s: Shipment, org: string, people: P[]): P[] {
+  const on = (ids?: string[]) => people.filter((p) => ids?.includes(p.id));
+  const worked = on(s.workers?.[org]);
+  if (worked.length) return worked;
+  const team = on(st.mandates.find((m) => m.broker === org && m.importer === s.importer && m.state !== "ended")?.team);
+  if (team.length) return team;
+  return adminsOf(people);
+}
+/** A company's admins among these people; a company with no admin among them, everyone (a company of one). */
+function adminsOf<P extends Person>(people: P[]): P[] {
+  const admins = people.filter((p) => p.admin);
+  return admins.length ? admins : people;
 }
 export { byLink };
 const contactOf = (st: State, org: string) => Object.values(st.people).find((p) => p.org === org && working(p) && p.admin)?.email ?? st.orgs[org]?.email ?? "";
