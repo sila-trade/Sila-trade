@@ -57,11 +57,13 @@ export const validTo = (d: Pick<Doc, "type" | "validUntil" | "date">): string | 
 
 // ------------------------------------------------------------------ checklist
 
-export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil"> & Partial<Pick<Shipment, "createdAt" | "shippedAtOpening" | "postNotice">>): string | undefined {
+export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil"> & Partial<Pick<Shipment, "createdAt" | "postNotice">>): string | undefined {
   const t = dueBy(m, s);
-  // a file opened once the goods had shipped, or arrived, has what fell due before then due the day it opened: nothing
-  // is overdue from before Sila was asked (a file opened before, whose ship date then passes, has its documents late)
-  return t && s.shippedAtOpening && s.createdAt && kwDay(t) < kwDay(s.createdAt) ? s.createdAt : t;
+  // nothing is due before the file existed: a file opened once the goods had shipped or arrived, or whose dates were
+  // set back past its opening day, or whose arrival is so near that its notice days fall before it, has what fell due
+  // before then due the day it opened, never "was due" a day before anyone asked (audit t3-27, ws5-12; a file opened
+  // before, whose ship date then passes, still has its documents late)
+  return t && s.createdAt && kwDay(t) < kwDay(s.createdAt) ? s.createdAt : t;
 }
 /**
  * A rule's item's due date: its milestone's, except the proforma invoice's, which has none under any payment: the seller
