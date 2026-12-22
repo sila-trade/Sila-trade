@@ -19,7 +19,7 @@ describe("t2-13: the verification gate says one sentence true of every command i
     st.orgs.mirqab.verified = "pending" as never;
     let said: { en: string; ar: string } | undefined;
     try {
-      COMMANDS.recordClient(st, seat("mirqab"), { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "771234", authorization: { no: "A-1", on: "2026-09-01" } },
+      COMMANDS.recordClient(st, seat("mirqab"), { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "771234", authorization: { no: "A-1", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } },
         { file: { name: "il.pdf", size: 1000, sha256: "a".repeat(64) } as never, validUntil: "2027-12-31" });
     } catch (e) { said = (e as { reason?: { en: string; ar: string } }).reason; }
     expect(said?.en).toBe("Sila is verifying your company: you can use Sila once it has verified it");

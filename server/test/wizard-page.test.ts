@@ -106,7 +106,7 @@ describe("the needs panel and the opening's lines say who acts with the fact the
     expect(on.clientOff).toBe(false);
     expect(on.clearsAs.en).toBe("You clear the goods as your client's customs broker, under its appointment of you on Sila, and run the file.");
     expect(on.coveredBy.en).toBe("Covered by your client's appointment of");
-    const client = COMMANDS.recordClient(st, seat("mirqab"), { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "771234", authorization: { no: "A-1", on: "2026-12-01" } },
+    const client = COMMANDS.recordClient(st, seat("mirqab"), { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "771234", authorization: { no: "A-1", on: "2026-12-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } },
       { file: { name: "il.pdf", size: 1000, sha256: "a".repeat(64) } as never, validUntil: "2027-12-31" }) as string;
     const off = wizardModel(st, client, form({}), "", undefined, "mirqab");
     expect(off.clientOff).toBe(true);

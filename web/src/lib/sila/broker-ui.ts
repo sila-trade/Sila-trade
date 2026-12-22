@@ -222,6 +222,7 @@ export const BROKER_DESK_UI = {
   licenceRunsTo: b("Licence valid until", "الترخيص ساري حتى"),
   licenceCopy: b("Copy of the import licence", "نسخة ترخيص الاستيراد"),
   importerCode: b("Importer code in Kuwait Customs' system", "رمز المستورد في نظام الجمارك الكويتية"),
+  authorizationCopy: b("Copy of the signed authorization", "نسخة التفويض الموقّع"),
   authorizationNo: b("Authorization number", "رقم التفويض"),
   authorizationOn: b("Signed on", "تاريخ التوقيع"),
   emailOptional: b("E-mail (optional)", "البريد الإلكتروني (اختياري)"),

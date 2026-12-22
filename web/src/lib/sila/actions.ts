@@ -6158,7 +6158,7 @@ export function inviteClient(st: State, a: Actor, name: string, email: string): 
  * The appointment is in force at once, and the broker opens and runs the client's shipments itself; the client need not
  * be on Sila (the owner, 17 December). A client already on Sila appoints its broker there.
  */
-export function recordClient(st: State, a: Actor, c: { name: string; nameAr?: string; cr: string; licence: string; customsCode: string; email?: string; authorization: { no: string; on: string } },
+export function recordClient(st: State, a: Actor, c: { name: string; nameAr?: string; cr: string; licence: string; customsCode: string; email?: string; authorization: { no: string; on: string; file?: DocFile } },
   copy?: { file?: DocFile; validUntil: string }): string {
   need(recordsClients(st, a), "not_broker", catalogued("refuse.notBroker.2"));
   // (the registration and the customs code as their papers print them, by the one rule registration reads: a label or
@@ -6179,6 +6179,9 @@ export function recordClient(st: State, a: Actor, c: { name: string; nameAr?: st
   // readiness audit ws4-18, ws2-06)
   need(until >= kwDay(now()), "licence_expired", renderBi(msg("refuse.licenceRanOut", { il: { docType: "IL" }, on: { date: until } })));
   need(no && /^\d{4}-\d{2}-\d{2}$/.test(on) && !Number.isNaN(Date.parse(on)) && on <= kwDay(now()), "bad_authorization", catalogued("refuse.badAuthorization"));
+  // (the client's signed authorization itself, its copy kept with the appointment: the broker acts for others under an
+  // authorization and answers for it, GCC Common Customs Law Arts. 108, 110, 112, 115; the owner, decision 6; audit t2-05)
+  need(fabricating() || !!c.authorization.file?.sha256, "no_authorization_copy", catalogued("refuse.noAuthorizationCopy"));
   // (the same client, by its commercial registration, is recorded once: one on Sila appoints its broker there)
   const known = Object.values(st.orgs).find((o) => !o.removed && o.kind === "trading" && !!o.ids.cr && crNumber(o.ids.cr) === cr);
   need(!known?.member, "client_on_sila", catalogued("refuse.clientOnSila"));
@@ -6186,10 +6189,15 @@ export function recordClient(st: State, a: Actor, c: { name: string; nameAr?: st
   if (!known) st.orgs[id] = { id, kind: "trading", profile: "importer", name: { en: name, ar: nameAr }, short: { en: name, ar: nameAr }, country: HOME.country, city: HOME.city,
     verified: "unverified", member: false, email, ids: { cr, importLicence: licence, customsCode: code } };
   else known.ids = { ...known.ids, importLicence: licence, customsCode: code };
+  // (the authorization's copy as the appointment's own document, as a signed appointment's is: Mandate.doc)
+  const authDoc = uid("DOC");
+  st.docs[authDoc] = { id: authDoc, type: "MANDATE", number: no, issuer: id, submittedBy: a.org, addedFor: id, person: a.person, at: now(), version: 1,
+    fingerprint: c.authorization.file?.sha256 ?? digest(`${authDoc}|${now()}`), source: "papers", date: new Date(`${on}T12:00:00+03:00`).toISOString(), holder: a.org,
+    ...(c.authorization.file ? { file: c.authorization.file } : {}) };
   const m = st.mandates.find((x) => x.importer === id && x.broker === a.org && x.state !== "ended");
-  if (m) Object.assign(m, { state: "active", outside: true, authorization: { no, on } });
+  if (m) Object.assign(m, { state: "active", outside: true, authorization: { no, on }, doc: authDoc });
   // (in force since the client signed it)
-  else st.mandates.push({ id: mandateId(st), importer: id, broker: a.org, state: "active", invitedBy: a.org, from: new Date(`${on}T12:00:00+03:00`).toISOString(), shareWithCustoms: false, outside: true, authorization: { no, on } });
+  else st.mandates.push({ id: mandateId(st), importer: id, broker: a.org, state: "active", invitedBy: a.org, from: new Date(`${on}T12:00:00+03:00`).toISOString(), shareWithCustoms: false, outside: true, authorization: { no, on }, doc: authDoc });
   // (the licence copy as the client's paper, kept on its record, sent by the broker for it; a new copy replaces the old)
   const t = now(), doc = uid("DOC"), cur = st.papers.find((x) => x.org === id && x.type === "IL"), old = cur ? st.docs[cur.doc] : undefined;
   st.docs[doc] = { id: doc, type: "IL", number: licence, issuer: id, submittedBy: a.org, addedFor: id, person: a.person, at: t, version: (old?.version ?? 0) + 1, ...(old ? { supersedes: old.id } : {}),

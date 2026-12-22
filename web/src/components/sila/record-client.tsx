@@ -22,10 +22,12 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
   const router = useRouter();
   const [f, setF] = useState({ name: "", nameAr: "", cr: "", licence: "", until: "", code: "", email: "", no: "", on: "" });
   const [copy, setCopy] = useState<{ name: string; size: number; sha256?: string; mime?: string } | null>(null);
+  // (the authorization the client signed, its copy kept with the appointment: owner's decision 6, audit t2-05)
+  const [auth, setAuth] = useState<{ name: string; size: number; sha256?: string; mime?: string } | null>(null);
   const [failed, setFailed] = useState("");
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const wait = needOf([[!f.name.trim(), BROKER_DESK_UI.companyName], [!/\d/.test(f.cr), BROKER_DESK_UI.crNumber], [!f.licence.trim(), BROKER_DESK_UI.importLicenceNumber],
-    [!f.until, BROKER_DESK_UI.licenceRunsTo], [!copy, BROKER_DESK_UI.licenceCopy], [!f.code.trim(), BROKER_DESK_UI.importerCode], [!f.no.trim(), BROKER_DESK_UI.authorizationNo], [!f.on, BROKER_DESK_UI.authorizationOn]]);
+    [!f.until, BROKER_DESK_UI.licenceRunsTo], [!copy, BROKER_DESK_UI.licenceCopy], [!f.code.trim(), BROKER_DESK_UI.importerCode], [!f.no.trim(), BROKER_DESK_UI.authorizationNo], [!f.on, BROKER_DESK_UI.authorizationOn], [!auth, BROKER_DESK_UI.authorizationCopy]]);
   const row = (k: keyof typeof f, name: { en: string; ar: string }, x: { type?: string; ltr?: boolean } = {}) => (
     <div><label className={label} htmlFor={`rc-${k}`}>{say(name)}</label>
       <input id={`rc-${k}`} type={x.type ?? "text"} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, x.ltr && "ltr")} /></div>
@@ -35,7 +37,7 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
       footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button>
         <Btn wait={wait} className={btn.primary} onClick={async () => {
           const id = await recordClient(me.actor, { name: f.name.trim(), ...(f.nameAr.trim() ? { nameAr: f.nameAr.trim() } : {}), cr: f.cr, licence: f.licence.trim(), customsCode: f.code.trim(),
-            ...(f.email.trim() ? { email: f.email.trim() } : {}), authorization: { no: f.no.trim(), on: f.on } }, { file: copy!, validUntil: f.until });
+            ...(f.email.trim() ? { email: f.email.trim() } : {}), authorization: { no: f.no.trim(), on: f.on, file: auth! } }, { file: copy!, validUntil: f.until });
           if (id) { onClose(); router.push(`/broker/clients/?id=${id}`); }
         }}>{say(BROKER_DESK_UI.recordTheClient)}</Btn></>}>
       <p className="mb-3 text-[13px] text-muted">{say(BROKER_DESK_UI.recordAClientSub)}</p>
@@ -61,6 +63,18 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
         </div>
         {row("no", BROKER_DESK_UI.authorizationNo, { ltr: true })}
         {row("on", BROKER_DESK_UI.authorizationOn, { type: "date" })}
+        <div className="sm:col-span-2">
+          <span className={label}>{say(BROKER_DESK_UI.authorizationCopy)}</span>
+          <label className={cx(btn.secondary, "cursor-pointer")}>
+            <FileUp className="size-4" />{auth ? auth.name : say(BROKER_DESK_UI.authorizationCopy)}
+            <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={async (e) => {
+              const fs = [...(e.target.files ?? [])]; if (!fs.length) return;
+              setFailed("");
+              if (!LIVE) { setAuth({ name: fs[0].name, size: fs[0].size }); return; }
+              try { const { up } = await uploadChosen(fs); setAuth(up); } catch (err) { setFailed(uploadTrouble(fs, tx, err)); }
+            }} />
+          </label>
+        </div>
         <div className="sm:col-span-2">{row("email", BROKER_DESK_UI.emailOptional, { type: "email", ltr: true })}</div>
       </div>
     </Modal>

@@ -133,7 +133,7 @@ describe("ws5-03: a document asked of another company by its name is named so in
 
 describe("ws4-17, ws4-18, ws2-06: recording a client takes its registration as printed and a licence in force", () => {
   const rec = (cr: string, until: string) => code(() => COMMANDS.recordClient(st, seat("mirqab"), { name: "Al-Rayyan General Trading Co.", cr, licence: "IL-2026-561207", customsCode: "118734",
-    authorization: { no: "TF-2026/311", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: until }));
+    authorization: { no: "TF-2026/311", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: until }));
   it("letters in the CR are refused, never dropped; its CR label and separators are not letters", () => {
     expect(rec("ABC-12", "2027-12-31")).toBe("bad_cr");
     expect(rec("CR 561207", "2027-12-31")).toBeUndefined();
@@ -149,7 +149,7 @@ describe("ws2-05: the broker of a client off Sila whose licence runs out before 
   it("\"… renews its import licence\", the client recorded again, never \"your company's papers\"", () => {
     const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
     const client = COMMANDS.recordClient(st, seat("mirqab"), { name: "Al-Waha Trading Co.", cr: "644520", licence: "IL-2026-551200", customsCode: "118799",
-      authorization: { no: "TF-2026/400", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2026-12-25" }) as string;
+      authorization: { no: "TF-2026/400", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2026-12-25" }) as string;
     const id = COMMANDS.createShipment(st, seat("mirqab"), { ...FILE, importer: client } as NewShipment) as string;
     const v = viewFor(st, "mirqab"), s = v.shipments.find((x) => x.id === id)!, o = v.orgs.mirqab, p = Object.values(v.people).find((x) => x.org === "mirqab")!;
     expect(s.checks.find((c) => c.key === "licence")?.state, JSON.stringify(s.checks.map((c) => [c.key, c.state]))).toBe("fail");
@@ -257,7 +257,7 @@ describe("ws5-30: the GCC certificate of origin is asked of the supplier whose g
 describe("ws4-26: a broker ending a client off Sila's appointment with a file open", () => {
   it("is refused while a file isn't declared: nobody would hold it; once none is open, it ends", () => {
     const b = seat("mirqab"), until = "2027-12-31";
-    const client = COMMANDS.recordClient(st, b, { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "771234", authorization: { no: "A-1", on: "2026-12-01" } },
+    const client = COMMANDS.recordClient(st, b, { name: "Nour Trading Co", cr: "771234", licence: "IL-2026-7712", customsCode: "771234", authorization: { no: "A-1", on: "2026-12-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } },
       { file: { name: "il.pdf", size: 1000, sha256: "a".repeat(64) } as never, validUntil: until });
     const m = st.mandates.find((x) => x.importer === client && x.broker === "mirqab")!;
     const id = COMMANDS.createShipment(st, b, { ...FILE, importer: client } as never) as string;
@@ -301,7 +301,7 @@ describe("owner, 21 December: no new company in a country the boycott law bars",
 describe("owner, 21 December: for a client off Sila, the broker chooses whether customs sees each file (ws4-21)", () => {
   it("the file is shared as the broker chose at opening, and the broker may switch it later", () => {
     const b = seat("mirqab");
-    const client = COMMANDS.recordClient(st, b, { name: "Vas Trading Co", cr: "771299", licence: "IL-2026-7799", customsCode: "771299", authorization: { no: "A-9", on: "2026-12-01" } },
+    const client = COMMANDS.recordClient(st, b, { name: "Vas Trading Co", cr: "771299", licence: "IL-2026-7799", customsCode: "771299", authorization: { no: "A-9", on: "2026-12-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } },
       { file: { name: "il.pdf", size: 1000, sha256: "b".repeat(64) } as never, validUntil: "2027-12-31" });
     const shared = (share: boolean) => { const id = COMMANDS.createShipment(st, b, { ...FILE, importer: client, share } as never) as string; return st.shipments.find((x) => x.id === id)!; };
     expect(!!shared(false).customs.shared).toBe(false);
@@ -341,5 +341,16 @@ describe("t3-06: a brokerage asked to accept an appointment weighs the client fi
       `Customs code ${st.orgs.gulf.ids.customsCode}`, expect.stringMatching(/^Appointment signed by /), "Verified by Sila"]));
     // and the papers reach the brokerage's view from the signature on (view.ts, the server's projection alike)
     expect(viewFor(st, "bahar").papers.some((p) => p.org === "gulf" && p.type === "IL")).toBe(true);
+  });
+});
+
+describe("t2-05: recording a client off Sila keeps the authorization it signed", () => {
+  it("is refused without the authorization's copy, and keeps it as the appointment's document", () => {
+    const b = seat("mirqab"), il = { file: { name: "il.pdf", size: 1000, sha256: "a".repeat(64) } as never, validUntil: "2027-12-31" };
+    const c = { name: "Qurain Trading Co", cr: "771555", licence: "IL-2026-7755", customsCode: "771555" };
+    expect(code(() => COMMANDS.recordClient(st, b, { ...c, authorization: { no: "A-5", on: "2026-09-01" } }, il))).toBe("no_authorization_copy");
+    const id = COMMANDS.recordClient(st, b, { ...c, authorization: { no: "A-5", on: "2026-09-01", file: { name: "auth.pdf", size: 1000, sha256: "c".repeat(64) } } }, il);
+    const m = st.mandates.find((x) => x.importer === id && x.broker === "mirqab")!;
+    expect(st.docs[m.doc!]).toMatchObject({ type: "MANDATE", number: "A-5", file: { name: "auth.pdf" } });
   });
 });

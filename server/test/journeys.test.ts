@@ -873,7 +873,7 @@ const person = (org: string) => (Object.values(st.people).find((p) => p.org === 
 const actor = (org: string) => ({ org, person: person(org) });
 /** A client off Sila, recorded by its broker under the authorization it gave it (a trader in Kuwait City). */
 const offClient = () => COMMANDS.recordClient(st, actor("mirqab"), { name: "Dasman General Trading", nameAr: "دسمان للتجارة العامة", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734",
-  authorization: { no: "AUTH-118734-26", on: iso(AT - 30 * DAY) } }, { file: PDF("IL-copy.pdf"), validUntil: iso(AT + 400 * DAY).slice(0, 10) }) as string;
+  authorization: { no: "AUTH-118734-26", on: iso(AT - 30 * DAY), file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: PDF("IL-copy.pdf"), validUntil: iso(AT + 400 * DAY).slice(0, 10) }) as string;
 /** the brokerage's licensed broker, who approves its declarations */
 const licensed = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left && !!p.licence)?.id ?? person(org) });
 const nm = (org?: string) => (org ? st.orgs[org]?.short.en ?? org : "");

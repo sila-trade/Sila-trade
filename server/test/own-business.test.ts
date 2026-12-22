@@ -30,7 +30,7 @@ beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT), fabricate: fa
 /** A client off Sila the broker recorded from its authorization, and a file the broker opened for it. */
 const offSila = () => {
   const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", nameAr: "شركة الريان للتجارة العامة", cr: "561207", licence: "IL-2026-561207", customsCode: "118734",
-    authorization: { no: "TF-2026/311", on: "2026-09-01" } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;
+    authorization: { no: "TF-2026/311", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;
   const id = COMMANDS.createShipment(st, broker, { ...FILE, importer: client }) as string;
   COMMANDS.nameSupplier(st, broker, id, "ningbo");
   return { client, s: file(id) };

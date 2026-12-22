@@ -398,7 +398,7 @@ export const TYPED = {
   // a client that authorized the brokerage outside Sila: the companies of its commercial registration decide whether it
   // is recorded already
   recordClient: spec(t(z.object({ name: text(200), nameAr: text(200).optional(), cr: text(40), licence: text(40), customsCode: text(40), email: email.optional(),
-    authorization: z.object({ no: text(60), on: z.string().max(40) }).strict() }).strict(), z.object({ file: file.optional(), validUntil: z.string().max(40) }).strict()),
+    authorization: z.object({ no: text(60), on: z.string().max(40), file: file.optional() }).strict() }).strict(), z.object({ file: file.optional(), validUntil: z.string().max(40) }).strict()),
     (a, actor) => ({ orgsByCr: (a[0] as { cr: string }).cr, mandatesOf: [actor.org] })),
   // the brokerage by its e-mail (one already on Sila is appointed, not invited), and the importer's appointments
   inviteBroker: spec(t(text(200), email, id.optional()), (a, actor) => ({ ...(a[2] ? { files: [a[2] as string] } : {}), mandatesOf: [actor.org], partyEmails: [{ email: a[1] as string, kind: "broker" as const }] })),
