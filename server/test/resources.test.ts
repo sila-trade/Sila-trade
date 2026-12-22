@@ -62,6 +62,12 @@ describe("what one caller can make the server hold", () => {
     expect(await pdfExpands(Buffer.concat([Buffer.from(`%PDF-1.7\n1 0 obj\n<< /Length ${z.length} /Filter /FlateDecode >>\nstream\n`), z, Buffer.from("\nendstream\nendobj\n%%EOF\n")]))).toBe(false);
   });
 
+  it("refuses an upload past its limit by the code the screens word for a file (final audit FB-10)", async () => {
+    const s = new Browser(); s.link = "t-0412";
+    const r = await s.call("POST", "/api/blobs", Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(26 * 1024 * 1024)]), { "content-type": "application/pdf" });
+    expect([r.statusCode, r.json().error]).toEqual([413, "file_too_large"]);
+  });
+
   it("stops uploads short of a full database, so every other change still writes, and shows Sila's admin how full it is", async () => {
     const tight = { ...config, STORAGE_LIMIT_MB: 1 }, jobs = { anchoring: false, screening: false, benchmarks: false, screeningHours: 24 };
     const was = app; app = await buildApp(tight, pool);
