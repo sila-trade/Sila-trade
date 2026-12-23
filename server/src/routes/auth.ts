@@ -28,6 +28,7 @@ import { tx } from "../db/q";
 import { KEY_WORKSPACES, liveLink, seatOpens, sendError, wsOfKind } from "../http/caller";
 import { queueMail } from "../mail/outbox";
 import { systemCaller } from "../core/execute";
+import { writeAudit } from "../ledger/audit-row";
 
 // Accounts (docs/adr/0015). People sign in at Keycloak (routes/oidc.ts); what stays here is Sila's side: registering a
 // company, confirming an address, a new password, invitations, sign-up from a request link, the session's seat, signing
@@ -424,7 +425,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   const keyAudit = async (seat: { person: Person; org: Org }, what: { en: string; ar: string }) => {
     const id = `AU-${randomUUID()}`, at = new Date().toISOString();
     const entry = { id, at, who: { en: seat.person.name.en, ar: seat.person.name.ar }, what, ws: wsOfKind(seat.org.kind), org: seat.org.id };
-    await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, $4, null, $5)", [id, at, seat.org.id, entry.ws, entry]);
+    await writeAudit(pool, { id, at, org: seat.org.id, ws: entry.ws, entry }, { org: seat.org.id, person: seat.person.id });
   };
   const accessText = (a: string) => (a === "act" ? { en: "can act", ar: "يمكنه التصرف" } : { en: "read only", ar: "للقراءة فقط" });
 

@@ -38,6 +38,7 @@ import { PDFDocument } from "pdf-lib";
 import { POSTS } from "@core/catalog";
 import { storageFull } from "../ops/storage";
 import { declarationOf } from "@core/engine";
+import { writeAudit } from "../ledger/audit-row";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -130,7 +131,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       const id = `AU-${randomUUID()}`, at = new Date().toISOString(), names = r.orgs.map((o) => o.name).join(", ");
       const entry = { id, at, who: { en: `${w.person.name.en} (${w.org.short.en})`, ar: `${w.person.name.ar} (${w.org.short.ar})` },
         what: { en: `Removed for good: ${names}`, ar: `أزال نهائياً: ${names}` }, ws: "admin", org: w.org.id };
-      await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, 'admin', null, $4)", [id, at, w.org.id, entry]);
+      await writeAudit(pool, { id, at, org: w.org.id, ws: "admin", entry }, { org: w.org.id, person: w.person.id });
       bus.publish({ orgs: r.orgs.map((o) => o.id), shipments: [...r.files, ...r.released] });
     }
     return r;
@@ -161,7 +162,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       const id = `AU-${randomUUID()}`, at = new Date().toISOString(), n = r.orgs.length;
       const entry = { id, at, who: { en: `${w.person.name.en} (${w.org.short.en})`, ar: `${w.person.name.ar} (${w.org.short.ar})` },
         what: { en: `Restored the companies ${n} companies worked with on files since cleared`, ar: `أعاد الشركات التي تعاملت معها ${n} شركة في ملفات مُسحت` }, ws: "admin", org: w.org.id };
-      await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, 'admin', null, $4)", [id, at, w.org.id, entry]);
+      await writeAudit(pool, { id, at, org: w.org.id, ws: "admin", entry }, { org: w.org.id, person: w.person.id });
       bus.publish({ orgs: r.orgs.map((o) => o.id), shipments: [] });
     }
     return r;

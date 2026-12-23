@@ -17,6 +17,7 @@ import { installCountryRisk, refreshCountryRisk, riskFrom } from "./reference/co
 import { publishRules } from "./reference/rules";
 import { drainOutbox, sweepMail } from "./mail/outbox";
 import { sweepRetention } from "./ops/retention";
+import { adoptUnrecorded, checkLedgerDaily } from "./ops/ledger-check";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
 import { sweepSignatures } from "./auth/signing";
@@ -73,6 +74,8 @@ useRowSecret(config.APP_SECRET, config.APP_SECRET_PREVIOUS);
 const { db, pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, config.DB_POOL);
 if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER);
 await ensureGenesis(pool);
+// (once: what was written beside the rules before every such row had its event, recorded as found: ops/ledger-check.ts)
+{ const n = await adoptUnrecorded(pool); if (n) console.log(`ledger: ${n} rows written beside the rules before now recorded as found`); }
 // the keys Sila was given open what it keeps, before anything reads a row: a wrong secret is said once, plainly, and
 // Sila stops without changing anything (ops/keys.ts, docs/build/MOVING-SERVERS.md)
 {
@@ -387,6 +390,8 @@ if (config.ROLE !== "web") {
     if (!awake()) return;
     // (a sweep that fails says so in the log; the retention sweep's parts are also on the status page: audit SC-02)
     for (const f of [sweepSessions, sweepRateLimits, sweepMail, sweepSignatures, sweepBlobs]) void f(pool).catch((e) => log.error({ err: (e as Error).message, sweep: f.name }, "a sweep failed"));
+    // (the ledger checked whole once a day, its result on the monitoring page: ops/ledger-check.ts, FB-112)
+    void checkLedgerDaily(pool).then((r) => { if (r && (r.problems || r.error)) log.error({ problems: r.problems, first: r.first.slice(0, 3), err: r.error }, "the ledger check found problems"); }).catch((e) => log.error({ err: (e as Error).message }, "the ledger check failed"));
     void sweepRetention(pool).then((r) => { if (r.errors.length) log.error({ errors: r.errors }, "the retention sweep failed in part"); }).catch((e) => log.error({ err: (e as Error).message }, "the retention sweep failed"));
   }, 3_600_000);
   // resting, the day's jobs still run: a short window every six hours, each job once as it opens
