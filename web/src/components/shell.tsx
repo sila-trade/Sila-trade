@@ -275,15 +275,17 @@ function Account({ me }: { me: Me }) {
   const initials = initialsOf(L(me.person.name));
   const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2 pointer-coarse:min-h-11";
   return (
-    <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(!open)} className={cx(iconTap, "flex items-center gap-2.5 rounded-lg py-1 ps-1 pe-1 hover:bg-surface-2 sm:pe-2")} aria-label={say(SHELL_UI.account)} aria-expanded={open}>
-        <span className="grid size-8 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{initials}</span>
-        <span className="hidden min-w-0 text-start md:block">
+    <div className="relative min-w-0" ref={ref}>
+      <button onClick={() => setOpen(!open)} className={cx(iconTap, "flex min-w-0 max-w-full items-center gap-2.5 rounded-lg py-1 ps-1 pe-1 hover:bg-surface-2 sm:pe-2")} aria-label={say(SHELL_UI.account)} aria-expanded={open}>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{initials}</span>
+        {/* (from lg, where the header has the room: at a tablet's 768 px the name and role pushed the row 45 px past the
+            screen, audit r2 FF-112) */}
+        <span className="hidden min-w-0 text-start lg:block">
           <span className="block max-w-[180px] truncate text-[12.5px] font-semibold leading-tight">{L(me.person.name)}</span>
           <span className="block max-w-[180px] truncate text-[12px] leading-tight text-muted">{L(titleOf(me.ws, me.person))}</span>
         </span>
         {/* (no chevron on a small phone: the header's row fits 320 pixels with Suggestions in it) */}
-        <ChevronDown className="size-3.5 text-faint max-sm:hidden" />
+        <ChevronDown className="size-3.5 shrink-0 text-faint max-sm:hidden" />
       </button>
       {open && (
         <div className="rise absolute end-0 top-12 z-40 w-[280px] overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl">
@@ -419,7 +421,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
             <button className={cx(iconTap, "-ms-2.5 rounded-lg p-2.5 text-muted hover:bg-surface-2 lg:hidden")} onClick={() => setOpen(true)} aria-label={SHELL_UI.openMenu[lang]} aria-expanded={open}><Menu className="size-5" /></button>
             {!backSay && !viewing && <Back me={me} path={path} />}
             <span className="hidden truncate text-[13.5px] font-medium text-muted sm:block">{L(me.org.name)}</span>
-            <div className="ms-auto flex items-center gap-0.5 sm:gap-1">
+            {/* (the right-hand group shrinks with the row, never pushes it past the screen: FF-112) */}
+            <div className="ms-auto flex min-w-0 items-center gap-0.5 sm:gap-1">
               {/* what is wrong or missing, sent to Sila's team (Sila's admin reads them, and a preview of a desk is read-only) */}
               {me.ws !== "admin" && !viewing && <Suggestions />}
               <HelpButton me={me} />
