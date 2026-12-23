@@ -68,6 +68,18 @@ async function signersOf(pool: Pool, org: string) {
   return signatoriesOf(o);
 }
 const same = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
+/**
+ * The person the file names for a link party, with their own address: a bank has many mailboxes, and the code goes to the
+ * officer the file names, never to whoever reads the bank's shared one (the owner, 23 December). None named: none.
+ */
+async function contactOn(pool: Pool, request: string, org: string) {
+  const row = (await pool.query<{ email: string; data: Org }>(
+    `select p.email, o.data from requests r join shipments s on s.id = r.shipment join orgs o on o.id = r.to_org
+       join people p on p.org = r.to_org and not p."left" and p.email is not null
+         and p.id in (select jsonb_array_elements_text(coalesce(s.data->'workers'->r.to_org, '[]'::jsonb)))
+     where r.id = $1 and r.to_org = $2 limit 1`, [request, org])).rows[0];
+  return row ? { email: row.email, name: row.data.name, country: row.data.country } : null;
+}
 /** Where a link party's code goes: the company's address on record, or its contact's. */
 async function mailboxOf(pool: Pool, org: string) {
   const o = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [org])).rows[0]?.data;
@@ -92,8 +104,9 @@ export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statem
     `select id, signed_at, evidence from signatures where request = $1 and org = $2 and method = 'code' and evidence->>'sitting' = $3
        and signed_at > now() - make_interval(mins => $4) order by signed_at desc limit 1`,
     [signer.request, signer.org, sittingHash(config, meta.sitting), SIGNING_WINDOW])).rows[0];
-  // on a link: every party signs with a code from its own mailbox (a bank's on record)
-  const bank = signer.userId || sat ? null : await bankOn(pool, signer.org) ?? await mailboxOf(pool, signer.org);
+  // on a link: every party signs with a code from its own mailbox: the person the file names for it, else the
+  // company's address on record (a bank's)
+  const bank = signer.userId || sat ? null : await contactOn(pool, signer.request!, signer.org) ?? await bankOn(pool, signer.org) ?? await mailboxOf(pool, signer.org);
   // a code to the company's mailbox, at most a few an hour for each link
   if (bank && !(await hit(pool, LIMITS.signCode(signer.request!)))) throw new HttpError(429, "too_many_attempts");
   const code = bank ? String(randomInt(0, 1_000_000)).padStart(6, "0") : null;

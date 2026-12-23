@@ -201,6 +201,21 @@ describe("signing a consequential act", () => {
     expect((await sup.begin(undefined, undefined, { name: "submitDocument", subject: file })).signatories).toBeUndefined();
   });
 
+  it("a bank's code goes to the officer the file names, never to the bank's first address (the owner, 23 December)", async () => {
+    expect((await fatima.cmd("addDocument", ADD("N-OFFICER"))).json().changed).toBe(true);
+    const doc = (await pool.query<{ id: string }>("select id from docs where data::text like '%N-OFFICER%'")).rows[0].id;
+    // the bank is named at one officer's address, then at another's: the same bank, the second officer now the file's
+    const first = (await fatima.cmd("shareWithBank", ["SF-26-0412", { name: "Burgan Bank", email: "tradefinance@burgan.com", country: "KW" }, [doc], []])).json();
+    expect(first.result).toEqual(expect.any(String));
+    const token = (await fatima.cmd("shareWithBank", ["SF-26-0412", { name: "Burgan Bank", email: "lc.desk@burgan.com", country: "KW" }, [doc], []])).json().result as string;
+    expect((await pool.query("select count(*)::int as n from orgs where data->>'kind' = 'bank' and data->>'email' like '%@burgan.com'")).rows[0].n).toBe(1);
+    const holder = new Browser(); holder.link = token;
+    const begun = await holder.begin("Record: the documents comply", [{ label: "Set", value: "BS-9" }], { name: "recordBankAct", subject: "SF-26-0412" });
+    expect(begun.to).toBe("lc•••@burgan.com");
+    const sent = (await pool.query<{ payload: { to: string } }>("select payload from outbox where kind = 'account' and payload->>'template' = 'signCode' order by id desc limit 1")).rows[0].payload;
+    expect(sent.to).toBe("lc.desk@burgan.com");
+  });
+
   it("on a bank's link, the bank signs with the code Sila e-mails to the bank: holding the link isn't enough", async () => {
     // a document on the file to send the bank
     expect((await fatima.cmd("addDocument", ADD("N-BANK"))).json().changed).toBe(true);
