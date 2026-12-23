@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { initialsOf } from "../../web/src/lib/i18n";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 
 // An avatar's initials never join into an Arabic word (round 2 FF-103: "مص" for مريم صالح, "ما"): over every person's and
 // every company's Arabic name of the example scenario, the letters stand apart, and a Latin name's stay as they were.
 describe("initials stand apart in Arabic (FF-103)", () => {
-  resetEnv();
+  resetEnv(); setEnv({ fabricate: false });
   const st = seed("2026-10-01T09:00:00.000Z");
   const names = [...Object.values(st.people).map((p) => p.name), ...Object.values(st.orgs).map((o) => o.name)];
   it(`${names.length} names: two Arabic letters are kept apart; Latin ones are two plain letters`, () => {

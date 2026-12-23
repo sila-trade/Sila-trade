@@ -14,7 +14,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // and its parties can still message about it.
 
 const AT = "2026-10-01T09:00:00.000Z";
-const DONE = "SF-26-0361"; // declared and released before Sila stopped at the declaration
+const DONE = "SF-26-0361"; // declared and filed in the customs system, not released yet
 const OPEN = "SF-26-0398"; // prepared, waiting for the licensed broker's approval
 const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" };
 let st: State;
@@ -45,7 +45,7 @@ describe("a declared file is closed and archived", () => {
     const s = file();
     expect(canAddDocument(s, imp)).toBe(false);
     expect(releaseTargets(st, imp, s)).toEqual([]);
-    expect(() => FORM.addDocument(st, imp, DONE, "OTHER", { name: "x.pdf", size: 10 }, { number: "X-1" })).toThrow(/closed and archived/);
+    expect(() => FORM.addDocument(st, imp, DONE, "OTHER", { name: "x.pdf", size: 10 }, { number: "X-1" })).toThrow(/The declaration is approved/); // (open until its release: refused as declared, r2 FH-105)
     COMMANDS.sendMessage(st, imp, broker.org, { en: "The duty on this one", ar: "الرسوم على هذه الشحنة" }, DONE);
     expect(st.messages.at(-1)?.shipment).toBe(DONE);
   });

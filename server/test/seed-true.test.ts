@@ -38,9 +38,9 @@ describe("the demo world holds together", () => {
   // (a release is in the world only where the agency's desk acts on Sila: the owner, 11 December; FE-107, FG-113)
   it("an agency's release follows the declaration filed in the customs system", () => {
     let seen = 0;
-    resetEnv(); setEnv({ agenciesAct: true });
+    resetEnv(); setEnv({ fabricate: false, agenciesAct: true });
     const acting = seed("2026-10-01T09:00:00.000Z");
-    resetEnv();
+    resetEnv(); setEnv({ fabricate: false });
     for (const s of acting.shipments) for (const [org, a] of Object.entries(s.agencies ?? {})) {
       if (!a.outcome) continue;
       seen++;
