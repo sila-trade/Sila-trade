@@ -120,7 +120,7 @@ describe("a file's goods against the law's bars", () => {
     expect(check(open(["731100100000"], "TR"), "conditions")).toBeUndefined();
     // the bars customs' circulars set by substance or product (audit LKW-016), each with its circular
     for (const [code, said, by] of [["290511000000", "approval of the Ministry of Interior and the Kuwait Fire Force", "Instruction 14/2023"], ["292149000000", "MDA-19", "Circular 21/2022"],
-      ["220710100000", "importing ethanol", "Circulars 36 and 37/2021"]]) {
+      ["220710100000", "importing ethanol", "Circular 36/2021"]]) {
       const c = check(open([code], "CN"), "conditions")!;
       expect(c?.state, code).toBe("warn");
       expect(c.detail.en, code).toContain(said);
