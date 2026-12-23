@@ -813,5 +813,18 @@
    }
   ],
   "expect": 5
+ },
+ {
+  "id": "gcc-ea-2001",
+  "expect": 2,
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://zatca.gov.sa/en/RulesRegulations/Agreements/Documents/GCC-Economic-Agreement.pdf",
+    "lang": "en",
+    "official": true,
+    "note": "The English translation ZATCA publishes; the Arabic is the authentic text"
+   }
+  ]
  }
 ]

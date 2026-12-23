@@ -179,6 +179,20 @@ describe("the registry's connections", () => {
     expect(bad).toEqual([]);
   });
 
+  it("a superseded instrument is cited only beside the instrument that supersedes it (round 2, FA-104)", () => {
+    const by = new Map(INSTRUMENTS.flatMap((i) => (i.amends ?? []).map((old) => [old, i.id] as const)));
+    const bad: string[] = [];
+    // each table's entries: a rule, a check, a basis; its citations together
+    const entries = [...REQUIREMENTS.map((r) => cites(r)), ...Object.values(CHECK_LAW).map((c) => c.cite), ...Object.values(DUTY_BASIS).map((d) => d.law),
+      ...Object.values(PAPER_BASIS).map((x) => x ?? [])];
+    for (const cs of entries) for (const c of cs) {
+      if (INSTRUMENT[c.law]?.status !== "superseded") continue;
+      const next = by.get(c.law);
+      if (next && !cs.some((x) => x.law === next)) bad.push(`${citeText(cs).en}: cites ${c.law} without ${next}`);
+    }
+    expect([...new Set(bad)]).toEqual([]);
+  });
+
   it("an instrument on a host the regulation watcher reads from anywhere isn't marked as answering only from Kuwait (round 2, FA-107)", () => {
     const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
     const read = new Set(SOURCES.filter((x) => !x.kuwaitOnly).map((x) => host(x.url)));
