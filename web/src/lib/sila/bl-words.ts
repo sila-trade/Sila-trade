@@ -39,7 +39,8 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
   const issued = issuedBillDoc(st, s), holderNow = isEbl(issued) ? short(st, eblHolderOf(issued)) : undefined;
   const asker = issued ? st.orgs[eblHolderOf(issued) ?? ""]?.short : undefined;
   const lastNote = bl.notes[bl.notes.length - 1];
-  const issuedAs = { ebl: bl.toOrder ? "as an eBL to order" : "as a straight eBL", swb: "as a sea waybill", paper: "on paper" }[bl.kind ?? "ebl"];
+  // (the form it was issued in, its English and Arabic side by side: r2 FF-120)
+  const issuedAs = msg("bl.issuedAs", { form: { key: (bl.kind ?? "ebl") === "ebl" ? (bl.toOrder ? "eblOrder" : "ebl") : bl.kind === "swb" ? "swb" : "paper" }, swb: { docType: "SWB" }, bl: { docType: "BL" } });
   return {
     // the eBL passes only between verified companies: its issuer, and the shipper it is issued to
     eblBlocked: !eblReady(st, org) ? catalogued("blWords.t7")
@@ -47,7 +48,7 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
     status: stage === "checking" ? renderBi(msg("blWords.blIssueWords.2", { shipper: { org: bl.shipper } }), { st })
       : stage === "changes" ? fragment(msg("blWords.blIssueWords.3", { shipper: { org: bl.shipper }, text: { code: `${lastNote?.text ?? ""}` }, lastNote: { key: lastNote ? "yes" : "no" } }), { st })
       : stage === "approved" ? fragment(msg("blWords.blIssueWords.4", { shipper: { org: bl.shipper }, choose: { key: s.billKind ? "no" : "yes" } }), { st })
-      : stage === "issued" ? renderBi(msg("bl.issued", { as: { text: { en: issuedAs, ar: blKindName(bl.kind ?? "ebl", bl.toOrder).ar } }, on: { date: issued?.at }, holder: { key: !holderNow ? "none" : eblStage(issued) === "surrendered" ? (isEbl(issued) && eblHolderOf(issued) === org ? "surrenderedYou" : "surrendered") : "held" }, h: { org: isEbl(issued) ? eblHolderOf(issued) ?? "" : "" } }), { st })
+      : stage === "issued" ? renderBi(msg("bl.issued", { as: { msg: issuedAs }, on: { date: issued?.at }, holder: { key: !holderNow ? "none" : eblStage(issued) === "surrendered" ? (isEbl(issued) && eblHolderOf(issued) === org ? "surrenderedYou" : "surrendered") : "held" }, h: { org: isEbl(issued) ? eblHolderOf(issued) ?? "" : "" } }), { st })
       : amending ? renderBi(msg("bl.amendAsked", { named: { key: asker ? "yes" : "no" }, asker: { org: issued ? eblHolderOf(issued) ?? "" : "" }, asked: { key: billAmendAsked(s) ? "yes" : "no" }, text: { code: billAmendAsked(s) ? billAmendText(s)!.replace(/[.\s]+$/, "") : "" }, v: { code: String(billVersion(s) + 1) } }), { st })
       : renderBi(msg("bl.draftToCheck", { pdf: { key: bl.source === "pdf" ? "yes" : "no" }, vessel: termOf("sea", "booked"), shipper: { org: bl.shipper } }), { st }),
     amendTitle: renderBi(msg("blWords.blIssueWords.5", { billOn: { docType: billType(s) } }), { s }),
