@@ -400,7 +400,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               ? <Select aria-label={say(CHECKLIST_UI.whoSendsIt)} value={issuerOf(s, it)} onChange={(e) => chooseSender(me.actor, s.id, it.key, e.target.value)} className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[12px]">
                   {sendersOf(s, it).map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
                 </Select>
-              : <span className="inline-flex items-center gap-1">{sender === me.org.id ? <span className="font-medium text-navy-800">{say(CHECKLIST_UI.you)}</span> : sender === UNNAMED_AGENT ? <span>{L(agentRoleOf(me.st, s))}</span> : <OrgLine org={me.st.orgs[sender]} />}</span>)}
+              : <span className="inline-flex min-w-0 max-w-full items-center gap-1">{sender === me.org.id ? <span className="font-medium text-navy-800">{say(CHECKLIST_UI.you)}</span> : sender === UNNAMED_AGENT ? <span>{L(agentRoleOf(me.st, s))}</span> : <OrgLine org={me.st.orgs[sender]} />}</span>)}
             {creditCalls(it) && <span>{say(CHECKLIST_UI.forTheLetterOfCredit)}</span>}
             {/* while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for */}
             {me.ws === "customs" && it.layer === "goods" && !agenciesOn() && rw.requiredBy && <span>{say(rw.requiredBy)}</span>}

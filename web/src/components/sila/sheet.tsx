@@ -73,7 +73,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     <Modal open onClose={onClose} title={L(it.label)} footer={<button onClick={onClose} className={btn.ghost}>{say(SHEET_UI.close)}</button>}>
       <div className="space-y-5">
         <div className={cx("rounded-xl border px-4 py-3.5", tone)}>
-          <div className="flex flex-wrap items-center gap-2">{!(appoint && open) && <ItemBadge it={it} />}<span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">{appoint && isImporter && sw.appointLine ? L(sw.appointLine) : mine ? say(SHEET_UI.yoursToProvide) : <>{say(SHEET_UI.from)} <OrgLine org={owner} className="font-medium text-fg" /></>}</span></div>
+          <div className="flex flex-wrap items-center gap-2">{!(appoint && open) && <ItemBadge it={it} />}<span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-[12.5px] text-muted">{appoint && isImporter && sw.appointLine ? L(sw.appointLine) : mine ? say(SHEET_UI.yoursToProvide) : <>{say(SHEET_UI.from)} <OrgLine org={owner} className="font-medium text-fg" /></>}</span></div>
           <p className="mt-2 text-[14px] font-medium leading-snug text-fg">{nowText}</p>
           {sentBack(it) && rowReason(it) && <p className="mt-2 flex items-start gap-2 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" />{L(rowReason(it)!)}</p>}
           <div className="mt-3 flex flex-wrap gap-2">

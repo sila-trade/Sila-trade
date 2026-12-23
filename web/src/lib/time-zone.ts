@@ -32,6 +32,7 @@ export function zoneLabel(z: string, lang: "en" | "ar"): string {
     try { return new Intl.DateTimeFormat(lang, { timeZone: z, timeZoneName: style }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value; } catch { return undefined; }
   };
   const name = named("longGeneric");
-  if (lang === "ar") return name && /[\u0600-\u06FF]/.test(name) ? name : named("longOffset") ?? name ?? city;
+  // (Arabic letters alone: a browser with a smaller zone table names a zone "توقيت Eirunepe", half Latin, FF-101)
+  if (lang === "ar") return name && /[\u0600-\u06FF]/.test(name) && !/[A-Za-z]/.test(name) ? name : named("longOffset") ?? city;
   return name && name !== z ? `${city} · ${name}` : city;
 }

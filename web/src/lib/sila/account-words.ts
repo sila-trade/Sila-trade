@@ -47,9 +47,11 @@ export const emailLinkSentWords = (to?: string | null): Bi => to ? renderBi(msg(
 export const emailUntilWords = (current: string): Bi => renderBi(msg("account.emailUntilWords.1", { current: { code: `${current}` } }));
 
 /** The device's own time zone, by its name where the browser gives it. */
-export const deviceZoneWords = (device?: string | null): Bi => {
-  return renderBi(msg("account.deviceZoneWords.1", { z: { code: device ? device.replace(/_/g, " ") : "" } }));
-};
+// (the zone named as each language names it, never its identifier: "منطقة جهازكم (Asia/Kuwait)" read on the Arabic
+// account page, FF-101 reopening FC-06)
+// (`zone`: the device's zone as each language names it, time-zone.ts zoneLabel, the browser's to give)
+export const deviceZoneWords = (zone?: Bi): Bi =>
+  zone?.en ? renderBi(msg("account.deviceZoneWords.1", { z: { text: zone } })) : renderBi(msg("account.deviceZoneWords.2"));
 
 /** A company paper about to expire: renew it, as every new file uses it. */
 /** What a renewed paper replaces, as the company that holds it reads it: its shipments and its broker's, its clients'. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tabTitle, TAB_TITLES } from "../../web/src/lib/tab-titles";
 import { zoneLabel } from "../../web/src/lib/time-zone";
+import { deviceZoneWords } from "../../web/src/lib/sila/account-words";
 
 // What an Arabic reader's screen carries outside the page's own words (the audit's group R3, 22 December).
 
@@ -20,8 +21,20 @@ describe("the tab's title in the reader's language (FC-14)", () => {
   });
 });
 
-describe("time zones named in Arabic (FC-06)", () => {
-  it("a zone reads in Arabic letters, never its identifier's Latin city", () => {
-    for (const z of ["America/Eirunepe", "America/Godthab", "Antarctica/Troll", "Asia/Kuwait"]) expect(zoneLabel(z, "ar")).toMatch(/[\u0600-\u06FF]/);
+describe("time zones named in Arabic (FC-06, FF-101)", () => {
+  const zones = (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone");
+  const latin = (lang: "ar" | "en") => zones.filter((z) => /[A-Za-z]/.test(zoneLabel(z, lang) + deviceZoneWords({ en: zoneLabel(z, "en"), ar: zoneLabel(z, lang) }).ar));
+  it("every zone, and the device's, reads in Arabic letters, never its identifier's Latin city", () => {
+    for (const z of zones) expect(zoneLabel(z, "ar")).toMatch(/[\u0600-\u06FF]/);
+    expect(latin("ar")).toEqual([]);
+  });
+  it("so too where the browser's zone names carry the Latin city (Chromium's smaller table: \"توقيت Eirunepe\")", () => {
+    const Real = Intl.DateTimeFormat;
+    const Half = function (this: unknown, l: string, o: Intl.DateTimeFormatOptions) {
+      const f = new Real(l, o);
+      return o?.timeZoneName === "longGeneric" && l === "ar" ? { formatToParts: () => [{ type: "timeZoneName", value: `توقيت ${String(o.timeZone).split("/").pop()}` }] } : f;
+    } as unknown as typeof Intl.DateTimeFormat;
+    Intl.DateTimeFormat = Half;
+    try { expect(latin("ar")).toEqual([]); } finally { Intl.DateTimeFormat = Real; }
   });
 });
