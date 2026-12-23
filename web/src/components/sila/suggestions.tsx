@@ -5,7 +5,7 @@ import { Lightbulb, X } from "lucide-react";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, Btn, iconTap } from "../ui";
+import { btn, cx, field, Btn, iconTap, tap } from "../ui";
 import { L_SUGGESTIONS_UI } from "@/lib/sila/library-ui";
 import { useSay } from "@/components/sila/bits";
 import { TEXT_MAX } from "@/lib/sila/types";
@@ -38,12 +38,12 @@ export function Suggestions() {
         <div role="dialog" aria-labelledby="suggest-title" className="rise absolute end-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface-solid p-4 shadow-2xl">
           <div className="flex items-start justify-between gap-3">
             <h2 id="suggest-title" className="flex items-center gap-2 text-[14.5px] font-semibold text-fg"><span className="grid size-7 place-items-center rounded-full bg-accent-soft"><Lightbulb className="size-4 text-accent-text" /></span>{say(L_SUGGESTIONS_UI.suggestions)}</h2>
-            <button onClick={close} className="-me-1 -mt-1 rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(L_SUGGESTIONS_UI.close)}><X className="size-4" /></button>
+            <button onClick={close} className={cx(iconTap, "-me-1 -mt-1 grid place-items-center rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg")} aria-label={say(L_SUGGESTIONS_UI.close)}><X className="size-4" /></button>
           </div>
           {state === "sent" ? (
             <div className="mt-2 text-[13px]">
               <p className="text-fg">{say(L_SUGGESTIONS_UI.sentToSilaSTeam)}</p>
-              <button onClick={() => setState("")} className="mt-2 font-medium text-accent-text">{say(L_SUGGESTIONS_UI.writeAnother)}</button>
+              <button onClick={() => setState("")} className={cx(tap, "mt-2 font-medium text-accent-text")}>{say(L_SUGGESTIONS_UI.writeAnother)}</button>
             </div>
           ) : (
             <>

@@ -169,7 +169,7 @@ function StandsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
         {c.canReview && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{say(PACK_UI.markReviewedBeforeArrival)}</button>}
         {/* (a slip: the officer who marked it takes the mark back the same day) */}
-        {c.canUndo && <button onClick={() => undoReview(me.actor, s.id)} className="font-medium text-muted hover:text-fg">{say(PACK_UI.undoNotReviewedYet)}</button>}
+        {c.canUndo && <button onClick={() => undoReview(me.actor, s.id)} className={cx(tap, "font-medium text-muted hover:text-fg")}>{say(PACK_UI.undoNotReviewedYet)}</button>}
         {said(c.preparing) && <p className="text-muted">{say(c.preparing!)}</p>}
         {c.rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{c.rows.map((x) => <div key={x.label.en} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{say(x.label)}</dt><dd className="min-w-0 text-end">{say(x.value)}</dd></div>)}</dl>}
         {c.past.length > 0 && <div>

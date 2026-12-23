@@ -11,7 +11,7 @@ import { signKindWords } from "@/lib/sila/acts-words";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
-import { Btn, btn, cx, field, Layer, Select, useFocusTrap } from "./ui";
+import { Btn, btn, cx, field, iconTap, Layer, Select, useFocusTrap } from "./ui";
 import { needOf } from "@/lib/sila/ui-words";
 import { codeConfirmedWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
 import { SIGN_UI } from "@/lib/sila/doc-ui";
@@ -190,7 +190,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               <h2 className="title text-[19px] text-fg">{say(SIGN_UI.reviewAndSign)}</h2>
               <p className="mt-0.5 text-[12.5px] text-muted">{kind}</p>
             </div>
-            <button onClick={onClose} disabled={phase !== "idle"} className="-me-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30" aria-label={t("close")}>
+            <button onClick={onClose} disabled={phase !== "idle"} className={cx(iconTap, "-me-2 grid place-items-center rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30")} aria-label={t("close")}>
               <X className="size-4" />
             </button>
           </div>

@@ -9,7 +9,7 @@ import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
-import { Btn, btn, Card, CardHeader, cx, field, More, tap, PageEmpty } from "@/components/ui";
+import { Btn, btn, Card, CardHeader, cx, field, More, reach, tap, PageEmpty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
 import { UI, needOf } from "@/lib/sila/ui-words";
@@ -61,7 +61,7 @@ function CopyBtn({ value }: { value: string }) {
   const say = useSay();
   return (
     <button onClick={() => { navigator.clipboard?.writeText(plainText(value)).catch(() => {}); setDone(true); setTimeout(() => setDone(false), 1200); }}
-      className="shrink-0 rounded-md p-1 text-faint hover:bg-surface-2 hover:text-fg" aria-label={say(UI.copy)}>
+      className={cx(reach, "shrink-0 rounded-md p-1 text-faint hover:bg-surface-2 hover:text-fg")} aria-label={say(UI.copy)}>
       {done ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}
     </button>
   );

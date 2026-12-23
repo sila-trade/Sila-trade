@@ -193,7 +193,8 @@ function Seats() {
           <div className="ms-auto flex items-center gap-1">
             <span className="hidden text-[13px] text-muted sm:inline">{UI.signedInAs[lang]} <span className="ltr text-fg">{me.user.email}</span></span>
             <LangToggle className="rounded-lg text-muted hover:bg-surface-2" />
-            <button onClick={() => void logout().then(() => router.replace("/login/"))} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg">
+            {/* (named at every width, as the demo's chooser is: at a phone's its word is hidden; the audit, FD-120, FC-18) */}
+            <button onClick={() => void logout().then(() => router.replace("/login/"))} aria-label={UI.signOut[lang]} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg pointer-coarse:min-h-11 pointer-coarse:min-w-11">
               <LogOut className="size-4 rtl:rotate-180" /><span className="hidden sm:inline">{UI.signOut[lang]}</span>
             </button>
           </div>

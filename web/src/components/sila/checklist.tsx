@@ -345,7 +345,7 @@ export function ShareAsked({ s, me, it, pick }: { s: Shipment; me: Me; it: Check
   const close = () => { setOpen(false); setTo([]); };
   return (
     <>
-      <button onClick={() => setOpen(true)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}><Share2 className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.share)}</span></button>
+      <button onClick={() => setOpen(true)} aria-label={say(CHECKLIST_UI.share)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}><Share2 className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.share)}</span></button>
       <Modal open={open} onClose={close} title={say(shareTitle(it.label))}
         footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!to.length, pick ? CHECKLIST_UI.alsoShareItWith : CHECKLIST_UI.shareItWith]])} onClick={async () => { if (await shareAsk(me.actor, s.id, it.key, to)) { close(); } }} className={btn.primary}>{say(CHECKLIST_UI.shareIt)}</Btn></>}>
         {boxes}

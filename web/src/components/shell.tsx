@@ -40,7 +40,7 @@ import { FinishRegistering } from "./sila/finish-registering";
 import { atCustoms, papersMissing, registersPapers, reviewQueue, staffCan } from "@/lib/sila/policy";
 import { verifyingBanner } from "@/lib/sila/papers-page";
 import { seatWords } from "@/lib/sila/org-words";
-import { cx, iconTap, tap, useFocusTrap } from "./ui";
+import { cx, iconTap, reach, tap, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
 import { papersTurnedWords } from "@/lib/sila/org-words";
 import { SHELL_UI, unreadWords, viewingAsWords } from "@/lib/sila/shell-ui";
@@ -187,7 +187,7 @@ function Notifications({ me }: { me: Me }) {
             <span className="block text-[13px] font-medium text-fg">{L(fresh.title)}</span>
             <span className="block truncate text-xs text-muted">{L(fresh.body)}</span>
           </Link>
-          <button onClick={() => setFresh(null)} className="shrink-0 rounded p-0.5 text-faint hover:text-fg" aria-label={UI.close[lang]}><X className="size-4" /></button>
+          <button onClick={() => setFresh(null)} className={cx(reach, "shrink-0 rounded p-0.5 text-faint hover:text-fg")} aria-label={UI.close[lang]}><X className="size-4" /></button>
         </div>, document.body,
       )}
       <button onClick={() => { setOpen(!open); if (!open && unread) { const shown = list.slice(0, 30).map((n) => n.id); setTimeout(() => markRead(me.ws, me.org.id, me.person.id, shown), 1500); } }} className={cx(iconTap, "relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg")} aria-label={SHELL_UI.notifications[lang]}>
@@ -273,7 +273,7 @@ function Account({ me }: { me: Me }) {
   }, []);
   const team = teamOf(me.st, me.person);
   const initials = initialsOf(L(me.person.name));
-  const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2";
+  const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2 pointer-coarse:min-h-11";
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen(!open)} className={cx(iconTap, "flex items-center gap-2.5 rounded-lg py-1 ps-1 pe-1 hover:bg-surface-2 sm:pe-2")} aria-label={say(SHELL_UI.account)} aria-expanded={open}>

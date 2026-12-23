@@ -116,7 +116,7 @@ function Inner() {
     router.push(inv && kind === "trading" ? "/trade/partners/" : HOME[ws]);
   };
   const choice = (k: Kind, Icon: LucideIcon, title: string, desc: string) => (
-    <button onClick={() => setKind(k)} className={cx("flex items-start gap-3 rounded-xl border px-4 py-4 text-start transition", kind === k ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong")}>
+    <button onClick={() => setKind(k)} className={cx("flex items-start gap-3 rounded-xl border px-4 py-4 text-start transition pointer-coarse:min-h-11", kind === k ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong")}>
       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-sea-600"><Icon className="size-[18px]" strokeWidth={1.75} /></span>
       <span><span className="block text-[14.5px] font-semibold text-fg">{title}</span><span className="mt-0.5 block text-[12.5px] text-muted">{desc}</span></span>
     </button>

@@ -18,7 +18,7 @@ import { useSession } from "@/lib/auth";
 import { useMe } from "@/lib/sila/me";
 import { dateFormat, homeAt, kwDay, relDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
-import { Badge, cx, Flag } from "../ui";
+import { Badge, cx, Flag, tap } from "../ui";
 import { HOME } from "@/lib/sila/home";
 import { roleOn } from "@/lib/sila/parties-card";
 import { journeySteps } from "@/lib/sila/journey";
@@ -217,7 +217,7 @@ function PartyName({ o, self, onParty }: { o?: Org; self?: string; onParty?: (id
   const { L, lang } = useT();
   const name = partyName(o, self, L, lang);
   return o && onParty && o.id !== self
-    ? <button type="button" onClick={() => onParty(o.id)} className="text-start underline decoration-sea-300 underline-offset-2 hover:text-sea-600">{name}</button>
+    ? <button type="button" onClick={() => onParty(o.id)} className={cx(tap, "text-start underline decoration-sea-300 underline-offset-2 hover:text-sea-600")}>{name}</button>
     : <>{name}</>;
 }
 

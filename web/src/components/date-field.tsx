@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { cx, field as fieldClass } from "@/components/ui";
+import { cx, field as fieldClass, iconTap } from "@/components/ui";
 import { dayFromTyped, dayHeld, dayWritten } from "@/lib/sila/day-typed";
 import { HOME } from "@/lib/sila/home";
 import { UI } from "@/lib/sila/ui-words";
@@ -124,9 +124,9 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
       {open && createPortal(
         <div ref={pop} role="dialog" aria-label={UI.pickADay[L]} dir={L === "ar" ? "rtl" : "ltr"} onKeyDown={keys} style={{ position: "fixed", ...at }} className="z-[60] w-[17.5rem] rounded-xl border border-line bg-surface-solid p-3 text-fg shadow-lg">
           <div className="mb-2 flex items-center justify-between">
-            <button type="button" onClick={() => setMonth(addMonths(month, -1))} aria-label={UI.previousMonth[L]} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2"><ChevronLeft className="size-4 rtl:rotate-180" /></button>
+            <button type="button" onClick={() => setMonth(addMonths(month, -1))} aria-label={UI.previousMonth[L]} className={cx(iconTap, "grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2")}><ChevronLeft className="size-4 rtl:rotate-180" /></button>
             <div className="text-[13px] font-semibold" aria-live="polite">{title}</div>
-            <button type="button" onClick={() => setMonth(addMonths(month, 1))} aria-label={UI.nextMonth[L]} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2"><ChevronRight className="size-4 rtl:rotate-180" /></button>
+            <button type="button" onClick={() => setMonth(addMonths(month, 1))} aria-label={UI.nextMonth[L]} className={cx(iconTap, "grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2")}><ChevronRight className="size-4 rtl:rotate-180" /></button>
           </div>
           <div ref={grid} role="grid" aria-label={title}>
             <div role="row" className="grid grid-cols-7 text-center text-[11px] text-faint">{weeks[0].map((d) => <div role="columnheader" key={d} className="py-1">{weekday(d)}</div>)}</div>

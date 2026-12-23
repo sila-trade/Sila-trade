@@ -102,7 +102,7 @@ export function PasswordField({ id, name, auto, value, onChange }: { id: string;
       <input maxLength={TEXT_MAX.secret} id={id} name={name ?? id} type={show ? "text" : "password"} autoComplete={auto} required className={cx(field, "pe-11")}
         {...(onChange ? { value: value ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value) } : {})} />
       <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? say(A_AUTH_UI.hidePassword) : say(A_AUTH_UI.showPassword)}
-        className="absolute inset-y-0 end-0 flex items-center px-3.5 text-faint hover:text-fg">{show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
+        className="absolute inset-y-0 end-0 flex items-center px-3.5 text-faint hover:text-fg pointer-coarse:min-w-11">{show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
     </div>
   );
 }
@@ -224,7 +224,7 @@ export function AuthPage({ title, sub, children }: { title: string; sub?: string
     <main className="min-h-screen bg-ice text-fg">
       <header className="border-b border-line bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex h-[60px] max-w-[1200px] items-center gap-3 px-4 sm:px-8">
-          <Link href="/" aria-label="Sila"><Logo lang={lang} size="sm" /></Link>
+          <Link href="/" aria-label="Sila" className={tap}><Logo lang={lang} size="sm" /></Link>
           <LangToggle wrap="ms-auto" className="rounded-lg text-muted hover:bg-surface-2" />
         </div>
       </header>

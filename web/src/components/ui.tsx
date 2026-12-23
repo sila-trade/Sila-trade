@@ -64,7 +64,7 @@ export function More({ show, hide, children, className }: { show: React.ReactNod
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
-      className={cx("relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50", checked ? "bg-accent" : "bg-line-strong")}>
+      className={cx(reach, "inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50", checked ? "bg-accent" : "bg-line-strong")}>
       <span className={cx("inline-block size-4 rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[18px] rtl:-translate-x-[18px]" : "translate-x-0.5 rtl:-translate-x-0.5")} />
     </button>
   );
@@ -162,6 +162,11 @@ export const tap = "inline-flex min-h-6 items-center pointer-coarse:min-h-11";
 /** A control that is only an icon (close, menu, notifications, back): at least 44 px each way on a touch screen, as a
  * button (audit 4 PS-11: the header's were 34 to 40 px). */
 export const iconTap = "pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+/** A small control whose box keeps its size in a dense line (a chip's ×, a pager's arrow, a copy button beside its
+ * value, a switch): its reach, not its box, is 44 px each way on a touch screen, centred on it, as the "?" of a term's
+ * help has (explain.tsx; audit r2 FC-104: 22 to 36 px boxes on the declaration sheet, the pager, the sharing switch).
+ * Not for a positioned control (absolute or fixed), which is sized by its place. */
+export const reach = "relative pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']";
 
 /** Larger buttons for the public site's heroes and calls to action (44px+ tap targets on phones). */
 const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:min-h-12";
@@ -170,7 +175,8 @@ export const btnLg = {
   secondary: cx(baseLg, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),
 };
 
-export const field = "block w-full rounded-lg border border-line-strong bg-surface-solid px-3 py-2 text-[13.5px] max-sm:text-[16px] text-fg outline-none transition placeholder:text-faint focus:border-accent focus:ring-4 focus:ring-accent/15";
+// (44 px tall on a touch screen, as every button: audit r2 FD-122, every text field was 42)
+export const field = "pointer-coarse:min-h-11 block w-full rounded-lg border border-line-strong bg-surface-solid px-3 py-2 text-[13.5px] max-sm:text-[16px] text-fg outline-none transition placeholder:text-faint focus:border-accent focus:ring-4 focus:ring-accent/15";
 export const label = "mb-1.5 block text-[12px] font-medium text-muted";
 
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
@@ -206,7 +212,7 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
       <div ref={row} role="tablist" aria-label={label} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
         {items.map((it) => (
           <button key={it.value} role="tab" aria-selected={value === it.value} onClick={() => onChange(it.value)}
-            className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] font-medium transition",
+            className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] font-medium transition pointer-coarse:min-h-11",
               value === it.value ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
             {it.label}
             {it.count !== undefined && !quiet(it) && <span className="min-w-5 rounded-full bg-surface-2 px-1.5 text-center text-[12px] font-semibold tabular-nums text-muted">{it.count}</span>}
@@ -280,7 +286,7 @@ export function TabBar<T extends string>({ label, value, onChange, items, barRef
       <div ref={row} role="tablist" aria-label={label} className="scroll-row -mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto">
         {items.map((t) => (
           <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
-            className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition",
+            className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition pointer-coarse:min-h-11",
               value === t.value ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
             {t.label}
             {t.count !== undefined && !quiet(t) && <span className={cx("min-w-5 rounded-full px-1.5 text-center text-[12px] font-semibold tabular-nums",
@@ -345,7 +351,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-surface-solid text-fg shadow-2xl outline-none sm:rounded-xl", wide === "page" ? "sm:max-w-4xl lg:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 id={id} className="text-[15px] font-semibold">{title}</h2>
-          <button onClick={onClose} className="-me-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={UI.close[lang]}><X className="size-4" /></button>
+          <button onClick={onClose} className={cx(iconTap, "-me-2 grid place-items-center rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg")} aria-label={UI.close[lang]}><X className="size-4" /></button>
         </div>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>}

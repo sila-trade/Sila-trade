@@ -52,7 +52,7 @@ export function LoginForm() {
           <div className="relative">
             <input maxLength={TEXT_MAX.secret} id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" required className={cx(field, "pe-11")} />
             <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? t("hidePassword") : t("showPassword")}
-              className="absolute inset-y-0 end-0 flex items-center px-3.5 text-faint hover:text-fg">
+              className="absolute inset-y-0 end-0 flex items-center px-3.5 text-faint hover:text-fg pointer-coarse:min-w-11">
               {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
           </div>
