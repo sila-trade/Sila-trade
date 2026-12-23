@@ -104,8 +104,12 @@ export const LPG_CYLINDERS = ["731100300000", "848180300000"];
  */
 export const IMPORT_LAW_EXCLUDED = ["0701", "0702", "0703", "0704", "0705", "0706", "0707", "0708", "0709", "0805", "080610", "0807", "0808", "0809", "0810",
   "0102", "0104", "0105", "010613"];
-/** Air conditioners (8415): those working with R22 are barred (Customs Circular 16/2026), which the code can't tell. */
-export const AIR_CONDITIONERS = ["8415"];
+/**
+ * Air conditioners (8415): those working with R22 are barred (Customs Circular 16/2026, relaying MOCI Ministerial
+ * Decision 19/2026, Art. 1), which the code can't tell. Their parts (8415.90) are not: Art. 2 lets spare parts for R22
+ * air conditioners be imported for ten years from the decision (22 February 2026; read from customs' scan, round 2 FA-123).
+ */
+export const AIR_CONDITIONERS = ["841510", "841520", "84158"];
 /** Cosmetics and toiletries (33.03 to 33.07): MOCI Decisions 165 and 168/2022 bar those containing listed carcinogens. */
 export const COSMETICS = ["3303", "3304", "3305", "3307"];
 /** Methanol (2905.11): only with the Ministry of Interior's and the Kuwait Fire Force's approval (Instruction 14/2023). */
