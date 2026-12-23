@@ -1621,5 +1621,180 @@
     "hazard_ar": "بكتيريا الليستيريا",
     "file": "",
     "notes": "Customs' Circular 63/2018 relays the administrative decision sent with MOCI's letter of April 2018 (its number isn't legible in the scan): a temporary ban on every kind of melon (الشمام) of Australian origin until further notice. Read from the circular's own text on 23 December 2026 (customs' PDF 6515203500_pdfFile.pdf, OCR, its Art. 1 checked against the page). No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts it. Code: melons other than watermelons, 0807.19 (muskmelon and the other melons); watermelons (0807.11, البطيخ) aren't named (round 2 C766)."
+  },
+  {
+    "id": "T3-EU-GREENYARD",
+    "topic": "food import ban",
+    "issuer": "KGAC",
+    "instrument": "Circular",
+    "number": "139",
+    "date_issued": "2018-08-08",
+    "applied_by": "pafn",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "conditions": "Banned for goods made by Greenyard Frozen: other makers' are not covered",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5572082600_pdfFile.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-23",
+    "scope": {
+      "countries": [
+        "AT",
+        "BE",
+        "BG",
+        "CY",
+        "CZ",
+        "DE",
+        "DK",
+        "EE",
+        "ES",
+        "FI",
+        "FR",
+        "GB",
+        "GR",
+        "HR",
+        "HU",
+        "IE",
+        "IT",
+        "LT",
+        "LU",
+        "LV",
+        "MT",
+        "NL",
+        "PL",
+        "PT",
+        "RO",
+        "SE",
+        "SI",
+        "SK"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "0710",
+        "0811",
+        "2001",
+        "2002",
+        "2003",
+        "2004",
+        "2005",
+        "2006",
+        "2007",
+        "2008"
+      ],
+      "goods": "frozen and processed vegetables and fruit of all kinds, and their products, made by Greenyard Frozen",
+      "goods_ar": "جميع أصناف ومنتجات الخضروات والفواكه المجمدة والمصنعة من إنتاج شركة Greenyard Frozen"
+    },
+    "text_ar": "حظر استيراد جميع أصناف ومنتجات الخضروات والفواكه المجمدة والمصنعة ذات المنشأ الأوروبي من انتاج شركة Greenyard Frozen بسبب تلوثها ببكتيريا الليستريا Listeria Monocytogenes وذلك حتى إشعار آخر",
+    "summary_en": "Circular 139/2018 of the General Administration of Customs (تعاميم 139 of 8/8/2018): a ban, until further notice, on all frozen and processed vegetables and fruit and their products of European origin made by Greenyard Frozen, for contamination with Listeria monocytogenes.",
+    "hazard": "Listeria monocytogenes",
+    "hazard_ar": "بكتيريا الليستريا Listeria Monocytogenes",
+    "file": "",
+    "notes": "Customs' Circular 139/2018 (its header: تعليمات جمركية) relays MOCI's administrative decision sent with its letter of August 2018 (the decision's number isn't legible in the scan): a ban on every kind of frozen and processed vegetable and fruit of European origin made by Greenyard Frozen, for Listeria monocytogenes, until further notice. Read from the circular's own text on 23 December 2026 (customs' PDF 5572082600_pdfFile.pdf, OCR, its Art. 1 checked against the page). No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts it; PAFN's answer sheet (Appendix A) lists it among the product bans with no lift. The owner's rule: in force until a lift is found. Countries: \"European origin\" (ذات المنشأ الأوروبي) read as the 28 member states of the European Union in August 2018, where Greenyard Frozen's plants were. Codes: frozen vegetables (0710) and frozen fruit (0811), and the vegetables and fruit prepared or preserved of headings 2001 to 2008. The ban is on one maker's goods: recorded as a condition naming Greenyard Frozen, never a ban on the whole line.",
+    "conditions_ar": "الحظر على منتجات شركة Greenyard Frozen: ولا يشمل منتجات غيرها من الشركات"
+  },
+  {
+    "id": "T3-FR-LIOT",
+    "topic": "food import ban",
+    "issuer": "KGAC",
+    "instrument": "Circular",
+    "number": "135",
+    "date_issued": "2018-08-08",
+    "applied_by": "pafn",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "conditions": "Banned for liquid pasteurised egg yolk from LIOT S.A.S. (Pleumartin, France): other makers' egg yolk is not covered",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/8069843100_pdfFile.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-23",
+    "scope": {
+      "countries": [
+        "FR"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "040819"
+      ],
+      "goods": "liquid pasteurised chicken egg yolk from LIOT S.A.S.",
+      "goods_ar": "صفار بيض الدجاج السائل المبستر الوارد من منشأ LIOT"
+    },
+    "text_ar": "حظر استيراد منتج \"صفار بيض الدجاج\" السائل المبستر بلد المنشأ جمهورية فرنسا الوارد من منشأ (LIOT S.A.S) وعنوانها (AVENUE VICTOR HUGO B.P 40008-86450 PLEUMARTIN) في جمهورية فرنسا بسبب تلوث المنتج بالمبيد الحشري (FIPRONIL)",
+    "summary_en": "Circular 135/2018 of the General Administration of Customs (تعاميم 135 of 8/8/2018): a ban on liquid pasteurised chicken egg yolk of French origin from the establishment LIOT S.A.S. (Avenue Victor Hugo, 86450 Pleumartin), for contamination with the insecticide fipronil.",
+    "hazard": "fipronil (insecticide)",
+    "hazard_ar": "المبيد الحشري FIPRONIL",
+    "file": "",
+    "notes": "Customs' Circular 135/2018 (its header: تعليمات جمركية) relays MOCI's administrative decision sent with its letter of August 2018 (the decision's number isn't legible in the scan): a ban on liquid pasteurised chicken egg yolk from LIOT S.A.S. of Pleumartin, France, for fipronil; the text sets no end date. Read from the circular's own text on 23 December 2026 (customs' PDF 8069843100_pdfFile.pdf, OCR, its Art. 1 checked against the page; the scan prints the name LIOT S.S.S). Its companion, Circular 134/2018 on PEP-SAS's pasteurised omelette egg, was lifted by Circular 32 of 20/2/2019; LIOT's was not. No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts it; PAFN's answer sheet (Appendix A) lists it among the product bans with no lift. The owner's rule: in force until a lift is found. Code: egg yolks other than dried, 0408.19 (fresh, cooked, or frozen and otherwise preserved). The ban is on one establishment's yolk: recorded as a condition naming LIOT, never a ban on the whole line.",
+    "conditions_ar": "الحظر على صفار بيض الدجاج السائل المبستر الوارد من منشأ LIOT في بلدة Pleumartin بفرنسا: ولا يشمل صفار البيض من غيره"
+  },
+  {
+    "id": "T3-SY-ALBURJ",
+    "topic": "food import ban",
+    "issuer": "KGAC",
+    "instrument": "Circular",
+    "number": "124",
+    "date_issued": "2018-07-15",
+    "applied_by": "pafn",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "conditions": "Banned for Al-Burj (البرج) brand tahini and halawa made in Syria, the products the decision lists (Al-Burj tahini, barcodes 6217000020417 and 6217000020646; Al-Burj halawa pistachio extra, 6217000020677 and 6217000020219; Al-Burj plain halawa, 6217000020172): other brands' are not covered",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7734268100_pdfFile.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-23",
+    "scope": {
+      "countries": [
+        "SY"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "130219300000",
+        "170490610000",
+        "170490620000"
+      ],
+      "goods": "Al-Burj brand tahini and halawa",
+      "goods_ar": "منتجات طحينة وحلاوة للعلامة التجارية \"البرج\""
+    },
+    "text_ar": "يحظر استيراد منتجات طحينة وحلاوة للعلامة التجارية \"البرج\" من إنتاج الجمهورية العربية السورية التالية: طحينة البرج، حلاوة البرج فستق أكسترا، حلاوة البرج سادة",
+    "summary_en": "Circular 124/2018 of the General Administration of Customs (تعاميم 124 of 15/7/2018): a ban on Al-Burj brand tahini and halawa made in Syria, the three products its decision lists by barcode.",
+    "hazard": "cause not stated in the decision",
+    "hazard_ar": "سبب غير مذكور في القرار",
+    "file": "",
+    "notes": "Customs' Circular 124/2018 (its header: تعليمات جمركية) relays MOCI's administrative decision of 17 May 2018 (its number reads 404/2018 in the scan, not certain), made on PAFN's letter 1946 of 14 May 2018 on the recommendations of meeting 4/2018 of the Supreme Committee for Food Safety: a ban on Al-Burj brand tahini and halawa made in Syria, listing Al-Burj tahini (produced 2018/01, expiring 2019/06; barcodes 6217000020417, 400 g, and 6217000020646, 800 g), Al-Burj halawa pistachio extra (produced 2018/01, expiring 2019/06; 6217000020677, 800 g, and 6217000020219, 400 g) and Al-Burj plain halawa (produced 2018/02, expiring 2019/07; 6217000020172, 800 g). The decision states no hazard. Read from the circular's own text and MOCI's decision attached to it on 23 December 2026 (customs' PDF 7734268100_pdfFile.pdf, OCR, the decision's Art. 1 checked against the page). No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts it; PAFN's answer sheet (Appendix A) lists it among the product bans with no lift. The owner's rule: in force until a lift is found. Codes: tahini, which Kuwait's tariff puts at 1302.19.30, and tahini halawa plain (1704.90.61) and with nuts (1704.90.62). The ban is on one brand's products: recorded as a condition naming Al-Burj and the barcodes, never a ban on the whole line.",
+    "conditions_ar": "الحظر على منتجات طحينة وحلاوة العلامة التجارية \"البرج\" من إنتاج سوريا الواردة في القرار (طحينة البرج، باركود 6217000020417 و6217000020646؛ حلاوة البرج فستق أكسترا، 6217000020677 و6217000020219؛ حلاوة البرج سادة، 6217000020172): ولا يشمل غيرها من العلامات"
+  },
+  {
+    "id": "T3-GB-WAITROSE",
+    "topic": "food import ban",
+    "issuer": "KGAC",
+    "instrument": "Circular",
+    "number": "60",
+    "date_issued": "2019-04-28",
+    "applied_by": "pafn",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "conditions": "Banned for Waitrose dark chocolate chunks, 100 g: other makers' chocolate is not covered",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5653499900_pdfFile.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-23",
+    "scope": {
+      "countries": [
+        "GB"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "180632",
+        "180690"
+      ],
+      "goods": "Waitrose dark chocolate chunks, 100 g",
+      "goods_ar": "منتج Dark chocolate chunks العلامة التجارية Waitrose وزن 100 غرام"
+    },
+    "text_ar": "يحظر استيراد منتج Dark chocolate chunks العلامة التجارية (Waitros) وزن المنتج 100g بلد المنشأ المملكة المتحدة",
+    "summary_en": "Circular 60/2019 of the General Administration of Customs (تعاميم 60 of 28/4/2019): a ban on Waitrose dark chocolate chunks, 100 g, originating in the United Kingdom.",
+    "hazard": "cause not stated in the decision",
+    "hazard_ar": "سبب غير مذكور في القرار",
+    "file": "",
+    "notes": "Customs' Circular 60/2019 (its header: تعليمات جمركية) relays one of MOCI's administrative decisions 314 to 319 of 9 April 2019 (MOCI's letter 10996 of 19 April 2019; which of them isn't legible in the scan), made on PAFN's letter 860 of 7 April 2019 on the recommendations of meeting 4/2019 of the Supreme Committee for Food Safety: a ban on Waitrose dark chocolate chunks, 100 g, of United Kingdom origin. The decision names no lot or date and states no hazard. The text spells the brand Waitros. Read from the circular's own text and MOCI's decision attached to it on 23 December 2026 (customs' PDF 5653499900_pdfFile.pdf, OCR, the decision's Art. 1 checked against the page). No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts it; PAFN's answer sheet (Appendix A) lists it among the product bans with no lift. The owner's rule: in force until a lift is found. Codes: chocolate in blocks, slabs or bars, not filled (1806.32), and other chocolate preparations (1806.90), where chocolate chunks are classed. The ban is on one product of one brand: recorded as a condition naming Waitrose, never a ban on the whole line.",
+    "conditions_ar": "الحظر على منتج Dark chocolate chunks من العلامة التجارية Waitrose بوزن 100 غرام: ولا يشمل غيره من الشوكولاتة"
   }
 ]
