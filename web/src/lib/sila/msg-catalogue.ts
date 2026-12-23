@@ -692,6 +692,8 @@ export const MESSAGES = {
   "notice.remindDue.6": { en: "{to} still holds them unpaid. If you give no instruction by {by}, it may return them to you.", ar: "لا تزال لدى {to} دون سداد. وإن لم تصل إليه تعليماتكم بحلول {by} فله إعادتها إليكم.", p: { to: "org", by: "date" } },
   "notice.remindDue.7": { en: "No instruction on the unpaid documents · {file}", ar: "لا تعليمات على المستندات غير المسددة · {file}", p: { file: "code" } },
   "notice.remindDue.8": { en: "{exporter} has given no instruction in the 60 days since you advised it of non-payment. You may now return the documents to it.", ar: "لم يعطِ المورد {exporter} أي تعليمات خلال 60 يوماً من إشعاركم إياه بعدم الدفع. ويجوز لكم الآن إعادة المستندات إليه.", p: { exporter: "org" } },
+  "notice.reviewUndone.1": { en: "Customs took back its review mark · {file}", ar: "سحبت الجمارك علامة المراجعة · {file}", p: { file: "code" } },
+  "notice.reviewUndone.2": { en: "The file is back on customs' desk to review before arrival.", ar: "عاد الملف إلى مكتب الجمارك لمراجعته قبل الوصول." },
   "notice.markReviewed.1": { en: "Reviewed by customs before arrival · {file}", ar: "راجعته الجمارك قبل الوصول · {file}", p: { file: "code" } },
   "notice.askQuestion.1": { en: "{who} asks · {file}", ar: "{who} تسأل · {file}", p: { who: "org", file: "code" } },
   "notice.askDocuments.1": { en: "{full} asks for {part2}", ar: "{full} تطلب {part2}", p: { full: "org", part2: "msg" } },

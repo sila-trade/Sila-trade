@@ -7984,6 +7984,8 @@ export function undoReview(st: State, a: Actor, shipId: string) {
   need(canUndoReview(s, a), "not_yours", catalogued("refuse.notYours.26"));
   delete s.customs.reviewed;
   addEvent(s, now(), renderBi(msg("history.undoReview")), { ...catalogued("actions.t49"), org: a.org }, "gov");
+  // (those told it was reviewed are told it no longer is, on the desk alone as the mark was: round 2 FD-112)
+  tellDeclarant(st, s, a.org, msg("notice.reviewUndone.1", { file: { code: s.id } }), msg("notice.reviewUndone.2"));
   audit(st, a, "customs", renderBi(msg("audit.undoReview.1", { id: { code: `${s.id}` } })), s.post);
 }
 

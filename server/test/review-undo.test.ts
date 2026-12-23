@@ -31,6 +31,16 @@ describe("taking back a review mark", () => {
     expect(file().events.slice(-2).map((e) => e.action.en)).toEqual(["Reviewed by customs before arrival", "Customs took back its review mark"]);
   });
 
+  // (those told it was reviewed are told it no longer is: round 2 FD-112)
+  it("the importer and the broker told it was reviewed are told the mark was taken back", () => {
+    COMMANDS.markReviewed(st, officer, FILE);
+    const told = (title: RegExp) => [...new Set(st.notices.filter((n) => title.test(n.title.en) && n.title.en.includes(FILE)).map((n) => n.org))].sort();
+    const reviewed = told(/^Reviewed by customs/);
+    expect(reviewed).toEqual([file().importer, file().broker].filter(Boolean).sort());
+    COMMANDS.undoReview(st, officer, FILE);
+    expect(told(/^Customs took back its review mark/)).toEqual(reviewed);
+  });
+
   it("not the next day in Kuwait", () => {
     COMMANDS.markReviewed(st, officer, FILE);
     clock += 24 * 3600_000;
