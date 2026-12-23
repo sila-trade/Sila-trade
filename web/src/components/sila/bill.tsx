@@ -7,7 +7,7 @@ import { COUNTRY, DOC, POSTS, sellerCarries } from "@/lib/sila/catalog";
 import { blDraft, containerSlip, creditBank } from "@/lib/sila/engine";
 import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label, Select } from "../ui";
+import { btn, cx, field, label, Select, Scroll } from "../ui";
 import { useSay } from "./bits";
 import { billVersionWords, eblClauseWords, freightByTermsWords, originalsWords, packagesWords, shipperOrderPath, shipperOrderWords } from "@/lib/sila/bl-words";
 import { PortPicker } from "./place-picker";
@@ -68,7 +68,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
         <div className="text-[10.5px] font-medium text-muted">{say(BILL_UI.containersAndSeals)}</div>
         <div className="ltr mt-0.5 text-start font-mono text-[12px]">{f.containers.length ? f.containers.map((c) => `${c.no} / ${c.seal}`).join(" · ") : <span className="font-sans text-[12px] text-muted">{f.shared ? say(BILL_UI.partOfASharedContainer) : say(BILL_UI.notStatedYet)}</span>}</div>
       </div>
-      <div className="overflow-x-auto">
+      <Scroll label={say(BILL_UI.goods)} className="overflow-x-auto">
         <table className="w-full min-w-[420px] text-[12px]">
           <thead className="border-b border-line-strong text-[10.5px] text-muted"><tr><th className="px-3 py-1.5 text-start font-medium">{say(BILL_UI.marks)}</th><th className="px-3 py-1.5 text-start font-medium">{say(BILL_UI.packagesAndGoods)}</th><th className="px-3 py-1.5 text-end font-medium">{say(BILL_UI.grossKg)}</th><th className="px-3 py-1.5 text-end font-medium">m³</th></tr></thead>
           <tbody className="divide-y divide-line">
@@ -84,7 +84,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
           </tbody>
           <tfoot className="border-t border-line-strong font-semibold"><tr><td className="px-3 py-1.5" /><td className="px-3 py-1.5">{say(packagesWords(pkgs, f.goods.map((g) => g.kind ?? "")))}</td><td className="px-3 py-1.5 text-end tabular-nums">{n(gross)}</td><td /></tr></tfoot>
         </table>
-      </div>
+      </Scroll>
       <div className="grid grid-cols-2 divide-x divide-line-strong border-t border-line-strong rtl:divide-x-reverse">
         {box(say(BILL_UI.freight), f.freight === "prepaid" ? say(BILL_UI.prepaid) : say(BILL_UI.collect))}
         {box(say(BILL_UI.originals), k === "ebl" ? say(BILL_UI.oneElectronicOriginalHeldIn) : k === "swb" ? say(BILL_UI.noneNonNegotiable) : f.originals ? say(originalsWords(f.originals)) : "—")}

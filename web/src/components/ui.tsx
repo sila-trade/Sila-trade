@@ -197,6 +197,17 @@ export function Pair({ label, children, className, labelClass, valueClass }: { l
   );
 }
 
+/**
+ * A box that scrolls on its own (a wide table, a document beside its details): a keyboard reaches it (it takes focus, so
+ * the arrow keys scroll it) and a screen reader names it, by the words of what it holds (`label`) or by its heading's id
+ * (`labelledBy`) (WCAG 2.2 SC 2.1.1; axe scrollable-region-focusable: audit r2 FC-106, the filing package's tables and the
+ * document viewer's panels). A box that scrolls and holds no control of its own is this one
+ * (server/test/scroll-regions.test.ts).
+ */
+export function Scroll({ label, labelledBy, className, children, ref, ...rest }: { label?: string; labelledBy?: string; className?: string; children: React.ReactNode; ref?: React.Ref<HTMLDivElement> } & Omit<React.HTMLAttributes<HTMLDivElement>, "role" | "tabIndex">) {
+  return <div {...rest} ref={ref} tabIndex={0} role="region" aria-label={label} aria-labelledby={labelledBy} className={cx("outline-none focus-visible:ring-2 focus-visible:ring-accent/40", className)}>{children}</div>;
+}
+
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
   return <th className={cx("px-4 py-2.5 text-start text-[12.5px] font-medium text-muted", className)}>{children}</th>;
 }
@@ -375,7 +386,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
           <h2 id={id} className="text-[15px] font-semibold">{title}</h2>
           <button onClick={onClose} className={cx(iconTap, "-me-2 grid place-items-center rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg")} aria-label={UI.close[lang]}><X className="size-4" /></button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <Scroll labelledBy={id} className="overflow-y-auto px-6 py-5">{children}</Scroll>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>}
       </div>
     </div>

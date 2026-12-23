@@ -13,7 +13,7 @@ import { fileHref as hrefOf, GENERAL } from "@/lib/sila/actions";
 import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, Card, cx, Empty, Modal, Btn, iconTap, reach } from "../ui";
+import { btn, Card, cx, Empty, Modal, Btn, iconTap, reach, Scroll } from "../ui";
 import { useNow, useSay } from "./bits";
 import { messageToWords, noMessagesWords, peopleAtWords } from "@/lib/sila/talk-words";
 
@@ -219,7 +219,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
       )}
       {/* no conversation yet: the box alone, its placeholder naming whom it writes to, and the thread as tall as what is
           in it (an empty panel 420 px high on every link and file page, audit FC-08, simulation SIM-S2-001) */}
-      {(msgs.length > 0 || shut) && <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5">
+      {(msgs.length > 0 || shut) && <Scroll ref={list} label={o ? L(o.short) : undefined} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5">
         {msgs.length === 0 && <p className="py-3 text-center text-[13px] text-muted">{say(noMessagesWords(me.st, to?.id ?? "", other))}</p>}
         {groups.map((g) => {
           const person = me.st.people[g.by];
@@ -252,7 +252,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
             </div>
           );
         })}
-      </div>}
+      </Scroll>}
 
       {to?.left && o ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{L(leftWords(me.st, to.id, other).note)}</p>
         : ended ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{say(MESSAGES_UI.thisConversationIsKeptYou)}</p>

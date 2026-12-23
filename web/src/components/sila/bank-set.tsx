@@ -18,7 +18,7 @@ import { download } from "@/lib/live/api";
 import type { BankSet, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Logo } from "../logo";
-import { btn, Card, CardHeader, cx, field, label, Btn, PageEmpty, Pair } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Btn, PageEmpty, Pair, Scroll } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useSay } from "./bits";
 import { docOfSet, pageNo, pickedOf, replacedSince, setIssuerOf, toBankLabel } from "@/lib/sila/bank-words";
@@ -288,7 +288,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
               </li>
             ))}
           </ul>
-          <div className="mt-1.5 hidden overflow-x-auto sm:block print:block">
+          <Scroll label={say(BANK_SET_UI.documentsInThisSet)} className="mt-1.5 hidden overflow-x-auto sm:block print:block">
             <table className="w-full min-w-[560px] text-[11.5px]">
               <thead className="border-b border-line text-muted"><tr>
                 <th className="py-1.5 pe-3 text-start font-medium">{say(BANK_SET_UI.page)}</th>
@@ -313,7 +313,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                 ))}
               </tbody>
             </table>
-          </div>
+          </Scroll>
           <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
             {L(setFooter(s, transport, set.id))}
           </p>

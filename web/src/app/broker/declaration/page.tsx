@@ -9,7 +9,7 @@ import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
-import { Btn, btn, Card, CardHeader, cx, field, More, reach, tap, PageEmpty } from "@/components/ui";
+import { Btn, btn, Card, CardHeader, cx, field, More, reach, tap, PageEmpty, Scroll } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
 import { UI, needOf } from "@/lib/sila/ui-words";
@@ -311,7 +311,7 @@ function Inner() {
           </ul>
         )}
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(DECLARATION_UI.waitingForTheInvoice)}</p> : (
-          <div className="hidden overflow-x-auto xl:block">
+          <Scroll label={say(DECLARATION_UI.items)} className="hidden overflow-x-auto xl:block">
             <table className="w-full text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
                 {/* each column with the box of the customs declaration it goes in */}
@@ -358,7 +358,7 @@ function Inner() {
                 {dumped && <><td /><td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{fmtFilsNum(est.antiDumpingKwd, lang)}</td></>}
               </tr></tfoot>
             </table>
-          </div>
+          </Scroll>
         )}
       </Card>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={say(approveTitle(s))}

@@ -15,7 +15,7 @@ import { asksBillAmendment, canSendEblAway, canWithdrawBlAmendment, takesDeliver
 import type { Doc,   State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { btn, Btn, cx, field, Layer, useFocusTrap, Pair } from "../ui";
+import { btn, Btn, cx, field, Layer, useFocusTrap, Pair, Scroll } from "../ui";
 import { useSay } from "./bits";
 import { SendDoc } from "./send-doc";
 import { docDetailsWords, issuedByOf, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
@@ -166,7 +166,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         </div>
       )}
       {isGoods && lines.length > 0 && (
-        <div className="mx-7 hidden overflow-x-auto border-x border-b border-line-strong @xl:block">
+        <Scroll label={L(docOn(ship, doc.type))} className="mx-7 hidden overflow-x-auto border-x border-b border-line-strong @xl:block">
           <table className={cx("w-full text-[12px]", weighed && doc.type === "INV" ? "min-w-[720px]" : "min-w-[500px]")}>
             <thead className="bg-ice-50"><tr className="text-faint">
               <th className="subhead border-b border-line-strong px-3 py-2.5 text-start font-medium">{say(PAPER_UI.description)}</th>
@@ -190,7 +190,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
             {doc.type === "INV" && <tfoot className="border-t-2 border-line-strong font-semibold"><tr><td className="px-3 py-2.5" colSpan={4}>{say(PAPER_UI.total)} · {doc.incoterm}</td><td className="px-3 py-2.5 text-end tabular-nums">{doc.currency} {n(doc.total ?? 0)}</td>{weighed && <><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("packages"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("netKg"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("grossKg"))}</td></>}</tr></tfoot>}
             {weighed && doc.type !== "INV" && <tfoot className="border-t-2 border-line-strong font-semibold"><tr><td className="px-3 py-2.5" colSpan={2}>{say(PAPER_UI.total)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("packages"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("netKg"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("grossKg"))}</td>{doc.type === "COO" && <td />}</tr></tfoot>}
           </table>
-        </div>
+        </Scroll>
       )}
 
       <div className="flex flex-wrap items-end justify-between gap-6 px-4 pb-7 pt-6 @xl:px-7">
@@ -387,7 +387,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           <button onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(PAPER_UI.close)}><X className="size-4" /></button>
         </div>
         <button onClick={onClose} className="absolute end-4 top-4 z-10 hidden rounded-lg bg-white/80 p-2 text-muted shadow hover:text-fg lg:block" aria-label={say(PAPER_UI.close)}><X className="size-4" /></button>
-        <div className="shrink-0 px-3 pb-8 pt-5 sm:px-8 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:py-10">{original && !read ? <Original sha256={doc.file!.sha256!} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}</div>
+        <Scroll label={L(docOn(s, doc.type))} className="shrink-0 px-3 pb-8 pt-5 sm:px-8 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:py-10">{original && !read ? <Original sha256={doc.file!.sha256!} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}</Scroll>
         <aside className="w-full shrink-0 border-t border-line bg-white/70 p-6 backdrop-blur-xl lg:w-[360px] lg:overflow-y-auto lg:border-s lg:border-t-0">
           <h3 className="text-[15px] font-semibold">{L(docOn(s, doc.type))}</h3>
           <p className="mt-0.5 text-[12.5px] text-muted">{say(PAPER_UI.whereThisDocumentCameFrom)}</p>
