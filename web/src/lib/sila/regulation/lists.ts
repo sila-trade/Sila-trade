@@ -123,6 +123,9 @@ export const LILIAL_GOODS = ["3303", "3304", "3305", "3306", "3307", "3401", "34
 export const EXPLOSIVE_SHAPED = ["9105", "9613", "6912", "7013", "3303"];
 /** Melamine tableware (Customs Instruction 79/2007 bars it where it contains urea-formaldehyde). */
 export const MELAMINE_TABLEWARE = ["392410390004"];
+/** Manufactured goods, chapters 39 to 97 (plastics to works of art): items that can carry a permanent marking of their
+ * country of origin, as Customs Instruction 68/2009 reads them; the raw, the bulk and the food of chapters 1 to 38 don't. */
+export const MARKABLE = Array.from({ length: 59 }, (_, i) => String(39 + i)).filter((c) => c !== "77");
 /** Telephones for satellite networks (Thuraya and the like): the tariff's own line (Customs Circular 22/2026). */
 export const SATELLITE_PHONES = ["851714200000"];
 /** The lines a satellite internet terminal (Starlink and the like) is entered under, having none of its own: wireless

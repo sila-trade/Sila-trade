@@ -30,6 +30,11 @@ describe("rules from the circulars read in round 2", () => {
     expect(fires("melamine-uf", "392410390004", "CN")).toBe(true);
     expect(fires("melamine-uf", "392410390003", "CN")).toBe(false);
   });
+  it("the origin marking on manufactured goods, not on food or bulk", () => {
+    expect(fires("origin-marking", "940542000000", "CN")).toBe(true);
+    expect(fires("origin-marking", "020130000000", "AU")).toBe(false);
+    expect(fires("origin-marking", "100630000000", "IN")).toBe(false);
+  });
   it("satellite phones by MOI's security systems on their own line; Starlink terminals as a condition on the modem lines; not mobile phones", () => {
     expect(fires("moi-satellite-phone", "851714200000", "CN")).toBe(true);
     expect(fires("moi-satellite-phone", "851714100000", "CN")).toBe(false);

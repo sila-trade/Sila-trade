@@ -1780,5 +1780,17 @@
    ],
    "originGroup": "other"
   }
+ },
+ "origin-marking": {
+  "hs": "940542000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
  }
 }
