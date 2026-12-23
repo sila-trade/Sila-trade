@@ -12,7 +12,7 @@ import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { COUNTRY } from "@/lib/sila/catalog";
-import { checked as ddChecked, findingOf, openFindings, riskOf, RULES } from "@/lib/sila/diligence";
+import { answerOf, checked as ddChecked, decidedFindings, findingOf, openFindings, riskOf, RULES, weighingOf } from "@/lib/sila/diligence";
 import { ALERT_KIND, alertsOf, kybKeysOf, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST, usListsOnly } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
 import { OpenFile } from "@/components/live/file";
@@ -56,7 +56,7 @@ export default function MonitoringPage() {
   const open = alerts.filter((x) => x.a.state === "open").length + findings.length;
   // (decided is everything decided here, the diligence findings a reviewer weighed with the alerts: "Decided 0" stood
   // beside six findings decided, SIM-S3-007)
-  const weighed = orgs.flatMap((o) => (o.dd?.checks ?? []).filter((c) => c.state === "found" && !!c.review).map((c) => ({ o, c })));
+  const weighed = orgs.flatMap((o) => decidedFindings(o).map((c) => ({ o, c })));
   const decided = [...alerts.filter((x) => x.a.state !== "open"), ...weighed];
   // (a party found by its name in either language, its e-mail or its country)
   const parties = orgs.filter((o) => found(q, o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, COUNTRY[o.country]?.en, COUNTRY[o.country]?.ar));
@@ -101,16 +101,25 @@ export default function MonitoringPage() {
                   </div>}
                 </li>
               ))}
-              {tab === "decided" && weighed.map(({ o, c }) => (
+              {tab === "decided" && weighed.map(({ o, c }) => {
+                // (weighed on a verification, its reason as written; the reviewer's own answer, or its two buttons: FE-101)
+                const w = weighingOf(c), r = answerOf(c);
+                return (
                 <li key={`${o.id}:${c.key}:decided`} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
                   <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />
                   <div className="min-w-0 flex-1 basis-72">
                     <div className="text-[13px] font-semibold"><OrgLine org={o} /></div>
                     <p className="mt-1 text-[13px]">{L(findingOf(c, o).title)}</p>
-                    <p className="mt-1 text-[12px] text-muted">{c.review!.verification ? say(AD_MONITORING_UI.weighedWhenVerifying) : c.review!.relevant ? say(AD_MONITORING_UI.countedAsARisk) : say(AD_MONITORING_UI.notAConcern)} · {L(st.people[c.review!.by]?.name ?? { en: "", ar: "" })} · {fmtDate(c.review!.at, lang)}{c.review!.note ? ` · ${c.review!.note}` : ""}</p>
+                    {w && <p className="mt-1 text-[12px] text-muted">{say(AD_MONITORING_UI.weighedWhenVerifying)} · {L(st.people[w.by]?.name ?? { en: "", ar: "" })} · {fmtDate(w.at, lang)}{w.note ? ` · ${w.note}` : ""}</p>}
+                    {r && <p className="mt-1 text-[12px] text-muted">{r.relevant ? say(AD_MONITORING_UI.countedAsARisk) : say(AD_MONITORING_UI.notAConcern)} · {L(st.people[r.by]?.name ?? { en: "", ar: "" })} · {fmtDate(r.at, lang)}{r.note ? ` · ${r.note}` : ""}</p>}
                   </div>
+                  {!r && canDecideAlert(me.st, me.actor) && <div className="flex gap-2">
+                    <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: false }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(AD_MONITORING_UI.notAConcern)}</button>
+                    <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: true }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{say(AD_MONITORING_UI.countAsARisk)}</button>
+                  </div>}
                 </li>
-              ))}
+                );
+              })}
               {alerts.filter((x) => (x.a.state === "open") === (tab === "alerts")).map(({ o, a }) => (
                 <li key={a.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
                   {a.state === "open" ? <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />}

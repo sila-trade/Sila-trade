@@ -3,7 +3,8 @@ import type { Bi } from "../../i18n";
 import { OUTSIDE_BANKS, PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type DocType, type Payment, type Shipment, type State } from "../types";
 import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
-import { advanceFirst, BEFORE_PAYMENT, ownDeal, rowDeal, eucp, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
+import { advanceFirst, BEFORE_PAYMENT, ownDeal, rowDeal, eucp, presentBy, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
+import { kwDay } from "../../format";
 import { brokerAwaited, clearanceOf, clearanceParty, openedShipped, orderAnswer } from "../stage";
 import { byDue, isApproval, permitsFirst, stepOfEvent, stepOfRow, type StepKey } from "../process";
 import { importerSeat, AGENT_ISSUES, dueOf, rowSender, importerHand, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL, servedOut } from "../engine";
@@ -131,8 +132,9 @@ export type Act = {
   /** The events whose order it is entered by, where not those of its own done event (CMMN's entry criterion): booking the
    * carriage is open once the goods may be loaded, though it is done by their loading. */
   entry?: string[];
-  /** A condition on the file it is on beyond its choices (CMMN's if-part): the originals on paper to the bank. */
-  if?: (st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "mandates" | "bankSets" | "requests">>, s: Shipment) => boolean;
+  /** A condition on the file it is on beyond its choices (CMMN's if-part): the originals on paper to the bank; a day
+   * left to present under the credit (`now`, the file's clock). */
+  if?: (st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "mandates" | "bankSets" | "requests">>, s: Shipment, now: number) => boolean;
 };
 
 /** The payments that go through the banks (types.ts throughBanks). */
@@ -154,6 +156,9 @@ const creditRefused = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.p
  * live set (not one presented again in its place), whatever was done on it since (UCP 600 Art. 16(b), (c)(iii)(a)-(b)). */
 export const creditHeld = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.payment === "lc" && !!s.bank
   && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (x.acts ?? []).some((k) => k.kind === "discrepant" && (k.disposal === "holding" || k.disposal === "waiver")));
+/** A day left to present the documents under the credit: past its last day (the expiry, or the period after shipment,
+ * UCP 600 Art. 6(d)(i), 14(c)), a corrected presentation would be late too, and can't cure the refusal (FE-103). */
+export const presentableOn = (st: Pick<State, "docs">, s: Shipment, now: number) => { const by = presentBy(st, s); return !by || kwDay(new Date(now).toISOString()) <= kwDay(by); };
 /** The applicant waived the discrepancies on the live set at its bank. */
 const waivedLive = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && !!waives(x));
 /**
@@ -255,11 +260,12 @@ export const ACTS: Act[] = [
   { id: "credit.return", fromRow: true, name: catalogued("workflowActs.t16"), source: "UCP 600 Art. 16(c)(iii)(b), (c)",
     by: "bank", asks: "supplier", stage: "payment", done: "refusal:acted", entry: [], due: ["refusal:returning|refusal:instructions"], when: { payment: ["lc"] },
     if: (st, s) => creditRefused(st, s) },
-  // (returned: the seller corrects what was refused and presents them again while the credit allows; UCP 600 Art. 16, 14(c))
+  // (returned: the seller corrects what was refused and presents them again while the credit allows, a day left to
+  // present; past it the seller's lead says the day passed, act-words.ts presentedLate; UCP 600 Art. 16, 14(c), 6(d)(i))
   { id: "set.again", fromRow: true, openByCommand: true, name: catalogued("workflowActs.t17"), source: "UCP 600 Art. 14(c), 16(c)(iii)(b)",
     by: "supplier", asks: "bank", stage: "payment", done: "set:again", entry: [], due: ["ebl:amended"], fix: true, exit: ["bank:complying"], when: { payment: ["lc"] },
     // (held, and not waived: the seller may cure them meanwhile, presenting corrected ones; UCP 600 Art. 16(c)(iii)(a)-(b))
-    if: (st, s) => creditReturned(st, s) || (creditHeld(st, s) && !waivedLive(st, s)) },
+    if: (st, s, now) => (creditReturned(st, s) || (creditHeld(st, s) && !waivedLive(st, s))) && presentableOn(st, s, now) },
   { id: "credit.advise", fromRow: true, openByCommand: true, name: catalogued("workflowActs.t18"), source: "UCP 600 Art. 7(c), 13; the bank's credit application (reimbursement by the applicant)",
     // (the bank that released the documents without its request, the applicant having settled with it already: past)
     by: "bank", asks: "importer", stage: "payment", done: "bank:advised|bank:released|importer:honoured", entry: ["bank:advised"], due: ["bank:complying"], exit: ["credit:returned"], when: { payment: ["lc"] } },
@@ -337,11 +343,12 @@ export const ACTS: Act[] = [
   // it waits on the line (ebl.issuePaper), no longer the holder's to take.
   { id: "ebl.toPaper", fromRow: true, openByCommand: true, name: catalogued("workflowActs.t36"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
     by: "supplier", who: (st, s) => eblHolderOf(eblLive(st, s)), stage: "payment", done: "ebl:none", entry: [], due: ["collection:over"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) && eblLive(st, s)?.ebl?.state === "active" },
+  // (a draft not accepted has no maturity to pay at: both end on the drawee's refusal to accept; URC 522 Art. 7, 26(c)(iii))
   { id: "draft.pay", fromRow: true, openByCommand: true, name: catalogued("workflowActs.t37"), source: "URC 522 Art. 6, 11",
     // (its name says when: "at maturity once the draft falls due" said it twice, manual run 24, 1 December)
-    by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], exit: ["draft:refused", "bank:returned"], when: { payment: ["cad"], collection: ["da"] }, saysWhen: true },
+    by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], exit: ["draft:refused", "draft:unaccepted", "bank:returned"], when: { payment: ["cad"], collection: ["da"] }, saysWhen: true },
   { id: "draft.record", fromRow: true, quietOpen: true, tells: ["supplier"], name: catalogued("workflowActs.t38"), source: "URC 522 Art. 16",
-    by: "bank", stage: "payment", done: "bank:paid", due: ["matured"], exit: ["draft:refused", "draft:held", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
+    by: "bank", stage: "payment", done: "bank:paid", due: ["matured"], exit: ["draft:refused", "draft:held", "draft:unaccepted", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
   { id: "proceeds.remit", fromRow: true, quietOpen: true, name: catalogued("workflowActs.t39"), source: "URC 522 Art. 16",
     by: "bank", asks: "supplier", stage: "payment", done: "bank:remitted", exit: ["bank:returned", "delivered:free"], when: { payment: ["cad"] } },
   // (the originals that go to the importer direct, by courier or with the truck: the bills, and the certificates on paper)
@@ -682,7 +689,7 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
   const held = ORDERS.filter((o) => holds(o, c)), beforeAct = beforeOf(held);
   const rows = new Map(s.checklist.map((i) => [`send.${i.key}`, i]));
   const acting = (r: Role) => { const o = orgIn(s, r); return !!o && (!st.orgs[o] || reachableOn(st, o, s)); };
-  const plan = ACTS.filter((a) => (!a.when || holds({ id: a.id, step: "", does: a.done, after: [], when: a.when, why: "", rule: "" }, c)) && (!a.onSila || acting(a.onSila)) && (!a.if || a.if(st, s)));
+  const plan = ACTS.filter((a) => (!a.when || holds({ id: a.id, step: "", does: a.done, after: [], when: a.when, why: "", rule: "" }, c)) && (!a.onSila || acting(a.onSila)) && (!a.if || a.if(st, s, now)));
   // (a checklist row for a document one of these acts produces is that act, not a second one: the credit's row is its issue)
   const made = new Set(plan.map((a) => a.doc).filter(Boolean));
   const list: ActNow[] = [...plan, ...(advanceFirst(s) ? dealActs(s) : []), ...docActs(s).filter((a) => !made.has(a.doc))].map((act) => {

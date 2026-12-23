@@ -22,7 +22,7 @@ import { agencyOf, permitsFirst } from "./process";
 import { agencyScope, itemOnSila, previewDesk, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, formRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsSaid, usListsOnly, verifiedAccounts } from "./kyb";
-import { accountOf, accountProblem, checked as ddChecked, ddSaid, findingKey, notOwnPaper } from "./diligence";
+import { accountOf, accountProblem, answerOf, checked as ddChecked, ddSaid, findingKey, notOwnPaper, weighingOf } from "./diligence";
 import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
 import { crNumber, licenceNumber, customsCodeNumber, handChecks, isEmail, highOn, nameKey, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
@@ -224,26 +224,25 @@ const onPage = (st: State, ids?: string[]) => (ids ? st.shipments.filter((s) => 
  * calls for, and not sent yet, comes off it. The seller hears what was added, on its request.
  */
 /**
- * Under a credit the sale sets the day, not Sila (docs/build/PRACTICE-REVIEW.md A1): the importer opens its credit by
- * the date the proforma states for it, and where it states none, by the day the goods are due to ship (a seller ships
- * against a credit it holds); the proforma itself has no due date. Once the credit is in, what it calls for from the
- * seller is due by its last day to present, or before arrival where customs needs it sooner (UCP 600 Art. 14(c), 6(d)).
- * Paid in advance, the sale sets the day, not Sila (docs/build/TRADE-FLOWS.md S3, P1): the seller issues its proforma on
- * accepting the order, which no rule times, and the importer pays within the validity the proforma states, if it states
- * one; the seller makes and ships once the money is in.
+ * Under a credit the importer opens its credit by the day the goods are due to ship (a seller ships against a credit it
+ * holds); the proforma itself has no due date, and Sila keeps no day to open the credit by from it (the owner, 31
+ * October, FIXES-2026-10-31 F38 and RUNS-2026-12 N196: the proforma holds only what is done on it, no validity and no day
+ * to open the credit). Once the credit is in, what it calls for from the seller is due by its last day to present, or
+ * before arrival where customs needs it sooner (UCP 600 Art. 14(c), 6(d)). Paid in advance, the sale sets the day, not
+ * Sila (docs/build/TRADE-FLOWS.md S3, P1): the seller issues its proforma on accepting the order, which no rule times, and
+ * the payment before shipment is undated, the proforma keeping no validity (F38); the seller makes and ships once the
+ * money is in. (A validity or a day to open the credit sent with a proforma by any route set these days, which the form
+ * never asks: FE-110.)
  */
 function paymentDates(st: State, s: Shipment) {
   if (s.payment === "advance") {
-    // (each transfer by its own seller's proforma: a further supplier's carry its part, audit SCN-007)
-    const validFor = (part?: number) => { const pf = s.checklist.find((i) => i.rule === "P-PROFORMA" && i.part === part && !!i.doc); return pf?.doc ? st.docs[pf.doc]?.validUntil : undefined; };
-    for (const it of s.checklist.filter((i) => (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") && isOpen(i))) { it.dueAt = it.rule === "P-SETTLE" ? validFor(it.part) : undefined; it.dueFrom = "validity"; }
+    for (const it of s.checklist.filter((i) => (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") && isOpen(i))) { it.dueAt = undefined; it.dueFrom = undefined; }
     return;
   }
   if (s.payment !== "lc") return;
   const sooner = (x: string, y: string) => (kwDay(x) <= kwDay(y) ? x : y);
   const lc = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
-  const pf = s.checklist.find((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && !!i.doc);
-  if (lc) { const by = pf?.doc ? st.docs[pf.doc]?.creditBy : undefined; lc.dueAt = by ?? s.etd; lc.dueFrom = by ? "creditBy" : "milestone"; }
+  if (lc) { lc.dueAt = s.etd; lc.dueFrom = "milestone"; }
   for (const it of s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && isOpen(i))) it.dueAt = undefined;
   if (s.payment !== "lc" || !creditConfirmed(st, s)) return;
   // (the transport document is issued on shipment: by the credit's latest shipment date, never its last day to present,
@@ -8766,7 +8765,7 @@ export type LetterRead = { read: boolean; account?: boolean; name?: boolean };
 /** The EU's VAT register (VIES) on the number a supplier in the EU gave: valid or not, the name it holds, and whether that is the company's. */
 export type VatRead = { number: string; valid: boolean; name?: string; fits?: boolean };
 /** What one run of Sila's due diligence checks found on a party (sent by the server, docs/adr/0021). */
-export type Diligenced = { checks: Omit<DdCheck, "review">[]; extract?: ExtractRead; letter?: LetterRead; vat?: VatRead;
+export type Diligenced = { checks: Omit<DdCheck, "review" | "weighed">[]; extract?: ExtractRead; letter?: LetterRead; vat?: VatRead;
   /** each added account's bank letter, as Sila read it (by the account's id) */
   accounts?: (LetterRead & { id: string })[] };
 
@@ -8780,9 +8779,11 @@ export function diligenced(st: State, _a: Actor | null, org: string, r: Diligenc
   const was = new Map((o.dd?.checks ?? []).map((c) => [c.key, c]));
   const checks: DdCheck[] = r.checks.map((c) => {
     const before = was.get(c.key);
-    return before?.review && findingKey(before) === findingKey(c) ? { ...c, review: before.review } : { ...c };
+    // (and the verification it was weighed on, with its reason as written: FE-101)
+    return before && (before.review || before.weighed) && findingKey(before) === findingKey(c)
+      ? { ...c, ...(before.review ? { review: before.review } : {}), ...(before.weighed ? { weighed: before.weighed } : {}) } : { ...c };
   });
-  const fresh = checks.filter((c) => c.state === "found" && !c.review && findingKey(c) !== (was.get(c.key) ? findingKey(was.get(c.key)!) : ""));
+  const fresh = checks.filter((c) => c.state === "found" && !answerOf(c) && !weighingOf(c) && findingKey(c) !== (was.get(c.key) ? findingKey(was.get(c.key)!) : ""));
   o.dd = { at: now(), checks };
   reopenAutoRefusals(st, o);
   registryConfirmed(st, o);
@@ -8925,8 +8926,10 @@ export function reviewFinding(st: State, a: Actor, org: string, key: DdKey, rele
   needPerm(st, a, "companies");
   const c = st.orgs[org]?.dd?.checks.find((x) => x.key === key);
   need(c && c.state === "found", "no_finding", catalogued("refuse.noFinding"));
-  need(!c.review, "already_reviewed", catalogued("refuse.alreadyReviewed"));
+  // (one weighed on a verification is still the reviewer's to answer, its reason there kept as written: FE-101)
+  need(!answerOf(c), "already_reviewed", catalogued("refuse.alreadyReviewed"));
   need(note.trim(), "no_reason", catalogued("refuse.noReason.11"));
+  c.weighed ??= weighingOf(c);
   c.review = { relevant, by: a.person, at: now(), note: note.trim() };
   const o = st.orgs[org];
   audit(st, a, "admin", renderBi(msg("audit.reviewFinding.1", { check: { msg: ddSaid(key) }, org: { org: o.id }, relevant: { key: relevant ? "yes" : "no" }, note: { code: note.trim() } }), { st }));
@@ -9119,10 +9122,12 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
   const org = st.orgs[v.org];
   if (approve && !v.person && org) for (const al of [...(org.kyb?.alerts ?? []), ...(org.alerts ?? [])])
     if (al.state === "open" && al.kind === "sanctions") Object.assign(al, { state: "cleared", decided: { by: a.person, at: now(), note: note.trim() } });
-  // and so is a due diligence finding the application showed, weighed with its reason: decided once, here, never asked
-  // again on Screening (the simulation, SIM-S3-008); it still counts on the company's next application
+  // and so is a due diligence finding the application showed, weighed with its reason as written: decided once, here,
+  // never asked again on Screening (the simulation, SIM-S3-008), and still the reviewer's to answer there, relevant or
+  // not: the verification answers nothing about the finding itself (FE-101: a namesake cleared in the note was recorded
+  // "Counted as a risk"). It still counts on the company's next application until answered
   if (!v.person && org && note.trim()) for (const c of org.dd?.checks ?? [])
-    if (c.state === "found" && !c.review) c.review = { relevant: true, by: a.person, at: now(), note: note.trim(), verification: v.id };
+    if (c.state === "found" && !answerOf(c) && !weighingOf(c)) c.weighed = { verification: v.id, by: a.person, at: now(), note: note.trim() };
   if (v.person) {
     const p = st.people[v.person];
     need(p, "no_person", catalogued("refuse.noPerson.2"));

@@ -356,11 +356,21 @@ export const LEVEL_NAME: Record<DdLevel, Bi> = {
 };
 
 const check = (o: Org, k: DdKey) => o.dd?.checks.find((c) => c.key === k);
-/** A finding the reviewer hasn't looked at, or found relevant. */
-const open = (c?: DdCheck) => c?.state === "found" && !c.review;
-const relevant = (c?: DdCheck) => c?.state === "found" && c.review?.relevant === true;
+/**
+ * The reviewer's own answer on a finding, relevant or not (FE-101: a verification weighs a finding with its reason; it
+ * answers nothing about it). A record from before, where the verification stood in for the answer, is its weighing.
+ */
+export const answerOf = (c?: DdCheck) => (c?.review && !c.review.verification ? c.review : undefined);
+/** The verification a finding was weighed on, with the reviewer's reason as written. */
+export const weighingOf = (c?: DdCheck): DdCheck["weighed"] =>
+  c?.weighed ?? (c?.review?.verification ? { verification: c.review.verification, by: c.review.by, at: c.review.at, note: c.review.note } : undefined);
+/** A finding the reviewer hasn't answered, or found relevant. */
+const open = (c?: DdCheck) => c?.state === "found" && !answerOf(c);
+const relevant = (c?: DdCheck) => c?.state === "found" && answerOf(c)?.relevant === true;
 /** a finding the reviewer found not relevant no longer counts */
-const dismissed = (c?: DdCheck) => c?.review?.relevant === false;
+const dismissed = (c?: DdCheck) => answerOf(c)?.relevant === false;
+/** a finding weighed on a verification and not answered since: it counts as found, and is said so (FE-101) */
+const weighedOnly = (c?: DdCheck) => open(c) && !!weighingOf(c);
 
 /**
  * The party's risk and diligence level, from fixed rules on what screening and the checks found, each factor said in
@@ -397,7 +407,8 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   }
   // politically exposed people
   const pep = check(o, "pep");
-  if (open(pep)) f.push({ risk: "high", on: "pep", text: catalogued("diligence.t41") });
+  if (weighedOnly(pep)) f.push({ risk: "high", on: "pep", text: catalogued("diligence.weighedPep") });
+  else if (open(pep)) f.push({ risk: "high", on: "pep", text: catalogued("diligence.t41") });
   else if (relevant(pep)) f.push({ risk: "high", on: "pep", text: catalogued("diligence.t42") });
   // the registry: a record that isn't kept up
   const reg = check(o, "registry");
@@ -407,7 +418,8 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   else if (open(reg) || relevant(reg)) f.push({ risk: "medium", on: "registry", text: catalogued("diligence.t43") });
   // ownership: a parent on a list, or in a high-risk country
   const own = check(o, "ownership");
-  if (open(own)) f.push({ risk: "high", on: "ownership", text: catalogued("diligence.t44") });
+  if (weighedOnly(own)) f.push({ risk: "high", on: "ownership", text: catalogued("diligence.weighedOwnership") });
+  else if (open(own)) f.push({ risk: "high", on: "ownership", text: catalogued("diligence.t44") });
   else if (relevant(own)) f.push({ risk: "high", on: "ownership", text: catalogued("diligence.t45") });
   for (const c of new Set(own?.countries ?? [])) {
     const r = countryRisk(c);
@@ -431,8 +443,11 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   return { risk, level, factors: f.sort((x, y) => Number(y.risk === "high") - Number(x.risk === "high")) };
 }
 
-/** The findings waiting for Sila's reviewer, across every party. */
-export const openFindings = (o: Org) => (o.dd?.checks ?? []).filter(open);
+/** The findings waiting for Sila's reviewer, across every party: one weighed on a verification was decided with it
+ * (SIM-S3-008), and stays open to an answer among the decided (FE-101). */
+export const openFindings = (o: Org) => (o.dd?.checks ?? []).filter((c) => open(c) && !weighingOf(c));
+/** The findings decided: answered by the reviewer, or weighed on a verification. */
+export const decidedFindings = (o: Org) => (o.dd?.checks ?? []).filter((c) => c.state === "found" && (!!answerOf(c) || !!weighingOf(c)));
 
 /** The same findings, item for item: a re-run that finds exactly what was reviewed keeps the review. */
 export const findingKey = (c: Pick<DdCheck, "key" | "state" | "items">) => `${c.key}:${c.state}:${(c.items ?? []).map((i) => i.label).sort().join("|")}`;

@@ -7,7 +7,7 @@ import { placesFor } from "./agency-words";
 import { BANK_DOCS, creditAsks } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck, ruleDueAt } from "./engine";
 import { keptRatesNow, recordOutcome } from "./actions";
-import { agencyDesksSet, withEnv } from "./env";
+import { deskActs, withEnv } from "./env";
 import { fileTitle } from "./titles";
 import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
 import { throughBanks } from "./types";
@@ -495,9 +495,12 @@ function seedWorld(nowIso: string): State {
     addEvent(x, at(-2, 11), fragment(msg("act.planAgency.1", { o: { org: id }, path: { text: pathName(o, path), noun: true }, on: { date: booked.on }, place: { text: booked.place }, booking: { key: "yes" } }), { st }), o.short, "gov");
     addEvent(x, at(-2, 11), renderBi(msg("history.markAgencyChecked.1", { short: { org: o.id } }), { st }), o.short, "gov");
   };
+  // (an agency's plan, booking and check are its desk's acts: written only where its desk acts on Sila, never on a desk
+  // that only views, whatever the setting is spelled; FE-107, FG-113)
   side("SF-26-0415", "pai", (x) => {
     const a = x.agencies!.pai;
     a.views.push({ by: "p-faisal", at: at(-2, 10) });
+    if (!deskActs("pai")) return;
     a.plan = { path: "inspection", by: "p-faisal", at: at(-2, 11) };
     a.booked = { on: after(x, 1), kind: "inspection", place: yard(x), by: "p-faisal", at: at(-2, 11) };
     a.checked = { by: "p-faisal", at: at(-2, 11) };
@@ -506,6 +509,7 @@ function seedWorld(nowIso: string): State {
   side("SF-26-0398", "pafn", (x) => {
     const a = x.agencies!.pafn;
     a.views.push({ by: "p-ahmad", at: at(-2, 9) });
+    if (!deskActs("pafn")) return;
     a.plan = { path: "sample", by: "p-ahmad", at: at(-2, 11) };
     a.booked = { on: after(x, 0), kind: "sample", place: yard(x), by: "p-ahmad", at: at(-2, 11) };
     a.checked = { by: "p-ahmad", at: at(-2, 11) };
@@ -513,10 +517,11 @@ function seedWorld(nowIso: string): State {
   });
   // PAI's releases, given on the filed declarations once the goods were in, recorded as PAI records them (its
   // certificate on the file, with its reference): the test world's history, from when agencies acted on Sila (env.ts)
-  // (none where the server keeps PAI's desk in preview, which views only: its release is in PAI's own system, and the
-  // base scenario failed to load on a server with every desk in preview; the final simulation's stack, 22 December)
-  const paiReleased = (id: string, when: string, ref: string) => agencyDesksSet()?.pai === "preview" ? undefined
-    : withEnv({ now: () => Date.parse(when), agenciesAct: true }, () => recordOutcome(st, { org: "pai", person: "p-faisal" }, id, "released", ref));
+  // (only where PAI's desk acts on Sila, by its effective mode: a desk in preview, by its own setting or the server's
+  // AGENCY_PREVIEW, views only, and Sila records no agency's decision (the owner, 11 December); the setting's spelling
+  // alone left it recorded under the server's default, FE-107, FG-113)
+  const paiReleased = (id: string, when: string, ref: string) => !deskActs("pai") ? undefined
+    : withEnv({ now: () => Date.parse(when) }, () => recordOutcome(st, { org: "pai", person: "p-faisal" }, id, "released", ref));
   paiReleased("SF-26-0353", at(-25, 14), "PAI-COC-26-11820");
   // the fridges (SF-26-0377) are filed and here; PAI's decision on them is still to come
   side("SF-26-0389", "pafn", (x) => {

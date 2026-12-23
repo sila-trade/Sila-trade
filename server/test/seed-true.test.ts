@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 
 // The demo world holds together (audit W1-010, WRD-007 to WRD-009): the films, the tour and the manual runs show it, so a
@@ -34,9 +35,13 @@ describe("the demo world holds together", () => {
     }
   });
 
+  // (a release is in the world only where the agency's desk acts on Sila: the owner, 11 December; FE-107, FG-113)
   it("an agency's release follows the declaration filed in the customs system", () => {
     let seen = 0;
-    for (const s of st.shipments) for (const [org, a] of Object.entries(s.agencies ?? {})) {
+    resetEnv(); setEnv({ agenciesAct: true });
+    const acting = seed("2026-10-01T09:00:00.000Z");
+    resetEnv();
+    for (const s of acting.shipments) for (const [org, a] of Object.entries(s.agencies ?? {})) {
       if (!a.outcome) continue;
       seen++;
       expect(s.declaration.state, `${s.id} ${org}`).toBe("filed");

@@ -15,7 +15,7 @@ import { byDue } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
 import { issueDeliveryMsg } from "../sheet-words";
-import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, strayHold, TIMES, type ActNow, type Acts } from "./acts";
+import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, presentableOn, producers, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, heldFromBroker, releasePlan, seesDoc, usersOf } from "../view";
 import { dueReason, previousVersion, amendmentAsked, amendmentDeclined, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
@@ -154,7 +154,8 @@ const onDraft = (x: BankSet | undefined) => !!x && (paysAtMaturity(x) === false 
 function draftWords(st: St, s: Shipment, org: string): Msg | undefined {
   const x = setAtBank(st, s), acc = x ? [...(actsOf(x) ?? [])].reverse().find((k) => k.kind === "accepted") : undefined;
   if (!x || !acc?.maturity || !s.bank) return undefined;
-  const v = { bank: { org: s.bank }, ref: { code: (acc.ref)?.trim() ?? "" }, maturity: { date: acc.maturity }, off: { text: tenorOff(acc) } };
+  // (its reference in brackets after the bank's name: "Qibla BankQB-16" ran the two together)
+  const v = { bank: { org: s.bank }, ref: { code: refIn(acc.ref) }, maturity: { date: acc.maturity }, off: { text: tenorOff(acc) } };
   return importerSeat(s, org) ? msg("plan.draft.pay.body", v) : org === s.exporter ? msg("plan.draft.matures", v) : undefined;
 }
 
@@ -265,9 +266,8 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     // (with what it says was sent, and to which account, which the seller looks for in its own: run C9)
     const sent = doc?.total !== undefined && doc.currency ? msg("lead.planOf.608b", { part2, amount: { money: doc.total, currency: doc.currency }, acct: { code: doc.payAccount ?? "" } }) : msg("lead.planOf.608", { part2 });
     return mt ? (how ? [sent, how] : sent) : said ? msg("lead.planOf.606", { day: { date: said.on } }) : undefined; },
-  // (what the proforma asks before shipment, and by when where it states its validity: Sila names no figure)
-  "advance.pay": (st, s, now) => { const pf = rowDoc(st, s.checklist.find((x) => x.type === "PROFORMA" && docIn(x)));
-    return msg("lead.planOf.680", { valid: { key: pf?.validUntil ? "yes" : "no" }, validUntil: { date: pf?.validUntil ?? new Date(now).toISOString() } }); },
+  // (what the proforma asks before shipment: Sila names no figure, and no day, the proforma keeping no validity; F38, FE-110)
+  "advance.pay": () => msg("lead.planOf.680"),
   // (the goods taken against the bank's shipping guarantee: the original bills, once in, go one to the agent for it)
   // (only once the agent has delivered against it, as the line says: before then the guarantee is only recorded)
   "originals.receive": (st, s) => { const g = guaranteeOf(s);
@@ -321,7 +321,8 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (refused and held, or returned: what the bank said, and the corrected documents presented again while the credit allows)
   "set.again": (st, s, now) => { const x = setAtBank(st, s), r = x && [...(actsOf(x) ?? [])].reverse().find((k) => k.kind === "discrepant"); if (!x || !r) return undefined;
     const by = presentBy(st, s), live = !!by && kwDay(new Date(now).toISOString()) <= kwDay(by);
-    return msg("plan.set.again.body", { note: { text: { en: r.note ?? "", ar: r.note ?? "" } }, said: { key: r.note ? "yes" : "no" }, by: { date: live ? by : undefined }, waive: { key: !waiverOf(x) && (r.disposal === "holding" || r.disposal === "waiver") ? "may" : waiverOf(x) && !waives(x) ? "no" : "other" }, importer: { org: s.importer } }); },
+    // (the bank's note ended as a sentence of its own, whatever was typed: "…the date of shipment Send corrected…" ran on)
+    return msg("plan.set.again.body", { note: { text: { en: sentences([r.note ?? ""]), ar: sentences([r.note ?? ""]) } }, said: { key: r.note ? "yes" : "no" }, by: { date: live ? by : undefined }, waive: { key: !waiverOf(x) && (r.disposal === "holding" || r.disposal === "waiver") ? "may" : waiverOf(x) && !waives(x) ? "no" : "other" }, importer: { org: s.importer } }); },
   // (the documents presented under the credit: what reached the bank, for its decision; UCP 600 Art. 14, 16)
   "credit.examine": (st, s) => { const x = setAtBank(st, s); if (!x) return undefined; const ref = creditOf(st, s)?.ref;
     return msg("plan.credit.examine.body", { seller: { org: s.exporter }, count: counted("document", x.docs.length), hasRef: { key: ref ? "yes" : "no" }, ref: { code: ref ?? "" } }); },
@@ -791,6 +792,24 @@ function presentAgain(st: St, s: Shipment, org: string, w: LeadWords, now: numbe
   return { tone: "wait", title: msg("lead.planOf.449", { name: { org: s.exporter }, day: { date: by } }), body: msg("lead.planOf.450") };
 }
 
+/**
+ * The seller whose documents the issuing bank refused, the last day to present under the credit passed: a corrected set
+ * would be late too and can't cure the refusal (UCP 600 Art. 6(d)(i), 14(c)), so it is no longer asked to present again
+ * (acts.ts set.again); its lead says what the bank said, that the day passed, and whether the applicant may still waive
+ * the discrepancies (Art. 16(b)) (FE-103).
+ */
+function presentedLate(st: St, s: Shipment, org: string, w: LeadWords, now: number): LeadWords | undefined {
+  if (org !== s.exporter || s.payment !== "lc" || !s.bank || (w.tone !== "wait" && w.tone !== "done")) return undefined;
+  const x = setAtBank(st, s), r = x ? [...(actsOf(x) ?? [])].reverse().find((k) => k.kind === "discrepant") : undefined, by = presentBy(st as never, s);
+  if (!x || !r || !by || presentableOn(st as never, s, now)) return undefined;
+  const last = actsOf(x)?.at(-1)?.kind, held = creditHeld(st, s) && !waiverOf(x);
+  if (!held && last !== "returned") return undefined;
+  const ref = creditOf(st as never, s)?.ref;
+  return { tone: held ? "wait" : "done", title: msg(last === "returned" ? "lead.planOf.277" : "lead.planOf.157", { at: { org: s.bank }, bankName: { org: s.bank } }),
+    body: msg("plan.set.late.body", { note: { text: { en: sentences([r.note ?? ""]), ar: sentences([r.note ?? ""]) } }, said: { key: r.note?.trim() ? "yes" : "no" },
+      hasRef: { key: ref ? "yes" : "no" }, ref: { code: ref ?? "" }, day: { date: by }, waive: { key: held && (r.disposal === "holding" || r.disposal === "waiver") ? "may" : "other" }, importer: { org: s.importer } }) };
+}
+
 /** The acts of the importer's financing with its bank (AAOIFI Shari'ah Standard No. 8; the bank's import loan): said as
  * the documents' payment to any party outside it. */
 const FINANCING_ACTS = ["credit.advise", "importer.honour", "murabaha.sell", "financing.answer"];
@@ -801,7 +820,7 @@ export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWo
   // (its closing the file, once that is all that is left of it, is offered under it)
   const ended = goodsHeld(st, s, org, w) ?? collectionEnded(st, s, org, w, l);
   if (ended) return ended;
-  const held = refusalHeld(st, s, org, w, now) ?? presentAgain(st, s, org, w, now);
+  const held = refusalHeld(st, s, org, w, now) ?? presentAgain(st, s, org, w, now) ?? presentedLate(st, s, org, w, now);
   if (held) return held;
   // (waiting on another company's act: what it said or did that this one waits on, where that is its own to read)
   if (w.tone !== "wait" || l.tone !== "wait") return w;

@@ -327,6 +327,7 @@ export const A_DILIGENCE_UI = {
   enhancedDiligence: b("Enhanced diligence: ", "العناية المعزّزة: "),
   notAConcern: b("Not a concern", "لا يُعدّ خطراً"),
   notCheckedYet: b("not checked yet", "لم تُفحص بعد"),
+  weighedWhenVerifying: b("Weighed when verifying the company", "رُوجع عند التحقق من الشركة"),
 } as const;
 
 export const A_INDUSTRY_UI = {

@@ -123,17 +123,15 @@ describe("advance payment, in the order practice runs it", () => {
     expect(planOf("ningbo", id).title).toBe("Send your proforma invoice");
   });
 
-  it("the sale sets the days, not Sila: no day for the proforma; the payment by the validity the proforma states, if any", () => {
-    const etd = new Date(now + 20 * DAY).toISOString().slice(0, 10), id = open({ etd });
-    expect(item(id, "PROFORMA").dueAt).toBeUndefined();
-    expect(item(id, "SETTLE").dueAt).toBeUndefined();
-    // a proforma that states no validity: the payment stays undated
-    send(id, "PROFORMA");
-    expect(item(id, "SETTLE").dueAt).toBeUndefined();
-    // one that does: the importer pays within it
-    const valid = new Date(now + 10 * DAY).toISOString().slice(0, 10), other = open({ etd });
-    send(other, "PROFORMA", seller, { validUntil: valid });
-    expect(item(other, "SETTLE").dueAt?.slice(0, 10)).toBe(valid);
+  it("the sale sets the days, not Sila: no day for the proforma, and the payment undated, whatever validity a proforma is sent with (F38, FE-110)", () => {
+    const etd = new Date(now + 20 * DAY).toISOString().slice(0, 10);
+    for (const given of [undefined, { validUntil: new Date(now + 10 * DAY).toISOString().slice(0, 10) }]) {
+      const id = open({ etd });
+      expect(item(id, "PROFORMA").dueAt).toBeUndefined();
+      expect(item(id, "SETTLE").dueAt).toBeUndefined();
+      send(id, "PROFORMA", seller, given);
+      expect(item(id, "SETTLE").dueAt, JSON.stringify(given)).toBeUndefined();
+    }
   });
 
   it("the importer may ask for the shipping documents before the payment (OD-09); the seller may send early, and it is noted", () => {

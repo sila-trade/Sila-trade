@@ -41,10 +41,12 @@ describe("under a letter of credit, the sale sets the credit's day", () => {
     }
   });
 
-  it("a proforma that states the day to open the credit by sets it", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...BASE, codes: ["100630000000"], payment: "lc", etd: day(30) }) as string;
-    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", creditBy: new Date(now + 12 * DAY).toISOString() });
-    expect(item(id, "LC").dueAt?.slice(0, 10)).toBe(day(12));
+  it("the credit stays due by the day the goods ship, whatever day to open it a proforma is sent with (F38, FE-110)", () => {
+    for (const given of [{ number: "PI-1" }, { number: "PI-1", creditBy: new Date(now + 12 * DAY).toISOString() }]) {
+      const id = COMMANDS.createShipment(st, imp, { ...BASE, codes: ["100630000000"], payment: "lc", etd: day(30) }) as string;
+      FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, given);
+      expect(item(id, "LC").dueAt?.slice(0, 10), JSON.stringify(given)).toBe(day(30));
+    }
   });
 });
 

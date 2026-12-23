@@ -1529,6 +1529,32 @@ function replacedSetActs(): string[] {
     }
   return out;
 }
+/**
+ * A credit's corrected presentation once its last day to present has passed, at every step of every walk: from the
+ * file's own facts, the last day as the credit and the transport document give it (UCP 600 Art. 6(d)(i), 14(c); audit
+ * FE-103).
+ */
+function lateActs(): string[] {
+  const s = file(), out: string[] = [];
+  if (!s || s.cancelled || s.payment !== "lc") return out;
+  const by = presentBy(st, s);
+  if (by && kwDay(new Date(now).toISOString()) > kwDay(by))
+    for (const a of actsNow(st, s, now).filter((x) => x.state !== "done" && x.act.id === "set.again")) out.push(`${nm(a.org)} is asked to present corrected documents (set.again, ${a.state}) after the last day to present, ${by.slice(0, 10)}`);
+  return out;
+}
+
+/**
+ * The accepted draft's payment and its record once the drawee refused to accept it, none accepted since, at every step
+ * of every walk: from the drawee's answer and the bank's acts (URC 522 Art. 7, 26(c)(iii); audit FE-104).
+ */
+function unacceptedActs(): string[] {
+  const s = file(), out: string[] = [];
+  if (!s || s.cancelled || s.payment !== "cad" || s.collection !== "da") return out;
+  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy);
+  if (sets.some((x) => x.drawee?.pay === false && !(x.acts ?? []).some((k) => k.kind === "accepted")))
+    for (const a of actsNow(st, s, now).filter((x) => x.state !== "done" && (x.act.id === "draft.pay" || x.act.id === "draft.record"))) out.push(`${nm(a.org)} has ${a.act.id} (${a.state}) on a draft the drawee refused to accept`);
+  return out;
+}
 function actRuleFaults(where: string): string[] {
   const s = file(), out: string[] = [];
   // (a cancelled file asks nothing of anyone, and a company Sila removed acts no more: leadAct)
@@ -1923,6 +1949,10 @@ function snapshotOf(where: string) {
   // a set a newer presentation replaced takes no act from any party, by any rule asked of a set (audit FE-109: the
   // applicant's waiver was taken on the replaced set, which the bank could no longer decide on)
   for (const x of replacedSetActs()) problems.push(`${where}: ${x}`);
+  // no re-presentation is asked once the credit's last day to present has passed (audit FE-103)
+  for (const x of lateActs()) problems.push(`${where}: ${x}`);
+  // no draft is to be paid that its drawee refused to accept (audit FE-104)
+  for (const x of unacceptedActs()) problems.push(`${where}: ${x}`);
   // the importer's steps follow the order the trade runs this file's choices in, and run forward in time
   for (const x of stepOrderProblems(s)) problems.push(`${where}: ${x}`);
   // one item per document, and each its own key: a document is sent to, read from and checked by its key, so two items

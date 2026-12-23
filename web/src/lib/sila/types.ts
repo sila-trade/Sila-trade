@@ -201,10 +201,13 @@ export type DdCheck = {
   read?: string[]; scans?: string[];
   /** the papers whose number is too short to look for in their text (diligence.ts numberPrinted) */
   short?: string[];
-  /** Sila's reviewer on what was found: relevant (the same person, a real concern) or not */
-  review?: { relevant: boolean; by: string; at: string; note: string;
-    /** weighed on this verification, decided with it and its reason (SIM-S3-008: decided twice) */
-    verification?: string };
+  /** Sila's reviewer on what was found: relevant (the same person, a real concern) or not, as the reviewer answered it
+   * (on Screening or the party's card). `verification`: only on a record written before FE-101, when a verification
+   * stood in for the answer (diligence.ts answerOf, weighingOf read it as the weighing it was) */
+  review?: { relevant: boolean; by: string; at: string; note: string; verification?: string };
+  /** weighed on this verification, with the reviewer's reason as written: not asked again as a decision (SIM-S3-008),
+   * and still open to the reviewer's answer, relevant or not (FE-101) */
+  weighed?: { verification: string; by: string; at: string; note: string };
 };
 export type Diligence = { at: string; checks: DdCheck[] };
 
@@ -724,7 +727,7 @@ export type ChecklistItem = {
    * customs needs it sooner, the credit's latest shipment date (MT700 44C), its last day to present (UCP 600 Art. 14(c)),
    * the day the proforma gives to open the credit, or the proforma's validity for a payment in advance. Every row says its
    * day by this, never by comparing its day with others (link-words.ts askedDueWords did, N180 and N183). */
-  dueFrom?: "milestone" | "arrival" | "shipBy" | "presentBy" | "creditBy" | "validity";
+  dueFrom?: "milestone" | "arrival" | "shipBy" | "presentBy";
   reason?: Bi; // why it needs correction, or the customs question
   question?: string; // customs question id that created it
   /** asked for by customs or an agency, with the importer to decide: who issues it (the supplier abroad), until the

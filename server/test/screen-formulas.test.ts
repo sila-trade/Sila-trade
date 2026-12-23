@@ -182,7 +182,7 @@ describe("small formulas the batch gave a branch of their own", () => {
     const bare = { ...st, mandates: undefined } as unknown as State, none = { ...st, mandates: [] };
     for (const s of st.shipments) {
       expect(act.asksWhile!(bare, s), s.id).toBe(act.asksWhile!(none, s));
-      expect(act.if!(bare, s), s.id).toBe(act.if!(none, s));
+      expect(act.if!(bare, s, Date.now()), s.id).toBe(act.if!(none, s, Date.now()));
     }
   });
 });

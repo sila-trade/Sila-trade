@@ -3977,13 +3977,16 @@ export const asksBank = (type: DocType, payment?: Payment) => (type === "PROFORM
  * the certificate of origin and the packing list at customs (Customs Instruction 43/2024, creditInvoiceWording), the
  * transport document, the insurance certificate under CIF and CIP; a certificate of origin only for a duty-free origin
  * (the GCC's, the Arab one), a packing list only for food, each owed whatever the invoice gives (the owner, 31 October).
+ * A credit the applicant asked available by acceptance calls for the beneficiary's draft too, drawn on the bank that
+ * accepts it: that acceptance is how the credit is honoured (UCP 600 Art. 2 "honour" (c), 6(c), 7(a)(iv); FE-106).
  */
-export function creditCallsFor(st: Pick<State, "docs"> | undefined, s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection" | "lines" | "checklist" | "category" | "id"> & { multimodal?: true; bulk?: boolean }): DocType[] {
+export function creditCallsFor(st: Pick<State, "docs"> | undefined, s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection" | "lines" | "checklist" | "category" | "id" | "creditAsked"> & { multimodal?: true; bulk?: boolean }): DocType[] {
   const transport = transportDocType(s);
   const food = st ? foodOnFile(st, s as Shipment) : s.category === "food" || s.category === "meat";
   // in bulk, the weight certificate stands where the packing list would (the file asks it in its place, B-WEIGHT): the
   // credit calls for it, never for packages a bulk cargo hasn't (manual run 18)
-  return ["INV", ...(s.bulk ? ["WEIGHT" as DocType] : food ? ["PL" as DocType] : []), ...(originGroup(s.origin.country) !== "other" ? ["COO" as DocType] : []), transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : [])];
+  return ["INV", ...(s.bulk ? ["WEIGHT" as DocType] : food ? ["PL" as DocType] : []), ...(originGroup(s.origin.country) !== "other" ? ["COO" as DocType] : []), transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : []),
+    ...(s.payment === "lc" && s.creditAsked?.availableBy === "acceptance" ? ["BOE" as DocType] : [])];
 }
 /** The documents a collection usually lists, or a credit may call for: the commercial set and the transport document. */
 export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection"> & { multimodal?: true }): DocType[] {

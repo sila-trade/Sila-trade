@@ -7,7 +7,7 @@ import { isHome } from "./home";
 import type { Bi } from "../i18n";
 import { DOC, papersFor } from "./catalog";
 import { paperIssuer } from "./parties";
-import { checked as ddChecked, DD_NAME, ddSaid, givenProblems, notOwnPaper, paperNote, riskOf } from "./diligence";
+import { answerOf, checked as ddChecked, DD_NAME, ddSaid, givenProblems, notOwnPaper, paperNote, riskOf } from "./diligence";
 import { alertsOf, kybByHand, kybKeysOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
 import { catalogued } from "./catalogued";
@@ -104,7 +104,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     const found_ = (line: ReviewCheck): number => out.push({ ...line, ...(checkedNote && line.state === "issue" ? { note: fragment(msg("check.notes", { was: { text: line.note }, now: { msg: checkedNote } }), { st }) } : {}), byHand: done ?? {} });
     // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer
     // found that not relevant)
-    const file = papers && !(papers.review && !papers.review.relevant) ? papers.items?.find((i) => i.paper === type && notOwnPaper(i.finding)) : undefined;
+    const file = papers && answerOf(papers)?.relevant !== false ? papers.items?.find((i) => i.paper === type && notOwnPaper(i.finding)) : undefined;
     if (file?.finding) return found_(issue(key, name, "high", paperNote(file.finding, file.detail), p.doc));
     if (registered && paperNumberDiffers(o, type, p.number))
       return found_(issue(key, name, "high", renderBi(msg("review.registrationLines.4", { number: { code: `${p.number}` }, registered: { code: `${registered}` } })), p.doc));
@@ -276,7 +276,7 @@ function supplierLines(st: State, o: Org, now: number, v?: Verification): Review
   }
   // its papers (the extract and the bank's letter) against the files Sila holds
   const papers = o.dd?.checks.find((c) => c.key === "papers");
-  if (papers && !(papers.review && !papers.review.relevant)) for (const it of papers.items ?? []) if (it.finding && it.paper) {
+  if (papers && answerOf(papers)?.relevant !== false) for (const it of papers.items ?? []) if (it.finding && it.paper) {
     const bare = (x: string) => x.replace(/\s*\([^)]*\)/g, ""), n = DOC[it.paper]?.name ?? b(it.paper, it.paper), name = b(bare(n.en), bare(n.ar));
     out.push(issue(`paper-${it.paper}-${it.finding}`, catalogued("review.t16"), it.finding === "old" ? "medium" : "high",
       renderBi(msg("line.docSays", { doc: { name }, said: { text: paperNote(it.finding, it.detail), noun: true } })), it.paper === "EXTRACT" ? k.given?.extract : it.paper === "BANKREF" ? k.given?.letter : undefined));
