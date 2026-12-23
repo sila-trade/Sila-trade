@@ -14,6 +14,7 @@ import { btn, cx, field, label, tap } from "@/components/ui";
 import { domainOnlyWords, passwordRuleWords, weakPasswordWords } from "@/lib/sila/org-words";
 import { A_AUTH_UI, A_REGISTER_UI, PASSWORD_RULE_AR } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { REFUSAL_UI } from "@/lib/sila/live-ui";
 import { TEXT_MAX } from "@/lib/sila/types";
 
 // Live mode's account screens: confirming an e-mail, a forgotten password, an invitation, and where Keycloak's
@@ -64,8 +65,9 @@ export function problemWords(e: unknown): Bi {
     case "join_waiting": return A_AUTH_UI.youHaveAlreadyAskedThe;
     case "join_full": return A_AUTH_UI.tooManyAreWaitingOn;
     case "network": return A_AUTH_UI.silaCanTBeReached;
-    // (a code without words of its own: the server's sentence in English, never on an Arabic page; audit CR3-009)
-    default: return detail ? { en: detail, ar: A_AUTH_UI.somethingWentWrongTryAgain.ar } : A_AUTH_UI.somethingWentWrongTryAgain;
+    // (a code the account pages have no words of their own for: the refusal's words every page says it with
+    // (live-ui.ts REFUSAL_UI), then the server's sentence in English, never on an Arabic page; audit CR3-009)
+    default: return REFUSAL_UI[code] ?? (detail ? { en: detail, ar: A_AUTH_UI.somethingWentWrongTryAgain.ar } : A_AUTH_UI.somethingWentWrongTryAgain);
   }
 }
 
