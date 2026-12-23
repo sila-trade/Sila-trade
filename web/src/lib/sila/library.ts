@@ -407,8 +407,10 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
   if (t === "LOI") return arrivesWithin(s.eta, 7, now);
   if (t === "PAYREQ") return s.payment === "advance" || s.payment === "open";
   // a sight draft goes with a collection against payment where the seller draws one (URC 522 Art. 2(b), 7): under D/A
-  // the draft is asked on every file (P-BOE)
-  if (t === "BOE") return s.payment === "cad" && s.collection !== "da";
+  // the draft is asked on every file (P-BOE); and under a credit whose terms call for one, the beneficiary's draft on
+  // the bank (UCP 600 Art. 2 "honour" (c), "negotiation", 6(c)): a credit available by acceptance asks it on the checklist
+  // (engine.ts creditCallsFor), and any other may call for one in its terms, so its beneficiary can add it (round 2 FH-108)
+  if (t === "BOE") return (s.payment === "cad" && s.collection !== "da") || s.payment === "lc";
   return true;
 }
 
