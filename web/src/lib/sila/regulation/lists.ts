@@ -123,6 +123,11 @@ export const LILIAL_GOODS = ["3303", "3304", "3305", "3306", "3307", "3401", "34
 export const EXPLOSIVE_SHAPED = ["9105", "9613", "6912", "7013", "3303"];
 /** Melamine tableware (Customs Instruction 79/2007 bars it where it contains urea-formaldehyde). */
 export const MELAMINE_TABLEWARE = ["392410390004"];
+/** Telephones for satellite networks (Thuraya and the like): the tariff's own line (Customs Circular 22/2026). */
+export const SATELLITE_PHONES = ["851714200000"];
+/** The lines a satellite internet terminal (Starlink and the like) is entered under, having none of its own: wireless
+ * modems, routers, and apparatus for remote transmission or reception (Customs Circular 22/2026). */
+export const SATELLITE_INTERNET_LINES = ["851762200003", "851762200004", "851762600000"];
 /** Methanol (2905.11): only with the Ministry of Interior's and the Kuwait Fire Force's approval (Instruction 14/2023). */
 export const METHANOL = ["290511"];
 /** The residual aromatic monoamines (2921.49), where isopropylbenzylamine (MDA-19) falls (Customs Circular 21/2022). */

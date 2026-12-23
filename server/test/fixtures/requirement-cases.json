@@ -1756,5 +1756,29 @@
    ],
    "originGroup": "other"
   }
+ },
+ "moi-satellite-phone": {
+  "hs": "851714200000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
+ },
+ "moi-satellite-internet": {
+  "hs": "851762200003",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
  }
 }
