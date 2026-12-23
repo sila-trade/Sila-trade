@@ -48,4 +48,19 @@ describe("the WCO declaration data", () => {
     }
     expect(seen).toBeGreaterThan(30);
   });
+
+  // (final audit round 2, FB-107: a supplier with no number of its own on record read "shaoxing", Sila's own key for it)
+  it("names every party, on every file, by a number issued to it, or by none: never Sila's own key", () => {
+    const keys = new Set(Object.keys(st.orgs));
+    let named = 0;
+    const each = (x: unknown, at: string): void => {
+      if (!x || typeof x !== "object") return;
+      for (const [k, v] of Object.entries(x)) {
+        if (k === "ID" && typeof v === "string" && /(Exporter|Importer|Declarant|Agent|Manufacturer|Consignee|Consignor|Seller|Buyer)$/.test(at)) { named++; expect(keys.has(v), `${at}.ID ${v}`).toBe(false); }
+        each(v, `${at}.${k}`);
+      }
+    };
+    for (const s of st.shipments) each(wcoDataset(st, s), s.id);
+    expect(named).toBeGreaterThan(20);
+  });
 });
