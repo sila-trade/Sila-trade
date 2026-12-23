@@ -5,7 +5,7 @@ import { insuranceInPrice, sellerCarries } from "@core/catalog";
 import { seed } from "@core/seed";
 import { setRates } from "@core/tariff";
 import type { Doc, Shipment, State } from "@core/types";
-import { customsValue } from "@core/value";
+import { customsValue, valueAwaits, valueWithoutKey } from "@core/value";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The customs value's rules held over every case they cover (GCC Common Customs Law Art. 1; its Rules of Implementation
@@ -14,6 +14,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // for every Incoterms rule, every answer on insurance, the freight and insurance papers in or not, and a D-term invoice's
 // after-import charge priced into its lines or written beside them:
 // - the value is complete exactly when every part its terms leave out is known (round 2, FA-101);
+// - what an incomplete value says it is without is what it waits for (FA-102);
 // - the items' values in dinars add up to the value row, so the duty is on the customs value (FA-103).
 const RULES = ["EXW", "FCA", "FAS", "FOB", "CFR", "CPT", "CIF", "CIP", "DAP", "DPU", "DDP"];
 const R = { USD: 0.30695 };
@@ -46,13 +47,16 @@ function build(c: C) {
 }
 
 describe("the customs value, over every Incoterms rule, insurance answer, paper and after-import charge", () => {
-  it(`${cases.length} cases: complete only when every part the terms leave out is known (FA-101)`, () => {
+  it(`${cases.length} cases: complete only when every part the terms leave out is known (FA-101), and said so (FA-102)`, () => {
     const wrong: string[] = [];
     for (const c of cases) {
       const { st, s } = build(c); const v = customsValue(st, s);
       const freightKnown = sellerCarries(c.rule) || c.freight;
       const insuranceKnown = insuranceInPrice(c.rule) || c.insured === false || c.premium;
       if (v.complete !== (freightKnown && insuranceKnown)) wrong.push(`${JSON.stringify(c)}: complete ${v.complete}`);
+      const w = valueAwaits(v), key = valueWithoutKey(v);
+      if (w.freight !== !freightKnown || !!w.insurance !== !insuranceKnown) wrong.push(`${JSON.stringify(c)}: awaits ${JSON.stringify(w)}`);
+      if (key !== (v.complete ? "in" : w.freight && w.insurance ? "both" : w.freight ? "without" : "insurance")) wrong.push(`${JSON.stringify(c)}: says ${key}`);
     }
     expect(wrong).toEqual([]);
   });

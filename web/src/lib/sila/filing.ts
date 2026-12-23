@@ -16,7 +16,7 @@ import { keptParties } from "./declared";
 import { kgPer } from "./units";
 import type { Doc, DocType, Line, Org, Shipment, State } from "./types";
 import { atRates, dutyEstimate, FX_CBK, FX_CBK_MIRROR, hasRate, lineOf, ratesAsOf, toKwd, type ClaimGroup } from "./tariff";
-import { customsValue, type ValuePart, valueRestsOn, valueUplift } from "./value";
+import { customsValue, type ValuePart, valueRestsOn, valueUplift, valueWithoutKey } from "./value";
 import { draftBill, isSilaBill } from "./bills";
 import { docIn, fromQuestion, rowDoc, rowDocId } from "./rows";
 import { boxLabel, type FormBox } from "./declaration-form";
@@ -314,7 +314,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
         : `${v.invoice.currency} ${fmtAmount(v.invoice.amount, v.invoice.currency, lang)}`, from: inv, box: ["25"] },
       { k: inLang(tx, msg("filing.x34")), ...part(v.freight) },
       { k: inLang(tx, msg("bank.t9")), ...part(v.insurance) },
-      { k: inLang(tx, msg("filing.x35")), v: v.invoice && v.rated ? inLang(tx, msg("filing.cif", { value: { money: v.kwd, fils: true }, freight: { key: v.complete ? "in" : "without" }, after: { key: v.afterImport ? "apart" : v.dutyInPrice ? "ddp" : "none" },
+      { k: inLang(tx, msg("filing.x35")), v: v.invoice && v.rated ? inLang(tx, msg("filing.cif", { value: { money: v.kwd, fils: true }, freight: { key: valueWithoutKey(v) }, after: { key: v.afterImport ? "apart" : v.dutyInPrice ? "ddp" : "none" },
         apart: { money: v.afterImport?.amount ?? 0, currency: v.afterImport?.currency } })) : "—", box: ["28"] },
       // the customs duty (box 48), and the anti-dumping duty apart from it (48C) where a measure in force covers an item;
       // VAT and excise (48A, 48B) empty: Kuwait levies neither, and Sila never computes them

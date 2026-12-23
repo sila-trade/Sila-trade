@@ -5,7 +5,7 @@ import { fmtFils, fmtMoney } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { declStage, dutyOf, isClosed } from "@/lib/sila/engine";
 import { ownDuty } from "@/lib/sila/filing";
-import { customsValue, type ValuePart } from "@/lib/sila/value";
+import { customsValue, type ValuePart, valueAwaits } from "@/lib/sila/value";
 import type { Me } from "@/lib/sila/me";
 import { confirmCodes } from "@/lib/sila/store";
 import { conformityOf, dutyEstimate,  FX_CBK, lineName,  ratesAsOf } from "@/lib/sila/tariff";
@@ -32,7 +32,7 @@ function PartLine({ name, p, rule, kind, rated }: { name: string; p: ValuePart; 
   const say = useSay();
   const what = p.state === "included" ? say(inPriceWords(rule))
     : p.state === "in" ? `${fmtMoney(p.amount ?? 0, p.currency, lang)} · ${L(DOC[p.doc!.type].name)} ${p.doc!.number}`
-    : p.state === "owed" ? say(GOODS_UI.waitingForTheFreightInvoice)
+    : p.state === "owed" ? say(kind === "freight" ? GOODS_UI.waitingForTheFreightInvoice : GOODS_UI.waitingForThePremium)
     : p.unanswered ? say(GOODS_UI.insuranceNotKnown)
     : p.doc ? say(GOODS_UI.theDocumentDoesnTState) : say(GOODS_UI.noneOnTheFile);
   return (
@@ -66,7 +66,7 @@ export function ValueAndDuty({ v, est, trader, said }: { v: ReturnType<typeof cu
       <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{say(GOODS_UI.estimatedDuty)}</span><span className="font-semibold tabular-nums text-fg">{est.rated ? fmtFils(est.kwd, lang) : "—"}</span></div>
       {said && <p className="mt-1 text-muted">{said}.</p>}
       <p className="mt-1 leading-relaxed text-faint">{!v.rated || !est.rated ? say(GOODS_UI.noExchangeRateForOne)
-        : <>{!v.complete && say(GOODS_UI.withoutTheFreightStillTo)}{v.afterImport && <>{say(afterImportWords(v.afterImport).note)}{" "}</>}{v.dutyInPrice && !v.afterImport && say(GOODS_UI.theDdpPriceIncludesKuwait)}{trader && v.insurance.state === "none" && !v.insurance.doc && say(GOODS_UI.ifTheGoodsAreInsured)}{est.each.some((x) => x.free) && say(GOODS_UI.withTheDutyFreeOrigin)}{rates?.source === FX_CBK ? say(ratesWords(rates.date)) : say(GOODS_UI.atApproximateExchangeRates)}</>} {say(GOODS_UI.theCustomsSystemMakesThe)}</p>
+        : <>{valueAwaits(v).freight && say(GOODS_UI.withoutTheFreightStillTo)}{!valueAwaits(v).freight && !!valueAwaits(v).insurance && say(GOODS_UI.withoutTheInsuranceStillTo)}{v.afterImport && <>{say(afterImportWords(v.afterImport).note)}{" "}</>}{v.dutyInPrice && !v.afterImport && say(GOODS_UI.theDdpPriceIncludesKuwait)}{trader && v.insurance.state === "none" && !v.insurance.doc && say(GOODS_UI.ifTheGoodsAreInsured)}{est.each.some((x) => x.free) && say(GOODS_UI.withTheDutyFreeOrigin)}{rates?.source === FX_CBK ? say(ratesWords(rates.date)) : say(GOODS_UI.atApproximateExchangeRates)}</>} {say(GOODS_UI.theCustomsSystemMakesThe)}</p>
     </>
   );
 }

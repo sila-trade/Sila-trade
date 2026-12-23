@@ -123,6 +123,22 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
     ...(termsOf(rule)?.sellerClears ? { dutyInPrice: true as const } : {}), ...(afterImport ? { afterImport } : {}) };
 }
 
+/**
+ * What an incomplete value still waits for, for every reader that says so (the sheet's value row, the goods card, the
+ * price signals): the freight invoice where the freight is owed, and the insurance, its premium owed or its answer not
+ * given (round 2 FA-102: each reader named the freight whatever was missing).
+ */
+export const valueAwaits = (v: CustomsValue): { freight: boolean; insurance?: "premium" | "answer" } => ({
+  freight: v.freight.state === "owed",
+  ...(v.insurance.state === "owed" ? { insurance: "premium" as const } : v.insurance.unanswered ? { insurance: "answer" as const } : {}),
+});
+/** The key of the sheet's value row for what it is without: the freight, the insurance, both, or nothing. */
+export const valueWithoutKey = (v: CustomsValue): "without" | "insurance" | "both" | "in" => {
+  if (v.complete) return "in";
+  const w = valueAwaits(v);
+  return w.freight && w.insurance ? "both" : w.freight ? "without" : w.insurance ? "insurance" : "in";
+};
+
 /** How much the freight and insurance add to the invoice's lines: what each line's value is multiplied by, apportioned by
  * value. On the lines as the invoice prices them: a D-term invoice whose lines leave out what it shows apart after import
  * has nothing more taken off them (FA-103: the charge came off its lines twice, and the duty with it). */

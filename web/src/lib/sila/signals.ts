@@ -11,7 +11,7 @@ import { measuresFor, measureText, sidesFor } from "./agency";
 import { FAR_ABOVE, LOOK_CLOSELY, lineKg, priceStand, valuationOf, valuationText, yearsSaid } from "./valuation";
 import { makers, sheetDuty } from "./filing";
 import { antiDumpingSaid, measureSaid } from "./regulation/words";
-import { customsValue, valueUplift } from "./value";
+import { customsValue, valueAwaits, valueUplift } from "./value";
 import { daysToArrival } from "./arrival";
 import { catalogued } from "./catalogued";
 
@@ -98,7 +98,8 @@ export function valueReview(st: State, s: Shipment) {
     let bench: ValueFinding;
     // (why there's no CIF price to compare, as the value itself says: its freight still owed, or a currency without an
     // exchange rate; manual run 2, 15 November, read "once the freight invoice is in" with the freight invoice in)
-    if (uplift === undefined) bench = { state: "none", text: !cv.complete ? renderBi(msg("signals.n1", { d: { docType: "FREIGHT" } }))
+    if (uplift === undefined) bench = { state: "none", text: !cv.complete ? (valueAwaits(cv).freight ? renderBi(msg("signals.n1", { d: { docType: "FREIGHT" } }))
+      : valueAwaits(cv).insurance === "answer" ? catalogued("signals.insuranceAnswer") : renderBi(msg("signals.n1", { d: { docType: "INSCERT" } })))
       : catalogued("signals.t1") };
     else if (!hasRate(l.currency ?? currency)) bench = { state: "none", text: renderBi(msg("signals.noRate", { cur: { code: l.currency ?? currency } })) };
     else if (!lineKg(l)) bench = { state: "none", text: renderBi(msg("signals.n2", { d: { docType: "PL" } })) };

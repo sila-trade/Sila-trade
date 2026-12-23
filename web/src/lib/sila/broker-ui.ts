@@ -113,8 +113,10 @@ export const GOODS_UI = {
   theDdpPriceIncludesKuwait: b("The DDP price includes Kuwait's duty and the delivery after import: customs values the goods without them where the invoice shows them apart, and the supplier pays the duty. ", "يشمل سعر DDP الرسوم الكويتية والتوصيل بعد الاستيراد، وتقدّر الجمارك قيمة البضاعة دونهما متى فصلتهما الفاتورة، ويدفع المورد الرسوم. "),
   theDocumentDoesnTState: b("the document doesn't state the premium", "لا يذكر المستند قسط التأمين"),
   waitingForTheFreightInvoice: b("waiting for the freight invoice", "بانتظار فاتورة الشحن"),
+  waitingForThePremium: b("waiting for the premium", "بانتظار قسط التأمين"),
   withTheDutyFreeOrigin: b("With the duty-free origin as claimed. ", "مع الإعفاء الجمركي للمنشأ كما طُلب. "),
   withoutTheFreightStillTo: b("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. "),
+  withoutTheInsuranceStillTo: b("Without the insurance, not known yet, so the duty may be higher. ", "دون التأمين الذي لم يُعرف بعد، فقد تكون الرسوم أعلى. "),
   yourBrokerConfirmsTheCodes: b("Your broker confirms the codes before declaring.", "يؤكد مخلّصكم الرموز قبل البيان."),
 } as const;
 
