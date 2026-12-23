@@ -24,7 +24,7 @@ import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
-import { btn, Card, CardHeader, cx, Empty, field, label, Select, tap, Btn, PageEmpty } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, label, Select, tap, Btn, PageEmpty } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { docOn, isBill } from "@/lib/sila/catalog";
 import { travelsBy } from "@/lib/sila/mode-words";
@@ -157,9 +157,10 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const closed = linkClosedWords(st, s, org);
   if (closed.cancelled) return frame(<PageEmpty icon="inbox" title={say(closed.cancelled.title)} sub={say(closed.cancelled.sub)} />);
   // not signed in: the company's account, where this file is
+  // (a page that is only a note, its note its h1: audit r2 FC-102, it had no heading at all)
   if (inAccount && session === null) return frame(
-    <Card><Empty icon="inbox" title={say(closed.signedOut.title)} sub={say(closed.signedOut.sub)}
-      action={<a href={signInUrl({ to: `/request/?t=${encodeURIComponent(token)}`, lang })} className={btn.primary}>{say(UI.signIn)}</a>} /></Card>);
+    <PageEmpty icon="inbox" title={say(closed.signedOut.title)} sub={say(closed.signedOut.sub)}
+      action={<a href={signInUrl({ to: `/request/?t=${encodeURIComponent(token)}`, lang })} className={btn.primary}>{say(UI.signIn)}</a>} />);
   // (on its link, the password e-mail sent and not used yet: the lead reads that as its step, plan.ts setPassword)
   const me: Me = seat ? { ...seat, st } : { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st, via: token, ...(LIVE && linkClaimSent() ? { claimSent: true } : {}) };
   // a bank: the importer's exchange space with it, open until it closes
