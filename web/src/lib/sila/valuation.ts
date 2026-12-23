@@ -93,7 +93,10 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
   const m = measures.reduce((a, x) => ((side === "under" ? x.declared / x.benchmark > a.declared / a.benchmark : x.declared / x.benchmark < a.declared / a.benchmark) ? x : a));
   const rate = s.rate ?? dutyLine(l, s).rate;
   const stake = Math.round(Math.max(0, m.benchmark - m.declared) * m.qty * (rate / 100) * 1000) / 1000;
-  return { ...m, ratio: m.declared / m.benchmark, rate, stake, years: bm.years, per: PER[m.per], world };
+  // both sides go through the same rate, so the ratio is the invoice's own: rounded clear of the conversion's float
+  // noise, a price at exactly half (or three times) the benchmark stands where the rule puts it, not just under it
+  const ratio = Math.round((m.declared / m.benchmark) * 1e9) / 1e9;
+  return { ...m, ratio, rate, stake, years: bm.years, per: PER[m.per], world };
 }
 
 /**
