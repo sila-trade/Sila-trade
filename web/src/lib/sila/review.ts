@@ -163,8 +163,13 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   return out;
 }
 
-/** A company's name without what varies between registrations of the same company: case, punctuation, legal form. */
-export const nameKey = (name: string) => nameWords(name.replace(/&/g, " and ")).join("");
+/** Cyrillic and Greek letters drawn as Latin ones, read as the Latin they look like: "Аl-Noor Тrading" (Cyrillic А and Т)
+ * passed as another company than "Al-Noor Trading" (the audit, FD-105). */
+export const LOOKALIKE: Record<string, string> = Object.fromEntries([..."аaвbсcеeһhіiјjкkмmнhоoрpѕsтtуyхxԁdԛqԝwАAВBСCЕEНHІIЈJКKМMНHОOРPЅSТTУYХXΑAΒBΕEΖZΗHΙIΚKΜMΝNΟOΡPΤTΥYΧXαaοoρpνvκkτtυuχx"].reduce<string[][]>((a, c, i, all) => (i % 2 ? a : [...a, [c, all[i + 1]]]), []));
+const latinOf = (s: string) => s.normalize("NFKC").replace(/[\u0370-\u03ff\u0400-\u052f]/g, (c) => LOOKALIKE[c] ?? c);
+/** A company's name without what varies between registrations of the same company: case, punctuation, legal form, and
+ * letters of another script drawn like Latin ones. */
+export const nameKey = (name: string) => nameWords(latinOf(name.replace(/&/g, " and "))).join("");
 /** Another company on Sila (not removed) by the same name: the same company registered twice, or one passing as another. */
 /** A company whose application Sila rejected and never verified since. */
 function refusedOrg(st: Partial<Pick<State, "verifications">>, x: Org) {

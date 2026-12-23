@@ -77,6 +77,23 @@ export function retentionCheck(run: RetentionRun | undefined, now = Date.now(), 
     ar: `آخر تنظيف ${minsAr(m)}${failed.length ? `؛ تعذّر: ${failed.map((e) => `${e.part} (${e.error})`).join("، ")}` : ""}${late ? ". لم يُنظَّف منذ يومين: راجعوا سجل الخادم" : ""}` };
 }
 
+type DiligenceCounts = { parties: number; checked: number; late: number; last: string | null; failing: string[] | null };
+/**
+ * Due diligence on every party (diligence/diligence.ts): red when a party's check is overdue (twice its interval), a
+ * source couldn't be read on the last run, or more than a few parties wait for their first check. Parties waiting for
+ * their first check are the job starting, not behind, in the server's first hour, as every other job's first run is
+ * (keptUp; the audit, FD-101: "1 of Sila's own jobs is behind" for the three minutes the first pass took after a start).
+ */
+export function diligenceCheck(d: DiligenceCounts, now = Date.now(), upSeconds = process.uptime()): Check {
+  const missing = d.parties - d.checked, last = d.last ? Math.round((now - Date.parse(d.last)) / 60_000) : null;
+  const waitingOk = missing <= 4 || keptUp(null, 0, upSeconds);
+  return { name: "diligence", ok: !d.late && waitingOk && !(d.failing ?? []).length,
+    detail: `${d.checked} of ${d.parties} parties checked (people in public office, the LEI register, ownership, the e-mail domain, the papers); last run ${mins(last)}`
+      + (missing > 0 ? `; ${missing} waiting for their first check` : "") + (d.late ? `; ${d.late} overdue` : "") + ((d.failing ?? []).length ? `; couldn't read last time: ${d.failing!.join(", ")}` : ""),
+    ar: `الأطراف المفحوصة: ${d.checked} من ${d.parties} (ذوو المناصب العامة، سجل LEI، الملكية، نطاق البريد، الأوراق)؛ آخر تشغيل ${minsAr(last)}`
+      + (missing > 0 ? `؛ بانتظار فحصها الأول: ${missing}` : "") + (d.late ? `؛ متأخرة: ${d.late}` : "") + ((d.failing ?? []).length ? `؛ تعذّرت قراءتها آخر مرة: ${d.failing!.join("، ")}` : "") };
+}
+
 export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   const checks: Check[] = [];
 
@@ -166,17 +183,12 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   }
   // due diligence on every party: each checked within its interval, and the sources that couldn't be read last time
   if (jobs.diligenceDays) {
-    const d = (await pool.query<{ parties: number; checked: number; late: number; last: string | null; failing: string[] | null }>(
+    const d = (await pool.query<DiligenceCounts>(
       `select (select count(*) from orgs where kind in ('trading', 'broker', 'carrier', 'bank'))::int as parties, count(r.org)::int as checked,
               count(*) filter (where r.at < now() - make_interval(days => $1 * 2))::int as late, max(r.at) as last,
               array_agg(distinct f) filter (where f is not null) as failing
          from diligence_runs r left join lateral unnest(string_to_array(r.failed, ',')) f on true`, [jobs.diligenceDays])).rows[0];
-    const missing = d.parties - d.checked;
-    checks.push({ name: "diligence", ok: !d.late && missing <= 4 && !(d.failing ?? []).length,
-      detail: `${d.checked} of ${d.parties} parties checked (people in public office, the LEI register, ownership, the e-mail domain, the papers); last run ${mins(ago(d.last))}`
-        + (missing > 0 ? `; ${missing} waiting for their first check` : "") + (d.late ? `; ${d.late} overdue` : "") + ((d.failing ?? []).length ? `; couldn't read last time: ${d.failing!.join(", ")}` : ""),
-      ar: `الأطراف المفحوصة: ${d.checked} من ${d.parties} (ذوو المناصب العامة، سجل LEI، الملكية، نطاق البريد، الأوراق)؛ آخر تشغيل ${minsAr(ago(d.last))}`
-        + (missing > 0 ? `؛ بانتظار فحصها الأول: ${missing}` : "") + (d.late ? `؛ متأخرة: ${d.late}` : "") + ((d.failing ?? []).length ? `؛ تعذّرت قراءتها آخر مرة: ${d.failing!.join("، ")}` : "") });
+    checks.push(diligenceCheck(d, Date.now(), jobs.upSeconds));
   }
   // verification: what waits for a reviewer, as the reviewer's list holds it (policy.ts reviewQueue): complete
   // applications only. One still being completed is the company's to finish, however old, and a company Sila removed

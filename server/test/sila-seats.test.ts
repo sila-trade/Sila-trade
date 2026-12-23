@@ -41,10 +41,10 @@ describe("the seats at Sila and what each may do", () => {
   it("refuses the rules editor what the audit found it could do, naming the permission; its everyday work stays", () => {
     // (SEC-02: any staff seat removed companies, deleted accounts, read Sila's e-mail)
     const why = (() => { try { COMMANDS.removeOrg(st, omar, "kap", "a test"); } catch (e) { return e as { code: string; reason?: { en: string } }; } })();
-    expect(why?.code).toBe("not_removable");
+    expect(why?.code).toBe("no_permission");
     expect(refusal(() => COMMANDS.suspendOrg(st, omar, "kap", "a test"))).toBe("no_permission");
     expect(refusal(() => COMMANDS.deleteAccountOf(st, omar, "p-fatima", "asked"))).toBe("no_permission");
-    expect(refusal(() => COMMANDS.decideRegChange(st, omar, "RC-x", "no_change", "nothing"))).toBe("not_sila");
+    expect(refusal(() => COMMANDS.decideRegChange(st, omar, "RC-x", "no_change", "nothing"))).toBe("no_permission");
     try { COMMANDS.suspendOrg(st, omar, "kap", "a test"); } catch (e) { expect((e as Error).message).toMatch(/Suspend and remove companies/); }
     // (the document rules are still the rules editor's)
     const rule = st.rules.find((r) => r.active)!.id;
