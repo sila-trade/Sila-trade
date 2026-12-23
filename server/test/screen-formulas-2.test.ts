@@ -73,6 +73,8 @@ describe("small words of the screens", () => {
   it("a check's label, sanctions and regulation by their own names, any other by its name", () => {
     expect(checkLabel("regulation:review").en.length).toBeGreaterThan(3);
     expect(checkLabel("regulation:watch").en).not.toBe(checkLabel("regulation:review").en);
+    // (the measures in force, the server's own "regulation:measures" check: ops/status.ts)
+    expect(new Set(["regulation:review", "regulation:measures", "regulation:watch"].map((n) => checkLabel(n).en)).size).toBe(3);
     expect(checkLabel("sanctions:un").en.length).toBeGreaterThan(1);
   });
 });

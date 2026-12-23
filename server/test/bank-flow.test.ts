@@ -103,6 +103,53 @@ describe("the documents a letter of credit calls for", () => {
   });
 });
 
+describe("before the credit is in, the last day to present by the terms its applicant asked", () => {
+  // (the bank's credit decides once it issues it; until then the period asked after shipment, 21 days where none is, never
+  // past the expiry asked: UCP 600 Art. 14(c), 6(d); audit t4-08)
+  const asked = (x: NonNullable<ReturnType<typeof file>["creditAsked"]>) => {
+    const f = file(), lc = itemOf("LC");
+    Reflect.deleteProperty(lc, "doc");
+    f.creditAsked = x;
+    return f;
+  };
+  const days = (a: string, b: string) => (Date.parse(a.slice(0, 10)) - Date.parse(b.slice(0, 10))) / 86_400_000;
+  it("the period asked after the transport document's date, moved only to the bank's next open day", () => {
+    const bl = st.docs[itemOf("BL").doc!];
+    bl.date = "2026-10-20T09:00:00.000Z"; Reflect.deleteProperty(bl, "onBoard");
+    const by = presentBy(st, asked({ presentationDays: 10, expiry: "2027-03-31" }))!;
+    expect(days(by, "2026-10-20")).toBeGreaterThanOrEqual(10);
+    expect(days(by, "2026-10-20")).toBeLessThanOrEqual(13);
+    const none = presentBy(st, asked({ expiry: "2027-03-31" }))!;
+    expect(days(none, "2026-10-20")).toBeGreaterThanOrEqual(21);
+    expect(days(none, "2026-10-20")).toBeLessThanOrEqual(24);
+  });
+  it("never past the expiry asked; with no transport document yet, the expiry asked; with no terms asked, none", () => {
+    const bl = st.docs[itemOf("BL").doc!];
+    bl.date = "2026-10-20T09:00:00.000Z"; Reflect.deleteProperty(bl, "onBoard");
+    expect(presentBy(st, asked({ presentationDays: 21, expiry: "2026-10-26" }))!.slice(0, 10) >= "2026-10-26").toBe(true);
+    expect(presentBy(st, asked({ presentationDays: 21, expiry: "2026-10-26" }))!.slice(0, 10) <= "2026-10-29").toBe(true);
+    for (const t of ["BL", "EBL", "AWB", "CMR"] as const) { const d = docOf(st, file(), t); if (d) Reflect.deleteProperty(d, "date"); }
+    expect(presentBy(st, asked({ presentationDays: 21, expiry: "2026-12-29" }))).toMatch(/^2026-12-(29|30|31)/);
+    expect(presentBy(st, asked({}))).toBeUndefined();
+  });
+});
+
+describe("the consignee against the credit", () => {
+  it("a transport document consigned to a name no company on the file holds is not to the consignee the credit asks for", () => {
+    const f = file(), bl = st.docs[itemOf("BL").doc!];
+    // (the credit asks the goods consigned to the applicant)
+    (st.docs[itemOf("LC").doc!] as { consigneeAsked?: string }).consigneeAsked = "applicant";
+    Reflect.deleteProperty(bl, "consignee");
+    (bl as { consigneeName?: { en: string; ar: string } }).consigneeName = { en: "Some Other Trading Co", ar: "Some Other Trading Co" };
+    const row = againstTerms(st, f).find((r) => r.label.en === "Consignee the credit asks for");
+    expect(row).toMatchObject({ ok: false });
+    expect(row!.detail.en).toContain("Some Other Trading Co");
+    // (nor a name: nothing to judge yet)
+    Reflect.deleteProperty(bl, "consigneeName");
+    expect(againstTerms(st, f).find((r) => r.label.en === "Consignee the credit asks for")?.ok ?? null).toBeNull();
+  });
+});
+
 describe("goods consigned to the bank", () => {
   const consignToBank = () => {
     COMMANDS.returnItem(st, imp, FILE, itemOf("BL").key, { en: "Made out to the bank's order, as the credit says", ar: "لأمر البنك كما ينص الاعتماد" });

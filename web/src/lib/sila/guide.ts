@@ -36,7 +36,7 @@ const PAAF_GOODS = b("The goods, their quantity and the country they come from",
  * A document several requirements ask for different goods, as it reads where one of them asks it (askedHere): the
  * permit for a pesticide sets no conditions for an exporting country's certificate, a plant permit does.
  */
-const BY_REQUIREMENT: Partial<Record<DocType, Record<string, Partial<Sheet>>>> = {
+export const BY_REQUIREMENT: Partial<Record<DocType, Record<string, Partial<Sheet>>>> = {
   PAAF: {
     "plant-permit": {
       what: b("The Public Authority for Agriculture Affairs and Fish Resources' import permit for the plants or plant products, from its plant resources sector. No consignment enters without it and the exporting country's phytosanitary certificate meeting its conditions.", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية للنباتات أو منتجاتها، من قطاع الثروة النباتية. ولا تدخل شحنة إلا به وبشهادة صحة نباتية من بلد التصدير تستوفي شروطه."),
