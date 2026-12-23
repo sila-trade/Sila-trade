@@ -29,11 +29,13 @@ const get = async (url, ms = 10_000, headers = {}) => {
 };
 const log = (o) => console.log(JSON.stringify({ time: new Date().toISOString(), service: "monitor", ...o }));
 
+/** Post an alert; false in the grace after a start, where it is only logged (and told once the grace ends). */
 async function post(text) {
-  if (Date.now() - STARTED < GRACE) return log({ alert: text, sent: false, why: "starting" });
-  if (!HOOK) return log({ alert: text, sent: false, why: "no ALERT_WEBHOOK" });
+  if (Date.now() - STARTED < GRACE) { log({ alert: text, sent: false, why: "starting" }); return false; }
+  if (!HOOK) { log({ alert: text, sent: false, why: "no ALERT_WEBHOOK" }); return true; }
   try { const r = await fetch(HOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(10_000) }); log({ alert: text, sent: r.ok, status: r.status }); }
   catch (e) { log({ alert: text, sent: false, why: e.message }); }
+  return true;
 }
 
 /** each web instance by its own address: one down among two still serves, but is told */
@@ -99,10 +101,12 @@ async function round() {
     const [ok, detail] = await check().catch((e) => [false, e.message]);
     const was = state.get(name), now = Date.now();
     log({ check: name, ok, detail });
-    if (!was) { state.set(name, { ok, since: now, told: ok ? 0 : now }); if (!ok) await post(`${NAME}: ${name} went wrong: ${detail}`); continue; }
-    if (ok && !was.ok) { state.set(name, { ok, since: now, told: 0 }); await post(`${NAME}: ${name} is right again: ${detail}`); }
-    else if (!ok && was.ok) { state.set(name, { ok, since: now, told: now }); await post(`${NAME}: ${name} went wrong: ${detail}`); }
-    else if (!ok && now - was.told >= REPEAT) { was.told = now; await post(`${NAME}: ${name} still wrong since ${new Date(was.since).toISOString()}: ${detail}`); }
+    // (`told`: when the alert last went to the hook; one only logged in the grace after a start is told once it ends,
+    // never an hour later: final audit round 2, FB-115)
+    if (!was) { state.set(name, { ok, since: now, told: 0 }); if (!ok && (await post(`${NAME}: ${name} went wrong: ${detail}`))) state.get(name).told = now; continue; }
+    if (ok && !was.ok) { state.set(name, { ok, since: now, told: 0 }); if (was.told) await post(`${NAME}: ${name} is right again: ${detail}`); }
+    else if (!ok && was.ok) { state.set(name, { ok, since: now, told: 0 }); if (await post(`${NAME}: ${name} went wrong: ${detail}`)) state.get(name).told = now; }
+    else if (!ok && now - was.told >= REPEAT) { if (await post(`${NAME}: ${name} ${was.told ? "still wrong" : "wrong"} since ${new Date(was.since).toISOString()}: ${detail}`)) was.told = now; }
   }
 }
 
