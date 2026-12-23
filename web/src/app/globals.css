@@ -353,6 +353,19 @@ html[lang="ar"] main p {
   body[data-print="docs"] > *:not(.print-root) {
     display: none !important;
   }
+  /* a page printed as it is, not made for paper (a file, the declaration sheet): every control is hidden by its shared
+     class (ui.tsx btn, iconTap, reach, Btn), a list's tabs too; a card that fits on a page isn't cut across two, and a
+     heading stays with what follows it (audit r2 FF-116: the sheet's "Items" card's head ended page 3, its table began
+     page 4) */
+  [role="tablist"] {
+    display: none !important;
+  }
+  .glass {
+    break-inside: avoid;
+  }
+  h1, h2, h3, h4 {
+    break-after: avoid;
+  }
   @page {
     size: A4;
     margin: 12mm;

@@ -114,8 +114,9 @@ export function Stat({ label, value, hint, tone, href }: { label: React.ReactNod
     : <Card className="p-4 sm:p-5">{body}</Card>;
 }
 
-// (44 px tall on a touch screen, as `tap`: every button at once, audit 4 PS-11)
-const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:opacity-45 pointer-coarse:min-h-11";
+// (44 px tall on a touch screen, as `tap`: every button at once, audit 4 PS-11; and never on paper, where it does nothing:
+// a printed file or declaration sheet carried "Mark as released", "Close this file" and the rest, audit r2 FF-116)
+const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:opacity-45 pointer-coarse:min-h-11 print:hidden";
 export const btn = {
   primary: cx(base, "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(6_18_42/0.2)] hover:bg-accent-hover"),
   secondary: cx(base, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),
@@ -139,16 +140,18 @@ export function Btn({ wait, busy, ask, className, ...rest }: ButtonHTMLAttribute
   const [asked, setAsked] = useState(false);
   if (ask && !wait && asked) setAsked(false);
   const off = !!wait || !!busy || !!rest.disabled;
+  // (a button and what it waits for are no part of a printout, whatever its look: FF-116)
+  className = cx(className, "print:hidden");
   if (!wait) return <button {...rest} disabled={off} className={className} />;
   if (ask && !busy) return (
-    <span className={cx("inline-flex max-w-full flex-col gap-1")}>
+    <span className={cx("inline-flex max-w-full flex-col gap-1 print:hidden")}>
       <button {...rest} aria-disabled aria-describedby={asked ? id : undefined} onClick={(e) => { e.preventDefault(); setAsked(true); }} className={className} />
       {asked && <span id={id} role="status" className="text-[12px] leading-snug text-muted">{typeof wait === "string" ? wait : L(wait)}</span>}
     </span>
   );
   const cls = (className ?? "").split(/\s+/), pair = (c: string) => /^(?:[a-z]+:)?(?:col-span|row-span|m[tbsexy]?-|w-full|self-|justify-self|order-|ms-auto|me-auto|flex-1|flex-none|grow|shrink|basis-)/.test(c);
   return (
-    <span className={cx("inline-flex max-w-full flex-col gap-1", cls.filter(pair).join(" "))}>
+    <span className={cx("inline-flex max-w-full flex-col gap-1 print:hidden", cls.filter(pair).join(" "))}>
       <button {...rest} disabled aria-describedby={id} className={cls.filter((c) => !pair(c)).join(" ")} />
       <span id={id} className="text-[12px] leading-snug text-muted">{typeof wait === "string" ? wait : L(wait)}</span>
     </span>
@@ -161,15 +164,15 @@ export function Btn({ wait, busy, ask, className, ...rest }: ButtonHTMLAttribute
 export const tap = "inline-flex min-h-6 items-center pointer-coarse:min-h-11";
 /** A control that is only an icon (close, menu, notifications, back): at least 44 px each way on a touch screen, as a
  * button (audit 4 PS-11: the header's were 34 to 40 px). */
-export const iconTap = "pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+export const iconTap = "pointer-coarse:min-h-11 pointer-coarse:min-w-11 print:hidden";
 /** A small control whose box keeps its size in a dense line (a chip's ×, a pager's arrow, a copy button beside its
  * value, a switch): its reach, not its box, is 44 px each way on a touch screen, centred on it, as the "?" of a term's
  * help has (explain.tsx; audit r2 FC-104: 22 to 36 px boxes on the declaration sheet, the pager, the sharing switch).
  * Not for a positioned control (absolute or fixed), which is sized by its place. */
-export const reach = "relative pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']";
+export const reach = "relative print:hidden pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']";
 
 /** Larger buttons for the public site's heroes and calls to action (44px+ tap targets on phones). */
-const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:min-h-12";
+const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:min-h-12 print:hidden";
 export const btnLg = {
   primary: cx(baseLg, "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(6_18_42/0.2)] hover:bg-accent-hover"),
   secondary: cx(baseLg, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),

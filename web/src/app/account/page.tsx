@@ -278,7 +278,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
                   {say(k.access)}{k.org ? ` · ${L(k.org)}` : ""} · {say(k.dates)}
                 </span>
               </span>
-              <button type="button" onClick={() => confirm({ title: say(revokeKeyWords(k.data.name)), body: say(A_ACCOUNT_UI.revokeKeyEffect), confirm: say(A_ACCOUNT_UI.revoke), danger: true, run: () => void revoke(k.data.id) })} className="grid place-items-center rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label={say(revokeKeyWords(k.data.name))} title={say(A_ACCOUNT_UI.revoke)}><Trash2 className="size-4" /></button>
+              <button type="button" onClick={() => confirm({ title: say(revokeKeyWords(k.data.name)), body: say(A_ACCOUNT_UI.revokeKeyEffect), confirm: say(A_ACCOUNT_UI.revoke), danger: true, run: () => void revoke(k.data.id) })} className="grid place-items-center rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad print:hidden pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label={say(revokeKeyWords(k.data.name))} title={say(A_ACCOUNT_UI.revoke)}><Trash2 className="size-4" /></button>
             </li>
           ))}
         </ul>
