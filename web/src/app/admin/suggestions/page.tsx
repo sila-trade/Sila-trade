@@ -11,6 +11,7 @@ import { LIVE } from "@/lib/mode";
 import { useMe } from "@/lib/sila/me";
 import { handledByWords } from "@/lib/sila/admin-words";
 import { AD_HEALTH_UI, AD_SUGGESTIONS_UI } from "@/lib/sila/admin-ui";
+import { REFUSAL_UI, refusalWords } from "@/lib/sila/live-ui";
 
 /** One suggestion as the server lists it (routes/suggestions.ts). */
 type Row = { id: number; text: string; page: string; org: string; viaLink: boolean; file: string | null; at: string; handledAt: string | null; orgName: Bi | null; personName: Bi | null; handledBy: Bi | null };
@@ -24,23 +25,24 @@ export default function Page() {
   const say = useSay();
   const { L, lang } = useT();
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  // (a refusal by its own words, a seat without the permission told so; other failures, that they couldn't be loaded: r2 FD-123)
+  const [failed, setFailed] = useState<Bi | null>(null);
   const [showDone, setShowDone] = useState(false);
   // (a mark that didn't reach Sila is said, and stays said through the reload: audit CR10-004)
-  const [unsaved, setUnsaved] = useState(false);
-  const load = useCallback(() => { api<Row[]>("GET", "/api/admin/suggestions").then((r) => { setRows(r); setFailed(false); }, () => setFailed(true)); }, []);
+  const [unsaved, setUnsaved] = useState<Bi | null>(null);
+  const load = useCallback(() => { api<Row[]>("GET", "/api/admin/suggestions").then((r) => { setRows(r); setFailed(null); }, (e: unknown) => setFailed(REFUSAL_UI[(e as { code?: string })?.code ?? ""] ?? AD_SUGGESTIONS_UI.suggestionsCouldnTBeLoaded)); }, []);
   useEffect(() => { if (LIVE) load(); }, [load]);
   if (!me) return null;
   // (the demo has no suggestions to read: said, as the health page says it, never a blank page; audit r2 FC-102)
   if (!LIVE) return <PageEmpty icon="drafts" title={say(AD_HEALTH_UI.availableOnTheLivePlatform)} />;
-  const mark = async (id: number, handled: boolean) => { setUnsaved(false); await api("POST", `/api/admin/suggestions/${id}`, { handled }).catch(() => setUnsaved(true)); load(); };
+  const mark = async (id: number, handled: boolean) => { setUnsaved(null); await api("POST", `/api/admin/suggestions/${id}`, { handled }).catch((e: unknown) => setUnsaved(refusalWords(e))); load(); };
   const who = (r: Row) => [r.personName ? L(r.personName) : "", r.orgName ? L(r.orgName) : r.org, r.viaLink ? say(AD_SUGGESTIONS_UI.onItsLink) : ""].filter(Boolean).join(" · ");
   const open = (rows ?? []).filter((r) => !r.handledAt), done = (rows ?? []).filter((r) => r.handledAt);
   return (
     <>
       <PageHeader title={say(AD_SUGGESTIONS_UI.suggestions)} sub={say(AD_SUGGESTIONS_UI.sentByPeopleAsThey)} />
-      {failed && <p className="mb-4 text-[13px] text-bad">{say(AD_SUGGESTIONS_UI.suggestionsCouldnTBeLoaded)}</p>}
-      {unsaved && <p role="alert" className="mb-4 text-[13px] text-bad">{say(AD_SUGGESTIONS_UI.notSaved)}</p>}
+      {failed && <p role="alert" className="mb-4 text-[13px] text-bad">{say(failed)}</p>}
+      {unsaved && <p role="alert" className="mb-4 text-[13px] text-bad">{say(unsaved)}</p>}
       <Card>
         <CardHeader title={say(AD_SUGGESTIONS_UI.toHandle)} count={open.length} />
         {rows && !open.length ? <Empty icon="inbox" title={say(AD_SUGGESTIONS_UI.nothingWaiting)} /> : (

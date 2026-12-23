@@ -293,7 +293,6 @@ export const AD_SUGGESTIONS_UI = {
   handled: b("Handled", "تمت معالجتها"),
   hide: b("Hide", "إخفاء"),
   markHandled: b("Mark handled", "تمت المعالجة"),
-  notSaved: b("That change didn't reach Sila. Try again.", "لم يصل هذا التغيير إلى صلة. حاولوا مجدداً."),
   nothingWaiting: b("Nothing waiting", "لا شيء بالانتظار"),
   onItsLink: b("on its link", "عبر رابطها"),
   reopen: b("Reopen", "إعادة فتح"),
