@@ -135,7 +135,12 @@ export const NAMES_SIGNERS: DocType[] = ["AUTH", "SIG"];
 /** Why Sila asks for each paper: the provision it rests on (the commercial registration and the chamber's membership by
  * the kind of company: paperBasis). */
 export const PAPER_BASIS: Partial<Record<DocType, Cite[]>> = {
-  SIG: [...etl("11", "19"), ...cite("kw-law-1-2016")], AUTH: etl("11", "19"),
+  // the signature authentication customs asks of every declaration: the Public Authority for Manpower's (or the Ministry
+  // of Social Affairs') in place of the Chamber's (Customs Instruction 11/2024); the Electronic Transactions Law's
+  // articles on electronic records and protected signatures say nothing of it (round 2, FA-112)
+  // (the authority to sign: a record is its originator's when sent by whoever it authorised, Art. 11; Art. 19, on when a
+  // signature is protected, says nothing of who may sign for a company)
+  SIG: [...cite("kgac-instr-11-2024"), ...cite("kw-law-1-2016")], AUTH: etl("11"),
   // a customs broker's licence: clearance is licensed by the Administration (GCC Common Customs Law, Art. 109), on the
   // requirements its director general sets (Art. 113); audit t1-04
   CBL: cite("gcc-ccl", "109", "113"),
