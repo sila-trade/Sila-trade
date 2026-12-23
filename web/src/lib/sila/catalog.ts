@@ -1,3 +1,4 @@
+import { nameKeyWords } from "./legal-forms";
 import { fragment, msg } from "./msg";
 import { spellOut } from "./spell";
 import { eblOn } from "./env";
@@ -542,7 +543,8 @@ export { GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./regulation/l
 /** The bodies PAI approves to inspect and test KUCAS goods in the exporting country. */
 export const APPROVED_BODIES = ["SGS", "Bureau Veritas", "Intertek", "TÜV SÜD", "TÜV Rheinland"];
 /** A name's words: letters folded (TÜV is TUV), split at anything that isn't a letter or digit. */
-const nameWords = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// (an approved body found in the issuer's words, each read by the one name key: legal-forms.ts, round 2 M6)
+const nameWords = (x: string) => nameKeyWords(x);
 /**
  * The approved body a report's issuer belongs to, by its name's words in order: "Intertek Testing Services Shanghai"
  * and "SGS-CSTC Standards Technical Services" are Intertek and SGS; "SGSX Ltd" is not SGS.

@@ -1,5 +1,4 @@
 import { msg, renderBi, fragment, type Msg } from "./msg";
-import { nameWords } from "./legal-forms";
 import { kwDay, kwDays } from "../format";
 import { PERIODS } from "./periods";
 import { paperNumber } from "./paper-number";
@@ -182,13 +181,9 @@ const CUSTOMS_CODE = catalogued("actions.t39");
  * sanctions screening. Every other line written on the application is shown as written, for the reviewer to read. */
 const rebuilt = (label: Bi) => label.en === CUSTOMS_CODE.en || label.en === SANCTIONS.en || Object.values(DOC).some((d) => d.name.en === label.en);
 
-/** Cyrillic and Greek letters drawn as Latin ones, read as the Latin they look like: "Аl-Noor Тrading" (Cyrillic А and Т)
- * passed as another company than "Al-Noor Trading" (the audit, FD-105). */
-export const LOOKALIKE: Record<string, string> = Object.fromEntries([..."аaвbсcеeһhіiјjкkмmнhоoрpѕsтtуyхxԁdԛqԝwАAВBСCЕEНHІIЈJКKМMНHОOРPЅSТTУYХXΑAΒBΕEΖZΗHΙIΚKΜMΝNΟOΡPΤTΥYΧXαaοoρpνvκkτtυuχx"].reduce<string[][]>((a, c, i, all) => (i % 2 ? a : [...a, [c, all[i + 1]]]), []));
-const latinOf = (s: string) => s.normalize("NFKC").replace(/[\u0370-\u03ff\u0400-\u052f]/g, (c) => LOOKALIKE[c] ?? c);
-/** A company's name without what varies between registrations of the same company: case, punctuation, legal form, and
- * letters of another script drawn like Latin ones. */
-export const nameKey = (name: string) => nameWords(latinOf(name.replace(/&/g, " and "))).join("");
+// (the one name key every matcher reads: legal-forms.ts, round 2 M6)
+import { nameKey } from "./legal-forms";
+export { LOOKALIKE, nameKey } from "./legal-forms";
 /** Another company on Sila (not removed) by the same name: the same company registered twice, or one passing as another. */
 /** A company whose application Sila rejected and never verified since. */
 function refusedOrg(st: Partial<Pick<State, "verifications">>, x: Org) {

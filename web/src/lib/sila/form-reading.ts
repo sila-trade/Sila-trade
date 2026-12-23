@@ -4,6 +4,7 @@ import { kindOf, LINE_START } from "./entry-rules";
 import { lineOf } from "./tariff";
 import { placeProved, type Place } from "./places";
 import type { DocType, Line } from "./types";
+import { nameKeyWords, namesCompany } from "./legal-forms";
 
 // What Sila's reader read from an uploaded file, laid over the sender's form (server: reader/reader.ts; the request is
 // live/reader.ts readForForm). A decision on the reading, so in the rules core: the screens only show its result.
@@ -14,12 +15,6 @@ export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entere
   /** the type the form is for: what its form asks decides how a value lands on it (a maker as a party or as printed) */
   type?: DocType };
 
-/** A company's name as a key to match by: its letters and digits in any script, lower case, the Arabic forms of one letter
- * as one (alef with hamza or madda as alef, taa marbuta as haa, alef maqsura as yaa) and without its marks or tatweel. */
-// (the hamza and madda of an alef, and a Latin letter's accent, come apart from it in NFKD and go with the marks; taa
-// marbuta and alef maqsura by their code points, 0x629 to haa 0x647, 0x649 to yaa 0x64A)
-export const nameKey = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\p{M}\u0640]/gu, "")
-  .replace(/[\u0629\u0649]/g, (c) => String.fromCharCode(c.charCodeAt(0) === 0x629 ? 0x647 : 0x64a)).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** The parties a form's reading is matched to: each company of the file under every name it has, English and Arabic. */
 export const namedParties = (orgs: Record<string, { name: { en: string; ar: string } } | undefined>, ids: string[]) =>
@@ -93,10 +88,12 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   }
   const party = (name: string) => {
     // (a bill "to the order of" a bank names that bank, in Arabic too)
-    const n = nameKey(name.replace(/^\s*(?:to (?:the )?order of|\u0644\u0623\u0645\u0631)\s+/i, ""));
+    const n = nameKeyWords(name.replace(/^\s*(?:to (?:the )?order of|\u0644\u0623\u0645\u0631)\s+/i, ""));
     // (a company is named in either of its languages: an Arabic consignee lost every letter before and landed as
     // someone else, the consignee check failing on the importer's own bill; audit r2 FH-102)
-    return parties.find((p) => { const m = nameKey(p.name); return m && n && (m === n || n.includes(m) || m.includes(n)); });
+    // (by its whole name from the first word, the longest that fits: never one name inside another's, "Al Noor" taken for
+    // "Al Noor Trading", nor a part of a word; round 2 M6)
+    return parties.map((p) => ({ p, w: nameKeyWords(p.name) })).filter((x) => namesCompany(n, x.w)).sort((a, b) => b.w.length - a.w.length)[0]?.p;
   };
   // "to order" (or to the shipper's order) is a bill to the shipper's own order, endorsed on
   if (consigneeName && shipper && /^to (the )?order( of (the )?shipper)?[.\s]*$/i.test(consigneeName.trim())) entered.consignee = shipper;

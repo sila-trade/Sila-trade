@@ -58,7 +58,9 @@ function selfNamed(st: Pick<State, "orgs">, org: string, texts: { en: string; ar
  */
 export function messageProblems(st: State, s: Shipment, notices: Notice[], mails: Mail[], was: string[] = []): string[] {
   const out: string[] = [];
-  const about = (n: Notice) => n.href.includes(`id=${s.id}`) || n.title.en.includes(s.id) || n.body.en.includes(s.id);
+  // (the file's number whole, never inside a longer one's: SF-26-0100 in SF-26-01001; round 2 M6, FB-120)
+  const whole = new RegExp(`(?<![\\w-])${s.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w])`);
+  const about = (n: Notice) => whole.test(n.href) || whole.test(n.title.en) || whole.test(n.body.en);
   const mine = notices.filter(about), sent = mails.filter((m) => m.shipment === s.id);
   const name = (org: string) => st.orgs[org]?.short.en ?? org;
   // once: the same news to the same company twice in one step
