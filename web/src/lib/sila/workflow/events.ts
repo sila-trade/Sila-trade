@@ -143,8 +143,8 @@ export const EVENTS = {
     [{ to: CUSTOMS, title: msg("notice.reachCustoms.1"), body: msg("notice.reachCustoms.2", { part2: { msg: fileLineSaid(x.s) }, part3: { post: x.s.post }, docs: { list: x.docs.map((n) => ({ name: n })), join: "bare", noun: true } }),
       href: `/customs/pack/?id=${x.s.id}`, post: x.s.post }],
   /** The file reached an agency with the first documents it uses, its goods the agency's: one notice on its desk. */
-  "file.reachedAgency": (_st: unknown, x: { s: Pick<Shipment, "id" | "post" | "goods">; agency: string; docs: Bi[] }): EventNotice[] =>
-    [{ to: x.agency, title: msg("notice.reachAgency.1", { goods: { text: x.s.goods } }), body: msg("notice.reachAgency.2", { file: { code: x.s.id }, part2: { post: x.s.post }, docs: { list: x.docs.map((n) => ({ name: n })), join: "bare", noun: true } }),
+  "file.reachedAgency": (_st: unknown, x: { s: Pick<Shipment, "id" | "post" | "goods">; agency: string; docs: Bi[]; goods?: Bi }): EventNotice[] =>
+    [{ to: x.agency, title: msg("notice.reachAgency.1", { goods: { text: x.goods ?? x.s.goods } }), body: msg("notice.reachAgency.2", { file: { code: x.s.id }, part2: { post: x.s.post }, docs: { list: x.docs.map((n) => ({ name: n })), join: "bare", noun: true } }),
       href: "", file: x.s.id }],
   /** The invoice no longer gives an agency the file's goods: it hears so, once, and the file leaves its desk. */
   "file.leftAgency": (_st: unknown, x: { s: Pick<Shipment, "id" | "goods">; agency: string }): EventNotice[] =>

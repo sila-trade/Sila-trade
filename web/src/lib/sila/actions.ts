@@ -19,7 +19,7 @@ import { entryProblem } from "./entry-rules";
 import { chargeFile, fileFee, payerOf, topUp } from "./billing";
 import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState, sideShared } from "./env";
 import { agencyOf, permitsFirst } from "./process";
-import { agencyScope, itemOnSila, previewDesk, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, formRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
+import { agencyScope, goodsFor, itemOnSila, previewDesk, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, formRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsSaid, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, answerOf, checked as ddChecked, ddSaid, findingKey, notOwnPaper, weighingOf } from "./diligence";
@@ -992,7 +992,7 @@ function reachCustoms(st: State, s: Shipment, docs: Bi[]) {
   tell(st, "file.reachedCustoms", { s, docs });
   // an agency desk in preview, whose goods the file carries, lists it from now as well (agency.ts previewDesk): its people
   // hear of it as an acting desk does, with the documents customs was sent (the simulation, SIM-S3-018)
-  for (const o of Object.values(st.orgs)) if (o.kind === "agency" && !s.customs.agencies?.includes(o.id) && previewDesk(st, s, o)) tell(st, "file.reachedAgency", { s, agency: o.id, docs });
+  for (const o of Object.values(st.orgs)) if (o.kind === "agency" && !s.customs.agencies?.includes(o.id) && previewDesk(st, s, o)) tell(st, "file.reachedAgency", { s, agency: o.id, docs, goods: goodsFor(st, s, o) });
 }
 
 /**
@@ -1002,7 +1002,8 @@ function reachCustoms(st: State, s: Shipment, docs: Bi[]) {
 function reachAgency(st: State, s: Shipment, o: string, docs: Bi[]) {
   if (s.customs.agencies?.includes(o)) return;
   s.customs.agencies = [...(s.customs.agencies ?? []), o];
-  tell(st, "file.reachedAgency", { s, agency: o, docs });
+  // (its own goods, as its desk's row names them: round 2 FD-117)
+  tell(st, "file.reachedAgency", { s, agency: o, docs, goods: st.orgs[o] ? goodsFor(st, s, st.orgs[o]) : s.goods });
 }
 
 /** An agency the file reached whose goods the invoice no longer gives it: it hears so, once, and the file leaves its desk. */

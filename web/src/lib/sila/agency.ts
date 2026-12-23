@@ -200,7 +200,9 @@ export function agencyLines(st: Pick<State, "docs">, s: Shipment, o: Org) {
  * agency, those it releases (the meat for PAFN, not the lamps on the same file; manual run, 29 November); everyone else,
  * and an agency with none of its own on the file, the file's name. `whole`: not cut short (the file's own title). */
 export function goodsFor(st: Pick<State, "docs">, s: Shipment, reader?: Pick<Org, "kind" | "agencies" | "id"> & Partial<Org>, whole = false): Bi {
-  const kw = reader?.kind === "agency" ? agencyLines(st, s, reader as Org).map((l) => lineOf(l.hs)).filter((x): x is NonNullable<typeof x> => !!x) : [];
+  const own = reader?.kind === "agency" ? agencyLines(st, s, reader as Org) : [];
+  // (every line its own: the file's goods are its goods, by the file's name; round 2 FD-117)
+  const kw = own.length < linesOf(st, s).length ? own.map((l) => lineOf(l.hs)).filter((x): x is NonNullable<typeof x> => !!x) : [];
   return kw.length ? goodsName(kw, whole) : whole ? s.goodsWhole ?? s.goods : s.goods;
 }
 
