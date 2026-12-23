@@ -40,8 +40,10 @@ describe("customs reads whose act each line is (SIM-S3-016)", () => {
   it("the approval is the broker's, for filing; the filing names its number in the customs system", () => {
     const s = st.shipments.find((x) => x.broker)!;
     Object.assign(s.declaration, { state: "filed", approvedBy: Object.values(st.people).find((p) => p.org === s.broker)!.id, approvedAt: AT, tempNo: "TD-27-0000101", filedAt: AT, finalNo: "TD-27-0000101" });
-    const labels = standsCard(st, s, { org: "customs", person: "" } as never).rows.map((r) => r.label.en);
-    expect(labels).toContain("Filed in the customs system as TD-27-0000101");
+    const card = standsCard(st, s, { org: "customs", person: "" } as never), labels = card.rows.map((r) => r.label.en);
+    // (the number in the card's heading, its row "Filed" under it: a row never repeats its heading, audit r2 FD-110)
+    expect(card.title.en).toContain("TD-27-0000101");
+    expect(labels).toContain("Filed");
     expect(labels).toContain("Approved for filing");
     expect(labels).not.toContain("Approved");
   });

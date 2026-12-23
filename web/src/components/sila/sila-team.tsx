@@ -20,7 +20,8 @@ import { useSay, WithRefs } from "./bits";
  * "Manage admins" adds seats, ticks their permissions (only those they hold themselves) and removes them; the owner
  * hands the ownership over. The rules are the core's (policy.ts changesSilaSeat, canHandOwnership).
  */
-export function SilaTeamCard({ me }: { me: Me }) {
+/** `titled={false}` where the page's own title names the team (FF-104). */
+export function SilaTeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
   const { L } = useT();
   const say = useSay();
   const manages = staffCan(me.st, me.actor, "admins");
@@ -64,7 +65,7 @@ export function SilaTeamCard({ me }: { me: Me }) {
   return (
     <Card>
       {confirming}
-      <CardHeader title={say(SILA_TEAM_UI.title)} count={people.length} sub={say(manages ? SILA_TEAM_UI.sub : SILA_TEAM_UI.subReader)}
+      <CardHeader title={titled ? say(SILA_TEAM_UI.title) : undefined} count={people.length} sub={say(manages ? SILA_TEAM_UI.sub : SILA_TEAM_UI.subReader)}
         action={manages && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{say(SILA_TEAM_UI.addASeat)}</button> : undefined} />
 
       {adding && (

@@ -130,7 +130,10 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
   const rows: { label: Bi; value: Bi }[] = [];
   // (each act by whose it is: the broker filed it, in the customs system under its number; its licensed broker approved
   // it for filing. "Approved · Fahad Al-Otaibi" on customs' own screen read as customs' approval, SIM-S3-016)
-  if (d.tempNo) rows.push({ label: fragment(msg("agency.agencyViewWords.1", { filed: { code: d.finalNo ?? d.tempNo } })), value: byOn(broker, d.filedAt) });
+  // (its number in the row only where the card's heading doesn't give it: a row never repeats its heading, audit r2 FD-110;
+  // the heading names the filing's number until the file is released, packWords)
+  const headed = !releaseOf(s) && (d.finalNo ?? d.tempNo) === d.tempNo;
+  if (d.tempNo) rows.push({ label: headed ? catalogued("customsCard.t16") : fragment(msg("agency.agencyViewWords.1", { filed: { code: d.finalNo ?? d.tempNo } })), value: byOn(broker, d.filedAt) });
   if (declared) rows.push({ label: catalogued("customsCard.t17"), value: byOn(fragment(msg("customsCard.whoOf", { who: { text: person(d.approvedBy) }, org: { org: s.broker ?? "", or: msg("part.broker") } }), { st, s }), d.approvedAt) });
   // (prepared and approved by the same licensed broker is one act, its approval: the owner, 2 November; a colleague
   // without the licence that sent it to be signed shows on its own line)

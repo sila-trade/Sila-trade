@@ -25,7 +25,8 @@ import { TEXT_MAX } from "@/lib/sila/types";
  * of the company's files; an admin (the head, at a customs post) adds and removes people, and at a brokerage a
  * licensed broker approves declarations.
  */
-export function TeamCard({ me }: { me: Me }) {
+/** `titled={false}` where the page's own title names the team (FF-104). */
+export function TeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
   const { L } = useT();
   const say = useSay();
   const access = ACCESS[me.ws];
@@ -63,11 +64,13 @@ export function TeamCard({ me }: { me: Me }) {
     </label>
   );
 
+  // (what each kind of seat may do, beside the title, or beside the line where the page's title names the team)
+  const help = <Explain title={A_TEAM_UI.whatPeopleCanDo} className="ms-1"
+    body={[access.member, access.admin, ...(access.licensed ? [access.licensed] : [])].map((r) => ({ en: `${r.name.en}: ${r.can.en}`, ar: `${r.name.ar}: ${r.can.ar}` }))} />;
   return (
     <Card>
       {confirming}
-      <CardHeader title={<>{customs ? say(A_TEAM_UI.officers) : say(A_TEAM_UI.team)}<Explain title={A_TEAM_UI.whatPeopleCanDo} className="ms-1"
-          body={[access.member, access.admin, ...(access.licensed ? [access.licensed] : [])].map((r) => ({ en: `${r.name.en}: ${r.can.en}`, ar: `${r.name.ar}: ${r.can.ar}` }))} /></>} count={people.length} sub={sub}
+      <CardHeader title={titled ? <>{customs ? say(A_TEAM_UI.officers) : say(A_TEAM_UI.team)}{help}</> : undefined} count={people.length} sub={titled ? sub : <>{sub}{help}</>}
         action={isTeamAdmin(me.st, me.actor) && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{customs ? say(A_TEAM_UI.addAnOfficer) : say(A_TEAM_UI.addAPerson)}</button> : undefined} />
 
       {adding && (

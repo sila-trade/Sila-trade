@@ -13,7 +13,7 @@ export default function SilaTeam() {
   return (
     <>
       <PageHeader title={say(SILA_TEAM_UI.title)} />
-      <div className="max-w-3xl"><SilaTeamCard me={me} /></div>
+      <div className="max-w-3xl"><SilaTeamCard me={me} titled={false} /></div>
     </>
   );
 }

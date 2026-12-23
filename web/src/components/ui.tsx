@@ -70,7 +70,15 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
   );
 }
 
-export function CardHeader({ title, action, sub, count }: { title: React.ReactNode; action?: React.ReactNode; sub?: React.ReactNode; count?: number }) {
+/** A card's head: its title, count, one line and action. Without a title (`title` undefined) where the page's own title
+ * already names the card, its line and action alone: a block never repeats its page's title (audit r2 FF-104). */
+export function CardHeader({ title, action, sub, count }: { title?: React.ReactNode; action?: React.ReactNode; sub?: React.ReactNode; count?: number }) {
+  if (title === undefined) return (
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
+      {sub && <p className="min-w-0 flex-1 basis-40 text-[12.5px] leading-relaxed text-muted">{sub}</p>}
+      {action}
+    </div>
+  );
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
       {/* (on a phone an action beside a long line drops below it, instead of squeezing it into a column) */}
