@@ -52,7 +52,7 @@ export function Explain({ title, body, className }: { title: Bi; body: Bi[]; cla
     <>
       <button ref={btnRef} type="button" onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (e.detail <= 1) setOpen(!open); }} aria-expanded={open} aria-controls={id}
         aria-label={whatIsWords(title)[lang]}
-        className={cx("relative inline-flex size-6 shrink-0 items-center justify-center rounded-full align-middle text-faint transition hover:text-fg focus-visible:text-fg",
+        className={cx("relative inline-flex size-6 shrink-0 items-center justify-center rounded-full align-middle text-faint transition hover:text-fg focus-visible:text-fg print:hidden",
           // (24 px; on a touch screen its reach 44 px around the icon, the row's height unchanged: audit SCR-014)
           "pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']", open && "text-fg", className)}>
         <CircleHelp className="size-[15px]" strokeWidth={1.8} />
