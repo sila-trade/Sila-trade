@@ -10,7 +10,7 @@ import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, insuresAtChoice, MEAT_HS, onL
 import { KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
 import { meets, type Trigger } from "./regulation/trigger";
 import { agencyOwn } from "./gov";
-import { docsOf } from "./regulation";
+import { docsOf, REQUIREMENTS } from "./regulation";
 import { authoritiesOf, authority, authorityOf, desksOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, decisionLaw, INSTRUMENTS, isFoodBy, noExpiry } from "./law";
 import { dotted, goodsName, lineOf, tariffNamed, type KwLine } from "./tariff";
 import { invoiceStatesUnderCredit } from "./bank";
@@ -860,8 +860,15 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // ---- PAI (KUCAS)
   // Group III goods (new tyres, motor vehicles) and instruments only PAI's laboratory releases: its local procedure at the
   // port, no report from abroad asked or missing (audit AGT-001; the owner, 14 December: customs and the desk read one plan)
-  "pai-local": (x) => (kucasLocal(x.lines) ? { path: "inspection", set: true, why: catalogued("agency.t60"),
-    basis: paiRule("pai-local").basis, cite: ks("1", "4"), required: PAI_LOCAL_TESTED, triggers: x.lines.map((l) => ({ text: lineAs(l, catalogued("agency.t61")), cite: ks("1") })), always: x.d.always } : undefined),
+  // (an instrument is no Group III good: its line is the laboratory's release, in the requirement's own words and law,
+  // and the KUCAS guidelines are cited only for the Group III goods; r2 FG-101's sibling)
+  "pai-local": (x) => {
+    if (!kucasLocal(x.lines)) return undefined;
+    const lab = REQUIREMENTS.find((r) => r.id === "pai-calibration")!, groupIII = x.lines.some((l) => !calibrationOnly(l));
+    const cs = groupIII ? [...ks("1", "4"), ...(x.lines.some(calibrationOnly) ? lab.cite : [])] : lab.cite;
+    return { path: "inspection", set: true, why: groupIII ? catalogued("agency.t60") : lab.what, basis: groupIII ? paiRule("pai-local").basis : citeText(cs), cite: cs, required: PAI_LOCAL_TESTED,
+      triggers: x.lines.map((l) => (calibrationOnly(l) ? { text: lineAs(l, lab.what), cite: lab.cite } : { text: lineAs(l, catalogued("agency.t61")), cite: ks("1") })), always: x.d.always };
+  },
   "pai-gmark": (x) => {
     const g = paiChecks(x.st, x.s, x.o).find((c) => c.key === CHECK.gmark);
     return g && g.state !== "pass" ? { path: "inspection", set: true, why: renderBi(msg("agency.n13", { d: { docType: "GTEC", short: true } })), basis: paiRule("pai-gmark").basis, cite: cite("gso-lvd"),

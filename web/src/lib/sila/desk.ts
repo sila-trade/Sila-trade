@@ -6,6 +6,7 @@ import type { AgencyPath, DocType, Org, Outcome, Shipment } from "./types";
 import { catalogued } from "./catalogued";
 import { GERMPLASM, MOH_OH_RELEASE } from "./regulation/lists";
 import type { Trigger } from "./regulation/trigger";
+import { VET_GOODS } from "./regulation/requirements";
 
 // Every desk on Sila as data (docs/build/STAGE-B-PLAN.md §2): the six bodies that act on a file before the goods arrive,
 // one model for each. A desk's record says what it reads, the plans its law gives for the goods on arrival, the rules
@@ -178,7 +179,9 @@ export const DESK: Record<string, Desk> = {
     },
     plan: [
       banStep(catalogued("desk.t45"), catalogued("desk.t46"), [...vetReg("9"), ...agri("18")]),
-      { if: "live-animals", path: "quarantine", set: true, required: catalogued("desk.t47"),
+      // (the animals the veterinary law's requirements read, VET_GOODS: bees, PAAF's 26 alone, are the agricultural
+      // quarantine's, plant-bees; r2 FG-101's sibling)
+      { if: "live-animals", on: VET_GOODS, path: "quarantine", set: true, required: catalogued("desk.t47"),
         rule: rule(catalogued("desk.t48"), catalogued("desk.t49"), [...vetReg("7"), ...vet("4", "8")]) },
       { if: "germplasm", path: "sample", set: true, required: SAMPLED,
         rule: rule(catalogued("desk.t50"), SAMPLED, vet("16", "17")) },
@@ -187,7 +190,9 @@ export const DESK: Record<string, Desk> = {
       { if: "default", on: { kgac: [26] }, path: "inspection", alt: "sample", required: catalogued("desk.t51"),
         altWhen: { text: catalogued("desk.t52"), cite: agri("18", "21") },
         rule: rule(catalogued("desk.paaf.plants"), catalogued("desk.t54"), agri("17", "18", "21")) },
-      { if: "default", path: "inspection", alt: "sample", required: catalogued("desk.paaf.animalRequired"),
+      // (the veterinary law's goods alone, as its requirements read them: PAAF's own number on fish traps or disinfectants
+      // is no animal product, and their file gets no veterinary examination; audit r2 FG-101)
+      { if: "default", on: VET_GOODS, path: "inspection", alt: "sample", required: catalogued("desk.paaf.animalRequired"),
         altWhen: { text: catalogued("desk.paaf.animalSuspect"), cite: vet("4", "18") },
         rule: rule(catalogued("desk.paaf.animal"), renderBi(msg("desk.paaf.animalThen", { d: { docType: "HEALTH" } })), vet("4", "5")) },
     ],
