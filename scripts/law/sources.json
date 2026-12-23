@@ -826,5 +826,18 @@
     "note": "The English translation ZATCA publishes; the Arabic is the authentic text"
    }
   ]
+ },
+ {
+  "id": "kw-law-1-2024",
+  "expect": 3,
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://www.cmgs.gov.kw/cmgs/cms_images/grievances/33/Law%201-2024.pdf",
+    "lang": "ar",
+    "official": true,
+    "note": "Kuwait Al-Youm 1671 (21 January 2024), pp. 4-5, as the General Secretariat of the Council of Ministers publishes its scan; Arabic is the authentic text"
+   }
+  ]
  }
 ]

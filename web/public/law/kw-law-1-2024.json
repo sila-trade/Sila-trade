@@ -1,0 +1,37 @@
+{
+"id": "kw-law-1-2024",
+"source": {
+"url": "https://www.cmgs.gov.kw/cmgs/cms_images/grievances/33/Law%201-2024.pdf",
+"lang": "ar",
+"official": true,
+"sha256": "cfd529f24bd4e83ccefaca5f0c25ef86a9a1a58895b5a63dcaf614733079f7f3",
+"read": "2026-12-23",
+"note": "Law 1 of 2024 amending Art. 24 of Decree-Law 68 of 1980 issuing the Commercial Code and Art. 31 of Law 49 of 2016 on Public Tenders, as Kuwait Al-Youm 1671 printed it (Sunday 21 January 2024, pp. 4-5), from the scan the General Secretariat of the Council of Ministers publishes; issued at Bayan (Seif) Palace on 2 Rajab 1445, 14 January 2024, in force from its publication (Art. 3). Transcribed by Sila from the page images (read 23 December 2026); the Arabic is the authentic text, the English is Sila's translation."
+},
+"provisions": [
+{
+"id": "1",
+"marker": "(المادة الأولى)",
+"text": {
+"ar": "يستبدل بنص المادة (24) من المرسوم بالقانون رقم (68) لسنة 1980 المشار إليه النص التالي:\nالمادة (24)\n\"استثناء من أحكام المادة (23) بند (1)، للشركة الأجنبية إنشاء فرع لها في الكويت ومباشرة عملها فيها دون الحاجة لوكيل محلي.\"",
+"en": "The text of Art. 24 of Decree-Law 68 of 1980 is replaced by: \"Art. 24. Notwithstanding Art. 23(1), a foreign company may open a branch in Kuwait and carry on its business there without a local agent.\""
+}
+},
+{
+"id": "2",
+"marker": "(المادة الثانية)",
+"text": {
+"ar": "يستبدل بنص المادة (31) من القانون رقم (49) لسنة 2016 المشار إليه النص التالي:\nالمادة (31)\n\"الشروط العامة في المتعاقد:\nمع مراعاة القانون رقم (1) لسنة 2016 والقانون رقم (116) لسنة 2013 المشار إليهما، وما تقرره الاتفاقيات الدولية ذات الصلة، يشترط فيمن يتقدم بعطاء في المناقصات العامة أو المحدودة أو في حالات الممارسة والتعاقد المباشر ما يلي:\nأولاً: أن يكون فرداً أو شركة – مقيداً في السجل التجاري.\nثانياً: أن يكون مسجلاً في سجل الموردين أو المقاولين أو حسب طبيعة المناقصة أو الممارسة أو التعاقد المباشر، وفي حال كان مقدم العطاء أجنبياً، فلا تسري في شأنه أحكام البند أولاً من هذه المادة، وأحكام المادة (23) من المرسوم بالقانون رقم (68) لسنة 1980 المشار إليه.\"",
+"en": "The text of Art. 31 of Law 49 of 2016 is replaced by: \"Art. 31. General conditions of the contractor. Subject to Law 1 of 2016, Law 116 of 2013 and the relevant international agreements, whoever bids in a public or limited tender, a practice or a direct contract must: first, be an individual or a company entered in the commercial register; second, be registered in the register of suppliers or contractors, as the tender, practice or direct contract requires. Where the bidder is foreign, item first of this article and Art. 23 of Decree-Law 68 of 1980 do not apply to it.\""
+}
+},
+{
+"id": "3",
+"marker": "(المادة الثالثة)",
+"text": {
+"ar": "على رئيس مجلس الوزراء والوزراء – كل فيما يخصه – تنفيذ أحكام هذا القانون، ويعمل به من تاريخ نشره في الجريدة الرسمية.",
+"en": "The Prime Minister and the ministers, each within their remit, shall carry out this law, which takes effect from the date of its publication in the Official Gazette."
+}
+}
+]
+}
