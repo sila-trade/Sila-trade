@@ -1,6 +1,5 @@
 import { kwDay, kwDays, kwStart } from "../format";
 import { clock } from "./env";
-import { PERIODS } from "./periods";
 import { rowDoc } from "./rows";
 import type { Shipment, State } from "./types";
 
@@ -22,16 +21,6 @@ export function hasArrived(s: Pick<Shipment, "eta" | "checklist">, now: number |
   if (s.eta) return arrivalCome(s.eta, now);
   const order = s.checklist.find((i) => i.type === "DO");
   return !!order && (order.state === "checked" || order.state === "in_review");
-}
-/**
- * The day customs cancels a declaration filed ahead of goods coming by land, while they haven't arrived: the period after
- * its registration that Customs Instruction 24/2026 (item 2) sets. None by sea or air, once the goods are in, once
- * released, or on a cancelled file (audit FG-109).
- */
-export function landFilingLapse(s: Pick<Shipment, "mode" | "eta" | "checklist" | "declaration" | "cancelled">, now: number | string = clock()): string | undefined {
-  const d = s.declaration;
-  if (s.mode !== "land" || s.cancelled || !d.filedAt || d.state === "released" || hasArrived(s, now)) return undefined;
-  return new Date(Date.parse(d.filedAt) + PERIODS.landFilingLapseDays * 86_400_000).toISOString();
 }
 /** Two dates of a file run in order: the later one is not before the earlier (arrival after departure, after loading). */
 export const datesInOrder = (first?: string, then?: string) => !first || !then || kwDay(first) <= kwDay(then);

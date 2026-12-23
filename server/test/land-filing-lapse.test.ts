@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { landFilingLapse } from "@core/arrival";
+import { landFilingLapse } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { overviewWords } from "@core/file-words";
 import { seed } from "@core/seed";

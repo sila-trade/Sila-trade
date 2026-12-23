@@ -1159,6 +1159,16 @@ export const isLater = (it: ChecklistItem, s: When, now: number) => isOpen(it) &
  * that day" (the review of 10 November). */
 export const noticeDays = (s: Pick<Shipment, "eta" | "customs" | "createdAt">): number | undefined =>
   s.eta ? kwDays(s.eta, s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt) : undefined;
+/**
+ * The day customs cancels a declaration filed ahead of goods coming by land, while they haven't arrived: the period after
+ * its registration that Customs Instruction 24/2026 (item 2) sets. None by sea or air, once the goods are in, once
+ * released, or on a cancelled file (audit FG-109).
+ */
+export function landFilingLapse(s: Pick<Shipment, "mode" | "eta" | "checklist" | "declaration" | "cancelled">, now: number | string = clock()): string | undefined {
+  const d = s.declaration;
+  if (s.mode !== "land" || s.cancelled || !d.filedAt || d.state === "released" || hasArrived(s, now)) return undefined;
+  return addDays(d.filedAt, PERIODS.landFilingLapseDays);
+}
 export const isDueSoon = (it: ChecklistItem, now: number) => { const due = dueOf(it); return !!due && kwDays(due, now) < PERIODS.remindWithinDays; };
 /** Everything this organisation can act on now, across every file. */
 export const owedNow = (shipments: Shipment[], org: string, now: number) =>
