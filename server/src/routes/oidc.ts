@@ -17,6 +17,7 @@ import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { queueMail } from "../mail/outbox";
 import { seatOpens, sendError, wsOfKind } from "../http/caller";
+import { msg, renderBi } from "@core/msg";
 
 // Signing in through Keycloak (docs/adr/0015). The start sends the browser to Keycloak with a one-time flow bound to
 // this browser; the callback takes the code back, checks the ID token and opens a Sila session; Keycloak's back
@@ -264,7 +265,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const msg = JSON.stringify({ sila: "signedIn", origin: new URL(config.PUBLIC_URL).origin });
     reply.header("content-type", "text/html; charset=utf-8").header("cache-control", "no-store").header("cross-origin-opener-policy", "unsafe-none")
       .header("content-security-policy", `default-src 'none'; script-src '${DONE_HASH}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
-    return `<!doctype html><meta charset="utf-8"><title>Sila</title><body data-msg="${esc(msg)}" style="font-family:system-ui;background:#eef3fa;color:#0a1a33"><script>${DONE_SCRIPT}</script><p style="margin:40px;text-align:center">Signed in. You can close this window.</p></body>`;
+    return `<!doctype html><meta charset="utf-8"><title>Sila</title><body data-msg="${esc(msg)}" style="font-family:system-ui;background:#eef3fa;color:#0a1a33"><script>${DONE_SCRIPT}</script>${closeWords("signedIn")}</body>`;
   });
   route("GET", "/api/sign/idp/done", async (req, reply) => {
     const q = req.query as { signed?: string; error?: string };
@@ -273,13 +274,17 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     // it comes back from Keycloak's origin to tell the page that opened it: an opener policy here would cut it off
     reply.header("content-type", "text/html; charset=utf-8").header("cache-control", "no-store").header("cross-origin-opener-policy", "unsafe-none")
       .header("content-security-policy", `default-src 'none'; script-src '${DONE_HASH}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
-    return `<!doctype html><meta charset="utf-8"><title>Sila</title><body data-msg="${esc(msg)}" style="font-family:system-ui;background:#eef3fa;color:#0a1a33"><script>${DONE_SCRIPT}</script><p style="margin:40px;text-align:center">${id ? "Signed. You can close this window." : "Not signed. You can close this window."}</p></body>`;
+    return `<!doctype html><meta charset="utf-8"><title>Sila</title><body data-msg="${esc(msg)}" style="font-family:system-ui;background:#eef3fa;color:#0a1a33"><script>${DONE_SCRIPT}</script>${closeWords(id ? "signed" : "notSigned")}</body>`;
   });
 }
 
 /** Signed in again in a window of its own, from a form that was signed out (sign-drawer.tsx): it tells the page that
  * opened it and closes, the form's work kept (run C5, 14 December: a forwarder signed out mid-form was told to sign in
  * again with no way to but leaving the form). */
+/** The words under a window that closes itself, in Arabic and English together: the return from the sign-in carries no
+ * language (round 2 FB-110). */
+const closeWords = (done: "signed" | "notSigned" | "signedIn") => { const w = renderBi(msg("sign.closeWindow", { done: { key: done } }));
+  return `<p dir="rtl" lang="ar" style="margin:40px 40px 8px;text-align:center;font-family:'IBM Plex Sans Arabic',system-ui">${esc(w.ar)}</p><p lang="en" style="margin:0 40px 40px;text-align:center">${esc(w.en)}</p>`; };
 export const SIGNED_IN_RETURN = "/api/auth/oidc/signed-in";
 const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 

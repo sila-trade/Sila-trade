@@ -34,6 +34,9 @@ describe("the signing window's last page", () => {
     expect(r.statusCode).toBe(200);
     expect(r.body).toContain(id);
     expect(r.body).toContain("Signed. You can close this window.");
+    // (in Arabic too, first: the return from the sign-in carries no language, r2 FB-110)
+    expect(r.body.indexOf("تمّ التوقيع. يمكنكم إغلاق هذه النافذة.")).toBeGreaterThan(-1);
+    expect(r.body.indexOf("تمّ التوقيع")).toBeLessThan(r.body.indexOf("Signed."));
   });
 
   it("puts nothing it was sent into a script: a crafted id or error comes back as 'cancelled'", async () => {
