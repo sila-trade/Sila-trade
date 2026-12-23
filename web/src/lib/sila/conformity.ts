@@ -2,11 +2,13 @@ import { msg, renderBi, fragment,  } from "./msg";
 import { spelled } from "./spell";
 import { listBi, lowerFirst, upperFirst, type Bi } from "../i18n";
 import { agencyChecks, agencyLines, measuresFor, measureText, needsBooking, pathName, riskByType, suggestPath, type Reason } from "./agency";
-import { authority, type BodyId, bodyName, bodyShort, type Cite, DESKS } from "./law";
+import { authority, authorityOf, type BodyId, bodyName, bodyShort, type Cite, DESKS } from "./law";
 import { DOC, HALAL_HS, onList } from "./catalog";
-import { docsAsked, GROUPS, type Group, type TestItem } from "./regulation";
+import { docsAsked, GROUPS, REQUIREMENTS, type Group, type Requirement, type TestItem } from "./regulation";
+import { meets } from "./regulation/trigger";
+import { factsOf } from "./engine";
 import { testShort } from "./regulation/tests";
-import { dotted, lineOf, tariffNamed } from "./tariff";
+import { dotted, lineOf, tariffLines, tariffNamed } from "./tariff";
 import type { AgencyPath, AgencyResult, Line, Org, Shipment, State } from "./types";
 import { catalogued } from "./catalogued";
 
@@ -222,7 +224,35 @@ export function testsOwed(st: State, s: Shipment): Bi[] {
     out.push(spelled(fragment(msg("conformity.testsOwed.plan", { goods, who: { text: who }, what: { text: call.required }, alt: alt ?? { text: { en: "", ar: "" } },
       when: { text: call.altWhen?.text ?? { en: "", ar: "" } }, or: { key: alt ? "yes" : "no" } }))));
   }
+  // the bodies with no desk on Sila: what their own rules ask of these goods, one line a body, in the rules' words
+  for (const x of deskless(s)) out.push(spelled(fragment(msg("conformity.testsOwed.plan", { goods: { msg: goodsNamed(x.lines) }, who: { text: bodyShort(x.body as BodyId) },
+    what: { text: fragment(msg("said.itemsMore", { items: { list: x.rules.map((r) => ({ text: r.what })), join: "semi" }, more: { code: "" } })) }, alt: { text: { en: "", ar: "" } },
+    when: { text: { en: "", ar: "" } }, or: { key: "no" } }))));
   return [...new Map(out.map((x) => [x.en, x])).values()];
+}
+
+/** The importer's licence: its own paper, checked on every file it needs one (engine.ts, the licence check). */
+const OWN_PAPER = ["import-licence"];
+/**
+ * The rules of each body with no desk on Sila that this file's goods meet, and the lines they meet them on (audit r2
+ * FG-107: the Precious Metals Department's hallmarking, the antiquity's report to NCCAL, the printed matter's deposit and
+ * the artistic works' approval with the Ministry of Information, the Interior's and the Fire Force's releases, the
+ * other agency the tariff marks): read nowhere else on the importer's page. Not customs' own (the declaration's), not a
+ * rule the checklist answers with its document, not a ban (the checks say it), not the importer's licence.
+ */
+export function deskless(s: Pick<Shipment, "lines" | "mode" | "origin">): { body: string; lines: Line[]; rules: Requirement[] }[] {
+  const facts = factsOf(s), by = new Map<string, { lines: Line[]; rules: Requirement[] }>();
+  for (const r of REQUIREMENTS) {
+    const body = authorityOf(r.body);
+    if (body === "kgac" || body in DESKS || r.doc || r.kind === "prohibition" || r.kind === "origin" || OWN_PAPER.includes(r.id)) continue;
+    const lines = s.lines.filter((l) => { const k = tariffLines([l])?.[0]; return !!k && meets(r.when, k, facts) === true; });
+    if (!lines.length) continue;
+    const x = by.get(body) ?? { lines: [], rules: [] };
+    x.rules.push(r);
+    x.lines = [...new Set([...x.lines, ...lines])];
+    by.set(body, x);
+  }
+  return [...by].map(([body, x]) => ({ body, ...x }));
 }
 
 // ------------------------------------------------------------------ the desk's samples and results
