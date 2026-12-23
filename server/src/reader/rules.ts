@@ -2,6 +2,7 @@ import { COUNTRY, entryKind, PACKAGE_KINDS, packageKindOf, type EntryKind } from
 import { validIban } from "@core/parties";
 import type { DocType } from "@core/types";
 import { coversOn } from "@core/entry-rules";
+import { awbOk, containerOk } from "@core/engine";
 import { endsInForm } from "@core/legal-forms";
 import { GENERAL, LIBRARY } from "@core/library";
 import { flightsIn, LINE_FIELDS, ONLY, SCALARS, scalarsOf, type ReadLine, type ReadValue, type Reading } from "./fields";
@@ -582,14 +583,8 @@ const INCOTERMS = /\b(EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP)\b[ ,]*([A-Za-
 /** An Incoterms rule's version printed after its place, "(Incoterms 2020)": no part of the place. */
 const VERSION_TAG = /\s*[([]?\s*incoterms?\s*®?\s*20(?:00|10|20)\s*[)\]]?\s*$/i;
 const placeOf = (s?: string) => (s ?? "").replace(VERSION_TAG, "").split(/\s*[^\s:：]+(?:\s[^\s:：]+){0,2}\s*[:：]/)[0].split(/[.;]/)[0].trim();
-/** ISO 6346: a container's owner code, serial and the check digit they make. */
-export function containerOk(c: string) {
-  const v = (ch: string) => (/\d/.test(ch) ? +ch : [10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38][ch.charCodeAt(0) - 65]);
-  const sum = [...c.slice(0, 10)].reduce((t, ch, i) => t + v(ch) * 2 ** i, 0);
-  return (sum % 11) % 10 === +c[10];
-}
-/** IATA: an air waybill's serial number, its eighth digit the first seven's remainder by seven. */
-export const awbOk = (serial: string) => /^\d{8}$/.test(serial) && Number(serial.slice(0, 7)) % 7 === +serial[7];
+// (ISO 6346's container check digit and IATA's air waybill one: the file's check's own, engine.ts)
+export { awbOk, containerOk };
 const COUNTRY_BY_NAME = new Map<string, string>([...Object.entries(COUNTRY).flatMap(([code, n]) => [[n.en.toLowerCase(), code], [n.ar, code]] as [string, string][]),
   ["turkey", "TR"], ["türkiye", "TR"], ["turkiye", "TR"], ["usa", "US"], ["united states of america", "US"], ["uk", "GB"], ["great britain", "GB"], ["uae", "AE"], ["prc", "CN"],
   ["people's republic of china", "CN"], ["korea", "KR"], ["south korea", "KR"], ["republic of korea", "KR"], ["viet nam", "VN"], ["holland", "NL"]]);

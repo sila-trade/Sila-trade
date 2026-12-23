@@ -1,6 +1,6 @@
 import { isBill, billRow } from "./catalog";
 import { eblCardWords, eblGoesTo, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
-import { sentForSeller, canAnswerSurrender, brokerAsked, canAmend, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, openFor, type Actor } from "./policy";
+import { sentForSeller, canAnswerSurrender, canAmend, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, openFor, type Actor } from "./policy";
 import { titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, seesDoc } from "./view";
 import { nowIso } from "./env";
@@ -28,7 +28,7 @@ import { journeySteps } from "./journey";
 import { opens, type PageBlock } from "./page";
 import type { Shipment, State } from "./types";
 import { askerOpened, docIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
-import { brokerAwaited } from "./stage";
+import { brokerAsked, brokerAwaited } from "./stage";
 import { advanceReceivedOf, cancelOutcome, creditCancelOf, financingOf } from "./money";
 
 /**

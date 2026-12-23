@@ -8,7 +8,7 @@ import { asksBank, creditBank } from "./engine";
 import { clock } from "./env";
 import { validIban } from "./parties";
 import { type Bi } from "../i18n";
-import { STATES_AMOUNT, stillNeeded } from "./doc-fields";
+import { STATES_AMOUNT, stillNeeded, TRANSPORT } from "./doc-fields";
 import { overLimit } from "./limits";
 import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Payment, type Shipment, type State } from "./types";
 import { amendmentOf, amendmentState } from "./money";
@@ -21,7 +21,7 @@ export const coversOn = (t: DocType): ("packages" | "netKg" | "grossKg" | "batch
   ...(COVERS_GOODS.includes(t) ? ["packages", "netKg", "grossKg", "batches"] as const : t === "COA" ? ["batches"] as const : []),
   ...(["DOCONF", "TYPE", "GTEC", "KTIR"].includes(t) ? ["models"] as const : []),
 ];
-export const TRANSPORT = [...SEA, ...AIR, ...ROAD];
+export { TRANSPORT };
 
 /**
  * Where Autofill matches a document's places to Sila's lists, and from which country the goods leave: a transport

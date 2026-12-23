@@ -474,10 +474,6 @@ export function canAnswerShipment(st: Pick<State, "orgs" | "people" | "mandates"
     && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active");
 }
 
-/** The file waits for its broker's answer: asked to take this shipment on, or named in an appointment it hasn't answered. */
-export const brokerAsked = (st: Pick<State, "mandates">, s: Shipment) => !!brokerAwaited(s) && !s.broker && !isCancelled(s)
-  && (!!brokerAskedOn(s) || st.mandates.some((m) => m.importer === s.importer && m.broker === brokerAwaited(s) && m.state === "requested"));
-
 /** A person's own e-mail: theirs alone, set from their account once the new address is confirmed. */
 export function canSetOwnEmail(st: Pick<State, "people">, a: Actor) {
   const p = st.people[a.person];

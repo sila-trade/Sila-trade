@@ -45,11 +45,15 @@ export const orderAnswered = (s: Pick<Shipment, "order">) => !!s.order;
 export const brokerAwaited = (s: Pick<Shipment, "awaitingBroker">) => s.awaitingBroker;
 /** When the importer, its appointment signed, asked its broker to take the shipment on. */
 export const brokerAskedOn = (s: Pick<Shipment, "brokerAskedAt">) => s.brokerAskedAt;
-/** Whether the brokerage the file waits for is asked: the shipment put to it, or its first appointment signed and waiting
- * for its answer. One the arranger named, new to the importer, isn't until the importer signs (demo run 4). */
-export const brokerAsked = (st: Partial<Pick<State, "mandates">>, s: Pick<Shipment, "awaitingBroker" | "broker" | "brokerAskedAt" | "importer">) => {
+/** Whether the brokerage the file waits for is asked, its answer to come: the shipment put to it (asked to take it on, also
+ * in place of a broker the file has, which keeps it until then), or, on a file with no broker yet, its first appointment
+ * signed and waiting for its answer. One the arranger named, new to the importer, isn't until the importer signs (demo
+ * run 4); a cancelled file asks nothing. The one definition: the importer's overview, the broker's requests (the server's
+ * projection) and the walks read it. */
+export const brokerAsked = (st: Partial<Pick<State, "mandates">>, s: Pick<Shipment, "awaitingBroker" | "broker" | "brokerAskedAt" | "importer" | "cancelled">) => {
   const awaited = s.awaitingBroker;
-  return !!awaited && awaited !== s.broker && (!!s.brokerAskedAt || (st.mandates ?? []).some((m) => m.importer === s.importer && m.broker === awaited && m.state === "requested"));
+  return !!awaited && awaited !== s.broker && !s.cancelled
+    && (!!s.brokerAskedAt || (!s.broker && (st.mandates ?? []).some((m) => m.importer === s.importer && m.broker === awaited && m.state === "requested")));
 };
 /** The last brokerage asked that declined the shipment, with its reason, until another broker has it. */
 export const brokerDeclinedOf = (s: Pick<Shipment, "brokerDeclined">) => s.brokerDeclined;

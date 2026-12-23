@@ -8,7 +8,7 @@ import { closedOn, fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { byHand, titleNext, type TitleStep } from "./parties";
-import { advanceReceivedOf, collectingAnswer, releasedToImporter, unsentCollectionSet } from "./money";
+import { advanceReceivedOf, collectingAnswer, releasedToImporter, shortIn, unsentCollectionSet } from "./money";
 import { orderAwaited } from "./stage";
 import { catalogued } from "./catalogued";
 
@@ -647,7 +647,7 @@ export const shortDue = (set: Pick<BankSet, "short">) => !!set.short?.sent && !s
  * since by the bank (URC 522 Art. 12(a)). */
 export const shortAsked = (set: Pick<BankSet, "short"> | undefined) => !!set?.short?.docs.length;
 export const shortSentOf = (set: Pick<BankSet, "short"> | undefined) => set?.short?.sent;
-export const shortIn = (set: Pick<BankSet, "short"> | undefined) => !!set?.short?.in;
+export { shortIn };
 /** The documents the bank advised of, each with what it said ("commercial invoice INV-1 (missing)"), or, once sent, as
  * named: a message's list, each document named as the file names it. */
 export const shortRef = (st: Pick<State, "docs">, set: Pick<BankSet, "short">, said = true): RefOf["list"] => ({ join: "bare", list: (set.short?.docs ?? []).map((x) => {

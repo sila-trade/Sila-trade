@@ -1,7 +1,7 @@
 import { importerSeat } from "../engine";
 import { CARRIAGE_TYPES } from "../catalog";
 import { authority } from "../law";
-import { CUSTOMS, docsOn, seesDoc } from "../view";
+import { BANK_PAPERS, CUSTOMS, docsOn, seesDoc } from "../view";
 import { fileCompanies } from "../file-companies";
 import type { DocType, Shipment, State } from "../types";
 import { fromQuestion, rowDocId } from "../rows";
@@ -18,8 +18,6 @@ export type Never = { types: DocType[]; roles: Role[]; why: string; ref: string;
 
 /** The documents of carriage, by every mode. */
 const CARRIAGE: DocType[] = [...CARRIAGE_TYPES, "TELEX"];
-/** The banks' and the payment's own papers. */
-const BANK_PAPERS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "BANKREF"];
 /** What the declaration and the agencies' decisions on it are: the importer's side and the authorities' business. */
 const CLEARANCE: DocType[] = ["DECL", "FOOD", "COC", "MOH", "RELEASE", "DUTY"];
 

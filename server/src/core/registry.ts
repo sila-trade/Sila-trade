@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED } from "./rows";
 import { COMMAND_DESKS } from "@core/desks";
 import type { Need } from "./slice";
@@ -148,7 +148,7 @@ const trigger: z.ZodType<unknown> = z.lazy(() => z.union([
   z.object({ hs: z.array(z.string().regex(/^\d{2,12}$/)).min(1).max(500) }).strict(),
   z.object({ prohibited: z.literal(true) }).strict(),
   z.object({ decree: z.literal(true) }).strict(),
-  z.object({ origin: z.enum(["gcc", "non_gcc", "arab", "other"]) }).strict(),
+  z.object({ origin: z.enum(ORIGIN_GROUPS) }).strict(),
   z.object({ country: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(250) }).strict(),
   z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).strict(),
   z.object({ mode: z.array(z.enum(MODES)).min(1).max(MODES.length) }).strict(),
@@ -517,7 +517,7 @@ export const TYPED = {
   // ---- due diligence on every party (docs/adr/0021): what the automatic checks found, and the reviewer's call on it
   diligenced: spec(t(id, z.object({
     checks: z.array(z.object({
-      key: z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), state: z.enum(["clear", "found", "none", "failed"]), at: iso,
+      key: z.enum(DD_KEYS), state: z.enum(["clear", "found", "none", "failed"]), at: iso,
       source: bi, note: bi,
       items: z.array(z.object({ label: text(T.short), detail: text(T.note).optional(), url: z.string().url().max(500).optional(), paper: docType.optional(), number: text(100).optional(),
         finding: z.enum(["made", "copied", "same", "old"]).optional() }).strict()).max(30).optional(),
@@ -529,7 +529,7 @@ export const TYPED = {
     letter: z.object({ read: z.boolean(), account: z.boolean().optional(), name: z.boolean().optional() }).strict().optional(),
     vat: z.object({ number: text(T.code), valid: z.boolean(), name: text(T.short).optional(), fits: z.boolean().optional() }).strict().optional(),
   }).strict()), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string], papersOf: [a[0] as string], twinsOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),
-  reviewFinding: spec(t(id, z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), z.boolean(), text(T.reason)), (a) => ({ orgs: [a[0] as string] })),
+  reviewFinding: spec(t(id, z.enum(DD_KEYS), z.boolean(), text(T.reason)), (a) => ({ orgs: [a[0] as string] })),
   // a foreign supplier gives what verifies it (its registry extract, its signatory, its account), on its link or in its workspace
   giveKyb: spec(t(z.object({ registryNo: text(T.ref).optional(), authority: text(T.name).optional(), issued: iso.optional(), signatory: text(T.name).optional(), title: text(T.title).optional(),
     iban: text(T.label).optional(), bank: text(T.name).optional() }).strict(), file.optional(), file.optional(), file.optional()),

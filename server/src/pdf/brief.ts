@@ -3,6 +3,7 @@ import { type BriefFigures, monthName, PROBLEMS, type Problem, SIGNALS, type Sig
 import { COUNTRY, POSTS } from "@core/catalog";
 import { HS_CHAPTERS } from "@core/hs-chapters";
 import { HOME } from "@core/home";
+import { arDays, arFiles } from "../../../web/src/lib/i18n";
 import type { State } from "@core/types";
 import { A4, both, day, fontsOf, M, MUTED, stamp, two, writer } from "./kit";
 import { finish, type Seal } from "./seal";
@@ -16,9 +17,8 @@ const STAGE: Record<string, { en: string; ar: string }> = { collecting: { en: "C
   declared: { en: "Declared", ar: "قُدّم البيان" }, released: { en: "Released", ar: "أُفرج عنها" }, cancelled: { en: "Cancelled", ar: "ملغى" } };
 const t2 = (b: { en: string; ar: string }) => two(b, "ar");
 const w2 = (en: string, ar: string) => both(en, ar, "ar");
-/** A count in Arabic, by the number's rule: one, two, three to ten, eleven and more. */
-const countAr = (n: number, [one, two_, few, many]: [string, string, string, string]) => (n === 1 ? one : n === 2 ? two_ : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`);
-const filesAr = (n: number) => countAr(n, ["ملف واحد", "ملفان", "ملفات", "ملفاً"]);
+// (a count in Arabic as every screen counts it: i18n.ts arN, "103 ملفات", never its own rule)
+const filesAr = arFiles;
 const files = (n: number) => w2(`${n} file${n === 1 ? "" : "s"}`, filesAr(n));
 
 /** How far ahead of arrival the files were shared, on average: a file shared after its goods arrived counts below zero,
@@ -28,7 +28,7 @@ export const sharedAhead = (n: number) => {
   return n ? `${d} day${d === 1 ? "" : "s"} ${n > 0 ? "before" : "after"} arrival` : "On the day of arrival";
 };
 export const sharedAheadAr = (n: number) => {
-  const d = countAr(Math.abs(n), ["يوم واحد", "يومان", "أيام", "يوماً"]);
+  const d = arDays(Math.abs(n));
   return n ? `${n > 0 ? "قبل" : "بعد"} الوصول بـ${d}` : "يوم الوصول";
 };
 

@@ -12,7 +12,7 @@ import { goodsRules } from "./regulation/checklist";
 import { type Carried, houseAgentName, modeTerms, termOf } from "./mode-words";
 import { ANTI_DUMPING, namedOrigins } from "./regulation/antidumping";
 import type { BlKind, CheckState, ChecklistItem, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
-import { financeable, SALES } from "./types";
+import { financeable, GOODS_KINDS, MILESTONES, SALES } from "./types";
 import { latinDigits } from "./paper-number";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -195,7 +195,7 @@ export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
   before_declaration: { label: b("Before declaration", "قبل البيان الجمركي"), hint: b("before the broker files in the customs system", "قبل تقديم المخلّص البيان في النظام الجمركي") },
   before_release: { label: b("Before release", "قبل الإفراج"), hint: b("after the declaration, before customs releases the goods", "بعد البيان وقبل أن تفرج الجمارك عن البضاعة") },
 };
-export const MILESTONES: Milestone[] = ["before_shipping", "before_arrival", "before_declaration", "before_release"];
+export { MILESTONES };
 /** When a document is due, in words, as its milestone has it: none for the proforma, which the seller issues on accepting
  *  the order and no rule times (the owner's decision A1, docs/build/PRACTICE-REVIEW.md). */
 export const dueWords = (it: { type: DocType; due: Milestone }): Bi | undefined => (it.type === "PROFORMA" ? undefined : MILESTONE[it.due].label);
@@ -518,7 +518,7 @@ export const GOODS: Record<Goods, { name: Bi; examples?: Bi; hs: string[]; agenc
   radio: { name: b("Radio and telecom equipment", "أجهزة لاسلكية واتصالات"), hs: ["8517", "8525", "8526", "8527", "8528", "8529"], agency: b("CITRA", "هيئة الاتصالات وتقنية المعلومات"), line: "851713000000" },
   chemicals: { name: b("Chemicals", "مواد كيميائية"), hs: ["28", "29", "38"], agency: b("Environment Public Authority", "الهيئة العامة للبيئة"), line: "382499800000" },
 };
-export const GOODS_ORDER: Goods[] = ["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"];
+export const GOODS_ORDER: Goods[] = [...GOODS_KINDS];
 
 /** The fields Sila may read with low confidence, in each language. */
 export const READ_FIELD: Record<string, Bi> = { "country of origin": b("country of origin", "بلد المنشأ"), "legalisation stamp": b("legalisation stamp", "ختم التصديق") };

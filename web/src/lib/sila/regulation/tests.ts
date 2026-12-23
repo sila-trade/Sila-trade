@@ -1,7 +1,7 @@
 import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type Cite, cite, citeText, INSTRUMENT } from "../law";
-import { GERMPLASM, GMARK_LIST2 } from "./lists";
+import { GERMPLASM, GMARK_LIST2, MEDICAL_DEVICES } from "./lists";
 
 // What the agencies test the goods for, by kind of goods (conformity.ts reads it for each file): the tests a sample is
 // checked for, what the inspector checks on every consignment, and where each is written. PAFN's food groups rest on
@@ -255,7 +255,7 @@ export const GROUPS: Group[] = [
     tests: [test(b("The samples compared with the invoice and the registration", "مقارنة العينات بالفاتورة والتسجيل"), moh("4")),
       test(b("Examination visually or in the laboratory, as the product requires", "الفحص ظاهرياً أو مخبرياً بحسب المنتج"), moh("4"))],
     inspect: [b("Held in the licensed warehouse until the permission to circulate", "تبقى في المستودع المرخص حتى تصريح التداول")], sources: [] },
-  { id: "devices", agency: "moh", scheme: "law", hs: ["3005", "3006", "9018", "9019", "9020", "9021", "9022", "9402"], goods: b("Medical devices and supplies", "الأجهزة والمستلزمات الطبية"),
+  { id: "devices", agency: "moh", scheme: "law", hs: MEDICAL_DEVICES, goods: b("Medical devices and supplies", "الأجهزة والمستلزمات الطبية"),
     tests: [test(b("A visual examination against the invoice and the registration, where the device needs one", "فحص ظاهري مقابل الفاتورة والتسجيل، حيث يحتاجه الجهاز"), moh("4", "5"))],
     inspect: [b("The devices against the invoice and the registration: models, batches and expiry", "مطابقة الأجهزة للفاتورة والتسجيل: الطرازات والتشغيلات وتواريخ الانتهاء")],
     note: b("A device that needs no examination is released and permitted to circulate together.", "يُفرج عن الجهاز الذي لا يحتاج فحصاً ويُصرَّح بتداوله معاً."), sources: [] },

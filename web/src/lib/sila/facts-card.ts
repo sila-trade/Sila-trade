@@ -8,12 +8,12 @@ import { BILL_KINDS, BILLS, DOC, docOn, paymentOf, termsWords } from "./catalog"
 import { importerSeat, beingPrepared, declarationOf, docOf, goodsLines, hasArrived, releaseOf } from "./engine";
 import { brokerLineWords, brokerMovingWords, dutyAboutWords, overviewWords } from "./file-words";
 import { dutySaid, ownDuty, sheetDuty } from "./filing";
-import { type Actor, brokerAsked, canAmend, onImporterSide } from "./policy";
+import { type Actor, canAmend, onImporterSide } from "./policy";
 import type { Shipment, State } from "./types";
 import { customsValue } from "./value";
 import { seesGovSide } from "./view";
 import { docIn } from "./rows";
-import { brokerAskedOn, brokerAwaited, orderAnswer, orderChange } from "./stage";
+import { brokerAsked, brokerAskedOn, brokerAwaited, orderAnswer, orderChange } from "./stage";
 import { financingOf } from "./money";
 import { catalogued } from "./catalogued";
 

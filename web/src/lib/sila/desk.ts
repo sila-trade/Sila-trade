@@ -4,7 +4,7 @@ import { type Cite, cite, citeText, nameWithShort } from "./law";
 import { CARRIAGE_TYPES, DOC } from "./catalog";
 import type { AgencyPath, DocType, Org, Outcome, Shipment } from "./types";
 import { catalogued } from "./catalogued";
-import { GERMPLASM, MOH_OH_RELEASE } from "./regulation/lists";
+import { GERMPLASM, MEDICAL_DEVICES, MOH_OH_RELEASE } from "./regulation/lists";
 import type { Trigger } from "./regulation/trigger";
 import { VET_GOODS } from "./regulation/requirements";
 
@@ -329,5 +329,5 @@ export const PLAN_RULES: Record<string, PlanRule[]> = Object.fromEntries(Object.
 export const VET_POSTS = ["airport", "salmi", "nuwaiseeb", "abdali", "doha", "shuwaikh"];
 /** Semen, embryos and hatching eggs: sampled on every consignment (GCC veterinary quarantine law, Art. 16): regulation/lists.ts. */
 export { GERMPLASM };
-/** Medical devices, supplies and consumables (Resolution 340/2025, Art. 4 second, Art. 5). */
-export const MEDICAL_DEVICES = ["3005", "3006", "9018", "9019", "9020", "9021", "9022", "9402"];
+/** Medical devices, supplies and consumables: regulation/lists.ts. */
+export { MEDICAL_DEVICES };

@@ -2,7 +2,7 @@ import { fragment, msg, renderBi } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { BODY, type Cite, citeText } from "./law";
 import type { Bi } from "../i18n";
-import { billForm, billOfTitle, COUNTRY, DOC_GROUPS, GCC, RULES, transportDocType } from "./catalog";
+import { billForm, billOfTitle, CARRIAGE_TYPES, COUNTRY, DOC_GROUPS, GCC, RULES, transportDocType } from "./catalog";
 import { askedHere, creditBank, factsOf } from "./engine";
 import { fileMeets } from "./regulation/trigger";
 import { tariffLines } from "./tariff";
@@ -366,7 +366,7 @@ export function blPreference(s: { mode: string; payment?: string; billKind?: str
       : b("On open account, ask the line or forwarder to issue an eBL in Sila: you hold title until paid, then transfer it to the buyer, with nothing to courier.", "بالحساب المفتوح اطلبوا من الخط أو وكيل الشحن إصدار سند شحن إلكتروني في صلة: تحتفظون بالملكية حتى الدفع ثم تنقلونها إلى المشتري دون بريد.");
 }
 
-const CARRIAGE: readonly DocType[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
+const CARRIAGE = CARRIAGE_TYPES;
 
 /**
  * Whom the file's transport document is consigned to, as its payment terms make it (TRADE-FLOWS §5): under a credit, to

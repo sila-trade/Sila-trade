@@ -2105,11 +2105,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const house = tr.type === "AWB" && !!tr.masterNo?.trim();
     const awb = tr.type === "AWB" && !house ? (tr.number ?? "").replace(/\D/g, "") : "";
     const serial = awb.length === 11 ? awb.slice(3) : "";
-    const badAwb = !!serial && Number(serial.slice(0, 7)) % 7 !== Number(serial[7]);
+    const badAwb = !!serial && !awbOk(serial);
     // (and the master air waybill a house waybill is carried under, by the same rule: the number the sheet declares,
     // audit DR-10)
     const master = (tr.masterNo ?? "").replace(/\D/g, ""), masterSerial = master.length === 11 ? master.slice(3) : "";
-    const badMaster = !!masterSerial && Number(masterSerial.slice(0, 7)) % 7 !== Number(masterSerial[7]);
+    const badMaster = !!masterSerial && !awbOk(masterSerial);
     // (audit DAT-08) every container typed, each one an owner's code (three letters and U, J or Z: ISO 6346's category),
     // six digits and a check digit; an air waybill number, the airline's three-digit prefix and an eight-digit serial
     const typed = LADING_DOCS.includes(tr.type) ? containerList(s.refs.container) : [];
@@ -3722,6 +3722,10 @@ export function containerDigit(c: string) {
   return ([...c.slice(0, 10)].reduce((t, ch, i) => t + v(ch) * 2 ** i, 0) % 11) % 10;
 }
 export const containerOk = (c: string) => /^[A-Z]{4}\d{7}$/.test(c) && containerDigit(c) === +c[10];
+/** IATA: an air waybill's eight-digit serial, its eighth digit the first seven's remainder by seven (the one rule: the
+ * file's check, the form and the reader). */
+export const awbDigit = (serial: string) => Number(serial.slice(0, 7)) % 7;
+export const awbOk = (serial: string) => /^\d{8}$/.test(serial) && awbDigit(serial) === +serial[7];
 /**
  * A container number typed on a form that fails its own check digit: a mistyped character, said beside the field as the
  * file's check says it once the document is in (the issuer decides; manual run 4, M43).
@@ -3738,7 +3742,7 @@ export function containerSlip(no: string): Bi | undefined {
  */
 export function awbSlip(no: string): Bi | undefined {
   const d = no.replace(/\D/g, ""), serial = d.length === 11 ? d.slice(3) : "";
-  return serial && Number(serial.slice(0, 7)) % 7 !== Number(serial[7]) ? renderBi(msg("engine.awbSlip.1", { d: { code: `${Number(serial.slice(0, 7)) % 7}` } })) : undefined;
+  return serial && !awbOk(serial) ? renderBi(msg("engine.awbSlip.1", { d: { code: `${awbDigit(serial)}` } })) : undefined;
 }
 
 const ISO_BOX = /\b([A-Z]{4})\s*(\d{6})\s*-?\s*(\d)\b/g;

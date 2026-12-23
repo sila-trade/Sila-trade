@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
+import { brokerAsked } from "@core/stage";
 import { plainAccount, usListsOnly, verifiedAccounts } from "@core/kyb";
 import { askedOnly, askersOf, inReleaseOrder, nameGoods, nameItems, partiesOf, strangersOn } from "@core/engine";
 import { askedBrief, seesDoc, seesGovSide, viewForPaced } from "@core/view";
@@ -14,7 +15,7 @@ import { regulationState } from "../regulation/watch";
 import { screeningState } from "../screening/screening";
 import { latestRates } from "../reference/fx";
 import { latestCountryRisk } from "../reference/country-risk";
-import { COLL, DECLARED, emptyState } from "./rows";
+import { COLL, DECLARED, emptyState, UNRELEASED } from "./rows";
 import { clock } from "@core/env";
 import { HOME } from "@core/home";
 import { kwDay } from "../../../web/src/lib/format";
@@ -53,8 +54,6 @@ const MESSAGES = "(from_org = $1 or to_org = $1) and (to_person is null or to_pe
  * last 90 days. Older ones come when asked for: a file opened by its address, or the whole history. So a company's,
  * a post's or Sila's years of files never load at once.
  */
-/** Not done: not cancelled, and its goods not released (web: engine.ts isDone). */
-export const NOT_DONE = `not cancelled and decl_state <> 'released' and data->'declaration'->'release' is null`;
 const CURRENT = `((not cancelled and decl_state not in ${DECLARED}) or updated_at > now() - interval '90 days')`;
 /** `only`: a change's files alone, for a screen that holds the rest (merge.ts): the files' rows those files', the rest
  * of the state as the whole state has it; with `since` (a read's `cursor`), of the viewer's own lists only what was
@@ -152,7 +151,7 @@ export async function olderFiles(pool: Pool, v: Viewer, reach: Pick<Reach, "post
 export async function postCounts(pool: Pool, v: Viewer): Promise<Record<string, number> | undefined> {
   if (v.kind !== "seat" || (v.ws !== "customs" && v.ws !== "agency")) return undefined;
   const open = v.ws === "customs"
-    ? [`shared and ${NOT_DONE} and (eta is null or (eta at time zone $1)::date >= $2::date)`, [HOME.timeZone, kwDay(new Date(clock()).toISOString())]] as const
+    ? [`shared and ${UNRELEASED} and (eta is null or (eta at time zone $1)::date >= $2::date)`, [HOME.timeZone, kwDay(new Date(clock()).toISOString())]] as const
     : ["$1 = any(agency_orgs) and not cancelled and $1 = any(agencies_live)", [v.org]] as const;
   const { rows: r } = await pool.query<{ post: string; n: number }>(`select post, count(*)::int as n from shipments where ${open[0]} and ${CURRENT} group by post`, [...open[1]]);
   return Object.fromEntries(r.map((x) => [x.post, x.n]));
@@ -298,7 +297,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   if (v.kind === "seat" && v.ws === "broker") {
     const asking = st.mandates.filter((m) => m.broker === v.org && m.state === "requested").map((m) => m.importer);
     st.asked = (await rows<Shipment>(q, "shipments", "awaiting_broker = $1 and (importer = any($2) or broker_asked) and not cancelled", [v.org, asking]))
-      .filter((s) => s.broker !== v.org && (s.brokerAskedAt || !s.broker))
+      .filter((s) => brokerAsked(st, s))
       .map((s) => askedBrief(st, s));
   }
   // the papers the files use, and the viewer's own (a broker sees its clients')
