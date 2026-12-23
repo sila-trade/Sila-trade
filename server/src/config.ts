@@ -258,6 +258,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // test data only (ADR 0017): on Production's address or database whatever NODE_ENV and the rest say (final audit FB-02)
   if (c.TEST_ROUTES && onProduction(c)) throw new Error("TEST_ROUTES is refused on Production");
   if (c.SANDBOX === "on" && onProduction(c)) throw new Error("SANDBOX=on is refused on Production: a sandbox holds test data only");
+  // (the agencies' desks in preview: never on a deployment with real companies' data, as its setting says; final audit
+  // round 2, FB-103, a sibling of FB-02)
+  if (c.AGENCY_PREVIEW === "on" && onProduction(c)) throw new Error("AGENCY_PREVIEW=on is refused on Production: the agencies' preview desks are for test data only");
   if (c.NODE_ENV === "production" && c.TRUST_PROXY.trim() === "true") throw new Error("TRUST_PROXY \"true\" is refused in production: name the hops (2 behind Cloudflare and Render) or the proxies' addresses");
   if (c.TEST_SIGN_IN === "on" && c.SANDBOX !== "on") throw new Error("TEST_SIGN_IN needs SANDBOX=on: the sandbox's own sign-in is for test data only");
   if (c.TEST_SIGN_IN === "on" && onProduction(c)) throw new Error("TEST_SIGN_IN is refused on Production");

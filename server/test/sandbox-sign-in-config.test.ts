@@ -89,4 +89,12 @@ describe("the sandbox and the test routes on Production (final audit FB-02)", ()
     expect(() => loadConfig({ ...T, NODE_ENV: "development", TEST_ROUTES: "true", PUBLIC_URL: "https://sila-trading.com" })).toThrow(/TEST_ROUTES.*refused on Production/);
     expect(() => loadConfig({ ...T, NODE_ENV: "development", TEST_ROUTES: "true", DB_NAME: "sila_production" })).toThrow(/TEST_ROUTES.*refused on Production/);
   });
+  // every switch for test data only, each taken on Test and refused on Production's address or database (round 2, FB-103:
+  // the agencies' preview desks started on Production)
+  const TEST_ONLY: Record<string, string>[] = [{ SANDBOX: "on" }, { TEST_ROUTES: "true" }, { SANDBOX: "on", TEST_SIGN_IN: "on" }, { PAYMENTS: "sim" }, { AGENCY_PREVIEW: "on" }];
+  for (const sw of TEST_ONLY) it(`${Object.entries(sw).map(([k, v]) => `${k}=${v}`).join(" ")}: on Test, never on Production`, () => {
+    expect(() => loadConfig({ ...T, NODE_ENV: "development", ...sw })).not.toThrow();
+    for (const prod of [{ PUBLIC_URL: "https://sila-trading.com" }, { PUBLIC_URL: "https://sila-production.onrender.com" }, { DB_NAME: "sila_production" }])
+      expect(() => loadConfig({ ...T, NODE_ENV: "development", ...sw, ...prod }), JSON.stringify(prod)).toThrow(/refused on Production/);
+  });
 });
