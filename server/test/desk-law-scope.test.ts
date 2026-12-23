@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { suggestPath } from "@core/agency";
 import { BODY, BODY_BY_KGAC, DESKS, INSTRUMENT, authorityOf, bodyName, bodyShort, desksOf } from "@core/law";
 import { REQUIREMENTS, meets } from "@core/regulation";
+import { GMARK_LIST2 } from "@core/regulation/lists";
 import { lineOf } from "@core/tariff";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -46,5 +47,10 @@ describe("a desk's plan under the law of the goods (r2 FG-101, FG-103, FG-102)",
     }
     expect(bad).toEqual([]);
   });
-});
+  it("PAI's G-mark step never on a List 2 file whose certificate isn't on it yet", () => {
+    const pai = desk("pai"), on: string[] = [];
+    for (const code of tariff().filter((c) => GMARK_LIST2.some((p) => c.startsWith(p)) && desksOf(lineOf(c)!.agencies).includes("pai")))
+      if (suggestPath(st, fileOf(code), pai)?.step === "pai-gmark") on.push(code);
+    expect(on).toEqual([]);
+  });
 });

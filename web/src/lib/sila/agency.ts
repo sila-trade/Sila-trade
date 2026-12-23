@@ -871,7 +871,9 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   },
   "pai-gmark": (x) => {
     const g = paiChecks(x.st, x.s, x.o).find((c) => c.key === CHECK.gmark);
-    return g && g.state !== "pass" ? { path: "inspection", set: true, why: renderBi(msg("agency.n13", { d: { docType: "GTEC", short: true } })), basis: paiRule("pai-gmark").basis, cite: cite("gso-lvd"),
+    // (a certificate not on the file yet, its supplier still to send it before the goods ship, is no certificate found
+    // wanting: the step says "no valid" only of one sent that fails or gives no expiry; r2 FG-102)
+    return g && (g.state === "fail" || g.state === "warn") ? { path: "inspection", set: true, why: renderBi(msg("agency.n13", { d: { docType: "GTEC", short: true } })), basis: paiRule("pai-gmark").basis, cite: cite("gso-lvd"),
       required: PAI_LOCAL, triggers: [{ text: renderBi(msg("line.docSays", { doc: { name: g.label }, said: { text: g.detail, noun: true } })), cite: g.cite }], always: x.d.always } : undefined;
   },
   // a report that fails a check decides it, whatever is still to check on it
