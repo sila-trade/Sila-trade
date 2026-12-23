@@ -74,7 +74,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     PL: w("sheet.gets.2"),
     COO: group === "gcc" ? w("sheet.gets.3")
       : group === "arab" ? w("sheet.gets.4")
-        // (PAAF's veterinary quarantine asks it attested by Kuwait's embassy, for animals and their products)
+        // (PAAF's veterinary quarantine asks it attested by the embassy of Kuwait or of another GCC state, for animals and their products)
         : it.rule === "G-COO-VET" ? w("sheet.gets.5")
           : w("sheet.gets.6"),
     // (the line that carries the goods issues it; anyone else gets it from the line; once loaded, no more "once")

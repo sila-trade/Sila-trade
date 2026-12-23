@@ -112,8 +112,8 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("The goods and their country of origin", "البضاعة وبلد منشئها"),
       b("The issuing chamber's stamp and signature", "ختم الغرفة المصدِرة وتوقيعها"),
     ],
-    who: b("A chamber of commerce in the exporting country issues it. For animals and their products, Kuwait's embassy there attests it too.", "تصدرها غرفة تجارة في بلد التصدير، وتعتمدها سفارة الكويت هناك أيضاً للحيوانات ومنتجاتها."),
-    you: b("A chamber of commerce in your country issues it. For animals and their products, Kuwait's embassy in your country attests it too.", "تصدرها غرفة تجارة في بلدكم، وتعتمدها سفارة الكويت لديكم أيضاً للحيوانات ومنتجاتها."),
+    who: b("A chamber of commerce in the exporting country issues it. For animals and their products, the embassy of Kuwait, or of another GCC state, attests it too.", "تصدرها غرفة تجارة في بلد التصدير، وتوثقها سفارة الكويت أو سفارة دولة أخرى من دول المجلس أيضاً للحيوانات ومنتجاتها."),
+    you: b("A chamber of commerce in your country issues it. For animals and their products, the embassy of Kuwait, or of another GCC state, in your country attests it too.", "تصدرها غرفة تجارة في بلدكم، وتوثقها سفارة الكويت أو سفارة دولة أخرى من دول المجلس لديكم أيضاً للحيوانات ومنتجاتها."),
     when: b("Before the goods ship; it must be in before the declaration.", "قبل الشحن، ويجب أن تكون متاحة قبل البيان."),
   },
   BL: {
@@ -464,7 +464,7 @@ export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "
  * Who issues the certificate of origin on a file, as the supplier reads it ("you") and as everyone else does ("who"):
  * a GCC state's government for its national products, the GCC form, never a chamber (run L9, D458); otherwise a chamber
  * of commerce, in the country the goods were made in where they ship from another (Egyptian goods sold from a free zone
- * in the UAE: never the seller's country; manual run 2, 15 November), and Kuwait's embassy there attests it too only
+ * in the UAE: never the seller's country; manual run 2, 15 November), and the embassy of Kuwait or of another GCC state attests it too only
  * where the veterinary quarantine asks it (G-COO-VET; antibiotic tablets read only who issues it, F17). Undefined: the
  * general sheet's words (SHEET.COO), for a file whose goods aren't known yet.
  */
