@@ -73,7 +73,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const entryWrong = LIVE && file ? (entered ? entryProblem(type, entered, tx) : null) : null;
   // (the number typed or read against the one registered: said before it is added, the reviewer's same check; t1-02)
   const differs = file && entered?.number ? paperNumberDiffers(me.org, type, entered.number) : undefined;
-  const title = isNew ? name : say(newPaperWords(name));
+  const title = isNew ? name : say(newPaperWords(type));
   return (
     <>
       <Modal open={!sign} onClose={onClose} wide={file && LIVE ? autofillWidth(auto) : false} title={title}

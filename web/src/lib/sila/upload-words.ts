@@ -1,5 +1,6 @@
 import { msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
+import type { DocType } from "./types";
 
 // What the upload of a document says (add-document.tsx, submit.tsx): a new version and what it replaces, the file
 // chosen, and a document added for a party that won't send it in Sila, as functions of the document (the owner,
@@ -26,4 +27,5 @@ export const autofillWords = (filled: number, unsure: number): Bi => {
     : renderBi(msg("upload.autofillWords.1", { has: { key: unsure ? "yes" : "no" }, m: { msg: m } }));
 };
 /** A new version of one of the company's papers. */
-export const newPaperWords = (name: string): Bi => renderBi(msg("upload.newPaper", { name: { text: { en: name.toLowerCase(), ar: name } } }));
+/** (the adjective agrees with the paper in Arabic: "السجل التجاري الجديد", "رخصة الاستيراد الجديدة"; r2 FF-115) */
+export const newPaperWords = (type: DocType): Bi => renderBi(msg("upload.newPaper", { doc: { docType: type } }));

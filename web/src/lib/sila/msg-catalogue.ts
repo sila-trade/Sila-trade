@@ -3505,7 +3505,7 @@ export const MESSAGES = {
   "sign.notAskedUntil": { en: "Not asked again until {at}", ar: "{password, select, yes {لا تُطلب} other {لا يُطلب}} مجدداً قبل {at}", p: { password: "key", at: "text" } },
   "upload.addedFor": { en: "{named, select, yes {{owner}} other {Its sender's}} document, as you received it outside Sila. It is recorded as added by you for them, not signed by them.", ar: "مستند {named, select, yes {{owner}} other {مرسله}} كما استلمتموه خارج صلة. يُسجَّل أنكم أضفتموه عنهم، دون توقيعهم.", p: { named: "key", owner: "text" } },
   "upload.filled": { en: "Sila filled {n, plural, one {# field} other {# fields}} from the document. Check each one against it and edit any that differ.{has, select, yes { {m}} other {}}", ar: "ملأت صلة {n} من الحقول من المستند. راجعوا كل حقل مقابله وعدّلوا ما يختلف.{has, select, yes { {m}} other {}}", p: { n: "n", has: "key", m: "msg" } },
-  "upload.newPaper": { en: "New {name}", ar: "{name} الجديدة", p: { name: "text" } },
+  "upload.newPaper": { en: "New {doc}", ar: "{doc} {doc, select, f {الجديدة} other {الجديد}}", p: { doc: "docType" } },
   "item.onceIn": { en: "once the {doc} is in", ar: "بعد ورود {doc}", p: { doc: "docType" } },
   "item.onceOriginalIn": { en: "once an original {bl}, or the bank's shipping guarantee, is handed in", ar: "بعد تسليم أصل {bl} أو خطاب الضمان الملاحي من البنك", p: { bl: "docType" } },
   "item.requestedBy": { en: "Requested by {named, select, yes {{by}} other {customs}}", ar: "بطلب من {named, select, yes {{by}} other {الجمارك}}", p: { named: "key", by: "org" } },
