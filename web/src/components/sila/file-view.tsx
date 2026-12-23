@@ -1,4 +1,6 @@
 "use client";
+import { datesWait } from "@/lib/sila/dates-form";
+import type { DayProblem } from "@/lib/sila/day-typed";
 import { GoodsName } from "@/components/sila/goods-name";
 import { ownFilePage, type OwnTab } from "@/lib/sila/own-page";
 import { factsCard, type FactsCard } from "@/lib/sila/facts-card";
@@ -470,7 +472,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   // a date moved keeps its time of day; one set for the first time starts that day in Kuwait
   const shift = (iso: string | undefined, day: string) => (iso ? addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY)) : kwStart(day));
   // (and neither field holding text that isn't its day: audit UI-02)
-  const [bad, setBad] = useState<Record<string, boolean>>({});
+  const [bad, setBad] = useState<{ etd?: DayProblem | null; eta?: DayProblem | null }>({});
   const left = shipped(s);
   // (the ship date fixed for this party: the importer records the arrival after the filing, never the ship date)
   const shipFixed = !!s.etd && !!datesClosedTo(s, me.actor.org);
@@ -478,7 +480,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
     <Modal open onClose={onClose} title={s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <Btn wait={needOf([[!etd, left ? FILE_UI.leftOn : FILE_UI.leavesAround], [!eta, FILE_UI.arrivesAround], [bad.etd || bad.eta, UI.notADay, "said"], [!!etd && !!eta && eta < etd, SUBMIT_UI.theArrivalCanTBe, "said"]])} onClick={async () => { const from = seen ?? { etd: s.etd, eta: s.eta }; if (await updateDates(me.actor, s.id, shift(from.etd, etd), shift(from.eta, eta), from)) onClose(); else setSeen(null); }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</Btn>
+        <Btn wait={datesWait({ etd, eta, left, etdProblem: bad.etd, etaProblem: bad.eta })} onClick={async () => { const from = seen ?? { etd: s.etd, eta: s.eta }; if (await updateDates(me.actor, s.id, shift(from.etd, etd), shift(from.eta, eta), from)) onClose(); else setSeen(null); }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</Btn>
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">

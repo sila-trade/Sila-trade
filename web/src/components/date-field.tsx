@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { cx, field as fieldClass } from "@/components/ui";
-import { dayFromTyped, dayHeld, dayWritten } from "@/lib/sila/day-typed";
+import { dayFromTyped, dayHeld, dayProblem, dayWritten, type DayProblem } from "@/lib/sila/day-typed";
 import { HOME } from "@/lib/sila/home";
 import { UI } from "@/lib/sila/ui-words";
 
@@ -15,8 +15,9 @@ import { UI } from "@/lib/sila/ui-words";
 
 type Props = {
   id?: string; value: string; onChange: (day: string) => void; min?: string; max?: string;
-  /** told whether the field holds text that isn't the day it keeps: the form's save waits while it does */
-  onProblem?: (wrong: boolean) => void;
+  /** told what is wrong while the field holds text that isn't the day it keeps (day-typed.ts dayProblem), or null: the
+   * form's save waits while it does, and says that problem */
+  onProblem?: (problem: DayProblem | null) => void;
   className?: string; disabled?: boolean; required?: boolean; "aria-label"?: string;
 };
 
@@ -41,14 +42,15 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
   // the value or the language changed from outside: written again (adjusted while rendering, as React advises)
   const [seen, setSeen] = useState(`${day}|${L}`);
   if (seen !== `${day}|${L}`) { setSeen(`${day}|${L}`); setText(dayWritten(day, L)); setProblem(null); }
-  const outside = (d: string) => (min && d < min.slice(0, 10) ? `${UI.notBefore[L]} ${dayWritten(min.slice(0, 10), L)}` : max && d > max.slice(0, 10) ? `${UI.notAfter[L]} ${dayWritten(max.slice(0, 10), L)}` : null);
+  const said = (p: DayProblem) => (p === "before" ? `${UI.notBefore[L]} ${dayWritten(min!.slice(0, 10), L)}` : p === "after" ? `${UI.notAfter[L]} ${dayWritten(max!.slice(0, 10), L)}` : UI.notADay[L]);
+  // (a day of the month outside `min` and `max`, by the same rule)
+  const outside = (d: string) => dayProblem(d, { min, max }) !== null;
   // (a day it refuses leaves it holding none, never the day it held: the form's own check then holds its button, dayHeld)
   const drop = () => { if (day) { setSeen(`|${L}`); onChange(""); } };
   const commit = () => {
     if (!text.trim()) { setProblem(null); if (day) onChange(""); return; }
-    const d = dayFromTyped(text);
-    const why = !d ? UI.notADay[L] : outside(d);
-    if (why) { setProblem(why); drop(); return; }
+    const d = dayFromTyped(text), p = dayProblem(text, { min, max });
+    if (p) { setProblem(said(p)); drop(); return; }
     setProblem(null); setText(dayWritten(d!, L));
     if (d !== day) onChange(d!);
   };
@@ -61,8 +63,9 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
     if (d) { setProblem(null); if (d !== day) { setSeen(`${d}|${L}`); onChange(d); } }
     else drop();
   };
-  // the form hears whether the text is a day it may save: none typed, or the day it holds (`onProblem`)
-  const wrong = !!text.trim() && (!!problem || dayFromTyped(text) !== day);
+  // the form hears what is wrong while the text isn't a day it may save (none typed, or the day it holds): the field's
+  // own problem, or "not a day" for text on its way to one (`onProblem`)
+  const wrong: DayProblem | null = !text.trim() || (!problem && dayFromTyped(text) === day) ? null : dayProblem(text, { min, max }) ?? "day";
   useEffect(() => { onProblem?.(wrong); }, [wrong, onProblem]);
   const pick = (d: string) => { setProblem(null); setText(dayWritten(d, L)); if (d !== day) onChange(d); setOpen(false); toggle.current?.focus(); };
   // closed on a click outside it

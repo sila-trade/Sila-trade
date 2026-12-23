@@ -64,7 +64,18 @@ export function dayWritten(day: string, lang: Lang): string {
  */
 export function dayHeld(typed: string, o: { min?: string; max?: string; whole?: boolean } = {}): string {
   if (!typed.trim() || (o.whole && !wholeYear(typed))) return "";
+  return dayProblem(typed, o) ? "" : dayFromTyped(typed)!;
+}
+
+/** What is wrong with a typed day, the one answer a field and its form read (audit FC-108): not a day, a day before
+ * `min`, a day after `max`, or nothing (none typed, or a day within them). A form says the problem the field has, never
+ * "write the day as" for a day written so but out of range. */
+export type DayProblem = "day" | "before" | "after";
+export function dayProblem(typed: string, o: { min?: string; max?: string } = {}): DayProblem | null {
+  if (!typed.trim()) return null;
   const d = dayFromTyped(typed);
-  if (!d || (o.min && d < o.min.slice(0, 10)) || (o.max && d > o.max.slice(0, 10))) return "";
-  return d;
+  if (!d) return "day";
+  if (o.min && d < o.min.slice(0, 10)) return "before";
+  if (o.max && d > o.max.slice(0, 10)) return "after";
+  return null;
 }
