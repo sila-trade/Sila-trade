@@ -151,6 +151,9 @@ describe("the registry's connections", () => {
       // (and from Somalia, for the UN's ban on its charcoal; from the Netherlands, for its beef's BSE certificate; from
       // North Korea, for the UN's goods bans; from Iran, for the UN's arms ban)
       { originGroup: "other", origin: "SO", from: "SO", mode: "sea", on: "2027-06-01" }, { originGroup: "other", origin: "NL", from: "NL", mode: "sea", on: "2027-06-01" },
+      // (from Poland and Portugal for their beef's BSE certificate, from Algeria for its meat's chapter 8.8 conditions)
+      { originGroup: "other", origin: "PL", from: "PL", mode: "sea", on: "2027-06-01" }, { originGroup: "other", origin: "PT", from: "PT", mode: "sea", on: "2027-06-01" },
+      { originGroup: "other", origin: "DZ", from: "DZ", mode: "sea", on: "2027-06-01" },
       { originGroup: "other", origin: "KP", from: "KP", mode: "sea", on: "2027-06-01" }, { originGroup: "other", origin: "IR", from: "IR", mode: "sea", on: "2027-06-01" },
       // (and from Iraq and Syria, for the UN's bans on trade in their cultural property)
       { originGroup: "arab", origin: "IQ", from: "IQ", mode: "land", on: "2027-06-01" }, { originGroup: "arab", origin: "SY", from: "SY", mode: "land", on: "2027-06-01" }];

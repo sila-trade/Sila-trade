@@ -112,6 +112,17 @@ export const IMPORT_LAW_EXCLUDED = ["0701", "0702", "0703", "0704", "0705", "070
 export const AIR_CONDITIONERS = ["841510", "841520", "84158"];
 /** Cosmetics and toiletries (33.03 to 33.07): MOCI Decisions 165 and 168/2022 bar those containing listed carcinogens. */
 export const COSMETICS = ["3303", "3304", "3305", "3307"];
+/** Beef and its products, as the beef bans and their lifts name them (fresh, chilled, frozen and processed). */
+export const BEEF = ["0201", "0202", "020610", "020621", "020622", "020629", "160250"];
+/** Ruminant meat (cattle, sheep, goats) and its products, as the ruminant bans and their lifts name them. */
+export const RUMINANT_MEAT = ["0201", "0202", "0204", "020610", "020621", "020622", "020629", "020680", "020690", "021020", "1502", "16010020", "160250", "160290"];
+/** Preparations of every kind MOCI Decision 165/2022 bans with lilial in them: perfumes and cosmetics, soaps, detergents
+ * and cleaning preparations, polishes (Customs Instruction 99/2022). */
+export const LILIAL_GOODS = ["3303", "3304", "3305", "3306", "3307", "3401", "3402", "3405"];
+/** Goods Customs Circular 93/2018 names that are made shaped like explosives: alarm clocks, lighters, cups, perfume bottles. */
+export const EXPLOSIVE_SHAPED = ["9105", "9613", "6912", "7013", "3303"];
+/** Melamine tableware (Customs Instruction 79/2007 bars it where it contains urea-formaldehyde). */
+export const MELAMINE_TABLEWARE = ["392410390004"];
 /** Methanol (2905.11): only with the Ministry of Interior's and the Kuwait Fire Force's approval (Instruction 14/2023). */
 export const METHANOL = ["290511"];
 /** The residual aromatic monoamines (2921.49), where isopropylbenzylamine (MDA-19) falls (Customs Circular 21/2022). */

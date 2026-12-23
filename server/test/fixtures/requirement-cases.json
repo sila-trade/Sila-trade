@@ -1684,5 +1684,77 @@
    ],
    "originGroup": "other"
   }
+ },
+ "pafn-bse-pl": {
+  "hs": "020130000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "PL",
+   "from": "PL",
+   "parties": [
+    "PL"
+   ],
+   "originGroup": "other"
+  }
+ },
+ "pafn-bse-pt": {
+  "hs": "020130000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "PT",
+   "from": "PT",
+   "parties": [
+    "PT"
+   ],
+   "originGroup": "other"
+  }
+ },
+ "pafn-fmd-woah": {
+  "hs": "020430000001",
+  "facts": {
+   "mode": "sea",
+   "origin": "DZ",
+   "from": "DZ",
+   "parties": [
+    "DZ"
+   ],
+   "originGroup": "other"
+  }
+ },
+ "lilial": {
+  "hs": "340250100000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
+ },
+ "explosive-shaped": {
+  "hs": "961310000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
+ },
+ "melamine-uf": {
+  "hs": "392410390004",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
  }
 }
