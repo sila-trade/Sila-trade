@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, ENTERED_LIMITS as L, ENTERED_MAX as M, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, ENTERED_LIMITS as L, ENTERED_MAX as M, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED } from "./rows";
 import { COMMAND_DESKS } from "@core/desks";
 import type { Need } from "./slice";
@@ -381,7 +381,7 @@ export const TYPED = {
   setDigest: spec(t(z.boolean(), z.enum(["arrivals", "daily"]).optional()), () => ({})),
   // the post's own way of working: its notice (the documents a file needs are the law's, the same at every post)
   // (the post's open files keep to its notice: OD-74)
-  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30) }).strict()), (a) => ({ filesWhere: [{ where: `post = $1 and not cancelled and decl_state not in ${DECLARED}`, params: [a[0] as string] }] })),
+  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(POST_NOTICE_MOST) }).strict()), (a) => ({ filesWhere: [{ where: `post = $1 and not cancelled and decl_state not in ${DECLARED}`, params: [a[0] as string] }] })),
 
   // ---- agencies
   // the desk's own way of working: how many days before arrival it gets a file at the latest (0: the default)

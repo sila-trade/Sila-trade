@@ -278,6 +278,9 @@ export const ENTERED_MAX = {
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120, packSize: 60, container: 20 } as const;
 /** How many of a document's lists Sila takes, and the ranges of its figures: the server holds them (core/registry.ts),
  *  and the form says each before signing, with its field. */
+/** The days a customs post may ask files before arrival (setPostConfig): 0, none, to this, whole days. */
+export const POST_NOTICE_MOST = 30;
+
 export const ENTERED_LIMITS = {
   // (a consolidated invoice of spare parts or building materials runs to thousands of lines: audit ARC-11)
   lines: 5000, batches: 500, models: 500, calls: 40, terNumber: 80,
