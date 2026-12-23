@@ -221,11 +221,15 @@ let t;
   } else ok(false, "the importer has no way to change the dates");
   st = await until(col, (x) => (fileOf(x, adv)?.etd ?? "9") < new Date().toISOString(), 15000);
   ok((fileOf(st, adv)?.etd ?? "9") < new Date().toISOString(), `the vessel sailed two days ago (${fileOf(st, adv)?.etd?.slice(0, 10)})`);
+  // (the file opened today, and nothing on it is due before it was: t3-27. A day on, what was due on the ship date is late)
+  const clock = (days) => fetch(`${B}/api/test/clock`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ days }) });
+  await clock(1);
   await shot("late-supplier", sp2, sup2Url, supAr);
   ok(/Overdue|overdue|late/i.test(await main(sp2)), "the supplier's link shows its documents overdue");
   await shot("late-importer", col, advUrl, colAr);
   { const x = await main(col);
     ok(/which (was|were) due on \d/.test(x) && /bill of lading by \d/.test(x), `the importer's file shows what is late, and from whom, apart from what is due later (${x.split("\n").slice(9, 12).join(" / ")})`); }
+  await clock(0);
 
   // ---- the invoice comes in at another price than the proforma's: Sila shows it without holding anything, and the
   // importer says the change was agreed (or asks for a corrected invoice)

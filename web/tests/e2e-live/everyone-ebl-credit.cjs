@@ -6,7 +6,7 @@
 // returns the bill with the discrepancies, takes the second and endorses it to the importer under its reference; the
 // importer surrenders it to the agent at Shuwaikh for the delivery order, and the licensed broker approves the
 // declaration. BASE=http://localhost:8080 node tests/e2e-live/everyone-ebl-credit.cjs
-const { start, acceptOrder } = require("./lib.cjs");
+const { start, acceptOrder, docButton } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -67,6 +67,8 @@ let t;
   const openBank = async (who, token, row, name, email, pw) => {
     const p = await page(`${who}, on its link`);
     await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    // (its account line is beside its work, under "More options": SIM-S2-001)
+    await t.moreOptions(p);
     ok(/sila\.team\.kw@gmail\.com/.test(await main(p)) && !(await p.getByRole("button", { name: /^(Register|Create my account)$/ }).count()),
       `${who}'s link says to get in touch with Sila's team for its account, and has nothing to register with`);
     await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);
@@ -300,7 +302,7 @@ let t;
   const taken = await until(col, (st) => eblOf(st)?.ebl?.state === "surrendered", 20000);
   ok(eblOf(taken)?.ebl?.state === "surrendered", `the eBL is surrendered: title ends with the agent (${eblOf(taken)?.ebl?.state})`);
   await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
-  const row = ag.locator("li").filter({ hasText: "Delivery order" }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+  const row = await docButton(ag, "Delivery order");
   if (await row.count()) {
     await row.first().click(); await ag.waitForTimeout(500);
     await ag.locator("input[type=file]").first().setInputFiles(t.file("Delivery-order.pdf", "Delivery order")); await ag.waitForTimeout(1500);

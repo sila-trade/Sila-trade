@@ -66,6 +66,8 @@ let t;
   const sup = Object.values(st.orgs).find((o) => o.name.en.startsWith("Kohinoor"));
   const sp = await page("supplier"); sp.link = st.requests.find((r) => r.shipment === rice && r.to === sup?.id)?.token;
   await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
+  // (beside its own work, under "More options": SIM-S2-001)
+  await t.moreOptions(sp);
   { const card = await sp.locator("#carriage").innerText().catch(() => "");
     ok(/In containers\./.test(card) && /On a chartered vessel \(in bulk or in bags\)\?/.test(card), `under CFR the supplier's link asks how the goods travel (${card.split("\n").join(" / ")})`); }
   await sp.locator("#carriage").getByRole("button", { name: /On a chartered vessel \(in bulk or in bags\)/ }).click(); await sp.waitForTimeout(1200);

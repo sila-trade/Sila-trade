@@ -64,7 +64,7 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
   const ar = await page("ar", { width: 390, height: 844 });
   await ar.context().addCookies(await p.context().cookies());
   await ar.goto(`${B}/account/`); await ar.waitForTimeout(1500);
-  ok(/مفاتيح API/.test(await ar.locator("main").innerText()), "the card reads in Arabic");
+  ok(/مفاتيح الواجهة البرمجية/.test(await ar.locator("main").innerText()), "the card reads in Arabic");
   await ar.screenshot({ path: path.join(OUT, "apikeys-4-ar-phone.png"), fullPage: true });
 
   // ---- revoked, it stops at once

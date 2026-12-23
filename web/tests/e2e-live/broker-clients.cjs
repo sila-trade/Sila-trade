@@ -20,6 +20,8 @@ let t;
   for (const [k, v] of [["name", "Dasman General Trading"], ["nameAr", "دسمان للتجارة العامة"], ["cr", "561207"], ["code", "118734"], ["licence", "IL-2026-561207"], ["until", day(365)], ["no", "AUTH-118734-26"], ["on", day(-30)]])
     if (await brk.locator(`#rc-${k}`).count()) await brk.fill(`#rc-${k}`, v);
   await brk.locator("input[type=file]").first().setInputFiles(t.file("IL-copy.pdf")); await brk.waitForTimeout(1500);
+  // (and the authorization the client signed: decision 6)
+  await brk.locator("input[type=file]").nth(1).setInputFiles(t.file("authorization.pdf")); await brk.waitForTimeout(1500);
   await brk.getByRole("button", { name: "Record the client" }).click(); await brk.waitForTimeout(2500);
   const recorded = await until(brk, (st) => Object.values(st.orgs).some((o) => o.name.en === "Dasman General Trading"));
   const client = Object.values(recorded.orgs).find((o) => o.name.en === "Dasman General Trading");

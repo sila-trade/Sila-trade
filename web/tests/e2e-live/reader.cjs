@@ -29,7 +29,7 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
       await signIn.first().click(); await kc.keycloak(p, email, PW); p.inAccount = true;
       await p.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1800); await kc.acceptOrder(p);
     }
-    await p.locator("li").filter({ hasText: "Packing list" }).getByRole("button", { name: /^(Upload|Send a correction)$/ }).first().click(); await p.waitForTimeout(500);
+    await (await kc.docButton(p, "Packing list")).first().click(); await p.waitForTimeout(500);
     await p.locator("input[type=file]").first().setInputFiles(file);
     await p.locator("#e-number").waitFor({ timeout: 30000 });
   };

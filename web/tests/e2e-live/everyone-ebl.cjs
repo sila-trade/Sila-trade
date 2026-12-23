@@ -3,7 +3,7 @@
 // in Sila as an eBL to the importer's order: the supplier hands it over to the importer with its documents, whose broker
 // surrenders it to the forwarder for the delivery order. PAFN checks the documents and plans its sample before
 // arrival; the licensed broker approves the declaration, Sila's last step. BASE=http://localhost:8080 node tests/e2e-live/everyone-ebl.cjs
-const { start, acceptOrder } = require("./lib.cjs");
+const { start, acceptOrder, docButton } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -229,7 +229,7 @@ let t;
   await registerOnLink(ag, agentReq?.token, "Khaled Al-Enezi", "gulf-gateway-2026-q", "do@gulfgateway-kw.example", "the shipping agent");
   const fwdDoc = async (name, number, extra) => {
     await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
-    const row = ag.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    const row = await docButton(ag, name);
     if (!(await row.count())) return ok(false, `the agent's link has no ${name.toLowerCase()} to send: ${(await main(ag)).split("\n").slice(0, 30).join(" / ")}`);
     await row.first().click(); await ag.waitForTimeout(500);
     await ag.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await ag.waitForTimeout(1500);

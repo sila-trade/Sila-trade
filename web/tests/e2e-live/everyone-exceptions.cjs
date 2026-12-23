@@ -205,7 +205,7 @@ let t;
   if (await col.getByLabel("Review and sign").waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) await signHere(col, PW.colleague, /^Sign appointment/);
   await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const second = new URL(col.url()).searchParams.get("id");
-  await t.takeShipment(brk, second);
+  // (closed before any broker takes it on: a file a broker took on is cancelled for it, never deleted, 6c77bc13)
   await t.setDates(col, day(3), day(20));
   const opened2 = await until(col, (st) => st.shipments.some((x) => x.id === second) && st.requests.some((r) => r.shipment === second));
   const izmir = orgNamed(opened2, "Izmir Textile");
@@ -217,8 +217,6 @@ let t;
   await col.getByRole("dialog").getByRole("button", { name: /^Close the file/ }).click(); await col.waitForTimeout(1500);
   const gone = await until(col, (st) => !st.shipments.some((x) => x.id === second));
   ok(!gone.shipments.some((x) => x.id === second), "the colleague closes it: the file is deleted");
-  const told = await until(brk, (st) => st.notices.some((n) => n.title.en === `${second} was deleted`));
-  ok(told.notices.some((n) => n.title.en === `${second} was deleted`), "the broker that took it on is told it was deleted");
   const iz = await page("deleted file's supplier"); iz.link = izTok;
   await iz.goto(`${B}/request/?t=${izTok}`); await iz.waitForTimeout(1800);
   ok(/This link is not valid/.test(await main(iz)), "the supplier's link no longer opens");

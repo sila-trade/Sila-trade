@@ -5,7 +5,7 @@
 // the importer records its bank's release of the goods;
 // and, last, Sila's staff clear every file as a sandbox starts over.
 // BASE=http://localhost:8080 node tests/e2e-live/functions-demo.cjs
-const { start } = require("./lib.cjs");
+const { start, docButton } = require("./lib.cjs");
 
 const PW = "sila-dev-password-2026";
 let t;
@@ -140,7 +140,7 @@ let t;
   await bank.getByRole("button", { name: "Request it" }).click(); await bank.waitForTimeout(1000);
   ok(await wait("askDocument", "bank"), "the bank asks the seller for its insurance certificate");
   await sup.goto("about:blank"); await sup.goto(`${B}/trade/shipment/?id=SF-26-0415`); await sup.waitForTimeout(2000);
-  const upIns = sup.locator("li").filter({ hasText: "Insurance certificate" }).getByRole("button", { name: /^(Upload|Send)$/ });
+  const upIns = await docButton(sup, "Insurance certificate", /^(Upload|Send)$/);
   if (await upIns.count()) {
     await upIns.first().click(); await sup.waitForTimeout(500);
     await sup.locator("input[type=file]").first().setInputFiles(t.file("Insurance-certificate.pdf")); await sup.waitForTimeout(1500);

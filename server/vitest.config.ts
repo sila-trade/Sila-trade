@@ -2,7 +2,12 @@ import path from "node:path";
 import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
-  resolve: { alias: { "@core": path.resolve(import.meta.dirname, "../web/src/lib/sila"), "@ledger": path.resolve(import.meta.dirname, "../web/src/lib/ledger") } },
+  resolve: { alias: [
+    { find: "@core", replacement: path.resolve(import.meta.dirname, "../web/src/lib/sila") },
+    { find: "@ledger", replacement: path.resolve(import.meta.dirname, "../web/src/lib/ledger") },
+    // (the browser's hooks, for the browser's modules the tests load: test/stubs/react.ts)
+    { find: /^react$/, replacement: path.resolve(import.meta.dirname, "test/stubs/react.ts") },
+  ] },
   test: {
     env: {
       NODE_ENV: "test",

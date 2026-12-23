@@ -43,6 +43,7 @@ let t;
   const sp = await page("supplier"); const link = st.requests.find((r) => r.shipment === leds && r.to === sup?.id)?.token;
   await t.proformaOnLink(sp, link, "Chen Hao", { number: "BW-PI-26-1028", desc: "LED panel lights, 600 x 600 mm", hs: "940542000000", qty: 2400, unitPrice: 31, origin: "CN", bank: "Bank of China, Ningbo Branch", bic: "BKCHCNBJ92A", account: "6217 0040 0000 8812 1028" });
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${link}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
+  await t.moreOptions(sp);
   ok(/Does another company send your documents for you/.test(await sp.locator("#hand-over").innerText().catch(() => "")), "the supplier's link offers to hand its documents to another company");
   await sp.locator("#hand-over").getByRole("button", { name: /^Let it send them$/ }).first().click(); await sp.waitForTimeout(300);
   if (await sp.locator("#hand-to").count()) await sp.selectOption("#hand-to", "__new");
@@ -126,7 +127,9 @@ let t;
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}`); await col.waitForTimeout(1800);
   await card.getByRole("button", { name: /^Granted$/ }).click(); await col.waitForTimeout(200);
   await col.fill("#fin-ref", "BRG-MRB-26-0412");
-  await card.getByRole("button", { name: /^Record it$/ }).click(); await col.waitForTimeout(1500);
+  await card.getByRole("button", { name: /^Record it$/ }).click(); await col.waitForTimeout(400);
+  // (a bank's decision on the file is signed by whoever records it: 55312f05)
+  await signHere(col, PW.colleague, /^Sign and record/);
   st = await until(col, (x) => !!fileOf(x, desks)?.financing?.answer);
   ok(fileOf(st, desks)?.financing?.answer?.granted && fileOf(st, desks)?.financing?.answer?.ref === "BRG-MRB-26-0412", "the importer records the bank's Murabaha from its letter, under the bank's reference");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}#documents`); await col.waitForTimeout(1800);

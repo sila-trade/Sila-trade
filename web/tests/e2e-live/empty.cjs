@@ -7,7 +7,7 @@
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { fillOnSign, acceptOrder, addBroker, certifyOrigin, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates, onPages } = require("./lib.cjs");
+const { fillOnSign, acceptOrder, addBroker, certifyOrigin, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates, onPages, docButton } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
@@ -169,7 +169,7 @@ const out = [];
   const sp = await page(); sp.link = req.token;
   const open = async (name) => {
     await sp.goto(`${B}/request/?t=${req.token}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
-    const row = sp.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    const row = await docButton(sp, name);
     if (!(await row.count())) return false;
     await row.first().click(); await sp.waitForTimeout(500);
     await sp.locator("input[type=file]").first().setInputFiles(file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await sp.waitForTimeout(1500);
@@ -273,7 +273,7 @@ const out = [];
   const ag = await page(); ag.link = agentReq?.token;
   for (const [name, number] of [["Delivery order", "SMA-DO-26-3391"]]) {
     await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
-    const row = ag.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    const row = await docButton(ag, name);
     if (!(await row.count())) { ok(false, `the agent's link has no ${name.toLowerCase()} to upload`); continue; }
     await row.first().click(); await ag.waitForTimeout(500);
     await ag.locator("input[type=file]").first().setInputFiles(file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await ag.waitForTimeout(1500);

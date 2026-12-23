@@ -41,7 +41,9 @@ async function signHereImpl(p, secret, button) {
   } else if (await name.count()) await name.fill(secret);
   const code = sd.locator("#sign-code");
   if (await code.count()) await code.fill(await mailedCode(p));
-  await sd.locator("input[type=checkbox]").check();
+  // (the signing statement's own box, by its words: a drawer can hold another choice, the appointment's "Send my files to
+  // customs")
+  await sd.getByRole("checkbox", { name: /I understand that this action|أفهم أن هذا الإجراء/ }).check();
   const confirm = button ? sd.getByRole("button", { name: button }) : sd.getByRole("button").last();
   // signed in again a little while ago in this session (on a link, the code typed in this browser): the statement
   // signs without the sign-in window
@@ -413,9 +415,11 @@ async function start() {
    */
   const registerOnLink = async (p, token, name, pw, email, who = "the party") => {
     p.link = token; await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    // (a supplier answers the buyer's order first: what the link asks of it comes once it accepts)
+    await acceptOrderImpl(p);
     const text = await p.locator("main").innerText();
     ok(/Register for the electronic bill of lading/.test(text) && (await p.getByRole("button", { name: /^Register$/ }).count()) === 1 && !(await p.getByRole("button", { name: "Create my account" }).count()),
-      `${who}'s link asks it once to register for the eBL, before it issues, holds or passes it`);
+      `${who}'s link asks it once to register for the eBL, before it issues, holds or passes it (${text.split("\n").slice(0, 40).join(" / ")})`);
     // (below the step the link leads with: the setup never stands above what is asked of the party)
     const reg = text.indexOf("Register for the electronic bill of lading"), lead = text.search(/Your turn|Waiting for|Asked of you/);
     ok(lead < 0 || lead < reg, `${who}'s eBL registration stands below what its link leads with`);
@@ -444,7 +448,7 @@ async function start() {
   const openOnLink = async (p, token, name) => {
     p.link = token; await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
     await acceptOrderImpl(p);
-    const row = p.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction|Fix)$/ });
+    const row = await docButton(p, name);
     if (!(await row.count())) return false;
     await row.first().click(); await p.waitForTimeout(500);
     await p.locator("input[type=file]").first().setInputFiles(file(`${name}.pdf`)); await p.waitForTimeout(1500);
@@ -502,6 +506,8 @@ async function start() {
    */
   const giveChecklist = async (p, where, secret, d) => {
     await p.goto("about:blank"); await p.goto(`${B}${where}`); await p.waitForTimeout(1800);
+    // (only offered, it is beside its own work under "More options": SIM-S2-001)
+    await moreOptions(p);
     // (asked of it, a card; only offered, one line under its own work: party-cards.ts verifyCard)
     const give = p.getByRole("button", { name: /^(Give the details|Verify your company)$/ });
     // (the card comes below what the file asks of the company: it is there once the whole page is)
@@ -679,7 +685,7 @@ async function start() {
     const done = await until(imp, (s) => !!s.shipments.find((x) => x.id === fileId)?.declaration.release);
     ok(!!done?.shipments.find((x) => x.id === fileId)?.declaration.release, "the importer marks its goods released by customs: the file closes on it");
   };
-  return { holdActs, bankIfAsked, B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
+  return { docButton, moreOptions, holdActs, bankIfAsked, B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
 }
 
 /**
@@ -800,4 +806,39 @@ async function layoutProblemsImpl(p) {
   });
 }
 
-module.exports = { start, provedFunctions, fillOnSign, layoutProblems: layoutProblemsImpl, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };
+/**
+ * The button that sends an asked document on a page: its own row's, or, where the page's lead asks for that document
+ * now, the lead's (its row is listed without a second button for the one act: FL-07).
+ */
+/** Opens a page's "More options", where the offers beside the party's work are folded (SIM-S2-001), if it is shut. */
+const moreOptions = async (p) => {
+  const shut = p.locator("details:not([open]) > summary").filter({ hasText: /^More options$/ });
+  if (await shut.count()) { await shut.first().click(); await p.waitForTimeout(300); }
+};
+const docButton = async (p, name, labels = /^(Upload|Send a correction|Fix)$/) => {
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // (the row of that document by its own name, not another's that starts with it: "Commercial invoice", never
+  // "Commercial invoice 2"; by its title line, the innermost item: another row's text may name it, the freight invoice's "once the
+  // road consignment note (CMR) is in", and an outer item holds several rows)
+  const at = await p.locator("li").evaluateAll((els, [esc]) => {
+    const title = (el) => (el.innerText || "").split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+    const all = els.map((el, i) => ({ i, t: title(el), el }));
+    const exact = all.filter((x) => new RegExp(`^${esc}(?!\\s*\\d)`).test(x.t)), loose = all.filter((x) => new RegExp(`\\b${esc}(?!\\s*\\d)`, "i").test(x.t));
+    // (else, as before, the innermost item whose text has it anywhere)
+    const has = (el) => (el.innerText || "").toLowerCase().includes(esc.replace(/\\(.)/g, "$1").toLowerCase());
+    const any = all.filter((x) => has(x.el) && ![...x.el.querySelectorAll("li")].some(has));
+    return (exact.length ? exact : loose.length ? loose : any).map((x) => x.i);
+  }, [esc]);
+  const row = at.length ? p.locator("li").nth(at[0]) : p.locator("li").filter({ hasText: /^$^/ }), own = row.getByRole("button", { name: labels });
+  if ((await own.count()) || !(await row.count())) return own;
+  // (only where the lead names that document, by its own sentence at the start of a line: "Send your commercial invoice",
+  // "Correct the commercial invoice", never "Waiting for X to send the air waybill"; a row also goes without a button while
+  // it can't be sent yet, or once sent)
+  const lead = p.getByLabel("Next step").first();
+  if (!(await lead.count())) return own;
+  const text = (await lead.innerText()).split("\n").map((l) => l.trim());
+  if (!text.some((l) => new RegExp(`^(Send|Issue|Upload|Give|Correct)\\b.*\\b${esc}(?!\\s*\\d)`, "i").test(l))) return own;
+  // (the lead's own button, whatever it is labelled: "Submit", "Issue it"; never its "What it needs")
+  return lead.getByRole("button").filter({ hasNotText: /^What it needs$/ });
+};
+module.exports = { start, docButton, moreOptions, provedFunctions, fillOnSign, layoutProblems: layoutProblemsImpl, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };

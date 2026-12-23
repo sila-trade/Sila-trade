@@ -14,7 +14,9 @@ let t;
   ok((await post("/api/test/reset", { scenario: "demo", password: PW })).ok, "the server is back to the demo scenario");
   const at = (p) => p.locator("main");
   const text = async (p) => (await at(p).innerText()).replace(/\s+/g, " ");
-  const reads = async (p, re) => { for (let i = 0; i < 20 && !re.test(await text(p)); i++) await p.waitForTimeout(400); return re.test(await text(p)); };
+  // (a ban, its lift and the like reach a file as a page of background work does, seconds after the act: ops/pages.ts)
+  const reads = async (p, re) => { for (let i = 0; i < 50 && !re.test(await text(p)); i++) await p.waitForTimeout(400); return re.test(await text(p)); };
+  const readsNo = async (p, re) => { for (let i = 0; i < 50 && re.test(await text(p)); i++) await p.waitForTimeout(400); return !re.test(await text(p)); };
   const open = async (p, url) => { await p.goto(`${B}${url}`); await p.waitForTimeout(2000); };
 
   // ---- the importer cancels a file whose goods arrived, before its declaration: SF-26-0398, by air
@@ -50,7 +52,7 @@ let t;
   const sah = await page("Sahara");
   await signIn(sah, "hamad@saharabm.example.com", PW, /\/trade\//);
   await open(sah, "/trade/shipment/?id=SF-26-0416");
-  ok(await reads(sah, /suspended/i) && /Circular 88\/2026/.test(await text(sah)), "the importer reads the goods at sea suspended, by customs' circular and its number");
+  ok(await reads(sah, /suspended/i) && await reads(sah, /Circular 88\/2026/), "the importer reads the goods at sea suspended, by customs' circular and its number");
   const bah = await page("Al-Bahar");
   await signIn(bah, "ali@albaharclearing.example.com", PW, /\/broker\//);
   await open(bah, "/broker/file/?id=SF-26-0416");
@@ -62,7 +64,7 @@ let t;
   await adm.fill("#lift-ref", "Circular 95/2026");
   await adm.getByRole("dialog").getByRole("button", { name: "Record the lift" }).click(); await adm.waitForTimeout(1200);
   await open(sah, "/trade/shipment/?id=SF-26-0416");
-  ok(!/Imports of these goods are suspended/.test(await text(sah)), "lifted, the importer's file goes on as before");
+  ok(await readsNo(sah, /Imports of these goods are suspended/), "lifted, the importer's file goes on as before");
 
   // ---- the broker declines a file its client gives it: Al-Dhow opens one, Al-Mirqab declines it with its reason
   await open(imp, "/trade/new/");

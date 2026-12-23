@@ -79,10 +79,9 @@ const PUBLIC = ["/", "/about/", "/contact/", "/faq/", "/platform/checks/", "/pla
     await again.waitForURL(/\/trade\/$/, { timeout: 20000 }).catch(() => {});
     ok(/\/trade\/$/.test(again.url()), "and signs Yousef in to his workspace");
     const used = await page("en");
-    await used.goto(link); await used.waitForTimeout(800);
-    await used.fill("#password", "quay-cedar-2026-w"); await used.fill("#again", "quay-cedar-2026-w");
-    await used.getByRole("button", { name: /^Save/ }).click(); await used.waitForTimeout(1200);
-    ok(!/Password changed/.test(await used.locator("main").innerText()), "the link works once");
+    // (opened again, a used link says so at once and offers a new one, before any password is typed: FC-25)
+    await used.goto(link); await used.waitForTimeout(1500);
+    ok(!(await used.locator("#password").count()) && (await used.getByRole("link", { name: /Ask for a new link/ }).count()) > 0, "the link works once: opened again, it says so and offers a new one");
     ok(!p.errs.filter((e) => !/^4\d\d /.test(e)).length && !again.errs.length, `no page errors ${[...p.errs, ...again.errs].slice(0, 3).join(" | ")}`);
     for (const x of [p, again, used]) await x.context().close();
   }

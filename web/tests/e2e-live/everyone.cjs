@@ -6,7 +6,7 @@
 // arrival; the forwarder, as the agent at Shuwaikh, sends the delivery order; the clerk prepares and the licensed broker
 // approves the declaration, Sila's last step; customs sees it. Each party works on its own screens.
 // BASE=http://localhost:8080 node tests/e2e-live/everyone.cjs
-const { start } = require("./lib.cjs");
+const { start, docButton } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 const kwd = (iso) => (iso ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso)) : "");
@@ -200,7 +200,7 @@ let t;
   const ag = await page("agent"); ag.link = agentReq?.token;
   const fwdDoc = async (name, number, extra) => {
     await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
-    const row = ag.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    const row = await docButton(ag, name);
     if (!(await row.count())) return ok(false, `the agent's link has no ${name.toLowerCase()} to send: ${(await main(ag)).split("\n").slice(0, 30).join(" / ")}`);
     await row.first().click(); await ag.waitForTimeout(500);
     await ag.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await ag.waitForTimeout(1500);
@@ -217,7 +217,7 @@ let t;
   ok(kwd(moved.shipments.find((x) => x.id === fileId)?.eta) === day(0), "the forwarder updates the arrival date: the vessel berths today");
   // FOB: the freight to Kuwait is part of the customs value, so the forwarder sends its freight invoice from its link
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
-  { const row = fw.locator("li").filter({ hasText: "Freight invoice" }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+  { const row = await docButton(fw, "Freight invoice");
     if (!(await row.count())) ok(false, `the forwarder's link has no freight invoice to send: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);
     else {
       await row.first().click(); await fw.waitForTimeout(500);
