@@ -12,7 +12,7 @@ export type LegalSection = { title: Bi; blocks: LegalBlock[] };
 /** `clauses`: each paragraph is numbered (1.1, 1.2); otherwise only the sub-headings are. */
 export type LegalDoc = { title: Bi; effective: Bi; clauses: boolean; sections: LegalSection[] };
 
-export const EFFECTIVE = b("Effective date: 5 October 2026", "تاريخ السريان: 5 أكتوبر 2026");
+export const EFFECTIVE = b("Effective date: 23 December 2026", "تاريخ السريان: 23 ديسمبر 2026");
 
 export const PRIVACY: LegalDoc = {
   title: b("Privacy policy", "سياسة الخصوصية"),
@@ -399,7 +399,7 @@ export const TERMS: LegalDoc = {
     {
       title: b("Personal data protection", "حماية البيانات الشخصية"),
       blocks: [
-        { p: b("Sila processes personal data in accordance with the [Privacy policy](/privacy/) and the data protection law that applies to it.", "تعالج صلة البيانات الشخصية وفقاً [لسياسة الخصوصية](/privacy/) ولقانون حماية البيانات المنطبق عليها.") },
+        { p: b("Sila processes personal data in accordance with the [Privacy policy](/privacy/) and the Electronic Transactions Law (Law 20/2014), which bars anyone from viewing, disclosing or publishing without right the personal data held in electronic records (Art. 32).", "تعالج صلة البيانات الشخصية وفقاً [لسياسة الخصوصية](/privacy/) ولقانون المعاملات الإلكترونية (القانون 20/2014) الذي يحظر الاطلاع دون وجه حق على البيانات الشخصية المسجلة في السجلات الإلكترونية أو إفشاءها أو نشرها (المادة 32).") },
         { p: b("For account, sign-in, security and audit data, Sila acts as data controller. For uploaded content, Sila processes personal data on behalf of the organisations that submit and send it on, which are responsible for having a lawful basis to do so.", "تعمل صلة متحكماً في البيانات بالنسبة لبيانات الحساب والدخول والأمان والتدقيق. أما المحتوى المرفوع، فتعالج صلة ما فيه من بيانات شخصية نيابة عن الجهات التي تقدّمه وترسله، وهي المسؤولة عن وجود أساس قانوني لذلك.") },
       ],
     },
