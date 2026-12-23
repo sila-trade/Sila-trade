@@ -138,6 +138,9 @@ describe("valuation benchmarks from UN Comtrade", () => {
     const st = await projection(pool, { kind: "seat", ws: "customs", org: "kgac", person: "p-noura" });
     setRates({ USD: 0.3065 }, { date: "2026-10-04", source: "Central Bank of Kuwait" });
     const s = st.shipments.find((x) => x.lines.some((l) => l.hs.startsWith("940542") && l.origin === "CN"))!;
+    // (the importer has said it didn't insure the goods: under CFR terms the value waits for that answer, the owner's
+    // decision 19; round 2 FA-101)
+    s.insured = false;
     // the supplier's invoice on CFR terms, released to customs, as its lines state the goods
     const lines = s.lines.map((l) => ({ ...l, estimate: undefined, unitPrice: 0, value: 0, grossKg: l.grossKg || 1000 }));
     const inv = { id: "D-INV-VAL", type: "INV", number: "LED-26-0412", shipment: s.id, issuer: s.exporter, submittedBy: s.exporter, person: "p-chen", at: s.createdAt,
@@ -256,6 +259,8 @@ describe("the import prices kept current", () => {
     const st = await projection(pool, customs);
     setRates({ USD: 0.3065 }, { date: "2026-10-04", source: "Central Bank of Kuwait" });
     const s = st.shipments.find((x) => x.id === "SF-26-0412")!;
+    // (the importer has answered whether it insured, so the line is compared: round 2 FA-101)
+    s.insured = false;
     const said = (benchmarkStates: State["benchmarkStates"]) => valueReview({ ...st, benchmarks: {}, benchmarkStates }, s)!.lines.find((x) => x.line.hs.startsWith("940542"))!.bench.text;
     expect(said({}).en).toBe("No reference price yet: Kuwait's import prices for HS 940542 are being fetched from UN Comtrade");
     expect(said({ "940542-CN": { state: "failed", at: "2026-10-29T03:00:00.000Z" } }).en).toBe("No reference price yet: UN Comtrade couldn't be reached for HS 940542 on 29 Oct 2026; Sila tries again");

@@ -67,7 +67,7 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
   references: { rule: catalogued("checkLaw.t14"),
     cite: cite("gcc-ccl", "30") },
   origin: { rule: renderBi(msg("checkLaw.origin", { coo: { docType: "COO", a: true } })),
-    cite: [...cite("kgac-instr-43-2024"), ...cite("gcc-ccl", "25"), ...cite("gcc-uea-1981", "3"), ...cite("gafta-roo")] },
+    cite: [...cite("kgac-instr-43-2024"), ...cite("gcc-ccl", "25"), ...cite("gcc-ea-2001", "32"), ...cite("gcc-uea-1981", "3"), ...cite("gafta-roo")] },
   credit: { rule: catalogued("checkLaw.t15"),
     cite: cite("icc-ucp600", "14") },
   transfer: { rule: catalogued("checkLaw.t16"),
