@@ -336,11 +336,17 @@ describe("the parties", () => {
     // an importer's registration and chamber membership under the Import Law; no wrong article for a company the corpus
     // names no instrument for (audit t1-03, t1-04)
     const at = (cs?: { law: string; art?: string }[]) => cs?.map((c) => `${c.law} ${c.art ?? ""}`);
-    expect(at(paperBasis("CR", { kind: "trading", profile: "importer" }))).toEqual(["kw-law-43-1964 2"]);
+    // (every Kuwaiti company's registration: no commercial activity before it, Decision 580/2018 Art. 1; a broker's office
+    // takes the registration and the Chamber's certificate, Decision 14/1984 Art. 6; round 2 FA-110)
+    expect(at(paperBasis("CR", { kind: "trading", profile: "importer" }))).toEqual(["moci-580-2018 1", "kw-law-43-1964 2"]);
     expect(at(paperBasis("KCCI", { kind: "trading", profile: "importer" }))).toEqual(["kw-law-43-1964 2"]);
-    expect(paperBasis("CR", { kind: "carrier", profile: undefined })).toBeUndefined();
+    expect(at(paperBasis("CR", { kind: "carrier", profile: undefined }))).toEqual(["moci-580-2018 1"]);
+    expect(at(paperBasis("CR", { kind: "broker", profile: undefined }))).toEqual(["moci-580-2018 1", "kw-md-14-1984 6"]);
+    expect(at(paperBasis("KCCI", { kind: "broker", profile: undefined }))).toEqual(["kw-md-14-1984 6"]);
+    expect(paperBasis("KCCI", { kind: "carrier", profile: undefined })).toBeUndefined();
+    expect(at(paperBasis("CBL", { kind: "broker", profile: undefined }))).toEqual(["gcc-ccl 109", "gcc-ccl 113", "kw-md-14-1984 5"]);
     expect(paperBasis("EXTRACT", { kind: "trading", profile: "exporter" })).toBeUndefined();
-    expect(at(PAPER_BASIS.CBL)).toEqual(["gcc-ccl 109", "gcc-ccl 113"]);
+    expect(at(PAPER_BASIS.CBL)).toEqual(["gcc-ccl 109", "gcc-ccl 113", "kw-md-14-1984 5"]);
     expect(PAPER_BASIS.KPALIC!.map((c) => `${c.law} ${c.art ?? ""}`)).toContain("kw-dl-28-1980 139");
   });
 

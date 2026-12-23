@@ -143,7 +143,7 @@ export const PAPER_BASIS: Partial<Record<DocType, Cite[]>> = {
   SIG: [...cite("kgac-instr-11-2024"), ...cite("kw-law-1-2016")], AUTH: etl("11"),
   // a customs broker's licence: clearance is licensed by the Administration (GCC Common Customs Law, Art. 109), on the
   // requirements its director general sets (Art. 113); audit t1-04
-  CBL: cite("gcc-ccl", "109", "113"),
+  CBL: [...cite("gcc-ccl", "109", "113"), ...cite("kw-md-14-1984", "5")],
   IL: cite("kw-law-43-1964", "1", "2"),
   // Kuwait licenses no shell bank, and its banks deal with none (Law 106/2013, Art. 8); its banks are CBK's to license
   BANKLIC: [...aml("8"), ...cite("kw-law-32-1968")],
@@ -155,13 +155,20 @@ export const PAPER_BASIS: Partial<Record<DocType, Cite[]>> = {
 };
 
 /**
- * The provision a paper is asked under, for this kind of company. An importer's commercial registration and chamber
- * membership: the import licence goes to importers registered in both (Law 43/1964, Art. 2). Another company's, and a
- * supplier's registry extract: no instrument in Sila's corpus requires them yet, so no "asked under" line, never a wrong
- * one (audit t1-03: the Electronic Transactions Law's Art. 9, on when an electronic record has effect, was cited).
+ * The provision a paper is asked under, for this kind of company. A Kuwaiti company's commercial registration: no
+ * commercial activity before it (Decision 580/2018, Art. 1). An importer's registration and chamber membership: the
+ * import licence goes to importers registered in both (Law 43/1964, Art. 2); a broker's, its office's (Decision 14/1984,
+ * Art. 6). Another company's chamber membership, and a supplier's registry extract: no instrument in Sila's corpus
+ * requires them yet, so no "asked under" line, never a wrong one (audit t1-03: the Electronic Transactions Law's Art. 9,
+ * on when an electronic record has effect, was cited).
  */
 export function paperBasis(type: DocType, o?: Pick<Org, "kind" | "profile">): Cite[] | undefined {
-  if (type === "CR" || type === "KCCI") return o?.kind === "trading" && o.profile === "importer" ? cite("kw-law-43-1964", "2") : undefined;
+  // (a Kuwaiti company's registration: no commercial activity before it, Decision 580/2018, Art. 1; a broker's office
+  // takes the registration and the Chamber's certificate, Decision 14/1984, Art. 6; round 2 FA-110)
+  const importer = o?.kind === "trading" && o.profile === "importer" ? cite("kw-law-43-1964", "2") : [];
+  const broker = o?.kind === "broker" ? cite("kw-md-14-1984", "6") : [];
+  if (type === "CR") return [...cite("moci-580-2018", "1"), ...importer, ...broker];
+  if (type === "KCCI") return importer.length || broker.length ? [...importer, ...broker] : undefined;
   return PAPER_BASIS[type];
 }
 
