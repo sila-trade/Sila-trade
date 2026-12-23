@@ -105,6 +105,9 @@ describe("a value against Kuwait's imports of the same product", () => {
     const st = scenarioState("demo");
     const s = st.shipments.find((x) => x.id === "SF-26-0377")!;
     const inv = st.docs[s.checklist.find((i) => i.type === "INV")!.doc!];
+    // (the importer has said it didn't insure the goods: under CFR and FOB terms the value waits for that answer, the
+    // owner's decision 19; round 2 FA-101)
+    s.insured = false;
     // on CFR terms the price carries the freight already
     expect(cifUplift(st, s)).toBeCloseTo(1, 2);
     inv.incoterm = "FOB Ningbo";

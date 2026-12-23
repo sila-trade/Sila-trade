@@ -30,7 +30,8 @@ export type CustomsValue = {
   /** the customs value in KWD, at approximate exchange rates */
   kwd: number;
   /** every part is known: the invoice is in and, where the price leaves the freight out, its freight invoice; where the
-   * buyer insured the goods, the premium */
+   * terms leave the insurance to the buyer, its answer whether it insured, and where it did, the premium (the owner's
+   * decision 19; final audit FA-03, round 2 FA-101: an unanswered insurance counted the value complete) */
   complete: boolean;
   /** every amount is in a currency Sila has a rate for */
   rated: boolean;
@@ -118,7 +119,7 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
   const linesSum = (inv?.lines ?? []).reduce((n, l) => n + (l.value || 0), 0), half = inv ? 0.5 * 10 ** -minorUnits(cur(inv)) + 1e-9 : 0;
   const linesApart = !!inv && off > 0 && !byCurrency && !!inv.lines?.length && Math.abs(linesSum + off - (inv.total ?? 0)) <= half;
   const afterImport = inv && off ? { kwd: kwdOf(off, cur(inv)), amount: off, currency: cur(inv), ...(linesApart ? { linesApart: true as const } : {}) } : undefined;
-  return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) - (afterImport?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed" && insurance.state !== "owed", rated,
+  return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) - (afterImport?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed" && insurance.state !== "owed" && !insurance.unanswered, rated,
     ...(termsOf(rule)?.sellerClears ? { dutyInPrice: true as const } : {}), ...(afterImport ? { afterImport } : {}) };
 }
 

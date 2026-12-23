@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetDuty } from "@core/filing";
+import { insuranceInPrice, sellerCarries } from "@core/catalog";
 import { seed } from "@core/seed";
 import { setRates } from "@core/tariff";
 import type { Doc, Shipment, State } from "@core/types";
@@ -12,6 +13,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // IV.B.2; what a D-term price includes after import and the invoice shows apart, left out once; the owner's decision 19),
 // for every Incoterms rule, every answer on insurance, the freight and insurance papers in or not, and a D-term invoice's
 // after-import charge priced into its lines or written beside them:
+// - the value is complete exactly when every part its terms leave out is known (round 2, FA-101);
 // - the items' values in dinars add up to the value row, so the duty is on the customs value (FA-103).
 const RULES = ["EXW", "FCA", "FAS", "FOB", "CFR", "CPT", "CIF", "CIP", "DAP", "DPU", "DDP"];
 const R = { USD: 0.30695 };
@@ -44,6 +46,16 @@ function build(c: C) {
 }
 
 describe("the customs value, over every Incoterms rule, insurance answer, paper and after-import charge", () => {
+  it(`${cases.length} cases: complete only when every part the terms leave out is known (FA-101)`, () => {
+    const wrong: string[] = [];
+    for (const c of cases) {
+      const { st, s } = build(c); const v = customsValue(st, s);
+      const freightKnown = sellerCarries(c.rule) || c.freight;
+      const insuranceKnown = insuranceInPrice(c.rule) || c.insured === false || c.premium;
+      if (v.complete !== (freightKnown && insuranceKnown)) wrong.push(`${JSON.stringify(c)}: complete ${v.complete}`);
+    }
+    expect(wrong).toEqual([]);
+  });
   it(`${cases.length} cases: the items' values add up to the value row, to the fils (FA-103)`, () => {
     const wrong: string[] = [];
     for (const c of cases) {
