@@ -41,8 +41,9 @@ export type CustomsValue = {
    */
   dutyInPrice?: true;
   /** what a D-term price includes after import and the invoice shows apart (Kuwait's duty and taxes, the delivery after
-   * import): taken off the value (the owner, 8 November) */
-  afterImport?: { kwd: number; amount: number; currency: string };
+   * import): taken off the value (the owner, 8 November). `linesApart`: the invoice writes it as its own charge beside
+   * the goods' lines, which are priced without it (engine.ts, the arithmetic check reads it either way) */
+  afterImport?: { kwd: number; amount: number; currency: string; linesApart?: true };
 };
 
 
@@ -112,13 +113,22 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
   // a D-term price that shows apart what it includes after import (Kuwait's duty and taxes, the delivery after import):
   // customs values the goods without it (WTO Valuation Agreement, note to Art. 1, which the GCC rules follow)
   const off = shownAfterImport(inv, s);
-  const afterImport = inv && off ? { kwd: kwdOf(off, cur(inv)), amount: off, currency: cur(inv) } : undefined;
+  // (its goods' lines priced without it, the charge its own line beside them: the lines are the goods' value already,
+  // and nothing more comes off them; final audit round 2, FA-103)
+  const linesSum = (inv?.lines ?? []).reduce((n, l) => n + (l.value || 0), 0), half = inv ? 0.5 * 10 ** -minorUnits(cur(inv)) + 1e-9 : 0;
+  const linesApart = !!inv && off > 0 && !byCurrency && !!inv.lines?.length && Math.abs(linesSum + off - (inv.total ?? 0)) <= half;
+  const afterImport = inv && off ? { kwd: kwdOf(off, cur(inv)), amount: off, currency: cur(inv), ...(linesApart ? { linesApart: true as const } : {}) } : undefined;
   return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) - (afterImport?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed" && insurance.state !== "owed", rated,
     ...(termsOf(rule)?.sellerClears ? { dutyInPrice: true as const } : {}), ...(afterImport ? { afterImport } : {}) };
 }
 
-/** How much the freight and insurance add to the invoice's value: what each line's duty is multiplied by, apportioned by value. */
-export const valueUplift = (v: CustomsValue) => (v.invoice && v.invoice.kwd > 0 ? v.kwd / v.invoice.kwd : 1);
+/** How much the freight and insurance add to the invoice's lines: what each line's value is multiplied by, apportioned by
+ * value. On the lines as the invoice prices them: a D-term invoice whose lines leave out what it shows apart after import
+ * has nothing more taken off them (FA-103: the charge came off its lines twice, and the duty with it). */
+export const valueUplift = (v: CustomsValue) => {
+  const lines = v.invoice ? v.invoice.kwd - (v.afterImport?.linesApart ? v.afterImport.kwd : 0) : 0;
+  return lines > 0 ? v.kwd / lines : 1;
+};
 
 /**
  * The documents the customs value rests on beyond the invoice: the freight invoice and the insurance certificate, where
