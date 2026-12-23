@@ -26,11 +26,12 @@ import { catalogued } from "./catalogued";
  * `box`: the boxes of the customs declaration it goes in (declaration-form.ts), none where the form has none for it. */
 /** A row of the declaration sheet: its term, its value, the document it comes from, and `note` where its value is no value
  * for the customs system but a word about it (none stated, not known yet, waiting for a document: sheetCopy). */
-export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean; box?: readonly FormBox[]; group: SheetGroup; note?: boolean };
+/** `copy`: what the copy button gives where it isn't the whole value: the currency's code, never its rate line. */
+export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean; box?: readonly FormBox[]; group: SheetGroup; note?: boolean; copy?: string };
 /** What a row gives the broker to type into the customs system: its value, or nothing where it holds none ("—") or a note
  * about it (audit r2 FF-113: a copy button on "Marks and numbers —" and on "Insurance: Not known: the importer hasn't said
  * whether it insured the goods"). */
-export const sheetCopy = (r: Pick<SheetRow, "v" | "note">): string | undefined => (r.note || !r.v.trim() || r.v.trim() === "—" ? undefined : r.v);
+export const sheetCopy = (r: Pick<SheetRow, "v" | "note" | "copy">): string | undefined => (r.note || !r.v.trim() || r.v.trim() === "—" ? undefined : r.copy ?? r.v);
 /** The document a row's value comes from, as the sheet names it beside the value: none when the row is that document's
  * own (an import licence's number, a certificate's), whose heading already names it (D471, run L10 on Test). */
 export const sheetSource = (s: Pick<Shipment, "checklist">, r: Pick<SheetRow, "k" | "from">, L: (x: Bi) => string): string | undefined => {
@@ -315,7 +316,8 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       ...(s.payment ? [{ k: inLang(tx, msg("filing.x30")), v: L(paymentOf(s)!.name) }] : []),
       // (invoices in more than one currency: each with its own rate)
       ...(v.invoice?.byCurrency ? [{ k: inLang(tx, msg("filing.x31")), v: rates(v.invoice.byCurrency.map((x) => x.currency), true), box: ["26", "27"] as const }] : [
-      { k: inLang(tx, msg("filing.x32")), v: cur ? rates([cur], false) : "—", note: !!cur && cur !== HOME.currency.code && !hasRate(cur), from: inv, box: ["26", "27"] as const }]),
+      // (the copy button gives the code the customs system takes, "USD", never the rate line beside it)
+      { k: inLang(tx, msg("filing.x32")), v: cur ? rates([cur], false) : "—", ...(cur ? { copy: cur } : {}), note: !!cur && cur !== HOME.currency.code && !hasRate(cur), from: inv, box: ["26", "27"] as const }]),
       // a partial shipment declares the part it carries, at the invoice's prices
       { k: inLang(tx, msg("filing.x33")), v: !v.invoice ? (inParts(st, s) ? inLang(tx, msg("engine.originWaitWords.2", { c: { list: [{ docType: "PL" }] } }), { s }) : "—")
         : inParts(st, s) && inv?.total !== undefined ? inLang(tx, msg("filing.value.partOf", { part: { code: `${v.invoice.currency} ${n(v.invoice.amount)}` }, whole: { code: `${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}` } }))

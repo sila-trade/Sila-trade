@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { sheetCopy, sheetRows } from "@core/filing";
+import { setRates } from "@core/tariff";
 import { seed } from "@core/seed";
 import { resetEnv, setEnv } from "@core/env";
 import { msg, renderBi } from "@core/msg";
@@ -20,6 +21,8 @@ describe("a copy button copies a value (FF-113)", () => {
   it("no row of any seeded sheet gives a note or nothing to copy", () => {
     resetEnv(); setEnv({ fabricate: false, now: () => Date.parse(AT) });
     const st = seed(AT), broker = Object.values(st.orgs).find((o) => o.kind === "broker")!;
+    // (rates loaded, so a currency row carries its rate line: what it copies is its code alone)
+    setRates({ USD: 0.307, EUR: 0.33, CNY: 0.043 }, { date: "2026-12-01", source: "Central Bank of Kuwait" });
     const bad: string[] = [];
     let copied = 0;
     for (const lang of ["en", "ar"] as const) {
@@ -31,6 +34,8 @@ describe("a copy button copies a value (FF-113)", () => {
         if (c === undefined) continue;
         copied++;
         if (!c.trim() || c.trim() === "—" || notes.some((x) => c.includes(x))) bad.push(`${s.id} ${lang} ${r.k}: ${c}`);
+        // (a currency copies its code alone, never its rate line: the owner, 23 December)
+        if (/ = [\d.]+ /.test(c)) bad.push(`${s.id} ${lang} ${r.k}: a rate line, ${c}`);
       }
     }
     expect(copied).toBeGreaterThan(100);
