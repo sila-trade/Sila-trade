@@ -1,5 +1,6 @@
 import { termOf } from "./mode-words";
 import { originalsOwed } from "./originals";
+import { landFilingLapse } from "./arrival";
 import { countOf, msg, renderBi, counted, fragment, dotted,  } from "./msg";
 import { type Bi, listBi, upperFirst } from "../i18n";
 import { relDays } from "../format";
@@ -142,7 +143,7 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
     // (under the row "البيان الجمركي": the goods released, said as such, never a feminine "it" beside the declaration; run I)
     declaration: releaseOf(s) ? renderBi(msg("fileWords.overviewWords.3", { on: { date: releaseOf(s)!.on } }))
-      : !d.tempNo ? undefined : renderBi(msg("fileWords.overviewWords.7", { filedAt: { date: d.filedAt } })),
+      : !d.tempNo ? undefined : renderBi(msg("fileWords.overviewWords.7", { filedAt: { date: d.filedAt }, lapse: { date: landFilingLapse(s) } })),
     accepted: order && orderAnswer(s) === "accepted" ? order.sent
       ? fragment(msg("fileWords.overviewWords.4", { seller: { org: s.exporter }, at: { date: order.at } }), { st })
       : fragment(msg("fileWords.overviewWords.5", { seller: { org: s.exporter }, at: { date: order.at } }), { st }) : undefined,

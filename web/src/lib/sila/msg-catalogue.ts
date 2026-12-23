@@ -3331,7 +3331,7 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- file-words.ts, as it says each
   "fileWords.originalsBackWords.2": { en: "The full set{n, select, none {} other { of {n}}}, by courier: the corrected bill is issued against it.", ar: "المجموعة الكاملة{n, select, none {} other { ({n})}}، بالبريد السريع: يصدر سند الشحن المصحح مقابلها.", p: { n: "code" } },
-  "fileWords.overviewWords.7": { en: "Filed{filedAt, select, none {} other { {filedAt}}}, awaiting release", ar: "قُدّم{filedAt, select, none {} other { في {filedAt}}}، بانتظار الإفراج", p: { filedAt: "date" } },
+  "fileWords.overviewWords.7": { en: "Filed{filedAt, select, none {} other { {filedAt}}}, awaiting release{lapse, select, none {} other {. Customs cancels it on {lapse} if the goods haven't arrived by then (Customs Instruction 24/2026)}}", ar: "قُدّم{filedAt, select, none {} other { في {filedAt}}}، بانتظار الإفراج{lapse, select, none {} other {. تلغيه الجمارك في {lapse} إن لم تصل البضاعة حتى ذلك اليوم (التعليمات الجمركية 24/2026)}}", p: { filedAt: "date", lapse: "date" } },
 
   // ---------------------------------------------------------------- requests-words.ts, as it says each
   "requests.brokerAnsweredWords.1": { en: "You declined shipment {file}. {n} was told.", ar: "اعتذرتم عن الشحنة {file}، وتم إبلاغ {n} بذلك.", p: { file: "code", n: "org" } },
