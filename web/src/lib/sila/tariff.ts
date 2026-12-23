@@ -421,12 +421,26 @@ const AR_PHRASES: Record<string, string[]> = {
 };
 
 /**
+ * The letters a search takes as one, each with the one it compares as: the alef carrying a hamza or a madda as alef,
+ * alef maqsura and the Persian yeh as yaa, taa marbuta as haa, the Persian kaf as kaf. One table for the goods search
+ * (tariff.ts arKey) and every list's search box (search.tsx found): a client typed without its hamza found no client
+ * written with it in the broker's list, while the goods search folded the same letters (audit FC-109).
+ */
+export const ARABIC_FOLDS: readonly (readonly [string, string])[] = [["أإآٱ", "ا"], ["ىی", "ي"], ["ة", "ه"], ["ک", "ك"]];
+const MARKS = /[\u064B-\u0652\u0670\u0640]/g;
+/** Arabic as a search compares it: without its vowel marks and tatweel, its letters folded as ARABIC_FOLDS has them. */
+export function foldArabic(x: string): string {
+  let out = x.replace(MARKS, "");
+  for (const [from, to] of ARABIC_FOLDS) out = out.replace(new RegExp(`[${from}]`, "g"), to);
+  return out;
+}
+/**
  * An Arabic word as the search compares it: without its marks, its hamza and taa marbuta forms folded, its article or
  * "و" before it, and the feminine plural's "ات" or the taa marbuta after it, so "ثلاجة" finds "الثلاجات" and "ومجمدات"
  * "مجمدة", and "قطنية" "من قطن". (A broken plural, "مصابيح" for "مصباح", is left unmatched.)
  */
 function arKey(w: string): string {
-  let x = w.replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+  let x = foldArabic(w);
   for (const pre of ["وال", "بال", "كال", "فال", "لل", "ال", "و"]) if (x.startsWith(pre) && x.length - pre.length >= 3) { x = x.slice(pre.length); break; }
   if (x.endsWith("ات") && x.length >= 5) x = x.slice(0, -2);
   else if (x.endsWith("ه") && x.length >= 4) x = x.slice(0, -1);
