@@ -1083,9 +1083,13 @@ const bankReleaseDue = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets"
   const acted = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (!!actsOf(x)?.length || !!receivedOf(x)));
   return !acted.length || acted.some((x) => nextActs(s, x, st.bankSets ?? []).some((k) => k === "released" || k === "accepted" || k === "delivered"));
 };
-/** The importer's bank works on the file in Sila: it has an account, took the collection on there, or acted on its link. */
+/** The importer's bank works on the file in Sila: it has an account, took the collection on there, acted on its link, or
+ * had a set presented to it there. A presentation made to the bank in Sila is the bank's to examine and release there
+ * (UCP 600 Arts. 14(b), 16; URC 522 Art. 7; CLAUDE.md: a credit's documents are examined by the bank): its customer
+ * waits on it, never settles "outside" and records a release the bank hasn't given (round 2 FC-103: under a credit the
+ * bank issued on its link, the importer was led to settle and record while the bank's page waited for the originals). */
 const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) => !!st.orgs[s.bank ?? ""]?.member || collectingAnswer(s) === "accepted"
-  || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && (!!receivedOf(x) || !!actsOf(x)?.length || !!adviceOf(x)));
+  || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (!!presentedOn(x) || !!receivedOf(x) || !!actsOf(x)?.length || !!adviceOf(x)));
 /** Releasing the goods consigned to it: the bank, once, while it holds them (after a collection ended unpaid too: they
  * stay at its disposal until it releases them). */
 /**

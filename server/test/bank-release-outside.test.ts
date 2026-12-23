@@ -125,14 +125,16 @@ describe("the release by a bank not on Sila", () => {
     expect(planOf().title).not.toMatch(/Settle with|Waiting for the (originals|presentation)|examining/);
   });
 
-  it("once recorded, the importer's step no longer waits on a set presented in Sila", () => {
-    // the seller presented its documents to the bank's link, and the bank recorded nothing there
+  it("a set presented to the bank in Sila is the bank's to examine and release: its customer waits on it (FC-103)", () => {
+    // the seller presented its documents to the bank on its link, and the bank hasn't acted on them yet: the importer is
+    // never led to settle "outside" and record a release the bank hasn't given (UCP 600 Arts. 14(b), 16)
     const s = file();
     st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, org: s.exporter, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai" } as never];
     const planOf = () => { const v = viewFor(st, "kap"); return planFor(v.shipments.find((x) => x.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never); };
-    expect(planOf()).toMatchObject({ title: "Settle with Qibla Bank to receive the documents", primary: { kind: "bankRelease" } });
-    COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
-    expect(planOf().title).not.toMatch(/Settle with|Waiting for the (originals|presentation)|examining/);
+    expect(planOf().title).not.toMatch(/^Settle with/);
+    expect(planOf().primary?.kind).not.toBe("bankRelease");
+    expect(canRecordBankRelease(st, file(), imp)).toBe(false);
+    expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1")).toThrow();
   });
 
   it("isn't offered while a document of the seller's is still owed", () => {
