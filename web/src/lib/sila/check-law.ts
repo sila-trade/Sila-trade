@@ -26,10 +26,11 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("gcc-ccl", "24") },
   conditions: { rule: catalogued("checkLaw.t6"),
     cite: cite("gcc-ccl", "24") },
+  // (who may import, Art. 1, and the licence that runs a year, Art. 2: the check reads the licence; round 2, FA-120)
   consignee: { rule: renderBi(msg("checkLaw.consignee", { il: { docType: "IL", a: true } })),
-    cite: cite("kw-law-43-1964", "1") },
+    cite: cite("kw-law-43-1964", "1", "2") },
   licence: { rule: renderBi(msg("checkLaw.licence", { il: { docType: "IL", a: true } })),
-    cite: cite("kw-law-43-1964", "1") },
+    cite: cite("kw-law-43-1964", "1", "2") },
   duplicate: { rule: catalogued("checkLaw.t7"),
     cite: cite("gcc-ccl", "27") },
   issuer: { rule: catalogued("checkLaw.t8"),
