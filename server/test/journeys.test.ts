@@ -1517,6 +1517,18 @@ function openFlags(where: string) {
  */
 let lastActs: { config: string; acts: ActNow[] } | undefined;
 /** The acts open in the engine that their doer's rule doesn't let it take, or that have no rule. */
+/** Every rule asked of a document set (SET_RULES), on every set of the file a newer presentation replaced, for every party. */
+function replacedSetActs(): string[] {
+  const s = file(), out: string[] = [];
+  if (!s) return out;
+  for (const x of (st.bankSets ?? []).filter((y) => y.shipment === s.id && !!y.replacedBy))
+    for (const org of parties()) for (const k of SET_RULES) {
+      let open = false;
+      try { open = !!R[k](st, s, actor(org), x); } catch { open = false; }
+      if (open) out.push(`${nm(org)} may take ${k} on set ${x.id}, which ${x.replacedBy} replaced`);
+    }
+  return out;
+}
 function actRuleFaults(where: string): string[] {
   const s = file(), out: string[] = [];
   // (a cancelled file asks nothing of anyone, and a company Sila removed acts no more: leadAct)
@@ -1908,6 +1920,9 @@ function snapshotOf(where: string) {
   // every act open in the engine, by a company acting in Sila, is one its rule lets it take, and every act has its rule
   // (workflow/act-rules.ts; docs/build/PROCESS-MODEL.md, "The rules stay the guard"; audit ACT-003)
   for (const x of actRuleFaults(where)) problems.push(`${where}: ${x}`);
+  // a set a newer presentation replaced takes no act from any party, by any rule asked of a set (audit FE-109: the
+  // applicant's waiver was taken on the replaced set, which the bank could no longer decide on)
+  for (const x of replacedSetActs()) problems.push(`${where}: ${x}`);
   // the importer's steps follow the order the trade runs this file's choices in, and run forward in time
   for (const x of stepOrderProblems(s)) problems.push(`${where}: ${x}`);
   // one item per document, and each its own key: a document is sent to, read from and checked by its key, so two items
