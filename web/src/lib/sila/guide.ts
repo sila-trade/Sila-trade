@@ -304,7 +304,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   AGENCY: {
-    what: b("An approval, licence or permit Kuwait's tariff or law requires from another agency before these goods are imported, such as Kuwait Petroleum Corporation's approval for fuels or the Ministry of Interior's licence for weapons. The agency decides in its own system; the file carries its approval.", "موافقة أو ترخيص أو تصريح تشترطه التعرفة الكويتية أو القانون من جهة أخرى قبل استيراد هذه البضاعة، مثل موافقة مؤسسة البترول الكويتية للوقود أو ترخيص وزارة الداخلية للأسلحة. تقرر الجهة في نظامها، ويحمل الملف موافقتها."),
+    what: b("An approval, licence or permit Kuwait's tariff or law requires from another agency before these goods are imported, such as Kuwait Petroleum Corporation's approval for fuels or the Ministry of Interior's licence for weapons. The file carries the agency's approval.", "موافقة أو ترخيص أو تصريح تشترطه التعرفة الكويتية أو القانون من جهة أخرى قبل استيراد هذه البضاعة، مثل موافقة مؤسسة البترول الكويتية للوقود أو ترخيص وزارة الداخلية للأسلحة. ويحمل الملف موافقة الجهة."),
     who: b("Applied for by the importer or its broker at the agency the item names.", "يتقدم بطلبه المستورد أو مخلّصه لدى الجهة المذكورة في البند."),
     you: b("You or your broker apply at the agency the item names, and put its approval on the file.", "تتقدّمون أنتم أو مخلّصكم بطلبه لدى الجهة المذكورة في البند، وتضعون موافقتها في الملف."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),

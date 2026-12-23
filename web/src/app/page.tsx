@@ -30,7 +30,7 @@ export default function Home() {
       line: tx("If a weight or a value doesn't match, the company that issued the document corrects it. Customs and the agencies can review the file early.", "إذا لم يتطابق وزن أو قيمة، تصحّحه الشركة التي أصدرت المستند. ويمكن للجمارك والجهات الرقابية مراجعة الملف مبكراً.", "Если вес или стоимость не совпадают, компания, выдавшая документ, исправляет его. Таможня и разрешительные органы могут заранее изучить файл.") },
     { icon: ShieldCheck, when: tx("Arrival", "الوصول", "Прибытие"),
       title: tx("Your broker files straight away", "يقدّم المخلّص البيان فوراً", "Брокер сразу подаёт декларацию"),
-      line: tx("The declaration is prepared from data that has already been checked. Customs makes its decision in its own system.", "يُعدّ البيان من بيانات سبق فحصها، وتتخذ الجمارك قرارها في نظامها.", "Декларация готовится по уже проверенным данным. Таможня принимает решение в своей системе.") },
+      line: tx("The declaration is prepared from data that has already been checked.", "يُعدّ البيان من بيانات سبق فحصها.", "Декларация готовится по уже проверенным данным.") },
   ];
 
   /** each part of the work: a line, the screen that shows it, and its page */
@@ -57,9 +57,9 @@ export default function Home() {
         "С согласия импортёра таможня может изучить документы за несколько дней до прибытия, с уже перечисленными проблемами, которые нашла Sila. Каждое решение остаётся в таможенной системе.") },
     { scene: "agency-food", href: "/solutions/agencies/",
       title: tx("The approving agencies see it too", "والجهات الرقابية تراه أيضاً", "Разрешительные органы тоже видят файл"),
-      line: tx("When goods need an agency's approval, such as food or industrial products, the agency gets the file with its certificates before arrival. Its inspectors can plan sampling or an inspection early, and the agency decides in its own system.",
-        "عندما تحتاج البضاعة إلى موافقة جهة رقابية، كالأغذية أو المنتجات الصناعية، تتسلّم الجهة الملف بشهاداته قبل الوصول، فيخطط مفتشوها لسحب العينات أو المعاينة مبكراً، وتتخذ قرارها في نظامها.",
-        "Если товару нужно разрешение органа, например для продовольствия или промышленной продукции, орган получает файл с сертификатами до прибытия. Его инспекторы заранее планируют отбор проб или досмотр, а решение орган принимает в своей системе.") },
+      line: tx("When goods need an agency's approval, such as food or industrial products, the agency gets the file with its certificates before arrival. Its inspectors can plan sampling or an inspection early.",
+        "عندما تحتاج البضاعة إلى موافقة جهة رقابية، كالأغذية أو المنتجات الصناعية، تتسلّم الجهة الملف بشهاداته قبل الوصول، فيخطط مفتشوها لسحب العينات أو المعاينة مبكراً.",
+        "Если товару нужно разрешение органа, например для продовольствия или промышленной продукции, орган получает файл с сертификатами до прибытия. Его инспекторы заранее планируют отбор проб или досмотр.") },
   ];
   const who = SITE_NAV.find((m) => m.key === "solutions")?.items ?? [];
 

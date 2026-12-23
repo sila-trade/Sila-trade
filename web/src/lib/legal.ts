@@ -367,7 +367,7 @@ export const TERMS: LegalDoc = {
       blocks: [
         { p: b("Some Services are free; others are subject to the fees set out in a separate written agreement or in a price list shown to you before you incur them.", "بعض الخدمات مجانية، وبعضها يخضع للرسوم المحددة في اتفاق مكتوب منفصل أو في قائمة أسعار تُعرض عليكم قبل تحمّلها.") },
         { p: b("Sila will give at least 30 days' notice before introducing a fee for a Service you already use free of charge.", "تُشعركم صلة قبل 30 يوماً على الأقل من فرض رسوم على خدمة تستخدمونها مجاناً.") },
-        { p: b("An importer's shipment file is charged from its Sila balance when the file is opened, after the free files shown in its billing. A fee charged is not refunded if the file is later closed, cancelled or left unused.", "يُخصم رسم ملف الشحنة من رصيد المستورد في صلة عند فتح الملف، بعد الملفات المجانية الظاهرة في الفوترة. ولا يُسترد رسم خُصم إذا أُغلق الملف لاحقاً أو أُلغي أو لم يُستخدم.") },
+        { p: b("A shipment file is charged from the Sila balance of the company that opens it, the importer or its customs broker, when the file is opened, after the free files shown in its billing. A fee charged is not refunded if the file is later closed, cancelled or left unused.", "يُخصم رسم ملف الشحنة عند فتحه من رصيد الشركة التي تفتحه في صلة، المستورد أو مخلّصه الجمركي، بعد الملفات المجانية الظاهرة في الفوترة. ولا يُسترد رسم خُصم إذا أُغلق الملف لاحقاً أو أُلغي أو لم يُستخدم.") },
       ],
     },
     {

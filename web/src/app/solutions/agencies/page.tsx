@@ -9,9 +9,9 @@ export default function Agencies() {
   return (
     <SolutionPage scene="agency-food"
       title={tx("See regulated goods before they arrive", "اطّلعوا على البضائع الخاضعة للرقابة قبل وصولها", "Подконтрольные товары видны до их прибытия")}
-      sub={tx("Food, industry and other approving agencies get every file with goods they regulate before arrival, with the certificates already checked. Inspectors plan sampling and inspection early, and each agency decides in its own system.",
-        "تتسلّم جهات الغذاء والصناعة وغيرها من الجهات الرقابية كل ملف فيه بضائع تخضع لرقابتها قبل وصولها، مع شهادات سبق فحصها. ويخطط المفتشون لسحب العينات والمعاينة مبكراً، وتتخذ كل جهة قرارها في نظامها.",
-        "Органы по продовольствию, промышленности и другие разрешительные органы получают каждый файл с подконтрольными им товарами до прибытия, с уже проверенными сертификатами. Инспекторы заранее планируют отбор проб и досмотр, а каждый орган принимает решение в своей системе.")}
+      sub={tx("Food, industry and other approving agencies get every file with goods they regulate before arrival, with the certificates already checked. Inspectors plan sampling and inspection early.",
+        "تتسلّم جهات الغذاء والصناعة وغيرها من الجهات الرقابية كل ملف فيه بضائع تخضع لرقابتها قبل وصولها، مع شهادات سبق فحصها. ويخطط المفتشون لسحب العينات والمعاينة مبكراً.",
+        "Органы по продовольствию, промышленности и другие разрешительные органы получают каждый файл с подконтрольными им товарами до прибытия, с уже проверенными сертификатами. Инспекторы заранее планируют отбор проб и досмотр.")}
       action={{ href: "/contact/#government", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       compare={[
         [tx("Regulated goods are met at the port.", "تُكتشف البضائع الخاضعة للرقابة عند وصولها إلى الميناء.", "Подконтрольные товары встречают только в порту."),
@@ -23,7 +23,7 @@ export default function Agencies() {
       ]}
       items={[
         { icon: FileText, title: tx("Files before the goods arrive", "الملفات قبل وصول البضاعة", "Файлы до прибытия товаров"),
-          line: tx("Every file with goods you regulate reaches your desk when they ship, and at the latest five days before arrival.", "يصل إلى مكتبكم كل ملف فيه بضائع تخضع لرقابتكم عند شحنها، وقبل الوصول بخمسة أيام على الأكثر.", "Каждый файл с подконтрольными вам товарами поступает к вам при отгрузке и не позднее чем за пять дней до прибытия.") },
+          line: tx("Every file with goods you regulate reaches your desk once it is shared with customs, before arrival.", "يصل إلى مكتبكم كل ملف فيه بضائع تخضع لرقابتكم حين يُشارَك مع الجمارك، قبل الوصول.", "Каждый файл с подконтрольными вам товарами поступает к вам, как только он передан таможне, до прибытия.") },
         { icon: BadgeCheck, title: tx("Certificates already checked", "شهادات سبق فحصها", "Сертификаты уже проверены"),
           line: tx("Health, conformity and other certificates are checked against the goods, and any problem is listed on the file.", "تُفحص الشهادات الصحية وشهادات المطابقة وغيرها مقابل البضاعة، وتُدرج أي مشكلة في الملف.", "Санитарные сертификаты, сертификаты соответствия и другие сверяются с товаром, а каждая проблема указывается в файле.") },
         { icon: Search, title: tx("Look up and verify", "البحث والتحقق", "Поиск и проверка"),
@@ -33,7 +33,7 @@ export default function Agencies() {
         { icon: MessageCircle, title: tx("Questions to the importer", "أسئلة إلى المستورد", "Вопросы импортёру"),
           line: tx("Ask the importer for a document or an answer from inside the file, and see the reply there.", "اطلبوا من المستورد مستنداً أو إجابة من داخل الملف، واطّلعوا على الرد فيه.", "Запросите у импортёра документ или ответ прямо в файле и получите ответ там же.") },
         { icon: ShieldCheck, title: tx("Your decision stays yours", "القرار يبقى لكم", "Решение остаётся за вами"),
-          line: tx("You decide in your own system. Sila brings you the file and never records a decision on your behalf.", "تتخذون قراركم في نظامكم، وتوصل إليكم صلة الملف دون أن تسجّل أي قرار نيابة عنكم.", "Вы принимаете решение в своей системе. Sila доставляет вам файл и никогда не фиксирует решение за вас.") },
+          line: tx("Sila brings you the file and never records a decision on your behalf.", "توصل إليكم صلة الملف دون أن تسجّل أي قرار نيابة عنكم.", "Sila доставляет вам файл и никогда не фиксирует решение за вас.") },
       ]}
       end={{ title: tx("Arrange a briefing for your agency", "اطلبوا إحاطة لجهتكم", "Договоритесь о презентации для вашего органа"), sub: tx("We walk your inspectors through a file and its certificates.", "نعرض على مفتشيكم ملفاً وشهاداته.", "Мы покажем вашим инспекторам файл и его сертификаты.") }} />
   );

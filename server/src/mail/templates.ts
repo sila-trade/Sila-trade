@@ -40,6 +40,9 @@ const SILA = b("Sila", "صلة");
 const isSila = (o: Bi) => o.en.trim() === SILA.en || o.ar.trim() === SILA.ar;
 const onSila = (o: Bi): Bi => (isSila(o) ? SILA : b(`${o.en} on Sila`, `${o.ar} في صلة`));
 const NOT_YOU = b("If you didn't ask for this, you can ignore this e-mail.", "إن لم تطلبوا ذلك فتجاهلوا هذه الرسالة.");
+/** The foot of an e-mail someone else sent the reader on their own (an invitation): they never asked for it, so it says
+ * what to do if they don't know who did (round 2 FF-106). */
+const NOT_KNOWN = (by: Bi) => b(`If you don't know ${by.en}, you can ignore this e-mail.`, `إن لم تعرفوا ${by.ar} فتجاهلوا هذه الرسالة.`);
 
 export const TEMPLATES = {
   verify: (d: { url: string; name: string | Bi }, lang: "en" | "ar") => render(lang, b("Confirm your e-mail address", "أكّدوا بريدكم الإلكتروني"),
@@ -54,7 +57,7 @@ export const TEMPLATES = {
     { url: d.url, label: b("Set a new password", "عيّنوا كلمة المرور") }, d.back ? undefined : NOT_YOU),
   invite: (d: { url: string; org: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} added you to ${onSila(d.org).en}`, `أُضفتم إلى ${onSila(d.org).ar}، بدعوة من ${d.by.ar}`),
     [b("Set your password to start. The link works for 7 days.", "عيّنوا كلمة المرور للبدء. الرابط صالح لمدة 7 أيام.")],
-    { url: d.url, label: b("Accept and set a password", "اقبلوا وعيّنوا كلمة المرور") }, NOT_YOU),
+    { url: d.url, label: b("Accept and set a password", "اقبلوا وعيّنوا كلمة المرور") }, NOT_KNOWN(d.by)),
   // (to any company that registers from its request link, a supplier, a line, an agent or a forwarder alike: the
   // words hold for each, never "your buyers", manual run 4, M39)
   claim: (d: { url: string; org: Bi }, lang: "en" | "ar") => render(lang, b(`Your Sila account for ${d.org.en}`, `حساب ${d.org.ar} في صلة`),
@@ -68,7 +71,7 @@ export const TEMPLATES = {
   joinInvite: (d: { url: string; org: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} invites you to join ${d.org.en} on Sila`, `يدعوكم ${d.by.ar} إلى الانضمام إلى ${d.org.ar} في صلة`),
     [b(`Open the link and give your name, and your request goes to a head at ${d.org.en} to approve. Sila then e-mails you to set your sign-in. The link works for 7 days.`,
       `افتحوا الرابط واذكروا اسمكم: يصل طلبكم إلى رئيس في ${d.org.ar} ليوافق عليه، ثم تراسلكم صلة لإعداد دخولكم. الرابط صالح لمدة 7 أيام.`)],
-    { url: d.url, label: b("Ask to join", "اطلبوا الانضمام") }, NOT_YOU),
+    { url: d.url, label: b("Ask to join", "اطلبوا الانضمام") }, NOT_KNOWN(d.by)),
   joinRefused: (d: { org: Bi }, lang: "en" | "ar") => render(lang, b(`Your request to join ${d.org.en} on Sila`, `طلبكم الانضمام إلى ${d.org.ar} في صلة`),
     [b(`A head at ${d.org.en} did not approve your request to join. If you think this is a mistake, speak to whoever sent you the link.`, `لم يوافق رئيس في ${d.org.ar} على طلبكم الانضمام. إن رأيتم في ذلك خطأً فراجعوا من أرسل إليكم الرابط.`)], null, NOT_YOU),
   // the code is in the body only: subjects are logged
@@ -88,7 +91,8 @@ export const TEMPLATES = {
     d.url ? undefined : b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكونوا أنتم فأعيدوا تعيين كلمة المرور الآن وتواصلوا مع صلة.")),
   registerExisting: (d: { signIn: string }, lang: "en" | "ar") => render(lang, b("Someone tried to register with your address", "حاول أحدهم التسجيل بعنوانكم"),
     [b("Someone tried to register a company on Sila with this e-mail address, which already has an account. Nothing was changed. If it was you, sign in, or reset your password from the sign-in page.", "حاول أحدهم تسجيل شركة في صلة بهذا البريد الإلكتروني، وله حساب بالفعل. لم يتغيّر شيء. إن كنتم أنتم فسجّلوا الدخول، أو أعيدوا تعيين كلمة المرور من صفحة الدخول.")],
-    { url: d.signIn, label: b("Sign in", "تسجيل الدخول") }, NOT_YOU),
+    // (no foot: its body says what to do, and the reader asked for nothing; round 2 FF-106)
+    { url: d.signIn, label: b("Sign in", "تسجيل الدخول") }),
   passwordChanged: (_d: Record<string, never>, lang: "en" | "ar") => render(lang, b("Your password was changed", "تغيّرت كلمة المرور"),
     [b("The password for your Sila account was just changed, every other session was signed out, and the API keys made on the account were revoked.", "تغيّرت كلمة مرور حسابكم في صلة للتو، وأُنهيت كل الجلسات الأخرى، وأُلغيت مفاتيح الواجهة البرمجية المنشأة على الحساب.")], null,
     b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكونوا أنتم فأعيدوا تعيين كلمة المرور الآن وتواصلوا مع صلة.")),

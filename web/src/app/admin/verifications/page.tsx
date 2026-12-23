@@ -60,6 +60,8 @@ export default function Verifications() {
   const early = !!target && !!decide?.approve && !high && unscreened(st, target);
   const supplier = !!target && decide?.approve && !!st.orgs[target.org]?.kyb && st.orgs[target.org].profile !== "forwarder";
   const open = (id: string, approve: boolean) => { setNote(""); setActivity(st.orgs[st.verifications.find((v) => v.id === id)?.org ?? ""]?.activity ?? ""); setDecide({ id, approve }); };
+  // (the note the save waits on, and the box says why where it is needed: round 2 FF-118, "Optional note" on a note Verify required)
+  const noteNeeded = !decide?.approve || high > 0 || early;
   return (
     <>
       <PageHeader title={say(AD_VERIFICATIONS_UI.companyVerification)}
@@ -126,7 +128,7 @@ export default function Verifications() {
       )}
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
       <Modal open={!!decide} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? say(AD_VERIFICATIONS_UI.confirmTheLicence) : say(AD_VERIFICATIONS_UI.donTConfirmTheLicence)) : decide?.approve ? say(AD_VERIFICATIONS_UI.verifyCompany) : say(AD_VERIFICATIONS_UI.rejectVerification)}
-        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[(!decide?.approve || high > 0 || early) && !note.trim(), decide?.approve ? AD_VERIFICATIONS_UI.note : AD_VERIFICATIONS_UI.reason]])} onClick={async () => { if (decide && !(await decideVerification(me.actor, decide.id, decide.approve, note, supplier && activity ? activity : undefined))) return; setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? say(AD_VERIFICATIONS_UI.confirm) : say(AD_VERIFICATIONS_UI.verify)) : say(AD_VERIFICATIONS_UI.reject)}</Btn></>}>
+        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[noteNeeded && !note.trim(), decide?.approve ? AD_VERIFICATIONS_UI.note : AD_VERIFICATIONS_UI.reason]])} onClick={async () => { if (decide && !(await decideVerification(me.actor, decide.id, decide.approve, note, supplier && activity ? activity : undefined))) return; setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? say(AD_VERIFICATIONS_UI.confirm) : say(AD_VERIFICATIONS_UI.verify)) : say(AD_VERIFICATIONS_UI.reject)}</Btn></>}>
         <p className="mb-3 text-[12.5px] text-muted">{high > 0 ? say(highFindingsWords(high)) : early ? say(unscreenedWords())
           : target?.person ? (decide?.approve ? say(AD_VERIFICATIONS_UI.theyCanApproveDeclarationsFrom) : say(AD_VERIFICATIONS_UI.theyKeepWorkingOnFiles)) : decide?.approve ? say(AD_VERIFICATIONS_UI.everyDocumentThisCompanySigns) : say(AD_VERIFICATIONS_UI.theCompanySeesYourReason)}</p>
         {supplier && <div className="mb-3"><label htmlFor="v-activity" className={label}>{say(AD_VERIFICATIONS_UI.itsRegistryExtractShowsIt)}</label>
@@ -135,7 +137,7 @@ export default function Verifications() {
             <option value="maker">{say(AD_VERIFICATIONS_UI.makesTheGoodsAProducer)}</option>
             <option value="trader">{say(AD_VERIFICATIONS_UI.tradesTheGoods)}</option>
           </Select></div>}
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? say(AD_VERIFICATIONS_UI.note) : say(AD_VERIFICATIONS_UI.reason)} className={field} placeholder={decide?.approve ? say(AD_VERIFICATIONS_UI.optionalNote) : say(AD_VERIFICATIONS_UI.reasonTheCompanyWillSee)} />
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? say(AD_VERIFICATIONS_UI.note) : say(AD_VERIFICATIONS_UI.reason)} className={field} placeholder={!decide?.approve ? say(AD_VERIFICATIONS_UI.reasonTheCompanyWillSee) : noteNeeded ? say(AD_VERIFICATIONS_UI.whyYouVerifyItNow) : say(AD_VERIFICATIONS_UI.optionalNote)} />
       </Modal>
     </>
   );

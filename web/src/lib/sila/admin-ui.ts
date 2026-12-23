@@ -327,6 +327,7 @@ export const AD_VERIFICATIONS_UI = {
   nothingFound: b("Nothing found", "لم يُعثر على شيء"),
   nothingToReview: b("Nothing to review", "لا شيء للمراجعة"),
   optionalNote: b("Optional note", "ملاحظة اختيارية"),
+  whyYouVerifyItNow: b("Why you verify it now", "سبب التوثيق الآن"),
   reason: b("Reason", "السبب"),
   reasonTheCompanyWillSee: b("Reason the company will see", "السبب الذي ستراه الشركة"),
   reject: b("Reject", "رفض"),

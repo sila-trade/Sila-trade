@@ -35,7 +35,7 @@ export const AG_QUESTIONS_UI = {
   open: b("Open", "مفتوح"),
   questions: b("Questions", "الأسئلة"),
   searchByFileGoodsDocument: b("Search by file, goods, document or question", "ابحثوا بالملف أو البضاعة أو المستند أو السؤال"),
-  yourDeskShowsEachFile: b("Your desk shows each file. You ask the importer's side in your own system.", "يعرض مكتبكم كل ملف، وتطرحون أسئلتكم على جهة المستورد في نظامكم."),
+  yourDeskShowsEachFile: b("Your desk shows each file.", "يعرض مكتبكم كل ملف."),
 } as const;
 
 export const AG_AGENCY_UI = {
@@ -77,8 +77,8 @@ export const AG_SCREEN_UI = {
   conforms: b("Conforms", "مطابقة"),
   containers: b("Containers", "الحاويات"),
   date: b("Date", "التاريخ"),
-  decidedInItsOwnSystem: b("Decided in its own system", "صدر في نظامها"),
-  decidesOnTheDeclarationIn: b("Decides on the declaration in its own system", "تبتّ في البيان في نظامها"),
+  decidedInItsOwnSystem: b("Its decision", "قرارها"),
+  decidesOnTheDeclarationIn: b("Decides on the declaration", "تبتّ في البيان"),
   decision: b("Decision", "القرار"),
   defaultUnderTheLaw: b("Default under the law", "الخطة الافتراضية بموجب القانون"),
   defaultUnderTheLawUnless: b("Default under the law, unless the condition below applies", "الخطة الافتراضية بموجب القانون، ما لم ينطبق الشرط أدناه"),
