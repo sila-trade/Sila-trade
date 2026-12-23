@@ -4003,6 +4003,7 @@ export const MESSAGES = {
   "agencyRules.pafnFacts.2": { en: "Samples for the lab after the visual inspection; the food held until the results", ar: "عينات للمختبر بعد الفحص الظاهري، ويُتحفظ على الغذاء حتى ظهور النتائج" },
 
   // ---------------------------------------------------------------- conformity.ts, as it says each
+  "conformity.testsOwed.deskless": { en: "{goods} ({who}): {rules}", ar: "{goods} ({who}): {rules}", p: { goods: "msg", who: "text", rules: "list" } },
   "conformity.testsOwed.plan": { en: "{goods} ({who}): {what}{or, select, yes {; or, {when}, {alt}} other {}}", ar: "{goods} ({who}): {what}{or, select, yes {؛ أو، {when}، {alt}} other {}}", p: { goods: "msg", who: "text", what: "text", alt: "text", when: "text", or: "key" },
     note: "The other plan after the condition it holds on, lower-cased mid-sentence: \"…; or, where the inspection finds a pest or a sign of disease, samples for the lab; goods held until the results\" (run C7: \"; or Samples for the lab; goods held until the results, where …\")." },
 

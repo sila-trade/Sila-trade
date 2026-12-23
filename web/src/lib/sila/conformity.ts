@@ -225,9 +225,8 @@ export function testsOwed(st: State, s: Shipment): Bi[] {
       when: { text: call.altWhen?.text ?? { en: "", ar: "" } }, or: { key: alt ? "yes" : "no" } }))));
   }
   // the bodies with no desk on Sila: what their own rules ask of these goods, one line a body, in the rules' words
-  for (const x of deskless(s)) out.push(spelled(fragment(msg("conformity.testsOwed.plan", { goods: { msg: goodsNamed(x.lines) }, who: { text: bodyShort(x.body as BodyId) },
-    what: { text: fragment(msg("said.itemsMore", { items: { list: x.rules.map((r) => ({ text: r.what })), join: "semi" }, more: { code: "" } })) }, alt: { text: { en: "", ar: "" } },
-    when: { text: { en: "", ar: "" } }, or: { key: "no" } }))));
+  for (const x of deskless(s)) out.push(spelled(fragment(msg("conformity.testsOwed.deskless", { goods: { msg: goodsNamed(x.lines) }, who: { text: bodyShort(x.body as BodyId) },
+    rules: { list: x.rules.map((r) => ({ text: r.what })), join: "semi" } }))));
   return [...new Map(out.map((x) => [x.en, x])).values()];
 }
 
