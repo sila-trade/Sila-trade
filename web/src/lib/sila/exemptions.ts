@@ -32,6 +32,12 @@ export const DUTY_BASIS: Record<DutyBasis, { name: Bi; row: Bi; body: Bi; ref: B
     body: catalogued("exemptions.t20"), ref: catalogued("exemptions.t18"),
     law: cite("gcc-ccl", "104", "R22", "R23", "R24", "R25"),
     hint: catalogued("exemptions.t21") },
+  // the National Fund for SMEs' certificate naming the goods (MOCI Decision 45/2020's regulation, Art. 11; Customs
+  // Instruction 41/2021, read from its scan in round 2: C297)
+  sme: { name: catalogued("exemptions.sme.name"), row: catalogued("exemptions.sme.row"),
+    body: catalogued("exemptions.sme.body"), ref: catalogued("exemptions.sme.ref"),
+    law: cite("kgac-instr-41-2021"),
+    hint: catalogued("exemptions.sme.hint") },
   returned: { name: catalogued("exemptions.t22"), row: catalogued("exemptions.t23"),
     body: fragment(msg("exemptions.n1", { d: { docType: "EXPORTDECL" } })), ref: renderBi(msg("exemptions.n2", { d: { docType: "EXPORTDECL" } })),
     law: cite("gcc-ccl", "105.1", "105.2"),

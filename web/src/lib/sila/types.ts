@@ -336,7 +336,7 @@ export const LAYERS = ["baseline", "mode", "origin", "goods", "terms", "payment"
 export type Layer = (typeof LAYERS)[number];
 /** How the importer pays the supplier: decides where the original documents go. */
 /** What a shipment may be exempt from duty on (exemptions.ts). */
-export const DUTY_BASES = ["industry", "investment", "military", "diplomatic", "charity", "returned", "repaired"] as const;
+export const DUTY_BASES = ["industry", "investment", "military", "diplomatic", "charity", "sme", "returned", "repaired"] as const;
 export type DutyBasis = (typeof DUTY_BASES)[number];
 /** (`ncv`: goods of no commercial value, samples or replacements sent free of charge: nothing is paid) */
 export const PAYMENT_KINDS = ["advance", "open", "cad", "lc", "ncv"] as const;
