@@ -26,10 +26,13 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("gcc-ccl", "24") },
   conditions: { rule: catalogued("checkLaw.t6"),
     cite: cite("gcc-ccl", "24") },
+  // (who may import, Art. 1; the import licence the Minister grants for a year, Art. 2; customs neither releases nor
+  // clears goods imported against the law, Art. 6: Art. 1 alone says nothing of a licence or the day it is in force,
+  // audit r2 FH-104)
   consignee: { rule: renderBi(msg("checkLaw.consignee", { il: { docType: "IL", a: true } })),
-    cite: cite("kw-law-43-1964", "1") },
+    cite: cite("kw-law-43-1964", "1", "2", "6") },
   licence: { rule: renderBi(msg("checkLaw.licence", { il: { docType: "IL", a: true } })),
-    cite: cite("kw-law-43-1964", "1") },
+    cite: cite("kw-law-43-1964", "2", "6") },
   duplicate: { rule: catalogued("checkLaw.t7"),
     cite: cite("gcc-ccl", "27") },
   issuer: { rule: catalogued("checkLaw.t8"),
@@ -44,8 +47,10 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: [...cite("gcc-ccl", "27"), ...cite("icc-incoterms-2020")] },
   // (the manifest names the port the goods are discharged at, and goods are brought to the customs office there: by sea
   // and by land, the first customs office they reach; manual run 8, M122)
+  // (and by air: aircraft land only at airports with a customs office, Art. 37, their cargo on the captain's manifest,
+  // Art. 38; the check reads an air waybill's airport too, audit r2 FH-104)
   place: { rule: catalogued("checkLaw.t11"),
-    cite: cite("gcc-ccl", "30", "36") },
+    cite: cite("gcc-ccl", "30", "36", "37", "38") },
   // (audit DCT-07: the unified guide isn't in the law table yet; its rule is said as practice)
   "packing-codes": { rule: renderBi(msg("checkLaw.n4", { d: { docType: "PL" } })),
     cite: [], practice: renderBi(msg("checkLaw.n5", { d: { docType: "PL" } })) },
