@@ -44,6 +44,21 @@ describe("the reference set: no field the reader marks sure differs from the doc
     for (const [file, { type, expected }] of Object.entries(all)) {
       const { reading } = await readWithRules(type as never, fs.readFileSync(path.join(DIR, "pdfs", file)));
       const { entered, doubt } = prefill(reading, 0.9);
+      // (every goods line read sure keeps the rules a line keeps, on every document: the reference set holds no line values,
+      // and a line field read sure and wrong reached the checks unseen, SIM-S2-006's unit "14.00"; audit r2 FH-101)
+      (entered.lines ?? []).forEach((l, i) => {
+        const sure = (k: string) => !doubt.includes(`lines.${i}.${k}`) && !!(l as Record<string, unknown>)[k];
+        const bad = (why: string) => wrong.push(`${file} ${type} line ${i + 1}: ${why}`);
+        if (sure("unit") && /^[\d\s.,]+$/.test(l.unit)) bad(`unit read sure as ${JSON.stringify(l.unit)}, a number`);
+        if (sure("origin") && !/^[A-Z]{2}$/.test(l.origin ?? "")) bad(`origin read sure as ${JSON.stringify(l.origin)}, no country code`);
+        if (sure("hs") && !/^\d{4,12}$/.test(l.hs)) bad(`HS code read sure as ${JSON.stringify(l.hs)}`);
+        // (a line of figures with no goods or code of its own is cells fallen from the line above: never sure; audit r2 FH-106)
+        if (!l.desc.en.trim() && !l.hs && ["qty", "unitPrice", "value", "packages", "netKg", "grossKg"].some(sure)) bad("a line with no goods and no code, its figures read sure");
+        if (sure("netKg") && sure("grossKg") && l.netKg > l.grossKg) bad(`net ${l.netKg} kg over gross ${l.grossKg} kg, both sure`);
+        // (an amount is its quantity times its unit price, to the half cent a printed unit price rounds each unit to)
+        if (sure("qty") && sure("unitPrice") && sure("value") && Math.abs(l.qty * l.unitPrice - l.value) > l.qty * 0.005 + 0.005)
+          bad(`${l.qty} × ${l.unitPrice} is not ${l.value}, all three sure`);
+      });
       for (const [k, want] of Object.entries(expected)) {
         if (PICKED.has(k) || (SUMMED.has(k) && SUMMED_TYPES.has(type) && !(k in entered))) continue;
         asked++;

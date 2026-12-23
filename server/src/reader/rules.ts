@@ -856,6 +856,21 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     // price per that unit, "1.25" over "/kg": run C13 read the rice's weight as a line of its own)
     const alt = /^\(\s*(\d[\d,.]*)\s*([A-Za-z]{1,8})\.?\s*\)$/.exec(by.get("qty")?.trim() ?? "");
     const figures = ownModel || ownBatch || (["hs", "qty", "unitPrice", "value", "packages", "kind", "netKg", "grossKg"] as const).some((k) => /\d/.test(by.get(k) ?? "") && !(k === "qty" && (UNIT_FIGURE.test(by.get(k)!.trim()) || !!alt)));
+    // a row of measures alone (packages, weights) with no goods, code, quantity or price of its own, under a line that
+    // gives none of them, is that line's, its cells fallen a row on a page read crooked (a phone's photograph of an
+    // invoice: the router's 150 cartons and 1,050 kg read as a line of their own, sure, then laid over the access
+    // point's row; audit r2 FH-106): put on the line above, each for the sender to confirm, as their row is read from
+    // their place alone
+    const MEASURES = ["packages", "netKg", "grossKg"] as const;
+    const measured = MEASURES.filter((k) => /\d/.test(by.get(k) ?? ""));
+    const above = out[out.length - 1];
+    if (above?.desc && measured.length && !by.get("desc")?.trim() && !by.has("hs") && !by.has("qty") && !by.has("unitPrice") && !by.has("value") && !ownModel && !ownBatch
+      && !by.get("container")?.trim() && !by.get("batch")?.trim() && measured.every((k) => !above[k])) {
+      for (const k of measured) { const n = (k === "packages" ? countIn : kgIn)(by.get(k)!); if (n !== undefined) above[k] = rv(n, Math.min(0.6, sure.get(k) ?? 1)); }
+      const kd = kindIn(by.get("kind") ?? by.get("packages"));
+      if (kd && !above.kind) above.kind = rv(kd, 0.6);
+      continue;
+    }
     if (out.length && !figures) {
       const prev = out[out.length - 1];
       // an HS code on the line under the description ("8512.40.4000.8") is the line's code

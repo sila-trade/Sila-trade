@@ -14,6 +14,17 @@ export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entere
   /** the type the form is for: what its form asks decides how a value lands on it (a maker as a party or as printed) */
   type?: DocType };
 
+/** A company's name as a key to match by: its letters and digits in any script, lower case, the Arabic forms of one letter
+ * as one (alef with hamza or madda as alef, taa marbuta as haa, alef maqsura as yaa) and without its marks or tatweel. */
+// (the hamza and madda of an alef, and a Latin letter's accent, come apart from it in NFKD and go with the marks; taa
+// marbuta and alef maqsura by their code points, 0x629 to haa 0x647, 0x649 to yaa 0x64A)
+export const nameKey = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\p{M}\u0640]/gu, "")
+  .replace(/[\u0629\u0649]/g, (c) => String.fromCharCode(c.charCodeAt(0) === 0x629 ? 0x647 : 0x64a)).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** The parties a form's reading is matched to: each company of the file under every name it has, English and Arabic. */
+export const namedParties = (orgs: Record<string, { name: { en: string; ar: string } } | undefined>, ids: string[]) =>
+  ids.flatMap((id) => [...new Set([orgs[id]?.name.en, orgs[id]?.name.ar].filter((x): x is string => !!x?.trim()))].map((name) => ({ id, name })));
+
 /**
  * What the reader wasn't sure of that the places' own codes prove (places.ts placeProved): the place of loading against
  * the list of the country the goods leave from, the place of discharge against Kuwait's, taken off what the sender is
@@ -81,9 +92,11 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
     if (Object.keys(on).length) entered.covers = { ...(start.covers ?? {}), ...on } as Entered["covers"];
   }
   const party = (name: string) => {
-    // (a bill "to the order of" a bank names that bank)
-    const n = name.toLowerCase().replace(/^\s*to (the )?order of\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
-    return parties.find((p) => { const m = p.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); return m && n && (m === n || n.includes(m) || m.includes(n)); });
+    // (a bill "to the order of" a bank names that bank, in Arabic too)
+    const n = nameKey(name.replace(/^\s*(?:to (?:the )?order of|\u0644\u0623\u0645\u0631)\s+/i, ""));
+    // (a company is named in either of its languages: an Arabic consignee lost every letter before and landed as
+    // someone else, the consignee check failing on the importer's own bill; audit r2 FH-102)
+    return parties.find((p) => { const m = nameKey(p.name); return m && n && (m === n || n.includes(m) || m.includes(n)); });
   };
   // "to order" (or to the shipper's order) is a bill to the shipper's own order, endorsed on
   if (consigneeName && shipper && /^to (the )?order( of (the )?shipper)?[.\s]*$/i.test(consigneeName.trim())) entered.consignee = shipper;

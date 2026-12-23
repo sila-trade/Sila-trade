@@ -26,11 +26,13 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("gcc-ccl", "24") },
   conditions: { rule: catalogued("checkLaw.t6"),
     cite: cite("gcc-ccl", "24") },
-  // (who may import, Art. 1, and the licence that runs a year, Art. 2: the check reads the licence; round 2, FA-120)
+  // (who may import, Art. 1; the import licence the Minister grants for a year, Art. 2; customs neither releases nor
+  // clears goods imported against the law, Art. 6: Art. 1 alone says nothing of a licence or the day it is in force,
+  // audit r2 FA-120 and FH-104)
   consignee: { rule: renderBi(msg("checkLaw.consignee", { il: { docType: "IL", a: true } })),
-    cite: cite("kw-law-43-1964", "1", "2") },
+    cite: cite("kw-law-43-1964", "1", "2", "6") },
   licence: { rule: renderBi(msg("checkLaw.licence", { il: { docType: "IL", a: true } })),
-    cite: cite("kw-law-43-1964", "1", "2") },
+    cite: cite("kw-law-43-1964", "2", "6") },
   duplicate: { rule: catalogued("checkLaw.t7"),
     cite: cite("gcc-ccl", "27") },
   issuer: { rule: catalogued("checkLaw.t8"),
@@ -45,8 +47,10 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: [...cite("gcc-ccl", "27"), ...cite("icc-incoterms-2020")] },
   // (the manifest names the port the goods are discharged at, and goods are brought to the customs office there: by sea
   // and by land, the first customs office they reach; manual run 8, M122)
+  // (and by air: aircraft land only at airports with a customs office, Art. 37, their cargo on the captain's manifest,
+  // Art. 38; the check reads an air waybill's airport too, audit r2 FH-104)
   place: { rule: catalogued("checkLaw.t11"),
-    cite: cite("gcc-ccl", "30", "36") },
+    cite: cite("gcc-ccl", "30", "36", "37", "38") },
   // (audit DCT-07: the unified guide isn't in the law table yet; its rule is said as practice)
   "packing-codes": { rule: renderBi(msg("checkLaw.n4", { d: { docType: "PL" } })),
     cite: [], practice: renderBi(msg("checkLaw.n5", { d: { docType: "PL" } })) },
@@ -63,7 +67,7 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
   references: { rule: catalogued("checkLaw.t14"),
     cite: cite("gcc-ccl", "30") },
   origin: { rule: renderBi(msg("checkLaw.origin", { coo: { docType: "COO", a: true } })),
-    cite: [...cite("kgac-instr-43-2024"), ...cite("gcc-ccl", "25"), ...cite("gcc-ea-2001", "32"), ...cite("gcc-uea-1981", "3"), ...cite("gafta-roo")] },
+    cite: [...cite("kgac-instr-43-2024"), ...cite("gcc-ccl", "25"), ...cite("gcc-uea-1981", "3"), ...cite("gafta-roo")] },
   credit: { rule: catalogued("checkLaw.t15"),
     cite: cite("icc-ucp600", "14") },
   transfer: { rule: catalogued("checkLaw.t16"),

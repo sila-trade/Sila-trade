@@ -137,7 +137,7 @@ function same(k: string, a: unknown, b: unknown): boolean {
   }
   if (typeof a === "boolean" || typeof b === "boolean") return !!a === !!b;
   // (a field the list declares a date: never a list of its own, which missed the cover's day and the charter party's)
-  if (F[k as Scalar]?.format === "date") { const t = new Date(String(b)); return (!Number.isNaN(t.getTime()) && day(a) === t.toISOString().slice(0, 10)) || day(a) === day(b); }
+  if (F[k as Scalar]?.format === "date" || k === "expires") { const t = new Date(String(b)); return (!Number.isNaN(t.getTime()) && day(a) === t.toISOString().slice(0, 10)) || day(a) === day(b); }
   if (k === "hs") return String(a).replace(/\D/g, "") === String(b).replace(/\D/g, "");
   return norm(a) === norm(b);
 }
@@ -171,7 +171,9 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
   lines.forEach((l: Line, i) => {
     const rl = r.lines?.[i] ?? {};
     if (lineAsked.has("desc")) put(`lines.${i}.desc`, rl.desc, l.desc.en);
-    for (const k of ["hs", "qty", "unitPrice", "value", "netKg", "grossKg", "packages", "kind"] as const) if (lineAsked.has(k) && l[k]) put(`lines.${i}.${k}`, rl[k], l[k]);
+    // (every line field the type's reader is asked for and the sender stated: a unit, an origin, a batch and its dates
+    // were measured nowhere, so a unit read sure as "14.00" could slip unseen; audit r2 FH-101, simulation SIM-S2-006)
+    for (const k of lineAsked) if (k !== "desc" && l[k as keyof Line] !== undefined && l[k as keyof Line] !== "" && l[k as keyof Line] !== 0) put(`lines.${i}.${k}`, rl[k as keyof ReadLine], l[k as keyof Line]);
   });
   if (kind === "certificate" && stated.covers) {
     put("covers.packages", r.covers?.packages, stated.covers.packages);

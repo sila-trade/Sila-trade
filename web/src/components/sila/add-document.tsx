@@ -1,4 +1,5 @@
 "use client";
+import { namedParties } from "@/lib/sila/form-reading";
 import { formType } from "@/lib/sila/doc-fields";
 import { useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
@@ -133,7 +134,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
               {entry.kuwait && <p className="mt-1 text-[12.5px] text-muted">{L(entry.kuwait)}</p>}
             </div>
             {ready && LIVE && entered ? (
-              <AutofillForm a={auto} type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} law={law} by={me.org.id} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
+              <AutofillForm a={auto} type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} law={law} by={me.org.id} parties={namedParties(me.st.orgs, partiesOf(s))} />
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
                 <span className="font-medium">{file?.name ?? say(exampleFileWords(docOn(s, entry.type)))}</span>

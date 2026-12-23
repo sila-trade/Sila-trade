@@ -1,4 +1,5 @@
 "use client";
+import { namedParties } from "@/lib/sila/form-reading";
 import { useEffect, useRef, useState } from "react";
 import { FileText, LoaderCircle, ScanText } from "lucide-react";
 import { placesProved, readForForm, withPlaces, withReading, type ReadForForm } from "@/lib/live/reader";
@@ -123,7 +124,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
   }, [a]);
   const n = a.filled.length, m = a.doubt.length;
   // (and the bank a bill is consigned to the order of, which the form's consignee list names too)
-  const named = s?.bank && !parties.some((p) => p.id === s.bank) ? [...parties, { id: s.bank, name: st.orgs[s.bank]?.name.en ?? "" }] : parties;
+  const named = s?.bank && !parties.some((p) => p.id === s.bank) ? [...parties, ...namedParties(st.orgs, [s.bank])] : parties;
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">

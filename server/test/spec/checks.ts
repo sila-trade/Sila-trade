@@ -64,7 +64,7 @@ export const CHECKS: CheckCard[] = [
       { given: "to the order of the importer's issuing or collecting bank, the importer notified", then: "passes" },
       { given: "consigned to a company that holds no import licence", then: "flags" },
     ],
-    cite: [r("kw-law-43-1964", "1"), r("icc-ucp600", "20")],
+    cite: [r("kw-law-43-1964", "1", "2", "6"), r("icc-ucp600", "20")],
   },
   {
     key: "licence", rule: "The importer's import licence is in force on the day the goods arrive.",
@@ -73,7 +73,7 @@ export const CHECKS: CheckCard[] = [
       { given: "a licence in force past the arrival date", then: "passes" },
       { given: "a licence lapsing before the arrival date", then: "flags" },
     ],
-    cite: [r("kw-law-43-1964", "1")],
+    cite: [r("kw-law-43-1964", "2", "6")],
   },
   {
     key: "duplicate", rule: "Each consignment's invoice, packing list, transport document and certificates are on no other file, unless the invoice is split across files and each file states its lot.",

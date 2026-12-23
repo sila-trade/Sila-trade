@@ -1,4 +1,5 @@
 "use client";
+import { namedParties } from "@/lib/sila/form-reading";
 import { clock } from "@/lib/sila/env";
 import { formType } from "@/lib/sila/doc-fields";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -196,7 +197,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 {/* (the file's name once, in the form's own line below, as every upload dialog has it: run C1, N2) */}
                 <div className="mb-3 flex justify-end text-[12.5px] text-muted">
                   <button onClick={restart} className={cx(btn.ghost, "shrink-0 px-2 py-1 text-[12.5px]")}><FileUp className="size-4" />{say(SUBMIT_UI.chooseAnotherFile)}</button></div>
-                <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} law={law} by={me.org.id} part={it.part} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
+                <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} law={law} by={me.org.id} part={it.part} parties={namedParties(me.st.orgs, partiesOf(s))} />
               </> : <>
               <div className="mb-2 text-[13px] font-semibold">{say(SUBMIT_UI.whatSilaReadCheckIt)}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
