@@ -6,6 +6,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { sheetGroups } from "@core/filing";
 import { linesUnder } from "@core/tariff";
 import { seed } from "@core/seed";
+import { billNotHeld } from "@core/policy";
 import { spellOut } from "@core/spell";
 import { DESK } from "@core/desk";
 import { partyFilePage } from "@core/file-page";
@@ -120,5 +121,21 @@ describe("names and places said as what they are (R8)", () => {
   });
   it("the GCC origin claim cites the 2001 Agreement that keeps the 1981 rule applied (FA-10)", () => {
     expect(REQUIREMENTS.find((r) => r.id === "gcc-origin")!.cite.map((c) => c.law)).toContain("gcc-ea-2001");
+  });
+});
+
+// A bank holds originals only of a bill of title: on a file under a sea waybill it never waits for originals, whether
+// the waybill is on the file yet or not (policy.ts billNotHeld; the full walks of 22 December met the bank "waiting for
+// the original bills of lading" on a waybill file cancelled before its waybill came).
+describe("a bank waits for originals only of a bill of title", () => {
+  it("on every sea file under a waybill, with or without its waybill on file, nothing is held for originals", () => {
+    const st = seed("2026-10-01T09:00:00.000Z");
+    const sea = st.shipments.filter((s) => s.mode === "sea");
+    expect(sea.length).toBeGreaterThan(0);
+    for (const s0 of sea) {
+      const s = { ...s0, billKind: "swb" as const };
+      for (const bank of Object.values(st.orgs).filter((o) => o.kind === "bank").map((o) => o.id))
+        expect(billNotHeld({ ...st, docs: Object.fromEntries(Object.entries(st.docs).filter(([, d]) => d.shipment !== s.id)) }, s, bank), `${s.id} ${bank}`).toBe(false);
+    }
   });
 });

@@ -683,8 +683,8 @@ export function checkSummary(checks: AgencyCheck[]) {
  * what the credit asks the invoice to state (bank.ts invoiceStatesUnderCredit). The form marks the same fields and won't
  * sign without them, and the server holds a document sent any other way to them (actions.ts lawStated).
  */
-export function formRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType, e: { lines?: Line[] }): { key: string; why: Bi }[] {
-  if (type !== "INV" || s.payment !== "lc") return lawRequires(st, s, type, e);
+export function formRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType, e: { lines?: Line[] }, seller = false): { key: string; why: Bi }[] {
+  if (type !== "INV" || s.payment !== "lc") return lawRequires(st, s, type, e, seller);
   const states = invoiceStatesUnderCredit(st, s), lines = e.lines ?? [];
   const why = catalogued("agency.t51");
   const credit = [
@@ -692,9 +692,10 @@ export function formRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type
     ...(states.packing ? lines.flatMap((_, i) => [...(s.bulk ? [] : [`lines.${i}.packages`]), `lines.${i}.netKg`, `lines.${i}.grossKg`].map((key) => ({ key, why }))) : []),
     ...(states.packing && !s.bulk ? [{ key: "marks", why }] : []),
   ];
-  return [...lawRequires(st, s, type, e), ...credit];
+  return [...lawRequires(st, s, type, e, seller), ...credit];
 }
-export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType, e: { lines?: Line[] }): { key: string; why: Bi }[] {
+/** `seller`: the document is the seller's (it sends it), whose own insurance isn't the buyer's premium. */
+export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType, e: { lines?: Line[] }, seller = false): { key: string; why: Bi }[] {
   const out: { key: string; why: Bi }[] = [];
   // a vehicle's year of manufacture, on the invoice: by the file's code for its line, or the invoice's own
   if (type === "INV") {
@@ -711,8 +712,10 @@ export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type:
   }
   // the premium of insurance the buyer took, where the terms leave the insurance to it: customs adds it to the value,
   // only to the extent incurred, on objective and quantifiable data (GCC Rules of Implementation, Art. 1 IV.B.1(viii) and
-  // IV.B.2; the owner's decision 19)
-  if ((type === "INSCERT" || type === "INSPOL") && insuresAtChoice(s.incoterm)) out.push({ key: "premium", why: catalogued("agency.premium") });
+  // IV.B.2; the owner's decision 19). The buyer's own insurance only: a certificate the seller sends (a credit may ask it
+  // for one under any terms) states the seller's cover, not a premium the buyer paid (release run 493: the seller under a
+  // CFR credit couldn't sign the certificate the bank asked for)
+  if ((type === "INSCERT" || type === "INSPOL") && insuresAtChoice(s.incoterm) && !seller) out.push({ key: "premium", why: catalogued("agency.premium") });
   // food, by the tariff's numbers for the food authority (Resolution 6/2023 is its), whether or not it works on Sila
   const isFood = (hs: string) => isFoodBy(lineOf(hs)?.agencies ?? []);
   if (!isFoodBy(agenciesOf(st, s))) return out;

@@ -1,7 +1,7 @@
 import { agencyScope, deskActsFor, forAgency, previewDesk } from "./agency";
 import { isHome } from "./home";
 import { lastDayOf, advancePending, adviceDue, dealRow, ownDeal, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
-import { DOC_GROUPS, hasAgent, insuranceUnanswered, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
+import { DOC_GROUPS, hasAgent, insuranceUnanswered, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, billOfTitle, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
 import { importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, goodsOriginOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
@@ -1091,7 +1091,9 @@ const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) =
 export const billNotHeld = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets" | "papers">>, s: Shipment, bank: string) => {
   if (s.mode !== "sea" || eblActive(st, s)) return false;
   const tr = docOf(st, s, "BL");
-  if (tr && !orderBill(tr, s)) return false;
+  // (by the bill on the file, or before it is in by the file's own carriage: a sea waybill has no original to hold, the
+  // full walks of 22 December met the bank "waiting for the originals" on a waybill file cancelled before its waybill)
+  if (tr ? !orderBill(tr, s) : !billOfTitle(s)) return false;
   const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !replacementOf(x) && !bankDeclined(x));
   // (no set presented to it yet is no original in its hands either: audit t4-02, the bank offered the endorsement before
   // any set reached it)

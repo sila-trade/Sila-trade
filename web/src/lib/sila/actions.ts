@@ -1658,7 +1658,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the real product takes a document only with what it says: at least its own number
   need(fabricating() || entered?.number?.trim(), "no_number", catalogued("refuse.noNumber"));
   formStated(formType(s, it.type), entered, codesAt(st, s, it.type, it.part), a.org === s.exporter, s.payment, !!s.bulk);
-  lawStated(st, s, it.type, entered);
+  lawStated(st, s, it.type, entered, a.org === s.exporter);
   // (the file's forwarder says whose transport document it sends, its own house bill or the carrier's: the form's own
   // rule, held however it is sent; audit t3-08)
   need(fabricating() || a.org !== s.forwarder || !CARRIAGE_TYPES.includes(formType(s, it.type)) || !!entered?.issuedAs, "incomplete", catalogued("docFields.whoseBill"));
@@ -3020,13 +3020,13 @@ function formStated(type: DocType, e: Entered | undefined, codes: string[] = [],
  * What the law and the credit require a document to state on this file (agency.ts formRequires): the sender's form marks the same
  * fields and won't sign without them, and a document sent any other way (the API) is held to them too.
  */
-function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
+function lawStated(st: State, s: Shipment, type: DocType, e: Entered | undefined, seller: boolean) {
   if (fabricating()) return;
   const has = (key: string) => {
     const v = key.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), e);
     return v !== undefined && v !== null && String(v).trim() !== "";
   };
-  const missing = formRequires(st, s, type, { lines: e?.lines }).filter((r) => !has(r.key));
+  const missing = formRequires(st, s, type, { lines: e?.lines }, seller).filter((r) => !has(r.key));
   if (!missing.length) return;
   const field = (k: string): Bi => k.endsWith(".year") ? catalogued("actions.t6") : k.endsWith(".batch") ? catalogued("actions.t7") : k.endsWith(".packSize") ? catalogued("actions.t8") : k.endsWith(".produced") ? catalogued("actions.t9") : k.endsWith(".expires") ? catalogued("actions.t10") : k === "verifyRef" ? catalogued("actions.t11")
     : k.endsWith(".origin") ? catalogued("actions.t12") : k.endsWith(".packages") ? catalogued("actions.t13") : k.endsWith(".netKg") ? catalogued("actions.t14") : k.endsWith(".grossKg") ? catalogued("actions.t15") : k === "marks" ? catalogued("actions.t16") : k === "premium" ? catalogued("actions.premium") : b(k, k);
@@ -3044,7 +3044,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   need(isParty(s, a.org), "not_on_file", catalogued("refuse.notOnFile.3"));
   need(fabricating() || entered?.number?.trim(), "no_number", catalogued("refuse.noNumber"));
   formStated(formType(s, type), entered, s.lines.map((l) => l.hs), a.org === s.exporter, s.payment, !!s.bulk);
-  lawStated(st, s, type, entered);
+  lawStated(st, s, type, entered, a.org === s.exporter);
   // a new version of a document the company added itself (a corrected insurance certificate, say): it replaces the
   // latest one, and goes to whoever had it
   const old = replaces ? st.docs[replaces] : undefined;

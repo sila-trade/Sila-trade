@@ -168,3 +168,19 @@ describe("whether the importer insured the goods (decision 19)", () => {
     expect(file(id).insured).toBe(true);
   });
 });
+
+// The premium is the buyer's own insurance's: customs adds what the buyer paid (decision 19). A certificate the seller
+// sends, which a credit may ask of it under any terms, states the seller's cover and is never held for a premium the
+// buyer paid (release run 493: the seller under a CFR credit couldn't sign the certificate the bank asked for).
+describe("who the premium is asked of", () => {
+  it("the buyer's insurance document under every rule leaving the insurance to it, never the seller's", () => {
+    const s0 = st.shipments.find((s) => !s.cancelled)!;
+    for (const rule of ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"])
+      for (const type of ["INSCERT", "INSPOL"] as const) {
+        const s = { ...s0, incoterm: `${rule} Shuwaikh` };
+        const keys = (seller: boolean) => formRequires(st, s, type, {}, seller).map((r) => r.key);
+        expect(keys(false).includes("premium"), `${rule} ${type}, the buyer's`).toBe(buyerInsures(s));
+        expect(keys(true), `${rule} ${type}, the seller's`).not.toContain("premium");
+      }
+  });
+});
