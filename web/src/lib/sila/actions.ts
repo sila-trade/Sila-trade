@@ -728,7 +728,10 @@ function reviewLapsed(st: State, s: Shipment) {
 }
 const stillOpen = (s: Shipment) => {
   need(!s.cancelled, "cancelled", catalogued("refuse.cancelled"));
-  need(!isClosed(s), "closed", catalogued("refuse.closed"));
+  // (done, its goods released, the file is closed; declared and not released yet it is open, its documents' work over:
+  // "closed and archived" was said of every approved file, its release, delivery order and closing still to come; r2 FH-105)
+  need(!isDone(s), "closed", catalogued("refuse.closed"));
+  need(!isClosed(s), "declared", catalogued("refuse.declared"));
 };
 // someone on a link Sila knows only by e-mail is named by its company, until it signs with its own name
 // who took a step, as it reads, with the company it took it for (the history tells the companies apart by it)
