@@ -116,6 +116,8 @@ export const postSettingsWords = (post: Bi): Bi => fragment(msg("orgWords.top.41
 export const deskEmptyWords = (post?: Bi): Bi => renderBi(post ? msg("orgWords.top.deskEmptyAt", { post: { text: post } }) : msg("orgWords.top.deskEmpty"));
 /** An agency desk with nothing in a tab: what arrives on it (audit FF-108). */
 export const agencyDeskEmptyWords = (st: Pick<State, "orgs">, agency: string): Bi => renderBi(msg("orgWords.top.agencyDeskEmpty", { agency: { org: agency } }), { st });
+/** Under a post's notice field, a value out of its bound (round 2 FD-113). */
+export const noticeDaysWords = (most: number): Bi => renderBi(msg("post.noticeDays", { most: { n: most } }));
 export const morningMailWords = (post: Bi): Bi => renderBi(msg("orgWords.top.42", { post: { text: post } }));
 /** Papers turned down with a note: the note, then what to do. */
 export const papersTurnedWords = (note?: string): Bi =>

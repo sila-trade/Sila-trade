@@ -11,6 +11,7 @@ import { postPage } from "@/lib/sila/post-page";
 import { POST_NOTICE_MOST, type Layer } from "@/lib/sila/types";
 import { POST_UI } from "@/lib/sila/customs-ui";
 import { NumberField } from "@/components/sila/number-field";
+import { noticeDaysWords } from "@/lib/sila/org-words";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms"];
 
@@ -21,6 +22,7 @@ const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms"];
  * re-dating every open file of the post, and "45" was sent as 30, "2.5" as 3, "abc" as none, with no word said).
  */
 function NoticeField({ notice, readOnly, placeholder, save }: { notice?: number; readOnly: boolean; placeholder: string; save: (n: number) => void }) {
+  const say = useSay();
   const [typed, setTyped] = useState<{ n: number | undefined; text: string } | null>(null);
   const n = typed?.n, empty = !typed?.text.trim();
   const whole = empty || (n !== undefined && Number.isInteger(n) && n >= 0 && n <= POST_NOTICE_MOST);
@@ -31,9 +33,12 @@ function NoticeField({ notice, readOnly, placeholder, save }: { notice?: number;
     setTyped(null);
   };
   return (
-    <NumberField id="notice" integer value={notice ?? ""} placeholder={placeholder} readOnly={readOnly} aria-invalid={whole ? undefined : true}
-      onValue={(v, text) => setTyped({ n: v, text })} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }}
-      className={cx(field, "w-28", !whole && "border-bad")} />
+    <>
+      <NumberField id="notice" integer value={notice ?? ""} placeholder={placeholder} readOnly={readOnly} aria-invalid={whole ? undefined : true} aria-describedby={whole ? undefined : "notice-problem"}
+        onValue={(v, text) => setTyped({ n: v, text })} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }}
+        className={cx(field, "w-28", !whole && "border-bad")} />
+      {!whole && <p id="notice-problem" role="alert" className="mt-1 text-[12.5px] text-bad">{say(noticeDaysWords(POST_NOTICE_MOST))}</p>}
+    </>
   );
 }
 
