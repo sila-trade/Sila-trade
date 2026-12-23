@@ -94,6 +94,11 @@
   "branches": 99.5,
   "functions": 99.5
  },
+ "billing-ui.ts": {
+  "statements": 99.5,
+  "branches": 99.5,
+  "functions": 99.5
+ },
  "billing-words.ts": {
   "statements": 44.5,
   "branches": 39.5,
@@ -228,6 +233,11 @@
   "statements": 60.3,
   "branches": 46.7,
   "functions": 41.6
+ },
+ "dates-form.ts": {
+  "statements": 99.5,
+  "branches": 99.5,
+  "functions": 99.5
  },
  "day-typed.ts": {
   "statements": 99.5,
@@ -783,6 +793,11 @@
   "statements": 74.5,
   "branches": 78,
   "functions": 55
+ },
+ "search-text.ts": {
+  "statements": 99.5,
+  "branches": 99.5,
+  "functions": 99.5
  },
  "seats-page.ts": {
   "statements": 99.5,

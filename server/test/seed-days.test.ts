@@ -31,6 +31,8 @@ describe("the demo's agency bookings by Kuwait's day", () => {
   it.each(hours)("built at %s, no booking is before its goods arrive", (utc) => {
     setEnv({ agenciesAct: true });
     const st = seed(utc);
+    // (made-up data off again, as the server runs: server-rules.test.ts)
+    setEnv({ fabricate: false });
     const booked = st.shipments.flatMap((s) => Object.entries(s.agencies ?? {}).filter(([, a]) => a.booked?.on && s.eta).map(([id, a]) => ({ s, id, on: a.booked!.on })));
     expect(booked.length).toBeGreaterThan(0);
     expect(booked.filter((x) => kwDay(x.on) < kwDay(x.s.eta!)).map((x) => `${x.s.id} ${x.id}: booked ${kwDay(x.on)}, arrives ${kwDay(x.s.eta!)}`)).toEqual([]);

@@ -6,7 +6,7 @@ import { goodsLines, originClaim, recheck, shippedInvoice } from "@core/engine";
 import { customsValue } from "@core/value";
 import { ownDuty, sheetDuty } from "@core/filing";
 import { seed } from "@core/seed";
-import { attentionOf, dutyAtStake, signalsOf, valueReview } from "@core/signals";
+import { attentionOf, dutyAtStake, signalsOf, valueReview, weighedLines } from "@core/signals";
 import { setRates } from "@core/tariff";
 import type { Doc, State } from "@core/types";
 import { viewFor } from "@core/view";
@@ -216,5 +216,28 @@ describe("an insurance premium in its own currency (run C14)", () => {
     const id = open({ incoterm: "FOB Ningbo" });
     COMMANDS.addDocument(st, imp, id, "INSCERT", pdf(`INS-${id}`), { number: "GIG-MC-1", currency: "USD", total: 11000, premium: 38.5, premiumCurrency: "KWD" } as never);
     expect(customsValue(st, file(id)).insurance).toMatchObject({ state: "in", amount: 38.5, currency: "KWD", kwd: 38.5 });
+  });
+});
+
+describe("a line's weight and its missing price (round 2: what the coverage floor found unasked)", () => {
+  it("an invoice line with no weight takes its packing list's, matched by its code", () => {
+    const id = open();
+    send(id, "INV", { number: `NB-INV-${id}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, grossKg: 2000, packages: 100,
+      lines: [{ ...fans("CN"), qty: 1000, unitPrice: 10, value: 10000, packages: 100 }] });
+    packing(id, 1000);
+    expect(weighedLines(st, file(id)).map((l) => l.netKg)).toEqual([1800]);
+  });
+  it("with no reference price, says why: none from Comtrade, the last fetch failed, or not fetched yet", () => {
+    const id = open();
+    invoice(id); packing(id, 1000);
+    st.benchmarks = {};
+    const why = () => valueReview(st, file(id))!.lines[0].bench.text.en;
+    st.benchmarkStates = { "841451-CN": { state: "none" }, "841451-WLD": { state: "none" } } as never;
+    const none = why();
+    st.benchmarkStates = { "841451-CN": { state: "failed", at: AT } } as never;
+    const failed = why();
+    st.benchmarkStates = {} as never;
+    const fetching = why();
+    expect(new Set([none, failed, fetching]).size).toBe(3);
   });
 });
