@@ -13,6 +13,9 @@ import { PENDING } from "@/lib/sila/connections";
 import { checkLabel } from "@/lib/sila/monitoring";
 import { chainCountsWords, chainKeysWords, chainRefusedWords, chainStateWords, chainSums, type ChainStatus, mailConnectedOnWords, mailConnectedWords, mailCountsWords, mailSendsWords, type MailStatus, mailStatusWords, mailTextGoneWords, mailWaiting, type SentMail, sourcesOnTimeWords } from "@/lib/sila/platform-words";
 import { L_PLATFORM_UI } from "@/lib/sila/library-ui";
+import { useMe } from "@/lib/sila/me";
+import { staffCan } from "@/lib/sila/policy";
+import { partnersDoneWords, partnersFoundWords, partnersWords } from "@/lib/sila/admin-words";
 import { TEXT_MAX } from "@/lib/sila/types";
 
 // What Sila does by itself, and whether it keeps up (the admin's platform health page): how its e-mail goes out, the
@@ -196,5 +199,36 @@ export function System() {
         </ul>
       </Card>
     </div>
+  );
+}
+
+/**
+ * Each company's partners (the companies it worked with on files) found again after files were deleted or cleared:
+ * checked first (what would come back), then restored; for a seat that holds the permission (round 2 FD-121).
+ */
+export function PartnersCard() {
+  const say = useSay();
+  const me = useMe();
+  const [found, setFound] = useState<number | null>(null);
+  const [done, setDone] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Bi | null>(null);
+  if (!LIVE || !me || !staffCan(me.st, me.actor, "partners")) return null;
+  const run = (preview: boolean) => onePress(async () => {
+    setBusy(true); setProblem(null);
+    try {
+      const r = await api<{ orgs: unknown[] }>("POST", "/api/admin/partners/restore", { preview });
+      if (preview) { setFound(r.orgs.length); setDone(null); } else { setDone(r.orgs.length); setFound(null); }
+    } catch (e) { setProblem(refusalWords(e)); } finally { setBusy(false); }
+  });
+  return (
+    <Card>
+      <CardHeader title={say(partnersWords.title)} sub={say(partnersWords.what)}
+        action={found ? <button type="button" disabled={busy} onClick={run(false)} className={cx(btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{say(partnersWords.restore)}</button>
+          : <button type="button" disabled={busy} onClick={run(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{say(partnersWords.check)}</button>} />
+      {(found !== null || done !== null || problem) && <div className="px-5 py-3.5 text-[12.5px] text-muted" role="status">
+        {problem ? <span className="text-bad">{say(problem)}</span> : say(done !== null ? partnersDoneWords(done) : partnersFoundWords(found!))}
+      </div>}
+    </Card>
   );
 }

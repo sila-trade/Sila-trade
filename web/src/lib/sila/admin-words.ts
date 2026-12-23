@@ -1,4 +1,5 @@
 import { countOf, msg, renderBi, fragment } from "./msg";
+import { catalogued } from "./catalogued";
 import type { Bi } from "../i18n";
 
 import { agencyDesksOn } from "./env";
@@ -28,3 +29,8 @@ export const handledByWords = (by?: string): Bi => fragment(msg("admin.handledBy
 export const listedOrgs = (orgs: Record<string, Org>): Org[] => Object.values(orgs).filter((o) => !o.removed && !o.unconfirmed && (o.kind !== "agency" || agencyDesksOn()));
 /** The registrations whose e-mail no one confirmed yet: on Sila's list of companies apart, never in its counts. */
 export const unconfirmedOrgs = (orgs: Record<string, Org>): Org[] => Object.values(orgs).filter((o) => !o.removed && !!o.unconfirmed);
+
+/** The partners card on the health page (round 2 FD-121). */
+export const partnersWords = { title: catalogued("admin.partners.title"), what: catalogued("admin.partners.what"), check: catalogued("admin.partners.check"), restore: catalogued("admin.partners.restore") };
+export const partnersFoundWords = (n: number): Bi => renderBi(msg("admin.partners.found", { n: { n } }));
+export const partnersDoneWords = (n: number): Bi => renderBi(msg("admin.partners.done", { n: { n } }));

@@ -1,6 +1,6 @@
 "use client";
 import { Card, Empty, PageHeader } from "@/components/ui";
-import { ChainCard, MailCard, System } from "@/components/sila/platform";
+import { ChainCard, MailCard, PartnersCard, System } from "@/components/sila/platform";
 import { LIVE } from "@/lib/mode";
 import { AD_HEALTH_UI } from "@/lib/sila/admin-ui";
 import { useSay } from "@/components/sila/bits";
@@ -18,6 +18,7 @@ export default function Health() {
           <div className="space-y-6">
             <MailCard />
             <ChainCard />
+            <PartnersCard />
           </div>
         </div>
       )}
