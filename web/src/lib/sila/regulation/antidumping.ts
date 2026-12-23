@@ -116,12 +116,12 @@ export const ANTI_DUMPING: AntiDumping[] = [
     origins: {
       KR: {
         named: [
+          // (the producers as the instruction's table names them; a former name is not one of them: Circular 32/2021
+          // charged Hankook Atlas BX its 21% and Atlas BX, the former name, the others' rate, 25%; round 2 FA-124)
           ["Hankook & Company Co., Ltd", 21],
-          ["Atlas BX Co., Ltd", 21],
           ["Sebang Global Battery Co., Ltd", 19],
           ["Hyundai Sungwoo Solite Co., Ltd", 12],
           ["DN Automotive Corporation", 25],
-          ["Dong Ah Tire & Rubber Co., Ltd", 25],
         ],
         others: 25,
       },

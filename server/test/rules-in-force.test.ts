@@ -97,8 +97,10 @@ describe("the rules in force (the Kuwait sources review)", () => {
 
   it("the three measures from the full set fetched in Kuwait: batteries from Korea, cement and tiles, lead-acid batteries (K15)", () => {
     const day = "2026-10-01";
-    // car batteries of 35 to 115 Ah from Korea: Kuwait's lines for those capacities, not "Other"; Atlas BX is Hankook since
-    expect(antiDumping("850710000007", "KR", ["Atlas BX Co., Ltd."], day)).toMatchObject({ law: "kgac-instr-41-2023", rate: 21 });
+    // car batteries of 35 to 115 Ah from Korea: Kuwait's lines for those capacities, not "Other"; Hankook & Company its 21%,
+    // and Atlas BX, its former name, the others' 25% (Circular 32/2021; Instruction 41/2023's table names Hankook alone)
+    expect(antiDumping("850710000007", "KR", ["Hankook & Company Co., Ltd"], day)).toMatchObject({ law: "kgac-instr-41-2023", rate: 21 });
+    expect(antiDumping("850710000007", "KR", ["Atlas BX Co., Ltd."], day)).toMatchObject({ law: "kgac-instr-41-2023", rate: 25 });
     expect(antiDumping("850710000014", "KR", ["Hyundai Sungwoo Solite Co., Ltd"], day)).toMatchObject({ rate: 12 });
     expect(antiDumping("850710000002", "KR", [], day)).toMatchObject({ rate: 25, only: { en: "not on AGM or EFB batteries" } });
     expect(antiDumping("850710009999", "KR", [], day)).toBeUndefined();
