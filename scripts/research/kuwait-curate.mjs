@@ -197,7 +197,8 @@ const CHAINS = [
   ["T3-DZ", "DZ", null, "eggs", "hpai", "تعليمات", "28/11/2022", "97"],
   ["T3-DK", "DK", null, "eggs", "hpai", "تعليمات", "13/11/2023", "42"],
   ["T3-MX", "MX", null, "eggs", "hpai", "تعاميم", "4/1/2026", "57", { number: "2166/2025", date: "2025-11-27" }],
-  ["T3-GB-ENG", "GB", [["England", "إنجلترا"]], "poultry", "hpai", "تعاميم", "10/2/2021", "13"],
+  // (Art. 1 bans the areas Nr Hawes – Richmond in England only, as the text writes them: round 2 FA-128)
+  ["T3-GB-ENG", "GB", [["Nr Hawes – Richmond, England", "(Nr Hawes – Richmond) بإنجلترا"]], "poultry", "hpai", "تعاميم", "10/2/2021", "13"],
   ["T3-GB-SCT", "GB", [["Scotland", "اسكتلندا"]], "poultry", "hpai", "تعليمات", "6/4/2021", "38"],
   ["T3-CA", "CA", null, "poultry", "hpai", "تعليمات", "5/9/2022", "83"],
   ["T3-NL", "NL", null, "poultry", "hpai", "تعاميم", "10/2/2021", "15"],

@@ -202,8 +202,8 @@ describe("the Kuwait research of 5 December 2026", () => {
     expect(runChecks(st, file(chicken)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
     // Mexico: MOCI's own decision 2166/2025, relayed by customs' circular 57/2026
     expect(change("RC-R-moci-2166-2025-MX").proposal).toMatchObject({ issuer: "moci", ref: "2166/2025", countries: ["MX"] });
-    // England and Scotland: regional bans on the United Kingdom
-    expect(change("RC-R-kgac-13-2021-GB").proposal!.regions).toEqual([{ en: "England", ar: "إنجلترا" }]);
+    // England and Scotland: regional bans on the United Kingdom (England's on the areas its Art. 1 names: round 2 FA-128)
+    expect(change("RC-R-kgac-13-2021-GB").proposal!.regions).toEqual([{ en: "Nr Hawes – Richmond, England", ar: "(Nr Hawes – Richmond) بإنجلترا" }]);
     // Laos and Kenya, once flagged for a subject line that left their scope open: their texts settle it, a ban each
     for (const id of ["RC-R-kgac-130-2020-LA", "RC-R-kgac-14-2021-KE"]) expect(change(id).proposal!.conditions, id).toBeUndefined();
     // Madagascar's text names the disease

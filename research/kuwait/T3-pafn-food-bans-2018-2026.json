@@ -295,10 +295,10 @@
         "GB"
       ],
       "regions": [
-        "England"
+        "Nr Hawes – Richmond, England"
       ],
       "regions_ar": [
-        "إنجلترا"
+        "(Nr Hawes – Richmond) بإنجلترا"
       ],
       "hs": [
         "0207",
@@ -319,11 +319,11 @@
       ]
     },
     "text_ar": "يحظر استيراد جميع أنواع لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية من مناطق في إنجلترا (المملكة المتحدة) بسبب تفشي مرض انفلونزا الطيور شديد الضراوة",
-    "summary_en": "Circular 13/2021 of the General Administration of Customs (تعاميم 13 of 10/2/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from the United Kingdom (England) for highly pathogenic avian influenza.",
+    "summary_en": "Circular 13/2021 of the General Administration of Customs (تعاميم 13 of 10/2/2021): a ban on poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products from the areas of Nr Hawes – Richmond in England, the United Kingdom for highly pathogenic avian influenza.",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور",
     "file": "",
-    "notes": "The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
+    "notes": "Art. 1, as it replaces Art. 1 of MOCI Administrative Decision 123/2021, bans the areas (Nr Hawes – Richmond) in England, not all of England: read from customs' scan on 23 December 2026 (round 2, FA-128). The text bans table eggs too and excepts products heat-treated at 70 °C. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page). Earlier: Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A). The subject line states no exception: read the circular before approving.",
     "exceptions": "products heat-treated at 70 °C",
     "exceptions_ar": "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية"
   },
