@@ -218,7 +218,10 @@ export function codeName(prefix: string): Bi | null | undefined {
   if (!first) return null;
   const h = full.d.headings[p.slice(0, 4)] ?? ["", ""];
   const sub = p.length === 6 ? full.d.subheadings[p] : undefined;
-  return sub ? { en: sub, ar: h[1] } : { en: h[0], ar: h[1] };
+  // (a subheading in both languages: its own Arabic from the GCC tariff book where Sila holds it, never the heading's,
+  // which can name every spice where the English names turmeric; round 2 FA-118, after FC-20)
+  const subAr = p.length === 6 ? full.d.levelsAr?.[p] : undefined;
+  return sub ? { en: sub, ar: subAr ?? h[1] } : { en: h[0], ar: h[1] };
 }
 
 /**
