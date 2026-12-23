@@ -126,6 +126,22 @@ export const MELAMINE_TABLEWARE = ["392410390004"];
 /** Manufactured goods, chapters 39 to 97 (plastics to works of art): items that can carry a permanent marking of their
  * country of origin, as Customs Instruction 68/2009 reads them; the raw, the bulk and the food of chapters 1 to 38 don't. */
 export const MARKABLE = Array.from({ length: 59 }, (_, i) => String(39 + i)).filter((c) => c !== "77");
+/** The building materials Ministerial Decision 16/2025 holds to the Kuwait Quality Mark, by the technical regulation
+ * PAI's announcement names: ribbed rebar (KWS GSO ISO 6935-2: bars with ribs, 7213.10 and 7214.20), Portland cement
+ * (KWS GSO ASTM C150: white 2523.21 and other 2523.29), solid concrete bricks and autoclaved aerated concrete blocks, the
+ * "white brick" (KWS 1895, KWS GSO EN 771-4: 6810.11). PAI's own conformity list carries each line (queried 23 December 2026). */
+export const QUALITY_MARK = ["721310", "721420", "252321", "252329", "681011"];
+/** Portland cement, white and other (PAI's notice to its importers, KWS GSO 1914/2010). */
+export const PORTLAND_CEMENT = ["252321", "252329"];
+/** Building blocks and bricks of cement or concrete, the white brick among them (PAI's notice of 24 April 2022). */
+export const CONCRETE_BLOCKS = ["681011"];
+/** Sanitary ware and taps that use water, as PAI's conformity list carries them: baths, basins, WC pans and cisterns of
+ * plastics (3922.90), of porcelain and of other ceramics (6910), of iron or steel (7324.90), and taps (8481.80.90). */
+export const WATER_FIXTURES = ["392290", "691010", "691090", "732490", "84818090"];
+/** Organic surface-active agents and washing and cleaning preparations (3402, as PAI's conformity list carries it). */
+export const DETERGENTS = ["3402"];
+/** Water-pipe tobacco, mu'assel (2403.11). */
+export const MUASSEL = ["240311"];
 /** Telephones for satellite networks (Thuraya and the like): the tariff's own line (Customs Circular 22/2026). */
 export const SATELLITE_PHONES = ["851714200000"];
 /** The lines a satellite internet terminal (Starlink and the like) is entered under, having none of its own: wireless

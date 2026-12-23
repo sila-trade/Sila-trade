@@ -2,7 +2,7 @@ import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "../law";
 import type { DocType, Goods, Milestone, Mode, RuleOwner } from "../types";
-import { ANIMAL_FEED, ASBESTOS, BEEF, MARKABLE, SATELLITE_INTERNET_LINES, SATELLITE_PHONES, EXPLOSIVE_SHAPED, LILIAL_GOODS, MELAMINE_TABLEWARE, RUMINANT_MEAT, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, MEAT_PRODUCTS, KUCAS_GROUP_III, CAR_EXHAUSTS, CINEMA_EQUIPMENT, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, NICOTINE_ORAL, TOBACCO_SEED,
+import { ANIMAL_FEED, ASBESTOS, QUALITY_MARK, PORTLAND_CEMENT, CONCRETE_BLOCKS, WATER_FIXTURES, DETERGENTS, MUASSEL, BEEF, MARKABLE, SATELLITE_INTERNET_LINES, SATELLITE_PHONES, EXPLOSIVE_SHAPED, LILIAL_GOODS, MELAMINE_TABLEWARE, RUMINANT_MEAT, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, MEAT_PRODUCTS, KUCAS_GROUP_III, CAR_EXHAUSTS, CINEMA_EQUIPMENT, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, NICOTINE_ORAL, TOBACCO_SEED,
   HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, MOH_OH_RELEASE, TOBACCO_NICOTINE, VEHICLES, DPRK_BANNED, IRAN_ARMS, IRAN_LISTED } from "./lists";
 import type { Trigger } from "./trigger";
 
@@ -98,8 +98,10 @@ const R = (id: string, body: BodyId, when: Trigger, kind: Requirement["kind"], w
 const EERS_GROUPS = [
   { id: "ac", hs: ["8415"], from: "2019-08-05" },
   { id: "cold-wash", hs: ["841810", "841821", "841829", "841830", "841840", "845011", "845012", "845019", "842211"], from: "2025-03-01" },
-  { id: "lighting", hs: ["8539", "9405"], from: "2026-08-01" },
-  { id: "water-heaters", hs: ["851610"], from: "2026-11-01" },
+  // (lighting and water heaters on the days PAI's own announcements give, Ministerial Decisions 19/2025 and 43/2025: the
+  // datasheet read 1 August and 1 November; round 2 FG-114)
+  { id: "lighting", hs: ["8539", "9405"], from: "2026-08-17" },
+  { id: "water-heaters", hs: ["851610"], from: "2026-11-30" },
 ] as const;
 
 const pafn = (...a: string[]) => cite("pafn-res-6-2023", ...a);
@@ -400,6 +402,19 @@ export const REQUIREMENTS: Requirement[] = [
   ...EERS_GROUPS.map((g) => R(`pai-eers-${g.id}`, "pai-ksm", { all: [{ hs: g.hs }, { from: g.from }] }, "registration",
     b("The model registered with PAI for energy efficiency, with its rating label, before it is sold in Kuwait", "تسجيل الطراز لدى الهيئة العامة للصناعة لكفاءة الطاقة، مع بطاقة تصنيفه، قبل بيعه في الكويت"),
     "before-import", cite("pai-eers"), "practice", { by: "importer" })),
+  // PAI's notices to importers on its Tabeq page, each one rule (round 2 FG-114)
+  R("pai-quality-mark", "pai-ksm", { all: [{ hs: QUALITY_MARK }, { from: "2026-06-22" }] }, "licence", b("Rebar, Portland cement, white brick and concrete block carry the Kuwait Quality Mark, under the maker's licence from PAI", "يحمل حديد التسليح والأسمنت البورتلاندي والطابوق الأبيض والطابوق الخرساني علامة الجودة الكويتية، بترخيص من الهيئة العامة للصناعة للمصنّع"),
+    "before-shipment", [...cite("pai-imported-conformity", "10"), ...cite("pai-md-16-2025")], "text", { by: "exporter" }),
+  R("pai-cement-date", "pai-ksm", { hs: PORTLAND_CEMENT }, "inspection", b("Every bag of Portland cement carries its date of manufacture, and the shipment's documents state it (KWS GSO 1914/2010)", "يُكتب تاريخ التصنيع على جميع أكياس الأسمنت البورتلاندي، ويُذكر في مستندات الشحنة (KWS GSO 1914/2010)"),
+    "with-documents", cite("pai-imported-conformity", "7"), "text", { by: "exporter" }),
+  R("pai-brick-invoice", "pai-ksm", { all: [{ hs: CONCRETE_BLOCKS }, { from: "2022-04-24" }] }, "inspection", b("The invoice for bricks states their density, class and dimensions", "تذكر فاتورة الطابوق كثافته وتصنيفه وأبعاده"),
+    "with-documents", cite("pai-imported-conformity", "5"), "text", { by: "exporter" }),
+  R("pai-water-saving", "pai-ksm", { all: [{ hs: WATER_FIXTURES }, { from: "2024-07-01" }] }, "inspection", b("Water-saving fixtures meet the Gulf technical regulation, hold the Gulf certificate of conformity and carry the Gulf label before they are imported", "تستوفي أدوات ترشيد استهلاك المياه متطلبات اللائحة الخليجية، وتحصل على شهادة المطابقة الخليجية ويُثبَّت عليها الملصق الخليجي قبل استيرادها"),
+    "before-shipment", cite("pai-imported-conformity", "6"), "text", { by: "exporter", onList: b("The products the Gulf technical regulation on water-saving fixtures covers.", "المنتجات التي تشملها اللائحة الفنية الخليجية لأدوات ترشيد استهلاك المياه.") }),
+  R("pai-detergents", "pai-ksm", { all: [{ hs: DETERGENTS }, { from: "2024-07-23" }] }, "inspection", b("Household detergents meet KWS GSO 151:2023 (synthetic laundry powders) and, from 1 January 2025, KWS GSO 2555:2022 (safety); every consignment is released through PAI's Tabeq platform", "تستوفي المنظفات المنزلية اللائحة KWS GSO 151:2023 (مساحيق الغسيل التركيبية)، واعتباراً من 1 يناير 2025 اللائحة KWS GSO 2555:2022 (السلامة)، وتفرج الهيئة العامة للصناعة عن جميع شحناتها عبر منصة طابق"),
+    "before-release", cite("pai-imported-conformity", "9"), "text", { by: "agency", onList: b("Household detergents among the heading's goods.", "المنظفات المنزلية من سلع البند.") }),
+  R("pai-muassel", "pai-ksm", { hs: MUASSEL }, "inspection", b("Mu'assel tobacco meets the updated technical regulation KWS GSO 1415:2022", "يستوفي تبغ المعسل اشتراطات اللائحة الفنية المحدثة KWS GSO 1415:2022"),
+    "on-arrival", cite("pai-imported-conformity", "8"), "text", { by: "agency" }),
 
   // ---------------------------------------------------------------- environment (EPA, KGAC agencies 30, 31, 32)
   release("epa-chem", [30], b("EPA's approval to import the chemical, after its testing and compliance checks", "موافقة الهيئة العامة للبيئة على استيراد المادة الكيميائية بعد استكمال إجراءات الفحص والمطابقة"), [...epa("21", "22", "23"), ...cite("kgac-instr-41-2022"), ...cite("kgac-instr-23-2024")], "text"),

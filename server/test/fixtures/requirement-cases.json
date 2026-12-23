@@ -1792,5 +1792,81 @@
    ],
    "originGroup": "other"
   }
+ },
+ "pai-quality-mark": {
+  "hs": "721420400000",
+  "facts": {
+   "mode": "sea",
+   "origin": "AE",
+   "from": "AE",
+   "parties": [
+    "AE"
+   ],
+   "originGroup": "gcc",
+   "on": "2026-12-09"
+  }
+ },
+ "pai-cement-date": {
+  "hs": "252329100002",
+  "facts": {
+   "mode": "sea",
+   "origin": "AE",
+   "from": "AE",
+   "parties": [
+    "AE"
+   ],
+   "originGroup": "gcc"
+  }
+ },
+ "pai-brick-invoice": {
+  "hs": "681011000001",
+  "facts": {
+   "mode": "sea",
+   "origin": "AE",
+   "from": "AE",
+   "parties": [
+    "AE"
+   ],
+   "originGroup": "gcc",
+   "on": "2026-12-09"
+  }
+ },
+ "pai-water-saving": {
+  "hs": "691010000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other",
+   "on": "2026-12-09"
+  }
+ },
+ "pai-detergents": {
+  "hs": "340250210000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other",
+   "on": "2026-12-09"
+  }
+ },
+ "pai-muassel": {
+  "hs": "240311000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "AE",
+   "from": "AE",
+   "parties": [
+    "AE"
+   ],
+   "originGroup": "gcc"
+  }
  }
 }

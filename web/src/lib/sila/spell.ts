@@ -36,6 +36,10 @@ const INITIALS = new RegExp(`(?<![A-Za-z(]|[A-Za-z0-9][-/])(${Object.keys(SPELLE
  * Initials spelled out, each body once (the first time the text names it), the abbreviation kept in brackets after. A
  * possessive reads as one ("PAI's list" is "the Public Authority for Industry's list", not "…Industry (PAI)'s list").
  */
+// (a standards body's initials inside a standard's number are part of it, not its name: "KWS GSO 151:2023", "GSO 150-2",
+// "KWS GSO ISO 6935-2"; the rules table read "KWS the GCC Standardization Organization (GSO) 151:2023", round 2 FG-114)
+const IN_STANDARD = /^(?:\s+(?:\d|(?:ISO|EN|ASTM|IEC)\b))/;
+const standardNumber = (en: string, abbr: string, at: number) => abbr === "GSO" && (/\bKWS\s+$/.test(en.slice(0, at)) || IN_STANDARD.test(en.slice(at + abbr.length)));
 export function spellOut(en: string, own: readonly string[] = []): string {
   const seen = new Set<string>(own);
   // (`own`: the reader's own initials, and the scheme it runs, never spelled out to it: PAFN's desk read "Public
@@ -43,7 +47,7 @@ export function spellOut(en: string, own: readonly string[] = []): string {
   for (const k of own) if (SPELLED[k]) en = en.split(`${SPELLED[k]} (${k})`).join(k).split(`the ${SPELLED[k]}${SPELLED[k].endsWith("s") ? "'" : "'s"}`).join(`${k}'s`).split(`The ${SPELLED[k]}${SPELLED[k].endsWith("s") ? "'" : "'s"}`).join(`${k}'s`);
   return en.replace(INITIALS, (m: string, abbr: string, poss: string | undefined, at: number) => {
     const name = SPELLED[abbr];
-    if (own.includes(abbr)) return m;
+    if (own.includes(abbr) || (!poss && standardNumber(en, abbr, at))) return m;
     if (poss) {
       if (seen.has(abbr) || en.includes(`${name} (${abbr})`)) return m;
       const start = at === 0 || /[.:]\s*$/.test(en.slice(0, at));
