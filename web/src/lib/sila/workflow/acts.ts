@@ -202,15 +202,15 @@ export const ACTS: Act[] = [
   { id: "cancel.record", afterCancel: true, reopens: true, fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a)",
     by: "bank", asks: "importer", stage: "credit", done: "cancel:recorded", due: ["cancel:answered"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
   // (the broker's appointment: the importer's to sign, with the brokerage it chooses or the one the party it left the
-  // clearance to names; the brokerage answers it, and takes the shipment. Kuwait Customs Law 10/2003 Art. 129 (licensed
-  // brokers act under the owner's authorisation); TRADE-FLOWS S1-S2)
+  // clearance to names; the brokerage answers it, and takes the shipment. GCC Common Customs Law (Kuwait Law 10/2003)
+  // Art. 110 (the owners' authorised representatives and licensed brokers declare) and 111; TRADE-FLOWS S1-S2)
   { id: "broker.name", name: catalogued("workflowActs.t1"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S1 (clearance left to another party)",
     by: "arranger", asks: "importer", stage: "papers", done: "broker:named", fromRow: true, if: (_st, s) => !!clearanceOf(s) },
   { id: "broker.join", name: catalogued("workflowActs.t2"), source: "TRADE-FLOWS S1 (a brokerage invited by e-mail)",
     // (only the brokerage itself registers: the importer waits on it, never takes it over; D626)
     // (the importer invited it: what it asked for itself, waited on first)
     by: "broker", who: (_st, s) => brokerAwaited(s), stays: true, asks: "importer", askedBy: (_st, s) => s.importer, stage: "papers", done: "broker:joined", fromRow: true, quietOpen: true, if: (_st, s) => !!brokerAwaited(s) && !s.broker },
-  { id: "broker.appoint", name: catalogued("workflowActs.t3"), source: "Kuwait Customs Law 10/2003 Art. 129 (the owner's authorisation); TRADE-FLOWS S1",
+  { id: "broker.appoint", name: catalogued("workflowActs.t3"), source: "GCC Common Customs Law (Kuwait Law 10/2003) Arts. 110–111 (the owners' authorised representatives; the delivery order endorsed to the broker); TRADE-FLOWS S1",
     by: "importer", doc: "MANDATE", stage: "papers", done: "broker:asked|broker:in", due: ["broker:named", "broker:joined"], fromRow: true, quietOpen: true, if: (_st, s) => s.checklist.some((i) => i.type === "MANDATE") },
   { id: "broker.accept", reopens: true, name: catalogued("workflowActs.t4"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S2",
     // (only the brokerage answers for itself: the importer waits on it, never takes it over)
