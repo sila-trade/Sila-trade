@@ -138,7 +138,7 @@ describe("the Kuwait research of 5 December 2026", () => {
     const out = COMMANDS.loadResearch(st, reviewer, { records: read("T1-paaf-live-animals.json") });
     // (customs' Instructions 52 to 54 of 2021, read as live ruminants from the list's subject lines, relay MOCI's poultry
     // and ruminant-meat bans: their texts, read 21 December, put them with PAFN's food bans)
-    expect(out.loaded).toHaveLength(36);
+    expect(out.loaded).toHaveLength(39);
     // lifts in force whose bans Sila hasn't got make nothing, never a ban; a lift of a ban in the same file is taken off it:
     // PAAF 240/2022 lifts German cattle (0102) from customs circular 9/2019, whose sheep, goats and camels stay banned
     expect(out.skipped.filter((x) => x.why !== "nothing_to_lift")).toEqual([{ id: "T1-008", why: "applied_in_load" }]);
@@ -165,6 +165,15 @@ describe("the Kuwait research of 5 December 2026", () => {
     expect(change("RC-R-paaf-181-2007-ERKETZ").proposal!.countries).toEqual(["ER", "KE", "TZ"]);
     // a subject line's area and exception come with it
     expect(change("RC-R-kgac-31-2019-US").proposal!.regions).toEqual([{ en: "California", ar: "كاليفورنيا" }]);
+    // customs' circulars 82/2020, 82/2018 and 58/2018: all live birds, hatching eggs and day-old chicks from North
+    // Carolina, Texas and Missouri, each state its own ban; no circular in customs' list lifts their live birds (96/2018
+    // lifts Missouri's and Texas's poultry meat only), and California's ban ends none of them (round 2 C380, C756, C771)
+    for (const [id, en, ar] of [["RC-R-kgac-82-2020-US", "North Carolina", "كارولينا الشمالية"], ["RC-R-kgac-82-2018-US", "Texas", "تكساس"], ["RC-R-kgac-58-2018-US", "Missouri", "ميسوري"]])
+      expect(change(id).proposal, id).toMatchObject({ action: "ban", body: "kgac", issuer: "kgac", countries: ["US"], hs: [...BIRDS, "040711", "040719"], regions: [{ en, ar }], missing: [] });
+    expect(change("RC-R-kgac-82-2020-US").proposal).toMatchObject({ issued: "2020-06-29", hazard: { en: "low-pathogenic avian influenza (H7N3)" } });
+    // Texas's and Missouri's texts let birds in for personal use, under PAAF's veterinary procedures; North Carolina's doesn't
+    for (const id of ["RC-R-kgac-82-2018-US", "RC-R-kgac-58-2018-US"]) expect(change(id).proposal!.except?.en, id).toMatch(/personal use/);
+    expect(change("RC-R-kgac-82-2020-US").proposal!.except).toBeUndefined();
   });
 
   it("each record is recorded under the instrument read, and all kinds of live birds are every bird (audit W1-003, W1-004)", () => {
@@ -212,6 +221,17 @@ describe("the Kuwait research of 5 December 2026", () => {
     expect(change("RC-R-kgac-57-2021-MG").proposal).toMatchObject({ hazard: { en: "Rift Valley fever" }, missing: [] });
     // customs' Instruction 52/2021: MOCI's ban on poultry meat and table eggs from Hungary's Nádudvar area, not live ruminants
     expect(change("RC-R-moci-879-2021-HU").proposal).toMatchObject({ body: "pafn", issuer: "moci", ref: "879/2021", countries: ["HU"], regions: [{ en: "Nádudvar" }], exceptOn: ["1501", "1601", "1602"] });
+    // MOCI's bans on goods from one country, relayed by customs in 2018 and never lifted: romaine lettuce from the US
+    // (other lettuce, 0705.19: romaine isn't head lettuce), shrimp and all crustaceans and their products from North
+    // Macedonia, all melons other than watermelons from Australia (round 2 C617, C698, C766)
+    expect(change("RC-R-kgac-216-2018-US").proposal).toMatchObject({ issuer: "kgac", ref: "216/2018", issued: "2018-12-30", countries: ["US"], hs: ["070519"], missing: [] });
+    expect(change("RC-R-kgac-119-2018-MK").proposal).toMatchObject({ issuer: "kgac", ref: "119/2018", issued: "2018-07-15", countries: ["MK"], missing: [] });
+    expect(change("RC-R-kgac-119-2018-MK").proposal!.hs).toEqual(["0306", "160510000001", "160510000002", "160510009999", "160521", "160529", "160530", "160540"]);
+    const au = change("RC-R-kgac-63-2018-AU");
+    expect(au.proposal).toMatchObject({ issuer: "kgac", ref: "63/2018", issued: "2018-04-24", countries: ["AU"], hs: ["080719"], hazard: { en: "Listeria" }, missing: [] });
+    approve(au);
+    const melons = open(["080719100000"], "AU");
+    expect(runChecks(st, file(melons)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
   });
 
   it("no decision in force rests on a subject line or a list's row without saying so: each was read from its own text, or says why it couldn't be", () => {
