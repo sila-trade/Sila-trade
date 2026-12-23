@@ -17,6 +17,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Badge, btn, Card, cx, field, Select, useConfirm, Btn } from "@/components/ui";
 import { DeleteAccountCard } from "@/components/sila/close-account";
 import { deviceZoneWords, emailLinkSentWords, emailUntilWords, removePasskeyWords, revokeKeyWords, tooManyKeysWords } from "@/lib/sila/account-words";
+import { takesKeys } from "@/lib/sila/policy";
 import { type AccountCredentials as Credentials, type AccountKey as ApiKey, type AccountPage, accountPage, apiKeysCard, KEY_ACCESS } from "@/lib/sila/account-page";
 import { A_ACCOUNT_UI } from "@/lib/sila/account-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
@@ -136,7 +137,7 @@ export default function Account() {
           <a href={step("passkey")} className={cx(btn.secondary, "mt-4")}><Fingerprint className="size-4" />{say(page.passkeys.act)}</a>
         </Card>
 
-        {seat && <ApiKeysCard orgName={L(seat.orgName)} />}
+        {seat && takesKeys(seat.ws) && <ApiKeysCard orgName={L(seat.orgName)} />}
 
         {page.daily && (
           <Card className="flex flex-wrap items-center justify-between gap-3 p-5">

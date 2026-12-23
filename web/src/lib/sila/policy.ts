@@ -13,7 +13,7 @@ import { eblReady } from "./kyb";
 import { certsToBank, originalsOwed } from "./originals";
 import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblOnRegister, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc, titleWithImporter } from "./bills";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
-import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Payment, Perm, Person, Shipment, State, Verification } from "./types";
+import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Payment, Perm, Person, Shipment, State, Verification, Ws } from "./types";
 import { customsDeclined } from "./declared";
 import { financeable, OUTSIDE_BANKS, throughBanks } from "./types";
 import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
@@ -1496,3 +1496,8 @@ export const canNameSupplier = (st: St, a: Actor, s: Shipment) => onImporterSide
  * and on a file where the importer said no, its no. One rule, read by every path (audit t3-05, t2-06, t1-26).
  */
 export const customsConsentDefault = (s?: Pick<Shipment, "customs">) => !(s && customsDeclined(s));
+
+/** The workspaces whose seats may make API keys for their own systems (audit SEC-A002, PST-012): the server takes a key
+ * only there (server/src/http/caller.ts), and the account page offers keys only there (round 2 FD-114). */
+export const KEY_WORKSPACES: readonly Ws[] = ["trade", "broker"];
+export const takesKeys = (ws: Ws) => KEY_WORKSPACES.includes(ws);

@@ -20,6 +20,7 @@ import type { Viewer } from "../core/projection";
 import { randomUUID } from "node:crypto";
 import { requestDeclined, requestTakenBack, requestUntil, requestWithdrawn, rowDocId } from "@core/rows";
 import { writeAudit } from "../ledger/audit-row";
+import { KEY_WORKSPACES } from "@core/policy";
 
 // Who is calling: a signed-in person in a seat, a person through one of their API keys (`Authorization: Bearer`), or a
 // request link (`x-sila-link`). Writes from a session also carry the CSRF header the session's /me answer gave out; a
@@ -139,8 +140,8 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
  * A person through one of their API keys (auth/apikeys.ts): the seat the key was made in, while the person is still at
  * that company and their account is open; a read-only key reads only. Keys that aren't good are limited per address.
  */
-/** The workspaces an API key may act in (audit SEC-A002, PST-012). */
-export const KEY_WORKSPACES: string[] = ["trade", "broker"];
+/** The workspaces an API key may act in: the rules core's one list (audit SEC-A002, PST-012; round 2 FD-114). */
+export { KEY_WORKSPACES };
 async function byKey(pool: Pool, req: FastifyRequest, token: string, write: boolean): Promise<Who> {
   if (!(await within(pool, LIMITS.apiKey(req.ip)))) throw new HttpError(429, "too_many_attempts");
   const k = await readApiKey(pool, token);
