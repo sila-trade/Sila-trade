@@ -35,13 +35,19 @@ const ACTIVE_NAMES = [...ACTIVE].map(([name, kind]) => ({ kind, re: new RegExp(n
 const SELF_RUNNING = "an action that runs by itself";
 const AA = new RegExp(nameSrc("AA"));
 const OPEN_ACTION = new RegExp(`${nameSrc("OpenAction")}\\s*(\\[|<<|(\\d+)\\s+(\\d+)\\s+R)`, "g");
-/** A dictionary written inline from `at` (its opening "<<"), to its matching ">>". */
+/**
+ * How far one action's text may run: an action is a few hundred bytes, and one that runs past this is unreadable (and so
+ * refused). Unbounded, a file of many actions read the rest of the file for each one (audit FB-119).
+ */
+const ACTION_MAX = 64 * 1024;
+/** A dictionary written inline from `at` (its opening "<<"), to its matching ">>"; undefined when that is past ACTION_MAX. */
 const dictAt = (text: string, at: number) => {
   let depth = 0;
-  for (let i = at; i < text.length - 1; i++) {
+  const stop = Math.min(text.length - 1, at + ACTION_MAX);
+  for (let i = at; i < stop; i++) {
     if (text[i] === "<" && text[i + 1] === "<") { depth++; i++; } else if (text[i] === ">" && text[i + 1] === ">") { depth--; i++; if (!depth) return text.slice(at, i + 1); }
   }
-  return text.slice(at);
+  return undefined;
 };
 /** A PDF name as it spells itself, its #xx escapes read. */
 const nameOf = (raw: string) => raw.replace(/#([0-9A-Fa-f]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
@@ -51,6 +57,7 @@ const nameOf = (raw: string) => raw.replace(/#([0-9A-Fa-f]{2})/g, (_, h: string)
  * never taken for an entry of the action (audit 4 PS-06: "/S /GoTo" inside the address of a /URI action, or in a
  * dictionary nested in it, passed for a /GoTo). Undefined when the text isn't one dictionary.
  */
+const REF = /\d+\s+\d+\s+R\b/y;
 function entries(body: string): Map<string, string> | undefined {
   const t = body.trimStart();
   if (!t.startsWith("<<")) return undefined;
@@ -86,7 +93,8 @@ function entries(body: string): Map<string, string> | undefined {
     }
     if (c === "/") { let k = at + 1; while (k < t.length && !/[\s/<>[\]()%{}]/.test(t[k])) k++; return k; }
     // a number, a boolean, null, or a reference "n g R" (read as one value)
-    const ref = /^\d+\s+\d+\s+R\b/.exec(t.slice(at));
+    REF.lastIndex = at;
+    const ref = REF.exec(t);
     if (ref) return at + ref[0].length;
     let k = at; while (k < t.length && !/[\s/<>[\]()%]/.test(t[k])) k++; return Math.max(k, at + 1);
   };
@@ -113,27 +121,68 @@ const onlyShowsAPage = (body: string) => {
   const e = entries(body);
   return !!e && nameOf(e.get("S") ?? "") === "/GoTo" && !e.has("Next");
 };
-/** The text of the object a reference names: written out in the file, or (kept in an object stream) as the parser reads it. */
-async function objectText(bytes: Buffer, parts: string[], n: string, g: string): Promise<string | undefined> {
-  // (the last one written: a file updated in place writes the object again after the first, and readers take the last)
-  for (const p of parts) {
-    const all = [...p.matchAll(new RegExp(`(?:^|[^0-9])${n}\\s+${g}\\s+obj\\b([\\s\\S]*?)\\bendobj`, "g"))];
-    if (all.length) return all[all.length - 1][1];
+/**
+ * The objects written out in the file, read once however many references ask (audit FB-119: a search over the whole file
+ * for each reference, and a parse of it for each one kept in an object stream, took time growing with their square):
+ * each object's number to where its text runs, up to the first "endobj" after it, in the first part that writes it, the
+ * last one written there (a file updated in place writes the object again after the first, and readers take the last).
+ */
+function writtenObjects(parts: string[]): Map<string, { part: string; from: number; to: number }> {
+  const out = new Map<string, { part: string; from: number; to: number }>();
+  for (const part of parts) {
+    const ends = [...part.matchAll(/\bendobj/g)].map((m) => m.index!);
+    const here = new Map<string, { part: string; from: number; to: number }>();
+    for (const m of part.matchAll(/(?:^|[^0-9])(\d+)\s+(\d+)\s+obj\b/g)) {
+      const from = m.index! + m[0].length;
+      let lo = 0, hi = ends.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (ends[mid] < from) lo = mid + 1; else hi = mid; }
+      if (lo < ends.length) here.set(`${Number(m[1])} ${Number(m[2])}`, { part, from, to: ends[lo] });
+    }
+    for (const [k, v] of here) if (!out.has(k)) out.set(k, v);
   }
-  try {
-    const { PDFDocument, PDFRef } = await import("pdf-lib");
-    const d = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false, throwOnInvalidObject: false });
-    return d.context.lookup(PDFRef.of(Number(n), Number(g)))?.toString();
-  } catch { return undefined; }
+  return out;
 }
-/** Whether the PDF runs an action by itself that does more than show one of its pages. */
+/**
+ * The text of the object a reference names: written out in the file, or (kept in an object stream) as the parser reads
+ * it; undefined when it can't be read or runs past ACTION_MAX. The file is indexed, and parsed, at most once.
+ */
+function objectReader(bytes: Buffer, parts: string[]) {
+  let written: ReturnType<typeof writtenObjects> | undefined;
+  let parsed: Promise<((n: number, g: number) => string | undefined) | undefined> | undefined;
+  return async (n: string, g: string): Promise<string | undefined> => {
+    written ??= writtenObjects(parts);
+    const w = written.get(`${Number(n)} ${Number(g)}`);
+    if (w) return w.to - w.from > ACTION_MAX ? undefined : w.part.slice(w.from, w.to);
+    parsed ??= (async () => {
+      try {
+        const { PDFDocument, PDFRef } = await import("pdf-lib");
+        const d = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false, throwOnInvalidObject: false });
+        return (a: number, b: number) => d.context.lookup(PDFRef.of(a, b))?.toString();
+      } catch { return undefined; }
+    })();
+    const text = (await parsed)?.(Number(n), Number(g));
+    return text !== undefined && text.length > ACTION_MAX ? undefined : text;
+  };
+}
+/**
+ * Whether the PDF runs an action by itself that does more than show one of its pages. The actions' texts read come to at
+ * most twice the file and a megabyte (one document has an action on opening or a few, each a few hundred bytes); a file
+ * whose actions take more, nested in each other or named over and over, can't be checked in its time, and is refused.
+ */
 async function runsByItself(bytes: Buffer, parts: string[]): Promise<boolean> {
   if (parts.some((p) => AA.test(p))) return true;
+  const objectText = objectReader(bytes, parts);
+  // (an object named again is judged once)
+  const judged = new Set<string>();
+  let budget = 2 * parts.reduce((n, p) => n + p.length, 0) + 1024 * 1024;
   for (const p of parts) {
     for (const m of p.matchAll(OPEN_ACTION)) {
+      const ref = m[2] === undefined ? undefined : `${Number(m[2])} ${Number(m[3])}`;
+      if (ref !== undefined && judged.has(ref)) continue;
       // (an action that can't be read is refused: what it does can't be checked)
-      const body = m[1] === "[" ? "[" : m[1] === "<<" ? dictAt(p, m.index! + m[0].length - 2) : await objectText(bytes, parts, m[2], m[3]);
-      if (body === undefined || !onlyShowsAPage(body)) return true;
+      const body = m[1] === "[" ? "[" : m[1] === "<<" ? dictAt(p, m.index! + m[0].length - 2) : await objectText(m[2], m[3]);
+      if (body === undefined || (budget -= body.length + m[0].length) < 0 || !onlyShowsAPage(body)) return true;
+      if (ref !== undefined) judged.add(ref);
     }
   }
   return false;
@@ -153,6 +202,8 @@ function readable(bytes: Buffer): { parts: string[]; unreadable?: string } {
   const re = /stream\r?\n/g;
   let out = "", i = 0, m: RegExpExecArray | null, inflated = 0;
   const inner: string[] = [];
+  // (asked once: asked for each object stream, a file of many small ones took time growing with their square; FB-119)
+  const protectedFile = /\/Encrypt\b/.test(raw);
   while ((m = re.exec(raw))) {
     const end = raw.indexOf("endstream", re.lastIndex);
     // a stream that never ends: no PDF writer makes one, and parsers (pdf-lib's among them) take quadratic time on many
@@ -161,7 +212,7 @@ function readable(bytes: Buffer): { parts: string[]; unreadable?: string } {
     const dict = head.slice(head.lastIndexOf("obj"));
     if (/\/Type\s*\/ObjStm\b/.test(dict)) {
       const data = bytes.subarray(re.lastIndex, end);
-      if (/\/Encrypt\b/.test(raw)) return { parts: [], unreadable: "protected (encrypted) contents" };
+      if (protectedFile) return { parts: [], unreadable: "protected (encrypted) contents" };
       if (/\/Filter/.test(dict) && !/\/Filter\s*(\[\s*)?\/FlateDecode\s*\]?\s*[/>]/.test(dict)) return { parts: [], unreadable: "compressed contents Sila can't read" };
       let content: Buffer;
       try {
@@ -231,15 +282,21 @@ export function clamScan(c: Clamd, bytes: Buffer): Promise<{ clean: true } | { c
 export async function pdfExpands(bytes: Buffer): Promise<boolean> {
   const raw = bytes.toString("latin1");
   const re = /stream\r?\n/g;
-  let m: RegExpExecArray | null, total = 0, i = 0;
+  let m: RegExpExecArray | null, total = 0, i = 0, inline = 0, since = performance.now();
   while ((m = re.exec(raw))) {
     const end = raw.indexOf("endstream", re.lastIndex);
     if (end < 0) break;
+    // (the other parties' requests answered between, every 50 ms)
+    if (performance.now() - since > 50) { await new Promise((ok) => setImmediate(ok)); since = performance.now(); }
     const dict = raw.slice(Math.max(i, m.index - 4096), m.index);
     const data = bytes.subarray(re.lastIndex, end);
     if (/\/FlateDecode/.test(dict.slice(dict.lastIndexOf("obj")))) {
       const most = Math.max(16 * 1024 * 1024, data.length * 100);
-      const n = await inflatedSize(data, Math.min(most, 1536 * 1024 * 1024 - total));
+      // (a small part read at once, the parts read so at most 16 MB in all: read each as a stream of its own, a file of
+      // many small parts took the server's thread some seconds; audit FB-119)
+      const small = inline < SMALL_INFLATED ? inflatedAtOnce(data) : undefined;
+      if (small !== undefined) inline += small;
+      const n = small ?? await inflatedSize(data, Math.min(most, 1536 * 1024 * 1024 - total));
       if (n > most) return true;
       total += n;
       if (total > 1536 * 1024 * 1024) return true;
@@ -256,14 +313,25 @@ export async function pdfExpands(bytes: Buffer): Promise<boolean> {
  */
 const MAX_OBJECTS = 100_000;
 
-/** How many objects a PDF holds: those written out, and those its object streams say they carry. */
+/**
+ * How many objects a PDF holds: those written out, each object stream once more as itself (one written with no number
+ * of its own is read as much as one with), and those its object streams say they carry (an object stream's /Type
+ * /ObjStm and its /N, either first, with no ">" between them). One pass each (audit FB-119: a run of digits, or a /N
+ * with no ">" after it, was read again from each of its characters; and object streams with no number were uncounted).
+ */
 export function pdfObjects(bytes: Buffer): number {
   const raw = bytes.toString("latin1");
   let n = 0;
-  const written = /\d+\s+\d+\s+obj\b/g;
+  const written = /(?<![0-9])\d+\s+\d+\s+obj\b/g;
   while (written.exec(raw)) n++;
-  const packed = /\/Type\s*\/ObjStm\b[^>]*?\/N\s+(\d+)|\/N\s+(\d+)[^>]*?\/Type\s*\/ObjStm\b/g;
-  for (let m; (m = packed.exec(raw));) n += Number(m[1] ?? m[2]);
+  // (each mark in order: a type waiting for its count, or a count waiting for its type, until a ">" ends the dictionary)
+  const mark = /\/Type\s*\/ObjStm\b|\/N\s+(\d+)|>/g;
+  let waiting: "type" | number | undefined;
+  for (let m; (m = mark.exec(raw));) {
+    if (m[0] === ">") waiting = undefined;
+    else if (m[1] === undefined) { n++; if (typeof waiting === "number") { n += waiting; waiting = undefined; } else waiting ??= "type"; }
+    else if (waiting === "type") { n += Number(m[1]); waiting = undefined; } else waiting ??= Number(m[1]);
+  }
   return n;
 }
 
@@ -272,6 +340,13 @@ export async function pdfTooComplex(bytes: Buffer): Promise<boolean> {
   return pdfObjects(bytes) > MAX_OBJECTS || await pdfExpands(bytes);
 }
 
+/** how much a part read at once may come to, and all parts read so together */
+const SMALL_PART = 64 * 1024;
+const SMALL_INFLATED = 16 * 1024 * 1024;
+/** What deflated data comes to when that is at most SMALL_PART; undefined when it is more, or damaged (read as a stream). */
+function inflatedAtOnce(data: Buffer): number | undefined {
+  try { return zlib.inflateSync(data, { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: SMALL_PART }).length; } catch { return undefined; }
+}
 /** What deflated data comes to, counted as it is read, never held: past `stop`, reading stops (and a size past it is given). */
 function inflatedSize(data: Buffer, stop: number): Promise<number> {
   return new Promise((resolve) => {
@@ -318,6 +393,8 @@ export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: 
     // (a protected PDF, even one that opens without a password, copies blank into the bank set and the filing package:
     // refused with what to do; audit CR4-002, SCR-017)
     if (encrypted(bytes)) return { ok: false, code: "unsupported_file", status: 422, message: "This PDF is protected. Save it without protection (print to PDF) and upload that." };
+    // (counted before anything else is read: a file past the limit costs nothing more)
+    if (pdfObjects(bytes) > MAX_OBJECTS) return { ok: false, code: "too_complex", status: 422, message: "The PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that." };
     const active = await activePdf(bytes);
     if (active.length) return { ok: false, code: "active_content", status: 422, message: `The PDF carries ${active.join(", ")}. Save it as a plain PDF (print to PDF) and upload that.` };
     if (await pdfTooComplex(bytes)) return { ok: false, code: "too_complex", status: 422, message: "The PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that." };
