@@ -9,7 +9,7 @@ import type { Me } from "@/lib/sila/me";
 import { recordAfterFiling } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label, More, Btn } from "../ui";
+import { btn, cx, field, label, More, Btn, Pair } from "../ui";
 import { useTx } from "./bits";
 import { DOC } from "@/lib/sila/catalog";
 import { AFTER_FILING_UI } from "@/lib/sila/broker-ui";
@@ -34,7 +34,7 @@ export function AfterFiling({ s, me }: { s: Shipment; me: Me }) {
   if (declStage(s) !== "filed" || (!rows.length && !can)) return null;
   return (
     <div className="space-y-2.5 text-[12.5px]">
-      {rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}</dl>}
+      {rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{rows.map(([k, v]) => <Pair key={k} className="px-3.5 py-2" label={k}>{v}</Pair>)}</dl>}
       {can && !releaseOf(s) && <More show={say(AFTER_FILING_UI.recordWhatTheCustomsSystem)} hide={say(AFTER_FILING_UI.hide)}><RecordForm s={s} me={me} /></More>}
     </div>
   );

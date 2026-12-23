@@ -175,9 +175,11 @@ function Inner() {
                 <h4 className="pb-0.5 pt-2.5 text-[12px] font-semibold">{L(SHEET_GROUPS[g.group])}</h4>
                 <dl>
                   {g.rows.map((r, i) => (
-                    <div key={i} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-baseline gap-x-3 border-t border-line/60 py-1.5">
+                    // (label over value on a phone, as on the declaration sheet; beside it from sm: audit r2 FF-114, the
+                    // values broke inside words at 390 px)
+                    <div key={i} className="grid grid-cols-1 items-baseline gap-x-3 gap-y-0.5 border-t border-line/60 py-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
                       <dt className="text-muted">{r.k}{r.box && <span className="block text-[11px] text-faint">{boxesSaid(r.box, lang, r.k)}</span>}</dt>
-                      <dd className="flex min-w-0 items-baseline justify-between gap-3">
+                      <dd className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
                         <span className={cx("min-w-0 break-words font-medium", r.id && r.v !== "—" && "ltr text-start font-mono text-[12px]")}>{r.v}</span>
                         <span className="whitespace-nowrap text-[11px] text-faint">{sheetSource(s, r, L) ?? ""}</span>
                       </dd>

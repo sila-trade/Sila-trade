@@ -15,7 +15,7 @@ import { asksBillAmendment, canSendEblAway, canWithdrawBlAmendment, takesDeliver
 import type { Doc,   State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { btn, Btn, cx, field, Layer, useFocusTrap } from "../ui";
+import { btn, Btn, cx, field, Layer, useFocusTrap, Pair } from "../ui";
 import { useSay } from "./bits";
 import { SendDoc } from "./send-doc";
 import { docDetailsWords, issuedByOf, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
@@ -392,7 +392,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           <h3 className="text-[15px] font-semibold">{L(docOn(s, doc.type))}</h3>
           <p className="mt-0.5 text-[12.5px] text-muted">{say(PAPER_UI.whereThisDocumentCameFrom)}</p>
           <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
-            {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}
+            {rows.map(([k, v]) => <Pair key={k} className="px-4 py-2.5" label={k} valueClass="font-medium">{v}</Pair>)}
           </dl>
           {isEbl(doc) && <EblTitle doc={doc} st={st} me={me} />}
           <div className="mt-4 rounded-xl border border-line bg-surface-solid/80 p-4">

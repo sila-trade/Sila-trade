@@ -179,6 +179,21 @@ export const btnLg = {
 export const field = "pointer-coarse:min-h-11 block w-full rounded-lg border border-line-strong bg-surface-solid px-3 py-2 text-[13.5px] max-sm:text-[16px] text-fg outline-none transition placeholder:text-faint focus:border-accent focus:ring-4 focus:ring-accent/15";
 export const label = "mb-1.5 block text-[12px] font-medium text-muted";
 
+/**
+ * A label and its value, as a row of a <dl>: side by side while both fit, the value under its label when they don't (a
+ * long label or value on a phone), never a value squeezed a word wide beside its label, nor a row wider than its card
+ * (audit r2 FF-114: the filing package's values broke inside words at 390 px; FD-110: a customs card's row ran 18 px out
+ * of the page). Every label-and-value row of the screens is this one (server/test/rows-shrink.test.ts).
+ */
+export function Pair({ label, children, className, labelClass, valueClass }: { label: React.ReactNode; children?: React.ReactNode; className?: string; labelClass?: string; valueClass?: string }) {
+  return (
+    <div className={cx("flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5", className)}>
+      <dt className={cx("min-w-0 text-muted", labelClass)}>{label}</dt>
+      <dd className={cx("ms-auto min-w-0 max-w-full break-words text-end", valueClass)}>{children}</dd>
+    </div>
+  );
+}
+
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
   return <th className={cx("px-4 py-2.5 text-start text-[12.5px] font-medium text-muted", className)}>{children}</th>;
 }

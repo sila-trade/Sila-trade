@@ -11,7 +11,7 @@ import { askDocuments, askQuestion } from "@/lib/sila/store";
 import {    type ValueFinding } from "@/lib/sila/signals";
 import type { Doc, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, More, Select, tap } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, More, Select, tap, Pair } from "../ui";
 import { AnswerBy, byOf, rel, useNow, useSay, useTx } from "./bits";
 import {    declaredGapWords } from "@/lib/sila/customs-words";
 import { TariffNote } from "./tariff-codes";
@@ -244,7 +244,7 @@ function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][numb
 
 /** A key and its value, in a card's list of facts. */
 function Fact({ k, children }: { k: string; children: React.ReactNode }) {
-  return <div className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{children}</dd></div>;
+  return <Pair className="px-5 py-2.5" label={k}>{children}</Pair>;
 }
 
 /**

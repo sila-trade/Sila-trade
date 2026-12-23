@@ -11,7 +11,7 @@ import { signKindWords } from "@/lib/sila/acts-words";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
-import { Btn, btn, cx, field, iconTap, Layer, Select, useFocusTrap } from "./ui";
+import { Btn, btn, cx, field, iconTap, Layer, Select, useFocusTrap, Pair } from "./ui";
 import { needOf } from "@/lib/sila/ui-words";
 import { codeConfirmedWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
 import { SIGN_UI } from "@/lib/sila/doc-ui";
@@ -330,10 +330,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               <span className="grid size-20 place-items-center rounded-full bg-ok text-white shadow-[0_16px_40px_-16px_rgb(27_127_107/0.8)]"><Check className="size-9" strokeWidth={2.2} /></span>
               <div className="title mt-5 text-[20px] text-fg">{t("signed")}</div>
               <dl className="mt-6 w-full divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-start text-[12px]">
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.signature)}</dt><dd className="ltr font-mono">{sigId}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.time)}</dt><dd>{fmtDate(signedAt, lang, true)}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.method)}</dt><dd>{LIVE ? L(LIVE_METHODS[method as Method][1]) : method === "passkey" ? t("signingPasskey") : t("signingMobileId")}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.evidenceLedger)}</dt><dd className={LIVE ? "" : "text-warn"}>{LIVE ? say(SIGN_UI.recordedWithTheAct) : t("pendingAnchor")}</dd></div>
+                <Pair className="px-4 py-2.5" label={say(SIGN_UI.signature)} valueClass="ltr font-mono">{sigId}</Pair>
+                <Pair className="px-4 py-2.5" label={say(SIGN_UI.time)}>{fmtDate(signedAt, lang, true)}</Pair>
+                <Pair className="px-4 py-2.5" label={say(SIGN_UI.method)}>{LIVE ? L(LIVE_METHODS[method as Method][1]) : method === "passkey" ? t("signingPasskey") : t("signingMobileId")}</Pair>
+                <Pair className="px-4 py-2.5" label={say(SIGN_UI.evidenceLedger)} valueClass={LIVE ? "" : "text-warn"}>{LIVE ? say(SIGN_UI.recordedWithTheAct) : t("pendingAnchor")}</Pair>
               </dl>
             </div>
           )}

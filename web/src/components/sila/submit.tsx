@@ -203,7 +203,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               <div className="mb-2 text-[13px] font-semibold">{say(SUBMIT_UI.whatSilaReadCheckIt)}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
                 {rows.map(([k, v]) => (
-                  <div key={k} className="grid grid-cols-[9rem_1fr] gap-3 px-4 py-2.5">
+                  <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 px-4 py-2.5 sm:grid-cols-[9rem_1fr]">
                     <dt className="text-muted">{k}</dt>
                     <dd className="ltr min-w-0 break-words text-start font-medium">{v}</dd>
                   </div>

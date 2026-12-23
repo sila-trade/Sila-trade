@@ -32,7 +32,7 @@ import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, ty
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar, tap, Btn } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar, tap, Btn, Pair } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
@@ -221,8 +221,8 @@ export function DeclarationCard({ s, me, card }: { s: Shipment; me: Me; card?: D
     <Card>
       <CardHeader title={L(c.title)} sub={<><span className="font-medium text-fg">{L(c.label)}</span>{c.by && <> · {L(c.by)}</>}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{say(FILE_UI.sheet)}</Link> : undefined} />
       <dl className="divide-y divide-line text-[12.5px]">
-        {c.data.prepared && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{say(FILE_UI.prepared)}</dt><dd>{L(c.data.prepared)}</dd></div>}
-        {c.data.approved && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{say(FILE_UI.approved)}</dt><dd>{L(c.data.approved)}</dd></div>}
+        {c.data.prepared && <Pair className="px-5 py-2.5" label={say(FILE_UI.prepared)}>{L(c.data.prepared)}</Pair>}
+        {c.data.approved && <Pair className="px-5 py-2.5" label={say(FILE_UI.approved)}>{L(c.data.approved)}</Pair>}
         {c.note && <div className="px-5 py-3 text-muted">{L(c.note)}</div>}
       </dl>
     </Card>
@@ -437,7 +437,7 @@ function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onParty
         <CardHeader title={say(FILE_UI.keyFacts)}
           action={canDate && <button onClick={onDates} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}</button>} />
         <dl className="divide-y divide-line text-[12.5px]">
-          {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="inline-flex shrink-0 items-center text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
+          {rows.map(([k, v], i) => <Pair key={i} className="px-5 py-2.5" label={k} labelClass="inline-flex items-center">{v}</Pair>)}
         </dl>
         {/* (the file's broker gives the goods their codes, nothing else of the file) */}
         {!canAmend && canReclassify(me.st, s, me.actor) && (
