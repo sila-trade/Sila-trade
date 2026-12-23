@@ -12,6 +12,10 @@ let t;
   t = await start();
   const { B, ok, page, signIn, day } = t;
   const post = (u, b) => fetch(`${B}${u}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+  // (PAFN's desk on before the reset too: the demo seeds PAFN's work on its files, SF-26-0398's sampling plan among them,
+  // only where PAFN's desk acts as it is seeded; a reset with the desks as the server started left that file to plan, as
+  // a race with the switch after it, release runs 499 and 504)
+  await post("/api/test/desks", { desks: { pafn: "act" } });
   ok((await post("/api/test/reset", { scenario: "demo", password: PW })).ok, "the server is back to the demo scenario");
   ok((await post("/api/test/desks", { desks: { pafn: "act" } })).ok, "PAFN's desk alone is switched on");
   const acted = async (name) => ((await (await fetch(`${B}/api/test/acts`)).json()) ?? []).some((x) => x.name === name && x.party === "agency");
