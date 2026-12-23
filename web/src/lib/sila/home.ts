@@ -28,7 +28,7 @@ export const HOLIDAYS: { day: string; name: Bi; /** a day the banks close that t
   /** a day the banks expect, not announced yet (the religious days follow the moon): confirmed or moved on the Central
    * Bank's announcement (round 2 FA-108) */ tentative?: true }[] = [
   { day: "2026-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" } },
-  { day: "2026-01-18", name: { en: "Isra and Mi'raj (in lieu of Friday 16 January)", ar: "الإسراء والمعراج (بدلاً من الجمعة 16 يناير)" } },
+  { day: "2026-01-18", name: { en: "Isra' and Mi'raj, in lieu of Friday 16 January", ar: "ذكرى الإسراء والمعراج، بدلاً من الجمعة 16 يناير" } },
   { day: "2026-02-25", name: { en: "National Day", ar: "العيد الوطني" } },
   { day: "2026-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" } },
   { day: "2026-03-19", name: { en: "Eid al-Fitr holiday", ar: "عطلة عيد الفطر" } },
