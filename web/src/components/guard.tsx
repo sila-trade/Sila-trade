@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { HOME, useSession } from "@/lib/auth";
 import { useMe } from "@/lib/sila/me";
@@ -10,6 +10,7 @@ import { LIVE } from "@/lib/mode";
 import { ensureState } from "@/lib/live/state";
 import { ApiError, setLink } from "@/lib/live/api";
 import { Loading, useLiveReady } from "./live";
+import { A_AUTH_UI } from "@/lib/sila/account-ui";
 
 /** The file a page shows, by the path every workspace opens a file at (actions.ts fileHref). */
 const fileOf = (l: Pick<Location, "pathname" | "search">) =>
@@ -21,6 +22,8 @@ export function WorkspaceGuard({ ws, children }: { ws: Ws; children: React.React
   const router = useRouter();
   const ready = useLiveReady();
   const ok = ready && me && me.ws === ws && (!s?.scope || s.scope === ws);
+  // (a try that failed for any reason but the session: said under the loader while it tries again, FF-117)
+  const [unreached, setUnreached] = useState(false);
   // live mode: the viewer's slice comes from the server once the seat is known
   useEffect(() => {
     if (!LIVE || !s?.org || s.ws !== ws) return;
@@ -31,7 +34,7 @@ export function WorkspaceGuard({ ws, children }: { ws: Ws; children: React.React
     const load = () => void ensureState().catch((e: unknown) => {
       if (gone) return;
       if (e instanceof ApiError && (e.status === 401 || e.status === 403)) router.replace("/login/");
-      else { t = setTimeout(load, wait); wait = Math.min(60_000, wait * 2); }
+      else { setUnreached(true); t = setTimeout(load, wait); wait = Math.min(60_000, wait * 2); }
     });
     load();
     return () => { gone = true; if (t) clearTimeout(t); };
@@ -46,6 +49,6 @@ export function WorkspaceGuard({ ws, children }: { ws: Ws; children: React.React
     else if (s.ws && s.org && s.ws !== ws && fileOf(window.location)) router.replace(fileHref(s.ws, fileOf(window.location)!));
     else if (s.ws !== ws || !s.org) router.replace("/workspaces/");
   }, [s, ws, router]);
-  if (!ok) return LIVE ? <Loading /> : <div className="min-h-screen bg-ice" />;
+  if (!ok) return LIVE ? <Loading problem={unreached ? A_AUTH_UI.silaCanTBeReached : null} /> : <div className="min-h-screen bg-ice" />;
   return <Shell me={me}>{children}</Shell>;
 }

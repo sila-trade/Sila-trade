@@ -17,12 +17,16 @@ export function useLiveReady() {
 }
 const noop = () => () => {};
 
-/** While the slice loads. */
-export function Loading() {
+/** While the slice loads; and, given why it hasn't yet (`problem`: Sila can't be reached, and is being tried again), says
+ * so under it, rather than "Loading…" for as long as Sila doesn't answer (audit r2 FF-117: 25 s and more). */
+export function Loading({ problem }: { problem?: Bi | null }) {
   const { lang } = useT();
   return (
     <div className="grid min-h-screen place-items-center bg-ice text-muted">
-      <span className="inline-flex items-center gap-2 text-[13px]"><LoaderCircle className="size-4 animate-spin" />{UI.loading[lang]}</span>
+      <div className="flex flex-col items-center gap-2 px-4 text-center">
+        <span className="inline-flex items-center gap-2 text-[13px]"><LoaderCircle className="size-4 animate-spin" />{UI.loading[lang]}</span>
+        {problem && <p role="status" className="max-w-sm text-[12.5px] text-muted">{problem[lang]}</p>}
+      </div>
     </div>
   );
 }
