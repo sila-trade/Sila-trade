@@ -817,6 +817,12 @@ function needPerm(st: State, a: Actor, perm: Perm) {
   // (someone outside Sila is refused as before, "not_sila"; someone at Sila without it, "no_permission")
   needSaid(staffCan(st, a, perm), isSila(st, a) ? "no_permission" : "not_sila", msg("refuse.noPermission", { perm: { msg: msg("perm.name", { perm: { key: perm } }) } }));
 }
+/** Someone at Sila without the permission an act needs is told that permission, never the act's other reason ("Only Sila's
+ * reviewers record a body's circulars" said to Sila's reviewer: the audit, FD-104); someone outside Sila keeps the
+ * act's own refusal. */
+function permFirst(st: State, a: Actor, perm: Perm) {
+  if (isSila(st, a)) needPerm(st, a, perm);
+}
 /** A refusal said by a message of the catalogue, its values typed: rendered only when it refuses. */
 function needSaid(ok: unknown, code: string, m: Msg | (() => Msg), ctx: MsgCtx = {}): asserts ok {
   // (`m` as a function: said only when refused, from what the refusal found)
@@ -3552,6 +3558,7 @@ export function recordExemption(st: State, a: Actor, shipId: string, key: string
  * sandbox, where files are records others keep.
  */
 export function clearFiles(st: State, a: Actor, reason: string) {
+  permFirst(st, a, "ops");
   need(canClearFiles(st, a), "not_sandbox", catalogued("refuse.notSandbox"));
   const why = reason.trim();
   need(why, "no_reason", catalogued("refuse.noReason.7"));
@@ -6835,6 +6842,7 @@ export function decideJoin(st: State, a: Actor, ask: string, ok: boolean): strin
  */
 export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { post?: string }): string | undefined {
   need(!!st.orgs[org] && !st.orgs[org].removed, "no_company", catalogued("refuse.noCompany.3"));
+  permFirst(st, a, "companies");
   need(canAddPersonAt(st, a, org), "not_sila", catalogued("refuse.notSila"));
   const o = st.orgs[org];
   need(o.kind !== "customs" || !m.post || POSTS[m.post], "no_post", catalogued("refuse.noPost"));
@@ -6876,6 +6884,7 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
 
 /** Sila removing someone it added at customs, an agency, a line or a bank: one who left, or added by mistake. */
 export function removePersonAt(st: State, a: Actor, org: string, personId: string) {
+  permFirst(st, a, "companies");
   need(canRemovePersonAt(st, a, org, personId), "not_removable", catalogued("refuse.notRemovable"));
   const p = st.people[personId], o = st.orgs[org];
   seatEnds(st, p);
@@ -6884,6 +6893,7 @@ export function removePersonAt(st: State, a: Actor, org: string, personId: strin
 
 /** Sila corrects the name of someone at customs, an agency, a line or a bank. */
 export function renamePersonAt(st: State, a: Actor, org: string, personId: string, name: Bi) {
+  permFirst(st, a, "companies");
   need(canRenamePersonAt(st, a, org, personId), "not_yours", catalogued("refuse.notYours.23"));
   const en = name.en.trim(), ar = name.ar.trim() || en;
   need(en, "no_name", catalogued("refuse.noName.3"));
@@ -6904,6 +6914,7 @@ export type NewOrg = { kind: "carrier" | "bank"; name: { en: string; ar: string 
  * colleagues.
  */
 export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
+  permFirst(st, a, "companies");
   need(canAddOrg(st, a), "not_sila", catalogued("refuse.notSila.2"));
   if (d.kind === "agency") {
     // (agencies are set aside in the MVP: no desk opens for one: docs/build/MVP-PLAN.md §1)
@@ -8376,6 +8387,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
  */
 export function publishBan(st: State, a: Actor, c: { body: string; ref: string; issued: string; url?: string; change?: string; product: Bi; hazard: Bi; hs: string[]; countries: string[]; action?: Measure["action"];
   issuer?: string; instrument?: string; regions?: Bi[]; except?: Bi; exceptOn?: string[]; conditions?: Bi }) {
+  permFirst(st, a, "approve");
   need(canReviewRegulation(st, a), "not_sila", catalogued("refuse.notSila.3"));
   need(isGov(st, c.body) && !!st.orgs[c.body], "no_body", catalogued("refuse.noBody"));
   need(c.ref.trim(), "no_reference", catalogued("refuse.noReference"));
@@ -8460,6 +8472,7 @@ export function liftReaches(st: State, _a: Actor | null, ids: string[] | undefin
  * undoes Sila's own entry, never the body's decision.
  */
 export function withdrawMeasure(st: State, a: Actor, c: { body: string; ref: string; why: string; changes?: string[] }) {
+  permFirst(st, a, "approve");
   need(canReviewRegulation(st, a), "not_sila", catalogued("refuse.notSila.3"));
   const ref = c.ref.trim(), why = c.why.trim();
   need(why, "no_reason", catalogued("refuse.noReason.11"));
@@ -8505,6 +8518,7 @@ const measureKind = (ms: Pick<Measure, "action">[]): "ban" | "measure" => (ms.so
  * and broker told.
  */
 export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[]; ref: string; issued: string; url?: string; change?: string; hs?: string[]; countries?: string[]; regions?: Bi[] }) {
+  permFirst(st, a, "approve");
   need(canReviewRegulation(st, a), "not_sila", catalogued("refuse.notSila.3"));
   const ref = c.ref.trim();
   need(ref, "no_reference", catalogued("refuse.noReference.2"));
@@ -9151,6 +9165,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
  */
 export function checkByHand(st: State, a: Actor, id: string, key: string) {
   const v = st.verifications.find((x) => x.id === id);
+  permFirst(st, a, "companies");
   need(canCheckByHand(st, a, v), "not_sila", catalogued("refuse.notSila.4"));
   const c = handChecks(st, v!).find((x) => x.key === key);
   need(c, "no_check", catalogued("refuse.noCheck"));
@@ -9190,6 +9205,7 @@ export function suspendOrg(st: State, a: Actor, id: string, reason: string | nul
  * them told. Its record stays for the audit, and its address can register or be invited again as a new company.
  */
 export function removeOrg(st: State, a: Actor, id: string, reason: string) {
+  permFirst(st, a, "remove");
   need(canRemoveOrg(st, a, id), "not_removable", catalogued("refuse.notRemovable.2"));
   const why = reason.trim();
   need(why, "no_reason", catalogued("refuse.noReason.19"));
@@ -9353,6 +9369,7 @@ export function regulationChanged(st: State, a: Actor, c: RegFound) {
  * doesn't know, or of a decision already on Sila or already waiting, make none, and are said back.
  */
 export function loadResearch(st: State, a: Actor, c: { records: ResearchRecord[] }) {
+  permFirst(st, a, "approve");
   need(canReviewRegulation(st, a), "not_sila", catalogued("refuse.notSila.5"));
   need(c.records.length, "no_records", catalogued("refuse.noRecords"));
   const { decisions, skipped } = decisionsOf(st, c.records);
@@ -9373,6 +9390,7 @@ export function loadResearch(st: State, a: Actor, c: { records: ResearchRecord[]
  * Sila did about its rules, and why.
  */
 export function decideRegChange(st: State, a: Actor, id: string, outcome: "no_change" | "rules_changed", note: string, rules: string[] = []) {
+  permFirst(st, a, "approve");
   need(canReviewRegulation(st, a), "not_sila", catalogued("refuse.notSila.6"));
   const c = st.regChanges?.find((x) => x.id === id);
   const why = note.trim();
