@@ -1,5 +1,5 @@
 {
- "note": "Texts in the rules core that still name a port, airport, flight or sailing themselves, sentences it still composes by hand rather than from the message catalogue, words written in its sentence code, and catalogue messages moved in as code wrote them (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts with typed values.",
+ "note": "Texts in the rules core that still name a port, airport, flight or sailing themselves, sentences it still composes by hand rather than from the message catalogue, words written in its sentence code, Arabic written in the server's code (its e-mails, PDFs and health page), and catalogue messages moved in as code wrote them (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts with typed values.",
  "placed": {
   "total": 135,
   "files": {
@@ -47,6 +47,32 @@
  "arabic": {
   "total": 0,
   "files": {}
+ },
+ "server": {
+  "total": 238,
+  "files": {
+   "server/src/mail/templates.ts": 59,
+   "server/src/ops/status.ts": 27,
+   "server/src/pdf/filing.ts": 26,
+   "server/src/diligence/diligence.ts": 25,
+   "server/src/pdf/bank-set.ts": 23,
+   "server/src/pdf/brief.ts": 22,
+   "server/src/regulation/sources.ts": 14,
+   "server/src/pdf/record.ts": 13,
+   "server/src/pdf/kit.ts": 6,
+   "server/src/core/projection.ts": 3,
+   "server/src/http/caller.ts": 3,
+   "server/src/ops/refusals.ts": 3,
+   "server/src/routes/auth.ts": 3,
+   "server/src/mail/outbox.ts": 2,
+   "server/src/routes/api.ts": 2,
+   "server/src/routes/oidc.ts": 2,
+   "server/src/auth/sandbox.ts": 1,
+   "server/src/auth/staff.ts": 1,
+   "server/src/core/execute.ts": 1,
+   "server/src/core/hooks.ts": 1,
+   "server/src/reference/country-risk.ts": 1
+  }
  },
  "moved": 0
 }

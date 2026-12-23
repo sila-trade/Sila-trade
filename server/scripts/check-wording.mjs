@@ -286,6 +286,21 @@ const totalArabic = Object.values(nowArabic).reduce((a, b) => a + b, 0);
 const wasArabic = was.arabic ?? { total: totalArabic, files: nowArabic };
 const overArabic = Object.entries(nowArabic).filter(([f, n]) => n > (wasArabic.files[f] ?? 0));
 for (const [f, n] of overArabic) console.error(`${f}: ${n} Arabic words written in the code, ${wasArabic.files[f] ?? 0} allowed: say them from the catalogue (catalogued, msg) with typed values`);
+// and the server's own words: the e-mails' frame and every account e-mail (mail/), the PDFs (pdf/), the health page
+// (ops/status.ts) and the rest of server/src write theirs by hand, outside the catalogue (audit r2 FF-107: 67 Arabic
+// lines in templates.ts, the brief PDF's "ملف واحد، رصد منها 0" against the screen's own message). Each file's lines
+// holding Arabic written in its code, every text written by hand in both languages among them, are held to a count that
+// may only fall as they move into the catalogue; a new file writes none. The patterns the reader and the screening read
+// a document's or a list's text with are read, not shown, and left out. (SERVER=1 lists them, each by its line.)
+const SERVER = "server/src";
+const SERVER_READ = /^server\/src\/(?:reader|screening)\//;
+const nowServer = Object.fromEntries(files(path.join(root, SERVER)).map((f) => path.relative(root, f)).filter((f) => !SERVER_READ.test(f))
+  .map((f) => [f, new Set(arabicIn(path.join(root, f))).size]).filter(([, n]) => n));
+if (process.env.SERVER) for (const f of Object.keys(nowServer)) for (const l of new Set(arabicIn(path.join(root, f)))) console.log(`${f}:${l}`);
+const totalServer = Object.values(nowServer).reduce((a, b) => a + b, 0);
+const wasServer = was.server ?? { total: totalServer, files: nowServer };
+const overServer = Object.entries(nowServer).filter(([f, n]) => n > (wasServer.files[f] ?? 0));
+for (const [f, n] of overServer) console.error(`${f}: ${n} lines of Arabic written in the server's code, ${wasServer.files[f] ?? 0} allowed: say them as messages of ${CORE}/msg-catalogue.ts, which the server reads too`);
 // the catalogue: messages moved into it as code wrote them, their values still words made in code (`moved: true`), each
 // rewritten with typed values as its class is migrated
 const totalMoved = (fs.readFileSync(path.join(root, CORE, "msg-catalogue.ts"), "utf8").match(/\bmoved: true\b/g) ?? []).length;
@@ -338,11 +353,11 @@ const arabicOwn = scanned.map(([f, t]) => [f, t.filter(([, x]) => ARABIC.test(x)
 for (const [f, t] of arabicOwn) console.error(`${f}: ${t.length} Arabic texts of its own (${t[0].slice(0, 60)}…): draw the Arabic from the word table or catalogue the English comes from`);
 const jsxOwn = scanned.map(([f, t]) => [f, t.filter(([k, x]) => k === "jsx" && ownJsx(x)).map(([, x]) => x.trim())]).filter(([, t]) => t.length);
 for (const [f, t] of jsxOwn) console.error(`${f}: ${t.length} words written into the page itself (${t[0].slice(0, 60)}…): say it from the word table or catalogue (say(…))`);
-if (arabicOwn.length || jsxOwn.length || own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || overNotices.length || overLiteral.length || overArabic.length || totalMoved > wasMoved) process.exit(1);
+if (arabicOwn.length || jsxOwn.length || own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || overNotices.length || overLiteral.length || overArabic.length || overServer.length || totalMoved > wasMoved) process.exit(1);
 if (process.argv.includes("--update")) {
   const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
   fs.writeFileSync(BASELINE, `${JSON.stringify({
-    note: "Texts in the rules core that still name a port, airport, flight or sailing themselves, sentences it still composes by hand rather than from the message catalogue, words written in its sentence code, and catalogue messages moved in as code wrote them (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts with typed values.",
+    note: "Texts in the rules core that still name a port, airport, flight or sailing themselves, sentences it still composes by hand rather than from the message catalogue, words written in its sentence code, Arabic written in the server's code (its e-mails, PDFs and health page), and catalogue messages moved in as code wrote them (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts with typed values.",
     placed: { total: totalPlaced, files: sort(nowPlaced) },
     composed: { total: totalComposed, files: sort(nowComposed) },
     counts: { total: totalCounts, files: sort(nowCounts) },
@@ -350,10 +365,11 @@ if (process.argv.includes("--update")) {
     notices: { total: totalNotices, files: sort(nowNotices) },
     literal: { total: totalLiteral, files: sort(nowLiteral) },
     arabic: { total: totalArabic, files: sort(nowArabic) },
+    server: { total: totalServer, files: sort(nowServer) },
     moved: totalMoved,
   }, null, 1)}\n`);
-  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand, ${totalHistory} history lines with words of their own, ${totalNotices} notices sent outside the tables, ${totalLiteral} words written in sentence code, ${totalArabic} Arabic words written in the code, ${totalMoved} messages moved as written`);
+  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand, ${totalHistory} history lines with words of their own, ${totalNotices} notices sent outside the tables, ${totalLiteral} words written in sentence code, ${totalArabic} Arabic words written in the code, ${totalServer} lines of Arabic in the server's code, ${totalMoved} messages moved as written`);
   process.exit(0);
 }
 const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced, fewer = (wasComposed.total ?? totalComposed) - totalComposed, counted = (wasCounts.total ?? totalCounts) - totalCounts, typed = wasMoved - totalMoved, historyFell = (wasHistory.total ?? totalHistory) - totalHistory, noticesFell = (wasNotices.total ?? totalNotices) - totalNotices;
-console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}; ${totalHistory} history lines with words of their own${historyFell > 0 ? ` (${historyFell} fewer than recorded)` : ""}; ${totalNotices} notices sent outside the tables${noticesFell > 0 ? ` (${noticesFell} fewer than recorded)` : ""}; ${totalLiteral} words written in sentence code${wasLiteral.total > totalLiteral ? ` (${wasLiteral.total - totalLiteral} fewer than recorded)` : ""}; ${totalArabic} Arabic words written in the code${wasArabic.total > totalArabic ? ` (${wasArabic.total - totalArabic} fewer than recorded)` : ""}; ${totalMoved} messages moved as written${typed > 0 ? ` (${typed} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 || historyFell > 0 || noticesFell > 0 || typed > 0 || wasLiteral.total > totalLiteral || wasArabic.total > totalArabic ? ": run with --update to hold the gain" : ""}`);
+console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}; ${totalHistory} history lines with words of their own${historyFell > 0 ? ` (${historyFell} fewer than recorded)` : ""}; ${totalNotices} notices sent outside the tables${noticesFell > 0 ? ` (${noticesFell} fewer than recorded)` : ""}; ${totalLiteral} words written in sentence code${wasLiteral.total > totalLiteral ? ` (${wasLiteral.total - totalLiteral} fewer than recorded)` : ""}; ${totalArabic} Arabic words written in the code${wasArabic.total > totalArabic ? ` (${wasArabic.total - totalArabic} fewer than recorded)` : ""}; ${totalServer} lines of Arabic in the server's code${wasServer.total > totalServer ? ` (${wasServer.total - totalServer} fewer than recorded)` : ""}; ${totalMoved} messages moved as written${typed > 0 ? ` (${typed} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 || historyFell > 0 || noticesFell > 0 || typed > 0 || wasLiteral.total > totalLiteral || wasArabic.total > totalArabic || wasServer.total > totalServer ? ": run with --update to hold the gain" : ""}`);
