@@ -5,7 +5,7 @@ import { Lightbulb, X } from "lucide-react";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, Btn, iconTap, tap } from "../ui";
+import { btn, cx, field, Btn, iconTap, tap, onePress } from "../ui";
 import { L_SUGGESTIONS_UI } from "@/lib/sila/library-ui";
 import { useSay } from "@/components/sila/bits";
 import { TEXT_MAX } from "@/lib/sila/types";
@@ -58,7 +58,7 @@ export function Suggestions() {
         </div>
       )}
       {/* a quiet link beside the bell: never louder than the page's one act (the owner's Phase D; audit FC-23) */}
-      <button onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} aria-label={say(L_SUGGESTIONS_UI.suggestions)}
+      <button onClick={onePress(() => (open ? close() : setOpen(true)))} aria-expanded={open} aria-label={say(L_SUGGESTIONS_UI.suggestions)}
         className={cx("flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-muted transition hover:bg-surface-2 hover:text-fg", iconTap)}>
         <Lightbulb className="size-4" strokeWidth={1.75} />
         <span className="hidden sm:inline">{say(L_SUGGESTIONS_UI.suggestions)}</span>

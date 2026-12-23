@@ -13,7 +13,7 @@ import { fileHref as hrefOf, GENERAL } from "@/lib/sila/actions";
 import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, Card, cx, Empty, Modal, Btn, iconTap, reach, Scroll } from "../ui";
+import { btn, Card, cx, Empty, Modal, Btn, iconTap, reach, Scroll, onePress } from "../ui";
 import { useNow, useSay } from "./bits";
 import { messageToWords, noMessagesWords, peopleAtWords } from "@/lib/sila/talk-words";
 
@@ -106,7 +106,7 @@ function LinkMenu({ files, file, setFile, types, setType, oneFile }: {
   const item = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-[13px] text-fg hover:bg-surface-2 pointer-coarse:min-h-11";
   return (
     <div ref={ref}>
-      <button type="button" onClick={() => setOpen(!open)} className={cx(iconTap, "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition", open ? "bg-ice-100 text-fg" : "text-muted hover:bg-surface-2 hover:text-fg")}>
+      <button type="button" onClick={onePress(() => setOpen(!open))} className={cx(iconTap, "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition", open ? "bg-ice-100 text-fg" : "text-muted hover:bg-surface-2 hover:text-fg")}>
         <Link2 className="size-4" />{oneFile ? say(MESSAGES_UI.linkADocument) : say(MESSAGES_UI.linkAFile)}
       </button>
       {open && (

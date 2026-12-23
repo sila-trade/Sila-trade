@@ -15,7 +15,7 @@ import { asksBillAmendment, canSendEblAway, canWithdrawBlAmendment, takesDeliver
 import type { Doc,   State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { btn, Btn, cx, field, Layer, useFocusTrap, Pair, Scroll } from "../ui";
+import { Backdrop, btn, Btn, cx, field, Layer, useFocusTrap, Pair, Scroll } from "../ui";
 import { useSay } from "./bits";
 import { SendDoc } from "./send-doc";
 import { docDetailsWords, issuedByOf, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
@@ -378,7 +378,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
   return (
     <Layer>
     <div className="fixed inset-0 z-50 flex">
-      <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[3px]" onClick={onClose} />
+      <Backdrop className="absolute inset-0 bg-navy-900/40 backdrop-blur-[3px]" onClose={onClose} />
       {/* on a phone the document and where it came from scroll as one page; side by side from lg */}
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={L(docOn(s, doc.type))} className="rise relative ms-auto outline-none flex h-full w-full max-w-[1180px] flex-col overflow-y-auto overscroll-contain bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)] lg:flex-row lg:overflow-hidden">
         {/* a phone keeps the name and the close above the document while it scrolls */}

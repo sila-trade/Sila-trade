@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
-import { btn, Card, CardHeader, cx, field, More, tap } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, More, tap, onePress } from "@/components/ui";
 import { fmtDate, fmtWhen } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
@@ -166,7 +166,7 @@ export function System() {
                           <div className="text-[13.5px] font-semibold">{say(L_PLATFORM_UI.regulationWatcher)}</div>
                           <div className="text-[12px] text-muted">{say(sourcesOnTimeWords(fine.length))}</div>
                         </div>
-                        <button onClick={() => setSources(!sources)} className={cx(tap, "shrink-0 text-[12.5px] font-medium text-accent-text hover:underline")}>{sources ? say(L_PLATFORM_UI.hideThem) : say(L_PLATFORM_UI.showThem)}</button>
+                        <button onClick={onePress(() => setSources(!sources))} className={cx(tap, "shrink-0 text-[12.5px] font-medium text-accent-text hover:underline")}>{sources ? say(L_PLATFORM_UI.hideThem) : say(L_PLATFORM_UI.showThem)}</button>
                       </div>
                       {sources && <ul className="divide-y divide-line border-t border-line bg-surface-2/40">{fine.map((c) => row(c))}</ul>}
                     </li>

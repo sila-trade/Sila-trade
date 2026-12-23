@@ -53,7 +53,7 @@ export function More({ show, hide, children, className }: { show: React.ReactNod
   return (
     <>
       {open && children}
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cx(tap, "gap-1 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
+      <button type="button" onClick={onePress(() => setOpen(!open))} aria-expanded={open} className={cx(tap, "gap-1 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
         {open ? hide : show}<ChevronDown className={cx("size-3.5 transition", open && "rotate-180")} />
       </button>
     </>
@@ -358,6 +358,27 @@ export function useFocusTrap(ref: React.RefObject<HTMLElement | null>, active: b
 }
 
 /**
+ * The shade behind an overlay, which closes it on a single press that begins and ends on the shade. The second press of
+ * a double press on the button that opened it lands on the shade just drawn under the pointer (its click counted 2), and
+ * closed the overlay at once (audit r2 FC-110: the signing panel opened and closed, nothing sent); a press that began
+ * inside the panel and ended on the shade (a selection dragged out) closes nothing either. Every overlay's shade is this
+ * one (server/test/overlays.test.ts).
+ */
+/**
+ * A press handler for a button that toggles something open and shut (a menu, a popover, a section): the second click of a
+ * double press is no second press, so a double press leaves it open, as one press does (audit r2 FC-110; SIM-S2-004, a
+ * double press is one act). A keyboard's press counts no clicks and always acts.
+ */
+export const onePress = <E extends { detail: number }>(f: (e: E) => void) => (e: E) => { if (e.detail <= 1) f(e); };
+
+export function Backdrop({ onClose, className }: { onClose?: () => void; className?: string }) {
+  const began = useRef(false);
+  return <div aria-hidden className={className}
+    onPointerDown={(e) => { began.current = e.target === e.currentTarget; }}
+    onClick={(e) => { const mine = began.current && e.target === e.currentTarget && e.detail <= 1; began.current = false; if (mine) onClose?.(); }} />;
+}
+
+/**
  * An overlay drawn on the screen, not inside the page: a fixed element inside a frosted card (backdrop-filter) or
  * an animated one (transform) is placed and clipped by that card, which on a phone left a panel inside a card.
  */
@@ -380,7 +401,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   return (
     <Layer>
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
-      <div className="absolute inset-0 bg-navy-950/55 backdrop-blur-sm" onClick={onClose} />
+      <Backdrop className="absolute inset-0 bg-navy-950/55 backdrop-blur-sm" onClose={onClose} />
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-surface-solid text-fg shadow-2xl outline-none sm:rounded-xl", wide === "page" ? "sm:max-w-4xl lg:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 id={id} className="text-[15px] font-semibold">{title}</h2>

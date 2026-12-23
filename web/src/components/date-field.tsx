@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { cx, field as fieldClass, iconTap } from "@/components/ui";
+import { cx, field as fieldClass, iconTap, onePress } from "@/components/ui";
 import { dayFromTyped, dayHeld, dayWritten } from "@/lib/sila/day-typed";
 import { HOME } from "@/lib/sila/home";
 import { UI } from "@/lib/sila/ui-words";
@@ -117,7 +117,7 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
           placeholder={UI.dayExample[L]} aria-invalid={problem ? true : undefined} aria-describedby={problem ? errId : undefined}
           onChange={(e) => typed(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }}
           className={cx(className ?? fieldClass, "pe-10", problem && "border-bad")} />
-        <button ref={toggle} type="button" disabled={disabled} onClick={() => (open ? setOpen(false) : openIt())} aria-label={UI.pickADay[L]} aria-expanded={open}
+        <button ref={toggle} type="button" disabled={disabled} onClick={onePress(() => (open ? setOpen(false) : openIt()))} aria-label={UI.pickADay[L]} aria-expanded={open}
           className="absolute inset-y-0 end-0 grid w-9 place-items-center text-muted hover:text-fg disabled:opacity-50"><CalendarDays className="size-4" /></button>
       </div>
       {problem && <p id={errId} className="mt-1 text-[12px] text-bad">{problem}</p>}

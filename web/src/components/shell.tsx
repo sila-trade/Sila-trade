@@ -40,7 +40,7 @@ import { FinishRegistering } from "./sila/finish-registering";
 import { atCustoms, papersMissing, registersPapers, reviewQueue, staffCan } from "@/lib/sila/policy";
 import { verifyingBanner } from "@/lib/sila/papers-page";
 import { seatWords } from "@/lib/sila/org-words";
-import { cx, iconTap, reach, tap, useFocusTrap } from "./ui";
+import { Backdrop, cx, iconTap, onePress, reach, tap, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
 import { papersTurnedWords } from "@/lib/sila/org-words";
 import { SHELL_UI, unreadWords, viewingAsWords } from "@/lib/sila/shell-ui";
@@ -190,7 +190,7 @@ function Notifications({ me }: { me: Me }) {
           <button onClick={() => setFresh(null)} className={cx(reach, "shrink-0 rounded p-0.5 text-faint hover:text-fg")} aria-label={UI.close[lang]}><X className="size-4" /></button>
         </div>, document.body,
       )}
-      <button onClick={() => { setOpen(!open); if (!open && unread) { const shown = list.slice(0, 30).map((n) => n.id); setTimeout(() => markRead(me.ws, me.org.id, me.person.id, shown), 1500); } }} className={cx(iconTap, "relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg")} aria-label={SHELL_UI.notifications[lang]}>
+      <button onClick={onePress(() => { setOpen(!open); if (!open && unread) { const shown = list.slice(0, 30).map((n) => n.id); setTimeout(() => markRead(me.ws, me.org.id, me.person.id, shown), 1500); } })} className={cx(iconTap, "relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg")} aria-label={SHELL_UI.notifications[lang]}>
         <Bell className="size-[18px]" />
         {unread > 0 && <span className="absolute end-1 top-1 grid min-w-4 place-items-center rounded-full bg-sea-500 px-1 text-[10px] font-semibold text-white">{unread}</span>}
       </button>
@@ -276,7 +276,7 @@ function Account({ me }: { me: Me }) {
   const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2 pointer-coarse:min-h-11";
   return (
     <div className="relative min-w-0" ref={ref}>
-      <button onClick={() => setOpen(!open)} className={cx(iconTap, "flex min-w-0 max-w-full items-center gap-2.5 rounded-lg py-1 ps-1 pe-1 hover:bg-surface-2 sm:pe-2")} aria-label={say(SHELL_UI.account)} aria-expanded={open}>
+      <button onClick={onePress(() => setOpen(!open))} className={cx(iconTap, "flex min-w-0 max-w-full items-center gap-2.5 rounded-lg py-1 ps-1 pe-1 hover:bg-surface-2 sm:pe-2")} aria-label={say(SHELL_UI.account)} aria-expanded={open}>
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{initials}</span>
         {/* (from lg, where the header has the room: at a tablet's 768 px the name and role pushed the row 45 px past the
             screen, audit r2 FF-112) */}
@@ -413,7 +413,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           <div className="truncate text-[12px] text-muted">{L(sub)}</div>
         </div>
       </aside>
-      {open && <div className="fixed inset-0 z-30 bg-navy-950/40 lg:hidden" onClick={() => setOpen(false)} />}
+      {open && <Backdrop className="fixed inset-0 z-30 bg-navy-950/40 lg:hidden" onClose={() => setOpen(false)} />}
 
       <div className="lg:ps-[248px] print:ps-0">
         <header className="sticky top-0 z-20 print:hidden border-b border-line bg-white/70 backdrop-blur-xl">

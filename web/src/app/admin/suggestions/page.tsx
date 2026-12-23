@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
-import { btn, Card, CardHeader, cx, Empty, PageHeader } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, PageHeader, onePress } from "@/components/ui";
 import { api } from "@/lib/live/api";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
@@ -57,7 +57,7 @@ export default function Page() {
         )}
         {done.length > 0 && (
           <section className="border-t border-line">
-            <button onClick={() => setShowDone(!showDone)} className="flex w-full items-center justify-between gap-3 bg-surface-2 px-5 py-2 text-start">
+            <button onClick={onePress(() => setShowDone(!showDone))} className="flex w-full items-center justify-between gap-3 bg-surface-2 px-5 py-2 text-start">
               <span className="text-[12.5px] font-semibold text-fg">{say(AD_SUGGESTIONS_UI.handled)} <span className="font-normal text-faint">{done.length}</span></span>
               <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{showDone ? say(AD_SUGGESTIONS_UI.hide) : say(AD_SUGGESTIONS_UI.show)}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} /></span>
             </button>

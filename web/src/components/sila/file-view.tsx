@@ -32,7 +32,7 @@ import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, ty
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar, tap, Btn, Pair } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar, tap, Btn, Pair, onePress } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
@@ -629,7 +629,7 @@ function LineCode({ desc, code, onChange }: { desc: string; code: string; onChan
     <div className="rounded-xl border border-line bg-white px-4 py-2.5 text-[13px]">
       <div className="flex items-start gap-3">
         <span className="min-w-0 flex-1"><span className="font-medium">{desc}</span> <span className="ltr font-mono text-[12.5px] text-muted">{dotted(code)}</span></span>
-        <button type="button" onClick={() => setOpen(!open)} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{open ? say(FILE_UI.done) : say(FILE_UI.change)}</button>
+        <button type="button" onClick={onePress(() => setOpen(!open))} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{open ? say(FILE_UI.done) : say(FILE_UI.change)}</button>
       </div>
       {open && <div className="mt-2"><GoodsPicker codes={[code]} onChange={(codes) => { const next = codes.find((x) => x !== code); if (next) { onChange(next); setOpen(false); } }} label={say(FILE_UI.itsLineInKuwaitS)} /></div>}
     </div>

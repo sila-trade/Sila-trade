@@ -9,7 +9,7 @@ import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
 import { autoSendWords, dealMeansWords, openingWords, wizardWords, orderGoesWords, otherSuppliersWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
-import { btn, Card, CardHeader, cx, field, label, PageHeader, Select, tap, Btn, PageEmpty } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, PageHeader, Select, tap, Btn, PageEmpty, onePress } from "../ui";
 import { type Bi, lowerFirst, listBi } from "@/lib/i18n";
 import { billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, originGroup, RULES } from "@/lib/sila/catalog";
 import { customsSide, packingKept } from "@/lib/sila/engine";
@@ -665,7 +665,7 @@ function Wizard({ client }: { client: string }) {
         <div className="xl:sticky xl:top-24 xl:self-start">
           <Card>
             <CardHeader title={say(WIZARD_UI.whatThisShipmentWillNeed)} count={checklist.length}
-              action={<button onClick={() => setNeeds(!needs)} aria-expanded={needs} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px] xl:hidden")}>{needs ? say(WIZARD_UI.hide) : say(WIZARD_UI.show)}<ChevronDown className={cx("size-4 transition", needs && "rotate-180")} /></button>} />
+              action={<button onClick={onePress(() => setNeeds(!needs))} aria-expanded={needs} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px] xl:hidden")}>{needs ? say(WIZARD_UI.hide) : say(WIZARD_UI.show)}<ChevronDown className={cx("size-4 transition", needs && "rotate-180")} /></button>} />
             <div className={cx(!needs && "max-xl:hidden")}>
             {/* grouped by why each document is needed, so each answer shows what it changes */}
             {sections.map((sec) => {

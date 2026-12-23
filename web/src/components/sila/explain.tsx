@@ -50,7 +50,7 @@ export function Explain({ title, body, className }: { title: Bi; body: Bi[]; cla
   }, [open]);
   return (
     <>
-      <button ref={btnRef} type="button" onClick={(e) => { e.stopPropagation(); e.preventDefault(); setOpen(!open); }} aria-expanded={open} aria-controls={id}
+      <button ref={btnRef} type="button" onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (e.detail <= 1) setOpen(!open); }} aria-expanded={open} aria-controls={id}
         aria-label={whatIsWords(title)[lang]}
         className={cx("relative inline-flex size-6 shrink-0 items-center justify-center rounded-full align-middle text-faint transition hover:text-fg focus-visible:text-fg",
           // (24 px; on a touch screen its reach 44 px around the icon, the row's height unchanged: audit SCR-014)

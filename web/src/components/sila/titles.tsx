@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, Empty } from "../ui";
+import { btn, Card, CardHeader, cx, Empty, onePress } from "../ui";
 import { BlockHeader } from "./page-block";
 import type { PageBlock } from "@/lib/sila/page";
 import { useNow, useSay, useTx } from "./bits";
@@ -149,7 +149,7 @@ export function TitlesDesk({ me }: { me: Me }) {
       </Card>}
       {rest.length > 0 && (
         <Card>
-          <button onClick={() => setPast(!past)} className="flex w-full items-center justify-between px-5 py-4 text-start">
+          <button onClick={onePress(() => setPast(!past))} className="flex w-full items-center justify-between px-5 py-4 text-start">
             <span className="text-[15px] font-semibold">{me.org.kind === "carrier" ? say(T_TITLES_UI.issuedAndPassedOn) : say(T_TITLES_UI.passedOn)} <span className="text-muted">{rest.length}</span></span>
             {past ? <ChevronUp className="size-4 text-muted" /> : <ChevronDown className="size-4 text-muted" />}
           </button>

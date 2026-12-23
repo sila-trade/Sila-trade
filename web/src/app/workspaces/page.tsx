@@ -9,7 +9,7 @@ import type { Ws } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { btn, cx, field, label, Select, tap, Btn } from "@/components/ui";
+import { btn, cx, field, label, Select, tap, Btn, onePress } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
 import { LIVE } from "@/lib/mode";
@@ -257,7 +257,7 @@ function Seats() {
                 <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><Folder className="size-5" strokeWidth={1.75} /></span>
                 <h2 className="mt-4 text-[16px] font-semibold">{L(page.regulators.title)}<span className="ms-2 font-normal tabular-nums text-faint">{page.regulators.count}</span></h2>
                 <p className="mb-5 mt-1 text-[13px] text-muted">{L(page.regulators.line)}</p>
-                <button aria-expanded={folder} onClick={() => setFolder(!folder)} className={cx(btn.secondary, "mt-auto w-full justify-between", folder && "sm:w-auto sm:gap-8 sm:self-start")}>
+                <button aria-expanded={folder} onClick={onePress(() => setFolder(!folder))} className={cx(btn.secondary, "mt-auto w-full justify-between", folder && "sm:w-auto sm:gap-8 sm:self-start")}>
                   {folder ? (UI.close[lang]) : UI.open[lang]}<ChevronDown className={cx("size-4 text-faint transition-transform", folder && "rotate-180")} />
                 </button>
                 {folder && <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{page.regulators.cards.map(card)}</div>}

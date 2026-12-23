@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, Select, tap, Btn } from "../ui";
+import { btn, cx, field, Select, tap, Btn, onePress } from "../ui";
 import { useSay } from "./bits";
 import { handable, handedBy, heldBy } from "@/lib/sila/engine";
 import { handTargets, takesBack } from "@/lib/sila/policy";
@@ -49,7 +49,7 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
     <div id="hand-over" className={cx("rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]", className)}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {line && <span className="text-muted">{say(line)}</span>}
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className={cx(tap, "font-medium text-accent-text")}>{say(HAND_OVER_UI.letItSendThem)}</button>
+        <button onClick={onePress(() => setOpen(!open))} aria-expanded={open} className={cx(tap, "font-medium text-accent-text")}>{say(HAND_OVER_UI.letItSendThem)}</button>
       </div>
       {open && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">

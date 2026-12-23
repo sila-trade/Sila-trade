@@ -11,7 +11,7 @@ import { askDocuments, askQuestion } from "@/lib/sila/store";
 import {    type ValueFinding } from "@/lib/sila/signals";
 import type { Doc, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, More, Select, tap, Pair } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, More, Select, tap, Pair, onePress } from "../ui";
 import { AnswerBy, byOf, rel, useNow, useSay, useTx } from "./bits";
 import {    declaredGapWords } from "@/lib/sila/customs-words";
 import { TariffNote } from "./tariff-codes";
@@ -233,7 +233,7 @@ function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][numb
         ))}
       </div>
       <div className="border-t border-line px-5 py-3">
-        <button onClick={() => setShowInv(!showInv)} aria-expanded={showInv} className={cx(tap, "inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text")}>
+        <button onClick={onePress(() => setShowInv(!showInv))} aria-expanded={showInv} className={cx(tap, "inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text")}>
           <FileText className="size-3.5" />{showInv ? say(CUSTOMS_UI.hideTheInvoice) : say(CUSTOMS_UI.openTheInvoiceAsSigned)}
         </button>
         {showInv && <DocInline id={inv.id} st={st} onClose={() => setShowInv(false)} />}

@@ -20,7 +20,7 @@ import { SurrenderSign } from "./surrender";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, cx, field, label, Modal, Select, Btn } from "../ui";
+import { Badge, btn, Card, cx, field, label, Modal, Select, Btn, onePress } from "../ui";
 import { correctable, ItemBadge, OrgLine, Progress, questionTag, rel, onlyArrivalDate, submitOpen, submitRefusal, useNow, useSay } from "./bits";
 import { AgencyNote } from "./agency";
 import { agenciesOn } from "@/lib/sila/env";
@@ -184,7 +184,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
       {done.length > 0 && (
         <section>
           {open.length > 0
-            ? <button onClick={() => setShowDone(!showDone)} className="flex w-full items-center justify-between gap-3 border-b border-line bg-surface-2 px-5 py-2 text-start">
+            ? <button onClick={onePress(() => setShowDone(!showDone))} className="flex w-full items-center justify-between gap-3 border-b border-line bg-surface-2 px-5 py-2 text-start">
                 <span className="text-[12.5px] font-semibold text-fg">{say(CHECKLIST_UI.done)} <span className="font-normal text-faint">{done.length}</span></span>
                 <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{showDone ? say(CHECKLIST_UI.hide) : say(CHECKLIST_UI.show)}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} /></span>
               </button>
@@ -225,7 +225,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
     <div className="border-t border-line px-5 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => addInvoice(me.actor, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{say(CHECKLIST_UI.addAnInvoice)}</button>
-        {others && <button onClick={() => setOther(!other)} aria-expanded={other} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{say(CHECKLIST_UI.anotherSupplierSInvoice)}</button>}
+        {others && <button onClick={onePress(() => setOther(!other))} aria-expanded={other} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{say(CHECKLIST_UI.anotherSupplierSInvoice)}</button>}
         {unsent.map((n) => <button key={n} onClick={() => dropInvoice(me.actor, s.id, n)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(dropInvoiceWords(n))}</button>)}
       </div>
       {other && (

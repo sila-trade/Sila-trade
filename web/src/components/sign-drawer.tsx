@@ -11,7 +11,7 @@ import { signKindWords } from "@/lib/sila/acts-words";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
-import { Btn, btn, cx, field, iconTap, Layer, Select, useFocusTrap, Pair } from "./ui";
+import { Backdrop, Btn, btn, cx, field, iconTap, Layer, Select, useFocusTrap, Pair } from "./ui";
 import { needOf } from "@/lib/sila/ui-words";
 import { codeConfirmedWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
 import { SIGN_UI } from "@/lib/sila/doc-ui";
@@ -180,7 +180,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className={cx("absolute inset-0 bg-navy-900/35 backdrop-blur-[3px]", leaving && "clear")} onClick={phase === "idle" ? onClose : undefined} />
+      <Backdrop className={cx("absolute inset-0 bg-navy-900/35 backdrop-blur-[3px]", leaving && "clear")} onClose={phase === "idle" ? onClose : undefined} />
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-label={t("signTitle")}
         className={cx(leaving ? "sink" : "rise", "relative outline-none flex h-full w-full max-w-[468px] flex-col border-s border-line bg-surface-solid text-fg shadow-[0_0_80px_-20px_rgb(6_18_42/0.45)]")}>
         {/* header */}
