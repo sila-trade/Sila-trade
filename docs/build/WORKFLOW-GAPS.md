@@ -267,6 +267,12 @@ Express couriers and post; temporary admission and ATA carnets; transit through 
 bonded warehouses and re-export; individuals' personal imports; the importer declaring itself; what follows the
 filing (inspection outcomes, the agencies' releases).
 
+Also later, after clearance for home use (round 2 FG-108): the other declaration types and the GCC statistical
+declaration; release before payment against a guarantee; correcting a registered declaration (GCC Common Customs Law,
+Art. 49); post-clearance audit, refunds and drawback; abandonment; valuation disputes and appeals; the customs brokers'
+register. Sila carries a home-use clearance to the filing and the release mark; customs' own audit and examination stay
+in the customs system.
+
 ## 6. Every choice on a file: who makes it, from where, how it is corrected
 
 The owner's question (27 October): a choice made at opening by the importer alone fails wherever another party makes it
