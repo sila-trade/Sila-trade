@@ -115,7 +115,9 @@ def main():
         l[3] = int(duty) if duty == int(duty) else duty
         k, s = norm(detail.get(code) or r["description"]), norm(l[2])
         if not k or s.startswith(k) or k.startswith(s): continue
-        if SequenceMatcher(None, k, s).ratio() < 0.75:
+        # (customs' words wherever they differ beyond spacing and commas: a slip of a letter in the copy is a slip, "اتش دبي"
+        # for customs' "اتش دي بي"; round 2 FA-119. The ratio alone let a near-copy stand.)
+        if SequenceMatcher(None, k, s).ratio() < 0.75 or re.sub(r"[\s,،]", "", k) != re.sub(r"[\s,،]", "", s):
             l[2] = clean(detail.get(code) or r["description"]); renamed.append(code)
 
     # 4. barred only by an instrument

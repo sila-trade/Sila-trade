@@ -1525,7 +1525,7 @@
     "applied_by": "pafn",
     "status": "in force",
     "lifted_or_amended_by": "",
-    "conditions": "",
+    "conditions": "The ban is on romaine lettuce: other lettuce on this tariff line is not banned by it",
     "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7737287000_pdfFile.pdf",
     "grade": "Text",
     "checked_on": "2026-12-23",
@@ -1546,7 +1546,8 @@
     "hazard": "E. coli O157:H7",
     "hazard_ar": "بكتيريا الإشريكية القولونية E.coli O157:H7",
     "file": "",
-    "notes": "Customs' Circular 216/2018 relays the administrative decision sent with MOCI's letter of December 2018 (its number isn't legible in the scan): a ban on romaine lettuce from the United States, with no end date. Read from the circular's own text on 23 December 2026 (customs' PDF 7737287000_pdfFile.pdf, OCR, its Art. 1 checked against the page). No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts it. Code: romaine (cos) lettuce isn't cabbage (head) lettuce, so it is the tariff's other lettuce, 0705.19 (round 2 C617)."
+    "notes": "Customs' Circular 216/2018 relays the administrative decision sent with MOCI's letter of December 2018 (its number isn't legible in the scan): a ban on romaine lettuce from the United States, with no end date. Read from the circular's own text on 23 December 2026 (customs' PDF 7737287000_pdfFile.pdf, OCR, its Art. 1 checked against the page). No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts it. Code: romaine (cos) lettuce isn't cabbage (head) lettuce, so it is the tariff's other lettuce, 0705.19 (round 2 C617). Romaine is part of the line 0705.19 (lettuce other than head lettuce): recorded as a condition naming it, never a ban on the whole line (lead's review, 23 December 2026).",
+    "conditions_ar": "الحظر على الخس الروماني: ولا يشمل غيره من الخس في هذا البند"
   },
   {
     "id": "T3-MK",

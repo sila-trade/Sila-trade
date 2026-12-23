@@ -225,6 +225,8 @@ describe("the Kuwait research of 5 December 2026", () => {
     // (other lettuce, 0705.19: romaine isn't head lettuce), shrimp and all crustaceans and their products from North
     // Macedonia, all melons other than watermelons from Australia (round 2 C617, C698, C766)
     expect(change("RC-R-kgac-216-2018-US").proposal).toMatchObject({ issuer: "kgac", ref: "216/2018", issued: "2018-12-30", countries: ["US"], hs: ["070519"], missing: [] });
+    // (romaine is part of 0705.19: a condition naming it, never a ban on the whole line)
+    expect(change("RC-R-kgac-216-2018-US").proposal!.conditions?.en).toMatch(/romaine/);
     expect(change("RC-R-kgac-119-2018-MK").proposal).toMatchObject({ issuer: "kgac", ref: "119/2018", issued: "2018-07-15", countries: ["MK"], missing: [] });
     expect(change("RC-R-kgac-119-2018-MK").proposal!.hs).toEqual(["0306", "160510000001", "160510000002", "160510009999", "160521", "160529", "160530", "160540"]);
     const au = change("RC-R-kgac-63-2018-AU");
