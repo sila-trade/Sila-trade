@@ -129,7 +129,7 @@ export function useFileById(id: string | null | undefined): boolean {
   useEffect(() => {
     if (!id || !current || current.shipments.some((x) => x.id === id) || wanted.has(id)) return;
     want(id);
-    void refetch().catch(() => {}).finally(() => { answered.add(id); answeredVersion++; answeredSubs.forEach((f) => f()); });
+    void refetch().catch(endsLink).finally(() => { answered.add(id); answeredVersion++; answeredSubs.forEach((f) => f()); });
     // (asked again once the state is in: before it, there is nothing to look in, and the page would wait for ever)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, !!current]);
@@ -149,7 +149,7 @@ function watchLink() {
   lookAgain = () => {
     if (document.visibilityState !== "visible" || fetching) return;
     fetching = true;
-    void refetch().catch(() => {}).finally(() => { fetching = false; });
+    void refetch().catch(endsLink).finally(() => { fetching = false; });
   };
   linkPoll = setInterval(lookAgain, 20_000);
   document.addEventListener("visibilitychange", lookAgain);
@@ -180,7 +180,7 @@ function listen() {
   // a dropped connection the browser reconnects by itself; one the server refused (too many open, signed out) stays
   // closed: it is tried again later, more slowly each time, and what changed meanwhile is fetched once it is back
   const mine = events;
-  events.onopen = () => { if (retries) { retries = 0; void refetch().catch(() => {}); } };
+  events.onopen = () => { if (retries) { retries = 0; void refetch().catch(endsLink); } };
   events.onerror = () => {
     if (mine.readyState !== EventSource.CLOSED || events !== mine) return;
     events = null;
@@ -199,10 +199,26 @@ export const AGAIN_MS = [2_000, 5_000, 15_000];
  * A done command's fetch that failed, tried again a few times, more slowly each time; still failing, the screen says
  * it may not be up to date (never left on the old state with no word: audit t2-01, t4-15). Resolves whether it caught up.
  */
+/**
+ * A link that ended while its page was open, most often by the act just taken on it (a request declined, a part done):
+ * the server answers 410 with why, and the page says so as it would on opening it (components/live.tsx useLinkState),
+ * never "your change couldn't be shown" (release run 493: a bank that declined a credit on its link read that).
+ */
+let ended: { code: string; reason?: Bi } | null = null;
+const endedSubs = new Set<() => void>();
+export const linkEnded = () => ended;
+export function subscribeEnded(f: () => void) { endedSubs.add(f); return () => { endedSubs.delete(f); }; }
+const endsLink = (e: unknown) => {
+  if (!(e instanceof ApiError) || e.status !== 410 || !linkToken()) return false;
+  ended = { code: e.code, reason: e.reason };
+  endedSubs.forEach((f) => f());
+  return true;
+};
+
 export async function fetchAgain(fetch: () => Promise<void> = refetch, waits = AGAIN_MS): Promise<boolean> {
   for (const ms of waits) {
     await new Promise((ok) => setTimeout(ok, ms));
-    try { await fetch(); return true; } catch { /* tried again after the next wait */ }
+    try { await fetch(); return true; } catch (e) { if (endsLink(e)) return true; /* else tried again after the next wait */ }
   }
   reportError(LIVE_UI.notUpToDate);
   return false;
@@ -238,12 +254,12 @@ export function ensureState(force = false): Promise<void> {
             // connection) leaves the act done, never reported as not done; it is tried again, and the screen is told
             // it isn't up to date if it still fails (audit t2-01, t4-15: it stayed on the old state, saying nothing); the
             // act is answered done meanwhile, its dialog never held open through the tries
-            await refetchChanged(out.refresh ?? { all: true }).catch(() => { void fetchAgain(); });
+            await refetchChanged(out.refresh ?? { all: true }).catch((e) => { if (!endsLink(e)) void fetchAgain(); });
             return out.result;
           } catch (e) {
             // (said first: the fetch after it may wait on the same server that didn't answer; audit t2-01)
             reportError(e instanceof ApiError ? e.reason ?? said(e) : LIVE_UI.notReached);
-            void refetch().catch(() => {});
+            void refetch().catch(endsLink);
             return NOT_DONE;
           }
         };
@@ -263,7 +279,7 @@ export function ensureState(force = false): Promise<void> {
 export function resetLiveState() {
   if (linkPoll) clearInterval(linkPoll);
   if (lookAgain) { document.removeEventListener("visibilitychange", lookAgain); window.removeEventListener("focus", lookAgain); }
-  linkPoll = null; lookAgain = null;
+  linkPoll = null; lookAgain = null; ended = null;
   events?.close(); events = null; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; retries = 0; ready = null; loaded = false; current = null; loadedFor = null;
   wanted.clear(); answered.clear(); history = false; older = 0; pending.clear(); pendingAll = false; lastWhole = 0; cursor = null; posts = null; counts = undefined; read = undefined;
   subs.forEach((f) => f());

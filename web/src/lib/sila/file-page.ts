@@ -542,7 +542,9 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
     isBill(it.type) && open && (issuesEbl || amendsBl) ? { kind: "bill" as const }
     : open && refused ? { kind: "refused" as const, line: refused.reason }
     : handed ? { kind: "handed" as const, line: handedRowWords(st, handed.to) }
-    : open && it.key === led ? { kind: "led" as const }
+    // (its other acts stay on the row: a bank asked to issue a credit may decline it there; release run 493, the bank's
+    // decline went with the row's second button)
+    : open && it.key === led ? { kind: "led" as const, declineCredit: it.type === "LC" && bank }
     : open ? { kind: "send" as const, label: sentBack(it) ? ASKED.correction : ASKED.upload, primary: !usually, usually, declineCredit: it.type === "LC" && bank }
     // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
     : it.type === "LC" && bank && it.owner === org && !bankSettledAt(s) ? { kind: "amend" as const, label: ASKED.amendment, primary: !!amendmentAsked(it) }

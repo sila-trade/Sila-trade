@@ -284,6 +284,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
               {/* the one thing it may do on the row, or why it may not (file-page.ts askedRowCard) */}
               {r.act?.kind === "bill" ? <BlAction s={s} href={seat ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : `/request/bl/?t=${token}`} />
                 : r.act?.kind === "refused" || r.act?.kind === "handed" ? <span className="text-[12.5px] text-muted">{L(r.act.line)}</span>
+                : r.act?.kind === "led" ? r.act.declineCredit && <DeclineCredit s={s} me={me} />
                 : r.act?.kind === "send" ? <span className="flex flex-wrap items-center justify-end gap-2">
                   {r.act.usually && <span className="text-[12.5px] text-muted">{L(r.act.usually)}</span>}
                   {r.act.declineCredit && <DeclineCredit s={s} me={me} />}

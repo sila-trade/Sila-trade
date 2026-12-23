@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CircleAlert, LoaderCircle, X } from "lucide-react";
 import { LIVE } from "@/lib/mode";
-import { ensureState, stateReady, subscribeReady } from "@/lib/live/state";
+import { ensureState, linkEnded, stateReady, subscribeEnded, subscribeReady } from "@/lib/live/state";
 import { ApiError, setLink } from "@/lib/live/api";
 import { reloadOnNewBuild } from "@/lib/live/fresh";
 import { PROBLEM } from "@/lib/problems";
@@ -61,5 +61,7 @@ export function useLinkState(token: string | null) {
     setLink(token);
     void ensureState().catch((e: unknown) => { setFailed(e instanceof ApiError ? e.code : "failed"); setWhy(e instanceof ApiError ? e.reason : undefined); });
   }, [token]);
+  // (a link that ends while open, by the act just taken on it: said as on opening it)
+  useEffect(() => subscribeEnded(() => { const x = linkEnded(); if (x) { setFailed(x.code); setWhy(x.reason); } }), []);
   return { ready: !LIVE || ready, failed: LIVE && token === "" ? "link_incomplete" : failed, why };
 }
