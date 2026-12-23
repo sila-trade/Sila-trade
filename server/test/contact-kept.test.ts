@@ -51,6 +51,21 @@ describe("a known company named at another address of its own", () => {
     expect(Object.values(st.people).filter((p) => p.org === b)).toHaveLength(people);
   });
 
+  // (a collecting bank named again at another officer's address, or after it declined, is asked afresh: the owner, 23
+  // December)
+  it("a collecting bank named again at a new officer's address is asked afresh", () => {
+    const s = f();
+    if (s.payment !== "cad") return;
+    const bank = { name: "Warba Bank", country: "KW" };
+    COMMANDS.nameBank(st, imp, ID, { ...bank, email: "tf@warbabank.com" });
+    const b = orgNamed(bank.name).id;
+    f().collecting = { org: b, answer: "declined" } as never;
+    COMMANDS.nameBank(st, imp, ID, { ...bank, email: "da@warbabank.com" });
+    expect(f().collecting).toBeUndefined();
+    // (a bank that hasn't joined is asked through its request link, which its customer sends it: still open)
+    expect(st.requests.some((r) => r.to === b && r.state === "open")).toBe(true);
+  });
+
   it("a carrier: the address is kept as its contact, and the file's e-mail to the line goes to it", () => {
     const line = { name: "Arabian Gulf Lines", country: "AE" };
     const id = COMMANDS.createShipment(st, imp2, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",

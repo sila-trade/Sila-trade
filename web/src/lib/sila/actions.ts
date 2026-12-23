@@ -4533,8 +4533,17 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   need(canNameBank(st, s, a), "not_importer", catalogued("refuse.notImporter.7"));
   need(typeof bank !== "string" || st.orgs[bank]?.kind === "bank", "not_a_bank", catalogued("refuse.notABank.2"));
   licensedBank(st, a, bank);
+  const contacts = JSON.stringify(s.workers ?? {});
   const id = named(st, bank, "bank", undefined, s);
-  if (s.bank === id) return;
+  if (s.bank === id) {
+    // (the collecting bank named again, at another officer's address or after it declined: asked afresh, there; the
+    // owner, 23 December: a new contact is why it is named again)
+    if (s.payment === "cad" && (JSON.stringify(s.workers ?? {}) !== contacts || s.collecting?.answer === "declined")) {
+      delete s.collecting;
+      tell(st, "collection.bankAsked", { s, bank: id, by: a.org });
+    }
+    return;
+  }
   need(!(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to && x.to === s.bank), "already_presented", catalogued("refuse.alreadyPresented"));
   // a collecting bank replaced: the importer's instruction withdraws the collection from it (URC 522, Art. 1(c), 4): its
   // requests close, what it was sent ends, what it owed comes back to the importer, and a bank that took the collection
