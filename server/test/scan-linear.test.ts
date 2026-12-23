@@ -46,11 +46,12 @@ const CHECKS: Record<string, (b: Buffer) => Promise<unknown>> = {
 };
 /**
  * The time the server's thread spends on a check (its event loop busy, not waiting on zlib's or the parser's turns): the
- * time no other party's request is answered. The least of two tries, against a machine busy with other tests.
+ * time no other party's request is answered. The least of five tries, against a machine busy with other tests (two let
+ * one loaded run through at nine times: the full check of 23 December).
  */
 const busy = async (f: () => Promise<unknown>) => {
   let least = Infinity;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 5; i++) {
     const e = performance.eventLoopUtilization();
     await f();
     least = Math.min(least, performance.eventLoopUtilization(e).active);
