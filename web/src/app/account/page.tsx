@@ -398,7 +398,7 @@ function TimeZoneCard({ card }: { card: AccountPage["zone"] }) {
         <p className="mt-1 text-[13px] text-muted">{say(card.sub)}</p>
       </div>
       <Select aria-label={say(card.title)} value={zone} onChange={(e) => { setZone(e.target.value); chooseZone(e.target.value || null); }} className={cx(field, "w-auto max-w-full")}>
-        <option value="">{say(deviceZoneWords(device))}</option>
+        <option value="">{say(deviceZoneWords(device ? { en: zoneLabel(device, "en"), ar: zoneLabel(device, "ar") } : undefined))}</option>
         {/* (zones of one name read once, the chosen one kept: the same clock, one line each) */}
         {listed.map(([z, name]) => <option key={z} value={z}>{name}</option>)}
       </Select>
