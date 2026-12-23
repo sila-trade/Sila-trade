@@ -186,9 +186,13 @@ export function Td({ children, className }: { children?: React.ReactNode; classN
   return <td className={cx("px-4 py-3.5 align-middle text-[13.5px]", className)}>{children}</td>;
 }
 
+/** A country's flag. Isolated from its line: its letters (regional indicators) are strong left-to-right characters, and
+ * a cut line (`.truncate`, unicode-bidi: plaintext) takes its direction from its first strong character, so a flag first
+ * on an Arabic line laid it out left to right and cut it at its start (audit r2 FF-102: customs' arrivals, "…ميكا
+ * ليفانتي"). An isolate is skipped, and the line's own text decides. */
 export function Flag({ cc }: { cc: string }) {
   const f = cc.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)));
-  return <span aria-hidden className="text-base leading-none">{f}</span>;
+  return <span aria-hidden className="text-base leading-none [unicode-bidi:isolate]">{f}</span>;
 }
 
 /** A tab with nothing in it: no count, so the tabs with something to see lead (audit FL-01: six

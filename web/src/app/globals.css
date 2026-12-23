@@ -238,7 +238,10 @@ html[lang="ar"] main p {
 }
 /* A line cut short keeps its own text's start, whatever the page's direction: an English name or description on an
    Arabic page is cut at its end, never at its start ("…per carton 190531"); Arabic text stays right to left (manual
-   run 2, 15 November, customs' goods card on a phone). Every truncated element, from this one rule. */
+   run 2, 15 November, customs' goods card on a phone). Every truncated element, from this one rule. The direction is the
+   line's first strong character outside an isolate, so a cut line never opens on an isolate holding all its text (a
+   <bdi>) and a flag isolates itself (ui.tsx Flag): either took an Arabic line left to right and cut its start (audit r2
+   FF-102; server/test/truncate-direction.test.ts). */
 @layer base {
   .truncate {
     unicode-bidi: plaintext;
