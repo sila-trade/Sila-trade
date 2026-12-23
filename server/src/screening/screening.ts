@@ -117,12 +117,15 @@ async function replace(pool: Pool, id: ListId, url: string, published: string, s
 type Subject = { subject: string; org: string; person?: string; signatory?: boolean; kind: "company" | "person"; names: string[] };
 const SCREENED_KINDS = ["trading", "broker", "carrier", "bank"];
 
-async function subjects(pool: Pool): Promise<Subject[]> {
+/** Who is screened: each company of a screened kind, everyone who acts for it (ADR 0021: "the company and everyone who
+ * acts for it"; the owner: anyone on the team signs), and a supplier's signatory not on Sila. Round 2 FE-113: only the
+ * company's admins were screened, so a member signing for it never was. */
+export async function subjects(pool: Pool): Promise<Subject[]> {
   const two = (en: string | null, ar: string | null) => [...new Set([en, ar].map((x) => (x ?? "").trim()).filter(Boolean))];
   const orgs = await pool.query<{ id: string; en: string | null; ar: string | null }>("select id, data->'name'->>'en' as en, data->'name'->>'ar' as ar from orgs where kind = any($1)", [SCREENED_KINDS]);
   const people = await pool.query<{ id: string; org: string; en: string | null; ar: string | null }>(
     `select p.id, p.org, p.data->'name'->>'en' as en, p.data->'name'->>'ar' as ar from people p join orgs o on o.id = p.org
-     where o.kind = any($1) and coalesce((p.data->>'admin')::boolean, false) and p.data->>'left' is null`, [SCREENED_KINDS]);
+     where o.kind = any($1) and p.data->>'left' is null`, [SCREENED_KINDS]);
   // the person a supplier named as signing for it, who isn't on Sila
   const sigs = await pool.query<{ id: string; sig: string }>("select id, data->'kyb'->'given'->>'signatory' as sig from orgs where kind = any($1) and data->'kyb'->'given'->>'signatory' is not null", [SCREENED_KINDS]);
   return [
