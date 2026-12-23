@@ -26,7 +26,7 @@ export function blKinds(s: Pick<Shipment, "payment" | "collection" | "sellerBank
     // the act its holder's button names, bank-words.ts titleStepWords; manual run 4, M49)
     ebl: toOrder ? { name: b("eBL to order", "سند شحن إلكتروني لأمر"), hint: eblOrderHint(s, consignee) }
       : { name: b("Straight eBL", "سند شحن إلكتروني اسمي"), hint: b("Made out to the consignee it names: it passes on by transfer in Sila, never by endorsement, and only that consignee takes delivery with it.", "باسم المرسل إليه المسمّى فيه: ينتقل بالنقل في صلة لا بالتظهير، ولا يستلم البضاعة به إلا ذلك المرسل إليه.") },
-    swb: { name: DOC.SWB.name, hint: pay === "lc" || pay === "cad" ? billHint("swb", pay) : b("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
+    swb: { name: DOC.SWB.name, hint: pay === "lc" || pay === "cad" ? billHint("swb", pay) : b("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مقدماً.") },
     paper: { name: b("Paper bill of lading", "سند شحن ورقي"), hint: b("Printed for you to sign. The originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
   };
 }

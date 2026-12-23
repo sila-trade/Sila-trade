@@ -407,7 +407,7 @@ function seedWorld(nowIso: string): State {
       ] },
     { id: "KYB-0090", org: "fanar", at: at(-1, 10), state: "pending_review", ready: at(-1, 10), checked: at(-1, 10),
       evidence: [
-        { label: b("Broker licence on KGAC's licensed-broker list", "رخصة المخلّص في قائمة الجمارك"), ok: true, note: b("Licence 2417, valid to 2027", "الرخصة 2417 سارية حتى 2027") },
+        { label: b("Broker licence on KGAC's licensed-broker list", "رخصة التخليص في قائمة الجمارك"), ok: true, note: b("Licence 2417, valid to 2027", "الرخصة 2417 سارية حتى 2027") },
         { label: b("Commercial registration", "السجل التجاري"), ok: true, note: b("CR 501933, active", "السجل 501933 فعّال") },
         { label: b("Signature authentication", "اعتماد التوقيع"), ok: false, note: b("Expired last month; renewal requested", "منتهٍ منذ شهر؛ طُلب التجديد") },
       ] },

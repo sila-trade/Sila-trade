@@ -23,7 +23,7 @@ export const L_CIRCULARS_UI = {
   countries: b("Countries", "الدول"),
   countriesItNames: b("Countries it names", "الدول المذكورة فيه"),
   dated: b("Dated", "بتاريخ"),
-  everyConsignmentSampled: b("Every consignment sampled", "سحب عينات من كل إرسالية"),
+  everyConsignmentSampled: b("Every consignment sampled", "عينات من كل إرسالية"),
   everyConsignmentSampled2: b("Every consignment sampled", "عينات من كل إرسالية"),
   goodsItCoversInArabic: b("Goods it covers, in Arabic", "البضاعة المشمولة بالعربية"),
   goodsItCoversInEnglish: b("Goods it covers, in English", "البضاعة المشمولة بالإنجليزية"),

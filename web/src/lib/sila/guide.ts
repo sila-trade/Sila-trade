@@ -164,7 +164,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     what: b("The shipping agent's notice that the ship is due: what it charges before it releases the goods, and how long the goods and the container stay free.", "إشعار الوكيل الملاحي بقرب وصول السفينة: رسومه قبل الإفراج عن البضاعة، والمدة المجانية للبضاعة والحاوية."),
     shows: [
       b("The vessel, voyage and bill of lading number", "السفينة والرحلة ورقم سند الشحن"),
-      b("The charges to pay before the delivery order: delivery order fee, port charges, and freight if it wasn't prepaid", "الرسوم المستحقة قبل إذن التسليم: رسم الإذن ورسوم الميناء وأجرة الشحن إن لم تُدفع مسبقاً"),
+      b("The charges to pay before the delivery order: delivery order fee, port charges, and freight if it wasn't prepaid", "الرسوم المستحقة قبل إذن التسليم: رسم الإذن ورسوم الميناء وأجور الشحن إن لم تُدفع مسبقاً"),
       b("The last free day at the port, and the day the empty container must be back", "آخر يوم مجاني في الميناء، وموعد إعادة الحاوية فارغة"),
     ],
     who: b("The carrier's agent at the arrival port.", "وكيل الناقل في ميناء الوصول."),

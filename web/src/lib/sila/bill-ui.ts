@@ -26,7 +26,7 @@ export const BILL_UI = {
   expectedArrival: b("Expected arrival", "الوصول المتوقع"),
   fillFromTheShipperS: b("Fill from the shipper's invoice and packing list", "املؤوا من فاتورة الشاحن وقائمة التعبئة"),
   fillFromTheShipperS2: b("Fill from the shipper's invoice", "املؤوا من فاتورة الشاحن"),
-  freight: b("Freight", "أجرة الشحن"),
+  freight: b("Freight", "أجور الشحن"),
   freightStation: b("Freight station", "محطة الشحن"),
   goods: b("Goods", "البضاعة"),
   grossKg: b("Gross kg", "القائم كغ"),
@@ -95,7 +95,7 @@ export const TITLE_PASS_UI = {
 export const SURRENDER_UI = {
   acceptTheSurrender: b("Accept the surrender", "قبول التسليم"),
   carrier: b("Carrier", "الناقل"),
-  eGFreightAndPort: b("e.g. Freight and port charges unpaid", "مثال: أجرة الشحن ورسوم الميناء غير مدفوعة"),
+  eGFreightAndPort: b("e.g. Freight and port charges unpaid", "مثال: أجور الشحن ورسوم الميناء غير مدفوعة"),
   eGTheBillIs: b("e.g. The bill is under a letter of credit that calls for an eBL", "مثال: سند الشحن بموجب اعتماد يشترط سند شحن إلكتروني"),
   ebl: DOC.EBL.short,
   holder: b("Holder", "الحامل"),

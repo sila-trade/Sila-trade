@@ -265,7 +265,7 @@ export const GROUPS: Group[] = [
 
   // ------------------------------------------------------------------ chemicals (the Environment Public Authority)
   { id: "chemicals", agency: "epa", scheme: "law", hs: [], goods: b("Chemicals", "المواد الكيميائية"),
-    tests: [test(b("The goods matched to the import licence and the safety data sheet", "مطابقة البضاعة لترخيص الاستيراد وصحيفة بيانات السلامة"), epa("23")),
+    tests: [test(b("The goods matched to the import licence and the safety data sheet", "مطابقة البضاعة لرخصة الاستيراد وصحيفة بيانات السلامة"), epa("23")),
       test(b("Laboratory identification of the substance, on samples a qualified company takes", "التعرف المخبري على المادة، على عينات تسحبها شركة مؤهلة"), epa("23"))],
     inspect: [b("The invoice matched to the licence and signed", "مطابقة الفاتورة للترخيص وتوقيعها")], sources: [] },
 

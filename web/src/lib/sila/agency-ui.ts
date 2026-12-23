@@ -87,7 +87,7 @@ export const AG_SCREEN_UI = {
   doesNotConform: b("Does not conform", "غير مطابقة"),
   drawnBy: b("Drawn by", "القائم بسحب العينة"),
   eGAflatoxinsAboveThe: b("e.g. Aflatoxins above the limit", "مثال: الأفلاتوكسينات فوق الحد"),
-  everyConsignmentSampled: b("Every consignment sampled", "عينات من كل شحنة"),
+  everyConsignmentSampled: b("Every consignment sampled", "عينات من كل إرسالية"),
   expected: b("Expected", "المتوقع"),
   expectedOn: b("Expected on", "الموعد المتوقع"),
   expires: b("expires", "الانتهاء"),
