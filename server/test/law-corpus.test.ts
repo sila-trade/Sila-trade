@@ -179,6 +179,12 @@ describe("the registry's connections", () => {
     expect(bad).toEqual([]);
   });
 
+  it("an instrument on a host the regulation watcher reads from anywhere isn't marked as answering only from Kuwait (round 2, FA-107)", () => {
+    const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+    const read = new Set(SOURCES.filter((x) => !x.kuwaitOnly).map((x) => host(x.url)));
+    expect(INSTRUMENTS.filter((i) => i.kuwaitOnly && read.has(host(i.source))).map((i) => i.id)).toEqual([]);
+  });
+
   it("a superseded instrument is cited only where its note says what of it still applies", () => {
     for (const c of cites(REQUIREMENTS)) {
       const i = INSTRUMENT[c.law];
