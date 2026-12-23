@@ -21,7 +21,7 @@ import { MetaLine, StepList } from "@/components/sila/steps";
 import { declarationSheetPage, declarationSteps } from "@/lib/sila/declaration-page";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetGroups, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
+import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetGroups, sheetCopy, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -242,7 +242,7 @@ function Inner() {
                       <dt className="text-[12px] text-muted sm:text-[13px]">{h.k}{h.box && <span className="block text-[12px] text-faint">{boxesSaid(h.box, lang, h.k)}</span>}</dt>
                       <dd className="flex min-w-0 items-center justify-between gap-3">
                         <span className={cx("min-w-0 break-words font-medium", h.id && h.v !== "—" && !mixed(h.v) && "ltr text-start font-mono text-[12.5px]")}>{h.id && mixed(h.v) ? <><span className="ltr font-mono text-[12.5px]">{h.v.slice(0, h.v.indexOf(" · "))}</span>{h.v.slice(h.v.indexOf(" · "))}</> : h.v}</span>
-                        <span className="flex shrink-0 items-center gap-1.5">{src(h)}<CopyBtn value={h.v} /></span>
+                        <span className="flex shrink-0 items-center gap-1.5">{src(h)}{sheetCopy(h) && <CopyBtn value={sheetCopy(h)!} />}</span>
                       </dd>
                     </div>
                   ))}
