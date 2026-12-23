@@ -25,6 +25,26 @@ const BILL_NAMES = (() => {
   return [...new Set(all.flatMap((n) => [n.en, n.en[0].toLowerCase() + n.en.slice(1), n.ar]))].filter((n) => n.length > 2).sort((a, b) => b.length - a.length);
 })();
 const bills = (x: string) => BILL_NAMES.reduce((t, n) => t.split(n).join("{bill}"), x);
+/**
+ * Every other name a file gives a document of a kind (catalog.ts docOn), read back as the kind's own name: the declaration
+ * at the first point of entry is a transit declaration on a file in transit or trucked in from a free zone (SIM-S2-014),
+ * and its messages are the same rows. Taken from docOn over files that name documents their own way, so a name docOn adds
+ * is read back with no list to keep here (the full walks of 22 December met "Transit declaration submitted").
+ */
+const OTHER_NAMES = (() => {
+  const files = [{ transit: true }, { mode: "land", origin: { freeZone: true } }, { mode: "sea", bulk: true, billKind: "paper" }, { mode: "land", multimodal: true }] as const;
+  const pairs: [string, string][] = [];
+  for (const t of (Object.keys(DOC) as (keyof typeof DOC)[]).filter((k) => !(LADING_DOCS as readonly string[]).includes(k)))
+    // (the long name last: a file that gives both forms one name, a transit declaration, reads back as the long name its
+    // messages use)
+    for (const f of files) for (const form of ["short", "name"] as const) {
+      const n = docOn(f as never, t, form), own = DOC[t][form];
+      if (n.en !== own.en) pairs.push([n.en, own.en], [n.en[0].toLowerCase() + n.en.slice(1), own.en[0].toLowerCase() + own.en.slice(1)]);
+      if (n.ar !== own.ar) pairs.push([n.ar, own.ar]);
+    }
+  return [...new Map(pairs.filter(([n]) => n.length > 2)).entries()].sort((a, b) => b[0].length - a[0].length);
+})();
+const ownNames = (x: string) => OTHER_NAMES.reduce((t, [n, own]) => t.split(n).join(own), x);
 // (rows recorded under each name are one row: who it goes to and as what, together)
 const ROWS = new Map<string, Row>();
 for (const r of CATALOGUE.rows) { const en = bills(r.en), was = ROWS.get(en); ROWS.set(en, was ? { ...was, to: [...new Set([...was.to, ...r.to])], mail: [...new Set([...was.mail, ...r.mail])] } : { ...r, en }); }
@@ -42,15 +62,17 @@ const namesIn = (st: Pick<State, "orgs" | "people">) => {
   return names.list;
 };
 /** A title with the file's particulars taken out: what kind of message it is, in its own words. */
-export function shape(st: Pick<State, "orgs" | "people">, text: string, s?: Pick<Shipment, "goods"> & { checklist?: Shipment["checklist"] }): string {
-  let x = text.replace(/\bSF-\d{2}-\d{3,5}\b/g, "{file}");
+export function shape(st: Pick<State, "orgs" | "people">, text: string, s?: Pick<Shipment, "goods"> & { checklist?: Shipment["checklist"]; guarantee?: Shipment["guarantee"] }): string {
+  let x = ownNames(text).replace(/\bSF-\d{2}-\d{3,5}\b/g, "{file}");
   // a document Sila doesn't know by its kind, by the name its asker gave it, in either language; and an agency's approval,
   // by the agency its row names (catalog.ts docOn: "the approval from the Ministry of Interior (MOI)"; manual run 4, M55)
   for (const i of (s?.checklist ?? []).filter((y) => (y.type === "OTHER" && y.addedBy === "asked") || y.type === "AGENCY"))
     for (const n of [i.label.en, i.label.en[0]?.toLowerCase() + i.label.en.slice(1), i.label.ar]) if (n && n.length > 2) x = x.split(n).join("{named}");
   // the file's goods, as the tariff names them, in either language
   for (const g of [s?.goods.en, s?.goods.ar, s?.goods.en && s.goods.en[0].toLowerCase() + s.goods.en.slice(1)]) if (g && g.length > 2) x = x.split(g).join("{goods}");
-  for (const n of namesIn(st)) x = x.split(n).join("{name}");
+  // (a company named on the file that isn't on Sila, by the name given for it: the bank that issued the shipping guarantee,
+  // audit t3-04)
+  for (const n of [s?.guarantee?.bankName, ...namesIn(st)]) if (n && n.length > 2) x = x.split(n).join("{name}");
   x = x.replace(new RegExp(`\\b\\d{1,2} (${MONTHS})[a-z]* \\d{4}\\b`, "g"), "{date}").replace(/\d{1,2} [؀-ۿ]+ \d{4}/g, "{date}");
   x = x.replace(/\b(?=[A-Z0-9/.-]*\d)[A-Z0-9][A-Z0-9/.-]{2,}\b/g, "{ref}").replace(/\d[\d,.]*/g, "{n}");
   return bills(x).replace(/\s+/g, " ").trim();

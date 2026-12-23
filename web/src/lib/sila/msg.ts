@@ -25,7 +25,10 @@ export type RefOf = {
   /** a kind of document on the file: named as the file names it; `number`: with its number after its name, where it
    * has one ("Health certificate HC-2291"); `a`: one of its kind, the Arabic without its article ("a certificate of
    * origin", "شهادة منشأ": the English says its own "a"); `of`: whose it is, "its proforma invoice", "فاتورته المبدئية" */
-  docType: { docType: DocType; short?: true; title?: true; number?: string; a?: true; of?: Owner };
+  docType: { docType: DocType; short?: true; title?: true; number?: string; a?: true; of?: Owner;
+    /** the file's own name for the row it is, where the row numbers it ("Commercial invoice 2": a second invoice on one
+     * truck), so a sentence about that row names the same document its row and its button do */
+    label?: Bi };
   /** a row of the file's checklist, by its key: its own label, read as a document's name (lower case inside an English
    * sentence, its capital where it opens one, its Arabic gender) */
   row: { row: string };
@@ -150,7 +153,11 @@ export function render(m: Msg, lang: Lang, ctx: MsgCtx = {}, start = true): stri
  */
 const ROLE_TWICE = new RegExp(`(^|[\\s(«"])(${["المستورد", "المورد", "المخلّص", "وكيل الشحن", "البنك", "الناقل", "الطرف", ...ROLE_WORDS_AR]
   .sort((x, y) => y.length - x.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}) \\2(?=[\\s،؛.:)»"]|$)`, "g");
-const once = (x: string) => x.replace(ROLE_TWICE, "$1$2");
+// (and the role word before a name that opens on the same noun without its article: "اطلبوا من البنك بنك القبلة" reads
+// "اطلبوا من بنك القبلة", the walks of 22 December)
+const ROLE_THEN_NAME = new RegExp(`(^|[\\s(«"])ال(${["المستورد", "المورد", "المخلّص", "البنك", "الناقل", ...ROLE_WORDS_AR].filter((w) => /^ال\S+$/.test(w))
+  .map((w) => w.slice(2)).sort((x, y) => y.length - x.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}) (?=\\2[\\s،؛.:)»"])`, "g");
+const once = (x: string) => x.replace(ROLE_TWICE, "$1$2").replace(ROLE_THEN_NAME, "$1");
 /**
  * A message in the language a word module's `tx` picks, as a part of the sentence it builds: its words as the
  * catalogue writes them, nothing trimmed or put in capitals (the module joins and tidies its own sentence). The bridge
@@ -233,7 +240,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     }
     case "docType": {
       const x = r as RefOf["docType"];
-      const n = docOn(ctx.s, x.docType, x.short ? "short" : "name");
+      const n = x.label ?? docOn(ctx.s, x.docType, x.short ? "short" : "name");
       // (`title`: quoted as a title, as written: "This file is titled "Packing list""; never put in lower case)
       return x.title ? { text: () => n[lang], key: arFem(n.ar) ? "f" : "m", noun: true } : docName(n, lang, x.number, { a: x.a, of: x.of });
     }

@@ -61,7 +61,9 @@ export function actMsg(file: Shipment, a: ActNow, form: "do" | "other" | "done" 
   // (a document another company sends for its owner, handed to it: "Send the commercial invoice for Ningbo Everbright
   // Lighting"; seller-forwarder)
   const forOwner = row && a.org && row.owner !== a.org && rowSender(s, row) === a.org ? row.owner : undefined;
-  if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: (form === "other" || form === "next" || form === "do") && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.doc === "DO" ? "collect" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc }, owner: { org: forOwner ?? s.importer } });
+  // (a row the file numbers, a second invoice, by its own name: the lead said "your commercial invoice" over the row
+  // "Commercial invoice 2", the first one already sent; the live run of 23 December)
+  if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: (form === "other" || form === "next" || form === "do") && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.doc === "DO" ? "collect" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc, ...(row?.part ? { label: row.label } : {}) }, owner: { org: forOwner ?? s.importer } });
   // (the importer's answer to its bank: settling under a credit, paying or accepting under a collection)
   if (a.act.id === "importer.honour") { const adv = st ? adviceOf(setAtBank(st, s)) : undefined, fin = financedBy(s);
     // (financed by its bank: it agrees the bank's Murabaha sale, or signs its trust receipt for the amount, as every party
@@ -693,7 +695,7 @@ function amendWords(st: St, s: Shipment, org: string, now: number): LeadWords | 
   return { tone: "fix", fix: "amend", row: lc.key,
     title: no ? msg("lead.amendDeclined", { bank, ref: { code: no.ref ?? "" }, has: { key: no.ref ? "yes" : "no" } }) : msg("lead.amendCredit", { bank, credit: { docType: "LC" } }),
     body: no ? line({ en: no.reason, ar: no.reason }) : line(held[0].detail),
-    also: [...(no ? [] : held.slice(1).map((r) => line(r.detail))), msg(no ? "lead.amendDeclined.next" : "lead.amendCredit.next", { bank })] };
+    also: [...(no ? [] : held.slice(1).map((r) => line(r.detail))), (no ? msg("lead.amendDeclined.next", { bank }) : msg("lead.amendCredit.next"))] };
 }
 
 /**
@@ -723,7 +725,7 @@ function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: Retu
   // went; never "waiting for your client to send you the documents"; URC 522 Art. 26, audit t4-05)
   if (org === s.broker && !importerSeat(s, org)) {
     const g = docsGoneAway(st, s);
-    return g ? { tone: "wait", title: docsGoneMsg(s, g), body: msg("lead.collectionOver.broker", { imp: { org: s.importer } }) } : undefined;
+    return g ? { tone: "wait", title: docsGoneMsg(s, g), body: msg("lead.collectionOver.broker") } : undefined;
   }
   if (!importerSeat(s, org) && org !== s.exporter) return undefined;
   if (!(w.tone === "wait" || w.tone === "done" || (l.tone === "do" && l.act.act.id === "file.close"))) return undefined;
