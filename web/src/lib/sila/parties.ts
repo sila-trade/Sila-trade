@@ -209,8 +209,9 @@ export const validCarrierCode = (x: string, provider?: CarrierProvider) => {
 // ------------------------------------------------------------------ title
 
 /**
- * Who may take title next from its holder, and on what ground. A straight bill (to a named consignee, or marked not
- * negotiable) doesn't pass by endorsement (Maritime Law, Art. 178): its consignee surrenders it. A bill to the order of
+ * Who may take title next from its holder, and on what ground. A straight bill (to a named consignee, stating that it
+ * may not be transferred) doesn't pass by endorsement (Maritime Law, Art. 178(4)); a named bill without that statement
+ * passes by endorsement (Art. 178(2)), and Sila issues it to order: its consignee surrenders it. A bill to the order of
  * a bank passes through that bank, which releases it to the importer once it decides (URC 522, Art. 10; UCP 600,
  * Art. 7). Otherwise it follows the payment: under a credit, from the shipper to the bank the credit nominates, to the
  * issuing bank, to the applicant (UCP 600, Art. 7, 12, 15); under a collection, from the shipper to its remitting bank,
@@ -294,7 +295,7 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
     path.splice(path.length - 1, 0, { org: held, why: b("The bank the goods are consigned to, which releases them to the buyer", "البنك المرسلة إليه البضاعة، الذي يفرج عنها للمشتري"), cite: [...urc("10"), ...mar("178")] });
   let steps = path.filter((p) => !!p.org);
   // a straight bill passes by hand along the same path, from the shipper it is issued to, and stops at the consignee it
-  // names: that one surrenders it, or (a bank) releases the goods (Maritime Commercial Law, Art. 177, 178(1), 185)
+  // names: that one surrenders it, or (a bank) releases the goods (Maritime Commercial Law, Art. 177, 178(4), 185)
   if (e.form === "straight" && consignee) { const end = steps.findIndex((p) => p.org === consignee); if (end >= 0) steps = steps.slice(0, end + 1); }
   const at = steps.findIndex((p) => p.org === holder);
   // the next one on the path is the step expected; the holder may pass a later one (its title, its risk), never the
@@ -325,7 +326,9 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
 }
 
 /** The eBL Rulebook's version in force (web/src/lib/legal-ebl.ts): a company accepts it before its first act on an eBL. */
-export const EBL_RULEBOOK_VERSION = "1.0";
+// (1.1, 23 December 2026: a straight eBL is one that states it may not be transferred, Maritime Commercial Law
+// Art. 178(4); a named bill without it passes by endorsement, Art. 178(2): round 2 FA-114)
+export const EBL_RULEBOOK_VERSION = "1.1";
 /** The company accepted the Rulebook in force. */
 export const rulebookAccepted = (o?: Pick<Org, "eblRulebook">) => o?.eblRulebook?.version === EBL_RULEBOOK_VERSION;
 /** Accepted by the signature of the person taking the company's act on an eBL (eBL Rulebook, 2.2): recorded once a version. */

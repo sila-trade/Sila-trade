@@ -5082,6 +5082,7 @@ export const MESSAGES = {
   "eblWords.t2": { en: "Switched to paper", ar: "حُوّلت إلى ورقية" },
   "eblWords.t3": { en: "to order", ar: "لأمر" },
   "eblWords.t4": { en: "straight", ar: "لاسم محدد" },
+  "eblWords.notNegotiable": { en: "Not negotiable: it passes only to the consignee it names (Maritime Commercial Law, Art. 178(4))", ar: "غير قابل للتداول: لا ينتقل إلا إلى المرسل إليه المسمّى فيه (قانون التجارة البحرية، المادة 178(4))" },
   "eblWords.t5": { en: "Name the carrier's agent in Kuwait on this file first.", ar: "أضيفوا وكيل الناقل في الكويت إلى هذا الملف أولاً." },
   "eblWords.t6": { en: "the issuer's carrier code", ar: "رمز الناقل لجهة الإصدار" },
   "eblWords.t7": { en: "the issuer's street address", ar: "عنوان جهة الإصدار" },

@@ -16,7 +16,7 @@ export { EBL_RULEBOOK_VERSION };
 
 export const EBL_RULEBOOK: LegalDoc = {
   title: b("eBL Rulebook", "قواعد سند الشحن الإلكتروني"),
-  effective: b(`Version ${EBL_RULEBOOK_VERSION} · 3 November 2026`, `الإصدار ${EBL_RULEBOOK_VERSION} · 3 نوفمبر 2026`),
+  effective: b(`Version ${EBL_RULEBOOK_VERSION} · 23 December 2026`, `الإصدار ${EBL_RULEBOOK_VERSION} · 23 ديسمبر 2026`),
   clauses: true,
   sections: [
     {
@@ -35,7 +35,7 @@ export const EBL_RULEBOOK: LegalDoc = {
           [b("User", "المستخدم"), b("The Issuer and each and every Subsequent User from time to time. A User is an organisation, and acts through the persons it authorises in the Services.", "المُصدِر وكل مستخدم لاحق في أي وقت. والمستخدم جهة، تتصرف من خلال الأشخاص الذين تفوّضهم في الخدمات.")],
           [b("Hand-over", "التسليم"), b("The transfer of possession of an eBL made out to the order of a named party to that party, without endorsement.", "نقل حيازة سند الشحن الإلكتروني الصادر لأمر طرف مسمّى إلى ذلك الطرف، دون تظهير.")],
           [b("Endorsement", "التظهير"), b("Where, under the law applicable to an eBL, it is possible to transfer the eBL by endorsement, this is a reliable method of transfer. In the Services every endorsement names its endorsee; the Services make no blank endorsements.", "متى أجاز القانون المنطبق على سند الشحن الإلكتروني نقله بالتظهير، كان التظهير طريقة موثوقة لنقله. وفي الخدمات يسمّي كل تظهير المظهَّر إليه، ولا تُجري الخدمات تظهيراً على بياض.")],
-          [b("Straight eBL", "سند الشحن الإلكتروني الاسمي"), b("An eBL made out to a named consignee, or marked not negotiable. It passes only to the consignee it names, and is not endorsed.", "سند شحن إلكتروني صادر باسم مرسل إليه مسمّى، أو مؤشَّر عليه بعدم قابليته للتداول. ولا ينتقل إلا إلى المرسل إليه المسمّى فيه، ولا يُظهَّر.")],
+          [b("Straight eBL", "سند الشحن الإلكتروني الاسمي"), b("An eBL made out to a named consignee that states on its face, prominently and clearly, that it may not be negotiated or assigned, as the Maritime Commercial Law allows (Decree-Law 28/1980, Art. 178(4)). It passes only to the consignee it names, and is not endorsed. A bill made out to a named person without that statement passes by endorsement (Art. 178(2)): in the Services it is issued to that person's order.", "سند شحن إلكتروني صادر باسم مرسل إليه مسمّى، يُنص فيه بصورة بارزة وواضحة على حظر تداوله أو التنازل عنه، كما يجيز قانون التجارة البحرية (المرسوم بالقانون 28/1980، المادة 178(4)). ولا ينتقل إلا إلى المرسل إليه المسمّى فيه، ولا يُظهَّر. أما سند الشحن الاسمي الخالي من هذا النص فيتداول بالتظهير (المادة 178(2))، ويصدر في الخدمات لأمر ذلك الشخص.")],
           [b("Transfer", "النقل"), b("The passing of possession of an eBL from its holder to another User: by hand-over, by endorsement, by its return under clause 8.5 or, for a straight eBL, to the consignee it names.", "انتقال حيازة سند الشحن الإلكتروني من حامله إلى مستخدم آخر: بالتسليم أو بالتظهير أو بإعادته وفق البند 8.5، أو، في سند الشحن الاسمي، إلى المرسل إليه المسمّى فيه.")],
           [b("Surrender for delivery", "التسليم لاستلام البضاعة"), b("The holder's return of an eBL to the carrier, or to the carrier's ship agent at the port of discharge, against delivery of the goods.", "إعادة الحامل سند الشحن الإلكتروني إلى الناقل، أو إلى وكيله الملاحي في ميناء التفريغ، مقابل تسليم البضاعة.")],
           [b("Register", "السجل"), b("Sila's record of each eBL: who holds it, and every act on it, by whom and when.", "سجل صلة لكل سند شحن إلكتروني: من يحوزه، وكل إجراء اتُّخذ فيه، ومن اتخذه ومتى.")],

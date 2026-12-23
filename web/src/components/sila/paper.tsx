@@ -248,6 +248,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
         <div className="mt-0.5 text-[12.5px] text-muted">
           {say(w.state)}{" · "}{say(w.form)}
         </div>
+        {w.notNegotiable && <div className="mt-1 text-[12.5px] font-semibold text-fg">{say(w.notNegotiable)}</div>}
       </div>
       <ol className="space-y-2.5 px-4 py-3 text-[12.5px]">
         {e.steps.map((x, i) => (

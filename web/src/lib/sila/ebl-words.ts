@@ -77,6 +77,9 @@ export function eblTitleWords(st: Pick<State, "orgs" | "bankSets">, doc: Doc, sh
       : stage === "transferring" || stage === "elsewhere" ? renderBi(msg("ebl.away", { stage: { key: stage }, name: { code: to?.name ?? "" }, platform: { code: to?.platform ?? "" } }))
       : catalogued("eblWords.t2"),
     form: e.form === "to_order" ? catalogued("eblWords.t3") : catalogued("eblWords.t4"),
+    // a straight eBL states on its face, prominently, that it may not be transferred: without it, a bill to a named
+    // person passes by endorsement (Maritime Commercial Law, Art. 178(2), (4); round 2 FA-114)
+    notNegotiable: e.form === "straight" ? catalogued("eblWords.notNegotiable") : undefined,
     issuedOn: renderBi(msg("ebl.eblTitleWords.5", { platform: { text: e.platform } })),
     before: (n: number) => renderBi(msg("ebl.eblTitleWords.6", { count: counted("step", n) })),
   };
