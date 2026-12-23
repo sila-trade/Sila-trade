@@ -15,15 +15,28 @@ import { fmtDate } from "../../../web/src/lib/format";
 export type Rendered = { subject: string; text: string; html: string; news?: string };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+/** A day ("28 Dec 2026", "28 ديسمبر 2026") and a reference ("SF-26-0409", "IL-2025-097311") stay whole on one line, a
+ * reference left to right in an Arabic line too, as the screens set them apart (bidi.ts refParts): round 2 FF-105. */
+const WHOLE = /(\d{1,2} [A-Za-z\u0621-\u064A]{3,} \d{4})|((?=[A-Za-z0-9\-/.]*\d)(?=[A-Za-z0-9\-/.]*[A-Za-z-])[A-Za-z0-9][A-Za-z0-9\-/.]*[A-Za-z0-9])/g;
+const NOWRAP = "white-space:nowrap;unicode-bidi:isolate";
+export const inline = (s: string) => {
+  let out = "", at = 0;
+  for (const m of s.matchAll(WHOLE)) {
+    out += esc(s.slice(at, m.index));
+    out += m[1] ? `<span style="${NOWRAP}">${esc(m[1])}</span>` : `<span dir="ltr" style="${NOWRAP}">${esc(m[2])}</span>`;
+    at = m.index! + m[0].length;
+  }
+  return out + esc(s.slice(at));
+};
 
 function render(lang: "en" | "ar", subject: Bi, lines: Bi[], link: { url: string; label: Bi } | null, foot?: Bi): Rendered {
   const order: ("en" | "ar")[] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
   const text = order.map((l) => [subject[l], "", ...lines.map((x) => x[l]), ...(link ? ["", `${link.label[l]}: ${link.url}`] : []), ...(foot ? ["", foot[l]] : [])].join("\n")).join("\n\n— — —\n\n");
   const block = (l: "en" | "ar") => `<div dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:${l === "ar" ? "'IBM Plex Sans Arabic'," : ""}Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1b33;margin:0 0 28px">
-<p style="font-size:17px;font-weight:600;margin:0 0 12px">${esc(subject[l])}</p>
-${lines.map((x) => `<p style="margin:0 0 10px">${esc(x[l])}</p>`).join("\n")}
+<p style="font-size:17px;font-weight:600;margin:0 0 12px">${inline(subject[l])}</p>
+${lines.map((x) => `<p style="margin:0 0 10px">${inline(x[l])}</p>`).join("\n")}
 ${link ? `<p style="margin:18px 0"><a href="${esc(link.url)}" style="display:inline-block;background:#0f5fd7;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${esc(link.label[l])}</a></p>` : ""}
-${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${esc(foot[l])}</p>` : ""}</div>`;
+${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${inline(foot[l])}</p>` : ""}</div>`;
   const html = `<!doctype html><html><body style="background:#f4f8fc;padding:24px"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:28px">
 <p style="font-family:Inter,Arial,sans-serif;font-weight:600;font-size:18px;color:#0b1b33;margin:0 0 20px">Sila · صلة</p>
 ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;margin:0 0 24px">')}
@@ -184,14 +197,14 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   const text = order.map((l) => [hello[l], "", head[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...lines.map((x) => `- ${x[l]}`),
     ...(ask ? ["", ask[l]] : []), "", `${t.cta[l]}: ${d.url}`, "", foot[l]].join("\n")).join("\n\n— — —\n\n");
   const block = (l: "en" | "ar") => `<div dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:${l === "ar" ? "'IBM Plex Sans Arabic'," : ""}Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1b33;margin:0 0 28px;text-align:${l === "ar" ? "right" : "left"}">
-<p style="margin:0 0 10px;color:#5b6b82">${esc(hello[l])}</p>
-<p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(head[l])}</p>
-${said ? `<p style="margin:0 0 12px">${esc(said[l])}</p>` : ""}
-${d.file ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0;border:1px solid #dbe5f0;border-radius:10px;border-collapse:separate;background:#f7fafd">${facts(l).map(([k, v]) => `<tr><td style="padding:7px 12px;color:#5b6b82;font-size:13px;width:90px;vertical-align:top">${esc(k)}</td><td style="padding:7px 12px;font-size:14px">${esc(v)}</td></tr>`).join("")}</table>` : ""}
-${lines.length ? `<ul style="margin:8px 0 12px;padding-${l === "ar" ? "right" : "left"}:18px">${lines.map((x) => `<li style="margin:0 0 6px">${esc(x[l])}</li>`).join("")}</ul>` : ""}
-${ask ? `<p style="margin:12px 0 0">${esc(ask[l])}</p>` : ""}
+<p style="margin:0 0 10px;color:#5b6b82">${inline(hello[l])}</p>
+<p style="font-size:17px;font-weight:600;margin:0 0 8px">${inline(head[l])}</p>
+${said ? `<p style="margin:0 0 12px">${inline(said[l])}</p>` : ""}
+${d.file ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0;border:1px solid #dbe5f0;border-radius:10px;border-collapse:separate;background:#f7fafd">${facts(l).map(([k, v]) => `<tr><td style="padding:7px 12px;color:#5b6b82;font-size:13px;width:90px;vertical-align:top">${esc(k)}</td><td style="padding:7px 12px;font-size:14px">${inline(v)}</td></tr>`).join("")}</table>` : ""}
+${lines.length ? `<ul style="margin:8px 0 12px;padding-${l === "ar" ? "right" : "left"}:18px">${lines.map((x) => `<li style="margin:0 0 6px">${inline(x[l])}</li>`).join("")}</ul>` : ""}
+${ask ? `<p style="margin:12px 0 0">${inline(ask[l])}</p>` : ""}
 <p style="margin:18px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#0f5fd7;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${esc(t.cta[l])}</a></p>
-${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${esc(foot[l])}</p>` : ""}</div>`;
+${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${inline(foot[l])}</p>` : ""}</div>`;
   const html = `<!doctype html><html><body style="background:#f4f8fc;padding:24px"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:28px">
 <p style="font-family:Inter,Arial,sans-serif;font-weight:600;font-size:18px;color:#0b1b33;margin:0 0 20px">Sila · صلة</p>
 ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;margin:0 0 24px">')}
