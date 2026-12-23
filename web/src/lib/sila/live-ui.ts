@@ -9,6 +9,19 @@ import { msg, renderBi } from "./msg";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const REFUSAL_UI: Record<string, Bi> = {
+  // (the ten the screens met with no words, and the billing card's two: round 2 FB-108)
+  same_email: b("That is already your sign-in address.", "هذا عنوان دخولكم الحالي."),
+  too_many_invitations: b("Your company's invitations for today are used up. Try again tomorrow.", "استُنفدت دعوات شركتكم لهذا اليوم. حاولوا غداً."),
+  type_your_name: b("Sign with your name and the code e-mailed to you.", "وقّعوا باسمكم والرمز المرسل إلى بريدكم."),
+  use_your_account: b("You have a Sila account: sign with your sign-in.", "لديكم حساب في صلة: وقّعوا بتسجيل دخولكم."),
+  already_signed: b("This was signed already.", "سبق توقيع هذا."),
+  not_claimable: b("An account for this company can't be opened from this link.", "لا يمكن فتح حساب لهذه الشركة من هذا الرابط."),
+  no_contact: b("Sila has no e-mail address for this company's contact. Ask whoever sent you the link.", "لا يوجد لدى صلة بريد إلكتروني لجهة الاتصال في هذه الشركة. راجعوا من أرسل إليكم الرابط."),
+  name_required: b("Give your name.", "اذكروا اسمكم."),
+  password_needed: b("Choose a password.", "اختاروا كلمة مرور."),
+  not_in_the_tariff: b("That code isn't in Kuwait's tariff.", "هذا الرمز غير موجود في التعرفة الجمركية الكويتية."),
+  payments_off: b("Payments are switched off on Sila for now.", "الدفع متوقف في صلة حالياً."),
+  unverified: b("Sila verifies your company before you can add to its balance.", "تتحقق صلة من شركتكم قبل أن تضيفوا إلى رصيدها."),
   signed_out: b("You were signed out. Sign in again and repeat the change.", "انتهت جلستكم. سجّلوا الدخول مجدداً وأعيدوا التغيير."),
   second_factor_needed: b("Sign in again and repeat the change.", "سجّلوا الدخول مجدداً وأعيدوا التغيير."),
   csrf: b("This page was open too long. Reload it and repeat the change.", "بقيت الصفحة مفتوحة طويلاً. أعيدوا تحميلها وأعيدوا التغيير."),
