@@ -85,7 +85,7 @@ describe("run 1: an avatar's letters on an Arabic screen (R1-F4)", () => {
   it("a Latin name set apart in an Arabic sentence is \"NE\", never \"E\"", () => {
     expect(initialsOf("\u2068Ningbo Everbright Lighting Co., Ltd.\u2069")).toBe("NE");
     expect(initialsOf("Al-Waha Customs Clearance", true)).toBe("WC");
-    expect(initialsOf("خالد المطيري", true)).toBe("خم");
+    expect(initialsOf("خالد المطيري", true)).toBe("خ\u200cم");
     setLatinNames(["Ningbo Everbright Lighting Co., Ltd."]);
     expect(initialsOf(isolateNames("Ningbo Everbright Lighting Co., Ltd."))).toBe("NE");
     setLatinNames([]);

@@ -45,6 +45,7 @@ export default function Account() {
     api<Credentials>("GET", "/api/auth/credentials").then(setCreds).catch((e) => setProblem(problemText(e, tx)));
   }, [me, tx]);
   if (!me) return <main className="min-h-screen bg-ice" />;
+  // (the person named as their seat names them, in the page's language; the sign-in's name is Latin: round 2 FD-109)
   const seat = seatOf(me);
   const step = (s: Parameters<typeof accountStepUrl>[0], credential?: string) => accountStepUrl(s, lang, credential);
   // the page as data (account-page.ts): each card's words and where it stands
@@ -62,7 +63,7 @@ export default function Account() {
         {seat && <Link href={HOME[seat.ws]} className="inline-flex items-center gap-1 text-[13px] font-medium text-accent-text"><ArrowLeft className="size-3.5 rtl:-scale-x-100" />{L(seat.orgName)}</Link>}
         <div>
           <h1 className="title text-[24px]">{say(page.title)}</h1>
-          <p className="mt-1 text-[13.5px] text-muted"><span className="font-medium text-fg">{me.user.name}</span> · <span className="ltr">{me.user.email}</span></p>
+          <p className="mt-1 text-[13.5px] text-muted"><span className="font-medium text-fg">{seat ? L(seat.name) : me.user.name}</span> · <span className="ltr">{me.user.email}</span></p>
         </div>
         {back === "1" && <Done title={say(A_ACCOUNT_UI.saved)} />}
         <Problem text={problem} />

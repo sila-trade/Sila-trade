@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
 import { homeFor, useSession } from "@/lib/auth";
 import { CONTACT_EMAIL, SITE_NAV, type NavMenu } from "@/lib/site";
 import type { Tri } from "@/lib/i18n";
-import { useT } from "../i18n-provider";
+import { sitePages, useT } from "../i18n-provider";
 import { LangToggle } from "../lang-toggle";
 import { Logo } from "../logo";
 import { btn, btnLg, cx, tap } from "../ui";
@@ -199,7 +199,15 @@ export function SiteFooter() {
 
 /** A public page: header, content, footer. `overlay` lets the first section sit under a transparent header. */
 export function SitePage({ children, overlay = false }: { children: React.ReactNode; overlay?: boolean }) {
-  const { site } = useT();
+  const { site, lang } = useT();
+  // (the document's own language is the site's while a site page is shown, Russian included: the provider sets the
+  // app's, en or ar, and Russian pages read <html lang="en">; round 2 FD-106)
+  // (a layout effect, counted, so the provider's own effect, which runs after it, keeps it: i18n-provider sitePages)
+  useLayoutEffect(() => {
+    sitePages.n++;
+    document.documentElement.lang = site;
+    return () => { sitePages.n--; document.documentElement.lang = lang; };
+  }, [site, lang]);
   // a product view framed on another page of the site (app/show): the page without the site's menus around it
   if (SHOWING) return <div className="min-h-screen bg-ice text-fg"><main>{children}</main></div>;
   return (

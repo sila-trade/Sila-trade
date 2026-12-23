@@ -26,6 +26,8 @@ const subscribe = (cb: () => void) => {
 
 const Ctx = createContext<{ lang: Lang; site: SiteLang; setLang: (l: SiteLang) => void }>({ lang: "en", site: "en", setLang: () => {} });
 
+/** How many site pages are shown: while one is, the document's language is the site's (round 2 FD-106). */
+export const sitePages = { n: 0 };
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const lang = useSyncExternalStore(subscribe, read, () => "en" as Lang);
   const site = useSyncExternalStore(subscribe, readSite, () => "en" as SiteLang);
@@ -34,9 +36,10 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new Event(EVT));
   }, []);
   useEffect(() => {
-    document.documentElement.lang = lang;
+    // (a site page shown says the site's language, Russian included: components/site/shell.tsx SitePage; FD-106)
+    document.documentElement.lang = sitePages.n ? site : lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  }, [lang]);
+  }, [lang, site]);
   // the tab's title in the reader's language: the pages' settings carry it in English, fixed at build (FC-14); kept so as
   // each page sets its own
   useEffect(() => {

@@ -324,7 +324,10 @@ export const plainText = (s: string) => s.replace(/[\u200E\u200F\u2066-\u2069]/g
  * apart on an Arabic screen ("\u2068Ningbo Everbright…" is "NE", never "E"; manual run 1, round 2: R1-F4); with
  * `article`, a leading "Al-" or "ال" left out. Every avatar takes its letters here. */
 export const initialsOf = (name: string, article = false) =>
-  plainText(name).split(/\s+/).map((w) => (article ? w.replace(/^(Al-|ال)/, "") : w)).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  ((ls: string[]) => ls.join(ls.some((l) => /[\u0600-\u06FF]/.test(l)) ? "\u200c" : "").toUpperCase())(
+    plainText(name).split(/\s+/).map((w) => (article ? w.replace(/^(Al-|ال)/, "") : w)).filter(Boolean).slice(0, 2).map((w) => w[0]));
+// (Arabic letters set side by side join into a word, "مص" for مريم صالح: a zero-width non-joiner keeps each its own
+// letter; round 2 FF-103)
 /** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two. */
 // (in Arabic the preposition لـ before the article joins it: "لـالأفق" is written "للأفق")
 // (a stop after an amount that ends in its own, "212.788 د.ك.", with a direction mark between them, is one stop too)
