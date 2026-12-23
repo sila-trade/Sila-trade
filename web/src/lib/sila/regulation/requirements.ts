@@ -511,7 +511,7 @@ export const REQUIREMENTS: Requirement[] = [
       ...approval(b("The Civil Aviation Authority's permit and the Ministry of Interior's approval for the drones, before the goods ship", "تصريح الهيئة العامة للطيران المدني وموافقة وزارة الداخلية للطائرات بدون طيار، قبل شحن البضاعة")) }),
   R("drone-frequencies", "citra", { hs: DRONES }, "document", b("The radio frequencies a drone's operating and control systems use lie within the bands CITRA assigns and allows", "تكون الترددات اللاسلكية المستخدمة في أنظمة تشغيل الطائرة والتحكم فيها ضمن النطاقات المخصصة والمسموح بها من هيئة الاتصالات"),
     "before-import", cite("kw-dl-89-2026", "22"), "text", { by: "importer" }),
-  release("kpc", [15], b("Kuwait Petroleum Corporation's approval", "موافقة مؤسسة البترول الكويتية"), [], "list", approval(b("Kuwait Petroleum Corporation's approval, before the goods ship", "موافقة مؤسسة البترول الكويتية، قبل شحن البضاعة"))),
+  release("kpc", [15], b("Kuwait Petroleum Corporation's approval", "موافقة مؤسسة البترول الكويتية"), cite("kgac-circ-37-2021"), "list", approval(b("Kuwait Petroleum Corporation's approval, before the goods ship", "موافقة مؤسسة البترول الكويتية، قبل شحن البضاعة"))),
   release("nccal", [19], b("The National Council for Culture, Arts and Letters' approval", "موافقة المجلس الوطني للثقافة والفنون والآداب"), cite("kw-amiri-11-1960"), "list"),
   R("nccal-notice", "nccal", { kgac: [19] }, "document", b("Whoever imports an antiquity reports it to the National Council for Culture, Arts and Letters within three days of its arrival", "على كل من يستورد أثراً أن يبلغ عنه المجلس الوطني للثقافة والفنون والآداب خلال ثلاثة أيام من وصوله"),
     "on-arrival", cite("kw-amiri-11-1960", "22"), "text", { by: "importer" }),
