@@ -21,7 +21,7 @@ describe("a Sila seat without the permission (FD-104)", () => {
   for (const name of ADMIN) {
     it(`${name}: refused by the permission it needs`, () => {
       st = seed(AT);
-      st.people["p-none"] = { id: "p-none", org: "sila", name: { en: "No permission", ar: "بلا صلاحية" }, email: "none@sila.example", perms: [] } as State["people"][string];
+      st.people["p-none"] = { id: "p-none", org: "sila", name: { en: "No permission", ar: "بلا صلاحية" }, email: "none@sila.example", perms: [] } as unknown as State["people"][string];
       const a = { org: "sila", person: "p-none", ws: "admin" } as never;
       let code = "";
       try { (COMMANDS as Record<string, (...x: unknown[]) => unknown>)[name](st, a, "gulf", "p-fatima", "x", "y"); } catch (e) { code = e instanceof Refused ? e.code : `threw ${(e as Error).message}`; }
