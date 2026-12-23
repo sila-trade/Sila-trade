@@ -50,8 +50,11 @@ export type Step = {
    * t7-08, t7-14) */
   on?: Trigger;
   /** what the department does on every consignment, where not the desk's `always` */
-  always?: { text: Bi; cite: Cite[] }[];
+  always?: Always[];
 };
+/** What a department does on every consignment, under its law; `on`, the goods that law governs where the desk's laws
+ * part by goods (PAAF's plants by the agricultural law, its animals by the veterinary law: r2 FG-105). */
+export type Always = { text: Bi; cite: Cite[]; on?: Trigger };
 /** A check Sila runs on one of the desk's documents for the trade: its kind (agency.ts), the document, and its law. */
 export type DeskCheck = { kind: "pafn" | "pai" | "in-force" | "before-shipping" | "after-permit" | "lines-give" | "covers-batches" | "covers-models" | "on-file" | "entry"; doc?: DocType; label: Bi; cite: Cite[];
   /** the goods lines the check reads, where its law governs only some of the desk's (Step.on) */
@@ -82,7 +85,7 @@ export type Desk = {
   /** the steps of its plan, in the order its law applies them */
   plan: Step[];
   /** what it does on every consignment, whatever the plan */
-  always?: { text: Bi; cite: Cite[] }[];
+  always?: Always[];
   /** its checks on the documents, for the trade, before the goods arrive */
   checks: DeskCheck[];
   /** where it decides, after the declaration, and what it takes there */
@@ -178,14 +181,18 @@ export const DESK: Record<string, Desk> = {
       destroy: { name: catalogued("desk.t44"), final: true },
     },
     plan: [
-      banStep(catalogued("desk.t45"), catalogued("desk.t46"), [...vetReg("9"), ...agri("18")]),
+      // (a measure's step under the law of the goods it is on: the veterinary regulation's ban on animals, the
+      // agricultural law's on plants; r2 FG-105)
+      { ...banStep(catalogued("desk.t45"), catalogued("desk.t46"), vetReg("9")), on: VET_GOODS },
+      { ...banStep(catalogued("desk.t45"), catalogued("desk.t46"), agri("18")), on: { kgac: [26] } },
       // (the animals the veterinary law's requirements read, VET_GOODS: bees, PAAF's 26 alone, are the agricultural
       // quarantine's, plant-bees; r2 FG-101's sibling)
       { if: "live-animals", on: VET_GOODS, path: "quarantine", set: true, required: catalogued("desk.t47"),
         rule: rule(catalogued("desk.t48"), catalogued("desk.t49"), [...vetReg("7"), ...vet("4", "8")]) },
       { if: "germplasm", path: "sample", set: true, required: SAMPLED,
         rule: rule(catalogued("desk.t50"), SAMPLED, vet("16", "17")) },
-      everyStep(catalogued("desk.t45"), agri("21")),
+      { ...everyStep(catalogued("desk.t45"), vet("4")), on: VET_GOODS },
+      { ...everyStep(catalogued("desk.t45"), agri("21")), on: { kgac: [26] } },
       // (plants by the agricultural law in its words, animal products by the veterinary law: never both laws on rice; audit t7-14)
       { if: "default", on: { kgac: [26] }, path: "inspection", alt: "sample", required: catalogued("desk.t51"),
         altWhen: { text: catalogued("desk.t52"), cite: agri("18", "21") },
@@ -196,7 +203,10 @@ export const DESK: Record<string, Desk> = {
         altWhen: { text: catalogued("desk.paaf.animalSuspect"), cite: vet("4", "18") },
         rule: rule(catalogued("desk.paaf.animal"), renderBi(msg("desk.paaf.animalThen", { d: { docType: "HEALTH" } })), vet("4", "5")) },
     ],
-    always: [{ text: renderBi(msg("desk.n2", { d: { docType: "PHYTO" }, d2: { docType: "PAAF", short: true } })), cite: [...vet("5"), ...agri("17")] }],
+    always: [
+      { on: { kgac: [26] }, text: renderBi(msg("desk.paaf.always", { d: { docType: "PHYTO" }, d2: { docType: "PAAF", short: true } })), cite: agri("17") },
+      { on: VET_GOODS, text: renderBi(msg("desk.paaf.always", { d: { docType: "VET" }, d2: { docType: "PAAF", short: true } })), cite: vet("5") },
+    ],
     checks: [
       // (the permit by the law of its goods: plants by the agricultural quarantine law, animals and their products by the
       // veterinary regulation, never both laws on dates; the simulation, SIM-S3-015, as the steps above, audit t7-14)

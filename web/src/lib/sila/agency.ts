@@ -797,15 +797,19 @@ type Ctx = { st: State; s: Shipment; o: Org; lines: Line[]; d: Regime };
 /** A step the desk's record gives in full, with what brings it in on this file. */
 const stepCall = (x: Ctx, step: Step, triggers: Reason[]): PlanCall => ({
   path: step.path, alt: step.alt, set: !!step.set || !step.path, altWhen: step.altWhen,
-  why: triggers[0]?.text ?? step.rule.when, basis: step.rule.basis, cite: step.rule.cite, required: step.required ?? step.rule.then, triggers, always: step.always ?? x.d.always,
+  why: triggers[0]?.text ?? step.rule.when, basis: step.rule.basis, cite: step.rule.cite, required: step.required ?? step.rule.then, triggers,
+  always: step.always ?? x.d.always?.filter((a) => !a.on || x.lines.some((l) => onStep(a.on!, l))),
 });
+/** A measure on one of these goods lines (its code a start of the line's). */
+const measureOn = (m: Measure, lines: Line[]) => { const c = m.hs.replace(/\D/g, ""); return lines.some((l) => l.hs.replace(/\D/g, "").startsWith(c)); };
 const lineAs = (l: Line, what: Bi): Bi => spelled(fragment(msg("agencyRules.lineAs.1", { desc: { goods: l }, hs: { code: `${dotted(l.hs)}` }, what: { text: what, noun: true } })));
 const measureReason = (st: State, m: Measure, cs: Cite[]): Reason => ({ text: spelled(fragment(msg("notice.answerQuestion.1", { id: { code: `${m.ref}` }, text: { text: measureText(st, m) } }))), cite: cs });
 
 const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // ---- any desk: its circulars' measures, and the plan its law gives otherwise
-  ban: (x, step) => { const m = measuresFor(x.st, x.s, x.o.id).find((y) => y.action === "ban" && wholeBan(x.st, x.s, y)); return m ? stepCall(x, step, [measureReason(x.st, m, step.rule.cite)]) : undefined; },
-  "every-sampled": (x, step) => { const m = measuresFor(x.st, x.s, x.o.id).find((y) => y.action !== "ban"); return m ? stepCall(x, step, [measureReason(x.st, m, step.rule.cite)]) : undefined; },
+  // (a step for some goods alone, a department's law governing them, reads the measures on them: r2 FG-105)
+  ban: (x, step) => { const m = measuresFor(x.st, x.s, x.o.id).find((y) => y.action === "ban" && wholeBan(x.st, x.s, y) && (!step.on || measureOn(y, x.lines))); return m ? stepCall({ ...x, lines: step.on ? x.lines.filter((l) => measureOn(m, [l])) : x.lines }, step, [measureReason(x.st, m, step.rule.cite)]) : undefined; },
+  "every-sampled": (x, step) => { const m = measuresFor(x.st, x.s, x.o.id).find((y) => y.action !== "ban" && (!step.on || measureOn(y, x.lines))); return m ? stepCall({ ...x, lines: step.on ? x.lines.filter((l) => measureOn(m, [l])) : x.lines }, step, [measureReason(x.st, m, step.rule.cite)]) : undefined; },
   default: (x, step) => stepCall(x, step, x.lines.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))),
   // ---- PAAF: live animals to the quarantine; semen, embryos and hatching eggs sampled
   "live-animals": (x, step) => { const ls = x.lines.filter((l) => onList(LIVE_ANIMALS, l.hs)); return ls.length ? stepCall(x, step, ls.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined; },

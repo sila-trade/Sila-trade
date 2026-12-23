@@ -5825,7 +5825,7 @@ export const MESSAGES = {
   "conformity.n1": { en: "{d} from a GCC Standardization Organization (GSO) notified body", ar: "{d} من جهة مُخطَرة لدى الهيئة الخليجية", p: { d: "docType" } },
   "credit.n1": { en: "marked freight payable as per {d}", ar: "مؤشراً عليه أن أجرة الشحن تُدفع وفق {d}", p: { d: "docType" } },
   "desk.n1": { en: "Low-voltage goods on List 2 without a valid {d}", ar: "سلع جهد منخفض في القائمة 2 دون {d} سارية", p: { d: "docType" } },
-  "desk.n2": { en: "The consignment declared on arrival and its documents checked against it: the {d2}, and the exporting country's veterinary or {d}", ar: "الإفصاح عن الإرسالية عند وصولها ومطابقة مستنداتها لها: {d2}، والشهادة البيطرية أو {d} من بلد التصدير", p: { d: "docType", d2: "docType" } },
+  "desk.paaf.always": { en: "The consignment declared on arrival and its documents checked against it: the {d2}, and the exporting country's {d}", ar: "الإفصاح عن الإرسالية عند وصولها ومطابقة مستنداتها لها: {d2}، و{d} من بلد التصدير", p: { d: "docType", d2: "docType" } },
   "desk.n3": { en: "Veterinary {d} issued before the goods shipped", ar: "{d} البيطرية صادرة قبل شحن البضاعة", p: { d: "docType" } },
   "desk.n4": { en: "{d} issued before the goods shipped", ar: "{d} صادرة قبل شحن البضاعة", p: { d: "docType" } },
   "desk.n5": { en: "{d} issued after the {d2}", ar: "{d} صادرة بعد {d2}", p: { d: "docType", d2: "docType" } },
