@@ -7315,7 +7315,7 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
   addEvent(s, now(), renderBi(msg("history.approveDeclaration")), nameOf(st, a), "gov");
   // approved past what only flags (a difference a check found, a reading its sender hasn't confirmed, a document the
   // importer chose to add): the file records it, for customs to read beside the declaration
-  goneAhead(st, s, a, "approve", open.filter((x) => !["not_arrived", "no_delivery_order"].includes(x.code)));
+  goneAhead(st, s, a, "approve", open.filter((x) => x.code !== "not_arrived"));
   // Sila's last step on the file: the broker files it in MicroClear from the sheet, and the rest is that system's
   // what follows is recorded on the file as it happens, to the goods free to sell (ending.ts)
   // (the importer, the broker and the post hear it from the act table: declaration.approve)

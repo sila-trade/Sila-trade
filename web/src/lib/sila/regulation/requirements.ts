@@ -123,7 +123,7 @@ const approval = (note: Bi): Partial<Requirement> => ({ doc: "AGENCY", ask: { ru
 
 // the goods each body's law covers, on the lines the tariff names the body on
 /** PAAF's veterinary quarantine: every line the tariff names its Animal Health Department on, and the live animals and fish it names PAAF on (Law 2/2013, Art. 1–2) */
-const VET_GOODS: Trigger = { any: [{ kgac: [24] }, { all: [{ kgac: [1] }, { hs: LIVE_ANIMALS }] }] };
+export const VET_GOODS: Trigger = { any: [{ kgac: [24] }, { all: [{ kgac: [1] }, { hs: LIVE_ANIMALS }] }] };
 const LIVE: Trigger = { all: [{ kgac: [1, 24] }, { hs: LIVE_ANIMALS }] };
 /** PAAF's agricultural quarantine: plants, plant products and articles that can harbour pests (Law 19/2009, Art. 2), not chemical products, not the bees Art. 16 provides for */
 const PLANT_GOODS: Trigger = { all: [{ kgac: [26] }, { any: [{ not: { hs: CHEMICAL_PRODUCTS } }, { hs: NATURAL_FERTILISERS }] }, { not: { hs: BEES } }] };

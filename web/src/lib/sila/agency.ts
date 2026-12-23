@@ -7,10 +7,10 @@ import { docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, 
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, insuresAtChoice, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
-import { KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
+import { CHILLED_MEAT, KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
 import { meets, type Trigger } from "./regulation/trigger";
 import { agencyOwn } from "./gov";
-import { docsOf } from "./regulation";
+import { docsOf, REQUIREMENTS } from "./regulation";
 import { authoritiesOf, authority, authorityOf, desksOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, decisionLaw, INSTRUMENTS, isFoodBy, noExpiry } from "./law";
 import { dotted, goodsName, lineOf, tariffNamed, type KwLine } from "./tariff";
 import { invoiceStatesUnderCredit } from "./bank";
@@ -860,11 +860,20 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // ---- PAI (KUCAS)
   // Group III goods (new tyres, motor vehicles) and instruments only PAI's laboratory releases: its local procedure at the
   // port, no report from abroad asked or missing (audit AGT-001; the owner, 14 December: customs and the desk read one plan)
-  "pai-local": (x) => (kucasLocal(x.lines) ? { path: "inspection", set: true, why: catalogued("agency.t60"),
-    basis: paiRule("pai-local").basis, cite: ks("1", "4"), required: PAI_LOCAL_TESTED, triggers: x.lines.map((l) => ({ text: lineAs(l, catalogued("agency.t61")), cite: ks("1") })), always: x.d.always } : undefined),
+  // (an instrument is no Group III good: its line is the laboratory's release, in the requirement's own words and law,
+  // and the KUCAS guidelines are cited only for the Group III goods; r2 FG-101's sibling)
+  "pai-local": (x) => {
+    if (!kucasLocal(x.lines)) return undefined;
+    const lab = REQUIREMENTS.find((r) => r.id === "pai-calibration")!, groupIII = x.lines.some((l) => !calibrationOnly(l));
+    const cs = groupIII ? [...ks("1", "4"), ...(x.lines.some(calibrationOnly) ? lab.cite : [])] : lab.cite;
+    return { path: "inspection", set: true, why: groupIII ? catalogued("agency.t60") : lab.what, basis: groupIII ? paiRule("pai-local").basis : citeText(cs), cite: cs, required: PAI_LOCAL_TESTED,
+      triggers: x.lines.map((l) => (calibrationOnly(l) ? { text: lineAs(l, lab.what), cite: lab.cite } : { text: lineAs(l, catalogued("agency.t61")), cite: ks("1") })), always: x.d.always };
+  },
   "pai-gmark": (x) => {
     const g = paiChecks(x.st, x.s, x.o).find((c) => c.key === CHECK.gmark);
-    return g && g.state !== "pass" ? { path: "inspection", set: true, why: renderBi(msg("agency.n13", { d: { docType: "GTEC", short: true } })), basis: paiRule("pai-gmark").basis, cite: cite("gso-lvd"),
+    // (a certificate not on the file yet, its supplier still to send it before the goods ship, is no certificate found
+    // wanting: the step says "no valid" only of one sent that fails or gives no expiry; r2 FG-102)
+    return g && (g.state === "fail" || g.state === "warn") ? { path: "inspection", set: true, why: renderBi(msg("agency.n13", { d: { docType: "GTEC", short: true } })), basis: paiRule("pai-gmark").basis, cite: cite("gso-lvd"),
       required: PAI_LOCAL, triggers: [{ text: renderBi(msg("line.docSays", { doc: { name: g.label }, said: { text: g.detail, noun: true } })), cite: g.cite }], always: x.d.always } : undefined;
   },
   // a report that fails a check decides it, whatever is still to check on it
@@ -920,7 +929,9 @@ function pafnFacts(x: Ctx) {
   const ms = measuresFor(st, s, o.id);
   const text = (m: Measure) => spelled(fragment(msg("notice.answerQuestion.1", { id: { code: `${m.ref}` }, text: { text: measureText(st, m) } })));
   // what PAFN does on every consignment, whatever the path
-  const chilled = lines.some((l) => /^(0201|0204|02071|02072|02074|02075|02076)/.test(hs6(l.hs)));
+  // (the chilled carcasses and cuts, poultry and birds Art. 31(12) names, by the one list the requirement reads too:
+  // frozen sheep and goat meat is no chilled carcass; audit CR9-006, r2 FG-103)
+  const chilled = lines.some((l) => onList(CHILLED_MEAT, l.hs));
   const always: Reason[] = [
     { text: catalogued("agency.t72"), cite: art6("29", "30") },
     { text: catalogued("agency.t73"), cite: art6("31") },
