@@ -4,7 +4,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, Select, tap, Btn } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { canChangeEmail, canKeepPapers, canSetAeo, canSetArabicName, canSetContact, setsCustomsDetails, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
+import { canChangeEmail, canKeepPapers, canSetAeo, canSetArabicName, canSetContact, setsCustomsDetails, setsIndustry, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
 import type { DocType } from "@/lib/sila/types";
 import { PaperUpload } from "./paper-upload";
 import { paperValidityWords } from "@/lib/sila/account-words";
@@ -155,7 +155,7 @@ export function IndustryLine({ me }: { me: Me }) {
   const { lang } = useT();
   const say = useSay();
   const c = me.org.industry;
-  const may = setsCustomsDetails(me.st, me.actor);
+  const may = setsIndustry(me.st, me.actor);
   const today = kwDay(clock());
   const [v, setV] = useState<{ ref: string; on: string; codes: string } | null>(null);
   if (v === null) return (

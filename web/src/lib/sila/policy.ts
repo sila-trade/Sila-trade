@@ -422,7 +422,7 @@ export const canRecordIndustry = (st: Pick<State, "orgs" | "people">, s: Shipmen
 // (a Kuwaiti trading company's, as its page offers it: a supplier abroad has no code at Kuwait customs; the audit, FD-118)
 export function canSetCustomsCode(st: Pick<State, "orgs" | "people">, a: Actor) {
   const o = st.orgs[a.org], p = st.people[a.person];
-  return !!o?.member && o.kind === "trading" && isHome(o.country) && !!p && p.org === a.org && !p.left;
+  return !!o?.member && holdsCustomsCode(o) && !!p && p.org === a.org && !p.left;
 }
 
 /** One of the people of a company that pays for the files it opens: an importer or a brokerage on Sila (billing.ts payerOf;
@@ -436,15 +436,26 @@ export function paysForFiles(st: Pick<State, "orgs" | "people">, a: Actor) {
  * December: no top-up before verification, readiness audit ws1-12; "Top-up: admin only", decision 3, final audit FB-01;
  * 22 December: the broker pays for the files it opens). */
 export const canTopUp = (st: Pick<State, "orgs" | "people">, a: Actor) => paysForFiles(st, a) && isAdmin(st.people[a.person]) && !awaitsVerification(st, a.org);
+/** The customs details a company holds, one predicate each, read by its settings page for the rows it shows and by the
+ * commands that set them (round 2 M2: the page hid a Kuwaiti forwarder's AEO and industrial exemption, the commands took
+ * them from any Kuwaiti trading company). Its customs code: a Kuwaiti trading company's. */
+export const holdsCustomsCode = (o?: Pick<Org, "kind" | "country">) => !!o && o.kind === "trading" && isHome(o.country);
+/** Its GCC authorised economic operator certificate: a Kuwaiti importer's or exporter's, which its declaration states;
+ * a trading company of another GCC state's, named in the exporter's field (Customs Circular 25/2026). */
+export const holdsAeo = (o?: Pick<Org, "kind" | "country" | "profile">) => !!o && o.kind === "trading" && (isHome(o.country) ? o.profile !== "forwarder" : GCC.includes(o.country));
+/** PAI's industrial exemption: a Kuwaiti licensed plant's, importing its own inputs; never a forwarder's. */
+export const holdsIndustry = (o?: Pick<Org, "kind" | "country" | "profile">) => holdsCustomsCode(o) && o!.profile !== "forwarder";
 /** The importer's customs details (its customs code, AEO and industrial exemption certificates): its admin alone, as
  * its name in Arabic (the owner, 21 December: readiness audit ws1-34). */
 export const setsCustomsDetails = (st: Pick<State, "orgs" | "people">, a: Actor) => canSetCustomsCode(st, a) && isAdmin(st.people[a.person]);
+/** Its industrial exemption: the admin of a company that holds one. */
+export const setsIndustry = (st: Pick<State, "orgs" | "people">, a: Actor) => setsCustomsDetails(st, a) && holdsIndustry(st.orgs[a.org]);
 /** Its GCC authorised economic operator certificate: the Kuwaiti importer's, which its declaration states; and a trading
  * company of another GCC state's, which the declaration names in the exporter's field so the truck takes the AEO lane
  * (Customs Circular 25/2026, round 2 C005). Its admin gives it. */
 export const canSetAeo = (st: Pick<State, "orgs" | "people">, a: Actor) => {
-  const o = st.orgs[a.org];
-  return !!o && (isHome(o.country) ? setsCustomsDetails(st, a) : o.kind === "trading" && GCC.includes(o.country) && isAdmin(st.people[a.person]));
+  const o = st.orgs[a.org], p = st.people[a.person];
+  return holdsAeo(o) && !!p && p.org === a.org && !p.left && isAdmin(p) && (isHome(o.country) ? setsCustomsDetails(st, a) : true);
 };
 
 /** An appointment the importer signed is answered by the brokerage it names: any of its people. */
