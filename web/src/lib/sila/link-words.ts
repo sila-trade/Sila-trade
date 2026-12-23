@@ -8,7 +8,7 @@ import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";
 import { partAr } from "./parties";
-import { declinableAs } from "./policy";
+import { declinableAs, onImporterSide } from "./policy";
 import { creditOf, presentBy } from "./bank";
 import { agentOf, customsQuestions, deadlineLapsed, docOf, dueOf, houseBillExpected, isReleased, orderOf, rowDueWords, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";
@@ -89,6 +89,8 @@ const agentOnly = (s: Shipment, org: string) => {
  * named for the customer and what it runs for it), its space's last day, the order's acceptance, where the goods are
  * in time, and the draft bill the shipper answered. `from`: who sent the link; `space`: a bank's exchange space.
  */
+/** Whose documents a request link asks for: the importer's where anyone on the importer's side sent it, else the sender's. */
+export const forWhom = (s: Shipment, from: string) => (from !== s.importer && onImporterSide(s, from) ? s.importer : from);
 export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { from, space, now }: { from?: string; space?: { from?: string; until?: string }; now: number }) {
   const bank = org.kind === "bank", order = orderOf(s);
   const day = (iso: string) => kwDay(iso) <= kwDay(now);
@@ -103,7 +105,9 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
       // that gives it with its own transport document and freight invoice, whatever it has still to send (manual run 5,
       // M70: the forwarder's page turned "The delivery order" once only that was left)
       : agentOnly(s, org.id) ? renderBi(msg("linkWords.n1", { d: { docType: "DO" } }))
-      : renderBi(msg("link.linkHeadWords.documentsFor", { org: { org: from && st.orgs[from] ? from : s.importer } }), { st }),
+      // (the documents are for the order of the side that asked: the importer's, whoever on its side sent the link, its
+      // broker running the file for it included; the seller's side's own: round 2 FC-107, FE-108)
+      : renderBi(msg("link.linkHeadWords.documentsFor", { org: { org: forWhom(s, from && st.orgs[from] ? from : s.importer) } }), { st }),
     openUntil: space?.until ? renderBi(msg("link.linkHeadWords.6", { until: { date: space.until } })) : undefined,
     accepted: org.id === s.exporter && order && orderAnswer(s) === "accepted" ? order.sent ? renderBi(msg("link.linkHeadWords.7", { at: { date: order.at } }))
       : renderBi(msg("link.linkHeadWords.8", { at: { date: order.at } })) : undefined,
