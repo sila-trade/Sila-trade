@@ -5450,7 +5450,7 @@ export const MESSAGES = {
   "partyWords.t17": { en: "New arrival date", ar: "موعد الوصول الجديد" },
   "partyWords.t18": { en: "Courier", ar: "شركة البريد" },
   "partyWords.t19": { en: "Tracking number", ar: "رقم التتبع" },
-  "partyWords.t20": { en: "Truck or consignment note (optional)", ar: "الشاحنة أو إشعار الشحن (اختياري)" },
+  "partyWords.t20": { en: "Truck or consignment note (optional)", ar: "الشاحنة أو سند النقل البري (اختياري)" },
   "partyWords.t21": { en: "Released by telex", ar: "إفراج برقي" },
   "partyWords.t22": { en: "What should change", ar: "ما الذي يجب تعديله" },
   "partyWords.t23": { en: "Send to the issuer", ar: "أرسلوا إلى المُصدِر" },
