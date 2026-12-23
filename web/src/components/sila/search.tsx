@@ -12,8 +12,5 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
   );
 }
 
-/** Whether a row holds what was searched in any of its texts (any case; an empty search finds every row). */
-export function found(q: string, ...texts: (string | null | undefined | false)[]) {
-  const k = q.trim().toLowerCase();
-  return !k || texts.some((t) => typeof t === "string" && t.toLowerCase().includes(k));
-}
+// (whether a row holds what was searched: compared as the goods search compares Arabic, lib/sila/search-text.ts; FC-109)
+export { found } from "@/lib/sila/search-text";

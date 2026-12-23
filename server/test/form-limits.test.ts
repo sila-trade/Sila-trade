@@ -52,3 +52,36 @@ describe("the arguments the screens send", () => {
     expect(REGISTRY.answerCollection!.args.safeParse(["SF-26-0001", true, "CBK-IC-26-1121"]).success).toBe(true);
   });
 });
+
+// Every figure the server bounds on a document's details (the details themselves, what a certificate covers, each goods
+// line) the form says before signing, naming its field: walked from the server's own schema, so a figure added there
+// with a bound the form doesn't say fails here (audit FC-101: a total of 99999999999999 was signed, then refused as
+// "isn't in the form Sila expects"). And the wizard's value takes the bound the server holds on a file's value.
+import { z } from "zod";
+import { ENTERED_LIMITS } from "@core/types";
+type Js = { type?: string | string[]; maximum?: number; minimum?: number; properties?: Record<string, Js>; items?: Js; anyOf?: Js[] };
+const enteredJs = (z.toJSONSchema(REGISTRY.submitDocument!.args, { unrepresentable: "any", io: "input" }) as { prefixItems: Js[] }).prefixItems[5];
+const objectOf = (j: Js): Js => (j.properties ? j : (j.anyOf ?? []).find((x) => x.properties) ?? j);
+const numeric = (j: Js) => [j.type].flat().some((t) => t === "number" || t === "integer");
+const bounded = (props: Record<string, Js>) => Object.entries(props).filter(([, j]) => numeric(j) && j.maximum !== undefined);
+const where: [string, (k: string, v: number) => Partial<Entered>, Record<string, Js>][] = [
+  ["the details", (k, v) => ({ [k]: v }), objectOf(enteredJs).properties!],
+  ["what it covers", (k, v) => ({ covers: { [k]: v } }), objectOf(objectOf(enteredJs).properties!.covers).properties!],
+  ["a goods line", (k, v) => ({ lines: [{ ...fans, [k]: v }] }), objectOf(objectOf(enteredJs).properties!.lines.items!).properties!],
+];
+describe("every figure the server bounds, the form says before signing (FC-101)", () => {
+  for (const [part, put, props] of where) for (const [k, j] of bounded(props)) it(`${part}: ${k}`, () => {
+    const over = put(k, j.maximum! + 1), at = put(k, j.maximum!);
+    expect(server(over)).toBe(false);
+    expect(overLimit(over as Entered, tx)).toMatch(/^[^{}]+$/);
+    expect(server(at)).toBe(true);
+    expect(overLimit(at as Entered, tx)).toBeNull();
+  });
+  it("the walk reaches the figures it is for", () => {
+    expect(where.flatMap(([, , props]) => bounded(props).map(([k]) => k))).toEqual(expect.arrayContaining(["total", "grossKg", "packages", "qty", "unitPrice", "value", "year", "usanceDays"]));
+  });
+  it("the wizard's value takes the bound the server holds on a file's value", () => {
+    const file = (z.toJSONSchema(REGISTRY.createShipment!.args, { unrepresentable: "any", io: "input" }) as { prefixItems: Js[] }).prefixItems[0];
+    expect(objectOf(file).properties!.value.maximum).toBe(ENTERED_LIMITS.amountMax);
+  });
+});

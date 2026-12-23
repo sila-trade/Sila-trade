@@ -8,7 +8,7 @@ import { incotermChoices } from "./incoterm-words";
 import { goodsName, tariffLines } from "./tariff";
 import { openingWords, SUPPLIERS_SHOWN, supplierPickWords, wizardWords } from "./goods-words";
 import type { BlKind, ChecklistItem, Financing, Goods, Layer, Mode, Payment, Shipment, State } from "./types";
-import { OUTSIDE_BANKS, throughBanks } from "./types";
+import { ENTERED_LIMITS, OUTSIDE_BANKS, throughBanks } from "./types";
 import { clientOffSila } from "./view";
 import { fromQuestion } from "./rows";
 import { companyAt, foundOf, type CompanyFound } from "./parties";
@@ -294,8 +294,9 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const fwdAsk = openingWords.forwarderAsk(forwarderAsks({ ...draft, checklist }).map((i) => i.label), checklist.some((i) => i.type === "FREIGHT" && i.owner === draft.forwarder));
 
   // (a value typed is a positive amount, or none: "-500" or "abc" held the goods step, not the file's opening after its
-  // fee was paid, readiness audit ws6-02, 21 December)
-  const typedValue = f.value.trim() ? parseAmount(f.value) : 0, valueOk = !f.value.trim() || (typedValue !== undefined && typedValue > 0);
+  // fee was paid, readiness audit ws6-02, 21 December; and no more than the server takes: 99999999999999 passed the step
+  // and the opening was refused as "isn't in the form Sila expects", audit FC-101)
+  const typedValue = f.value.trim() ? parseAmount(f.value) : 0, valueOk = !f.value.trim() || (typedValue !== undefined && typedValue > 0 && typedValue <= ENTERED_LIMITS.amountMax);
   const ok: Record<Step, boolean> = {
     supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!asksFrom || !!leaves) && (!asksMarket || !!market),
     goods: codesOk && othersOk && valueOk,

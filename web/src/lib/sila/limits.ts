@@ -2,6 +2,24 @@ import { counted, msg, inLang } from "./msg";
 import type { Entered } from "./actions";
 import { ENTERED_LIMITS, LINE_MAX } from "./types";
 
+type Range = readonly [number, number];
+const L0 = ENTERED_LIMITS, AMOUNT: Range = [0, L0.amountMax], PACKAGES: Range = [0, L0.packagesMax];
+/** The figures a document's details state, each with the range the server holds on it (core/registry.ts): the details
+ *  themselves, what a certificate covers, and each goods line. A figure past its range is said with its field before
+ *  signing; the server's own refusal reads only that something isn't in the form it expects (audit FC-101). */
+export const FIGURES: { top: Record<string, Range>; covers: Record<string, Range>; line: Record<string, Range> } = {
+  top: { total: AMOUNT, grossKg: AMOUNT, netKg: AMOUNT, premium: AMOUNT, afterImport: AMOUNT, packages: PACKAGES, usanceDays: [L0.usanceMin, L0.usanceMax], toleranceLess: [0, L0.toleranceMax] },
+  covers: { qty: AMOUNT, netKg: AMOUNT, grossKg: AMOUNT, packages: PACKAGES },
+  line: { qty: AMOUNT, unitPrice: AMOUNT, value: AMOUNT, netKg: AMOUNT, grossKg: AMOUNT, packages: PACKAGES, year: [L0.yearMin, L0.yearMax] },
+};
+const outside = (v: unknown, [min, max]: Range) => typeof v === "number" && (v < min || v > max);
+/** The first figure past its range: its field, its line (where it is a line's), and the range. */
+function figureOut(e: Entered): { key: string; range: Range; line?: number } | undefined {
+  for (const [k, r] of Object.entries(FIGURES.top)) if (outside((e as Record<string, unknown>)[k], r)) return { key: k, range: r };
+  for (const [k, r] of Object.entries(FIGURES.covers)) if (outside((e.covers as Record<string, unknown> | undefined)?.[k], r)) return { key: k, range: r };
+  for (const [i, l] of (e.lines ?? []).entries()) for (const [k, r] of Object.entries(FIGURES.line)) if (outside((l as Record<string, unknown>)[k], r)) return { key: k, range: r, line: i };
+}
+
 /** The counts and ranges Sila takes beyond a field's length (ENTERED_LIMITS), as the server holds them, each said with
  *  its field before signing (the server's refusal reads only that something isn't in the form it expects). */
 export function overLimit(e: Entered, tx: (en: string, ar: string) => string): string | null {
@@ -24,6 +42,11 @@ export function overLimit(e: Entered, tx: (en: string, ar: string) => string): s
   if (e.presentationDays !== undefined && (!Number.isInteger(e.presentationDays) || e.presentationDays < L.presentationMin || e.presentationDays > L.presentationMax))
     return inLang(tx, msg("limits.overLimit.10", { presentationMin: { n: L.presentationMin }, presentationMax: { n: L.presentationMax } }));
   if (e.tolerance !== undefined && (e.tolerance < 0 || e.tolerance > L.toleranceMax)) return inLang(tx, msg("limits.overLimit.11", { toleranceMax: { n: L.toleranceMax } }));
+  const out = figureOut(e);
+  if (out) {
+    const said = { line: { code: out.line !== undefined ? String(out.line + 1) : "" }, field: { msg: msg("entry.fieldName", { f: { key: out.key } }), noun: true as const }, max: { n: out.range[1] } };
+    return inLang(tx, out.range[0] > 0 ? msg("entry.range", { ...said, min: { n: out.range[0] } }) : msg("entry.tooBig", said));
+  }
   return null;
 }
 
