@@ -1514,5 +1514,111 @@
     "hazard_ar": "حمى الوادي المتصدع",
     "file": "",
     "notes": "Relayed by customs' Instruction 54/2021 of 23 May 2021, on MOCI's letter MOCI_14_08287_2021 of 10 May 2021. Was T1-062 in T1, read from customs' list's subject line, which names live ruminants: the instruction's text bans what is recorded here. Read from the circular's own text on 21 December 2026 (customs' PDF, its OCR checked against the page)."
+  },
+  {
+    "id": "T3-US-LETTUCE",
+    "topic": "food import ban",
+    "issuer": "KGAC",
+    "instrument": "Circular",
+    "number": "216",
+    "date_issued": "2018-12-30",
+    "applied_by": "pafn",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "conditions": "",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7737287000_pdfFile.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-23",
+    "scope": {
+      "countries": [
+        "US"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "070519"
+      ],
+      "goods": "romaine lettuce",
+      "goods_ar": "الخس الروماني"
+    },
+    "text_ar": "يحظر استيراد الخس الروماني من (الولايات المتحدة الأمريكية) بسبب تفشي بكتيريا E.coli O157:H7",
+    "summary_en": "Circular 216/2018 of the General Administration of Customs (تعاميم 216 of 30/12/2018): a ban on romaine lettuce from the United States for an outbreak of E. coli O157:H7.",
+    "hazard": "E. coli O157:H7",
+    "hazard_ar": "بكتيريا الإشريكية القولونية E.coli O157:H7",
+    "file": "",
+    "notes": "Customs' Circular 216/2018 relays the administrative decision sent with MOCI's letter of December 2018 (its number isn't legible in the scan): a ban on romaine lettuce from the United States, with no end date. Read from the circular's own text on 23 December 2026 (customs' PDF 7737287000_pdfFile.pdf, OCR, its Art. 1 checked against the page). No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts it. Code: romaine (cos) lettuce isn't cabbage (head) lettuce, so it is the tariff's other lettuce, 0705.19 (round 2 C617)."
+  },
+  {
+    "id": "T3-MK",
+    "topic": "food import ban",
+    "issuer": "KGAC",
+    "instrument": "Circular",
+    "number": "119",
+    "date_issued": "2018-07-15",
+    "applied_by": "pafn",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "conditions": "",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9118203000_pdfFile.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-23",
+    "scope": {
+      "countries": [
+        "MK"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "0306",
+        "160510000001",
+        "160510000002",
+        "160510009999",
+        "160521",
+        "160529",
+        "160530",
+        "160540"
+      ],
+      "goods": "shrimp and crustaceans of all kinds and their products",
+      "goods_ar": "الروبيان والقشريات بكافة أنواعها ومنتجاتها"
+    },
+    "text_ar": "يحظر مؤقتاً استيراد الروبيان والقشريات بكافة أنواعه ومنتجاته من جمهورية مقدونيا بسبب تفشي فيروس infectious hea, atopietic necrosis virus حتى إشعار آخر",
+    "summary_en": "Circular 119/2018 of the General Administration of Customs (تعاميم 119 of 15/7/2018): a temporary ban, until further notice, on shrimp and crustaceans of all kinds and their products from (North) Macedonia for infectious hypodermal and haematopoietic necrosis virus.",
+    "hazard": "infectious hypodermal and haematopoietic necrosis virus (IHHNV)",
+    "hazard_ar": "فيروس النخر المعدي تحت الجلد والمكوّن للدم (IHHNV)",
+    "file": "",
+    "notes": "Customs' Circular 119/2018 relays the administrative decision sent with MOCI's letter (its number isn't legible in the scan): a temporary ban on shrimp and all crustaceans and their products from the Republic of Macedonia (North Macedonia since 2019) until further notice. The text names the virus as \"infectious hea, atopietic necrosis virus\", as customs' subject line does: infectious hypodermal and haematopoietic necrosis. Read from the circular's own text on 23 December 2026 (customs' PDF 9118203000_pdfFile.pdf, OCR, its Art. 1 checked against the page). No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts it. Codes: every crustacean (0306) and every crustacean prepared or preserved (1605.10 to 1605.40), leaving out the snails Kuwait's tariff puts under 1605.10 (1605.10.00.00.03) (round 2 C698)."
+  },
+  {
+    "id": "T3-AU",
+    "topic": "food import ban",
+    "issuer": "KGAC",
+    "instrument": "Circular",
+    "number": "63",
+    "date_issued": "2018-04-24",
+    "applied_by": "pafn",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "conditions": "",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/6515203500_pdfFile.pdf",
+    "grade": "Text",
+    "checked_on": "2026-12-23",
+    "scope": {
+      "countries": [
+        "AU"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "080719"
+      ],
+      "goods": "melons of all kinds",
+      "goods_ar": "كافة أصناف الشمام"
+    },
+    "text_ar": "يحظر مؤقتاً استيراد كافة أصناف الشمام من بلد المنشأ دولة استراليا بسبب تفشي بكتيريا الليستيريا وذلك حتى إشعار آخر",
+    "summary_en": "Circular 63/2018 of the General Administration of Customs (تعاميم 63 of 24/4/2018): a temporary ban, until further notice, on melons of all kinds originating in Australia for an outbreak of Listeria.",
+    "hazard": "Listeria",
+    "hazard_ar": "بكتيريا الليستيريا",
+    "file": "",
+    "notes": "Customs' Circular 63/2018 relays the administrative decision sent with MOCI's letter of April 2018 (its number isn't legible in the scan): a temporary ban on every kind of melon (الشمام) of Australian origin until further notice. Read from the circular's own text on 23 December 2026 (customs' PDF 6515203500_pdfFile.pdf, OCR, its Art. 1 checked against the page). No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts it. Code: melons other than watermelons, 0807.19 (muskmelon and the other melons); watermelons (0807.11, البطيخ) aren't named (round 2 C766)."
   }
 ]

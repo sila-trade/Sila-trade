@@ -2581,5 +2581,139 @@
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن",
     "hazard": "cause not stated in customs' list",
     "hazard_ar": "سبب غير مذكور في قائمة الجمارك"
+  },
+  {
+    "id": "T1-084",
+    "topic": "live-animal ban",
+    "issuer": "KGAC",
+    "instrument": "Circular",
+    "number": "82",
+    "date_issued": "2020-06-29",
+    "in_force_from": "",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "scope": {
+      "countries": [
+        "US"
+      ],
+      "regions": [
+        "North Carolina"
+      ],
+      "hs": [
+        "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
+        "040711",
+        "040719"
+      ],
+      "goods": "live birds, hatching eggs and day-old chicks",
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم",
+      "regions_ar": [
+        "كارولينا الشمالية"
+      ]
+    },
+    "exceptions": "",
+    "conditions": "",
+    "text_ar": "يحظر مؤقتاً استيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من الولايات الأمريكية (كارولينا الشمالية)، وذلك لسبب ظهور مرض أنفلونزا الطيور قليل الضراوة (H7N3)",
+    "summary_en": "Temporary ban on all kinds of live birds, hatching eggs and day-old chicks of layers and broilers from North Carolina, US, for low-pathogenic avian influenza H7N3 (customs circular 82 of 29/6/2020).",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9680288700_pdfFile.pdf",
+    "file": "",
+    "grade": "Text",
+    "checked_on": "2026-12-23",
+    "notes": "Read from the circular's own text on 23 December 2026 (customs' PDF 9680288700_pdfFile.pdf, OCR; its Art. 1 checked against the page): Customs Circular 82/2020 relays the administrative decision sent with the letter of PAAF's deputy director general for animal wealth (its number isn't legible in the scan). Art. 1 bans temporarily, with no exception. No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts live birds from North Carolina: Circular 96/2018 lifts Missouri's and Texas's poultry meat only, and the lifts of 2023 and 2025 (Instructions 8/2023, 48/2025) are of poultry meat and table eggs from named US counties. Circular 108/2020 lifts South Carolina, another state. The source handback of 5 December 2026 had no row for it (round 2 C380). Sila: recorded under KGAC circular 82, read from \"Customs تعاميم 82\".",
+    "hazard": "low-pathogenic avian influenza (H7N3)",
+    "hazard_ar": "إنفلونزا الطيور قليلة الضراوة (H7N3)"
+  },
+  {
+    "id": "T1-070",
+    "topic": "live-animal ban",
+    "issuer": "KGAC",
+    "instrument": "Circular",
+    "number": "82",
+    "date_issued": "2018-04-29",
+    "in_force_from": "",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "scope": {
+      "countries": [
+        "US"
+      ],
+      "regions": [
+        "Texas"
+      ],
+      "hs": [
+        "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
+        "040711",
+        "040719"
+      ],
+      "goods": "live birds, hatching eggs and day-old chicks",
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم",
+      "regions_ar": [
+        "تكساس"
+      ]
+    },
+    "exceptions": "birds imported for personal use, every consignment under the veterinary health procedures PAAF's Animal Health Department sets",
+    "exceptions_ar": "يسمح باستيراد الطيور للغرض الشخصي على أن تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية بالهيئة العامة لشئون الزراعة والثروة السمكية",
+    "conditions": "",
+    "text_ar": "حظر استيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من ولاية تكساس في الولايات المتحدة الأمريكية وذلك بسبب ظهور مرض أنفلونزا الطيور",
+    "summary_en": "Ban on all kinds of live birds, hatching eggs and day-old chicks of layers and broilers from Texas, US, for avian influenza; birds for personal use allowed under PAAF's veterinary procedures (customs circular 82 of 29/4/2018).",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1747095500_pdfFile.pdf",
+    "file": "",
+    "grade": "Text",
+    "checked_on": "2026-12-23",
+    "notes": "Read from the circular's own text on 23 December 2026 (customs' PDF 1747095500_pdfFile.pdf, OCR; its articles checked against the page): Customs Circular 82/2018 relays the administrative decision sent with MOCI's letter (its number isn't legible in the scan). Art. 1 bans; Art. 2 allows birds for personal use, every consignment under the veterinary procedures of PAAF's Animal Health Department. No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts live birds from Texas: Circular 96/2018 lifts Missouri's and Texas's poultry meat only (it ends Circular 65/2018), and the lifts of 2023 and 2025 (Instructions 8/2023, 48/2025) are of poultry meat and table eggs from named US counties. The source handback of 5 December 2026 (source-2026-12-05/T1-paaf-bans.json, under this id) marked it amended by Circular 31/2019, California's ban, another state: it stands on its own (round 2 C756). Sila: recorded under KGAC circular 82, read from \"Customs تعاميم 82\".",
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
+  },
+  {
+    "id": "T1-085",
+    "topic": "live-animal ban",
+    "issuer": "KGAC",
+    "instrument": "Circular",
+    "number": "58",
+    "date_issued": "2018-04-10",
+    "in_force_from": "",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "scope": {
+      "countries": [
+        "US"
+      ],
+      "regions": [
+        "Missouri"
+      ],
+      "hs": [
+        "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
+        "040711",
+        "040719"
+      ],
+      "goods": "live birds, hatching eggs and day-old chicks",
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم",
+      "regions_ar": [
+        "ميسوري"
+      ]
+    },
+    "exceptions": "birds imported for personal use, every consignment under the veterinary health procedures PAAF's Animal Health Department sets",
+    "exceptions_ar": "يسمح باستيراد الطيور للغرض الشخصي على أن تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية",
+    "conditions": "",
+    "text_ar": "فرض الحظر عن استيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من ولاية ميسوري في الولايات المتحدة الأمريكية وذلك لسبب ظهور مرض أنفلونزا الطيور",
+    "summary_en": "Ban on all kinds of live birds, hatching eggs and day-old chicks of layers and broilers from Missouri, US, for avian influenza; birds for personal use allowed under PAAF's veterinary procedures (customs circular 58 of 10/4/2018).",
+    "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9311976200_pdfFile.pdf",
+    "file": "",
+    "grade": "Text",
+    "checked_on": "2026-12-23",
+    "notes": "Read from the circular's own text on 23 December 2026 (customs' PDF 9311976200_pdfFile.pdf, OCR; its articles checked against the page): Customs Circular 58/2018 relays the administrative decision sent with the letter of PAAF's deputy director general for animal wealth (its number isn't legible in the scan). Customs' list's subject line says the whole United States; the text names Missouri only. Art. 1 bans; Art. 2 allows birds for personal use, every consignment under PAAF's veterinary procedures. No later circular in customs' list (customs.gov.kw/CustomAnnouncement, fetched 13 November and 23 December 2026) lifts live birds from Missouri: Circular 96/2018 lifts Missouri's and Texas's poultry meat only, and the lifts of 2023 and 2025 (Instructions 8/2023, 48/2025) are of poultry meat and table eggs from named US counties. The source handback of 5 December 2026 had no row for it (round 2 C771). Sila: recorded under KGAC circular 58, read from \"Customs تعاميم 58\".",
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   }
 ]
