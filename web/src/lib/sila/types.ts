@@ -408,6 +408,9 @@ export type Doc = {
   /** the party it is from, when another party on the file added it for that party: received outside Sila, unsigned by it */
   addedFor?: string;
   person: string; // person id who signed and sent
+  /** the name its signer typed with the e-mailed code, where it isn't its person's own: another of the company's
+   * signatories signing on its contact's link (the signature records it, routes/sign.ts; round 2 FC-112) */
+  signedAs?: Bi;
   at: string;
   version: number;
   supersedes?: string;

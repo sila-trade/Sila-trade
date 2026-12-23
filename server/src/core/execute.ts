@@ -188,7 +188,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
             if (outside) throw new HttpError(404, "not_found", `${outside.id} not found`);
             throw e;
           }
-          finally { const p = work.people[caller.actor.person]; if (contact && p) p.name = contact; }
+          finally { const p = work.people[caller.actor.person]; if (contact && p) { signedAs(pristine, work, caller.actor.person, typed!); p.name = contact; } }
           const missing = slice.missingNumbers(work);
           if (!missing.length || pass > 0) break;
           await slice.relatedNumbers(missing, true);
@@ -254,4 +254,11 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
       throw e;
     }
   }
+}
+
+/** The documents a command made or changed for `person`, signed by another of its company's signatories on its contact's
+ * link: each keeps the name typed with the signature, which the contact's own record doesn't hold (round 2 FC-112: every
+ * later act on the link read as signed by the first name typed). */
+export function signedAs(before: Pick<State, "docs">, after: Pick<State, "docs">, person: string, name: string) {
+  for (const [id, d] of Object.entries(after.docs)) if (d.person === person && JSON.stringify(before.docs[id]) !== JSON.stringify(d)) d.signedAs = { en: name, ar: name };
 }

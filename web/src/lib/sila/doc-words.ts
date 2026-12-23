@@ -35,7 +35,8 @@ export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc
   const from = { org: doc.submittedBy }, issuer = { org: doc.addedFor ?? "", or: msg("part.itsIssuer") };
   const prev = previousVersion(st, doc), person = st.people[doc.person];
   // (a contact known only by its e-mail is named by the name it signs with: until then, its company)
-  const signer = person && !person.unnamed ? person.name : st.orgs[doc.submittedBy]?.name ?? person?.name ?? b("—", "—");
+  // (another of its company's signatories who signed it on the contact's link: the name signed with; round 2 FC-112)
+  const signer = doc.signedAs ?? (person && !person.unnamed ? person.name : st.orgs[doc.submittedBy]?.name ?? person?.name ?? b("—", "—"));
   return {
     signedBy: isEbl(doc) ? renderBi(msg("docWords.docDetailsWords.1", { platform: { text: eblOf(doc)!.platform } })) : undefined,
     // a file's copy of a broker's appointment signed before Sila recorded who signed it (8 November): the importer signed it

@@ -369,7 +369,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
   const original = LIVE && !!doc.file?.sha256, dd = docDetailsWords(st, doc);
   const rows: [string, React.ReactNode][] = [
     [say(PAPER_UI.submittedBy), <span key="a" className="inline-flex items-center gap-1.5">{L(from?.short ?? { en: "—", ar: "—" })}{from?.verified !== "verified" && <CircleAlert className="size-3.5 text-warn" />}</span>],
-    [say(PAPER_UI.signedBy), person ? `${L(person.name)} · ${L(person.role)}` : say(dd.signedBy ?? dd.signedFor) || "—"],
+    [say(PAPER_UI.signedBy), doc.signedAs ? L(doc.signedAs) : person ? `${L(person.name)} · ${L(person.role)}` : say(dd.signedBy ?? dd.signedFor) || "—"],
     [say(PAPER_UI.when), fmtDate(doc.at, lang, true)],
     [say(PAPER_UI.howItArrived), say(dd.arrived)],
     [say(PAPER_UI.version), say(dd.version)],
