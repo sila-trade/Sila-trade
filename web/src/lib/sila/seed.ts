@@ -1,6 +1,7 @@
 import { counted, fragment, msg, renderBi } from "./msg";
 import { checked as ddChecked, domainOf } from "./diligence";
 import type { Bi } from "../i18n";
+import { kwDay } from "../format";
 import { DOC, RULES } from "./catalog";
 import { forAgency, pathName } from "./agency";
 import { placesFor } from "./agency-words";
@@ -487,7 +488,9 @@ function seedWorld(nowIso: string): State {
   // declaration, which waits for the licensed broker; PAFN asked the broker one question on the dates and molasses,
   // still to plan; PAI opened the tiles
   const side = (id: string, org: string, f: (s: Shipment) => void) => { const x = st.shipments.find((y) => y.id === id); if (x) { x.agencies = { ...x.agencies, [org]: x.agencies?.[org] ?? { views: [] } }; f(x); } };
-  const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta!).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
+  // (a day after the arrival, by Kuwait's day, at nine there: from 21:00 UTC the arrival is already tomorrow in Kuwait,
+  // and the arrival's UTC day put the booking the day before the goods came, so the desk dropped the plan: release run 499)
+  const after = (s: Shipment, days: number) => `${kwDay(new Date(new Date(s.eta!).getTime() + days * 86_400_000).toISOString())}T06:00:00.000Z`;
   const yard = (x: Shipment) => placesFor(x)[0];
   // (the agency's plan and its check before arrival, in the words its desk writes them: planAgency, markAgencyChecked)
   const planned = (x: Shipment, id: string, booked: { on: string; place: Bi }) => {

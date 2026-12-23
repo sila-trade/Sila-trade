@@ -50,6 +50,8 @@ let t;
   // ---- on the file already planned for sampling: the sample drawn, the laboratory's results, and the outcome
   await pafn.goto(`${B}/agency/file/?id=SF-26-0398`); await pafn.waitForTimeout(2000);
   // (the form is on the page once the file is planned for sampling; else opened by its button)
+  // (the page drawn with the file's desk work first: the form's button, or the one that opens it, before either is read)
+  await at(pafn).getByRole("button", { name: "Record the sample" }).first().waitFor({ timeout: 15000 });
   if (!(await pafn.locator("#sm-qty").count())) { await at(pafn).getByRole("button", { name: "Record the sample" }).first().click(); await pafn.waitForTimeout(500); }
   await pafn.fill("#sm-qty", "3 × 500 g"); await pafn.fill("#sm-seal", "PAFN-S-26-1182"); await pafn.fill("#sm-lab", "PAFN central laboratory");
   if (await pafn.locator("#sm-day").count() && !(await pafn.locator("#sm-day").inputValue())) await pafn.fill("#sm-day", day(0));

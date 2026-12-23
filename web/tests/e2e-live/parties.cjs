@@ -32,7 +32,8 @@ async function parties(t) {
   ok(/\/customs\//.test(desk.url()), "and an officer at the pre-arrival desk, for every post");
   // the head sets the post's notice; the document rules are the law's, shown as they stand, the same at every post
   await head.goto(`${B}/customs/post/`); await head.waitForTimeout(1500);
-  await head.fill("#notice", "3"); await head.waitForTimeout(300);
+  // (saved on leaving the field or on Enter, never as it is typed: round 2, d13fe6c2)
+  await head.fill("#notice", "3"); await head.press("#notice", "Enter"); await head.waitForTimeout(300);
   const set = await until(head, (st) => st.posts?.shuwaikh?.notice === 3);
   const shown = await main(head);
   ok(set.posts?.shuwaikh?.noticeBy && !/Sign the rules|Not signed/.test(shown) && /the same at every post/.test(shown) && (await head.locator('input[type="checkbox"]').count()) === 0,

@@ -35,7 +35,7 @@ stage("parties", async (k) => {
   for (const [key, p] of Object.entries(heads)) {
     if (!p) continue;
     await go(p, "/customs/post/");
-    await p.fill("#notice", "3"); await p.waitForTimeout(300);
+    await p.fill("#notice", "3"); await p.press("#notice", "Enter"); await p.waitForTimeout(300);
     const set = await until(p, (st) => st.posts?.[key]?.notice === 3);
     const page = await main(p);
     ok(!!set.posts?.[key]?.noticeBy && !/Sign the rules|Not signed/.test(page) && /the same at every post/.test(page), `the head of ${key} sets the post's notice; its document rules show as the law sets them`);
