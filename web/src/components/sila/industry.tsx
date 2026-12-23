@@ -7,7 +7,7 @@ import { citeText } from "@/lib/sila/law";
 import type { Me } from "@/lib/sila/me";
 import { exemptionFrom, exemptLines } from "@/lib/sila/policy";
 import { recordDutyExempt } from "@/lib/sila/store";
-import { DUTY_BASES, type DutyBasis, type Shipment } from "@/lib/sila/types";
+import { DUTY_BASES, ENTERED_LIMITS, type DutyBasis, type Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Modal, Select, Btn } from "../ui";
 import { useSay } from "./bits";
@@ -44,7 +44,7 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
     <Modal open={open} onClose={onClose} title={fixed === "industry" ? say(A_INDUSTRY_UI.recordPaiSExemptionFor) : say(A_INDUSTRY_UI.recordADutyExemptionFor)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <Btn wait={needOf([[!k, A_INDUSTRY_UI.exemptAs], [!!x && !ref.trim(), x?.ref ?? A_INDUSTRY_UI.exemptAs], [!on || on > today || (!!from && on < from), returned ? A_INDUSTRY_UI.exportedOn : A_INDUSTRY_UI.issuedOn], [!!k && !codes.length, A_INDUSTRY_UI.theLinesItCovers], [k === "repaired" && !(Number(added) > 0), A_INDUSTRY_UI.valueTheRepairAddedIn]])} onClick={async () => { if (await recordDutyExempt(me.actor, s.id, k!, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString(), k === "industry" ? undefined : codes, k === "repaired" ? Number(added) : undefined)) { setRef(""); onClose(); } }} className={btn.primary}>{say(A_INDUSTRY_UI.recordIt)}</Btn>
+        <Btn wait={needOf([[!k, A_INDUSTRY_UI.exemptAs], [!!x && !ref.trim(), x?.ref ?? A_INDUSTRY_UI.exemptAs], [!on || on > today || (!!from && on < from), returned ? A_INDUSTRY_UI.exportedOn : A_INDUSTRY_UI.issuedOn], [!!k && !codes.length, A_INDUSTRY_UI.theLinesItCovers], [k === "repaired" && !(Number(added) > 0 && Number(added) <= ENTERED_LIMITS.amountMax), A_INDUSTRY_UI.valueTheRepairAddedIn]])} onClick={async () => { if (await recordDutyExempt(me.actor, s.id, k!, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString(), k === "industry" ? undefined : codes, k === "repaired" ? Number(added) : undefined)) { setRef(""); onClose(); } }} className={btn.primary}>{say(A_INDUSTRY_UI.recordIt)}</Btn>
       </>}>
       <div className="space-y-3">
         {!fixed && <div><label className={label} htmlFor="de-basis">{say(A_INDUSTRY_UI.exemptAs)}</label>

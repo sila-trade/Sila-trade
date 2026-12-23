@@ -31,17 +31,17 @@ const iso = z.string().max(40).regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\
   .refine((v) => { const [y, m, d] = v.slice(0, 10).split("-").map(Number); return !Number.isNaN(Date.parse(v)) && m >= 1 && m <= 12 && new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d; }, "a date");
 const docType = z.enum(DOC_TYPES);
 const email = z.string().email().max(254);
-const money = z.number().finite().min(0).max(1e12);
+const money = z.number().finite().min(0).max(L.amountMax);
 /** a currency on ISO 4217's list (the same list the reader checks against), not any three letters: audit PST-015 */
 const CURRENCY_CODES = new Set(Intl.supportedValuesOf("currency"));
 const currency = z.string().length(3).refine((c) => CURRENCY_CODES.has(c.toUpperCase()), "a currency code on ISO 4217's list");
 /** an uploaded file, by the SHA-256 the upload returned */
 const file = z.object({ name: text(255), size: z.number().int().min(0).max(50 * 1024 * 1024), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(), mime: text(100).optional() }).strict();
 const line = z.object({
-  desc: z.object({ en: text(LINE_MAX.desc), ar: text(LINE_MAX.desc) }), hs: z.string().regex(/^\d{4,12}$/), qty: money, unit: text(LINE_MAX.unit), unitPrice: money, value: money, netKg: money, grossKg: money, packages: z.number().int().min(0).max(1e9),
+  desc: z.object({ en: text(LINE_MAX.desc), ar: text(LINE_MAX.desc) }), hs: z.string().regex(/^\d{4,12}$/), qty: money, unit: text(LINE_MAX.unit), unitPrice: money, value: money, netKg: money, grossKg: money, packages: z.number().int().min(0).max(L.packagesMax),
   origin: z.string().length(2), batch: text(LINE_MAX.batch).optional(), packSize: text(LINE_MAX.packSize).optional(), container: text(LINE_MAX.container).optional(), produced: iso.optional(), expires: iso.optional(), model: text(LINE_MAX.model).optional(), estimate: z.literal(true).optional(),
   // a vehicle's year of manufacture, as the invoice gives it (the invoice form asks it of a car's line: MOCI Resolution 59/2010)
-  year: z.number().int().min(1900).max(2100).optional(),
+  year: z.number().int().min(L.yearMin).max(L.yearMax).optional(),
   // the kind of its packages, a UN/ECE Recommendation 21 code
   kind: z.string().regex(/^[A-Z]{2}$/).optional(),
 }).strict();
@@ -62,10 +62,10 @@ const briefFigures = z.object({
 /** what the sender states about a document, typed from it (docs/adr/0007); the real product takes none without its number */
 const enteredFields = {
   date: iso.optional(), currency: currency.optional(), incoterm: text(M.incoterm).optional(), total: money.optional(),
-  packages: z.number().int().min(0).max(1e9).optional(), grossKg: money.optional(), netKg: money.optional(), vessel: text(M.vessel).optional(), voyage: text(M.voyage).optional(),
+  packages: z.number().int().min(0).max(L.packagesMax).optional(), grossKg: money.optional(), netKg: money.optional(), vessel: text(M.vessel).optional(), voyage: text(M.voyage).optional(),
   flight: text(M.flight).optional(), plate: text(M.plate).optional(), haulier: text(M.haulier).optional(), seals: text(M.seals).optional(), container: text(M.container).optional(), validUntil: iso.optional(), issuedIn: z.string().length(2).optional(),
   issuingBody: text(M.issuingBody).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(L.lines).optional(), consignee: id.optional(), consigneeName: text(M.consigneeName).optional(),
-  covers: z.object({ packages: z.number().int().min(0).max(1e9).optional(), netKg: money.optional(), grossKg: money.optional(), batches: z.array(text(LINE_MAX.batch)).max(L.batches).optional(), models: z.array(text(LINE_MAX.model)).max(L.models).optional(), qty: money.optional() }).strict().optional(),
+  covers: z.object({ packages: z.number().int().min(0).max(L.packagesMax).optional(), netKg: money.optional(), grossKg: money.optional(), batches: z.array(text(LINE_MAX.batch)).max(L.batches).optional(), models: z.array(text(LINE_MAX.model)).max(L.models).optional(), qty: money.optional() }).strict().optional(),
   legalised: z.boolean().optional(), originCertified: z.boolean().optional(), dutyPaid: z.boolean().optional(), entitlement: text(M.entitlement).optional(), partial: z.boolean().optional(), holder: id.optional(), producer: id.optional(), producerName: text(M.producerName).optional(), agentName: text(M.agentName).optional(), verifyRef: text(M.verifyRef).optional(), produced: iso.optional(), body: text(M.body).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(L.terNumber), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(M.gcc).optional(), basis: z.enum(["ce", "lab", "mra"]).optional(),
   pol: text(M.pol).optional(), pod: text(M.pod).optional(), polCode: locode.optional(), podCode: locode.optional(),
@@ -78,7 +78,7 @@ const enteredFields = {
   // (a house air waybill: the master air waybill it travels under)
   masterNo: text(M.number).optional(),
   latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(L.calls).optional(), creditRef: text(M.creditRef).optional(), buyerName: text(M.buyerName).optional(), premium: money.optional(), premiumCurrency: currency.optional(), effective: iso.optional(), cover: z.number().min(L.coverMin).max(L.coverMax).optional(), availableWith: text(M.availableWith).optional(), rules: text(M.rules).optional(), presentationDays: z.number().int().min(L.presentationMin).max(L.presentationMax).optional(), tolerance: z.number().min(0).max(L.toleranceMax).optional(), toleranceLess: z.number().min(0).max(L.toleranceMax).optional(),
-  availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation", "mixed"]).optional(), usanceDays: z.number().int().min(1).max(720).optional(), usanceFrom: z.enum(["sight", "bl"]).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), transhipAt: z.string().max(120).optional(), consigneeAsked: z.enum(["order_issuing_bank", "issuing_bank", "applicant", "order_shipper"]).optional(), invoiceStates: z.enum(["origin_packing", "origin", "packing", "neither"]).optional(), charterParty: iso.optional(),
+  availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation", "mixed"]).optional(), usanceDays: z.number().int().min(L.usanceMin).max(L.usanceMax).optional(), usanceFrom: z.enum(["sight", "bl"]).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), transhipAt: z.string().max(120).optional(), consigneeAsked: z.enum(["order_issuing_bank", "issuing_bank", "applicant", "order_shipper"]).optional(), invoiceStates: z.enum(["origin_packing", "origin", "packing", "neither"]).optional(), charterParty: iso.optional(),
   amendment: text(M.amendment).optional(),
   // (a D-term invoice: what its price includes after import, shown apart: value.ts afterImport)
   afterImport: money.optional(),
@@ -287,7 +287,7 @@ export const TYPED = {
   returnGuaranteeToBank: spec(t(id), onFile),
   cancelGuarantee: spec(t(id), onFile, { link: true }),
   // PAI's industrial exemption for the shipment, under the importer's certificate: its reference and the day
-  recordDutyExempt: spec(t(id, z.enum(DUTY_BASES), text(80), iso.optional(), z.array(z.string().regex(/^\d{12}$/)).max(200).optional(), z.number().positive().max(1e12).optional()), onFile),
+  recordDutyExempt: spec(t(id, z.enum(DUTY_BASES), text(80), iso.optional(), z.array(z.string().regex(/^\d{12}$/)).max(200).optional(), z.number().positive().max(L.amountMax).optional()), onFile),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
   returnOriginals: spec(t(id, text(80), text(80).optional()), onFile),
   sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),
@@ -298,7 +298,7 @@ export const TYPED = {
     interest: z.object({ rate: z.number().positive().max(50), from: z.enum(["presentation", "bl", "maturity"]), basis: z.union([z.literal(360), z.literal(365)]), noWaiver: z.boolean() }).strict().optional(),
     caseOfNeed: z.object({ name: text(120), powers: z.enum(["advise", "act"]) }).strict().optional(), other: text(500).optional() }).strict()), onFile, { link: true }),
   instructCollection: spec(t(id, id, z.enum(["hold", "return", "protest", "amend", "deliver"]), text(1000).optional(),
-    z.object({ amount: z.number().positive().max(1e12).optional(), waiveCharges: z.boolean().optional(), to: text(200).optional(), against: z.number().positive().max(1e12).optional(), drawee: z.boolean().optional() }).strict().optional()), onFile, { link: true }),
+    z.object({ amount: z.number().positive().max(L.amountMax).optional(), waiveCharges: z.boolean().optional(), to: text(200).optional(), against: z.number().positive().max(L.amountMax).optional(), drawee: z.boolean().optional() }).strict().optional()), onFile, { link: true }),
   refuseCollection: spec(t(id, id, text(1000)), onFile),
   declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
   declineAmendment: spec(t(id, id, text(80), text(1000)), onFile, { link: true }),
@@ -337,7 +337,7 @@ export const TYPED = {
   saveBl: spec(t(id, z.object({
     number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), polCode: locode.optional(), pod: text(120).optional(), onBoard: z.union([z.literal(""), iso]).optional(), eta: z.union([z.literal(""), iso]).optional(),
     containers: z.array(z.object({ no: text(20), seal: text(30) }).strict()).max(200).optional(), shared: z.boolean().optional(),
-    goods: z.array(z.object({ desc: text(500), packages: z.number().int().min(0).max(1e9), kind: text(60), grossKg: money, cbm: money, hs: text(20), container: text(20).optional() }).strict()).max(200).optional(),
+    goods: z.array(z.object({ desc: text(500), packages: z.number().int().min(0).max(L.packagesMax), kind: text(60), grossKg: money, cbm: money, hs: text(20), container: text(20).optional() }).strict()).max(200).optional(),
     marks: text(1000).optional(), freight: z.enum(["prepaid", "collect"]).optional(), originals: z.number().int().min(1).max(9).optional(), consignee: id.optional(), toOrder: z.boolean().optional(), notify: id.optional(),
     booking: text(35).optional(), terms: z.string().max(50_000).optional(), receipt: z.enum(["CY", "SD", "CFS"]).optional(), delivery: z.enum(["CY", "SD", "CFS"]).optional(),
   }).strict()), onFile, { link: true }),

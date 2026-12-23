@@ -12,7 +12,7 @@ import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructBankOnGoods, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
-import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
+import { ENTERED_LIMITS, SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal, Select, tap, Btn } from "../ui";
@@ -303,7 +303,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const n = (x: string) => (x.trim() ? Number(x) : undefined);
   const amt = n(amount), pay = n(against);
   const ok = !kind ? false : kind === "amend" ? (amt !== undefined ? amt > 0 && (full?.total === undefined || amt <= full.total) : waive)
-    : kind === "deliver" ? (toBuyer === true || (toBuyer === false && !!to.trim())) && (pay === undefined || pay > 0) : true;
+    : kind === "deliver" ? (toBuyer === true || (toBuyer === false && !!to.trim())) && (pay === undefined || (pay > 0 && pay <= ENTERED_LIMITS.amountMax)) : true;
   const buyer = L(st.orgs[s.importer]?.name ?? { en: "", ar: "" });
   const terms = { ...(kind === "amend" && amt !== undefined ? { amount: amt } : {}), ...(kind === "amend" && waive ? { waiveCharges: true } : {}),
     ...(kind === "deliver" ? { ...(toBuyer ? { drawee: true as const, to: buyer } : { to: to.trim() }), ...(pay !== undefined ? { against: pay } : {}) } : {}) };
