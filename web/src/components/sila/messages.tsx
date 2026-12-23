@@ -31,6 +31,9 @@ export { reachable };
 
 import { fileContacts } from "@/lib/sila/plan";
 import { leftWords } from "@/lib/sila/link-words";
+import { olderMessagesMay, readOlderMessages } from "@/lib/live/state";
+import { L_TABLE_UI } from "@/lib/sila/library-ui";
+import { LIVE } from "@/lib/mode";
 export { fileContacts };
 
 
@@ -177,7 +180,28 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
   const oneFile = !!shipment && !general;
 
   useEffect(() => { if (unread) readMessages({ org: me.org.id, person: self }, other, shipment, to?.id); }, [unread, me.org.id, self, other, shipment, to?.id]);
-  useEffect(() => { const el = list.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs.length, other, shipment]);
+  // the conversation's older messages, a page at a time, when its thread reaches its oldest: scrolled to the top, or all
+  // of it shown (live/state.ts readOlderMessages; the state carries the newest only, audit FB-118). Where it was read
+  // stays where it was.
+  const [reading, setReading] = useState(false);
+  const keep = useRef<number | null>(null);
+  const oldest = msgs[0];
+  const back = () => {
+    const el = list.current;
+    if (!LIVE || reading || !el || !oldest || el.scrollTop > 40 || !olderMessagesMay(other, shipment)) return;
+    keep.current = el.scrollHeight - el.scrollTop;
+    setReading(true);
+    void readOlderMessages(other, shipment, { at: oldest.at, id: oldest.id }).catch(() => { keep.current = null; }).finally(() => setReading(false));
+  };
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    el.scrollTop = keep.current === null ? el.scrollHeight : el.scrollHeight - keep.current;
+    keep.current = null;
+    // (a thread that doesn't fill its panel reads further back at once)
+    if (el.scrollHeight <= el.clientHeight) back();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [msgs.length, other, shipment]);
   useEffect(() => { const el = box.current; if (!el) return; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 168)}px`; }, [text]);
 
   const send = () => {
@@ -219,7 +243,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
       )}
       {/* no conversation yet: the box alone, its placeholder naming whom it writes to, and the thread as tall as what is
           in it (an empty panel 420 px high on every link and file page, audit FC-08, simulation SIM-S2-001) */}
-      {(msgs.length > 0 || shut) && <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5">
+      {(msgs.length > 0 || shut) && <div ref={list} onScroll={back} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5">
+        {reading && <p className="py-2 text-center text-[12px] text-faint" role="status">{say(L_TABLE_UI.loading)}</p>}
         {msgs.length === 0 && <p className="py-3 text-center text-[13px] text-muted">{say(noMessagesWords(me.st, to?.id ?? "", other))}</p>}
         {groups.map((g) => {
           const person = me.st.people[g.by];

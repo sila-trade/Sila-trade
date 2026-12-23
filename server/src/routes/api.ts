@@ -16,7 +16,7 @@ import { agencyDesksSet, agencyPreview, billingSet, inSandbox, nowIso } from "@c
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
 import { companyAt, foundOf } from "@core/actions";
 import { joinToken } from "../auth/join";
-import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, seesBlob, type Viewer } from "../core/projection";
+import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, olderMessages, postCounts, projection, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
 import { latinDigits, typedDigits } from "@core/paper-number";
 import { blobStream, keepBytes, readBlob, storeBlob } from "../core/blobs";
@@ -195,7 +195,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       // (the rules' time, which the screens date by: a browser whose clock is off by days read a link it had just opened
       // as unopened and asked again without end; run C9, React #185)
       now: nowIso(),
-      viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }) }), sandbox: inSandbox() || undefined, ...(config.EBL === "off" ? { ebl: false } : {}), ...(config.HELP === "off" ? { help: false } : {}),
+      viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }), caps: capsOf(w.viewer) }), sandbox: inSandbox() || undefined, ...(config.EBL === "off" ? { ebl: false } : {}), ...(config.HELP === "off" ? { help: false } : {}),
       // (the agencies' desks in preview, view only: the screens show their seats and desks, env.ts agencyPreview)
       ...(agencyPreview() ? { agencyPreview: true } : {}),
       // (each agency desk's own setting, as the server holds it: audit R8)
@@ -215,6 +215,18 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // (the state's text as kept for the desk, the rest beside it: http/kept.ts, Sent)
     reply.type("application/json; charset=utf-8");
     return Buffer.concat([Buffer.from('{"state":'), json(), Buffer.from(`,${JSON.stringify(rest).slice(1)}`)]);
+  });
+
+  // a conversation's messages older than the state carries, a page at a time (core projection.ts olderMessages; the
+  // state's window is the viewer's newest messages: audit FB-118)
+  route("GET", "/api/messages/older", async (req, reply) => {
+    const w = await who(pool, config, req);
+    const q = z.object({ with: z.string().min(1).max(80), file: z.string().regex(/^[A-Za-z0-9-]{1,40}$/).optional(),
+      at: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,6})?(Z|[+-]\d\d:\d\d)$/), id: z.string().min(1).max(80) }).safeParse(req.query);
+    if (!q.success) throw new HttpError(422, "invalid");
+    if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    reply.header("cache-control", "no-store");
+    return olderMessages(pool, w.viewer, { with: q.data.with, file: q.data.file, before: { at: q.data.at, id: q.data.id } });
   });
 
   // a number looked up on a customs or agency desk: the files carrying it that the desk may read, at any post (core
