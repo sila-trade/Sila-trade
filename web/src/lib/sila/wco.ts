@@ -51,7 +51,9 @@ export function wcoDataset(st: State, s: Shipment) {
   const party = (id?: string, licensed?: boolean) => {
     const o = id ? st.orgs[id] : undefined;
     // (the declarant by its customs broker licence, the one customs accepts declarations under; others by their registration)
-    const ID = (licensed ? o?.ids.brokerLicence : undefined) ?? o?.ids.cr ?? o?.ids.brokerLicence ?? o?.kyb?.checks.registry.ref ?? o?.id;
+    // (never Sila's own key for the company: a party with no number of its own on record goes without one, final audit
+    // round 2 FB-107, where a foreign supplier's ID read "shaoxing")
+    const ID = (licensed ? o?.ids.brokerLicence : undefined) ?? o?.ids.cr ?? o?.ids.brokerLicence ?? o?.kyb?.checks.registry.ref;
     return o ? { Name: o.name.en, ID, Address: { Line: o.city.en, CountryCode: o.country } } : undefined;
   };
   const docs = [...new Set([...s.checklist.map((i) => rowDocId(i)), ...s.docs])].filter(Boolean).map((id) => st.docs[id!]).filter((d): d is Doc => !!d)

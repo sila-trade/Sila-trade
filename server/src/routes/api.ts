@@ -183,7 +183,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const posts = q.success && q.data.posts ? q.data.posts.split(",").filter((p) => p === "all" || Object.hasOwn(POSTS, p)) : undefined;
     if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     // the same read asked again while it runs (several tabs, a burst of changes) waits for the one under way
-    const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}|${only?.join(",") ?? "*"}|${since ?? ""}|${posts?.join(",") ?? ""}`;
+    // (by the seat read too: one account's seats are several companies', and a read under way for the seat it left is no
+    // answer for the one it chose; FB-111's sibling)
+    const key = `${uploader(w)}|${w.viewer.kind === "seat" ? w.viewer.person : ""}|${files.join(",")}|${history ? 1 : 0}|${only?.join(",") ?? "*"}|${since ?? ""}|${posts?.join(",") ?? ""}`;
     let run = reading.get(key);
     if (!run) { run = kept.read(pool, w.viewer, { files, history, only, since, posts }).finally(() => reading.delete(key)); reading.set(key, run); }
     const { cursor, json } = await run;

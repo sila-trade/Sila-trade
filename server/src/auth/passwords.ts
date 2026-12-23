@@ -8,7 +8,8 @@ const PARAMS = { algorithm: 2 /* Argon2id */, memoryCost: 19456, timeCost: 2, pa
 
 export const hashPassword = (pw: string) => hash(pw, PARAMS);
 
-/** A password Sila accepts (as the realm's policy does, infra/keycloak): 12 to 200 characters, not one character
+/** A password Sila accepts (as the realm's policy does, infra/keycloak, but for the address's own name, which Keycloak
+ * can't compare: test/passwords.test.ts holds the two to each other): 12 to 200 characters, not one character
  * repeated, not the e-mail, not a common one, and no easy pattern: a block repeated, a straight run of letters or
  * digits, or Sila's own name (NIST SP 800-63B 5.1.1.2: values commonly used, expected or compromised, and words of the
  * service's own context; audit t1-24: "123456123456", "abcdefghijkl" and "Sila2026Sila" passed). */

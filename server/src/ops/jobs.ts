@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { LEASE, whileLeased } from "./lease";
 import type { Pool } from "pg";
 import { HttpError } from "../core/execute";
 
@@ -82,8 +83,8 @@ export const notYet = (reply: FastifyReply, body: Record<string, unknown> = { ma
 export type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };
 
 /**
- * The worker's side: jobs that are due, one at a time, each leased while it runs (ten minutes: a job that stopped the
- * process with it is taken again after, and set aside after TRIES). What a job made is kept in its row; a refusal
+ * The worker's side: jobs that are due, one at a time, each leased while it runs (a minute, renewed while it runs: a job that stopped
+ * the process with it is taken again a minute after, and set aside after TRIES; ops/lease.ts). What a job made is kept in its row; a refusal
  * (HttpError) ends it at once, kept as JSON for the request to answer with; any other fault is tried again later.
  */
 export async function drainJobs(pool: Pool, run: (job: Job) => Promise<unknown>, log: Log, max = 5, stop: () => boolean = () => false): Promise<number> {
@@ -93,13 +94,14 @@ export async function drainJobs(pool: Pool, run: (job: Job) => Promise<unknown>,
   let n = 0;
   for (; n < max && !stop(); n++) {
     const row = (await pool.query<{ id: number; ref: string; payload: Job; attempts: number }>(
-      `update outbox set status = 'working', attempts = attempts + 1, next_at = now() + interval '10 minutes'
+      `update outbox set status = 'working', attempts = attempts + 1, next_at = ${LEASE}
         where id = (select id from outbox where kind = 'job' and status in ('pending', 'working') and attempts < ${TRIES} and next_at <= now() order by id limit 1 for update skip locked)
         returning id, ref, payload, attempts`)).rows[0];
     if (!row) break;
     const t = Date.now();
     try {
-      const result = await run(row.payload);
+      // (held while it runs, a minute at a time: a worker that stops leaves it to the next within a minute, FB-109)
+      const result = await whileLeased(pool, row.id, () => run(row.payload));
       await pool.query("update outbox set status = 'sent', sent_at = now(), last_error = null, payload = payload || $2 where id = $1", [row.id, { result: result ?? null }]);
       log.info({ job: row.payload.job, ref: row.ref, ms: Date.now() - t }, "job");
     } catch (e) {

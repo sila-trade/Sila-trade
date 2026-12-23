@@ -11,7 +11,7 @@ import { appendEvents } from "../src/ledger/events";
 import { emptyState } from "../src/core/rows";
 import { Slice } from "../src/core/slice";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
-import { demoSeats } from "../src/demo/seats";
+import { demoPerson, demoSeats } from "../src/demo/seats";
 
 // The demo account on a test platform (the owner, 10 December: "an account there called demo, demo ... a person for each
 // seat, all as if registered"; 17 December: "I need one of each role"): `node dist/scripts/demo-account.js`, run as a
@@ -50,7 +50,8 @@ try {
       if (!own && !orgs.has(o.id)) st.orgs[o.id] = seats ? { ...o, member: true, verified: "verified" } : o;
     }
     const at = new Set([...orgs].filter((id) => chosen.orgs.has(id)).concat(Object.keys(st.orgs)));
-    for (const id of chosen.people) if (!people.has(id)) st.people[id] = cast.people[id];
+    // (the Sila seat with the reviewer's permissions alone: its sign-in is published; FB-116)
+    for (const id of chosen.people) if (!people.has(id)) st.people[id] = demoPerson(cast, id);
     // each company's papers as given at registration (its commercial registration, licence, signature authentication,
     // chamber membership), with the documents they were given as
     st.papers = cast.papers.filter((x) => at.has(x.org) && !papers.has(x.doc));

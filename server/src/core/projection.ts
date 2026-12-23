@@ -238,8 +238,9 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // file (audit PRC-02, the owner, 5 December: "Access withdrawn" and nothing more); read whole on every read, a change's
   // too, so the screen's merge keeps the list as a whole read has it
   if (v.kind === "seat" && v.ws === "customs") st.noAccess = await noAccessFiles(q);
-  // a company's statement with Sila: its own people's (billing.ts)
-  if (v.kind === "seat" && v.ws === "trade") st.charges = await rows(q, "charges", "org = $1", [v.org], "order by at desc limit 500");
+  // a company's statement with Sila: its own people's (billing.ts), an importer's and a brokerage's alike: whoever opens a
+  // file pays for it (payerOf, the owner, 22 December); a brokerage's statement read empty beside its balance (FB-101)
+  if (v.kind === "seat" && (v.ws === "trade" || v.ws === "broker")) st.charges = await rows(q, "charges", "org = $1", [v.org], "order by at desc limit 500");
   if (admin) {
     st.regChanges = await rows(q, "reg_changes", "true", [], "order by at desc limit 500");
     st.regulation = await regulationState(q);

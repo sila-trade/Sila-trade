@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 import type { CommandName } from "@core/actions";
 import type { Q } from "../db/q";
 import { execute, systemCaller } from "../core/execute";
+import { LEASE, whileLeased } from "./lease";
 import { DECLARED, UNRELEASED } from "../core/rows";
 
 // Work over every file, a page at a time (audit t8-02: a ban recorded inside the reviewer's request loaded every open file
@@ -48,14 +49,15 @@ export async function drainPage(pool: Pool, ctx: { publicUrl: string } = { publi
     await client.query("BEGIN");
     job = (await client.query<{ id: number; payload: PagesJob & { after: string } }>("select id, payload from outbox where kind = 'pages' and status = 'pending' and next_at <= now() order by id limit 1 for update skip locked")).rows[0];
     // (held while its page runs: a second worker takes the next job, never the same page)
-    if (job) await client.query("update outbox set next_at = now() + interval '10 minutes', attempts = attempts + 1 where id = $1", [job.id]);
+    if (job) await client.query(`update outbox set next_at = ${LEASE}, attempts = attempts + 1 where id = $1`, [job.id]);
     await client.query("COMMIT");
   } catch (e) { await client.query("ROLLBACK").catch(() => {}); throw e; } finally { client.release(); }
   if (!job) return null;
   const { command, args, where, key, after } = job.payload;
   const ids = (await pool.query<{ id: string }>(`select id from shipments where (${WHERE[where]}) and id > $1 order by id limit $2`, [after, size])).rows.map((r) => r.id);
   try {
-    const out = ids.length ? await execute(pool, systemCaller("system"), command, [ids, ...args], `${key}:after:${after}`, ctx) : undefined;
+    // (held while the page runs, a minute at a time, while it is still this page: ops/lease.ts, FB-109)
+    const out = ids.length ? await whileLeased(pool, job.id, () => execute(pool, systemCaller("system"), command, [ids, ...args], `${key}:after:${after}`, ctx), "status = 'pending' and payload->>'after' = $2", [after]) : undefined;
     const last = ids.at(-1) ?? after;
     if (ids.length < size) await pool.query("update outbox set status = 'sent', sent_at = now(), payload = payload || $2 where id = $1", [job.id, { after: last }]);
     else await pool.query("update outbox set next_at = now(), payload = payload || $2 where id = $1", [job.id, { after: last }]);

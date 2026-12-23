@@ -1,7 +1,8 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { seed } from "@core/seed";
-import { DEMO_SEATS, demoSeats } from "../src/demo/seats";
+import { permsOf } from "@core/roles";
+import { DEMO_SEATS, DEMO_SILA_PERMS, demoPerson, demoSeats } from "../src/demo/seats";
 
 // The demo account holds one seat for each role (the owner, 17 December), and the demo packs are written for the
 // companies of those seats: a seat renamed or a company changed in the cast fails here, not in the owner's run.
@@ -29,6 +30,15 @@ describe("the demo account's seats", () => {
     expect(P.IMPORTER.name).toBe(name("importer"));
     expect(P.BANK.name).toBe(name("bank"));
     expect(P.S54.carrier.name).toBe(name("line"));
+  });
+  // its sign-in is published (demo / demo): no seat of it holds a staff permission beyond a reviewer's (FB-116)
+  it("every seat holds no staff permission beyond the reviewer's, the Sila seat the reviewer's alone", () => {
+    for (const id of Object.values(DEMO_SEATS)) {
+      const p = demoPerson(st, id), held = permsOf(p, st.orgs[p.org].kind);
+      expect(held.filter((x) => !DEMO_SILA_PERMS.includes(x)), id).toEqual([]);
+      expect(p.owner, id).toBeFalsy();
+    }
+    expect(permsOf(demoPerson(st, DEMO_SEATS.sila), "operator")).toEqual([...DEMO_SILA_PERMS]);
   });
   it("a seat the cast doesn't have is an error", () => {
     expect(() => demoSeats({ people: {}, orgs: st.orgs })).toThrow(/not in the cast/);

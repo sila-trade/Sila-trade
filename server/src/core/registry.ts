@@ -463,9 +463,12 @@ export const TYPED = {
   removeMember: spec(t(id), () => ({})),
   inviteAgain: spec(t(id), () => ({})),
   // deleting one's own account: each seat it holds, its company's people loaded to keep an admin (routes/auth.ts)
-  closeAccount: spec(t(), () => ({})),
+  // (an account's own deletion, its seats each ended through the rules once the person has signed in again: the account
+  // page's route alone, routes/auth.ts /api/auth/delete/confirm, as Sila's staff's is /api/admin/people/delete; sent as a
+  // command it ended the seats and the sign-in with no second sign-in, FB-105)
+  closeAccount: spec(t(), () => ({}), { system: true }),
   // Sila deleting someone's account at their request: each seat, with that seat's company and its people (routes/admin.ts)
-  deleteAccountOf: spec(t(id, text(500)), (a) => ({ colleaguesOf: [a[0] as string] })),
+  deleteAccountOf: spec(t(id, text(500)), (a) => ({ colleaguesOf: [a[0] as string] }), { system: true }),
   // a company's admin closing its account: its files still in progress (any stops it) and its appointments
   // (the files still in hand, and those approved and still to file: each appointment's other company is told them, OD-18)
   closeCompany: spec(t(), (_a, actor) => ({ mandatesOf: [actor.org], filesWhere: [{ where: `($1 = any(parties) or awaiting_broker = $1) and not cancelled and (decl_state not in ${DECLARED} or decl_state = 'approved')`, params: [actor.org] }] })),

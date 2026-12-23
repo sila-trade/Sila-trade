@@ -12,6 +12,7 @@ import { compare, prefill, scalarsOf, type Reading } from "./fields";
 import type { OcrConfig } from "./ocr";
 import { readerSourcesHash } from "../../scripts/reader-sources.mjs";
 import { readWithRules, titleIn, Unreadable } from "./rules";
+import { LEASE, whileLeased } from "../ops/lease";
 
 // The reader in Sila (research/21, docs/adr/0012). Sila's own reader reads a PDF's text, or a scan's through Sila's
 // OCR, by fixed rules on its server (reader/rules.ts: nothing leaves it) onto the sender's form for every type, unless
@@ -128,10 +129,11 @@ export async function drainReads(pool: Pool, r: ReaderCtx | null, log: Log, max 
   await pool.query("update outbox set status = 'failed', last_error = 'the read stopped before it finished, six times' where kind = 'reader' and status = 'working' and attempts >= 6 and next_at <= now()");
   for (; n < max; n++) {
     const row = (await pool.query<{ id: number; ref: string; attempts: number }>(
-      "update outbox set status = 'working', attempts = attempts + 1, next_at = now() + interval '10 minutes' where id = (select id from outbox where kind = 'reader' and status in ('pending', 'working') and attempts < 6 and next_at <= now() order by id limit 1 for update skip locked) returning id, ref, attempts")).rows[0];
+      `update outbox set status = 'working', attempts = attempts + 1, next_at = ${LEASE} where id = (select id from outbox where kind = 'reader' and status in ('pending', 'working') and attempts < 6 and next_at <= now() order by id limit 1 for update skip locked) returning id, ref, attempts`)).rows[0];
     if (!row) break;
     try {
-      const code = await measure(pool, r, row.ref);
+      // (held while it runs, a minute at a time: ops/lease.ts, FB-109)
+      const code = await whileLeased(pool, row.id, () => measure(pool, r, row.ref));
       await pool.query("update outbox set status = $2, sent_at = now(), last_error = null, payload = payload || $3 where id = $1", [row.id, code === "OFF" ? "skipped" : "sent", { code }]);
       if (code !== "OFF") log.info({ doc: row.ref, code }, "reader");
     } catch (e) {
