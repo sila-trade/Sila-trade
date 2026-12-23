@@ -41,6 +41,26 @@ describe("what Sila keeps, and for how long", () => {
     expect(left).toEqual(["a recent suggestion"]);
   });
 
+  // (sanctions screening and due diligence: five years after the relationship ends, a company removed five years ago;
+  // round 2 FB-106)
+  it("a removed company's screening rows go five years after its removal; a later removal's stay", async () => {
+    const removed = (org: string, years: number) => pool.query("update orgs set data = jsonb_set(data, '{removed}', jsonb_build_object('at', (now() - make_interval(years => $2))::text, 'reason', 'closed')) where id = $1", [org, years]);
+    await removed("ningbo", 6);
+    await removed("najd", 4);
+    for (const org of ["ningbo", "najd"]) await pool.query("insert into screened (subject, org, name, lists, matches) values ($1, $2, $3, 'un', 0) on conflict do nothing", [`org:${org}:r2`, org, org]);
+    const out = await sweepRetention(pool);
+    expect(out.screening).toBeGreaterThanOrEqual(1);
+    expect((await pool.query<{ org: string }>("select org from screened where subject like '%:r2'")).rows.map((r) => r.org)).toEqual(["najd"]);
+  });
+  it("a company without an account on no file changed in five years: its screening rows go; one on a newer file stays", async () => {
+    await pool.query("insert into orgs (id, data, kind, country, member, verified, created_at) values ('lk-old', '{\"id\":\"lk-old\"}', 'trading', 'CN', false, 'unverified', now() - interval '7 years'), ('lk-new', '{\"id\":\"lk-new\"}', 'trading', 'CN', false, 'unverified', now() - interval '7 years') on conflict do nothing");
+    // (lk-new is on a file changed this year; lk-old on none)
+    await pool.query("update shipments set data = jsonb_set(data, '{r2party}', '\"lk-new\"') where id = (select id from shipments order by id limit 1)");
+    for (const org of ["lk-old", "lk-new"]) await pool.query("insert into screened (subject, org, name, lists, matches) values ($1, $2, $3, 'un', 0) on conflict do nothing", [`org:${org}:r2b`, org, org]);
+    await sweepRetention(pool);
+    expect((await pool.query<{ org: string }>("select org from screened where subject like '%:r2b'")).rows.map((r) => r.org)).toEqual(["lk-new"]);
+  });
+
   it("the LEI records nothing read are gone with their table", async () => {
     expect((await pool.query("select to_regclass('registry_watch') as t")).rows[0].t).toBeNull();
   });

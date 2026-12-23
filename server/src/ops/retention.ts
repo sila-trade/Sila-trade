@@ -11,7 +11,7 @@ import { OPERATOR } from "@core/gov";
 // e-mails Sila wrote 12 months; suggestions sent from Sila's screens 5 years. The privacy notice says the same
 // (docs/compliance/isms/privacy.md). Run with the other sweeps.
 
-export const KEPT = { mailMonths: 12, personalYears: 5, tradeYears: 10, suggestionYears: 5 } as const;
+export const KEPT = { mailMonths: 12, personalYears: 5, tradeYears: 10, suggestionYears: 5, screeningYears: 5 } as const;
 
 /** Where the last sweep's outcome is kept (settings), for the status page (ops/status.ts retentionCheck). */
 export const RETENTION_LAST = "retention_last";
@@ -22,7 +22,7 @@ export type RetentionRun = { at: string; errors: { part: string; error: string }
  * runs on its own, so one that fails leaves the others done, and the run is recorded with what failed: a sweep failing
  * in silence would keep everything for ever (audit SC-02).
  */
-export async function sweepRetention(pool: Pool, now = new Date()): Promise<{ mails: number; suggestions: number; keys: string[]; files: string[]; errors: RetentionRun["errors"] }> {
+export async function sweepRetention(pool: Pool, now = new Date()): Promise<{ mails: number; suggestions: number; screening: number; keys: string[]; files: string[]; errors: RetentionRun["errors"] }> {
   const errors: RetentionRun["errors"] = [];
   const part = async <T>(name: string, f: () => Promise<T>, none: T): Promise<T> => { try { return await f(); } catch (e) { errors.push({ part: name, error: (e as Error).message }); return none; } };
   // (each e-mail's row deleted with a ledger event saying so, as a file's rows are: a row gone without one reads as
@@ -35,13 +35,25 @@ export async function sweepRetention(pool: Pool, now = new Date()): Promise<{ ma
     return rows.length;
   }), 0);
   const suggestions = await part("suggestions", async () => (await pool.query("delete from suggestions where at < now() - make_interval(years => $1)", [KEPT.suggestionYears])).rowCount ?? 0, 0);
+  // sanctions screening and due diligence: five years after the business relationship ends or the transaction (Law
+  // 106/2013 Art. 11(a); privacy.md): a company Sila removed five years ago, and one without an account (a supplier, a
+  // line, a bank on a request link) on no file changed in five years, its transactions being its files (round 2 FB-106)
+  const screening = await part("screening", () => tx(pool, async (q) => {
+    const cutoff = "$1::timestamptz - make_interval(years => $2)";
+    const gone = `org in (select o.id from orgs o where (o.data->'removed'->>'at')::timestamptz < ${cutoff}
+      or (not o.member and o.data->'removed' is null and o.created_at < ${cutoff} and not exists (select 1 from shipments s where s.updated_at >= ${cutoff}
+        and (o.id in (s.importer, s.exporter, s.broker, s.forwarder, s.agent) or strpos(s.data::text, '"' || o.id || '"') > 0))))`;
+    let n = 0;
+    for (const t of ["sanction_hits", "screened", "diligence_runs"]) n += (await q.query(`delete from ${t} where ${gone}`, [now.toISOString(), KEPT.screeningYears])).rowCount ?? 0;
+    return n;
+  }), 0);
   // personal data in the command log and signatures: each year's key destroyed once it is past its five years
   const keys = await part("keys", () => destroyOldKeys(pool, now), [] as string[]);
   // trade records: ten years after the file closes
   const files = await part("files", () => endFiles(pool, now), [] as string[]);
   const run: RetentionRun = { at: now.toISOString(), errors };
   await pool.query("insert into settings (key, value, updated_at) values ($1, $2, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [RETENTION_LAST, run]);
-  return { mails, suggestions, keys, files, errors };
+  return { mails, suggestions, screening, keys, files, errors };
 }
 
 /**
