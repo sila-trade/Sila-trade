@@ -101,6 +101,9 @@ export function signInHere(o: { hint?: string; lang?: string; seat?: string | nu
   });
 }
 export async function chooseSeat(person: string) {
+  // (a desk Sila's admin was viewing ends with the choice, as with signing out: kept in the tab, the admin's own
+  // workspace read as that desk's and sent the admin back to the choice, "Continue" doing nothing; audit FD-115)
+  clearPreview();
   await api("POST", "/api/auth/seat", { person });
   await refreshMe();
 }

@@ -203,5 +203,6 @@ export async function useSignature(q: Q, id: string, by: { userId: string | null
 
 /** Signatures started and never signed are gone after an hour; signed and used ones are evidence, kept. */
 export async function sweepSignatures(pool: Pool) {
-  await pool.query("delete from signatures where state = 'pending' and created_at < now() - interval '1 hour'");
+  // (a signature's time is the server's, which wrote it and checks its ten minutes: swept by the same clock; FB-117)
+  await pool.query("delete from signatures where state = 'pending' and created_at < $1::timestamptz - interval '1 hour'", [new Date().toISOString()]);
 }

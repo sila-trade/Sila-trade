@@ -8,7 +8,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
 import { BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -880,7 +880,7 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
   const sayBody = isMessage(saidMore) && !lines?.length;
   const say = isMessage(said) || sayBody ? { say: { ...(isMessage(said) ? { title: said } : {}), ...(sayBody ? { body: saidMore as Msg } : {}) } } : {};
   // (its title with the file's number after it: a message said with the file, as the reader's notice says it)
-  const subject = !shipment || title.en.includes(shipment) ? title
+  const subject = !shipment || namesFile(title.en, shipment) ? title
     : isMessage(said) ? fragment(msg("notice.saidOnFile", { what: { msg: said, opens: true }, file: { code: shipment } }), ctx)
     : fragment(msg("notice.toldTaken.1", { what: { text: title }, file: { code: `${shipment}` } }));
   if (byLink(st, org)) {
@@ -889,7 +889,7 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
     if (st.orgs[org]?.kind === "bank" && !(on && bankJoined(st, on, org))) return;
     const reqs = st.requests.filter((r) => r.to === org && r.shipment === shipment);
     const req = reqs.find((r) => r.state === "open") ?? reqs[reqs.length - 1];
-    st.mails.unshift({ id: uid("ML"), at: now(), to: org, email: contactOf(st, org), shipment, subject, body, token: req?.token, ...(lines?.length ? { lines } : {}),
+    st.mails.unshift({ id: uid("ML"), at: now(), to: org, email: contactOf(st, org, shipment), shipment, subject, body, token: req?.token, ...(lines?.length ? { lines } : {}),
       // a bank: its act to take (documents presented, a collection to take on, a draft falling due), news of the file, or
       // else its exchange space; anyone else: what it is asked, or news (the link opens from either), or else its request
       kind: st.orgs[org]?.kind === "bank" ? (to?.mail && (["bank_act", "update", "collection_asked", "decision", "reminder", "correction"] as MailKind[]).includes(to.mail) ? to.mail : "bank") : to?.mail ?? "request" });
@@ -940,7 +940,13 @@ function adminsOf<P extends Person>(people: P[]): P[] {
   return admins.length ? admins : people;
 }
 export { byLink };
-const contactOf = (st: State, org: string) => Object.values(st.people).find((p) => p.org === org && working(p) && p.admin)?.email ?? st.orgs[org]?.email ?? "";
+/** Where a company on a link is written to about a file: the contact last named for it, or who last worked it there
+ * (the file's workers, as concernedBy reads them for a company in Sila: audit FC-114); else its desk's mailbox. */
+const contactOf = (st: State, org: string, shipment?: string) => {
+  const s = shipment ? st.shipments.find((x) => x.id === shipment) : undefined;
+  const onFile = (s?.workers?.[org] ?? []).map((id) => st.people[id]).filter((p) => working(p) && !!p.email);
+  return onFile[onFile.length - 1]?.email ?? Object.values(st.people).find((p) => p.org === org && working(p) && p.admin)?.email ?? st.orgs[org]?.email ?? "";
+};
 
 /** Documents added to a request: when it was last asked, so that an e-mail or an opening from before reads as before. */
 function askMore(r: Request, keys: string[]) {
@@ -1579,7 +1585,7 @@ function askAgent(st: State, s: Shipment, from: string, by = from) {
 export function askForOrder(st: State, a: Actor, shipId: string, agent: string | NewParty) {
   const s = ship(st, shipId);
   need(canAskForOrder(s, a), "not_yours", renderBi(msg("refuse.notYours.4", { do: { docType: "DO" } })));
-  const next = partyFor(st, agent, "carrier", s.mode);
+  const next = partyFor(st, agent, "carrier", s.mode, s);
   need(next && next !== a.org && (st.orgs[next].kind === "carrier" || next === s.forwarder), "no_agent", catalogued("refuse.noAgent"));
   moveAgent(st, s, next, a.org);
   addEvent(s, now(), renderBi(msg("history.askForOrder.1", { order: { docType: "DO" }, next: { org: next } }), { st, s }), nameOf(st, a));
@@ -1695,7 +1701,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (confirmed?.containers !== undefined) s.refs.container = listIn(containerList(confirmed.containers), "en", { and: false }) || undefined;
   // the bill of lading names the carrier's agent at the arrival port, who sends the arrival notice and the delivery order
   // (it replaces the line, asked for the delivery order until its agent was known)
-  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier", s.mode); if (ag && (!s.agent || (s.agent === s.line && ag !== s.line))) moveAgent(st, s, ag, s.importer, a.org); }
+  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier", s.mode, s); if (ag && (!s.agent || (s.agent === s.line && ag !== s.line))) moveAgent(st, s, ag, s.importer, a.org); }
   // a sea waybill sent for the bill of lading is one, named as one wherever the document shows
   const type: DocType = it.type === "BL" ? transportDocType(s) : it.type;
   // an invoice from a supplier Sila made up the number for reads as the supplier's own: its initials, the year, the file
@@ -2357,7 +2363,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   need(it, "no_bill", renderBi(msg("refuse.noBill", { bl: { docType: "BL", a: true } })));
   needSaid(ownsBill(s, a), "not_yours", msg("refuse.bill.othersToArrange", { bill: { docType: billType(s) } }), { s });
   needSaid(isOpen(it), "already_in", () => msg("decl.alreadyIn", { doc: { row: it.key } }), { s });
-  const id = partyFor(st, line, "carrier", s.mode);
+  const id = partyFor(st, line, "carrier", s.mode, s);
   need(id, "no_line", catalogued("refuse.noLine"));
   s.line = id;
   it.owner = id;
@@ -2593,17 +2599,20 @@ function nameable(st: State, id: string, role: "exporter" | "forwarder" | "carri
   return o.kind === "trading" && o.profile === role;
 }
 /** The party named, or a refusal: the screens offer no other. */
-function named(st: State, x: string | NewParty, kind: "carrier" | "bank", mode?: Mode): string {
-  const id = partyFor(st, x, kind, mode);
+function named(st: State, x: string | NewParty, kind: "carrier" | "bank", mode?: Mode, on?: Shipment): string {
+  const id = partyFor(st, x, kind, mode, on);
   need(id, kind === "bank" ? "not_a_bank" : "not_a_carrier", kind === "bank" ? catalogued("refuse.notABank.list") : catalogued("refuse.notACarrier"));
   return id!;
 }
 /** The party named; one named by its company and e-mail is added, a carrier with the mode of the file it was named on
- * (an airline's cargo agent named on an air file isn't offered as a shipping agent at a seaport). */
-function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", mode?: Mode): string | undefined {
+ * (an airline's cargo agent named on an air file isn't offered as a shipping agent at a seaport). A company Sila already
+ * knows, named at an address of its own Sila doesn't hold, keeps that address as its contact, on the file it was named
+ * for (`on`): never dropped for the one already known (audit FC-114: a collection's bank named again at another
+ * officer's address went on asking the officer that had declined it). */
+function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", mode?: Mode, on?: Shipment): string | undefined {
   if (typeof x === "string") return nameable(st, x, kind) ? x : undefined;
   const known = companyAt(st, x.email, kind);
-  if (known) return known.id;
+  if (known) return contactKept(st, known.id, x.email, kind, on);
   // (a company Sila adds is named: one given by e-mail alone isn't added, and the command refuses it as it refuses a
   // company that isn't a carrier or a bank; audit HLD-003)
   if (!x.name.trim()) return undefined;
@@ -2613,12 +2622,29 @@ function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", mod
   const key = nameKey(x.name), domain = (e?: string) => e?.trim().toLowerCase().split("@")[1];
   const same = key ? Object.values(st.orgs).find((o) => o.kind === kind && !o.member && !o.removed && o.country === x.country && nameKey(o.name.en) === key
     && !!domain(o.email) && domain(o.email) === domain(x.email)) : undefined;
-  if (same) return same.id;
+  if (same) return contactKept(st, same.id, x.email, kind, on);
   const id = newOrgId();
   const n = (kind === "bank" ? kwBank(x.name)?.name : undefined) ?? { en: x.name.trim(), ar: x.name.trim() };
   st.orgs[id] = { id, kind, name: n, short: n, country: x.country, city: b("", ""), verified: "unverified", member: false, email: x.email.trim(), ids: {}, ...(kind === "carrier" && mode ? { modes: [mode] } : {}) };
   st.people[`p-${id}`] = contactFor(id, x.email, kind);
   return id;
+}
+/**
+ * A known company named at this address: the address kept as a contact of the company (its desk's mailbox, a person
+ * there by that address, or one added for it), and, named for a file, that contact the one there the file's e-mails go
+ * to beside whoever worked it there (concernedBy reads the file's workers). The company's id.
+ */
+function contactKept(st: State, org: string, email: string, kind: "carrier" | "bank", on?: Shipment): string {
+  const e = email.trim().toLowerCase();
+  if (!e) return org;
+  let person = Object.values(st.people).find((p) => p.org === org && working(p) && p.email?.trim().toLowerCase() === e);
+  if (!person) {
+    const c = contactFor(org, email, kind);
+    person = { ...c, id: `p-${org}-${uid("").toLowerCase().slice(1, fabricating() ? 6 : undefined)}`, admin: false };
+    st.people[person.id] = person;
+  }
+  if (on && !on.workers?.[org]?.includes(person.id)) on.workers = { ...on.workers, [org]: [...(on.workers?.[org] ?? []), person.id] };
+  return org;
 }
 /** Shipped on board: the file leaves on the bill's date and arrives when the carrier's schedule has it, and the deadlines that count from them follow. */
 function billDates(s: Shipment, bl: { onBoard?: string; eta?: string }) {
@@ -2718,7 +2744,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   // the delivery order is issued at the port of discharge: a forwarder in Kuwait issues it for its house bill; a
   // forwarder abroad, like the line, through the agent it names there (the demo has its own)
   const ownOrder = bl.house && isHome(st.orgs[a.org]?.country);
-  const lineAgent = agent ? named(st, agent, "carrier", s.mode) : fabricating() && !ownOrder ? AGENT : undefined;
+  const lineAgent = agent ? named(st, agent, "carrier", s.mode, s) : fabricating() && !ownOrder ? AGENT : undefined;
   // the agent the bill names takes the delivery order over from the line asked for it until then (as on an upload)
   const toAgent = ownOrder ? a.org : lineAgent;
   if (s.mode === "sea" && toAgent && (!s.agent || (s.agent === s.line && toAgent !== s.line))) moveAgent(st, s, toAgent, s.importer, a.org);
@@ -2852,7 +2878,7 @@ export function nameSellerBank(st: State, a: Actor, shipId: string, pick: string
   need(typeof pick !== "string" || (st.orgs[pick]?.kind === "bank" && !st.orgs[pick].removed), "not_a_bank", catalogued("refuse.notABank"));
   need(typeof pick === "string" || (!!pick.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pick.email.trim()) && !!pick.country), "no_bank", catalogued("refuse.noBank"));
   // a bank not on Sila yet works from the link the seller sends it, and takes an eBL once Sila's team has opened its account
-  const bank = named(st, pick, "bank");
+  const bank = named(st, pick, "bank", undefined, s);
   need(bank !== s.bank, "same_bank", catalogued("refuse.sameBank"));
   if (s.sellerBank === bank) return;
   // once its bank took the eBL, the seller changes bank only after the bill came back to it
@@ -3407,7 +3433,7 @@ function sharing(st: State, s: Shipment): Shipment[] {
   const mine = docsOn(s).map((d) => st.docs[d]).filter((d): d is Doc => !!d && ONCE_KINDS.includes(d.type));
   const shares = (d: Doc) => mine.some((m) => (!!paperNumber(m.number) && paperNumber(m.number) === paperNumber(d.number)) || (!!m.file?.sha256 && m.file.sha256 === d.file?.sha256));
   return st.shipments.filter((o) => o.id !== s.id && !o.cancelled
-    && (o.checks?.some((c) => c.detail.en.includes(s.id)) || docsOn(o).some((d) => !!st.docs[d] && ONCE_KINDS.includes(st.docs[d].type) && shares(st.docs[d]))));
+    && (o.checks?.some((c) => namesFile(c.detail.en, s.id)) || docsOn(o).some((d) => !!st.docs[d] && ONCE_KINDS.includes(st.docs[d].type) && shares(st.docs[d]))));
 }
 
 function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, told: Bi = why, gone?: string) {
@@ -3524,7 +3550,7 @@ function removeFile(st: State, s: Shipment) {
   if (st.bankSets) st.bankSets = st.bankSets.filter((x) => x.shipment !== id);
   st.messages = st.messages.filter((m) => m.shipment !== id);
   st.mails = st.mails.filter((m) => m.shipment !== id);
-  const about = (n: Notice) => n.href.includes(`id=${id}`) || n.title.en.includes(id) || n.body.en.includes(id);
+  const about = (n: Notice) => linksFile(n.href, id) || namesFile(n.title.en, id) || namesFile(n.body.en, id);
   st.notices = st.notices.filter((n) => !about(n));
   return { docs: [...gone].sort(), files: [...files].sort(), mails: mails.sort() };
 }
@@ -3915,7 +3941,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.push("forwarder");
   }
   if (c.agent) {
-    const next = partyFor(st, c.agent, "carrier", s.mode);
+    const next = partyFor(st, c.agent, "carrier", s.mode, s);
     need(next && (st.orgs[next].kind === "carrier" || next === s.forwarder), "no_agent", catalogued("refuse.noAgent"));
     if (next !== s.agent) {
       // the old agent's link stops asking for them (a forwarder keeps what else it owes); the new one gets its own,
@@ -4337,7 +4363,7 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   // the credit for goods that may come in; asked before they are in, the file says so (the bank decides)
   const permits = lcAsk ? permitsFirst(s) : [];
   for (const it of permits) if (it.doc && !isOpen(it) && !ids.includes(it.doc)) ids.push(it.doc);
-  const id = named(st, bank, "bank");
+  const id = named(st, bank, "bank", undefined, s);
   const collecting = s.payment === "cad" && !s.bank;
   if (throughBanks(s) && !s.bank) s.bank = id;
   // one space per bank on the file, open for SPACE_DAYS from when it opened
@@ -4505,7 +4531,7 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   need(canNameBank(st, s, a), "not_importer", catalogued("refuse.notImporter.7"));
   need(typeof bank !== "string" || st.orgs[bank]?.kind === "bank", "not_a_bank", catalogued("refuse.notABank.2"));
   licensedBank(st, a, bank);
-  const id = named(st, bank, "bank");
+  const id = named(st, bank, "bank", undefined, s);
   if (s.bank === id) return;
   need(!(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to && x.to === s.bank), "already_presented", catalogued("refuse.alreadyPresented"));
   // a collecting bank replaced: the importer's instruction withdraws the collection from it (URC 522, Art. 1(c), 4): its
@@ -4553,7 +4579,7 @@ export function askAnotherBank(st: State, a: Actor, shipId: string, bank: string
   need(canAskAnotherBank(st, s, a), "not_now", catalogued("refuse.notNow.10"));
   need(typeof bank !== "string" || st.orgs[bank]?.kind === "bank", "not_a_bank", catalogued("refuse.notABank.2"));
   licensedBank(st, a, bank);
-  const was = s.bank!, id = named(st, bank, "bank");
+  const was = s.bank!, id = named(st, bank, "bank", undefined, s);
   need(id !== was, "same_bank", catalogued("refuse.sameBank.2"));
   const keys = s.checklist.filter((i) => i.type === "LC" && i.owner === was && isOpen(i)).map((i) => i.key);
   // what the first bank was sent, still on the file: the second is asked with the same (the import licence and permits
@@ -9474,7 +9500,7 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   if (shipment && byLink(st, to)) tell(st, "message.sent", { to, file: shipment, subject, text });
   else if (!byLink(st, to)) {
     const ws = wsOf(st, to);
-    mailPeople(st, to, shipment && !subject.en.includes(shipment) ? fragment(msg("notice.saidOnFile", { what: { msg: subjectMsg }, file: { code: `${shipment}` } }), { st }) : subject, text,
+    mailPeople(st, to, shipment && !namesFile(subject.en, shipment) ? fragment(msg("notice.saidOnFile", { what: { msg: subjectMsg }, file: { code: `${shipment}` } }), { st }) : subject, text,
       // the conversation itself: the shipment's folder in Messages, with the one who wrote
       ws === "broker" || ws === "trade" ? `/${ws}/messages/?file=${shipment ?? GENERAL}&with=${a.org}${person && st.people[a.person] ? `&person=${a.person}` : ""}` : ws === "admin" ? `/admin/help/?file=${GENERAL}&with=${a.org}` : HOME_OF[ws], "message", shipment,
       mailTo ? { person: mailTo } : undefined);

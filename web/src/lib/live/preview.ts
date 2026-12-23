@@ -21,7 +21,7 @@ export function startPreview(p: Preview) {
   location.assign(p.ws === "customs" ? "/customs/" : "/agency/");
 }
 
-/** Forget the desk (signing out). */
+/** Forget the desk (signing out, a seat chosen). */
 export function clearPreview() { try { sessionStorage.removeItem(KEY); } catch { /* nothing kept */ } }
 
 /** Back to Sila's own workspace. */

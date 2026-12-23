@@ -68,6 +68,17 @@ async function checkOn(pool: Pool, opts: { chain?: string }): Promise<LedgerRepo
     }
   }
 
+  // every row no event records: added outside the rules (by hand in the database, say), never through a command, a
+  // scenario's import, Sila's own jobs or its writes beside the rules, each of which writes its event (final audit round
+  // 2, FB-112: a verified company's check inserted by SQL read as whole)
+  if (!opts.chain) for (const coll of COLLS) {
+    for (const { id } of (await pool.query<{ id: string }>(`select id from ${coll.table}`)).rows) {
+      if (latest.has(`${coll.table}:${id}`)) continue;
+      rows++;
+      problems.push({ kind: "row", where: `${coll.table}:${id}`, why: "in the data, no event records it" });
+    }
+  }
+
   // every batch: its root from its leaves, and its link to the batch before
   let batches = 0;
   if (!opts.chain) {

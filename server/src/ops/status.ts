@@ -15,6 +15,7 @@ import { refusalsCheck, refusalsIn, WINDOW_MIN } from "./refusals";
 import { keycloakOn } from "../auth/accounts";
 import { loginErrorsSince } from "../auth/kc-admin";
 import { RETENTION_LAST, type RetentionRun } from "./retention";
+import { LEDGER_LAST, type LedgerRun } from "./ledger-check";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
 // batches and anchors, the sanctions lists, the valuation benchmarks and the government sources. For Sila's admin (`GET /api/ops`) and for an
@@ -75,6 +76,18 @@ export function retentionCheck(run: RetentionRun | undefined, now = Date.now(), 
   return { name: "retention", ok: !late && !failed.length,
     detail: `last swept ${mins(m)}${failed.length ? `; failed: ${failed.map((e) => `${e.part} (${e.error})`).join(", ")}` : ""}${late ? ". Not swept for two days: see the server's log" : ""}`,
     ar: `آخر تنظيف ${minsAr(m)}${failed.length ? `؛ تعذّر: ${failed.map((e) => `${e.part} (${e.error})`).join("، ")}` : ""}${late ? ". لم يُنظَّف منذ يومين: راجعوا سجل الخادم" : ""}` };
+}
+
+/** The ledger checked whole by the clock (ops/ledger-check.ts, FB-112): red when its last run named a problem or failed,
+ * or none has run for two days. */
+export function ledgerWholeCheck(run: LedgerRun | undefined, now = Date.now(), upSeconds = process.uptime()): Check {
+  const known = run && Date.parse(run.at) > 0 ? run : undefined;
+  const m = known ? Math.round((now - Date.parse(known.at)) / 60_000) : null;
+  const late = m === null ? upSeconds > 2 * 86_400 : m > 2 * 1440;
+  const first = known?.first[0];
+  return { name: "ledger:whole", ok: !late && !known?.problems && !known?.error,
+    detail: `last checked ${mins(m)}${known?.error ? `; failed: ${known.error}` : known?.problems ? `; ${known.problems} found, the first ${first?.where}: ${first?.why}` : known ? `: ${known.events} events and ${known.rows} rows whole` : ""}${late ? ". Not checked for two days: see the server's log" : ""}`,
+    ar: `آخر فحص ${minsAr(m)}${known?.error ? `؛ تعذّر: ${known.error}` : known?.problems ? `؛ ${known.problems} مشكلة، أولها ${first?.where}` : known ? `: ${known.events} حدثاً و${known.rows} صفاً سليمة` : ""}${late ? ". لم يُفحص منذ يومين: راجعوا سجل الخادم" : ""}` };
 }
 
 type DiligenceCounts = { parties: number; checked: number; late: number; last: string | null; failing: string[] | null };
@@ -218,6 +231,8 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   checks.push(countryRiskCheck(fatfLists(), (await latestCountryRisk(pool))?.fetchedAt, config.COUNTRY_RISK === "on"));
   // what is kept past its period: the retention sweep's last run (audit SC-02)
   checks.push(retentionCheck((await pool.query<{ value: RetentionRun }>("select value from settings where key = $1", [RETENTION_LAST])).rows[0]?.value));
+  // the ledger checked by the clock (ops/ledger-check.ts, FB-112)
+  checks.push(ledgerWholeCheck((await pool.query<{ value: LedgerRun }>("select value from settings where key = $1", [LEDGER_LAST])).rows[0]?.value));
   // the document rules: every rule this release carries, as it carries it (the server publishes them on start)
   const r = await rulesDrift(pool);
   const stale = [...r.off, ...r.retire, ...r.back];

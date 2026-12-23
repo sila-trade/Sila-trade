@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, kgIn, originalsIn, payByIn, readRows, readWithRules, titleOf } from "../src/reader/rules";
+import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, kgIn, originalsIn, payByIn, readRows, readWithRules, titleOf, Unreadable } from "../src/reader/rules";
 import { REGISTRY } from "../src/core/registry";
 import { callsIn, prefill } from "../src/reader/fields";
-import { arabicText, garbled, linesOf, pdfText, readingOrder, type Word } from "../src/reader/text";
+import { arabicText, failedForNow, garbled, linesOf, OcrFailed, pdfText, readingOrder, type Word } from "../src/reader/text";
 import { mended, ocrText } from "../src/reader/ocr";
 
 // Sila's own reader, by fixed rules on a PDF's own text: the values printed beside or under their labels, the goods
@@ -1930,9 +1930,28 @@ describe("a scan, read through Sila's OCR", () => {
     // a PDF with no text of its own: only its bare pages are sent
     await readWithRules("INV", await pdf([{ x: 48, y: 50, s: "x" }]), { url: "http://ocr:8090/" }, fetcher);
     expect(asked).toBe("http://ocr:8090/ocr?pages=1");
-    // the OCR down: the sender types it
-    const down = (async () => new Response("", { status: 503 })) as unknown as typeof fetch;
-    await expect(readWithRules("INV", photo, { url: "http://ocr:8090" }, down)).rejects.toThrow(/no text could be read/);
+    // the OCR failing for now (down, busy, unreachable, timed out, refusing Sila's own request, its answer cut off): no
+    // answer about the file, so never kept as unreadable; the read is tried again (reader.ts readFile keeps only
+    // Unreadable; audit FH-107). Only the service refusing the file itself is an answer: unreadable
+    const answering = (status: number, body = "") => (async () => new Response(body, { status })) as unknown as typeof fetch;
+    const throwing = (e: Error) => (async () => { throw e; }) as unknown as typeof fetch;
+    const forNow = [...[500, 502, 503, 504, 429, 401, 403, 404, 400, 408].map((n) => answering(n)), answering(200, "{\"pages\": 1, \"wo"),
+      throwing(new TypeError("fetch failed")), throwing(new DOMException("The operation was aborted due to timeout", "TimeoutError"))];
+    for (const f of forNow) await expect(readWithRules("INV", photo, { url: "http://ocr:8090" }, f)).rejects.toBeInstanceOf(OcrFailed);
+    for (const n of [413, 415, 422]) await expect(readWithRules("INV", photo, { url: "http://ocr:8090" }, answering(n))).rejects.toBeInstanceOf(Unreadable);
+    // (an answer with nothing on it is one too)
+    await expect(readWithRules("INV", photo, { url: "http://ocr:8090" }, answering(200, JSON.stringify({ pages: 1, words: [] })))).rejects.toBeInstanceOf(Unreadable);
+  });
+
+  it("a process of Sila's own OCR stopped, or short of memory, processes, files or disk, fails for now; its exit is an answer", () => {
+    // (execFile's errors: killed by its time limit; ended by a signal, the kernel's when memory runs out; unable to start
+    // or write; and one that ran and exited with its own code, which is about the file)
+    for (const e of [{ killed: true, signal: "SIGKILL" }, { killed: false, signal: "SIGKILL" }, { signal: "SIGTERM" }, ...["EAGAIN", "ENOMEM", "EMFILE", "ENFILE", "ENOSPC", "EBUSY"].map((code) => ({ code }))]) {
+      expect(failedForNow(Object.assign(new Error("x"), e)), JSON.stringify(e)).toBe(true);
+    }
+    expect(failedForNow(new OcrFailed("x"))).toBe(true);
+    for (const e of [{ code: 1, killed: false, signal: null }, { code: 2 }, { code: "ENOENT" }, { code: "EACCES" }, {}]) expect(failedForNow(Object.assign(new Error("x"), e)), JSON.stringify(e)).toBe(false);
+    expect([failedForNow(new Unreadable("x")), failedForNow(null), failedForNow("x")]).toEqual([false, false, false]);
   });
 });
 
@@ -1994,6 +2013,37 @@ describe("the reader's numbers and dates", () => {
     expect(amountIn("KWD 1.250,375")).toBe(1250.375);
     // the ordinary forms stay as they were
     expect([amountIn("24,400.00"), amountIn("15.960,50"), amountIn("80 040"), amountIn("1,250"), amountIn("1.600.000"), amountIn("0,250")]).toEqual([24400, 15960.5, 80040, 1250, 1600000, 0.25]);
+  });
+
+  it("a SWIFT field's amount is sure only in SWIFT's own form: every amount, in every form a print gives it (FH-109)", async () => {
+    // (SWIFT's form: digits, and a comma before the decimals. A bank's copy reprints the field with a dot for its decimals,
+    // with thousands, or with none: "51300.00" was read as 5,130,000, sure)
+    const forms = (whole: string, dec: string) => {
+      const grouped = (sep: string) => whole.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+      return [`${whole},${dec}`, `${whole},`, `${grouped(" ")},${dec}`, `${whole}.${dec}`, `${grouped(",")}.${dec}`, `${grouped(".")},${dec}`, `${grouped("'")}.${dec}`,
+        whole, grouped(","), grouped("."), `${whole},${dec}0`];
+    };
+    const DECIMALS: Record<string, number> = { USD: 2, EUR: 2, KWD: 3, JPY: 0 };
+    // SWIFT's form: digits (spaces between them the print's), a comma, and no more decimals than the currency has
+    const swiftForm = (form: string, cur: string) => { const m = /^(\d+),(\d*)$/.exec(form.replace(/\s+/g, "")); return m && m[2].length <= DECIMALS[cur] ? Number(`${m[1]}.${m[2] || 0}`) : undefined; };
+    const bar = 0.9; // (config READER_CHECK_BELOW)
+    let sureForms = 0, doubtedForms = 0;
+    for (const [whole, dec, cur] of [["51300", "00", "USD"], ["1250", "375", "KWD"], ["7", "50", "EUR"], ["1600000", "00", "USD"], ["980", "5", "USD"], ["4500", "", "JPY"], ["1250", "300", "KWD"]]) {
+      for (const form of forms(whole, dec)) {
+        const mt = await pdf([{ x: 48, y: 50, s: "Customer credit transfer (MT103)", size: 12 },
+          ...[":20: NJCB26110312", ":23B: CRED", `:32A: 261103${cur}${form}`, ":50K: GULF HORIZON TRADING CO", ":59: /SA3445000000608124370019", "NINGBO LIGHTING CO"].map((s, i) => ({ x: 48, y: 90 + i * 14, s }))]);
+        const lc = await pdf([{ x: 48, y: 50, s: "MT700 ISSUE OF A DOCUMENTARY CREDIT", size: 11 },
+          ...[":27: 1/1", ":40A: IRREVOCABLE", ":20: NBK-ILC-26-1001", ":31C: 261103", ":31D: 261218 KUWAIT", ":50: HAWALLY TEST IMPORTS", `:32B: ${cur}${form}`, ":44C: 261117"].map((s, i) => ({ x: 48, y: 90 + i * 14, s }))]);
+        const swift = swiftForm(form, cur);
+        for (const [type, bytes] of [["SETTLE", mt], ["LC", lc]] as const) {
+          const t = (await readWithRules(type, bytes)).reading.total;
+          // sure only in SWIFT's form, and then the amount it states; in any other, for the sender to confirm
+          if (swift !== undefined) { expect(t, `${type} ${cur}${form}`).toEqual({ value: swift, confidence: 1 }); sureForms++; }
+          else { expect(t?.confidence ?? 0, `${type} ${cur}${form}: ${JSON.stringify(t)}`).toBeLessThan(bar); doubtedForms++; }
+        }
+      }
+    }
+    expect([sureForms > 10, doubtedForms > 50]).toEqual([true, true]);
   });
 
   it("reads a credit's SWIFT amount in dinars to the fils", async () => {

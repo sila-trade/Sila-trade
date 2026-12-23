@@ -2,6 +2,8 @@ import type { Pool } from "pg";
 import type { Config } from "../config";
 import { tx } from "../db/q";
 import { createAccount, giveSignIn, keycloakOn } from "./accounts";
+import { appendEvents } from "../ledger/events";
+import { OPERATOR } from "@core/gov";
 import { argon2Credential, deleteKcUser, kcUser, KcError, setKcPassword, signOutKcUser, updateKcUser } from "./kc-admin";
 
 /**
@@ -46,7 +48,9 @@ export async function createStaff(pool: Pool, config: Config, s: { email: string
     const id = `p-${userId.slice(0, 8)}`;
     const person = { id, org: sila, name: { en: s.name, ar: s.nameAr?.trim() || s.name }, role: { en: "Sila staff", ar: "فريق صلة" }, admin: true, email };
     // (run again, its name is set again in both languages, as the script says; the rest of its seat stays)
-    await q.query("insert into people (id, data, org, email, user_id) values ($1, $2, $3, $4, $5) on conflict (id) do update set data = jsonb_set(people.data, '{name}', excluded.data->'name')", [id, person, sila, email, userId]);
+    const row = (await q.query<{ data: unknown; made: boolean }>("insert into people (id, data, org, email, user_id) values ($1, $2, $3, $4, $5) on conflict (id) do update set data = jsonb_set(people.data, '{name}', excluded.data->'name') returning data, (xmax = 0) as made", [id, person, sila, email, userId])).rows[0];
+    // (with its ledger event, as every row of a ledgered table: a seat added any other way is one no event records, FB-112)
+    await appendEvents(q, { at: new Date().toISOString(), cmd: "createStaff", by: { org: OPERATOR, person: "", via: "system" }, changes: [{ table: "people", id, op: row.made ? "insert" : "update", row: row.data }] });
     return id;
   });
 }

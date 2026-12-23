@@ -15,6 +15,23 @@ export type TextLine = { page: number; y: number; words: Word[]; text: string };
  * points: what Sila's OCR checks its reading against, reader/engine.ts) */
 export type PdfText = { pages: number; lines: TextLine[]; text: string; raw?: Word[][]; sizes?: { w: number; h: number }[] };
 
+/**
+ * The OCR couldn't read the file just now: its process stopped by its time limit or by the kernel short of memory, one
+ * that couldn't start or write for want of memory, processes, files or disk, or its service unreachable, failing or busy.
+ * No answer about the file, so never kept as its reading: the read is tried again (reader.ts readFile keeps only
+ * Unreadable, what the file is; audit FH-107: the OCR down for a moment left a scan unreadable for good, for every sender).
+ */
+export class OcrFailed extends Error {}
+/** the system's errors that say the machine was short of something, never what the file is */
+const SHORT_OF = new Set(["EAGAIN", "ENOMEM", "EMFILE", "ENFILE", "ENOSPC", "EBUSY"]);
+/** Whether an error is the OCR failing for now (OcrFailed), never an answer about the file. */
+export function failedForNow(e: unknown): boolean {
+  if (e instanceof OcrFailed) return true;
+  if (typeof e !== "object" || e === null) return false;
+  const x = e as { killed?: unknown; signal?: unknown; code?: unknown };
+  return x.killed === true || (typeof x.signal === "string" && x.signal !== "") || (typeof x.code === "string" && SHORT_OF.has(x.code));
+}
+
 const MAX_PAGES = 12;
 const TIMEOUT_MS = 20_000;
 /** text runs read, a page and a document: a trade document has a few hundred a page; tens of thousands is a file made

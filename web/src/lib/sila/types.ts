@@ -295,6 +295,9 @@ export const TEXT_MAX = {
 export const BL_MAX = { number: 60, vessel: 120, voyage: 60, pol: 120, booking: 35, marks: 1000, desc: 500, kind: 60, hs: 20, container: 20, seal: 30, terms: 50_000 } as const;
 /** How many of a document's lists Sila takes, and the ranges of its figures: the server holds them (core/registry.ts),
  *  and the form says each before signing, with its field. */
+/** The days a customs post may ask files before arrival (setPostConfig): 0, none, to this, whole days. */
+export const POST_NOTICE_MOST = 30;
+
 export const ENTERED_LIMITS = {
   // (a consolidated invoice of spare parts or building materials runs to thousands of lines: audit ARC-11)
   lines: 5000, batches: 500, models: 500, calls: 40, terNumber: 80,

@@ -548,6 +548,22 @@ export function countIn(s: string): number | undefined {
   const t = /\d{1,3}(?:[.,]\d{3})+(?!\d)/.exec(s);
   return t ? Number(t[0].replace(/[.,]/g, "")) : n;
 }
+/**
+ * An amount in a SWIFT message's field (an MT103's 32A, a credit's 32B), in its currency. SWIFT writes it as digits and
+ * a comma before its decimals, never a thousands separator, with no more decimals than the currency has ("KWD1250,375" is
+ * 1,250.375, audit CR11-001; "USD51,300" is no SWIFT amount): read in that form it is sure. In any other ("51300.00",
+ * "51,300.00", "51300", as a bank's copy may print it, or as a scan reads it), it is read as an amount and left for its
+ * sender to confirm: its separators are the print's, which the field's form doesn't prove (audit FH-109: "51300.00" was
+ * read as 5,130,000, sure). Spaces between its figures are the print's alone.
+ */
+export function swiftAmount(x: string, currency: string): { n: number; conf: number } | undefined {
+  const t = x.replace(/\s+/g, ""), swift = /^\d+,(\d*)$/.exec(t);
+  if (swift && swift[1].length <= minorUnits(currency)) return { n: Number(t.replace(",", ".")), conf: 1 };
+  const n = amountIn(t);
+  return n === undefined ? undefined : { n, conf: Math.min(WAY.prose, 0.85) };
+}
+/** the decimals a currency has (ISO 4217's minor units: KWD 3, USD 2, JPY 0) */
+const minorUnits = (currency: string) => { try { return new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2; } catch { return 2; } };
 const CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
 /** a currency as documents name it in words, in Arabic or English ("ريال سعودي", "Kuwaiti dinars"); a dollar or a
  * riyal not said whose is no currency */
@@ -1462,8 +1478,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const v = /(\d{6})([A-Z]{3})([\d.,]+)/.exec(mt.get("32A")?.replace(/\s+/g, "") ?? "");
     if (v && CURRENCIES.has(v[2])) {
       put("date", swiftDate(v[1]), "box", 1); put("currency", v[2], "box", 1);
-      const amount = Number(v[3].replace(/\./g, "").replace(",", "."));
-      if (Number.isFinite(amount)) put("total", amount, "box", 1);
+      const amount = swiftAmount(v[3], v[2]);
+      if (amount) put("total", amount.n, "box", amount.conf);
     }
     // (the account on the field's first line that is one: a print's box may hold the field's name above it)
     const acct = (mt.get("59") ?? mt.get("59A") ?? "").split("\n").map((x) => /^\/?([A-Z]{2}\d{2}[A-Z0-9]{10,30}|\d{6,30})$/.exec(x.replace(/\s+/g, ""))).find(Boolean);
@@ -1482,11 +1498,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     day("validUntil", "31E", "31D");
     day("latestShipment", "44C");
     // its amount, in the credit's own message (an amendment states only an increase or a decrease: 32B, 33B)
-    const amt = at("26E") ? undefined : /^([A-Z]{3})\s*([\d.,]+)/.exec(at("32B") ?? "");
-    // (SWIFT writes an amount as digits and one comma for its decimals, never a thousands separator: "KWD1250,375" is
-    // 1,250.375, audit CR11-001)
-    const swiftAmount = (x: string) => { const n = Number(x.replace(",", ".")); return /^\d+,?\d*$/.test(x) && Number.isFinite(n) ? n : undefined; };
-    if (amt && CURRENCIES.has(amt[1])) { put("currency", amt[1], "box", 1); put("total", swiftAmount(amt[2]), "box", 1); }
+    const amt = at("26E") ? undefined : /^([A-Z]{3})\s*(\d[\d.,\s]*)/.exec(at("32B") ?? "");
+    const amount = amt ? swiftAmount(amt[2], amt[1]) : undefined;
+    if (amt && CURRENCIES.has(amt[1])) { put("currency", amt[1], "box", 1); if (amount) put("total", amount.n, "box", amount.conf); }
     // ("ANY BANK BY NEGOTIATION", or as a bank's print words it, "With any bank, by payment")
     const avail = (at("41A") ?? at("41D"))?.split(/\n|\bby (?:negotiation|payment|acceptance|def(?:erred)? payment|mixed p(?:ay)?me?nt)\b/i)[0].trim().replace(/[,;]$/, "").trim();
     if (avail) put("availableWith", /^(?:with\s+)?any bank\b/i.test(avail) ? "Any bank" : avail, "box", 0.9);

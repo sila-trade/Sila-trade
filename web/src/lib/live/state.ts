@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { NOT_DONE, replaceState, setTransport } from "../sila/store";
 import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
-import type { State } from "../sila/types";
+import type { Message, State } from "../sila/types";
 import { setEnv } from "../sila/env";
 import { mergeFiles, type Caps } from "../sila/merge";
 import { LIVE_UI, REFUSAL_UI, UPLOAD_REFUSAL_UI } from "../sila/live-ui";
@@ -42,7 +42,7 @@ const stateUrl = (only?: string[], since?: string) => {
 /** The screens' clock, the server's: the browser's own, set off by what the server said its time was (a computer whose
  * clock is wrong by days dated every act wrong and looped on its link's opening; run C9) */
 const followed = (at?: string) => { const t = at ? Date.parse(at) : NaN; if (Number.isNaN(t)) return {}; const off = t - Date.now(); return { now: () => Date.now() + off }; };
-const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; claimSentAt = r.claimSent ?? null; lastWhole = Date.now(); cursor = r.cursor ?? null; counts = r.postCounts; read = r.posts; setEnv({ ...followed(r.now), sandbox: !!r.sandbox, ebl: r.ebl !== false, help: r.help !== false, agencyPreview: !!r.agencyPreview, agencyDesks: r.agencyDesks, billing: r.billing }); };
+const took = (r: StateResponse) => { current = withOlder(r.state); messagesHeld = r.state.messages.length; if (r.caps) messagesCap = r.caps.messages; older = r.older ?? 0; register = !!r.register; claimSentAt = r.claimSent ?? null; lastWhole = Date.now(); cursor = r.cursor ?? null; counts = r.postCounts; read = r.posts; setEnv({ ...followed(r.now), sandbox: !!r.sandbox, ebl: r.ebl !== false, help: r.help !== false, agencyPreview: !!r.agencyPreview, agencyDesks: r.agencyDesks, billing: r.billing }); };
 /** On a request link: its party registers before it acts on the file, as the server decided on the whole file (policy: mustRegister). */
 let register = false;
 export const linkMustRegister = () => register;
@@ -73,7 +73,7 @@ export const subscribeReady = (f: () => void) => { subs.add(f); return () => { s
 export async function refetch() {
   const r = await api<StateResponse>("GET", stateUrl());
   took(r);
-  replaceState(r.state);
+  replaceState(current!);
 }
 
 /** What changed, fetched again: the files a change named and what the viewer's lists gained since the last read
@@ -85,7 +85,7 @@ async function refetchChanged(r: Refresh) {
   if ("all" in r || !current || !cursor || files.length > FILES_AT_ONCE || Date.now() - lastWhole > WHOLE_EVERY) return refetch();
   try {
     const part = await api<StateResponse>("GET", stateUrl(files, cursor));
-    current = mergeFiles(current, part.state, part.only ?? files, part.caps);
+    current = withOlder(mergeFiles(current, part.state, part.only ?? files, part.caps));
     if (part.cursor) cursor = part.cursor;
     replaceState(current);
   } catch { await refetch(); }
@@ -109,6 +109,33 @@ export async function lookUp(q: string): Promise<void> {
   if (!fresh.length) return;
   for (const id of fresh.slice(-MAX_WANTED)) want(id);
   await refetch();
+}
+
+/**
+ * A conversation's messages older than the state carries (the state holds the viewer's newest messages, as many as its
+ * caps say: a thread past them read no further back; audit FB-118): read a page at a time when its thread reaches its
+ * oldest (server: projection.ts olderMessages), and kept in every state taken after, until the person signs in as
+ * someone else.
+ */
+const olderKept = new Map<string, Message>();
+/** the conversations read back to their first message (`with|file`) */
+const olderDone = new Set<string>();
+let messagesHeld = 0, messagesCap = Infinity;
+const withOlder = (st: State): State => {
+  if (!olderKept.size) return st;
+  const have = new Set(st.messages.map((m) => m.id)), add = [...olderKept.values()].filter((m) => !have.has(m.id));
+  return add.length ? { ...st, messages: [...st.messages, ...add] } : st;
+};
+/** Whether a conversation may go further back than its thread shows: the state held as many messages as it carries. */
+export const olderMessagesMay = (other: string, file?: string) => messagesHeld >= messagesCap && !olderDone.has(`${other}|${file ?? ""}`);
+/** The page of a conversation's messages before its oldest shown (with `other`, on `file`: a file's id, "general", or
+ * none for every file), added to the state. */
+export async function readOlderMessages(other: string, file: string | undefined, oldest: { at: string; id: string }): Promise<void> {
+  const q = [`with=${encodeURIComponent(other)}`, ...(file ? [`file=${encodeURIComponent(file)}`] : []), `at=${encodeURIComponent(oldest.at)}`, `id=${encodeURIComponent(oldest.id)}`];
+  const r = await api<{ messages: Message[]; more: boolean }>("GET", `/api/messages/older?${q.join("&")}`);
+  for (const m of r.messages) olderKept.set(m.id, m);
+  if (!r.more) olderDone.add(`${other}|${file ?? ""}`);
+  if (current && r.messages.length) { current = withOlder(current); replaceState(current); }
 }
 
 /** How many of the viewer's files finished more than 90 days ago and aren't loaded. */
@@ -268,7 +295,7 @@ export function ensureState(force = false): Promise<void> {
         return next;
       },
     });
-    replaceState(r.state);
+    replaceState(current!);
     loaded = true;
     subs.forEach((f) => f());
     listen();
@@ -281,7 +308,7 @@ export function resetLiveState() {
   if (lookAgain) { document.removeEventListener("visibilitychange", lookAgain); window.removeEventListener("focus", lookAgain); }
   linkPoll = null; lookAgain = null; ended = null;
   events?.close(); events = null; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; retries = 0; ready = null; loaded = false; current = null; loadedFor = null;
-  wanted.clear(); answered.clear(); history = false; older = 0; pending.clear(); pendingAll = false; lastWhole = 0; cursor = null; posts = null; counts = undefined; read = undefined;
+  wanted.clear(); answered.clear(); history = false; older = 0; olderKept.clear(); olderDone.clear(); messagesHeld = 0; messagesCap = Infinity; pending.clear(); pendingAll = false; lastWhole = 0; cursor = null; posts = null; counts = undefined; read = undefined;
   subs.forEach((f) => f());
 }
 

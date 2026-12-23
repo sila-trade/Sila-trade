@@ -107,6 +107,25 @@ export async function personal(pool: Pool, v: Extract<Viewer, { kind: "seat" }>)
   });
 }
 
+/** A page of a conversation's older messages (olderMessages). */
+export const OLDER_PAGE = 200;
+/**
+ * A conversation's messages older than its state carries (the state's window is the viewer's newest 1,000 across every
+ * conversation: a thread past it read no further back; audit FB-118): with one company (`with`), on one file, about no
+ * file ("general"), or across every file shared with it (none), each older than `before` (a message's time and id),
+ * newest first, a page at a time. Only the viewer's own, as its state reads them: a seat's company's, one written to a
+ * person only for them and whoever wrote it; a request link's, on its file.
+ */
+export async function olderMessages(pool: Pool | Q, v: Viewer, o: { with: string; file?: string; before: { at: string; id: string } }): Promise<{ messages: State["messages"]; more: boolean }> {
+  const [own, params]: [string, unknown[]] = v.kind === "seat" ? [MESSAGES, [v.org, v.person]] : ["shipment = $1 and (from_org = $2 or to_org = $2)", [v.shipment, v.org]];
+  const at = (k: number) => `$${params.length + k}`;
+  const file = o.file === undefined ? "" : o.file === "general" ? " and shipment is null" : ` and shipment = ${at(5)}`;
+  const got = await rows<State["messages"][number]>(pool as Q, "messages",
+    `(${own}) and ((from_org = ${at(1)} and to_org = ${at(2)}) or (from_org = ${at(2)} and to_org = ${at(1)})) and (at, id) < (${at(3)}::timestamptz, ${at(4)}::text)${file}`,
+    [...params, v.org, o.with, o.before.at, o.before.id, ...(o.file && o.file !== "general" ? [o.file] : [])], `order by at desc, id desc limit ${OLDER_PAGE + 1}`);
+  return { messages: got.slice(0, OLDER_PAGE), more: got.length > OLDER_PAGE };
+}
+
 /** How many of each of the viewer's own lists its state carries, newest first (a screen merging changes keeps as many). */
 export const capsOf = (v: Viewer) => ({ ...RECENT, audit: v.kind === "seat" && (v.ws === "admin" || v.ws === "customs") ? RECENT.audit : 300 });
 

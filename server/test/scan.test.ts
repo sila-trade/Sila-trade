@@ -130,7 +130,8 @@ describe("the check's own cost and blind spots", () => {
     expect(await admissible(objects(100_001))).toMatchObject({ ok: false, code: "too_complex" });
     const packed = zlib.deflateSync(Buffer.from("2 0 3 2 1 2", "latin1"));
     const claims = Buffer.concat([Buffer.from(`%PDF-1.7\n1 0 obj\n<< /Type /ObjStm /N 150000 /First 12 /Length ${packed.length} /Filter /FlateDecode >>\nstream\n`), packed, Buffer.from("\nendstream\nendobj\n%%EOF\n")]);
-    expect(pdfObjects(claims)).toBe(150_001);
+    // (the object written out, the stream counted once more as itself, and the 150,000 it says it carries)
+    expect(pdfObjects(claims)).toBe(150_002);
     expect(await admissible(claims)).toMatchObject({ ok: false, code: "too_complex" });
   });
 

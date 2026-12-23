@@ -40,6 +40,16 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export const hash = demoHash;
 
 export const DAY = 86_400_000;
+
+/**
+ * Whether a text names this file, its number whole: never as the start or the end of a longer one (past file 99,999
+ * the numbers grow a digit, and SF-26-10000 began SF-26-100003: deleting one draft took another file's notices; audit
+ * FB-120). `linksFile`: whether a link opens it (its `id=` whole). Every match of a file's number in a text is one of
+ * these.
+ */
+const fileIdSrc = (id: string) => id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const namesFile = (text: string, id: string) => new RegExp(`(?<![0-9A-Za-z-])${fileIdSrc(id)}(?![0-9])`).test(text);
+export const linksFile = (href: string, id: string) => new RegExp(`[?&]id=${fileIdSrc(id)}(?![0-9A-Za-z-])`).test(href);
 export const addDays = (iso: string, days: number) => new Date(new Date(iso).getTime() + days * DAY).toISOString();
 /** The same day `years` years on. */
 const addYears = (iso: string, years: number) => { const d = new Date(iso); d.setUTCFullYear(d.getUTCFullYear() + years); return d.toISOString(); };

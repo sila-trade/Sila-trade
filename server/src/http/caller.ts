@@ -19,6 +19,7 @@ import { HttpError, type Caller } from "../core/execute";
 import type { Viewer } from "../core/projection";
 import { randomUUID } from "node:crypto";
 import { requestDeclined, requestTakenBack, requestUntil, requestWithdrawn, rowDocId } from "@core/rows";
+import { writeAudit } from "../ledger/audit-row";
 
 // Who is calling: a signed-in person in a seat, a person through one of their API keys (`Authorization: Bearer`), or a
 // request link (`x-sila-link`). Writes from a session also carry the CSRF header the session's /me answer gave out; a
@@ -184,7 +185,7 @@ async function previewOf(pool: Pool, session: Session, target: string, write: bo
     const id = `AU-${randomUUID()}`, at = new Date().toISOString();
     const entry = { id, at, who: { en: `${admin.person.name.en} (${admin.org.short.en})`, ar: `${admin.person.name.ar} (${admin.org.short.ar})` },
       what: { en: `Viewed ${org.short.en}'s desk as ${person.name.en}, read-only`, ar: `اطّلع على مكتب ${org.short.ar} كما يراه ${person.name.ar}، للاطلاع فقط` }, ws: "admin", org: admin.org.id };
-    await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, 'admin', null, $4)", [id, at, admin.org.id, entry]);
+    await writeAudit(pool, { id, at, org: admin.org.id, ws: "admin", entry }, { org: admin.org.id, person: admin.person.id });
   }
   const ws = wsOfKind(org.kind);
   const actor = { org: org.id, person: person.id };

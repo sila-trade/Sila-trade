@@ -82,6 +82,11 @@ type Row = { id: string; data: unknown; version: number };
 /** A paper's number as the reuse check compares it (engine.ts), the same rule in SQL as in the rules (paper-number.ts):
  * this finds every file the check would name. */
 const REF = paperNumberSql("number");
+/** A file's number as a pattern of itself (its marks escaped), in SQL. */
+const fileIdSql = (id: string) => `regexp_replace(${id}, '([.^$*+?()[\\]{}|\\\\])', '\\\\\\1', 'g')`;
+/** In SQL, the rules' namesFile and linksFile (engine.ts): a text naming the file, a notice's link opening it, its number whole. */
+export const namesFileSql = (text: string, id: string) => `${text} ~ ('(^|[^0-9A-Za-z-])' || ${fileIdSql(id)} || '($|[^0-9])')`;
+export const linksFileSql = (id: string) => `data->>'href' ~ ('[?&]id=' || ${fileIdSql(id)} || '($|[^0-9A-Za-z-])')`;
 const refOf = (x?: string) => paperNumber(x);
 /** Every number on the files' papers issued for one consignment (`once:number`) and their uploaded PDFs (`file:sha256`,
  * the same bytes as another paper: audit DAT-04), and on their letters of credit, which other files may draw on too
@@ -344,13 +349,15 @@ export class Slice {
     if (need.trailOf) {
       await this.rows("mails", "shipment = $1", [need.trailOf]);
       await this.rows("messages", "shipment = $1", [need.trailOf]);
-      await this.rows("notices", "data->>'href' like '%id=' || $1 || '%' or data->'title'->>'en' like '%' || $1 || '%' or data->'body'->>'en' like '%' || $1 || '%'", [need.trailOf]);
+      // (the file's number whole, as the rules' namesFile and linksFile read it: past file 99,999, SF-26-10000 began
+      // SF-26-100003; audit FB-120)
+      await this.rows("notices", `${linksFileSql("$1")} or ${namesFileSql("data->'title'->>'en'", "$1")} or ${namesFileSql("data->'body'->>'en'", "$1")}`, [need.trailOf]);
     }
     if (need.trailOfFiles && this.files.size) {
       const ids = [...this.files];
       await this.rows("mails", "shipment = any($1)", [ids]);
       await this.rows("messages", "shipment = any($1)", [ids]);
-      await this.rows("notices", "exists (select 1 from unnest($1::text[]) f(id) where data->>'href' like '%id=' || f.id || '%' or data->'title'->>'en' like '%' || f.id || '%' or data->'body'->>'en' like '%' || f.id || '%')", [ids]);
+      await this.rows("notices", `exists (select 1 from unnest($1::text[]) f(id) where ${linksFileSql("f.id")} or ${namesFileSql("data->'title'->>'en'", "f.id")} or ${namesFileSql("data->'body'->>'en'", "f.id")})`, [ids]);
     }
     if (need.orgEmail) {
       // the company at that address, or the one someone working there has it as their own (a colleague named for a file)
