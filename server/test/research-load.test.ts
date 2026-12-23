@@ -234,6 +234,33 @@ describe("the Kuwait research of 5 December 2026", () => {
     approve(au);
     const melons = open(["080719100000"], "AU");
     expect(runChecks(st, file(melons)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
+    // MOCI's bans of 2018 and 2019 on one maker's or one brand's goods, relayed by customs "until further notice" or with
+    // no end, and never lifted in customs' list (PAFN's answer sheet, Appendix A): each a decision with a condition naming
+    // the producer, never a ban on the whole line (Greenyard Frozen's European frozen and processed vegetables and fruit,
+    // LIOT's liquid egg yolk from France, Al-Burj tahini and halawa from Syria, Waitrose dark chocolate chunks)
+    const made = (ref: string) => change(out.loaded.find((id) => id.startsWith(`RC-R-kgac-${ref}-`))!);
+    const producers: [string, string, string[], string[], RegExp, RegExp][] = [
+      ["139-2018", "2018-08-08", ["0710", "0811", "2001", "2002", "2003", "2004", "2005", "2006", "2007", "2008"], ["BE", "FR", "GB", "HU", "PL"], /Greenyard Frozen/, /Greenyard Frozen/],
+      ["135-2018", "2018-08-08", ["040819"], ["FR"], /LIOT/, /LIOT/],
+      ["124-2018", "2018-07-15", ["130219300000", "170490610000", "170490620000"], ["SY"], /Al-Burj/, /البرج/],
+      ["60-2019", "2019-04-28", ["180632", "180690"], ["GB"], /Waitrose/, /Waitrose/],
+    ];
+    for (const [ref, issued, hs, countries, en, ar] of producers) {
+      const c = made(ref);
+      expect(c.proposal, ref).toMatchObject({ action: "ban", body: "pafn", issuer: "kgac", ref: ref.replace("-", "/"), issued, hs, missing: [] });
+      expect(c.proposal!.countries, ref).toEqual(expect.arrayContaining(countries));
+      expect(c.proposal!.conditions?.en, ref).toMatch(en);
+      expect(c.proposal!.conditions?.ar, ref).toMatch(ar);
+      expect(c.proposal!.conditions?.en, ref).toMatch(/not covered$/);
+    }
+    // "of European origin": the European Union's 28 states of August 2018
+    expect(made("139-2018").proposal!.countries).toHaveLength(28);
+    // once recorded, LIOT's ban asks for the certificate's word on the maker: a condition on French egg yolk, not a ban
+    approve(made("135-2018"));
+    const yolk = runChecks(st, file(open([linesUnder("040819", 1)[0].code], "FR")));
+    expect(yolk.find((x) => x.key === "measures")).toBeUndefined();
+    expect(yolk.find((x) => x.key === "conditions")).toMatchObject({ state: "warn" });
+    expect(yolk.find((x) => x.key === "conditions")!.detail!.en).toMatch(/LIOT/);
   });
 
   it("no decision in force rests on a subject line or a list's row without saying so: each was read from its own text, or says why it couldn't be", () => {
