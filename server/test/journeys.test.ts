@@ -71,6 +71,7 @@ import { flagsFor, flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
 import { ACTS as ACT_TABLE, actsNow, leadAct, stepOfAct, stepsNow, type ActNow } from "@core/workflow/acts";
+import { cancelOutcome, creditCancelOf } from "@core/money";
 import { ACT_RULES, sendRule } from "@core/workflow/act-rules";
 import { actNotices, leadWords } from "@core/workflow/act-words";
 import { orderAnswered } from "@core/stage";
@@ -1529,6 +1530,16 @@ function replacedSetActs(): string[] {
     }
   return out;
 }
+/** Each party's lead while the credit's cancellation is asked and no outcome recorded: only a cancellation act. */
+function cancellingLeads(): string[] {
+  const s = file(), out: string[] = [];
+  if (!s || s.cancelled || !creditCancelOf(s) || cancelOutcome(s)) return out;
+  for (const org of parties()) {
+    const n = leadAct(st, s, now, org);
+    if (n.tone !== "done" && !n.act.act.id.startsWith("cancel.")) out.push(`${nm(org)} is led to ${n.act.act.id} while the credit's cancellation stands asked`);
+  }
+  return out;
+}
 /**
  * A credit's corrected presentation once its last day to present has passed, at every step of every walk: from the
  * file's own facts, the last day as the credit and the transport document give it (UCP 600 Art. 6(d)(i), 14(c); audit
@@ -1953,6 +1964,9 @@ function snapshotOf(where: string) {
   for (const x of lateActs()) problems.push(`${where}: ${x}`);
   // no draft is to be paid that its drawee refused to accept (audit FE-104)
   for (const x of unacceptedActs()) problems.push(`${where}: ${x}`);
+  // while a credit's cancellation stands asked and unanswered, no party is led to any act but the cancellation's
+  // (UCP 600 Art. 10(a); audit FC-113: the beneficiary that had agreed to cancel was led to ship under the credit)
+  for (const x of cancellingLeads()) problems.push(`${where}: ${x}`);
   // the importer's steps follow the order the trade runs this file's choices in, and run forward in time
   for (const x of stepOrderProblems(s)) problems.push(`${where}: ${x}`);
   // one item per document, and each its own key: a document is sent to, read from and checked by its key, so two items

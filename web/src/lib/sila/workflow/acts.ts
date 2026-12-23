@@ -17,7 +17,7 @@ import { eblToAmend, observe, paperToBank } from "./trace";
 import { guaranteeOf, guaranteeBank, billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblPasser, eblLive, eblOnFile, eblToBanks, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
-import { collectingOf, amendmentOf, bankHoldOf, collectionDeclinedBy, creditCancelOf, financingGranted, financingKind, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
+import { collectingOf, amendmentOf, bankHoldOf, collectionDeclinedBy, cancelOutcome, creditCancelOf, financingGranted, financingKind, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
 import { amendmentAsked, fromQuestion, sentBack } from "../rows";
 import { SHEET_TYPES } from "../procedure";
 import { catalogued } from "../catalogued";
@@ -834,9 +834,13 @@ export function nextNeed(s: Shipment, acts: Acts, a: ActNow): ActNow | { time: s
  */
 export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number, org: string):
   { tone: "do"; act: ActNow } | { tone: "wait"; act: ActNow; on: ActNow | { time: string } | undefined; need: ActNow | { time: string } | undefined } | { tone: "done"; finished: boolean } {
-  const acts = actsNow(st, s, now);
+  const all = actsNow(st, s, now);
   // (a file cancelled: nothing more is asked of anyone on it)
-  if (acts.events?.has("cancelled")) return { tone: "done", finished: true };
+  if (all.events?.has("cancelled")) return { tone: "done", finished: true };
+  // (while the credit's cancellation the importer asked stands unanswered, its acts are the file's only ones: the
+  // beneficiary answers it, the bank sends and records it, and nobody is asked to ship or send documents under a credit
+  // being cancelled with the beneficiary's agreement; UCP 600 Art. 10(a), round 2 FC-113)
+  const acts: Acts = creditCancelOf(s) && !cancelOutcome(s) ? Object.assign(all.filter((a) => a.act.id.startsWith("cancel.")), { events: all.events }) : all;
   const mine = acts.filter((a) => a.org === org && a.state !== "done" && !a.act.optional).sort(byStage(s, acts));
   // (of its open acts, one taken in Sila before one taken outside it: the draft eBL before the booking it runs beside;
   // then by urgency, as a worklist orders its items (Pega's urgency, by SLA): what is asked of it now before a document
