@@ -52,6 +52,8 @@ describe("the reference set: no field the reader marks sure differs from the doc
         if (sure("unit") && /^[\d\s.,]+$/.test(l.unit)) bad(`unit read sure as ${JSON.stringify(l.unit)}, a number`);
         if (sure("origin") && !/^[A-Z]{2}$/.test(l.origin ?? "")) bad(`origin read sure as ${JSON.stringify(l.origin)}, no country code`);
         if (sure("hs") && !/^\d{4,12}$/.test(l.hs)) bad(`HS code read sure as ${JSON.stringify(l.hs)}`);
+        // (a line of figures with no goods or code of its own is cells fallen from the line above: never sure; audit r2 FH-106)
+        if (!l.desc.en.trim() && !l.hs && ["qty", "unitPrice", "value", "packages", "netKg", "grossKg"].some(sure)) bad("a line with no goods and no code, its figures read sure");
         if (sure("netKg") && sure("grossKg") && l.netKg > l.grossKg) bad(`net ${l.netKg} kg over gross ${l.grossKg} kg, both sure`);
         // (an amount is its quantity times its unit price, to the half cent a printed unit price rounds each unit to)
         if (sure("qty") && sure("unitPrice") && sure("value") && Math.abs(l.qty * l.unitPrice - l.value) > l.qty * 0.005 + 0.005)
