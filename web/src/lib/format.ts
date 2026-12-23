@@ -54,11 +54,22 @@ export function zoneName(lang: Lang = "en", z = viewTimeZone()) {
 }
 const named = (x: string, lang: Lang) => { const n = zoneName(lang); return n ? `${x} (${n})` : x; };
 
+/**
+ * A time a formatter can read; undefined where there is none, or what it is given is no time (a form's field emptied
+ * while what it shows is drawn: `${on}T12:00:00Z` with `on` "" brought the importer's page down on "Invalid time
+ * value", audit FC-116). Every formatter of a time below says that as not known, never throws.
+ */
+const timeOf = (iso: string | number | undefined) => {
+  if (iso === undefined || iso === "") return undefined;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+};
+
 /** A date as people read it; a date not known yet (a shipment's, before it is booked) says so. With its time, the time
  * (and the day it falls on) is the viewer's, its zone named where it isn't Kuwait's. */
 export function fmtDate(iso: string | undefined, lang: Lang, withTime = false) {
-  if (!iso) return said("date.notKnown", lang);
-  const d = new Date(iso);
+  const d = timeOf(iso);
+  if (!d) return said("date.notKnown", lang);
   const out = dateFormat(loc(lang), {
     day: "numeric",
     month: "short",
@@ -74,7 +85,8 @@ export function fmtDate(iso: string | undefined, lang: Lang, withTime = false) {
 export function fmtWhen(iso: string, lang: Lang, now = Date.now(), withTime = true) {
   const z = viewTimeZone();
   const day = (t: number | string) => dateFormat("en-CA", { timeZone: z }).format(new Date(t));
-  const d = new Date(iso);
+  const d = timeOf(iso);
+  if (!d) return said("date.notKnown", lang);
   const time = dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: z }).format(d);
   if (day(iso) === day(now)) return time;
   const sameYear = day(iso).slice(0, 4) === day(now).slice(0, 4);
@@ -84,7 +96,9 @@ export function fmtWhen(iso: string, lang: Lang, now = Date.now(), withTime = tr
 
 /** The time of day on the viewer's clock, "07:00", its zone named where it isn't Kuwait's. */
 export function fmtTime(iso: string, lang: Lang) {
-  return named(dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: viewTimeZone() }).format(new Date(iso)), lang);
+  const d = timeOf(iso);
+  if (!d) return said("date.notKnown", lang);
+  return named(dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: viewTimeZone() }).format(d), lang);
 }
 
 // (each instant's offset worked out once: Intl's formatToParts is slow, and a desk's view asks it for the same days
@@ -217,7 +231,7 @@ export function short(hash: string) {
 
 /** "in 3 days", "2 days ago", "today": calendar days in Kuwait, at `now` (a date due this morning is "today" all day) */
 export function relDays(iso: string | undefined, lang: "en" | "ar", now: number) {
-  if (!iso) return said("date.notKnown", lang);
+  if (!iso || !timeOf(iso)) return said("date.notKnown", lang);
   const d = kwDays(iso, now);
   return d === 0 ? said("lead.asksOf.3", lang) : d === 1 ? said("date.tomorrow", lang) : d === -1 ? said("date.yesterday", lang)
     : said(d > 0 ? "date.inDays" : "date.daysAgo", lang, Math.abs(d));
