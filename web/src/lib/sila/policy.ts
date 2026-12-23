@@ -419,16 +419,18 @@ export const canRecordDutyExempt = (st: Pick<State, "orgs" | "people">, s: Shipm
     && (basis ? exemptLines(st, s, basis).length > 0 : !s.lines.some((l) => !!l.hs) || exemptLines(st, s).length > 0);
 /** Recording PAI's exemption for a shipment: for lines its certificate covers. */
 export const canRecordIndustry = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor) => canRecordDutyExempt(st, s, a, "industry");
+// (a Kuwaiti trading company's, as its page offers it: a supplier abroad has no code at Kuwait customs; the audit, FD-118)
 export function canSetCustomsCode(st: Pick<State, "orgs" | "people">, a: Actor) {
   const o = st.orgs[a.org], p = st.people[a.person];
-  return !!o?.member && o.kind === "trading" && !!p && p.org === a.org && !p.left;
+  return !!o?.member && o.kind === "trading" && isHome(o.country) && !!p && p.org === a.org && !p.left;
 }
 
 /** One of the people of a company that pays for the files it opens: an importer or a brokerage on Sila (billing.ts payerOf;
- * the owner, 22 December). */
+ * the owner, 22 December), the two that open files (createShipment, opensFor). A supplier, a forwarder or an exporter
+ * opens none: offered a balance, it paid for files it can't open (the audit, FD-118). */
 export function paysForFiles(st: Pick<State, "orgs" | "people">, a: Actor) {
   const o = st.orgs[a.org], p = st.people[a.person];
-  return !!o?.member && (o.kind === "trading" || o.kind === "broker") && !!p && p.org === a.org && !p.left;
+  return !!o?.member && (o.kind === "broker" || (o.kind === "trading" && o.profile === "importer")) && !!p && p.org === a.org && !p.left;
 }
 /** Adds to the company's balance: the admin of an importer or a brokerage, once Sila has verified it (the owner, 21
  * December: no top-up before verification, readiness audit ws1-12; "Top-up: admin only", decision 3, final audit FB-01;

@@ -41,8 +41,8 @@ describe("F1-IMP-017 the importer gives its customs code (settings; account-rule
     expect(st.orgs.gulf.ids.customsCode).toBe("4410287");
     expect(code(() => COMMANDS.setCustomsCode(st, broker, "4410288"))).toBe("not_yours");
     expect(code(() => COMMANDS.setCustomsCode(st, officer, "4410288"))).toBe("not_yours");
-    // (a trading company's person sets its own company's code, never the importer's)
-    COMMANDS.setCustomsCode(st, seller, "4410289");
+    // (a supplier abroad has no code at Kuwait customs to give, and never sets the importer's: FD-118)
+    expect(code(() => COMMANDS.setCustomsCode(st, seller, "4410289"))).toBe("not_yours");
     expect(st.orgs.gulf.ids.customsCode).toBe("4410287");
   });
 });
