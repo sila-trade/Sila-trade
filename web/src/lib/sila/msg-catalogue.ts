@@ -5922,6 +5922,7 @@ export const MESSAGES = {
   "filing.x8": { en: "Importer's customs code", ar: "الكود الجمركي للمستورد" },
   "filing.x9": { en: "Authorised economic operator", ar: "المشغل الاقتصادي المعتمد" },
   "filing.x10": { en: "Exporter", ar: "المصدّر" },
+  "filing.exporterAeo": { en: "Exporter's authorised economic operator code", ar: "رمز المشغل الاقتصادي المعتمد للمصدّر" },
   "filing.x11": { en: "Broker licence", ar: "رخصة التخليص" },
   "filing.x12": { en: "Carrier", ar: "الناقل" },
   "filing.x13": { en: "Mode of transport", ar: "وسيلة النقل" },

@@ -1,9 +1,9 @@
 import { counted, dottedIn, fragment, msg, renderBi, inLang } from "./msg";
 import { fmtAmount, fmtDate, fmtFils, fmtNum, roundTo } from "../format";
-import { HOME } from "./home";
+import { HOME, isHome } from "./home";
 import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, PACKAGE_KINDS, paymentOf, POSTS, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, GCC, docNamed, docOn, PACKAGE_KINDS, paymentOf, POSTS, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
 import { agentRoleOf, certifiedWeight, docOf, makers, goodsLines, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
@@ -262,6 +262,9 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       ...((kept ? kept.aeo : imp.ids.aeo) ? [{ k: inLang(tx, msg("filing.x9")), v: `${(kept ? kept.aeo : imp.ids.aeo)!} · ${country((kept ? kept.aeoBy : imp.ids.aeoBy) ?? "")}`, id: true, box: ["44"] as FormBox[] }] : []),
       // (each invoice's seller: a file with two suppliers has two exporters)
       { k: inLang(tx, msg("filing.x10")), v: sellers.length ? sellers.map((o) => `${L(o.name)} · ${country(o.country)}`).join("; ") : "—", from: inv },
+      // a GCC exporter's authorised economic operator code, in the exporter's field: the AEO lane at the border (Customs
+      // Circular 25/2026, round 2 C005)
+      ...sellers.filter((o) => o.ids.aeo && GCC.includes(o.country) && !isHome(o.country)).map((o) => ({ k: inLang(tx, msg("filing.exporterAeo")), v: `${o.ids.aeo} · ${country(o.ids.aeoBy ?? o.country)}`, id: true })),
       { k: inLang(tx, msg("partiesCard.t2")), v: L(broker.name), box: ["38"] },
       { k: inLang(tx, msg("filing.x11")), v: (kept ? kept.brokerLicence : broker.ids.brokerLicence) ?? "—", id: true, box: ["39"] },
       // (the forwarder that is its own agent at arrival named as the parties card names it, not as "Forwarder's agent":

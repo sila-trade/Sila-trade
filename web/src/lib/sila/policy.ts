@@ -1,7 +1,7 @@
 import { agencyScope, deskActsFor, forAgency, previewDesk } from "./agency";
 import { isHome } from "./home";
 import { lastDayOf, advancePending, adviceDue, dealRow, ownDeal, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
-import { DOC_GROUPS, hasAgent, insuranceUnanswered, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, billOfTitle, transportRow } from "./catalog";
+import { GCC, DOC_GROUPS, hasAgent, insuranceUnanswered, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, billOfTitle, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
 import { importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, goodsOriginOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
@@ -439,6 +439,13 @@ export const canTopUp = (st: Pick<State, "orgs" | "people">, a: Actor) => paysFo
 /** The importer's customs details (its customs code, AEO and industrial exemption certificates): its admin alone, as
  * its name in Arabic (the owner, 21 December: readiness audit ws1-34). */
 export const setsCustomsDetails = (st: Pick<State, "orgs" | "people">, a: Actor) => canSetCustomsCode(st, a) && isAdmin(st.people[a.person]);
+/** Its GCC authorised economic operator certificate: the Kuwaiti importer's, which its declaration states; and a trading
+ * company of another GCC state's, which the declaration names in the exporter's field so the truck takes the AEO lane
+ * (Customs Circular 25/2026, round 2 C005). Its admin gives it. */
+export const canSetAeo = (st: Pick<State, "orgs" | "people">, a: Actor) => {
+  const o = st.orgs[a.org];
+  return !!o && (isHome(o.country) ? setsCustomsDetails(st, a) : o.kind === "trading" && GCC.includes(o.country) && isAdmin(st.people[a.person]));
+};
 
 /** An appointment the importer signed is answered by the brokerage it names: any of its people. */
 export function canAnswerAppointment(st: Pick<State, "orgs" | "people" | "mandates">, a: Actor, importer: string) {

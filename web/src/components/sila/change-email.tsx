@@ -4,7 +4,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, Select, tap, Btn } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { canChangeEmail, canKeepPapers, canSetArabicName, canSetContact, setsCustomsDetails, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
+import { canChangeEmail, canKeepPapers, canSetAeo, canSetArabicName, canSetContact, setsCustomsDetails, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
 import type { DocType } from "@/lib/sila/types";
 import { PaperUpload } from "./paper-upload";
 import { paperValidityWords } from "@/lib/sila/account-words";
@@ -121,7 +121,7 @@ export function AeoLine({ me }: { me: Me }) {
   const { L } = useT();
   const say = useSay();
   const { aeo, aeoBy } = me.org.ids;
-  const may = setsCustomsDetails(me.st, me.actor);
+  const may = canSetAeo(me.st, me.actor);
   const [v, setV] = useState<{ n: string; by: string } | null>(null);
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">

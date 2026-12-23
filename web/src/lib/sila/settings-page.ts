@@ -1,6 +1,6 @@
 import { msg, fragment } from "./msg";
 import type { Bi } from "../i18n";
-import { COUNTRY, DOC } from "./catalog";
+import { COUNTRY, DOC, GCC } from "./catalog";
 import { PARTY, roleOf } from "./parties";
 import { isHome } from "./home";
 import type { Org } from "./types";
@@ -26,7 +26,8 @@ export function settingsPage(o: Org, platform?: string) {
     ...(o.ids.importLicence || home ? [{ key: "il" as const, label: DOC.IL.name }] : []),
     // the code its broker files its declarations under in Kuwait Customs' system
     ...(home ? [{ key: "customs" as const, label: b("Customs code", "الكود الجمركي") }] : []),
-    ...(home && o.profile !== "forwarder" ? [{ key: "aeo" as const, label: b("Authorised economic operator", "المشغل الاقتصادي المعتمد") }] : []),
+    // (and a GCC exporter's, which the declaration names in the exporter's field: Customs Circular 25/2026)
+    ...((home && o.profile !== "forwarder") || (!home && o.kind === "trading" && GCC.includes(o.country)) ? [{ key: "aeo" as const, label: b("Authorised economic operator", "المشغل الاقتصادي المعتمد") }] : []),
     // a licensed plant's inputs exempt from duty: PAI's certificate, each shipment's exemption drawn on it
     ...(home && o.profile !== "forwarder" ? [{ key: "industry" as const, label: b("Industrial exemption (PAI)", "الإعفاء الصناعي (الهيئة العامة للصناعة)") }] : []),
     ...(o.ids.chamber ? [{ key: "kcci" as const, label: DOC.KCCI.short }] : []),
