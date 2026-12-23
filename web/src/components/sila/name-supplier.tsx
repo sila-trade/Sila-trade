@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { OrgLine, useSay } from "./bits";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
-import { btn, cx, field, Modal, Btn } from "../ui";
+import { btn, choice, cx, field, Modal, Btn } from "../ui";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { supplierChoices } from "@/lib/sila/engine";
 import { supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
@@ -17,7 +17,6 @@ import { UI, needOf } from "@/lib/sila/ui-words";
 import { TEXT_MAX } from "@/lib/sila/types";
 
 // as the new-shipment steps show a choice
-const choice = (on: boolean) => cx("rounded-xl border px-4 py-3 text-start text-[13.5px] transition", on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");
 
 /**
  * The importer names its supplier on a file its broker opened: one it has shipped with, or a new one by its e-mail.

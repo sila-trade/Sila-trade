@@ -4,7 +4,7 @@ import { modeTerms } from "@/lib/sila/mode-words";
 import { agencyDesksOn, deskActs } from "@/lib/sila/env";
 import { useState } from "react";
 import { Search } from "lucide-react";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader, Select, Tabs, Td, Th, Btn } from "@/components/ui";
+import { act, Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader, Select, Tabs, Td, Th, Btn } from "@/components/ui";
 import { OrgLine, useSay } from "@/components/sila/bits";
 import { countriesBy, COUNTRY, DOC, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -118,15 +118,15 @@ export default function Organisations() {
               </div>
               <div className="mt-0.5 text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""}{onFiles(o) ? say(orgCountsWords(files(o.id))) : ""}{staffed(o) ? say(orgCountsWords(undefined, people(o.id))) : ""}{!o.member ? say(AD_ORGANISATIONS_UI.requestLinkOnly) : ""}</div>
               {/* (People opens for a seat that may delete accounts too, each act in it by its own permission: r2 FD-121) */}
-              {(staffed(o) || (canDeleteAccount(st, me.actor) && people(o.id) > 0)) && <div className="mt-1 flex gap-4">{staffed(o) && <button onClick={() => { setM({ name: "", nameAr: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="font-medium text-accent-text">{say(AD_ORGANISATIONS_UI.addAPerson)}</button>}
-                {people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="font-medium text-fg hover:text-accent-text">{say(AD_ORGANISATIONS_UI.people)}</button>}</div>}
+              {(staffed(o) || (canDeleteAccount(st, me.actor) && people(o.id) > 0)) && <div className="mt-1 flex gap-4">{staffed(o) && <button onClick={() => { setM({ name: "", nameAr: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className={cx(act, "text-accent-text")}>{say(AD_ORGANISATIONS_UI.addAPerson)}</button>}
+                {people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className={cx(act, "text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.people)}</button>}</div>}
               {o.suspended && <div className="text-muted">{o.suspended.reason}</div>}
               {o.kind !== "operator" && o.kind !== "customs" && <div className="mt-1 flex gap-4">
-                {canEditOrg(st, me.actor) && <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{say(AD_ORGANISATIONS_UI.edit)}</button>}
+                {canEditOrg(st, me.actor) && <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className={cx(act, "text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.edit)}</button>}
                 {canSuspendOrg(st, me.actor) && (o.suspended
-                  ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className="font-medium text-ok">{say(AD_ORGANISATIONS_UI.reinstate)}</button>
-                  : <button onClick={() => { setWhy(""); setSuspend(o); }} className="font-medium text-muted hover:text-bad">{say(AD_ORGANISATIONS_UI.suspend)}</button>)}
-                {canRemoveOrg(st, me.actor, o.id) && <button onClick={() => { setWhy(""); setRemove(o); }} className="font-medium text-muted hover:text-bad">{say(AD_ORGANISATIONS_UI.remove)}</button>}
+                  ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className={cx(act, "text-ok")}>{say(AD_ORGANISATIONS_UI.reinstate)}</button>
+                  : <button onClick={() => { setWhy(""); setSuspend(o); }} className={cx(act, "text-muted hover:text-bad")}>{say(AD_ORGANISATIONS_UI.suspend)}</button>)}
+                {canRemoveOrg(st, me.actor, o.id) && <button onClick={() => { setWhy(""); setRemove(o); }} className={cx(act, "text-muted hover:text-bad")}>{say(AD_ORGANISATIONS_UI.remove)}</button>}
               </div>}
             </li>
           ))}
@@ -144,12 +144,12 @@ export default function Organisations() {
                   <Td className="ltr text-start font-mono text-[12px] text-muted">{[o.ids.cr, o.ids.importLicence, o.ids.customsCode, o.ids.brokerLicence, o.ids.chamber].filter(Boolean).map((x) => <span key={x} className="block whitespace-nowrap">{x}</span>)}{![o.ids.cr, o.ids.importLicence, o.ids.customsCode, o.ids.brokerLicence, o.ids.chamber].some(Boolean) && "—"}</Td>
                   <Td className="tabular-nums">{onFiles(o) ? files(o.id) : "—"}</Td>
                   <Td><div className="flex flex-wrap gap-1.5"><Badge tone={verifiedTone(o.verified)}>{o.verified === "verified" ? say(AD_ORGANISATIONS_UI.verified) : o.verified === "pending" ? say(AD_ORGANISATIONS_UI.pending) : say(AD_ORGANISATIONS_UI.notVerified)}</Badge>{!o.member && <Badge tone="neutral">{say(AD_ORGANISATIONS_UI.requestLinkOnly2)}</Badge>}{o.suspended && <Badge tone="bad">{say(AD_ORGANISATIONS_UI.suspended)}</Badge>}</div>{o.suspended && <div className="mt-1 text-[12px] text-muted">{o.suspended.reason}</div>}</Td>
-                  <Td className="whitespace-nowrap text-[12.5px]">{staffed(o) && <button onClick={() => { setM({ name: "", nameAr: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="me-3 font-medium text-accent-text">{say(AD_ORGANISATIONS_UI.addAPerson)}</button>}{staffed(o) && people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="me-3 font-medium text-fg hover:text-accent-text">{say(AD_ORGANISATIONS_UI.people)}</button>}{o.kind !== "operator" && o.kind !== "customs" && <div className="inline-flex gap-3">
-                    {canEditOrg(st, me.actor) && <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{say(AD_ORGANISATIONS_UI.edit)}</button>}
+                  <Td className="whitespace-nowrap text-[12.5px]">{staffed(o) && <button onClick={() => { setM({ name: "", nameAr: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className={cx(act, "me-3 text-accent-text")}>{say(AD_ORGANISATIONS_UI.addAPerson)}</button>}{staffed(o) && people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className={cx(act, "me-3 text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.people)}</button>}{o.kind !== "operator" && o.kind !== "customs" && <div className="inline-flex gap-3">
+                    {canEditOrg(st, me.actor) && <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className={cx(act, "text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.edit)}</button>}
                     {canSuspendOrg(st, me.actor) && (o.suspended
-                      ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className="font-medium text-ok">{say(AD_ORGANISATIONS_UI.reinstate)}</button>
-                      : <button onClick={() => { setWhy(""); setSuspend(o); }} className="font-medium text-muted hover:text-bad">{say(AD_ORGANISATIONS_UI.suspend)}</button>)}
-                    {canRemoveOrg(st, me.actor, o.id) && <button onClick={() => { setWhy(""); setRemove(o); }} className="font-medium text-muted hover:text-bad">{say(AD_ORGANISATIONS_UI.remove)}</button>}
+                      ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className={cx(act, "text-ok")}>{say(AD_ORGANISATIONS_UI.reinstate)}</button>
+                      : <button onClick={() => { setWhy(""); setSuspend(o); }} className={cx(act, "text-muted hover:text-bad")}>{say(AD_ORGANISATIONS_UI.suspend)}</button>)}
+                    {canRemoveOrg(st, me.actor, o.id) && <button onClick={() => { setWhy(""); setRemove(o); }} className={cx(act, "text-muted hover:text-bad")}>{say(AD_ORGANISATIONS_UI.remove)}</button>}
                   </div>}</Td>
                 </tr>
               ))}

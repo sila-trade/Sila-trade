@@ -319,7 +319,8 @@ async function start() {
   // the paths of Sila's pages opened in this run (a function that is only seen is proved by them: provedFunctions)
   const seen = new Set();
   const page = async (who, opts = {}) => {
-    const c = await browser.newContext({ viewport: opts.viewport ?? (who === "Sila" ? LAPTOP : SCREEN) }); const p = await c.newPage();
+    // (touch: a phone or a tablet as one is, its pointer coarse, so the controls take their touch size: round 2, M10)
+    const c = await browser.newContext({ viewport: opts.viewport ?? (who === "Sila" ? LAPTOP : SCREEN), ...(opts.touch ? { hasTouch: true, isMobile: true } : {}) }); const p = await c.newPage();
     pages.push({ who: who ?? "page", p });
     p.on("framenavigated", (fr) => { if (fr === p.mainFrame() && fr.url().startsWith(B)) seen.add(new URL(fr.url()).pathname.replace(/\/$/, "") || "/"); });
     // AUDIT=<module>: a module handed each person's page as it opens, to keep what the person sees (the by-hand audit)
@@ -841,4 +842,67 @@ const docButton = async (p, name, labels = /^(Upload|Send a correction|Fix)$/) =
   // (the lead's own button, whatever it is labelled: "Submit", "Issue it"; never its "What it needs")
   return lead.getByRole("button").filter({ hasNotText: /^What it needs$/ });
 };
-module.exports = { start, docButton, moreOptions, provedFunctions, fillOnSign, layoutProblems: layoutProblemsImpl, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };
+/**
+ * The controls a finger can't hit on a touch screen (WCAG 2.2, 2.5.8): under 24 px either way, its reach counted (the
+ * shared reach class widens a small box's by its ::after) and a checkbox's label with it, unless nothing else a finger
+ * could hit lies within the 24 px around it (2.5.8's spacing exception); a link inside a line of text is the line's (its
+ * inline exception). Round 2, M10: the 44 px size each shared control carries is held per file by
+ * server/test/touch-size.test.ts; this is the floor every screen keeps, as drawn.
+ */
+async function touchProblems(p) {
+  return p.evaluate(() => {
+    const sel = 'button, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="menuitem"], a[href], input:not([type="hidden"]), select, textarea, summary';
+    const name = (el) => (el.getAttribute("aria-label") || el.innerText || el.getAttribute("title") || el.getAttribute("name") || el.getAttribute("placeholder") || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    const targets = [];
+    for (const el of document.querySelectorAll(sel)) {
+      if (!el.getClientRects().length || el.closest('[aria-hidden="true"], [inert]')) continue;
+      const c = getComputedStyle(el);
+      if (c.visibility === "hidden" || +c.opacity === 0 || c.pointerEvents === "none") continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      // (a link in a sentence: the text around it is its line's)
+      if (el.tagName === "A" && c.display === "inline" && (el.parentElement?.innerText ?? "").replace(el.innerText, "").trim().length > 0) continue;
+      const a = getComputedStyle(el, "::after"), reach = a.position === "absolute" && a.content !== "none";
+      const l = (el.labels?.[0] ?? el.closest("label"))?.getBoundingClientRect();
+      const w = Math.max(r.width, reach ? parseFloat(a.width) || 0 : 0, l?.width ?? 0), h = Math.max(r.height, reach ? parseFloat(a.height) || 0 : 0, l?.height ?? 0);
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const box = { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 };
+      // (its 24 px zone: the box grown to 24 px each way it falls short, round its centre)
+      targets.push({ el, w, h, box, zone: { l: cx - Math.max(12, w / 2), r: cx + Math.max(12, w / 2), t: cy - Math.max(12, h / 2), b: cy + Math.max(12, h / 2) } });
+    }
+    const meet = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+    const out = [];
+    for (const x of targets) {
+      if (x.w >= 24 && x.h >= 24) continue;
+      // (its zone crossing another target, or another small target's zone)
+      const crowded = targets.some((y) => y !== x && !y.el.contains(x.el) && !x.el.contains(y.el) && (meet(x.zone, y.box) || ((y.w < 24 || y.h < 24) && meet(x.zone, y.zone))));
+      if (crowded) out.push(`${x.el.tagName.toLowerCase()} "${name(x.el)}" is ${Math.round(x.w)}x${Math.round(x.h)}px to a finger, beside another`);
+    }
+    return out;
+  });
+}
+
+/** A page printed: no control drawn on the paper (globals.css's print rules, the shared classes' print:hidden; round 2,
+ * FF-116). A word that acts inside the content (a company's name, a term's "What happens") prints as the word it is: a
+ * control is what is drawn as one, with its own border or background, or a field (a tick box prints: its state is
+ * content). */
+async function printProblems(p) {
+  await p.emulateMedia({ media: "print" });
+  const out = await p.evaluate(() => {
+    const drawn = (el) => { const c = getComputedStyle(el); const bg = c.backgroundColor; return parseFloat(c.borderTopWidth) > 0 && c.borderTopStyle !== "none" || parseFloat(c.borderBottomWidth) > 0 && c.borderBottomStyle !== "none" || (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent"); };
+    return [...document.querySelectorAll('button, [role="button"], [role="tablist"], select, input:not([type="hidden"]), textarea')]
+      .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.closest('[aria-hidden="true"]') && !el.matches('[type="checkbox"], [type="radio"]') && (el.matches('select, input, textarea, [role="tablist"]') || drawn(el)))
+      .map((el) => `prints a control: ${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.innerText || el.getAttribute("placeholder") || "").replace(/\s+/g, " ").trim().slice(0, 40)}"`);
+  });
+  await p.emulateMedia({ media: "screen" });
+  return out;
+}
+
+/** A list shown with nothing in it: a list says it has nothing, in words, instead of drawing an empty box (round 2, M10). */
+async function emptyLists(p) {
+  return p.evaluate(() => [...document.querySelectorAll('main ul, main ol, main [role="list"], main tbody')]
+    .filter((el) => el.getClientRects().length && el.getBoundingClientRect().height > 0 && !el.children.length)
+    .map((el) => `an empty ${el.tagName.toLowerCase()} is drawn with no words (${String(el.className).split(" ").slice(0, 3).join(".")})`));
+}
+
+module.exports = { start, docButton, moreOptions, provedFunctions, fillOnSign, layoutProblems: layoutProblemsImpl, touchProblems, printProblems, emptyLists, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };

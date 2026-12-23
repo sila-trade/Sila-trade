@@ -2,8 +2,10 @@
 // no page error, no console error, no failed call to the API, no error screen, and nobody sent elsewhere; in English on
 // a laptop, and in Arabic on a phone, where no page scrolls sideways, not even with a long company name in every place
 // that cuts one short; on both, nothing fixed to the screen is placed by a
-// card, no text is cut, and nothing lies past the screen's edge.
-const { start, layoutProblems, longNameWidth, strandedStops } = require("./lib.cjs");
+// card, no text is cut, and nothing lies past the screen's edge. With ALL, a tablet too, in Arabic; the phone and the tablet
+// as touch screens, where no control is under a finger's 24 px; printed, no page carries a control; and no list is drawn
+// empty, without its words (round 2, M10).
+const { start, emptyLists, layoutProblems, longNameWidth, printProblems, strandedStops, touchProblems } = require("./lib.cjs");
 const { PW } = require("./parties.cjs");
 
 (async () => {
@@ -23,11 +25,24 @@ const { PW } = require("./parties.cjs");
   ];
   // ALL=1: each language on both screens (docs/build/MVP-PLAN.md Step 7); SHOTS=<dir>: a screenshot of every page, by
   // language and screen, then party
-  const laptop = { width: 1360, height: 900 }, phone = { width: 390, height: 844 };
-  const combos = process.env.ALL ? [["en", laptop], ["ar", laptop], ["en", phone], ["ar", phone]] : [["en", laptop], ["ar", phone]];
+  const laptop = { width: 1360, height: 900 }, phone = { width: 390, height: 844, touch: true, name: "phone" }, tablet = { width: 768, height: 1024, touch: true, name: "tablet" };
+  laptop.name = "laptop";
+  const combos = process.env.ALL ? [["en", laptop], ["ar", laptop], ["en", phone], ["ar", phone], ["ar", tablet]] : [["en", laptop], ["ar", phone]];
+  const screenOf = (v) => ({ width: v.width, height: v.height });
+  // what every page is checked for on its screen, beyond its errors (printed once, in English on the laptop)
+  const shown = async (p, lang, viewport, seen) => {
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (wide > 1) seen.push(`scrolls sideways by ${wide}px`);
+    for (const x of await layoutProblems(p)) seen.push(x);
+    for (const x of await emptyLists(p)) seen.push(x);
+    if (viewport.touch) for (const x of await touchProblems(p)) seen.push(x);
+    if (lang === "en" && viewport === laptop) for (const x of await printProblems(p)) seen.push(x);
+    if (lang === "ar") for (const x of await strandedStops(p)) seen.push(x);
+    if (viewport === phone) { const long = await longNameWidth(p); if (long.px > 1) seen.push(`a long company name makes it scroll sideways by ${long.px}px (${long.where})`); }
+  };
   const slug = (s) => s.replace(/^\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home";
   for (const [lang, viewport] of combos) for (const x of people) {
-    const p = await page(x.who, { lang, viewport });
+    const p = await page(x.who, { lang, viewport: screenOf(viewport), touch: viewport.touch });
     const seen = [];
     p.on("console", (m) => { if (m.type() === "error") seen.push(`console: ${m.text().slice(0, 160)}`); });
     p.on("response", (r) => { if (r.url().includes("/api/") && r.status() >= 400) seen.push(`${r.status()} ${r.request().method()} ${r.url().replace(B, "")}`); });
@@ -46,19 +61,15 @@ const { PW } = require("./parties.cjs");
       const screen = text.match(/Something went wrong|Application error|could not be found|Unhandled Runtime Error/i)?.[0];
       if (screen) seen.push(`error screen: ${screen}`);
       if (!p.url().includes(r.split("?")[0])) seen.push(`sent to ${p.url().replace(B, "")}`);
-      const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      if (wide > 1) seen.push(`scrolls sideways by ${wide}px`);
-      for (const x of await layoutProblems(p)) seen.push(x);
-      if (lang === "ar") for (const x of await strandedStops(p)) seen.push(x);
-      if (viewport === phone) { const long = await longNameWidth(p); if (long.px > 1) seen.push(`a long company name makes it scroll sideways by ${long.px}px (${long.where})`); }
+      await shown(p, lang, viewport, seen);
       if (process.env.SHOTS) {
-        const dir = require("path").join(process.env.SHOTS, `${lang}-${viewport === phone ? "phone" : "laptop"}`, slug(x.who));
+        const dir = require("path").join(process.env.SHOTS, `${lang}-${viewport.name}`, slug(x.who));
         require("fs").mkdirSync(dir, { recursive: true });
         await p.screenshot({ path: require("path").join(dir, `${slug(r)}.png`), fullPage: true });
       }
       for (const e of new Set(seen)) bad.push(`${r}: ${e}`);
     }
-    ok(!bad.length, `${x.who} opens every page of the workspace and each file they see (${routes.length} pages, ${lang === "ar" ? "Arabic" : "English"} on a ${viewport === phone ? "phone" : "laptop"})${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
+    ok(!bad.length, `${x.who} opens every page of the workspace and each file they see (${routes.length} pages, ${lang === "ar" ? "Arabic" : "English"} on a ${viewport.name})${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
     await p.context().close();
   }
   // the parties who work from a link (the supplier, the forwarder, the shipping agent, a bank not on Sila): each link the
@@ -70,7 +81,7 @@ const { PW } = require("./parties.cjs");
   await ip.context().close();
   const links = (ist?.requests ?? []).filter((r) => r.token).map((r) => ({ token: r.token, who: `${ist.orgs[r.to]?.name?.en ?? r.to} (link, ${r.shipment})` }));
   for (const [lang, viewport] of combos) for (const l of links) {
-    const p = await page(l.who, { lang, viewport });
+    const p = await page(l.who, { lang, viewport: screenOf(viewport), touch: viewport.touch });
     const seen = [];
     // (nobody signs in to open a link: the page's check on who is signed in answers 401, which is how it says so, and
     // the browser logs it; any other call that fails is a finding)
@@ -87,13 +98,9 @@ const { PW } = require("./parties.cjs");
     const text = await p.locator("body").innerText().catch(() => "");
     const screen = text.match(/Something went wrong|Application error|could not be found|Unhandled Runtime Error/i)?.[0];
     if (screen) seen.push(`error screen: ${screen}`);
-    const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    if (wide > 1) seen.push(`scrolls sideways by ${wide}px`);
-    for (const x of await layoutProblems(p)) seen.push(x);
-    if (lang === "ar") for (const x of await strandedStops(p)) seen.push(x);
-    if (viewport === phone) { const long = await longNameWidth(p); if (long.px > 1) seen.push(`a long company name makes it scroll sideways by ${long.px}px (${long.where})`); }
+    await shown(p, lang, viewport, seen);
     if (process.env.SHOTS) {
-      const dir = require("path").join(process.env.SHOTS, `${lang}-${viewport === phone ? "phone" : "laptop"}`, "links");
+      const dir = require("path").join(process.env.SHOTS, `${lang}-${viewport.name}`, "links");
       require("fs").mkdirSync(dir, { recursive: true });
       await p.screenshot({ path: require("path").join(dir, `${slug(l.who)}.png`), fullPage: true });
     }
@@ -101,7 +108,7 @@ const { PW } = require("./parties.cjs");
     // no longer answers are expected there
     const closed = /This link no longer works|لم يعد هذا الرابط يعمل|Nothing more is needed from you|لا شيء مطلوب منكم بعد الآن/.test(text);
     const bad = closed ? seen.filter((x) => !/status of (401|410)|^(401|410) /.test(x)) : seen;
-    ok(!bad.length, `${l.who} opens its link${closed ? ", closed now and saying so" : ""} (${lang === "ar" ? "Arabic" : "English"} on a ${viewport === phone ? "phone" : "laptop"})${bad.length ? `: ${[...new Set(bad)].slice(0, 4).join(" | ")}` : ""}`);
+    ok(!bad.length, `${l.who} opens its link${closed ? ", closed now and saying so" : ""} (${lang === "ar" ? "Arabic" : "English"} on a ${viewport.name})${bad.length ? `: ${[...new Set(bad)].slice(0, 4).join(" | ")}` : ""}`);
     await p.context().close();
   }
   await t.finish();

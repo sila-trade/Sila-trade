@@ -6,19 +6,19 @@ import { describe, expect, it } from "vitest";
 // never in a screen that remembers it (audit r2 FC-104: the declaration sheet's copy buttons 22 px, the pager 28, the
 // sharing switch 36 by 20, the wizard's steps 29, the send button 32; FD-122: every text field 42). A button takes it
 // from a shared class: btn.* or btnLg.*, tap (a word that acts on its own), iconTap (an icon), reach (a small box whose
-// reach is 44 px), field (a field), the wizard's choice(), or the coarse-pointer height itself. Over every screen file:
+// reach is 44 px), field (a field), the shared choice() (a screen's choiceCard() wraps it), or the coarse-pointer height itself. Over every screen file:
 // the buttons with none are held to the count below, which may only fall (each brought to a shared class, or its own
 // reason added here); a new file has none. And a control whose word is hidden at some width names itself at every
 // width (FD-120: the live chooser's "Sign out" had no name at a phone's width, axe button-name).
 const WEB = path.join(import.meta.dirname, "../../web/src");
 const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith(".tsx") ? [path.join(dir, e.name)] : []);
-const SIZED = /\b(?:btn\.|btnLg\.|tap\b|iconTap\b|reach\b|field\b|choice\(|item\b|row\b)|pointer-coarse:(?:min-h-11|min-w-11|size-11|after:)/;
+const SIZED = /\b(?:btn\.|btnLg\.|tap\b|iconTap\b|reach\b|field\b|act\b|choice(?:Card)?\(|item\b|row\b)|pointer-coarse:(?:min-h-11|min-w-11|size-11|after:)/;
 /** buttons that pass their caller's class on (ui.tsx Btn: its callers are counted) or are a tab (Tabs, TabBar) */
 const PASSED = /className=\{(?:className|cls\.filter)|role="tab"|\{\.\.\.rest\}/;
 /** Buttons with no shared size today, by file: may only fall. (The date field's days are a 7-column month in 280 px.) */
 const LEFT: Record<string, number> = {
-  "app/admin/organisations/page.tsx": 18, "components/sila/party-screen.tsx": 10, "components/sila/file-view.tsx": 4,
+  "app/admin/organisations/page.tsx": 6, "components/sila/party-screen.tsx": 10, "components/sila/file-view.tsx": 4,
   "components/sila/paper.tsx": 4, "components/sila/place-picker.tsx": 4, "components/sila/tariff-codes.tsx": 4,
   "app/trade/documents/page.tsx": 3, "components/sila/bank-space.tsx": 3, "components/sila/verify-company.tsx": 3,
   "app/admin/suggestions/page.tsx": 2, "app/broker/clients/page.tsx": 2, "components/date-field.tsx": 2,

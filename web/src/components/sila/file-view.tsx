@@ -34,7 +34,7 @@ import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, ty
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar, tap, Btn, Pair, onePress } from "../ui";
+import { Badge, btn, Card, CardHeader, choice, cx, field, label, Modal, Select, Switch, TabBar, tap, Btn, Pair, onePress } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
@@ -531,9 +531,9 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
     arrangeClearance(me.actor, s.id, { as: arr, ...(arr === "supplier" ? {} : { org: arrPick === "__new" ? { name: arrNew.name.trim(), email: arrNew.email.trim(), country: arrNew.country } : arrPick }) });
     onClose();
   };
-  const choice = (sel: boolean) => cx("flex w-full flex-col items-start rounded-xl border px-4 py-3 text-start text-[13.5px]", sel ? "border-sea-400 bg-white ring-2 ring-sea-400/20" : "border-line bg-white hover:border-line-strong");
+  const choiceCard = (sel: boolean) => cx("flex w-full flex-col items-start", choice(sel));
   const card = (p: Pick & { id: string }, note: string) => (
-    <button key={p.how + p.id} onClick={() => { setPick(p); setArr(null); }} aria-pressed={on(p)} className={choice(on(p))}>
+    <button key={p.how + p.id} onClick={() => { setPick(p); setArr(null); }} aria-pressed={on(p)} className={choiceCard(on(p))}>
       <OrgLine org={broker(p.id)} className="font-medium text-fg" />
       <span className="mt-0.5 block text-[12px] text-muted">{note}</span>
     </button>
@@ -572,7 +572,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         <p className="mb-3 line-clamp-2 text-[12.5px] text-muted">{L(s.goods)} {say(FILE_UI.from)} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {choices.map((c) => card({ how: c.how, id: c.id }, say(c.note)))}
         {!changing && (
-        <div className={choice(on({ how: "invite" }))}>
+        <div className={choiceCard(on({ how: "invite" }))}>
           <button onClick={() => { setPick({ how: "invite" }); setArr(null); }} className="w-full text-start">
             <span className="block font-medium text-fg">{known.size ? say(FILE_UI.addAnotherBroker) : say(FILE_UI.addMyBroker)}</span>
             <span className="mt-0.5 block text-[12px] text-muted">{say(FILE_UI.enterItsEMailAnd)}</span>
@@ -586,9 +586,9 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         )}
         {arranges && <>
           <h3 className="pt-3 text-[13px] font-semibold text-muted">{say(FILE_UI.orAnotherPartyArrangesIt)}</h3>
-          <button onClick={() => setArr("forwarder")} aria-pressed={arr === "forwarder"} className={choice(arr === "forwarder")}><span className="block font-medium text-fg">{say(FILE_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(forwarderArrangesWords(s))}</span></button>
-          {carriageOf(s) === "sea" && <button onClick={() => setArr("line")} aria-pressed={arr === "line"} className={choice(arr === "line")}><span className="block font-medium text-fg">{say(FILE_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(FILE_UI.doorDeliveryTheLineHas)}</span></button>}
-          {/^D/.test(incotermOf(s.incoterm).rule) && <button onClick={() => setArr("supplier")} aria-pressed={arr === "supplier"} className={choice(arr === "supplier")}><span className="block font-medium text-fg">{say(FILE_UI.theSupplier)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(bw.supplier)}</span></button>}
+          <button onClick={() => setArr("forwarder")} aria-pressed={arr === "forwarder"} className={choiceCard(arr === "forwarder")}><span className="block font-medium text-fg">{say(FILE_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(forwarderArrangesWords(s))}</span></button>
+          {carriageOf(s) === "sea" && <button onClick={() => setArr("line")} aria-pressed={arr === "line"} className={choiceCard(arr === "line")}><span className="block font-medium text-fg">{say(FILE_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(FILE_UI.doorDeliveryTheLineHas)}</span></button>}
+          {/^D/.test(incotermOf(s.incoterm).rule) && <button onClick={() => setArr("supplier")} aria-pressed={arr === "supplier"} className={choiceCard(arr === "supplier")}><span className="block font-medium text-fg">{say(FILE_UI.theSupplier)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(bw.supplier)}</span></button>}
           {(arr === "forwarder" || arr === "line") && (
             <div className="max-w-sm space-y-2 pt-1">
               <label className={label} htmlFor="clr-org">{arr === "forwarder" ? say(FILE_UI.yourForwarder) : say(FILE_UI.theShippingLineOrIts)}</label>

@@ -9,7 +9,7 @@ import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
 import { autoSendWords, dealMeansWords, openingWords, wizardWords, orderGoesWords, otherSuppliersWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
-import { btn, Card, CardHeader, cx, field, label, PageHeader, Select, tap, Btn, PageEmpty, onePress } from "../ui";
+import { btn, Card, CardHeader, choice, cx, field, label, PageHeader, Select, tap, Btn, PageEmpty, onePress } from "../ui";
 import { type Bi, lowerFirst, listBi } from "@/lib/i18n";
 import { billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, originGroup, RULES } from "@/lib/sila/catalog";
 import { customsSide, packingKept } from "@/lib/sila/engine";
@@ -168,9 +168,9 @@ function Wizard({ client }: { client: string }) {
   const submit = () => (signs || byEmail ? setSign(true) : open());
 
   // (min-w-0: a long company name is cut short inside its choice, never widens a phone's page, 7 November)
-  const choice = (on: boolean) => cx("min-w-0 rounded-xl border px-4 py-3 text-start text-[13.5px] transition", on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");
+  const choiceCard = (on: boolean) => cx("min-w-0", choice(on));
   const termButton = (t: { k: string; hint: Bi }) => (
-    <button key={t.k} onClick={() => set({ incoterm: t.k })} aria-pressed={incoterm === t.k} className={choice(incoterm === t.k)}>
+    <button key={t.k} onClick={() => set({ incoterm: t.k })} aria-pressed={incoterm === t.k} className={choiceCard(incoterm === t.k)}>
       <span className="ltr block font-medium text-fg">{t.k}</span><span className="mt-0.5 block text-[12px] text-muted">{L(t.hint)}</span>
     </button>
   );
@@ -239,7 +239,7 @@ function Wizard({ client }: { client: string }) {
         {asksMarket && <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
           {([["local", say(WIZARD_UI.localMarket), L(wizardWords.localMarket(COUNTRY[leaves]))],
             ["fz", say(WIZARD_UI.freeZone), L(wizardWords.freeZone(COUNTRY[leaves]))]] as const).map(([k, n, h]) => (
-            <button key={k} onClick={() => set({ market: k })} aria-pressed={market === k} className={choice(market === k)}>
+            <button key={k} onClick={() => set({ market: k })} aria-pressed={market === k} className={choiceCard(market === k)}>
               <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
             </button>
           ))}
@@ -287,12 +287,12 @@ function Wizard({ client }: { client: string }) {
                   {(supQuery.trim() ? (found.length ? undefined : pw.none) : pw.recent) && <p className="mt-1 text-[12px] text-muted">{say((supQuery.trim() ? pw.none : pw.recent)!)}</p>}
                 </div>}
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <button onClick={() => set({ exporter: "__new", origin: "", leaves: "", market: undefined })} aria-pressed={f.exporter === "__new"} className={choice(f.exporter === "__new")}>
+                  <button onClick={() => set({ exporter: "__new", origin: "", leaves: "", market: undefined })} aria-pressed={f.exporter === "__new"} className={choiceCard(f.exporter === "__new")}>
                     <span className="font-medium text-fg">{say(WIZARD_UI.aNewSupplier)}</span>
                     <span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.itGetsASecureLink)}</span>
                   </button>
                   {suppliers.map((o) => (
-                    <button key={o.id} onClick={() => set({ exporter: o.id, origin: "", leaves: "", market: undefined })} aria-pressed={f.exporter === o.id} className={choice(f.exporter === o.id)}>
+                    <button key={o.id} onClick={() => set({ exporter: o.id, origin: "", leaves: "", market: undefined })} aria-pressed={f.exporter === o.id} className={choiceCard(f.exporter === o.id)}>
                       <OrgLine org={o} className="font-medium text-fg" />
                       <span className="mt-0.5 block text-[12px] text-muted">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}{usual.has(o.id) ? say(WIZARD_UI.onYourEarlierShipments) : ""}{o.member ? "" : say(WIZARD_UI.notOnSilaYet)}</span>
                       {!o.member && o.email && <span className="ltr mt-0.5 block truncate text-[12px] text-faint">{o.email}</span>}
@@ -355,7 +355,7 @@ function Wizard({ client }: { client: string }) {
                 <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.howDoTheGoodsTravel)}</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {MODES.map(({ k, icon: Icon, name }) => (
-                    <button key={k} onClick={() => set({ mode: k })} aria-pressed={f.mode === k} className={cx(choice(f.mode === k), "inline-flex items-center gap-2 py-2.5")}><Icon className="size-4" />{L(name)}</button>
+                    <button key={k} onClick={() => set({ mode: k })} aria-pressed={f.mode === k} className={cx(choiceCard(f.mode === k), "inline-flex items-center gap-2 py-2.5")}><Icon className="size-4" />{L(name)}</button>
                   ))}
                 </div>
               </div>
@@ -373,18 +373,18 @@ function Wizard({ client }: { client: string }) {
                   <p className="mt-1 text-[13px] text-muted">{say(WIZARD_UI.itDecidesWhenTheSupplier)}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {pays.filter((p) => !others.length || SEVERAL.includes(p.k)).map((p) => (
-                      <button key={p.k} onClick={() => set({ payment: p.k })} aria-pressed={f.payment === p.k} className={choice(f.payment === p.k)}>
+                      <button key={p.k} onClick={() => set({ payment: p.k })} aria-pressed={f.payment === p.k} className={choiceCard(f.payment === p.k)}>
                         <span className="block font-medium text-fg">{L(p.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{payHint(p.k)}</span>
                       </button>
                     ))}
                   </div>
                   {/* under a credit: a new one, or a further shipment under one already issued that allows partial shipments (UCP 600 Art. 31 a) */}
                   {f.payment === "lc" && credits.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
-                    <button onClick={() => set({ credit: "" })} aria-pressed={!drawing} className={cx(choice(!drawing), "flex-1 basis-56")}>
+                    <button onClick={() => set({ credit: "" })} aria-pressed={!drawing} className={cx(choiceCard(!drawing), "flex-1 basis-56")}>
                       <span className="block font-medium text-fg">{say(WIZARD_UI.aNewLetterOfCredit)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.yourBankIssuesItAgainst)}</span>
                     </button>
                     {credits.map((k) => (
-                      <button key={k.file} onClick={() => set({ credit: k.file })} aria-pressed={drawing?.file === k.file} className={cx(choice(drawing?.file === k.file), "flex-1 basis-56")}>
+                      <button key={k.file} onClick={() => set({ credit: k.file })} aria-pressed={drawing?.file === k.file} className={cx(choiceCard(drawing?.file === k.file), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{say(wizardWords.underCredit(k.ref))}</span><span className="mt-0.5 block text-[12px] text-muted">{say(wizardWords.creditDrawn(k.file))}</span>
                       </button>
                     ))}
@@ -393,7 +393,7 @@ function Wizard({ client }: { client: string }) {
                   {f.payment === "cad" && <div className="mt-3 flex flex-wrap gap-2">
                     {([["dp", say(WIZARD_UI.againstPaymentDP), say(WIZARD_UI.youPayThenYourBank)],
                       ["da", say(WIZARD_UI.againstAcceptanceDA), say(WIZARD_UI.youAcceptADraftPayable)]] as const).map(([k, n, h]) => (
-                      <button key={k} onClick={() => set({ collection: k })} aria-pressed={(f.collection ?? "dp") === k} className={cx(choice((f.collection ?? "dp") === k), "flex-1 basis-56")}>
+                      <button key={k} onClick={() => set({ collection: k })} aria-pressed={(f.collection ?? "dp") === k} className={cx(choiceCard((f.collection ?? "dp") === k), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}
@@ -404,7 +404,7 @@ function Wizard({ client }: { client: string }) {
                     <h3 className="text-[14px] font-semibold">{say(WIZARD_UI.didYouInsureTheGoods)}</h3>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       {([["yes", say(WIZARD_UI.insuredYes), say(WIZARD_UI.insuredYesHint)], ["no", say(WIZARD_UI.insuredNo), say(WIZARD_UI.insuredNoHint)]] as const).map(([k, n, h]) => (
-                        <button key={k} onClick={() => set({ insured: k })} aria-pressed={f.insured === k} className={choice(f.insured === k)}>
+                        <button key={k} onClick={() => set({ insured: k })} aria-pressed={f.insured === k} className={choiceCard(f.insured === k)}>
                           <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                         </button>
                       ))}
@@ -419,7 +419,7 @@ function Wizard({ client }: { client: string }) {
                       {([["", say(WIZARD_UI.notFinanced), say(WIZARD_UI.youPayTheBankFor)],
                         ["trust_receipt", say(WIZARD_UI.importLoanAgainstATrust), say(WIZARD_UI.theBankPaysReleasesThe)],
                         ["murabaha", say(WIZARD_UI.murabaha), say(WIZARD_UI.theBankBuysTheGoods)]] as const).map(([k, n, h]) => (
-                        <button key={k} onClick={() => set({ financing: k })} aria-pressed={(f.financing ?? "") === k} className={choice((f.financing ?? "") === k)}>
+                        <button key={k} onClick={() => set({ financing: k })} aria-pressed={(f.financing ?? "") === k} className={choiceCard((f.financing ?? "") === k)}>
                           <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                         </button>
                       ))}
@@ -433,7 +433,7 @@ function Wizard({ client }: { client: string }) {
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {(mode === "land" ? [[false, say(DOC.CMR.name), say(WIZARD_UI.theTruckSOwnDocument)], [true, say(WIZARD_UI.multimodalBillOfLading), say(WIZARD_UI.oneBillFromOriginBy)]] as const
                       : [[false, say(DOC.AWB.name), say(WIZARD_UI.theAirlineSAirWaybill)], [true, say(WIZARD_UI.multimodalBillOfLading), say(WIZARD_UI.oneBillFromOriginToTheAirport)]] as const).map(([k, n, h]) => (
-                      <button key={String(k)} onClick={() => set({ multimodal: k })} aria-pressed={!!f.multimodal === k} className={choice(!!f.multimodal === k)}>
+                      <button key={String(k)} onClick={() => set({ multimodal: k })} aria-pressed={!!f.multimodal === k} className={choiceCard(!!f.multimodal === k)}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}
@@ -447,7 +447,7 @@ function Wizard({ client }: { client: string }) {
                     : say(wizardWords.asAgreed(supplierBi))}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
                     {bills.map((k) => (
-                      <button key={k.k} onClick={() => set({ bill: k.k })} aria-pressed={f.bill === k.k} className={choice(f.bill === k.k)}>
+                      <button key={k.k} onClick={() => set({ bill: k.k })} aria-pressed={f.bill === k.k} className={choiceCard(f.bill === k.k)}>
                         <span className="block font-medium text-fg">{L(k.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(billHint(k.k, f.payment || undefined))}</span>
                       </button>
                     ))}
@@ -460,7 +460,7 @@ function Wizard({ client }: { client: string }) {
                       ["bulk", say(BULK_CARGO), say(WIZARD_UI.grainCementSteelACharter)],
                       ...(f.bill === "paper" ? [["multimodal", say(WIZARD_UI.multimodalBillOfLading), say(WIZARD_UI.oneBillFromOriginToThePort)]] as const : [])] as const).map(([k, n, h]) => (
                       <button key={k} onClick={() => set({ bulk: k === "bulk", multimodal: k === "multimodal" })} aria-pressed={(bulk ? "bulk" : multimodal ? "multimodal" : "line") === k}
-                        className={cx(choice((bulk ? "bulk" : multimodal ? "multimodal" : "line") === k), "flex-1 basis-56")}>
+                        className={cx(choiceCard((bulk ? "bulk" : multimodal ? "multimodal" : "line") === k), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}
@@ -470,7 +470,7 @@ function Wizard({ client }: { client: string }) {
                   {f.bill === "paper" && !banks && <div className="mt-2 flex flex-wrap gap-2">
                     {([[false, say(WIZARD_UI.originalsByCourier), say(WIZARD_UI.theSupplierSendsYouThe)],
                       [true, say(DOC.TELEX.name), say(WIZARD_UI.theSupplierSurrendersTheOriginals)]] as const).map(([k, n, h]) => (
-                      <button key={String(k)} onClick={() => set({ telex: k })} aria-pressed={!!f.telex === k} className={cx(choice(!!f.telex === k), "flex-1 basis-56")}>
+                      <button key={String(k)} onClick={() => set({ telex: k })} aria-pressed={!!f.telex === k} className={cx(choiceCard(!!f.telex === k), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}
@@ -509,17 +509,17 @@ function Wizard({ client }: { client: string }) {
                 <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.whoArrangesTheCustomsClearance)}</h2>
                 <p className="mt-1 text-[13px] text-muted">{say(WIZARD_UI.aLicensedCustomsBrokerPrepares)}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} aria-pressed={pick === m.broker} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{say(APPOINTMENT.coveredNote)}</span></button>)}
-                  {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} aria-pressed={pick === `sign:${m.broker}`} className={choice(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" && m.invitedBy === m.broker ? say(WIZARD_UI.itInvitedYouYouSign) : m.state === "pending" ? say(WIZARD_UI.registeredYouSignItsAppointment) : say(WIZARD_UI.yourBrokerBeforeYouSign)}</span></button>)}
-                  {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} aria-pressed={pick === `wait:${m.broker}`} className={choice(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{m.state === "requested" ? say(WIZARD_UI.askedTheFileGoesTo) : say(WIZARD_UI.invitedNotOnSilaYet)}</span></button>)}
-                  <button onClick={() => set({ broker: "invite" })} aria-pressed={pick === "invite"} className={choice(pick === "invite")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? say(WIZARD_UI.addAnotherBroker) : say(WIZARD_UI.addMyBroker)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.byItsEMailYou)}</span></button>
-                  <button onClick={() => set({ broker: "later" })} aria-pressed={pick === "later"} className={choice(pick === "later")}><span className="block font-medium text-fg">{say(WIZARD_UI.chooseLater)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.fromTheFileBeforeThe)}</span></button>
+                  {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} aria-pressed={pick === m.broker} className={choiceCard(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{say(APPOINTMENT.coveredNote)}</span></button>)}
+                  {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} aria-pressed={pick === `sign:${m.broker}`} className={choiceCard(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" && m.invitedBy === m.broker ? say(WIZARD_UI.itInvitedYouYouSign) : m.state === "pending" ? say(WIZARD_UI.registeredYouSignItsAppointment) : say(WIZARD_UI.yourBrokerBeforeYouSign)}</span></button>)}
+                  {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} aria-pressed={pick === `wait:${m.broker}`} className={choiceCard(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{m.state === "requested" ? say(WIZARD_UI.askedTheFileGoesTo) : say(WIZARD_UI.invitedNotOnSilaYet)}</span></button>)}
+                  <button onClick={() => set({ broker: "invite" })} aria-pressed={pick === "invite"} className={choiceCard(pick === "invite")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? say(WIZARD_UI.addAnotherBroker) : say(WIZARD_UI.addMyBroker)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.byItsEMailYou)}</span></button>
+                  <button onClick={() => set({ broker: "later" })} aria-pressed={pick === "later"} className={choiceCard(pick === "later")}><span className="block font-medium text-fg">{say(WIZARD_UI.chooseLater)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.fromTheFileBeforeThe)}</span></button>
                 </div>
                 <h3 className="mt-5 text-[13px] font-semibold text-muted">{say(WIZARD_UI.orAnotherPartyArrangesIt)}</h3>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <button onClick={() => set({ broker: "arr:forwarder", clrOrg: "" })} aria-pressed={arranging === "forwarder"} className={choice(arranging === "forwarder")}><span className="block font-medium text-fg">{say(WIZARD_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(forwarderArrangesWords({ mode, bulk }))}</span></button>
-                  {mode === "sea" && !bulk && <button onClick={() => set({ broker: "arr:line", clrOrg: "" })} aria-pressed={arranging === "line"} className={choice(arranging === "line")}><span className="block font-medium text-fg">{say(WIZARD_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.doorDeliveryTheLineHas)}</span></button>}
-                  {/^D/.test(incoterm) && <button onClick={() => set({ broker: "arr:supplier" })} aria-pressed={arranging === "supplier"} className={choice(arranging === "supplier")}><span className="block font-medium text-fg">{say(WIZARD_UI.theSupplier)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(supplierClearsWords(incoterm))}</span></button>}
+                  <button onClick={() => set({ broker: "arr:forwarder", clrOrg: "" })} aria-pressed={arranging === "forwarder"} className={choiceCard(arranging === "forwarder")}><span className="block font-medium text-fg">{say(WIZARD_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(forwarderArrangesWords({ mode, bulk }))}</span></button>
+                  {mode === "sea" && !bulk && <button onClick={() => set({ broker: "arr:line", clrOrg: "" })} aria-pressed={arranging === "line"} className={choiceCard(arranging === "line")}><span className="block font-medium text-fg">{say(WIZARD_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.doorDeliveryTheLineHas)}</span></button>}
+                  {/^D/.test(incoterm) && <button onClick={() => set({ broker: "arr:supplier" })} aria-pressed={arranging === "supplier"} className={choiceCard(arranging === "supplier")}><span className="block font-medium text-fg">{say(WIZARD_UI.theSupplier)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(supplierClearsWords(incoterm))}</span></button>}
                 </div>
                 {(arranging === "forwarder" || arranging === "line") && (
                   <div className="mt-3 max-w-sm space-y-2">

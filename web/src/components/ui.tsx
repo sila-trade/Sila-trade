@@ -170,9 +170,16 @@ export function Btn({ wait, busy, ask, className, ...rest }: ButtonHTMLAttribute
  * tall, 44 px on a touch screen, with the room taken in the layout so that words stacked close don't overlap (WCAG 2.2
  * SC 2.5.8; audit SCR-014). Words inside a sentence are exempt and keep the sentence's line. */
 export const tap = "inline-flex min-h-6 items-center pointer-coarse:min-h-11";
+/** A row's action as a word (Edit, Suspend, People): a finger's height on a touch screen, gone on paper (round 2, M10:
+ * the admin's rows had 19 px words side by side on a phone). */
+export const act = "inline-flex min-h-6 items-center font-medium pointer-coarse:min-h-11 print:hidden";
 /** A control that is only an icon (close, menu, notifications, back): at least 44 px each way on a touch screen, as a
  * button (audit 4 PS-11: the header's were 34 to 40 px). */
 export const iconTap = "pointer-coarse:min-h-11 pointer-coarse:min-w-11 print:hidden";
+/** One of a few choices, drawn as a card (who the supplier is, how a file is paid, which way it goes): the one chosen
+ * ringed; a control, so not on paper (round 2, M10: three screens drew their own). */
+export const choice = (on: boolean) => cx("rounded-xl border px-4 py-3 text-start text-[13.5px] transition pointer-coarse:min-h-11 print:hidden",
+  on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");
 /** A small control whose box keeps its size in a dense line (a chip's ×, a pager's arrow, a copy button beside its
  * value, a switch): its reach, not its box, is 44 px each way on a touch screen, centred on it, as the "?" of a term's
  * help has (explain.tsx; audit r2 FC-104: 22 to 36 px boxes on the declaration sheet, the pager, the sharing switch).
