@@ -450,7 +450,8 @@ const NOT_APPOINTED = blocker("not_appointed", catalogued("block.notAppointed"))
 /**
  * By sea and by air the declaration is filed against the carrier's manifest and the delivery order, once the goods are
  * in (TRADE-FLOWS S12–S14; Common Customs Law Art. 30, 38–39); by land it may be filed before the truck arrives
- * (Customs Instruction 24/2026). Flags: the licensed broker may go ahead.
+ * (Customs Instruction 24/2026). The arrival flags (the licensed broker may go ahead); the delivery order still open
+ * holds the approval by sea and air (r2 FG-112).
  */
 function beforeGoods(s: Shipment): Blocker[] {
   if (s.mode === "land") return [];
