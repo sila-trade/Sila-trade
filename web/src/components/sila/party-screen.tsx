@@ -10,7 +10,7 @@ import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { linkClaimSent, linkMustRegister, refetch } from "@/lib/live/state";
 import { Loading, useLinkState } from "@/components/live";
-import { Problem, problemText } from "@/components/live/auth";
+import { Problem, problemWords } from "@/components/live/auth";
 import { useRouter } from "next/navigation";
 import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
 import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp, Inbox, Lock, Mail, Plus, Wrench } from "lucide-react";
@@ -522,23 +522,22 @@ const ContactLink = () => <a href={`mailto:${CONTACT}`} className={cx(tap, "ltr 
 
 /** Asking for the account: Sila e-mails the company's contact the link that sets the password (routes/auth.ts, claim). */
 function useClaim(org: Org, token: string) {
-  const tx = useTx();
   // (the e-mail already sent from this link, its link still to be used: the page says so, reloaded or not)
   const [claimed, setClaimed] = useState(() => LIVE && !!linkClaimSent());
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   const [again, setAgain] = useState(false);
   const claim = async (name: string) => {
     if (!LIVE) { claimAccount(org.id, name); setClaimed(true); return; }
     setProblem(null);
     // (the page's lead then reads the password e-mail as the step: the state as the server has it, claim sent)
     try { await api("POST", "/api/auth/claim", { link: token, name }); setClaimed(true); void refetch(); }
-    catch (e) { setProblem(problemText(e, tx)); }
+    catch (e) { setProblem(problemWords(e)); }
   };
   /** the e-mail sent once more, on request only */
   const resend = async () => {
     setProblem(null);
     try { await api("POST", "/api/auth/claim", { link: token, again: true }); setAgain(true); }
-    catch (e) { setProblem(problemText(e, tx)); }
+    catch (e) { setProblem(problemWords(e)); }
   };
   return { claimed, problem, claim, resend, again };
 }

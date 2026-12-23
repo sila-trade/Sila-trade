@@ -342,12 +342,13 @@ const MAX_UPLOAD = 25 * 1024 * 1024;
 /** Why Sila refused an upload, from the server's reason (server/src/lib/scan.ts, routes/api.ts): what to do about it. */
 const UPLOAD_REFUSED = UPLOAD_REFUSAL_UI;
 
-/** Why what was chosen couldn't be uploaded, said to the sender: the server's reason where it gave one. */
-export function uploadTrouble(files: File[], tx: (en: string, ar: string) => string, e?: unknown) {
+/** Why what was chosen couldn't be uploaded, said to the sender: the server's reason where it gave one. Its words in
+ * both languages, kept by the form and said as it draws (audit FF-121: a reason kept as text stays in one language). */
+export function uploadTrouble(files: File[], e?: unknown): Bi {
   if (e instanceof ApiError) {
     const why = UPLOAD_REFUSED[e.code] ?? SAID[e.code];
-    if (why) return tx(why.en, why.ar);
-  } else if (e instanceof TypeError) return tx(LIVE_UI.uploadNotReached.en, LIVE_UI.uploadNotReached.ar);
-  if (files.length > 1 && !files.every((f) => f.type.startsWith("image/"))) return tx(LIVE_UI.onePdfOrPhotos.en, LIVE_UI.onePdfOrPhotos.ar);
-  return tx(LIVE_UI.notUploaded.en, LIVE_UI.notUploaded.ar);
+    if (why) return why;
+  } else if (e instanceof TypeError) return LIVE_UI.uploadNotReached;
+  if (files.length > 1 && !files.every((f) => f.type.startsWith("image/"))) return LIVE_UI.onePdfOrPhotos;
+  return LIVE_UI.notUploaded;
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import type { Bi } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { FileUp } from "lucide-react";
 import { useSay } from "./bits";
@@ -10,7 +11,6 @@ import type { Me } from "@/lib/sila/me";
 import { recordClient } from "@/lib/sila/store";
 import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
-import { useTx } from "./bits";
 import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
@@ -19,13 +19,13 @@ import { TEXT_MAX } from "@/lib/sila/types";
  * recordClient). Its page opens once it is recorded, where its shipments are opened.
  */
 export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
-  const say = useSay(), tx = useTx();
+  const say = useSay();
   const router = useRouter();
   const [f, setF] = useState({ name: "", nameAr: "", cr: "", licence: "", until: "", code: "", email: "", no: "", on: "" });
   const [copy, setCopy] = useState<{ name: string; size: number; sha256?: string; mime?: string } | null>(null);
   // (the authorization the client signed, its copy kept with the appointment: owner's decision 6, audit t2-05)
   const [auth, setAuth] = useState<{ name: string; size: number; sha256?: string; mime?: string } | null>(null);
-  const [failed, setFailed] = useState("");
+  const [failed, setFailed] = useState<Bi | null>(null);
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const wait = needOf([[!f.name.trim(), BROKER_DESK_UI.companyName], [!/\d/.test(f.cr), BROKER_DESK_UI.crNumber], [!f.licence.trim(), BROKER_DESK_UI.importLicenceNumber],
     [!f.until, BROKER_DESK_UI.licenceRunsTo], [!copy, BROKER_DESK_UI.licenceCopy], [!f.code.trim(), BROKER_DESK_UI.importerCode], [!f.no.trim(), BROKER_DESK_UI.authorizationNo], [!f.on, BROKER_DESK_UI.authorizationOn], [!auth, BROKER_DESK_UI.authorizationCopy]]);
@@ -55,12 +55,12 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
             <FileUp className="size-4" />{copy ? copy.name : say(BROKER_DESK_UI.licenceCopy)}
             <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={async (e) => {
               const fs = [...(e.target.files ?? [])]; if (!fs.length) return;
-              setFailed("");
+              setFailed(null);
               if (!LIVE) { setCopy({ name: fs[0].name, size: fs[0].size }); return; }
-              try { const { up } = await uploadChosen(fs); setCopy(up); } catch (err) { setFailed(uploadTrouble(fs, tx, err)); }
+              try { const { up } = await uploadChosen(fs); setCopy(up); } catch (err) { setFailed(uploadTrouble(fs, err)); }
             }} />
           </label>
-          {failed && <p className="mt-1 text-[12.5px] text-danger">{failed}</p>}
+          {failed && <p className="mt-1 text-[12.5px] text-danger">{say(failed)}</p>}
         </div>
         {row("no", BROKER_DESK_UI.authorizationNo, { ltr: true })}
         {row("on", BROKER_DESK_UI.authorizationOn, { type: "date" })}
@@ -70,9 +70,9 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
             <FileUp className="size-4" />{auth ? auth.name : say(BROKER_DESK_UI.authorizationCopy)}
             <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={async (e) => {
               const fs = [...(e.target.files ?? [])]; if (!fs.length) return;
-              setFailed("");
+              setFailed(null);
               if (!LIVE) { setAuth({ name: fs[0].name, size: fs[0].size }); return; }
-              try { const { up } = await uploadChosen(fs); setAuth(up); } catch (err) { setFailed(uploadTrouble(fs, tx, err)); }
+              try { const { up } = await uploadChosen(fs); setAuth(up); } catch (err) { setFailed(uploadTrouble(fs, err)); }
             }} />
           </label>
         </div>

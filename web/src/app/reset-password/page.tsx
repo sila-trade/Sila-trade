@@ -1,34 +1,35 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
+import type { Bi } from "@/lib/i18n";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api } from "@/lib/live/api";
-import { AuthPage, Done, PasswordField, PasswordRule, Problem, problemText, SignInNext, useTx } from "@/components/live/auth";
+import { AuthPage, Done, PasswordField, PasswordRule, Problem, problemWords, SignInNext } from "@/components/live/auth";
 import { btn, cx, label, Btn } from "@/components/ui";
 import { A_RESET_PASSWORD_UI } from "@/lib/sila/account-ui";
 import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useSay } from "@/components/sila/bits";
 
 function Inner() {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const token = useSearchParams().get("token") ?? "";
   const [done, setDone] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   // (a link used or run out says so on opening, with the way to a new one, before a password is typed: audit t1-35)
   const [dead, setDead] = useState(false);
   const [pw, setPw] = useState("");
   useEffect(() => {
     if (!token) return;
-    api("GET", `/api/auth/password/reset?token=${encodeURIComponent(token)}`).catch((err) => { setDead(true); setProblem(problemText(err, tx)); });
-  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+    api("GET", `/api/auth/password/reset?token=${encodeURIComponent(token)}`).catch((err) => { setDead(true); setProblem(problemWords(err)); });
+  }, [token]);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    if (f.get("password") !== f.get("again")) return setProblem(say(A_RESET_PASSWORD_UI.theTwoPasswordsAreDifferent));
+    if (f.get("password") !== f.get("again")) return setProblem(A_RESET_PASSWORD_UI.theTwoPasswordsAreDifferent);
     setPending(true); setProblem(null);
     try { setDone((await api<{ signIn: string }>("POST", "/api/auth/password/reset", { token, password: String(f.get("password")) })).signIn); }
-    catch (err) { setProblem(problemText(err, tx)); }
+    catch (err) { setProblem(problemWords(err)); }
     setPending(false);
   };
   return (

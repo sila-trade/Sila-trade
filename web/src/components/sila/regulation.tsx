@@ -15,7 +15,7 @@ import { approveReading, BanFormFor, ImpactOf, LiftForm, ReadingOf } from "./cir
 import { changeDecidedWords, linesChangedWords, moreAtSourceWords, readEveryWords, readFoundWords, researchLoadedWords, researchSkipWords } from "@/lib/sila/watch-words";
 import { L_REGULATION_UI } from "@/lib/sila/library-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
-import { listIn } from "@/lib/i18n";
+import { listIn, type Bi } from "@/lib/i18n";
 import { TEXT_MAX } from "@/lib/sila/types";
 
 // The regulation watcher on Sila's rules page (ADR 0016): what changed at the government sources the rules rest on,
@@ -108,17 +108,17 @@ function ResearchLoad() {
   const me = useMe();
   const say = useSay();
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState<Bi | null>(null);
   const [done, setDone] = useState<{ loaded: string[]; skipped: { id: string; why: string }[] } | null>(null);
   if (!me || !canReviewRegulation(me.st, me.actor)) return null;
   const load = async (f?: File) => {
     if (!f) return;
-    setBusy(true); setProblem(""); setDone(null);
+    setBusy(true); setProblem(null); setDone(null);
     try {
       const records = JSON.parse(await f.text());
       if (!Array.isArray(records) || !records.every((r) => r && typeof r.id === "string")) throw new Error("not_records");
       setDone((await loadResearch(me.actor, { records })) ?? null);
-    } catch { setProblem(say(L_REGULATION_UI.notAResearchFile)); }
+    } catch { setProblem(L_REGULATION_UI.notAResearchFile); }
     setBusy(false);
   };
   return (
@@ -126,7 +126,7 @@ function ResearchLoad() {
       <CardHeader title={say(L_REGULATION_UI.researchRecords)} sub={say(L_REGULATION_UI.researchRecordsSub)}
         action={<label className={cx(btn.secondary, "cursor-pointer px-3 py-1.5 text-[12.5px]", busy && "opacity-60")}>{say(L_REGULATION_UI.loadAFile)}
           <input type="file" accept=".json,application/json" className="sr-only" disabled={busy} onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ""; }} /></label>} />
-      {problem && <p role="alert" className="px-5 pb-3 text-[12.5px] text-bad">{problem}</p>}
+      {problem && <p role="alert" className="px-5 pb-3 text-[12.5px] text-bad">{say(problem)}</p>}
       {done && <div role="status" className="px-5 pb-3 text-[12.5px] text-muted">
         <p>{say(researchLoadedWords(done.loaded.length, done.skipped.length))}</p>
         {!!done.skipped.length && <ul className="mt-1 space-y-0.5">{done.skipped.map((x, i) => <li key={`${x.id}${i}`}><span className="ltr font-mono">{x.id}</span> · {say(researchSkipWords(x.why))}</li>)}</ul>}

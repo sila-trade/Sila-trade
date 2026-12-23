@@ -64,7 +64,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
   const [list, setList] = useState<string>("own");
   const [code, setCode] = useState("");
   const [found, setFound] = useState<string | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState<Bi | null>(null);
   const [busy, setBusy] = useState(false);
   const [signing, setSigning] = useState(false);
 
@@ -72,17 +72,17 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
   if (!LIVE || !platforms.length || !canSendEblAway(me.st, me.actor, doc)) return null;
 
   const start = () => {
-    setOpen(true); setProblems(null); setFound(null); setErr("");
+    setOpen(true); setProblems(null); setFound(null); setErr(null);
     setPlatform((p) => p || platforms[0].platform);
     api<{ problems: Bi[] }>("GET", `/api/dcsa/ready?doc=${encodeURIComponent(doc.id)}`).then((r) => setProblems(r.problems)).catch((e: unknown) => setProblems([refusalWords(e)]));
   };
   const check = async () => {
-    setBusy(true); setErr(""); setFound(null);
+    setBusy(true); setErr(null); setFound(null);
     try {
       const r = await api<{ partyName: string }>("POST", "/api/dcsa/receiver", { platform, code: code.trim(), ...listOf(list, platform) });
       setFound(r.partyName);
     } catch (e) {
-      setErr(e instanceof ApiError && e.status === 404 ? say(unknownCodeWords(platform)) : say(refusalWords(e)));
+      setErr(e instanceof ApiError && e.status === 404 ? unknownCodeWords(platform) : refusalWords(e));
     } finally { setBusy(false); }
   };
   const platformName = platforms.find((p) => p.platform === platform)?.name ?? platform;
@@ -119,7 +119,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
                 </div>
                 {found
                   ? <p className="text-[12.5px]">{say(namesCodeWords(platformName, found))}</p>
-                  : err && <p role="alert" className="text-[12.5px] text-bad">{err}</p>}
+                  : err && <p role="alert" className="text-[12.5px] text-bad">{say(err)}</p>}
               </>
             )}
           <div className="flex flex-wrap gap-2">

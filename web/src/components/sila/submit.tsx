@@ -1,5 +1,6 @@
 "use client";
 import { namedParties } from "@/lib/sila/form-reading";
+import type { Bi } from "@/lib/i18n";
 import { clock } from "@/lib/sila/env";
 import { formType } from "@/lib/sila/doc-fields";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -51,7 +52,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [entered, setEntered] = useState<Entered | null>(null);
   /** Autofill: Sila's reading of the file, laid over the form only when the sender asks (components/sila/autofill.tsx) */
   const auto = useAutofill();
-  const [uploadProblem, setUploadProblem] = useState<string | null>(null);
+  const [uploadProblem, setUploadProblem] = useState<Bi | null>(null);
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
   // the sailing as the file has it: where the form starts, and starts again with another file (its flight date followed
@@ -172,9 +173,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   auto.begin(f, up.sha256, it.type);
                   setFile(up); setEntered(start); setPhase("read");
                 }
-                catch (e) { setUploadProblem(uploadTrouble(fs, tx, e)); setPhase("choose"); }
+                catch (e) { setUploadProblem(uploadTrouble(fs, e)); setPhase("choose"); }
               }} />
-              {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{uploadProblem}</p>}
+              {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{say(uploadProblem)}</p>}
               {!LIVE && <button onClick={() => { setFile(null); setPhase("reading"); }} className={cx(btn.secondary, "w-full")}>
                 <Sparkles className="size-4" />{say(SUBMIT_UI.useAnExampleDocument)}
               </button>}

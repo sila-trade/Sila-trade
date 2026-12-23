@@ -5,16 +5,17 @@ import { agencyDesksOn, deskActs } from "@/lib/sila/env";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader, Select, Tabs, Td, Th, Btn } from "@/components/ui";
-import { OrgLine, useSay, useTx } from "@/components/sila/bits";
+import { OrgLine, useSay } from "@/components/sila/bits";
 import { countriesBy, COUNTRY, DOC, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { api, ApiError } from "@/lib/live/api";
-import { problemText } from "@/components/live/auth";
+import { problemWords } from "@/components/live/auth";
 import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, suspendOrg } from "@/lib/sila/store";
 import { canAddOrg, canAddPersonAt, canDeleteAccount, canEditOrg, canRemoveOrg, canRemovePersonAt, canSuspendOrg } from "@/lib/sila/policy";
 import { MODES, type CarrierProvider, type Mode, type Org, type OrgKind, TEXT_MAX } from "@/lib/sila/types";
 import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
+import type { Bi } from "@/lib/i18n";
 import { filesNaming } from "@/lib/sila/engine";
 import { HOME, isHome } from "@/lib/sila/home";
 import { banksHere, kwBank } from "@/lib/sila/banks";
@@ -31,7 +32,7 @@ import { listedOrgs, unconfirmedOrgs } from "@/lib/sila/admin-words";
 export default function Organisations() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [tab, setTab] = useState<OrgKind | "all">("all");
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Org | null>(null);
@@ -41,11 +42,11 @@ export default function Organisations() {
   const [crew, setCrew] = useState<Org | null>(null);
   const [leaving, setLeaving] = useState("");
   // deleting someone's account at their request (server: auth/account-deletion.ts): whose, why, and what stops it
-  const [erasing, setErasing] = useState<{ id: string; why: string; problem?: string } | null>(null);
+  const [erasing, setErasing] = useState<{ id: string; why: string; problem?: Bi } | null>(null);
   const erase = async () => {
     if (!erasing?.why.trim()) return;
     try { await api("POST", "/api/admin/people/delete", { person: erasing.id, reason: erasing.why.trim() }); setErasing(null); }
-    catch (e) { setErasing({ ...erasing, problem: e instanceof ApiError && e.reason ? L(e.reason) : problemText(e, tx) }); }
+    catch (e) { setErasing({ ...erasing, problem: e instanceof ApiError && e.reason ? e.reason : problemWords(e) }); }
   };
   const [f, setF] = useState({ name: "", email: "", cr: "", importLicence: "", brokerLicence: "", customsCode: "", street: "", postCode: "", carrierCode: "", carrierProvider: "SMDG" as CarrierProvider, terms: "", modes: [] as Mode[] });
   const [why, setWhy] = useState("");
@@ -258,7 +259,7 @@ export default function Organisations() {
             <li className="space-y-2 py-3">
               <label className={label} htmlFor="p-erase">{say(whyDeletedWords(st, erasing.id))}</label>
               <input maxLength={TEXT_MAX.note} id="p-erase" value={erasing.why} onChange={(e) => setErasing({ ...erasing, why: e.target.value, problem: undefined })} className={field} placeholder={say(AD_ORGANISATIONS_UI.eGAskedByE)} />
-              {erasing.problem && <p role="alert" className="text-[12.5px] text-bad">{erasing.problem}</p>}
+              {erasing.problem && <p role="alert" className="text-[12.5px] text-bad">{say(erasing.problem)}</p>}
               <p className="text-[12px] text-muted">{say(AD_ORGANISATIONS_UI.everySeatTheAccountHolds)}</p>
               <span className="flex gap-3"><button onClick={() => setErasing(null)} className="font-medium text-muted">{say(AD_ORGANISATIONS_UI.keep)}</button><Btn wait={needOf([[!erasing.why.trim(), whyDeletedWords(st, erasing.id)]])} onClick={() => void erase()} className="font-medium text-bad disabled:opacity-50">{say(AD_ORGANISATIONS_UI.deleteTheAccount)}</Btn></span>
             </li>

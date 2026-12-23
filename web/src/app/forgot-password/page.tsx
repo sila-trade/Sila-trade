@@ -1,24 +1,25 @@
 "use client";
 import Link from "next/link";
+import type { Bi } from "@/lib/i18n";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { api } from "@/lib/live/api";
-import { AuthPage, Done, Problem, problemText, useTx } from "@/components/live/auth";
+import { AuthPage, Done, Problem, problemWords } from "@/components/live/auth";
 import { btn, cx, field, label, tap } from "@/components/ui";
 import { A_FORGOT_PASSWORD_UI } from "@/lib/sila/account-ui";
 import { useSay } from "@/components/sila/bits";
 import { TEXT_MAX } from "@/lib/sila/types";
 
 export default function ForgotPassword() {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setPending(true); setProblem(null);
     try { await api("POST", "/api/auth/password/forgot", { email: String(new FormData(e.currentTarget).get("email") ?? "").trim() }); setSent(true); }
-    catch (err) { setProblem(problemText(err, tx)); }
+    catch (err) { setProblem(problemWords(err)); }
     setPending(false);
   };
   return (

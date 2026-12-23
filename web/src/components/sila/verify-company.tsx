@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import type { Bi } from "@/lib/i18n";
 import { CircleAlert, FileUp, ScanText, ShieldCheck, Sparkles } from "lucide-react";
 import { kwDay } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
@@ -47,7 +48,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
   const [letter, setLetter] = useState<File | null>(null);
   const [auth, setAuth] = useState<File | null>(null);
   // (why an upload failed, as every upload says it: state.ts uploadTrouble, a session that ended included)
-  const [trouble, setTrouble] = useState<string | null>(null);
+  const [trouble, setTrouble] = useState<Bi | null>(null);
   // the extract read as it uploads, and laid over the form only when the company presses Autofill (as its papers are)
   const [reading, setReading] = useState<Promise<ReadForForm> | null>(null);
   const [fill, setFill] = useState<"idle" | "reading" | "unread" | number>("idle");
@@ -112,14 +113,14 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
                 {!LIVE && <button onClick={() => { setFile({ name: "Registry extract.pdf" }); set({ registryNo: f.registryNo || "1010" + o.id.length + "48821", authority: f.authority || say(registryOfWords(country)), issued: kwDay(clock()) }); }} className={btn.secondary}><Sparkles className="size-4" />{ta(VERIFY_ADDRESSED.useAnExampleDocument)}</button>}
               </div>
             )}
-            {trouble && <p role="alert" className="mb-2 text-[12.5px] text-bad">{trouble}</p>}
+            {trouble && <p role="alert" className="mb-2 text-[12.5px] text-bad">{say(trouble)}</p>}
             <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
               const xs = Array.from(e.target.files ?? []);
               e.target.value = "";
               if (!xs.length) return;
               if (!LIVE) { setFile({ name: xs.length > 1 ? say(pagesWords(xs.length)) : xs[0].name }); return; }
               setTrouble(null);
-              try { const up = (await uploadChosen(xs)).up; setFile(up); setReading(readForForm(up.sha256, "EXTRACT")); setFill("idle"); } catch (e) { setTrouble(uploadTrouble(xs, tx, e)); }
+              try { const up = (await uploadChosen(xs)).up; setFile(up); setReading(readForForm(up.sha256, "EXTRACT")); setFill("idle"); } catch (e) { setTrouble(uploadTrouble(xs, e)); }
             }} />
             {LIVE && reading && (fill === "idle" || fill === "reading") && <button disabled={fill === "reading"} onClick={autofill} className={cx(btn.secondary, "mb-3")}><ScanText className="size-4" />{fill === "reading" ? say(T_AUTOFILL_UI.readingTheDocument) : say(T_AUTOFILL_UI.autofillFromTheDocument)}</button>}
             {typeof fill === "number" && <p role="status" className="mb-3 text-[12.5px] text-muted">{say(autofillWords(fill, 0))}</p>}
@@ -150,7 +151,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
               if (!xs.length) return;
               if (!LIVE) { setAuth({ name: xs.length > 1 ? say(pagesWords(xs.length)) : xs[0].name }); return; }
               setTrouble(null);
-              try { setAuth((await uploadChosen(xs)).up); } catch (e) { setTrouble(uploadTrouble(xs, tx, e)); }
+              try { setAuth((await uploadChosen(xs)).up); } catch (e) { setTrouble(uploadTrouble(xs, e)); }
             }} />
           </fieldset>
           <fieldset>
@@ -170,7 +171,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
               if (!xs.length) return;
               if (!LIVE) { setLetter({ name: xs.length > 1 ? say(pagesWords(xs.length)) : xs[0].name }); return; }
               setTrouble(null);
-              try { setLetter((await uploadChosen(xs)).up); } catch (e) { setTrouble(uploadTrouble(xs, tx, e)); }
+              try { setLetter((await uploadChosen(xs)).up); } catch (e) { setTrouble(uploadTrouble(xs, e)); }
             }} />
           </fieldset>
         </div>

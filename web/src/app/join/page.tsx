@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
-import { AuthPage, Done, Problem, problemText, useTx, useSay } from "@/components/live/auth";
+import { AuthPage, Done, Problem, problemWords, useTx, useSay } from "@/components/live/auth";
 import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, field, label } from "@/components/ui";
@@ -26,8 +26,8 @@ function Inner() {
   const q = useSearchParams();
   const t = q.get("t") ?? "", confirm = q.get("confirm") ?? "", invite = q.get("invite") ?? "";
   const [link, setLink] = useState<Link | null>(null);
-  const [problemSet, setProblem] = useState<string | null>(null);
-  const problem = problemSet ?? (!confirm && !invite && !t ? say(LIVE_UI.linkIncomplete) : null);
+  const [problemSet, setProblem] = useState<Bi | null>(null);
+  const problem = problemSet ?? (!confirm && !invite && !t ? LIVE_UI.linkIncomplete : null);
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState("");
   const [asked, setAsked] = useState(false);
@@ -36,9 +36,9 @@ function Inner() {
     const key = confirm ? `c:${confirm}` : invite ? `i:${invite}` : t ? `t:${t}` : "";
     if (!key || once.current === key) return;
     once.current = key;
-    if (confirm) api("POST", "/api/join/confirm", { token: confirm }).then(() => setAsked(true)).catch((e) => setProblem(problemText(e, tx)));
-    else if (invite) api<Link>("GET", `/api/join/invited?token=${encodeURIComponent(invite)}`).then(setLink).catch((e) => setProblem(problemText(e, tx)));
-    else api<Link>("GET", `/api/join?t=${encodeURIComponent(t)}`).then(setLink).catch((e) => setProblem(problemText(e, tx)));
+    if (confirm) api("POST", "/api/join/confirm", { token: confirm }).then(() => setAsked(true)).catch((e) => setProblem(problemWords(e)));
+    else if (invite) api<Link>("GET", `/api/join/invited?token=${encodeURIComponent(invite)}`).then(setLink).catch((e) => setProblem(problemWords(e)));
+    else api<Link>("GET", `/api/join?t=${encodeURIComponent(t)}`).then(setLink).catch((e) => setProblem(problemWords(e)));
   }, [t, confirm, invite, tx]);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -50,7 +50,7 @@ function Inner() {
       // invited by e-mail, the address is proven: the ask goes straight to the head
       if (invite) { await api("POST", "/api/join/invited", { token: invite, name, ...(title ? { title } : {}), lang }); setAsked(true); }
       else { await api("POST", "/api/join", { t, name, email, ...(title ? { title } : {}), lang }); setSent(email); }
-    } catch (err) { setProblem(problemText(err, tx)); }
+    } catch (err) { setProblem(problemWords(err)); }
     setPending(false);
   };
   if (confirm || asked) return (

@@ -26,7 +26,7 @@ import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { useCompanyAt } from "./company-at";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, askCreditAmendment, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { problemText } from "@/components/live/auth";
+import { problemWords } from "@/components/live/auth";
 import { customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment, TEXT_MAX } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
@@ -313,10 +313,10 @@ const OLD_TAB: Record<string, TabId> = { payment: "overview", balance: "overview
  * to the bill's sender, by courier with the tracking number (the corrected bill is issued against it).
  */
 function OriginalsBackCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [courier, setCourier] = useState("");
   const [ref, setRef] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState<Bi | null>(null);
   if (!canReturnOriginals(me.st, me.actor, s)) return null;
   const w = originalsBackWords(me.st, s)!;
   return (
@@ -328,9 +328,9 @@ function OriginalsBackCard({ s, me, block }: { s: Shipment; me: Me; block?: Page
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="w-48"><label htmlFor="back-courier" className={label}>{say(FILE_UI.courier)}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>
         <div className="w-48"><label htmlFor="back-ref" className={label}>{say(FILE_UI.trackingNumber)}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={TEXT_MAX.ref} className={cx(field, "ltr")} /></div>
-        <Btn wait={needOf([[!courier.trim(), FILE_UI.courier]])} onClick={() => { try { setErr(""); returnOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{say(FILE_UI.recordSendingThem)}</Btn>
+        <Btn wait={needOf([[!courier.trim(), FILE_UI.courier]])} onClick={() => { try { setErr(null); returnOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemWords(e)); } }} className={btn.primary}>{say(FILE_UI.recordSendingThem)}</Btn>
       </div>
-      {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
+      {err && <p className="mt-2 text-[12.5px] text-bad">{say(err)}</p>}
     </Card>
   );
 }

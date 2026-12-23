@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
+import type { Bi } from "@/lib/i18n";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/live/api";
-import { AuthPage, Done, Problem, problemText, useSay, useTx } from "@/components/live/auth";
+import { AuthPage, Done, Problem, problemWords, useSay, useTx } from "@/components/live/auth";
 import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
 import { withLang } from "@/lib/live/session";
@@ -18,9 +19,9 @@ function Inner() {
   const { lang } = useT();
   const params = useSearchParams();
   const token = params.get("token") ?? "", change = params.get("change") ?? "", revert = params.get("revert") ?? "";
-  const [problemSet, setProblem] = useState<string | null>(null);
+  const [problemSet, setProblem] = useState<Bi | null>(null);
   // (a link with nothing in it, cut by a mail client: said at once, audit CR3-015)
-  const problem = problemSet ?? (!token && !change && !revert ? say(LIVE_UI.linkIncomplete) : null);
+  const problem = problemSet ?? (!token && !change && !revert ? LIVE_UI.linkIncomplete : null);
   const [moved, setMoved] = useState<string | null>(null);
   const [back, setBack] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<string | null>(null);
@@ -32,7 +33,7 @@ function Inner() {
     setBusy(true); setProblem(null);
     api<{ email: string }>("POST", "/api/auth/email/revert", { token: revert })
       .then((r) => setBack(r.email))
-      .catch((e) => setProblem(problemText(e, tx)))
+      .catch((e) => setProblem(problemWords(e)))
       .finally(() => setBusy(false));
   };
   useEffect(() => {
@@ -40,21 +41,21 @@ function Inner() {
     once.current = true;
     // the take-back link asks before it acts: one used or expired says so on opening, not after the press (FC-25)
     if (revert) {
-      api("GET", `/api/auth/email/revert?token=${encodeURIComponent(revert)}`).catch((e) => { setDead(true); setProblem(problemText(e, tx)); });
+      api("GET", `/api/auth/email/revert?token=${encodeURIComponent(revert)}`).catch((e) => { setDead(true); setProblem(problemWords(e)); });
       return;
     }
     // a person's new address (from their account): theirs from now on
     if (change) {
       api<{ email: string }>("POST", "/api/auth/email/confirm", { token: change })
         .then((r) => setMoved(r.email))
-        .catch((e) => setProblem(e instanceof ApiError && e.code === "email_taken" ? say(A_VERIFY_EMAIL_UI.anotherSilaAccountUsesThis) : problemText(e, tx)));
+        .catch((e) => setProblem(e instanceof ApiError && e.code === "email_taken" ? A_VERIFY_EMAIL_UI.anotherSilaAccountUsesThis : problemWords(e)));
       return;
     }
     // confirmed: said so, then on to Keycloak's sign-in, the address filled in (a first-time run went straight to the
     // sign-in with nothing saying the address was confirmed, 7 November)
     api<{ signIn: string }>("POST", "/api/auth/verify", { token })
       .then((r) => { const to = withLang(r.signIn, lang); setConfirmed(to); setTimeout(() => window.location.assign(to), 2500); })
-      .catch((e) => setProblem(problemText(e, tx)));
+      .catch((e) => setProblem(problemWords(e)));
   }, [token, change, revert, tx, say, lang]);
   if (revert) return (
     <AuthPage title={say(A_VERIFY_EMAIL_UI.takeYourAccountBack)}>

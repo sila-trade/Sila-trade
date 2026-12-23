@@ -1,5 +1,6 @@
 "use client";
 import { clock } from "@/lib/sila/env";
+import type { Bi } from "@/lib/i18n";
 import { useRef, useState } from "react";
 import { FileUp, Sparkles } from "lucide-react";
 import { useT } from "../i18n-provider";
@@ -49,7 +50,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const [file, setFile] = useState<{ name: string; size?: number; sha256?: string; mime?: string } | null>(null);
   const [entered, setEntered] = useState<Entered | null>(null);
   const auto = useAutofill();
-  const [failed, setFailed] = useState("");
+  const [failed, setFailed] = useState<Bi | null>(null);
   const [sign, setSign] = useState(false);
   // a commercial registration states the company's legal name and address: given with it, as it states them
   const [det, setDet] = useState<PaperDetails>({ name: me.org.name.en, address: me.org.city.en });
@@ -95,13 +96,13 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{say(T_PAPER_UPLOAD_UI.chooseTheFile)}</button>
             {!LIVE && <button onClick={() => { setFile({ name: `${DOC[type].name.en}.pdf` }); setEntered(example(me, type)); }} className={btn.secondary}><Sparkles className="size-4" />{say(T_PAPER_UPLOAD_UI.useAnExampleDocument)}</button>}
-            {failed && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{failed}</span>}
+            {failed && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{say(failed)}</span>}
             <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
               const fs = Array.from(e.target.files ?? []);
               e.target.value = "";
               if (!fs.length) return;
               if (!LIVE) { setFile({ name: fs.length > 1 ? say(pagesWords(fs.length)) : fs[0].name }); setEntered(example(me, type)); return; }
-              setFailed("");
+              setFailed(null);
               try {
                 const { file: f, up } = await uploadChosen(fs);
                 // the paper's fields start empty: only what the paper states goes in, typed or read by Autofill (what the
@@ -109,7 +110,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
                 const start: Entered = { number: "", date: "", holder: me.org.id, validUntil: "", issuingBody: "" };
                 auto.begin(f, up.sha256, type);
                 setEntered(start); setFile(up);
-              } catch (e) { setFailed(uploadTrouble(fs, tx, e)); }
+              } catch (e) { setFailed(uploadTrouble(fs, e)); }
             }} />
           </div>
         )}

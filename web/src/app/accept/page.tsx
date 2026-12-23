@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
 import { withLang } from "@/lib/live/session";
-import { AuthPage, PasswordField, PasswordRule, Problem, problemText, useTx, useSay } from "@/components/live/auth";
+import { AuthPage, PasswordField, PasswordRule, Problem, problemWords, useTx, useSay } from "@/components/live/auth";
 import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, label, tap } from "@/components/ui";
@@ -24,8 +24,8 @@ function Inner() {
   const router = useRouter();
   const token = useSearchParams().get("token") ?? "";
   const [invite, setInvite] = useState<Invite | null>(null);
-  const [problemSet, setProblem] = useState<string | null>(null);
-  const problem = problemSet ?? (!token ? say(LIVE_UI.linkIncomplete) : null);
+  const [problemSet, setProblem] = useState<Bi | null>(null);
+  const problem = problemSet ?? (!token ? LIVE_UI.linkIncomplete : null);
   const [pending, setPending] = useState(false);
   const [pw, setPw] = useState("");
   // the invitation is read once: asked again after it was accepted, it is gone
@@ -35,19 +35,19 @@ function Inner() {
     asked.current = token;
     api<Invite>("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)
       .then((i) => (i.kind === "client" || i.kind === "broker" ? router.replace(`/register/?invite=${encodeURIComponent(token)}`) : setInvite(i)))
-      .catch((e) => setProblem(problemText(e, tx)));
+      .catch((e) => setProblem(problemWords(e)));
   }, [token, router, tx]);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    if (!invite?.existing && f.get("password") !== f.get("again")) return setProblem(say(A_ACCEPT_UI.theTwoPasswordsAreDifferent));
+    if (!invite?.existing && f.get("password") !== f.get("again")) return setProblem(A_ACCEPT_UI.theTwoPasswordsAreDifferent);
     setPending(true); setProblem(null);
     try {
       // (the language the person reads the invitation in becomes its e-mails' language: SIM-S1-007)
       const r = await api<{ signIn: string }>("POST", "/api/auth/invite/accept", { token, lang, ...(invite?.existing ? {} : { password: String(f.get("password")) }) });
       // on to Keycloak's sign-in, the address filled in
       window.location.assign(withLang(r.signIn, lang));
-    } catch (err) { setProblem(problemText(err, tx)); setPending(false); }
+    } catch (err) { setProblem(problemWords(err)); setPending(false); }
   };
   return (
     <AuthPage title={invite?.org ? say(joinOrgWords(invite.org)) : say(A_ACCEPT_UI.yourInvitation)}

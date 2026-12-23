@@ -11,7 +11,7 @@ import { Logo } from "@/components/logo";
 import { btn, Card, cx, field, label, tap, Btn } from "@/components/ui";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
-import { Done, PasswordField, PasswordRule, Problem, problemText } from "@/components/live/auth";
+import { Done, PasswordField, PasswordRule, Problem, problemWords } from "@/components/live/auth";
 import type { Bi } from "@/lib/i18n";
 import { TermsLine, WithRefs } from "@/components/sila/bits";
 import { appointedYouWords, confirmLinkSentWords, invitedBrokerageWords, invitedToAppointWords, invitedYouAsBrokerWords, passwordForWords, passwordShortWords } from "@/lib/sila/org-words";
@@ -71,7 +71,7 @@ function Inner() {
   const [f, setF] = useState({ name: inv && inv.name.en !== inv.email ? inv.name.en : "", nameAr: "", personAr: "", cr: "", city: "", email: inv?.email ?? "", licence: "", customsCode: "", person: "", role: "", personEmail: "" });
   const [pw, setPw] = useState({ a: "", b: "" });
   const [sent, setSent] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   const [pending, setPending] = useState(false);
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   useEffect(() => { if (!LIVE && s === null) router.replace("/login/"); }, [s, router]);
@@ -103,7 +103,7 @@ function Inner() {
     try {
       await api("POST", "/api/auth/register", { kind, company: { name: f.name, ...(f.nameAr.trim() ? { nameAr: f.nameAr } : {}), cr: f.cr, city: f.city, email: f.email, licence: f.licence, ...(kind === "trading" ? { customsCode: f.customsCode } : {}) }, person: { name: f.person, ...(f.personAr.trim() ? { nameAr: f.personAr } : {}), role: f.role, email: f.personEmail }, password: pw.a, invite: invite || undefined, lang });
       setSent(true);
-    } catch (e) { setProblem(problemText(e, tx)); }
+    } catch (e) { setProblem(problemWords(e)); }
     setPending(false);
   };
   const submit = async () => {

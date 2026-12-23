@@ -1,5 +1,6 @@
 "use client";
 import { ownChecksCard, type OwnChecksCard } from "@/lib/sila/party-cards";
+import type { Bi } from "@/lib/i18n";
 import Link from "next/link";
 import { LIVE } from "@/lib/mode";
 import { useRef, useState } from "react";
@@ -13,7 +14,7 @@ import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import type { KybAlert, KybCheck, Org, SanctionMatch, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, More, Select, Btn } from "../ui";
-import { useNow, useSay, useTx } from "./bits";
+import { useNow, useSay } from "./bits";
 import { changedItsWords, showMatchesWords, unmatchedWords } from "@/lib/sila/screening-words";
 import { KYB_UI } from "@/lib/sila/kyb-ui";
 import { listIn } from "@/lib/i18n";
@@ -136,13 +137,13 @@ type Picked = { name: string; size?: number; sha256?: string; mime?: string };
  */
 export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s?: Shipment; card?: unknown }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [bank, setBank] = useState("");
   const [iban, setIban] = useState("");
   const [letter, setLetter] = useState<Picked | null>(null);
   // (why an upload failed, as every upload says it: state.ts uploadTrouble)
-  const [trouble, setTrouble] = useState<string | null>(null);
+  const [trouble, setTrouble] = useState<Bi | null>(null);
   const letterInput = useRef<HTMLInputElement>(null);
   const o = me.org;
   // (the card as the page model has it: party-cards.ts ownChecksCard)
@@ -196,9 +197,9 @@ export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s
               if (!xs.length) return;
               if (!LIVE) { setLetter({ name: xs[0].name }); return; }
               setTrouble(null);
-              try { setLetter((await uploadChosen(xs)).up); } catch (e) { setTrouble(uploadTrouble(xs, tx, e)); }
+              try { setLetter((await uploadChosen(xs)).up); } catch (e) { setTrouble(uploadTrouble(xs, e)); }
             }} />
-            {trouble && <p role="alert" className="text-[12px] text-bad">{trouble}</p>}
+            {trouble && <p role="alert" className="text-[12px] text-bad">{say(trouble)}</p>}
             <p className="text-[12px] text-muted">{say(KYB_UI.silaChecksTheLetterThe)}</p>
             <div className="flex flex-wrap gap-2">
               <Btn wait={needOf([[!iban.trim(), KYB_UI.ibanOrAccountNumber], [!letter, KYB_UI.letterFromYourBank]])} onClick={async () => { if (await addAccount(me.actor, iban.trim(), bank.trim(), asDoc(letter!))) { setOpen(false); setIban(""); setBank(""); setLetter(null); } }} className={btn.primary}>{say(KYB_UI.addTheAccount)}</Btn>
