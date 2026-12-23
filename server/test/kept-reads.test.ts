@@ -40,6 +40,10 @@ beforeAll(async () => {
     const csrf = (await app.inject({ method: "GET", url: "/api/auth/me", headers: { cookie } })).json().csrf as string;
     seats.push({ person: p.id, org: p.org, cookie, csrf });
   }
+  // customs' join links and an ask to join, which its heads read and an officer doesn't (projection.ts: the part of a
+  // desk's read that depends on its person; FB-111)
+  const link = (await execute(pool, { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "t", ws: "customs", actor: { org: "kgac", person: "p-fahad" } }, "openJoinLink", [{ days: 7 }], "kept-join-link")).result as string;
+  await execute(pool, { kind: "system", actor: { org: "kgac", person: "" } }, "askToJoin", [link, { name: "Kept Joiner", email: "joiner@kept.example" }], "kept-join-ask");
   // a notice to one person at a desk of several
   const [, second] = seats.filter((s) => s.org === "gulf");
   const notice = { id: "NT-kept-1", ws: "trade", org: "gulf", person: second.person, at: new Date().toISOString(), title: { en: "Yours", ar: "لكم" }, body: { en: "", ar: "" }, href: "/trade/", read: false };

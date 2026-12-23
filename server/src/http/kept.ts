@@ -114,7 +114,10 @@ export class KeptReads {
       const bytes = Buffer.from(JSON.stringify(r.st));
       return { cursor: r.cursor, snap: r.snap, json: () => bytes };
     }
-    const key = `${v.ws}|${v.org}|${v.post ?? ""}|${(reach.files ?? []).join(",")}|${reach.history ? 1 : 0}|${deskPosts(v, reach)?.join(",") ?? ""}`;
+    // (customs' read depends on its person too: an officer reads only the join links it made and none of the asks, its
+    // heads all of them, projection.ts; one person's read handed to another showed an officer the asks and hid them from
+    // a head for a minute, final audit round 2 FB-111)
+    const key = `${v.ws}|${v.org}|${v.post ?? ""}|${(reach.files ?? []).join(",")}|${reach.history ? 1 : 0}|${deskPosts(v, reach)?.join(",") ?? ""}|${v.ws === "customs" ? v.person : ""}`;
     const n = this.heardBy(v), k = this.kept.get(key);
     const fresh = k && k.heard === n && Date.now() - k.at <= KEEP_MS ? await k.read.then((r) => this.since(pool, v, r).then((x) => (x ? null : r)), () => null) : null;
     const read = fresh ? Promise.resolve(fresh) : this.take(key, n, this.making.run(async () => {
