@@ -20,17 +20,22 @@ export type Session = {
   /** in a sandbox (ADR 0017): the Sila admin's own seat, when the seat in use is someone else's they opened */
 };
 
+/** A time the database wrote, in the server's clock (`shift`: how far the server's clock is ahead of the database's). */
+const onServerClock = (iso: string | null, shift: number) => (iso ? new Date(Date.parse(iso) + shift).toISOString() : null);
+
 /** Customs and Sila staff time out after 30 idle minutes; everyone after 12 hours. */
 export const idleFor = (strict: boolean) => (strict ? 30 * 60 : 12 * 3600);
 
 export async function createSession(pool: Pool, userId: string, opts: { mfaDone: boolean; ip?: string; userAgent?: string; person?: string | null; strict?: boolean }) {
   const token = randomToken(32);
   const id = sha256hex(token);
-  const expires = new Date(Date.now() + 12 * HOURS).toISOString();
-  await pool.query(
-    "insert into sessions (id, user_id, person, expires_at, idle_seconds, mfa_at, ip, user_agent) values ($1, $2, $3, $4, $5, $6, $7, $8)",
-    [id, userId, opts.person ?? null, expires, idleFor(!!opts.strict), opts.mfaDone ? new Date().toISOString() : null, opts.ip ?? null, opts.userAgent?.slice(0, 300) ?? null],
+  // (its times by the database's clock, as every read of it compares them: a server clock off the database's never ends
+  // or keeps a session it shouldn't; final audit round 2, FB-117)
+  const { rows } = await pool.query<{ expires_at: string; db_now: string }>(
+    "insert into sessions (id, user_id, person, expires_at, idle_seconds, mfa_at, ip, user_agent) values ($1, $2, $3, now() + make_interval(secs => $4), $5, case when $6 then now() end, $7, $8) returning expires_at, now() as db_now",
+    [id, userId, opts.person ?? null, (12 * HOURS) / 1000, idleFor(!!opts.strict), opts.mfaDone, opts.ip ?? null, opts.userAgent?.slice(0, 300) ?? null],
   );
+  const expires = onServerClock(rows[0].expires_at, Date.now() - Date.parse(rows[0].db_now))!;
   return { token, id, expires };
 }
 
@@ -50,19 +55,21 @@ export const endSessionsWith = (f: IdpEnd | null) => { idpEnd = f; };
 export async function readSession(pool: Pool, token: string | undefined): Promise<Session | null> {
   if (!token || token.length > 100) return null;
   const id = sha256hex(token);
-  const { rows } = await pool.query<{ id: string; user_id: string; person: string | null; expires_at: string; last_seen_at: string; idle_seconds: number; mfa_at: string | null; kc_refresh: string | null; kc_checked_at: string | null }>(
-    "select id, user_id, person, expires_at, last_seen_at, idle_seconds, mfa_at, kc_refresh, kc_checked_at from sessions where id = $1", [id]);
+  const { rows } = await pool.query<{ id: string; user_id: string; person: string | null; expires_at: string; last_seen_at: string; idle_seconds: number; mfa_at: string | null; kc_refresh: string | null; kc_checked_at: string | null; db_now: string }>(
+    "select id, user_id, person, expires_at, last_seen_at, idle_seconds, mfa_at, kc_refresh, kc_checked_at, now() as db_now from sessions where id = $1", [id]);
   const r = rows[0];
   if (!r) return null;
-  const now = Date.now();
+  // (the session's times are the database's: read against the database's own now, and handed on in the server's clock,
+  // so a server clock off the database's never ends a session early nor keeps one past its limit; FB-117)
+  const now = Date.parse(r.db_now), shift = Date.now() - now;
   const ranOut = Date.parse(r.expires_at) < now || Date.parse(r.last_seen_at) + r.idle_seconds * 1000 < now;
-  if (ranOut || (idpCheck && !(await idpCheck({ id, kcRefresh: r.kc_refresh, kcCheckedAt: r.kc_checked_at, strict: r.idle_seconds <= idleFor(true) })))) {
+  if (ranOut || (idpCheck && !(await idpCheck({ id, kcRefresh: r.kc_refresh, kcCheckedAt: onServerClock(r.kc_checked_at, shift), strict: r.idle_seconds <= idleFor(true) })))) {
     await pool.query("delete from sessions where id = $1", [id]);
     if (ranOut && r.kc_refresh && idpEnd) await idpEnd(r.kc_refresh).catch(() => undefined);
     return null;
   }
   if (now - Date.parse(r.last_seen_at) > 60_000) await pool.query("update sessions set last_seen_at = now() where id = $1", [id]);
-  return { id: r.id, userId: r.user_id, person: r.person, expiresAt: r.expires_at, lastSeenAt: r.last_seen_at, idleSeconds: r.idle_seconds, mfaAt: r.mfa_at };
+  return { id: r.id, userId: r.user_id, person: r.person, expiresAt: onServerClock(r.expires_at, shift)!, lastSeenAt: onServerClock(r.last_seen_at, shift)!, idleSeconds: r.idle_seconds, mfaAt: onServerClock(r.mfa_at, shift) };
 }
 
 export const csrfFor = (secret: string, sessionId: string) => hmac(secret, "csrf", sessionId);

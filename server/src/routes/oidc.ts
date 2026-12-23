@@ -62,8 +62,8 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     }
     const state = randomValue(), verifier = randomValue(), nonce = f.nonce ?? randomValue();
     await pool.query("delete from oidc_flows where expires_at < now()");
-    await pool.query("insert into oidc_flows (id, purpose, nonce, verifier, return_to, signature, user_id, expires_at) values ($1, $2, $3, $4, $5, $6, $7, $8)",
-      [sha256hex(state), f.purpose, nonce, seal(config.APP_SECRET, "oidc", verifier), f.returnTo, f.signature ?? null, f.userId ?? null, new Date(Date.now() + TEN_MINUTES).toISOString()]);
+    await pool.query("insert into oidc_flows (id, purpose, nonce, verifier, return_to, signature, user_id, expires_at) values ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(secs => $8))",
+      [sha256hex(state), f.purpose, nonce, seal(config.APP_SECRET, "oidc", verifier), f.returnTo, f.signature ?? null, f.userId ?? null, TEN_MINUTES / 1000]);
     // bound to this browser: a code brought back by another can't finish it
     reply.setCookie(`${FLOW}_${f.purpose}`, state, cookieOpts);
     return reply.redirect(signInUrl(idp, { redirect: callback, state, nonce, verifier, loginHint: f.loginHint, uiLocales: f.lang ?? (f.arabic ? "ar" : undefined), prompt: f.prompt, maxAge: f.prompt ? 0 : undefined, action: f.action }));
@@ -131,9 +131,10 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     on();
     const q = req.query as { code?: string; state?: string; error?: string; kc_action_status?: string };
     const state = q.state ?? "";
-    const { rows } = await pool.query<Flow>("delete from oidc_flows where id = $1 returning *", [sha256hex(state)]);
+    // (its time limit read by the database's clock, which wrote it: FB-117)
+    const { rows } = await pool.query<Flow & { expired: boolean }>("delete from oidc_flows where id = $1 returning *, expires_at < now() as expired", [sha256hex(state)]);
     const flow = rows[0];
-    if (!flow || Date.parse(flow.expires_at) < Date.now() || req.cookies[`${FLOW}_${flow.purpose}`] !== state) return reply.redirect("/login/?error=sign_in_expired");
+    if (!flow || flow.expired || req.cookies[`${FLOW}_${flow.purpose}`] !== state) return reply.redirect("/login/?error=sign_in_expired");
     reply.clearCookie(`${FLOW}_${flow.purpose}`, { path: "/api/" });
     const done = (path: string, extra: string) => `${path}${path.includes("?") ? "&" : "?"}${extra}`;
     if (q.error || !q.code) {

@@ -38,8 +38,9 @@ export function screeningFrom(config: Config, get: Getter = httpGet): ScreeningC
 
 /** How long a list whose fetch failed waits before it is tried again. */
 export const RETRY_FAILED_MINUTES = 30;
-type ListRow = { id: ListId; published: string; sha256: string; entries: number; fetched_at: string | null; checked_at: string | null; error: string | null; error_at?: string | null };
-const listRows = async (q: Q | Pool) => (await (q as Q).query<ListRow>("select id, published, sha256, entries, fetched_at, checked_at, error, error_at from sanction_lists")).rows
+type ListRow = { id: ListId; published: string; sha256: string; entries: number; fetched_at: string | null; checked_at: string | null; error: string | null; error_at?: string | null; checked_ms?: number | null; error_ms?: number | null };
+// (how long ago it was checked, or failed, by the database's clock, which wrote both: FB-117)
+const listRows = async (q: Q | Pool) => (await (q as Q).query<ListRow>("select id, published, sha256, entries, fetched_at, checked_at, error, error_at, extract(epoch from now() - checked_at) * 1000 as checked_ms, extract(epoch from now() - error_at) * 1000 as error_ms from sanction_lists")).rows
   .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 /** Which versions of the lists a screening was made against. */
 const versionOf = (rows: ListRow[]) => rows.filter((r) => r.sha256).sort((a, b) => a.id.localeCompare(b.id)).map((r) => `${r.id}:${r.sha256.slice(0, 16)}`).join(",");
@@ -54,10 +55,10 @@ export async function refreshLists(pool: Pool, ctx: ScreeningCtx, log: Log, forc
   let checked = 0;
   for (const id of ORDER) {
     const was = rows.get(id);
-    if (!force && was?.checked_at && Date.now() - Date.parse(was.checked_at) < ctx.everyHours * 3_600_000 && !was.error) continue;
+    if (!force && was?.checked_at && Number(was.checked_ms) < ctx.everyHours * 3_600_000 && !was.error) continue;
     // a list whose last attempt failed waits before it is fetched again: every round (two minutes) fetched up to 128 MB
     // from a source that was down, the traffic a body's own server blocks a client for (audit CR4-010)
-    if (!force && was?.error && was.error_at && Date.now() - Date.parse(was.error_at) < Math.min(RETRY_FAILED_MINUTES, ctx.everyHours * 60) * 60_000) continue;
+    if (!force && was?.error && was.error_at && Number(was.error_ms) < Math.min(RETRY_FAILED_MINUTES, ctx.everyHours * 60) * 60_000) continue;
     try {
       const got = await ctx.get(ctx.urls[id], { maxBytes: 128 * 1024 * 1024, timeoutMs: 300_000, accept: EXT[id] === "csv" ? "text/csv" : "application/xml, text/xml" });
       if (got.status !== 200) throw new Error(`${got.status} from ${new URL(got.url).host}`);
@@ -226,7 +227,7 @@ export async function screeningState(q: Q | Pool, orgs: string[]): Promise<NonNu
 
 /** For Sila's admin: each list, when it was published and checked, and any error; how many are screened and matched. */
 export async function screeningStatus(pool: Pool) {
-  const lists = (await listRows(pool)).map((r) => ({ ...r, name: LISTS[r.id]?.name }));
+  const lists = (await listRows(pool)).map(({ checked_ms: _c, error_ms: _e, ...r }) => ({ ...r, name: LISTS[r.id]?.name }));
   const n = (await pool.query<{ screened: number; matched: number; hits: number }>(
     "select (select count(*)::int from screened) as screened, (select count(*)::int from screened where matches > 0) as matched, (select count(*)::int from sanction_hits) as hits")).rows[0];
   return { lists, ...n };

@@ -275,8 +275,9 @@ if (config.ROLE !== "web") {
     if (!fx || rating) return;
     rating = true;
     try {
-      const last = await pool.query<{ at: string | null }>("select max(fetched_at) as at from ref_fx_rates");
-      if (last.rows[0].at && Date.now() - Date.parse(last.rows[0].at) < 20 * 3_600_000) return;
+      // (read less than 20 hours ago by the database's clock, which wrote it: FB-117)
+      const last = await pool.query<{ fresh: boolean | null }>("select max(fetched_at) > now() - interval '20 hours' as fresh from ref_fx_rates");
+      if (last.rows[0].fresh) return;
       const r = await refreshRates(pool, fx);
       log.info({ day: r.day, currencies: r.currencies, source: r.source }, "exchange rates");
       if (r.bankFailed) log.warn({ err: r.bankFailed }, "exchange rates: the Central Bank's own table not read; the mirror's kept, named as the mirror");
@@ -292,8 +293,9 @@ if (config.ROLE !== "web") {
     if (!risk || weighing) return;
     weighing = true;
     try {
-      const last = await pool.query<{ at: string | null }>("select max(fetched_at) as at from ref_country_risk");
-      if (last.rows[0].at && Date.now() - Date.parse(last.rows[0].at) < 20 * 3_600_000) return;
+      // (read less than 20 hours ago by the database's clock, which wrote it: FB-117)
+      const last = await pool.query<{ fresh: boolean | null }>("select max(fetched_at) > now() - interval '20 hours' as fresh from ref_country_risk");
+      if (last.rows[0].fresh) return;
       const r = await refreshCountryRisk(pool, risk);
       log.info({ asOf: r.asOf, callForAction: r.callForAction.length, monitored: r.monitored.length, changed: r.changed }, "country risk");
     } catch (e) { log.error({ err: (e as Error).message }, "country risk"); }
