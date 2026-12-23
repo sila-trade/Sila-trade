@@ -1,4 +1,4 @@
-import { linesOf, MAX_RUNS, readingOrder, rightToLeftPage, type PdfText, type Word } from "./text";
+import { linesOf, MAX_RUNS, OcrFailed, readingOrder, rightToLeftPage, type PdfText, type Word } from "./text";
 
 // Sila's OCR service (infra/ocr): the words of a scan or a photo where they stand, with how sure the OCR is of each, as
 // the lines Sila's rules read (reader/rules.ts). It runs on Sila's own machines; nothing goes anywhere else.
@@ -8,16 +8,25 @@ export type OcrConfig = { local: true } | OcrService;
 type OcrService = { url: string; token?: string; timeoutMs?: number };
 type Answer = { pages: number; words: (Word & { page: number })[] };
 
-/** The file's text by OCR (only these pages, when given), or null when the service can't read it or isn't there. */
+/** the service's answers that refuse the file itself (infra/ocr/server.py) */
+const ABOUT_THE_FILE = new Set([413, 415, 422]);
+/**
+ * The file's text by OCR (only these pages, when given); null where the service read nothing to use or refused the file
+ * itself; OcrFailed where it couldn't be reached, timed out, was busy, failing or refused Sila's request (its token, its
+ * address), or its answer was cut off: no answer about the file, read again later (audit FH-107).
+ */
 export async function ocrText(cfg: OcrService, bytes: Buffer, pages?: number[], fetcher: typeof fetch = fetch): Promise<PdfText | null> {
   const url = `${cfg.url.replace(/\/$/, "")}/ocr${pages?.length ? `?pages=${pages.join(",")}` : ""}`;
+  const failed = (why: unknown) => new OcrFailed(`OCR service: ${String((why as Error)?.message ?? why)}`);
+  const res = await fetcher(url, {
+    method: "POST", body: new Uint8Array(bytes), signal: AbortSignal.timeout(cfg.timeoutMs ?? 120_000),
+    headers: { "Content-Type": "application/octet-stream", ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}) },
+  }).catch((e) => { throw failed(e); });
+  // (an answer about the file: too large or empty, not a file it takes, one it can't open; any other refusal is about
+  // Sila's own request, its token or address, and no more the file's than the service being down)
+  if (!res.ok) { if (ABOUT_THE_FILE.has(res.status)) return null; throw failed(res.status); }
+  const a = (await res.json().catch((e) => { throw failed(e); })) as Answer;
   try {
-    const res = await fetcher(url, {
-      method: "POST", body: new Uint8Array(bytes), signal: AbortSignal.timeout(cfg.timeoutMs ?? 120_000),
-      headers: { "Content-Type": "application/octet-stream", ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}) },
-    });
-    if (!res.ok) return null;
-    const a = (await res.json()) as Answer;
     const words = (a.words ?? []).filter((w) => typeof w.s === "string" && w.s.trim() && [w.x, w.y, w.w, w.h].every(Number.isFinite));
     // as many words as a document's own text may carry (text.ts): more is not a trade document
     if (words.length > MAX_RUNS) return null;

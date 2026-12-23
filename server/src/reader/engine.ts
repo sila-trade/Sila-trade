@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { arabicText, linesOf, readingOrder, rightToLeftPage, wordsOf, type PdfText, type TextLine, type Word } from "./text";
+import { arabicText, failedForNow, linesOf, OcrFailed, readingOrder, rightToLeftPage, wordsOf, type PdfText, type TextLine, type Word } from "./text";
 
 // Sila's own OCR, on the server it runs on (nothing leaves it): Tesseract 5 reads each page image twice, with its
 // Arabic model and with its English one, and each word is taken from the reading that fits it. One model reads its own
@@ -44,8 +44,10 @@ const MAX_PAGES = 12;
  */
 export const firstToGo = (pid?: number) => (pid ? fs.writeFile(`/proc/${pid}/oom_score_adj`, "1000").catch(() => {}) : Promise.resolve());
 
+/** A program's output; OcrFailed where it was stopped (its time limit, the kernel short of memory) or couldn't start. */
 const run = (cmd: string, args: string[], timeout = TIMEOUT_MS) => new Promise<string>((resolve, reject) => {
-  const child = execFile(cmd, args, { timeout, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, OMP_THREAD_LIMIT: "1" }, killSignal: "SIGKILL" }, (err, out) => (err ? reject(err) : resolve(out)));
+  const child = execFile(cmd, args, { timeout, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, OMP_THREAD_LIMIT: "1" }, killSignal: "SIGKILL" }, (err, out) =>
+    (err ? reject(failedForNow(err) ? Object.assign(new OcrFailed(`${cmd}: ${err.signal ?? err.code ?? "stopped"}`), { stderr: err.stderr }) : err) : resolve(out)));
   void firstToGo(child.pid);
 });
 
@@ -58,8 +60,10 @@ export async function pageSize(file: string, page: number): Promise<{ w: number;
 
 let probed: Promise<boolean> | undefined;
 /** Whether this machine has the engine: Tesseract with its Arabic and English models, and poppler to draw a PDF's pages. */
-export const engineHere = () => (probed ??= Promise.all([run("tesseract", ["--list-langs"], 10_000), run("pdftoppm", ["-v"], 10_000).catch((e: { stderr?: string }) => e.stderr ?? "")])
-  .then(([langs]) => /\bara\b/.test(langs) && /\beng\b/.test(langs)).catch(() => false));
+// (a probe stopped, its time limit or the kernel short of memory, is asked again next time: kept, it said "no engine"
+// for as long as the server ran)
+export const engineHere = () => (probed ??= Promise.all([run("tesseract", ["--list-langs"], 10_000), run("pdftoppm", ["-v"], 10_000).catch((e: { stderr?: string }) => { if (e instanceof OcrFailed) throw e; return e.stderr ?? ""; })])
+  .then(([langs]) => /\bara\b/.test(langs) && /\beng\b/.test(langs)).catch((e) => { if (failedForNow(e)) { probed = undefined; throw e; } return false; }));
 
 /** one file at a time: the engine's memory (about 150 MB a page) stays within a small server's */
 let queue: Promise<unknown> = Promise.resolve();
@@ -234,7 +238,7 @@ async function readImage(file: string): Promise<{ ar: Seen[]; en: Seen[] }> {
 /**
  * The text of a file by OCR: a PDF's pages (only these, when given), or an image. A PDF's own text (`own`: its pieces
  * per page and its pages' sizes, from pdfText) checks what the OCR reads. Null when the engine isn't here or can't read
- * the file.
+ * the file; OcrFailed when it failed for now (text.ts).
  */
 export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: Word[][]; sizes: { w: number; h: number }[] }): Promise<PdfText | null> {
   if (!(await engineHere())) return null;
@@ -251,7 +255,7 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
           // (a PDF whose own reading gave no page sizes is asked its page's size first: never drawn at full size
           // whatever the page, as a 2,000-point page at 300 dpi took the server's memory; audit CR2-004)
           const pt = own?.sizes[p - 1] ?? await pageSize(path.join(dir, "in.pdf"), p);
-          try { await run("pdftoppm", [...(pt ? drawSize(pt) : ["-scale-to", String(MAX_SIDE)]), "-gray", "-png", "-f", String(p), "-l", String(p), "-singlefile", path.join(dir, "in.pdf"), out]); } catch { if (!own) break; continue; }
+          try { await run("pdftoppm", [...(pt ? drawSize(pt) : ["-scale-to", String(MAX_SIDE)]), "-gray", "-png", "-f", String(p), "-l", String(p), "-singlefile", path.join(dir, "in.pdf"), out]); } catch (e) { if (failedForNow(e)) throw e; if (!own) break; continue; }
           const png = await fs.readFile(`${out}.png`).catch(() => null), size = png && pngSize(png);
           if (!size) continue;
           // (a page drawn without its size known is taken as an A4 page: its long side 842 points)
@@ -284,7 +288,9 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
       }
       if (!lines.length) return null;
       return { pages: count, lines, text: lines.map((l) => l.text).join("\n") };
-    } catch {
+    } catch (e) {
+      // (the engine failing for now is no answer about the file: passed on, the read tried again; audit FH-107)
+      if (failedForNow(e)) throw e instanceof OcrFailed ? e : new OcrFailed(String((e as Error)?.message ?? e));
       return null;
     } finally {
       await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
