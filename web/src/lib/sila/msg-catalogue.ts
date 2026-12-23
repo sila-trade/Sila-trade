@@ -5832,7 +5832,7 @@ export const MESSAGES = {
   "docWords.n1": { en: "Asked only if the {d} doesn't give each line's packages and weights, and the shipping marks", ar: "تُطلب فقط إذا لم تذكر {d} طرود كل بند ووزنه، وعلامات الشحن", p: { d: "docType" } },
   "engine.n2": { en: "Needs the {d} and the transport document", ar: "يلزم {d} ومستند النقل", p: { d: "docType" } },
   "engine.n3": { en: "Needs at least two of invoice, {d} and transport document", ar: "يلزم مستندان على الأقل من الفاتورة و{d} ومستند النقل", p: { d: "docType" } },
-  "engine.n4": { en: "{d} states each item's HS code", ar: "{d} تذكر رمز كل صنف", p: { d: "docType" } },
+  "engine.n4": { en: "HS codes on the {d}", ar: "رموز النظام المنسق في {d}", p: { d: "docType" } },
   "engine.n5": { en: "{d} matches the transport document", ar: "{d} يطابق مستند النقل", p: { d: "docType" } },
   "engine.n6": { en: "{d} names the transport document's containers", ar: "{d} تذكر حاويات مستند النقل", p: { d: "docType" } },
   "engine.n7": { en: "{d} in force on arrival", ar: "{d} سارية عند الوصول", p: { d: "docType" } },
