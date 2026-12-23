@@ -125,7 +125,11 @@ const FILL: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad"
 export type Part = { key: string; label: string; value: number; tone: Tone };
 /** Part-to-whole bar for status-like categories (risk lanes, outcomes), with a legend. */
 export function StackBar({ parts, format }: { parts: Part[]; format?: (n: number) => string }) {
+  const { L } = useT();
   const total = parts.reduce((a, p) => a + p.value, 0);
+  // (a share of nothing is no figure: one line, as DailyBars says it, never an empty bar over five rows at 0%: audit r2
+  // FF-109)
+  if (!total) return <p className="text-[13px] text-muted">{L(UI.noFigure)}</p>;
   const pct = (v: number) => (total ? Math.round((v / total) * 100) : 0);
   return (
     <div>

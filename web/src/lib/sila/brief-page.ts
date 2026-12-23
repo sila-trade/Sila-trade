@@ -22,7 +22,13 @@ export function briefPage(st: State, files: Shipment[], now: number) {
   const flagged = signals.reduce((n, k) => n + k.data.n, 0);
   return {
     data: { g, weekly, flagged, sent: weekly.reduce((a, x) => a + x, 0), reviewedShare: shareOf(g.reviewed, g.files) },
-    hints: { week: thisWeekWords(weekly[7]), reviewed: reviewedOfWords(g.reviewed, g.files), stake: stakeOnWords(g.staked) } as Record<string, Bi>,
+    // (a hint over no files says nothing: "0 of 0 current files", "on 0 files" said nothing a reader could use, audit r2
+    // FF-109)
+    hints: {
+      ...(weekly.some((n) => n > 0) && { week: thisWeekWords(weekly[7]) }),
+      ...(g.files > 0 && { reviewed: reviewedOfWords(g.reviewed, g.files) }),
+      ...(g.staked > 0 && { stake: stakeOnWords(g.staked) }),
+    } as Partial<Record<"week" | "reviewed" | "stake", Bi>>,
     summary: briefSummaryWords(st, g),
     problems, signals,
   };

@@ -59,16 +59,16 @@ export default function Brief() {
       {/* one tab on screen; the whole brief on paper */}
       <section className={cx("space-y-6", tab !== "overview" && "hidden print:block")}>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <Stat label={say(BRIEF_UI.filesSentIn8Weeks)} value={page.data.sent} hint={say(page.hints.week)} />
-          <Stat label={say(BRIEF_UI.reviewedBeforeArrival)} value={page.data.reviewedShare === undefined ? say(UI.noFigure) : `${page.data.reviewedShare}%`} hint={say(page.hints.reviewed)} />
-          <Stat label={<span className="inline-flex items-center gap-1">{say(BRIEF_UI.dutyAtStake)}<TermHelp term="dutyAtStake" /></span>} value={lang === "ar" ? <>{stake.toLocaleString("en-GB")}<span className="text-[18px] text-muted"> {HOME.currency.ar}</span></> : <><span className="text-[18px] text-muted">{HOME.currency.code} </span>{stake.toLocaleString("en-GB")}</>} hint={say(page.hints.stake)} tone={stake ? "warn" : "ok"} />
+          <Stat label={say(BRIEF_UI.filesSentIn8Weeks)} value={page.data.sent} hint={page.hints.week && say(page.hints.week)} />
+          <Stat label={say(BRIEF_UI.reviewedBeforeArrival)} value={page.data.reviewedShare === undefined ? say(UI.noFigure) : `${page.data.reviewedShare}%`} hint={page.hints.reviewed && say(page.hints.reviewed)} />
+          <Stat label={<span className="inline-flex items-center gap-1">{say(BRIEF_UI.dutyAtStake)}<TermHelp term="dutyAtStake" /></span>} value={lang === "ar" ? <>{stake.toLocaleString("en-GB")}<span className="text-[18px] text-muted"> {HOME.currency.ar}</span></> : <><span className="text-[18px] text-muted">{HOME.currency.code} </span>{stake.toLocaleString("en-GB")}</>} hint={page.hints.stake && say(page.hints.stake)} tone={stake ? "warn" : "ok"} />
           <Stat label={say(BRIEF_UI.problemsTheChecksFound)} value={totalCaught} hint={say(BRIEF_UI.inTheDocumentsBeforeDeclaration)} tone={totalCaught ? "warn" : "ok"} />
         </div>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader title={say(BRIEF_UI.summary)} />
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
-              {page.summary.map((w, i) => <li key={i}>· {say(w)}</li>)}
+              {page.summary.map((w, i) => <li key={i}>{say(w)}</li>)}
             </ul>
           </Card>
           <Card>
@@ -78,7 +78,7 @@ export default function Brief() {
               { key: "p", label: say(BRIEF_UI.problems), value: g.stages.problems, tone: "bad" },
               { key: "r", label: say(BRIEF_UI.ready), value: g.stages.ready, tone: "ok" },
               { key: "a", label: say(BRIEF_UI.approved), value: g.stages.approved, tone: "mark" },
-              { key: "d", label: say(BRIEF_UI.declared), value: g.stages.declared, tone: "mark" },
+              { key: "d", label: say(BRIEF_UI.declared), value: g.stages.declared, tone: "neutral" },
             ]} /></div>
           </Card>
         </div>

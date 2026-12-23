@@ -121,7 +121,7 @@ export default function CustomsDesk() {
         ]} /></div>
         {shownClosed.length
           ? <Card><div className="divide-y divide-line">{shownClosed.map((w) => <NoAccessRow key={w.id} w={w} status={which === "all"} />)}</div></Card>
-          : <Card><Empty icon="filings" title={say(CUSTOMS_DESK_UI.nothingHere)} /></Card>}
+          : <Card><Empty icon="filings" title={say(CUSTOMS_DESK_UI.nothingHere)} sub={say(deskEmptyWords(post === "all" ? undefined : POSTS[post]?.name))} /></Card>}
         <p className="mt-3 text-[12.5px] text-muted">{say(CUSTOMS_DESK_UI.noAccessNote)}</p>
       </>)
       : groups.length ? (<>
@@ -135,7 +135,7 @@ export default function CustomsDesk() {
         </div>
         {pager}
       </>) : <Card><Empty icon="filings" title={tab === "reviewed" ? say(CUSTOMS_DESK_UI.nothingReviewedHere) : say(CUSTOMS_DESK_UI.nothingHere)}
-        sub={!open.length && !closed.length ? say(deskEmptyWords(post === "all" ? undefined : POSTS[post]?.name)) : undefined} /></Card>}
+        sub={say(deskEmptyWords(post === "all" ? undefined : POSTS[post]?.name))} /></Card>}
       <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
         <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
         {me.person.post
