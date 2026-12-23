@@ -3,7 +3,7 @@ import { ownInitials } from "./spell";
 import { useSyncExternalStore } from "react";
 import { applyTariff, COMMANDS, type CommandName, Missing, type NewShipment, Refused, type Registration } from "./actions";
 import { reportProblem } from "../problems";
-import { openedSinceAsked, recheck } from "./engine";
+import { linksFile, openedSinceAsked, recheck } from "./engine";
 import { seed, VERSION } from "./seed";
 import { loadTariff, setRates } from "./tariff";
 import { setCountryRisk } from "./diligence";
@@ -259,7 +259,7 @@ export function restoreFile(id: string) {
     st.requests = [...st.requests.filter((r) => r.shipment !== id), ...fresh.requests.filter((r) => r.shipment === id)];
     st.reviews = [...st.reviews.filter((r) => r.shipment !== id), ...fresh.reviews.filter((r) => r.shipment === id)];
     st.messages = [...st.messages.filter((m) => m.shipment !== id), ...fresh.messages.filter((m) => m.shipment === id)];
-    const about = (n: Notice) => n.href.includes(`id=${id}`);
+    const about = (n: Notice) => linksFile(n.href, id);
     st.notices = [...st.notices.filter((n) => !about(n)), ...fresh.notices.filter(about)].sort((a, b) => b.at.localeCompare(a.at));
   });
 }

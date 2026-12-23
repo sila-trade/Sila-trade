@@ -8,7 +8,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
 import { BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -878,7 +878,7 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
   const sayBody = isMessage(saidMore) && !lines?.length;
   const say = isMessage(said) || sayBody ? { say: { ...(isMessage(said) ? { title: said } : {}), ...(sayBody ? { body: saidMore as Msg } : {}) } } : {};
   // (its title with the file's number after it: a message said with the file, as the reader's notice says it)
-  const subject = !shipment || title.en.includes(shipment) ? title
+  const subject = !shipment || namesFile(title.en, shipment) ? title
     : isMessage(said) ? fragment(msg("notice.saidOnFile", { what: { msg: said, opens: true }, file: { code: shipment } }), ctx)
     : fragment(msg("notice.toldTaken.1", { what: { text: title }, file: { code: `${shipment}` } }));
   if (byLink(st, org)) {
@@ -3405,7 +3405,7 @@ function sharing(st: State, s: Shipment): Shipment[] {
   const mine = docsOn(s).map((d) => st.docs[d]).filter((d): d is Doc => !!d && ONCE_KINDS.includes(d.type));
   const shares = (d: Doc) => mine.some((m) => (!!paperNumber(m.number) && paperNumber(m.number) === paperNumber(d.number)) || (!!m.file?.sha256 && m.file.sha256 === d.file?.sha256));
   return st.shipments.filter((o) => o.id !== s.id && !o.cancelled
-    && (o.checks?.some((c) => c.detail.en.includes(s.id)) || docsOn(o).some((d) => !!st.docs[d] && ONCE_KINDS.includes(st.docs[d].type) && shares(st.docs[d]))));
+    && (o.checks?.some((c) => namesFile(c.detail.en, s.id)) || docsOn(o).some((d) => !!st.docs[d] && ONCE_KINDS.includes(st.docs[d].type) && shares(st.docs[d]))));
 }
 
 function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, told: Bi = why, gone?: string) {
@@ -3522,7 +3522,7 @@ function removeFile(st: State, s: Shipment) {
   if (st.bankSets) st.bankSets = st.bankSets.filter((x) => x.shipment !== id);
   st.messages = st.messages.filter((m) => m.shipment !== id);
   st.mails = st.mails.filter((m) => m.shipment !== id);
-  const about = (n: Notice) => n.href.includes(`id=${id}`) || n.title.en.includes(id) || n.body.en.includes(id);
+  const about = (n: Notice) => linksFile(n.href, id) || namesFile(n.title.en, id) || namesFile(n.body.en, id);
   st.notices = st.notices.filter((n) => !about(n));
   return { docs: [...gone].sort(), files: [...files].sort(), mails: mails.sort() };
 }
@@ -9446,7 +9446,7 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   if (shipment && byLink(st, to)) tell(st, "message.sent", { to, file: shipment, subject, text });
   else if (!byLink(st, to)) {
     const ws = wsOf(st, to);
-    mailPeople(st, to, shipment && !subject.en.includes(shipment) ? fragment(msg("notice.saidOnFile", { what: { msg: subjectMsg }, file: { code: `${shipment}` } }), { st }) : subject, text,
+    mailPeople(st, to, shipment && !namesFile(subject.en, shipment) ? fragment(msg("notice.saidOnFile", { what: { msg: subjectMsg }, file: { code: `${shipment}` } }), { st }) : subject, text,
       // the conversation itself: the shipment's folder in Messages, with the one who wrote
       ws === "broker" || ws === "trade" ? `/${ws}/messages/?file=${shipment ?? GENERAL}&with=${a.org}${person && st.people[a.person] ? `&person=${a.person}` : ""}` : ws === "admin" ? `/admin/help/?file=${GENERAL}&with=${a.org}` : HOME_OF[ws], "message", shipment,
       mailTo ? { person: mailTo } : undefined);
