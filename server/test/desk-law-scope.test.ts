@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { suggestPath } from "@core/agency";
 import { BODY, BODY_BY_KGAC, DESKS, INSTRUMENT, authorityOf, bodyName, bodyShort, desksOf } from "@core/law";
 import { REQUIREMENTS, meets } from "@core/regulation";
-import { GMARK_LIST2 } from "@core/regulation/lists";
+import { CHILLED_MEAT, GMARK_LIST2, onList } from "@core/regulation/lists";
 import { lineOf } from "@core/tariff";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -46,6 +46,14 @@ describe("a desk's plan under the law of the goods (r2 FG-101, FG-103, FG-102)",
       }
     }
     expect(bad).toEqual([]);
+  });
+  it("PAFN's veterinary inspection of chilled meat on exactly the lines the requirement names", () => {
+    const pafn = desk("pafn"), vet = REQUIREMENTS.find((r) => r.id === "pafn-veterinary")!, off: string[] = [];
+    for (const code of tariff().filter((c) => lineOf(c)!.agencies.includes(2) && /^(02|16)/.test(c))) {
+      const said = (suggestPath(st, fileOf(code), pafn)?.always ?? []).some((a) => a.cite.some((c) => c.art === "31") && /veterinary/i.test(a.text.en));
+      if (said !== (meets(vet.when, lineOf(code)!, {}) === true) || said !== onList(CHILLED_MEAT, code)) off.push(code);
+    }
+    expect(off).toEqual([]);
   });
   it("PAI's G-mark step never on a List 2 file whose certificate isn't on it yet", () => {
     const pai = desk("pai"), on: string[] = [];

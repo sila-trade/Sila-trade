@@ -7,7 +7,7 @@ import { docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, 
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, insuresAtChoice, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
-import { KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
+import { CHILLED_MEAT, KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
 import { meets, type Trigger } from "./regulation/trigger";
 import { agencyOwn } from "./gov";
 import { docsOf, REQUIREMENTS } from "./regulation";
@@ -929,7 +929,9 @@ function pafnFacts(x: Ctx) {
   const ms = measuresFor(st, s, o.id);
   const text = (m: Measure) => spelled(fragment(msg("notice.answerQuestion.1", { id: { code: `${m.ref}` }, text: { text: measureText(st, m) } })));
   // what PAFN does on every consignment, whatever the path
-  const chilled = lines.some((l) => /^(0201|0204|02071|02072|02074|02075|02076)/.test(hs6(l.hs)));
+  // (the chilled carcasses and cuts, poultry and birds Art. 31(12) names, by the one list the requirement reads too:
+  // frozen sheep and goat meat is no chilled carcass; audit CR9-006, r2 FG-103)
+  const chilled = lines.some((l) => onList(CHILLED_MEAT, l.hs));
   const always: Reason[] = [
     { text: catalogued("agency.t72"), cite: art6("29", "30") },
     { text: catalogued("agency.t73"), cite: art6("31") },
