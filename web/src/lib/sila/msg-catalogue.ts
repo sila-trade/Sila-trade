@@ -6394,6 +6394,7 @@ export const MESSAGES = {
   "refuse.notYours.16": { en: "Only the company's admin gives its name in Arabic", ar: "لا يحدّد اسم الشركة بالعربية إلا مسؤولها" },
   "refuse.notYours.17": { en: "Only you give your name in Arabic", ar: "لا يحدّد اسمكم بالعربية غيركم" },
   "refuse.badName": { en: "Give the name in Arabic letters", ar: "أدخلوا الاسم بأحرف عربية" },
+  "refuse.badNameLatin": { en: "Give the name in Latin letters", ar: "أدخلوا الاسم بأحرف لاتينية" },
   "refuse.notYours.18": { en: "Only the company's admin gives its customs code", ar: "لا يحدّد الكود الجمركي للشركة إلا مسؤولها" },
   "refuse.badCustomsCode": { en: "Give the customs code as Kuwait Customs issued it", ar: "أدخلوا الكود الجمركي كما أصدرته الجمارك" },
   "refuse.notYours.19": { en: "Only the company's admin gives its authorised economic operator certificate", ar: "لا يقدّم شهادة المشغل الاقتصادي المعتمد للشركة إلا مسؤولها" },

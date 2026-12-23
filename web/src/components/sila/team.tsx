@@ -35,7 +35,7 @@ export function TeamCard({ me }: { me: Me }) {
   const people = teamShown(me).sort((a, b) => Number(!!b.admin) - Number(!!a.admin) || Number(!!b.licence) - Number(!!a.licence));
   const post = customs && me.person.post ? POSTS[me.person.post] : undefined;
 
-  const blank = { name: "", email: "", title: "", admin: false, licensed: false, licence: "" };
+  const blank = { name: "", nameAr: "", email: "", title: "", admin: false, licensed: false, licence: "" };
   const [f, setF] = useState(blank);
   const [adding, setAdding] = useState(false);
   const [confirming, ask] = useConfirm();
@@ -43,7 +43,7 @@ export function TeamCard({ me }: { me: Me }) {
   const [licence, setLicence] = useState<{ id: string; value: string } | null>(null);
   // (said sent only once Sila took it: a refusal keeps the form, as an address already on the team; audit CR10-004)
   const add = async () => {
-    if (!(await addMember(me.actor, { name: f.name, email: f.email, title: f.title, admin: f.admin, licence: f.licensed ? f.licence : undefined }))) return;
+    if (!(await addMember(me.actor, { name: f.name, nameAr: f.nameAr, email: f.email, title: f.title, admin: f.admin, licence: f.licensed ? f.licence : undefined }))) return;
     setSent(f.email.trim());
     setF(blank);
     setAdding(false);
@@ -73,6 +73,7 @@ export function TeamCard({ me }: { me: Me }) {
         <div className="space-y-3 border-b border-line bg-ice-50/60 px-5 py-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div><label className={label} htmlFor="tm-name">{say(A_TEAM_UI.fullName)}</label><input id="tm-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
+            <div><label className={label} htmlFor="tm-name-ar">{say(A_TEAM_UI.fullNameInArabicIfYouLike)}</label><input id="tm-name-ar" dir="rtl" lang="ar" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} className={field} /></div>
             <div><label className={label} htmlFor="tm-email">{customs ? say(A_TEAM_UI.governmentEMail) : say(A_TEAM_UI.workEMail)}</label><input id="tm-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
             <div><label className={label} htmlFor="tm-title">{say(A_TEAM_UI.jobTitleIfYouLike)}</label><input id="tm-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={field} /></div>
           </div>

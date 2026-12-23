@@ -6276,7 +6276,7 @@ export function recordClient(st: State, a: Actor, c: { name: string; nameAr?: st
   need(recordsClients(st, a), "not_broker", catalogued("refuse.notBroker.2"));
   // (the registration and the customs code as their papers print them, by the one rule registration reads: a label or
   // a dash aside, letters refused, never dropped, as "ABC-12" was recorded "CR 12": readiness audit ws4-17, audit C3)
-  const name = c.name.trim(), nameAr = c.nameAr?.trim() || name, cr = crNumber(c.cr) ?? "", code = customsCodeNumber(c.customsCode) ?? "", email = c.email?.trim() ?? "", licence = c.licence.trim();
+  const pair = c.name.trim() ? namePair(c.name, c.nameAr) : { en: "", ar: "" }, name = pair.en, nameAr = pair.ar, cr = crNumber(c.cr) ?? "", code = customsCodeNumber(c.customsCode) ?? "", email = c.email?.trim() ?? "", licence = c.licence.trim();
   need(name, "no_name", catalogued("refuse.noName"));
   need(cr, "bad_cr", renderBi(msg("refuse.badCr", { cr: { docType: "CR" } })));
   // (the import licence the declaration names the importer by, as an importer's own account gives it: wco.ts)
@@ -6413,13 +6413,28 @@ export function setContact(st: State, a: Actor, email: string) {
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.setContact.1", { e: { code: `${e}` } })));
 }
 
+/** Arabic letters only, as an Arabic name is written (the one rule every name-taking command reads; round 2 FD-125). */
+export const arabicOnly = (v: string) => /[\u0600-\u06FF]/.test(v) && !/[A-Za-z]/.test(v) && v.trim().length >= 2;
+/**
+ * A name as Sila holds it, from its Latin form and its Arabic where given: the Latin in no Arabic letters, the Arabic in
+ * Arabic letters only, and the Latin standing in for an Arabic not given (round 2 FD-125: registration, a broker's
+ * recorded client, a company Sila adds and the team forms took Latin as the Arabic and Arabic as the Latin; FD-103,
+ * FF-119: the team forms asked no Arabic name at all).
+ */
+export function namePair(en: string, ar?: string): Bi {
+  const e = en.trim().replace(/\s+/g, " "), r = (ar ?? "").trim().replace(/\s+/g, " ");
+  need(!/[\u0600-\u06FF]/.test(e), "bad_name_latin", catalogued("refuse.badNameLatin"));
+  if (r) need(arabicOnly(r), "bad_name", catalogued("refuse.badName"));
+  return { en: e, ar: r || e };
+}
+
 /** A company on Sila gives its name in Arabic, as its commercial registration states it (Arabic screens name it so), and
  *  so a person their own: the company's admin for the company, anyone for themselves (run C8). */
 export function setArabicName(st: State, a: Actor, ar: string, whose: "company" | "person") {
   if (whose === "company") need(canSetArabicName(st, a), "not_yours", catalogued("refuse.notYours.16"));
   else need(canSetContact(st, a), "not_yours", catalogued("refuse.notYours.17"));
   const v = ar.trim().replace(/\s+/g, " ");
-  need(/[\u0600-\u06FF]/.test(v) && !/[A-Za-z]/.test(v) && v.length >= 2, "bad_name", catalogued("refuse.badName"));
+  need(arabicOnly(v), "bad_name", catalogued("refuse.badName"));
   if (whose === "person") { const p = st.people[a.person]; if (p.name.ar === v) return; p.name = { ...p.name, ar: v }; }
   else {
     const o = st.orgs[a.org];
@@ -6650,12 +6665,12 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
   {
     const t = now();
     // (its name in Arabic as its registration gives it, where given: Arabic screens show it; run C6)
-    const name = { en: r.name.trim(), ar: r.nameAr?.trim() || r.name.trim() };
+    const name = namePair(r.name, r.nameAr);
     st.orgs[org] = {
       id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: HOME.country, city: { en: r.city.trim() || HOME.city.en, ar: r.city.trim() || HOME.city.ar },
       verified: "pending", member: true, unconfirmed: t, email: r.email.trim(), ...(recorded ? { fromRecord: t } : {}),
       ids: r.kind === "trading" ? { cr, importLicence: r.licence.trim() || undefined, customsCode } : { cr, brokerLicence: r.licence.trim() } };
-    st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.nameAr?.trim() || r.person.name.trim() }, role: r.person.role.trim() ? { en: r.person.role.trim(), ar: r.person.role.trim() } : catalogued("kyb.t2"), admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
+    st.people[person] = { id: person, org, name: namePair(r.person.name, r.person.nameAr), role: r.person.role.trim() ? { en: r.person.role.trim(), ar: r.person.role.trim() } : catalogued("kyb.t2"), admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
     // the numbers it registers with; the papers themselves are the registration's next step (addPaper), before it
     // opens a file or takes an appointment (papersMissing)
     st.verifications.unshift({ id: uid("KYB"), org, at: t, state: "pending_review", evidence: [
@@ -6681,7 +6696,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
 
 // ------------------------------------------------------------------ teams
 
-export type NewMember = { name: string; email: string; title?: string; admin?: boolean; licence?: string;
+export type NewMember = { name: string; nameAr?: string; email: string; title?: string; admin?: boolean; licence?: string;
   /** at Sila: what the new seat may do, each held by whoever adds it (none: nothing beyond seeing the workspace) */
   perms?: Perm[] };
 
@@ -6733,7 +6748,7 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
     needSaid(!perms || perms.every((x) => staffCan(st, a, x)), "beyond_yours", msg("refuse.beyondYours"));
     const email = m.email.trim().toLowerCase();
     need(!Object.values(st.people).some((x) => x.org === a.org && !x.left && x.email?.trim().toLowerCase() === email), "already_on_team", catalogued("refuse.alreadyOnTeam"));
-    const name = { en: m.name.trim(), ar: m.name.trim() };
+    const name = namePair(m.name, m.nameAr);
     const licence = ws === "broker" ? m.licence?.trim() || undefined : undefined;
     const title = m.title?.trim();
     const p: Person = { id, org: a.org, name, email: m.email.trim(), invited: now(),
@@ -6861,7 +6876,7 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   const desk = o.kind === "carrier" || o.kind === "bank" ? Object.values(st.people).find((x) => x.org === org && !x.left && !x.invited && x.email?.trim().toLowerCase() === email) : undefined;
   need(!!desk || !Object.values(st.people).some((x) => x.org === org && !x.left && x.email?.trim().toLowerCase() === email), "already_on_team", catalogued("refuse.alreadyOnTeam.3"));
   const id = desk?.id ?? `p-${uid("").toLowerCase().slice(1, fabricating() ? 9 : undefined)}`;
-  const name = { en: m.name.trim(), ar: m.name.trim() };
+  const name = namePair(m.name, m.nameAr);
   const title = m.title?.trim();
   // (another seat on a company's own team is no one's head: the title it is given, if any)
   const team = o.kind === "trading" || o.kind === "broker";
@@ -6940,7 +6955,7 @@ export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   const known = Object.values(st.orgs).find((o) => o.kind === d.kind && !o.removed && o.email.trim().toLowerCase() === email);
   if (known) return known.id;
   const id = newOrgId();
-  const name = (d.kind === "bank" ? kwBank(d.name.en)?.name : undefined) ?? { en: d.name.en.trim(), ar: d.name.ar.trim() || d.name.en.trim() };
+  const name = (d.kind === "bank" ? kwBank(d.name.en)?.name : undefined) ?? namePair(d.name.en, d.name.ar);
   const city = d.city?.trim() ?? "";
   st.orgs[id] = { id, kind: d.kind, name, short: name, country: d.country, city: { en: city, ar: city }, verified: "verified", member: false, email: d.email.trim(), ids: {},
     ...(d.kind === "carrier" && d.modes?.length ? { modes: MODES.filter((m) => d.modes!.includes(m)) } : {}) };

@@ -267,6 +267,7 @@ export const A_TEAM_UI = {
   everyoneWorksAllOfThe: b("Each person gets an e-mail to set their sign-in.", "يصل كل شخص بريد لإعداد دخوله."),
   everyoneWorksAllOfThe2: b("Ask an admin to add or remove people.", "اطلبوا من المسؤول إضافة الأشخاص أو إزالتهم."),
   fullName: b("Full name", "الاسم الكامل"),
+  fullNameInArabicIfYouLike: b("Full name in Arabic, if you have it", "الاسم الكامل بالعربية، إن توفّر"),
   governmentEMail: b("Government e-mail", "البريد الحكومي"),
   invited: b("Invited", "مدعو"),
   inviteNotSent: b("The invitation e-mail didn't go.", "لم تُرسل رسالة الدعوة."),

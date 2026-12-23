@@ -156,6 +156,7 @@ export const AD_ORGANISATIONS_UI = {
   files: b("Files", "الملفات"),
   forFixingAMistakeOr: b("For fixing a mistake or a renewed number. The change is recorded in the audit log.", "لتصحيح خطأ أو رقم مجدّد، ويُسجَّل التغيير في سجل التدقيق."),
   fullName: b("Full name", "الاسم الكامل"),
+  fullNameInArabicIfYouLike: b("Full name in Arabic, if you have it", "الاسم الكامل بالعربية، إن توفّر"),
   governmentAgency: b("Government agency", "جهة حكومية"),
   identifiers: b("Identifiers", "المعرّفات"),
   itGoesFromEveryList: b("It goes from every list. Its people's access and its links end, and its own files are cancelled. Everyone on them is told. Its e-mail can register again.", "تختفي من كل القوائم، وتنتهي صلاحيات موظفيها وروابطها، وتُلغى ملفاتها ويُبلَّغ كل من عليها. ويمكن لبريدها التسجيل من جديد."),
