@@ -49,8 +49,9 @@ describe("LW-03 a ban on poultry or ruminant meat 'processed, its products and d
     approve(change("RC-R-kgac-44-2025-ES"));
     expect(covered(open("150190100000", "ES"), "44/2025")).toBe(true);
   });
-  it("Russian beef sausages (1601.00.20) are held under Circular 70/2018", () => {
-    approve(change("RC-R-kgac-70-2018-RU"));
-    expect(banned(open("160100200019", "RU"))).toBe(true);
+  // (Russia's Circular 70/2018 was lifted by Circular 199 of 4 November 2018: Hungary's anthrax ban, round 2 C631)
+  it("Hungarian beef sausages (1601.00.20) are held under Circular 72/2019", () => {
+    approve(change("RC-R-kgac-72-2019-HU"));
+    expect(banned(open("160100200019", "HU"))).toBe(true);
   });
 });

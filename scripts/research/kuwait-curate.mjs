@@ -224,14 +224,16 @@ const CHAINS = [
   ["T3-HU-MEAT", "HU", null, "ruminant", "anthrax", "تعاميم", "26/5/2019", "72"],
   ["T3-BW", "BW", null, "ruminant", "anthrax", "تعاميم", "26/1/2020", "5"],
   ["T3-NA", "NA", null, "ruminant", "anthrax", "تعليمات", "30/12/2018", "222"],
-  ["T3-KR", "KR", null, "beef", "fmd", "تعاميم", "13/6/2018", "102"],
-  ["T3-RU", "RU", null, "ruminant", "fmd", "تعاميم", "24/4/2018", "70"],
+  // (lifted in the same year: customs' list cuts the lifts' subject lines off before the country, so the answer sheet's
+  // Appendix A missed them; read from the lifting circulars' own text, 23 December 2026, round 2 C628 and C631)
+  ["T3-KR", "KR", null, "beef", "fmd", "تعاميم", "13/6/2018", "102", null, null, { by: "تعاميم 201 of 4/11/2018", decision: "812/2018" }],
+  ["T3-RU", "RU", null, "ruminant", "fmd", "تعاميم", "24/4/2018", "70", null, null, { by: "تعاميم 199 of 4/11/2018", decision: "811/2018" }],
 ];
 
 function curateT3(tsv) {
   const rows = tsv.split("\n").slice(1).map((l) => l.split("\t")).filter((x) => x.length >= 7);
   const iso = (d) => { const [dd, mm, yy] = d.split("/"); return `${yy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`; };
-  return CHAINS.map(([id, country, regions, goods, disease, series, date, num, moci, condition]) => {
+  return CHAINS.map(([id, country, regions, goods, disease, series, date, num, moci, condition, lifted]) => {
     const row = rows.find((x) => x[2] === series && x[3] === date && x[4] === num);
     if (!row) throw new Error(`T3: no circular ${series} ${num} of ${date} in customs' list`);
     const subject = row[6].trim(), pdf = (row[7] ?? "").trim();
@@ -242,7 +244,7 @@ function curateT3(tsv) {
       id, topic: "food import ban", ...(moci
         ? { issuer: "MOCI", instrument: "Administrative Decision", number: moci.number, date_issued: moci.date }
         : { issuer: "KGAC", instrument: series === "تعاميم" ? "Circular" : "Instruction", number: num, date_issued: iso(date) }),
-      applied_by: "pafn", status: "in force", lifted_or_amended_by: "",
+      applied_by: "pafn", status: lifted ? "lifted" : "in force", lifted_or_amended_by: lifted ? lifted.by : "",
       // (the heat-treated exception only where the circular's subject states one: a text that states none bans the
       // goods in all their forms, audit LW-04)
       ...(meat && !condition && excepted ? (/للقضاء على الفيروس/.test(subject) ? { exceptions: KILLED.en, exceptions_ar: KILLED.ar } : { exceptions: HEATED.en, exceptions_ar: HEATED.ar }) : {}),
@@ -258,7 +260,7 @@ function curateT3(tsv) {
       // (highly pathogenic only where the subject line says so: audit W1-005)
       ...(disease ? (([en, ar]) => ({ hazard: en, hazard_ar: ar }))(disease === "hpai" && !/الضراوة|الإمراض/.test(subject) ? ["avian influenza", "إنفلونزا الطيور"] : DISEASE[disease]) : {}),
       file: pdf,
-      notes: [`Read from customs' list of circulars (subject line)${pdf ? ` and its PDF (${pdf}, OCR)` : ""}; no later circular in the list lifts it (PAFN answer sheet, Appendix A).`,
+      notes: [`Read from customs' list of circulars (subject line)${pdf ? ` and its PDF (${pdf}, OCR)` : ""}; ${lifted ? `lifted by ${lifted.by} (MOCI Administrative Decision ${lifted.decision}, foot-and-mouth disease over), read from that circular's text.` : "no later circular in the list lifts it (PAFN answer sheet, Appendix A)."}`,
         meat && !excepted ? "The subject line states no exception: read the circular before approving." : "",
         goods === "ruminant" && !disease ? "The subject line names no disease: the reviewer gives it." : "",
         id === "T3-DK" ? "The same instruction bans US regions, whose table must be read from the PDF: Denmark only here." : ""].filter(Boolean).join(" "),

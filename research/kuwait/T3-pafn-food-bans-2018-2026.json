@@ -1293,8 +1293,8 @@
     "number": "102",
     "date_issued": "2018-06-13",
     "applied_by": "pafn",
-    "status": "in force",
-    "lifted_or_amended_by": "",
+    "status": "lifted",
+    "lifted_or_amended_by": "تعاميم 201 of 4/11/2018",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Text",
     "checked_on": "2026-12-21",
@@ -1325,7 +1325,7 @@
     "hazard": "foot-and-mouth disease",
     "hazard_ar": "الحمى القلاعية",
     "file": "",
-    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); lifted by تعاميم 201 of 4/11/2018 (MOCI Administrative Decision 812/2018, foot-and-mouth disease over), read from that circular's text."
   },
   {
     "id": "T3-RU",
@@ -1335,8 +1335,8 @@
     "number": "70",
     "date_issued": "2018-04-24",
     "applied_by": "pafn",
-    "status": "in force",
-    "lifted_or_amended_by": "",
+    "status": "lifted",
+    "lifted_or_amended_by": "تعاميم 199 of 4/11/2018",
     "source_url": "https://www.customs.gov.kw",
     "grade": "Text",
     "checked_on": "2026-12-21",
@@ -1370,7 +1370,7 @@
     "hazard": "foot-and-mouth disease",
     "hazard_ar": "الحمى القلاعية",
     "file": "",
-    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); no later circular in the list lifts it (PAFN answer sheet, Appendix A)."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Read from customs' list of circulars (subject line); lifted by تعاميم 199 of 4/11/2018 (MOCI Administrative Decision 811/2018, foot-and-mouth disease over), read from that circular's text."
   },
   {
     "id": "T3-HU-2021",

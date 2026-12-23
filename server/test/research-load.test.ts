@@ -190,9 +190,11 @@ describe("the Kuwait research of 5 December 2026", () => {
   it("PAFN's food bans in force since 2018 (the November chains): every one waits for the reviewer, and once approved a ban blocks (audit LKW-006, PST-010, W1-007)", () => {
     const records = read("T3-pafn-food-bans-2018-2026.json");
     const out = COMMANDS.loadResearch(st, reviewer, { records });
-    // one decision for each chain in force, none left out
-    expect(out.skipped).toEqual([]);
-    expect(out.loaded).toHaveLength(records.length);
+    // one decision for each chain in force, none left out; South Korea's and Russia's bans of 2018, lifted that
+    // November (Circulars 201 and 199 of 4 November 2018), are no decision (round 2 C628, C631)
+    expect(out.skipped).toEqual([{ id: "T3-KR", why: "nothing_to_lift" }, { id: "T3-RU", why: "nothing_to_lift" }]);
+    expect(out.loaded).toHaveLength(records.length - 2);
+    expect(out.loaded.filter((id) => /-(KR|RU)$/.test(id))).toEqual([]);
     for (const id of out.loaded) expect(change(id).proposal, id).toMatchObject({ action: "ban", body: "pafn" });
     // Spain's instruction 44/2025: frozen chicken held, chicken heat-treated at 70 °C (1602) let through as its exception says
     const es = change("RC-R-kgac-44-2025-ES");
