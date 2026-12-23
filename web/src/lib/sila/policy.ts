@@ -1305,9 +1305,10 @@ export const joinLinkOpen = (l: JoinLink | undefined, at = clock()) => !!l && !l
 /** Anyone at customs makes a link for colleagues to ask to join (the owner, 1 November: every officer invites, a head approves). */
 export const canOpenJoinLink = (st: St, a: Actor) => kind(st, a) === "customs" && !!person(st, a);
 /** ...and switches their own off; a head switches off anyone's. */
+export const closesJoinLink = (st: St, a: Actor, l: Pick<JoinLink, "by">) => kind(st, a) === "customs" && (l.by === a.person || customsHead(st, a));
 export const canCloseJoinLink = (st: St, a: Actor, link: string) => {
   const l = st.orgs[a.org]?.joins?.links.find((x) => x.id === link);
-  return !!l && !l.off && kind(st, a) === "customs" && (l.by === a.person || customsHead(st, a));
+  return !!l && !l.off && closesJoinLink(st, a, l);
 };
 /** The post an ask from a join link is for: the post of the colleague who made the link (none: customs as a whole). */
 export const askPost = (st: St, org: string, x: Pick<JoinAsk, "link">): string | undefined =>
@@ -1318,11 +1319,20 @@ const headOfAsk = (st: St, a: Actor, x: Pick<JoinAsk, "link">) => {
   const post = askPost(st, a.org, x), mine = person(st, a)?.post;
   return customsHead(st, a) && (!post || !mine || post === mine);
 };
-/** A head at customs approves or refuses an ask, once. */
-export const canDecideJoin = (st: St, a: Actor, ask: string) => {
+/**
+ * Why someone can't approve or refuse an ask to join, each reason its own (the audit, FD-107: a head of another post, and
+ * a head after the ask was decided, were both told only a head decides): none when they can. A head at customs decides
+ * an ask, once, for its own post.
+ */
+export function joinRefusal(st: St, a: Actor, ask: string): (Bi & { code: string }) | undefined {
+  if (!customsHead(st, a)) return { code: "not_head", ...catalogued("refuse.notHead") };
   const x = st.orgs[a.org]?.joins?.asks.find((y) => y.id === ask);
-  return !!x && !x.decided && headOfAsk(st, a, x);
-};
+  if (!x) return { code: "no_ask", ...catalogued("policy.join.noAsk") };
+  if (x.decided) return { code: "already_decided", ...catalogued("policy.join.decided") };
+  if (!headOfAsk(st, a, x)) return { code: "other_post", ...renderBi(msg("policy.join.otherPost", { post: { post: askPost(st, a.org, x) ?? "" } })) };
+  return undefined;
+}
+export const canDecideJoin = (st: St, a: Actor, ask: string) => !joinRefusal(st, a, ask);
 /** The asks waiting for a head: those for its post. */
 export const joinAsksFor = (st: St, a: Actor): JoinAsk[] =>
   customsHead(st, a) ? (st.orgs[a.org]?.joins?.asks ?? []).filter((x) => !x.decided && headOfAsk(st, a, x)) : [];

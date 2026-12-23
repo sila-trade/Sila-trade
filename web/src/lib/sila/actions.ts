@@ -33,7 +33,7 @@ import type { BriefFigures } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { setsCustomsDetails, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
+import { setsCustomsDetails, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSetSaid, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -4977,7 +4977,7 @@ function adviceNotice(st: State, s: Shipment, set: BankSet, bank: string, again 
  * a collection it is the presentation to the importer. A new one takes the last one's place while the importer hasn't
  * answered. The importer pays (or accepts) through the bank, never in Sila, and marks it done.
  */
-export function sendAdvice(st: State, a: Actor, shipId: string, setId: string, file?: DocFile, entered?: Entered) {
+export function sendAdvice(st: State, a: Actor, shipId: string, setId: string, file?: DocFile, entered?: Entered, via: "member" | "link" = "member") {
   const s = ship(st, shipId);
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", catalogued("refuse.noSet.2"));
@@ -4988,7 +4988,7 @@ export function sendAdvice(st: State, a: Actor, shipId: string, setId: string, f
   // refused, bank.ts payByOf; the owner, 31 October)
   need(!entered?.validUntil || !Number.isNaN(Date.parse(entered.validUntil)), "bad_day", catalogued("refuse.badDay.4"));
   const t = now(), due = dueFrom(st, set);
-  const doc = readDocument(s, "BANKADV", a.org, a.person, t, { source: "member", ...(entered ? {} : { extra: { total: set.amended?.amount ?? due?.total, currency: (due?.currency ?? s.currency ?? "USD").toUpperCase() } }) });
+  const doc = readDocument(s, "BANKADV", a.org, a.person, t, { source: via, ...(entered ? {} : { extra: { total: set.amended?.amount ?? due?.total, currency: (due?.currency ?? s.currency ?? "USD").toUpperCase() } }) });
   applyEntered(doc, entered);
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   const old = set.advice?.doc ? st.docs[set.advice.doc] : undefined;
@@ -6778,6 +6778,10 @@ export function openJoinLink(st: State, a: Actor, o: { days?: number; domain?: s
 
 /** Its maker, or a head, switches a link off: it opens no more; the asks already made still wait for a decision. */
 export function closeJoinLink(st: State, a: Actor, link: string) {
+  // (one already off, by someone who may switch it off, is the change already made: nothing changes, nothing refused;
+  // refuse.ts, and the audit, FD-107: its maker was told only its maker or a head switches it off)
+  const was = st.orgs[a.org]?.joins?.links.find((x) => x.id === link);
+  if (was?.off && closesJoinLink(st, a, was)) return;
   need(canCloseJoinLink(st, a, link), "not_yours", catalogued("refuse.notYours.22"));
   const l = st.orgs[a.org].joins!.links.find((x) => x.id === link)!;
   l.off = { at: now(), by: a.person };
@@ -6815,7 +6819,8 @@ export function askToJoin(st: State, a: Actor, link: string, m: { name: string; 
  * approved.
  */
 export function decideJoin(st: State, a: Actor, ask: string, ok: boolean): string | undefined {
-  need(canDecideJoin(st, a, ask), "not_head", catalogued("refuse.notHead"));
+  const no = joinRefusal(st, a, ask);
+  need(!no, no?.code ?? "", no ?? { en: "", ar: "" });
   const x = st.orgs[a.org].joins!.asks.find((y) => y.id === ask)!, at = now(), low = x.email.toLowerCase();
   if (!ok) {
     x.decided = { ok: false, by: a.person, at };
@@ -9460,7 +9465,10 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
 
 /** The messages about no shipment (a broker and its client in general), where a shipment is asked for. */
 export const GENERAL = "general";
-const about = (m: Message, shipment?: string) => !shipment || (shipment === GENERAL ? !m.shipment : m.shipment === shipment);
+/** A message about this file, or about none (`GENERAL`), or any (none given): every reader of a conversation reads this one
+ * (the store's own test before marking read included: the audit, FD-119). */
+export const messageAbout = (m: Pick<Message, "shipment">, shipment?: string) => !shipment || (shipment === GENERAL ? !m.shipment : m.shipment === shipment);
+const about = messageAbout;
 
 /** Mark what `other` sent to `org` as read (only on one file when `shipment` is given; `GENERAL`, those on none). */
 export function readMessages(st: State, a: Actor, other: string, shipment?: string, person?: string) {
@@ -9531,6 +9539,11 @@ export const SIGNED = [
   "answerCollection", "receiveOriginals", "answerFinancing", "askCreditAmendment",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
+/** The commands that make a document from what their sender uploads, and the place of the argument that says how it came
+ * in: inside Sila from an account, or on a request link. The server sets it from who sent the command, never the
+ * sender (server/src/core/execute.ts parseArgs); each command records it as its document's source (audit FC-111: a
+ * bank's request for payment sent on its link read "Inside Sila, from a verified account"). */
+export const VIA_ARG = { submitDocument: 3, addDocument: 5, sendAdvice: 4 } as const satisfies Partial<Record<keyof typeof COMMANDS, number>>;
 
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,

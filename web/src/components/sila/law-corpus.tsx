@@ -6,7 +6,7 @@ import { useSay } from "@/components/sila/bits";
 import { Card, CardHeader, cx, Tabs, tap } from "@/components/ui";
 import { BODIES, BODY, bodyName, type BodyId, cite, type Instrument, INSTRUMENTS } from "@/lib/sila/law";
 import { DOC } from "@/lib/sila/catalog";
-import { REQUIREMENTS, type Requirement, triggerText } from "@/lib/sila/regulation";
+import { citesOf, REQUIREMENTS, type Requirement, triggerText } from "@/lib/sila/regulation";
 import type { Bi } from "@/lib/i18n";
 import { GroupBack, GroupList } from "./groups";
 import { Cites } from "./law";
@@ -82,7 +82,7 @@ export function LawCorpus() {
                     <div className="mt-0.5 text-muted">{L(triggerText(r.when))} · {L(STAGE[r.stage])}{r.unmet ? <> · {say(L_LAW_CORPUS_UI.otherwise)}: {L(r.unmet.what)}</> : null}</div>
                     {r.ask && !r.onList && <div className="text-muted">{say(L_LAW_CORPUS_UI.onTheChecklist)}: {L(r.ask.label ?? DOC[r.doc!].name)}</div>}
                     {r.onList && <div className="text-muted">{say(L_LAW_CORPUS_UI.appliesWhereItIsOn)} {L(r.onList)}</div>}
-                    <Cites cs={r.cite} className="block" />
+                    <Cites cs={citesOf(r)} className="block" />
                   </li>
                 ))}
               </ul>

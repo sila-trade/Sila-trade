@@ -1249,6 +1249,20 @@ export const PARTED: readonly DocType[] = [...new Set<DocType>(["INV", "PL", "CO
  * The file's document of a type. Where the transport document covers several invoices, the invoices (and their packing
  * lists) read as one: their lines together and their totals added up, the numbers listed (`partDocs` gives each).
  */
+/**
+ * A health, halal slaughter or halal certificate dated after the goods left, as PAFN Resolution 6/2023 Art. 54(5) holds
+ * it: a ground for holding the consignment, "except supplementary or amended certificates, provided the original
+ * certificate or a true copy is present". A later version of a certificate on Sila (`supersedes`) is that amendment: it
+ * is excepted where its original is held, unless the original itself is dated after the goods left. One rule for the
+ * trade's checks and PAFN's desk (audit r2 FG-110).
+ */
+export function issuedAfterShipping(st: Pick<State, "docs">, d: Pick<Doc, "date" | "supersedes">, left?: string): boolean {
+  if (!d.date || !left || kwDay(d.date) <= kwDay(left)) return false;
+  let original: Doc | undefined;
+  for (let x = d.supersedes ? st.docs[d.supersedes] : undefined, n = 0; x && n < 100; x = x.supersedes ? st.docs[x.supersedes] : undefined, n++) original = x;
+  return !original || (!!original.date && kwDay(original.date) > kwDay(left));
+}
+
 export function docOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
   if (PARTED.includes(type)) {
     const parts = partDocs(st, s, type);
@@ -2270,7 +2284,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const goods = goodsLines(st, s), answers = batched.lines.length ? lotsAnswering(goods, batched.lines) : [];
       const meat = batched.lines.filter((l, i) => { const g = answers[i] !== undefined ? goods[answers[i]!] : undefined; const hs = g?.hs || l.hs; return !!hs && onList(MEAT_HS, hs); });
       const first = meat.map((l) => l.produced).filter((x): x is string => !!x).sort()[0];
-      const late = !!left && kwDay(halal.date) > kwDay(left), early = !!first && kwDay(halal.date) < kwDay(first);
+      const late = issuedAfterShipping(st, halal, left), early = !!first && kwDay(halal.date) < kwDay(first);
       checks.push({ key: "halal-dates", label: meat.length ? catalogued("agency.t38") : renderBi(msg("agency.n7", { d: { docType: "HALAL" } })),
         state: late || early ? "fail" : "pass",
         detail: late ? renderBi(msg("agencyRules.issuedAfterShipped", { at: { date: halal.date }, etd: { date: left! } }))
@@ -2288,7 +2302,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const named = hc.covers?.batches ?? [], packed = [...new Set(batched.lines.map((l) => l.batch?.trim()).filter(Boolean) as string[])];
       const other = packed.length ? named.filter((x) => !packed.includes(x.trim())) : [];
       const left = s.etd ?? tr?.date;
-      const late = !!hc.date && !!left && kwDay(hc.date) > kwDay(left);
+      const late = issuedAfterShipping(st, hc, left);
       // issued after the goods were made: the latest production it says it covers, or the packing list's (or invoice's)
       const made = hc.produced ?? batched.lines.map((l) => l.produced).filter((x): x is string => !!x).sort().pop();
       const early = !!hc.date && !!made && kwDay(hc.date) < kwDay(made);
@@ -2308,7 +2322,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       if (leftOut.length) bad.push(msg("engine.health.leftOut", { first: first(), cert, word: { text: batchWord(leftOut.length) }, left: { list: leftOut.map((x) => ({ code: x })), join: "bare" }, packing: { text: { en: batched.en, ar: batched.ar } } }));
       if (packed.length && named.length || left || early) checks.push({ key: "certificate-goods", label: checkLabel("certificate-goods"), state: bad.length ? "fail" : "pass",
         detail: bad.length ? renderBi(msg("check.validity.pass", { certs: { list: bad.map((m) => ({ msg: m })), join: "semi" } }), { s })
-          : fragment(msg("engine.health.pass", { number: { code: hc.number ?? "" }, has: { key: named.length ? "yes" : "no" }, batches: { list: named.map((x) => ({ code: x })), join: "bare" }, left: { key: left ? "yes" : "no" } })),
+          : fragment(msg("engine.health.pass", { number: { code: hc.number ?? "" }, has: { key: named.length ? "yes" : "no" }, batches: { list: named.map((x) => ({ code: x })), join: "bare" }, left: { key: left && hc.date && kwDay(hc.date) <= kwDay(left) ? "yes" : "no" } })),
         docs: [hc.id] });
     }
   }

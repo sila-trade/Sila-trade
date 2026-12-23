@@ -4,7 +4,7 @@ import { COUNTRY, DOC } from "./catalog";
 import type { Circular, Circulars, LineReference } from "./kb";
 import { BODY, bodyName } from "./law";
 import { measureSaid } from "./regulation/words";
-import { triggerText, type Requirement } from "./regulation";
+import { citesOf, triggerText, type Requirement } from "./regulation";
 import { codeName, dotted, lineName, postponedSaid } from "./tariff";
 import { specificDutyWords } from "./watch-words";
 
@@ -24,7 +24,8 @@ const requirementRow = (x: Requirement, conditional: boolean) => {
   const body = bodyOf(x.body), by = dottedLine([body, STAGE[x.stage]]);
   const where = conditional ? triggerText(x.when) : undefined, unmet = x.unmet?.what;
   return {
-    data: { id: x.id, cite: x.cite },
+    // (the articles of its "otherwise" too: the sub says each row's articles, r2 FG-115)
+    data: { id: x.id, cite: citesOf(x) },
     what: x.what,
     line: fragment(msg("libraryPage.requirementRow.1", { by: { text: by }, where: { text: where ?? { en: "", ar: "" } }, unmet: { text: unmet ?? { en: "", ar: "" } }, where2: { key: where ? "yes" : "no" }, unmet2: { key: unmet ? "yes" : "no" } })),
     doc: x.doc && DOC[x.doc] ? (() => { const d = x.ask?.label ?? DOC[x.doc].name; return renderBi(msg("libraryPage.requirementRow.2", { d: { name: d } })); })() : undefined,

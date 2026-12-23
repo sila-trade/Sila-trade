@@ -6,7 +6,7 @@ import { type FileFacts, linesMeeting, readsLines, type TariffLine } from "./tri
 // The registry's questions, as the screens and the rules ask them (regulation/README.md): what a file's goods bring in
 // at an agency, and which documents an agency works with.
 
-export { REQUIREMENT, REQUIREMENTS, type Ask, type Requirement } from "./requirements";
+export { citesOf, REQUIREMENT, REQUIREMENTS, type Ask, type Requirement } from "./requirements";
 export { agenciesNamed, fileMeets, linesMeeting, meets, readsLines, type FileFacts, type TariffLine, type Trigger } from "./trigger";
 export { askedBy, GOODS_RULE_ORDER, goodsRules } from "./checklist";
 export { GROUPS, type Group, type Scheme, type Source, type TestItem } from "./tests";

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isYearly, openYearly, sealYearly } from "../auth/yearly";
 import type { Pool } from "pg";
-import { COMMANDS, type CommandName, Missing, nameContact, noteWork, Refused } from "@core/actions";
+import { COMMANDS, type CommandName, Missing, nameContact, noteWork, Refused, VIA_ARG } from "@core/actions";
 import { agencySees, customsSees, isParty, mustRegister, type Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
@@ -71,10 +71,18 @@ export function parseArgs(name: string, raw: unknown, caller: Caller): { name: C
   const parsed = spec.args.safeParse(given ?? []);
   if (!parsed.success) throw new HttpError(422, "invalid_arguments", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
   const args = [...parsed.data];
-  // how a document came in is the server's to say, not the sender's
-  if (name === "submitDocument") { while (args.length < 4) args.push(undefined); args[3] = caller.kind === "link" ? "link" : "member"; }
-  if (name === "addDocument") { while (args.length < 6) args.push(undefined); args[5] = caller.kind === "link" ? "link" : "member"; }
-  return { name: name as CommandName, args };
+  // how a document came in is the server's to say, not the sender's: every command that makes one from what its sender
+  // uploads takes it at its place in VIA_ARG (a bank's request for payment sent on its link included; audit FC-111)
+  return { name: name as CommandName, args: withVia(name, args, caller) };
+}
+/** A command's arguments with how its document came in set from who sent it (VIA_ARG), whatever the sender put there. */
+export function withVia(name: string, args: unknown[], caller: Caller): unknown[] {
+  const at = VIA_ARG[name as keyof typeof VIA_ARG];
+  if (at === undefined) return args;
+  const out = [...args];
+  while (out.length <= at) out.push(undefined);
+  out[at] = caller.kind === "link" ? "link" : "member";
+  return out;
 }
 
 function checkActor(st: State, caller: Caller) {

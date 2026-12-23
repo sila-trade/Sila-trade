@@ -24,7 +24,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 // e-services, the Chamber has neither): a paper that agrees with the registration and its own file is still the
 // reviewer's to check by hand, never a pass.
 
-export type ReviewState = "pass" | "issue" | "manual" | "waiting";
+/** `info`: a fact on the application for the reviewer to read, no check of Sila's (whose record it takes up, who signs
+ * for it, its customs code): counted in no summary, never to tick off (the audit, FD-102). */
+export type ReviewState = "pass" | "issue" | "manual" | "waiting" | "info";
 /** `matches`: a sanctions line's possible matches, for the reviewer to compare */
 /** `byHand`: a paper Sila can't check with its issuer, for the reviewer to (with who did and when, once done) */
 export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity?: Severity; note: Bi; doc?: string; matches?: SanctionMatch[]; byHand?: { by?: string; at?: string } };
@@ -63,6 +65,7 @@ const pass = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({
 const issue = (key: string, label: Bi, severity: Severity, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "issue", severity, note, ...(doc ? { doc } : {}) });
 const waiting = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "waiting", note, ...(doc ? { doc } : {}) });
 const manual = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "manual", note, ...(doc ? { doc } : {}) });
+const info = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "info", note, ...(doc ? { doc } : {}) });
 /** Who issues each Kuwaiti company paper (parties.ts PAPER_ISSUER, the one table): Sila can't ask any of them, so the
  * reviewer checks the paper with them */
 const issuerOf = (type: DocType): Msg | undefined => { const x = paperIssuer(type); return x ? msg("part.issuerBody", { issuer: { text: x } }) : undefined; };
@@ -101,7 +104,11 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     // and when beside what was found
     const who = issuerOf(type) ?? msg("part.itsIssuer"), done = v?.handChecked?.[key];
     const checkedNote = done ? msg("review.registrationLines.2", { who: { msg: who }, by: { person: done.by, or: msg("part.silaReviewer") }, at: { date: done.at } }) : undefined;
-    const found_ = (line: ReviewCheck): number => out.push({ ...line, ...(checkedNote && line.state === "issue" ? { note: fragment(msg("check.notes", { was: { text: line.note }, now: { msg: checkedNote } }), { st }) } : {}), byHand: done ?? {} });
+    // (a copy another company gave for it, as a broker gives its client's licence when it records the client: the
+    // reviewer reads whose paper it is; the audit, FD-102)
+    const sender = st.docs[p.doc]?.submittedBy, given = sender && sender !== o.id ? msg("docWords.docDetailsWords.2", { issuer: { org: o.id }, from: { org: sender } }) : undefined;
+    const noted = (line: ReviewCheck): ReviewCheck => (given ? { ...line, note: fragment(msg("check.notes", { was: { text: line.note }, now: { msg: given } }), { st }) } : line);
+    const found_ = (line: ReviewCheck): number => out.push(noted({ ...line, ...(checkedNote && line.state === "issue" ? { note: fragment(msg("check.notes", { was: { text: line.note }, now: { msg: checkedNote } }), { st }) } : {}), byHand: done ?? {} }));
     // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer
     // found that not relevant)
     const file = papers && answerOf(papers)?.relevant !== false ? papers.items?.find((i) => i.paper === type && notOwnPaper(i.finding)) : undefined;
@@ -142,6 +149,13 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
         : issue("licence", label, "high", fragment(msg("review.registrationLines.12", { lic: { code: `${lic}` } }))));
   }
 
+  // the code its declarations are filed under in customs' system, as it stands now (its admin may give or change it
+  // after registering), for the reviewer to check with customs; and the registration's other lines as written: whose
+  // record it takes up, and who signs for it (registerCompany writes them; none was read here: the audit, FD-102)
+  if (o.kind === "trading" && (o.ids.customsCode || v?.evidence.some((e) => e.label.en === CUSTOMS_CODE.en)))
+    out.push(info("customs", CUSTOMS_CODE, o.ids.customsCode ? fragment(msg("act.registerCompany.2", { trim: { code: o.ids.customsCode } })) : catalogued("actions.t40")));
+  for (const e of v?.evidence ?? []) if (!rebuilt(e.label)) out.push((e.ok ? pass : info)(`ev-${e.label.en}`, e.label, e.note, e.doc));
+
   // the same registration or licence already on Sila, under another company
   // (not a company whose application Sila rejected and never verified: the genuine company's renewal read as a duplicate
   // of the impostor it was told apart from: readiness audit ws1-24)
@@ -162,6 +176,11 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     : pass("unique", unique, catalogued("review.t9")));
   return out;
 }
+
+const CUSTOMS_CODE = catalogued("actions.t39");
+/** An application's line review.ts builds from the company's data itself: its papers, its customs code and the
+ * sanctions screening. Every other line written on the application is shown as written, for the reviewer to read. */
+const rebuilt = (label: Bi) => label.en === CUSTOMS_CODE.en || label.en === SANCTIONS.en || Object.values(DOC).some((d) => d.name.en === label.en);
 
 /** Cyrillic and Greek letters drawn as Latin ones, read as the Latin they look like: "Аl-Noor Тrading" (Cyrillic А and Т)
  * passed as another company than "Al-Noor Trading" (the audit, FD-105). */

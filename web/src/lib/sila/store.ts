@@ -1,7 +1,7 @@
 "use client";
 import { ownInitials } from "./spell";
 import { useSyncExternalStore } from "react";
-import { applyTariff, COMMANDS, type CommandName, Missing, type NewShipment, Refused, type Registration } from "./actions";
+import { applyTariff, COMMANDS, type CommandName, messageAbout, Missing, type NewShipment, Refused, type Registration } from "./actions";
 import { reportProblem } from "../problems";
 import { openedSinceAsked, recheck } from "./engine";
 import { seed, VERSION } from "./seed";
@@ -331,7 +331,9 @@ export function joined(personId: string) {
 /** Mark what `other` sent to this person's company as read (only on one file when `shipment` is given; only what
  * `person` there wrote, when named). */
 export function readMessages(a: Actor, other: string, shipment?: string, person?: string) {
-  if (!load().messages.some((m) => m.to === a.org && m.from === other && !m.read && (!shipment || m.shipment === shipment) && (!person || !m.toPerson || m.by === person))) return;
+  // (a conversation about no file, Help's and the general one, is `GENERAL`: a message there has no file, the rules'
+  // own test; compared as a file number it was never read: the audit, FD-119)
+  if (!load().messages.some((m) => m.to === a.org && m.from === other && !m.read && messageAbout(m, shipment) && (!person || !m.toPerson || m.by === person))) return;
   command("readMessages", a, other, shipment, person);
 }
 export const markRead = (ws: Ws, org: string, person?: string, ids?: string[]) => done("markRead", { org, person: person ?? "" }, ws, ids);

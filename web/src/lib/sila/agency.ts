@@ -3,7 +3,7 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, clock, deskActs, deskOn, deskPreview, sideShared } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
+import { docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, isOpen, issuedAfterShipping, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, insuresAtChoice, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
@@ -452,7 +452,7 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   // issued after the goods were made and before they shipped
   const made = hc?.produced ?? food.map((l) => l.produced).filter(Boolean).sort().pop();
   // (a certificate still being entered may have no date yet: nothing to compare)
-  const early = hc?.date && made && kwDay(hc.date) < kwDay(made), late = hc?.date && !!s.etd && kwDay(hc.date) > kwDay(s.etd);
+  const early = hc?.date && made && kwDay(hc.date) < kwDay(made), late = !!hc && issuedAfterShipping(st, hc, s.etd);
   out.push({ key: "hc-dates", doc: "HEALTH", ...by(art6("19", "54.4", "54.5")), label: renderBi(msg("agency.n5", { d: { docType: "HEALTH" } })),
     ...(!hc ? { state: "pending" as const, detail: waiting("HEALTH") }
       : early ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.issuedBeforeMade", { at: { date: hc.date }, made: { date: made } }))) }
@@ -473,7 +473,7 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
       // "the production date before the halal slaughter certificate's date", which read as written is the case Art. 23
       // requires; read with it, the ground is a certificate dated before the meat it certifies, as 54.4 says of the health
       // certificate; research/29_WAVE1_DESKS.md)
-      const late = !!s.etd && kwDay(halal.date) > kwDay(s.etd), early = !!first && kwDay(halal.date) < kwDay(first);
+      const late = issuedAfterShipping(st, halal, s.etd), early = !!first && kwDay(halal.date) < kwDay(first);
       out.push({ key: "halal-dates", doc: "HALAL", ...by(art6("54.5", ...(meat.length ? ["23", "54.6"] : []))),
         label: meat.length ? catalogued("agency.t38") : renderBi(msg("agency.n7", { d: { docType: "HALAL" } })),
         ...(late ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.issuedAfterShipped", { at: { date: halal.date }, etd: { date: s.etd! } }))) }

@@ -261,7 +261,7 @@ export const TYPED = {
   recordBankAct: spec(t(id, id, z.enum(BANK_ACTS), text(80), text(1000).optional(), z.array(id).max(40).optional(),
     z.object({ disposal: z.enum(DISPOSALS).optional(), maturity: iso.optional() }).strict().optional()), onFile, { link: true }),
   // the importer's bank's advice, its own document uploaded as it is (under a collection, the presentation to the importer)
-  sendAdvice: spec(t(id, id, file.optional(), stated), onFile, { link: true }),
+  sendAdvice: spec(t(id, id, file.optional(), stated, z.enum(["member", "link"]).optional()), onFile, { link: true }),
   answerAmendment: spec(t(id, id, z.boolean()), onFile, { link: true }),
   answerWaiver: spec(t(id, id, z.boolean()), onFile),
   // the applicant checked the credit its bank issued against its application, and takes it

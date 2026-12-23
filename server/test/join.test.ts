@@ -58,7 +58,7 @@ describe("asking to join customs from a head's link", () => {
     expect(joinAsksFor(st, head).map((x) => x.id)).toEqual([ask]);
     expect(joinAsksFor(st, other)).toEqual([]);
     expect(canDecideJoin(st, other, ask)).toBe(false);
-    expect(refusal(() => COMMANDS.decideJoin(st, other, ask, true))).toBe("not_head");
+    expect(refusal(() => COMMANDS.decideJoin(st, other, ask, true))).toBe("other_post");
     expect(joinAsksFor(st, officer)).toEqual([]);
     expect(canDecideJoin(st, officer, ask)).toBe(false);
     expect(refusal(() => COMMANDS.decideJoin(st, officer, ask, true))).toBe("not_head");
@@ -69,7 +69,7 @@ describe("asking to join customs from a head's link", () => {
     expect(st.people[p].invited).toBeTruthy();
     expect(joins().asks[0].decided).toMatchObject({ ok: true, by: "p-fahad", person: p });
     // decided once
-    expect(refusal(() => COMMANDS.decideJoin(st, head, ask, false))).toBe("not_head");
+    expect(refusal(() => COMMANDS.decideJoin(st, head, ask, false))).toBe("already_decided");
     // the head of their post removes them; another post's head or an officer may not
     expect(refusal(() => COMMANDS.removeMember(structuredClone(st), officer, p))).toBe("not_admin");
     expect(refusal(() => COMMANDS.removeMember(structuredClone(st), other, p))).toBe("other_post");
