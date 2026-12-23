@@ -7,6 +7,7 @@ import { fatfLists } from "../../../web/src/lib/sila/diligence";
 import { latestCountryRisk } from "../reference/country-risk";
 import { benchmarksWaiting } from "../reference/comtrade";
 import { arN } from "../../../web/src/lib/i18n";
+import { fragment, msg } from "../../../web/src/lib/sila/msg";
 import { fmtDate } from "../../../web/src/lib/format";
 import { applicationComplete } from "../../../web/src/lib/sila/policy";
 import type { Doc, Org, Paper, Verification } from "../../../web/src/lib/sila/types";
@@ -86,8 +87,10 @@ export function ledgerWholeCheck(run: LedgerRun | undefined, now = Date.now(), u
   const late = m === null ? upSeconds > 2 * 86_400 : m > 2 * 1440;
   const first = known?.first[0];
   return { name: "ledger:whole", ok: !late && !known?.problems && !known?.error,
-    detail: `last checked ${mins(m)}${known?.error ? `; failed: ${known.error}` : known?.problems ? `; ${known.problems} found, the first ${first?.where}: ${first?.why}` : known ? `: ${known.events} events and ${known.rows} rows whole` : ""}${late ? ". Not checked for two days: see the server's log" : ""}`,
-    ar: `آخر فحص ${minsAr(m)}${known?.error ? `؛ تعذّر: ${known.error}` : known?.problems ? `؛ ${known.problems} مشكلة، أولها ${first?.where}` : known ? `: ${known.events} حدثاً و${known.rows} صفاً سليمة` : ""}${late ? ". لم يُفحص منذ يومين: راجعوا سجل الخادم" : ""}` };
+    ...((w) => ({ detail: w.en, ar: w.ar }))(fragment(msg("ops.ledgerWhole", { ago: { text: { en: mins(m), ar: minsAr(m) } },
+      state: { key: known?.error ? "error" : known?.problems ? "problems" : known ? "whole" : "none" }, error: { code: known?.error ?? "" },
+      problems: { code: String(known?.problems ?? "") }, where: { code: first?.where ?? "" }, why: { code: first?.why ?? "" },
+      events: { code: String(known?.events ?? "") }, rows: { code: String(known?.rows ?? "") }, late: { key: late ? "yes" : "no" } }))) };
 }
 
 type DiligenceCounts = { parties: number; checked: number; late: number; last: string | null; failing: string[] | null };
