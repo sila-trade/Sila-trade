@@ -125,8 +125,10 @@ export const TOBACCO_SEED = ["120999"];
 /** Sports exhausts: the silencers, exhaust pipes and sound amplifiers for the cars of 87.03 (MOCI Resolution 76/2022 Art.
  * 1; the owner, OD-60), not the tractors', buses' or lorries'. */
 export const CAR_EXHAUSTS = ["870892100003", "870892100006", "870892100007", "870892200003", "870892200006"];
-/** High-risk food by its kind (Resolution 6/2023, Art. 1): meat of all kinds and their products, birds, poultry, fish, dairy and their products. */
-export const HIGH_RISK = ["02", "03", "04", "1601", "1602", "1603", "1604", "1605"];
+/** High-risk food by its kind (Resolution 6/2023, Art. 1: high-protein food that may carry pathogens, such as meat of all
+ * kinds and their products, birds, poultry, fish, dairy and their products). Eggs (04.07, 04.08) fit the definition; honey
+ * (04.09) and insects (04.10) do not. The requirement and PAFN's desk both read this list (audit FG-106). */
+export const HIGH_RISK = ["02", "03", "0401", "0402", "0403", "0404", "0405", "0406", "0407", "0408", "1601", "1602", "1603", "1604", "1605"];
 /**
  * Chilled and frozen food: the goods PAFN asks temperature records of the journey for (Resolution 6/2023, Art. 1, 18.9).
  * The food lines the tariff itself names chilled or frozen, worked out by scripts/regulation/cold_chain.py: meat and

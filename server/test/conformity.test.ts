@@ -174,7 +174,7 @@ describe("the tests a shipment calls for", () => {
     expect(suggestPath(w, s, w.orgs.pafn)?.step).toBe("pafn-high");
     const rows = arrivalOf(w, s, w.orgs.pafn)?.rows ?? [];
     expect(rows).toHaveLength(1);
-    expect(rows[0].why?.en).toMatch(/^Meat, poultry, fish or dairy is high/);
+    expect(rows[0].why?.en).toMatch(/^Meat, poultry, eggs, fish or dairy is high/);
   });
 
   it("an agency reads its own card, the one customs reads of it", () => {

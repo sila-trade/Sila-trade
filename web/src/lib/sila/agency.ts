@@ -7,7 +7,7 @@ import { docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, 
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, insuresAtChoice, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
-import { CHILLED_MEAT, KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
+import { CHILLED_MEAT, HIGH_RISK, KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
 import { meets, type Trigger } from "./regulation/trigger";
 import { agencyOwn } from "./gov";
 import { docsOf, REQUIREMENTS } from "./regulation";
@@ -283,7 +283,7 @@ export const RISK: Record<Risk, Bi> = { high: catalogued("agency.t15"), medium: 
 export function riskByType(hs: string, desc?: string): { risk: Risk; kind: Bi } {
   const c = hs.replace(/\D/g, "");
   if (/^0401/.test(c) && /pasteuri[sz]ed/i.test(desc ?? "")) return { risk: "medium", kind: catalogued("agency.t19") };
-  if (/^(02|03|040[1-6]|160[1-5])/.test(c)) return { risk: "high", kind: catalogued("agency.t20") };
+  if (onList(HIGH_RISK, c)) return { risk: "high", kind: catalogued("agency.t20") };
   if (/^(0713|100[1-8])/.test(c)) return { risk: "low", kind: catalogued("agency.t21") };
   if (/^(07|08|20)/.test(c) && !/^(0801|0802)/.test(c)) return { risk: "medium", kind: catalogued("agency.t22") };
   if (/^1806/.test(c)) return { risk: "medium", kind: catalogued("agency.t23") };

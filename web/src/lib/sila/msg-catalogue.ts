@@ -4420,7 +4420,7 @@ export const MESSAGES = {
   "agency.t17": { en: "Low risk", ar: "منخفضة الخطورة" },
   "agency.t18": { en: "Risk set in the Public Authority for Food and Nutrition's system", ar: "الخطورة يحددها نظام الهيئة" },
   "agency.t19": { en: "pasteurised milk", ar: "اللبن المبستر" },
-  "agency.t20": { en: "meat, poultry, fish or dairy", ar: "لحوم أو دواجن أو أسماك أو ألبان" },
+  "agency.t20": { en: "meat, poultry, eggs, fish or dairy", ar: "لحوم أو دواجن أو بيض أو أسماك أو ألبان" },
   "agency.t21": { en: "dry grains and pulses", ar: "الحبوب والبقول الجافة" },
   "agency.t22": { en: "fruit and vegetables", ar: "الخضروات والفواكه" },
   "agency.t23": { en: "chocolate", ar: "الشوكولاتة" },
