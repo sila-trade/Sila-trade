@@ -7381,7 +7381,9 @@ export function recordRelease(st: State, a: Actor, shipId: string, d: { on?: str
   need(!d.on || kwDay(d.on) <= kwDay(t), "future", catalogued("refuse.future"));
   needSaid(onOrAfterFiling(s, d.on), "before_filing", msg("refuse.releaseBeforeFiling"));
   need(!ref || /^[A-Z0-9][A-Z0-9/.-]{2,39}$/.test(ref), "bad_ref", catalogued("refuse.badRef"));
-  s.declaration.release = { ...(ref ? { ref } : {}), on: d.on ?? t, by: a.person, org: a.org, at: t };
+  // (the day customs released them, as Kuwait's day: the screens send one; left out, today's, never the UTC moment that
+  // reads as the day before between midnight and three in Kuwait, round 2 FB-102)
+  s.declaration.release = { ...(ref ? { ref } : {}), on: d.on ?? kwDay(t), by: a.person, org: a.org, at: t };
   servedOutLeave(s);
   const what = renderBi(msg("act.recordRelease.1", { ref: { code: ref ?? "" } }));
   addEvent(s, t, what, nameOf(st, a), "gov");
@@ -7401,7 +7403,7 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
   need(canRecordAfterFiling(st, a, s), "not_yours", catalogued("refuse.notYours.24"));
   need(!d.on || kwDay(d.on) <= kwDay(now()), "future", catalogued("refuse.future"));
   need(onOrAfterFiling(s, d.on), "before_filing", catalogued("refuse.beforeFiling"));
-  const t = now(), on = d.on ?? t, who = { by: a.person, org: a.org, at: t };
+  const t = now(), on = d.on ?? kwDay(t), who = { by: a.person, org: a.org, at: t };
   const note = d.note?.trim(), ref = d.ref && latinDigits(d.ref).trim().toUpperCase();
   const wasFree = endingOf(st, s).find((x) => x.id === "free")?.state === "done";
   // what was recorded, and its head as the declarant's notice and the post's desk read it
