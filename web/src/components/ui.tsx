@@ -331,6 +331,17 @@ export function TabBar<T extends string>({ label, value, onChange, items, barRef
   );
 }
 
+/** Escape closes what is open on top of the page (WAI-ARIA dialog pattern): every overlay listens while it is open
+ * (audit r2 FC-117: the header's Suggestions panel stayed open on Escape, 183 times in the press pass). */
+export function useEscape(open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [open, close]);
+}
+
 /**
  * Keyboard behaviour for anything that sits on top of the page (a dialog, a drawer, the phone menu): it takes focus
  * when it opens, Tab stays inside it, and focus goes back where it was when it closes. Escape is the caller's.
@@ -391,12 +402,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   useFocusTrap(panel, open);
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [open, onClose]);
+  useEscape(open, onClose);
   if (!open) return null;
   return (
     <Layer>

@@ -5,7 +5,7 @@ import { Lightbulb, X } from "lucide-react";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, Btn, iconTap, tap, onePress } from "../ui";
+import { btn, cx, field, Btn, iconTap, tap, onePress, useEscape } from "../ui";
 import { L_SUGGESTIONS_UI } from "@/lib/sila/library-ui";
 import { useSay } from "@/components/sila/bits";
 import { TEXT_MAX } from "@/lib/sila/types";
@@ -20,6 +20,8 @@ export function Suggestions() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [state, setState] = useState<"" | "sending" | "sent" | "failed">("");
+  const close = () => { setOpen(false); if (state !== "sending") setState(""); };
+  useEscape(open, close);
   if (!LIVE) return null;
   const send = async () => {
     const t = text.trim();
@@ -30,7 +32,6 @@ export function Suggestions() {
       setText(""); setState("sent");
     } catch { setState("failed"); }
   };
-  const close = () => { setOpen(false); if (state !== "sending") setState(""); };
   return (
     // (in the header, seen while working and never over the page's content: owner V1, audit W1-012, OD-70)
     <div className="relative print:hidden">

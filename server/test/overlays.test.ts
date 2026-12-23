@@ -33,3 +33,21 @@ describe("a double press does what one press does (FC-110)", () => {
     expect(bad).toEqual([]);
   });
 });
+
+// And Escape closes every overlay (audit r2 FC-117: the header's Suggestions panel, a role="dialog", stayed open on
+// Escape, 183 times in the press pass, while every other one closed). Over every screen file that draws an overlay (a
+// dialog, a menu or list that pops up, or a panel a toggle opens over the page): it listens for Escape (ui.tsx
+// useEscape, Modal, which takes it, or a key handler of its own).
+describe("Escape closes every overlay (FC-117)", () => {
+  it("every file that draws an overlay listens for Escape", () => {
+    const draws = (src: string) => /role="(?:dialog|menu|listbox)"|aria-haspopup/.test(src)
+      || (/aria-expanded/.test(src) && /className="rise (?:absolute|fixed)\b/.test(src));
+    const hears = (src: string) => /\buseEscape\(|"Escape"/.test(src);
+    const bad = screens.filter((f) => { const src = fs.readFileSync(f, "utf8"); return draws(src) && !hears(src); }).map((f) => path.relative(WEB, f));
+    expect(bad).toEqual([]);
+  });
+  it("finds the overlays", () => {
+    const n = screens.filter((f) => /role="(?:dialog|menu|listbox)"|aria-haspopup/.test(fs.readFileSync(f, "utf8"))).length;
+    expect(n).toBeGreaterThan(4);
+  });
+});
