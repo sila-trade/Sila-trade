@@ -1068,14 +1068,15 @@
       "goods_ar": "الحيوانات المجترة الحية (الأبقار والأغنام والماعز)"
     },
     "exceptions": "",
-    "conditions": "",
+    "conditions": "On PAAF's conditions (Decision 858/2007, Art. 2): all the health conditions of Kuwait's Animal Health Department met; a prior import permit from it; the animals held in the country of origin for at least 21 days; vaccinated against Rift Valley fever two weeks before shipping; every animal numbered before shipping",
     "text_ar": "رفع الحظر عن استيراد الحيوانات من فصيلة المجترات من الدول - أثيوبيا و السودان و أوغندا",
     "summary_en": "Lift on live ruminants (and camels where named) from ET (subject line of customs instruction 88 of 24/11/2007).",
     "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
     "file": "",
     "grade": "Text",
     "checked_on": "2026-12-21",
-    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC instruction 88, read from \"Customs تعليمات 88\"."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC instruction 88, read from \"Customs تعليمات 88\". Read on 23 December 2026 (customs' PDF, OCR): the lift holds on the conditions recorded here (round 2 FA-127).",
+    "conditions_ar": "بشروط الهيئة (القرار 858/2007، المادة الثانية): استيفاء جميع الشروط الصحية الموضوعة من قبل إدارة الصحة الحيوانية بدولة الكويت؛ والحصول على إذن استيراد مسبق منها؛ وحجز الحيوانات مدة لا تقل عن 21 يوماً في بلد المنشأ؛ وتحصينها ضد حمى الوادي المتصدع قبل الشحن بأسبوعين؛ وترقيم جميع الحيوانات قبل الشحن"
   },
   {
     "id": "T1-033",
@@ -1858,14 +1859,15 @@
       "goods_ar": "الحيوانات المجترة الحية (الأبقار والأغنام والماعز)"
     },
     "exceptions": "",
-    "conditions": "",
+    "conditions": "Only through the regional health quarantine at the ports of Berbera and Bosaso, and only for slaughter, on PAAF's import conditions (Decision 1093/2008), among them no sign of pox while held or shipped, sheep vaccinated against it at least 21 days before shipping with the vaccine, date and batch stated, and the animals dosed and dipped against internal and external parasites. A consignment that breaks the conditions, or shows signs of disease or tests positive at the veterinary quarantine on arrival, is sent back at once at the importer's cost",
     "text_ar": "رفع الحظر عن استيراد الحيوانات من فصيلة المجترات من جمهورية الصومال عن طريق المحجر الصحي الاقليمي في كل من ميناء بربارة و ميناء بصاصو فقط بغرض الذبح",
     "summary_en": "Lift on live ruminants (and camels where named) from SO (subject line of customs instruction 79 of 19/11/2008).",
     "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
     "file": "",
     "grade": "Text",
     "checked_on": "2026-12-21",
-    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC instruction 79, read from \"Customs تعليمات 79\"."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC instruction 79, read from \"Customs تعليمات 79\". Read on 23 December 2026 (customs' PDF, OCR): the lift holds on the conditions recorded here (round 2 FA-127).",
+    "conditions_ar": "عن طريق المحجر الصحي الإقليمي في كل من ميناء بربارة وميناء بصاصو فقط وبغرض الذبح، وفق شروط الاستيراد الموضوعة من قبل الهيئة (القرار 1093/2008)، ومنها ألا تظهر على الحيوانات أعراض الجدري أثناء الحجز أو الشحن، وإن كانت الأغنام محصنة ذُكر نوع اللقاح وتاريخ التحصين ورقم التشغيلة على أن يكون التحصين قبل الشحن بمدة لا تقل عن 21 يوماً، وتجريع الحيوانات وتغطيسها لمكافحة الطفيليات الداخلية والخارجية. وتُرجَع الإرسالية فوراً على نفقة المستورد إذا لم يلتزم بالشروط أو ظهرت على الحيوانات عند فحصها في المحاجر البيطرية بعد وصولها أعراض أمراض وبائية أو معدية أو ثبتت إيجابية عيناتها المخبرية"
   },
   {
     "id": "T1-064",
@@ -2079,14 +2081,15 @@
       "goods_ar": "الحيوانات المجترة الحية (الأبقار والأغنام والماعز)"
     },
     "exceptions": "",
-    "conditions": "",
+    "conditions": "On PAAF's conditions (Decision 858/2007, Art. 2): all the health conditions of Kuwait's Animal Health Department met; a prior import permit from it; the animals held in the country of origin for at least 21 days; vaccinated against Rift Valley fever two weeks before shipping; every animal numbered before shipping",
     "text_ar": "رفع الحظر عن استيراد الحيوانات من فصيلة المجترات من الدول - أثيوبيا و السودان و أوغندا",
     "summary_en": "Lift on live ruminants (and camels where named) from UG (subject line of customs instruction 88 of 24/11/2007).",
     "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
     "file": "",
     "grade": "Text",
     "checked_on": "2026-12-21",
-    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC instruction 88, read from \"Customs تعليمات 88\"."
+    "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC instruction 88, read from \"Customs تعليمات 88\". Read on 23 December 2026 (customs' PDF, OCR): the lift holds on the conditions recorded here (round 2 FA-127).",
+    "conditions_ar": "بشروط الهيئة (القرار 858/2007، المادة الثانية): استيفاء جميع الشروط الصحية الموضوعة من قبل إدارة الصحة الحيوانية بدولة الكويت؛ والحصول على إذن استيراد مسبق منها؛ وحجز الحيوانات مدة لا تقل عن 21 يوماً في بلد المنشأ؛ وتحصينها ضد حمى الوادي المتصدع قبل الشحن بأسبوعين؛ وترقيم جميع الحيوانات قبل الشحن"
   },
   {
     "id": "T1-071",

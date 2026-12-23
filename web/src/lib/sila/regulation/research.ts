@@ -163,6 +163,15 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
     if (lift && liftsItself(r)) {
       // the lifting decision itself: the bans in force on Sila it ends, on its goods, from its countries, in its regions
       const l = loadLifts.get(key)!;
+      // a lift on conditions leaves the goods under them: a condition on the same goods from the same countries, by the
+      // lifting decision (Customs Instruction 88/2007: PAAF's health conditions, a prior import permit, isolation, Rift
+      // Valley fever vaccination, numbering; round 2 FA-127)
+      const kept = both(r.conditions, r.conditions_ar), goodsOf = both(r.scope?.goods, r.scope?.goods_ar);
+      if (kept?.ar && ref && l.codes.length && !(st.measures ?? []).some((m: Measure) => !m.lifted && m.org === body && m.ref === ref)) {
+        const reading: CircularReading = { action: "ban", body, ref, ...(issued ? { issued } : {}), ...(goodsOf ? { product: goodsOf } : {}), hs: l.codes, countries: l.countries, issuer,
+          ...(base.instrument ? { instrument: base.instrument } : {}), conditions: kept, missing: [...(issued ? [] : ["issued" as const]), ...(goodsOf?.ar ? [] : ["product" as const]), "hazard" as const] };
+        decisions.push({ ...base, id: unique(researchId(issuer, ref, l.countries), l.codes), reading });
+      }
       const ends = (st.measures ?? []).filter((m: Measure) => !m.lifted && m.org === body && !!m.country && l.countries.includes(m.country) && codesMeet(m.hs, l.codes)
         && regionsMeet(m.regions ?? [], l.regions));
       if (!ends.length || !ref) { for (const id of rs) skipped.push({ id, why: l.used ? "applied_in_load" : "nothing_to_lift" }); continue; }

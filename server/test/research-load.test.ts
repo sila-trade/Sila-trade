@@ -138,7 +138,8 @@ describe("the Kuwait research of 5 December 2026", () => {
     const out = COMMANDS.loadResearch(st, reviewer, { records: read("T1-paaf-live-animals.json") });
     // (customs' Instructions 52 to 54 of 2021, read as live ruminants from the list's subject lines, relay MOCI's poultry
     // and ruminant-meat bans: their texts, read 21 December, put them with PAFN's food bans)
-    expect(out.loaded).toHaveLength(39);
+    // (and the three lifts on conditions, each a condition: round 2 FA-127)
+    expect(out.loaded).toHaveLength(42);
     // lifts in force whose bans Sila hasn't got make nothing, never a ban; a lift of a ban in the same file is taken off it:
     // PAAF 240/2022 lifts German cattle (0102) from customs circular 9/2019, whose sheep, goats and camels stay banned
     expect(out.skipped.filter((x) => x.why !== "nothing_to_lift")).toEqual([{ id: "T1-008", why: "applied_in_load" }]);
@@ -176,6 +177,18 @@ describe("the Kuwait research of 5 December 2026", () => {
     expect(change("RC-R-kgac-82-2020-US").proposal!.except).toBeUndefined();
   });
 
+  it("a lift on conditions leaves the goods under them: East Africa's live ruminants (round 2 FA-127)", () => {
+    COMMANDS.loadResearch(st, reviewer, { records: read("T1-paaf-live-animals.json") });
+    for (const [id, country] of [["RC-R-kgac-88-2007-ET", "ET"], ["RC-R-kgac-88-2007-UG", "UG"], ["RC-R-kgac-79-2008-SO", "SO"]])
+      expect(change(id).proposal, id).toMatchObject({ action: "ban", body: "kgac", issuer: "kgac", countries: [country], hs: ["0102", "0104"] });
+    expect(change("RC-R-kgac-88-2007-ET").proposal!.conditions!.en).toMatch(/at least 21 days.+Rift Valley fever/);
+    expect(change("RC-R-kgac-79-2008-SO").proposal!.conditions!.ar).toContain("بربارة");
+    const c = change("RC-R-kgac-88-2007-ET");
+    approve({ ...c, proposal: { ...c.proposal!, hazard: { en: "Rift Valley fever", ar: "حمى الوادي المتصدع" } } });
+    const cattle = open(["010229000003"], "ET");
+    expect(st.measures!.find((m) => !m.lifted && m.ref === "88/2007" && m.country === "ET")?.conditions?.en).toMatch(/import permit/);
+    expect(runChecks(st, file(cattle)).find((x) => x.key === "measures")?.ban).not.toBe(true);
+  });
   it("each record is recorded under the instrument read, and all kinds of live birds are every bird (audit W1-003, W1-004)", () => {
     const records = read("T1-paaf-live-animals.json");
     for (const r of records) {
