@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { DateField } from "../date-field";
 import type { Bi } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { FileUp } from "lucide-react";
@@ -33,6 +34,10 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
     <div><label className={label} htmlFor={`rc-${k}`}>{say(name)}</label>
       <input maxLength={x.max ?? TEXT_MAX.name} id={`rc-${k}`} type={x.type ?? "text"} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, x.ltr && "ltr")} /></div>
   );
+  // (a day, in Sila's own date field, as every form's: OD-66, audit r2 FC-115)
+  const day = (k: "until" | "on", name: { en: string; ar: string }) => (
+    <div><label className={label} htmlFor={`rc-${k}`}>{say(name)}</label><DateField id={`rc-${k}`} value={f[k]} onChange={(v) => set({ [k]: v })} /></div>
+  );
   return (
     <Modal open onClose={onClose} title={say(BROKER_DESK_UI.recordAClient)}
       footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button>
@@ -48,7 +53,7 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
         {row("cr", BROKER_DESK_UI.crNumber, { ltr: true, max: TEXT_MAX.paperNo })}
         {row("code", BROKER_DESK_UI.importerCode, { ltr: true, max: TEXT_MAX.paperNo })}
         {row("licence", BROKER_DESK_UI.importLicenceNumber, { ltr: true, max: TEXT_MAX.paperNo })}
-        {row("until", BROKER_DESK_UI.licenceRunsTo, { type: "date" })}
+        {day("until", BROKER_DESK_UI.licenceRunsTo)}
         <div className="sm:col-span-2">
           <span className={label}>{say(BROKER_DESK_UI.licenceCopy)}</span>
           <label className={cx(btn.secondary, "cursor-pointer")}>
@@ -63,7 +68,7 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
           {failed && <p className="mt-1 text-[12.5px] text-danger">{say(failed)}</p>}
         </div>
         {row("no", BROKER_DESK_UI.authorizationNo, { ltr: true })}
-        {row("on", BROKER_DESK_UI.authorizationOn, { type: "date" })}
+        {day("on", BROKER_DESK_UI.authorizationOn)}
         <div className="sm:col-span-2">
           <span className={label}>{say(BROKER_DESK_UI.authorizationCopy)}</span>
           <label className={cx(btn.secondary, "cursor-pointer")}>

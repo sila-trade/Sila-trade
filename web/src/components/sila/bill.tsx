@@ -17,6 +17,7 @@ import { billIssuedOnce } from "@/lib/sila/bills";
 import { docIn } from "@/lib/sila/rows";
 import { typedDigits } from "@/lib/sila/paper-number";
 import { NumberField } from "./number-field";
+import { DateField } from "../date-field";
 import { TEXT_MAX, BL_MAX } from "@/lib/sila/types";
 
 // the originals issued, in words as a bill states them
@@ -111,6 +112,11 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
   const inp = (id: string, lab: string, value: string, on: (v: string) => void, opts: { ltr?: boolean; type?: string; disabled?: boolean; max?: number } = {}) => (
     <div><label className={label} htmlFor={id}>{lab}</label><input maxLength={opts.max ?? (BL_MAX as Record<string, number>)[id.slice(3)] ?? TEXT_MAX.line} id={id} type={opts.type} disabled={readOnly || opts.disabled} value={value} onChange={(e) => on(e.target.value)} className={cx(field, opts.ltr && "ltr")} /></div>
   );
+  // a day, in Sila's own date field ("4 Dec 2026", typed or picked), as every form's (OD-66; audit r2 FC-115: the bill's
+  // two days were the browser's own control)
+  const day = (id: string, lab: string, value: string, on: (v: string) => void) => (
+    <div><label className={label} htmlFor={id}>{lab}</label><DateField id={id} value={value} onChange={on} disabled={readOnly} /></div>
+  );
   // a count, a weight or a measurement as typed, the decimal kept while it is typed and Arabic digits read (audit
   // CR10-001, CR3-010)
   const num = (id: string, lab: string, value: number, on: (n: number) => void, opts: { integer?: boolean; blankZero?: boolean } = {}) => (
@@ -171,8 +177,8 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
               onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} />}
           <div><label className={label} htmlFor="bl-pod">{say(SEA_BILL_FIELDS.portOfDischarge)}</label>
             <Select id="bl-pod" value={f.pod} onChange={(e) => set({ pod: e.target.value })} className={field}>{Object.entries(POSTS).filter(([, p]) => p.mode === "sea").map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</Select></div>
-          {inp("bl-onboard", say(BILL_UI.shippedOnBoardDate), f.onBoard ? kwDay(f.onBoard) : "", (v) => set({ onBoard: v ? onDay(f.onBoard || s.etd, v) : "" }), { type: "date" })}
-          {inp("bl-eta", say(BILL_UI.expectedArrival), f.eta ? kwDay(f.eta) : "", (v) => set({ eta: v ? onDay(f.eta || s.eta, v) : "" }), { type: "date" })}
+          {day("bl-onboard", say(BILL_UI.shippedOnBoardDate), f.onBoard ? kwDay(f.onBoard) : "", (v) => set({ onBoard: v ? onDay(f.onBoard || s.etd, v) : "" }))}
+          {day("bl-eta", say(BILL_UI.expectedArrival), f.eta ? kwDay(f.eta) : "", (v) => set({ eta: v ? onDay(f.eta || s.eta, v) : "" }))}
         </div>
       ))}
       {/* (bulk in a chartered vessel's hold: no containers to state) */}
