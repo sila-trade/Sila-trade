@@ -118,7 +118,7 @@ export const METHANOL = ["290511"];
 export const AROMATIC_AMINES = ["292149"];
 /** The residual line of toys (9503.00.90 "other toys"), where magnetic bead toys fall (Customs Circular 24/2021). */
 export const OTHER_TOYS = ["950300909999"];
-/** Ethyl alcohol (22.07): Customs Circulars 36 and 37/2021 bar factories and companies from importing it. */
+/** Ethyl alcohol (22.07): Customs Circular 36/2021 (MOCI Administrative Decision 68/2021) bars factories, companies and every body concerned from importing it. */
 export const ETHANOL = ["2207"];
 /** Tobacco seed for sowing: the residual line of seeds for sowing (Law 15/1995 Art. 1 bars tobacco seed only; audit CR9-004). */
 export const TOBACCO_SEED = ["120999"];
