@@ -646,7 +646,7 @@ export const RULES: Rule[] = [
   // credit application (docs/build/TRADE-FLOWS.md S3), not on this file
   { id: "T-INSBUYER", layer: "terms", type: "INSCERT", owner: "importer", due: "before_declaration", when: { incoterms: INCOTERMS.filter((r) => !INCOTERM_RULES[r].insures && INCOTERM_RULES[r].transitRisk === "buyer") }, active: true,
     label: b("Insurance certificate or policy", "شهادة التأمين أو وثيقة التأمين"),
-    source: b("GCC Common Customs Law, Rules of Implementation on customs value, general provisions 5: the insurance to the port of destination is added to the price; Incoterms 2020, B5: the buyer insures at its own choice", "اللائحة التنفيذية لقانون الجمارك الموحد، القيمة الجمركية، الأحكام العامة 5: يُضاف التأمين حتى ميناء الوصول إلى السعر؛ قواعد إنكوترمز 2020، البند B5: يؤمّن المشتري باختياره"),
+    source: b("GCC Common Customs Law, Rules of Implementation, Art. 1 IV.B.1(viii) and IV.B.2: the insurance to the port or place of importation is added to the price to the extent the buyer bears it, on objective and quantifiable data; Incoterms 2020, B5: the buyer insures at its own choice", "اللائحة التنفيذية لقانون الجمارك الموحد، المادة 1 رابعاً/ب/1 (8) و2: يُضاف التأمين حتى ميناء أو مكان الاستيراد إلى السعر بقدر ما يتحمله المشتري، على أساس بيانات موضوعية وكمية؛ قواعد إنكوترمز 2020، البند B5: يؤمّن المشتري باختياره"),
     note: b("The cover you took out from shipment to Kuwait, with its premium", "التغطية التي أبرمتموها من الشحن حتى الكويت مع قسطها"),
     optional: b("If you insured the goods: customs adds the premium to the value", "إن كنتم أمّنتم البضاعة: تضيف الجمارك قسط التأمين إلى القيمة") },
   // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file

@@ -839,5 +839,18 @@
     "note": "Kuwait Al-Youm 1671 (21 January 2024), pp. 4-5, as the General Secretariat of the Council of Ministers publishes its scan; Arabic is the authentic text"
    }
   ]
+ },
+ {
+  "id": "kw-decree-200-2003",
+  "expect": 1,
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://mesferlaw.com/%d9%82%d8%a7%d9%86%d9%88%d9%86-%d8%b1%d9%82%d9%85-10-%d9%84%d8%b3%d9%86%d8%a9-2003%d9%85-%d8%a8%d8%b4%d8%a3%d9%86-%d8%a5%d8%b5%d8%af%d8%a7%d8%b1-%d9%82%d8%a7%d9%86%d9%88%d9%86-%d8%a7%d9%84%d8%ac%d9%85",
+    "lang": "ar",
+    "official": false,
+    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text"
+   }
+  ]
  }
 ]
