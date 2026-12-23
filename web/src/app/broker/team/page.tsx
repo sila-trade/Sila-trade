@@ -40,7 +40,7 @@ export default function Team() {
             ] as [string, React.ReactNode][]).filter(([, v]) => v).map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 px-5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt className="text-muted">{k}</dt><dd className="break-words font-medium">{v}</dd></div>)}
           </dl>
         </Card>
-        <TeamCard me={me} />
+        <TeamCard me={me} titled={false} />
         {/* (the files it opens, paid from its own balance: the owner, 22 December) */}
         <BillingCard me={me} />
         <CloseCompanyCard me={me} />

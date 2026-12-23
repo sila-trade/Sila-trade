@@ -12,7 +12,7 @@ import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructBankOnGoods, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
-import { ENTERED_LIMITS, SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
+import { ENTERED_LIMITS, SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction, TEXT_MAX } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal, Select, tap, Btn } from "../ui";
@@ -104,8 +104,8 @@ export function SendOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; s
   const owed = shortOwed(set), w = sendOriginalsWords(me.st, s, set);
   const fields = <>
       <div className="mt-3 grid max-w-lg gap-3 sm:grid-cols-2">
-        <div><label className={label} htmlFor={`oc-${set.id}`}>{say(BANK_ACTS_UI.courier)}</label><input id={`oc-${set.id}`} value={courier} maxLength={80} onChange={(e) => setCourier(e.target.value)} className={field} /></div>
-        <div><label className={label} htmlFor={`ot-${set.id}`}>{say(BANK_ACTS_UI.trackingNumber)}</label><input id={`ot-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+        <div><label className={label} htmlFor={`oc-${set.id}`}>{say(BANK_ACTS_UI.courier)}</label><input id={`oc-${set.id}`} value={courier} maxLength={TEXT_MAX.ref} onChange={(e) => setCourier(e.target.value)} className={field} /></div>
+        <div><label className={label} htmlFor={`ot-${set.id}`}>{say(BANK_ACTS_UI.trackingNumber)}</label><input id={`ot-${set.id}`} value={ref} maxLength={TEXT_MAX.ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
       </div>
       <Btn wait={needOf([[!courier.trim(), BANK_ACTS_UI.courier]])} onClick={() => sendSetOriginals(me.actor, s.id, set.id, courier.trim(), ref.trim())} className={cx(btn.primary, "mt-3")}>{say(BANK_ACTS_UI.recordSendingThem)}</Btn></>;
   // under eUCP the documents in Sila are the presentation: paper beside them is the seller's choice, folded away
@@ -153,12 +153,12 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
                 {SHORTS.map((k) => <option key={k} value={k}>{L(SHORT[k])}</option>)}
               </Select>
               {/* (other than listed: how, in the bank's words, as it advises it) */}
-              {how[id] === "other" && <input aria-label={say(BANK_ACTS_UI.howItDiffers)} placeholder={say(BANK_ACTS_UI.howItDiffers)} value={note[id] ?? ""} maxLength={200} onChange={(e) => setNote({ ...note, [id]: e.target.value })} className={cx(field, "basis-full py-1 text-[12.5px]")} />}
+              {how[id] === "other" && <input aria-label={say(BANK_ACTS_UI.howItDiffers)} placeholder={say(BANK_ACTS_UI.howItDiffers)} value={note[id] ?? ""} maxLength={TEXT_MAX.name} onChange={(e) => setNote({ ...note, [id]: e.target.value })} className={cx(field, "basis-full py-1 text-[12.5px]")} />}
             </li>) : null; })}
         </ul>
         <p className="mt-1.5 text-[12px] text-muted">{say(BANK_ACTS_UI.theSellerHearsItAt)}</p>
       </details>}
-      <div className="mt-3 max-w-sm"><label className={label} htmlFor={`or-${set.id}`}>{say(BANK_ACTS_UI.yourReference)}</label><input id={`or-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+      <div className="mt-3 max-w-sm"><label className={label} htmlFor={`or-${set.id}`}>{say(BANK_ACTS_UI.yourReference)}</label><input id={`or-${set.id}`} value={ref} maxLength={TEXT_MAX.ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
       <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReference], [!shortAdviceOk(set.docs, short), BANK_ACTS_UI.howItDiffers]])} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{short.length ? say(BANK_ACTS_UI.recordThemReceivedAndAdvise) : say(BANK_ACTS_UI.recordThemReceived)}</Btn>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "receiveOriginals", subject: s.id }}
         title={say(BANK_ACTS_UI.originalsReceived)}
@@ -231,7 +231,7 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   const said = ask === "maturity" ? maturityAnswer(set) : set.drawee;
   const refusable = ask !== "settle" && !said;
   const refuse = say(w.refuse), mark = say(w.mark);
-  const refuseBox = mode === "refuse" && <div className="mt-3"><label className={label} htmlFor={`why-${set.id}`}>{say(w.why)}</label><textarea id={`why-${set.id}`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>;
+  const refuseBox = mode === "refuse" && <div className="mt-3"><label className={label} htmlFor={`why-${set.id}`}>{say(w.why)}</label><textarea maxLength={TEXT_MAX.reason} id={`why-${set.id}`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>;
   const refuseButtons = <>
     <Btn wait={needOf([[!why.trim(), w.why]])} onClick={async () => { if (await refuseCollection(me.actor, s.id, set.id, why.trim())) { setMode(""); setWhy(""); } }} className={btn.danger}>{say(w.sendTo)}</Btn>
     <button onClick={() => { setMode(""); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
@@ -336,11 +336,11 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           <fieldset className="space-y-1.5 sm:col-span-2"><legend className={label}>{say(BANK_ACTS_UI.releaseTo)}</legend>
             <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={toBuyer === true} onChange={() => setToBuyer(true)} className="size-4 accent-sea-500" />{buyer}</label>
             <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={toBuyer === false} onChange={() => setToBuyer(false)} className="size-4 accent-sea-500" />{say(BANK_ACTS_UI.anotherParty)}</label></fieldset>
-          {toBuyer === false && <div className="sm:col-span-2"><label className={label} htmlFor="ins-to">{say(BANK_ACTS_UI.itsNameAndAddress)}</label><input id="ins-to" value={to} maxLength={200} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
+          {toBuyer === false && <div className="sm:col-span-2"><label className={label} htmlFor="ins-to">{say(BANK_ACTS_UI.itsNameAndAddress)}</label><input id="ins-to" value={to} maxLength={TEXT_MAX.name} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
           <div><label className={label} htmlFor="ins-pay">{say(w.against)}</label><NumberField id="ins-pay" value={against} onValue={(_, t) => setAgainst(t)} className={cx(field, "ltr")} /><p className="mt-1 text-[12px] text-muted">{say(BANK_ACTS_UI.leaveItEmptyToRelease)}</p></div>
         </div>
       )}
-      <div className="mt-3 max-w-lg"><label htmlFor="ins-note" className={label}>{say(BANK_ACTS_UI.noteToTheBankOptional)}</label><input id="ins-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className={field} /></div>
+      <div className="mt-3 max-w-lg"><label htmlFor="ins-note" className={label}>{say(BANK_ACTS_UI.noteToTheBankOptional)}</label><input id="ins-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={TEXT_MAX.reason} className={field} /></div>
       {what && <p className="mt-3 text-[13px]">{what}.</p>}
       <Btn wait={needOf([[!kind, UI.aChoice], [kind === "amend" && !ok, w.newAmount], [kind === "deliver" && toBuyer === undefined, BANK_ACTS_UI.releaseTo], [kind === "deliver" && toBuyer === false && !to.trim(), BANK_ACTS_UI.itsNameAndAddress], [kind === "deliver" && toBuyer !== undefined && !ok, w.against]])} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{say(BANK_ACTS_UI.sendTheInstruction)}</Btn>
     </div>
@@ -368,7 +368,7 @@ export function InstructGoods({ s, me, open, onClose }: { s: Shipment; me: Me; o
         <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="gi-kind" checked={kind === "release"} onChange={() => setKind("release")} className="size-4 accent-sea-500" />{say(w.release)}</label>
         <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="gi-kind" checked={kind === "keep"} onChange={() => setKind("keep")} className="size-4 accent-sea-500" />{say(w.keep)}</label>
       </fieldset>
-      {kind === "release" && <div className="mt-3 max-w-lg"><label className={label} htmlFor="gi-to">{say(w.to)}</label><input id="gi-to" value={to} maxLength={200} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
+      {kind === "release" && <div className="mt-3 max-w-lg"><label className={label} htmlFor="gi-to">{say(w.to)}</label><input id="gi-to" value={to} maxLength={TEXT_MAX.name} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "instructBankOnGoods", subject: s.id }}
         title={say(w.signTitle)}
         fields={[
@@ -431,8 +431,8 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
             <div className="w-64"><label htmlFor="ct-account" className={label}>{say(BANK_ACTS_UI.accountForTheProceeds)}</label>
               {verified.length
                 ? <Select id="ct-account" value={account} onChange={(e) => { setAccount(e.target.value); const v = verified.find((x) => x.iban === e.target.value); if (v?.bank) setRemitting(v.bank); }} className={cx(field, "ltr")}>{verified.map((x) => <option key={x.iban} value={x.iban}>{x.iban}{x.bank ? ` · ${x.bank}` : ""}</option>)}</Select>
-                : <><input id="ct-account" value={account} onChange={(e) => setAccount(e.target.value)} className={cx(field, "ltr")} /><p className="mt-1 text-[12px] text-muted">{say(BANK_ACTS_UI.silaHasnTVerifiedAn)}</p></>}</div>
-            <div className="w-64"><label htmlFor="ct-bank" className={label}>{say(BANK_ACTS_UI.yourBankOptional)}</label><input id="ct-bank" value={remitting} onChange={(e) => setRemitting(e.target.value)} maxLength={120} className={field} /></div>
+                : <><input maxLength={TEXT_MAX.ref} id="ct-account" value={account} onChange={(e) => setAccount(e.target.value)} className={cx(field, "ltr")} /><p className="mt-1 text-[12px] text-muted">{say(BANK_ACTS_UI.silaHasnTVerifiedAn)}</p></>}</div>
+            <div className="w-64"><label htmlFor="ct-bank" className={label}>{say(BANK_ACTS_UI.yourBankOptional)}</label><input id="ct-bank" value={remitting} onChange={(e) => setRemitting(e.target.value)} maxLength={TEXT_MAX.title} className={field} /></div>
           </div>
           <div><div className={label}>{say(BANK_ACTS_UI.collectionCharges)}</div><div className="flex flex-wrap gap-2">{opt(charges === "drawer", () => setCharges("drawer"), say(BANK_ACTS_UI.ours))}{opt(charges === "drawee", () => setCharges("drawee"), say(BANK_ACTS_UI.theImporterS))}</div></div>
           {/* (under D/P, protest is among what the bank does if unpaid, below; under D/A, apart, at maturity) */}
@@ -451,12 +451,12 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
           </div>}
           <div><div className={label}>{say(BANK_ACTS_UI.caseOfNeed)}</div><div className="flex flex-wrap gap-2">{opt(!inNeed, () => setInNeed(false), say(BANK_ACTS_UI.no))}{opt(inNeed, () => setInNeed(true), say(BANK_ACTS_UI.yes))}</div></div>
           {inNeed && <div className="flex flex-wrap items-end gap-3">
-            <div className="w-64"><label htmlFor="ct-need" className={label}>{say(BANK_ACTS_UI.representative)}</label><input id="ct-need" value={needName} onChange={(e) => setNeedName(e.target.value)} maxLength={120} className={field} /></div>
+            <div className="w-64"><label htmlFor="ct-need" className={label}>{say(BANK_ACTS_UI.representative)}</label><input id="ct-need" value={needName} onChange={(e) => setNeedName(e.target.value)} maxLength={TEXT_MAX.title} className={field} /></div>
             <div className="flex flex-wrap gap-2">{opt(powers === "advise", () => setPowers("advise"), say(BANK_ACTS_UI.forInformationOnly))}{opt(powers === "act", () => setPowers("act"), say(BANK_ACTS_UI.fullPowersToAct))}</div>
           </div>}
           {/* anything else for the bank, in the seller's words (a waiver): carried as written */}
           <div className="max-w-xl"><label htmlFor="ct-other" className={label}>{say(BANK_ACTS_UI.otherInstructionsToTheBank)}</label>
-            <textarea id="ct-other" rows={2} maxLength={500} value={other} onChange={(e) => setOther(e.target.value)} className={field} />
+            <textarea id="ct-other" rows={2} maxLength={TEXT_MAX.note} value={other} onChange={(e) => setOther(e.target.value)} className={field} />
             <p className="mt-1 text-[12px] text-muted">{say(BANK_ACTS_UI.forAnythingTheAnswersAbove)}</p></div>
           <div className="flex flex-wrap gap-2">
             <Btn wait={needOf([[!account.trim(), BANK_ACTS_UI.accountForTheProceeds], [da && !(Number(days) >= 1 && Number(days) <= 360), BANK_ACTS_UI.tenorDays], [interest && !(Number(rate) > 0 && Number(rate) <= 50), BANK_ACTS_UI.ratePerYear], [inNeed && !needName.trim(), BANK_ACTS_UI.representative]])} onClick={() => setSigning(true)} className={btn.primary}>{k ? say(BANK_ACTS_UI.saveTheInstruction) : say(BANK_ACTS_UI.giveTheInstruction)}</Btn>
@@ -534,7 +534,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           {w.by && <p className="font-medium">{say(w.by)}</p>}
           {/* the bank it gave when it made the set isn't asked again */}
           {w.through ? <p>{say(w.through)}</p>
-            : <div><label className={label} htmlFor="ps-through">{say(BANK_ACTS_UI.throughYourBankOptional)}</label><input id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>}
+            : <div><label className={label} htmlFor="ps-through">{say(BANK_ACTS_UI.throughYourBankOptional)}</label><input maxLength={TEXT_MAX.line} id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>}
         </div>
       </Modal>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "presentBankSet", subject: s.id }}
@@ -602,12 +602,12 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
           as signing the hold's reference recorded "Paid, documents released", readiness audit ws3-13) */}
       {bare && acts.length === 1 && unpaidInstructionKind(set) === "hold" && <p className="text-[13px] font-medium">{L(nameOf(acts[0]))}</p>}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div><label className={label} htmlFor={`ref-${set.id}`}>{say(BANK_ACTS_UI.yourReference)}</label><input id={`ref-${set.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+        <div><label className={label} htmlFor={`ref-${set.id}`}>{say(BANK_ACTS_UI.yourReference)}</label><input maxLength={TEXT_MAX.ref} id={`ref-${set.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
         {dated && <div><label className={label} htmlFor={`mat-${set.id}`}>{say(pick === "accepted" ? BANK_ACTS_UI.maturityDateOfTheAccepted : BANK_ACTS_UI.creditMaturity)}</label><DateField id={`mat-${set.id}`} value={maturity} onChange={(v) => setMaturity(v)} className={cx(field, "ltr")} /></div>}
         {differs && <p className="text-[12.5px] text-warn sm:col-span-2">{say(differs)}</p>}
         {w.instruction && <p className="text-[12.5px] text-muted sm:col-span-2">{say(w.instruction)}</p>}
         <div className="sm:col-span-2"><label className={label} htmlFor={`note-${set.id}`}>{pick === "discrepant" ? say(BANK_ACTS_UI.theDiscrepancies) : say(BANK_ACTS_UI.noteOptional)}</label>
-          <textarea id={`note-${set.id}`} rows={pick === "discrepant" ? 3 : 2} value={note} onChange={(e) => setNote(e.target.value)} className={field} /></div>
+          <textarea maxLength={TEXT_MAX.reason} id={`note-${set.id}`} rows={pick === "discrepant" ? 3 : 2} value={note} onChange={(e) => setNote(e.target.value)} className={field} /></div>
       </div>
       {pick === "discrepant" && (
         <fieldset className="mt-3">
@@ -723,9 +723,9 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
           {ended && <div className="space-y-1.5">
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{say(w.toImporter)}</label>
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={elsewhere} onChange={() => setElsewhere(true)} className="size-4 accent-sea-500" />{say(BANK_ACTS_UI.toAnotherPartyOnThe)}</label>
-            {elsewhere && <div className="max-w-sm"><label className={label} htmlFor="gr-other">{say(BANK_ACTS_UI.releasedToNameAndWhere)}</label><input id="gr-other" value={other} maxLength={200} onChange={(e) => setOther(e.target.value)} className={field} /></div>}
+            {elsewhere && <div className="max-w-sm"><label className={label} htmlFor="gr-other">{say(BANK_ACTS_UI.releasedToNameAndWhere)}</label><input id="gr-other" value={other} maxLength={TEXT_MAX.name} onChange={(e) => setOther(e.target.value)} className={field} /></div>}
           </div>}
-          <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{say(BANK_ACTS_UI.yourReference)}</label><input id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{say(BANK_ACTS_UI.yourReference)}</label><input maxLength={TEXT_MAX.ref} id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <Btn wait={needOf([[elsewhere && !other.trim(), BANK_ACTS_UI.releasedToNameAndWhere], [!ref.trim(), BANK_ACTS_UI.yourReference]])} onClick={() => setSigning(true)} className={ended ? btn.primary : btn.secondary}><PackageCheck className="size-4" />{say(w.button)}</Btn>
           <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "releaseGoods", subject: s.id }}
             title={say(w.signTitle)}
@@ -799,8 +799,8 @@ export function DeclineAmendment({ s, me, itemKey }: { s: Shipment; me: Me; item
           <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReference], [!why.trim(), BANK_ACTS_UI.reason]])} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{say(BANK_ACTS_UI.decline)}</Btn>
         </>}>
         <div className="space-y-3">
-          <div><label className={label} htmlFor="da-ref">{say(BANK_ACTS_UI.yourReference)}</label><input id="da-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="da-why">{say(BANK_ACTS_UI.reason)}</label><textarea id="da-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>
+          <div><label className={label} htmlFor="da-ref">{say(BANK_ACTS_UI.yourReference)}</label><input maxLength={TEXT_MAX.ref} id="da-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="da-why">{say(BANK_ACTS_UI.reason)}</label><textarea maxLength={TEXT_MAX.reason} id="da-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>
         </div>
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={signer(me)} act={{ name: "declineAmendment", subject: s.id }}
@@ -832,8 +832,8 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
           <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReference], [!why.trim(), BANK_ACTS_UI.reason]])} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{say(BANK_ACTS_UI.decline)}</Btn>
         </>}>
         <div className="space-y-3">
-          <div><label className={label} htmlFor="dc-ref">{say(BANK_ACTS_UI.yourReference)}</label><input id="dc-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="dc-why">{say(BANK_ACTS_UI.reason)}</label><textarea id="dc-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>
+          <div><label className={label} htmlFor="dc-ref">{say(BANK_ACTS_UI.yourReference)}</label><input maxLength={TEXT_MAX.ref} id="dc-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="dc-why">{say(BANK_ACTS_UI.reason)}</label><textarea maxLength={TEXT_MAX.reason} id="dc-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>
         </div>
       </Modal>
       {/* the bank's decision on the application, under its own reference: signed like each of its acts */}
@@ -965,8 +965,8 @@ function AnswerCollection({ s, me, onDeclined }: { s: Shipment; me: Me; onDeclin
       {holdingBank(s) === me.org.id && <p className="text-fg">{say(BANK_ACTS_UI.theGoodsAreConsignedTo)}</p>}
       {/* its own reference for the collection, as its system numbers it: the parties quote it to it */}
       {/* (declining too: a bank gives its reference either way, manual run M9) */}
-      {<div className="max-w-xs"><label className={label} htmlFor="col-ref">{say(BANK_ACTS_UI.yourReferenceForTheCollection)}</label><input id="col-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
-      {declining && <div><label className={label} htmlFor="col-why">{say(w.why)}</label><textarea id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
+      {<div className="max-w-xs"><label className={label} htmlFor="col-ref">{say(BANK_ACTS_UI.yourReferenceForTheCollection)}</label><input maxLength={TEXT_MAX.ref} id="col-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
+      {declining && <div><label className={label} htmlFor="col-why">{say(w.why)}</label><textarea maxLength={TEXT_MAX.reason} id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
       <div className="flex flex-wrap gap-2">
         {!declining ? <>
           <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReferenceForTheCollection]])} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_ACTS_UI.handleTheCollection)}</Btn>

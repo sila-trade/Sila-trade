@@ -13,7 +13,7 @@ import { fileHref as hrefOf, GENERAL } from "@/lib/sila/actions";
 import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, Card, cx, Empty, Modal, Btn } from "../ui";
+import { btn, Card, cx, Empty, Modal, Btn, iconTap, reach, Scroll, onePress } from "../ui";
 import { useNow, useSay } from "./bits";
 import { messageToWords, noMessagesWords, peopleAtWords } from "@/lib/sila/talk-words";
 
@@ -103,10 +103,10 @@ function LinkMenu({ files, file, setFile, types, setType, oneFile }: {
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [open]);
   if (!files.length && !types.length) return <span />;
-  const item = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-[13px] text-fg hover:bg-surface-2";
+  const item = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-[13px] text-fg hover:bg-surface-2 pointer-coarse:min-h-11";
   return (
     <div ref={ref}>
-      <button type="button" onClick={() => setOpen(!open)} className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition", open ? "bg-ice-100 text-fg" : "text-muted hover:bg-surface-2 hover:text-fg")}>
+      <button type="button" onClick={onePress(() => setOpen(!open))} className={cx(iconTap, "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition", open ? "bg-ice-100 text-fg" : "text-muted hover:bg-surface-2 hover:text-fg")}>
         <Link2 className="size-4" />{oneFile ? say(MESSAGES_UI.linkADocument) : say(MESSAGES_UI.linkAFile)}
       </button>
       {open && (
@@ -219,7 +219,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
       )}
       {/* no conversation yet: the box alone, its placeholder naming whom it writes to, and the thread as tall as what is
           in it (an empty panel 420 px high on every link and file page, audit FC-08, simulation SIM-S2-001) */}
-      {(msgs.length > 0 || shut) && <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5">
+      {(msgs.length > 0 || shut) && <Scroll ref={list} label={o ? L(o.short) : undefined} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5">
         {msgs.length === 0 && <p className="py-3 text-center text-[13px] text-muted">{say(noMessagesWords(me.st, to?.id ?? "", other))}</p>}
         {groups.map((g) => {
           const person = me.st.people[g.by];
@@ -252,7 +252,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
             </div>
           );
         })}
-      </div>}
+      </Scroll>}
 
       {to?.left && o ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{L(leftWords(me.st, to.id, other).note)}</p>
         : ended ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{say(MESSAGES_UI.thisConversationIsKeptYou)}</p>
@@ -264,25 +264,25 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
               {!oneFile && linkedFile && (
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-ice-100 py-1 pe-1 ps-2.5 text-[12px] text-fg">
                   <FileText className="size-3.5 shrink-0 text-sea-600" /><span className="ltr font-mono text-[12px]">{linkedFile.id}</span><span className="truncate">{L(linkedFile.goods)}</span>
-                  <button type="button" onClick={() => { setFile(""); setType(""); }} className="rounded-full p-0.5 text-muted hover:bg-white hover:text-fg" aria-label={say(MESSAGES_UI.remove)}><X className="size-3.5" /></button>
+                  <button type="button" onClick={() => { setFile(""); setType(""); }} className={cx(reach, "rounded-full p-0.5 text-muted hover:bg-white hover:text-fg")} aria-label={say(MESSAGES_UI.remove)}><X className="size-3.5" /></button>
                 </span>
               )}
               {type && (
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-ice-100 py-1 pe-1 ps-2.5 text-[12px] text-fg">
                   <span className="truncate">{L(docOn(linkedFile, type))}</span>
-                  <button type="button" onClick={() => setType("")} className="rounded-full p-0.5 text-muted hover:bg-white hover:text-fg" aria-label={say(MESSAGES_UI.remove)}><X className="size-3.5" /></button>
+                  <button type="button" onClick={() => setType("")} className={cx(reach, "rounded-full p-0.5 text-muted hover:bg-white hover:text-fg")} aria-label={say(MESSAGES_UI.remove)}><X className="size-3.5" /></button>
                 </span>
               )}
             </div>
           )}
-          <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={1}
+          <textarea maxLength={TEXT_MAX.text} ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={1}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
             placeholder={say(messageToWords(me.st, to?.id ?? "", other))} aria-label={say(messageToWords(me.st, to?.id ?? "", other))} style={{ outline: "none" }}
-            className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-2.5 text-[14px] text-fg outline-none placeholder:text-faint max-sm:text-[16px]" />
+            className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-2.5 text-[14px] pointer-coarse:min-h-11 text-fg outline-none placeholder:text-faint max-sm:text-[16px]" />
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
             <LinkMenu files={openFiles} file={file} setFile={setFile} types={docTypes} setType={setType} oneFile={oneFile} />
             <Btn type="button" onClick={send} wait={needOf([[!text.trim(), messageToWords(me.st, to?.id ?? "", other)]])} ask aria-label={say(MESSAGES_UI.send)}
-              className="grid size-8 place-items-center rounded-full bg-sea-600 text-white transition hover:bg-sea-500 disabled:bg-surface-2 disabled:text-faint aria-disabled:bg-surface-2 aria-disabled:text-faint">
+              className="grid size-8 place-items-center rounded-full bg-sea-600 text-white pointer-coarse:size-11 transition hover:bg-sea-500 disabled:bg-surface-2 disabled:text-faint aria-disabled:bg-surface-2 aria-disabled:text-faint">
               <ArrowUp className="size-4" strokeWidth={2.25} />
             </Btn>
           </div>
@@ -298,6 +298,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
 import { contactsOf, foldersOf, partyOpen, roleIn, unreadIn, type Folder } from "@/lib/sila/inbox";
 import { MESSAGES_UI } from "@/lib/sila/messages-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 export { contactsOf, foldersOf };
 
 /** A folder's row: the shipment (its reference and goods) or "General", the latest message, and how many are unread. */
@@ -355,7 +356,7 @@ export function Inbox({ me, base, file, other, person }: { me: Me; base: string;
         <div className="flex items-center gap-2 p-3">
           <label className="relative block min-w-0 flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={say(MESSAGES_UI.search)} aria-label={say(MESSAGES_UI.searchShipmentsAndParties)} style={{ outline: "none" }}
+            <input maxLength={TEXT_MAX.search} value={q} onChange={(e) => setQ(e.target.value)} placeholder={say(MESSAGES_UI.search)} aria-label={say(MESSAGES_UI.searchShipmentsAndParties)} style={{ outline: "none" }}
               className="w-full rounded-xl bg-surface-2 py-2 pe-3 ps-9 text-[13.5px] text-fg outline-none transition placeholder:text-faint focus:bg-surface-solid focus:ring-2 focus:ring-sea-400/30 max-sm:text-[16px]" />
           </label>
           {contacts.length > 0 && <button onClick={() => setWriting(true)} className={cx(btn.secondary, "shrink-0 px-3 py-2 text-[13px]")}><MessageSquarePlus className="size-4" />{say(MESSAGES_UI.newMessage)}</button>}

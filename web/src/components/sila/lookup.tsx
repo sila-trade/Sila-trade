@@ -16,6 +16,7 @@ import { POSTS } from "@/lib/sila/catalog";
 import { lookupPage } from "@/lib/sila/lookup";
 import { CUSTOMS_DESK_UI, LOOKUP_UI } from "@/lib/sila/customs-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * One search box for every identifier customs already uses: a file's references and its documents' numbers. Customs and
@@ -58,7 +59,7 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
         <form onSubmit={(e) => { e.preventDefault(); run(q); }} className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(LOOKUP_UI.numberToLookUp)} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400 max-sm:text-[16px]"
+            <input maxLength={TEXT_MAX.search} value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(LOOKUP_UI.numberToLookUp)} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400 max-sm:text-[16px]"
               placeholder={say(LOOKUP_UI.eGTd260884731)} />
           </div>
           <Btn wait={needOf([[!q.trim(), LOOKUP_UI.numberToLookUp]])} ask busy={busy} className={btn.primary}><Search className="size-4" />{say(LOOKUP_UI.lookUp)}</Btn>

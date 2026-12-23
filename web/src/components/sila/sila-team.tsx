@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Check, Minus, UserPlus } from "lucide-react";
 import { initialsOf } from "@/lib/i18n";
 import type { Me } from "@/lib/sila/me";
-import { PERMS, type Perm } from "@/lib/sila/types";
+import { PERMS, type Perm, TEXT_MAX } from "@/lib/sila/types";
 import { permsOf } from "@/lib/sila/roles";
 import { addMember, handOwnership, removeMember, setPerms } from "@/lib/sila/store";
 import { canHandOwnership, changesSilaSeat, staffCan } from "@/lib/sila/policy";
@@ -20,7 +20,8 @@ import { useSay, WithRefs } from "./bits";
  * "Manage admins" adds seats, ticks their permissions (only those they hold themselves) and removes them; the owner
  * hands the ownership over. The rules are the core's (policy.ts changesSilaSeat, canHandOwnership).
  */
-export function SilaTeamCard({ me }: { me: Me }) {
+/** `titled={false}` where the page's own title names the team (FF-104). */
+export function SilaTeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
   const { L } = useT();
   const say = useSay();
   const manages = staffCan(me.st, me.actor, "admins");
@@ -64,16 +65,16 @@ export function SilaTeamCard({ me }: { me: Me }) {
   return (
     <Card>
       {confirming}
-      <CardHeader title={say(SILA_TEAM_UI.title)} count={people.length} sub={say(manages ? SILA_TEAM_UI.sub : SILA_TEAM_UI.subReader)}
+      <CardHeader title={titled ? say(SILA_TEAM_UI.title) : undefined} count={people.length} sub={say(manages ? SILA_TEAM_UI.sub : SILA_TEAM_UI.subReader)}
         action={manages && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{say(SILA_TEAM_UI.addASeat)}</button> : undefined} />
 
       {adding && (
         <div className="space-y-3 border-b border-line bg-ice-50/60 px-5 py-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <div><label className={label} htmlFor="st-name">{say(A_TEAM_UI.fullName)}</label><input id="st-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
-            <div><label className={label} htmlFor="st-name-ar">{say(A_TEAM_UI.fullNameInArabicIfYouLike)}</label><input id="st-name-ar" dir="rtl" lang="ar" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} className={field} /></div>
-            <div><label className={label} htmlFor="st-email">{say(A_TEAM_UI.workEMail)}</label><input id="st-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
-            <div><label className={label} htmlFor="st-title">{say(A_TEAM_UI.jobTitleIfYouLike)}</label><input id="st-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={field} /></div>
+            <div><label className={label} htmlFor="st-name">{say(A_TEAM_UI.fullName)}</label><input maxLength={TEXT_MAX.name} id="st-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
+            <div><label className={label} htmlFor="st-name-ar">{say(A_TEAM_UI.fullNameInArabicIfYouLike)}</label><input maxLength={TEXT_MAX.name} id="st-name-ar" dir="rtl" lang="ar" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} className={field} /></div>
+            <div><label className={label} htmlFor="st-email">{say(A_TEAM_UI.workEMail)}</label><input maxLength={TEXT_MAX.email} id="st-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
+            <div><label className={label} htmlFor="st-title">{say(A_TEAM_UI.jobTitleIfYouLike)}</label><input maxLength={TEXT_MAX.title} id="st-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={field} /></div>
           </div>
           <div>
             <div className={label}>{say(SILA_TEAM_UI.permissions)}</div>

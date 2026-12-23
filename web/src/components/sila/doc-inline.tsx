@@ -12,6 +12,7 @@ import { download } from "@/lib/live/api";
 import { T_DOC_INLINE_UI } from "@/lib/sila/trade-ui";
 import { useSay } from "@/components/sila/bits";
 import { versionWords } from "@/lib/sila/doc-words";
+import { Scroll } from "../ui";
 
 /**
  * A document shown where it is discussed: embedded under the line that reads it, as its sender uploaded it, with who
@@ -35,7 +36,7 @@ export function DocInline({ id, st, onClose }: { id: string; st: State; onClose?
         {onClose && <button onClick={onClose} className="rounded p-0.5 text-faint hover:text-fg" aria-label={say(T_DOC_INLINE_UI.close)}><X className="size-4" /></button>}
       </div>
       {/* in full on a phone (no box scrolling inside the page); a scrolling window on wider screens */}
-      <div className="px-2 py-4 sm:max-h-[560px] sm:overflow-y-auto sm:px-5">{original ? <Original sha256={doc.file!.sha256!} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}</div>
+      <Scroll label={L(docOn(s, doc.type))} className="px-2 py-4 sm:max-h-[560px] sm:overflow-y-auto sm:px-5">{original ? <Original sha256={doc.file!.sha256!} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}</Scroll>
       {printing > 0 && <PrintDocs key={printing} ids={[id]} st={st} onDone={() => setPrinting(0)} />}
     </div>
   );

@@ -18,6 +18,7 @@ import { T_SAILING_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
 /** A day picked for a date, keeping its time of day; a date not known before starts that day in Kuwait. */
@@ -69,7 +70,7 @@ export function SailingFields({ s, me, value, onChange, containers = true, issue
       {s.mode === "sea" && containers && (
         <div className="sm:col-span-2">
           <label className={label} htmlFor="sail-containers">{say(containersAsOnWords(billOn(s)))}</label>
-          <input id="sail-containers" value={value.containers ?? ""} onChange={(e) => onChange({ ...value, containers: e.target.value.toUpperCase() })} className={cx(field, "ltr font-mono")} placeholder={say(T_SAILING_UI.noneSharedContainer)} />
+          <input maxLength={TEXT_MAX.note} id="sail-containers" value={value.containers ?? ""} onChange={(e) => onChange({ ...value, containers: e.target.value.toUpperCase() })} className={cx(field, "ltr font-mono")} placeholder={say(T_SAILING_UI.noneSharedContainer)} />
           <p className="mt-1 text-[12px] text-faint">{say(T_SAILING_UI.theImporterReturnsEachOne)}</p>
         </div>
       )}

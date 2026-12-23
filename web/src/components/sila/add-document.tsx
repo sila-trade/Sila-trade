@@ -1,5 +1,6 @@
 "use client";
 import { namedParties } from "@/lib/sila/form-reading";
+import type { Bi } from "@/lib/i18n";
 import { formType } from "@/lib/sila/doc-fields";
 import { useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
@@ -51,7 +52,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
   const [entered, setEntered] = useState<Entered | null>(null);
   const auto = useAutofill();
   const [uploading, setUploading] = useState<"no" | "yes" | "failed">("no");
-  const [trouble, setTrouble] = useState("");
+  const [trouble, setTrouble] = useState<Bi | null>(null);
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const entry = LIBRARY.find((e) => e.type === type);
@@ -145,19 +146,19 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
                 <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{say(ADD_DOC_UI.chooseTheFile)}</button>
                 {!LIVE && <button onClick={() => { setFile(null); setReady(true); }} className={btn.secondary}><Sparkles className="size-4" />{say(ADD_DOC_UI.useAnExampleDocument)}</button>}
                 {uploading === "yes" && <span className="self-center text-[12.5px] text-muted">{say(ADD_DOC_UI.uploading)}</span>}
-                {uploading === "failed" && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{trouble}</span>}
+                {uploading === "failed" && trouble && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{say(trouble)}</span>}
                 <input ref={input} type="file" multiple className="hidden" accept={LIVE ? ".pdf,image/*" : ".pdf,image/*,.xml,.json"} onChange={async (e) => {
                   const fs = Array.from(e.target.files ?? []);
                   e.target.value = "";
                   if (!fs.length) return;
                   if (!LIVE) { setFile({ name: fs.length > 1 ? say(pagesWords(fs.length)) : fs[0].name, size: fs.reduce((n, f) => n + f.size, 0) }); setReady(true); return; }
-                  setUploading("yes"); setTrouble("");
+                  setUploading("yes"); setTrouble(null);
                   try {
                     const { file: f, up } = await uploadChosen(fs), start = startEntry(entry.type, s, me.st, me.org.id);
                     auto.begin(f, up.sha256, entry.type);
                     setFile(up); setEntered(start);
                     setReady(true); setUploading("no");
-                  } catch (e) { setTrouble(uploadTrouble(fs, tx, e)); setUploading("failed"); }
+                  } catch (e) { setTrouble(uploadTrouble(fs, e)); setUploading("failed"); }
                 }} />
               </div>
             )}

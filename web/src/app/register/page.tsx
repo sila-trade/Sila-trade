@@ -11,7 +11,7 @@ import { Logo } from "@/components/logo";
 import { btn, Card, cx, field, label, tap, Btn } from "@/components/ui";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
-import { Done, PasswordField, PasswordRule, Problem, problemText } from "@/components/live/auth";
+import { Done, PasswordField, PasswordRule, Problem, problemWords } from "@/components/live/auth";
 import type { Bi } from "@/lib/i18n";
 import { TermsLine, WithRefs } from "@/components/sila/bits";
 import { appointedYouWords, confirmLinkSentWords, invitedBrokerageWords, invitedToAppointWords, invitedYouAsBrokerWords, passwordForWords, passwordShortWords } from "@/lib/sila/org-words";
@@ -20,6 +20,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { A_REGISTER_UI } from "@/lib/sila/account-ui";
 import { crNumber, customsCodeNumber, isEmail } from "@/lib/sila/review";
 import { UI } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 type Kind = "trading" | "broker";
 
@@ -70,7 +71,7 @@ function Inner() {
   const [f, setF] = useState({ name: inv && inv.name.en !== inv.email ? inv.name.en : "", nameAr: "", personAr: "", cr: "", city: "", email: inv?.email ?? "", licence: "", customsCode: "", person: "", role: "", personEmail: "" });
   const [pw, setPw] = useState({ a: "", b: "" });
   const [sent, setSent] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   const [pending, setPending] = useState(false);
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   useEffect(() => { if (!LIVE && s === null) router.replace("/login/"); }, [s, router]);
@@ -102,7 +103,7 @@ function Inner() {
     try {
       await api("POST", "/api/auth/register", { kind, company: { name: f.name, ...(f.nameAr.trim() ? { nameAr: f.nameAr } : {}), cr: f.cr, city: f.city, email: f.email, licence: f.licence, ...(kind === "trading" ? { customsCode: f.customsCode } : {}) }, person: { name: f.person, ...(f.personAr.trim() ? { nameAr: f.personAr } : {}), role: f.role, email: f.personEmail }, password: pw.a, invite: invite || undefined, lang });
       setSent(true);
-    } catch (e) { setProblem(problemText(e, tx)); }
+    } catch (e) { setProblem(problemWords(e)); }
     setPending(false);
   };
   const submit = async () => {
@@ -115,14 +116,14 @@ function Inner() {
     router.push(inv && kind === "trading" ? "/trade/partners/" : HOME[ws]);
   };
   const choice = (k: Kind, Icon: LucideIcon, title: string, desc: string) => (
-    <button onClick={() => setKind(k)} className={cx("flex items-start gap-3 rounded-xl border px-4 py-4 text-start transition", kind === k ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong")}>
+    <button onClick={() => setKind(k)} className={cx("flex items-start gap-3 rounded-xl border px-4 py-4 text-start transition pointer-coarse:min-h-11", kind === k ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong")}>
       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-sea-600"><Icon className="size-[18px]" strokeWidth={1.75} /></span>
       <span><span className="block text-[14.5px] font-semibold text-fg">{title}</span><span className="mt-0.5 block text-[12.5px] text-muted">{desc}</span></span>
     </button>
   );
   // (the person's e-mail is the account's username: a browser's password manager pairs it with the new password below)
   const input = (k: keyof typeof f, lab: string, opts: { ltr?: boolean; placeholder?: string } = {}) => (
-    <div><label className={label} htmlFor={`r-${k}`}>{lab}</label><input id={`r-${k}`} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} placeholder={opts.placeholder}
+    <div><label className={label} htmlFor={`r-${k}`}>{lab}</label><input maxLength={TEXT_MAX.name} id={`r-${k}`} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} placeholder={opts.placeholder}
       {...(k === "personEmail" ? { type: "email", name: "username", autoComplete: "username" } : k === "email" ? { type: "email" } : {})} className={cx(field, opts.ltr && "ltr")} /></div>
   );
 

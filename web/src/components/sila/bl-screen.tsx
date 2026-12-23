@@ -39,6 +39,7 @@ import { SEA_BILL_SCREEN, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
 import { blWait } from "@/lib/sila/bill-ui";
 import { billAmendAsked, billAmending, billDraftOpen, billIssuedOnce, billIssuer, billStage, billVersion, draftBill } from "@/lib/sila/bills";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * The eBL's page for its issuer (research/13): the shipping line, or the forwarder for its house bill. It starts from
@@ -183,7 +184,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
           ? <button onClick={() => setDecline("")} className={btn.secondary}>{say(T_BL_SCREEN_UI.declineTheAmendment)}</button>
           : <Card className="space-y-2 px-5 py-4">
               <label htmlFor="bl-decline" className="block text-[13px] font-medium">{say(T_BL_SCREEN_UI.whyYouDeclineIt)}</label>
-              <textarea id="bl-decline" rows={2} value={decline} onChange={(x) => setDecline(x.target.value)} className={field} />
+              <textarea maxLength={TEXT_MAX.note} id="bl-decline" rows={2} value={decline} onChange={(x) => setDecline(x.target.value)} className={field} />
               <p className="text-[12px] text-muted">{say(T_BL_SCREEN_UI.theBillStandsAsIssued)}</p>
               <div className="flex gap-2"><Btn wait={needOf([[!decline.trim(), T_BL_SCREEN_UI.whyYouDeclineIt]])} ask onClick={async () => { if (await endBlAmendment(actor, s.id, decline)) { setDecline(null); } }} className={btn.primary}>{say(T_BL_SCREEN_UI.decline)}</Btn><button onClick={() => setDecline(null)} className={btn.secondary}>{say(UI.cancel)}</button></div>
             </Card>)}

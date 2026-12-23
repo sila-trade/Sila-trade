@@ -13,7 +13,7 @@ import { CHECK_LAW } from "@/lib/sila/check-law";
 import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import type { Bi } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { Card, cx, Flag, tap } from "../ui";
+import { Card, cx, Flag, tap, onePress } from "../ui";
 import { AnswerBy, byOf, OrgLine, useSay } from "./bits";
 import { askCorrectedWords } from "@/lib/sila/goods-words";
 import { DocInline } from "./doc-inline";
@@ -77,7 +77,7 @@ export function Checks({ s: file, st, me, card, onReturn }: { s: Shipment; st?: 
         })}
         {rest > 0 && (
           <li>
-            <button onClick={() => setShowAll(!showAll)} aria-expanded={showAll} className="flex w-full items-center gap-2 px-5 py-3 text-start text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
+            <button onClick={onePress(() => setShowAll(!showAll))} aria-expanded={showAll} className="flex w-full items-center gap-2 px-5 py-3 text-start text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
               <ChevronDown className={cx("size-4 transition", showAll && "rotate-180")} />
               {showAll ? say(CHECKS_UI.hideTheOtherChecks)
                 : say(m.more)}

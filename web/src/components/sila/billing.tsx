@@ -11,6 +11,7 @@ import { A_BILLING_UI } from "@/lib/sila/billing-ui";
 import { canTopUp, paysForFiles } from "@/lib/sila/policy";
 import { api, ApiError } from "@/lib/live/api";
 import { fmtDate, fmtFils } from "@/lib/format";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // What an importer pays Sila (billing.ts; OD-42): its balance, the free files it has left and the fee after them, a
 // payment through the payment gateway (KNET or a card), and its statement. Shown only where Sila charges.
@@ -77,7 +78,7 @@ export function BillingCard({ me }: { me: Me }) {
         {may && <div className="grid gap-2">
           <label htmlFor="pay-amount" className="text-muted">{say(A_BILLING_UI.amount)}</label>
           <span className="flex flex-wrap items-center gap-2">
-            <input id="pay-amount" inputMode="decimal" value={kd} onChange={(e) => setKd(e.target.value)} className={cx(field, "ltr w-32 py-1.5 text-[13px]")} />
+            <input maxLength={TEXT_MAX.amount} id="pay-amount" inputMode="decimal" value={kd} onChange={(e) => setKd(e.target.value)} className={cx(field, "ltr w-32 py-1.5 text-[13px]")} />
             {ok && <PayButton amount={fils} back={me.ws === "broker" ? "/broker/team/" : "/trade/settings/"} />}
           </span>
         </div>}

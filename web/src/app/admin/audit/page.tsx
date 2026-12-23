@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { agenciesOn } from "@/lib/sila/env";
-import { Card, Empty, PageHeader, Tabs, Td, Th } from "@/components/ui";
+import { Card, Empty, PageHeader, Tabs, Td, Th, Scroll } from "@/components/ui";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { fmtDate } from "@/lib/format";
@@ -43,7 +43,7 @@ export default function Audit() {
               </li>
             ))}
           </ul>
-          <div className="hidden overflow-x-auto md:block">
+          <Scroll label={say(AD_AUDIT_UI.auditLog)} className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[640px]">
             <thead className="border-b border-line"><tr><Th>{say(AD_AUDIT_UI.when)}</Th><Th>{say(AD_AUDIT_UI.who)}</Th><Th>{say(AD_AUDIT_UI.what)}</Th><Th>{say(AD_AUDIT_UI.workspace)}</Th></tr></thead>
             <tbody className="divide-y divide-line">
@@ -52,7 +52,7 @@ export default function Audit() {
               ))}
             </tbody>
           </table>
-          </div>
+          </Scroll>
         </div>
         {pager}
       </Card>

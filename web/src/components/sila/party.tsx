@@ -2,7 +2,7 @@
 import { useT } from "../i18n-provider";
 import { DOC } from "@/lib/sila/catalog";
 import { roleOn } from "@/lib/sila/parties-card";
-import { Badge, Flag, Modal } from "../ui";
+import { Badge, Flag, Modal, Pair } from "../ui";
 import { countryName, useSay } from "./bits";
 import { onSilaWords } from "@/lib/sila/bank-words";
 import { EmailLine } from "./change-email";
@@ -41,10 +41,7 @@ export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me
       <Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>
       <dl className="mt-4 divide-y divide-line text-[13px]">
         {rows.map(([k, v]) => (
-          <div key={k} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2.5">
-            <dt className="text-muted">{k}</dt>
-            <dd className="min-w-0 text-end font-medium text-fg">{v}</dd>
-          </div>
+          <Pair key={k} className="py-2.5" label={k} valueClass="font-medium text-fg">{v}</Pair>
         ))}
         {(o.member ? people.length > 0 : !!o.email) && (
           <div className="py-2.5">

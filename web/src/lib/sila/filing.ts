@@ -24,7 +24,13 @@ import { catalogued } from "./catalogued";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono).
  * `box`: the boxes of the customs declaration it goes in (declaration-form.ts), none where the form has none for it. */
-export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean; box?: readonly FormBox[]; group: SheetGroup };
+/** A row of the declaration sheet: its term, its value, the document it comes from, and `note` where its value is no value
+ * for the customs system but a word about it (none stated, not known yet, waiting for a document: sheetCopy). */
+export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean; box?: readonly FormBox[]; group: SheetGroup; note?: boolean };
+/** What a row gives the broker to type into the customs system: its value, or nothing where it holds none ("—") or a note
+ * about it (audit r2 FF-113: a copy button on "Marks and numbers —" and on "Insurance: Not known: the importer hasn't said
+ * whether it insured the goods"). */
+export const sheetCopy = (r: Pick<SheetRow, "v" | "note">): string | undefined => (r.note || !r.v.trim() || r.v.trim() === "—" ? undefined : r.v);
 /** The document a row's value comes from, as the sheet names it beside the value: none when the row is that document's
  * own (an import licence's number, a certificate's), whose heading already names it (D471, run L10 on Test). */
 export const sheetSource = (s: Pick<Shipment, "checklist">, r: Pick<SheetRow, "k" | "from">, L: (x: Bi) => string): string | undefined => {
@@ -216,7 +222,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
         source: { text: fx ? fragment(msg("filing.sheetRows.2", { source: { text: fx.source === FX_CBK ? bodyName("cbk") : fx.source === FX_CBK_MIRROR ? catalogued("filing.fxMirror") : { en: fx.source, ar: fx.source } }, date: { date: fx.date } })) : { en: "", ar: "" } } }));
   };
   const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${fmtAmount(p.amount ?? 0, p.currency ?? "", lang)}`, from: p.doc }
-    : { v: p.state === "included" ? inLang(tx, msg("filing.sheetRows.1", { rule: { code: `${v.rule}` } })) : p.state === "owed" ? inLang(tx, msg("engine.originWaitWords.2", { c: { list: [{ docType: p === v.insurance ? "INSCERT" : "FREIGHT" }] } }), { s })
+    : { note: true, v: p.state === "included" ? inLang(tx, msg("filing.sheetRows.1", { rule: { code: `${v.rule}` } })) : p.state === "owed" ? inLang(tx, msg("engine.originWaitWords.2", { c: { list: [{ docType: p === v.insurance ? "INSCERT" : "FREIGHT" }] } }), { s })
       : p.declined ? inLang(tx, msg("filing.notInsured")) : p.unanswered ? inLang(tx, msg("filing.insuranceUnanswered")) : p.doc ? inLang(tx, msg("filing.x2")) : inLang(tx, msg("filing.x3")), from: p.doc };
   const means = s.mode === "sea" ? dottedIn([tr?.vessel, tr?.voyage], lang)
     : s.mode === "air" ? tr?.flight ?? "" : tr?.plate ?? "";
@@ -277,11 +283,11 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       { k: L(loadedField(s)), v: place(tr?.pol ?? (tr && isSilaBill(s, tr.id) && draftBill(s)!.pol.trim() ? { en: draftBill(s)!.pol.trim(), ar: draftBill(s)!.pol.trim() } : undefined), tr?.polCode ?? (tr && isSilaBill(s, tr.id) ? draftBill(s)!.polCode : undefined)), from: tr, box: ["18"] },
       { k: L(dischargedField(s)), v: place(tr?.pod, tr?.podCode), from: tr, box: ["20"] },
       { k: inLang(tx, msg("filing.x15")), v: country(s.origin.from ?? s.origin.country) },
-      { k: inLang(tx, msg("filing.x16")), v: s.etd ? fmtDate(s.etd, lang) : inLang(tx, msg("filing.x17")), from: tr },
-      { k: inLang(tx, msg("filing.x18")), v: s.eta ? fmtDate(s.eta, lang) : inLang(tx, msg("filing.x17")) },
+      { k: inLang(tx, msg("filing.x16")), v: s.etd ? fmtDate(s.etd, lang) : inLang(tx, msg("filing.x17")), note: !s.etd, from: tr },
+      { k: inLang(tx, msg("filing.x18")), v: s.eta ? fmtDate(s.eta, lang) : inLang(tx, msg("filing.x17")), note: !s.eta },
       ...(carriageOf(s) === "sea" ? [{ k: inLang(tx, msg("partyWords.t31")), v: tr?.container ?? "—", from: tr, id: true }] : []),
       s.mode === "land"
-        ? { k: inLang(tx, msg("filing.x19")), v: pre?.number ?? inLang(tx, msg("filing.x20")), from: pre, id: !!pre }
+        ? { k: inLang(tx, msg("filing.x19")), v: pre?.number ?? inLang(tx, msg("filing.x20")), note: !pre?.number, from: pre, id: !!pre }
         : { k: L(docOn(s, "DO")), v: dO?.number ?? "—", from: dO, id: true, box: ["5"] },
       // the duty paid at the goods' first point of entry: its entitlement number, which the broker enters in the customs
       // system from the declaration's barcode (Customs Instruction 104/2017)
@@ -306,12 +312,12 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       ...(s.payment ? [{ k: inLang(tx, msg("filing.x30")), v: L(paymentOf(s)!.name) }] : []),
       // (invoices in more than one currency: each with its own rate)
       ...(v.invoice?.byCurrency ? [{ k: inLang(tx, msg("filing.x31")), v: rates(v.invoice.byCurrency.map((x) => x.currency), true), box: ["26", "27"] as const }] : [
-      { k: inLang(tx, msg("filing.x32")), v: cur ? rates([cur], false) : "—", from: inv, box: ["26", "27"] as const }]),
+      { k: inLang(tx, msg("filing.x32")), v: cur ? rates([cur], false) : "—", note: !!cur && cur !== HOME.currency.code && !hasRate(cur), from: inv, box: ["26", "27"] as const }]),
       // a partial shipment declares the part it carries, at the invoice's prices
       { k: inLang(tx, msg("filing.x33")), v: !v.invoice ? (inParts(st, s) ? inLang(tx, msg("engine.originWaitWords.2", { c: { list: [{ docType: "PL" }] } }), { s }) : "—")
         : inParts(st, s) && inv?.total !== undefined ? inLang(tx, msg("filing.value.partOf", { part: { code: `${v.invoice.currency} ${n(v.invoice.amount)}` }, whole: { code: `${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}` } }))
         : v.invoice.byCurrency ? v.invoice.byCurrency.map((x) => `${x.currency} ${fmtAmount(x.amount, x.currency, lang)}`).join(" + ")
-        : `${v.invoice.currency} ${fmtAmount(v.invoice.amount, v.invoice.currency, lang)}`, from: inv, box: ["25"] },
+        : `${v.invoice.currency} ${fmtAmount(v.invoice.amount, v.invoice.currency, lang)}`, note: !v.invoice && inParts(st, s), from: inv, box: ["25"] },
       { k: inLang(tx, msg("filing.x34")), ...part(v.freight) },
       { k: inLang(tx, msg("bank.t9")), ...part(v.insurance) },
       { k: inLang(tx, msg("filing.x35")), v: v.invoice && v.rated ? inLang(tx, msg("filing.cif", { value: { money: v.kwd, fils: true }, freight: { key: valueWithoutKey(v) }, after: { key: v.afterImport ? "apart" : v.dutyInPrice ? "ddp" : "none" },

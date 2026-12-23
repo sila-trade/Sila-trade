@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, Select, tap, Btn } from "../ui";
+import { btn, cx, field, Select, tap, Btn, onePress } from "../ui";
 import { useSay } from "./bits";
 import { handable, handedBy, heldBy } from "@/lib/sila/engine";
 import { handTargets, takesBack } from "@/lib/sila/policy";
@@ -13,6 +13,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { HAND_OVER_UI } from "@/lib/sila/party-words";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { stillToCome } from "@/lib/sila/rows";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * A party hands its documents on this file to another company, which sends them for it: one on the file, or a forwarder
@@ -48,7 +49,7 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
     <div id="hand-over" className={cx("rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]", className)}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {line && <span className="text-muted">{say(line)}</span>}
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className={cx(tap, "font-medium text-accent-text")}>{say(HAND_OVER_UI.letItSendThem)}</button>
+        <button onClick={onePress(() => setOpen(!open))} aria-expanded={open} className={cx(tap, "font-medium text-accent-text")}>{say(HAND_OVER_UI.letItSendThem)}</button>
       </div>
       {open && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -60,8 +61,8 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
             </Select>
           )}
           {pick === "__new" && <>
-            <input id="hand-name" aria-label={say(HAND_OVER_UI.companyName)} placeholder={say(HAND_OVER_UI.companyName)} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-            <input id="hand-email" aria-label={say(UI.itsEmail)} placeholder={say(UI.itsEmail)} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
+            <input maxLength={TEXT_MAX.name} id="hand-name" aria-label={say(HAND_OVER_UI.companyName)} placeholder={say(HAND_OVER_UI.companyName)} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+            <input maxLength={TEXT_MAX.email} id="hand-email" aria-label={say(UI.itsEmail)} placeholder={say(UI.itsEmail)} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
           </>}
           <fieldset className="space-y-1 sm:col-span-2">
             <label className="flex items-center gap-2"><input type="radio" name="hand-which" checked={only === null} onChange={() => setOnly(null)} />{say(HAND_OVER_UI.allOfThemAndAny)}</label>

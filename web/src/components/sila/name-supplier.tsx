@@ -14,6 +14,7 @@ import { actsAsImporter } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 import { T_NAME_SUPPLIER_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // as the new-shipment steps show a choice
 const choice = (on: boolean) => cx("rounded-xl border px-4 py-3 text-start text-[13.5px] transition", on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");
@@ -45,7 +46,7 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
         <p className="text-[13px] text-muted">{say(T_NAME_SUPPLIER_UI.theCompanySellingYouThe)}</p>
         {all.length > SUPPLIERS_SHOWN && <div>
           <label className="sr-only" htmlFor="ns-search">{say(pw.search)}</label>
-          <input id="ns-search" type="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} className={field} placeholder={say(pw.placeholder)} />
+          <input maxLength={TEXT_MAX.search} id="ns-search" type="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} className={field} placeholder={say(pw.placeholder)} />
           {(q.trim() ? (found.length ? undefined : pw.none) : pw.recent) && <p className="mt-1 text-[12px] text-muted">{say((q.trim() ? pw.none : pw.recent)!)}</p>}
         </div>}
         <div className="grid gap-2 sm:grid-cols-2">

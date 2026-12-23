@@ -9,7 +9,7 @@ import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
-import { Btn, btn, Card, CardHeader, cx, field, More, tap, PageEmpty } from "@/components/ui";
+import { Btn, btn, Card, CardHeader, cx, field, More, reach, tap, PageEmpty, Scroll } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
 import { UI, needOf } from "@/lib/sila/ui-words";
@@ -21,7 +21,7 @@ import { MetaLine, StepList } from "@/components/sila/steps";
 import { declarationSheetPage, declarationSteps } from "@/lib/sila/declaration-page";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetGroups, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
+import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetGroups, sheetCopy, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -35,7 +35,7 @@ import { canRecordRelease } from "@/lib/sila/policy";
 import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
 import { MarkReleasedButton } from "@/components/sila/released-mark";
 import type { Doc, Shipment } from "@/lib/sila/types";
-import { kgIn, plainText, unitIn, listIn } from "@/lib/i18n";
+import { kgIn, plainText, unitIn, listIn, type Bi } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { uploadChosen, uploadTrouble, useFileById } from "@/lib/live/state";
 import { api } from "@/lib/live/api";
@@ -45,6 +45,7 @@ import { useTariff } from "@/components/sila/tariff-codes";
 import { DECLARATION_UI } from "@/lib/sila/broker-ui";
 import { rowDoc, rowDocId } from "@/lib/sila/rows";
 import { latinDigits } from "@/lib/sila/paper-number";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** A document's file saved under what it is: "SF-26-01016 Commercial invoice INV-0412.pdf". */
 const savedName = (s: Shipment, d: Doc) => {
@@ -60,7 +61,7 @@ function CopyBtn({ value }: { value: string }) {
   const say = useSay();
   return (
     <button onClick={() => { navigator.clipboard?.writeText(plainText(value)).catch(() => {}); setDone(true); setTimeout(() => setDone(false), 1200); }}
-      className="shrink-0 rounded-md p-1 text-faint hover:bg-surface-2 hover:text-fg" aria-label={say(UI.copy)}>
+      className={cx(reach, "shrink-0 rounded-md p-1 text-faint hover:bg-surface-2 hover:text-fg")} aria-label={say(UI.copy)}>
       {done ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}
     </button>
   );
@@ -86,14 +87,14 @@ function Inner() {
   // MicroClear's printout, when the broker takes the number from it: read here, kept on the file as the declaration
   const [printout, setPrintout] = useState<{ name: string; size: number; sha256: string; mime: string } | null>(null);
   const [readNote, setReadNote] = useState<"reading" | "read" | "none" | "failed" | null>(null);
-  const [trouble, setTrouble] = useState<string | null>(null);
+  const [trouble, setTrouble] = useState<Bi | null>(null);
   const fromPrintout = async (fs: File[]) => {
     if (!fs.length) return;
     setReadNote("reading"); setTrouble(null);
     // (why an upload failed, as every upload says it: state.ts uploadTrouble; a printout that uploaded and wasn't read
     // is the reader's to say)
     let up: Awaited<ReturnType<typeof uploadChosen>>["up"];
-    try { up = (await uploadChosen(fs)).up; } catch (e) { setReadNote(null); setTrouble(uploadTrouble(fs, tx, e)); return; }
+    try { up = (await uploadChosen(fs)).up; } catch (e) { setReadNote(null); setTrouble(uploadTrouble(fs, e)); return; }
     try {
       setPrintout(up);
       const r = await api<{ number?: string }>("POST", "/api/reader/declaration", { sha256: up.sha256 });
@@ -166,13 +167,13 @@ function Inner() {
       <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{say(DECLARATION_UI.openTheFilingPackage)}</Link>
       <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim(), ...(printout ? [printout] : [])); }} className="mt-3 space-y-2 border-t border-line pt-3">
         <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{say(DECLARATION_UI.temporaryDeclarationNumberInThe)}</label>
-        <input id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
+        <input maxLength={TEXT_MAX.paperNo} id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
         {LIVE && <>
           <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-accent-text">
             <FileUp className="size-4" />{printout ? say(printoutWords(printout.name)) : say(DECLARATION_UI.orTakeItFromThe)}
             <input type="file" accept=".pdf,image/*" multiple className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ""; void fromPrintout(fs); }} />
           </label>
-          {trouble && <p role="alert" className="text-[12px] text-bad">{trouble}</p>}
+          {trouble && <p role="alert" className="text-[12px] text-bad">{say(trouble)}</p>}
           {readNote && <p className={cx("text-[12px]", readNote === "read" ? "text-muted" : readNote === "reading" ? "text-faint" : "text-warn")}>{
             readNote === "reading" ? say(DECLARATION_UI.readingThePrintout)
             : readNote === "read" ? say(DECLARATION_UI.readFromThePrintoutCheck)
@@ -241,7 +242,7 @@ function Inner() {
                       <dt className="text-[12px] text-muted sm:text-[13px]">{h.k}{h.box && <span className="block text-[12px] text-faint">{boxesSaid(h.box, lang, h.k)}</span>}</dt>
                       <dd className="flex min-w-0 items-center justify-between gap-3">
                         <span className={cx("min-w-0 break-words font-medium", h.id && h.v !== "—" && !mixed(h.v) && "ltr text-start font-mono text-[12.5px]")}>{h.id && mixed(h.v) ? <><span className="ltr font-mono text-[12.5px]">{h.v.slice(0, h.v.indexOf(" · "))}</span>{h.v.slice(h.v.indexOf(" · "))}</> : h.v}</span>
-                        <span className="flex shrink-0 items-center gap-1.5">{src(h)}<CopyBtn value={h.v} /></span>
+                        <span className="flex shrink-0 items-center gap-1.5">{src(h)}{sheetCopy(h) && <CopyBtn value={sheetCopy(h)!} />}</span>
                       </dd>
                     </div>
                   ))}
@@ -310,7 +311,7 @@ function Inner() {
           </ul>
         )}
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(DECLARATION_UI.waitingForTheInvoice)}</p> : (
-          <div className="hidden overflow-x-auto xl:block">
+          <Scroll label={say(DECLARATION_UI.items)} className="hidden overflow-x-auto xl:block">
             <table className="w-full text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
                 {/* each column with the box of the customs declaration it goes in */}
@@ -357,7 +358,7 @@ function Inner() {
                 {dumped && <><td /><td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{fmtFilsNum(est.antiDumpingKwd, lang)}</td></>}
               </tr></tfoot>
             </table>
-          </div>
+          </Scroll>
         )}
       </Card>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={say(approveTitle(s))}

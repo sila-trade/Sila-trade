@@ -18,7 +18,7 @@ import { download } from "@/lib/live/api";
 import type { BankSet, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Logo } from "../logo";
-import { btn, Card, CardHeader, cx, field, label, Btn, PageEmpty } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Btn, PageEmpty, Pair, Scroll } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useSay } from "./bits";
 import { docOfSet, pageNo, pickedOf, replacedSince, setIssuerOf, toBankLabel } from "@/lib/sila/bank-words";
@@ -34,6 +34,7 @@ import { BlockHeader } from "./page-block";
 import { BANK_SET_UI } from "@/lib/sila/bank-ui";
 import { newerIn } from "@/lib/sila/rows";
 import { actsOf } from "@/lib/sila/money";
+import { TEXT_MAX } from "@/lib/sila/types";
 export { bankSetHref };
 
 // (who sees a set, and the sets one company sees: the rules core's, bank-card.ts)
@@ -142,11 +143,11 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
           <div className="space-y-3 px-5 py-4 text-[13px]">
             {(b.rows?.length ?? 0) > 0 && (
               <dl className="space-y-2 text-[12.5px]">
-                {b.rows!.map((r, i) => <div key={i} className="flex justify-between gap-3"><dt className="text-muted">{say(r.heading)}</dt><dd className="text-end">{r.line && say(r.line)}</dd></div>)}
+                {b.rows!.map((r, i) => <Pair key={i} label={say(r.heading)}>{r.line && say(r.line)}</Pair>)}
               </dl>
             )}
-            {!own && me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{say(toBankLabel(s))}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={say(BANK_SET_UI.yourBank)} className={field} /></div>}
-            {!k && <div><label className={label} htmlFor="bs-ref">{lc ? say(BANK_SET_UI.creditNumber) : say(BANK_SET_UI.collectionReferenceIfYouHave)}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
+            {!own && me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{say(toBankLabel(s))}</label><input maxLength={TEXT_MAX.line} id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={say(BANK_SET_UI.yourBank)} className={field} /></div>}
+            {!k && <div><label className={label} htmlFor="bs-ref">{lc ? say(BANK_SET_UI.creditNumber) : say(BANK_SET_UI.collectionReferenceIfYouHave)}</label><input maxLength={TEXT_MAX.ref} id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
             <Btn wait={needOf([[!picked.length, BANK_SET_UI.documentsInThisSet]])} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{say(BANK_SET_UI.makeTheSet)}</Btn>
             {b.text?.map((x, i) => <p key={i} className="text-[12px] text-muted">{say(x)}</p>)}
           </div>
@@ -287,7 +288,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
               </li>
             ))}
           </ul>
-          <div className="mt-1.5 hidden overflow-x-auto sm:block print:block">
+          <Scroll label={say(BANK_SET_UI.documentsInThisSet)} className="mt-1.5 hidden overflow-x-auto sm:block print:block">
             <table className="w-full min-w-[560px] text-[11.5px]">
               <thead className="border-b border-line text-muted"><tr>
                 <th className="py-1.5 pe-3 text-start font-medium">{say(BANK_SET_UI.page)}</th>
@@ -312,7 +313,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                 ))}
               </tbody>
             </table>
-          </div>
+          </Scroll>
           <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
             {L(setFooter(s, transport, set.id))}
           </p>

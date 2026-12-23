@@ -14,6 +14,8 @@ import { btn, cx, field, label, tap } from "@/components/ui";
 import { domainOnlyWords, passwordRuleWords, weakPasswordWords } from "@/lib/sila/org-words";
 import { A_AUTH_UI, A_REGISTER_UI, PASSWORD_RULE_AR } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { REFUSAL_UI } from "@/lib/sila/live-ui";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // Live mode's account screens: confirming an e-mail, a forgotten password, an invitation, and where Keycloak's
 // sign-in sends people back with a reason (docs/adr/0015). Plain, short, one thing per screen.
@@ -29,47 +31,53 @@ export function useSay() {
   return useCallback((w: Bi) => tx(w.en, w.ar), [tx]);
 }
 
-/** What the server's refusal means, in words. */
-export function problemText(e: unknown, tx: (en: string, ar: string) => string): string {
-  const say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
+/**
+ * What the server's refusal means, in words, in both languages: a page keeps these words (never a sentence already in
+ * one language) and says them as it draws, so a refusal follows the page's language (audit FF-121, FD-111: a link page
+ * kept its refusal in the language of its first effect, English on an Arabic page, and kept it after a switch).
+ */
+export function problemWords(e: unknown): Bi {
   const code = e instanceof ApiError ? e.code : "network";
   const detail = e instanceof ApiError ? e.message : "";
   switch (code) {
-    case "email_not_verified": return say(A_AUTH_UI.confirmYourEMailAddress);
-    case "too_many_attempts": return say(A_AUTH_UI.tooManyAttemptsWaitA);
-    case "disabled": return say(A_AUTH_UI.thisAccountIsSwitchedOff);
-    case "weak_password": return tx(weakPasswordWords(detail, PASSWORD_RULE_AR[detail]).en, weakPasswordWords(detail, PASSWORD_RULE_AR[detail]).ar);
-    case "email_taken": return say(A_AUTH_UI.anAccountWithThisE);
-    case "link_expired": case "invitation_expired": return say(A_AUTH_UI.thisLinkHasExpiredOr);
-    case "invitation_used": return say(A_AUTH_UI.invitationUsed);
-    case "licence_needed": return say(A_AUTH_UI.giveTheLicenceNumberThe);
-    case "customs_code_needed": return say(A_AUTH_UI.giveTheCompanySCustoms);
-    case "cr_invalid": return say(A_AUTH_UI.crInvalid);
-    case "email_invalid": return say(A_AUTH_UI.emailInvalid);
-    case "licence_invalid": return say(A_AUTH_UI.licenceInvalid);
-    case "customs_code_invalid": return say(A_AUTH_UI.customsCodeInvalid);
-    case "invitation_kind": return say(A_AUTH_UI.thisInvitationIsForAnother);
-    case "already_claimed": return say(A_AUTH_UI.thisCompanyAlreadyHasAn);
-    case "invalid": return say(A_AUTH_UI.someDetailsAreMissingOr);
+    case "email_not_verified": return A_AUTH_UI.confirmYourEMailAddress;
+    case "too_many_attempts": return A_AUTH_UI.tooManyAttemptsWaitA;
+    case "disabled": return A_AUTH_UI.thisAccountIsSwitchedOff;
+    case "weak_password": return weakPasswordWords(detail, PASSWORD_RULE_AR[detail]);
+    case "email_taken": return A_AUTH_UI.anAccountWithThisE;
+    case "link_expired": case "invitation_expired": return A_AUTH_UI.thisLinkHasExpiredOr;
+    case "invitation_used": return A_AUTH_UI.invitationUsed;
+    case "licence_needed": return A_AUTH_UI.giveTheLicenceNumberThe;
+    case "customs_code_needed": return A_AUTH_UI.giveTheCompanySCustoms;
+    case "cr_invalid": return A_AUTH_UI.crInvalid;
+    case "email_invalid": return A_AUTH_UI.emailInvalid;
+    case "licence_invalid": return A_AUTH_UI.licenceInvalid;
+    case "customs_code_invalid": return A_AUTH_UI.customsCodeInvalid;
+    case "invitation_kind": return A_AUTH_UI.thisInvitationIsForAnother;
+    case "already_claimed": return A_AUTH_UI.thisCompanyAlreadyHasAn;
+    case "invalid": return A_AUTH_UI.someDetailsAreMissingOr;
     // asking to join customs from a head's link (join/page.tsx)
-    case "link_not_found": return say(A_AUTH_UI.thisLinkIsnTRight);
-    case "join_closed": return say(A_AUTH_UI.thisLinkNoLongerOpens);
-    case "join_expired": return say(A_AUTH_UI.thisLinkHasExpiredOr2);
-    case "join_domain_only": return tx(domainOnlyWords(detail).en, domainOnlyWords(detail).ar);
-    case "already_on_team": return say(A_AUTH_UI.someoneThereAlreadyHasThis);
-    case "join_waiting": return say(A_AUTH_UI.youHaveAlreadyAskedThe);
-    case "join_full": return say(A_AUTH_UI.tooManyAreWaitingOn);
-    case "network": return say(A_AUTH_UI.silaCanTBeReached);
-    // (a code without words of its own: the server's sentence in English, never on an Arabic page; audit CR3-009)
-    default: return detail ? tx(detail, A_AUTH_UI.somethingWentWrongTryAgain.ar) : say(A_AUTH_UI.somethingWentWrongTryAgain);
+    case "link_not_found": return A_AUTH_UI.thisLinkIsnTRight;
+    case "join_closed": return A_AUTH_UI.thisLinkNoLongerOpens;
+    case "join_expired": return A_AUTH_UI.thisLinkHasExpiredOr2;
+    case "join_domain_only": return domainOnlyWords(detail);
+    case "already_on_team": return A_AUTH_UI.someoneThereAlreadyHasThis;
+    case "join_waiting": return A_AUTH_UI.youHaveAlreadyAskedThe;
+    case "join_full": return A_AUTH_UI.tooManyAreWaitingOn;
+    case "network": return A_AUTH_UI.silaCanTBeReached;
+    // (a code the account pages have no words of their own for: the refusal's words every page says it with
+    // (live-ui.ts REFUSAL_UI), then the server's sentence in English, never on an Arabic page; audit CR3-009)
+    default: return REFUSAL_UI[code] ?? (detail ? { en: detail, ar: A_AUTH_UI.somethingWentWrongTryAgain.ar } : A_AUTH_UI.somethingWentWrongTryAgain);
   }
 }
 
-export function Problem({ text }: { text: string | null }) {
+/** A refusal, said in the page's language as it is drawn (its words kept in both: problemWords). */
+export function Problem({ text }: { text: Bi | null | undefined }) {
+  const say = useSay();
   if (!text) return null;
   return (
     <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/25 bg-bad-soft px-3.5 py-3 text-[13px] text-bad">
-      <AlertCircle className="mt-0.5 size-4 shrink-0" />{text}
+      <AlertCircle className="mt-0.5 size-4 shrink-0" />{say(text)}
     </div>
   );
 }
@@ -93,24 +101,23 @@ export function PasswordField({ id, name, auto, value, onChange }: { id: string;
   const say = useSay();
   return (
     <div className="relative">
-      <input id={id} name={name ?? id} type={show ? "text" : "password"} autoComplete={auto} required className={cx(field, "pe-11")}
+      <input maxLength={TEXT_MAX.secret} id={id} name={name ?? id} type={show ? "text" : "password"} autoComplete={auto} required className={cx(field, "pe-11")}
         {...(onChange ? { value: value ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value) } : {})} />
       <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? say(A_AUTH_UI.hidePassword) : say(A_AUTH_UI.showPassword)}
-        className="absolute inset-y-0 end-0 flex items-center px-3.5 text-faint hover:text-fg">{show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
+        className="absolute inset-y-0 end-0 flex items-center px-3.5 text-faint hover:text-fg pointer-coarse:min-w-11">{show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
     </div>
   );
 }
 
 /** Why Keycloak's sign-in came back without a session (routes/oidc.ts sends the reason). */
-function signInProblem(code: string, tx: (en: string, ar: string) => string) {
-  const say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
+function signInProblem(code: string): Bi {
   switch (code) {
-    case "email_not_verified": return say(A_AUTH_UI.confirmYourEMailAddress);
-    case "no_account": return say(A_AUTH_UI.thereSNoSilaAccount);
-    case "second_factor_needed": return say(A_AUTH_UI.yourWorkAtSilaNeeds);
-    case "sign_in_expired": return say(A_AUTH_UI.thatSignInTookToo);
-    case "sign_in_unavailable": return say(A_AUTH_UI.signInIsnTAvailable);
-    default: return say(A_AUTH_UI.signInDidnTFinish);
+    case "email_not_verified": return A_AUTH_UI.confirmYourEMailAddress;
+    case "no_account": return A_AUTH_UI.thereSNoSilaAccount;
+    case "second_factor_needed": return A_AUTH_UI.yourWorkAtSilaNeeds;
+    case "sign_in_expired": return A_AUTH_UI.thatSignInTookToo;
+    case "sign_in_unavailable": return A_AUTH_UI.signInIsnTAvailable;
+    default: return A_AUTH_UI.signInDidnTFinish;
   }
 }
 
@@ -122,7 +129,7 @@ function signInProblem(code: string, tx: (en: string, ar: string) => string) {
 const noop = () => () => {};
 
 export function LiveLoginForm() {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const { lang } = useT();
   const s = useSession();
   const [error] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("error")));
@@ -147,12 +154,12 @@ export function LiveLoginForm() {
   if (!mounted || !error) return <p className="flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{say(A_AUTH_UI.openingTheSignIn)}</p>;
   return (
     <div className="w-full space-y-4">
-      <Problem text={signInProblem(error, tx)} />
+      <Problem text={signInProblem(error)} />
       {error === "email_not_verified" && (resent
         ? <p className="text-[12.5px] text-muted">{say(A_AUTH_UI.ifThereSAnAccount)}</p>
         : <form className="flex flex-wrap items-end gap-2" onSubmit={async (e) => { e.preventDefault(); await api("POST", "/api/auth/verify/resend", { email: email.trim() }).catch(() => {}); setResent(true); }}>
             <div className="min-w-[200px] flex-1"><label htmlFor="resend-email" className={label}>{say(A_AUTH_UI.yourEMailAddress)}</label>
-              <input id="resend-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={cx(field, "ltr")} /></div>
+              <input maxLength={TEXT_MAX.email} id="resend-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={cx(field, "ltr")} /></div>
             <button type="submit" className={btn.secondary}>{say(A_AUTH_UI.sendTheLinkAgain)}</button>
           </form>)}
       <a href={signInUrl({ lang })} className={cx(btn.primary, "group w-full py-2.5")}>
@@ -165,12 +172,12 @@ export function LiveLoginForm() {
 
 /** The test platform's own sign-in: everyone's own e-mail and password, checked without Keycloak running. */
 function SandboxSignIn({ error }: { error?: string }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const { lang } = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(() => (error ? signInProblem(error, tx) : null));
+  const [problem, setProblem] = useState<Bi | null>(() => (error ? signInProblem(error) : null));
   return (
     <form className="w-full space-y-4" onSubmit={async (e) => {
       e.preventDefault();
@@ -182,16 +189,16 @@ function SandboxSignIn({ error }: { error?: string }) {
       } catch (x) {
         setBusy(false);
         const c = x instanceof ApiError ? x.code : "";
-        setProblem(c === "wrong_password" ? say(A_AUTH_UI.thatEmailOrPasswordIsn) : c === "too_many_attempts" ? say(A_AUTH_UI.tooManyAttemptsWaitA)
-          : c === "invalid_request" ? say(A_AUTH_UI.someDetailsAreMissingOr) : x instanceof ApiError ? signInProblem(c, tx) : say(A_AUTH_UI.silaCanTBeReached));
+        setProblem(c === "wrong_password" ? A_AUTH_UI.thatEmailOrPasswordIsn : c === "too_many_attempts" ? A_AUTH_UI.tooManyAttemptsWaitA
+          : c === "invalid_request" ? A_AUTH_UI.someDetailsAreMissingOr : x instanceof ApiError ? signInProblem(c) : A_AUTH_UI.silaCanTBeReached);
       }
     }}>
       <p className="text-[12.5px] text-muted">{say(A_AUTH_UI.testPlatformSignIn)}</p>
       <Problem text={problem} />
       <div><label htmlFor="sandbox-email" className={label}>{say(A_AUTH_UI.yourEMailOrUsername)}</label>
-        <input id="sandbox-email" type="text" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" required className={cx(field, "ltr")} /></div>
+        <input maxLength={TEXT_MAX.email} id="sandbox-email" type="text" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" required className={cx(field, "ltr")} /></div>
       <div><label htmlFor="sandbox-password" className={label}>{say(A_REGISTER_UI.yourPassword)}</label>
-        <input id="sandbox-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className={cx(field, "ltr")} /></div>
+        <input maxLength={TEXT_MAX.secret} id="sandbox-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className={cx(field, "ltr")} /></div>
       <button type="submit" disabled={busy} className={cx(btn.primary, "group w-full py-2.5")}>
         {busy && <Loader2 className="size-4 animate-spin" />}{say(UI.signIn)}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
       </button>
@@ -219,7 +226,7 @@ export function AuthPage({ title, sub, children }: { title: string; sub?: string
     <main className="min-h-screen bg-ice text-fg">
       <header className="border-b border-line bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex h-[60px] max-w-[1200px] items-center gap-3 px-4 sm:px-8">
-          <Link href="/" aria-label="Sila"><Logo lang={lang} size="sm" /></Link>
+          <Link href="/" aria-label="Sila" className={tap}><Logo lang={lang} size="sm" /></Link>
           <LangToggle wrap="ms-auto" className="rounded-lg text-muted hover:bg-surface-2" />
         </div>
       </header>

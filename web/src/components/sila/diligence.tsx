@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import type { Bi } from "@/lib/i18n";
 import { CircleAlert, CircleCheck, CircleDashed, CircleSlash, ExternalLink } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
@@ -48,7 +49,7 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
   const { L, lang } = useT();
   const say = useSay();
   const [busy, setBusy] = useState(false);
-  const [asked, setAsked] = useState<string | null>(null);
+  const [asked, setAsked] = useState<Bi | null>(null);
   const r = riskOf(o);
   if (!r) return null;
   const checks = o.dd?.checks ?? [];
@@ -58,8 +59,8 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
   const factors = r.factors.filter((f) => !attention.some((c) => c.key === f.on && c.state === "found"));
   const again = async () => {
     setBusy(true);
-    try { await api("POST", "/api/diligence/run", { org: o.id }); setAsked(say(A_DILIGENCE_UI.checkedAgain)); }
-    catch { setAsked(say(A_DILIGENCE_UI.couldnTCheckAgainNow)); }
+    try { await api("POST", "/api/diligence/run", { org: o.id }); setAsked(A_DILIGENCE_UI.checkedAgain); }
+    catch { setAsked(A_DILIGENCE_UI.couldnTCheckAgainNow); }
     finally { setBusy(false); }
   };
   return (
@@ -68,7 +69,7 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
         <span className="inline-flex items-center gap-1 text-[13px] font-semibold">{say(A_DILIGENCE_UI.dueDiligence)}<TermHelp term="screening" /></span>
         <Badge tone={riskTone(r.risk)}>{L(RISK_NAME[r.risk])}</Badge>
         <span className="text-[12px] text-muted">{L(LEVEL_NAME[r.level])}{o.dd ? ` · ${say(A_DILIGENCE_UI.checked)} ${fmtDate(o.dd.at, lang)}` : ` · ${say(A_DILIGENCE_UI.notCheckedYet)}`}</span>
-        {LIVE && <button onClick={again} disabled={busy} className={cx(btn.ghost, "ms-auto px-2 py-1 text-[12px]")}>{asked ?? say(A_DILIGENCE_UI.checkAgain)}</button>}
+        {LIVE && <button onClick={again} disabled={busy} className={cx(btn.ghost, "ms-auto px-2 py-1 text-[12px]")}>{say(asked ?? A_DILIGENCE_UI.checkAgain)}</button>}
       </div>
       {factors.length > 0 && (
         <ul className="mt-2 space-y-1">

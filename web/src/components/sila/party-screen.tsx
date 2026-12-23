@@ -10,7 +10,7 @@ import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { linkClaimSent, linkMustRegister, refetch } from "@/lib/live/state";
 import { Loading, useLinkState } from "@/components/live";
-import { Problem, problemText } from "@/components/live/auth";
+import { Problem, problemWords } from "@/components/live/auth";
 import { useRouter } from "next/navigation";
 import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
 import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp, Inbox, Lock, Mail, Plus, Wrench } from "lucide-react";
@@ -24,7 +24,7 @@ import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
-import { btn, Card, CardHeader, cx, Empty, field, label, Select, tap, Btn, PageEmpty } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, label, Select, tap, Btn, PageEmpty } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { docOn, isBill } from "@/lib/sila/catalog";
 import { travelsBy } from "@/lib/sila/mode-words";
@@ -72,6 +72,7 @@ import { docIn, rowDoc, rowDocId } from "@/lib/sila/rows";
 import { openedShipped, turnedDownOf } from "@/lib/sila/stage";
 import { collectingAnswer } from "@/lib/sila/money";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -156,9 +157,10 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const closed = linkClosedWords(st, s, org);
   if (closed.cancelled) return frame(<PageEmpty icon="inbox" title={say(closed.cancelled.title)} sub={say(closed.cancelled.sub)} />);
   // not signed in: the company's account, where this file is
+  // (a page that is only a note, its note its h1: audit r2 FC-102, it had no heading at all)
   if (inAccount && session === null) return frame(
-    <Card><Empty icon="inbox" title={say(closed.signedOut.title)} sub={say(closed.signedOut.sub)}
-      action={<a href={signInUrl({ to: `/request/?t=${encodeURIComponent(token)}`, lang })} className={btn.primary}>{say(UI.signIn)}</a>} /></Card>);
+    <PageEmpty icon="inbox" title={say(closed.signedOut.title)} sub={say(closed.signedOut.sub)}
+      action={<a href={signInUrl({ to: `/request/?t=${encodeURIComponent(token)}`, lang })} className={btn.primary}>{say(UI.signIn)}</a>} />);
   // (on its link, the password e-mail sent and not used yet: the lead reads that as its step, plan.ts setPassword)
   const me: Me = seat ? { ...seat, st } : { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st, via: token, ...(LIVE && linkClaimSent() ? { claimSent: true } : {}) };
   // a bank: the importer's exchange space with it, open until it closes
@@ -420,7 +422,7 @@ function DeclineAsked({ s, me, onDone, card }: { s: Shipment; me: Me; onDone: (w
       ) : (
         <div className="space-y-2">
           <label className={label} htmlFor="asked-why">{say(w.why)}</label>
-          <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
+          <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={TEXT_MAX.note} className={field} />
           <div className="flex flex-wrap gap-2">
             <Btn wait={needOf([[!why.trim(), w.why]])} onClick={async () => { const done = w.done; if (await declineRequest(me.actor, s.id, why.trim())) onDone(done); }} className={btn.danger}>{title}</Btn>
             <button onClick={() => { setOpen(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
@@ -469,7 +471,7 @@ function OrderAnswer({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
       ) : (
         <div className="mt-3 space-y-2">
           <label className={label} htmlFor="order-why">{say(w.why)}</label>
-          <textarea id="order-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
+          <textarea id="order-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={TEXT_MAX.note} className={field} />
           <div className="flex flex-wrap gap-2">
             <Btn wait={needOf([[!why.trim(), w.why]])} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(w.acts.confirm)}</Btn>
             <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{L(w.acts.cancel)}</button>
@@ -505,7 +507,7 @@ function OrderChange({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
       ) : (
         <div className="mt-3 space-y-2">
           <label className={label} htmlFor="change-why">{say(ow.why)}</label>
-          <textarea id="change-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
+          <textarea id="change-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={TEXT_MAX.note} className={field} />
           <div className="flex flex-wrap gap-2">
             <Btn wait={needOf([[!why.trim(), ow.why]])} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(ow.acts.confirm)}</Btn>
             <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{L(ow.acts.cancel)}</button>
@@ -521,23 +523,22 @@ const ContactLink = () => <a href={`mailto:${CONTACT}`} className={cx(tap, "ltr 
 
 /** Asking for the account: Sila e-mails the company's contact the link that sets the password (routes/auth.ts, claim). */
 function useClaim(org: Org, token: string) {
-  const tx = useTx();
   // (the e-mail already sent from this link, its link still to be used: the page says so, reloaded or not)
   const [claimed, setClaimed] = useState(() => LIVE && !!linkClaimSent());
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   const [again, setAgain] = useState(false);
   const claim = async (name: string) => {
     if (!LIVE) { claimAccount(org.id, name); setClaimed(true); return; }
     setProblem(null);
     // (the page's lead then reads the password e-mail as the step: the state as the server has it, claim sent)
     try { await api("POST", "/api/auth/claim", { link: token, name }); setClaimed(true); void refetch(); }
-    catch (e) { setProblem(problemText(e, tx)); }
+    catch (e) { setProblem(problemWords(e)); }
   };
   /** the e-mail sent once more, on request only */
   const resend = async () => {
     setProblem(null);
     try { await api("POST", "/api/auth/claim", { link: token, again: true }); setAgain(true); }
-    catch (e) { setProblem(problemText(e, tx)); }
+    catch (e) { setProblem(problemWords(e)); }
   };
   return { claimed, problem, claim, resend, again };
 }
@@ -578,7 +579,7 @@ function AccountLine({ org, token, card }: { org: Org; token: string; card?: unk
         {!open && <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{say(PARTY_UI.account.create)}</button>}
       </div>
       {open && <div className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="min-w-48 flex-1"><label htmlFor="acc-name" className={label}>{say(UI.yourName)}</label><input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
+        <div className="min-w-48 flex-1"><label htmlFor="acc-name" className={label}>{say(UI.yourName)}</label><input maxLength={TEXT_MAX.name} id="acc-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
         <Btn wait={needOf([[!name.trim(), UI.yourName]])} onClick={() => claim(name)} className={btn.primary}>{say(PARTY_UI.account.create)}</Btn>
         <TermsLine act="account" className="w-full" />
       </div>}
@@ -612,9 +613,9 @@ function AccountCard({ s, org, token, card }: { s: Shipment; org: Org; token: st
           <h2 className="text-[15px] font-semibold">{say(w.title)}</h2>
           <p className="mt-1 text-[12.5px] text-muted">{say(w.line)}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div><label className={label}>{say(UI.company)}</label><input readOnly aria-label={say(UI.company)} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
-            <div><label className={label}>{say(UI.email)}</label><input readOnly aria-label={say(UI.email)} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
-            <div><label className={label}>{say(UI.yourName)}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={say(UI.yourName)} className={field} /></div>
+            <div><label className={label}>{say(UI.company)}</label><input maxLength={TEXT_MAX.name} readOnly aria-label={say(UI.company)} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
+            <div><label className={label}>{say(UI.email)}</label><input maxLength={TEXT_MAX.email} readOnly aria-label={say(UI.email)} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
+            <div><label className={label}>{say(UI.yourName)}</label><input maxLength={TEXT_MAX.name} value={name} onChange={(e) => setName(e.target.value)} aria-label={say(UI.yourName)} className={field} /></div>
           </div>
           {LIVE && <div className="mt-3"><Problem text={problem} /></div>}
           <Btn wait={needOf([[!name.trim(), UI.yourName]])} onClick={() => claim(name)} className={cx(btn.primary, "mt-4")}>{say(PARTY_UI.account.register)}</Btn>
@@ -839,14 +840,14 @@ function OriginalsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
       {said.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(said.line)}</p>}
       {!sent && <>
         <div className="mt-3 flex flex-wrap items-end gap-3">
-          {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{say(PARTY_UI.originals.courier)}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}
-          <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? say(PARTY_UI.originals.tracking) : say(PARTY_UI.originals.truck)}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
+          {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{say(PARTY_UI.originals.courier)}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>}
+          <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? say(PARTY_UI.originals.tracking) : say(PARTY_UI.originals.truck)}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>
           <Btn wait={needOf([[owed.how === "courier" && !courier.trim(), PARTY_UI.originals.courier]])} onClick={() => void sendOriginals(me.actor, s.id, courier, ref)} className={btn.primary}>{say(PARTY_UI.originals.record)}</Btn>
         </div>
         {/* a paper bill no bank holds title through: surrendered at origin instead, the carrier releasing it by telex */}
         {owed.bills && canReleaseByTelex(st, s, me.actor) && (telex
           ? <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
-              <div className="w-48"><label htmlFor="telex-ref" className={label}>{say(w.releaseRef)}</label><input id="telex-ref" value={releaseRef} onChange={(e) => setReleaseRef(e.target.value)} maxLength={80} className={field} /></div>
+              <div className="w-48"><label htmlFor="telex-ref" className={label}>{say(w.releaseRef)}</label><input id="telex-ref" value={releaseRef} onChange={(e) => setReleaseRef(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>
               <button onClick={() => void releaseByTelex(me.actor, s.id, releaseRef)} className={btn.secondary}>{say(PARTY_UI.originals.recordTelex)}</button>
             </div>
           : <p className="mt-3 text-[12.5px] text-muted">{say(w.surrender)} <button onClick={() => setTelex(true)} className="font-medium text-accent-text">{say(PARTY_UI.originals.telex)}</button></p>)}
@@ -916,7 +917,7 @@ function DraftCheck({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
       <div className="space-y-2 border-t border-line px-5 py-4">
         {change ? <>
           <label className={label} htmlFor="bl-change">{say(PARTY_UI.draft.whatChange)}</label>
-          <textarea id="bl-change" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
+          <textarea maxLength={TEXT_MAX.reason} id="bl-change" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
           <div className="flex flex-wrap gap-2"><Btn wait={needOf([[!note.trim(), PARTY_UI.draft.whatChange]])} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{say(PARTY_UI.draft.send)}</Btn><button onClick={() => setChange(false)} className={btn.ghost}>{say(UI.cancel)}</button></div>
         </> : <div className="flex flex-wrap gap-2">
           <button onClick={() => answerBl(me.actor, s.id, true)} className={btn.primary}><CircleCheck className="size-4" />{say(PARTY_UI.draft.approve)}</button>

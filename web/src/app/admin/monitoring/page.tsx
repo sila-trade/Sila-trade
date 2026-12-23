@@ -25,6 +25,7 @@ import type { DdKey, SanctionList } from "@/lib/sila/types";
 import { askedPapersOnWords, gaveExtractOnWords, lastScreenedWords, listedWords, listingMeansWords, refusedOnWords, screenedWords, screeningActWords } from "@/lib/sila/screening-words";
 import { AD_MONITORING_UI } from "@/lib/sila/admin-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * Every party Sila deals with, watched all the time (docs/adr/0021): what monitoring and due diligence found (a possible
@@ -204,7 +205,7 @@ export default function MonitoringPage() {
         <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? say(AD_MONITORING_UI.countedAsARiskIt) : say(AD_MONITORING_UI.notAConcernItNo)) : decide?.clear ? say(AD_MONITORING_UI.notTheListedPartyThe)
           : listing ? say(listingMeansWords(target!.a))
           : say(AD_MONITORING_UI.itsPeopleCanTAct)}</p>
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={say(AD_MONITORING_UI.note)} className={field}
+        <textarea maxLength={TEXT_MAX.reason} value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={say(AD_MONITORING_UI.note)} className={field}
           placeholder={review ? say(AD_MONITORING_UI.eGADifferentPerson) : decide?.clear ? say(AD_MONITORING_UI.eGADifferentCompany) : listing ? say(AD_MONITORING_UI.eGSameNameAddress) : say(AD_MONITORING_UI.reasonTheCompanyAndIts)} />
       </Modal>
       <DocModal docId={view} st={me.st} onClose={() => setView(null)} />

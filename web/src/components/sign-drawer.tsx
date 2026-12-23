@@ -11,13 +11,14 @@ import { signKindWords } from "@/lib/sila/acts-words";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
-import { Btn, btn, cx, field, Layer, Select, useFocusTrap } from "./ui";
+import { Backdrop, Btn, btn, cx, field, iconTap, Layer, Select, useFocusTrap, Pair } from "./ui";
 import { needOf } from "@/lib/sila/ui-words";
 import { codeConfirmedWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
 import { SIGN_UI } from "@/lib/sila/doc-ui";
 import { clock } from "@/lib/sila/env";
 import { useSay } from "@/components/sila/bits";
 import { typedDigits } from "@/lib/sila/paper-number";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 export type SignField = { label: string; value: string; mono?: boolean };
 export type SignTone = "company" | "broker" | "gov" | "admin" | "danger";
@@ -179,7 +180,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className={cx("absolute inset-0 bg-navy-900/35 backdrop-blur-[3px]", leaving && "clear")} onClick={phase === "idle" ? onClose : undefined} />
+      <Backdrop className={cx("absolute inset-0 bg-navy-900/35 backdrop-blur-[3px]", leaving && "clear")} onClose={phase === "idle" ? onClose : undefined} />
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-label={t("signTitle")}
         className={cx(leaving ? "sink" : "rise", "relative outline-none flex h-full w-full max-w-[468px] flex-col border-s border-line bg-surface-solid text-fg shadow-[0_0_80px_-20px_rgb(6_18_42/0.45)]")}>
         {/* header */}
@@ -189,7 +190,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               <h2 className="title text-[19px] text-fg">{say(SIGN_UI.reviewAndSign)}</h2>
               <p className="mt-0.5 text-[12.5px] text-muted">{kind}</p>
             </div>
-            <button onClick={onClose} disabled={phase !== "idle"} className="-me-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30" aria-label={t("close")}>
+            <button onClick={onClose} disabled={phase !== "idle"} className={cx(iconTap, "-me-2 grid place-items-center rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30")} aria-label={t("close")}>
               <X className="size-4" />
             </button>
           </div>
@@ -277,10 +278,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 )}
                 {LIVE && begun && !begun.confirmed && (method === "name" || method === "code") && !begun.signatories?.length && (
                   <input id="sign-name" aria-label={L(LIVE_METHODS.name[1])} placeholder={method === "code" ? L(LIVE_METHODS.name[1]) : undefined} value={secret} onChange={(e) => setSecret(e.target.value)}
-                    type="text" maxLength={120} autoComplete="name" className={cx(field, "mt-2")} />
+                    type="text" maxLength={TEXT_MAX.title} autoComplete="name" className={cx(field, "mt-2")} />
                 )}
                 {LIVE && begun && !begun.confirmed && method === "code" && (
-                  <input id="sign-code" aria-label={say(SIGN_UI.theCodeFromTheE)} placeholder={say(SIGN_UI.theCodeFromTheE)} value={mailed}
+                  <input maxLength={TEXT_MAX.signCode} id="sign-code" aria-label={say(SIGN_UI.theCodeFromTheE)} placeholder={say(SIGN_UI.theCodeFromTheE)} value={mailed}
                     onChange={(e) => setMailed(typedDigits(e.target.value).slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" className={cx(field, "ltr mt-2 font-mono tracking-widest")} />
                 )}
                 {error && <p role="alert" className="mt-2 text-[12.5px] text-bad">{error}</p>}
@@ -329,10 +330,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               <span className="grid size-20 place-items-center rounded-full bg-ok text-white shadow-[0_16px_40px_-16px_rgb(27_127_107/0.8)]"><Check className="size-9" strokeWidth={2.2} /></span>
               <div className="title mt-5 text-[20px] text-fg">{t("signed")}</div>
               <dl className="mt-6 w-full divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-start text-[12px]">
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.signature)}</dt><dd className="ltr font-mono">{sigId}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.time)}</dt><dd>{fmtDate(signedAt, lang, true)}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.method)}</dt><dd>{LIVE ? L(LIVE_METHODS[method as Method][1]) : method === "passkey" ? t("signingPasskey") : t("signingMobileId")}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.evidenceLedger)}</dt><dd className={LIVE ? "" : "text-warn"}>{LIVE ? say(SIGN_UI.recordedWithTheAct) : t("pendingAnchor")}</dd></div>
+                <Pair className="px-4 py-2.5" label={say(SIGN_UI.signature)} valueClass="ltr font-mono">{sigId}</Pair>
+                <Pair className="px-4 py-2.5" label={say(SIGN_UI.time)}>{fmtDate(signedAt, lang, true)}</Pair>
+                <Pair className="px-4 py-2.5" label={say(SIGN_UI.method)}>{LIVE ? L(LIVE_METHODS[method as Method][1]) : method === "passkey" ? t("signingPasskey") : t("signingMobileId")}</Pair>
+                <Pair className="px-4 py-2.5" label={say(SIGN_UI.evidenceLedger)} valueClass={LIVE ? "" : "text-warn"}>{LIVE ? say(SIGN_UI.recordedWithTheAct) : t("pendingAnchor")}</Pair>
               </dl>
             </div>
           )}

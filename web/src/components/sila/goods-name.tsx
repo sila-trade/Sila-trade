@@ -1,6 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
-import { cx } from "../ui";
+import { cx, onePress } from "../ui";
 
 /**
  * A file's goods as a heading or a card names them: whole in the page, shown on two lines, the rest a tap away. The
@@ -19,6 +19,6 @@ export function GoodsName({ text, className }: { text: string; className?: strin
   const words = <span ref={ref} className={open ? "block" : "line-clamp-2"}>{text}</span>;
   // (a tap unfolds it, and folds it again; the whole name is its accessible name either way)
   return long || open
-    ? <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cx("block w-full cursor-pointer text-start", className)}>{words}</button>
+    ? <button type="button" aria-expanded={open} onClick={onePress(() => setOpen(!open))} className={cx("block w-full cursor-pointer text-start", className)}>{words}</button>
     : <span className={cx("block", className)}>{words}</span>;
 }

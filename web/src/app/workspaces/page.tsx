@@ -9,7 +9,7 @@ import type { Ws } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { btn, cx, field, label, Select, tap, Btn } from "@/components/ui";
+import { btn, cx, field, label, Select, tap, Btn, onePress } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
 import { LIVE } from "@/lib/mode";
@@ -21,6 +21,7 @@ import { useSyncExternalStore } from "react";
 import { A_WORKSPACES_UI } from "@/lib/sila/account-ui";
 import { SHELL_UI } from "@/lib/sila/shell-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 
 type Option = { ws: Ws; title: Bi; desc: Bi; icon: LucideIcon };
@@ -192,7 +193,8 @@ function Seats() {
           <div className="ms-auto flex items-center gap-1">
             <span className="hidden text-[13px] text-muted sm:inline">{UI.signedInAs[lang]} <span className="ltr text-fg">{me.user.email}</span></span>
             <LangToggle className="rounded-lg text-muted hover:bg-surface-2" />
-            <button onClick={() => void logout().then(() => router.replace("/login/"))} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg">
+            {/* (named at every width, as the demo's chooser is: at a phone's its word is hidden; the audit, FD-120, FC-18) */}
+            <button onClick={() => void logout().then(() => router.replace("/login/"))} aria-label={UI.signOut[lang]} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg print:hidden pointer-coarse:min-h-11 pointer-coarse:min-w-11">
               <LogOut className="size-4 rtl:rotate-180" /><span className="hidden sm:inline">{UI.signOut[lang]}</span>
             </button>
           </div>
@@ -217,7 +219,7 @@ function Seats() {
               <label htmlFor="seat-search" className={label}>{L(page.search.label)}</label>
               <div className="relative">
                 <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-                <input id="seat-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} className={cx(field, "ps-9")} autoComplete="off" />
+                <input maxLength={TEXT_MAX.search} id="seat-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} className={cx(field, "ps-9")} autoComplete="off" />
               </div>
             </div>
             {page.groups.length ? (
@@ -255,7 +257,7 @@ function Seats() {
                 <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><Folder className="size-5" strokeWidth={1.75} /></span>
                 <h2 className="mt-4 text-[16px] font-semibold">{L(page.regulators.title)}<span className="ms-2 font-normal tabular-nums text-faint">{page.regulators.count}</span></h2>
                 <p className="mb-5 mt-1 text-[13px] text-muted">{L(page.regulators.line)}</p>
-                <button aria-expanded={folder} onClick={() => setFolder(!folder)} className={cx(btn.secondary, "mt-auto w-full justify-between", folder && "sm:w-auto sm:gap-8 sm:self-start")}>
+                <button aria-expanded={folder} onClick={onePress(() => setFolder(!folder))} className={cx(btn.secondary, "mt-auto w-full justify-between", folder && "sm:w-auto sm:gap-8 sm:self-start")}>
                   {folder ? (UI.close[lang]) : UI.open[lang]}<ChevronDown className={cx("size-4 text-faint transition-transform", folder && "rotate-180")} />
                 </button>
                 {folder && <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{page.regulators.cards.map(card)}</div>}

@@ -23,6 +23,7 @@ import { partnersPage, type PartnersPage } from "@/lib/sila/partners-page";
 import { T_APPOINT_UI, T_PARTNERS_UI } from "@/lib/sila/trade-ui";
 import { customsConsentDefault } from "@/lib/sila/policy";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** Partners: the broker appointment (client mandate) and the companies you trade with. */
 export default function Partners() {
@@ -109,7 +110,7 @@ export default function Partners() {
                   </div>
                 ) : invite !== null ? (
                   <div className="flex flex-wrap items-end gap-3">
-                    <div className="min-w-[240px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{say(T_PARTNERS_UI.theBrokerageSEMail)}</label><input id="ib-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} /></div>
+                    <div className="min-w-[240px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{say(T_PARTNERS_UI.theBrokerageSEMail)}</label><input maxLength={TEXT_MAX.email} id="ib-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} /></div>
                     <Btn wait={needOf([[!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim()), T_PARTNERS_UI.theBrokerageSEMail]])} ask onClick={() => { setByEmail(invite.trim().toLowerCase()); setSign(true); }} className={btn.primary}><Send className="size-4" />{say(T_PARTNERS_UI.addTheBroker)}</Btn>
                     <button onClick={() => setInvite(null)} className={btn.ghost}>{say(UI.cancel)}</button>
                     <p className="basis-full text-[12px] text-muted">{say(T_PARTNERS_UI.youSignTheBrokerS)}</p>

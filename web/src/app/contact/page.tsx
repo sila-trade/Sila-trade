@@ -5,6 +5,7 @@ import { PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx, field, label, Select, tap } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { mailAppWords } from "@/lib/site-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 type Role = "broker" | "importer" | "exporter" | "forwarder" | "bank" | "customs" | "other";
 
@@ -59,15 +60,15 @@ export default function Contact() {
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="c-name" className={label}>{tx("Name", "الاسم", "Имя")}</label>
-                <input id="c-name" required autoComplete="name" value={f.name} onChange={set("name")} className={input} />
+                <input maxLength={TEXT_MAX.name} id="c-name" required autoComplete="name" value={f.name} onChange={set("name")} className={input} />
               </div>
               <div>
                 <label htmlFor="c-company" className={label}>{tx("Company", "الشركة", "Компания")}</label>
-                <input id="c-company" autoComplete="organization" value={f.company} onChange={set("company")} className={input} />
+                <input maxLength={TEXT_MAX.name} id="c-company" autoComplete="organization" value={f.company} onChange={set("company")} className={input} />
               </div>
               <div>
                 <label htmlFor="c-email" className={label}>{tx("Work e-mail", "البريد الإلكتروني للعمل", "Рабочий e-mail")}</label>
-                <input id="c-email" type="email" required autoComplete="email" value={f.email} onChange={set("email")} className={cx(input, "ltr")} />
+                <input maxLength={TEXT_MAX.email} id="c-email" type="email" required autoComplete="email" value={f.email} onChange={set("email")} className={cx(input, "ltr")} />
               </div>
               <div>
                 <label htmlFor="c-role" className={label}>{tx("You are", "دوركم", "Вы")}</label>
@@ -78,7 +79,7 @@ export default function Contact() {
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="c-message" className={label}>{tx("Message", "الرسالة", "Сообщение")}</label>
-                <textarea id="c-message" required rows={5} value={f.message} onChange={set("message")} className={input}
+                <textarea maxLength={TEXT_MAX.text} id="c-message" required rows={5} value={f.message} onChange={set("message")} className={input}
                   placeholder={tx("How do your shipments move today, and what would you like Sila to help with?", "كيف تنتقل شحناتكم اليوم، وبماذا تريد أن تساعدكم صلة؟", "Как сейчас проходят ваши поставки и с чем Sila могла бы помочь?")} />
               </div>
             </div>

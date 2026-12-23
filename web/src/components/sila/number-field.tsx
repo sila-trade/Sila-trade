@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { amountText, numberTyped, parseAmount } from "@/lib/format";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * An amount or count field that takes what an Arabic keyboard types (audit DAT-12): Arabic-Indic and Persian digits,
@@ -17,6 +18,6 @@ export function NumberField({ value, onValue, integer, ...rest }: { value: numbe
   // renders, React's way for state that follows a prop)
   const [was, setWas] = useState(shown);
   if (shown !== was) { setWas(shown); if (parseAmount(text) !== parseAmount(shown)) setText(shown); }
-  return <input {...rest} type="text" inputMode={integer ? "numeric" : "decimal"} dir="ltr" value={text}
+  return <input maxLength={TEXT_MAX.amount} {...rest} type="text" inputMode={integer ? "numeric" : "decimal"} dir="ltr" value={text}
     onChange={(e) => { const t = numberTyped(e.target.value); setText(t); onValue(parseAmount(t), amountText(t)); }} />;
 }

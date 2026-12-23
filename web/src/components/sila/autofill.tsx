@@ -6,7 +6,7 @@ import { placesProved, readForForm, withPlaces, withReading, type ReadForForm } 
 import type { Entered } from "@/lib/sila/actions";
 import { CARRIAGE } from "@/lib/sila/gov";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
-import { btn, cx, tap } from "../ui";
+import { btn, cx, tap, Scroll } from "../ui";
 import { useSay } from "./bits";
 import { wrongTitleWords } from "@/lib/sila/doc-words";
 import { EntryFields, type LawField } from "./entry";
@@ -153,7 +153,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
             {/* eslint-disable-next-line @next/next/no-img-element -- the uploaded image itself, drawn from its own address */}
             {a.view.image ? <img src={a.view.url} alt={a.view.name} className="max-h-[60vh] w-full rounded-lg border border-line object-contain lg:max-h-[70vh]" />
               // (drawn page by page: a phone shows no PDF inside a page, and this is what the fields are checked against)
-              : <div className="h-[60vh] overflow-y-auto rounded-lg border border-line bg-surface-2 p-2 lg:h-[70vh]"><Chosen file={a.view.file} url={a.view.url} fallback={<iframe src={a.view.url} title={a.view.name} className="h-full w-full" />} /></div>}
+              : <Scroll label={a.view.name} className="h-[60vh] overflow-y-auto rounded-lg border border-line bg-surface-2 p-2 lg:h-[70vh]"><Chosen file={a.view.file} url={a.view.url} fallback={<iframe src={a.view.url} title={a.view.name} className="h-full w-full" />} /></Scroll>}
           </div>
         )}
         <div ref={form} className="min-w-0">

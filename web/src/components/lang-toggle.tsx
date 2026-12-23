@@ -3,7 +3,7 @@ import { Check, ChevronDown, Languages } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { SiteLang } from "@/lib/i18n";
 import { useT } from "./i18n-provider";
-import { cx } from "./ui";
+import { cx, onePress } from "./ui";
 import { api } from "@/lib/live/api";
 
 /** Signed in, the language chosen is the one Sila's e-mails put first (both are in every e-mail; audit UI-07); signed
@@ -39,7 +39,7 @@ export function LangToggle({ className, wrap, site = false, up = false, align = 
   }, [open]);
   return (
     <div ref={ref} className={cx("relative", wrap)}>
-      <button type="button" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} aria-label={`${cur.label}: ${cur.name}`}
+      <button type="button" onClick={onePress(() => setOpen(!open))} aria-haspopup="listbox" aria-expanded={open} aria-label={`${cur.label}: ${cur.name}`}
         className={cx("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5 pointer-coarse:min-h-11", className)}>
         <Languages className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
         <span lang={cur.id} className="sm:hidden">{cur.short}</span>

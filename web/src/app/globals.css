@@ -238,7 +238,10 @@ html[lang="ar"] main p {
 }
 /* A line cut short keeps its own text's start, whatever the page's direction: an English name or description on an
    Arabic page is cut at its end, never at its start ("…per carton 190531"); Arabic text stays right to left (manual
-   run 2, 15 November, customs' goods card on a phone). Every truncated element, from this one rule. */
+   run 2, 15 November, customs' goods card on a phone). Every truncated element, from this one rule. The direction is the
+   line's first strong character outside an isolate, so a cut line never opens on an isolate holding all its text (a
+   <bdi>) and a flag isolates itself (ui.tsx Flag): either took an Arabic line left to right and cut its start (audit r2
+   FF-102; server/test/truncate-direction.test.ts). */
 @layer base {
   .truncate {
     unicode-bidi: plaintext;
@@ -349,6 +352,19 @@ html[lang="ar"] main p {
 @media print {
   body[data-print="docs"] > *:not(.print-root) {
     display: none !important;
+  }
+  /* a page printed as it is, not made for paper (a file, the declaration sheet): every control is hidden by its shared
+     class (ui.tsx btn, iconTap, reach, Btn), a list's tabs too; a card that fits on a page isn't cut across two, and a
+     heading stays with what follows it (audit r2 FF-116: the sheet's "Items" card's head ended page 3, its table began
+     page 4) */
+  [role="tablist"] {
+    display: none !important;
+  }
+  .glass {
+    break-inside: avoid;
+  }
+  h1, h2, h3, h4 {
+    break-after: avoid;
   }
   @page {
     size: A4;

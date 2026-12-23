@@ -11,7 +11,7 @@ import { askDocuments, askQuestion } from "@/lib/sila/store";
 import {    type ValueFinding } from "@/lib/sila/signals";
 import type { Doc, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, More, Select, tap } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, More, Select, tap, Pair, onePress } from "../ui";
 import { AnswerBy, byOf, rel, useNow, useSay, useTx } from "./bits";
 import {    declaredGapWords } from "@/lib/sila/customs-words";
 import { TariffNote } from "./tariff-codes";
@@ -32,6 +32,7 @@ export { ALL_POSTS, ownPosts, postOf } from "@/lib/sila/customs-card";
 import { ALL_POSTS, LOCATION_KEY, rememberedPost } from "@/lib/sila/customs-card";
 import { CUSTOMS_UI } from "@/lib/sila/customs-ui";
 import { unitIn } from "@/lib/i18n";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 export { sharedAt };
 
@@ -193,7 +194,7 @@ export function ValueCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me
         </p>
         <div className="flex items-center gap-2">
           <span className="text-[12.5px] text-muted">{inv.currency}</span>
-          <input id="declared" value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={say(CUSTOMS_UI.declaredValue)} />
+          <input maxLength={TEXT_MAX.amount} id="declared" value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={say(CUSTOMS_UI.declaredValue)} />
         </div>
         {gap !== null && (
           <div className={cx("mt-2.5 flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px]", gap > 5 ? "bg-bad-soft text-bad" : gap < -5 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok")}>
@@ -232,7 +233,7 @@ function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][numb
         ))}
       </div>
       <div className="border-t border-line px-5 py-3">
-        <button onClick={() => setShowInv(!showInv)} aria-expanded={showInv} className={cx(tap, "inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text")}>
+        <button onClick={onePress(() => setShowInv(!showInv))} aria-expanded={showInv} className={cx(tap, "inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text")}>
           <FileText className="size-3.5" />{showInv ? say(CUSTOMS_UI.hideTheInvoice) : say(CUSTOMS_UI.openTheInvoiceAsSigned)}
         </button>
         {showInv && <DocInline id={inv.id} st={st} onClose={() => setShowInv(false)} />}
@@ -243,7 +244,7 @@ function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][numb
 
 /** A key and its value, in a card's list of facts. */
 function Fact({ k, children }: { k: string; children: React.ReactNode }) {
-  return <div className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{children}</dd></div>;
+  return <Pair className="px-5 py-2.5" label={k}>{children}</Pair>;
 }
 
 /**

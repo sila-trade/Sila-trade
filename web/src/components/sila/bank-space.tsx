@@ -30,6 +30,7 @@ import { docIn, rowDocId } from "@/lib/sila/rows";
 import { financingAnswer, financingKind, financingOf } from "@/lib/sila/money";
 import { DateField } from "@/components/date-field";
 import { isEmail } from "@/lib/sila/review";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 
 /** The banks this importer has shared a file with: picked again by name, without their e-mail. */
@@ -132,7 +133,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
           )}
           {bank === "__new" && <>
             <div><label className={label} htmlFor="bs-name">{say(BANK_SPACE_UI.bank)}</label><BankPick id="bs-name" value={name} onChange={setName} /></div>
-            <div><label className={label} htmlFor="bs-email">{say(BANK_SPACE_UI.yourContactSEMail)}</label><input id="bs-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /><EmailHint name={name} /></div>
+            <div><label className={label} htmlFor="bs-email">{say(BANK_SPACE_UI.yourContactSEMail)}</label><input maxLength={TEXT_MAX.email} id="bs-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /><EmailHint name={name} /></div>
           </>}
         </section>
         {askable.length > 0 && (
@@ -249,7 +250,7 @@ function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEma
     )}
     {bank === "__new" && <div className="grid gap-3 sm:grid-cols-2">
       <div><label className={label} htmlFor={`${id}-name`}>{known.length ? say(BANK_SPACE_UI.whichBank) : say(BANK_SPACE_UI.bank)}</label><BankPick id={`${id}-name`} value={name} onChange={setName} /></div>
-      <div><label className={label} htmlFor={`${id}-email`}>{say(BANK_SPACE_UI.yourContactSEMail)}</label><input id={`${id}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /><EmailHint name={name} /></div>
+      <div><label className={label} htmlFor={`${id}-email`}>{say(BANK_SPACE_UI.yourContactSEMail)}</label><input maxLength={TEXT_MAX.email} id={`${id}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /><EmailHint name={name} /></div>
     </div>}
   </>);
 }
@@ -298,7 +299,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{say(w.body)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className={label} htmlFor="br-ref">{say(BANK_SPACE_UI.theBankSReference)}</label><input id="br-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="br-ref">{say(BANK_SPACE_UI.theBankSReference)}</label><input id="br-ref" value={ref} maxLength={TEXT_MAX.ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="br-on">{say(BANK_SPACE_UI.releasedOn)}</label><DateField id="br-on" value={on} min={from} max={today} onChange={(v) => setOn(v)} className={cx(field, "ltr")} /></div>
         </div>
       </div>
@@ -352,10 +353,10 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
               {banks.map((id) => <option key={id} value={id}>{L(me.st.orgs[id]?.name ?? { en: id, ar: id })}</option>)}
               <option value="__other">{say(BANK_SPACE_UI.anotherBank)}</option>
             </Select></div>
-          {pick === "__other" && <div><label className={label} htmlFor="sg-bank-name">{say(BANK_SPACE_UI.theBankSName)}</label><input id="sg-bank-name" value={other} maxLength={120} onChange={(e) => setOther(e.target.value)} className={field} /></div>}
+          {pick === "__other" && <div><label className={label} htmlFor="sg-bank-name">{say(BANK_SPACE_UI.theBankSName)}</label><input id="sg-bank-name" value={other} maxLength={TEXT_MAX.title} onChange={(e) => setOther(e.target.value)} className={field} /></div>}
         </div>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className={label} htmlFor="sg-ref">{say(BANK_SPACE_UI.theBankSReference)}</label><input id="sg-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="sg-ref">{say(BANK_SPACE_UI.theBankSReference)}</label><input id="sg-ref" value={ref} maxLength={TEXT_MAX.ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="sg-on">{say(BANK_SPACE_UI.issuedOn)}</label><DateField id="sg-on" value={on} min={from} max={today} onChange={(v) => setOn(v)} className={cx(field, "ltr")} /></div>
         </div>
       </div>
@@ -446,13 +447,13 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
       </Select>
       {pick === "__new" && (
         <div className="grid gap-2 sm:grid-cols-3">
-          <div><label htmlFor="sb-name" className={label}>{say(BANK_SPACE_UI.bank)}</label><input id="sb-name" value={other.name} onChange={(e) => setOther({ ...other, name: e.target.value })} className={field} /></div>
+          <div><label htmlFor="sb-name" className={label}>{say(BANK_SPACE_UI.bank)}</label><input maxLength={TEXT_MAX.name} id="sb-name" value={other.name} onChange={(e) => setOther({ ...other, name: e.target.value })} className={field} /></div>
           <div><label htmlFor="sb-country" className={label}>{say(BANK_SPACE_UI.country)}</label>
             <Select id="sb-country" value={other.country} onChange={(e) => setOther({ ...other, country: e.target.value })} className={field}>
               <option value="" />
               {countries.map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
             </Select></div>
-          <div><label htmlFor="sb-email" className={label}>{say(BANK_SPACE_UI.tradeFinanceEMail)}</label><input id="sb-email" type="email" value={other.email} onChange={(e) => setOther({ ...other, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label htmlFor="sb-email" className={label}>{say(BANK_SPACE_UI.tradeFinanceEMail)}</label><input maxLength={TEXT_MAX.email} id="sb-email" type="email" value={other.email} onChange={(e) => setOther({ ...other, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>
       )}
       <div className="flex flex-wrap gap-2">

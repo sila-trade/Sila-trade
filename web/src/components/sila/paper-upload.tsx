@@ -1,5 +1,6 @@
 "use client";
 import { clock } from "@/lib/sila/env";
+import type { Bi } from "@/lib/i18n";
 import { useRef, useState } from "react";
 import { FileUp, Sparkles } from "lucide-react";
 import { useT } from "../i18n-provider";
@@ -26,6 +27,7 @@ import { T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
 import { listIn } from "@/lib/i18n";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** The paper as the demo's example states it: the number the company registered with, its issuer and a year's validity. */
 function example(me: Me, type: DocType): Entered {
@@ -48,7 +50,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const [file, setFile] = useState<{ name: string; size?: number; sha256?: string; mime?: string } | null>(null);
   const [entered, setEntered] = useState<Entered | null>(null);
   const auto = useAutofill();
-  const [failed, setFailed] = useState("");
+  const [failed, setFailed] = useState<Bi | null>(null);
   const [sign, setSign] = useState(false);
   // a commercial registration states the company's legal name and address: given with it, as it states them
   const [det, setDet] = useState<PaperDetails>({ name: me.org.name.en, address: me.org.city.en });
@@ -94,13 +96,13 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{say(T_PAPER_UPLOAD_UI.chooseTheFile)}</button>
             {!LIVE && <button onClick={() => { setFile({ name: `${DOC[type].name.en}.pdf` }); setEntered(example(me, type)); }} className={btn.secondary}><Sparkles className="size-4" />{say(T_PAPER_UPLOAD_UI.useAnExampleDocument)}</button>}
-            {failed && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{failed}</span>}
+            {failed && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{say(failed)}</span>}
             <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
               const fs = Array.from(e.target.files ?? []);
               e.target.value = "";
               if (!fs.length) return;
               if (!LIVE) { setFile({ name: fs.length > 1 ? say(pagesWords(fs.length)) : fs[0].name }); setEntered(example(me, type)); return; }
-              setFailed("");
+              setFailed(null);
               try {
                 const { file: f, up } = await uploadChosen(fs);
                 // the paper's fields start empty: only what the paper states goes in, typed or read by Autofill (what the
@@ -108,28 +110,28 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
                 const start: Entered = { number: "", date: "", holder: me.org.id, validUntil: "", issuingBody: "" };
                 auto.begin(f, up.sha256, type);
                 setEntered(start); setFile(up);
-              } catch (e) { setFailed(uploadTrouble(fs, tx, e)); }
+              } catch (e) { setFailed(uploadTrouble(fs, e)); }
             }} />
           </div>
         )}
         {file && type === "CR" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2"><label htmlFor="p-name" className={labelCls}>{say(T_PAPER_UPLOAD_UI.legalNameAsOnIt)}</label><input id="p-name" value={det.name ?? ""} onChange={(e) => setDet({ ...det, name: e.target.value })} className={field} /></div>
-            <div className="sm:col-span-2"><label htmlFor="p-address" className={labelCls}>{say(T_PAPER_UPLOAD_UI.registeredAddressAsOnIt)}</label><input id="p-address" value={det.address ?? ""} onChange={(e) => setDet({ ...det, address: e.target.value })} className={field} /></div>
+            <div className="sm:col-span-2"><label htmlFor="p-name" className={labelCls}>{say(T_PAPER_UPLOAD_UI.legalNameAsOnIt)}</label><input maxLength={TEXT_MAX.name} id="p-name" value={det.name ?? ""} onChange={(e) => setDet({ ...det, name: e.target.value })} className={field} /></div>
+            <div className="sm:col-span-2"><label htmlFor="p-address" className={labelCls}>{say(T_PAPER_UPLOAD_UI.registeredAddressAsOnIt)}</label><input maxLength={TEXT_MAX.name} id="p-address" value={det.address ?? ""} onChange={(e) => setDet({ ...det, address: e.target.value })} className={field} /></div>
           </div>
         )}
         {file && asksNames && (
           <div className="mt-4">
             <label htmlFor="p-signatories" className={labelCls}>{say(T_PAPER_UPLOAD_UI.whoItAuthorisesToSign)}</label>
-            <textarea id="p-signatories" rows={3} value={signers} onChange={(e) => setSigners(e.target.value)} className={field} />
+            <textarea maxLength={TEXT_MAX.text} id="p-signatories" rows={3} value={signers} onChange={(e) => setSigners(e.target.value)} className={field} />
             <span className="mt-1 block text-[12px] text-muted">{say(T_PAPER_UPLOAD_UI.onYourLinksThePerson)}</span>
           </div>
         )}
         {file && type === "BANKLIC" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div><label htmlFor="p-bic" className={labelCls}>{say(T_PAPER_UPLOAD_UI.bicSwiftCode)}</label><input id="p-bic" value={ids.bic} onChange={(e) => setIds({ ...ids, bic: e.target.value })} className={`${field} ltr`} maxLength={11} />
+            <div><label htmlFor="p-bic" className={labelCls}>{say(T_PAPER_UPLOAD_UI.bicSwiftCode)}</label><input id="p-bic" value={ids.bic} onChange={(e) => setIds({ ...ids, bic: e.target.value })} className={`${field} ltr`} maxLength={TEXT_MAX.bic} />
               {!!ids.bic.trim() && !validBic(ids.bic) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.asOnTheLicence4)}</span>}</div>
-            <div><label htmlFor="p-lei" className={labelCls}>{say(T_PAPER_UPLOAD_UI.leiIfItHasOne)}</label><input id="p-lei" value={ids.lei} onChange={(e) => setIds({ ...ids, lei: e.target.value })} className={`${field} ltr`} maxLength={20} />
+            <div><label htmlFor="p-lei" className={labelCls}>{say(T_PAPER_UPLOAD_UI.leiIfItHasOne)}</label><input id="p-lei" value={ids.lei} onChange={(e) => setIds({ ...ids, lei: e.target.value })} className={`${field} ltr`} maxLength={TEXT_MAX.code} />
               {!!ids.lei.trim() && !validLei(ids.lei) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.notAValidLei)}</span>}</div>
           </div>
         )}
@@ -141,7 +143,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
                 <option value="NMFTA">{say(T_PAPER_UPLOAD_UI.aCarrierWithoutItsOwn)}</option>
                 <option value="IATA">{say(T_PAPER_UPLOAD_UI.anAirlineIataCode)}</option>
               </Select></div>
-            <div><label htmlFor="p-code" className={labelCls}>{say(T_PAPER_UPLOAD_UI.carrierCode)}</label><input id="p-code" value={ids.code} onChange={(e) => setIds({ ...ids, code: e.target.value })} className={`${field} ltr`} maxLength={4} />
+            <div><label htmlFor="p-code" className={labelCls}>{say(T_PAPER_UPLOAD_UI.carrierCode)}</label><input id="p-code" value={ids.code} onChange={(e) => setIds({ ...ids, code: e.target.value })} className={`${field} ltr`} maxLength={TEXT_MAX.carrierCode} />
               {!!ids.code.trim() && !validCarrierCode(ids.code, ids.provider) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.n2To4Letters)}</span>}</div>
           </div>
         )}

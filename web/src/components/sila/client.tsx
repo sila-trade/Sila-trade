@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, FileUp, Wrench } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { btn, cx } from "@/components/ui";
+import { btn, cx, onePress } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { dueOf, hasArrived, isOverdue, leavesFrom } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -33,7 +33,7 @@ export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]
       </ul>
       {done.length > 0 && (
         <div className="border-t border-line">
-          <button onClick={() => setShowDone(!showDone)} aria-expanded={showDone} className="flex w-full items-center justify-between gap-3 px-5 py-3 text-[12.5px] font-medium text-muted hover:text-fg">
+          <button onClick={onePress(() => setShowDone(!showDone))} aria-expanded={showDone} className="flex w-full items-center justify-between gap-3 px-5 py-3 text-[12.5px] font-medium text-muted hover:text-fg">
             {say(pastFilesWords(done.length))}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} />
           </button>
           {showDone && <ul className="divide-y divide-line border-t border-line">{done.map((s) => <FileRow key={s.id} me={me} s={s} onSubmit={onSubmit} />)}</ul>}

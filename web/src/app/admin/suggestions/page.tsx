@@ -3,14 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
-import { btn, Card, CardHeader, cx, Empty, PageHeader } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, PageEmpty, PageHeader, onePress } from "@/components/ui";
 import { api } from "@/lib/live/api";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { LIVE } from "@/lib/mode";
 import { useMe } from "@/lib/sila/me";
 import { handledByWords } from "@/lib/sila/admin-words";
-import { AD_SUGGESTIONS_UI } from "@/lib/sila/admin-ui";
+import { AD_HEALTH_UI, AD_SUGGESTIONS_UI } from "@/lib/sila/admin-ui";
 
 /** One suggestion as the server lists it (routes/suggestions.ts). */
 type Row = { id: number; text: string; page: string; org: string; viaLink: boolean; file: string | null; at: string; handledAt: string | null; orgName: Bi | null; personName: Bi | null; handledBy: Bi | null };
@@ -30,7 +30,9 @@ export default function Page() {
   const [unsaved, setUnsaved] = useState(false);
   const load = useCallback(() => { api<Row[]>("GET", "/api/admin/suggestions").then((r) => { setRows(r); setFailed(false); }, () => setFailed(true)); }, []);
   useEffect(() => { if (LIVE) load(); }, [load]);
-  if (!me || !LIVE) return null;
+  if (!me) return null;
+  // (the demo has no suggestions to read: said, as the health page says it, never a blank page; audit r2 FC-102)
+  if (!LIVE) return <PageEmpty icon="drafts" title={say(AD_HEALTH_UI.availableOnTheLivePlatform)} />;
   const mark = async (id: number, handled: boolean) => { setUnsaved(false); await api("POST", `/api/admin/suggestions/${id}`, { handled }).catch(() => setUnsaved(true)); load(); };
   const who = (r: Row) => [r.personName ? L(r.personName) : "", r.orgName ? L(r.orgName) : r.org, r.viaLink ? say(AD_SUGGESTIONS_UI.onItsLink) : ""].filter(Boolean).join(" · ");
   const open = (rows ?? []).filter((r) => !r.handledAt), done = (rows ?? []).filter((r) => r.handledAt);
@@ -57,7 +59,7 @@ export default function Page() {
         )}
         {done.length > 0 && (
           <section className="border-t border-line">
-            <button onClick={() => setShowDone(!showDone)} className="flex w-full items-center justify-between gap-3 bg-surface-2 px-5 py-2 text-start">
+            <button onClick={onePress(() => setShowDone(!showDone))} className="flex w-full items-center justify-between gap-3 bg-surface-2 px-5 py-2 text-start">
               <span className="text-[12.5px] font-semibold text-fg">{say(AD_SUGGESTIONS_UI.handled)} <span className="font-normal text-faint">{done.length}</span></span>
               <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{showDone ? say(AD_SUGGESTIONS_UI.hide) : say(AD_SUGGESTIONS_UI.show)}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} /></span>
             </button>

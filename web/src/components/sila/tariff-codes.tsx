@@ -11,6 +11,7 @@ import { cx, field, label, tap } from "../ui";
 import { useSay } from "./bits";
 import { lineDutyWords, removeCodeWords } from "@/lib/sila/watch-words";
 import { TARIFF_CODES_UI } from "@/lib/sila/broker-ui";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** Kuwait's tariff, loading once in the background. True once the whole tariff is in. */
 export function useTariff() {
@@ -92,7 +93,7 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab, 
       <label className={label} htmlFor={id}>{lab}</label>
       <div className="relative">
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-        <input id={id} value={q} onChange={(e) => setQ(e.target.value)} disabled={!ready} autoComplete="off" className={cx(field, "ps-9")}
+        <input maxLength={TEXT_MAX.search} id={id} value={q} onChange={(e) => setQ(e.target.value)} disabled={!ready} autoComplete="off" className={cx(field, "ps-9")}
           placeholder={ready ? say(TARIFF_CODES_UI.byNameOrCodeE) : say(TARIFF_CODES_UI.loadingKuwaitSTariff)} />
       </div>
       {!ready && tariffFailed() && <p role="alert" className="mt-1 text-[12.5px] text-bad">{say(TARIFF_CODES_UI.notLoaded)} <button type="button" onClick={() => void loadTariff()} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(TARIFF_CODES_UI.tryAgain)}</button></p>}

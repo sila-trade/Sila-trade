@@ -17,6 +17,7 @@ import { usePages } from "./pages";
 import { TariffBrowser, TariffCrumbs, type TariffAt, useLineFacts, useTariff } from "./tariff-codes";
 import { latestWords, notALineWords } from "@/lib/sila/watch-words";
 import { L_KB_UI } from "@/lib/sila/library-ui";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // The library (docs/build/LEGAL-LIBRARY-PLAN.md), for brokers, Kuwaiti importers and customs: the tariff's lines with
 // everything Sila applies to each, the regulations (the requirements by body, the laws and instructions, the bodies),
@@ -78,7 +79,7 @@ function Goods() {
       <Card className="p-5">
         <form onSubmit={(e) => e.preventDefault()} className="relative">
           <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(L_KB_UI.codeOrGoods)}
+          <input maxLength={TEXT_MAX.search} value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(L_KB_UI.codeOrGoods)}
             placeholder={say(L_KB_UI.aCode8517Or851713000000)}
             className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none focus:border-accent" />
         </form>
@@ -222,7 +223,7 @@ function CircularList() {
       <Card className="p-5">
         <div className="relative">
           <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(L_KB_UI.searchTheCirculars)} placeholder={say(L_KB_UI.wordsANumber242024)}
+          <input maxLength={TEXT_MAX.search} value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(L_KB_UI.searchTheCirculars)} placeholder={say(L_KB_UI.wordsANumber242024)}
             className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none focus:border-accent" />
         </div>
         <p className="mt-3 text-[12px] text-faint">{L(data.source)}</p>

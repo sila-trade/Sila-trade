@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useSay } from "./bits";
-import { cx } from "../ui";
+import { cx, iconTap } from "../ui";
 import { pageRangeWords } from "@/lib/sila/count-words";
 import { T_PAGES_UI } from "@/lib/sila/trade-ui";
 
@@ -48,12 +48,12 @@ export function usePages<T>(rows: T[], resetOn: unknown, apart = false, fewest =
   const pager: ReactNode = pages > 1 && (
     <nav aria-label={say(T_PAGES_UI.pages)} className={cx("flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[12.5px] text-muted", apart ? "mt-4" : "border-t border-line")}>
       <span className="tabular-nums">{say(pageRangeWords(at * per + 1, at * per + shown.length, rows.length))}</span>
-      <span className="flex items-center gap-1">
-        <button aria-label={say(T_PAGES_UI.previousPage)} disabled={at === 0} onClick={() => go(at - 1)} className="rounded-lg p-1.5 hover:bg-surface-2 disabled:opacity-40"><ChevronLeft className="size-4 rtl:-scale-x-100" /></button>
+      <span className="flex flex-wrap items-center gap-1">
+        <button aria-label={say(T_PAGES_UI.previousPage)} disabled={at === 0} onClick={() => go(at - 1)} className={cx(iconTap, "grid place-items-center rounded-lg p-1.5 hover:bg-surface-2 disabled:opacity-40")}><ChevronLeft className="size-4 rtl:-scale-x-100" /></button>
         {numbers(at, pages).map((p, i) => p === null
           ? <span key={`gap${i}`} className="px-1">…</span>
-          : <button key={p} aria-current={p === at ? "page" : undefined} onClick={() => go(p)} className={cx("min-w-8 rounded-lg px-2 py-1 tabular-nums", p === at ? "bg-surface-2 font-semibold text-fg" : "hover:bg-surface-2")}>{p + 1}</button>)}
-        <button aria-label={say(T_PAGES_UI.nextPage)} disabled={at === pages - 1} onClick={() => go(at + 1)} className="rounded-lg p-1.5 hover:bg-surface-2 disabled:opacity-40"><ChevronRight className="size-4 rtl:-scale-x-100" /></button>
+          : <button key={p} aria-current={p === at ? "page" : undefined} onClick={() => go(p)} className={cx(iconTap, "min-w-8 rounded-lg px-2 py-1 tabular-nums", p === at ? "bg-surface-2 font-semibold text-fg" : "hover:bg-surface-2")}>{p + 1}</button>)}
+        <button aria-label={say(T_PAGES_UI.nextPage)} disabled={at === pages - 1} onClick={() => go(at + 1)} className={cx(iconTap, "grid place-items-center rounded-lg p-1.5 hover:bg-surface-2 disabled:opacity-40")}><ChevronRight className="size-4 rtl:-scale-x-100" /></button>
       </span>
     </nav>
   );

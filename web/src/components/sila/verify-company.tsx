@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import type { Bi } from "@/lib/i18n";
 import { CircleAlert, FileUp, ScanText, ShieldCheck, Sparkles } from "lucide-react";
 import { kwDay } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
@@ -22,6 +23,7 @@ import { autofillWords, pagesWords } from "@/lib/sila/upload-words";
 import { VERIFY_UI, VERIFY_ADDRESSED, type Addressed } from "@/lib/sila/kyb-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 type File = { name: string; size?: number; sha256?: string; mime?: string };
 
@@ -46,7 +48,9 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
   const [letter, setLetter] = useState<File | null>(null);
   const [auth, setAuth] = useState<File | null>(null);
   // (why an upload failed, as every upload says it: state.ts uploadTrouble, a session that ended included)
-  const [trouble, setTrouble] = useState<string | null>(null);
+  // (one for each upload, said under its own control: audit r2 FD-124, the authority's and the letter's were said under the
+  // registry extract, two sections above)
+  const [trouble, setTrouble] = useState<{ extract?: Bi; auth?: Bi; letter?: Bi }>({});
   // the extract read as it uploads, and laid over the form only when the company presses Autofill (as its papers are)
   const [reading, setReading] = useState<Promise<ReadForForm> | null>(null);
   const [fill, setFill] = useState<"idle" | "reading" | "unread" | number>("idle");
@@ -111,21 +115,21 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
                 {!LIVE && <button onClick={() => { setFile({ name: "Registry extract.pdf" }); set({ registryNo: f.registryNo || "1010" + o.id.length + "48821", authority: f.authority || say(registryOfWords(country)), issued: kwDay(clock()) }); }} className={btn.secondary}><Sparkles className="size-4" />{ta(VERIFY_ADDRESSED.useAnExampleDocument)}</button>}
               </div>
             )}
-            {trouble && <p role="alert" className="mb-2 text-[12.5px] text-bad">{trouble}</p>}
+            {trouble.extract && <p role="alert" className="mb-2 text-[12.5px] text-bad">{say(trouble.extract)}</p>}
             <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
               const xs = Array.from(e.target.files ?? []);
               e.target.value = "";
               if (!xs.length) return;
               if (!LIVE) { setFile({ name: xs.length > 1 ? say(pagesWords(xs.length)) : xs[0].name }); return; }
-              setTrouble(null);
-              try { const up = (await uploadChosen(xs)).up; setFile(up); setReading(readForForm(up.sha256, "EXTRACT")); setFill("idle"); } catch (e) { setTrouble(uploadTrouble(xs, tx, e)); }
+              setTrouble((t) => ({ ...t, extract: undefined }));
+              try { const up = (await uploadChosen(xs)).up; setFile(up); setReading(readForForm(up.sha256, "EXTRACT")); setFill("idle"); } catch (e) { setTrouble((t) => ({ ...t, extract: uploadTrouble(xs, e) })); }
             }} />
             {LIVE && reading && (fill === "idle" || fill === "reading") && <button disabled={fill === "reading"} onClick={autofill} className={cx(btn.secondary, "mb-3")}><ScanText className="size-4" />{fill === "reading" ? say(T_AUTOFILL_UI.readingTheDocument) : say(T_AUTOFILL_UI.autofillFromTheDocument)}</button>}
             {typeof fill === "number" && <p role="status" className="mb-3 text-[12.5px] text-muted">{say(autofillWords(fill, 0))}</p>}
             {fill === "unread" && <p role="status" className="mb-3 text-[12.5px] text-muted">{say(T_AUTOFILL_UI.silaFoundNothingToFill)}</p>}
             <div className="grid gap-3 sm:grid-cols-3">
-              <div><label htmlFor="vc-no" className={label}>{say(VERIFY_UI.registrationNumber)}</label><input id="vc-no" value={f.registryNo} onChange={(e) => set({ registryNo: e.target.value })} className={cx(field, "ltr")} /></div>
-              <div><label htmlFor="vc-auth" className={label}>{say(VERIFY_UI.registryThatKeepsIt)}</label><input id="vc-auth" value={f.authority} onChange={(e) => set({ authority: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-no" className={label}>{say(VERIFY_UI.registrationNumber)}</label><input maxLength={TEXT_MAX.ref} id="vc-no" value={f.registryNo} onChange={(e) => set({ registryNo: e.target.value })} className={cx(field, "ltr")} /></div>
+              <div><label htmlFor="vc-auth" className={label}>{say(VERIFY_UI.registryThatKeepsIt)}</label><input maxLength={TEXT_MAX.name} id="vc-auth" value={f.authority} onChange={(e) => set({ authority: e.target.value })} className={field} /></div>
               <div><label htmlFor="vc-issued" className={label}>{say(VERIFY_UI.issuedOn)}</label><DateField id="vc-issued" value={f.issued} onChange={(v) => set({ issued: v })} className={field} /></div>
             </div>
             {/* older than six months, as Sila's review counts it (183 days): said here, where a recent one can still be given */}
@@ -134,8 +138,8 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
           <fieldset>
             <legend className="mb-2 font-medium">{say(VERIFY_UI.whoSignsForTheCompany)}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="vc-sig" className={label}>{say(VERIFY_UI.nameAsOnTheExtract)}</label><input id="vc-sig" value={f.signatory} onChange={(e) => set({ signatory: e.target.value })} className={field} /></div>
-              <div><label htmlFor="vc-title" className={label}>{say(VERIFY_UI.title)}</label><input id="vc-title" value={f.title} onChange={(e) => set({ title: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-sig" className={label}>{say(VERIFY_UI.nameAsOnTheExtract)}</label><input maxLength={TEXT_MAX.name} id="vc-sig" value={f.signatory} onChange={(e) => set({ signatory: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-title" className={label}>{say(VERIFY_UI.title)}</label><input maxLength={TEXT_MAX.title} id="vc-title" value={f.title} onChange={(e) => set({ title: e.target.value })} className={field} /></div>
             </div>
             {/* (a signer the extract doesn't name: the authority to sign that does, OD-78) */}
             <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5">
@@ -148,15 +152,16 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
               e.target.value = "";
               if (!xs.length) return;
               if (!LIVE) { setAuth({ name: xs.length > 1 ? say(pagesWords(xs.length)) : xs[0].name }); return; }
-              setTrouble(null);
-              try { setAuth((await uploadChosen(xs)).up); } catch (e) { setTrouble(uploadTrouble(xs, tx, e)); }
+              setTrouble((t) => ({ ...t, auth: undefined }));
+              try { setAuth((await uploadChosen(xs)).up); } catch (e) { setTrouble((t) => ({ ...t, auth: uploadTrouble(xs, e) })); }
             }} />
+            {trouble.auth && <p role="alert" className="mt-2 text-[12.5px] text-bad">{say(trouble.auth)}</p>}
           </fieldset>
           <fieldset>
             <legend className="mb-2 font-medium">{ta(VERIFY_ADDRESSED.theAccountYourInvoicesArePaidTo)}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="vc-iban" className={label}>{say(VERIFY_UI.ibanOrAccountNumber)}</label><input id="vc-iban" value={f.iban} onChange={(e) => set({ iban: e.target.value })} className={cx(field, "ltr")} /></div>
-              <div><label htmlFor="vc-bank" className={label}>{say(VERIFY_UI.bankAndSwiftCode)}</label><input id="vc-bank" value={f.bank} onChange={(e) => set({ bank: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-iban" className={label}>{say(VERIFY_UI.ibanOrAccountNumber)}</label><input maxLength={TEXT_MAX.iban} id="vc-iban" value={f.iban} onChange={(e) => set({ iban: e.target.value })} className={cx(field, "ltr")} /></div>
+              <div><label htmlFor="vc-bank" className={label}>{say(VERIFY_UI.bankAndSwiftCode)}</label><input maxLength={TEXT_MAX.name} id="vc-bank" value={f.bank} onChange={(e) => set({ bank: e.target.value })} className={field} /></div>
             </div>
             <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5">
               <span><span className="font-medium">{letter?.name ?? (given?.letter ? ta(VERIFY_ADDRESSED.theBankSLetterYouGave) : say(VERIFY_UI.letterFromYourBank))}</span>
@@ -168,9 +173,10 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
               e.target.value = "";
               if (!xs.length) return;
               if (!LIVE) { setLetter({ name: xs.length > 1 ? say(pagesWords(xs.length)) : xs[0].name }); return; }
-              setTrouble(null);
-              try { setLetter((await uploadChosen(xs)).up); } catch (e) { setTrouble(uploadTrouble(xs, tx, e)); }
+              setTrouble((t) => ({ ...t, letter: undefined }));
+              try { setLetter((await uploadChosen(xs)).up); } catch (e) { setTrouble((t) => ({ ...t, letter: uploadTrouble(xs, e) })); }
             }} />
+            {trouble.letter && <p role="alert" className="mt-2 text-[12.5px] text-bad">{say(trouble.letter)}</p>}
           </fieldset>
         </div>
       </Modal>

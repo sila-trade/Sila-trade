@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
-import { AuthPage, Done, Problem, problemText, useTx, useSay } from "@/components/live/auth";
+import { AuthPage, Done, Problem, problemWords, useTx, useSay } from "@/components/live/auth";
 import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, field, label } from "@/components/ui";
@@ -12,6 +12,7 @@ import { addressesAtWords, askToJoinWords, linkWorksUntilWords, openWithinWords 
 import { A_JOIN_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
 import NextLink from "next/link";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 type Link = { org: Bi; domain: string | null; until: string; email?: string };
 
@@ -25,8 +26,8 @@ function Inner() {
   const q = useSearchParams();
   const t = q.get("t") ?? "", confirm = q.get("confirm") ?? "", invite = q.get("invite") ?? "";
   const [link, setLink] = useState<Link | null>(null);
-  const [problemSet, setProblem] = useState<string | null>(null);
-  const problem = problemSet ?? (!confirm && !invite && !t ? say(LIVE_UI.linkIncomplete) : null);
+  const [problemSet, setProblem] = useState<Bi | null>(null);
+  const problem = problemSet ?? (!confirm && !invite && !t ? LIVE_UI.linkIncomplete : null);
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState("");
   const [asked, setAsked] = useState(false);
@@ -35,9 +36,9 @@ function Inner() {
     const key = confirm ? `c:${confirm}` : invite ? `i:${invite}` : t ? `t:${t}` : "";
     if (!key || once.current === key) return;
     once.current = key;
-    if (confirm) api("POST", "/api/join/confirm", { token: confirm }).then(() => setAsked(true)).catch((e) => setProblem(problemText(e, tx)));
-    else if (invite) api<Link>("GET", `/api/join/invited?token=${encodeURIComponent(invite)}`).then(setLink).catch((e) => setProblem(problemText(e, tx)));
-    else api<Link>("GET", `/api/join?t=${encodeURIComponent(t)}`).then(setLink).catch((e) => setProblem(problemText(e, tx)));
+    if (confirm) api("POST", "/api/join/confirm", { token: confirm }).then(() => setAsked(true)).catch((e) => setProblem(problemWords(e)));
+    else if (invite) api<Link>("GET", `/api/join/invited?token=${encodeURIComponent(invite)}`).then(setLink).catch((e) => setProblem(problemWords(e)));
+    else api<Link>("GET", `/api/join?t=${encodeURIComponent(t)}`).then(setLink).catch((e) => setProblem(problemWords(e)));
   }, [t, confirm, invite, tx]);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -49,7 +50,7 @@ function Inner() {
       // invited by e-mail, the address is proven: the ask goes straight to the head
       if (invite) { await api("POST", "/api/join/invited", { token: invite, name, ...(title ? { title } : {}), lang }); setAsked(true); }
       else { await api("POST", "/api/join", { t, name, email, ...(title ? { title } : {}), lang }); setSent(email); }
-    } catch (err) { setProblem(problemText(err, tx)); }
+    } catch (err) { setProblem(problemWords(err)); }
     setPending(false);
   };
   if (confirm || asked) return (
@@ -73,12 +74,12 @@ function Inner() {
         </Done>
       ) : link && (
         <form onSubmit={submit} className="mt-4 space-y-4">
-          <div><label htmlFor="name" className={label}>{say(UI.yourName)}</label><input id="name" name="name" required minLength={2} maxLength={200} autoComplete="name" className={field} /></div>
+          <div><label htmlFor="name" className={label}>{say(UI.yourName)}</label><input id="name" name="name" required minLength={2} maxLength={TEXT_MAX.name} autoComplete="name" className={field} /></div>
           <div><label htmlFor="email" className={label}>{say(A_JOIN_UI.workEMail)}</label>
-            {link.email ? <input id="email" name="email" type="email" value={link.email} readOnly className={cx(field, "ltr bg-surface-2")} />
-              : <input id="email" name="email" type="email" required autoComplete="email" placeholder={link.domain ? `name@${link.domain}` : undefined} className={cx(field, "ltr")} />}
+            {link.email ? <input maxLength={TEXT_MAX.email} id="email" name="email" type="email" value={link.email} readOnly className={cx(field, "ltr bg-surface-2")} />
+              : <input maxLength={TEXT_MAX.email} id="email" name="email" type="email" required autoComplete="email" placeholder={link.domain ? `name@${link.domain}` : undefined} className={cx(field, "ltr")} />}
             {link.domain && !link.email && <p className="mt-1 text-[12px] text-muted">{say(addressesAtWords(link.domain))}</p>}</div>
-          <div><label htmlFor="title" className={label}>{say(A_JOIN_UI.jobTitleOptional)}</label><input id="title" name="title" maxLength={120} className={field} /></div>
+          <div><label htmlFor="title" className={label}>{say(A_JOIN_UI.jobTitleOptional)}</label><input id="title" name="title" maxLength={TEXT_MAX.title} className={field} /></div>
           <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{say(A_JOIN_UI.sendTheAsk)}</button>
           <p className="text-[12px] text-faint">{say(linkWorksUntilWords(link.until))}</p>
         </form>

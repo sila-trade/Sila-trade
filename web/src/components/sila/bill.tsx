@@ -7,7 +7,7 @@ import { COUNTRY, DOC, POSTS, sellerCarries } from "@/lib/sila/catalog";
 import { blDraft, containerSlip, creditBank } from "@/lib/sila/engine";
 import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label, Select } from "../ui";
+import { btn, cx, field, label, Select, Scroll } from "../ui";
 import { useSay } from "./bits";
 import { billVersionWords, eblClauseWords, freightByTermsWords, originalsWords, packagesWords, shipperOrderPath, shipperOrderWords } from "@/lib/sila/bl-words";
 import { PortPicker } from "./place-picker";
@@ -17,6 +17,8 @@ import { billIssuedOnce } from "@/lib/sila/bills";
 import { docIn } from "@/lib/sila/rows";
 import { typedDigits } from "@/lib/sila/paper-number";
 import { NumberField } from "./number-field";
+import { DateField } from "../date-field";
+import { TEXT_MAX, BL_MAX } from "@/lib/sila/types";
 
 // the originals issued, in words as a bill states them
 
@@ -67,7 +69,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
         <div className="text-[10.5px] font-medium text-muted">{say(BILL_UI.containersAndSeals)}</div>
         <div className="ltr mt-0.5 text-start font-mono text-[12px]">{f.containers.length ? f.containers.map((c) => `${c.no} / ${c.seal}`).join(" · ") : <span className="font-sans text-[12px] text-muted">{f.shared ? say(BILL_UI.partOfASharedContainer) : say(BILL_UI.notStatedYet)}</span>}</div>
       </div>
-      <div className="overflow-x-auto">
+      <Scroll label={say(BILL_UI.goods)} className="overflow-x-auto">
         <table className="w-full min-w-[420px] text-[12px]">
           <thead className="border-b border-line-strong text-[10.5px] text-muted"><tr><th className="px-3 py-1.5 text-start font-medium">{say(BILL_UI.marks)}</th><th className="px-3 py-1.5 text-start font-medium">{say(BILL_UI.packagesAndGoods)}</th><th className="px-3 py-1.5 text-end font-medium">{say(BILL_UI.grossKg)}</th><th className="px-3 py-1.5 text-end font-medium">m³</th></tr></thead>
           <tbody className="divide-y divide-line">
@@ -83,7 +85,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
           </tbody>
           <tfoot className="border-t border-line-strong font-semibold"><tr><td className="px-3 py-1.5" /><td className="px-3 py-1.5">{say(packagesWords(pkgs, f.goods.map((g) => g.kind ?? "")))}</td><td className="px-3 py-1.5 text-end tabular-nums">{n(gross)}</td><td /></tr></tfoot>
         </table>
-      </div>
+      </Scroll>
       <div className="grid grid-cols-2 divide-x divide-line-strong border-t border-line-strong rtl:divide-x-reverse">
         {box(say(BILL_UI.freight), f.freight === "prepaid" ? say(BILL_UI.prepaid) : say(BILL_UI.collect))}
         {box(say(BILL_UI.originals), k === "ebl" ? say(BILL_UI.oneElectronicOriginalHeldIn) : k === "swb" ? say(BILL_UI.noneNonNegotiable) : f.originals ? say(originalsWords(f.originals)) : "—")}
@@ -107,8 +109,13 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
   const sec = (title: string, children: React.ReactNode) => (
     <section className="border-t border-line pt-4 first:border-t-0 first:pt-0"><h3 className="mb-3 text-[14px] font-semibold">{title}</h3>{children}</section>
   );
-  const inp = (id: string, lab: string, value: string, on: (v: string) => void, opts: { ltr?: boolean; type?: string; disabled?: boolean } = {}) => (
-    <div><label className={label} htmlFor={id}>{lab}</label><input id={id} type={opts.type} disabled={readOnly || opts.disabled} value={value} onChange={(e) => on(e.target.value)} className={cx(field, opts.ltr && "ltr")} /></div>
+  const inp = (id: string, lab: string, value: string, on: (v: string) => void, opts: { ltr?: boolean; type?: string; disabled?: boolean; max?: number } = {}) => (
+    <div><label className={label} htmlFor={id}>{lab}</label><input maxLength={opts.max ?? (BL_MAX as Record<string, number>)[id.slice(3)] ?? TEXT_MAX.line} id={id} type={opts.type} disabled={readOnly || opts.disabled} value={value} onChange={(e) => on(e.target.value)} className={cx(field, opts.ltr && "ltr")} /></div>
+  );
+  // a day, in Sila's own date field ("4 Dec 2026", typed or picked), as every form's (OD-66; audit r2 FC-115: the bill's
+  // two days were the browser's own control)
+  const day = (id: string, lab: string, value: string, on: (v: string) => void) => (
+    <div><label className={label} htmlFor={id}>{lab}</label><DateField id={id} value={value} onChange={on} disabled={readOnly} /></div>
   );
   // a count, a weight or a measurement as typed, the decimal kept while it is typed and Arabic digits read (audit
   // CR10-001, CR3-010)
@@ -157,7 +164,7 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
               <Select id="bl-delivery" value={f.delivery ?? "CY"} onChange={(e) => set({ delivery: e.target.value as BlForm["delivery"] })} className={field}>{(["CY", "CFS", "SD"] as const).map((k) => <option key={k} value={k}>{place[k]}</option>)}</Select></div>
           </div>
           <div className="sm:col-span-2"><label className={label} htmlFor="bl-terms">{say(BILL_UI.termsAndConditionsAsPrinted)}</label>
-            <textarea id="bl-terms" rows={3} disabled={readOnly} value={f.terms ?? ""} onChange={(e) => set({ terms: e.target.value })} className={field} /></div>
+            <textarea maxLength={BL_MAX.terms} id="bl-terms" rows={3} disabled={readOnly} value={f.terms ?? ""} onChange={(e) => set({ terms: e.target.value })} className={field} /></div>
         </div>
       ))}
       {sec(say(BILL_UI.transport), (
@@ -170,8 +177,8 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
               onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} />}
           <div><label className={label} htmlFor="bl-pod">{say(SEA_BILL_FIELDS.portOfDischarge)}</label>
             <Select id="bl-pod" value={f.pod} onChange={(e) => set({ pod: e.target.value })} className={field}>{Object.entries(POSTS).filter(([, p]) => p.mode === "sea").map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</Select></div>
-          {inp("bl-onboard", say(BILL_UI.shippedOnBoardDate), f.onBoard ? kwDay(f.onBoard) : "", (v) => set({ onBoard: v ? onDay(f.onBoard || s.etd, v) : "" }), { type: "date" })}
-          {inp("bl-eta", say(BILL_UI.expectedArrival), f.eta ? kwDay(f.eta) : "", (v) => set({ eta: v ? onDay(f.eta || s.eta, v) : "" }), { type: "date" })}
+          {day("bl-onboard", say(BILL_UI.shippedOnBoardDate), f.onBoard ? kwDay(f.onBoard) : "", (v) => set({ onBoard: v ? onDay(f.onBoard || s.etd, v) : "" }))}
+          {day("bl-eta", say(BILL_UI.expectedArrival), f.eta ? kwDay(f.eta) : "", (v) => set({ eta: v ? onDay(f.eta || s.eta, v) : "" }))}
         </div>
       ))}
       {/* (bulk in a chartered vessel's hold: no containers to state) */}

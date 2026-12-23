@@ -107,3 +107,12 @@ html[dir="rtl"] .pf-v5-c-login__main-header-utilities { right: auto; left: 40px;
 .sila-links a:hover { color: var(--sila-navy); }
 .sila-links-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-top: 1px solid var(--sila-line); padding-top: 14px; }
 .sila-links-row a:last-child { color: var(--sila-muted); }
+
+/* on a touch screen every control of the page is 44 px each way, as the app's own (audit r2 FD-122: the fields 36 px,
+   the language menu 32, "Sign in" 41, the links under the form 20) */
+@media (pointer: coarse) {
+  .pf-v5-c-login__main-body .pf-v5-c-form-control, .pf-v5-c-login__main-body .pf-v5-c-form-control input,
+  .pf-v5-c-login__main-header-utilities select, .pf-v5-c-button { min-height: 44px; }
+  .pf-v5-c-input-group .pf-v5-c-button.pf-m-control { min-width: 44px; }
+  .sila-links a, #kc-form-options a, .pf-v5-c-login__main-footer-band a { display: inline-flex; align-items: center; min-height: 44px; }
+}

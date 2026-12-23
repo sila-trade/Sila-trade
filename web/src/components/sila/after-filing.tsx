@@ -9,13 +9,14 @@ import type { Me } from "@/lib/sila/me";
 import { recordAfterFiling } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label, More, Btn } from "../ui";
+import { btn, cx, field, label, More, Btn, Pair } from "../ui";
 import { useTx } from "./bits";
 import { DOC } from "@/lib/sila/catalog";
 import { AFTER_FILING_UI } from "@/lib/sila/broker-ui";
 import { useSay } from "@/components/sila/bits";
 import { declStage, examinationOf, releaseOf } from "@/lib/sila/engine";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * After the filing: what customs decided as MicroClear shows it (the physical examination, the release), as recorded on
@@ -33,7 +34,7 @@ export function AfterFiling({ s, me }: { s: Shipment; me: Me }) {
   if (declStage(s) !== "filed" || (!rows.length && !can)) return null;
   return (
     <div className="space-y-2.5 text-[12.5px]">
-      {rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}</dl>}
+      {rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{rows.map(([k, v]) => <Pair key={k} className="px-3.5 py-2" label={k}>{v}</Pair>)}</dl>}
       {can && !releaseOf(s) && <More show={say(AFTER_FILING_UI.recordWhatTheCustomsSystem)} hide={say(AFTER_FILING_UI.hide)}><RecordForm s={s} me={me} /></More>}
     </div>
   );
@@ -69,8 +70,8 @@ function RecordForm({ s, me }: { s: Shipment; me: Me }) {
             <label key={r} className="flex cursor-pointer items-center gap-2"><input type="radio" name="exam" checked={result === r} onChange={() => setResult(r)} className="size-4" />{r === "matches" ? say(AFTER_FILING_UI.matchesTheDeclaration) : say(AFTER_FILING_UI.differsFromTheDeclaration)}</label>
           ))}
         </fieldset>
-        {result === "differs" && <div><label htmlFor="exam-note" className={label}>{say(AFTER_FILING_UI.whatDiffered)}</label><input id="exam-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} /></div>}
-      </> : <div><label htmlFor="rel-ref" className={label}>{say(AFTER_FILING_UI.releaseReferenceInTheCustoms)}</label><input id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr py-2 font-mono")} /></div>}
+        {result === "differs" && <div><label htmlFor="exam-note" className={label}>{say(AFTER_FILING_UI.whatDiffered)}</label><input maxLength={TEXT_MAX.note} id="exam-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} /></div>}
+      </> : <div><label htmlFor="rel-ref" className={label}>{say(AFTER_FILING_UI.releaseReferenceInTheCustoms)}</label><input maxLength={TEXT_MAX.paperNo} id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr py-2 font-mono")} /></div>}
       <div><label htmlFor="after-on" className={label}>{say(AFTER_FILING_UI.on)}</label><DateField id="after-on" value={on} max={kwDayOf(new Date(clock()).toISOString())} onChange={(v) => setOn(v)} className={cx(field, "ltr py-2")} /></div>
       <Btn wait={needOf([[kind === "examination" && result !== "matches" && !note.trim(), AFTER_FILING_UI.whatDiffered], [kind !== "examination" && !/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref.trim()), AFTER_FILING_UI.releaseReferenceInTheCustoms]])} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{say(AFTER_FILING_UI.recordIt)}</Btn>
     </div>

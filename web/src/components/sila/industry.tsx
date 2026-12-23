@@ -7,7 +7,7 @@ import { citeText } from "@/lib/sila/law";
 import type { Me } from "@/lib/sila/me";
 import { exemptionFrom, exemptLines } from "@/lib/sila/policy";
 import { recordDutyExempt } from "@/lib/sila/store";
-import { DUTY_BASES, ENTERED_LIMITS, type DutyBasis, type Shipment } from "@/lib/sila/types";
+import { DUTY_BASES, ENTERED_LIMITS, type DutyBasis, type Shipment, TEXT_MAX } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Modal, Select, Btn } from "../ui";
 import { useSay } from "./bits";
@@ -58,7 +58,7 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
             ? say(A_INDUSTRY_UI.customsDecidesItOnThe)
             : say(bodyDecidesWords(x.body))} <span className="text-faint">{L(citeText(x.law))}</span></p>}
         {k && <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className={label} htmlFor="ie-ref">{L(x!.ref)}</label><input id="ie-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="ie-ref">{L(x!.ref)}</label><input id="ie-ref" value={ref} maxLength={TEXT_MAX.ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="ie-on">{returned ? say(A_INDUSTRY_UI.exportedOn) : say(A_INDUSTRY_UI.issuedOn)}</label><DateField id="ie-on" value={on} min={from} max={today} onChange={(v) => setOn(v)} className={cx(field, "ltr")} /></div>
           {k === "repaired" && <div><label className={label} htmlFor="ie-added">{say(A_INDUSTRY_UI.valueTheRepairAddedIn)}</label><NumberField id="ie-added" value={added} onValue={(_, t) => setAdded(t)} className={cx(field, "ltr")} /></div>}
         </div>}

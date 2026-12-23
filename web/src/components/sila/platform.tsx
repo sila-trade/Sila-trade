@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
-import { btn, Card, CardHeader, cx, field, More, tap } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, More, tap, onePress } from "@/components/ui";
 import { fmtDate, fmtWhen } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
@@ -13,6 +13,7 @@ import { PENDING } from "@/lib/sila/connections";
 import { checkLabel } from "@/lib/sila/monitoring";
 import { chainCountsWords, chainKeysWords, chainRefusedWords, chainStateWords, chainSums, type ChainStatus, mailConnectedOnWords, mailConnectedWords, mailCountsWords, mailSendsWords, type MailStatus, mailStatusWords, mailTextGoneWords, mailWaiting, type SentMail, sourcesOnTimeWords } from "@/lib/sila/platform-words";
 import { L_PLATFORM_UI } from "@/lib/sila/library-ui";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // What Sila does by itself, and whether it keeps up (the admin's platform health page): how its e-mail goes out, the
 // public chain, every job by area, and the sources it isn't fed by yet.
@@ -60,7 +61,7 @@ function RecentMail() {
   }, [to]);
   return (
     <div className="mb-2 space-y-2">
-      <input value={to} onChange={(e) => setTo(e.target.value)} placeholder={say(L_PLATFORM_UI.searchByAddress)} aria-label={say(L_PLATFORM_UI.searchByAddress)} className={cx(field, "ltr max-w-sm")} />
+      <input maxLength={TEXT_MAX.search} value={to} onChange={(e) => setTo(e.target.value)} placeholder={say(L_PLATFORM_UI.searchByAddress)} aria-label={say(L_PLATFORM_UI.searchByAddress)} className={cx(field, "ltr max-w-sm")} />
       {list && !list.length && <div>{say(L_PLATFORM_UI.noEMails)}</div>}
       <ul className="divide-y divide-line">
         {list?.map((m) => (
@@ -165,7 +166,7 @@ export function System() {
                           <div className="text-[13.5px] font-semibold">{say(L_PLATFORM_UI.regulationWatcher)}</div>
                           <div className="text-[12px] text-muted">{say(sourcesOnTimeWords(fine.length))}</div>
                         </div>
-                        <button onClick={() => setSources(!sources)} className={cx(tap, "shrink-0 text-[12.5px] font-medium text-accent-text hover:underline")}>{sources ? say(L_PLATFORM_UI.hideThem) : say(L_PLATFORM_UI.showThem)}</button>
+                        <button onClick={onePress(() => setSources(!sources))} className={cx(tap, "shrink-0 text-[12.5px] font-medium text-accent-text hover:underline")}>{sources ? say(L_PLATFORM_UI.hideThem) : say(L_PLATFORM_UI.showThem)}</button>
                       </div>
                       {sources && <ul className="divide-y divide-line border-t border-line bg-surface-2/40">{fine.map((c) => row(c))}</ul>}
                     </li>

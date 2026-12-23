@@ -1,5 +1,6 @@
 "use client";
 import { namedParties } from "@/lib/sila/form-reading";
+import type { Bi } from "@/lib/i18n";
 import { clock } from "@/lib/sila/env";
 import { formType } from "@/lib/sila/doc-fields";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -51,7 +52,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [entered, setEntered] = useState<Entered | null>(null);
   /** Autofill: Sila's reading of the file, laid over the form only when the sender asks (components/sila/autofill.tsx) */
   const auto = useAutofill();
-  const [uploadProblem, setUploadProblem] = useState<string | null>(null);
+  const [uploadProblem, setUploadProblem] = useState<Bi | null>(null);
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
   // the sailing as the file has it: where the form starts, and starts again with another file (its flight date followed
@@ -172,9 +173,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   auto.begin(f, up.sha256, it.type);
                   setFile(up); setEntered(start); setPhase("read");
                 }
-                catch (e) { setUploadProblem(uploadTrouble(fs, tx, e)); setPhase("choose"); }
+                catch (e) { setUploadProblem(uploadTrouble(fs, e)); setPhase("choose"); }
               }} />
-              {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{uploadProblem}</p>}
+              {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{say(uploadProblem)}</p>}
               {!LIVE && <button onClick={() => { setFile(null); setPhase("reading"); }} className={cx(btn.secondary, "w-full")}>
                 <Sparkles className="size-4" />{say(SUBMIT_UI.useAnExampleDocument)}
               </button>}
@@ -202,7 +203,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               <div className="mb-2 text-[13px] font-semibold">{say(SUBMIT_UI.whatSilaReadCheckIt)}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
                 {rows.map(([k, v]) => (
-                  <div key={k} className="grid grid-cols-[9rem_1fr] gap-3 px-4 py-2.5">
+                  <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 px-4 py-2.5 sm:grid-cols-[9rem_1fr]">
                     <dt className="text-muted">{k}</dt>
                     <dd className="ltr min-w-0 break-words text-start font-medium">{v}</dd>
                   </div>

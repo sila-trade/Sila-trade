@@ -18,6 +18,7 @@ import { CUSTOMS_DESK_UI } from "@/lib/sila/customs-ui";
 import { arrivalAhead, arrivesWithin } from "@/lib/sila/arrival";
 import { noAccessAt } from "@/lib/sila/brief";
 import { NoAccessRow } from "@/components/sila/lookup";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** Look up any number. */
 function QuickLookup() {
@@ -31,7 +32,7 @@ function QuickLookup() {
     <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/customs/lookup/?q=${encodeURIComponent(q.trim())}`); }} className="flex gap-2">
       <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-faint" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(CUSTOMS_DESK_UI.lookUpANumber)} className={cx(field, "ps-9")}
+        <input maxLength={TEXT_MAX.search} value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(CUSTOMS_DESK_UI.lookUpANumber)} className={cx(field, "ps-9")}
           placeholder={wide ? say(CUSTOMS_DESK_UI.lookUpAFileContainer) : say(CUSTOMS_DESK_UI.fileContainerOrBillNumber)} />
       </div>
       <Btn wait={needOf([[!q.trim(), CUSTOMS_DESK_UI.lookUpANumber]])} ask className={cx(btn.secondary, "shrink-0")}>{say(CUSTOMS_DESK_UI.lookUp)}</Btn>
@@ -120,7 +121,7 @@ export default function CustomsDesk() {
         ]} /></div>
         {shownClosed.length
           ? <Card><div className="divide-y divide-line">{shownClosed.map((w) => <NoAccessRow key={w.id} w={w} status={which === "all"} />)}</div></Card>
-          : <Card><Empty icon="filings" title={say(CUSTOMS_DESK_UI.nothingHere)} /></Card>}
+          : <Card><Empty icon="filings" title={say(CUSTOMS_DESK_UI.nothingHere)} sub={say(deskEmptyWords(post === "all" ? undefined : POSTS[post]?.name))} /></Card>}
         <p className="mt-3 text-[12.5px] text-muted">{say(CUSTOMS_DESK_UI.noAccessNote)}</p>
       </>)
       : groups.length ? (<>
@@ -134,7 +135,7 @@ export default function CustomsDesk() {
         </div>
         {pager}
       </>) : <Card><Empty icon="filings" title={tab === "reviewed" ? say(CUSTOMS_DESK_UI.nothingReviewedHere) : say(CUSTOMS_DESK_UI.nothingHere)}
-        sub={!open.length && !closed.length ? say(deskEmptyWords(post === "all" ? undefined : POSTS[post]?.name)) : undefined} /></Card>}
+        sub={say(deskEmptyWords(post === "all" ? undefined : POSTS[post]?.name))} /></Card>}
       <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
         <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
         {me.person.post

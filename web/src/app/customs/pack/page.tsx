@@ -26,7 +26,7 @@ import { DocModal } from "@/components/sila/paper";
 import { AgenciesCard, TestsCard } from "@/components/sila/agency";
 import type { TestsCardModel } from "@/lib/sila/conformity";
 import { Questions } from "@/components/sila/questions";
-import { Badge, btn, Card, CardHeader, cx, TabBar, tap, useHashTab, PageEmpty } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, TabBar, tap, useHashTab, PageEmpty, Pair } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { customsQuestions, customsSide } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
@@ -169,9 +169,9 @@ function StandsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
         {c.canReview && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{say(PACK_UI.markReviewedBeforeArrival)}</button>}
         {/* (a slip: the officer who marked it takes the mark back the same day) */}
-        {c.canUndo && <button onClick={() => undoReview(me.actor, s.id)} className="font-medium text-muted hover:text-fg">{say(PACK_UI.undoNotReviewedYet)}</button>}
+        {c.canUndo && <button onClick={() => undoReview(me.actor, s.id)} className={cx(tap, "font-medium text-muted hover:text-fg")}>{say(PACK_UI.undoNotReviewedYet)}</button>}
         {said(c.preparing) && <p className="text-muted">{say(c.preparing!)}</p>}
-        {c.rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{c.rows.map((x) => <div key={x.label.en} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{say(x.label)}</dt><dd className="min-w-0 text-end">{say(x.value)}</dd></div>)}</dl>}
+        {c.rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{c.rows.map((x) => <Pair key={x.label.en} className="px-3.5 py-2" label={say(x.label)}>{say(x.value)}</Pair>)}</dl>}
         {c.past.length > 0 && <div>
           <h3 className="font-medium text-fg">{say(PACK_UI.approvedWithTheseStillOpen)}</h3>
           <ul className="mt-1.5 list-disc space-y-1 ps-5 text-muted">{c.past.map((x, i) => <li key={i}>{say(x)}</li>)}</ul>
@@ -199,7 +199,7 @@ function PackFacts({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
     <Card>
       <CardHeader title={say(PACK_UI.keyFacts)} />
       <dl className="divide-y divide-line text-[12.5px]">
-        {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
+        {rows.map(([k, v]) => <Pair key={k} className="px-5 py-2.5" label={k}>{v}</Pair>)}
       </dl>
       <div className="border-t border-line px-5 py-4"><Parties s={s} st={me.st} /></div>
     </Card>

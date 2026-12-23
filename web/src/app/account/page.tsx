@@ -1,5 +1,6 @@
 "use client";
 import { withLang } from "@/lib/live/session";
+import type { Bi } from "@/lib/i18n";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,7 @@ import { LIVE } from "@/lib/mode";
 import { api, ApiError } from "@/lib/live/api";
 import { allZones, chooseZone, chosenZone, deviceZone, zoneLabel } from "@/lib/time-zone";
 import { accountStepUrl, currentMe, ensureMe, refreshMe, seatOf, subscribeMe } from "@/lib/live/session";
-import { Done, Problem, problemText, useSay, useTx } from "@/components/live/auth";
+import { Done, Problem, problemWords, useSay, useTx } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
@@ -21,6 +22,7 @@ import { A_ACCOUNT_UI } from "@/lib/sila/account-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { isEmail } from "@/lib/sila/review";
 import { keyFor } from "@/lib/live/keys";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** A sentence the rules core says (account-words.ts), in the reader's language. */
 
@@ -35,14 +37,14 @@ export default function Account() {
   const router = useRouter();
   const me = useSyncExternalStore(subscribeMe, currentMe, () => undefined);
   const [creds, setCreds] = useState<Credentials | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   // back from one of Keycloak's steps: done=1 when it went through
   const [back] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("done")));
   useEffect(() => { if (!LIVE) router.replace("/login/"); else ensureMe(); }, [router]);
   useEffect(() => { if (me === null) router.replace("/login/"); }, [me, router]);
   useEffect(() => {
     if (!me) return;
-    api<Credentials>("GET", "/api/auth/credentials").then(setCreds).catch((e) => setProblem(problemText(e, tx)));
+    api<Credentials>("GET", "/api/auth/credentials").then(setCreds).catch((e) => setProblem(problemWords(e)));
   }, [me, tx]);
   if (!me) return <main className="min-h-screen bg-ice" />;
   // (the person named as their seat names them, in the page's language; the sign-in's name is Latin: round 2 FD-109)
@@ -143,7 +145,7 @@ export default function Account() {
               <p className="mt-1 text-[13px] text-muted">{say(page.daily.sub)}</p>
             </div>
             <label className="flex cursor-pointer items-center gap-2 text-[13.5px]">
-              <input type="checkbox" checked={page.daily.on} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: keyFor("setDigest", [e.target.checked, "daily"]) }).then(() => { setProblem(null); return refreshMe(); }).catch((e) => setProblem(problemText(e, tx)))} className="size-4 accent-sea-500" />
+              <input type="checkbox" checked={page.daily.on} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: keyFor("setDigest", [e.target.checked, "daily"]) }).then(() => { setProblem(null); return refreshMe(); }).catch((e) => setProblem(problemWords(e)))} className="size-4 accent-sea-500" />
               {say(A_ACCOUNT_UI.sendIt)}
             </label>
           </Card>
@@ -180,15 +182,15 @@ export default function Account() {
  */
 /** Sign out on every other device, this one kept (audit SEC-A024): an act that ends sessions, confirmed first. */
 function SignOutElsewhereCard() {
-  const say = useSay(), tx = useTx();
+  const say = useSay();
   const [confirming, confirm] = useConfirm();
   const [done, setDone] = useState<number | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   // (and, asked, the API keys made on the account: a session someone else had may have made one, audit SC-06)
   const [keys, setKeys] = useState(false);
   const run = () => void api<{ ended: number }>("POST", "/api/auth/sessions/end-others", { keys })
     .then((r) => { setProblem(null); setDone(r.ended); })
-    .catch((e) => setProblem(problemText(e, tx)));
+    .catch((e) => setProblem(problemWords(e)));
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
       {confirming}
@@ -211,13 +213,13 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
   const [form, setForm] = useState<{ name: string; access: "read" | "act"; days: 90 | 365 } | null>(null);
   const [fresh, setFresh] = useState<(ApiKey & { key: string }) | null>(null);
   const [copied, setCopied] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   // (revoking a key stops whatever uses it at once: confirmed first, audit R5.1)
   const [confirming, confirm] = useConfirm();
   // back from signing in again: a token to take the key with, or why there is none
   const [back] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("apikey")));
   const taken = useRef(false);
-  const load = useCallback(() => api<{ keys: ApiKey[]; max: number }>("GET", "/api/auth/api-keys").then((r) => { setKeys(r.keys); setMax(r.max); }).catch((e) => setProblem(problemText(e, tx))), [tx]);
+  const load = useCallback(() => api<{ keys: ApiKey[]; max: number }>("GET", "/api/auth/api-keys").then((r) => { setKeys(r.keys); setMax(r.max); }).catch((e) => setProblem(problemWords(e))), []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     if (!back || taken.current || ["cancelled", "expired", "not_this_person"].includes(back)) return;
@@ -226,21 +228,21 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
     window.history.replaceState(null, "", "/account/");
     api<ApiKey & { key: string }>("POST", "/api/auth/api-keys/issue", { token: back })
       .then((k) => { setFresh(k); void load(); })
-      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? say(A_ACCOUNT_UI.noKeyWasMadeThe) : problemText(e, tx)));
+      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? A_ACCOUNT_UI.noKeyWasMadeThe : problemWords(e)));
   }, [back, load, tx, say]);
-  const why = back === "cancelled" ? say(A_ACCOUNT_UI.noKeyWasMadeYou)
-    : back === "expired" ? say(A_ACCOUNT_UI.noKeyWasMadeThe)
-    : back === "not_this_person" ? say(A_ACCOUNT_UI.noKeyWasMadeSign) : null;
+  const why = back === "cancelled" ? A_ACCOUNT_UI.noKeyWasMadeYou
+    : back === "expired" ? A_ACCOUNT_UI.noKeyWasMadeThe
+    : back === "not_this_person" ? A_ACCOUNT_UI.noKeyWasMadeSign : null;
   const ask = async () => {
     if (!form?.name.trim()) return;
     setProblem(null);
     try { const r = await api<{ reauth: string }>("POST", "/api/auth/api-keys", { name: form.name.trim(), access: form.access, days: form.days }); window.location.assign(withLang(r.reauth, lang)); }
-    catch (e) { setProblem(e instanceof ApiError && e.code === "too_many_keys" ? say(tooManyKeysWords(max)) : problemText(e, tx)); }
+    catch (e) { setProblem(e instanceof ApiError && e.code === "too_many_keys" ? tooManyKeysWords(max) : problemWords(e)); }
   };
   const revoke = async (id: string) => {
     setProblem(null);
     try { await api("POST", `/api/auth/api-keys/${encodeURIComponent(id)}/revoke`); if (fresh?.id === id) setFresh(null); await load(); }
-    catch (e) { setProblem(problemText(e, tx)); }
+    catch (e) { setProblem(problemWords(e)); }
   };
   const copy = async () => { if (!fresh) return; try { await navigator.clipboard.writeText(fresh.key); setCopied(true); } catch { setCopied(false); } };
   const card = apiKeysCard(orgName, keys);
@@ -277,7 +279,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
                   {say(k.access)}{k.org ? ` · ${L(k.org)}` : ""} · {say(k.dates)}
                 </span>
               </span>
-              <button type="button" onClick={() => confirm({ title: say(revokeKeyWords(k.data.name)), body: say(A_ACCOUNT_UI.revokeKeyEffect), confirm: say(A_ACCOUNT_UI.revoke), danger: true, run: () => void revoke(k.data.id) })} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(revokeKeyWords(k.data.name))} title={say(A_ACCOUNT_UI.revoke)}><Trash2 className="size-4" /></button>
+              <button type="button" onClick={() => confirm({ title: say(revokeKeyWords(k.data.name)), body: say(A_ACCOUNT_UI.revokeKeyEffect), confirm: say(A_ACCOUNT_UI.revoke), danger: true, run: () => void revoke(k.data.id) })} className="grid place-items-center rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad print:hidden pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label={say(revokeKeyWords(k.data.name))} title={say(A_ACCOUNT_UI.revoke)}><Trash2 className="size-4" /></button>
             </li>
           ))}
         </ul>
@@ -289,7 +291,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
         <div className="mt-4 space-y-3 rounded-xl border border-line p-4">
           <label className="block text-[13px]">
             <span className="font-medium">{say(A_ACCOUNT_UI.name)}</span>
-            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={60} autoFocus placeholder={say(A_ACCOUNT_UI.eGOurErp)} className={cx(field, "mt-1 w-full")} />
+            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={TEXT_MAX.label} autoFocus placeholder={say(A_ACCOUNT_UI.eGOurErp)} className={cx(field, "mt-1 w-full")} />
           </label>
           <fieldset className="text-[13px]">
             <legend className="font-medium">{say(A_ACCOUNT_UI.whatItMayDo)}</legend>
@@ -334,11 +336,11 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
 
 /** The person's own address: theirs to change, from here only. A link goes to the new one; nothing changes until it's opened. */
 function EmailCard({ current, card }: { current: string; card: AccountPage["email"] }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const { lang } = useT();
   const [v, setV] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   // (two reasons, each said: an address not written right, and the one already in use; as the company contact's form
   // says them, change-email.tsx; audit t1-37)
   const same = !!v && v.trim().toLowerCase() === current.toLowerCase();
@@ -349,7 +351,7 @@ function EmailCard({ current, card }: { current: string; card: AccountPage["emai
     setProblem(null);
     // the person signs in again first (an open browser isn't them); the link goes out once they have
     try { const r = await api<{ reauth: string }>("POST", "/api/auth/email", { email: v.trim() }); window.location.assign(withLang(r.reauth, lang)); }
-    catch (e) { setProblem(e instanceof ApiError && e.code === "email_taken" ? say(A_ACCOUNT_UI.anotherSilaAccountUsesThis) : problemText(e, tx)); }
+    catch (e) { setProblem(e instanceof ApiError && e.code === "email_taken" ? A_ACCOUNT_UI.anotherSilaAccountUsesThis : problemWords(e)); }
   };
   return (
     <Card className="p-5">
@@ -366,13 +368,13 @@ function EmailCard({ current, card }: { current: string; card: AccountPage["emai
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <label htmlFor="new-email" className="w-full text-[12.5px] font-medium text-muted">{say(A_ACCOUNT_UI.newEMail)}</label>
-          <input id="new-email" type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus className={cx(field, "ltr min-w-[240px] flex-1")} />
+          <input maxLength={TEXT_MAX.email} id="new-email" type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus className={cx(field, "ltr min-w-[240px] flex-1")} />
           <Btn type="button" wait={needOf([[!isEmail(v), A_ACCOUNT_UI.newEMail], [isEmail(v) && same, UI.nothingChanged, "said"]])} ask onClick={() => void send()} className={btn.primary}>{say(A_ACCOUNT_UI.sendTheLink)}</Btn>
           <button type="button" onClick={() => { setV(null); setProblem(null); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </div>
       )}
       {(sent || back === "sent") && <div className="mt-3"><Done title={say(emailLinkSentWords(sent))}><p className="mt-0.5 text-muted">{say(emailUntilWords(current))}</p></Done></div>}
-      {back && back !== "sent" && <div className="mt-3"><Problem text={say(A_ACCOUNT_UI.theEMailWasnT)} /></div>}
+      {back && back !== "sent" && <div className="mt-3"><Problem text={A_ACCOUNT_UI.theEMailWasnT} /></div>}
       {problem && <div className="mt-3"><Problem text={problem} /></div>}
     </Card>
   );

@@ -15,7 +15,7 @@ import { asksBillAmendment, canSendEblAway, canWithdrawBlAmendment, takesDeliver
 import type { Doc,   State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { btn, Btn, cx, field, Layer, useFocusTrap } from "../ui";
+import { Backdrop, btn, Btn, cx, field, Layer, useFocusTrap, Pair, Scroll } from "../ui";
 import { useSay } from "./bits";
 import { SendDoc } from "./send-doc";
 import { docDetailsWords, issuedByOf, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
@@ -31,6 +31,7 @@ import { PAPER_UI } from "@/lib/sila/doc-ui";
 import { listIn } from "@/lib/i18n";
 import { needOf, UI } from "@/lib/sila/ui-words";
 import { billAmendAsked, billAmendingDoc, eblOf, isActiveEbl, isEbl, isSilaBill, surrenderAsk } from "@/lib/sila/bills";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 
 function Seal({ text, initials }: { text: string; initials: string }) {
@@ -165,7 +166,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         </div>
       )}
       {isGoods && lines.length > 0 && (
-        <div className="mx-7 hidden overflow-x-auto border-x border-b border-line-strong @xl:block">
+        <Scroll label={L(docOn(ship, doc.type))} className="mx-7 hidden overflow-x-auto border-x border-b border-line-strong @xl:block">
           <table className={cx("w-full text-[12px]", weighed && doc.type === "INV" ? "min-w-[720px]" : "min-w-[500px]")}>
             <thead className="bg-ice-50"><tr className="text-faint">
               <th className="subhead border-b border-line-strong px-3 py-2.5 text-start font-medium">{say(PAPER_UI.description)}</th>
@@ -189,7 +190,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
             {doc.type === "INV" && <tfoot className="border-t-2 border-line-strong font-semibold"><tr><td className="px-3 py-2.5" colSpan={4}>{say(PAPER_UI.total)} · {doc.incoterm}</td><td className="px-3 py-2.5 text-end tabular-nums">{doc.currency} {n(doc.total ?? 0)}</td>{weighed && <><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("packages"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("netKg"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("grossKg"))}</td></>}</tr></tfoot>}
             {weighed && doc.type !== "INV" && <tfoot className="border-t-2 border-line-strong font-semibold"><tr><td className="px-3 py-2.5" colSpan={2}>{say(PAPER_UI.total)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("packages"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("netKg"))}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(sum("grossKg"))}</td>{doc.type === "COO" && <td />}</tr></tfoot>}
           </table>
-        </div>
+        </Scroll>
       )}
 
       <div className="flex flex-wrap items-end justify-between gap-6 px-4 pb-7 pt-6 @xl:px-7">
@@ -286,7 +287,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
                 {canWithdrawBlAmendment(st, ship, me.actor) && <button onClick={() => endBlAmendment(me.actor, ship.id)} className="shrink-0 font-medium text-accent-text">{say(UI.withdraw)}</button>}</div>
             : !asksBillAmendment(st, ship, me.actor) ? null : amend === null
               ? <button onClick={() => setAmend("")} className={cx(btn.ghost, "w-full")}>{say(PAPER_UI.askForAnAmendment)}</button>
-              : <div className="space-y-2"><textarea aria-label={say(PAPER_UI.whatShouldChange)} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={say(PAPER_UI.eGTheNotifyParty)} />
+              : <div className="space-y-2"><textarea maxLength={TEXT_MAX.reason} aria-label={say(PAPER_UI.whatShouldChange)} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={say(PAPER_UI.eGTheNotifyParty)} />
                   <div className="flex gap-2"><Btn wait={needOf([[!amend.trim(), PAPER_UI.whatShouldChange]])} ask onClick={async () => { if (await askAmendment(me.actor, ship.id, amend)) { setAmend(null); } }} className={btn.primary}>{say(PAPER_UI.sendToTheIssuer)}</Btn><button onClick={() => setAmend(null)} className={btn.ghost}>{say(UI.cancel)}</button></div></div>)}
         </div>
       )}
@@ -377,7 +378,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
   return (
     <Layer>
     <div className="fixed inset-0 z-50 flex">
-      <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[3px]" onClick={onClose} />
+      <Backdrop className="absolute inset-0 bg-navy-900/40 backdrop-blur-[3px]" onClose={onClose} />
       {/* on a phone the document and where it came from scroll as one page; side by side from lg */}
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={L(docOn(s, doc.type))} className="rise relative ms-auto outline-none flex h-full w-full max-w-[1180px] flex-col overflow-y-auto overscroll-contain bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)] lg:flex-row lg:overflow-hidden">
         {/* a phone keeps the name and the close above the document while it scrolls */}
@@ -386,12 +387,12 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           <button onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(PAPER_UI.close)}><X className="size-4" /></button>
         </div>
         <button onClick={onClose} className="absolute end-4 top-4 z-10 hidden rounded-lg bg-white/80 p-2 text-muted shadow hover:text-fg lg:block" aria-label={say(PAPER_UI.close)}><X className="size-4" /></button>
-        <div className="shrink-0 px-3 pb-8 pt-5 sm:px-8 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:py-10">{original && !read ? <Original sha256={doc.file!.sha256!} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}</div>
+        <Scroll label={L(docOn(s, doc.type))} className="shrink-0 px-3 pb-8 pt-5 sm:px-8 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:py-10">{original && !read ? <Original sha256={doc.file!.sha256!} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}</Scroll>
         <aside className="w-full shrink-0 border-t border-line bg-white/70 p-6 backdrop-blur-xl lg:w-[360px] lg:overflow-y-auto lg:border-s lg:border-t-0">
           <h3 className="text-[15px] font-semibold">{L(docOn(s, doc.type))}</h3>
           <p className="mt-0.5 text-[12.5px] text-muted">{say(PAPER_UI.whereThisDocumentCameFrom)}</p>
           <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
-            {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}
+            {rows.map(([k, v]) => <Pair key={k} className="px-4 py-2.5" label={k} valueClass="font-medium">{v}</Pair>)}
           </dl>
           {isEbl(doc) && <EblTitle doc={doc} st={st} me={me} />}
           <div className="mt-4 rounded-xl border border-line bg-surface-solid/80 p-4">

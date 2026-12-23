@@ -53,7 +53,7 @@ export function More({ show, hide, children, className }: { show: React.ReactNod
   return (
     <>
       {open && children}
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cx(tap, "gap-1 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
+      <button type="button" onClick={onePress(() => setOpen(!open))} aria-expanded={open} className={cx(tap, "gap-1 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
         {open ? hide : show}<ChevronDown className={cx("size-3.5 transition", open && "rotate-180")} />
       </button>
     </>
@@ -64,13 +64,21 @@ export function More({ show, hide, children, className }: { show: React.ReactNod
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
-      className={cx("relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50", checked ? "bg-accent" : "bg-line-strong")}>
+      className={cx(reach, "inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50", checked ? "bg-accent" : "bg-line-strong")}>
       <span className={cx("inline-block size-4 rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[18px] rtl:-translate-x-[18px]" : "translate-x-0.5 rtl:-translate-x-0.5")} />
     </button>
   );
 }
 
-export function CardHeader({ title, action, sub, count }: { title: React.ReactNode; action?: React.ReactNode; sub?: React.ReactNode; count?: number }) {
+/** A card's head: its title, count, one line and action. Without a title (`title` undefined) where the page's own title
+ * already names the card, its line and action alone: a block never repeats its page's title (audit r2 FF-104). */
+export function CardHeader({ title, action, sub, count }: { title?: React.ReactNode; action?: React.ReactNode; sub?: React.ReactNode; count?: number }) {
+  if (title === undefined) return (
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
+      {sub && <p className="min-w-0 flex-1 basis-40 text-[12.5px] leading-relaxed text-muted">{sub}</p>}
+      {action}
+    </div>
+  );
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
       {/* (on a phone an action beside a long line drops below it, instead of squeezing it into a column) */}
@@ -114,8 +122,9 @@ export function Stat({ label, value, hint, tone, href }: { label: React.ReactNod
     : <Card className="p-4 sm:p-5">{body}</Card>;
 }
 
-// (44 px tall on a touch screen, as `tap`: every button at once, audit 4 PS-11)
-const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:opacity-45 pointer-coarse:min-h-11";
+// (44 px tall on a touch screen, as `tap`: every button at once, audit 4 PS-11; and never on paper, where it does nothing:
+// a printed file or declaration sheet carried "Mark as released", "Close this file" and the rest, audit r2 FF-116)
+const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:opacity-45 pointer-coarse:min-h-11 print:hidden";
 export const btn = {
   primary: cx(base, "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(6_18_42/0.2)] hover:bg-accent-hover"),
   secondary: cx(base, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),
@@ -139,16 +148,18 @@ export function Btn({ wait, busy, ask, className, ...rest }: ButtonHTMLAttribute
   const [asked, setAsked] = useState(false);
   if (ask && !wait && asked) setAsked(false);
   const off = !!wait || !!busy || !!rest.disabled;
+  // (a button and what it waits for are no part of a printout, whatever its look: FF-116)
+  className = cx(className, "print:hidden");
   if (!wait) return <button {...rest} disabled={off} className={className} />;
   if (ask && !busy) return (
-    <span className={cx("inline-flex max-w-full flex-col gap-1")}>
+    <span className={cx("inline-flex max-w-full flex-col gap-1 print:hidden")}>
       <button {...rest} aria-disabled aria-describedby={asked ? id : undefined} onClick={(e) => { e.preventDefault(); setAsked(true); }} className={className} />
       {asked && <span id={id} role="status" className="text-[12px] leading-snug text-muted">{typeof wait === "string" ? wait : L(wait)}</span>}
     </span>
   );
   const cls = (className ?? "").split(/\s+/), pair = (c: string) => /^(?:[a-z]+:)?(?:col-span|row-span|m[tbsexy]?-|w-full|self-|justify-self|order-|ms-auto|me-auto|flex-1|flex-none|grow|shrink|basis-)/.test(c);
   return (
-    <span className={cx("inline-flex max-w-full flex-col gap-1", cls.filter(pair).join(" "))}>
+    <span className={cx("inline-flex max-w-full flex-col gap-1 print:hidden", cls.filter(pair).join(" "))}>
       <button {...rest} disabled aria-describedby={id} className={cls.filter((c) => !pair(c)).join(" ")} />
       <span id={id} className="text-[12px] leading-snug text-muted">{typeof wait === "string" ? wait : L(wait)}</span>
     </span>
@@ -161,17 +172,49 @@ export function Btn({ wait, busy, ask, className, ...rest }: ButtonHTMLAttribute
 export const tap = "inline-flex min-h-6 items-center pointer-coarse:min-h-11";
 /** A control that is only an icon (close, menu, notifications, back): at least 44 px each way on a touch screen, as a
  * button (audit 4 PS-11: the header's were 34 to 40 px). */
-export const iconTap = "pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+export const iconTap = "pointer-coarse:min-h-11 pointer-coarse:min-w-11 print:hidden";
+/** A small control whose box keeps its size in a dense line (a chip's ×, a pager's arrow, a copy button beside its
+ * value, a switch): its reach, not its box, is 44 px each way on a touch screen, centred on it, as the "?" of a term's
+ * help has (explain.tsx; audit r2 FC-104: 22 to 36 px boxes on the declaration sheet, the pager, the sharing switch).
+ * Not for a positioned control (absolute or fixed), which is sized by its place. */
+export const reach = "relative print:hidden pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']";
 
 /** Larger buttons for the public site's heroes and calls to action (44px+ tap targets on phones). */
-const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:min-h-12";
+const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:min-h-12 print:hidden";
 export const btnLg = {
   primary: cx(baseLg, "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(6_18_42/0.2)] hover:bg-accent-hover"),
   secondary: cx(baseLg, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),
 };
 
-export const field = "block w-full rounded-lg border border-line-strong bg-surface-solid px-3 py-2 text-[13.5px] max-sm:text-[16px] text-fg outline-none transition placeholder:text-faint focus:border-accent focus:ring-4 focus:ring-accent/15";
+// (44 px tall on a touch screen, as every button: audit r2 FD-122, every text field was 42)
+export const field = "pointer-coarse:min-h-11 block w-full rounded-lg border border-line-strong bg-surface-solid px-3 py-2 text-[13.5px] max-sm:text-[16px] text-fg outline-none transition placeholder:text-faint focus:border-accent focus:ring-4 focus:ring-accent/15";
 export const label = "mb-1.5 block text-[12px] font-medium text-muted";
+
+/**
+ * A label and its value, as a row of a <dl>: side by side while both fit, the value under its label when they don't (a
+ * long label or value on a phone), never a value squeezed a word wide beside its label, nor a row wider than its card
+ * (audit r2 FF-114: the filing package's values broke inside words at 390 px; FD-110: a customs card's row ran 18 px out
+ * of the page). Every label-and-value row of the screens is this one (server/test/rows-shrink.test.ts).
+ */
+export function Pair({ label, children, className, labelClass, valueClass }: { label: React.ReactNode; children?: React.ReactNode; className?: string; labelClass?: string; valueClass?: string }) {
+  return (
+    <div className={cx("flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5", className)}>
+      <dt className={cx("min-w-0 text-muted", labelClass)}>{label}</dt>
+      <dd className={cx("ms-auto min-w-0 max-w-full break-words text-end", valueClass)}>{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * A box that scrolls on its own (a wide table, a document beside its details): a keyboard reaches it (it takes focus, so
+ * the arrow keys scroll it) and a screen reader names it, by the words of what it holds (`label`) or by its heading's id
+ * (`labelledBy`) (WCAG 2.2 SC 2.1.1; axe scrollable-region-focusable: audit r2 FC-106, the filing package's tables and the
+ * document viewer's panels). A box that scrolls and holds no control of its own is this one
+ * (server/test/scroll-regions.test.ts).
+ */
+export function Scroll({ label, labelledBy, className, children, ref, ...rest }: { label?: string; labelledBy?: string; className?: string; children: React.ReactNode; ref?: React.Ref<HTMLDivElement> } & Omit<React.HTMLAttributes<HTMLDivElement>, "role" | "tabIndex">) {
+  return <div {...rest} ref={ref} tabIndex={0} role="region" aria-label={label} aria-labelledby={labelledBy} className={cx("outline-none focus-visible:ring-2 focus-visible:ring-accent/40", className)}>{children}</div>;
+}
 
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
   return <th className={cx("px-4 py-2.5 text-start text-[12.5px] font-medium text-muted", className)}>{children}</th>;
@@ -180,9 +223,13 @@ export function Td({ children, className }: { children?: React.ReactNode; classN
   return <td className={cx("px-4 py-3.5 align-middle text-[13.5px]", className)}>{children}</td>;
 }
 
+/** A country's flag. Isolated from its line: its letters (regional indicators) are strong left-to-right characters, and
+ * a cut line (`.truncate`, unicode-bidi: plaintext) takes its direction from its first strong character, so a flag first
+ * on an Arabic line laid it out left to right and cut it at its start (audit r2 FF-102: customs' arrivals, "…ميكا
+ * ليفانتي"). An isolate is skipped, and the line's own text decides. */
 export function Flag({ cc }: { cc: string }) {
   const f = cc.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)));
-  return <span aria-hidden className="text-base leading-none">{f}</span>;
+  return <span aria-hidden className="text-base leading-none [unicode-bidi:isolate]">{f}</span>;
 }
 
 /** A tab with nothing in it: no count, so the tabs with something to see lead (audit FL-01: six
@@ -206,7 +253,7 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
       <div ref={row} role="tablist" aria-label={label} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
         {items.map((it) => (
           <button key={it.value} role="tab" aria-selected={value === it.value} onClick={() => onChange(it.value)}
-            className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] font-medium transition",
+            className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] font-medium transition pointer-coarse:min-h-11",
               value === it.value ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
             {it.label}
             {it.count !== undefined && !quiet(it) && <span className="min-w-5 rounded-full bg-surface-2 px-1.5 text-center text-[12px] font-semibold tabular-nums text-muted">{it.count}</span>}
@@ -280,7 +327,7 @@ export function TabBar<T extends string>({ label, value, onChange, items, barRef
       <div ref={row} role="tablist" aria-label={label} className="scroll-row -mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto">
         {items.map((t) => (
           <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
-            className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition",
+            className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition pointer-coarse:min-h-11",
               value === t.value ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
             {t.label}
             {t.count !== undefined && !quiet(t) && <span className={cx("min-w-5 rounded-full px-1.5 text-center text-[12px] font-semibold tabular-nums",
@@ -290,6 +337,17 @@ export function TabBar<T extends string>({ label, value, onChange, items, barRef
       </div>
     </div>
   );
+}
+
+/** Escape closes what is open on top of the page (WAI-ARIA dialog pattern): every overlay listens while it is open
+ * (audit r2 FC-117: the header's Suggestions panel stayed open on Escape, 183 times in the press pass). */
+export function useEscape(open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [open, close]);
 }
 
 /**
@@ -319,6 +377,27 @@ export function useFocusTrap(ref: React.RefObject<HTMLElement | null>, active: b
 }
 
 /**
+ * The shade behind an overlay, which closes it on a single press that begins and ends on the shade. The second press of
+ * a double press on the button that opened it lands on the shade just drawn under the pointer (its click counted 2), and
+ * closed the overlay at once (audit r2 FC-110: the signing panel opened and closed, nothing sent); a press that began
+ * inside the panel and ended on the shade (a selection dragged out) closes nothing either. Every overlay's shade is this
+ * one (server/test/overlays.test.ts).
+ */
+/**
+ * A press handler for a button that toggles something open and shut (a menu, a popover, a section): the second click of a
+ * double press is no second press, so a double press leaves it open, as one press does (audit r2 FC-110; SIM-S2-004, a
+ * double press is one act). A keyboard's press counts no clicks and always acts.
+ */
+export const onePress = <E extends { detail: number }>(f: (e: E) => void) => (e: E) => { if (e.detail <= 1) f(e); };
+
+export function Backdrop({ onClose, className }: { onClose?: () => void; className?: string }) {
+  const began = useRef(false);
+  return <div aria-hidden className={className}
+    onPointerDown={(e) => { began.current = e.target === e.currentTarget; }}
+    onClick={(e) => { const mine = began.current && e.target === e.currentTarget && e.detail <= 1; began.current = false; if (mine) onClose?.(); }} />;
+}
+
+/**
  * An overlay drawn on the screen, not inside the page: a fixed element inside a frosted card (backdrop-filter) or
  * an animated one (transform) is placed and clipped by that card, which on a phone left a panel inside a card.
  */
@@ -331,23 +410,18 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   useFocusTrap(panel, open);
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [open, onClose]);
+  useEscape(open, onClose);
   if (!open) return null;
   return (
     <Layer>
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
-      <div className="absolute inset-0 bg-navy-950/55 backdrop-blur-sm" onClick={onClose} />
+      <Backdrop className="absolute inset-0 bg-navy-950/55 backdrop-blur-sm" onClose={onClose} />
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-surface-solid text-fg shadow-2xl outline-none sm:rounded-xl", wide === "page" ? "sm:max-w-4xl lg:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 id={id} className="text-[15px] font-semibold">{title}</h2>
-          <button onClick={onClose} className="-me-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={UI.close[lang]}><X className="size-4" /></button>
+          <button onClick={onClose} className={cx(iconTap, "-me-2 grid place-items-center rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg")} aria-label={UI.close[lang]}><X className="size-4" /></button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <Scroll labelledBy={id} className="overflow-y-auto px-6 py-5">{children}</Scroll>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>}
       </div>
     </div>

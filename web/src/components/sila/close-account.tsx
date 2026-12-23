@@ -1,5 +1,6 @@
 "use client";
 import { withLang } from "@/lib/live/session";
+import type { Bi } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { canCloseCompany } from "@/lib/sila/policy";
@@ -7,7 +8,7 @@ import { isDeclared, partiesOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { closeCompany } from "@/lib/sila/store";
 import { api, ApiError } from "@/lib/live/api";
-import { Problem, problemText } from "@/components/live/auth";
+import { Problem, problemWords } from "@/components/live/auth";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, Card, cx } from "../ui";
@@ -57,7 +58,7 @@ export function DeleteAccountCard() {
   const tx = useTx(), say = useSay();
   const { lang } = useT();
   const [confirm, setConfirm] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Bi | null>(null);
   // back from signing in again: a token to delete with, or why there is none
   const [back] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("delete")));
   const taken = useRef(false);
@@ -67,15 +68,15 @@ export function DeleteAccountCard() {
     window.history.replaceState(null, "", "/account/");
     api("POST", "/api/auth/delete/confirm", { token: back })
       .then(() => window.location.replace("/login/?deleted=1"))
-      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? say(T_CLOSE_ACCOUNT_UI.nothingWasDeletedTheRequest) : problemText(e, tx)));
+      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? T_CLOSE_ACCOUNT_UI.nothingWasDeletedTheRequest : problemWords(e)));
   }, [back, tx, say]);
-  const why = back === "cancelled" ? say(T_CLOSE_ACCOUNT_UI.nothingWasDeletedYouDidn)
-    : back === "expired" ? say(T_CLOSE_ACCOUNT_UI.nothingWasDeletedTheRequest)
-    : back === "not_this_person" ? say(T_CLOSE_ACCOUNT_UI.nothingWasDeletedSignIn) : null;
+  const why = back === "cancelled" ? T_CLOSE_ACCOUNT_UI.nothingWasDeletedYouDidn
+    : back === "expired" ? T_CLOSE_ACCOUNT_UI.nothingWasDeletedTheRequest
+    : back === "not_this_person" ? T_CLOSE_ACCOUNT_UI.nothingWasDeletedSignIn : null;
   const ask = async () => {
     setProblem(null);
     try { const r = await api<{ reauth: string }>("POST", "/api/auth/delete"); window.location.assign(withLang(r.reauth, lang)); }
-    catch (e) { setProblem(e instanceof ApiError && e.reason ? tx(e.reason.en, e.reason.ar) : problemText(e, tx)); }
+    catch (e) { setProblem(e instanceof ApiError && e.reason ? e.reason : problemWords(e)); }
   };
   return (
     <Card className="p-5">

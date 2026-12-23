@@ -13,7 +13,7 @@ import { packagePage } from "@/lib/sila/package-page";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
 import { Paper } from "@/components/sila/paper";
-import { btn, cx, PageEmpty } from "@/components/ui";
+import { btn, cx, PageEmpty, Scroll } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { fmtFilsNum, fmtNum, short } from "@/lib/format";
 import { DOC, docOn } from "@/lib/sila/catalog";
@@ -137,7 +137,7 @@ function Inner() {
           </>}
 
           <h3 className="mt-5 text-[14px] font-semibold">{say(BROKER_PACKAGE_UI.attachedDocuments)}</h3>
-          <div className="mt-1.5 overflow-x-auto">
+          <Scroll label={say(BROKER_PACKAGE_UI.attachedDocuments)} className="mt-1.5 overflow-x-auto">
             <table className="w-full min-w-[520px] text-[11.5px]">
               <thead className="border-b border-line text-start text-muted"><tr>
                 <th className="py-1.5 pe-3 text-start font-medium">#</th>
@@ -158,7 +158,7 @@ function Inner() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Scroll>
           <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
             {say(packageVerifyWords())}
           </p>
@@ -172,12 +172,14 @@ function Inner() {
           <div className="mt-4 border-y border-line text-[12.5px]">
             {sheetGroups(rows).map((g, gi) => (
               <section key={`${g.group}-${gi}`} className="border-t border-line first:border-t-0">
-                <h4 className="pb-0.5 pt-2.5 text-[12px] font-semibold">{L(SHEET_GROUPS[g.group])}</h4>
+                <h3 className="pb-0.5 pt-2.5 text-[12px] font-semibold">{L(SHEET_GROUPS[g.group])}</h3>
                 <dl>
                   {g.rows.map((r, i) => (
-                    <div key={i} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-baseline gap-x-3 border-t border-line/60 py-1.5">
+                    // (label over value on a phone, as on the declaration sheet; beside it from sm: audit r2 FF-114, the
+                    // values broke inside words at 390 px)
+                    <div key={i} className="grid grid-cols-1 items-baseline gap-x-3 gap-y-0.5 border-t border-line/60 py-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
                       <dt className="text-muted">{r.k}{r.box && <span className="block text-[11px] text-faint">{boxesSaid(r.box, lang, r.k)}</span>}</dt>
-                      <dd className="flex min-w-0 items-baseline justify-between gap-3">
+                      <dd className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
                         <span className={cx("min-w-0 break-words font-medium", r.id && r.v !== "—" && "ltr text-start font-mono text-[12px]")}>{r.v}</span>
                         <span className="whitespace-nowrap text-[11px] text-faint">{sheetSource(s, r, L) ?? ""}</span>
                       </dd>
@@ -188,7 +190,7 @@ function Inner() {
             ))}
           </div>
           <h3 className="mt-6 text-[14px] font-semibold">{say(BROKER_PACKAGE_UI.items)}</h3>
-          <div className="mt-2 overflow-x-auto">
+          <Scroll label={say(BROKER_PACKAGE_UI.items)} className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[800px] text-[11.5px]">
               <thead className="border-b border-line text-muted"><tr>
                 {["#", say(BROKER_PACKAGE_UI.description), say(BROKER_PACKAGE_UI.hsCode), say(BROKER_PACKAGE_UI.origin), say(BROKER_PACKAGE_UI.packages), say(BROKER_PACKAGE_UI.quantity), say(BROKER_PACKAGE_UI.netKg), say(BROKER_PACKAGE_UI.grossKg), `${say(BROKER_PACKAGE_UI.value)}${vs.one ? ` (${vs.one})` : ""}`, say(cifEstWords()), say(BROKER_PACKAGE_UI.rate), say(dutyEstWords()), ...(dumped ? [say(antiDumpingEstWords())] : [])].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
@@ -225,7 +227,7 @@ function Inner() {
                 {dumped && <td className="py-1.5 ps-2 text-end tabular-nums">{fmtNum(est.antiDumpingKwd, lang)}</td>}
               </tr></tfoot>
             </table>
-          </div>
+          </Scroll>
         </Page>
 
         {/* 3. every signed document on the file, as its sender uploaded it: the pages the PDF carries (a document

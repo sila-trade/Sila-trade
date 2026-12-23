@@ -28,13 +28,13 @@ import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { useCompanyAt } from "./company-at";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, askCreditAmendment, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { problemText } from "@/components/live/auth";
+import { problemWords } from "@/components/live/auth";
 import { customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
-import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
+import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment, TEXT_MAX } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar, tap, Btn } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar, tap, Btn, Pair, onePress } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
@@ -223,8 +223,8 @@ export function DeclarationCard({ s, me, card }: { s: Shipment; me: Me; card?: D
     <Card>
       <CardHeader title={L(c.title)} sub={<><span className="font-medium text-fg">{L(c.label)}</span>{c.by && <> · {L(c.by)}</>}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{say(FILE_UI.sheet)}</Link> : undefined} />
       <dl className="divide-y divide-line text-[12.5px]">
-        {c.data.prepared && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{say(FILE_UI.prepared)}</dt><dd>{L(c.data.prepared)}</dd></div>}
-        {c.data.approved && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{say(FILE_UI.approved)}</dt><dd>{L(c.data.approved)}</dd></div>}
+        {c.data.prepared && <Pair className="px-5 py-2.5" label={say(FILE_UI.prepared)}>{L(c.data.prepared)}</Pair>}
+        {c.data.approved && <Pair className="px-5 py-2.5" label={say(FILE_UI.approved)}>{L(c.data.approved)}</Pair>}
         {c.note && <div className="px-5 py-3 text-muted">{L(c.note)}</div>}
       </dl>
     </Card>
@@ -315,10 +315,10 @@ const OLD_TAB: Record<string, TabId> = { payment: "overview", balance: "overview
  * to the bill's sender, by courier with the tracking number (the corrected bill is issued against it).
  */
 function OriginalsBackCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [courier, setCourier] = useState("");
   const [ref, setRef] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState<Bi | null>(null);
   if (!canReturnOriginals(me.st, me.actor, s)) return null;
   const w = originalsBackWords(me.st, s)!;
   return (
@@ -328,11 +328,11 @@ function OriginalsBackCard({ s, me, block }: { s: Shipment; me: Me; block?: Page
         {x.title && <h2 className="text-[13.5px] font-semibold">{say(x.title)}</h2>}
         {x.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(x.line)}</p>}</>; })()}
       <div className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="w-48"><label htmlFor="back-courier" className={label}>{say(FILE_UI.courier)}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>
-        <div className="w-48"><label htmlFor="back-ref" className={label}>{say(FILE_UI.trackingNumber)}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
-        <Btn wait={needOf([[!courier.trim(), FILE_UI.courier]])} onClick={() => { try { setErr(""); returnOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{say(FILE_UI.recordSendingThem)}</Btn>
+        <div className="w-48"><label htmlFor="back-courier" className={label}>{say(FILE_UI.courier)}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>
+        <div className="w-48"><label htmlFor="back-ref" className={label}>{say(FILE_UI.trackingNumber)}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={TEXT_MAX.ref} className={cx(field, "ltr")} /></div>
+        <Btn wait={needOf([[!courier.trim(), FILE_UI.courier]])} onClick={() => { try { setErr(null); returnOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemWords(e)); } }} className={btn.primary}>{say(FILE_UI.recordSendingThem)}</Btn>
       </div>
-      {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
+      {err && <p className="mt-2 text-[12.5px] text-bad">{say(err)}</p>}
     </Card>
   );
 }
@@ -439,7 +439,7 @@ function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onParty
         <CardHeader title={say(FILE_UI.keyFacts)}
           action={canDate && <button onClick={onDates} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}</button>} />
         <dl className="divide-y divide-line text-[12.5px]">
-          {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="inline-flex shrink-0 items-center text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
+          {rows.map(([k, v], i) => <Pair key={i} className="px-5 py-2.5" label={k} labelClass="inline-flex items-center">{v}</Pair>)}
         </dl>
         {/* (the file's broker gives the goods their codes, nothing else of the file) */}
         {!canAmend && canReclassify(me.st, s, me.actor) && (
@@ -579,7 +579,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
           </button>
           {on({ how: "invite" }) && (
             <div className="mt-2 w-full max-w-sm">
-              <label className={label} htmlFor="bm-email">{say(FILE_UI.theBrokerageSEMail)}</label><input id="bm-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} />
+              <label className={label} htmlFor="bm-email">{say(FILE_UI.theBrokerageSEMail)}</label><input maxLength={TEXT_MAX.email} id="bm-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} />
             </div>
           )}
         </div>
@@ -631,7 +631,7 @@ function LineCode({ desc, code, onChange }: { desc: string; code: string; onChan
     <div className="rounded-xl border border-line bg-white px-4 py-2.5 text-[13px]">
       <div className="flex items-start gap-3">
         <span className="min-w-0 flex-1"><span className="font-medium">{desc}</span> <span className="ltr font-mono text-[12.5px] text-muted">{dotted(code)}</span></span>
-        <button type="button" onClick={() => setOpen(!open)} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{open ? say(FILE_UI.done) : say(FILE_UI.change)}</button>
+        <button type="button" onClick={onePress(() => setOpen(!open))} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{open ? say(FILE_UI.done) : say(FILE_UI.change)}</button>
       </div>
       {open && <div className="mt-2"><GoodsPicker codes={[code]} onChange={(codes) => { const next = codes.find((x) => x !== code); if (next) { onChange(next); setOpen(false); } }} label={say(FILE_UI.itsLineInKuwaitS)} /></div>}
     </div>
@@ -813,7 +813,7 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
       <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{say(cw.body)}</p>
       {!deletes && holder === undefined && <>
         <label className={label} htmlFor="cx-why">{say(FILE_UI.why)}</label>
-        <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(FILE_UI.eGOrderCancelledBy)} />
+        <input maxLength={TEXT_MAX.note} id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(FILE_UI.eGOrderCancelledBy)} />
       </>}
     </Modal>
   );
@@ -1034,7 +1034,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { if (asking?.kind === "amend") { setAmendSign(true); return; } const v = reasonSent(reason.trim()); if (await (asking?.kind === "importer" ? askImporter(me.actor, s.id, returnKey!, v) : returnItem(me.actor, s.id, returnKey!, v, returning ? rowDocId(returning) : undefined))) { setReturnKey(null); setReason(""); setCheckReason(null); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{asking ? say(asking.hint) : ""}</p>
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />
+        <textarea maxLength={TEXT_MAX.text} value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />
       </Modal>
       {returning && asking?.kind === "amend" && (
         <SignDrawer open={amendSign} onClose={() => setAmendSign(false)} act={{ name: "askCreditAmendment", subject: s.id }} title={say(FILE_UI.creditAmendmentRequest)}

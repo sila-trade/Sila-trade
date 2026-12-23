@@ -18,6 +18,7 @@ import { replyQuestion } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
 import { BROKER_QUESTIONS_UI } from "@/lib/sila/broker-ui";
 import { questionOpen } from "@/lib/sila/rows";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** Questions from customs officers and the agencies across this brokerage's files. Answer in words, or the owner submits the document. */
 export default function BrokerQuestions() {
@@ -61,7 +62,7 @@ function Questions({ me }: { me: Me }) {
                   <QuestionReplies q={q} st={st} s={s} />
                   {questionOpen(q) && canReplyQuestion(st, me.actor, s, q) && (
                     <div className="mt-2 flex gap-2">
-                      <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={say(BROKER_QUESTIONS_UI.reply)} placeholder={owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answerInWords)} className={cx(field, "py-2")} />
+                      <input maxLength={TEXT_MAX.text} value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={say(BROKER_QUESTIONS_UI.reply)} placeholder={owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answerInWords)} className={cx(field, "py-2")} />
                       <AttachDoc s={s} st={st} org={me.org.id} value={attach[q.id] ?? ""} onChange={(id) => setAttach({ ...attach, [q.id]: id })} />
                       <Btn wait={needOf([[!reply[q.id]?.trim(), BROKER_QUESTIONS_UI.reply]])} ask onClick={async () => { const v = reply[q.id].trim(); if (await replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }, attach[q.id] || undefined)) { setReply((r) => ({ ...r, [q.id]: "" })); setAttach((x) => ({ ...x, [q.id]: "" })); } }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answer)}</Btn>
                     </div>

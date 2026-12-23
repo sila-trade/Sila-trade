@@ -21,7 +21,7 @@ export default function Officers() {
   if (!me.admin) return (
     <>
       <PageHeader title={say(OFFICERS_UI.officers)} sub={L(me.org.short)} />
-      <div className="max-w-3xl"><JoinCards me={me} /><TeamCard me={me} /></div>
+      <div className="max-w-3xl"><JoinCards me={me} /><TeamCard me={me} titled={false} /></div>
     </>
   );
   // the page as its model has it (team-page.ts officersPage): each officer's activity on the post's files, and the log
@@ -35,7 +35,7 @@ export default function Officers() {
         { value: "activity", label: say(OFFICERS_UI.activity) },
         { value: "log", label: say(OFFICERS_UI.accessLog), count: log.count },
       ]} />
-      {tab === "officers" && <div className="max-w-3xl"><JoinCards me={me} /><TeamCard me={me} /></div>}
+      {tab === "officers" && <div className="max-w-3xl"><JoinCards me={me} /><TeamCard me={me} titled={false} /></div>}
       {tab === "activity" && (
         <Card className="max-w-3xl">
           <CardHeader title={say(OFFICERS_UI.activityByOfficer)} />

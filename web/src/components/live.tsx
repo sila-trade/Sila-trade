@@ -8,6 +8,7 @@ import { reloadOnNewBuild } from "@/lib/live/fresh";
 import { PROBLEM } from "@/lib/problems";
 import type { Bi } from "@/lib/i18n";
 import { useT } from "./i18n-provider";
+import { cx, reach } from "./ui";
 import { UI } from "@/lib/sila/ui-words";
 
 /** Live mode: the viewer's slice has arrived from the server (always true in the demo). */
@@ -16,12 +17,16 @@ export function useLiveReady() {
 }
 const noop = () => () => {};
 
-/** While the slice loads. */
-export function Loading() {
+/** While the slice loads; and, given why it hasn't yet (`problem`: Sila can't be reached, and is being tried again), says
+ * so under it, rather than "Loading…" for as long as Sila doesn't answer (audit r2 FF-117: 25 s and more). */
+export function Loading({ problem }: { problem?: Bi | null }) {
   const { lang } = useT();
   return (
     <div className="grid min-h-screen place-items-center bg-ice text-muted">
-      <span className="inline-flex items-center gap-2 text-[13px]"><LoaderCircle className="size-4 animate-spin" />{UI.loading[lang]}</span>
+      <div className="flex flex-col items-center gap-2 px-4 text-center">
+        <span className="inline-flex items-center gap-2 text-[13px]"><LoaderCircle className="size-4 animate-spin" />{UI.loading[lang]}</span>
+        {problem && <p role="status" className="max-w-sm text-[12.5px] text-muted">{problem[lang]}</p>}
+      </div>
     </div>
   );
 }
@@ -42,7 +47,7 @@ export function LiveErrors() {
     <div role="alert" className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-[560px] items-start gap-3 rounded-xl border border-bad/30 bg-white px-4 py-3 text-[13px] shadow-2xl">
       <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" />
       <span className="min-w-0 flex-1">{UI.notDone[lang]}{msg}</span>
-      <button onClick={() => setProblem(null)} aria-label={UI.close[lang]} className="text-faint hover:text-fg"><X className="size-4" /></button>
+      <button onClick={() => setProblem(null)} aria-label={UI.close[lang]} className={cx(reach, "text-faint hover:text-fg")}><X className="size-4" /></button>
     </div>
   );
 }

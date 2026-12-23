@@ -13,6 +13,7 @@ import { creditCancelWords } from "@/lib/sila/acts-words";
 import { DOC } from "@/lib/sila/catalog";
 import { T_CREDIT_CANCEL_UI } from "@/lib/sila/trade-ui";
 import { cancelAccepted, cancelOutcome, creditCancelOf } from "@/lib/sila/money";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -35,8 +36,8 @@ export function CreditCancel({ s, me, card }: { s: Shipment; me: Me; card?: unkn
     <Card className="mt-6 border-sea-300 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{say(cw.title)}</h2>
       <p className="mt-1 text-[13px] text-muted">{say(cw.where)}</p>
-      {(send || cancel || stand) && <div className="mt-3 max-w-xs"><label className={label} htmlFor="cc-ref">{say(T_CREDIT_CANCEL_UI.yourReference)}</label><input id="cc-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>}
-      {answer && <div className="mt-3 max-w-lg"><label className={label} htmlFor="cc-why">{say(T_CREDIT_CANCEL_UI.ifYouKeepItWhy)}</label><textarea id="cc-why" rows={2} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={1000} className={field} /></div>}
+      {(send || cancel || stand) && <div className="mt-3 max-w-xs"><label className={label} htmlFor="cc-ref">{say(T_CREDIT_CANCEL_UI.yourReference)}</label><input id="cc-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={TEXT_MAX.ref} className={cx(field, "ltr")} /></div>}
+      {answer && <div className="mt-3 max-w-lg"><label className={label} htmlFor="cc-why">{say(T_CREDIT_CANCEL_UI.ifYouKeepItWhy)}</label><textarea id="cc-why" rows={2} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={TEXT_MAX.reason} className={field} /></div>}
       <div className="mt-3 flex flex-wrap gap-2">
         {send && <Btn wait={needOf([[!ref.trim(), T_CREDIT_CANCEL_UI.yourReference]])} ask onClick={() => setAct({ kind: "send" })} className={btn.primary}>{say(T_CREDIT_CANCEL_UI.sendTheCancellation)}</Btn>}
         {answer && <>

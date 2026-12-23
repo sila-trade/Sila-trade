@@ -12,7 +12,7 @@ import { sheetTo } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, Modal, Btn } from "../ui";
+import { btn, cx, Modal, Btn, onePress } from "../ui";
 import { correctable, ItemBadge, notYet, OrgLine, submitOpen, submitWhy, useNow, useSay, useTx } from "./bits";
 import { sheetWords } from "@/lib/sila/sheet-words";
 import { askForWords } from "@/lib/sila/checklist-words";
@@ -124,7 +124,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
 
         {(g || rule) && (
           <div className="border-t border-line pt-3">
-            <button onClick={() => setAbout(!about)} aria-expanded={about} className="flex w-full items-center justify-between text-[12.5px] font-semibold text-fg">
+            <button onClick={onePress(() => setAbout(!about))} aria-expanded={about} className="flex w-full items-center justify-between text-[12.5px] font-semibold text-fg">
               {say(SHEET_UI.aboutThisDocument)}<ChevronDown className={cx("size-4 text-faint transition", about && "rotate-180")} />
             </button>
             {about && (

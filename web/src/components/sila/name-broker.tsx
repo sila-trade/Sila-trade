@@ -12,6 +12,7 @@ import { brokersToName } from "@/lib/sila/engine";
 import { T_NAME_BROKER_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { isEmail } from "@/lib/sila/review";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 
 /**
@@ -46,8 +47,8 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
         </div>
         {byEmail && (
           <div className="grid gap-3 sm:grid-cols-2">
-            <div><label className={label} htmlFor="nb-name">{say(T_NAME_BROKER_UI.brokerageSName)}</label><input id="nb-name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
-            <div><label className={label} htmlFor="nb-email">{say(T_NAME_BROKER_UI.itsEMail)}</label><input id="nb-email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
+            <div><label className={label} htmlFor="nb-name">{say(T_NAME_BROKER_UI.brokerageSName)}</label><input maxLength={TEXT_MAX.name} id="nb-name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
+            <div><label className={label} htmlFor="nb-email">{say(T_NAME_BROKER_UI.itsEMail)}</label><input maxLength={TEXT_MAX.email} id="nb-email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
             <p className="text-[12.5px] text-muted sm:col-span-2">{say(T_NAME_BROKER_UI.notOnSilaYetSila)}</p>
           </div>
         )}

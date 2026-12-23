@@ -99,7 +99,7 @@ export function Arriving({ me, block }: { me: Me; block: PageBlock }) {
                     <span className="mt-1 block text-[12px] text-muted">{s.eta ? dateFormat(HOME.locale[lang as "en" | "ar"], { month: "short", timeZone: HOME.timeZone }).format(new Date(s.eta)) : null}</span>
                   </span>
                   <span className="min-w-0 flex-1 basis-0">
-                    <span className="block truncate text-[14px] font-semibold text-fg"><bdi>{say(r.heading)}</bdi></span>
+                    <span className="block truncate text-[14px] font-semibold text-fg">{say(r.heading)}</span>
                     <PartiesLine s={s} st={me.st} self={me.org.id} className="mt-0.5" />
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate"><span className="ltr font-mono text-[12px]">{r.meta?.ref}</span>{r.meta?.status && <> · {say(r.meta.status)}</>}{r.meta?.extra && <> · {say(r.meta.extra)}</>}</span></span>
                     {r.more?.map((x, i) => <span key={i} className={cx("mt-0.5 line-clamp-2 text-[12.5px]", r.kind === "to fix" ? "font-medium text-fg" : "text-muted")}>{withRef(say(x), s.id)}</span>)}

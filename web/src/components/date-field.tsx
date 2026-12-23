@@ -4,10 +4,11 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { cx, field as fieldClass } from "@/components/ui";
+import { cx, field as fieldClass, iconTap, onePress } from "@/components/ui";
 import { dayFromTyped, dayHeld, dayProblem, dayWritten, type DayProblem } from "@/lib/sila/day-typed";
 import { HOME } from "@/lib/sila/home";
 import { UI } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // A date field that writes the day as Sila does, "4 Dec 2026" in either language, instead of the browser's own (which
 // showed 12/04/2026 on a US-English browser: OD-66). The day is typed (any of the forms day-typed.ts reads, Kuwait's
@@ -115,20 +116,20 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
   return (
     <div ref={wrap} className="relative">
       <div className="relative">
-        <input id={id} type="text" data-date-field="" inputMode="text" autoComplete="off" value={text} disabled={disabled} required={required} aria-label={aria}
+        <input maxLength={TEXT_MAX.day} id={id} type="text" data-date-field="" inputMode="text" autoComplete="off" value={text} disabled={disabled} required={required} aria-label={aria}
           placeholder={UI.dayExample[L]} aria-invalid={problem ? true : undefined} aria-describedby={problem ? errId : undefined}
           onChange={(e) => typed(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }}
           className={cx(className ?? fieldClass, "pe-10", problem && "border-bad")} />
-        <button ref={toggle} type="button" disabled={disabled} onClick={() => (open ? setOpen(false) : openIt())} aria-label={UI.pickADay[L]} aria-expanded={open}
+        <button ref={toggle} type="button" disabled={disabled} onClick={onePress(() => (open ? setOpen(false) : openIt()))} aria-label={UI.pickADay[L]} aria-expanded={open}
           className="absolute inset-y-0 end-0 grid w-9 place-items-center text-muted hover:text-fg disabled:opacity-50"><CalendarDays className="size-4" /></button>
       </div>
       {problem && <p id={errId} className="mt-1 text-[12px] text-bad">{problem}</p>}
       {open && createPortal(
         <div ref={pop} role="dialog" aria-label={UI.pickADay[L]} dir={L === "ar" ? "rtl" : "ltr"} onKeyDown={keys} style={{ position: "fixed", ...at }} className="z-[60] w-[17.5rem] rounded-xl border border-line bg-surface-solid p-3 text-fg shadow-lg">
           <div className="mb-2 flex items-center justify-between">
-            <button type="button" onClick={() => setMonth(addMonths(month, -1))} aria-label={UI.previousMonth[L]} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2"><ChevronLeft className="size-4 rtl:rotate-180" /></button>
+            <button type="button" onClick={() => setMonth(addMonths(month, -1))} aria-label={UI.previousMonth[L]} className={cx(iconTap, "grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2")}><ChevronLeft className="size-4 rtl:rotate-180" /></button>
             <div className="text-[13px] font-semibold" aria-live="polite">{title}</div>
-            <button type="button" onClick={() => setMonth(addMonths(month, 1))} aria-label={UI.nextMonth[L]} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2"><ChevronRight className="size-4 rtl:rotate-180" /></button>
+            <button type="button" onClick={() => setMonth(addMonths(month, 1))} aria-label={UI.nextMonth[L]} className={cx(iconTap, "grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2")}><ChevronRight className="size-4 rtl:rotate-180" /></button>
           </div>
           <div ref={grid} role="grid" aria-label={title}>
             <div role="row" className="grid grid-cols-7 text-center text-[11px] text-faint">{weeks[0].map((d) => <div role="columnheader" key={d} className="py-1">{weekday(d)}</div>)}</div>
