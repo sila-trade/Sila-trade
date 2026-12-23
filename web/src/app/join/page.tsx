@@ -12,6 +12,7 @@ import { addressesAtWords, askToJoinWords, linkWorksUntilWords, openWithinWords 
 import { A_JOIN_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
 import NextLink from "next/link";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 type Link = { org: Bi; domain: string | null; until: string; email?: string };
 
@@ -73,12 +74,12 @@ function Inner() {
         </Done>
       ) : link && (
         <form onSubmit={submit} className="mt-4 space-y-4">
-          <div><label htmlFor="name" className={label}>{say(UI.yourName)}</label><input id="name" name="name" required minLength={2} maxLength={200} autoComplete="name" className={field} /></div>
+          <div><label htmlFor="name" className={label}>{say(UI.yourName)}</label><input id="name" name="name" required minLength={2} maxLength={TEXT_MAX.name} autoComplete="name" className={field} /></div>
           <div><label htmlFor="email" className={label}>{say(A_JOIN_UI.workEMail)}</label>
-            {link.email ? <input id="email" name="email" type="email" value={link.email} readOnly className={cx(field, "ltr bg-surface-2")} />
-              : <input id="email" name="email" type="email" required autoComplete="email" placeholder={link.domain ? `name@${link.domain}` : undefined} className={cx(field, "ltr")} />}
+            {link.email ? <input maxLength={TEXT_MAX.email} id="email" name="email" type="email" value={link.email} readOnly className={cx(field, "ltr bg-surface-2")} />
+              : <input maxLength={TEXT_MAX.email} id="email" name="email" type="email" required autoComplete="email" placeholder={link.domain ? `name@${link.domain}` : undefined} className={cx(field, "ltr")} />}
             {link.domain && !link.email && <p className="mt-1 text-[12px] text-muted">{say(addressesAtWords(link.domain))}</p>}</div>
-          <div><label htmlFor="title" className={label}>{say(A_JOIN_UI.jobTitleOptional)}</label><input id="title" name="title" maxLength={120} className={field} /></div>
+          <div><label htmlFor="title" className={label}>{say(A_JOIN_UI.jobTitleOptional)}</label><input id="title" name="title" maxLength={TEXT_MAX.title} className={field} /></div>
           <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{say(A_JOIN_UI.sendTheAsk)}</button>
           <p className="text-[12px] text-faint">{say(linkWorksUntilWords(link.until))}</p>
         </form>

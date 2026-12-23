@@ -12,6 +12,7 @@ import { canClearFiles } from "@/lib/sila/policy";
 import { clearFiles, resetDemo, restoreFile } from "@/lib/sila/store";
 import { clearAllFilesWords } from "@/lib/sila/admin-words";
 import { AD_RESET_UI } from "@/lib/sila/admin-ui";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** Starting files again: every file at once, or one file, back to where it began. Only Sila's operators can; on the
  * live platform, only in a sandbox, by clearing every file (Clear). */
@@ -80,7 +81,7 @@ function Clear() {
         <div className="space-y-3 px-5 py-4">
           <p className="text-[13px] text-muted">{say(AD_RESET_UI.everyShipmentFileGoesWith)}</p>
           <label className="block text-[13px] font-medium">{say(AD_RESET_UI.reason)}
-            <input value={why} onChange={(e) => setWhy(e.target.value)} className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-[13.5px]" />
+            <input maxLength={TEXT_MAX.note} value={why} onChange={(e) => setWhy(e.target.value)} className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-[13.5px]" />
           </label>
           {done && <p className="text-[13px] text-muted">{say(AD_RESET_UI.everyFileWasCleared)}</p>}
           <Btn wait={needOf([[!why.trim(), AD_RESET_UI.reason]])} busy={!n} onClick={() => ask({ title: say(clearAllFilesWords(n)), body: say(AD_RESET_UI.thisAffectsEveryoneUsingThis), confirm: say(AD_RESET_UI.clearEveryFile), danger: true,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, ENTERED_LIMITS as L, ENTERED_MAX as M, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED } from "./rows";
 import { COMMAND_DESKS } from "@core/desks";
 import type { Need } from "./slice";
@@ -13,24 +13,24 @@ import { ONCE_KINDS } from "@core/engine";
 // and who may send it. The rules themselves check policy.ts as they run; this is the outer wall (docs/adr/0003).
 
 const id = z.string().min(1).max(120);
-const text = (max = 2000) => z.string().max(max);
+const text = (max: number = T.text) => z.string().max(max);
 const bi = z.object({ en: text(), ar: text() });
 /** A research record as the research prompt asks for it (regulation/research.ts ResearchRecord): every field but its id
  * optional, the texts bounded; fields past these are refused. */
-const short = text(500).optional(), codes = z.array(z.string().max(20)).max(200).optional();
+const short = text(T.note).optional(), codes = z.array(z.string().max(20)).max(200).optional();
 const researchRecord = z.object({
-  id: text(60).pipe(z.string().min(1)), topic: short, issuer: short, instrument: short, number: short, date_issued: short, in_force_from: short, status: short, lifted_or_amended_by: short,
-  scope: z.object({ countries: z.array(z.string().max(3)).max(250).optional(), regions: z.array(text(200)).max(500).optional(), regions_ar: z.array(text(200)).max(500).optional(),
-    hs: codes, goods: text(1000).optional(), goods_ar: text(1000).optional(), except_hs: codes }).strict().optional(),
-  exceptions: text(1000).optional(), exceptions_ar: text(1000).optional(), conditions: text(1000).optional(), conditions_ar: text(1000).optional(),
-  hazard: short, hazard_ar: short, applied_by: short, text_ar: text(4000).optional(), summary_en: text(2000).optional(), source_url: text(500).optional(),
-  file: short, grade: short, checked_on: short, notes: text(2000).optional(),
+  id: text(T.label).pipe(z.string().min(1)), topic: short, issuer: short, instrument: short, number: short, date_issued: short, in_force_from: short, status: short, lifted_or_amended_by: short,
+  scope: z.object({ countries: z.array(z.string().max(3)).max(250).optional(), regions: z.array(text(T.name)).max(500).optional(), regions_ar: z.array(text(T.name)).max(500).optional(),
+    hs: codes, goods: text(T.reason).optional(), goods_ar: text(T.reason).optional(), except_hs: codes }).strict().optional(),
+  exceptions: text(T.reason).optional(), exceptions_ar: text(T.reason).optional(), conditions: text(T.reason).optional(), conditions_ar: text(T.reason).optional(),
+  hazard: short, hazard_ar: short, applied_by: short, text_ar: text(T.terms).optional(), summary_en: text(T.text).optional(), source_url: text(T.note).optional(),
+  file: short, grade: short, checked_on: short, notes: text(T.text).optional(),
 }).strict();
 // a day or a moment as ISO 8601 writes it, and a real calendar day: never "1", "March 3" or "2026-02-31" (audit CR11-016)
 const iso = z.string().max(40).regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})?)?$/, "a date")
   .refine((v) => { const [y, m, d] = v.slice(0, 10).split("-").map(Number); return !Number.isNaN(Date.parse(v)) && m >= 1 && m <= 12 && new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d; }, "a date");
 const docType = z.enum(DOC_TYPES);
-const email = z.string().email().max(254);
+const email = z.string().email().max(T.email);
 const money = z.number().finite().min(0).max(L.amountMax);
 /** a currency on ISO 4217's list (the same list the reader checks against), not any three letters: audit PST-015 */
 const CURRENCY_CODES = new Set(Intl.supportedValuesOf("currency"));
@@ -89,7 +89,7 @@ const entered = z.object({ number: text(M.number).optional(), ...enteredFields }
 const stated = z.object({ number: z.string().trim().min(1).max(M.number), ...enteredFields }).strict();
 /** a party named by e-mail, not on Sila yet */
 // (a company is added named: audit HLD-003)
-const newParty = z.object({ name: text(200).refine((x) => x.trim().length > 0, "name"), email, country: z.string().length(2) }).strict();
+const newParty = z.object({ name: text(T.name).refine((x) => x.trim().length > 0, "name"), email, country: z.string().length(2) }).strict();
 /** A party named by e-mail: the slice loads any company of that kind with the address, so it is found, not made twice. */
 /** a party on another eBL platform, by a DCSA identifying code */
 const otherParty = z.object({ name: text(70), platform: z.string().regex(/^[A-Za-z0-9]{1,4}$/), code: text(150), codeList: text(100), codeListName: text(100).optional() }).strict();
@@ -138,8 +138,8 @@ const PAGE_IDS = z.array(id).max(1000);
 const page = (ids: string[]) => ({ filesWhere: [{ where: "id = any($1)", params: [ids] as unknown[] }] });
 
 /** What a paper states beside its number (actions.ts PaperDetails): a registration's name and address, a bank's BIC and LEI, a carrier's code, the people an authority to sign names. */
-const paperDetails = z.object({ name: text(200).optional(), address: text(300).optional(), bic: text(11).optional(), lei: text(20).optional(), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA", "IATA"]).optional(),
-  signatories: z.array(text(120)).max(30).optional() }).strict().optional();
+const paperDetails = z.object({ name: text(T.name).optional(), address: text(T.short).optional(), bic: text(T.bic).optional(), lei: text(T.code).optional(), code: text(T.carrierCode).optional(), provider: z.enum(["SMDG", "NMFTA", "IATA"]).optional(),
+  signatories: z.array(text(T.title)).max(30).optional() }).strict().optional();
 
 /** A requirement's trigger (regulation/trigger.ts), as a goods rule built from the requirements carries it: bounded, as every rule is weighed on every file. */
 const trigger: z.ZodType<unknown> = z.lazy(() => z.union([
@@ -163,10 +163,10 @@ export const TYPED = {
   // ---- links and sign-up from a link
   openedLink: spec(t(z.string().max(100)), (a) => ({ requestTokenPlain: a[0] as string }), { link: true }),
   // only from the e-mailed link that proves the company's mailbox (routes/auth.ts, invite/accept)
-  claimAccount: spec(t(id, text(200)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string], requestsTo: [a[0] as string] }), { system: true }),
+  claimAccount: spec(t(id, text(T.name)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string], requestsTo: [a[0] as string] }), { system: true }),
   registerCompany: spec(t(z.object({
-    kind: z.enum(["trading", "broker"]), name: text(200), nameAr: text(200).optional(), cr: text(60), city: text(80), email, licence: text(60), customsCode: text(40).optional(),
-    person: z.object({ name: text(200), nameAr: text(200).optional(), role: text(120), email }).strict(),
+    kind: z.enum(["trading", "broker"]), name: text(T.name), nameAr: text(T.name).optional(), cr: text(T.label), city: text(T.ref), email, licence: text(T.label), customsCode: text(T.paperNo).optional(),
+    person: z.object({ name: text(T.name), nameAr: text(T.name).optional(), role: text(T.title), email }).strict(),
   }).strict(), id.optional()), (a) => ({ ...(a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string], filesWhere: [{ where: "awaiting_broker = $1", params: [a[1] as string] }] } : {}),
     // (a client a broker recorded by the same registration: the record it takes up, with its appointment and files)
     orgsByCr: (a[0] as { cr: string }).cr }), { system: true }),
@@ -176,8 +176,8 @@ export const TYPED = {
     // the goods are their lines in Kuwait's tariff (codes): the rules name them and decide their kind
     mode: z.enum(MODES),
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id.optional(), forwarder: id.optional(), broker: id.optional(),
-    currency, incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(L.lines).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
-    value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), telex: z.boolean().optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional(), freeZone: z.boolean().optional(), credit: id.optional(), financing: z.enum(FINANCING).optional(), importer: id.optional(),
+    currency, incoterm: text(T.ref), termsCode: locode.optional(), invoice: text(T.ref).optional(), lines: z.array(line).max(L.lines).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
+    value: money.optional(), share: z.boolean(), transportRef: text(T.ref).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), telex: z.boolean().optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional(), freeZone: z.boolean().optional(), credit: id.optional(), financing: z.enum(FINANCING).optional(), importer: id.optional(),
     awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(), insured: z.boolean().optional(),
     // further suppliers in the same shipment, each with its goods' lines in Kuwait's tariff
     others: z.array(z.object({ exporter: id, codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200), origin: z.string().regex(/^[A-Z]{2}$/).optional() }).strict()).max(9).optional(),
@@ -194,24 +194,24 @@ export const TYPED = {
   }),
   correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
     agent: z.union([id, newParty]).optional(),
-    terms: z.object({ rule: z.string().min(3).max(3), place: text(80).optional(), code: locode.optional() }).strict().optional(),
+    terms: z.object({ rule: z.string().min(3).max(3), place: text(T.ref).optional(), code: locode.optional() }).strict().optional(),
     telex: z.boolean().optional(), credit: id.optional(), origin: z.string().regex(/^[A-Z]{2}$/).optional() }).strict()),
     // (drawn under a credit on another file: that file, whose credit it takes)
     (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown; credit?: string };
       return { files: [a[0] as string, ...(c.credit ? [c.credit] : [])], orgs: [c.exporter, c.forwarder, c.broker, typeof c.agent === "string" ? c.agent : undefined].filter((x): x is string => !!x), partyEmails: partyEmail(c.agent, "carrier") }; }),
   // (the appointments the importer named on the file and never signed go with it, unless another of its files waits for
   // the broker: actions.ts dropUnsigned)
-  cancelShipment: spec(t(id, text(500)), (a, actor) => ({ files: [a[0] as string], ...unsignedOf(actor.org), filesWhere: [...unsignedOf(actor.org).filesWhere, ...goneWith(a[0] as string)] })),
+  cancelShipment: spec(t(id, text(T.note)), (a, actor) => ({ files: [a[0] as string], ...unsignedOf(actor.org), filesWhere: [...unsignedOf(actor.org).filesWhere, ...goneWith(a[0] as string)] })),
   // the credit's cancellation (UCP 600 Art. 10(a)): its bank sends it and records the outcome, its beneficiary answers
-  sendCreditCancel: spec(t(id, text(80)), onFile, { link: true }),
-  answerCreditCancel: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
+  sendCreditCancel: spec(t(id, text(T.ref)), onFile, { link: true }),
+  answerCreditCancel: spec(t(id, z.boolean(), text(T.reason).optional()), onFile, { link: true }),
   // (a credit's cancellation can close its file: the files that go with it, as a cancelled file's)
-  recordCreditCancel: spec(t(id, z.boolean(), text(80)), (a) => ({ files: [a[0] as string], filesWhere: goneWith(a[0] as string) }), { link: true }),
-  recordExemption: spec(t(id, id, text(80), iso.optional()), onFile),
+  recordCreditCancel: spec(t(id, z.boolean(), text(T.ref)), (a) => ({ files: [a[0] as string], filesWhere: goneWith(a[0] as string) }), { link: true }),
+  recordExemption: spec(t(id, id, text(T.ref), iso.optional()), onFile),
   // the file with everything on it, any file whose checks name it (checked again once it is gone), and its trail
   deleteShipment: spec(t(id), (a, actor) => ({ filesWhere: [{ where: "id = $1", params: [a[0]] }, ...goneWith(a[0] as string), ...unsignedOf(actor.org).filesWhere], mandatesOf: [actor.org], trailOf: a[0] as string })),
   // a sandbox's files, every one, with their trails (policy: canClearFiles)
-  clearFiles: spec(t(text(500)), () => ({ filesWhere: [{ where: "true", params: [] }], trailOfFiles: true })),
+  clearFiles: spec(t(text(T.note)), () => ({ filesWhere: [{ where: "true", params: [] }], trailOfFiles: true })),
   setShared: spec(t(id, z.boolean()), onFile),
   setDistribution: spec(t(id, z.boolean()), onFile),
   releaseDocuments: spec(t(id, z.array(id).min(1).max(30), z.array(id).min(1).max(300), z.array(z.object({ doc: id, to: z.array(id).min(1).max(30) }).strict()).max(300).optional()), onFile),
@@ -229,36 +229,36 @@ export const TYPED = {
   passOn: spec(t(id, z.array(id).min(1).max(30)), onFile),
   askOptional: spec(t(id, id), onFile),
   declineInsurance: spec(t(id), onFile),
-  takePaperNumber: spec(t(z.enum(["CR", "IL", "CBL"]), text(40)), () => ({})),
+  takePaperNumber: spec(t(z.enum(["CR", "IL", "CBL"]), text(T.paperNo)), () => ({})),
   replyQuestion: spec(t(id, id, bi, id.optional()), onFile),
   confirmCodes: spec(t(id), onFile),
 
   // ---- documents into the file
   submitDocument: spec(t(id, id, file.optional(), z.enum(["member", "link"]).optional(), z.object({
     dates: z.object({ etd: iso, eta: iso.optional() }).strict().optional(), agent: z.union([id, newParty]).optional(),
-    containers: text(500).optional(),
+    containers: text(T.note).optional(),
     originals: z.object({ issued: z.number().int().min(1).max(9).optional() }).strict().optional(),
   }).strict().optional(), stated), (a, _actor) => {
     const ag = (a[4] as { agent?: unknown } | undefined)?.agent;
     return { files: [a[0] as string], orgs: typeof ag === "string" ? [ag] : [], partyEmails: partyEmail(ag, "carrier") };
   }, { link: true }),
   addDocument: spec(t(id, docType, file.optional(), stated, id.optional(), z.enum(["member", "link"]).optional()), onFile, { link: true }),
-  makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),
+  makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(T.name), ref: text(T.ref) }).strict().optional()), onFile, { link: true }),
   // the bank a credit or a collection goes through: named by the importer, presented to by the seller, and its own record
   nameBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") })),
   // the credit asked of another bank before one is issued: the first bank's request withdrawn
   askAnotherBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") })),
   nameSupplier: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) })),
-  presentBankSet: spec(t(id, id, text(200)), onFile, { link: true }),
+  presentBankSet: spec(t(id, id, text(T.name)), onFile, { link: true }),
   presentAsTheyAre: spec(t(id, z.boolean().optional(), z.boolean().optional()), onFile, { link: true }),
   // the supplier's answer to the order, and the collecting bank's to the collection (on their links or in their accounts)
-  answerOrder: spec(t(id, z.boolean(), text(500).optional()), onFile, { link: true }),
+  answerOrder: spec(t(id, z.boolean(), text(T.note).optional()), onFile, { link: true }),
   // the supplier's answer to a change to the order it accepted, and the importer's side withdrawing one it hasn't answered
-  answerOrderChange: spec(t(id, z.boolean(), text(500).optional()), onFile, { link: true }),
+  answerOrderChange: spec(t(id, z.boolean(), text(T.note).optional()), onFile, { link: true }),
   withdrawOrderChange: spec(t(id), onFile),
-  declineRequest: spec(t(id, text(500)), onFile, { link: true }),
-  answerCollection: spec(t(id, z.boolean(), text(80).optional(), text(1000).optional()), onFile, { link: true }),
-  recordBankAct: spec(t(id, id, z.enum(BANK_ACTS), text(80), text(1000).optional(), z.array(id).max(40).optional(),
+  declineRequest: spec(t(id, text(T.note)), onFile, { link: true }),
+  answerCollection: spec(t(id, z.boolean(), text(T.ref).optional(), text(T.reason).optional()), onFile, { link: true }),
+  recordBankAct: spec(t(id, id, z.enum(BANK_ACTS), text(T.ref), text(T.reason).optional(), z.array(id).max(40).optional(),
     z.object({ disposal: z.enum(DISPOSALS).optional(), maturity: iso.optional() }).strict().optional()), onFile, { link: true }),
   // the importer's bank's advice, its own document uploaded as it is (under a collection, the presentation to the importer)
   sendAdvice: spec(t(id, id, file.optional(), stated), onFile, { link: true }),
@@ -273,37 +273,37 @@ export const TYPED = {
   openAsked: spec(t(id, z.string().min(1).max(60)), onFile, { link: true }),
   receiveBills: spec(t(id), onFile),
   // the importer's record of what it did at its bank (paid, accepted, settled there): the day and its own reference
-  honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile),
+  honourCollection: spec(t(id, id, iso.optional(), text(T.ref).optional()), onFile),
   // and of its bank's release of the documents, where the bank isn't on Sila: the bank's reference and the day
-  recordBankRelease: spec(t(id, text(80), iso.optional()), onFile),
+  recordBankRelease: spec(t(id, text(T.ref), iso.optional()), onFile),
   askFinancing: spec(t(id, z.enum(FINANCING).nullable()), onFile),
-  answerFinancing: spec(t(id, z.boolean(), text(80), iso.optional(), text(300).optional()), onFile, { link: true }),
-  recordMurabahaSale: spec(t(id, text(80)), onFile, { link: true }),
+  answerFinancing: spec(t(id, z.boolean(), text(T.ref), iso.optional(), text(T.short).optional()), onFile, { link: true }),
+  recordMurabahaSale: spec(t(id, text(T.ref)), onFile, { link: true }),
   // the goods in before the original bills: the importer's record of its bank's shipping guarantee to the carrier (the
   // bank's reference and the day), of an original bill handed to the agent after for the guarantee (by the importer or
   // the agent), of the guarantee returned to the bank (the importer) and of its cancellation (the bank, from its link)
-  recordGuarantee: spec(t(id, text(80), iso.optional(), text(120).optional()), onFile),
+  recordGuarantee: spec(t(id, text(T.ref), iso.optional(), text(T.title).optional()), onFile),
   returnGuarantee: spec(t(id), onFile, { link: true }),
   returnGuaranteeToBank: spec(t(id), onFile),
   cancelGuarantee: spec(t(id), onFile, { link: true }),
   // PAI's industrial exemption for the shipment, under the importer's certificate: its reference and the day
-  recordDutyExempt: spec(t(id, z.enum(DUTY_BASES), text(80), iso.optional(), z.array(z.string().regex(/^\d{12}$/)).max(200).optional(), z.number().positive().max(L.amountMax).optional()), onFile),
-  sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
-  returnOriginals: spec(t(id, text(80), text(80).optional()), onFile),
-  sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),
+  recordDutyExempt: spec(t(id, z.enum(DUTY_BASES), text(T.ref), iso.optional(), z.array(z.string().regex(/^\d{12}$/)).max(200).optional(), z.number().positive().max(L.amountMax).optional()), onFile),
+  sendOriginals: spec(t(id, text(T.ref).optional(), text(T.ref).optional()), onFile, { link: true }),
+  returnOriginals: spec(t(id, text(T.ref), text(T.ref).optional()), onFile),
+  sendSetOriginals: spec(t(id, id, text(T.ref), text(T.ref).optional()), onFile, { link: true }),
   // (a collection's documents found missing or other than listed, advised at once: URC 522 Art. 12(a))
-  receiveOriginals: spec(t(id, id, text(80), z.array(z.object({ doc: id, how: z.enum(SHORTS), note: text(200).optional() }).strict()).max(60).optional()), onFile, { link: true }),
-  setCollectionTerms: spec(t(id, z.object({ account: text(80), remitting: text(120).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
+  receiveOriginals: spec(t(id, id, text(T.ref), z.array(z.object({ doc: id, how: z.enum(SHORTS), note: text(T.name).optional() }).strict()).max(60).optional()), onFile, { link: true }),
+  setCollectionTerms: spec(t(id, z.object({ account: text(T.ref), remitting: text(T.title).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
     tenor: z.object({ days: z.number().int().min(1).max(360), from: z.enum(["sight", "bl"]) }).strict().optional(),
     interest: z.object({ rate: z.number().positive().max(50), from: z.enum(["presentation", "bl", "maturity"]), basis: z.union([z.literal(360), z.literal(365)]), noWaiver: z.boolean() }).strict().optional(),
-    caseOfNeed: z.object({ name: text(120), powers: z.enum(["advise", "act"]) }).strict().optional(), other: text(500).optional() }).strict()), onFile, { link: true }),
-  instructCollection: spec(t(id, id, z.enum(["hold", "return", "protest", "amend", "deliver"]), text(1000).optional(),
-    z.object({ amount: z.number().positive().max(L.amountMax).optional(), waiveCharges: z.boolean().optional(), to: text(200).optional(), against: z.number().positive().max(L.amountMax).optional(), drawee: z.boolean().optional() }).strict().optional()), onFile, { link: true }),
-  refuseCollection: spec(t(id, id, text(1000)), onFile),
-  declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
-  declineAmendment: spec(t(id, id, text(80), text(1000)), onFile, { link: true }),
-  releaseGoods: spec(t(id, text(80), text(200).optional()), onFile, { link: true }),
-  instructBankOnGoods: spec(t(id, z.enum(["release", "keep"]), text(200).optional()), onFile, { link: true }),
+    caseOfNeed: z.object({ name: text(T.title), powers: z.enum(["advise", "act"]) }).strict().optional(), other: text(T.note).optional() }).strict()), onFile, { link: true }),
+  instructCollection: spec(t(id, id, z.enum(["hold", "return", "protest", "amend", "deliver"]), text(T.reason).optional(),
+    z.object({ amount: z.number().positive().max(L.amountMax).optional(), waiveCharges: z.boolean().optional(), to: text(T.name).optional(), against: z.number().positive().max(L.amountMax).optional(), drawee: z.boolean().optional() }).strict().optional()), onFile, { link: true }),
+  refuseCollection: spec(t(id, id, text(T.reason)), onFile),
+  declineCredit: spec(t(id, text(T.ref), text(T.reason)), onFile, { link: true }),
+  declineAmendment: spec(t(id, id, text(T.ref), text(T.reason)), onFile, { link: true }),
+  releaseGoods: spec(t(id, text(T.ref), text(T.name).optional()), onFile, { link: true }),
+  instructBankOnGoods: spec(t(id, z.enum(["release", "keep"]), text(T.name).optional()), onFile, { link: true }),
   recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), pdfMade), onFile, { system: true }),
   recordSetPdf: spec(t(id, id, pdfMade), onFile, { system: true }),
   opsAlert: spec(t(z.string().regex(/^[a-z][a-z0-9:-]{0,79}$/), z.boolean(), bi), () => ({}), { system: true }),
@@ -316,14 +316,14 @@ export const TYPED = {
   nameForwarder: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   // the supplier hands its document request to its forwarder at origin, and takes it back
   // a document beyond the law's, asked of a party on the file, and withdrawn
-  askDocument: spec(t(id, z.enum(DOC_TYPES), z.union([id, newParty]), text(80).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[2] === "string" ? [a[2] as string] : [], ...(typeof a[2] === "object" ? { orgEmail: (a[2] as { email: string }).email } : {}) }), { link: true }),
-  withdrawAsk: spec(t(id, text(40)), onFile, { link: true }),
+  askDocument: spec(t(id, z.enum(DOC_TYPES), z.union([id, newParty]), text(T.ref).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[2] === "string" ? [a[2] as string] : [], ...(typeof a[2] === "object" ? { orgEmail: (a[2] as { email: string }).email } : {}) }), { link: true }),
+  withdrawAsk: spec(t(id, text(T.paperNo)), onFile, { link: true }),
   // shared with other companies on the file, by its sender or its asker (policy.ts shareTargets)
-  shareAsk: spec(t(id, text(40), z.array(id).min(1).max(20)), (a) => ({ files: [a[0] as string], orgs: a[2] as unknown as string[] }), { link: true }),
+  shareAsk: spec(t(id, text(T.paperNo), z.array(id).min(1).max(20)), (a) => ({ files: [a[0] as string], orgs: a[2] as unknown as string[] }), { link: true }),
   sendDoc: spec(t(id, id, z.array(id).min(1).max(20)), (a) => ({ files: [a[0] as string], orgs: a[2] as unknown as string[] }), { link: true }),
   // how the goods travel, after opening; the bill released by telex at release; the clearance left to another party
   setCarriage: spec(t(id, z.object({ mode: z.enum(MODES).optional(), post: id.optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional() }).strict()), onFile, { link: true }),
-  releaseByTelex: spec(t(id, text(80).optional()), onFile, { link: true }),
+  releaseByTelex: spec(t(id, text(T.ref).optional()), onFile, { link: true }),
   arrangeClearance: spec(t(id, z.object({ as: z.enum(["forwarder", "line", "supplier"]), org: z.union([id, newParty]).optional() }).strict()), (a) => {
     const by = (a[1] as { as: string; org?: unknown }).org;
     return { files: [a[0] as string], orgs: typeof by === "string" ? [by] : [], ...(by && typeof by === "object" ? (a[1] as { as: string }).as === "line" ? { partyEmails: partyEmail(by, "carrier") } : { orgEmail: (by as { email: string }).email } : {}) };
@@ -331,46 +331,46 @@ export const TYPED = {
   handOver: spec(t(id, z.union([id, newParty]), z.array(id).max(60).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   takeBack: spec(t(id), onFile, { link: true }),
   // the party the importer left the customs clearance to names the brokerage (one on Sila, or by its e-mail)
-  nameBroker: spec(t(id, z.union([id, z.object({ email, name: text(200).optional() }).strict()])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [],
+  nameBroker: spec(t(id, z.union([id, z.object({ email, name: text(T.name).optional() }).strict()])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [],
     ...(typeof a[1] === "object" ? { partyEmails: [{ email: (a[1] as { email: string }).email, kind: "broker" as const }] } : {}) }), { link: true }),
   startBl: spec(t(id, z.enum(["form", "pdf"])), onFile, { link: true }),
   saveBl: spec(t(id, z.object({
-    number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), polCode: locode.optional(), pod: text(120).optional(), onBoard: z.union([z.literal(""), iso]).optional(), eta: z.union([z.literal(""), iso]).optional(),
-    containers: z.array(z.object({ no: text(20), seal: text(30) }).strict()).max(200).optional(), shared: z.boolean().optional(),
-    goods: z.array(z.object({ desc: text(500), packages: z.number().int().min(0).max(L.packagesMax), kind: text(60), grossKg: money, cbm: money, hs: text(20), container: text(20).optional() }).strict()).max(200).optional(),
-    marks: text(1000).optional(), freight: z.enum(["prepaid", "collect"]).optional(), originals: z.number().int().min(1).max(9).optional(), consignee: id.optional(), toOrder: z.boolean().optional(), notify: id.optional(),
-    booking: text(35).optional(), terms: z.string().max(50_000).optional(), receipt: z.enum(["CY", "SD", "CFS"]).optional(), delivery: z.enum(["CY", "SD", "CFS"]).optional(),
+    number: text(BL_MAX.number).optional(), vessel: text(BL_MAX.vessel).optional(), voyage: text(BL_MAX.voyage).optional(), pol: text(BL_MAX.pol).optional(), polCode: locode.optional(), pod: text(BL_MAX.pol).optional(), onBoard: z.union([z.literal(""), iso]).optional(), eta: z.union([z.literal(""), iso]).optional(),
+    containers: z.array(z.object({ no: text(BL_MAX.container), seal: text(BL_MAX.seal) }).strict()).max(200).optional(), shared: z.boolean().optional(),
+    goods: z.array(z.object({ desc: text(BL_MAX.desc), packages: z.number().int().min(0).max(L.packagesMax), kind: text(BL_MAX.kind), grossKg: money, cbm: money, hs: text(BL_MAX.hs), container: text(BL_MAX.container).optional() }).strict()).max(200).optional(),
+    marks: text(BL_MAX.marks).optional(), freight: z.enum(["prepaid", "collect"]).optional(), originals: z.number().int().min(1).max(9).optional(), consignee: id.optional(), toOrder: z.boolean().optional(), notify: id.optional(),
+    booking: text(BL_MAX.booking).optional(), terms: z.string().max(BL_MAX.terms).optional(), receipt: z.enum(["CY", "SD", "CFS"]).optional(), delivery: z.enum(["CY", "SD", "CFS"]).optional(),
   }).strict()), onFile, { link: true }),
   sendBlForCheck: spec(t(id), onFile, { link: true }),
-  answerBl: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
+  answerBl: spec(t(id, z.boolean(), text(T.reason).optional()), onFile, { link: true }),
   issueBl: spec(t(id, z.enum(["ebl", "swb", "paper"]), z.boolean().optional(), z.union([id, newParty]).optional(), iso.optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[3] === "string" ? [a[3] as string] : [], partyEmails: partyEmail(a[3], "carrier") }), { link: true }),
   // the next holder (a bank, the buyer) is loaded with the file: its verification and eBL terms are checked
-  transferEbl: spec(t(id, id, id, text(80).optional(), text(1000).optional(), z.boolean().optional(), iso.optional()), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] }), { link: true }),
+  transferEbl: spec(t(id, id, id, text(T.ref).optional(), text(T.reason).optional(), z.boolean().optional(), iso.optional()), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] }), { link: true }),
   nameSellerBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { link: true }),
   surrenderEbl: spec(t(id, id), onFile),
   eblToPaper: spec(t(id, id), onFile),
   // the line or its agent answers on its own account or its link (an eBL passes only between companies on Sila)
-  answerSurrender: spec(t(id, id, z.boolean(), text(500).optional()), onFile, { link: true }),
-  askAmendment: spec(t(id, text(1000)), onFile),
-  endBlAmendment: spec(t(id, text(500).optional()), onFile, { link: true }),
+  answerSurrender: spec(t(id, id, z.boolean(), text(T.note).optional()), onFile, { link: true }),
+  askAmendment: spec(t(id, text(T.reason)), onFile),
+  endBlAmendment: spec(t(id, text(T.note).optional()), onFile, { link: true }),
 
   // ---- the broker's declaration
   returnItem: spec(t(id, id, bi, id.optional()), onFile),
   askCreditAmendment: spec(t(id, id, bi), onFile),
-  setCreditTerms: spec(t(id, z.object({ latestShipment: iso.optional(), expiry: iso.optional(), expiryPlace: text(80).optional(), presentationDays: z.number().int().min(1).max(180).optional(),
+  setCreditTerms: spec(t(id, z.object({ latestShipment: iso.optional(), expiry: iso.optional(), expiryPlace: text(T.ref).optional(), presentationDays: z.number().int().min(1).max(180).optional(),
     partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation"]).optional(), usanceDays: z.number().int().min(1).max(360).optional() }).strict()), onFile),
   // under a credit, the broker asks the importer for a correction to a document presented to the bank; the importer
   // answers: asks the seller (sent back, or added to the seller's correction of what the bank refused), or in its words
   askImporter: spec(t(id, id, bi), onFile),
-  answerBrokerAsk: spec(t(id, id, z.union([z.object({ seller: z.literal(true) }).strict(), z.object({ text: text(1000) }).strict()])), onFile),
+  answerBrokerAsk: spec(t(id, id, z.union([z.object({ seller: z.literal(true) }).strict(), z.object({ text: text(T.reason) }).strict()])), onFile),
   prepareDeclaration: spec(t(id), onFile),
   approveDeclaration: spec(t(id), onFile),
   // and any live file the number is already recorded on (DAT-05: the customs system gives each declaration its own)
   recordFiled: spec(t(id, z.string().trim().min(3).max(40), file.optional()), (a) => ({ files: [a[0] as string],
     filesWhere: [{ where: `id <> $1 and not cancelled and ${paperNumberSql("data->'declaration'->>'tempNo'")} = $2`, params: [a[0], paperNumber(a[1] as string)] }] })),
   // what follows the declaration, recorded by the importer or its broker (ending.ts)
-  recordStep: spec(t(id, z.string().trim().min(3).max(60), z.object({ ref: z.string().trim().max(40).optional(), on: iso.optional(), kind: z.enum(["released", "refused", "temporary"]).optional(), note: text(500).optional() }).strict()), onFile),
-  recordAfterFiling: spec(t(id, z.enum(["examination", "release"]), z.object({ result: z.enum(["matches", "differs"]).optional(), note: text(500).optional(), ref: z.string().trim().max(40).optional(), on: iso.optional() }).strict()), onFile),
+  recordStep: spec(t(id, z.string().trim().min(3).max(60), z.object({ ref: z.string().trim().max(40).optional(), on: iso.optional(), kind: z.enum(["released", "refused", "temporary"]).optional(), note: text(T.note).optional() }).strict()), onFile),
+  recordAfterFiling: spec(t(id, z.enum(["examination", "release"]), z.object({ result: z.enum(["matches", "differs"]).optional(), note: text(T.note).optional(), ref: z.string().trim().max(40).optional(), on: iso.optional() }).strict()), onFile),
 
   // ---- customs
   viewPack: spec(t(id), onFile),
@@ -387,10 +387,10 @@ export const TYPED = {
   // the desk's own way of working: how many days before arrival it gets a file at the latest (0: the default)
   viewAgencyFile: spec(t(id), onFile),
   markAgencyChecked: spec(t(id), onFile),
-  planAgency: spec(t(id, z.enum(AGENCY_PATHS), z.object({ on: iso, place: bi, ref: text(80).optional(), units: z.array(text(20)).max(100).optional(), inspector: id.optional(), cold: z.boolean().optional(), until: iso.optional() }).strict().optional()), onFile),
-  recordSample: spec(t(id, z.object({ line: z.number().int().min(0).max(999), batch: text(80).optional(), qty: text(80), seal: text(80), drawnBy: id, on: iso, lab: text(200) }).strict()), onFile),
-  recordResults: spec(t(id, z.number().int().min(1).max(999).nullable(), text(80), iso, z.array(z.object({ test: text(400), pass: z.boolean() }).strict()).min(1).max(100)), onFile),
-  recordOutcome: spec(t(id, z.enum(OUTCOMES), text(80), text(1000).optional()), onFile),
+  planAgency: spec(t(id, z.enum(AGENCY_PATHS), z.object({ on: iso, place: bi, ref: text(T.ref).optional(), units: z.array(text(T.code)).max(100).optional(), inspector: id.optional(), cold: z.boolean().optional(), until: iso.optional() }).strict().optional()), onFile),
+  recordSample: spec(t(id, z.object({ line: z.number().int().min(0).max(999), batch: text(T.ref).optional(), qty: text(T.ref), seal: text(T.ref), drawnBy: id, on: iso, lab: text(T.name) }).strict()), onFile),
+  recordResults: spec(t(id, z.number().int().min(1).max(999).nullable(), text(T.ref), iso, z.array(z.object({ test: text(400), pass: z.boolean() }).strict()).min(1).max(100)), onFile),
+  recordOutcome: spec(t(id, z.enum(OUTCOMES), text(T.ref), text(T.reason).optional()), onFile),
 
   // ---- companies, teams and appointments
   // the files that were waiting for this brokerage to register go to it with the appointment
@@ -408,29 +408,29 @@ export const TYPED = {
   endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string], filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED} and importer = (select importer from mandates where id = $1) and (broker = (select broker from mandates where id = $1) or awaiting_broker = (select broker from mandates where id = $1))`, params: [a[0]] }] })),
   renewPaper: spec(t(docType, file.optional(), entered.optional(), paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
   addPaper: spec(t(docType, file, stated, paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
-  inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string })),
-  inviteClient: spec(t(text(200), email), () => ({})),
+  inviteOrg: spec(t(text(T.name), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string })),
+  inviteClient: spec(t(text(T.name), email), () => ({})),
   // a client that authorized the brokerage outside Sila: the companies of its commercial registration decide whether it
   // is recorded already
-  recordClient: spec(t(z.object({ name: text(200), nameAr: text(200).optional(), cr: text(40), licence: text(40), customsCode: text(40), email: email.optional(),
-    authorization: z.object({ no: text(60), on: z.string().max(40), file: file.optional() }).strict() }).strict(), z.object({ file: file.optional(), validUntil: z.string().max(40) }).strict()),
+  recordClient: spec(t(z.object({ name: text(T.name), nameAr: text(T.name).optional(), cr: text(T.paperNo), licence: text(T.paperNo), customsCode: text(T.paperNo), email: email.optional(),
+    authorization: z.object({ no: text(T.label), on: z.string().max(40), file: file.optional() }).strict() }).strict(), z.object({ file: file.optional(), validUntil: z.string().max(40) }).strict()),
     (a, actor) => ({ orgsByCr: (a[0] as { cr: string }).cr, mandatesOf: [actor.org] })),
   // the brokerage by its e-mail (one already on Sila is appointed, not invited), and the importer's appointments
-  inviteBroker: spec(t(text(200), email, id.optional()), (a, actor) => ({ ...(a[2] ? { files: [a[2] as string] } : {}), mandatesOf: [actor.org], partyEmails: [{ email: a[1] as string, kind: "broker" as const }] })),
+  inviteBroker: spec(t(text(T.name), email, id.optional()), (a, actor) => ({ ...(a[2] ? { files: [a[2] as string] } : {}), mandatesOf: [actor.org], partyEmails: [{ email: a[1] as string, kind: "broker" as const }] })),
   acceptAppointment: spec(t(id), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], papersOf: [actor.org], filesWhere: [{ where: "importer = $1 and awaiting_broker = $2", params: [a[0], actor.org] }] })),
-  declineAppointment: spec(t(id, text(500).optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "importer = $1 and awaiting_broker = $2", params: [a[0], actor.org] }] })),
+  declineAppointment: spec(t(id, text(T.note).optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "importer = $1 and awaiting_broker = $2", params: [a[0], actor.org] }] })),
   // a shipment a client asked its broker to take on, answered by the broker
   acceptShipment: spec(t(id), (a, actor) => ({ files: [a[0] as string], papersOf: [actor.org] })),
-  declineShipment: spec(t(id, text(500).optional()), onFile),
+  declineShipment: spec(t(id, text(T.note).optional()), onFile),
   setContact: spec(t(email), () => ({})),
-  setArabicName: spec(t(text(200), z.enum(["company", "person"])), () => ({})),
-  setCustomsCode: spec(t(text(40)), () => ({})),
+  setArabicName: spec(t(text(T.name), z.enum(["company", "person"])), () => ({})),
+  setCustomsCode: spec(t(text(T.paperNo)), () => ({})),
   // (a payment the server read from the gateway as paid: routes/pay.ts; loaded with its line, if it was added already)
-  toppedUp: spec(t(id, z.object({ ref: z.string().regex(/^[A-Za-z0-9_]{6,80}$/), amount: z.number().int().positive().max(5_000_000), method: z.enum(["knet", "card"]), receipt: text(80).optional(), by: id.optional() }).strict()),
+  toppedUp: spec(t(id, z.object({ ref: z.string().regex(/^[A-Za-z0-9_]{6,80}$/), amount: z.number().int().positive().max(5_000_000), method: z.enum(["knet", "card"]), receipt: text(T.ref).optional(), by: id.optional() }).strict()),
     (a) => ({ orgs: [a[0] as string], charges: [`PAY-${(a[1] as { ref: string }).ref}`] }), { system: true }),
-  setAeo: spec(t(text(40).nullable(), z.string().regex(/^[A-Z]{2}$/).optional()), () => ({})),
+  setAeo: spec(t(text(T.paperNo).nullable(), z.string().regex(/^[A-Z]{2}$/).optional()), () => ({})),
   // the importer's industrial exemption certificate from PAI, with the tariff codes or headings it lists; or none
-  setIndustry: spec(t(z.object({ ref: text(80), on: iso, codes: z.array(z.string().regex(/^\d{4,12}$/)).min(1).max(300) }).strict().nullable()), () => ({})),
+  setIndustry: spec(t(z.object({ ref: text(T.ref), on: iso, codes: z.array(z.string().regex(/^\d{4,12}$/)).min(1).max(300) }).strict().nullable()), () => ({})),
   setOwnEmail: spec(t(email), () => ({}), { system: true }),
   // the files still being prepared that list the company papers as shipment documents, from before they were the account's
   papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ${DECLARED} and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
@@ -440,21 +440,21 @@ export const TYPED = {
   retariffFiles: spec(t(PAGE_IDS), (a) => page(a[0] as string[]), { system: true }),
   // what an act over the rules or the bans did, reaching the files a page at a time (actions.ts measureReaches, liftReaches, rulesReach)
   measureReaches: spec(t(PAGE_IDS, z.array(id).min(1).max(2000)), (a) => page(a[0] as string[]), { system: true }),
-  liftReaches: spec(t(PAGE_IDS, z.array(id).min(1).max(2000), z.array(id).max(2000), text(80), id), (a) => page(a[0] as string[]), { system: true }),
-  withdrawReaches: spec(t(PAGE_IDS, z.array(z.object({ hs: z.string().regex(/^\d{2,12}$/), country: z.string().length(2).optional(), exporter: id.optional() }).strict()).min(1).max(2000), id, text(80), text(500)),
+  liftReaches: spec(t(PAGE_IDS, z.array(id).min(1).max(2000), z.array(id).max(2000), text(T.ref), id), (a) => page(a[0] as string[]), { system: true }),
+  withdrawReaches: spec(t(PAGE_IDS, z.array(z.object({ hs: z.string().regex(/^\d{2,12}$/), country: z.string().length(2).optional(), exporter: id.optional() }).strict()).min(1).max(2000), id, text(T.ref), text(T.note)),
     (a) => page(a[0] as string[]), { system: true }),
   rulesReach: spec(t(PAGE_IDS, z.object({ rules: z.array(z.unknown()).max(5000), posts: z.unknown() }).passthrough()), (a) => page(a[0] as string[]), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] })),
-  addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional(), perms: z.array(z.enum(PERMS)).max(PERMS.length).optional() }).strict()), () => ({})),
+  addMember: spec(t(z.object({ name: text(T.name), email, title: text(T.title).optional(), admin: z.boolean().optional(), licence: text(T.label).optional(), perms: z.array(z.enum(PERMS)).max(PERMS.length).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.union([
-    z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional(), modes: z.array(z.enum(MODES)).max(3).optional() }).strict(),
-    z.object({ kind: z.literal("bank"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict(),
-    z.object({ kind: z.literal("agency"), body: text(40), email }).strict(),
+    z.object({ kind: z.literal("carrier"), name: z.object({ en: text(T.name), ar: text(T.name) }).strict(), email, country: z.string().length(2), city: text(T.title).optional(), modes: z.array(z.enum(MODES)).max(3).optional() }).strict(),
+    z.object({ kind: z.literal("bank"), name: z.object({ en: text(T.name), ar: text(T.name) }).strict(), email, country: z.string().length(2), city: text(T.title).optional() }).strict(),
+    z.object({ kind: z.literal("agency"), body: text(T.paperNo), email }).strict(),
   ])), (a) => { const d = a[0] as { kind: string; email: string }; return d.kind === "carrier" || d.kind === "bank" ? { partyEmails: [{ email: d.email, kind: d.kind }] } : {}; }),
-  addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string], eblOf: [a[0] as string] })),
+  addPersonAt: spec(t(id, z.object({ name: text(T.name), email, title: text(T.title).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string], eblOf: [a[0] as string] })),
   // a brokerage's admin assigns a client to people on its team (actions.ts assignClient)
   assignClient: spec(t(id, z.array(id).max(100)), (a) => ({ mandates: [a[0] as string] })),
-  setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
+  setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(T.label).nullable().optional() }).strict()), () => ({})),
   // a seat at Sila: what it may do, set by someone holding "admins"; its ownership, handed by its owner (actions.ts)
   setPerms: spec(t(id, z.array(z.enum(PERMS)).max(PERMS.length)), () => ({})),
   handOwnership: spec(t(id), () => ({})),
@@ -468,7 +468,7 @@ export const TYPED = {
   // command it ended the seats and the sign-in with no second sign-in, FB-105)
   closeAccount: spec(t(), () => ({}), { system: true }),
   // Sila deleting someone's account at their request: each seat, with that seat's company and its people (routes/admin.ts)
-  deleteAccountOf: spec(t(id, text(500)), (a) => ({ colleaguesOf: [a[0] as string] }), { system: true }),
+  deleteAccountOf: spec(t(id, text(T.note)), (a) => ({ colleaguesOf: [a[0] as string] }), { system: true }),
   // a company's admin closing its account: its files still in progress (any stops it) and its appointments
   // (the files still in hand, and those approved and still to file: each appointment's other company is told them, OD-18)
   closeCompany: spec(t(), (_a, actor) => ({ mandatesOf: [actor.org], filesWhere: [{ where: `($1 = any(parties) or awaiting_broker = $1) and not cancelled and (decl_state not in ${DECLARED} or decl_state = 'approved')`, params: [actor.org] }] })),
@@ -478,14 +478,14 @@ export const TYPED = {
   // people asking to join customs from a colleague's link (customs and its people are always loaded): anyone there makes
   // and switches off their own link, a head decides each ask; the ask itself only the server sends, once the address is
   // confirmed
-  openJoinLink: spec(t(z.object({ days: z.number().int().min(1).max(30).optional(), domain: text(253).optional() }).strict()), () => ({})),
+  openJoinLink: spec(t(z.object({ days: z.number().int().min(1).max(30).optional(), domain: text(T.domain).optional() }).strict()), () => ({})),
   closeJoinLink: spec(t(id), () => ({})),
-  askToJoin: spec(t(id, z.object({ name: z.string().trim().min(2).max(200), email, title: text(120).optional(), lang: z.enum(["en", "ar"]).optional() }).strict()), () => ({}), { system: true }),
+  askToJoin: spec(t(id, z.object({ name: z.string().trim().min(2).max(200), email, title: text(T.title).optional(), lang: z.enum(["en", "ar"]).optional() }).strict()), () => ({}), { system: true }),
   decideJoin: spec(t(id, z.boolean()), () => ({})),
   // in its workspace only, never from a link: whoever holds a link must not add where a buyer's payments go
-  addAccount: spec(t(text(64), text(200), file), (_a, actor) => ({ orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
+  addAccount: spec(t(text(T.iban), text(T.name), file), (_a, actor) => ({ orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
   // of the accounts Sila verified, from a link too
-  pickAccount: spec(t(id, text(64)), onFile, { link: true }),
+  pickAccount: spec(t(id, text(T.iban)), onFile, { link: true }),
 
   // ---- messages and notices
   // with the sender's messages to that company still unread: one e-mail until the conversation is read
@@ -497,42 +497,42 @@ export const TYPED = {
   markRead: spec(t(z.enum(WORKSPACES), z.array(id).max(100).optional()), (a, actor) => ({ noticesFor: { org: actor.org, ws: a[0] as string } })),
 
   // ---- Sila
-  decideVerification: spec(t(id, z.boolean(), text(1000).optional(), z.enum(["maker", "trader"]).optional()), (a) => ({ verifications: [a[0] as string], verificationFiles: true })),
-  checkByHand: spec(t(id, text(80)), (a) => ({ verifications: [a[0] as string], verificationFiles: true })),
-  decideAlert: spec(t(id, id, z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] })),
+  decideVerification: spec(t(id, z.boolean(), text(T.reason).optional(), z.enum(["maker", "trader"]).optional()), (a) => ({ verifications: [a[0] as string], verificationFiles: true })),
+  checkByHand: spec(t(id, text(T.ref)), (a) => ({ verifications: [a[0] as string], verificationFiles: true })),
+  decideAlert: spec(t(id, id, z.boolean(), text(T.reason)), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] })),
   // ---- sanctions screening: what the daily screening found on a company or its signatory
   screened: spec(t(id, z.object({
-    person: id.optional(), signatory: z.boolean().optional(), name: text(300),
-    matches: z.array(z.object({ list: z.enum(["un", "eu", "ofac", "uk", "us"]), ref: text(60), listed: text(300),
-      words: z.array(z.object({ ours: text(80), listed: text(80), how: z.enum(["same", "spelling"]) }).strict()).min(1).max(20),
-      unmatched: z.object({ ours: z.array(text(80)).max(20), listed: z.array(text(80)).max(20) }).strict(), countries: z.array(text(80)).max(20).optional(), programs: z.array(text(80)).max(20).optional() }).strict()).max(50),
+    person: id.optional(), signatory: z.boolean().optional(), name: text(T.short),
+    matches: z.array(z.object({ list: z.enum(["un", "eu", "ofac", "uk", "us"]), ref: text(T.label), listed: text(T.short),
+      words: z.array(z.object({ ours: text(T.ref), listed: text(T.ref), how: z.enum(["same", "spelling"]) }).strict()).min(1).max(20),
+      unmatched: z.object({ ours: z.array(text(T.ref)).max(20), listed: z.array(text(T.ref)).max(20) }).strict(), countries: z.array(text(T.ref)).max(20).optional(), programs: z.array(text(T.ref)).max(20).optional() }).strict()).max(50),
   }).strict()), (a) => {
     const r = a[1] as { person?: string };
     return { orgs: [a[0] as string], verificationsOf: [a[0] as string], papersOf: [a[0] as string], twinsOf: [a[0] as string], people: r.person ? [r.person] : [], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] };
   }, { system: true }),
   // (with its files not cancelled: the importer and the broker on each are told)
-  suspendOrg: spec(t(id, text(500).nullable()), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "parties @> $1::text[] and not cancelled", params: [[a[0] as string]] }] })),
+  suspendOrg: spec(t(id, text(T.note).nullable()), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "parties @> $1::text[] and not cancelled", params: [[a[0] as string]] }] })),
   // the company, its appointments, and every open file it is on (its own are cancelled, the others' parties told)
-  removeOrg: spec(t(id, text(500)), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "($1 = any(parties) or awaiting_broker = $1) and not cancelled", params: [a[0]] }] })),
+  removeOrg: spec(t(id, text(T.note)), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "($1 = any(parties) or awaiting_broker = $1) and not cancelled", params: [a[0]] }] })),
   // ---- due diligence on every party (docs/adr/0021): what the automatic checks found, and the reviewer's call on it
   diligenced: spec(t(id, z.object({
     checks: z.array(z.object({
       key: z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), state: z.enum(["clear", "found", "none", "failed"]), at: iso,
       source: bi, note: bi,
-      items: z.array(z.object({ label: text(300), detail: text(500).optional(), url: z.string().url().max(500).optional(), paper: docType.optional(), number: text(100).optional(),
+      items: z.array(z.object({ label: text(T.short), detail: text(T.note).optional(), url: z.string().url().max(500).optional(), paper: docType.optional(), number: text(100).optional(),
         finding: z.enum(["made", "copied", "same", "old"]).optional() }).strict()).max(30).optional(),
-      lei: text(20).optional(), entity: text(40).optional(), registration: text(40).optional(), registeredAs: text(80).optional(),
+      lei: text(T.code).optional(), entity: text(T.paperNo).optional(), registration: text(T.paperNo).optional(), registeredAs: text(T.ref).optional(),
       countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(20).optional(), freeMail: z.boolean().optional(), ageDays: z.number().int().min(0).max(100_000).optional(),
-      reserved: z.boolean().optional(), exists: z.boolean().optional(), throwaway: text(120).optional(), read: z.array(id).max(30).optional(),
+      reserved: z.boolean().optional(), exists: z.boolean().optional(), throwaway: text(T.title).optional(), read: z.array(id).max(30).optional(),
     }).strict()).max(6),
     extract: z.object({ read: z.boolean(), number: z.boolean().optional(), name: z.boolean().optional(), signatory: z.boolean().optional() }).strict().optional(),
     letter: z.object({ read: z.boolean(), account: z.boolean().optional(), name: z.boolean().optional() }).strict().optional(),
-    vat: z.object({ number: text(20), valid: z.boolean(), name: text(300).optional(), fits: z.boolean().optional() }).strict().optional(),
+    vat: z.object({ number: text(T.code), valid: z.boolean(), name: text(T.short).optional(), fits: z.boolean().optional() }).strict().optional(),
   }).strict()), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string], papersOf: [a[0] as string], twinsOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),
-  reviewFinding: spec(t(id, z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string] })),
+  reviewFinding: spec(t(id, z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), z.boolean(), text(T.reason)), (a) => ({ orgs: [a[0] as string] })),
   // a foreign supplier gives what verifies it (its registry extract, its signatory, its account), on its link or in its workspace
-  giveKyb: spec(t(z.object({ registryNo: text(80).optional(), authority: text(200).optional(), issued: iso.optional(), signatory: text(200).optional(), title: text(120).optional(),
-    iban: text(60).optional(), bank: text(200).optional() }).strict(), file.optional(), file.optional(), file.optional()),
+  giveKyb: spec(t(z.object({ registryNo: text(T.ref).optional(), authority: text(T.name).optional(), issued: iso.optional(), signatory: text(T.name).optional(), title: text(T.title).optional(),
+    iban: text(T.label).optional(), bank: text(T.name).optional() }).strict(), file.optional(), file.optional(), file.optional()),
     // from a link it changes only the link's file; Sila carries the outcome to the company's other files (kybCarried)
     (_a, actor, link) => (link ? { orgs: [actor.org], files: [link] } : { orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] }), { link: true }),
   kybCarried: spec(t(id), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),
@@ -545,22 +545,22 @@ export const TYPED = {
   surrenderAnswered: spec(t(id, z.boolean(), text(255).optional()), (a) => ({ docs: [a[0] as string] }), { system: true }),
   eblAnswered: spec(t(id, z.boolean(), text(10), z.string().regex(/^[0-9a-f]{64}$/).optional()), (a) => ({ docs: [a[0] as string] }), { system: true }),
   receiveEbl: spec(t(z.object({
-    number: text(20), holder: id, platform: text(4), td: z.string().regex(/^[0-9a-f]{64}$/), toOrder: z.boolean(), issuedAt: iso,
-    carrier: z.object({ name: text(70), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA", "IATA"]).optional() }).strict(),
+    number: text(T.code), holder: id, platform: text(T.carrierCode), td: z.string().regex(/^[0-9a-f]{64}$/), toOrder: z.boolean(), issuedAt: iso,
+    carrier: z.object({ name: text(70), code: text(T.carrierCode).optional(), provider: z.enum(["SMDG", "NMFTA", "IATA"]).optional() }).strict(),
     carrierParty: otherParty.optional(),
     shipper: text(70), consignee: id.optional(), vessel: text(50).optional(), voyage: text(50).optional(),
-    containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(), polCode: locode.optional(),
+    containers: z.array(text(T.bic)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(), polCode: locode.optional(),
     // (the day shipped on board and the planned arrival, where the transport document gives them: dcsa/pint.ts tdFields)
     onBoard: iso.optional(), eta: iso.optional(),
-    history: z.array(z.object({ action: text(50), by: text(70), to: text(70).optional(), on: text(4), at: iso }).strict()).max(200),
+    history: z.array(z.object({ action: text(50), by: text(70), to: text(70).optional(), on: text(T.carrierCode), at: iso }).strict()).max(200),
   }).strict()), (a) => {
     const r = a[0] as { holder: string; consignee?: string; td: string; carrier: { code?: string } };
     return { orgs: [r.holder, ...(r.consignee ? [r.consignee] : [])], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [r.holder] }], docsWhere: [{ where: "data->'ebl'->'dcsa'->>'td' = $1", params: [r.td] }], carrierCode: r.carrier.code };
   }, { system: true }),
   eblIssuedByCarrier: spec(t(id, z.object({
-    number: text(20), holder: id, td: z.string().regex(/^[0-9a-f]{64}$/), toOrder: z.boolean(), issuedAt: iso,
+    number: text(T.code), holder: id, td: z.string().regex(/^[0-9a-f]{64}$/), toOrder: z.boolean(), issuedAt: iso,
     shipper: text(70), consignee: id.optional(), vessel: text(50).optional(), voyage: text(50).optional(),
-    containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(), polCode: locode.optional(),
+    containers: z.array(text(T.bic)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(), polCode: locode.optional(),
     onBoard: iso.optional(), eta: iso.optional(),
   }).strict()), (a) => {
     const r = a[1] as { holder: string; consignee?: string; td: string };
@@ -568,7 +568,7 @@ export const TYPED = {
   }, { system: true }),
   editOrg: spec(t(id, z.object({
     // one address (or none, to keep the one on record): never a list, never anything mail could read as more
-    name: text(200), email: z.union([z.literal(""), email]), cr: text(60).optional(), importLicence: text(60).optional(), brokerLicence: text(60).optional(), customsCode: text(40).optional(),
+    name: text(T.name), email: z.union([z.literal(""), email]), cr: text(T.label).optional(), importLicence: text(T.label).optional(), brokerLicence: text(T.label).optional(), customsCode: text(T.paperNo).optional(),
     street: text(70).optional(), postCode: text(10).optional(), carrierCode: z.string().regex(/^[A-Za-z0-9]{0,4}$/).optional(), carrierProvider: z.enum(["SMDG", "NMFTA", "IATA"]).optional(), terms: z.string().max(50_000).optional(),
     modes: z.array(z.enum(MODES)).max(3).optional(),
   }).strict()), (a) => ({ orgs: [a[0] as string] })),
@@ -599,7 +599,7 @@ export const TYPED = {
   // ---- the regulation watcher (ADR 0016): what it found at a source, and what Sila's reviewer made of it
   regulationChanged: spec(t(z.object({
     source: id, publisher: bi, title: bi, url: z.string().url().max(500), rules: z.array(id).max(200),
-    added: z.array(text(1000)).max(200), removed: z.array(text(1000)).max(200), more: z.number().int().min(0).optional(), file: z.literal(true).optional(),
+    added: z.array(text(T.reason)).max(200), removed: z.array(text(T.reason)).max(200), more: z.number().int().min(0).optional(), file: z.literal(true).optional(),
   }).strict()), () => ({ orgs: [OPERATOR] }), { system: true }),
   decideRegChange: spec(t(id, z.enum(["no_change", "rules_changed"]), z.string().trim().min(1).max(2000), z.array(id).max(200).optional()), (a) => ({ regChanges: [a[0] as string] })),
   // research records loaded by Sila's reviewer (regulation/research.ts): each decision waits as a change, under an id
@@ -610,19 +610,19 @@ export const TYPED = {
   // or not (a ban after the approval holds the filing and the release: audit HRD-03), a page at a time after the act
   // (ops/pages.ts measureReaches)
   publishBan: spec(t(z.object({
-    body: id, ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(), product: bi, hazard: bi,
+    body: id, ref: text(T.ref), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(), product: bi, hazard: bi,
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).min(1).max(100), countries: z.array(z.string().length(2)).max(250),
     action: z.enum(["ban", "test"]).optional(),
-    issuer: id.optional(), instrument: text(120).optional(), regions: z.array(bi).max(500).optional(), except: bi.optional(),
+    issuer: id.optional(), instrument: text(T.title).optional(), regions: z.array(bi).max(500).optional(), except: bi.optional(),
     exceptOn: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).max(100).optional(), conditions: bi.optional(),
   }).strict()), (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}) })),
   // the body's circular lifting its measure, recorded by Sila's reviewer: every file it can be on, its goods not released,
   // a page at a time after the act (ops/pages.ts liftReaches)
   // Sila's reviewer withdraws a circular's measures entered on Sila in error; the files they were on hear it a page at a
   // time after the act (ops/pages.ts withdrawReaches)
-  withdrawMeasure: spec(t(z.object({ body: id, ref: text(80), why: text(500), changes: z.array(id).max(50).optional() }).strict()),
+  withdrawMeasure: spec(t(z.object({ body: id, ref: text(T.ref), why: text(T.note), changes: z.array(id).max(50).optional() }).strict()),
     (a) => ({ ...((a[0] as { changes?: string[] }).changes?.length ? { regChanges: (a[0] as { changes: string[] }).changes } : {}) })),
-  liftBan: spec(t(z.object({ body: id, lifts: z.array(text(80)).min(1).max(20), ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(),
+  liftBan: spec(t(z.object({ body: id, lifts: z.array(text(T.ref)).min(1).max(20), ref: text(T.ref), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(),
     // the part of the circulars it ends, where it ends only part (audit CR9-001): their goods, countries and regions
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).max(100).optional(), countries: z.array(z.string().length(2)).max(250).optional(),
     regions: z.array(bi).max(100).optional() }).strict()),

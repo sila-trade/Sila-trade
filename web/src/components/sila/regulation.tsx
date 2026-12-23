@@ -16,6 +16,7 @@ import { changeDecidedWords, linesChangedWords, moreAtSourceWords, readEveryWord
 import { L_REGULATION_UI } from "@/lib/sila/library-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // The regulation watcher on Sila's rules page (ADR 0016): what changed at the government sources the rules rest on,
 // for a reviewer to say what it means for Sila's rules; and the sources it reads, with how each last went.
@@ -93,7 +94,7 @@ export function RegChanges({ st }: { st: State }) {
           </fieldset>
         )}
         <label htmlFor="reg-note" className={label}>{say(L_REGULATION_UI.whatChangedAndWhyIt)}</label>
-        <textarea id="reg-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={field} />
+        <textarea maxLength={TEXT_MAX.reason} id="reg-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={field} />
       </Modal>
       {banning && <BanFormFor st={st} text={banning.added.join("\n")} change={banning} onClose={() => setBanning(null)} />}
       {lifting?.proposal && <LiftForm st={st} body={lifting.proposal.body ?? "kgac"} lifts={lifting.proposal.lifts ?? []} reading={lifting.proposal} change={lifting} onClose={() => setLifting(null)} />}

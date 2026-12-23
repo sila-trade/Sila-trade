@@ -10,6 +10,7 @@ import { UI } from "@/lib/sila/ui-words";
 import { useT } from "../i18n-provider";
 import { cx, field, label, Select } from "../ui";
 import { useSay } from "./bits";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * A company named by its name and e-mail, not on Sila yet: every form that names one draws its fields from here, its
@@ -45,7 +46,7 @@ export function NewCompanyFields({ id, value, onChange, nameLabel, emailLabel, e
       if (value.name === was.name && value.country === was.country) onChange({ ...value, name: "", country: "" });
     }
   }, [own?.name, own?.country]); // eslint-disable-line react-hooks/exhaustive-deps
-  const email = <div className={found ? "sm:col-span-2" : undefined}><label className={label} htmlFor={`${id}-email`}>{emailLabel ?? say(UI.itsEmail)}</label><input id={`${id}-email`} type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} className={cx(field, "ltr")} /></div>;
+  const email = <div className={found ? "sm:col-span-2" : undefined}><label className={label} htmlFor={`${id}-email`}>{emailLabel ?? say(UI.itsEmail)}</label><input maxLength={TEXT_MAX.email} id={`${id}-email`} type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} className={cx(field, "ltr")} /></div>;
   if (found) return (
     <div className={cx("grid gap-2 sm:grid-cols-2", className)}>
       {email}
@@ -54,7 +55,7 @@ export function NewCompanyFields({ id, value, onChange, nameLabel, emailLabel, e
   );
   return (
     <div className={cx("grid gap-2 sm:grid-cols-2", className)}>
-      <div className="sm:col-span-2"><label className={label} htmlFor={`${id}-name`}>{nameLabel}</label><input id={`${id}-name`} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} maxLength={200} className={field} /></div>
+      <div className="sm:col-span-2"><label className={label} htmlFor={`${id}-name`}>{nameLabel}</label><input id={`${id}-name`} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} maxLength={TEXT_MAX.name} className={field} /></div>
       {email}
       <div><label className={label} htmlFor={`${id}-country`}>{say(UI.country)}</label>
         <Select id={`${id}-country`} value={value.country} onChange={(e) => onChange({ ...value, country: e.target.value })} className={field}>

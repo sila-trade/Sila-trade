@@ -23,6 +23,7 @@ import { brokerLicenceWords, checkedWithIssuerWords, checkPapersWords, highFindi
 import { PARTY } from "@/lib/sila/parties";
 import { AD_VERIFICATIONS_UI } from "@/lib/sila/admin-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * Company and broker verification (KYB), decided by Sila's reviewer. An application comes here once it is complete (a
@@ -135,7 +136,7 @@ export default function Verifications() {
             <option value="maker">{say(AD_VERIFICATIONS_UI.makesTheGoodsAProducer)}</option>
             <option value="trader">{say(AD_VERIFICATIONS_UI.tradesTheGoods)}</option>
           </Select></div>}
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? say(AD_VERIFICATIONS_UI.note) : say(AD_VERIFICATIONS_UI.reason)} className={field} placeholder={decide?.approve ? say(AD_VERIFICATIONS_UI.optionalNote) : say(AD_VERIFICATIONS_UI.reasonTheCompanyWillSee)} />
+        <textarea maxLength={TEXT_MAX.reason} value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? say(AD_VERIFICATIONS_UI.note) : say(AD_VERIFICATIONS_UI.reason)} className={field} placeholder={decide?.approve ? say(AD_VERIFICATIONS_UI.optionalNote) : say(AD_VERIFICATIONS_UI.reasonTheCompanyWillSee)} />
       </Modal>
     </>
   );

@@ -10,6 +10,7 @@ import type { Mode } from "@/lib/sila/types";
 import { countryOfWords, noPlaceWords, placeInWords, placesInWords } from "@/lib/sila/place-words";
 import { T_PLACE_PICKER_UI } from "@/lib/sila/trade-ui";
 import { PLACE_KINDS } from "@/lib/sila/mode-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 export type PickedPlace = { code: string; name: string };
 
@@ -72,7 +73,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
       <label className={labelCls} htmlFor={id}>{label}</label>
       <div className="relative">
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-        <input id={id} value={q} onChange={(e) => { setQ(e.target.value); onType?.(e.target.value); }} disabled={loading} autoComplete="off" className={cx(field, "ps-9")}
+        <input maxLength={TEXT_MAX.search} id={id} value={q} onChange={(e) => { setQ(e.target.value); onType?.(e.target.value); }} disabled={loading} autoComplete="off" className={cx(field, "ps-9")}
           onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => {
             setFocused(false);
             // (a name typed and left that names one place of the country is that place, with its code: run C15, N190, the

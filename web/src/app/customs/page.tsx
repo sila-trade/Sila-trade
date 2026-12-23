@@ -18,6 +18,7 @@ import { CUSTOMS_DESK_UI } from "@/lib/sila/customs-ui";
 import { arrivalAhead, arrivesWithin } from "@/lib/sila/arrival";
 import { noAccessAt } from "@/lib/sila/brief";
 import { NoAccessRow } from "@/components/sila/lookup";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** Look up any number. */
 function QuickLookup() {
@@ -31,7 +32,7 @@ function QuickLookup() {
     <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/customs/lookup/?q=${encodeURIComponent(q.trim())}`); }} className="flex gap-2">
       <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-faint" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(CUSTOMS_DESK_UI.lookUpANumber)} className={cx(field, "ps-9")}
+        <input maxLength={TEXT_MAX.search} value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(CUSTOMS_DESK_UI.lookUpANumber)} className={cx(field, "ps-9")}
           placeholder={wide ? say(CUSTOMS_DESK_UI.lookUpAFileContainer) : say(CUSTOMS_DESK_UI.fileContainerOrBillNumber)} />
       </div>
       <Btn wait={needOf([[!q.trim(), CUSTOMS_DESK_UI.lookUpANumber]])} ask className={cx(btn.secondary, "shrink-0")}>{say(CUSTOMS_DESK_UI.lookUp)}</Btn>

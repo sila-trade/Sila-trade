@@ -13,6 +13,7 @@ import { btn, cx, label, tap } from "@/components/ui";
 import { existingAccountWords, joinOrgWords, setPasswordForWords } from "@/lib/sila/org-words";
 import { A_ACCEPT_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 type Invite = { kind: "colleague" | "client" | "broker"; email: string; name?: Bi | null; org: Bi | null; existing?: boolean };
 
@@ -56,7 +57,7 @@ function Inner() {
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
           {!invite.existing && <>
             {/* the account's username, for a browser's password manager to save with the new password */}
-            <input type="email" name="username" autoComplete="username" value={invite.email} readOnly hidden />
+            <input maxLength={TEXT_MAX.email} type="email" name="username" autoComplete="username" value={invite.email} readOnly hidden />
             <div><label htmlFor="password" className={label}>{say(A_ACCEPT_UI.password)}</label><PasswordField id="password" auto="new-password" value={pw} onChange={setPw} /><PasswordRule value={pw} /></div>
             <div><label htmlFor="again" className={label}>{say(A_ACCEPT_UI.again)}</label><PasswordField id="again" auto="new-password" /></div>
           </>}

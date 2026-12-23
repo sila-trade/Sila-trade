@@ -13,6 +13,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { HAND_OVER_UI } from "@/lib/sila/party-words";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { stillToCome } from "@/lib/sila/rows";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * A party hands its documents on this file to another company, which sends them for it: one on the file, or a forwarder
@@ -60,8 +61,8 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
             </Select>
           )}
           {pick === "__new" && <>
-            <input id="hand-name" aria-label={say(HAND_OVER_UI.companyName)} placeholder={say(HAND_OVER_UI.companyName)} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-            <input id="hand-email" aria-label={say(UI.itsEmail)} placeholder={say(UI.itsEmail)} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
+            <input maxLength={TEXT_MAX.name} id="hand-name" aria-label={say(HAND_OVER_UI.companyName)} placeholder={say(HAND_OVER_UI.companyName)} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+            <input maxLength={TEXT_MAX.email} id="hand-email" aria-label={say(UI.itsEmail)} placeholder={say(UI.itsEmail)} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
           </>}
           <fieldset className="space-y-1 sm:col-span-2">
             <label className="flex items-center gap-2"><input type="radio" name="hand-which" checked={only === null} onChange={() => setOnly(null)} />{say(HAND_OVER_UI.allOfThemAndAny)}</label>

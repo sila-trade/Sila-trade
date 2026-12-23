@@ -18,6 +18,7 @@ import { SIGN_UI } from "@/lib/sila/doc-ui";
 import { clock } from "@/lib/sila/env";
 import { useSay } from "@/components/sila/bits";
 import { typedDigits } from "@/lib/sila/paper-number";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 export type SignField = { label: string; value: string; mono?: boolean };
 export type SignTone = "company" | "broker" | "gov" | "admin" | "danger";
@@ -277,10 +278,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 )}
                 {LIVE && begun && !begun.confirmed && (method === "name" || method === "code") && !begun.signatories?.length && (
                   <input id="sign-name" aria-label={L(LIVE_METHODS.name[1])} placeholder={method === "code" ? L(LIVE_METHODS.name[1]) : undefined} value={secret} onChange={(e) => setSecret(e.target.value)}
-                    type="text" maxLength={120} autoComplete="name" className={cx(field, "mt-2")} />
+                    type="text" maxLength={TEXT_MAX.title} autoComplete="name" className={cx(field, "mt-2")} />
                 )}
                 {LIVE && begun && !begun.confirmed && method === "code" && (
-                  <input id="sign-code" aria-label={say(SIGN_UI.theCodeFromTheE)} placeholder={say(SIGN_UI.theCodeFromTheE)} value={mailed}
+                  <input maxLength={TEXT_MAX.signCode} id="sign-code" aria-label={say(SIGN_UI.theCodeFromTheE)} placeholder={say(SIGN_UI.theCodeFromTheE)} value={mailed}
                     onChange={(e) => setMailed(typedDigits(e.target.value).slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" className={cx(field, "ltr mt-2 font-mono tracking-widest")} />
                 )}
                 {error && <p role="alert" className="mt-2 text-[12.5px] text-bad">{error}</p>}

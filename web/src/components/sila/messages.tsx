@@ -275,7 +275,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
               )}
             </div>
           )}
-          <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={1}
+          <textarea maxLength={TEXT_MAX.text} ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={1}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
             placeholder={say(messageToWords(me.st, to?.id ?? "", other))} aria-label={say(messageToWords(me.st, to?.id ?? "", other))} style={{ outline: "none" }}
             className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-2.5 text-[14px] text-fg outline-none placeholder:text-faint max-sm:text-[16px]" />
@@ -298,6 +298,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
 import { contactsOf, foldersOf, partyOpen, roleIn, unreadIn, type Folder } from "@/lib/sila/inbox";
 import { MESSAGES_UI } from "@/lib/sila/messages-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 export { contactsOf, foldersOf };
 
 /** A folder's row: the shipment (its reference and goods) or "General", the latest message, and how many are unread. */
@@ -355,7 +356,7 @@ export function Inbox({ me, base, file, other, person }: { me: Me; base: string;
         <div className="flex items-center gap-2 p-3">
           <label className="relative block min-w-0 flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={say(MESSAGES_UI.search)} aria-label={say(MESSAGES_UI.searchShipmentsAndParties)} style={{ outline: "none" }}
+            <input maxLength={TEXT_MAX.search} value={q} onChange={(e) => setQ(e.target.value)} placeholder={say(MESSAGES_UI.search)} aria-label={say(MESSAGES_UI.searchShipmentsAndParties)} style={{ outline: "none" }}
               className="w-full rounded-xl bg-surface-2 py-2 pe-3 ps-9 text-[13.5px] text-fg outline-none transition placeholder:text-faint focus:bg-surface-solid focus:ring-2 focus:ring-sea-400/30 max-sm:text-[16px]" />
           </label>
           {contacts.length > 0 && <button onClick={() => setWriting(true)} className={cx(btn.secondary, "shrink-0 px-3 py-2 text-[13px]")}><MessageSquarePlus className="size-4" />{say(MESSAGES_UI.newMessage)}</button>}

@@ -18,6 +18,7 @@ import { changedItsWords, showMatchesWords, unmatchedWords } from "@/lib/sila/sc
 import { KYB_UI } from "@/lib/sila/kyb-ui";
 import { listIn } from "@/lib/i18n";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** One check's mark: made, waiting to be made, or held after a change. */
 export function CheckMark({ c, className }: { c: KybCheck; className?: string }) {
@@ -181,8 +182,8 @@ export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s
         {open ? (
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="kyb-bank" className={label}>{say(KYB_UI.bankAndSwiftCode)}</label><input id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
-              <div><label htmlFor="kyb-iban" className={label}>{say(KYB_UI.ibanOrAccountNumber)}</label><input id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
+              <div><label htmlFor="kyb-bank" className={label}>{say(KYB_UI.bankAndSwiftCode)}</label><input maxLength={TEXT_MAX.name} id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
+              <div><label htmlFor="kyb-iban" className={label}>{say(KYB_UI.ibanOrAccountNumber)}</label><input maxLength={TEXT_MAX.iban} id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px]">
               <span><span className="font-medium">{letter?.name ?? say(KYB_UI.letterFromYourBank)}</span>

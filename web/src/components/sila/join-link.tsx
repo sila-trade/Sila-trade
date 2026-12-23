@@ -13,6 +13,7 @@ import { askedJoinWords, joinLinkWords, joinShareWords, refuseWho, sentToWords }
 import { A_JOIN_LINK_UI } from "@/lib/sila/account-ui";
 import { listIn } from "@/lib/i18n";
 import { countOf } from "@/lib/sila/msg";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 const DAYS = [1, 3, 7, 14, 30];
 
@@ -98,7 +99,7 @@ export function JoinCards({ me }: { me: Me }) {
             <div className="mt-4 max-w-xl">
               <label className={label} htmlFor="join-emails">{say(A_JOIN_LINK_UI.orSilaEMailsIt)}</label>
               <div className="flex flex-wrap gap-2">
-                <input id="join-emails" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder={link.domain ? `name@${link.domain}, …` : "name@example.com, …"} className={cx(field, "ltr min-w-0 flex-1 basis-60")} />
+                <input maxLength={TEXT_MAX.text} id="join-emails" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder={link.domain ? `name@${link.domain}, …` : "name@example.com, …"} className={cx(field, "ltr min-w-0 flex-1 basis-60")} />
                 <Btn wait={needOf([[!listOk, A_JOIN_LINK_UI.listForm, "said"]])} ask busy={sending} onClick={send} className={btn.secondary}>{say(A_JOIN_LINK_UI.send)}</Btn>
               </div>
               <p className="mt-1 text-[12px] text-muted">{say(A_JOIN_LINK_UI.upTo20AddressesEach)}</p>
@@ -113,7 +114,7 @@ export function JoinCards({ me }: { me: Me }) {
                   {DAYS.map((d) => <option key={d} value={d}>{say(countOf("day", d))}</option>)}
                 </Select></div>
               <div><label className={label} htmlFor="join-domain">{say(A_JOIN_LINK_UI.onlyAddressesAtOptional)}</label>
-                <input id="join-domain" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="customs.gov.kw" className={cx(field, "ltr")} />
+                <input maxLength={TEXT_MAX.domain} id="join-domain" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="customs.gov.kw" className={cx(field, "ltr")} />
                 {!domainOk && <p className="mt-1 text-[12px] text-danger">{say(A_JOIN_LINK_UI.aDomainLikeCustomsGov)}</p>}</div>
               <div className="sm:col-span-2"><Btn wait={needOf([[!domainOk, A_JOIN_LINK_UI.domainForm, "said"]])} onClick={make} className={btn.primary}>{say(A_JOIN_LINK_UI.makeTheLink)}</Btn></div>
             </div>

@@ -23,6 +23,7 @@ import { UI, needOf } from "@/lib/sila/ui-words";
 import { Btn } from "@/components/ui";
 import { eblOf, holdsActiveEbl } from "@/lib/sila/bills";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * The holder of an active eBL passes title on: to the party the bill's form and the payment name next (or a later one,
@@ -95,8 +96,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       )) : (
         <div className="space-y-2 rounded-xl border border-line px-3 py-3">
           <div className="text-[13px] font-medium">{say(titleStepWords(me.st, doc, pick).heading)}</div>
-          {pick.ref && <div><label htmlFor="tp-ref" className={label}>{say(TITLE_PASS_UI.yourReferenceForItOptional)}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
-          {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{say(TITLE_PASS_UI.theDiscrepancies)}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
+          {pick.ref && <div><label htmlFor="tp-ref" className={label}>{say(TITLE_PASS_UI.yourReferenceForItOptional)}</label><input maxLength={TEXT_MAX.ref} id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
+          {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{say(TITLE_PASS_UI.theDiscrepancies)}</label><textarea maxLength={TEXT_MAX.reason} id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
           {accepting && <div><label htmlFor="tp-mat" className={label}>{say(TITLE_PASS_UI.maturityDateOfTheDraft)}</label><DateField id="tp-mat" value={maturity} onChange={(v) => setMaturity(v)} className={cx(field, "ltr")} /></div>}
           {differs && <p className="text-[12.5px] text-warn">{say(differs)}</p>}
           <RulebookNote st={me.st} org={me.org} />

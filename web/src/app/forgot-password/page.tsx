@@ -7,6 +7,7 @@ import { AuthPage, Done, Problem, problemText, useTx } from "@/components/live/a
 import { btn, cx, field, label, tap } from "@/components/ui";
 import { A_FORGOT_PASSWORD_UI } from "@/lib/sila/account-ui";
 import { useSay } from "@/components/sila/bits";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 export default function ForgotPassword() {
   const tx = useTx(), say = useSay();
@@ -25,7 +26,7 @@ export default function ForgotPassword() {
       {sent ? <Done title={say(A_FORGOT_PASSWORD_UI.checkYourEMail)}><p className="mt-1 text-muted">{say(A_FORGOT_PASSWORD_UI.ifAnAccountUsesThat)}</p></Done> : (
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Problem text={problem} />
-          <div><label htmlFor="email" className={label}>{say(A_FORGOT_PASSWORD_UI.eMail)}</label><input id="email" name="email" type="email" autoComplete="username" required autoFocus className={cx(field, "ltr")} /></div>
+          <div><label htmlFor="email" className={label}>{say(A_FORGOT_PASSWORD_UI.eMail)}</label><input maxLength={TEXT_MAX.email} id="email" name="email" type="email" autoComplete="username" required autoFocus className={cx(field, "ltr")} /></div>
           <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{say(A_FORGOT_PASSWORD_UI.sendTheLink)}</button>
         </form>
       )}

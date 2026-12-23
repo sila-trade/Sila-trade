@@ -37,6 +37,7 @@ import { UI, needOf } from "@/lib/sila/ui-words";
 import { AG_FILE_UI } from "@/lib/sila/agency-ui";
 import { rowDoc, rowDocId } from "@/lib/sila/rows";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 export { agencyLive, releaseOf } from "@/lib/sila/agency";
 
@@ -303,7 +304,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
       {booking && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-end gap-2">
-            <div className="min-w-0 flex-1"><label htmlFor="ag-ref" className={label}>{say(AG_SCREEN_UI.bookingReference)}</label><input id="ag-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+            <div className="min-w-0 flex-1"><label htmlFor="ag-ref" className={label}>{say(AG_SCREEN_UI.bookingReference)}</label><input maxLength={TEXT_MAX.ref} id="ag-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
             <div className="min-w-0 flex-1"><label htmlFor="ag-inspector" className={label}>{say(AG_SCREEN_UI.inspector)}</label>
               <Select id="ag-inspector" value={inspector} onChange={(e) => setInspector(e.target.value)} className={cx(field, "py-2")}><option value="">{say(AG_SCREEN_UI.notNamed)}</option>{people.map((p) => <option key={p.id} value={p.id}>{L(p.name)}</option>)}</Select></div>
           </div>
@@ -642,15 +643,15 @@ function SampleForm({ s, me, onDone }: { s: Shipment; me: Me; onDone: () => void
       {work.lines.length > 1 && <div><label htmlFor="sm-line" className={label}>{say(AG_FILE_UI.goods)}</label>
         <Select id="sm-line" value={line} onChange={(e) => setLine(Number(e.target.value))} className={cx(field, "py-2")}>{work.lines.map((l, i) => <option key={i} value={i}>{L(l.desc)}</option>)}</Select></div>}
       <div className="grid gap-2 sm:grid-cols-3">
-        <div><label htmlFor="sm-batch" className={label}>{say(AG_SCREEN_UI.batch)}</label><input id="sm-batch" value={batch} onChange={(e) => setBatch(e.target.value)} className={cx(field, "ltr py-2")} /></div>
-        <div><label htmlFor="sm-qty" className={label}>{say(AG_SCREEN_UI.quantity)}</label><input id="sm-qty" value={qty} onChange={(e) => setQty(e.target.value)} className={cx(field, "py-2")} /></div>
-        <div><label htmlFor="sm-seal" className={label}>{say(AG_SCREEN_UI.sealNumber)}</label><input id="sm-seal" value={seal} onChange={(e) => setSeal(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+        <div><label htmlFor="sm-batch" className={label}>{say(AG_SCREEN_UI.batch)}</label><input maxLength={TEXT_MAX.ref} id="sm-batch" value={batch} onChange={(e) => setBatch(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+        <div><label htmlFor="sm-qty" className={label}>{say(AG_SCREEN_UI.quantity)}</label><input maxLength={TEXT_MAX.ref} id="sm-qty" value={qty} onChange={(e) => setQty(e.target.value)} className={cx(field, "py-2")} /></div>
+        <div><label htmlFor="sm-seal" className={label}>{say(AG_SCREEN_UI.sealNumber)}</label><input maxLength={TEXT_MAX.ref} id="sm-seal" value={seal} onChange={(e) => setSeal(e.target.value)} className={cx(field, "ltr py-2")} /></div>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
         <div><label htmlFor="sm-by" className={label}>{say(AG_SCREEN_UI.drawnBy)}</label>
           <Select id="sm-by" value={by} onChange={(e) => setBy(e.target.value)} className={cx(field, "py-2")}>{people.map((p) => <option key={p.id} value={p.id}>{L(p.name)}</option>)}</Select></div>
         <div><label htmlFor="sm-day" className={label}>{say(AG_SCREEN_UI.date)}</label><DateField id="sm-day" value={day} max={kwDayOf(new Date(now).toISOString())} onChange={(v) => setDay(v)} className={cx(field, "py-2")} /></div>
-        <div><label htmlFor="sm-lab" className={label}>{say(AG_SCREEN_UI.laboratory)}</label><input id="sm-lab" value={lab} onChange={(e) => setLab(e.target.value)} className={cx(field, "py-2")} /></div>
+        <div><label htmlFor="sm-lab" className={label}>{say(AG_SCREEN_UI.laboratory)}</label><input maxLength={TEXT_MAX.name} id="sm-lab" value={lab} onChange={(e) => setLab(e.target.value)} className={cx(field, "py-2")} /></div>
       </div>
       <Btn wait={needOf([[!qty.trim(), AG_SCREEN_UI.quantity], [!seal.trim(), AG_SCREEN_UI.sealNumber], [!day, AG_SCREEN_UI.date], [!lab.trim(), AG_SCREEN_UI.laboratory]])} onClick={save} className={btn.primary}>{say(AG_SCREEN_UI.recordTheSample)}</Btn>
     </div>
@@ -681,7 +682,7 @@ function ResultsForm({ s, me, sample, tests, onDone }: { s: Shipment; me: Me; sa
         ))}
       </ul>
       <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1"><label htmlFor={`rp-${key}`} className={label}>{say(AG_SCREEN_UI.reportNumber)}</label><input id={`rp-${key}`} value={report} onChange={(e) => setReport(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+        <div className="min-w-0 flex-1"><label htmlFor={`rp-${key}`} className={label}>{say(AG_SCREEN_UI.reportNumber)}</label><input maxLength={TEXT_MAX.ref} id={`rp-${key}`} value={report} onChange={(e) => setReport(e.target.value)} className={cx(field, "ltr py-2")} /></div>
         <div><label htmlFor={`rd-${key}`} className={label}>{say(AG_SCREEN_UI.date)}</label><DateField id={`rd-${key}`} value={day} max={kwDayOf(new Date(now).toISOString())} onChange={(v) => setDay(v)} className={cx(field, "w-auto py-2")} /></div>
       </div>
       <Btn wait={needOf([[!report.trim(), AG_SCREEN_UI.reportNumber], [!day, AG_SCREEN_UI.date], [!marked.length, AG_SCREEN_UI.aTestResult]])} onClick={save} className={btn.primary}>{say(sample === null ? AG_SCREEN_UI.recordTheInspection : AG_SCREEN_UI.recordTheResults)}</Btn>
@@ -707,8 +708,8 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
           </label>
         ))}
       </fieldset>
-      <div><label htmlFor="out-ref" className={label}>{say(AG_SCREEN_UI.reference)}</label><input id="out-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
-      {refused && <div><label htmlFor="out-note" className={label}>{say(AG_SCREEN_UI.reason)}</label><input id="out-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={say(AG_SCREEN_UI.eGAflatoxinsAboveThe)} /></div>}
+      <div><label htmlFor="out-ref" className={label}>{say(AG_SCREEN_UI.reference)}</label><input maxLength={TEXT_MAX.ref} id="out-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+      {refused && <div><label htmlFor="out-note" className={label}>{say(AG_SCREEN_UI.reason)}</label><input maxLength={TEXT_MAX.reason} id="out-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={say(AG_SCREEN_UI.eGAflatoxinsAboveThe)} /></div>}
       {refused && <p className="text-muted">{say(refusalRecordWords(me.st, me.org, s.exporter))}</p>}
       <GoAhead wait={needOf([[!kind, AG_SCREEN_UI.outcome], [!ref.trim(), AG_SCREEN_UI.reference], [refused && !note.trim(), AG_SCREEN_UI.reason]])} open={open} listed={open.length > 0} anyway={say(AG_SCREEN_UI.recordItAnyway)} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{say(AG_SCREEN_UI.recordTheOutcome)}</GoAhead>
     </div>

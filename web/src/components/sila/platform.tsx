@@ -13,6 +13,7 @@ import { PENDING } from "@/lib/sila/connections";
 import { checkLabel } from "@/lib/sila/monitoring";
 import { chainCountsWords, chainKeysWords, chainRefusedWords, chainStateWords, chainSums, type ChainStatus, mailConnectedOnWords, mailConnectedWords, mailCountsWords, mailSendsWords, type MailStatus, mailStatusWords, mailTextGoneWords, mailWaiting, type SentMail, sourcesOnTimeWords } from "@/lib/sila/platform-words";
 import { L_PLATFORM_UI } from "@/lib/sila/library-ui";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // What Sila does by itself, and whether it keeps up (the admin's platform health page): how its e-mail goes out, the
 // public chain, every job by area, and the sources it isn't fed by yet.
@@ -60,7 +61,7 @@ function RecentMail() {
   }, [to]);
   return (
     <div className="mb-2 space-y-2">
-      <input value={to} onChange={(e) => setTo(e.target.value)} placeholder={say(L_PLATFORM_UI.searchByAddress)} aria-label={say(L_PLATFORM_UI.searchByAddress)} className={cx(field, "ltr max-w-sm")} />
+      <input maxLength={TEXT_MAX.search} value={to} onChange={(e) => setTo(e.target.value)} placeholder={say(L_PLATFORM_UI.searchByAddress)} aria-label={say(L_PLATFORM_UI.searchByAddress)} className={cx(field, "ltr max-w-sm")} />
       {list && !list.length && <div>{say(L_PLATFORM_UI.noEMails)}</div>}
       <ul className="divide-y divide-line">
         {list?.map((m) => (

@@ -26,6 +26,7 @@ import { T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
 import { listIn } from "@/lib/i18n";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** The paper as the demo's example states it: the number the company registered with, its issuer and a year's validity. */
 function example(me: Me, type: DocType): Entered {
@@ -114,22 +115,22 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
         )}
         {file && type === "CR" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2"><label htmlFor="p-name" className={labelCls}>{say(T_PAPER_UPLOAD_UI.legalNameAsOnIt)}</label><input id="p-name" value={det.name ?? ""} onChange={(e) => setDet({ ...det, name: e.target.value })} className={field} /></div>
-            <div className="sm:col-span-2"><label htmlFor="p-address" className={labelCls}>{say(T_PAPER_UPLOAD_UI.registeredAddressAsOnIt)}</label><input id="p-address" value={det.address ?? ""} onChange={(e) => setDet({ ...det, address: e.target.value })} className={field} /></div>
+            <div className="sm:col-span-2"><label htmlFor="p-name" className={labelCls}>{say(T_PAPER_UPLOAD_UI.legalNameAsOnIt)}</label><input maxLength={TEXT_MAX.name} id="p-name" value={det.name ?? ""} onChange={(e) => setDet({ ...det, name: e.target.value })} className={field} /></div>
+            <div className="sm:col-span-2"><label htmlFor="p-address" className={labelCls}>{say(T_PAPER_UPLOAD_UI.registeredAddressAsOnIt)}</label><input maxLength={TEXT_MAX.name} id="p-address" value={det.address ?? ""} onChange={(e) => setDet({ ...det, address: e.target.value })} className={field} /></div>
           </div>
         )}
         {file && asksNames && (
           <div className="mt-4">
             <label htmlFor="p-signatories" className={labelCls}>{say(T_PAPER_UPLOAD_UI.whoItAuthorisesToSign)}</label>
-            <textarea id="p-signatories" rows={3} value={signers} onChange={(e) => setSigners(e.target.value)} className={field} />
+            <textarea maxLength={TEXT_MAX.text} id="p-signatories" rows={3} value={signers} onChange={(e) => setSigners(e.target.value)} className={field} />
             <span className="mt-1 block text-[12px] text-muted">{say(T_PAPER_UPLOAD_UI.onYourLinksThePerson)}</span>
           </div>
         )}
         {file && type === "BANKLIC" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div><label htmlFor="p-bic" className={labelCls}>{say(T_PAPER_UPLOAD_UI.bicSwiftCode)}</label><input id="p-bic" value={ids.bic} onChange={(e) => setIds({ ...ids, bic: e.target.value })} className={`${field} ltr`} maxLength={11} />
+            <div><label htmlFor="p-bic" className={labelCls}>{say(T_PAPER_UPLOAD_UI.bicSwiftCode)}</label><input id="p-bic" value={ids.bic} onChange={(e) => setIds({ ...ids, bic: e.target.value })} className={`${field} ltr`} maxLength={TEXT_MAX.bic} />
               {!!ids.bic.trim() && !validBic(ids.bic) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.asOnTheLicence4)}</span>}</div>
-            <div><label htmlFor="p-lei" className={labelCls}>{say(T_PAPER_UPLOAD_UI.leiIfItHasOne)}</label><input id="p-lei" value={ids.lei} onChange={(e) => setIds({ ...ids, lei: e.target.value })} className={`${field} ltr`} maxLength={20} />
+            <div><label htmlFor="p-lei" className={labelCls}>{say(T_PAPER_UPLOAD_UI.leiIfItHasOne)}</label><input id="p-lei" value={ids.lei} onChange={(e) => setIds({ ...ids, lei: e.target.value })} className={`${field} ltr`} maxLength={TEXT_MAX.code} />
               {!!ids.lei.trim() && !validLei(ids.lei) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.notAValidLei)}</span>}</div>
           </div>
         )}
@@ -141,7 +142,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
                 <option value="NMFTA">{say(T_PAPER_UPLOAD_UI.aCarrierWithoutItsOwn)}</option>
                 <option value="IATA">{say(T_PAPER_UPLOAD_UI.anAirlineIataCode)}</option>
               </Select></div>
-            <div><label htmlFor="p-code" className={labelCls}>{say(T_PAPER_UPLOAD_UI.carrierCode)}</label><input id="p-code" value={ids.code} onChange={(e) => setIds({ ...ids, code: e.target.value })} className={`${field} ltr`} maxLength={4} />
+            <div><label htmlFor="p-code" className={labelCls}>{say(T_PAPER_UPLOAD_UI.carrierCode)}</label><input id="p-code" value={ids.code} onChange={(e) => setIds({ ...ids, code: e.target.value })} className={`${field} ltr`} maxLength={TEXT_MAX.carrierCode} />
               {!!ids.code.trim() && !validCarrierCode(ids.code, ids.provider) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.n2To4Letters)}</span>}</div>
           </div>
         )}

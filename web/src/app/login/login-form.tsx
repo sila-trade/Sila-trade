@@ -5,6 +5,7 @@ import { AlertCircle, ArrowRight, Eye, EyeOff, Fingerprint, Loader2, Smartphone 
 import { login, loginConfigured } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, field, label, Btn } from "@/components/ui";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 const noSubscribe = () => () => {};
 
@@ -44,12 +45,12 @@ export function LoginForm() {
         )}
         <div>
           <label htmlFor="username" className={label}>{t("username")}</label>
-          <input id="username" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required autoFocus className={field} />
+          <input maxLength={TEXT_MAX.email} id="username" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required autoFocus className={field} />
         </div>
         <div>
           <label htmlFor="password" className={label}>{t("password")}</label>
           <div className="relative">
-            <input id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" required className={cx(field, "pe-11")} />
+            <input maxLength={TEXT_MAX.secret} id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" required className={cx(field, "pe-11")} />
             <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? t("hidePassword") : t("showPassword")}
               className="absolute inset-y-0 end-0 flex items-center px-3.5 text-faint hover:text-fg">
               {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}

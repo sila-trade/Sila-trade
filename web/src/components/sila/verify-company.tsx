@@ -22,6 +22,7 @@ import { autofillWords, pagesWords } from "@/lib/sila/upload-words";
 import { VERIFY_UI, VERIFY_ADDRESSED, type Addressed } from "@/lib/sila/kyb-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 type File = { name: string; size?: number; sha256?: string; mime?: string };
 
@@ -124,8 +125,8 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
             {typeof fill === "number" && <p role="status" className="mb-3 text-[12.5px] text-muted">{say(autofillWords(fill, 0))}</p>}
             {fill === "unread" && <p role="status" className="mb-3 text-[12.5px] text-muted">{say(T_AUTOFILL_UI.silaFoundNothingToFill)}</p>}
             <div className="grid gap-3 sm:grid-cols-3">
-              <div><label htmlFor="vc-no" className={label}>{say(VERIFY_UI.registrationNumber)}</label><input id="vc-no" value={f.registryNo} onChange={(e) => set({ registryNo: e.target.value })} className={cx(field, "ltr")} /></div>
-              <div><label htmlFor="vc-auth" className={label}>{say(VERIFY_UI.registryThatKeepsIt)}</label><input id="vc-auth" value={f.authority} onChange={(e) => set({ authority: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-no" className={label}>{say(VERIFY_UI.registrationNumber)}</label><input maxLength={TEXT_MAX.ref} id="vc-no" value={f.registryNo} onChange={(e) => set({ registryNo: e.target.value })} className={cx(field, "ltr")} /></div>
+              <div><label htmlFor="vc-auth" className={label}>{say(VERIFY_UI.registryThatKeepsIt)}</label><input maxLength={TEXT_MAX.name} id="vc-auth" value={f.authority} onChange={(e) => set({ authority: e.target.value })} className={field} /></div>
               <div><label htmlFor="vc-issued" className={label}>{say(VERIFY_UI.issuedOn)}</label><DateField id="vc-issued" value={f.issued} onChange={(v) => set({ issued: v })} className={field} /></div>
             </div>
             {/* older than six months, as Sila's review counts it (183 days): said here, where a recent one can still be given */}
@@ -134,8 +135,8 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
           <fieldset>
             <legend className="mb-2 font-medium">{say(VERIFY_UI.whoSignsForTheCompany)}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="vc-sig" className={label}>{say(VERIFY_UI.nameAsOnTheExtract)}</label><input id="vc-sig" value={f.signatory} onChange={(e) => set({ signatory: e.target.value })} className={field} /></div>
-              <div><label htmlFor="vc-title" className={label}>{say(VERIFY_UI.title)}</label><input id="vc-title" value={f.title} onChange={(e) => set({ title: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-sig" className={label}>{say(VERIFY_UI.nameAsOnTheExtract)}</label><input maxLength={TEXT_MAX.name} id="vc-sig" value={f.signatory} onChange={(e) => set({ signatory: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-title" className={label}>{say(VERIFY_UI.title)}</label><input maxLength={TEXT_MAX.title} id="vc-title" value={f.title} onChange={(e) => set({ title: e.target.value })} className={field} /></div>
             </div>
             {/* (a signer the extract doesn't name: the authority to sign that does, OD-78) */}
             <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5">
@@ -155,8 +156,8 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
           <fieldset>
             <legend className="mb-2 font-medium">{ta(VERIFY_ADDRESSED.theAccountYourInvoicesArePaidTo)}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="vc-iban" className={label}>{say(VERIFY_UI.ibanOrAccountNumber)}</label><input id="vc-iban" value={f.iban} onChange={(e) => set({ iban: e.target.value })} className={cx(field, "ltr")} /></div>
-              <div><label htmlFor="vc-bank" className={label}>{say(VERIFY_UI.bankAndSwiftCode)}</label><input id="vc-bank" value={f.bank} onChange={(e) => set({ bank: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-iban" className={label}>{say(VERIFY_UI.ibanOrAccountNumber)}</label><input maxLength={TEXT_MAX.iban} id="vc-iban" value={f.iban} onChange={(e) => set({ iban: e.target.value })} className={cx(field, "ltr")} /></div>
+              <div><label htmlFor="vc-bank" className={label}>{say(VERIFY_UI.bankAndSwiftCode)}</label><input maxLength={TEXT_MAX.name} id="vc-bank" value={f.bank} onChange={(e) => set({ bank: e.target.value })} className={field} /></div>
             </div>
             <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5">
               <span><span className="font-medium">{letter?.name ?? (given?.letter ? ta(VERIFY_ADDRESSED.theBankSLetterYouGave) : say(VERIFY_UI.letterFromYourBank))}</span>

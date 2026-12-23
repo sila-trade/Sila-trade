@@ -17,6 +17,7 @@ import { billIssuedOnce } from "@/lib/sila/bills";
 import { docIn } from "@/lib/sila/rows";
 import { typedDigits } from "@/lib/sila/paper-number";
 import { NumberField } from "./number-field";
+import { TEXT_MAX, BL_MAX } from "@/lib/sila/types";
 
 // the originals issued, in words as a bill states them
 
@@ -107,8 +108,8 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
   const sec = (title: string, children: React.ReactNode) => (
     <section className="border-t border-line pt-4 first:border-t-0 first:pt-0"><h3 className="mb-3 text-[14px] font-semibold">{title}</h3>{children}</section>
   );
-  const inp = (id: string, lab: string, value: string, on: (v: string) => void, opts: { ltr?: boolean; type?: string; disabled?: boolean } = {}) => (
-    <div><label className={label} htmlFor={id}>{lab}</label><input id={id} type={opts.type} disabled={readOnly || opts.disabled} value={value} onChange={(e) => on(e.target.value)} className={cx(field, opts.ltr && "ltr")} /></div>
+  const inp = (id: string, lab: string, value: string, on: (v: string) => void, opts: { ltr?: boolean; type?: string; disabled?: boolean; max?: number } = {}) => (
+    <div><label className={label} htmlFor={id}>{lab}</label><input maxLength={opts.max ?? (BL_MAX as Record<string, number>)[id.slice(3)] ?? TEXT_MAX.line} id={id} type={opts.type} disabled={readOnly || opts.disabled} value={value} onChange={(e) => on(e.target.value)} className={cx(field, opts.ltr && "ltr")} /></div>
   );
   // a count, a weight or a measurement as typed, the decimal kept while it is typed and Arabic digits read (audit
   // CR10-001, CR3-010)
@@ -157,7 +158,7 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
               <Select id="bl-delivery" value={f.delivery ?? "CY"} onChange={(e) => set({ delivery: e.target.value as BlForm["delivery"] })} className={field}>{(["CY", "CFS", "SD"] as const).map((k) => <option key={k} value={k}>{place[k]}</option>)}</Select></div>
           </div>
           <div className="sm:col-span-2"><label className={label} htmlFor="bl-terms">{say(BILL_UI.termsAndConditionsAsPrinted)}</label>
-            <textarea id="bl-terms" rows={3} disabled={readOnly} value={f.terms ?? ""} onChange={(e) => set({ terms: e.target.value })} className={field} /></div>
+            <textarea maxLength={BL_MAX.terms} id="bl-terms" rows={3} disabled={readOnly} value={f.terms ?? ""} onChange={(e) => set({ terms: e.target.value })} className={field} /></div>
         </div>
       ))}
       {sec(say(BILL_UI.transport), (

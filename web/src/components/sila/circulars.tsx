@@ -22,6 +22,7 @@ import { L_CIRCULARS_UI } from "@/lib/sila/library-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { typedCodes } from "@/lib/sila/paper-number";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // A body's circulars on Sila's rules page (docs/build/REGULATORY-GAPS.md): what a text touches, read by fixed rules
 // (the codes and goods it names, the countries, the requirements and the open files); the measure it orders, which Sila
@@ -126,10 +127,10 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
     onClose();
   };
   const input = (id: string, lab: string, k: keyof typeof f, ltr = false) => (
-    <div><label htmlFor={id} className={label}>{lab}</label><input id={id} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cx(field, ltr && "ltr")} /></div>
+    <div><label htmlFor={id} className={label}>{lab}</label><input maxLength={TEXT_MAX.name} id={id} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cx(field, ltr && "ltr")} /></div>
   );
   const area = (id: string, lab: string, k: keyof typeof f) => (
-    <div><label htmlFor={id} className={label}>{lab}</label><textarea id={id} rows={3} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={field} /></div>
+    <div><label htmlFor={id} className={label}>{lab}</label><textarea maxLength={TEXT_MAX.text} id={id} rows={3} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={field} /></div>
   );
   return (
     <Modal open={open} onClose={onClose} wide title={say(L_CIRCULARS_UI.recordTheBodySMeasure)}
@@ -209,9 +210,9 @@ export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: St
     <Modal open onClose={onClose} title={say(liftingCircularWords(o ? L(o.short) : body))}
       footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[!f.ref.trim(), L_CIRCULARS_UI.circularNumber], [!f.lifts.length, L_CIRCULARS_UI.theMeasuresItLifts]])} onClick={save} className={btn.primary}>{say(L_CIRCULARS_UI.recordTheLift)}</Btn></>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label htmlFor="lift-ref" className={label}>{say(L_CIRCULARS_UI.circularNumber)}</label><input id="lift-ref" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} className={field} /></div>
+        <div><label htmlFor="lift-ref" className={label}>{say(L_CIRCULARS_UI.circularNumber)}</label><input maxLength={TEXT_MAX.ref} id="lift-ref" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} className={field} /></div>
         <div><label htmlFor="lift-issued" className={label}>{say(L_CIRCULARS_UI.dated)}</label><DateField id="lift-issued" value={f.issued} onChange={(v) => setF({ ...f, issued: v })} className={cx(field, "ltr")} /></div>
-        <div className="sm:col-span-2"><label htmlFor="lift-url" className={label}>{say(L_CIRCULARS_UI.whereItIsPublished)}</label><input id="lift-url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} className={cx(field, "ltr")} /></div>
+        <div className="sm:col-span-2"><label htmlFor="lift-url" className={label}>{say(L_CIRCULARS_UI.whereItIsPublished)}</label><input maxLength={TEXT_MAX.note} id="lift-url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} className={cx(field, "ltr")} /></div>
       </div>
       <fieldset className="mt-3">
         <legend className={label}>{say(L_CIRCULARS_UI.theMeasuresItLifts)}</legend>
@@ -281,7 +282,7 @@ export function Circulars({ st }: { st: State }) {
           <Btn wait={needOf([[!text.trim(), L_CIRCULARS_UI.theCircularSText]])} ask onClick={correct} className={complete ? btn.secondary : btn.primary}>{complete ? say(L_CIRCULARS_UI.correctIt) : reading?.action === "lift" ? say(L_CIRCULARS_UI.recordTheLift) : say(L_CIRCULARS_UI.recordAMeasureFromIt)}</Btn>
           {complete && <button onClick={() => { approveReading(me.actor, reading); close(); }} className={btn.primary}>{say(L_CIRCULARS_UI.approve)}</button>}</>}>
         <label htmlFor="circ-text" className={label}>{say(L_CIRCULARS_UI.theCircularSText)}</label>
-        <textarea id="circ-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={6} className={field} />
+        <textarea maxLength={TEXT_MAX.text} id="circ-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={6} className={field} />
         {reading && reading.action && <div className="mt-3"><ReadingOf st={st} r={reading} /></div>}
         {text.trim() && <div className="mt-3"><ImpactOf st={st} text={text} /></div>}
       </Modal>
@@ -297,7 +298,7 @@ export function Circulars({ st }: { st: State }) {
             <p className="text-[13.5px] font-semibold">{o ? L(o.short) : m.org} {m.ref}</p>
             <p className="mt-1 text-[12.5px] text-muted">{say(L_CIRCULARS_UI.withdrawNote)}</p>
             <label htmlFor="withdraw-why" className={cx(label, "mt-3")}>{say(L_CIRCULARS_UI.whyWithdrawn)}</label>
-            <textarea id="withdraw-why" dir="auto" rows={3} value={withdrawing.why} onChange={(e) => setWithdrawing({ ...withdrawing, why: e.target.value })} className={field} />
+            <textarea maxLength={TEXT_MAX.note} id="withdraw-why" dir="auto" rows={3} value={withdrawing.why} onChange={(e) => setWithdrawing({ ...withdrawing, why: e.target.value })} className={field} />
           </Modal>
         );
       })()}

@@ -20,6 +20,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { A_REGISTER_UI } from "@/lib/sila/account-ui";
 import { crNumber, customsCodeNumber, isEmail } from "@/lib/sila/review";
 import { UI } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 type Kind = "trading" | "broker";
 
@@ -122,7 +123,7 @@ function Inner() {
   );
   // (the person's e-mail is the account's username: a browser's password manager pairs it with the new password below)
   const input = (k: keyof typeof f, lab: string, opts: { ltr?: boolean; placeholder?: string } = {}) => (
-    <div><label className={label} htmlFor={`r-${k}`}>{lab}</label><input id={`r-${k}`} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} placeholder={opts.placeholder}
+    <div><label className={label} htmlFor={`r-${k}`}>{lab}</label><input maxLength={TEXT_MAX.name} id={`r-${k}`} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} placeholder={opts.placeholder}
       {...(k === "personEmail" ? { type: "email", name: "username", autoComplete: "username" } : k === "email" ? { type: "email" } : {})} className={cx(field, opts.ltr && "ltr")} /></div>
   );
 

@@ -11,6 +11,7 @@ import { recordClient } from "@/lib/sila/store";
 import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { useTx } from "./bits";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * A client that authorized the brokerage outside Sila, recorded as Kuwait Customs has it: its name, commercial
@@ -28,9 +29,9 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const wait = needOf([[!f.name.trim(), BROKER_DESK_UI.companyName], [!/\d/.test(f.cr), BROKER_DESK_UI.crNumber], [!f.licence.trim(), BROKER_DESK_UI.importLicenceNumber],
     [!f.until, BROKER_DESK_UI.licenceRunsTo], [!copy, BROKER_DESK_UI.licenceCopy], [!f.code.trim(), BROKER_DESK_UI.importerCode], [!f.no.trim(), BROKER_DESK_UI.authorizationNo], [!f.on, BROKER_DESK_UI.authorizationOn], [!auth, BROKER_DESK_UI.authorizationCopy]]);
-  const row = (k: keyof typeof f, name: { en: string; ar: string }, x: { type?: string; ltr?: boolean } = {}) => (
+  const row = (k: keyof typeof f, name: { en: string; ar: string }, x: { type?: string; ltr?: boolean; max?: number } = {}) => (
     <div><label className={label} htmlFor={`rc-${k}`}>{say(name)}</label>
-      <input id={`rc-${k}`} type={x.type ?? "text"} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, x.ltr && "ltr")} /></div>
+      <input maxLength={x.max ?? TEXT_MAX.name} id={`rc-${k}`} type={x.type ?? "text"} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, x.ltr && "ltr")} /></div>
   );
   return (
     <Modal open onClose={onClose} title={say(BROKER_DESK_UI.recordAClient)}
@@ -44,9 +45,9 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
       <div className="grid gap-3 sm:grid-cols-2">
         {row("name", BROKER_DESK_UI.companyName)}
         {row("nameAr", BROKER_DESK_UI.nameInArabic)}
-        {row("cr", BROKER_DESK_UI.crNumber, { ltr: true })}
-        {row("code", BROKER_DESK_UI.importerCode, { ltr: true })}
-        {row("licence", BROKER_DESK_UI.importLicenceNumber, { ltr: true })}
+        {row("cr", BROKER_DESK_UI.crNumber, { ltr: true, max: TEXT_MAX.paperNo })}
+        {row("code", BROKER_DESK_UI.importerCode, { ltr: true, max: TEXT_MAX.paperNo })}
+        {row("licence", BROKER_DESK_UI.importLicenceNumber, { ltr: true, max: TEXT_MAX.paperNo })}
         {row("until", BROKER_DESK_UI.licenceRunsTo, { type: "date" })}
         <div className="sm:col-span-2">
           <span className={label}>{say(BROKER_DESK_UI.licenceCopy)}</span>
@@ -75,7 +76,7 @@ export function RecordClient({ me, onClose }: { me: Me; onClose: () => void }) {
             }} />
           </label>
         </div>
-        <div className="sm:col-span-2">{row("email", BROKER_DESK_UI.emailOptional, { type: "email", ltr: true })}</div>
+        <div className="sm:col-span-2">{row("email", BROKER_DESK_UI.emailOptional, { type: "email", ltr: true, max: TEXT_MAX.email })}</div>
       </div>
     </Modal>
   );

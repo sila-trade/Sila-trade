@@ -24,6 +24,7 @@ import { InvitationLink } from "@/components/sila/share-link";
 import { heldBack } from "@/lib/sila/bank";
 import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * The broker's desk: one card per client, the ones that need the broker first. A card shows the client's open files
@@ -108,8 +109,8 @@ export default function Desk() {
         ) : <>
         <p className="mb-3 text-[13px] text-muted">{say(BROKER_DESK_UI.itGetsALinkTo)}</p>
         <div className="space-y-3">
-          <div><label className={label} htmlFor="inv-name">{say(BROKER_DESK_UI.companyName)}</label><input id="inv-name" value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} className={field} /></div>
-          <div><label className={label} htmlFor="inv-email">{say(UI.itsEmail)}</label><input id="inv-email" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="inv-name">{say(BROKER_DESK_UI.companyName)}</label><input maxLength={TEXT_MAX.name} id="inv-name" value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} className={field} /></div>
+          <div><label className={label} htmlFor="inv-email">{say(UI.itsEmail)}</label><input maxLength={TEXT_MAX.email} id="inv-email" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>
         </>}
       </Modal>

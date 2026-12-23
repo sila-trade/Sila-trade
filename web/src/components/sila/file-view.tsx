@@ -28,7 +28,7 @@ import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, 
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
 import { customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
-import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
+import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment, TEXT_MAX } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { useT } from "../i18n-provider";
@@ -326,8 +326,8 @@ function OriginalsBackCard({ s, me, block }: { s: Shipment; me: Me; block?: Page
         {x.title && <h2 className="text-[13.5px] font-semibold">{say(x.title)}</h2>}
         {x.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(x.line)}</p>}</>; })()}
       <div className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="w-48"><label htmlFor="back-courier" className={label}>{say(FILE_UI.courier)}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>
-        <div className="w-48"><label htmlFor="back-ref" className={label}>{say(FILE_UI.trackingNumber)}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
+        <div className="w-48"><label htmlFor="back-courier" className={label}>{say(FILE_UI.courier)}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>
+        <div className="w-48"><label htmlFor="back-ref" className={label}>{say(FILE_UI.trackingNumber)}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={TEXT_MAX.ref} className={cx(field, "ltr")} /></div>
         <Btn wait={needOf([[!courier.trim(), FILE_UI.courier]])} onClick={() => { try { setErr(""); returnOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{say(FILE_UI.recordSendingThem)}</Btn>
       </div>
       {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
@@ -577,7 +577,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
           </button>
           {on({ how: "invite" }) && (
             <div className="mt-2 w-full max-w-sm">
-              <label className={label} htmlFor="bm-email">{say(FILE_UI.theBrokerageSEMail)}</label><input id="bm-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} />
+              <label className={label} htmlFor="bm-email">{say(FILE_UI.theBrokerageSEMail)}</label><input maxLength={TEXT_MAX.email} id="bm-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} />
             </div>
           )}
         </div>
@@ -811,7 +811,7 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
       <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{say(cw.body)}</p>
       {!deletes && holder === undefined && <>
         <label className={label} htmlFor="cx-why">{say(FILE_UI.why)}</label>
-        <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(FILE_UI.eGOrderCancelledBy)} />
+        <input maxLength={TEXT_MAX.note} id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(FILE_UI.eGOrderCancelledBy)} />
       </>}
     </Modal>
   );
@@ -1032,7 +1032,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           <Btn wait={needOf([[!reason.trim(), asking?.field ?? FILE_UI.why]])} onClick={async () => { if (asking?.kind === "amend") { setAmendSign(true); return; } const v = reasonSent(reason.trim()); if (await (asking?.kind === "importer" ? askImporter(me.actor, s.id, returnKey!, v) : returnItem(me.actor, s.id, returnKey!, v, returning ? rowDocId(returning) : undefined))) { setReturnKey(null); setReason(""); setCheckReason(null); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</Btn>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{asking ? say(asking.hint) : ""}</p>
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />
+        <textarea maxLength={TEXT_MAX.text} value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />
       </Modal>
       {returning && asking?.kind === "amend" && (
         <SignDrawer open={amendSign} onClose={() => setAmendSign(false)} act={{ name: "askCreditAmendment", subject: s.id }} title={say(FILE_UI.creditAmendmentRequest)}

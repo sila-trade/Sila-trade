@@ -17,6 +17,7 @@ import { found, SearchBox } from "@/components/sila/search";
 import { acceptAppointment, acceptShipment, declineAppointment, declineShipment } from "@/lib/sila/store";
 import { BROKER_REQUESTS_UI } from "@/lib/sila/broker-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * What waits for the brokerage's answer: the shipments its clients asked it to take on, and the appointments importers
@@ -146,7 +147,7 @@ export default function Requests() {
         footer={<><button onClick={() => { setDeclining(null); setReason(""); }} className={btn.ghost}>{say(UI.cancel)}</button><button onClick={() => void decline()} className={btn.primary}>{say(BROKER_REQUESTS_UI.decline)}</button></>}>
         <p className="text-[13px] text-muted">{declining ? say(brokerDeclineLine(st, declining)) : ""}</p>
         <label className={cx(label, "mt-4")} htmlFor="decline-why">{say(BROKER_REQUESTS_UI.reasonOptional)}</label>
-        <textarea id="decline-why" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className={field} />
+        <textarea id="decline-why" rows={3} maxLength={TEXT_MAX.note} value={reason} onChange={(e) => setReason(e.target.value)} className={field} />
       </Modal>
     </>
   );

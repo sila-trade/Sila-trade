@@ -8,6 +8,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, Btn, iconTap } from "../ui";
 import { L_SUGGESTIONS_UI } from "@/lib/sila/library-ui";
 import { useSay } from "@/components/sila/bits";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // Suggestions (the owner's ask, 29 October): a small button in the corner of every working screen, a person's seat or a
 // company's request link. What is wrong, unclear or missing goes to Sila's admin with the page it was sent from
@@ -47,7 +48,7 @@ export function Suggestions() {
           ) : (
             <>
               <p className="mt-1 text-[12.5px] text-muted">{say(L_SUGGESTIONS_UI.somethingWrongUnclearOrMissing)}</p>
-              <textarea aria-label={say(L_SUGGESTIONS_UI.yourSuggestion)} rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} dir={lang === "ar" ? "rtl" : "ltr"} className={cx(field, "mt-3 resize-y")} />
+              <textarea aria-label={say(L_SUGGESTIONS_UI.yourSuggestion)} rows={4} maxLength={TEXT_MAX.text} value={text} onChange={(e) => setText(e.target.value)} dir={lang === "ar" ? "rtl" : "ltr"} className={cx(field, "mt-3 resize-y")} />
               {state === "failed" && <p className="mt-1 text-[12.5px] text-bad">{say(L_SUGGESTIONS_UI.itDidnTGoTry)}</p>}
               <div className="mt-3 flex justify-end">
                 <Btn wait={needOf([[!text.trim(), L_SUGGESTIONS_UI.yourSuggestion]])} ask busy={state === "sending"} onClick={send} className={cx(btn.primary, "px-3 py-1.5")}>{say(L_SUGGESTIONS_UI.send)}</Btn>

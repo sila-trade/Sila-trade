@@ -21,6 +21,7 @@ import { useSyncExternalStore } from "react";
 import { A_WORKSPACES_UI } from "@/lib/sila/account-ui";
 import { SHELL_UI } from "@/lib/sila/shell-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 
 type Option = { ws: Ws; title: Bi; desc: Bi; icon: LucideIcon };
@@ -217,7 +218,7 @@ function Seats() {
               <label htmlFor="seat-search" className={label}>{L(page.search.label)}</label>
               <div className="relative">
                 <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-                <input id="seat-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} className={cx(field, "ps-9")} autoComplete="off" />
+                <input maxLength={TEXT_MAX.search} id="seat-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} className={cx(field, "ps-9")} autoComplete="off" />
               </div>
             </div>
             {page.groups.length ? (

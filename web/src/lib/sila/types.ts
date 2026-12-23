@@ -276,6 +276,20 @@ export const ENTERED_MAX = {
   rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60, haulier: 200, seals: 200,
 } as const;
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120, packSize: 60, container: 20 } as const;
+/**
+ * The most characters the server takes for each kind of text a person types into a command (server/src/core/registry.ts
+ * builds its schemas from these), and that every field of the screens holds as it is typed (audit FC-101: a field that
+ * took more than the server does was refused only after the act, its field unnamed). One table for both; a field of a
+ * document's details reads ENTERED_MAX or LINE_MAX, a bill of lading's BL_MAX. `search` is a list's own filter, never
+ * sent; `secret` a password, held by Keycloak.
+ */
+export const TEXT_MAX = {
+  carrierCode: 4, bic: 11, signCode: 12, hs: 12, code: 20, lei: 20, amount: 24, paperNo: 40, day: 40, label: 60, iban: 64,
+  ref: 80, title: 120, name: 200, line: 200, search: 200, domain: 253, email: 254, secret: 256, short: 300, note: 500,
+  reason: 1000, text: 2000, terms: 4000,
+} as const;
+/** The most characters each field of a bill of lading drafted in Sila takes (registry.ts saveBl). */
+export const BL_MAX = { number: 60, vessel: 120, voyage: 60, pol: 120, booking: 35, marks: 1000, desc: 500, kind: 60, hs: 20, container: 20, seal: 30, terms: 50_000 } as const;
 /** How many of a document's lists Sila takes, and the ranges of its figures: the server holds them (core/registry.ts),
  *  and the form says each before signing, with its field. */
 export const ENTERED_LIMITS = {

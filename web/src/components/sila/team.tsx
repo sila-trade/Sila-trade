@@ -18,6 +18,7 @@ export { teamShown } from "@/lib/sila/roles";
 import { teamShown } from "@/lib/sila/roles";
 import { A_TEAM_UI } from "@/lib/sila/account-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * The people who work together in Sila: a company's team, or for customs the officers of one post. Everyone works all
@@ -72,9 +73,9 @@ export function TeamCard({ me }: { me: Me }) {
       {adding && (
         <div className="space-y-3 border-b border-line bg-ice-50/60 px-5 py-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <div><label className={label} htmlFor="tm-name">{say(A_TEAM_UI.fullName)}</label><input id="tm-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
-            <div><label className={label} htmlFor="tm-email">{customs ? say(A_TEAM_UI.governmentEMail) : say(A_TEAM_UI.workEMail)}</label><input id="tm-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
-            <div><label className={label} htmlFor="tm-title">{say(A_TEAM_UI.jobTitleIfYouLike)}</label><input id="tm-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={field} /></div>
+            <div><label className={label} htmlFor="tm-name">{say(A_TEAM_UI.fullName)}</label><input maxLength={TEXT_MAX.name} id="tm-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
+            <div><label className={label} htmlFor="tm-email">{customs ? say(A_TEAM_UI.governmentEMail) : say(A_TEAM_UI.workEMail)}</label><input maxLength={TEXT_MAX.email} id="tm-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
+            <div><label className={label} htmlFor="tm-title">{say(A_TEAM_UI.jobTitleIfYouLike)}</label><input maxLength={TEXT_MAX.title} id="tm-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={field} /></div>
           </div>
           {!customs && (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -82,7 +83,7 @@ export function TeamCard({ me }: { me: Me }) {
               {broker && access.licensed && check("tm-licensed", f.licensed, (v) => setF({ ...f, licensed: v }), L(access.licensed.name), L(access.licensed.can))}
             </div>
           )}
-          {f.licensed && <div className="max-w-xs"><label className={label} htmlFor="tm-licence">{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input id="tm-licence" value={f.licence} onChange={(e) => setF({ ...f, licence: e.target.value })} className={cx(field, "ltr")} /></div>}
+          {f.licensed && <div className="max-w-xs"><label className={label} htmlFor="tm-licence">{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input maxLength={TEXT_MAX.label} id="tm-licence" value={f.licence} onChange={(e) => setF({ ...f, licence: e.target.value })} className={cx(field, "ltr")} /></div>}
           <div className="flex flex-wrap gap-2">
             <Btn wait={needOf([[!f.name.trim(), A_TEAM_UI.fullName], [!/\S+@\S+\.\S+/.test(f.email), customs ? A_TEAM_UI.governmentEMail : A_TEAM_UI.workEMail], [f.licensed && !f.licence.trim(), A_TEAM_UI.theirCustomsBrokerLicenceNumber]])} onClick={add} className={btn.primary}>{say(A_TEAM_UI.sendTheInvitation)}</Btn>
             <button onClick={() => { setAdding(false); setF(blank); }} className={btn.ghost}>{say(UI.cancel)}</button>
@@ -124,7 +125,7 @@ export function TeamCard({ me }: { me: Me }) {
               </div>
               {licence?.id === p.id && !p.licence && (
                 <div className="mt-3 flex flex-wrap items-end gap-2 ps-11">
-                  <div><label className={label} htmlFor="tm-promote">{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input id="tm-promote" value={licence.value} onChange={(e) => setLicence({ ...licence, value: e.target.value })} className={cx(field, "ltr w-48")} /></div>
+                  <div><label className={label} htmlFor="tm-promote">{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input maxLength={TEXT_MAX.label} id="tm-promote" value={licence.value} onChange={(e) => setLicence({ ...licence, value: e.target.value })} className={cx(field, "ltr w-48")} /></div>
                   <Btn wait={needOf([[!licence.value.trim(), A_TEAM_UI.theirCustomsBrokerLicenceNumber]])} ask onClick={async () => { if (await setAccess(me.actor, p.id, { licence: licence.value })) { setLicence(null); } }} className={btn.primary}>{say(A_TEAM_UI.sendForChecking)}</Btn>
                   <button onClick={() => setLicence(null)} className={btn.ghost}>{say(UI.cancel)}</button>
                 </div>

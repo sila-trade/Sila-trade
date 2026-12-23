@@ -16,6 +16,7 @@ import { SURRENDER_UI } from "@/lib/sila/bill-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { useSay } from "@/components/sila/bits";
 import { eblOf, surrenderAsk } from "@/lib/sila/bills";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** Surrendering an eBL for delivery: the holder's request, signed, which the agent at the port (or the line) answers. */
 export function SurrenderSign({ s, me, doc, onClose, paper }: { s: Shipment; me: Me; doc: string | null; onClose: () => void; paper?: boolean }) {
@@ -57,7 +58,7 @@ export function SurrenderAnswer({ s, me, doc, bare }: { s: Shipment; me: Me; doc
       {!bare && <p className="text-[12.5px] text-muted">{tidy(L(sw.asked))}</p>}
       {refusing ? (
         <div className="space-y-2">
-          <textarea aria-label={say(SURRENDER_UI.why)} rows={2} value={why} onChange={(x) => setWhy(x.target.value)} className={field}
+          <textarea maxLength={TEXT_MAX.note} aria-label={say(SURRENDER_UI.why)} rows={2} value={why} onChange={(x) => setWhy(x.target.value)} className={field}
             placeholder={paper ? say(SURRENDER_UI.eGTheBillIs) : say(SURRENDER_UI.eGFreightAndPort)} />
           <div className="flex flex-wrap gap-2">
             <Btn wait={needOf([[!why.trim(), SURRENDER_UI.why]])} ask onClick={() => setAnswer("refuse")} className={btn.primary}>{paper ? say(SURRENDER_UI.keepItElectronic) : say(SURRENDER_UI.refuseTheSurrender)}</Btn>

@@ -12,7 +12,7 @@ import { api, ApiError } from "@/lib/live/api";
 import { problemText } from "@/components/live/auth";
 import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, suspendOrg } from "@/lib/sila/store";
 import { canAddOrg, canAddPersonAt, canDeleteAccount, canEditOrg, canRemoveOrg, canRemovePersonAt, canSuspendOrg } from "@/lib/sila/policy";
-import { MODES, type CarrierProvider, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
+import { MODES, type CarrierProvider, type Mode, type Org, type OrgKind, TEXT_MAX } from "@/lib/sila/types";
 import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
 import { filesNaming } from "@/lib/sila/engine";
@@ -93,7 +93,7 @@ export default function Organisations() {
       <div className="mb-4 space-y-3">
         <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={say(AD_ORGANISATIONS_UI.searchByNameEMail)} aria-label={say(AD_ORGANISATIONS_UI.searchByNameEMail)}
+          <input maxLength={TEXT_MAX.search} value={q} onChange={(e) => setQ(e.target.value)} placeholder={say(AD_ORGANISATIONS_UI.searchByNameEMail)} aria-label={say(AD_ORGANISATIONS_UI.searchByNameEMail)}
             className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
         </div>
         <Tabs value={tab} onChange={setTab} items={[
@@ -166,20 +166,20 @@ export default function Organisations() {
       <Modal open={!!edit} onClose={() => setEdit(null)} title={say(editWho(st, edit?.id ?? ""))}
         footer={<><button onClick={() => setEdit(null)} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!f.name.trim(), AD_ORGANISATIONS_UI.legalName]])} onClick={async () => { if (edit && !(await editOrg(me.actor, edit.id, f))) return; setEdit(null); }} className={btn.primary}>{say(AD_ORGANISATIONS_UI.save)}</Btn></>}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2"><label className={label} htmlFor="o-name">{say(AD_ORGANISATIONS_UI.legalName)}</label><input id="o-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
-          <div className="sm:col-span-2"><label className={label} htmlFor="o-email">{say(AD_ORGANISATIONS_UI.contactEMail)}</label><input id="o-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="o-cr">{say(DOC.CR.name)}</label><input id="o-cr" value={f.cr} onChange={(e) => setF({ ...f, cr: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="o-name">{say(AD_ORGANISATIONS_UI.legalName)}</label><input maxLength={TEXT_MAX.name} id="o-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="o-email">{say(AD_ORGANISATIONS_UI.contactEMail)}</label><input maxLength={TEXT_MAX.email} id="o-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="o-cr">{say(DOC.CR.name)}</label><input maxLength={TEXT_MAX.paperNo} id="o-cr" value={f.cr} onChange={(e) => setF({ ...f, cr: e.target.value })} className={cx(field, "ltr")} /></div>
           {edit?.kind === "broker"
-            ? <div><label className={label} htmlFor="o-bl">{say(DOC.CBL.short)}</label><input id="o-bl" value={f.brokerLicence} onChange={(e) => setF({ ...f, brokerLicence: e.target.value })} className={cx(field, "ltr")} /></div>
-            : edit?.kind === "trading" && <div><label className={label} htmlFor="o-il">{say(DOC.IL.name)}</label><input id="o-il" value={f.importLicence} onChange={(e) => setF({ ...f, importLicence: e.target.value })} className={cx(field, "ltr")} /></div>}
-          {edit?.kind === "trading" && <div><label className={label} htmlFor="o-cc">{say(AD_ORGANISATIONS_UI.customsCode)}</label><input id="o-cc" value={f.customsCode} onChange={(e) => setF({ ...f, customsCode: e.target.value })} className={cx(field, "ltr")} /></div>}
-          <div><label className={label} htmlFor="o-street">{say(AD_ORGANISATIONS_UI.streetAddress)}</label><input id="o-street" value={f.street} onChange={(e) => setF({ ...f, street: e.target.value })} className={field} /></div>
-          <div><label className={label} htmlFor="o-post">{say(AD_ORGANISATIONS_UI.postcode)}</label><input id="o-post" value={f.postCode} onChange={(e) => setF({ ...f, postCode: e.target.value })} className={cx(field, "ltr")} /></div>
+            ? <div><label className={label} htmlFor="o-bl">{say(DOC.CBL.short)}</label><input maxLength={TEXT_MAX.paperNo} id="o-bl" value={f.brokerLicence} onChange={(e) => setF({ ...f, brokerLicence: e.target.value })} className={cx(field, "ltr")} /></div>
+            : edit?.kind === "trading" && <div><label className={label} htmlFor="o-il">{say(DOC.IL.name)}</label><input maxLength={TEXT_MAX.paperNo} id="o-il" value={f.importLicence} onChange={(e) => setF({ ...f, importLicence: e.target.value })} className={cx(field, "ltr")} /></div>}
+          {edit?.kind === "trading" && <div><label className={label} htmlFor="o-cc">{say(AD_ORGANISATIONS_UI.customsCode)}</label><input maxLength={TEXT_MAX.paperNo} id="o-cc" value={f.customsCode} onChange={(e) => setF({ ...f, customsCode: e.target.value })} className={cx(field, "ltr")} /></div>}
+          <div><label className={label} htmlFor="o-street">{say(AD_ORGANISATIONS_UI.streetAddress)}</label><input maxLength={TEXT_MAX.name} id="o-street" value={f.street} onChange={(e) => setF({ ...f, street: e.target.value })} className={field} /></div>
+          <div><label className={label} htmlFor="o-post">{say(AD_ORGANISATIONS_UI.postcode)}</label><input maxLength={TEXT_MAX.code} id="o-post" value={f.postCode} onChange={(e) => setF({ ...f, postCode: e.target.value })} className={cx(field, "ltr")} /></div>
           {edit?.kind === "carrier" && <>
-            <div><label className={label} htmlFor="o-code">{say(AD_ORGANISATIONS_UI.carrierCode)}</label><input id="o-code" maxLength={4} value={f.carrierCode} onChange={(e) => setF({ ...f, carrierCode: e.target.value.toUpperCase() })} className={cx(field, "ltr font-mono")} /></div>
+            <div><label className={label} htmlFor="o-code">{say(AD_ORGANISATIONS_UI.carrierCode)}</label><input id="o-code" maxLength={TEXT_MAX.carrierCode} value={f.carrierCode} onChange={(e) => setF({ ...f, carrierCode: e.target.value.toUpperCase() })} className={cx(field, "ltr font-mono")} /></div>
             <div><label className={label} htmlFor="o-list">{say(AD_ORGANISATIONS_UI.codeList)}</label>
               <Select id="o-list" value={f.carrierProvider} onChange={(e) => setF({ ...f, carrierProvider: e.target.value as CarrierProvider })} className={field}><option value="SMDG">{say(AD_ORGANISATIONS_UI.smdgShippingLines)}</option><option value="NMFTA">{say(AD_ORGANISATIONS_UI.scacNmftaNvoccs)}</option><option value="IATA">{say(AD_ORGANISATIONS_UI.iataAirlines)}</option></Select></div>
-            <div className="sm:col-span-2"><label className={label} htmlFor="o-terms">{say(AD_ORGANISATIONS_UI.standardTermsPrintedOnIts)}</label><textarea id="o-terms" rows={3} value={f.terms} onChange={(e) => setF({ ...f, terms: e.target.value })} className={field} /></div>
+            <div className="sm:col-span-2"><label className={label} htmlFor="o-terms">{say(AD_ORGANISATIONS_UI.standardTermsPrintedOnIts)}</label><textarea maxLength={TEXT_MAX.text} id="o-terms" rows={3} value={f.terms} onChange={(e) => setF({ ...f, terms: e.target.value })} className={field} /></div>
             <ModesField value={f.modes} onChange={(modes) => setF({ ...f, modes })} />
           </>}
         </div>
@@ -188,12 +188,12 @@ export default function Organisations() {
       <Modal open={adding} onClose={() => setAdding(false)} title={say(AD_ORGANISATIONS_UI.addACarrierOrAgent)}
         footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!n.en.trim(), AD_ORGANISATIONS_UI.nameInEnglish], [!emailOk(n.email), AD_ORGANISATIONS_UI.eMailForDeliveryOrders]])} onClick={async () => { if (await addOrg(me.actor, { kind: "carrier", name: { en: n.en, ar: n.ar }, email: n.email.trim(), country: n.country, city: n.city || undefined, modes: n.modes })) { setAdding(false); } }} className={btn.primary}>{say(AD_ORGANISATIONS_UI.add)}</Btn></>}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className={label} htmlFor="n-en">{say(AD_ORGANISATIONS_UI.nameInEnglish)}</label><input id="n-en" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="n-ar">{say(AD_ORGANISATIONS_UI.nameInArabic)}</label><input id="n-ar" dir="rtl" value={n.ar} onChange={(e) => setN({ ...n, ar: e.target.value })} className={field} /></div>
-          <div className="sm:col-span-2"><label className={label} htmlFor="n-email">{say(AD_ORGANISATIONS_UI.eMailForDeliveryOrders)}</label><input id="n-email" type="email" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="n-en">{say(AD_ORGANISATIONS_UI.nameInEnglish)}</label><input maxLength={TEXT_MAX.name} id="n-en" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="n-ar">{say(AD_ORGANISATIONS_UI.nameInArabic)}</label><input maxLength={TEXT_MAX.name} id="n-ar" dir="rtl" value={n.ar} onChange={(e) => setN({ ...n, ar: e.target.value })} className={field} /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="n-email">{say(AD_ORGANISATIONS_UI.eMailForDeliveryOrders)}</label><input maxLength={TEXT_MAX.email} id="n-email" type="email" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="n-country">{say(AD_ORGANISATIONS_UI.country)}</label>
             <Select id="n-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value })} className={field}>{countriesBy(L).map(([c, x]) => <option key={c} value={c}>{L(x)}</option>)}</Select></div>
-          <div><label className={label} htmlFor="n-city">{say(AD_ORGANISATIONS_UI.city)}</label><input id="n-city" value={n.city} onChange={(e) => setN({ ...n, city: e.target.value })} className={field} /></div>
+          <div><label className={label} htmlFor="n-city">{say(AD_ORGANISATIONS_UI.city)}</label><input maxLength={TEXT_MAX.title} id="n-city" value={n.city} onChange={(e) => setN({ ...n, city: e.target.value })} className={field} /></div>
           <ModesField value={n.modes} onChange={(modes) => setN({ ...n, modes })} />
         </div>
       </Modal>
@@ -207,10 +207,10 @@ export default function Organisations() {
             ? <div><label className={label} htmlFor="k-bank">{say(AD_ORGANISATIONS_UI.bank)}</label>
               <Select id="k-bank" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={field}>{banksHere().map((x) => <option key={x.id} value={x.id}>{L(x.name)}</option>)}</Select></div>
             : <>
-              <div><label className={label} htmlFor="k-en">{say(AD_ORGANISATIONS_UI.nameInEnglish)}</label><input id="k-en" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={cx(field, "ltr")} /></div>
-              <div><label className={label} htmlFor="k-ar">{say(AD_ORGANISATIONS_UI.nameInArabic)}</label><input id="k-ar" dir="rtl" value={n.ar} onChange={(e) => setN({ ...n, ar: e.target.value })} className={field} /></div>
+              <div><label className={label} htmlFor="k-en">{say(AD_ORGANISATIONS_UI.nameInEnglish)}</label><input maxLength={TEXT_MAX.name} id="k-en" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={cx(field, "ltr")} /></div>
+              <div><label className={label} htmlFor="k-ar">{say(AD_ORGANISATIONS_UI.nameInArabic)}</label><input maxLength={TEXT_MAX.name} id="k-ar" dir="rtl" value={n.ar} onChange={(e) => setN({ ...n, ar: e.target.value })} className={field} /></div>
             </>}
-          <div className="sm:col-span-2"><label className={label} htmlFor="k-email">{say(AD_ORGANISATIONS_UI.tradeFinanceEMail)}</label><input id="k-email" type="email" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="k-email">{say(AD_ORGANISATIONS_UI.tradeFinanceEMail)}</label><input maxLength={TEXT_MAX.email} id="k-email" type="email" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>
       </Modal>
       <Modal open={!!body} onClose={() => setBody(null)} title={say(AD_ORGANISATIONS_UI.addAGovernmentAgency)}
@@ -220,16 +220,16 @@ export default function Organisations() {
         {body && <div className="grid gap-3">
           <div><label className={label} htmlFor="b-body">{say(AD_ORGANISATIONS_UI.agency)}</label>
             <Select id="b-body" value={body.id} onChange={(e) => setBody({ ...body, id: e.target.value })} className={field}>{offBodies.map((x) => <option key={x.id} value={x.id}>{L(bodyName(x.id))}</option>)}</Select></div>
-          <div><label className={label} htmlFor="b-email">{say(AD_ORGANISATIONS_UI.itsContactEMail)}</label><input id="b-email" type="email" value={body.email} onChange={(e) => setBody({ ...body, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="b-email">{say(AD_ORGANISATIONS_UI.itsContactEMail)}</label><input maxLength={TEXT_MAX.email} id="b-email" type="email" value={body.email} onChange={(e) => setBody({ ...body, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>}
       </Modal>
       <Modal open={!!at} onClose={() => setAt(null)} title={say(addPersonAtWords(st, at?.id ?? ""))}
         footer={<><button onClick={() => setAt(null)} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!m.name.trim(), AD_ORGANISATIONS_UI.fullName], [!emailOk(m.email), AD_ORGANISATIONS_UI.workEMail]])} onClick={async () => { if (at && !(await addPersonAt(me.actor, at.id, { name: m.name, email: m.email.trim(), title: m.title || undefined, post: at.kind === "customs" && m.post ? m.post : undefined }))) return; setAt(null); }} className={btn.primary}>{say(AD_ORGANISATIONS_UI.addAndInvite)}</Btn></>}>
         <p className="mb-3 text-[13px] text-muted">{say(AD_ORGANISATIONS_UI.theyGetAnInvitationBy)}{(at?.kind === "bank" || at?.kind === "carrier") && (!at.member || at.verified !== "verified") ? say(opensAccountWords(st, at.id)) : ""}</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className={label} htmlFor="m-name">{say(AD_ORGANISATIONS_UI.fullName)}</label><input id="m-name" value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} className={field} /></div>
-          <div><label className={label} htmlFor="m-email">{say(AD_ORGANISATIONS_UI.workEMail)}</label><input id="m-email" type="email" value={m.email} onChange={(e) => setM({ ...m, email: e.target.value })} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="m-title">{say(AD_ORGANISATIONS_UI.title)}</label><input id="m-title" value={m.title} onChange={(e) => setM({ ...m, title: e.target.value })} className={field} /></div>
+          <div><label className={label} htmlFor="m-name">{say(AD_ORGANISATIONS_UI.fullName)}</label><input maxLength={TEXT_MAX.name} id="m-name" value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} className={field} /></div>
+          <div><label className={label} htmlFor="m-email">{say(AD_ORGANISATIONS_UI.workEMail)}</label><input maxLength={TEXT_MAX.email} id="m-email" type="email" value={m.email} onChange={(e) => setM({ ...m, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="m-title">{say(AD_ORGANISATIONS_UI.title)}</label><input maxLength={TEXT_MAX.title} id="m-title" value={m.title} onChange={(e) => setM({ ...m, title: e.target.value })} className={field} /></div>
           {at?.kind === "customs" && <div><label className={label} htmlFor="m-post">{say(AD_ORGANISATIONS_UI.customsPost)}</label>
             <Select id="m-post" value={m.post} onChange={(e) => setM({ ...m, post: e.target.value })} className={field}>
               {Object.entries(POSTS).map(([k, x]) => <option key={k} value={k}>{L(x.name)}</option>)}<option value="">{say(AD_ORGANISATIONS_UI.preArrivalDeskAllPosts)}</option>
@@ -240,7 +240,7 @@ export default function Organisations() {
         footer={<><button onClick={() => setSuspend(null)} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!why.trim(), AD_ORGANISATIONS_UI.reason]])} onClick={async () => { if (suspend && !(await suspendOrg(me.actor, suspend.id, why))) return; setSuspend(null); }} className={btn.danger}>{say(AD_ORGANISATIONS_UI.suspend)}</Btn></>}>
         <p className="mb-3 text-[13px] text-muted">{say(AD_ORGANISATIONS_UI.itsPeopleCanTAct)}</p>
         <label className={label} htmlFor="o-why">{say(AD_ORGANISATIONS_UI.reason)}</label>
-        <input id="o-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(AD_ORGANISATIONS_UI.eGCommercialRegistrationExpired)} />
+        <input maxLength={TEXT_MAX.note} id="o-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(AD_ORGANISATIONS_UI.eGCommercialRegistrationExpired)} />
       </Modal>
       <Modal open={!!crew} onClose={() => setCrew(null)} title={say(peopleAtWords(st, crew?.id ?? ""))}
         footer={<button onClick={() => setCrew(null)} className={btn.secondary}>{say(AD_ORGANISATIONS_UI.close)}</button>}>
@@ -257,7 +257,7 @@ export default function Organisations() {
           {crew && erasing && st.people[erasing.id]?.org === crew.id && (
             <li className="space-y-2 py-3">
               <label className={label} htmlFor="p-erase">{say(whyDeletedWords(st, erasing.id))}</label>
-              <input id="p-erase" value={erasing.why} onChange={(e) => setErasing({ ...erasing, why: e.target.value, problem: undefined })} className={field} placeholder={say(AD_ORGANISATIONS_UI.eGAskedByE)} />
+              <input maxLength={TEXT_MAX.note} id="p-erase" value={erasing.why} onChange={(e) => setErasing({ ...erasing, why: e.target.value, problem: undefined })} className={field} placeholder={say(AD_ORGANISATIONS_UI.eGAskedByE)} />
               {erasing.problem && <p role="alert" className="text-[12.5px] text-bad">{erasing.problem}</p>}
               <p className="text-[12px] text-muted">{say(AD_ORGANISATIONS_UI.everySeatTheAccountHolds)}</p>
               <span className="flex gap-3"><button onClick={() => setErasing(null)} className="font-medium text-muted">{say(AD_ORGANISATIONS_UI.keep)}</button><Btn wait={needOf([[!erasing.why.trim(), whyDeletedWords(st, erasing.id)]])} onClick={() => void erase()} className="font-medium text-bad disabled:opacity-50">{say(AD_ORGANISATIONS_UI.deleteTheAccount)}</Btn></span>
@@ -269,7 +269,7 @@ export default function Organisations() {
         footer={<><button onClick={() => setRemove(null)} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!why.trim(), AD_ORGANISATIONS_UI.reason]])} onClick={async () => { if (remove && !(await removeOrg(me.actor, remove.id, why))) return; setRemove(null); }} className={btn.danger}>{say(AD_ORGANISATIONS_UI.remove)}</Btn></>}>
         <p className="mb-3 text-[13px] text-muted">{say(AD_ORGANISATIONS_UI.itGoesFromEveryList)}</p>
         <label className={label} htmlFor="o-rm">{say(AD_ORGANISATIONS_UI.reason)}</label>
-        <input id="o-rm" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(AD_ORGANISATIONS_UI.eGRegisteredByMistake)} />
+        <input maxLength={TEXT_MAX.note} id="o-rm" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(AD_ORGANISATIONS_UI.eGRegisteredByMistake)} />
       </Modal>
     </>
   );

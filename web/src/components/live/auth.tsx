@@ -14,6 +14,7 @@ import { btn, cx, field, label, tap } from "@/components/ui";
 import { domainOnlyWords, passwordRuleWords, weakPasswordWords } from "@/lib/sila/org-words";
 import { A_AUTH_UI, A_REGISTER_UI, PASSWORD_RULE_AR } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // Live mode's account screens: confirming an e-mail, a forgotten password, an invitation, and where Keycloak's
 // sign-in sends people back with a reason (docs/adr/0015). Plain, short, one thing per screen.
@@ -93,7 +94,7 @@ export function PasswordField({ id, name, auto, value, onChange }: { id: string;
   const say = useSay();
   return (
     <div className="relative">
-      <input id={id} name={name ?? id} type={show ? "text" : "password"} autoComplete={auto} required className={cx(field, "pe-11")}
+      <input maxLength={TEXT_MAX.secret} id={id} name={name ?? id} type={show ? "text" : "password"} autoComplete={auto} required className={cx(field, "pe-11")}
         {...(onChange ? { value: value ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value) } : {})} />
       <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? say(A_AUTH_UI.hidePassword) : say(A_AUTH_UI.showPassword)}
         className="absolute inset-y-0 end-0 flex items-center px-3.5 text-faint hover:text-fg">{show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
@@ -152,7 +153,7 @@ export function LiveLoginForm() {
         ? <p className="text-[12.5px] text-muted">{say(A_AUTH_UI.ifThereSAnAccount)}</p>
         : <form className="flex flex-wrap items-end gap-2" onSubmit={async (e) => { e.preventDefault(); await api("POST", "/api/auth/verify/resend", { email: email.trim() }).catch(() => {}); setResent(true); }}>
             <div className="min-w-[200px] flex-1"><label htmlFor="resend-email" className={label}>{say(A_AUTH_UI.yourEMailAddress)}</label>
-              <input id="resend-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={cx(field, "ltr")} /></div>
+              <input maxLength={TEXT_MAX.email} id="resend-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={cx(field, "ltr")} /></div>
             <button type="submit" className={btn.secondary}>{say(A_AUTH_UI.sendTheLinkAgain)}</button>
           </form>)}
       <a href={signInUrl({ lang })} className={cx(btn.primary, "group w-full py-2.5")}>
@@ -189,9 +190,9 @@ function SandboxSignIn({ error }: { error?: string }) {
       <p className="text-[12.5px] text-muted">{say(A_AUTH_UI.testPlatformSignIn)}</p>
       <Problem text={problem} />
       <div><label htmlFor="sandbox-email" className={label}>{say(A_AUTH_UI.yourEMailOrUsername)}</label>
-        <input id="sandbox-email" type="text" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" required className={cx(field, "ltr")} /></div>
+        <input maxLength={TEXT_MAX.email} id="sandbox-email" type="text" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" required className={cx(field, "ltr")} /></div>
       <div><label htmlFor="sandbox-password" className={label}>{say(A_REGISTER_UI.yourPassword)}</label>
-        <input id="sandbox-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className={cx(field, "ltr")} /></div>
+        <input maxLength={TEXT_MAX.secret} id="sandbox-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className={cx(field, "ltr")} /></div>
       <button type="submit" disabled={busy} className={cx(btn.primary, "group w-full py-2.5")}>
         {busy && <Loader2 className="size-4 animate-spin" />}{say(UI.signIn)}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
       </button>

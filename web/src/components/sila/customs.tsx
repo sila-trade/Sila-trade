@@ -32,6 +32,7 @@ export { ALL_POSTS, ownPosts, postOf } from "@/lib/sila/customs-card";
 import { ALL_POSTS, LOCATION_KEY, rememberedPost } from "@/lib/sila/customs-card";
 import { CUSTOMS_UI } from "@/lib/sila/customs-ui";
 import { unitIn } from "@/lib/i18n";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 export { sharedAt };
 
@@ -193,7 +194,7 @@ export function ValueCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me
         </p>
         <div className="flex items-center gap-2">
           <span className="text-[12.5px] text-muted">{inv.currency}</span>
-          <input id="declared" value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={say(CUSTOMS_UI.declaredValue)} />
+          <input maxLength={TEXT_MAX.amount} id="declared" value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={say(CUSTOMS_UI.declaredValue)} />
         </div>
         {gap !== null && (
           <div className={cx("mt-2.5 flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px]", gap > 5 ? "bg-bad-soft text-bad" : gap < -5 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok")}>

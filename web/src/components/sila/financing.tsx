@@ -11,7 +11,7 @@ import { AddDocument } from "./add-document";
 import { AnotherBank, NameBank } from "./bank-space";
 import type { Me } from "@/lib/sila/me";
 import type { Financing, Shipment } from "@/lib/sila/types";
-import { financeable } from "@/lib/sila/types";
+import { financeable, TEXT_MAX } from "@/lib/sila/types";
 import { FINANCING_UI } from "@/lib/sila/bank-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { financingGranted, financingKind, financingOf } from "@/lib/sila/money";
@@ -86,13 +86,13 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
               <button onClick={() => setLetter(true)} className={btn.primary}>{say(FINANCING_UI.addTheBankSLetter)}</button>
             </div>}
             {deciding === "grant" && (isBank || hasLetter) && <div className="flex flex-wrap items-end gap-3">
-              <div className="w-48"><label htmlFor="fin-ref" className={label}>{say(FINANCING_UI.bankSReference)}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
+              <div className="w-48"><label htmlFor="fin-ref" className={label}>{say(FINANCING_UI.bankSReference)}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>
               <div className="w-44"><label htmlFor="fin-due" className={label}>{financingKind(s) === "murabaha" ? say(FINANCING_UI.pricePayableByOptional) : say(FINANCING_UI.repaidByOptional)}</label><DateField id="fin-due" value={due} onChange={(v) => setDue(v)} className={field} /></div>
               <Btn wait={needOf([[!ref.trim(), FINANCING_UI.bankSReference]])} onClick={() => setSigning(true)} className={btn.primary}>{say(FINANCING_UI.recordIt)}</Btn>
             </div>}
             {deciding === "decline" && <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-0 flex-1 basis-64"><label htmlFor="fin-why" className={label}>{say(FINANCING_UI.reason)}</label><input id="fin-why" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} className={field} /></div>
-              <div className="w-48"><label htmlFor="fin-ref2" className={label}>{say(isBank ? FINANCING_UI.bankSReference : FINANCING_UI.bankSReferenceOptional)}</label><input id="fin-ref2" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
+              <div className="min-w-0 flex-1 basis-64"><label htmlFor="fin-why" className={label}>{say(FINANCING_UI.reason)}</label><input id="fin-why" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={TEXT_MAX.short} className={field} /></div>
+              <div className="w-48"><label htmlFor="fin-ref2" className={label}>{say(isBank ? FINANCING_UI.bankSReference : FINANCING_UI.bankSReferenceOptional)}</label><input id="fin-ref2" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>
               <Btn wait={needOf([[!why.trim(), FINANCING_UI.reason], [isBank && !ref.trim(), FINANCING_UI.bankSReference]])} onClick={() => setSigning(true)} className={btn.primary}>{say(FINANCING_UI.recordIt)}</Btn>
             </div>}
           </div>
@@ -103,7 +103,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             <p className="text-muted">{isBank ? say(FINANCING_UI.recordYourSaleOfThe)
               : say(fw.sold)}</p>
             <div className="flex flex-wrap items-end gap-3">
-              <div className="w-48"><label htmlFor="fin-sale" className={label}>{say(FINANCING_UI.contractReference)}</label><input id="fin-sale" value={sale} onChange={(e) => setSale(e.target.value)} maxLength={80} className={field} /></div>
+              <div className="w-48"><label htmlFor="fin-sale" className={label}>{say(FINANCING_UI.contractReference)}</label><input id="fin-sale" value={sale} onChange={(e) => setSale(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>
               <Btn wait={needOf([[!sale.trim(), FINANCING_UI.contractReference]])} ask onClick={() => recordMurabahaSale(me.actor, s.id, sale)} className={btn.primary}>{say(FINANCING_UI.recordTheSale)}</Btn>
             </div>
           </div>

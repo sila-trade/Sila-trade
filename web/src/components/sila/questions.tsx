@@ -22,6 +22,7 @@ import { questionsCard, type QuestionsCard } from "@/lib/sila/own-cards";
 import { QUESTIONS_UI } from "@/lib/sila/customs-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { questionMessages, questionOpen, rowQuestion } from "@/lib/sila/rows";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * Questions from customs and the agencies on a file, each a conversation: the officer asks, the importer or its broker
@@ -109,7 +110,7 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
               </ol>
               {canReplyQuestion(me.st, me.actor, s, q) && (
                 <form onSubmit={(e) => { e.preventDefault(); send(q.id); }} className="mt-2.5 flex flex-wrap gap-2">
-                  <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={say(QUESTIONS_UI.reply)}
+                  <input maxLength={TEXT_MAX.text} value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={say(QUESTIONS_UI.reply)}
                     placeholder={gov ? say(QUESTIONS_UI.reply) : q.type ? say(QUESTIONS_UI.replyOrSendTheDocument) : say(QUESTIONS_UI.yourAnswer)} className={cx(field, "min-w-0 basis-full py-2 sm:basis-0 sm:flex-1")} />
                   {!gov && <AttachDoc s={s} st={me.st} org={me.org.id} value={picked(q.id)} onChange={(id) => { setAttach({ ...attach, [q.id]: id }); if (upload?.qid === q.id) setUpload(null); }} />}
                   {!gov && <button type="button" onClick={() => setUpload({ qid: q.id, had: seen, open: true })} title={L(uploadForAnswerWords.hint)} className={cx(btn.secondary, "shrink-0 py-2")}><Paperclip className="size-4" />{L(uploadForAnswerWords.button)}</button>}
@@ -126,7 +127,7 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
       {gov && (
         <div className="space-y-2 border-t border-line px-5 py-4">
           <div className="text-[13px] font-semibold">{say(QUESTIONS_UI.askTheImporterAndIts)}</div>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} aria-label={say(QUESTIONS_UI.askTheImporterAndIts)} placeholder={say(QUESTIONS_UI.eGTheInvoiceDoesn)} className={field} />
+          <textarea maxLength={TEXT_MAX.text} value={text} onChange={(e) => setText(e.target.value)} rows={2} aria-label={say(QUESTIONS_UI.askTheImporterAndIts)} placeholder={say(QUESTIONS_UI.eGTheInvoiceDoesn)} className={field} />
           <div>
             <div className="mb-1.5 text-[12.5px] text-muted">{say(QUESTIONS_UI.documentsToSendWithThe)}</div>
             <div className="flex flex-wrap gap-1.5">

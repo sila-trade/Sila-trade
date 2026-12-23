@@ -25,7 +25,7 @@ import { appointBroker, appointBrokerByEmail, createShipment, inviteOrg } from "
 import { SignDrawer } from "../sign-drawer";
 import { emptyForm, type Other, SEVERAL, STEP_NAME, transportDoc, type WizardForm as Form, wizardModel, wizardUiFor } from "@/lib/sila/wizard-page";
 import type { Mode, Org, Payment, Shipment, State } from "@/lib/sila/types";
-import { financeable, throughBanks } from "@/lib/sila/types";
+import { financeable, throughBanks, TEXT_MAX } from "@/lib/sila/types";
 import { autoRoute, clientOffSila } from "@/lib/sila/view";
 import { opensFor } from "@/lib/sila/policy";
 import { permitsFirst } from "@/lib/sila/process";
@@ -283,7 +283,7 @@ function Wizard({ client }: { client: string }) {
                 <p className="mt-1 text-[13px] text-muted">{say(WIZARD_UI.theCompanySellingYouThe)}</p>
                 {allSuppliers.length > SUPPLIERS_SHOWN && <div className="mt-3">
                   <label className="sr-only" htmlFor="sup-search">{say(pw.search)}</label>
-                  <input id="sup-search" type="search" autoComplete="off" value={supQuery} onChange={(e) => setSupQuery(e.target.value)} className={field} placeholder={say(pw.placeholder)} />
+                  <input maxLength={TEXT_MAX.search} id="sup-search" type="search" autoComplete="off" value={supQuery} onChange={(e) => setSupQuery(e.target.value)} className={field} placeholder={say(pw.placeholder)} />
                   {(supQuery.trim() ? (found.length ? undefined : pw.none) : pw.recent) && <p className="mt-1 text-[12px] text-muted">{say((supQuery.trim() ? pw.none : pw.recent)!)}</p>}
                 </div>}
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -345,7 +345,7 @@ function Wizard({ client }: { client: string }) {
                 ))}
                 <button onClick={() => set({ others: [...others, { exporter: "", newName: "", newEmail: "", newCountry: "", codes: [] }] })} className={cx(btn.secondary, "px-3 py-1.5")}>{say(ow.add)}</button>
               </div>
-              <div className="max-w-sm"><label className={label} htmlFor="value">{say(others.length ? WIZARD_UI.approximateValueAllIfYouKnow : WIZARD_UI.approximateValueIfYouKnow)}</label><div className="flex gap-2"><Select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")} aria-label={say(WIZARD_UI.currency)}>{currencies().map((c) => <option key={c}>{c}</option>)}</Select><input id="value" value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
+              <div className="max-w-sm"><label className={label} htmlFor="value">{say(others.length ? WIZARD_UI.approximateValueAllIfYouKnow : WIZARD_UI.approximateValueIfYouKnow)}</label><div className="flex gap-2"><Select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")} aria-label={say(WIZARD_UI.currency)}>{currencies().map((c) => <option key={c}>{c}</option>)}</Select><input maxLength={TEXT_MAX.amount} id="value" value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
             </div>
           )}
 
@@ -531,8 +531,8 @@ function Wizard({ client }: { client: string }) {
                       <option value="__new">{arranging === "forwarder" ? say(WIZARD_UI.aNewForwarder) : say(WIZARD_UI.anotherLineOrAgent)}</option>
                     </Select>
                     {clrPick === "__new" && <>
-                      <div><label className={label} htmlFor="clr-name">{say(WIZARD_UI.companyName)}</label><input id="clr-name" autoComplete="off" value={f.clrName ?? ""} onChange={(e) => set({ clrName: e.target.value })} className={field} /></div>
-                      <div><label className={label} htmlFor="clr-email">{say(UI.itsEmail)}</label><input id="clr-email" autoComplete="off" type="email" value={f.clrEmail ?? ""} onChange={(e) => set({ clrEmail: e.target.value })} className={cx(field, "ltr")} /></div>
+                      <div><label className={label} htmlFor="clr-name">{say(WIZARD_UI.companyName)}</label><input maxLength={TEXT_MAX.name} id="clr-name" autoComplete="off" value={f.clrName ?? ""} onChange={(e) => set({ clrName: e.target.value })} className={field} /></div>
+                      <div><label className={label} htmlFor="clr-email">{say(UI.itsEmail)}</label><input maxLength={TEXT_MAX.email} id="clr-email" autoComplete="off" type="email" value={f.clrEmail ?? ""} onChange={(e) => set({ clrEmail: e.target.value })} className={cx(field, "ltr")} /></div>
                       <div><label className={label} htmlFor="clr-country">{say(WIZARD_UI.country)}</label><Select id="clr-country" value={f.clrCountry ?? ""} onChange={(e) => set({ clrCountry: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</Select></div>
                     </>}
                     <p className="text-[12px] text-faint">{say(WIZARD_UI.itGetsItsOwnLink)}</p>
@@ -558,7 +558,7 @@ function Wizard({ client }: { client: string }) {
                 )}
                 {pick === "invite" && (
                   <div className="mt-3 max-w-sm">
-                    <div><label className={label} htmlFor="ib-email">{say(UI.brokerEmail)}</label><input id="ib-email" autoComplete="off" type="email" value={f.ibEmail} onChange={(e) => set({ ibEmail: e.target.value })} className={cx(field, "ltr")} /></div>
+                    <div><label className={label} htmlFor="ib-email">{say(UI.brokerEmail)}</label><input maxLength={TEXT_MAX.email} id="ib-email" autoComplete="off" type="email" value={f.ibEmail} onChange={(e) => set({ ibEmail: e.target.value })} className={cx(field, "ltr")} /></div>
                   </div>
                 )}
               </div>

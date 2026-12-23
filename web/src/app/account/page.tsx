@@ -21,6 +21,7 @@ import { A_ACCOUNT_UI } from "@/lib/sila/account-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { isEmail } from "@/lib/sila/review";
 import { keyFor } from "@/lib/live/keys";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /** A sentence the rules core says (account-words.ts), in the reader's language. */
 
@@ -288,7 +289,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
         <div className="mt-4 space-y-3 rounded-xl border border-line p-4">
           <label className="block text-[13px]">
             <span className="font-medium">{say(A_ACCOUNT_UI.name)}</span>
-            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={60} autoFocus placeholder={say(A_ACCOUNT_UI.eGOurErp)} className={cx(field, "mt-1 w-full")} />
+            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={TEXT_MAX.label} autoFocus placeholder={say(A_ACCOUNT_UI.eGOurErp)} className={cx(field, "mt-1 w-full")} />
           </label>
           <fieldset className="text-[13px]">
             <legend className="font-medium">{say(A_ACCOUNT_UI.whatItMayDo)}</legend>
@@ -365,7 +366,7 @@ function EmailCard({ current, card }: { current: string; card: AccountPage["emai
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <label htmlFor="new-email" className="w-full text-[12.5px] font-medium text-muted">{say(A_ACCOUNT_UI.newEMail)}</label>
-          <input id="new-email" type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus className={cx(field, "ltr min-w-[240px] flex-1")} />
+          <input maxLength={TEXT_MAX.email} id="new-email" type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus className={cx(field, "ltr min-w-[240px] flex-1")} />
           <Btn type="button" wait={needOf([[!isEmail(v), A_ACCOUNT_UI.newEMail], [isEmail(v) && same, UI.nothingChanged, "said"]])} ask onClick={() => void send()} className={btn.primary}>{say(A_ACCOUNT_UI.sendTheLink)}</Btn>
           <button type="button" onClick={() => { setV(null); setProblem(null); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </div>

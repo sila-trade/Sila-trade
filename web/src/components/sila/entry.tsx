@@ -8,7 +8,7 @@ import { countriesBy, DOC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, 
 import { awbSlip, codesAt, containerList, containerSlip, fileCodeAt, fileContainers, importerSide } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi, listIn } from "@/lib/i18n";
-import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
+import { type DocType, type Line, type Mode, type Shipment, type State, TEXT_MAX, ENTERED_MAX, LINE_MAX } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Select } from "../ui";
 import { useSay, useTx } from "./bits";
@@ -43,7 +43,7 @@ function ListInput({ id, value, onChange, placeholder, className }: { id: string
   const [text, setText] = useState(listIn(value ?? [], "en", { and: false }));
   const [seen, setSeen] = useState(key);
   if (key !== seen) { setSeen(key); if (key !== parse(text).join("\u0000")) setText(listIn(value ?? [], "en", { and: false })); }
-  return <input id={id} value={text} onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }} placeholder={placeholder} className={className} />;
+  return <input maxLength={TEXT_MAX.text} id={id} value={text} onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }} placeholder={placeholder} className={className} />;
 }
 
 /** The fields Sila's reader read with low confidence: marked for the sender to check against the document. */
@@ -132,14 +132,14 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
     const id = fieldId(r), v = get(r);
     switch (r.widget) {
       case "text": return wrap(r, <>{head(r, id)}
-        <input id={id} value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} placeholder={r.placeholder} className={cx(field, r.ltr && "ltr", d(r.key))} />
+        <input maxLength={ENTERED_MAX[r.key as keyof typeof ENTERED_MAX] ?? TEXT_MAX.line} id={id} value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} placeholder={r.placeholder} className={cx(field, r.ltr && "ltr", d(r.key))} />
         {/* a container number that fails its check digit, said beside the field as Sila's form for the eBL says it, before
             the file's check flags it once signed (manual run of 1 December, the sea waybill) */}
         {r.key === "container" && containerList(String(v ?? "")).map((c) => containerSlip(c) && <p key={c} className="mt-1 text-[12px] text-warn"><span className="ltr font-mono">{c}</span> · {say(containerSlip(c)!)}</p>)}
         {/* an air waybill's number that fails its check digit, said beside it the same way */}
         {((r.key === "number" && ctx.type === "AWB") || r.key === "masterNo") && awbSlip(String(v ?? "")) && <p className="mt-1 text-[12px] text-warn">{say(awbSlip(String(v ?? ""))!)}</p>}</>);
       case "body": return wrap(r, <>{head(r, id)}
-        <input id={id} list="e-bodies" value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} className={cx(field, d(r.key))} />
+        <input maxLength={ENTERED_MAX.body} id={id} list="e-bodies" value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} className={cx(field, d(r.key))} />
         <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></>);
       case "number": return wrap(r, <>{head(r, id)}
         <NumberField id={id} value={v as number | undefined} onValue={(n) => put(r, n)} className={cx(field, "ltr", d(r.key))} /></>);
@@ -170,7 +170,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
               <option value="">—</option>
               {INCOTERMS.map((t) => <option key={t}>{t}</option>)}
             </Select>
-            <input id="e-incoterm" aria-label={say(ENTRY_UI.place)} value={typed} onChange={(e) => to(rule, e.target.value)} placeholder={say(ENTRY_UI.placeAsOnTheDocument)} className={cx(field, "ltr", d("incoterm"))} />
+            <input maxLength={ENTERED_MAX.incoterm} id="e-incoterm" aria-label={say(ENTRY_UI.place)} value={typed} onChange={(e) => to(rule, e.target.value)} placeholder={say(ENTRY_UI.placeAsOnTheDocument)} className={cx(field, "ltr", d("incoterm"))} />
           </div></>);
       }
       case "check": return <label key={r.key} className={cx("flex gap-2 text-[13px]", r.hint ? "items-start" : "items-center self-end pb-2", r.wide && "sm:col-span-2")}>
@@ -298,9 +298,9 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
               </div>
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className={span}><label htmlFor={`l${i}-desc`} className={label}>{say(ENTRY_UI.description)}</label>
-                  <input id={`l${i}-desc`} value={l.desc.en} onChange={(e) => put(i, { desc: { en: e.target.value, ar: e.target.value } })} className={cx(field, mark(`lines.${i}.desc`))} /><Check k={`lines.${i}.desc`} /></div>
+                  <input maxLength={LINE_MAX.desc} id={`l${i}-desc`} value={l.desc.en} onChange={(e) => put(i, { desc: { en: e.target.value, ar: e.target.value } })} className={cx(field, mark(`lines.${i}.desc`))} /><Check k={`lines.${i}.desc`} /></div>
                 {askCode && <div><label htmlFor={`l${i}-hs`} className={cx(label, "inline-flex items-center gap-1")}>{say(ENTRY_UI.hsCode)}<TermHelp term="hs" /></label>
-                  <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: typedDigits(e.target.value).slice(0, 12) })} className={cx(field, "ltr font-mono", mark(`lines.${i}.hs`))} /><Check k={`lines.${i}.hs`} /></div>}
+                  <input maxLength={TEXT_MAX.hs} id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: typedDigits(e.target.value).slice(0, 12) })} className={cx(field, "ltr font-mono", mark(`lines.${i}.hs`))} /><Check k={`lines.${i}.hs`} /></div>}
                 {askOrigin && <div><label htmlFor={`l${i}-origin`} className={label}>{say(ENTRY_UI.origin)}</label>
                   <Select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={cx(field, mark(`lines.${i}.origin`))}>
                     {(!l.origin || type === "INV") && <option value="">—</option>}
@@ -314,7 +314,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
               {!fc && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(lineName(kw)) : l.hs.length === 12 && tariffReady() ? say(ENTRY_UI.notALineOfKuwait) : say(ENTRY_UI.kuwaitSTariffUses12)}</p>}
               {kind === "invoice" && <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 {numIn(i, "qty", say(ENTRY_UI.quantity))}
-                <div><label htmlFor={`l${i}-unit`} className={label}>{say(ENTRY_UI.unit)}</label><input id={`l${i}-unit`} value={l.unit} onChange={(e) => put(i, { unit: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.unit`))} /><Check k={`lines.${i}.unit`} /></div>
+                <div><label htmlFor={`l${i}-unit`} className={label}>{say(ENTRY_UI.unit)}</label><input maxLength={LINE_MAX.unit} id={`l${i}-unit`} value={l.unit} onChange={(e) => put(i, { unit: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.unit`))} /><Check k={`lines.${i}.unit`} /></div>
                 {numIn(i, "unitPrice", say(ENTRY_UI.unitPrice))}
                 {numIn(i, "value", say(ENTRY_UI.value))}
               </div>}
@@ -334,21 +334,21 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
                 const why = law.find((x) => missing.includes(x.key) && x.key.startsWith(`lines.${i}.`))?.why;
                 return <div className="mt-3">
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <div><label htmlFor={`l${i}-batch`} className={label}>{say(ENTRY_UI.batch)}{star("batch")}</label><input id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.batch`))} /><Check k={`lines.${i}.batch`} noted /></div>
+                    <div><label htmlFor={`l${i}-batch`} className={label}>{say(ENTRY_UI.batch)}{star("batch")}</label><input maxLength={LINE_MAX.batch} id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.batch`))} /><Check k={`lines.${i}.batch`} noted /></div>
                     <div><label htmlFor={`l${i}-produced`} className={label}>{say(ENTRY_UI.produced)}{star("produced")}</label><DateField id={`l${i}-produced`} value={(l.produced ?? "").slice(0, 10)} onChange={(v) => put(i, { produced: v })} className={cx(field, "ltr", mark(`lines.${i}.produced`))} /><Check k={`lines.${i}.produced`} noted /></div>
                     <div><label htmlFor={`l${i}-expires`} className={label}>{say(ENTRY_UI.expires)}{star("expires")}</label><DateField id={`l${i}-expires`} value={(l.expires ?? "").slice(0, 10)} onChange={(v) => put(i, { expires: v })} className={cx(field, "ltr", mark(`lines.${i}.expires`))} /><Check k={`lines.${i}.expires`} noted /></div>
                   </div>
                   {/* the size of its packages, and the container it is in where the goods fill more than one (PAFN
                       Resolution 6/2023 Art. 15, 18(6)) */}
                   {kind === "packing" && <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                    <div><label htmlFor={`l${i}-packSize`} className={label}>{say(ENTRY_UI.packSize)}{star("packSize")}</label><input id={`l${i}-packSize`} value={l.packSize ?? ""} onChange={(e) => put(i, { packSize: e.target.value || undefined })} className={cx(field, "ltr", mark(`lines.${i}.packSize`))} /><Check k={`lines.${i}.packSize`} /></div>
-                    {boxes > 1 && <div><label htmlFor={`l${i}-container`} className={label}>{say(ENTRY_UI.containerOfItem)}</label><input id={`l${i}-container`} value={l.container ?? ""} placeholder="MSKU1234565" onChange={(e) => put(i, { container: e.target.value.toUpperCase().replace(/\s+/g, "") || undefined })} className={cx(field, "ltr font-mono", mark(`lines.${i}.container`))} /><Check k={`lines.${i}.container`} /></div>}
+                    <div><label htmlFor={`l${i}-packSize`} className={label}>{say(ENTRY_UI.packSize)}{star("packSize")}</label><input maxLength={LINE_MAX.packSize} id={`l${i}-packSize`} value={l.packSize ?? ""} onChange={(e) => put(i, { packSize: e.target.value || undefined })} className={cx(field, "ltr", mark(`lines.${i}.packSize`))} /><Check k={`lines.${i}.packSize`} /></div>
+                    {boxes > 1 && <div><label htmlFor={`l${i}-container`} className={label}>{say(ENTRY_UI.containerOfItem)}</label><input maxLength={LINE_MAX.container} id={`l${i}-container`} value={l.container ?? ""} placeholder="MSKU1234565" onChange={(e) => put(i, { container: e.target.value.toUpperCase().replace(/\s+/g, "") || undefined })} className={cx(field, "ltr font-mono", mark(`lines.${i}.container`))} /><Check k={`lines.${i}.container`} /></div>}
                   </div>}
                   {why && <RequiredNote why={why} />}
                 </div>;
               })()}
               {(type === "INV" || kind === "packing") && kw?.decree !== undefined && <div className="mt-3 max-w-xs">
-                <label htmlFor={`l${i}-model`} className={label}>{say(ENTRY_UI.model)}</label><input id={`l${i}-model`} value={l.model ?? ""} onChange={(e) => put(i, { model: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.model`))} /><Check k={`lines.${i}.model`} /></div>}
+                <label htmlFor={`l${i}-model`} className={label}>{say(ENTRY_UI.model)}</label><input maxLength={LINE_MAX.model} id={`l${i}-model`} value={l.model ?? ""} onChange={(e) => put(i, { model: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.model`))} /><Check k={`lines.${i}.model`} /></div>}
               {/* a vehicle's year of manufacture: its tariff line and whether it may be imported turn on it */}
               {type === "INV" && !!code && onList(VEHICLES, code) && <div className="mt-3 max-w-xs">
                 <label htmlFor={`l${i}-year`} className={label}>{say(ENTRY_UI.yearOfManufacture)}{law.some((x) => x.key === `lines.${i}.year`) && <span className="text-bad"> *</span>}</label>

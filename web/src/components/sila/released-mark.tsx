@@ -12,6 +12,7 @@ import { RELEASED_MARK_UI } from "@/lib/sila/broker-ui";
 import { useSay } from "@/components/sila/bits";
 import { declarationOf } from "@/lib/sila/engine";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 /**
  * Marking the goods released by customs, confirmed: the day customs released them and, where the importer has it, the
@@ -36,7 +37,7 @@ export function MarkReleased({ s, me, open, onClose }: { s: Shipment; me: Me; op
       <label className={label} htmlFor="rel-on">{say(RELEASED_MARK_UI.releasedOn)}</label>
       <DateField id="rel-on" value={on} min={from || undefined} max={today} onChange={(v) => setOn(v)} className={field} />
       <label className={cx(label, "mt-3")} htmlFor="rel-ref">{say(RELEASED_MARK_UI.customsReferenceOptional)}</label>
-      <input id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={field} dir="ltr" autoComplete="off"
+      <input maxLength={TEXT_MAX.paperNo} id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={field} dir="ltr" autoComplete="off"
         aria-invalid={!okRef || undefined} placeholder={say(RELEASED_MARK_UI.asTheCustomsSystemShows)} />
     </Modal>
   );

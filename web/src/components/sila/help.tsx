@@ -13,6 +13,7 @@ import { useSay } from "./bits";
 import { aboutFileWords } from "@/lib/sila/talk-words";
 import { L_HELP_UI } from "@/lib/sila/library-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 // Help inside the product, for companies and brokerages: a question goes to Sila's team as a message (actions.ts
 // sendMessage), naming the file it is about when asked from one; the answer comes back in their Messages and by e-mail.
@@ -52,7 +53,7 @@ export function HelpButton({ me }: { me: Me }) {
           ? <p className="text-[13.5px]">{say(L_HELP_UI.sentSilaSTeamAnswers)}<Link href={inbox} onClick={() => setOpen(false)} className="font-medium text-accent-text">{say(L_HELP_UI.openTheConversation)}</Link></p>
           : <>
               <label className={label} htmlFor="help-text">{say(L_HELP_UI.yourQuestion)}</label>
-              <textarea id="help-text" rows={5} value={text} onChange={(e) => setText(e.target.value)} className={cx(field, "resize-y")} dir={lang === "ar" ? "rtl" : "ltr"} />
+              <textarea maxLength={TEXT_MAX.text} id="help-text" rows={5} value={text} onChange={(e) => setText(e.target.value)} className={cx(field, "resize-y")} dir={lang === "ar" ? "rtl" : "ltr"} />
               <p className="mt-2 text-[12.5px]"><Link href="/faq/" target="_blank" className={cx(tap, "font-medium text-accent-text")}>{say(L_HELP_UI.commonQuestions)}</Link></p>
             </>}
       </Modal>

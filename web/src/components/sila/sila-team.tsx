@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Check, Minus, UserPlus } from "lucide-react";
 import { initialsOf } from "@/lib/i18n";
 import type { Me } from "@/lib/sila/me";
-import { PERMS, type Perm } from "@/lib/sila/types";
+import { PERMS, type Perm, TEXT_MAX } from "@/lib/sila/types";
 import { permsOf } from "@/lib/sila/roles";
 import { addMember, handOwnership, removeMember, setPerms } from "@/lib/sila/store";
 import { canHandOwnership, changesSilaSeat, staffCan } from "@/lib/sila/policy";
@@ -70,9 +70,9 @@ export function SilaTeamCard({ me }: { me: Me }) {
       {adding && (
         <div className="space-y-3 border-b border-line bg-ice-50/60 px-5 py-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <div><label className={label} htmlFor="st-name">{say(A_TEAM_UI.fullName)}</label><input id="st-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
-            <div><label className={label} htmlFor="st-email">{say(A_TEAM_UI.workEMail)}</label><input id="st-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
-            <div><label className={label} htmlFor="st-title">{say(A_TEAM_UI.jobTitleIfYouLike)}</label><input id="st-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={field} /></div>
+            <div><label className={label} htmlFor="st-name">{say(A_TEAM_UI.fullName)}</label><input maxLength={TEXT_MAX.name} id="st-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
+            <div><label className={label} htmlFor="st-email">{say(A_TEAM_UI.workEMail)}</label><input maxLength={TEXT_MAX.email} id="st-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
+            <div><label className={label} htmlFor="st-title">{say(A_TEAM_UI.jobTitleIfYouLike)}</label><input maxLength={TEXT_MAX.title} id="st-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={field} /></div>
           </div>
           <div>
             <div className={label}>{say(SILA_TEAM_UI.permissions)}</div>

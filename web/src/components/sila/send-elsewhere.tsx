@@ -15,6 +15,7 @@ import { T_SEND_ELSEWHERE_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { refusalWords } from "@/lib/sila/live-ui";
 import type { Bi } from "@/lib/i18n";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 type Platform = { platform: string; name: string };
 /** How the receiving party is named: the other platform's own code, or a code every platform knows. */
@@ -113,7 +114,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
                     </Select>
                   </label>
                   <label className="block text-[12px] text-muted">{say(T_SEND_ELSEWHERE_UI.receivingPartySCode)}
-                    <input value={code} onChange={(e) => { setCode(e.target.value); setFound(null); }} className={cx(field, "ltr mt-1 font-mono")} autoComplete="off" />
+                    <input maxLength={TEXT_MAX.ref} value={code} onChange={(e) => { setCode(e.target.value); setFound(null); }} className={cx(field, "ltr mt-1 font-mono")} autoComplete="off" />
                   </label>
                 </div>
                 {found

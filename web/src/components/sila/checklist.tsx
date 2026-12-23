@@ -37,6 +37,7 @@ import { UI, needOf } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
 import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, isRequested, keptByImporter, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toAskOf, toSend, stillToCome } from "@/lib/sila/rows";
 import { DateField } from "@/components/date-field";
+import { TEXT_MAX } from "@/lib/sila/types";
 
 type Props = {
   s: Shipment;
@@ -290,7 +291,7 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
         <div className="space-y-3">
           <div>
             <label className={label} htmlFor="ask-title">{say(CHECKLIST_UI.document)}</label>
-            <input id="ask-title" list="ask-kinds" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} autoComplete="off" className={field} />
+            <input id="ask-title" list="ask-kinds" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TEXT_MAX.ref} autoComplete="off" className={field} />
             <datalist id="ask-kinds">{kinds.map((k) => <option key={k.type} value={L(k.name)} />)}</datalist>
           </div>
           <div>
@@ -504,7 +505,7 @@ function BrokerAsk({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment; me
       )}
       {answers && answering && (
         <div className="mt-2 flex flex-wrap items-end gap-2">
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} className={cx(field, "min-w-0 flex-1")} aria-label={L(w.answer)} />
+          <textarea maxLength={TEXT_MAX.text} value={text} onChange={(e) => setText(e.target.value)} rows={2} className={cx(field, "min-w-0 flex-1")} aria-label={L(w.answer)} />
           <Btn wait={needOf([[!text.trim(), w.answer]])} onClick={async () => { if (await answerBrokerAsk(me.actor, s.id, it.key, { text: text.trim() })) { setAnswering(false); setText(""); } }} className={cx(btn.primary, "px-3 py-1.5")}>{L(w.answer)}</Btn>
         </div>
       )}
@@ -528,7 +529,7 @@ function Exempt({ s, me, it }: { s: Shipment; me: Me; it: ChecklistItem }) {
   return (
     <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg bg-surface-2 px-3 py-2.5">
       <label className="text-[12.5px] font-medium">{say(ew.ref)}
-        <input value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr mt-1 w-48 py-1.5")} /></label>
+        <input maxLength={TEXT_MAX.ref} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr mt-1 w-48 py-1.5")} /></label>
       <label className="text-[12.5px] font-medium">{say(CHECKLIST_UI.decidedOn)}
         <DateField value={on} onChange={(v) => setOn(v)} className={cx(field, "mt-1 py-1.5")} /></label>
       <Btn wait={needOf([[!ref.trim(), ew.ref]])} onClick={async () => { if (await recordExemption(me.actor, s.id, it.key, ref, on || undefined)) { setOpen(false); } }} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.recordTheExemption)}</Btn>

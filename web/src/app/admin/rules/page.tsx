@@ -13,7 +13,7 @@ import { useMe } from "@/lib/sila/me";
 import { whenOf } from "@/lib/sila/process";
 import { addRule, toggleRule } from "@/lib/sila/store";
 import { canEditRules } from "@/lib/sila/policy";
-import { DOC_TYPES, type DocType, type Goods, type Layer, type Milestone, type Mode, type Rule } from "@/lib/sila/types";
+import { DOC_TYPES, type DocType, type Goods, type Layer, type Milestone, type Mode, type Rule, TEXT_MAX } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { filesWords } from "@/lib/sila/count-words";
 import { AD_RULES_UI } from "@/lib/sila/admin-ui";
@@ -64,11 +64,11 @@ export default function Rules() {
           {f.layer === "mode" && sel("ru-mode", say(AD_RULES_UI.transport), f.mode, (v) => setF({ ...f, mode: v as Mode }), (["sea", "air", "land"] as Mode[]).map((m) => ({ v: m, l: L(modeTerms(m).name) })))}
           {f.layer === "origin" && sel("ru-origin", say(AD_RULES_UI.origin), f.origin, (v) => setF({ ...f, origin: v as "gcc" | "non_gcc" }), [{ v: "non_gcc", l: say(AD_RULES_UI.nonGccOrigin) }, { v: "gcc", l: say(AD_RULES_UI.gccOrigin) }])}
           {f.layer === "goods" && sel("ru-goods", say(AD_RULES_UI.goods), f.goods, (v) => setF({ ...f, goods: v as Goods }), GOODS_ORDER.map((g) => ({ v: g, l: L(GOODS[g].name) })))}
-          {f.layer === "goods" && <div className="sm:col-span-2"><label className={label} htmlFor="ru-hs">{say(AD_RULES_UI.onlyTheseTariffCodesOptional)}</label><input id="ru-hs" value={f.hs} onChange={(e) => setF({ ...f, hs: e.target.value })} placeholder="2523, 252329" className={cx(field, "ltr")} /></div>}
+          {f.layer === "goods" && <div className="sm:col-span-2"><label className={label} htmlFor="ru-hs">{say(AD_RULES_UI.onlyTheseTariffCodesOptional)}</label><input maxLength={TEXT_MAX.hs} id="ru-hs" value={f.hs} onChange={(e) => setF({ ...f, hs: e.target.value })} placeholder="2523, 252329" className={cx(field, "ltr")} /></div>}
           {sel("ru-owner", say(AD_RULES_UI.whoProvidesIt), f.owner, (v) => setF({ ...f, owner: v as Rule["owner"] }), owners.map((o) => ({ v: o, l: ownerName(o) })))}
           {sel("ru-due", say(AD_RULES_UI.when), f.due, (v) => setF({ ...f, due: v as Milestone }), MILESTONES.map((m) => ({ v: m, l: L(MILESTONE[m].label) })))}
-          <div className="sm:col-span-2"><label className={label} htmlFor="ru-note">{say(AD_RULES_UI.whatItMustShowIn)}</label><input id="ru-note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className={field} /></div>
-          <div className="sm:col-span-2"><label className={label} htmlFor="ru-source">{say(AD_RULES_UI.sourceTheRegulationOrCircular)}</label><input id="ru-source" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} className={field} /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="ru-note">{say(AD_RULES_UI.whatItMustShowIn)}</label><input maxLength={TEXT_MAX.reason} id="ru-note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className={field} /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="ru-source">{say(AD_RULES_UI.sourceTheRegulationOrCircular)}</label><input maxLength={TEXT_MAX.name} id="ru-source" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} className={field} /></div>
         </div>
         <p className="mt-3 text-[12.5px] text-muted">{say(AD_RULES_UI.newFilesGetItFrom)}</p>
       </Modal>

@@ -34,6 +34,7 @@ import { BlockHeader } from "./page-block";
 import { BANK_SET_UI } from "@/lib/sila/bank-ui";
 import { newerIn } from "@/lib/sila/rows";
 import { actsOf } from "@/lib/sila/money";
+import { TEXT_MAX } from "@/lib/sila/types";
 export { bankSetHref };
 
 // (who sees a set, and the sets one company sees: the rules core's, bank-card.ts)
@@ -145,8 +146,8 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
                 {b.rows!.map((r, i) => <div key={i} className="flex justify-between gap-3"><dt className="text-muted">{say(r.heading)}</dt><dd className="text-end">{r.line && say(r.line)}</dd></div>)}
               </dl>
             )}
-            {!own && me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{say(toBankLabel(s))}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={say(BANK_SET_UI.yourBank)} className={field} /></div>}
-            {!k && <div><label className={label} htmlFor="bs-ref">{lc ? say(BANK_SET_UI.creditNumber) : say(BANK_SET_UI.collectionReferenceIfYouHave)}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
+            {!own && me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{say(toBankLabel(s))}</label><input maxLength={TEXT_MAX.line} id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={say(BANK_SET_UI.yourBank)} className={field} /></div>}
+            {!k && <div><label className={label} htmlFor="bs-ref">{lc ? say(BANK_SET_UI.creditNumber) : say(BANK_SET_UI.collectionReferenceIfYouHave)}</label><input maxLength={TEXT_MAX.ref} id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
             <Btn wait={needOf([[!picked.length, BANK_SET_UI.documentsInThisSet]])} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{say(BANK_SET_UI.makeTheSet)}</Btn>
             {b.text?.map((x, i) => <p key={i} className="text-[12px] text-muted">{say(x)}</p>)}
           </div>
