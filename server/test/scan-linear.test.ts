@@ -59,12 +59,30 @@ const busy = async (f: () => Promise<unknown>) => {
   return least;
 };
 
+/**
+ * The two files' times taken in turn, the least of each over seven rounds: both see the same load, so a busy moment on
+ * the machine falls on both or neither (measured one after the other, a spike during the small file's runs made 15 ms
+ * against 125 ms for four times the file: the full check of 23 December, evening).
+ */
+const busyPair = async (f: () => Promise<unknown>, g: () => Promise<unknown>) => {
+  let a = Infinity, b = Infinity;
+  for (let i = 0; i < 7; i++) {
+    let e = performance.eventLoopUtilization();
+    await f();
+    a = Math.min(a, performance.eventLoopUtilization(e).active);
+    e = performance.eventLoopUtilization();
+    await g();
+    b = Math.min(b, performance.eventLoopUtilization(e).active);
+  }
+  return [a, b] as const;
+};
+
 describe("the upload check takes time in proportion to the file", () => {
   for (const [shape, make] of Object.entries(SHAPES)) {
     it(shape, async () => {
       const small = await make(4000), large = await make(16000);
       for (const [name, check] of Object.entries(CHECKS)) {
-        const a = await busy(() => check(small)), b = await busy(() => check(large));
+        const [a, b] = await busyPair(() => check(small), () => check(large));
         // four times the file: within eight times the time (the square was sixteen)
         expect(b, `${name}: ${Math.round(a)} ms, then ${Math.round(b)} ms for four times the file (${large.length} bytes)`).toBeLessThan(Math.max(8 * a, 100));
       }
