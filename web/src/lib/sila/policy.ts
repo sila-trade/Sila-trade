@@ -940,10 +940,14 @@ export const canAnswerAmendment = (st: St, s: Shipment, a: Actor, docId: string)
   bankingLive(s) && a.org === s.exporter && !!person(st, a) && amendmentWaiting(st, s)?.id === docId;
 /** The bank refused the presentation: the applicant tells it whether it waives the discrepancies (UCP 600, Art. 16 (b));
  * whether to take the documents remains the bank's decision. */
-export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string; disposal?: string }[]; waiver?: unknown }) =>
+export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string; disposal?: string }[]; waiver?: unknown; replacedBy?: string }) =>
   bankingLive(s) && s.payment === "lc" && importerSeat(s, a.org) && !!person(st, a) && !!set.to && set.to === s.bank && set.acts?.[set.acts.length - 1]?.kind === "discrepant"
   // once per refusal, and only while the bank holds the documents for the applicant's word (UCP 600 Art. 16(c)(iii)(a)-(b))
-  && !set.waiver && ["holding", "waiver"].includes(set.acts[set.acts.length - 1].disposal ?? "");
+  && !set.waiver && ["holding", "waiver"].includes(set.acts[set.acts.length - 1].disposal ?? "")
+  // and on the presentation that stands: one the seller's corrected presentation replaced is no longer the bank's to
+  // decide on (its acts refuse it, bank.ts nextActs), so no waiver goes on it (audit FE-109: taken on the replaced set,
+  // and its notice read the standing set's)
+  && !replacementOf(set);
 /** The importer answers its bank on the documents held for it (bank.ts importerAsk): once it has said it pays, that
  * stands, and the bank records the rest. */
 export const canAnswerPresentation = (st: St, s: Shipment, a: Actor, set: Parameters<typeof importerAsk>[1]) =>
