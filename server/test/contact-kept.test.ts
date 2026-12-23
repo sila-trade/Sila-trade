@@ -76,5 +76,11 @@ describe("a known company named at another address of its own", () => {
     expect(office).toHaveLength(1);
     expect(file().workers?.[c]).toContain(office[0].id);
     expect(mailedTo(c, before)).toEqual(["dubai@agl.example"]);
+    // (named again at a third address, the file's e-mails go there alone: the owner, 23 December)
+    declines();
+    const again = st.mails.length;
+    COMMANDS.askLine(st, seller, id, { ...line, email: "jebel@agl.example" });
+    expect(file().workers?.[c]).toEqual([at(c, "jebel@agl.example")[0].id]);
+    expect(mailedTo(c, again)).toEqual(["jebel@agl.example"]);
   });
 });

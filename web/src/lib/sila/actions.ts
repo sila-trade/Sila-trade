@@ -2633,7 +2633,7 @@ function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", mod
 /**
  * A known company named at this address: the address kept as a contact of the company (its desk's mailbox, a person
  * there by that address, or one added for it), and, named for a file, that contact the one there the file's e-mails go
- * to beside whoever worked it there (concernedBy reads the file's workers). The company's id.
+ * to, in place of any named or working it before (concernedBy reads the file's workers). The company's id.
  */
 function contactKept(st: State, org: string, email: string, kind: "carrier" | "bank", on?: Shipment): string {
   const e = email.trim().toLowerCase();
@@ -2644,7 +2644,8 @@ function contactKept(st: State, org: string, email: string, kind: "carrier" | "b
     person = { ...c, id: `p-${org}-${uid("").toLowerCase().slice(1, fabricating() ? 6 : undefined)}`, admin: false };
     st.people[person.id] = person;
   }
-  if (on && !on.workers?.[org]?.includes(person.id)) on.workers = { ...on.workers, [org]: [...(on.workers?.[org] ?? []), person.id] };
+  // (the contact named now is the one the file's e-mails go to there, the earlier ones no longer: the owner, 23 December)
+  if (on && on.workers?.[org]?.join() !== person.id) on.workers = { ...on.workers, [org]: [person.id] };
   return org;
 }
 /** Shipped on board: the file leaves on the bill's date and arrives when the carrier's schedule has it, and the deadlines that count from them follow. */
