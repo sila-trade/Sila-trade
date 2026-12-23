@@ -50,6 +50,10 @@ export type Need = {
   trailOfFiles?: boolean;
   /** after loading `verifications`: the company each is about, and the files it is on (a decision rechecks them) */
   verificationFiles?: boolean;
+  /** the files a company now on Sila unblocks for the eBL: those waiting for it to hold their eBL, and the approved
+   * drafts it issues or ships under (actions.ts eblIssuable; the full live run of 23 December: a bank Sila's team opened
+   * left its credit's file on paper, the command having loaded no file) */
+  eblOf?: string[];
   /** trading companies with this e-mail address (a supplier invited once) */
   orgEmail?: string;
   /** documents by id, or found by a query on `docs`, each with the file it is on */
@@ -384,6 +388,8 @@ export class Slice {
       const req = this.st.requests[0];
       if (req) await this.orgs([req.from, req.to]);
     }
+    for (const org of need.eblOf ?? [])
+      await this.filesWhere("(data->>'eblAwaits' = $1 or (data->'bl'->>'state' = 'approved' and $1 = any(parties)))", [org]);
     if (need.verificationFiles) {
       for (const v of this.st.verifications) {
         await this.orgs([v.org]);

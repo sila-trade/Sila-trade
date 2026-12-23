@@ -32,10 +32,16 @@ export async function queuePages(q: Q, job: PagesJob) {
 }
 
 /**
+ * What a page reached and changed, as a command's outcome says it (core/execute.ts): the companies and files it wrote,
+ * for the screens open on them, and whether the change is a quiet one (read or marked) that only the reads kept hear.
+ */
+export type PageOut = { files: string[]; shipments: string[]; orgs: string[]; tables?: string[]; gone?: string[]; changed: boolean; quiet: boolean };
+
+/**
  * One page of the oldest job waiting: its files after the last one reached, through its command; the job ends with a page
  * shorter than PAGE. Returns the files the page reached and what it changed, or null when no job waits.
  */
-export async function drainPage(pool: Pool, ctx: { publicUrl: string } = { publicUrl: "" }, size = PAGE): Promise<{ files: string[]; shipments: string[]; changed: boolean } | null> {
+export async function drainPage(pool: Pool, ctx: { publicUrl: string } = { publicUrl: "" }, size = PAGE): Promise<PageOut | null> {
   const client = await pool.connect();
   let job: { id: number; payload: PagesJob & { after: string } } | undefined;
   try {
@@ -53,7 +59,7 @@ export async function drainPage(pool: Pool, ctx: { publicUrl: string } = { publi
     const last = ids.at(-1) ?? after;
     if (ids.length < size) await pool.query("update outbox set status = 'sent', sent_at = now(), payload = payload || $2 where id = $1", [job.id, { after: last }]);
     else await pool.query("update outbox set next_at = now(), payload = payload || $2 where id = $1", [job.id, { after: last }]);
-    return { files: ids, shipments: out?.shipments ?? [], changed: !!out?.changed };
+    return { files: ids, shipments: out?.shipments ?? [], orgs: out?.orgs ?? [], tables: out?.tables, gone: out?.gone, changed: !!out?.changed, quiet: out?.quiet ?? true };
   } catch (e) {
     // a page that fails is tried again after a while, from the same file; after six tries it stops and the status page says so
     await pool.query("update outbox set last_error = $2, next_at = now() + interval '5 minutes', status = case when attempts >= 6 then 'failed' else status end where id = $1", [job.id, (e as Error).message.slice(0, 500)]);

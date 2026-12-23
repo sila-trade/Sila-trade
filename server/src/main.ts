@@ -1,3 +1,4 @@
+import { changeOf } from "./http/refresh";
 import { agencyDesksFrom, loadConfig } from "./config";
 import { buildApp } from "./app";
 import { connect } from "./db/client";
@@ -367,7 +368,10 @@ if (config.ROLE !== "web") {
     paging = true;
     try {
       for (let p = await drainPage(pool, { publicUrl: config.PUBLIC_URL }); p && !stopping; p = await drainPage(pool, { publicUrl: config.PUBLIC_URL })) {
-        if (p.changed) bus.publish({ orgs: ["*"], shipments: p.shipments, quiet: true });
+        // (to the screens open on what it wrote, as a command's own change goes, routes/api.ts: a ban, its lift or a rules
+        // change reaching a file was heard only by the reads kept, so a party with the file open saw it only on reload;
+        // the full live run of 22 December, a lifted suspension still on the importer's open page)
+        if (p.changed) bus.publish({ ...changeOf(p), ...(p.quiet ? { quiet: true } : {}) });
         void work();
       }
     } catch (e) { log.error({ err: (e as Error).message }, "work over every file"); }
