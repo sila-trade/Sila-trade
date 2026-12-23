@@ -16,7 +16,7 @@ function Help() {
   const other = params.get("with") ?? undefined, file = params.get("file") ?? undefined;
   if (!me) return null;
   // (help switched off: the page's title, never a blank page, audit r2 FC-102)
-  if (!helpOn()) return <PageEmpty icon="inbox" title={say(AD_HELP_UI.help)} />;
+  if (!helpOn()) return <PageEmpty icon="inbox" title={say(AD_HELP_UI.help)} sub={say(AD_HELP_UI.helpOff)} />;
   return (
     <>
       <div className={cx(file && "max-lg:hidden")}>

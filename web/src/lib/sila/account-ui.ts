@@ -205,6 +205,7 @@ export const A_AUTH_UI = {
   signInDidnTFinish: b("Sign-in didn't finish. Try again.", "لم يكتمل الدخول. حاولوا مجدداً."),
   signInIsnTAvailable: b("Sign-in isn't available right now. Try again in a few minutes.", "الدخول غير متاح الآن. حاولوا بعد بضع دقائق."),
   silaCanTBeReached: b("Sila can't be reached. Check the connection and try again.", "تعذّر الوصول إلى صلة. تحققوا من الاتصال وحاولوا مجدداً."),
+  silaRetrying: b("Sila can't be reached. The page keeps trying; check the connection.", "تعذّر الوصول إلى صلة. تواصل الصفحة المحاولة، فتحققوا من الاتصال."),
   emailInvalid: b("Enter a valid e-mail address: a name, an @ and a domain, as name@company.com.", "أدخلوا بريداً إلكترونياً صحيحاً: اسم ثم @ ثم النطاق، مثل name@company.com."),
   someDetailsAreMissingOr: b("Some details are missing or not in the right form.", "بعض البيانات ناقصة أو بصيغة غير صحيحة."),
   someoneThereAlreadyHasThis: b("Someone there already has this e-mail.", "لدى أحد العاملين هناك هذا البريد الإلكتروني."),

@@ -1,6 +1,7 @@
 import { notSaid, sentencesOf } from "@core/workflow/text-props";
 import { type Bi, tidy } from "../../../web/src/lib/i18n";
 import { MAIL, type MailKind } from "@core/mail";
+import { msg, renderBi } from "@core/msg";
 import type { Doc, Shipment } from "@core/types";
 import { goodsSeenBy } from "@core/view";
 import { POSTS } from "@core/catalog";
@@ -42,7 +43,7 @@ const onSila = (o: Bi): Bi => (isSila(o) ? SILA : b(`${o.en} on Sila`, `${o.ar} 
 const NOT_YOU = b("If you didn't ask for this, you can ignore this e-mail.", "إن لم تطلبوا ذلك فتجاهلوا هذه الرسالة.");
 /** The foot of an e-mail someone else sent the reader on their own (an invitation): they never asked for it, so it says
  * what to do if they don't know who did (round 2 FF-106). */
-const NOT_KNOWN = (by: Bi) => b(`If you don't know ${by.en}, you can ignore this e-mail.`, `إن لم تعرفوا ${by.ar} فتجاهلوا هذه الرسالة.`);
+const NOT_KNOWN = (by: Bi) => renderBi(msg("mail.notKnown", { by: { text: by } }));
 
 export const TEMPLATES = {
   verify: (d: { url: string; name: string | Bi }, lang: "en" | "ar") => render(lang, b("Confirm your e-mail address", "أكّدوا بريدكم الإلكتروني"),

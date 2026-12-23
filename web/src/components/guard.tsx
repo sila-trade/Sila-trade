@@ -49,6 +49,6 @@ export function WorkspaceGuard({ ws, children }: { ws: Ws; children: React.React
     else if (s.ws && s.org && s.ws !== ws && fileOf(window.location)) router.replace(fileHref(s.ws, fileOf(window.location)!));
     else if (s.ws !== ws || !s.org) router.replace("/workspaces/");
   }, [s, ws, router]);
-  if (!ok) return LIVE ? <Loading problem={unreached ? A_AUTH_UI.silaCanTBeReached : null} /> : <div className="min-h-screen bg-ice" />;
+  if (!ok) return LIVE ? <Loading problem={unreached ? A_AUTH_UI.silaRetrying : null} /> : <div className="min-h-screen bg-ice" />;
   return <Shell me={me}>{children}</Shell>;
 }

@@ -90,6 +90,7 @@ export const L_KB_UI = {
   importProhibited: b("Import prohibited", "الاستيراد ممنوع"),
   kuwaitSTariffTheRequirements: b("Kuwait's tariff, the requirements of each body, and the laws and customs instructions Sila applies, with their sources.", "التعرفة الكويتية، ومتطلبات كل جهة، والقوانين والتعليمات الجمركية التي تطبقها صلة، مع مصادرها."),
   library: b("Library", "المكتبة"),
+  libraryForImporters: b("The library is for importers in Kuwait and their customs brokers.", "المكتبة للمستوردين في الكويت ومخلّصيهم الجمركيين."),
   loading: b("Loading…", "جارٍ التحميل…"),
   loadingKuwaitSTariff: b("Loading Kuwait's tariff…", "جارٍ تحميل التعرفة الكويتية…"),
   noLineOfTheTariff: b("No line of the tariff matches.", "لا يطابق أي بند في التعرفة."),

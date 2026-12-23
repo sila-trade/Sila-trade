@@ -14,7 +14,7 @@ const WEB = path.join(import.meta.dirname, "../../web/src");
 const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith(".tsx") ? [path.join(dir, e.name)] : []);
 /** Empty states whose words wait on the lead (proposed-words.md): an agency desk's line of what arrives at it. */
-const WAITING = new Set(["app/agency/page.tsx"]);
+const WAITING = new Set<string>([]);
 
 /** Every <Empty …/> tag, whole (its attributes' braces matched). */
 const empties = (src: string) => [...src.matchAll(/<Empty\b/g)].map((m) => {

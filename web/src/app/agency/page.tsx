@@ -16,6 +16,7 @@ import { useMe, type Me } from "@/lib/sila/me";
 import { useGroupPages } from "@/components/sila/pages";
 import type { Shipment } from "@/lib/sila/types";
 import { AG_AGENCY_UI } from "@/lib/sila/agency-ui";
+import { agencyDeskEmptyWords } from "@/lib/sila/org-words";
 import { TEXT_MAX } from "@/lib/sila/types";
 
 /** Look up any number. */
@@ -128,7 +129,7 @@ function Desk({ me }: { me: Me }) {
           ))}
         </div>
         {pager}
-      </>) : <Card><Empty icon="filings" title={tab === "todo" && acts ? say(AG_AGENCY_UI.nothingToCheck) : say(AG_AGENCY_UI.nothingHere)} /></Card>}
+      </>) : <Card><Empty icon="filings" title={tab === "todo" && acts ? say(AG_AGENCY_UI.nothingToCheck) : say(AG_AGENCY_UI.nothingHere)} sub={say(agencyDeskEmptyWords(st, me.org.id))} /></Card>}
     </>
   );
 }

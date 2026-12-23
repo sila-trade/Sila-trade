@@ -64,6 +64,7 @@ export const AD_HEALTH_UI = {
 
 export const AD_HELP_UI = {
   help: b("Help", "المساعدة"),
+  helpOff: b("Help is switched off on this platform.", "المساعدة متوقفة على هذه المنصة."),
   questionsCompaniesAskSilaS: b("Questions companies ask Sila's team. The answer reaches them in Sila and by e-mail.", "أسئلة الشركات لفريق صلة. يصلهم الرد في صلة وبالبريد الإلكتروني."),
 } as const;
 

@@ -114,6 +114,8 @@ export const emailNowWords = (email: string): Bi => renderBi(msg("orgWords.top.4
 export const postSettingsWords = (post: Bi): Bi => fragment(msg("orgWords.top.41", { post: { text: post } }));
 /** An empty pre-arrival desk: what arrives on it, at the post it shows (audit FL-01: "Nothing here" said nothing). */
 export const deskEmptyWords = (post?: Bi): Bi => renderBi(post ? msg("orgWords.top.deskEmptyAt", { post: { text: post } }) : msg("orgWords.top.deskEmpty"));
+/** An agency desk with nothing in a tab: what arrives on it (audit FF-108). */
+export const agencyDeskEmptyWords = (st: Pick<State, "orgs">, agency: string): Bi => renderBi(msg("orgWords.top.agencyDeskEmpty", { agency: { org: agency } }), { st });
 export const morningMailWords = (post: Bi): Bi => renderBi(msg("orgWords.top.42", { post: { text: post } }));
 /** Papers turned down with a note: the note, then what to do. */
 export const papersTurnedWords = (note?: string): Bi =>

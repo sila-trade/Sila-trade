@@ -6,6 +6,7 @@ import { useSay } from "@/components/sila/bits";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Btn } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
+import { problemWords } from "@/components/live/auth";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { decideRegChange, loadResearch } from "@/lib/sila/store";
@@ -140,12 +141,12 @@ export function RegSources({ st }: { st: State }) {
   const { L, lang } = useT();
   const say = useSay();
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState<Bi | null>(null);
   const [ran, setRan] = useState<{ changed: string[]; failed: string[] } & NonNullable<State["regulation"]> | null>(null);
   // after reading them now, the server's answer; until then, as the state last had them
   const r = ran ?? st.regulation;
   const decided = (st.regChanges ?? []).filter((c) => c.state !== "open");
-  const run = () => { setBusy(true); setProblem(""); api<{ changed: string[]; failed: string[] } & NonNullable<State["regulation"]>>("POST", "/api/regulation/check", {}).then(setRan).catch((e: Error) => setProblem(e.message)).finally(() => setBusy(false)); };
+  const run = () => { setBusy(true); setProblem(null); api<{ changed: string[]; failed: string[] } & NonNullable<State["regulation"]>>("POST", "/api/regulation/check", {}).then(setRan).catch((e: unknown) => setProblem(problemWords(e))).finally(() => setBusy(false)); };
   const name = (id: string) => st.people[id]?.name ? L(st.people[id].name) : "";
   return (
     <div className="space-y-6">
@@ -153,7 +154,7 @@ export function RegSources({ st }: { st: State }) {
       <Card>
         <CardHeader title={say(L_REGULATION_UI.sources)} count={r?.sources.length ?? 0} sub={r ? say(readEveryWords(r.every)) : undefined}
           action={<button onClick={run} disabled={busy} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{busy ? say(L_REGULATION_UI.reading) : say(L_REGULATION_UI.readThemNow)}</button>} />
-        {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{problem}</p>}
+        {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{say(problem)}</p>}
         {ran && <p role="status" className="px-5 pt-3 text-[12.5px] text-muted">{say(readFoundWords(ran.changed.length, ran.failed.length))}</p>}
         <ul className="divide-y divide-line">
           {(r?.sources ?? []).map((s) => (

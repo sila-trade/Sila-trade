@@ -13,7 +13,7 @@ function Inner() {
   const me = useMe();
   const say = useSay();
   if (!me) return null;
-  if (me.org.profile !== "importer" || !isHome(me.org.country)) return <PageEmpty icon="documents" title={say(L_KB_UI.library)} />;
+  if (me.org.profile !== "importer" || !isHome(me.org.country)) return <PageEmpty icon="documents" title={say(L_KB_UI.library)} sub={say(L_KB_UI.libraryForImporters)} />;
   return <Library />;
 }
 
