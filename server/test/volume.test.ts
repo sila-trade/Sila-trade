@@ -1,4 +1,7 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+// (each measure builds thousands of files three times over: under the coverage job's instrumentation that takes about
+// three times as long as here, past the 120 seconds a test has by default; release run 512)
+vi.setConfig({ testTimeout: 360_000 });
 import fs from "node:fs";
 import path from "node:path";
 import { resetEnv, setEnv } from "@core/env";
