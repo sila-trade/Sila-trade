@@ -8,7 +8,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
 import { BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -1159,15 +1159,17 @@ const canon = (x: unknown) => JSON.stringify(x, (_k, v) => (v && typeof v === "o
  */
 export function recheckFiles(st: State, _a: Actor, ids?: string[]): number {
   let n = 0;
-  for (const s of onPage(st, ids)) {
-    if (isDone(s)) continue;
-    const was = JSON.parse(JSON.stringify({ checks: s.checks, checklist: s.checklist })) as Pick<Shipment, "checks" | "checklist">;
-    // only the checks: a restart never asks anyone for anything or e-mails anyone (whoever's turn it is acts)
-    recheck(st, s);
-    // nothing the rules say differently: the file stays exactly as it was, so nothing is written
-    if (canon({ checks: s.checks, checklist: s.checklist }) === canon(was)) { s.checks = was.checks; s.checklist = was.checklist; continue; }
-    n++;
-  }
+  papersIndexed(st, () => {
+    for (const s of onPage(st, ids)) {
+      if (isDone(s)) continue;
+      const was = JSON.parse(JSON.stringify({ checks: s.checks, checklist: s.checklist })) as Pick<Shipment, "checks" | "checklist">;
+      // only the checks: a restart never asks anyone for anything or e-mails anyone (whoever's turn it is acts)
+      recheck(st, s);
+      // nothing the rules say differently: the file stays exactly as it was, so nothing is written
+      if (canon({ checks: s.checks, checklist: s.checklist }) === canon(was)) { s.checks = was.checks; s.checklist = was.checklist; continue; }
+      n++;
+    }
+  });
   return n;
 }
 
@@ -2981,7 +2983,7 @@ function keepFileCodes(st: State, s: Shipment, doc: ReturnType<typeof readDocume
   // DCT-01, a packing list in reverse order took each line's code from the other goods. The invoice's lines are the file's)
   // (a packing list's further lots of a goods line take that line's code too: engine.ts lotsAnswering)
   const lots = doc.type !== "INV" && part < 2 && codes.length === s.lines.length;
-  const mine = lots ? (doc.type === "PL" ? lotsAnswering(s.lines, doc.lines).map((k) => k ?? -1) : ((at) => doc.lines!.map((_, j) => at.indexOf(j)))(linesAnswering(s.lines, doc.lines))) : undefined;
+  const mine = lots ? (doc.type === "PL" ? lotsAnswering(s.lines, doc.lines).map((k) => k ?? -1) : ((at) => { const of = doc.lines!.map(() => -1); at.forEach((j, i) => { if (j !== undefined && of[j] < 0) of[j] = i; }); return of; })(linesAnswering(s.lines, doc.lines))) : undefined;
   doc.lines = doc.lines.map((l, i) => {
     const k = mine ? mine[i] : i;
     const f = k < 0 ? fileCodeAt(fileCodes, [], i, l.hs) : fileCodeAt(fileCodes, codes, k, l.hs);
@@ -8501,14 +8503,16 @@ export function measureReaches(st: State, _a: Actor | null, ids: string[] | unde
   const by = measureBody(st, made[0]), o = st.orgs[made[0].org], ref = made[0].ref;
   // (its countries, where each of its measures names one; none, every origin)
   const countries = made.every((m) => !!m.country) ? [...new Set(made.map((m) => m.country!))] : [];
-  for (const s of filesUnder(st, [...new Set(made.map((m) => m.hs))], countries).filter((x) => !ids || ids.includes(x.id))) {
-    const hit = measuresFor(st, s).filter((m) => made.some((x) => x.id === m.id));
-    if (!hit.length) continue;
-    const what = { en: hit.map((m) => measureText(st, m).en).join(" "), ar: hit.map((m) => measureText(st, m).ar).join(" ") };
-    addEvent(s, now(), renderBi(msg("history.publishBan.1", { short: { text: by }, trim: { code: ref }, what: { text: what } }), { st }), o?.short ?? by, "gov");
-    tell(st, "measure.published", { s, kind: measureKind(hit), body: { short: by }, ref, what });
-    recheck(st, s);
-  }
+  papersIndexed(st, () => {
+    for (const s of filesUnder(st, [...new Set(made.map((m) => m.hs))], countries).filter((x) => !ids || ids.includes(x.id))) {
+      const hit = measuresFor(st, s).filter((m) => made.some((x) => x.id === m.id));
+      if (!hit.length) continue;
+      const what = { en: hit.map((m) => measureText(st, m).en).join(" "), ar: hit.map((m) => measureText(st, m).ar).join(" ") };
+      addEvent(s, now(), renderBi(msg("history.publishBan.1", { short: { text: by }, trim: { code: ref }, what: { text: what } }), { st }), o?.short ?? by, "gov");
+      tell(st, "measure.published", { s, kind: measureKind(hit), body: { short: by }, ref, what });
+      recheck(st, s);
+    }
+  });
 }
 
 /**
@@ -8521,11 +8525,13 @@ export function liftReaches(st: State, _a: Actor | null, ids: string[] | undefin
   if (!ms.length) return;
   const short = st.orgs[bodyId]?.short ?? b(bodyId, bodyId), refs = [...new Set(ms.map((m) => m.ref))];
   const what = renderBi(msg("act.measureLifted", { body: { org: bodyId, named: bodyId }, ref: { code: ref }, codes: { list: refs.map((x) => ({ code: x })), join: "bare" } }), { st });
-  for (const s of onPage(st, ids).filter((x) => ms.some((m) => measureCovers(st, x, m)))) {
-    const still = measuresFor(st, s).some((m) => keptIds.includes(m.id));
-    if (!still && !isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tell(st, "measure.lifted", { s, kind: measureKind(ms), body: short, ref, what }); }
-    recheck(st, s);
-  }
+  papersIndexed(st, () => {
+    for (const s of onPage(st, ids).filter((x) => ms.some((m) => measureCovers(st, x, m)))) {
+      const still = measuresFor(st, s).some((m) => keptIds.includes(m.id));
+      if (!still && !isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tell(st, "measure.lifted", { s, kind: measureKind(ms), body: short, ref, what }); }
+      recheck(st, s);
+    }
+  });
 }
 
 /**
@@ -8561,10 +8567,12 @@ export function withdrawReaches(st: State, _a: Actor | null, ids: string[] | und
   if (!scope.length) return;
   const short = st.orgs[bodyId]?.short ?? b(bodyId, bodyId), sila = { ...(st.orgs[OPERATOR]?.short ?? short), org: OPERATOR };
   const what = renderBi(msg("act.measureWithdrawn", { body: { org: bodyId, named: bodyId }, ref: { code: ref }, why: { code: why } }), { st });
-  for (const s of onPage(st, ids).filter((x) => scope.some((m) => measureCovers(st, x, m as Measure)))) {
-    if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, sila, "gov"); tell(st, "measure.withdrawn", { s, body: short, ref, what }); }
-    recheck(st, s);
-  }
+  papersIndexed(st, () => {
+    for (const s of onPage(st, ids).filter((x) => scope.some((m) => measureCovers(st, x, m as Measure)))) {
+      if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, sila, "gov"); tell(st, "measure.withdrawn", { s, body: short, ref, what }); }
+      recheck(st, s);
+    }
+  });
 }
 
 /** What a circular's measures are, by the trade's name: a ban on the goods' import, or (sampling every consignment) a

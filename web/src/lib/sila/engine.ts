@@ -1390,7 +1390,11 @@ const codeDigits = (hs?: string) => (hs ?? "").replace(/\D/g, "");
  * codes were compared as written, so "0406.30" and "040630" read as two goods.
  */
 function codesAgree(a?: string, b?: string): number {
-  const x = codeDigits(a), y = codeDigits(b), n = Math.min(x.length, y.length);
+  return digitsAgree(codeDigits(a), codeDigits(b));
+}
+/** codesAgree on two codes' digits already taken out (codeDigits) */
+function digitsAgree(x: string, y: string): number {
+  const n = Math.min(x.length, y.length);
   if (n < 4) return 0;
   if (x.slice(0, 4) !== y.slice(0, 4)) return -1;
   return n >= 8 && x.slice(0, n) === y.slice(0, n) ? 3 : x.slice(0, 6) === y.slice(0, 6) ? 2 : 1;
@@ -1405,14 +1409,27 @@ function codesAgree(a?: string, b?: string): number {
  * document names neither a code nor goods on any line.
  */
 export function linesAnswering(lines: Pick<Line, "hs" | "desc">[], other: Pick<Line, "hs" | "desc">[]): (number | undefined)[] {
-  if (other.every((x) => !codeDigits(x.hs) && !goodsWords(x.desc).size)) return lines.map((_, i) => (i < other.length ? i : undefined));
-  const pairs: { i: number; j: number; score: number }[] = [];
-  lines.forEach((l, i) => other.forEach((x, j) => {
-    const alike = wordsAlike(goodsWords(l.desc), goodsWords(x.desc)), code = codesAgree(l.hs, x.hs);
-    if (code >= 2 || alike >= 0.5 || (code === 1 && alike >= 0.34)) pairs.push({ i, j, score: Math.max(code, 0) + alike });
-  }));
-  pairs.sort((a, b) => b.score - a.score || Math.abs(a.i - a.j) - Math.abs(b.i - b.j));
+  // (each line's words and digits once, not once for every line of the other document: audit R3-5-001, an invoice of
+  // 1,600 lines took 9.7 seconds to match)
+  const lw = lines.map((l) => goodsWords(l.desc)), ow = other.map((x) => goodsWords(x.desc));
+  const ld = lines.map((l) => codeDigits(l.hs)), od = other.map((x) => codeDigits(x.hs));
+  if (other.every((_, j) => !od[j] && !ow[j].size)) return lines.map((_, i) => (i < other.length ? i : undefined));
   const out: (number | undefined)[] = lines.map(() => undefined), used = new Set<number>();
+  // (a line at the same place on both documents, of the same code to eight digits or more and the same goods, is as
+  // alike as two lines can be and as near: the pairing below always takes it first, so it is taken here without
+  // comparing it with every other line, and a document listing the file's lines in its order is matched in a straight
+  // line, audit R3-5-001. The pairing below then runs on the lines left, as it would have.)
+  for (let i = 0; i < Math.min(lines.length, other.length); i++) if (digitsAgree(ld[i], od[i]) === 3 && wordsAlike(lw[i], ow[i]) === 1) { out[i] = i; used.add(i); }
+  const pairs: { i: number; j: number; score: number }[] = [];
+  lines.forEach((_, i) => {
+    if (out[i] !== undefined) return;
+    other.forEach((_, j) => {
+      if (used.has(j)) return;
+      const alike = wordsAlike(lw[i], ow[j]), code = digitsAgree(ld[i], od[j]);
+      if (code >= 2 || alike >= 0.5 || (code === 1 && alike >= 0.34)) pairs.push({ i, j, score: Math.max(code, 0) + alike });
+    });
+  });
+  pairs.sort((a, b) => b.score - a.score || Math.abs(a.i - a.j) - Math.abs(b.i - b.j));
   for (const p of pairs) if (out[p.i] === undefined && !used.has(p.j)) { out[p.i] = p.j; used.add(p.j); }
   const left = lines.map((_, i) => i).filter((i) => out[i] === undefined), free = other.map((_, j) => j).filter((j) => !used.has(j));
   if (left.length === 1 && free.length === 1 && !otherGoods(lines[left[0]], other[free[0]])) out[left[0]] = free[0];
@@ -1440,19 +1457,26 @@ type Counted = Pick<Line, "hs" | "desc"> & Partial<Pick<Line, "qty" | "packages"
  */
 export function lotsAnswering(lines: Counted[], other: Counted[]): (number | undefined)[] {
   const one = linesAnswering(lines, other);
-  const out = other.map((_, j): number | undefined => { const i = one.indexOf(j); return i >= 0 ? i : undefined; });
+  const out: (number | undefined)[] = other.map(() => undefined);
+  one.forEach((j, i) => { if (j !== undefined && out[j] === undefined) out[j] = i; });
+  // (each line's words once; and what the lots placed on each goods line add up to, kept as they are placed, not added
+  // up again for every lot weighed: audit R3-5-001)
+  const lw = lines.map((l) => goodsWords(l.desc)), ow = other.map((x) => goodsWords(x.desc));
+  const placed = lines.map(() => ({ packages: 0, qty: 0, words: [] as Set<string>[] }));
+  const place = (j: number, i: number) => { const p = placed[i]; p.packages += other[j].packages ?? 0; p.qty += other[j].qty ?? 0; p.words.push(ow[j]); };
+  out.forEach((i, j) => { if (i !== undefined) place(j, i); });
   // (what each goods line still lacks of its packages, or else of its quantity, once the lots placed are counted)
-  const short = (i: number, k: "packages" | "qty") => (lines[i][k] ?? 0) - other.reduce((m, y, j) => m + (out[j] === i ? y[k] ?? 0 : 0), 0);
+  const short = (i: number, k: "packages" | "qty") => (lines[i][k] ?? 0) - placed[i][k];
   const fills = (i: number, x: Counted) => (["packages", "qty"] as const).some((k) => (x[k] ?? 0) > 0 && (lines[i][k] ?? 0) > 0 && short(i, k) >= x[k]! - 1e-9);
   const exact = (i: number, x: Counted) => (["packages", "qty"] as const).some((k) => (x[k] ?? 0) > 0 && Math.abs(short(i, k) - x[k]!) < 1e-9);
   other.forEach((x, j) => {
     if (out[j] !== undefined) return;
-    const words = goodsWords(x.desc);
+    const words = ow[j];
     let best: number | undefined, score = 0;
     lines.forEach((l, i) => {
       const code = codesAgree(x.hs, l.hs);
       if (code < 0) return;
-      const alike = Math.max(wordsAlike(words, goodsWords(l.desc)), ...other.map((y, k) => (k !== j && out[k] === i ? wordsAlike(words, goodsWords(y.desc)) : 0)));
+      const alike = Math.max(wordsAlike(words, lw[i]), ...placed[i].words.map((w) => wordsAlike(words, w)));
       const counted = fills(i, x) ? (exact(i, x) ? 1 : 0.5) : 0;
       const sc = code + alike + counted;
       if ((code >= 2 || alike >= 0.5 || (code === 1 && alike >= 0.34) || (exact(i, x) && code >= 0)) && sc > score) { best = i; score = sc; }
@@ -1462,14 +1486,16 @@ export function lotsAnswering(lines: Counted[], other: Counted[]): (number | und
       best = open.length === 1 ? open[0] : lines.length === 1 && codesAgree(x.hs, lines[0].hs) >= 0 ? 0 : undefined;
     }
     out[j] = best;
+    if (best !== undefined) place(j, best);
   });
   return out;
 }
 
 /** Each of the file's goods lines with the packing list lines that pack it (lotsAnswering): one or several lots. */
 export function lotsOf(lines: Counted[], other: Line[]): Line[][] {
-  const at = lotsAnswering(lines, other);
-  return lines.map((_, i) => other.filter((_, j) => at[j] === i));
+  const at = lotsAnswering(lines, other), of: Line[][] = lines.map(() => []);
+  other.forEach((x, j) => { if (at[j] !== undefined) of[at[j]!].push(x); });
+  return of;
 }
 
 /** Lots of one goods line read as the one line they pack: their quantities, packages and weights added up. */
@@ -2864,7 +2890,9 @@ export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { 
     const doc = item.doc ? st.docs[item.doc] : undefined;
     if (!doc || isAsk(item) || !issuedOnce(s, item.type) || !refOf(doc.number)) continue;
     const body = refOf(doc.issuingBody?.en);
-    const other = st.shipments.find((o) => o.id !== s.id && !o.cancelled && o.checklist.some((i) => {
+    // (while every file is checked again in turn, only the files carrying a paper of this number: papersIndexed)
+    const among = indexed && indexed.st === st ? indexed.byNumber.get(refOf(doc.number)!) ?? [] : st.shipments;
+    const other = among.find((o) => o.id !== s.id && !o.cancelled && o.checklist.some((i) => {
       const d = i.doc ? st.docs[i.doc] : undefined;
       if (!d || isAsk(i) || !sameKind(i.type, item.type) || !issuedOnce(o, i.type) || refOf(d.number) !== refOf(doc.number)) return false;
       if (item.type === "INV" && doc.partial && d.partial) return false;
@@ -2873,6 +2901,23 @@ export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { 
     if (other) out.push({ item, doc, other });
   }
   return out;
+}
+/**
+ * The files loaded by each paper number they carry, in the files' order, while a run over every file checks each again
+ * (a ban's reach, its lift, a withdrawal, a recheck after a release): reusedOn then reads the files carrying a paper's
+ * number, not every file for every paper, so checking n files again takes time in a straight line, not n squared
+ * (audit R3-5-007: 2,000 files took 100 seconds). Only around runs that change no file's documents or checklist, so the
+ * numbers stay as they were indexed.
+ */
+let indexed: { st: Pick<State, "docs" | "shipments">; byNumber: Map<string, Shipment[]> } | undefined;
+export function papersIndexed<T>(st: Pick<State, "docs" | "shipments">, f: () => T): T {
+  if (indexed) return f();
+  const byNumber = new Map<string, Shipment[]>();
+  for (const o of st.shipments) for (const n of new Set(o.checklist.map((i) => (i.doc ? refOf(st.docs[i.doc]?.number) : undefined)).filter((x): x is string => !!x))) {
+    const at = byNumber.get(n); if (at) at.push(o); else byNumber.set(n, [o]);
+  }
+  indexed = { st, byNumber };
+  try { return f(); } finally { indexed = undefined; }
 }
 /** The seller's commercial papers, which it may issue as one PDF: a combined commercial invoice and packing list, with
  * the weights. */
