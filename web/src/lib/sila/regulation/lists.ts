@@ -46,7 +46,18 @@ export const DPRK_BANNED = [
   "2607", "78", // lead and lead ore (Res. 2371 (2017), para. 10)
   "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", // textiles (Res. 2375 (2017), para. 16)
   "07", "08", "12", "25", "44", "84", "85", "89", // food and agricultural products, earth and stone, wood, machinery, electrical equipment, vessels (Res. 2397 (2017), para. 6)
+  // the nuclear and missile items of S/2006/814 and S/2006/815 (Res. 1718 (2006), para. 8(a)(ii), (b)): the headings
+  // IRAN_LISTED holds for the same lists, beyond chapters 84 and 85 (audit R3-2, I-53)
+  "2844", "2845", "3801", "8109", "8112", "880260", "8806", "9014", "9022", "9026", "9031",
 ] as const;
+
+/**
+ * Cultural property of every kind, as the UN's resolutions on Iraq and Syria name it ("cultural property and other items
+ * of archaeological, historical, cultural, rare scientific, and religious importance": Res. 1483 (2003), para. 7; Res. 2199
+ * (2015), para. 17): paintings, prints, sculptures, collections and antiques (97.01 to 97.03, 97.05, 97.06; the HS's
+ * Chapter 97 Note 5(B) puts an ancient statue in 97.03, never 97.06). Stamps (97.04) are left out (audit R3-2, I-54).
+ */
+export const CULTURAL_PROPERTY = ["9701", "9702", "9703", "9705", "9706"] as const;
 
 /**
  * Arms and related materiel the UN Security Council bars every Member State from procuring from Iran, whether or not
@@ -93,17 +104,23 @@ export const CHILLED_MEAT = [
   "020410", "020421", "020422", "020423", "020443100001", "020443100002", // lamb and sheep, fresh or chilled (minced among them)
   "02045011", "02045021", "02045031", // goat, fresh or chilled (carcasses, cuts, joints): not the frozen lines (audit CR9-006)
   "02071", "02072", "02074", "02075", "02076", // poultry
+  "020860100001", "020860100002", "020890210001", "020890210002", "020890310000", // camel and game, fresh or chilled (audit R3-2)
 ];
 /** Gas cylinders for domestic cooker gas (LPG) and their valves: only KOTC and KNPC import them (MOCI Decision 169/2025;
  * audit AGT-005). The code can't tell whether the importer is one of them: a condition, never a block. */
-export const LPG_CYLINDERS = ["731100300000", "848180300000"];
+export const LPG_CYLINDERS = ["731100300000", "701990700000", "848180300000"]; // steel and fibreglass cylinders, valves (audit R3-2, I-58)
 /**
  * The goods the Import Law leaves outside it (Law 43/1964 Art. 4(1); audit LKW-007): fresh vegetables and fruit, and
- * livestock and any live animal whose meat is eaten. A file of them alone needs no import licence. Fruit lines whose
- * heading takes the dried fruit too (bananas, dates, figs, mangoes, nuts) stay inside it: the code can't tell.
+ * livestock and any live animal whose meat is eaten. A file of them alone needs no import licence. Where a heading takes
+ * fresh and dried fruit alike (0803 to 0806), the tariff's own lines say which: the fresh lines are outside, the dried
+ * inside (audit R3-2-009: fresh dates were asked a licence and dried limes not, the list cut at headings); a line that
+ * says neither (pineapples, pressed dates) stays as the heading was. The live animals eaten are a kind, not a purpose:
+ * rabbits, pigeons, partridge, quail and live food fish (R3-2-024); ornamental fish and birds stay inside.
  */
-export const IMPORT_LAW_EXCLUDED = ["0701", "0702", "0703", "0704", "0705", "0706", "0707", "0708", "0709", "0805", "080610", "0807", "0808", "0809", "0810",
-  "0102", "0104", "0105", "010613"];
+export const IMPORT_LAW_EXCLUDED = ["0701", "0702", "0703", "0704", "0705", "0706", "0707", "0708", "0709",
+  "080310000001", "080390000001", "080410100000", "080420100000", "080450100001", "080450200001", "080450300001",
+  "080510000001", "080521", "080522", "080529", "080540000001", "080550100000", "080590", "080610", "0807", "0808", "0809", "0810",
+  "0102", "0104", "0105", "010613", "010614", "010639100001", "010639100003", "010639100005", "010639100009", "03019"];
 /**
  * Air conditioners (8415): those working with R22 are barred (Customs Circular 16/2026, relaying MOCI Ministerial
  * Decision 19/2026, Art. 1), which the code can't tell. Their parts (8415.90) are not: Art. 2 lets spare parts for R22
@@ -112,8 +129,9 @@ export const IMPORT_LAW_EXCLUDED = ["0701", "0702", "0703", "0704", "0705", "070
 export const AIR_CONDITIONERS = ["841510", "841520", "84158"];
 /** Cosmetics and toiletries (33.03 to 33.07): MOCI Decisions 165 and 168/2022 bar those containing listed carcinogens. */
 export const COSMETICS = ["3303", "3304", "3305", "3307"];
-/** Beef and its products, as the beef bans and their lifts name them (fresh, chilled, frozen and processed). */
-export const BEEF = ["0201", "0202", "020610", "020621", "020622", "020629", "160250"];
+/** Beef and its products, as the beef bans and their lifts name them (fresh, chilled, frozen and processed, and its
+ * derivatives and products: bovine meat dried, salted or smoked, bovine fats and sausages; audit R3-2, I-55). */
+export const BEEF = ["0201", "0202", "020610", "020621", "020622", "020629", "021020", "150210", "150290100000", "16010020", "160250"];
 /** Ruminant meat (cattle, sheep, goats) and its products, as the ruminant bans and their lifts name them. */
 export const RUMINANT_MEAT = ["0201", "0202", "0204", "020610", "020621", "020622", "020629", "020680", "020690", "021020", "1502", "16010020", "160250", "160290"];
 /** Preparations of every kind MOCI Decision 165/2022 bans with lilial in them: perfumes and cosmetics, soaps, detergents
@@ -144,9 +162,10 @@ export const DETERGENTS = ["3402"];
 export const MUASSEL = ["240311"];
 /** Telephones for satellite networks (Thuraya and the like): the tariff's own line (Customs Circular 22/2026). */
 export const SATELLITE_PHONES = ["851714200000"];
-/** The lines a satellite internet terminal (Starlink and the like) is entered under, having none of its own: wireless
- * modems, routers, and apparatus for remote transmission or reception (Customs Circular 22/2026). */
-export const SATELLITE_INTERNET_LINES = ["851762200003", "851762200004", "851762600000"];
+/** The line a satellite internet terminal (Starlink and the like) is entered under, having none of its own: apparatus for
+ * remote transmission or reception (Customs Circular 22/2026). Not the wireless modems and routers (8517.62.20.0003 and
+ * 0004), which the tariff names as no satellite device (audit R3-2, I-56). */
+export const SATELLITE_INTERNET_LINES = ["851762600000"];
 /** Methanol (2905.11): only with the Ministry of Interior's and the Kuwait Fire Force's approval (Instruction 14/2023). */
 export const METHANOL = ["290511"];
 /** The residual aromatic monoamines (2921.49), where isopropylbenzylamine (MDA-19) falls (Customs Circular 21/2022). */
@@ -169,7 +188,7 @@ export const HIGH_RISK = ["02", "03", "0401", "0402", "0403", "0404", "0405", "0
  * The food lines the tariff itself names chilled or frozen, worked out by scripts/regulation/cold_chain.py: meat and
  * fish as their headings put them, the frozen headings, and elsewhere the lines whose own text says chilled or frozen.
  */
-export const COLD_CHAIN = ["0201", "0202", "0203", "0204", "0205", "0206", "0207", "0208", "0302", "0303", "0304", "030611", "030612", "030614", "030615", "030616", "030617", "030619", "030631000004", "030632000004", "030633000004", "030634000004", "030635000004", "030636000004", "030711000002", "030712", "030721000002", "030722", "030732", "030742000002", "030743", "030752", "030760000002", "030760000003", "030772", "030782000002", "030783", "030784", "030791000004", "030792", "030812", "030822", "030830000004", "05040011", "05040012", "05040021", "05040022", "05040031", "05040032", "0710", "0811", "121293000002", "1602390000", "19021120", "19021920", "2004", "200911", "2105"];
+export const COLD_CHAIN = ["0201", "0202", "0203", "0204", "0205", "0206", "0207", "0208", "0302", "0303", "0304", "030611", "030612", "030614", "030615", "030616", "030617", "030619", "030631000004", "030632000004", "030633000004", "030634000004", "030635000004", "030636000004", "030711000002", "030712", "030721000002", "030722", "030731000002", "030732", "030742000002", "030743", "030751000002", "030752", "030760000002", "030760000003", "030771000014", "030771000053", "030772", "030781000002", "030782000002", "030783", "030784", "030791000004", "030792", "030811000003", "030812", "030821000002", "030822", "030830000002", "030830000004", "05040011", "05040012", "05040021", "05040022", "05040031", "05040032", "0710", "0811", "121293000002", "1602390000", "19021120", "19021920", "2004", "200911", "2105"];
 /** Fish and shrimp: PAAF's import permit with the food (PAFN arrival list, item 15). */
 export const FISH_SHRIMP = ["0302", "0303", "0304", "0306"];
 /** Ground red pepper: a certificate that it is free of Sudan I and Para red (PAFN arrival list, item 16). */
@@ -204,7 +223,7 @@ export const SOIL = ["2703"];
  * names or that are like them (lions, tigers, leopards, hyenas, bears, wolves, crocodiles); and snakes, barred where
  * venomous or constricting. Endangered species (CITES, IUCN) and the snakes the bar covers are PAAF's to identify.
  */
-export const BARRED_ANIMALS = ["010611", "010619900004", "010619900005", "010619900006", "010619900007", "010619900011", "010619900015", "010620000001", "010620000004"];
+export const BARRED_ANIMALS = ["010611", "010619900004", "010619900005", "010619900006", "010619900007", "010619900011", "010619900014", "010619900015", "010620000001", "010620000004"];
 
 /**
  * Waste that may be hazardous, which Kuwait bars from import outright (Environment Protection Law 42/2014, Art. 27):

@@ -45,7 +45,7 @@ describe("research records loaded for review", () => {
     expect(out.loaded).toEqual(researchIds(T2));
     const pt = change(out.loaded[0]);
     expect(pt).toMatchObject({ source: "research", state: "open", title: { en: "MOCI Administrative Decision 138/2026", ar: "قرار إداري وزارة التجارة والصناعة رقم 138/2026" } });
-    expect(pt.proposal).toMatchObject({ action: "ban", body: "pafn", issuer: "moci", ref: "138/2026", issued: "2026-02-12", countries: ["PT"], exceptOn: ["1501", "1601", "1602"], missing: [] });
+    expect(pt.proposal).toMatchObject({ action: "ban", body: "pafn", issuer: "moci", ref: "138/2026", issued: "2026-02-12", countries: ["PT"], exceptOn: ["1501", "1601", "160231", "160232", "160239009999"], missing: [] });
     expect(pt.proposal!.hs).toEqual(["0207", "020990", "150190", "16010030", "160231", "160232", "160239", "040721"]);
     expect(pt.added[0]).toContain("فيما عدا المعالجة حراريا");
     const us = change(out.loaded[3]);
@@ -127,7 +127,7 @@ describe("the Kuwait research of 5 December 2026", () => {
     // 139 and 140 lift bans Sila hasn't got (nine US counties' poultry, New Zealand's snails): nothing to lift
     expect(out.skipped.filter((x) => x.why === "nothing_to_lift")).toHaveLength(2);
     const gb = change("RC-R-moci-216-2026-GB"), fr = change("RC-R-moci-217-2026-FR");
-    expect(gb.proposal).toMatchObject({ action: "ban", body: "pafn", issuer: "moci", ref: "216/2026", issued: "2026-03-08", countries: ["GB"], exceptOn: ["1501", "1601", "1602"], missing: [] });
+    expect(gb.proposal).toMatchObject({ action: "ban", body: "pafn", issuer: "moci", ref: "216/2026", issued: "2026-03-08", countries: ["GB"], exceptOn: ["1501", "1601", "160231", "160232", "160239009999"], missing: [] });
     expect(gb.proposal!.hs).toEqual(T2[0].scope!.hs);
     expect(gb.proposal!.regions!.map((x) => x.en)).toContain("Breckland");
     expect(gb.proposal!.regions).toHaveLength(13);
@@ -220,7 +220,7 @@ describe("the Kuwait research of 5 December 2026", () => {
     for (const id of out.loaded) expect(change(id).proposal, id).toMatchObject({ action: "ban", body: "pafn" });
     // Spain's instruction 44/2025: frozen chicken held, chicken heat-treated at 70 °C (1602) let through as its exception says
     const es = change("RC-R-kgac-44-2025-ES");
-    expect(es.proposal).toMatchObject({ issuer: "kgac", ref: "44/2025", issued: "2025-10-05", countries: ["ES"], exceptOn: ["1501", "1601", "1602"], missing: [] });
+    expect(es.proposal).toMatchObject({ issuer: "kgac", ref: "44/2025", issued: "2025-10-05", countries: ["ES"], exceptOn: ["1501", "1601", "160231", "160232", "160239009999"], missing: [] });
     approve(es);
     const chicken = open([linesUnder("020712", 1)[0].code], "ES");
     expect(runChecks(st, file(chicken)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
@@ -233,7 +233,7 @@ describe("the Kuwait research of 5 December 2026", () => {
     // Madagascar's text names the disease
     expect(change("RC-R-kgac-57-2021-MG").proposal).toMatchObject({ hazard: { en: "Rift Valley fever" }, missing: [] });
     // customs' Instruction 52/2021: MOCI's ban on poultry meat and table eggs from Hungary's Nádudvar area, not live ruminants
-    expect(change("RC-R-moci-879-2021-HU").proposal).toMatchObject({ body: "pafn", issuer: "moci", ref: "879/2021", countries: ["HU"], regions: [{ en: "Nádudvar" }], exceptOn: ["1501", "1601", "1602"] });
+    expect(change("RC-R-moci-879-2021-HU").proposal).toMatchObject({ body: "pafn", issuer: "moci", ref: "879/2021", countries: ["HU"], regions: [{ en: "Nádudvar" }], exceptOn: ["1501", "1601", "160231", "160232", "160239009999"] });
     // MOCI's bans on goods from one country, relayed by customs in 2018 and never lifted: romaine lettuce from the US
     // (other lettuce, 0705.19: romaine isn't head lettuce), shrimp and all crustaceans and their products from North
     // Macedonia, all melons other than watermelons from Australia (round 2 C617, C698, C766)

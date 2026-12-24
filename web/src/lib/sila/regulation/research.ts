@@ -160,6 +160,8 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
     // prohibited imports of 1 February 2012: the day the list shows it in force)
     const iso = (x?: string) => (/^\d{4}-\d{2}-\d{2}$/.test(x ?? "") ? x : undefined);
     const issued = iso(r.date_issued) ?? iso(r.in_force_from);
+    // the day it takes effect, where its record sets one after the day it was issued (audit R3-2-003)
+    const fromDay = iso(r.in_force_from), from = fromDay && issued && fromDay > issued ? { from: fromDay } : {};
     if (lift && liftsItself(r)) {
       // the lifting decision itself: the bans in force on Sila it ends, on its goods, from its countries, in its regions
       const l = loadLifts.get(key)!;
@@ -168,14 +170,14 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
       // Valley fever vaccination, numbering; round 2 FA-127)
       const kept = both(r.conditions, r.conditions_ar), goodsOf = both(r.scope?.goods, r.scope?.goods_ar);
       if (kept?.ar && ref && l.codes.length && !(st.measures ?? []).some((m: Measure) => !m.lifted && m.org === body && m.ref === ref)) {
-        const reading: CircularReading = { action: "ban", body, ref, ...(issued ? { issued } : {}), ...(goodsOf ? { product: goodsOf } : {}), hs: l.codes, countries: l.countries, issuer,
+        const reading: CircularReading = { action: "ban", body, ref, ...(issued ? { issued } : {}), ...from, ...(goodsOf ? { product: goodsOf } : {}), hs: l.codes, countries: l.countries, issuer,
           ...(base.instrument ? { instrument: base.instrument } : {}), conditions: kept, missing: [...(issued ? [] : ["issued" as const]), ...(goodsOf?.ar ? [] : ["product" as const]), "hazard" as const] };
         decisions.push({ ...base, id: unique(researchId(issuer, ref, l.countries), l.codes), reading });
       }
       const ends = (st.measures ?? []).filter((m: Measure) => !m.lifted && m.org === body && !!m.country && l.countries.includes(m.country) && codesMeet(m.hs, l.codes)
         && regionsMeet(m.regions ?? [], l.regions));
       if (!ends.length || !ref) { for (const id of rs) skipped.push({ id, why: l.used ? "applied_in_load" : "nothing_to_lift" }); continue; }
-      const reading: CircularReading = { action: "lift", body, ref, ...(issued ? { issued } : {}), lifts: [...new Set(ends.map((m) => m.ref))], hs: l.codes, countries: l.countries,
+      const reading: CircularReading = { action: "lift", body, ref, ...(issued ? { issued } : {}), ...from, lifts: [...new Set(ends.map((m) => m.ref))], hs: l.codes, countries: l.countries,
         ...(l.regions.length ? { regions: l.regions } : {}), issuer, missing: issued ? [] : ["issued"] };
       decisions.push({ ...base, id: unique(researchId(issuer, ref, l.countries, true), l.codes), reading });
       continue;
@@ -228,7 +230,7 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
         ...(ref ? [] : ["ref" as const]), ...(issued ? [] : ["issued" as const]), ...(product?.ar ? [] : ["product" as const]),
         ...(hazard?.ar ? [] : ["hazard" as const]), ...(sh.hs.length && !unsplit ? [] : ["hs" as const]),
         ...(listed.length > countries.length || (listed.length && !sh.countries.length) ? ["countries" as const] : [])];
-      const reading: CircularReading = { action: /sampl|test/i.test(r.topic ?? "") ? "test" : "ban", body, ...(ref ? { ref } : {}), ...(issued ? { issued } : {}),
+      const reading: CircularReading = { action: /sampl|test/i.test(r.topic ?? "") ? "test" : "ban", body, ...(ref ? { ref } : {}), ...(issued ? { issued } : {}), ...from,
         ...(product ? { product } : {}), ...(hazard ? { hazard } : {}), hs: sh.hs, countries: sh.countries, issuer, ...(base.instrument ? { instrument: base.instrument } : {}),
         ...(sh.regions?.length && sh.countries.length === 1 ? { regions: sh.regions } : {}), ...(except?.ar ? { except } : {}), ...(except?.ar && on.length ? { exceptOn: on } : {}),
         ...(conditions?.ar ? { conditions } : {}), missing };

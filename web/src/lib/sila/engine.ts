@@ -618,7 +618,7 @@ export function goodsOrigins(s: Pick<Shipment, "lines" | "origin">): string[] {
 /** The goods' origins in words, one or several ("Türkiye", "China, Türkiye"). */
 export const originsNamed = (s: Pick<Shipment, "lines" | "origin">): Bi => {
   const cs = goodsOrigins(s).map((c) => COUNTRY[c] ?? { en: c, ar: c });
-  return { en: cs.map((c) => c.en).join(", "), ar: cs.map((c) => c.ar).join("، ") };
+  return listBi(cs, { and: false });
 };
 export function goodsLines(st: Pick<State, "docs">, s: Shipment): Line[] {
   const inv = shippedInvoice(st, s);
@@ -1670,7 +1670,7 @@ export function producerOf(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State
 /** Each line's supplier and the producer its certificate of origin names (makers, producerOf). */
 function lineMakers(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers">>, s: Shipment): (l: Pick<Line, "part">, at?: number) => { producer?: string; seller: string; sellerName?: string; day: string } {
   // measures in force on the declaration's day, in Kuwait (audit DAT-06): the day it was filed or approved, else today
-  const day = kwDay(declaredAt(s) ?? clock()), name = (o?: string) => (o ? st.orgs[o]?.name.en : undefined);
+  const day = s.declaration.registeredOn ?? kwDay(declaredAt(s) ?? clock()), name = (o?: string) => (o ? st.orgs[o]?.name.en : undefined);
   const asked = new Set(s.checklist.filter(isAsk).map((i) => rowDocId(i)));
   const certs = currentDocs(st, s).filter((id) => !asked.has(id)).map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "COO");
   const one = suppliersOf(s).length < 2;
@@ -1886,7 +1886,15 @@ export function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[
  * in, the file's until then.
  */
 export function measuresOn(st: Pick<State, "docs"> & Partial<Pick<State, "measures">>, s: Shipment): Measure[] {
-  return (st.measures ?? []).filter((m) => !m.lifted && measureCovers(st, s, m));
+  return (st.measures ?? []).filter((m) => inForceOn(m, s) && measureCovers(st, s, m));
+}
+/** Whether a measure holds a file's goods on the day they arrive (the day its rules are read on, factsOf): a measure
+ * recorded ahead of the day it takes effect holds none arriving before it, and one whose lift was recorded ahead of the
+ * lift's day keeps holding those arriving before that day (audit R3-2-003). */
+function inForceOn(m: Measure, s: Shipment): boolean {
+  const day = kwDay(s.eta ?? clock());
+  if (m.from && m.from > day) return false;
+  return !m.lifted || (!!m.lifted.circular?.from && m.lifted.circular.from > day);
 }
 /** Whether a measure's goods, origin and exporter are a file's, in force or lifted (a lift's reach: actions.ts liftReaches). */
 export function measureCovers(st: Pick<State, "docs">, s: Shipment, m: Measure): boolean {

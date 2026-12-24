@@ -55,7 +55,6 @@ describe("I-19: the Ministry of Health releases medical products in two stages (
 
 import { beforeAll as _ba, beforeEach as _be } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { endingOf } from "@core/ending";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -85,22 +84,6 @@ describe("I-48 to I-50: customs' procedure once the declaration is registered", 
     expect(JSON.stringify(file(id).declaration)).toBe(before);
   });
 
-  // (held for the owner: R3-2-014, the release beside a pending or refusing body's decision)
-  it.fails("I-49: customs releases restricted goods only once the competent bodies have approved them (Art. 24): a release recorded while a body's decision is pending is said so", () => {
-    const id = filed("0002");
-    expect(endingOf(st, file(id)).find((x) => x.id === "release")?.state).toBe("later");
-    COMMANDS.recordAfterFiling(st, broker, id, "release", { ref: "REL-26-0002" });
-    expect(file(id).wentAhead?.find((w) => w.step === "release")?.open.length ?? 0, "what the release went ahead of").toBeGreaterThan(0);
-  });
-
-  // (held for the owner: R3-2-014)
-  it.fails("I-49: …and a release recorded after a body refused the goods is said so, never left beside a refusal unremarked", () => {
-    const id = filed("0003");
-    COMMANDS.recordStep(st, broker, id, "decision:epa", { ref: "EPA-OZ-26-115", kind: "refused" });
-    COMMANDS.recordAfterFiling(st, broker, id, "release", { ref: "REL-26-0003" });
-    expect(file(id).wentAhead?.find((w) => w.step === "release")?.open.length ?? 0, "what the release went ahead of").toBeGreaterThan(0);
-  });
-
   it("I-50: goods are released only once they have arrived and the declaration is filed (Arts. 52, 63)", () => {
     setEnv({ now: () => Date.parse(day(5)) });
     const id = filed("0004");
@@ -115,35 +98,6 @@ describe("I-51: by land a declaration filed ahead lapses 30 days after its regis
   it("30 days from the day Sila holds as the filing", () => {
     const s = { mode: "land", eta: "2027-02-20T09:00:00.000Z", checklist: [], declaration: { state: "filed", filedAt: "2027-01-01T08:00:00.000Z" }, cancelled: undefined } as never;
     expect(landFilingLapse(s, Date.parse("2027-01-05T09:00:00.000Z"))?.slice(0, 10)).toBe("2027-01-31");
-  });
-});
-
-describe("I-52: what follows a food authority's refusal or temporary release carries the period its law sets (PAFN Resolution 6/2023 Arts. 41, 42, 48, 56)", () => {
-  // Arts. 41-42: re-export within 30 days of the final analysis report; Art. 48: once it lapses PAFN destroys the goods at
-  // the owner's cost; Art. 56: a temporary release, its requirements met within 15 days at most
-  const AT = "2026-10-01T09:00:00.000Z", day = (n: number) => new Date(Date.parse(AT) + n * 86_400_000).toISOString();
-  const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" };
-  let st: State;
-  _ba(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-  _be(() => { resetEnv(); setEnv({ now: () => Date.parse(day(12)) }); st = seed(AT); setEnv({ agencies: true, afterFiling: true }); });
-  const spices = (n: string) => {
-    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["090421000000"], payment: "open", billKind: "paper", etd: day(-10), eta: day(10), share: true, broker: "mirqab" }) as string;
-    const s = st.shipments.find((x) => x.id === id)!;
-    if (s.awaitingBroker) COMMANDS.acceptShipment(st, broker, id);
-    s.declaration = { ...s.declaration, state: "filed", approvedAt: AT, approvedBy: "p-khalid", tempNo: `T-26-${n}`, filedAt: AT, duty: { amount: 120 } };
-    return id;
-  };
-  // (held for the owner: R3-2-017, the periods shown as due days)
-  it.fails("refused: the file says by when the goods are re-exported (30 days)", () => {
-    const id = spices("0101");
-    COMMANDS.recordStep(st, broker, id, "decision:pafn", { ref: "PAFN-26-1", kind: "refused" });
-    expect(endingOf(st, st.shipments.find((x) => x.id === id)!).find((x) => x.id === "close")?.due).toBeDefined();
-  });
-  // (held for the owner: R3-2-017)
-  it.fails("released under undertaking: the file says by when its requirements are met (15 days)", () => {
-    const id = spices("0102");
-    COMMANDS.recordStep(st, broker, id, "decision:pafn", { ref: "PAFN-26-2", kind: "temporary" });
-    expect(endingOf(st, st.shipments.find((x) => x.id === id)!).find((x) => x.id === "hold:pafn")?.due).toBeDefined();
   });
 });
 

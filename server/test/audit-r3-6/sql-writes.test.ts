@@ -50,7 +50,7 @@ const WHY: Record<string, string> = {
   // a token sealed in place: the rules and the ledger read the row through openRow, token opened, so the digest is the same
   "src/core/sealed.ts": "a link's token sealed in place: the content the ledger digests (openRow) doesn't move",
   // (its del() helper deletes the tables the ledger doesn't hold: sessions, outbox, readings, blobs, the chain's, screening)
-  "src/ops/remove-companies.ts:116": "the tables outside the ledger, each named where del() is called",
+  "src/ops/remove-companies.ts:112": "the tables outside the ledger, each named where del() is called",
   // two migrations from before every write went with its event, applied on Test and Production as they are: the ledger
   // check lists what they wrote (ledger/check.ts). A new one is held to the rule (audit R3-6-005)
   "drizzle/0013_directory_contacts.sql": "applied before the rule: its rows are listed by the ledger check",

@@ -46,6 +46,7 @@ export const DECLARATION_UI = {
   readFromThePrintoutCheck: b("Read from the printout: check it against the customs system before you record it.", "قُرئ من المطبوع: طابقوه مع النظام الجمركي قبل التسجيل."),
   readingThePrintout: b("Reading the printout…", "جارٍ قراءة المطبوع…"),
   recordAsFiled: b("Record as filed", "سجّلوا التقديم"),
+  registeredOn: b("Registration date in the customs system", "تاريخ التسجيل في النظام الجمركي"),
   reviewTheFilingPackage: b("Review the filing package", "راجعوا ملف التقديم"),
   sendItAnyway: b("Send it anyway", "أرسلوه على أي حال"),
   sendToALicensedBroker: b("Send to a licensed broker to sign", "أرسلوه إلى مخلّص مرخّص للتوقيع"),

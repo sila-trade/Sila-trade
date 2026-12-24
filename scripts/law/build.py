@@ -152,6 +152,22 @@ def build(src, cache):
     }
 
 
+def amend(doc, amendments):
+    """A provision as amended where the source holds the text before the amendment: each `was` (matched whatever its
+    line breaks) replaced by `now`, the amendment and where it is published recorded on the provision (audit R3-3-011)."""
+    by = {p["id"]: p for p in doc["provisions"]}
+    for x in amendments:
+        p = by[x["id"]]
+        lang = x.get("lang", doc["source"]["lang"])
+        pat = r"\s+".join(re.escape(w) for w in x["was"].split())
+        text, n = re.subn(pat, lambda _m: x["now"], p["text"][lang], count=1)
+        if not n:
+            raise ValueError(f"{doc['id']} {x['id']}: the amended words aren't in the text")
+        p["text"][lang] = text
+        p.setdefault("amended", []).append({"url": x["url"], "note": x["note"]})
+    return doc
+
+
 def merge(a, b):
     """Two sources for one instrument (the Arabic and an English translation): provisions joined by id."""
     by = {p["id"]: p for p in a["provisions"]}
@@ -177,6 +193,7 @@ def main():
             doc = build({"id": inst["id"], **srcs[0]}, args.cache)
             for extra in srcs[1:]:
                 doc = merge(doc, build({"id": inst["id"], **extra}, args.cache))
+            doc = amend(doc, inst.get("amendments", []))
         except Exception as e:  # noqa: BLE001
             print(f"{inst['id']}: not built ({e})", file=sys.stderr)
             continue

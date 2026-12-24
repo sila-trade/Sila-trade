@@ -35,10 +35,11 @@ describe("rules from the circulars read in round 2", () => {
     expect(fires("origin-marking", "020130000000", "AU")).toBe(false);
     expect(fires("origin-marking", "100630000000", "IN")).toBe(false);
   });
-  it("satellite phones by MOI's security systems on their own line; Starlink terminals as a condition on the modem lines; not mobile phones", () => {
+  it("satellite phones by MOI's security systems on their own line; Starlink terminals as a condition on the remote transmission line, not on wireless modems or routers; not mobile phones", () => {
     expect(fires("moi-satellite-phone", "851714200000", "CN")).toBe(true);
     expect(fires("moi-satellite-phone", "851714100000", "CN")).toBe(false);
-    expect(fires("moi-satellite-internet", "851762200003", "US")).toBe(true);
+    expect(fires("moi-satellite-internet", "851762600000", "US")).toBe(true);
+    expect(fires("moi-satellite-internet", "851762200003", "US")).toBe(false);
     expect(fires("moi-satellite-internet", "851714100000", "CN")).toBe(false);
   });
 });

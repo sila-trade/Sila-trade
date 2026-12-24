@@ -1,0 +1,31 @@
+{
+"id": "pai-ksm-announcements",
+"source": {
+"url": "https://ksm.pai.gov.kw/sites/cm/ar/pages/Annoucement.aspx",
+"lang": "ar",
+"official": true,
+"sha256": "29c67a124ecf2847b8442601d03099cab688b0df5cb08db67d283fe573bfc98b",
+"read": "2026-12-24",
+"note": "PAI's announcements page on its Tabeq platform (ksm.pai.gov.kw), as fetched 24 December 2026: its two notices on Ministerial Decision 16/2025. Arabic verbatim; the English is Sila's reading."
+},
+"provisions": [
+{
+"id": "1",
+"marker": "1.",
+"text": {
+"ar": "تنوه الهيئة العامة للصناعة إلى بدء تطبيق القرار الوزاري رقم (16/2025) بشأن إلزام بعض منتجات مواد البناء المبينة أدناه بالحصول على علامة الجودة الكويتية، وذلك اعتباراً من تاريخ 22/06/2026.",
+"en": "PAI announces that Ministerial Decision 16/2025, requiring certain building materials listed below to obtain the Kuwait Quality Mark, applies from 22 June 2026."
+},
+"chapter": "إعلانات"
+},
+{
+"id": "2",
+"marker": "2.",
+"text": {
+"ar": "نحيطكم علما بقرب انتهاء الفترة المرنة لتطبيق القرار الوزاري (رقم 16 لسنه 2025) بشأن إلزامية علامة الجودة الكويتية  لبعض مواد البناء (حديد التسليح، الأسمنت البورتلاندي، الطابوق الابيض ،الطابوق الخرساني ) على ان يبدأ التطبيق الالزامي من تاريخ 21/6/2026.",
+"en": "The flexible period for applying Ministerial Decision 16/2025 on the mandatory Kuwait Quality Mark for certain building materials (rebar, Portland cement, white brick, concrete block) is ending; mandatory application starts on 21 June 2026."
+},
+"chapter": "إعلانات"
+}
+]
+}

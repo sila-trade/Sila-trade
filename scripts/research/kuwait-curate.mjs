@@ -172,7 +172,7 @@ const POULTRY = ["0207", "020990", "150190", "16010030", "160231", "160232", "16
 const RUMINANT = ["0201", "0202", "0204", "020610", "020621", "020622", "020629", "020680", "020690", "021020", "1502", "16010020", "160250", "160290"];
 const BEEF = ["0201", "0202", "020610", "020621", "020622", "020629", "021020", "150210", "15029010", "16010020", "160250"];
 // (the heat-treated poultry products the exception may cover: the processed meat, its sausages, its rendered fat)
-const HEATED_HS = ["1501", "1601", "1602"];
+const HEATED_HS = ["1501", "1601", "160210", "160220", "160231", "160232", "160239009999", "16024", "16025", "16029"]; // not the raw chilled 1602.39 lines (audit R3-2)
 const MEAT = {
   poultry: ["poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products", "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"],
   eggs: ["poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs", "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة"],

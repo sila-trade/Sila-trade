@@ -20,6 +20,8 @@ export type CircularReading = {
   ref?: string;
   /** the day it is dated (YYYY-MM-DD) */
   issued?: string;
+  /** the day it takes effect, where its text sets one after the day it is dated (YYYY-MM-DD) */
+  from?: string;
   product?: Bi;
   hazard?: Bi;
   hs: string[];

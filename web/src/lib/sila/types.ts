@@ -820,6 +820,9 @@ export type Declaration = {
   approvedAt?: string;
   tempNo?: string;
   filedAt?: string;
+  /** the day customs registered it in its system (YYYY-MM-DD), as the broker gave it with the number: the day its
+   * duties are those of (GCC CCL Art. 13), apart from the moment it was recorded on Sila (audit R3-2-006) */
+  registeredOn?: string;
   /** the exchange rates the declaration was approved, then filed, at (tariff.ts keepRates): its sheet converts at them */
   rates?: import("./tariff").KeptRates;
   /** the importer's and the broker's numbers as the declaration states them, kept once approved (audit DT-03) */
@@ -1838,8 +1841,12 @@ export type BankAct = {
 export type Measure = {
   id: string; org: string; ref: string; hs: string; product: Bi; country?: string; exporter?: string;
   action: "ban" | "test"; hazard: Bi; since: string; by: string;
-  /** lifted by the body's circular that lifts it, as Sila's reviewer recorded it */
-  lifted?: { by: string; at: string; circular?: { ref: string; issued?: string; url?: string; change?: string } };
+  /** the day it takes effect (YYYY-MM-DD), where its decision sets one after the day it was issued (a research record's
+   * `in_force_from`): until then it holds no goods (audit R3-2-003) */
+  from?: string;
+  /** lifted by the body's circular that lifts it, as Sila's reviewer recorded it, with the day the lift takes effect
+   * where it sets one after its own date: goods arriving before that day stay under the measure */
+  lifted?: { by: string; at: string; circular?: { ref: string; issued?: string; from?: string; url?: string; change?: string } };
   /** a measure the body took in its own circular, which Sila's reviewer recorded with the circular's reference: where
    * it is published, and the change at a source it was found in */
   circular?: { url?: string; change?: string };

@@ -258,7 +258,7 @@ describe("the registry's connections", () => {
 
 describe("the agencies' rules the audit found missing (AGT-003, 004, 006 to 009, 020, 023, 024)", () => {
   const kgacOf = (t: Trigger): number[] => ("kgac" in t ? t.kgac : "all" in t ? t.all.flatMap(kgacOf) : "any" in t ? t.any.flatMap(kgacOf) : []);
-  const fired = (code: string) => REQUIREMENTS.filter((r) => readsLines(r.when) && meets(r.when, LINES.find((l) => l.code === code)!, {}) === true).map((r) => r.id);
+  const fired = (code: string, f: FileFacts = {}) => REQUIREMENTS.filter((r) => readsLines(r.when) && meets(r.when, LINES.find((l) => l.code === code)!, f) === true).map((r) => r.id);
 
   it("every agency the tariff names brings something of its own beyond customs' generic release: its approval asked before shipping, or its own rule", () => {
     // (named for what they are: an inspection on arrival, not an approval the importer obtains first; or a body the tariff
@@ -283,8 +283,10 @@ describe("the agencies' rules the audit found missing (AGT-003, 004, 006 to 009,
   it("broadcasting equipment cites the Media Law's Art. 27; a cinema's projectors its Art. 50, shown and not asked", () => {
     const eng = REQUIREMENTS.find((r) => r.id === "moinfo-eng-release")!;
     expect(eng.cite.some((c) => c.law === "kw-dl-102-2026" && c.art === "27")).toBe(true);
-    expect(fired("900720000000")).toContain("cinema-equipment");
-    expect(fired("900710000000")).not.toContain("cinema-equipment");
+    // (the Media Law takes effect on 4 April 2027, six months after its publication)
+    expect(fired("900720000000", { on: "2027-04-04" })).toContain("cinema-equipment");
+    expect(fired("900720000000", { on: "2027-04-03" })).not.toContain("cinema-equipment");
+    expect(fired("900710000000", { on: "2027-04-04" })).not.toContain("cinema-equipment");
     expect(REQUIREMENTS.find((r) => r.id === "cinema-equipment")!.ask).toBeUndefined();
   });
 

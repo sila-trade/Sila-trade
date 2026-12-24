@@ -791,6 +791,18 @@
    "originGroup": "other"
   }
  },
+ "moh-smoking-supplies": {
+  "hs": "961400100000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
+ },
  "moh-drugs-release": {
   "hs": "330410000000",
   "facts": {
@@ -1298,7 +1310,8 @@
    "parties": [
     "CN"
    ],
-   "originGroup": "other"
+   "originGroup": "other",
+   "on": "2027-04-04"
   }
  },
  "moi-release": {
@@ -1457,7 +1470,7 @@
    "originGroup": "other"
   }
  },
- "drone-permit": {
+ "moi-drones": {
   "hs": "880623200000",
   "facts": {
    "mode": "sea",
@@ -1467,6 +1480,19 @@
     "CN"
    ],
    "originGroup": "other"
+  }
+ },
+ "drone-permit": {
+  "hs": "880623200000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other",
+   "on": "2026-09-13"
   }
  },
  "drone-approval": {
@@ -1478,7 +1504,8 @@
    "parties": [
     "CN"
    ],
-   "originGroup": "other"
+   "originGroup": "other",
+   "on": "2026-09-13"
   }
  },
  "drone-frequencies": {
@@ -1490,7 +1517,8 @@
    "parties": [
     "CN"
    ],
-   "originGroup": "other"
+   "originGroup": "other",
+   "on": "2026-09-13"
   }
  },
  "kpc-release": {
@@ -1770,7 +1798,7 @@
   }
  },
  "moi-satellite-internet": {
-  "hs": "851762200003",
+  "hs": "851762600000",
   "facts": {
    "mode": "sea",
    "origin": "CN",

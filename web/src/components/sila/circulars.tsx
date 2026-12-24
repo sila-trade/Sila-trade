@@ -93,7 +93,7 @@ const liftScope = (r: CircularReading) => ({ ...(r.hs.length ? { hs: r.hs } : {}
 /** Records what Sila read, as it read it: the measure, or the lift. Only a complete reading is approved this way. */
 export function approveReading(actor: { org: string; person: string }, r: CircularReading, change?: RegChange) {
   if (r.missing.length || !r.body || !r.ref || !r.issued) return;
-  const issued = `${r.issued}T09:00:00+03:00`, from = { ...(change?.url ? { url: change.url } : {}), ...(change ? { change: change.id } : {}) };
+  const issued = `${r.issued}T09:00:00+03:00`, from = { ...(change?.url ? { url: change.url } : {}), ...(change ? { change: change.id } : {}), ...(r.from ? { from: r.from } : {}) };
   if (r.action === "lift") liftBan(actor, { body: r.body, lifts: r.lifts ?? [], ref: r.ref, issued, ...from, ...liftScope(r) });
   else if (r.action && r.product && r.hazard) publishBan(actor, { body: r.body, ref: r.ref, issued, product: r.product, hazard: r.hazard, hs: r.hs, countries: r.countries, action: r.action, ...from,
     ...(r.issuer ? { issuer: r.issuer } : {}), ...(r.instrument ? { instrument: r.instrument } : {}), ...(r.regions?.length ? { regions: r.regions } : {}),

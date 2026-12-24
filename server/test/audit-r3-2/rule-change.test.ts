@@ -101,8 +101,8 @@ describe("I-09: a lift reaches the files the ban was on, and never rewrites a fi
 });
 
 describe("I-07: a ban or a lift applies from its effective day", () => {
-  // (held for the owner: R3-2-003, a measure's day of effect held as data)
-  it.fails("a ban recorded ahead of the day its decision takes effect doesn't hold goods arriving before that day", () => {
+  // (R3-2-003: a measure's day of effect held as data, types.ts Measure.from)
+  it("a ban recorded ahead of the day its decision takes effect doesn't hold goods arriving before that day", () => {
     const id = poultry("opened");
     file(id).eta = "2027-01-10T09:00:00.000Z";
     // (a decision dated 15 January, applying from that day, recorded on 24 December)
@@ -110,7 +110,7 @@ describe("I-07: a ban or a lift applies from its effective day", () => {
     expect(measuresOn(st, file(id)).map((m) => m.ref)).toEqual([]);
   });
 
-  it.fails("a lift recorded ahead of the day it takes effect leaves the ban on goods arriving before that day", () => {
+  it("a lift recorded ahead of the day it takes effect leaves the ban on goods arriving before that day", () => {
     const id = poultry("opened");
     file(id).eta = "2027-01-10T09:00:00.000Z";
     ban();
@@ -118,7 +118,7 @@ describe("I-07: a ban or a lift applies from its effective day", () => {
     expect(measuresOn(st, file(id)).map((m) => m.ref)).toEqual(["138/2026"]);
   });
 
-  it.fails("a research record's day of entry into force reaches the measure it proposes", () => {
+  it("a research record's day of entry into force reaches the measure it proposes", () => {
     // (research/kuwait/README.md's record format: `date_issued` and `in_force_from`, the latter the day it applies from)
     const rec: ResearchRecord = { id: "R3-2-T1", topic: "food import ban", issuer: "MOCI", instrument: "Administrative Decision", number: "900", date_issued: "2026-12-20", in_force_from: "2027-01-15",
       status: "in force", lifted_or_amended_by: "", exceptions: "", conditions: "", source_url: "https://nifs.pafn.gov.kw", grade: "Text", checked_on: "2026-12-24",

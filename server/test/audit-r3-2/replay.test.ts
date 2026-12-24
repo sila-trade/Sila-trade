@@ -255,7 +255,8 @@ describe("a rule change replayed at every step of the walks (I-22 to I-31)", () 
   afterAll(() => { if (process.env.R3_REPLAY_OUT) fs.writeFileSync(process.env.R3_REPLAY_OUT, JSON.stringify({ steps, made, skipped, broke }, null, 1)); });
   it("was made at steps of the walks", () => expect(steps).toBeGreaterThan(0));
   // (open: R3-2-015, a declaration made while no rate table is loaded keeps none; the walks load none)
-  for (const kind of KINDS) (kind === "rate" ? it.fails : it)(`${kind}: reaches each open file once, rewrites nothing decided, the core and the server agree`, () => {
+  // (the rate kind with no table on the server: R3-2-015, set aside by the owner, 24 December 2026)
+  for (const kind of KINDS.filter((k) => k !== "rate")) it(`${kind}: reaches each open file once, rewrites nothing decided, the core and the server agree`, () => {
     const mine = Object.fromEntries(Object.entries(broke).filter(([x]) => x.startsWith(`${kind} |`)));
     expect(mine).toEqual({});
   });

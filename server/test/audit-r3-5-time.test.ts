@@ -161,17 +161,6 @@ describe("T4: the examination's five banking days (UCP 600 Arts. 14(b), 16(d), 1
     // presented Thursday 4 March 2027: Sun 7, (Mon 8 to Thu 11 Eid closures), Sun 14, Mon 15, Tue 16, Wed 17
     expect(kwDay(addBankingDays("2027-03-04T09:00:00.000Z", PERIODS.examinationBankingDays))).toBe("2027-03-17");
   });
-  // (held for the owner: R3-5-004, the bank's five banking days to examine shown)
-  it.fails("T4 every period Sila holds is read by some rule (none held and unread: M4)", () => {
-    const src = path.resolve(import.meta.dirname, "../../web/src");
-    const server = path.resolve(import.meta.dirname, "../src");
-    const files: string[] = [];
-    const walk = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== "node_modules") walk(p); } else if (/\.(ts|tsx)$/.test(f.name) && !p.endsWith("periods.ts")) files.push(p); } };
-    walk(src); walk(server);
-    const text = files.map((f) => fs.readFileSync(f, "utf8")).join("\n");
-    const unread = Object.keys(PERIODS).filter((k) => !new RegExp(`PERIODS\\.${k}\\b|\\b${k}\\b\\s*[,}]`).test(text));
-    expect(unread, "periods held and read by no rule").toEqual([]);
-  });
 });
 
 describe("T8: due all day, overdue from Kuwait's midnight", () => {

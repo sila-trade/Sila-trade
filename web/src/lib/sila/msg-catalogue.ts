@@ -6490,6 +6490,7 @@ export const MESSAGES = {
   "refuse.notImporter.12": { en: "Only the applicant asks its bank for an amendment", ar: "لا يطلب تعديل الاعتماد إلا طالب فتحه" },
   "refuse.notArrived": { en: "The goods haven't arrived yet: customs releases them once they have. If they came early, change the arrival date first", ar: "لم تصل البضاعة بعد، والجمارك تفرج عنها بعد وصولها. وإن وصلت مبكراً فعدّلوا موعد الوصول أولاً" },
   "refuse.future": { en: "Give the day it happened, not a day to come", ar: "أدخلوا اليوم الذي حدث فيه، لا يوماً قادماً" },
+  "refuse.registeredBeforeApproval": { en: "Customs registers the declaration after it is approved: give a day from then", ar: "تسجّل الجمارك البيان بعد اعتماده: أدخلوا يوماً من ذلك الحين" },
   "refuse.badRef": { en: "The customs reference is letters and numbers as the customs system shows it", ar: "مرجع الجمارك حروف وأرقام كما يظهر في النظام الجمركي" },
   "refuse.notYours.24": { en: "Customs or the file's broker records what the customs system shows, once the declaration is filed", ar: "تسجّل الجمارك أو مخلّص الملف ما يظهر في النظام الجمركي بعد تقديم البيان" },
   "refuse.beforeFiling": { en: "Give a day on or after the declaration was filed", ar: "أدخلوا يوماً في تاريخ تقديم البيان أو بعده" },

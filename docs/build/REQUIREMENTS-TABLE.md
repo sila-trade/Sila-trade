@@ -25,7 +25,7 @@ Tariff lines: 14094. Lines are counted for goods from outside the GCC by sea, an
 | G-RELREQ | Release request letter (Ministry of Health) | importer | before_declaration | 904 | 904 | moh-release-letter |
 | G-NARC | Import permit for narcotic and psychotropic substances and precursors (optional) | importer | before_shipping | 552 | 552 | moh-controlled |
 | G-CITES | CITES permit | exporter | before_shipping | 1 | 1 | pafn-caviar |
-| G-TEMP | Temperature records | agent | before_declaration | 423 | 423 | pafn-temperature |
+| G-TEMP | Temperature records | agent | before_declaration | 431 | 431 | pafn-temperature |
 | G-MASTER | Master's report on live animals | agent | before_declaration | 159 | 0 | vet-master |
 | G-AGENCY | Approval from another agency | importer | before_shipping | 1294 | 1294 | moh-approval, moh-rodent-release, moh-radiation-release, kff-approved, moinfo-eng-release, moi-release, moi-forensic-release, moi-counterfeit-release, moi-security-release, weapons-licence, cbk-release, moc-release, mod-release, mod-cwc-release, dgca-release, drone-permit, drone-approval, kpc-release |
 | G-VEHEX | Exemption from the vehicle age limit (Ministry of Commerce and Industry) (optional) | importer | before_declaration | 207 | 207 | vehicle-age |
@@ -50,7 +50,7 @@ Tariff lines: 14094. Lines are counted for goods from outside the GCC by sea, an
 - **G-RELREQ**: 4+29 (422), 29+30 (155), 29 (81), 4+29+38 (51), 2+4+29 (41), 29+30+88 (18), 4+29+30 (16), 2+26+29 (15), 2+29+30+52+88 (15), 29+52 (15), 29+30+37 (12), 2+29 (10), 2+29+30 (7), 29+30+81 (7), 4+29+30+52 (5), 29+38 (4), 1+4+26+29+30+37 (3), 14+29 (3), 4+27+29 (3), 4+29+38+52 (3), 4+29+99 (3), 29+30+99 (2), 1+29+30 (1), 1+4+29+30 (1), 2+29+30+99 (1), 2+4+29+30 (1), 2+4+29+30+52+88 (1), 26+29+30+37 (1), 29+30+31+52 (1), 29+30+31+52+88 (1), 29+30+37+88 (1), 4+24+29 (1), 4+26+29 (1), 4+29+52 (1), 4+29+88 (1)
 - **G-NARC**: 4+29 (223), 29+30 (154), 29 (40), 2+4+29 (35), 29+30+88 (18), 2+26+29 (15), 2+29+30+52+88 (15), 29+52 (14), 29+30+37 (12), 29+30+81 (7), 1+4+26+29+30+37 (3), 29+30+99 (2), 4+29+99 (2), 1+29+30 (1), 1+4+29+30 (1), 2+29+30 (1), 2+4+29+30 (1), 2+4+29+30+52+88 (1), 26+29+30+37 (1), 29+30+31+52 (1), 29+30+31+52+88 (1), 29+30+37+88 (1), 29+38 (1), 4+29+38 (1), 4+29+88 (1)
 - **G-CITES**: 2 (1)
-- **G-TEMP**: 2 (383), 2+24 (27), 2+99 (12), 2+26 (1)
+- **G-TEMP**: 2 (383), 2+24 (35), 2+99 (12), 2+26 (1)
 - **G-MASTER**: 24 (142), 1 (14), 24+99 (3)
 - **G-AGENCY**: 38 (205), 30+88 (126), 30+38 (111), 13 (81), 30+81 (76), 15+30 (66), 85 (64), 38+51 (62), 4+29+38 (51), 14 (45), 38+52 (35), 28+52+72 (32), 4 (30), 30+37 (20), 29+30+88 (18), 83 (16), 2+29+30+52+88 (15), 28+37+52 (13), 29+30+37 (12), 30+38+88 (12), 8+81 (12), 52+83 (11), 11 (10), 38+52+83 (9), 26+30+81 (8), 28+32+52+72 (8), 37 (8), 4+52 (8), 29+30+81 (7), 28+38 (6), 52+72 (6), 11+28+52+72 (5), 14+30+31 (5), 14+52 (5), 15 (5), 15+30+52 (5), 11+28+52 (4), 29+38 (4), 4+30 (4), 4+30+52 (4), 1+4+26+29+30+37 (3), 12 (3), 14+29 (3), 15+26+30 (3), 27+38 (3), 28+38+51+52 (3), 37+52 (3), 38+51+52 (3), 4+26+30 (3), 4+29+38+52 (3), 4+30+37 (3), 8 (3), 88 (3), 10 (2), 13+83 (2), 28+37+38+52 (2), 38+85 (2), 52+82 (2), 72 (2), 14+30+81 (1), 14+38 (1), 2+4+29+30+52+88 (1), 26+29+30+37 (1), 26+30+37 (1), 28+38+51+83 (1), 28+52+82 (1), 28+72 (1), 29+30+31+52+88 (1), 29+30+37+88 (1), 38+52+72 (1), 38+72 (1), 4+26+30+37 (1), 4+29+88 (1), 4+38+52 (1), 51+82 (1), 52+85 (1), 52+88 (1), 82 (1)
 - **G-VEHEX**: 52 (182), 31+52 (16), none (7), 14+52 (1), 38+52 (1)
@@ -61,7 +61,7 @@ Tariff lines: 14094. Lines are counted for goods from outside the GCC by sea, an
 | Agency | Lines | Documents asked (lines) |
 |---|---|---|
 | 1 PAAF | 20 | G-VET (14), G-COO-VET (14), G-PAAF (17), G-CHEM (5), G-SDS (5), G-COA (5), G-RELREQ (5), G-NARC (5), G-MASTER (14), G-AGENCY (3), G-NODISPOSE (5) |
-| 2 PAFN | 2175 | G-HEALTH (2175), G-HALAL (237), G-HALAL-ANIMAL (5), G-PHYTO (259), G-VET (76), G-COO-VET (76), G-COO-FOOD (2099), G-PAAF (533), G-KTIR (18), G-CHEM (103), G-SDS (101), G-COA (92), G-RELREQ (91), G-NARC (68), G-CITES (1), G-TEMP (423), G-AGENCY (16), G-NODISPOSE (101) |
+| 2 PAFN | 2175 | G-HEALTH (2175), G-HALAL (237), G-HALAL-ANIMAL (5), G-PHYTO (259), G-VET (76), G-COO-VET (76), G-COO-FOOD (2099), G-PAAF (533), G-KTIR (18), G-CHEM (103), G-SDS (101), G-COA (92), G-RELREQ (91), G-NARC (68), G-CITES (1), G-TEMP (431), G-AGENCY (16), G-NODISPOSE (101) |
 | 4 MOH | 660 | G-HEALTH (44), G-VET (1), G-COO-VET (1), G-COO-FOOD (44), G-PAAF (8), G-KTIR (73), G-GTEC (1), G-TYPE (1), G-CHEM (42), G-SDS (42), G-COA (554), G-RELREQ (554), G-NARC (268), G-AGENCY (113), G-NODISPOSE (42) |
 | 5 PAI | 2 | G-HEALTH (1), G-COO-FOOD (1), G-KTIR (2) |
 | 7 Ministry of Information | 104 | none: the agency's release only |
@@ -73,7 +73,7 @@ Tariff lines: 14094. Lines are counted for goods from outside the GCC by sea, an
 | 14 KFF | 60 | G-KTIR (4), G-CHEM (6), G-SDS (6), G-COA (3), G-RELREQ (3), G-AGENCY (60), G-VEHEX (1), G-NODISPOSE (6) |
 | 15 KPC | 79 | G-KTIR (5), G-CHEM (74), G-SDS (74), G-AGENCY (79), G-NODISPOSE (74) |
 | 19 NCCAL | 5 | none: the agency's release only |
-| 24 PAAF, Animal Health Department | 376 | G-HEALTH (76), G-PHYTO (7), G-VET (376), G-COO-VET (376), G-PAAF (376), G-COA (1), G-RELREQ (1), G-TEMP (27), G-MASTER (145) |
+| 24 PAAF, Animal Health Department | 376 | G-HEALTH (76), G-PHYTO (7), G-VET (376), G-COO-VET (376), G-PAAF (376), G-COA (1), G-RELREQ (1), G-TEMP (35), G-MASTER (145) |
 | 26 PAAF, Plant Resources Sector | 685 | G-HEALTH (259), G-PHYTO (606), G-VET (8), G-COO-VET (7), G-COO-FOOD (259), G-PAAF (620), G-KTIR (1), G-CHEM (102), G-SDS (86), G-COA (20), G-RELREQ (20), G-NARC (19), G-TEMP (1), G-AGENCY (20), G-NODISPOSE (86) |
 | 27 Ministry of Commerce and Industry, Precious Metals Department | 160 | G-KTIR (27), G-CHEM (4), G-COA (3), G-RELREQ (3), G-AGENCY (3) |
 | 28 CITRA | 190 | G-KTIR (135), G-TYPE (190), G-CHEM (8), G-AGENCY (76) |

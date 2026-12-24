@@ -1,9 +1,9 @@
 import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
-import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "../law";
+import { type BodyId, BODY_BY_KGAC, type Cite, cite, INSTRUMENT } from "../law";
 import type { DocType, Goods, Milestone, Mode, RuleOwner } from "../types";
 import { ANIMAL_FEED, ASBESTOS, QUALITY_MARK, PORTLAND_CEMENT, CONCRETE_BLOCKS, WATER_FIXTURES, DETERGENTS, MUASSEL, BEEF, MARKABLE, SATELLITE_INTERNET_LINES, SATELLITE_PHONES, EXPLOSIVE_SHAPED, LILIAL_GOODS, MELAMINE_TABLEWARE, RUMINANT_MEAT, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, MEAT_PRODUCTS, KUCAS_GROUP_III, CAR_EXHAUSTS, CINEMA_EQUIPMENT, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, NICOTINE_ORAL, TOBACCO_SEED,
-  HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, MOH_OH_RELEASE, TOBACCO_NICOTINE, VEHICLES, DPRK_BANNED, IRAN_ARMS, IRAN_LISTED } from "./lists";
+  HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, MOH_OH_RELEASE, TOBACCO_NICOTINE, VEHICLES, DPRK_BANNED, IRAN_ARMS, IRAN_LISTED, CULTURAL_PROPERTY } from "./lists";
 import type { Trigger } from "./trigger";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -89,7 +89,19 @@ export type Requirement = {
   full?: true;
 };
 
+/** The instruments every release or document rule cites beside its own: never the basis of a day of effect. */
+const GENERAL_LAW = new Set(["gcc-ccl", "kw-tariff", "cabinet-73-2015"]);
+/** A requirement resting only on instruments whose text sets the day they take effect applies from the earliest of
+ * those days, never from the day they were issued (audit R3-2, I-02 to I-04). */
+const fromEffect = (when: Trigger, citeTo: Cite[]): Trigger => {
+  const own = [...new Set(citeTo.map((c) => c.law))].filter((l) => !GENERAL_LAW.has(l));
+  const days = own.map((l) => INSTRUMENT[l]?.effective);
+  return own.length && days.every(Boolean) ? { all: [when, { from: (days as string[]).sort()[0] }] } : when;
+};
 const R = (id: string, body: BodyId, when: Trigger, kind: Requirement["kind"], what: Bi, stage: Requirement["stage"], citeTo: Cite[], basis: Requirement["basis"], x: Partial<Requirement> = {}): Requirement =>
+  ({ id, body, when: fromEffect(when, citeTo), kind, what, stage, cite: citeTo, basis, ...x });
+/** A release the tariff's agency mark brings in: it rests on the mark, whatever day the laws it also cites took effect. */
+const marked = (id: string, body: BodyId, when: Trigger, kind: Requirement["kind"], what: Bi, stage: Requirement["stage"], citeTo: Cite[], basis: Requirement["basis"], x: Partial<Requirement> = {}): Requirement =>
   ({ id, body, when, kind, what, stage, cite: citeTo, basis, ...x });
 
 /** The household appliances PAI registers for energy efficiency, by group, with the day each group's registration
@@ -113,7 +125,7 @@ const epa = (...a: string[]) => cite("kw-law-42-2014", ...a);
 const tariff = cite("kw-tariff");
 /** an agency's approval before release: KGAC's tariff names it on the line (the single window, Cabinet Resolution 73/2015), and customs releases restricted goods only on it (GCC Common Customs Law, Art. 24) */
 const release = (body: BodyId, codes: number[], what: Bi, extra: Cite[] = [], basis: Requirement["basis"] = "list", x: Partial<Requirement> = {}): Requirement =>
-  R(`${body}-release`, body, { kgac: codes }, "approval", what, "before-release", [...ccl("24"), ...tariff, ...cite("cabinet-73-2015"), ...extra], basis,
+  marked(`${body}-release`, body, { kgac: codes }, "approval", what, "before-release", [...ccl("24"), ...tariff, ...cite("cabinet-73-2015"), ...extra], basis,
     { by: "agency", unmet: { what: b("Customs doesn't release the goods", "لا تفرج الجمارك عن البضاعة"), cite: ccl("24") }, ...x });
 
 /**
@@ -165,10 +177,10 @@ export const REQUIREMENTS: Requirement[] = [
     { full: true, unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("unsc-2036-2012", "22") } }),
   // the UN's bans on trade in cultural property removed illegally from Iraq (since 6 August 1990) and from Syria (since
   // 15 March 2011): named, not a full ban, as customs decides on the goods' provenance (audit LW-07)
-  R("unsc-iraq-heritage", "kgac", { all: [{ hs: ["9705", "9706"] }, { any: [{ country: ["IQ"] }, { shippedFrom: ["IQ"] }] }] }, "prohibition",
+  R("unsc-iraq-heritage", "kgac", { all: [{ hs: CULTURAL_PROPERTY }, { any: [{ country: ["IQ"] }, { shippedFrom: ["IQ"] }] }] }, "prohibition",
     b("Iraqi cultural property removed illegally since 6 August 1990 may not be traded; customs decides on its provenance", "لا يجوز الاتجار بالممتلكات الثقافية العراقية المنقولة بصورة غير مشروعة منذ 6 أغسطس 1990، وتبتّ الجمارك في مصدرها"),
     "before-import", cite("unsc-1483-2003", "7"), "list"),
-  R("unsc-syria-heritage", "kgac", { all: [{ hs: ["9705", "9706"] }, { any: [{ country: ["SY"] }, { shippedFrom: ["SY"] }] }] }, "prohibition",
+  R("unsc-syria-heritage", "kgac", { all: [{ hs: CULTURAL_PROPERTY }, { any: [{ country: ["SY"] }, { shippedFrom: ["SY"] }] }] }, "prohibition",
     b("Syrian cultural property removed illegally since 15 March 2011 may not be traded; customs decides on its provenance", "لا يجوز الاتجار بالممتلكات الثقافية السورية المنقولة بصورة غير مشروعة منذ 15 مارس 2011، وتبتّ الجمارك في مصدرها"),
     "before-import", cite("unsc-2199-2015", "17"), "list"),
   // the boycott law: goods made in Israel, goods shipped from there whatever their origin (Art. 2: "re-shipped from
@@ -260,7 +272,7 @@ export const REQUIREMENTS: Requirement[] = [
     { doc: "COA", by: "exporter", ask: { rule: "G-COA", owner: "exporter", due: "before_shipping", goods: ["medical"], note: b("The laboratory's analysis of the batch, showing the ground red pepper is free of Sudan I and Para red", "تحليل المختبر للتشغيلة، يثبت خلو الفلفل الأحمر المطحون من صبغتي السودان والبارا ريد") } }),
   R("pafn-caviar", "pafn", { all: [{ kgac: [2] }, { hs: CAVIAR }] }, "document", b("A certificate from the official authority of the country of origin approving the export of the caviar", "شهادة صادرة من الجهة الرسمية ببلد المنشأ تفيد بالموافقة على تصدير الكافيار"), "with-documents", cite("pafn-arrival-docs", "17"), "list",
     { doc: "CITES", by: "exporter", ask: { rule: "G-CITES", owner: "exporter", due: "before_shipping", note: b("The CITES export permit for the caviar, from the CITES authority of the country of origin", "تصريح سايتس لتصدير الكافيار، من سلطة سايتس في بلد المنشأ") } }),
-  R("pafn-heat-treatment", "pafn", { all: [{ kgac: [2] }, { hs: ["160231", "160232", "160239"] }] }, "document", b("A health certificate of heat treatment, for processed poultry meat from countries affected by avian influenza", "شهادة صحية تفيد بالمعالجة الحرارية لإرساليات لحوم الدواجن المصنعة المستوردة من الدول المصابة بأنفلونزا الطيور"),
+  R("pafn-heat-treatment", "pafn", { all: [{ kgac: [2] }, { hs: ["160231", "160232", "160239009999"] }] }, "document", b("A health certificate of heat treatment, for processed poultry meat from countries affected by avian influenza", "شهادة صحية تفيد بالمعالجة الحرارية لإرساليات لحوم الدواجن المصنعة المستوردة من الدول المصابة بأنفلونزا الطيور"),
     "with-documents", cite("pafn-arrival-docs", "14"), "list", { by: "exporter", onList: b("PAFN's list of the countries affected by avian influenza", "قائمة الهيئة العامة للغذاء والتغذية للدول المصابة بأنفلونزا الطيور") }),
   R("pafn-warehouse", "pafn", { kgac: [2] }, "document", b("Proof the importer owns or leases a warehouse licensed for food, and the undertaking not to dispose of the goods before PAFN's final release", "ما يثبت ملكية المستورد أو استئجاره مخزناً مرخصاً صحياً، والتعهد بعدم التصرف في البضاعة قبل الإفراج النهائي"),
     "on-arrival", [...pafn("43", "44"), ...cite("pafn-arrival-docs", "6", "8")], "text", { by: "importer", unmet: { what: b("PAFN doesn't open the transaction", "لا تُفتح المعاملة"), cite: pafn("44") } }),
@@ -340,6 +352,10 @@ export const REQUIREMENTS: Requirement[] = [
     "before-release", cite("kgac-instr-26-2026"), "list"),
   R("moh-tobacco", "moh", { all: [{ kgac: [4] }, { hs: ["24"] }] }, "approval", b("Cigarettes, tobacco and its products and smoking goods enter only if they meet the conditions the Ministry of Health sets", "لا يجوز إدخال السجائر والتبغ ومشتقاته ولوازم التدخين إلا إذا توافرت فيها الشروط التي تقررها وزارة الصحة"),
     "before-release", cite("kw-law-15-1995", "2"), "text", { by: "agency", unmet: { what: b("Confiscated", "تُصادر"), cite: cite("kw-law-15-1995", "7") } }),
+  // smoking supplies the tariff routes to no agency, cigarette paper (48.13) and pipes and their parts (96.14): the same
+  // law's conditions, which the importer meets with the Ministry itself (Law 15/1995 Art. 2: "ولوازم التدخين"; audit R3-2, I-36)
+  R("moh-smoking-supplies", "moh", { hs: ["4813", "9614"] }, "approval", b("Cigarette paper, pipes and other smoking supplies enter only if they meet the conditions the Ministry of Health sets", "لا يجوز إدخال ورق السجائر والغلايين وغيرها من لوازم التدخين إلا إذا توافرت فيها الشروط التي تقررها وزارة الصحة"),
+    "before-release", cite("kw-law-15-1995", "2"), "text", { by: "importer", unmet: { what: b("Confiscated", "تُصادر"), cite: cite("kw-law-15-1995", "7") } }),
   release("moh-drugs", [29], b("Release by MOH's Drug and Medical Products Registration and Control Administration, on the invoice naming each product, its maker and origin, its batch and its manufacturing and expiry dates, and the documents its resolution lists, to the warehouse of the local agent, distributor or company branch MOH licenses", "الإفراج من إدارة تسجيل ورقابة الأدوية والمنتجات الطبية على الفاتورة التي تذكر كل منتج والشركة المنتجة وبلد المنشأ ورقم التشغيلة وتاريخ التصنيع وتاريخ انتهاء الصلاحية، والمستندات المذكورة في القرار، إلى مستودع الوكيل أو الموزع المحلي أو فرع الشركة المرخص من وزارة الصحة"), [...cite("moh-340-2025", "1", "2", "3", "4"), ...cite("kw-law-28-1996")], "text"),
   R("moh-analysis", "moh-drugs", { kgac: [29] }, "document", b("The certificate of analysis of the product in its finished form for pharmaceuticals, or the batch's quality conformity certificate for medical devices, showing it meets the specifications the Administration approved", "شهادة تحليل المنتج في شكله النهائي للمستحضرات الصيدلانية أو شهادة مطابقة جودة التشغيلة للأجهزة الطبية، تفيد بمطابقته للمواصفات المعتمدة من الإدارة"),
     "with-documents", cite("moh-340-2025", "3"), "text", { doc: "COA", by: "exporter",
@@ -404,7 +420,7 @@ export const REQUIREMENTS: Requirement[] = [
     "before-import", cite("pai-eers"), "practice", { by: "importer" })),
   // PAI's notices to importers on its Tabeq page, each one rule (round 2 FG-114)
   R("pai-quality-mark", "pai-ksm", { all: [{ hs: QUALITY_MARK }, { from: "2026-06-22" }] }, "licence", b("Rebar, Portland cement, white brick and concrete block carry the Kuwait Quality Mark, under the maker's licence from PAI", "يحمل حديد التسليح والأسمنت البورتلاندي والطابوق الأبيض والطابوق الخرساني علامة الجودة الكويتية، بترخيص من الهيئة العامة للصناعة للمصنّع"),
-    "before-shipment", [...cite("pai-imported-conformity", "10"), ...cite("pai-md-16-2025")], "text", { by: "exporter" }),
+    "before-shipment", [...cite("pai-ksm-announcements", "1"), ...cite("pai-imported-conformity", "10"), ...cite("pai-md-16-2025")], "text", { by: "exporter" }),
   R("pai-cement-date", "pai-ksm", { hs: PORTLAND_CEMENT }, "inspection", b("Every bag of Portland cement carries its date of manufacture, and the shipment's documents state it (KWS GSO 1914/2010)", "يُكتب تاريخ التصنيع على جميع أكياس الأسمنت البورتلاندي، ويُذكر في مستندات الشحنة (KWS GSO 1914/2010)"),
     "with-documents", cite("pai-imported-conformity", "7"), "text", { by: "exporter" }),
   R("pai-brick-invoice", "pai-ksm", { all: [{ hs: CONCRETE_BLOCKS }, { from: "2022-04-24" }] }, "inspection", b("The invoice for bricks states their density, class and dimensions", "تذكر فاتورة الطابوق كثافته وتصنيفه وأبعاده"),
@@ -503,6 +519,8 @@ export const REQUIREMENTS: Requirement[] = [
   // ends Instruction 44/2025's ban on Starlink devices on CITRA's licence; round 2 FA-122)
   R("moi-satellite-phone", "moi-security", { hs: SATELLITE_PHONES }, "approval", b("Satellite telephones are released by MOI's General Department of Security Systems, with the owner's civil ID, the invoice giving each device's serial number, and the declaration", "تُحوَّل أجهزة هواتف الأقمار الصناعية إلى الإدارة العامة للأنظمة الأمنية بوزارة الداخلية للإفراج عنها، مع البطاقة المدنية لصاحب الشحنة والفاتورة بالرقم التسلسلي لكل جهاز والبيان الجمركي"), "before-release", cite("kgac-circ-22-2026"), "list", { by: "agency", unmet: { what: b("Customs doesn't release the goods", "لا تفرج الجمارك عن البضاعة"), cite: ccl("24") } }),
   R("moi-satellite-internet", "moi-security", { hs: SATELLITE_INTERNET_LINES }, "inspection", b("A satellite internet terminal (Starlink and the like) is released by MOI's General Department of Security Systems, with the owner's civil ID, the invoice giving its serial number, and the declaration", "يُحوَّل جهاز الإنترنت الفضائي (ستارلنك وما يماثله) إلى الإدارة العامة للأنظمة الأمنية بوزارة الداخلية للإفراج عنه، مع البطاقة المدنية لصاحب الشحنة والفاتورة بالرقم التسلسلي للجهاز والبيان الجمركي"), "before-release", cite("kgac-circ-22-2026"), "list"),
+  // "تطبق تلك الطلبات ايضا على شحنات الدرون والطائرات المسيرة بجميع أنواعها" (Customs Circular 22/2026; audit R3-2, I-56)
+  R("moi-drones", "moi-security", { hs: DRONES }, "approval", b("Drones of every kind are released by MOI's General Department of Security Systems, with the owner's civil ID, the invoice giving each device's serial number, and the declaration", "تُحوَّل شحنات الدرون والطائرات المسيّرة بجميع أنواعها إلى الإدارة العامة للأنظمة الأمنية بوزارة الداخلية للإفراج عنها، مع البطاقة المدنية لصاحب الشحنة والفاتورة بالرقم التسلسلي لكل جهاز والبيان الجمركي"), "before-release", cite("kgac-circ-22-2026"), "list", { by: "agency", unmet: { what: b("Customs doesn't release the goods", "لا تفرج الجمارك عن البضاعة"), cite: ccl("24") } }),
   R("drone-permit", "dgca", { hs: DRONES }, "licence", b("No drone, its programming or systems, or any of its parts may be imported without a permit from the Civil Aviation Authority", "لا يجوز استيراد الطائرة بدون طيار أو برمجتها أو أنظمتها أو قطع أو أجزاء منها إلا بعد الحصول على تصريح من الهيئة العامة للطيران المدني"),
     "before-import", cite("kw-dl-89-2026", "12"), "text", { by: "importer", unmet: { what: b("Up to three years in prison and a fine of KD 3,000 to 5,000; the drone may be confiscated", "الحبس حتى ثلاث سنوات وغرامة من 3000 إلى 5000 دينار، ويجوز مصادرة الطائرة"), cite: cite("kw-dl-89-2026", "35", "37") },
       ...approval(b("The Civil Aviation Authority's permit and the Ministry of Interior's approval for the drones, before the goods ship", "تصريح الهيئة العامة للطيران المدني وموافقة وزارة الداخلية للطائرات بدون طيار، قبل شحن البضاعة")) }),

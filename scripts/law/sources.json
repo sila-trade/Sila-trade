@@ -407,6 +407,18 @@
     ],
     "stop": "Explanatory Notes"
    }
+  ],
+  "amendments": [
+   {
+    "id": "R1",
+    "was": "6. The time of payment of the customs taxes “duties” shall be the time approved for currency exchange rate.",
+    "now": "6. If the declared value is stated in a foreign currency, it should be\nconverted to the domestic currency on the basis of exchange rate\nannounced in bulletins issued by the competent agencies. The\nregistration date of customs declaration shall be the date approved for\ncurrency exchange rate.",
+    "url": "https://www.e.gov.kw/sites/kgoenglish/Forms/Rules%20of%20Implementation%20Of%20The%20GCC%20Common%20Customs%20Law.pdf",
+    "note": {
+     "en": "As amended: Kuwait's English publication of the Rules of Implementation (e.gov.kw, p. 1, Art. (1) first, para. 4; the GCC Secretariat's 2010 edition, p. 66), read 24 December 2026. The 2003 text said: “The time of payment of the customs taxes “duties” shall be the time approved for currency exchange rate.”",
+     "ar": "معدّلة: النص الإنجليزي للائحة التنفيذية المنشور على بوابة الكويت الرسمية (الصفحة 1، المادة (1) أولاً، الفقرة 4؛ وطبعة الأمانة العامة لعام 2010، الصفحة 66)، قُرئ في 24 ديسمبر 2026، ونصها العربي: «ويعد تاريخ تسجيل البيان الجمركي هو التاريخ المعتمد لسعر الصرف». ونص 2003 جعل وقت سداد الضرائب الجمركية هو الوقت المعتمد لسعر الصرف."
+    }
+   }
   ]
  },
  {
@@ -789,6 +801,18 @@
    }
   ],
   "expect": 10
+ },
+ {
+  "id": "pai-ksm-announcements",
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://ksm.pai.gov.kw/sites/cm/ar/pages/Annoucement.aspx",
+    "lang": "ar",
+    "official": true
+   }
+  ],
+  "expect": 2
  },
  {
   "id": "pai-tabeq",

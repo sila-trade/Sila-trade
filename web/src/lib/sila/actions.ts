@@ -7412,14 +7412,20 @@ export const keptRatesNow = (st: State, s: Shipment) => {
  * The broker filed the approved declaration in MicroClear and records the number MicroClear gave it: the file is done
  * on Sila, with that reference. What customs decides on it (the duty, an inspection, the release) stays in MicroClear.
  */
-export function recordFiled(st: State, a: Actor, shipId: string, typed: string, printout?: DocFile) {
+export function recordFiled(st: State, a: Actor, shipId: string, typed: string, printout?: DocFile | null, d: { on?: string } = {}) {
   const s = ship(st, shipId);
+  // the day customs registered it in its system, which the duties and the exchange rate are those of (GCC CCL Art. 13;
+  // the amended Rules, Art. (1) first, para. 4): the broker gives it, as it may record the number days later (audit
+  // R3-2-006); left out, today's. Never a day to come, nor one before the declaration was approved.
+  const on = d.on ? kwDay(d.on) : undefined;
+  need(!on || on <= kwDay(now()), "future", catalogued("refuse.future"));
+  need(!on || !s.declaration.approvedAt || on >= kwDay(s.declaration.approvedAt), "before_approval", catalogued("refuse.registeredBeforeApproval"));
   // (typed on an Arabic keyboard, its digits as the customs system shows them: audit DAT-12)
   const number = latinDigits(typed);
   // (a ban published after the approval flags only, kept on the file with the filing: the owner, HLD-001)
   const flagged = needNone(fileBlockers(st, s, a, number));
   const no = number.trim().toUpperCase();
-  s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now(), ...keptRatesNow(st, s) };
+  s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now(), registeredOn: on ?? kwDay(now()), ...keptRatesNow(st, s) };
   // MicroClear's printout, when the broker took the number from it: kept on the file as the declaration
   if (printout) {
     const doc = readDocument(s, "DECL", a.org, a.person, now(), { source: "member" });
@@ -8474,7 +8480,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
  * Sila records it, and lifts it when the body's circular does. Found in a change at a source, the change is reviewed
  * by it.
  */
-export function publishBan(st: State, a: Actor, c: { body: string; ref: string; issued: string; url?: string; change?: string; product: Bi; hazard: Bi; hs: string[]; countries: string[]; action?: Measure["action"];
+export function publishBan(st: State, a: Actor, c: { body: string; ref: string; issued: string; from?: string; url?: string; change?: string; product: Bi; hazard: Bi; hs: string[]; countries: string[]; action?: Measure["action"];
   issuer?: string; instrument?: string; regions?: Bi[]; except?: Bi; exceptOn?: string[]; conditions?: Bi }) {
   permFirst(st, a, "approve");
   need(canReviewRegulation(st, a), "not_sila", catalogued("refuse.notSila.3"));
@@ -8498,8 +8504,12 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
   const change = c.change ? st.regChanges?.find((x) => x.id === c.change) : undefined;
   need(!c.change || change?.state === "open", "already_decided", catalogued("refuse.alreadyDecided.2"));
   const since = c.issued ? new Date(c.issued).toISOString() : now();
+  // the day it takes effect, where it is still to come: the day its decision sets after its own date, or its date
+  // itself when recorded ahead of it (audit R3-2-003)
+  const from = [c.from?.slice(0, 10), kwDay(since)].filter((d): d is string => !!d).sort().at(-1)!;
+  const ahead = from > kwDay(now()) ? from : undefined;
   const made: Measure[] = hs.flatMap((code) => (countries.length ? countries : [undefined]).map((country) => ({
-    id: uid("PM"), org: c.body, ref: c.ref.trim(), hs: code, product: c.product, ...(country ? { country } : {}), action: c.action ?? "ban", hazard: c.hazard, since, by: a.person,
+    id: uid("PM"), org: c.body, ref: c.ref.trim(), hs: code, product: c.product, ...(country ? { country } : {}), action: c.action ?? "ban", hazard: c.hazard, since, ...(ahead ? { from: ahead } : {}), by: a.person,
     circular: { ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) },
     ...(c.issuer && c.issuer !== c.body ? { issuer: c.issuer } : {}), ...(c.instrument?.trim() ? { instrument: c.instrument.trim() } : {}),
     ...(regions.length ? { regions } : {}), ...(c.except?.en.trim() ? { except: c.except } : {}),
@@ -8616,7 +8626,7 @@ const measureKind = (ms: Pick<Measure, "action">[]): "ban" | "measure" => (ms.so
  * it was, under its own circular (audit CR9-001). Every open file the lifted part was on is checked again, its importer
  * and broker told.
  */
-export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[]; ref: string; issued: string; url?: string; change?: string; hs?: string[]; countries?: string[]; regions?: Bi[] }) {
+export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[]; ref: string; issued: string; from?: string; url?: string; change?: string; hs?: string[]; countries?: string[]; regions?: Bi[] }) {
   permFirst(st, a, "approve");
   need(canReviewRegulation(st, a), "not_sila", catalogued("refuse.notSila.3"));
   const ref = c.ref.trim();
@@ -8642,9 +8652,12 @@ export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[];
   const change = c.change ? st.regChanges?.find((x) => x.id === c.change) : undefined;
   need(!c.change || change?.state === "open", "already_decided", catalogued("refuse.alreadyDecided.2"));
   const issued = c.issued ? new Date(c.issued).toISOString() : now();
+  // the day the lift takes effect, where it is still to come: goods arriving before it stay under the ban
+  const liftDay = [c.from?.slice(0, 10), kwDay(issued)].filter((d): d is string => !!d).sort().at(-1)!;
+  const liftFrom = liftDay > kwDay(now()) ? liftDay : undefined;
   const kept: Measure[] = [];
   for (const { m, codes: left, lifted, regions: still } of parts) {
-    m.lifted = { by: a.person, at: now(), circular: { ref, issued, ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) } };
+    m.lifted = { by: a.person, at: now(), circular: { ref, issued, ...(liftFrom ? { from: liftFrom } : {}), ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) } };
     const { lifted: _done, ...rest } = m;
     const on = (code: string) => (m.exceptOn ?? []).filter((x) => x.startsWith(code) || code.startsWith(x));
     const keep = (code: string, rs: Bi[] | undefined): Measure => {

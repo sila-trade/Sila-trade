@@ -1,7 +1,9 @@
 "use client";
 import { GoodsName } from "@/components/sila/goods-name";
 import { valuesSaid } from "@/lib/sila/value";
-import { afterFilingOn } from "@/lib/sila/env";
+import { afterFilingOn, clock } from "@/lib/sila/env";
+import { DateField } from "@/components/date-field";
+import { declaredAt } from "@/lib/sila/stage";
 import Link from "next/link";
 import { WcoDownload } from "@/components/sila/wco";
 import {  flags } from "@/lib/sila/procedure";
@@ -23,7 +25,7 @@ import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
 import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetGroups, sheetCopy, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
-import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
+import { fmtDate, fmtFils, fmtFilsNum, fmtNum, kwDayOf } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
 import { SaveFile } from "@/components/live/file";
 import {  COUNTRY, docNamed, docOn } from "@/lib/sila/catalog";
@@ -84,6 +86,7 @@ function Inner() {
   const tx = useTx(), say = useSay();
   const [sign, setSign] = useState(false);
   const [filedNo, setFiledNo] = useState("");
+  const [filedOn, setFiledOn] = useState(() => kwDayOf(new Date(clock()).toISOString()));
   // MicroClear's printout, when the broker takes the number from it: read here, kept on the file as the declaration
   const [printout, setPrintout] = useState<{ name: string; size: number; sha256: string; mime: string } | null>(null);
   const [readNote, setReadNote] = useState<"reading" | "read" | "none" | "failed" | null>(null);
@@ -142,6 +145,9 @@ function Inner() {
   // the release; what each says is the model's, the page adds the buttons and the form
   // (MicroClear's number as typed, Arabic digits read as recordFiled reads them, audit CR7-004)
   const noOk = /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(latinDigits(filedNo.trim()));
+  // the day customs registered it, from the approval (the declaration not yet filed) to today (actions.ts recordFiled; audit R3-2-006)
+  const today = kwDayOf(new Date(clock()).toISOString()), approvedAt = declaredAt(s), approvedDay = approvedAt ? kwDayOf(approvedAt) : "";
+  const dayOk = !!filedOn && filedOn <= today && (!approvedDay || filedOn >= approvedDay);
   const model = declarationSteps(st, s, me.actor), text = (k: string) => model.find((x) => x.key === k)?.text ?? [];
   const bodies: Record<string, React.ReactNode> = {
     sign: c.licensed
@@ -165,9 +171,11 @@ function Inner() {
     file: <>
       {text("file").map((x, i) => <p key={i} className="text-muted">{say(x)}</p>)}
       <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{say(DECLARATION_UI.openTheFilingPackage)}</Link>
-      <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim(), ...(printout ? [printout] : [])); }} className="mt-3 space-y-2 border-t border-line pt-3">
+      <form onSubmit={(e) => { e.preventDefault(); if (noOk && dayOk) recordFiled(me.actor, s.id, filedNo.trim(), printout ?? null, { on: filedOn }); }} className="mt-3 space-y-2 border-t border-line pt-3">
         <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{say(DECLARATION_UI.temporaryDeclarationNumberInThe)}</label>
         <input maxLength={TEXT_MAX.paperNo} id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
+        <label htmlFor="filed-on" className="block text-[12.5px] font-medium text-fg">{say(DECLARATION_UI.registeredOn)}</label>
+        <DateField id="filed-on" value={filedOn} min={approvedDay || undefined} max={today} onChange={(v) => setFiledOn(v)} className={field} />
         {LIVE && <>
           <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-accent-text">
             <FileUp className="size-4" />{printout ? say(printoutWords(printout.name)) : say(DECLARATION_UI.orTakeItFromThe)}
@@ -180,7 +188,7 @@ function Inner() {
             : readNote === "none" ? say(DECLARATION_UI.silaCouldnTFindThe)
             : say(DECLARATION_UI.silaCouldnTReadThePrintout)}</p>}
         </>}
-        <Btn ask wait={needOf([[!noOk, DECLARATION_UI.temporaryDeclarationNumberInThe]])} className={cx(btn.primary, "w-full")}><Check className="size-4" />{say(DECLARATION_UI.recordAsFiled)}</Btn>
+        <Btn ask wait={needOf([[!noOk, DECLARATION_UI.temporaryDeclarationNumberInThe], [!dayOk, DECLARATION_UI.registeredOn]])} className={cx(btn.primary, "w-full")}><Check className="size-4" />{say(DECLARATION_UI.recordAsFiled)}</Btn>
       </form>
     </>,
     release: canRecordRelease(st, me.actor, s) ? <MarkReleasedButton s={s} me={me} className={cx(btn.primary, "w-full")} />

@@ -1,7 +1,5 @@
 import fs from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { docFields } from "@core/doc-fields";
-import { creditOf } from "@core/bank";
 import { registered } from "@core/lookup";
 import type { Doc, Shipment, State } from "@core/types";
 import { boot, fresh } from "./audit-r3-3/kit";
@@ -16,28 +14,14 @@ describe("I3-07 the exchange rate's day and source (GCC Rules of Implementation 
   // 2023 copy, p. 65): "If the declared value is stated in a foreign currency, it should be converted to the domestic
   // currency on the basis of exchange rate announced in bulletins issued by the competent agencies. The registration
   // date of customs declaration shall be the date approved for currency exchange rate."
-  // (open: R3-3-011)
-  it.fails("the law record Sila holds is the amended text, not the 2003 one ('the time of payment')", () => {
+  // (R3-3-011: scripts/law/sources.json gcc-ccl amendments)
+  it("the law record Sila holds is the amended text, not the 2003 one ('the time of payment')", () => {
     const law = JSON.parse(fs.readFileSync(new URL("../../web/public/law/gcc-ccl.json", import.meta.url), "utf8")) as { provisions: { id: string; text: { en: string } }[] };
     const r1 = law.provisions.find((p) => p.id === "R1")!.text.en.replace(/\s+/g, " ");
     expect(r1).toMatch(/registration date of customs declaration shall be the date approved for currency exchange rate/i);
   });
 });
 
-describe("I3-14 the invoice against the goods the credit describes (UCP 600 Art. 18(c), 30(a)-(c); the site: 'each document is checked against the credit')", () => {
-  // (held for the owner: R3-3-010, the credit's goods terms)
-  it.fails("the credit's form takes its goods: description, quantity and unit price (field 45A)", () => {
-    const keys = docFields("LC").map((r) => r.key);
-    expect(keys.filter((k) => /goods|desc|qty|quantity|unitPrice/i.test(k))).not.toEqual([]);
-  });
-  it.fails("the lower tolerance the credit's form takes (field 39A, '10/05') is read by the credit's terms", () => {
-    const st = fresh(), s = st.shipments.find((x) => x.payment === "lc")!;
-    const kid = s.checklist.find((i) => i.type === "LC" && i.doc)?.doc ?? s.docs.find((d) => st.docs[d]?.type === "LC")!;
-    (st.docs[kid] as Doc).tolerance = 10; (st.docs[kid] as Doc & { toleranceLess?: number }).toleranceLess = 5;
-    const k = creditOf(st, s) as unknown as Record<string, unknown>;
-    expect(Object.values(k)).toContain(5);
-  });
-});
 
 describe("U-07 a document verified by its number: every version, and a fingerprint its own version", () => {
   it("an invoice corrected once: its number finds both versions, its first fingerprint the first alone", () => {

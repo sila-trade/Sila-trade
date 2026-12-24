@@ -372,7 +372,7 @@ export const TYPED = {
   prepareDeclaration: spec(t(id), onFile),
   approveDeclaration: spec(t(id), onFile),
   // and any live file the number is already recorded on (DAT-05: the customs system gives each declaration its own)
-  recordFiled: spec(t(id, z.string().trim().min(3).max(40), file.optional()), (a) => ({ files: [a[0] as string],
+  recordFiled: spec(t(id, z.string().trim().min(3).max(40), file.nullish(), z.object({ on: iso.optional() }).strict().optional()), (a) => ({ files: [a[0] as string],
     filesWhere: [{ where: `id <> $1 and not cancelled and ${paperNumberSql("data->'declaration'->>'tempNo'")} = $2`, params: [a[0], paperNumber(a[1] as string)] }] })),
   // what follows the declaration, recorded by the importer or its broker (ending.ts)
   recordStep: spec(t(id, z.string().trim().min(3).max(60), z.object({ ref: z.string().trim().max(40).optional(), on: iso.optional(), kind: z.enum(["released", "refused", "temporary"]).optional(), note: text(T.note).optional() }).strict()), onFile),
@@ -616,7 +616,7 @@ export const TYPED = {
   // or not (a ban after the approval holds the filing and the release: audit HRD-03), a page at a time after the act
   // (ops/pages.ts measureReaches)
   publishBan: spec(t(z.object({
-    body: id, ref: text(T.ref), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(), product: bi, hazard: bi,
+    body: id, ref: text(T.ref), issued: iso, from: iso.optional(), url: z.string().url().max(500).optional(), change: id.optional(), product: bi, hazard: bi,
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).min(1).max(100), countries: z.array(z.string().length(2)).max(250),
     action: z.enum(["ban", "test"]).optional(),
     issuer: id.optional(), instrument: text(T.title).optional(), regions: z.array(bi).max(500).optional(), except: bi.optional(),
@@ -628,7 +628,7 @@ export const TYPED = {
   // time after the act (ops/pages.ts withdrawReaches)
   withdrawMeasure: spec(t(z.object({ body: id, ref: text(T.ref), why: text(T.note), changes: z.array(id).max(50).optional() }).strict()),
     (a) => ({ ...((a[0] as { changes?: string[] }).changes?.length ? { regChanges: (a[0] as { changes: string[] }).changes } : {}) })),
-  liftBan: spec(t(z.object({ body: id, lifts: z.array(text(T.ref)).min(1).max(20), ref: text(T.ref), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(),
+  liftBan: spec(t(z.object({ body: id, lifts: z.array(text(T.ref)).min(1).max(20), ref: text(T.ref), issued: iso, from: iso.optional(), url: z.string().url().max(500).optional(), change: id.optional(),
     // the part of the circulars it ends, where it ends only part (audit CR9-001): their goods, countries and regions
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).max(100).optional(), countries: z.array(z.string().length(2)).max(250).optional(),
     regions: z.array(bi).max(100).optional() }).strict()),
